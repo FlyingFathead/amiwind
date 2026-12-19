@@ -18,6 +18,7 @@ extern int AW_SceneryCount(void);
 #include <limits.h>
 #include "aw_inventory.h"
 #include "aw_security.h"
+#include "aw_textdef.h"     /* AW_TextUsePrompt: the prompts name the bound use key (PROMPT-KEYS-BOUND-75) */
 #include "aw_tryalloc.h"
 #include "aw_actorstate.h"
 #include "aw_move.h"
@@ -173,6 +174,10 @@ int AW_InventoryEquipped(const aw_state_t *s,const char *id){
 int (*aw_inventory_player_beast)(void);
 int (*aw_inventory_equip_script)(const aw_inventory_item_t *it,int phase);   /* aw_inventory.h; aw_mwhost.c sets it */
 void (*aw_inventory_slot_left)(aw_state_t *s,const char *id);              /* SCRIPTED-ITEMS-IN-PLAY-70, aw_inventory.h */
+/* INVISIBILITY-NEVER-BROKEN-75 (gamerules75): the player's slot SLOT was emptied, its item ID taken off by any route
+ * through slot_clear; aw_cast.c sets it (worn_slot_emptied), NULL in a fixture. Declared here and where it is set, not
+ * in aw_inventory.h (stages key it). */
+void (*aw_inventory_slot_emptied)(int slot,const char *id);
 static const char *equip_refusal;
 const char *AW_InventoryEquipRefusal(void){return equip_refusal;}
 const char *AW_InventoryBeastRefusal(const aw_inventory_item_t *it,int beast){
@@ -211,6 +216,9 @@ static void slot_clear(aw_state_t *s,int slot){
     memset(s->inventory.equipped[slot],0,64);s->inventory.equipped_serial[slot]=0;
     AW_ItemInstSweep(s);
     if(id[0] && aw_inventory_slot_left && AW_StateGet(s,AW_ITEM,id)>0)aw_inventory_slot_left(s,id);
+    /* INVISIBILITY-NEVER-BROKEN-75 (gamerules75): the worn item's constant effects are put on anew when an item is worn
+     * there next, its broken ones back (aw_cast.c worn_slot_emptied), even while the game is paused */
+    if(id[0] && s==&aw_state && aw_inventory_slot_emptied)aw_inventory_slot_emptied(slot,id);
 }
 int AW_InventoryEquipSlot(aw_state_t *s,const aw_inventory_item_t *item,int slot){
     int i,used=0;
@@ -736,6 +744,13 @@ const char *AW_InventoryItemDoneWord(const aw_inventory_item_t *it){
 void (*aw_inventory_theft)(const char *owner,int faction,const char *id,int count,int value);
 static void theft(const char *owner,int faction,const char *id,int count,int value){
     if(aw_inventory_theft)aw_inventory_theft(owner,faction,id,count,value);
+}
+/* OWNED-FACTION-RANK-GLOBAL-IGNORED-67 (aw_inventory.h): whether an owner holds what it owns against the player now;
+ * the rank its placement asks of a member and the global variable that frees it come with the owner (own_rule_t) */
+int (*aw_owner_holds)(const char *owner,int faction,int rank,const char *global);
+typedef struct {int rank;char global[AW_LEDGER_STOLEN_ID+1];} own_rule_t;
+static int owner_holds(const char *owner,int faction,const own_rule_t *rule){
+    return !aw_owner_holds || aw_owner_holds(owner,faction,rule->rank,rule->global);
 }
 #define INV_ROW 512
 extern int com_fopen_buffer;   /* aw_fopenbuf.c: the buffer of the next COM_FOpenFile (0: 16 KiB) */
@@ -2005,6 +2020,9 @@ static void drops_command(void){
 /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72: the line that refuses ID's drop when it is a bound item, NULL for any other item
  * (aw_cast.c sets it: aw_bound.h; NULL, no item bound, in the fixtures) */
 const char *(*aw_inventory_bound_refusal)(const char *id);
+/* INVISIBILITY-NEVER-BROKEN-75: a pick-up and a drop end the player's Invisibility (aw_cast.c break_invisibility sets
+ * it; NULL, as in a fixture: nothing ends). Declared here and where it is set, not in aw_inventory.h (stages key it). */
+void (*aw_inventory_invisibility_break)(struct edict_s *actor,const char *cause);
 /* that line for ID, NULL when it is no bound item: the drop, the container's put, the companion's share and the sale
  * ask it (OpenMW 0.53 mwgui/draganddrop.cpp 107-113, itemtransfer.hpp 33-36, companionwindow.cpp 85-88,
  * tradeitemmodel.cpp 194-195); declared where it is used, aw_cstrip.c, aw_mwhost.c and aw_dialwin.c */
@@ -2097,6 +2115,8 @@ int AW_InventoryDropHere(const aw_inventory_item_t *item,int32_t count){
     drop_reason="Item footprint unsupported; kept.";
     if(!inv_support(low,high))return 0;
     }
+    /* INVISIBILITY-NEVER-BROKEN-75: a drop ends the player's Invisibility (hud.cpp 172, worlditemmodel.hpp 27) */
+    if(aw_inventory_invisibility_break)aw_inventory_invisibility_break(NULL,"an item dropped");
     AW_CombatEquipmentStore();
     if(aw_ledger_on){
         /* CELL-CHANGES-59: the drop is a row of the world change list at this place (aw_ledger_drops.c) */
@@ -3115,9 +3135,13 @@ static int pic_answer(const char *id,int *w,int *h,byte *pixels,int maxw,int max
 }
 /* the icon lookups that had to search gfx/icons.awl in play (aw_icons.c counts them here) */
 void AW_AreaIconFallback(const char *key){if(key && !strncmp(key,"big:",4) && !area_loading)area_fallback[3]++;}
-/* the owner of REFERENCE in a loaded area: 1 found, 0 not owned there, -1 no loaded area has the reference */
-static int area_owner(unsigned reference,char *owner,int *faction){
+/* the owner of REFERENCE in a loaded area: 1 found, 0 not owned there, -1 no loaded area has the reference. RULE
+ * (OWNED-FACTION-RANK-GLOBAL-IGNORED-67): the faction rank its placement asks of a member (the owned row's byte 6) and
+ * the global variable that frees it (byte 7: its id's index + 1 in the area's ids, 0 none; tools/prepare_area_tables.py);
+ * an area table of before them holds 0 in both: no rank, no global. Memory only (no file read). */
+static int area_owner_loaded(unsigned reference,char *owner,int *faction,own_rule_t *rule){
     int i,j,lo,hi,mid;
+    rule->rank=0;rule->global[0]=0;
     for(i=0;i<AREA_SLOTS;i++){
         const area_t *a=&areas[i];
         if(!a->blob)continue;
@@ -3127,16 +3151,26 @@ static int area_owner(unsigned reference,char *owner,int *faction){
                 if(o[4]>=a->owners)return 0;
                 memcpy(owner,a->owner+o[4]*AREA_OWNER,AREA_OWNER);owner[AW_LEDGER_STOLEN_ID]=0;*faction=o[5]&1;
                 for(j=0;owner[j];j++)if((unsigned char)owner[j]<32 || (unsigned char)owner[j]>126)return 0;
+                rule->rank=o[6];
+                if(o[7] && o[7]<=a->owners){
+                    memcpy(rule->global,a->owner+(o[7]-1)*AREA_OWNER,AREA_OWNER);rule->global[AW_LEDGER_STOLEN_ID]=0;
+                    for(j=0;rule->global[j];j++)
+                        if((unsigned char)rule->global[j]<33 || (unsigned char)rule->global[j]>126){rule->global[0]=0;break;}
+                }
                 return owner[0]!=0;
             }
             if(r<reference)lo=mid+1;else hi=mid-1;
         }
         for(j=0;j<a->rows;j++)if(focus_u32(a->row+j*FOCUS_ROW2+4)==reference)return 0;   /* here, owned by no one */
     }
+    return -1;
+}
+static int area_owner(unsigned reference,char *owner,int *faction,own_rule_t *rule){
+    int k=area_owner_loaded(reference,owner,faction,rule);
     /* a container outside the loaded areas: its area narrow-loaded, then asked again (it is in memory now) */
-    {static int again;int k;
-     if(again || !area_container_narrow(reference))return -1;
-     again=1;k=area_owner(reference,owner,faction);again=0;
+    {static int again;
+     if(k>=0 || again || !area_container_narrow(reference))return k;
+     again=1;k=area_owner_loaded(reference,owner,faction,rule);again=0;
      return k;}
 }
 /* the record id of placed item REFERENCE from a loaded area's rows; -1 when no loaded area has it */
@@ -3252,11 +3286,13 @@ void AW_AreaStats(unsigned long out[6]){
 unsigned long AW_AreaFallbacks(void){return area_fallback[0]+area_fallback[1]+area_fallback[2]+area_fallback[3];}
 /* CELL-CHANGES-59 slice 2: the owner of the placed item REFERENCE, from focus.awf's owner list (AWF3,
  * tools/prepare_focus.py): after the rows, "AWO1" u32 n, n x {u32 reference, u16 name offset, u8 flags (bit 0: a
- * faction), u8 0} ascending, u32 pool bytes, the pool of NUL-ended ids. OWNER gets AW_LEDGER_STOLEN_ID+1 bytes at most;
- * 0 when the file has no list (AWF1/AWF2) or does not name the reference. Read on the take only, nothing resident. */
-static int placed_owner(unsigned reference,char *owner,int *faction){
+ * faction, bit 1: a global variable frees it), u8 the faction rank it asks of a member} ascending, u32 pool bytes, the
+ * pool of NUL-ended ids (with flags bit 1 the global's id follows the owner's: OWNED-FACTION-RANK-GLOBAL-IGNORED-67; an
+ * older list holds 0 in both: no rank, no global). OWNER gets AW_LEDGER_STOLEN_ID+1 bytes at most; 0 when the file has
+ * no list (AWF1/AWF2) or does not name the reference. Read on the take only, nothing resident. */
+static int placed_owner(unsigned reference,char *owner,int *faction,own_rule_t *rule){
     FILE *f;long base,at,end;unsigned long rooms,n,pool;byte b[12];int lo,hi,mid,i,found=0;
-    owner[0]=0;*faction=0;
+    owner[0]=0;*faction=0;rule->rank=0;rule->global[0]=0;
     if(!(f=focus_open_buffered(&base,&rooms,1)))return 0;
     end=base+focus_length;
     if(!focus_owners || !rooms || fseek(f,base+8+(long)(rooms-1)*12,SEEK_SET) || fread(b,1,12,f)!=12){fclose(f);return 0;}
@@ -3269,14 +3305,23 @@ static int placed_owner(unsigned reference,char *owner,int *faction){
         if(focus_u32(b)==reference)found=1;else if(focus_u32(b)<reference)lo=mid+1;else hi=mid-1;
     }
     if(found){
-        unsigned offset=(unsigned)(b[4]|(b[5]<<8));char name[AW_LEDGER_STOLEN_ID+2];
-        *faction=b[6]&1;found=0;
+        unsigned offset=(unsigned)(b[4]|(b[5]<<8));char name[2*(AW_LEDGER_STOLEN_ID+1)+1];int flags=b[6],rank=b[7],k;
+        size_t want;
+        *faction=flags&1;found=0;
         if(!fseek(f,at+8+(long)n*8,SEEK_SET) && fread(b,1,4,f)==4 && (pool=focus_u32(b))<=65536 &&
            at+12+(long)n*8+(long)pool<=end && offset<pool && !fseek(f,at+12+(long)n*8+offset,SEEK_SET)){
             memset(name,0,sizeof(name));
-            if(fread(name,1,sizeof(name)-1,f)>0){
+            want=sizeof(name)-1;if(want>pool-offset)want=(size_t)(pool-offset);
+            if(fread(name,1,want,f)>0){
                 for(i=0;i<=AW_LEDGER_STOLEN_ID && name[i] && (unsigned char)name[i]>=32 && (unsigned char)name[i]<=126;i++);
-                if(i>0 && i<=AW_LEDGER_STOLEN_ID && !name[i]){memcpy(owner,name,(size_t)i+1);found=1;}
+                if(i>0 && i<=AW_LEDGER_STOLEN_ID && !name[i]){
+                    memcpy(owner,name,(size_t)i+1);found=1;rule->rank=rank;
+                    if(flags&2){
+                        const char *g=name+i+1;
+                        for(k=0;k<=AW_LEDGER_STOLEN_ID && g[k] && (unsigned char)g[k]>=33 && (unsigned char)g[k]<=126;k++);
+                        if(k>0 && k<=AW_LEDGER_STOLEN_ID && !g[k])memcpy(rule->global,g,(size_t)k+1);
+                    }
+                }
             }
         }
     }
@@ -3326,7 +3371,7 @@ done:
  * strip's fill once more: a take could hold the frame for seconds on a busy disk. Nothing is resident while closed. */
 typedef struct {
     unsigned reference;const model_t *world;int n,flags,owner_found,faction;
-    char owner[AW_LEDGER_STOLEN_ID+1];aw_container_item_t items[AW_CONTAINER_ITEMS];
+    char owner[AW_LEDGER_STOLEN_ID+1];own_rule_t rule;aw_container_item_t items[AW_CONTAINER_ITEMS];
 } container_hold_t;
 static container_hold_t *container_held;
 static unsigned long container_file_reads;   /* focus.awf container reads (the native test counts them) */
@@ -3348,15 +3393,32 @@ static int container_base(unsigned reference,aw_container_item_t *out,int max,in
     if(k>0)memcpy(out,h->items,(size_t)k*sizeof(*out));
     return k;
 }
-static int container_owner(unsigned reference,char *owner,int *faction){
+static int container_owner(unsigned reference,char *owner,int *faction,own_rule_t *rule){
     const container_hold_t *h=container_hold_of(reference);int k;
     if(!h){
-        if((k=area_owner(reference,owner,faction))>=0)return k;
+        if((k=area_owner(reference,owner,faction,rule))>=0)return k;
         if(!area_loading)area_fallback[1]++;
-        container_file_reads++;return placed_owner(reference,owner,faction);
+        container_file_reads++;return placed_owner(reference,owner,faction,rule);
     }
-    memcpy(owner,h->owner,sizeof(h->owner));*faction=h->faction;
+    memcpy(owner,h->owner,sizeof(h->owner));*faction=h->faction;*rule=h->rule;
     return h->owner_found;
+}
+/* OWNED-FACTION-RANK-GLOBAL-IGNORED-67: the owner who holds REFERENCE (a placed item or a container) against the player
+ * now: 1 with its id (a faction's when *FACTION); 0 when no one owns it, or its owner lets the player have it (a member
+ * at or above the rank it asks, its global variable non-zero: aw_owner_holds). The takes mark it stolen and call the
+ * theft only then (OpenMW 0.53 itemTaken: isAllowedToUse first). */
+static int owner_now(unsigned reference,char *owner,int *faction){
+    own_rule_t rule;
+    return container_owner(reference,owner,faction,&rule)>0 && owner[0] && owner_holds(owner,*faction,&rule);
+}
+/* the aim's red hint and the strip's Steal for ROW: its data's owned mark, unless its owner lets the player have it now
+ * (owner_now's rule, on the loaded area's owned row: memory only, asked per frame for the aimed row; a row no loaded
+ * area holds keeps the mark, never a file read for a hint) */
+static int row_owned(const focus_row_t *row){
+    char owner[AW_LEDGER_STOLEN_ID+1];int faction,k;own_rule_t rule;
+    if(!row->owned)return 0;
+    if(!aw_owner_holds || (k=area_owner_loaded(row->reference,owner,&faction,&rule))<0)return 1;
+    return k>0 && owner_holds(owner,faction,&rule);
 }
 void AW_ContainerRelease(void){
     if(container_held){free(container_held);container_held=NULL;}
@@ -3369,11 +3431,11 @@ int AW_ContainerHold(unsigned reference){
     h->reference=reference;h->world=sv.worldmodel;
     /* AREA-TABLES-59: from the loaded area (no file read); else focus.awf as before, counted as a fallback */
     if((h->n=area_contents(reference,h->items,AW_CONTAINER_ITEMS,&h->flags,NULL))!=-2 &&
-       (h->owner_found=area_owner(reference,h->owner,&h->faction))>=0){container_held=h;return 1;}
+       (h->owner_found=area_owner(reference,h->owner,&h->faction,&h->rule))>=0){container_held=h;return 1;}
     if(!area_loading)area_fallback[1]++;
     container_file_reads+=2;
     h->n=container_base_read(reference,h->items,AW_CONTAINER_ITEMS,&h->flags);
-    h->owner_found=placed_owner(reference,h->owner,&h->faction);
+    h->owner_found=placed_owner(reference,h->owner,&h->faction,&h->rule);
     container_held=h;
     return 1;
 }
@@ -3424,7 +3486,7 @@ int AW_ContainerChange(unsigned reference,const char *id,int count,int owner_mar
     AW_LedgerContentAdd(&aw_ledger,reference,id,count);
     if(count<0 && owner_mark){
         char owner[AW_LEDGER_STOLEN_ID+1];int faction;
-        if(container_owner(reference,owner,&faction))AW_LedgerStolenAdd(&aw_ledger,id,owner,faction,-count);
+        if(owner_now(reference,owner,&faction))AW_LedgerStolenAdd(&aw_ledger,id,owner,faction,-count);
     }
     return count<0?-count:count;
 }
@@ -3455,7 +3517,7 @@ int AW_ContainerTake(unsigned reference,const char *id,int count,int owned,const
     aw_state.inventory.initialized=1;AW_CombatEquipmentChanged();
     if(owned){   /* STEAL-WITNESSED-NO-CRIME-61: taken from an owned container: the owner's, a crime when seen */
         char owner[AW_LEDGER_STOLEN_ID+1];int faction;
-        if(container_owner(reference,owner,&faction))theft(owner,faction,item.id,moved,item.value);
+        if(owner_now(reference,owner,&faction))theft(owner,faction,item.id,moved,item.value);
     }
     TAKE_MARK(5);
 #ifdef AMIGA
@@ -3509,14 +3571,32 @@ int (*aw_trap_spring)(unsigned reference);
  * mwworld/actiontrap.cpp 20-27: used farther than the activation distance, the trap's spell is cast on the object) */
 int (*aw_trap_spring_far)(unsigned reference);
 static int use_far;   /* the use of this moment lies past the activation distance (placed_use, a container) */
+static int use_player;   /* LOCK-TRAP-PROMPT-WORDS-75: the use of this moment is the player's use key (placed_use) */
 /* TRAPS-WHEN-OPENED-63 (aw_hinged_door.c AW_TrapSpell sets it; NULL in the tools' tests: none shown): the armed trap's
  * spell of REFERENCE, NULL none, for the focus box's Trapped line */
 const char *(*aw_trap_armed)(unsigned reference);
 /* LOCKED-CONTAINERS-NEVER-OPEN-67 (aw_hinged_door.c container_lock_pass sets it; NULL in the tools' tests: a lock
  * holds): the doors' way through a lock, for a container: its key carried, god mode, dbg doorlocks off */
 int (*aw_lock_pass)(unsigned reference,const char *key);
+/* CONTAINER-KEY-ONLY-LOCK-OPENS-75: the data's lock of a container: its level (FLTV), else 1 when it names a key. The
+ * original locks a reference that names a key whatever its level (OpenMW 0.53 components/esm3/cellref.cpp: locked =
+ * a key or a level above 0): two chests of the masters hold level 0 and a key (Ravel Ancestral Tomb's
+ * chest_tomb_large00, Dralas Ancestral Tomb's chest_tomb_large02). Level 1 is the engine's one way to hold such a lock,
+ * the door table's too (aw_hinged_door.c original_lock). Its key slot from a loaded area's record (memory only: the
+ * aim asks every frame; a container no loaded area holds has no key here, as AW_AreaContainerKey without the load). */
+static int container_original_lock(const focus_row_t *row){
+    const area_t *a;const byte *c;
+    if(row->lock>0)return row->lock;
+    return (c=area_container_loaded(row->reference,&a))!=NULL && (c[10]|(c[11]<<8))>0;
+}
 /* the lock level now: a script's Lock / Unlock on the world change list (slice 2), else the data's */
 static int container_lock(const focus_row_t *row){
+    int original=container_original_lock(row);
+    return aw_container_lock?aw_container_lock(row->reference,original):original;
+}
+/* the level the aim's box shows (OpenMW 0.53 container.cpp getToolTipInfo: "Lock Level" only above 0): a lock held by
+ * its key alone (level 0 in the data) shows none; a script's or a spell's Lock shows its level */
+static int container_level_shown(const focus_row_t *row){
     return aw_container_lock?aw_container_lock(row->reference,row->lock):row->lock;
 }
 /* LOCKED-CONTAINERS-NEVER-OPEN-67: the record id of container REFERENCE's key, from its area record's key slot
@@ -3598,10 +3678,15 @@ static int plant_pick(focus_row_t *row){
 /* LOCKPICK-OPEN-67 (aw_security.c sets it; NULL in the tools' tests: silent): a locked container's use refused, at
  * ORIGIN (the running map's units): the game's "LockedChest" sound (OpenMW 0.53 mwclass/container.cpp 203-207) */
 void (*aw_container_locked)(const float *origin);
+/* LOCK-TRAP-PROMPT-WORDS-75 (aw_security.h; aw_security.c sets it, NULL in the tools' tests: the sound alone): the
+ * player's use refused by the lock, after its sound: a lockpick readied, the list of them, or the line that none is
+ * carried (an AmiWind adaptation); never for a script's Activate or the console's open */
+void (*aw_container_lock_refused)(unsigned reference);
 /* a container that opens (not organic): its strip, or the locked line; 1 when E was used here */
 static int container_open(focus_row_t *row){
-    static char line[64];char key[FOCUS_ID+1];int far=use_far;
+    static char line[64];char key[FOCUS_ID+1];int far=use_far;int player=use_player;
     use_far=0;   /* TELEKINESIS-EFFECT-73: this use's alone (placed_use sets it; a script's Activate never) */
+    use_player=0;
     if(row->kind!='C' || (row->action&3)!=FOCUS_ACT_TAKE)return 0;
     /* LOCKED-CONTAINERS-NEVER-OPEN-67: a locked one opens for its key (unlocked for good, its trap disarmed), in god
      * mode or with dbg doorlocks off (OpenMW 0.53 mwclass/container.cpp Container::activate, rule read) */
@@ -3614,12 +3699,29 @@ static int container_open(focus_row_t *row){
             if(focus_outdoor)shift[0]=shift[1]=shift[2]=0;else AW_MwscriptRoomShift(shift);
             VectorAdd(row->at,shift,at);aw_container_locked(at);
         }
+        if(player && aw_container_lock_refused)aw_container_lock_refused(row->reference);
         return 1;
     }
     if((far && aw_trap_spring_far)?aw_trap_spring_far(row->reference):   /* TELEKINESIS-EFFECT-73: at range */
        (aw_trap_spring && aw_trap_spring(row->reference)))return 1;   /* the trap instead of the strip */
     if(plant_row(row))return plant_pick(row);   /* PLANT-PICK-DIRECT-DEFAULT-69: one press, no window */
-    return aw_container_open && aw_container_open(row->reference,row->name,row->owned!=0);
+    return aw_container_open && aw_container_open(row->reference,row->name,row_owned(row));
+}
+/* DBG-CONTAINER-AIM-STALE-ROW-75: the row of KIND and REFERENCE in the focus rows as they are now (placed_target
+ * rebuilds them through focus_refresh, so an index or a pointer kept across it can name another row) */
+static focus_row_t *focus_row_ref(char kind,unsigned reference){
+    int i;
+    for(i=0;i<focus_count;i++)if(focus_rows[i].kind==kind && focus_rows[i].reference==reference)return &focus_rows[i];
+    return NULL;
+}
+/* DBG-CONTAINER-AIM-NO-SPOT-59: where the line to the target enters its own box (defined after focus_box_of) */
+static float own_box_entry(const focus_row_t *row,const vec3_t shift,const vec3_t eye,const vec3_t dir);
+/* the player put at SPOT looking YAW PITCH, as aw_view puts him (the use test below reads v_angle) */
+static void aim_view(edict_t *p,const vec3_t spot,float yaw,float pitch){
+    VectorCopy(spot,p->v.origin);VectorCopy(vec3_origin,p->v.velocity);
+    p->v.angles[0]=pitch;p->v.angles[1]=yaw;p->v.angles[2]=0;
+    VectorCopy(p->v.angles,p->v.v_angle);
+    SV_LinkEdict(p,false);
 }
 /* aw_placed container [open | aim [N] | take ID [N] | put ID [N] | all] (CELL-CHANGES-59 slice 3,
  * CONTAINER-WINDOW-59): the aimed or nearest container's contents now, its strip opened, the view put in front of it
@@ -3655,16 +3757,19 @@ void AW_ContainerCommand(void){
         return;
     }
     /* aim (for in-game checks; noclip on): the eye AW_AIM_EYE (24) units from the row's point (the centre of its box),
-     * 12 above it (6, 18, then level where that line is blocked), on a side with a clear line to the point, the
-     * player's side first, looking at the point (aw_activate_rules.c AW_AimEye); the player's box where it fits there (a
-     * first round), else in noclip. Then the use test (placed_target) is asked with that view, and "Aimed at" is said only
-     * when it takes this row; a miss names the row it takes instead (DBG-CONTAINER-AIM-OUT-OF-REACH-67: the eye stood
-     * 40 units out over the floor, 46 to 60 from the point, past the 48-unit reach, and looked 8 above it). The view is
-     * set as aw_view sets it; a running idle orbit ends there and keeps it (VIEW-VANITY-UNDOES-SET-VIEW-67). */
+     * 12 above it (6, 18, then level where that line is blocked), on a side with a clear line to the point or to the
+     * row's own box (AW_AimLineClear) from which the use test (placed_target) takes this row, the player's side first,
+     * looking at the point (aw_activate_rules.c AW_AimEye); the player's box where it fits there (a first round), else in
+     * noclip. Then the use test is asked again with that view, and "Aimed at" is said only when it takes this row; a
+     * miss names the row it takes instead (DBG-CONTAINER-AIM-OUT-OF-REACH-67: the eye stood 40 units out over the floor,
+     * 46 to 60 from the point, past the 48-unit reach, and looked 8 above it). The view is set as aw_view sets it; a
+     * running idle orbit ends there and keeps it (VIEW-VANITY-UNDOES-SET-VIEW-67). */
     if(!strcmp(a,"aim")){
         static const float lifts[4]={12,6,18,0};
-        edict_t *p=svs.clients?svs.clients[0].edict:NULL;vec3_t at,shift,eye,spot;float yaw=0,pitch=0,dx,dy,len,t;
-        int fit,found=0,got,k,l;trace_t tr;
+        edict_t *p=svs.clients?svs.clients[0].edict:NULL;
+        vec3_t at,shift,eye,spot,from,dir;float yaw=0,pitch=0,dx,dy,len,t,dist,entry;
+        int fit,found=0,got,k,l,clear=0;trace_t tr;char want_kind,want_name[FOCUS_NAME_LONG+1];unsigned want_ref;
+        focus_row_t *own;
         if(!p || p->v.movetype!=MOVETYPE_NOCLIP){Con_Printf("Enable noclip, then aw_placed container aim [N]\n");return;}
         if(Cmd_Argc()>3+o){   /* the N-th container of the room or cell (0 first), in the table's order */
             int want=atoi(Cmd_Argv(3+o));
@@ -3673,9 +3778,19 @@ void AW_ContainerCommand(void){
         }
         if(focus_outdoor)shift[0]=shift[1]=shift[2]=0;else AW_MwscriptRoomShift(shift);
         VectorAdd(row->at,shift,at);
-        /* sixteen directions, a sixteenth of a turn apart (no sin/cos: the 68040 lacks them), the player's side first */
+        /* DBG-CONTAINER-AIM-STALE-ROW-75: the target is kept by its kind and reference (the use test below rebuilds the
+         * rows), and the player's own place for the player's side (every stand tried moves him) */
+        want_kind=row->kind;want_ref=row->reference;Q_snprintf(want_name,sizeof(want_name),"%s",row->name);
+        VectorCopy(p->v.origin,from);
+        /* sixteen directions, a sixteenth of a turn apart (no sin/cos: the 68040 lacks them), the player's side first.
+         * DBG-CONTAINER-AIM-NO-SPOT-59: a stand is tried when the line to the point is clear up to the target's own box
+         * (aw_activate_rules.c AW_AimLineClear: a crate's own collision stops it about 10 units before its centre), and
+         * DBG-CONTAINER-AIM-STALE-ROW-75: it is taken only when the use test from there takes the target; before, a side
+         * counted when the trace stopped at most 6 units before the point, so outdoors no side passed, and the fallback
+         * view on the player's side could put a neighbouring crate under the crosshair (Pelagiad, crate 3832 beside
+         * 3830: the use and the take went to 3830) */
         for(fit=1;fit>=0 && !found;fit--){
-            dx=p->v.origin[0]-at[0];dy=p->v.origin[1]-at[1];len=(float)sqrt(dx*dx+dy*dy);
+            dx=from[0]-at[0];dy=from[1]-at[1];len=(float)sqrt(dx*dx+dy*dy);
             if(len<1){dx=1;dy=0;len=1;}
             dx/=len;dy/=len;
             for(k=0;k<16 && !found;k++,t=dx*0.92388f-dy*0.38268f,dy=dx*0.38268f+dy*0.92388f,dx=t)
@@ -3683,38 +3798,43 @@ void AW_ContainerCommand(void){
                     AW_AimEye(at,dx,dy,lifts[l],eye,&yaw,&pitch);
                     VectorCopy(eye,spot);spot[2]-=p->v.view_ofs[2];
                     if(fit){tr=SV_Move(spot,p->v.mins,p->v.maxs,spot,MOVE_NOMONSTERS,p);if(tr.startsolid || tr.allsolid)continue;}
+                    VectorSubtract(at,eye,dir);dist=VectorNormalize(dir);
+                    own=focus_row_ref(want_kind,want_ref);
+                    entry=own?own_box_entry(own,shift,eye,dir):-1;
                     tr=SV_Move(eye,vec3_origin,vec3_origin,at,MOVE_NOMONSTERS,p);
-                    if(tr.fraction<1 && (1-tr.fraction)*AW_AIM_EYE>6)continue;    /* a wall between */
-                    found=1+fit;
+                    if(!AW_AimLineClear(tr.fraction*dist,dist,entry))continue;    /* a wall or another thing between */
+                    clear++;
+                    aim_view(p,spot,yaw,pitch);
+                    got=placed_target();
+                    if(got>=0 && focus_rows[got].kind==want_kind && focus_rows[got].reference==want_ref)found=1+fit;
                 }
         }
         if(!found){
-            /* DBG-CONTAINER-AIM-NO-SPOT-59: no clear line from any side (a basket against a counter): the player's side,
-             * 12 above the point, in noclip, still looking at it; leaving noclip there may need dbg unstuck */
-            dx=p->v.origin[0]-at[0];dy=p->v.origin[1]-at[1];len=(float)sqrt(dx*dx+dy*dy);
+            /* DBG-CONTAINER-AIM-NO-SPOT-59: no side from which the use takes it (a basket against a counter, a crate
+             * between two others): the player's side, 12 above the point, in noclip, still looking at it; the use test
+             * below names what it takes from there; leaving noclip there may need dbg unstuck */
+            dx=from[0]-at[0];dy=from[1]-at[1];len=(float)sqrt(dx*dx+dy*dy);
             if(len<1){dx=1;dy=0;len=1;}
             AW_AimEye(at,dx/len,dy/len,12,eye,&yaw,&pitch);VectorCopy(eye,spot);spot[2]-=p->v.view_ofs[2];
-            Con_Printf("aw_placed container aim: no clear line to %s from any side; placed in noclip on the player's side.\n",
-                       row->name);
+            Con_Printf("aw_placed container aim: no side from which the use takes %s (%d stands with a clear line tried); "
+                       "placed in noclip on the player's side.\n",want_name,clear);
         }else if(found==1)Con_Printf("aw_placed container aim: the player's box fits nowhere round %s; placed in noclip.\n",
-                                     row->name);
+                                     want_name);
         Con_Printf("container at %d %d %d (room shift %d %d %d)\n",(int)at[0],(int)at[1],(int)at[2],(int)shift[0],
                    (int)shift[1],(int)shift[2]);
-        VectorCopy(spot,p->v.origin);VectorCopy(vec3_origin,p->v.velocity);
-        p->v.angles[0]=pitch;p->v.angles[1]=yaw;p->v.angles[2]=0;
-        VectorCopy(p->v.angles,p->v.v_angle);   /* the use test below sees the view now; the client is told (fixangle) */
-        p->v.fixangle=1;SV_LinkEdict(p,false);
+        aim_view(p,spot,yaw,pitch);   /* the use test below sees the view now; the client is told (fixangle) */
+        p->v.fixangle=1;
         got=placed_target();
-        if(got==(int)(row-focus_rows))
-            Con_Printf("Aimed at %s (%s %u): aw_view %d %d %d %d %d\n",row->name,row->kind=='C'?"container":"object",
-                       row->reference,(int)p->v.origin[0],(int)p->v.origin[1],(int)p->v.origin[2],(int)yaw,(int)pitch);
+        if(got>=0 && focus_rows[got].kind==want_kind && focus_rows[got].reference==want_ref)
+            Con_Printf("Aimed at %s (%s %u): aw_view %d %d %d %d %d\n",want_name,want_kind=='C'?"container":"object",
+                       want_ref,(int)p->v.origin[0],(int)p->v.origin[1],(int)p->v.origin[2],(int)yaw,(int)pitch);
         else if(got>=0)
             Con_Printf("aw_placed container aim: from this view the use goes to row %d (%c %u %s), not to %s %u: aw_view %d "
-                       "%d %d %d %d\n",got,focus_rows[got].kind,focus_rows[got].reference,focus_rows[got].name,row->name,
-                       row->reference,(int)p->v.origin[0],(int)p->v.origin[1],(int)p->v.origin[2],(int)yaw,(int)pitch);
+                       "%d %d %d %d\n",got,focus_rows[got].kind,focus_rows[got].reference,focus_rows[got].name,want_name,
+                       want_ref,(int)p->v.origin[0],(int)p->v.origin[1],(int)p->v.origin[2],(int)yaw,(int)pitch);
         else
             Con_Printf("aw_placed container aim: from this view the use takes nothing (%s %u not met within the reach): "
-                       "aw_view %d %d %d %d %d\n",row->name,row->reference,(int)p->v.origin[0],(int)p->v.origin[1],
+                       "aw_view %d %d %d %d %d\n",want_name,want_ref,(int)p->v.origin[0],(int)p->v.origin[1],
                        (int)p->v.origin[2],(int)yaw,(int)pitch);
         return;
     }
@@ -3723,14 +3843,15 @@ void AW_ContainerCommand(void){
         if(!strcmp(a,"take")){
             if(!(moved=AW_ContainerTake(row->reference,id,count,row->owned,&why))){
                 Con_Printf("aw_placed container: %s not taken (%s).\n",id,why);return;}
-            Con_Printf("Took %d %s from %s (container %u)%s.\n",moved,id,row->name,row->reference,row->owned?", stolen":"");
+            Con_Printf("Took %d %s from %s (container %u)%s.\n",moved,id,row->name,row->reference,row_owned(row)?", stolen":"");
         }else{
             if(!AW_ContainerPut(row->reference,id,count,&why)){Con_Printf("aw_placed container: %s not put (%s).\n",id,why);return;}
             Con_Printf("Put %d %s into %s (container %u).\n",count,id,row->name,row->reference);
         }
     }
     n=AW_ContainerContents(row->reference,items,AW_CONTAINER_ITEMS,&flags);
-    Con_Printf("Container %u, %s%s: %d kinds of item%s%s%s, lock %d\n",row->reference,row->name,row->owned?" (owned)":"",
+    Con_Printf("Container %u, %s%s: %d kinds of item%s%s%s, lock %d\n",row->reference,row->name,
+               !row->owned?"":row_owned(row)?" (owned)":" (owned, the player's to take now)",
                n<0?0:n,flags&1?", a merchant's restocking entry":"",flags&2?", a levelled list left as the data has it":"",
                flags&4?", organic (harvested)":"",container_lock(row));
     for(i=0;i<n;i++)Con_Printf("  %s %d (change %+d)\n",items[i].id,items[i].count,
@@ -4470,6 +4591,15 @@ static int focus_box_holds(const focus_row_t *row,const float *shift,const vec3_
     for(k=0;k<3;k++){at[k]=row->at[k]+shift[k];point[k]=eye[k]+t*f[k];}
     return AW_BoxHolds(at,(const float (*)[3])focus_board_axis[b],point);
 }
+/* DBG-CONTAINER-AIM-NO-SPOT-59: where the line from EYE along DIR (a unit vector) enters ROW's own box: its measured
+ * box (an outdoor container, a named activator), its drawn placement box (a room's container); -1 when none or missed */
+static float own_box_entry(const focus_row_t *row,const vec3_t shift,const vec3_t eye,const vec3_t dir){
+    vec3_t at;int b=focus_box_of(row);float hit;
+    VectorAdd(row->at,shift,at);
+    if(b>=0)return focus_board_ray(focus_board_axis[b],at,eye,dir);
+    if(row->kind=='C' && !focus_outdoor && aw_room_ray && (hit=aw_room_ray(row->reference,eye,dir))>=0)return hit;
+    return -1;
+}
 /* PLANT-BOX-AIM-69 (aw_activate.h AW_AimTakes): whether row I, met at T, takes the aim from BEST (met at NEAREST, -1
  * none): the nearer, and what the ray meets inside a container's (or a named activator's) measured box wins over it */
 static int aim_takes(int i,float t,int best,float nearest,float reach,const float *shift,const vec3_t eye,const vec3_t f){
@@ -4655,13 +4785,34 @@ static int container_lock_of(int i,unsigned *reference,float origin[3],char *nam
     if(origin)VectorAdd(row->at,placed_shift,origin);
     if(name && size>0)Q_strcpy_bounded(name,row->name,(size_t)size);
     if(level)*level=container_lock(row);
-    if(original)*original=row->lock;
-    if(owned)*owned=row->owned!=0;
+    if(original)*original=row->lock;   /* the data's level: 0 for a lock held by its key alone (its trespass ends with it) */
+    if(owned)*owned=row_owned(row);
     return 1;
 }
+/* CONTAINER-KEY-ONLY-LOCK-OPENS-75 (aw_inventory.h): the lock now of the container REFERENCE among this place's rows */
+int AW_PlacedContainerLock(unsigned reference){
+    int i;
+    for(i=0;i<focus_count;i++)if(focus_rows[i].kind=='C' && focus_rows[i].reference==reference)
+        return container_lock(&focus_rows[i]);
+    return -1;
+}
+/* KEY-ONLY-LOCK-PICKABLE-75 (aw_security.h): the container REFERENCE among this place's rows holds the data's lock held
+ * by its key alone (level 0 in the data, its area record naming a key: container_original_lock), and no script or spell
+ * has changed its lock since (aw_container_lock answers its ORIGINAL, -1 here, without such a change) */
+int AW_ContainerKeyOnly(unsigned reference){
+    int i;
+    for(i=0;i<focus_count;i++)if(focus_rows[i].kind=='C' && focus_rows[i].reference==reference){
+        const focus_row_t *row=&focus_rows[i];
+        if(row->lock>0 || container_original_lock(row)<=0)return 0;
+        return !aw_container_lock || aw_container_lock(reference,-1)<0;
+    }
+    return 0;
+}
+/* the owner who holds the container REFERENCE against the player now (owner_now: a member at or above its rank, or its
+ * global non-zero, is no trespasser) */
 int AW_InventoryContainerOwner(unsigned reference,char *owner,int *faction){
     owner[0]=0;*faction=0;
-    return container_owner(reference,owner,faction)>0 && owner[0];
+    return owner_now(reference,owner,faction);
 }
 /* NAMED-ACTIVATOR-FOCUS-66 (aw_scene.c focus_kind, aw_activate.h AW_FocusThingBesideActor): 1 when what the last
  * AW_InventoryAimDistance aimed at is a named activator. Declared here and by its caller, not in a header a CHIM stage
@@ -4855,9 +5006,41 @@ int AW_DoorFocusLines(int flags,int level,char *lock_line,char *trap_line,int si
     if(flags&2)Q_snprintf(trap_line,size,"%s",focus_label_trap());
     return lock_line[0] || trap_line[0];
 }
+/* FOCUS-BOX-NO-TRAPPED-WORD-75 (aw_inventory.h): the AmiWind style's status line of a locked or trapped door or
+ * container, the words of the Morrowind style's box: "Locked, level 50", "Trapped", "Locked, level 50, trapped" (GMST
+ * sLocked and sTrapped, the level the lock's number; "Locked" alone for a lock of no level, opened by its key only) */
+static const char *focus_label_locked(void){
+    static char label[32];
+    if(!label[0] && !hud_setting("sLocked",label,sizeof(label)))strcpy(label,"Locked");
+    return label;
+}
+int AW_FocusStateLine(int flags,int level,char *line,int size){
+    char trap[32];int n;
+    if(!line || size<2)return 0;
+    line[0]=0;
+    if((flags&1) && level>0)Q_snprintf(line,size,"%s, level %d",focus_label_locked(),level);
+    else if(flags&1)Q_snprintf(line,size,"%s",focus_label_locked());
+    if(flags&2){
+        Q_strcpy_bounded(trap,focus_label_trap(),sizeof(trap));
+        n=(int)strlen(line);
+        if(!n)Q_snprintf(line,size,"%s",trap);
+        else{
+            if(trap[0]>='A' && trap[0]<='Z')trap[0]+='a'-'A';   /* after the lock: "..., trapped" */
+            Q_snprintf(line+n,(size_t)(size-n),", %s",trap);
+        }
+    }
+    return line[0]!=0;
+}
+/* the lock and trap of the container of AW_PlacedFocus's last answer (aw_inventory.h AW_PlacedFocusState) */
+static int placed_focus_flags,placed_focus_level;
+int AW_PlacedFocusState(int *level){
+    if(level)*level=placed_focus_level;
+    return placed_focus_flags;
+}
 int AW_PlacedFocus(const char **name,char *weight_line,char *value_line,int line_size,int *owned){
     static char label_weight[32],label_value[32];static int labels;
     int best,level;char number[24];
+    placed_focus_flags=placed_focus_level=0;
     if(!name || !weight_line || !value_line || line_size<2 || (best=placed_target())<0)return 0;
     if(focus_rows[best].kind=='A')return 0;   /* FOCUS-BOX-NO-ACTORS-58: items and doors only */
     /* PRISON-SHIP-ITEMS-TAKEABLE-65: before the papers no name of an item, a container or a named piece of furniture
@@ -4874,59 +5057,71 @@ int AW_PlacedFocus(const char **name,char *weight_line,char *value_line,int line
         Q_snprintf(weight_line,line_size,"%s: %s",label_weight,number);
         Q_snprintf(value_line,line_size,"%s: %d",label_value,focus_rows[best].value);
     }
-    /* CONTAINER-WINDOW-59: a locked container's box says its lock level, as the original's tooltip does */
-    if(focus_rows[best].kind=='C' && (level=container_lock(&focus_rows[best]))>0)
-        Q_snprintf(weight_line,line_size,"%s: %d",focus_label_lock(),level);
+    /* CONTAINER-WINDOW-59: a locked container's box says its lock level, as the original's tooltip does (none for a
+     * lock held by its key alone: CONTAINER-KEY-ONLY-LOCK-OPENS-75; its status line then reads "(Locked)") */
+    if(focus_rows[best].kind=='C' && container_lock(&focus_rows[best])>0){
+        level=container_level_shown(&focus_rows[best]);
+        if(level>0)Q_snprintf(weight_line,line_size,"%s: %d",focus_label_lock(),level);
+        placed_focus_flags|=1;placed_focus_level=level>0?level:0;
+    }
     /* TRAPS-WHEN-OPENED-63: and a trapped one says so while its trap is armed (OpenMW 0.53 container.cpp
      * getToolTipInfo 258-259: sTrapped) */
-    if(focus_rows[best].kind=='C' && aw_trap_armed && aw_trap_armed(focus_rows[best].reference))
+    if(focus_rows[best].kind=='C' && aw_trap_armed && aw_trap_armed(focus_rows[best].reference)){
         Q_snprintf(value_line,line_size,"%s",focus_label_trap());
-    if(owned)*owned=focus_rows[best].owned;
+        placed_focus_flags|=2;
+    }
+    if(owned)*owned=row_owned(&focus_rows[best]);
     return 1;
 }
 /* STEAL-PROMPT-58: the action line under an aimed item that the activate key takes: "E: Take" for a dropped item or
  * an unowned placed item, "E: Steal" (*steal 1, drawn red) when taking it would be theft. The word "Take" is the
  * game's GMST sTake (gfx/hud-settings.txt); the original has no GMST for the steal prompt. 0 for no takeable item. */
-/* The prompt is decided at build time: the row's action code (kind and owned bits) indexes this table once built;
- * nothing is looked up per frame. A readable book reads "E: Read" (red when owned: it belongs to someone) once the
- * book reader is there (aw_book_reader); until then E takes it, so it prompts like any item. */
+/* The prompt is decided at build time: the row's action code (kind and owned bits) indexes this table of words once
+ * built; nothing is read from a file per frame (OWNED-FACTION-RANK-GLOBAL-IGNORED-67: an owned row's owned bit is
+ * dropped while its owner lets the player have it, row_owned: its loaded area's owned row, in memory). A readable book
+ * reads "E: Read" (red when owned: it belongs to someone) once the book reader is there (aw_book_reader); until then E
+ * takes it, so it prompts like any item. PROMPT-KEYS-BOUND-75: the key is the one bound to the use command, named as the
+ * controls menu writes it (aw_textdef.c AW_TextUsePrompt, a look over the bindings per prompt drawn); before, a fixed
+ * "E". */
 int (*aw_book_reader)(unsigned reference);
-static char prompts[8][40];
+static char prompts[8][32];
 /* PRISON-SHIP-ITEMS-TAKEABLE-65 (aw_inventory.h): the Inventory window allowed; NULL (the tools' tests): allowed */
 int (*aw_inventory_allowed)(void);
 static int inventory_allowed(void){return !aw_inventory_allowed || aw_inventory_allowed();}
 /* PRISON-SHIP-ITEMS-TAKEABLE-65 (aw_inventory.h): placed objects' names and action lines allowed */
 int (*aw_object_labels)(void);
 static int labels_allowed(void){return !aw_object_labels || aw_object_labels();}
-/* CONTAINER-WINDOW-59: a container that opens reads "E: Open", "Locked" while locked; organic ones (flora) none: E
- * picks them. CONTAINER-STEAL-FLAG-CHECK-67 (the maintainer, 18 November 2026: the aim hint "E: Open" in red when
- * opening it is part of a crime): an owned one reads "E: Open" in red (opening it is free, taking from it is theft:
- * the container window then says "E: Steal" in red); before, it read "E: Steal" in the world. Locked and owned: red. */
+/* CONTAINER-WINDOW-59: a container that opens reads "E: Open"; organic ones (flora) none: E picks them.
+ * CONTAINER-STEAL-FLAG-CHECK-67 (the maintainer, 18 November 2026: the aim hint "E: Open" in red when opening it is part
+ * of a crime): an owned one reads "E: Open" in red (opening it is free, taking from it is theft: the container window
+ * then says "E: Steal" in red); before, it read "E: Steal" in the world. Locked and owned: red.
+ * LOCK-TRAP-PROMPT-WORDS-75 (the maintainer's wording, 18 December 2026): a locked or trapped one reads the key first
+ * and one word, as every other prompt (aw_security.c AW_SecurityLockPrompt): "E: Open", "E: Unlock" while its key is
+ * carried, the attack key's "Pick lock" with a lockpick readied, "Disarm trap" with a probe readied on its trap; the
+ * status line under it says "Locked, level 50" or "Trapped" (AW_FocusStateLine). Before, a locked one read "Locked".
+ * Cost while one is aimed: the trap row's search and, when locked, the area record's key slot and one inventory count. */
 static int container_prompt(const focus_row_t *row,char *line,int size,int *steal){
-    static char open[40],locked[40];
+    static char word[32];char key[FOCUS_ID+1];int locked,trapped,carried;
     if((row->action&3)!=FOCUS_ACT_TAKE)return 0;
-    if(!open[0]){
-        char word[32];
-        if(!hud_setting("sOpen",word,sizeof(word)))strcpy(word,"Open");
-        Q_snprintf(open,sizeof(open),"E: %s",word);
-        if(!hud_setting("sLocked",locked,sizeof(locked)))strcpy(locked,"Locked");
-    }
+    if(!word[0] && !hud_setting("sOpen",word,sizeof(word)))strcpy(word,"Open");
+    locked=container_lock(row)>0;
     /* PLANT-PICK-DIRECT-DEFAULT-69: a plant under the AmiWind pick has no "Open": the scene draws the mushrooms' action
      * line for it (AW_PlacedPlantHint below, aw_scene.c AW_SceneDraw) */
     if(plant_row(row) && container_lock(row)<=0)return 0;
-    *steal=row->owned!=0;
-    Q_strcpy_bounded(line,container_lock(row)>0?locked:open,(size_t)size);
-    return 1;
+    *steal=row_owned(row);   /* OWNED-FACTION-RANK-GLOBAL-IGNORED-67: the owner's rank and freeing global asked */
+    trapped=aw_trap_armed && aw_trap_armed(row->reference);
+    if(!locked && !trapped)return AW_TextUsePrompt(word,line,size);   /* PROMPT-KEYS-BOUND-75: the bound use key */
+    carried=locked && AW_AreaContainerKey(row->reference,key,sizeof(key)) && AW_StateGet(&aw_state,AW_ITEM,key)>0;
+    return AW_SecurityLockPrompt(locked,trapped,carried,word,line,size)>=0;
 }
 int AW_ItemPrompt(char *line,int size,int *steal){
     static int labels;int best,code;
     if(!line || size<2 || !steal)return 0;
     if(!labels){
-        char take[32];labels=1;
-        if(!hud_setting("sTake",take,sizeof(take)))strcpy(take,"Take");
-        Q_snprintf(prompts[FOCUS_ACT_TAKE],sizeof(prompts[0]),"E: %s",take);
-        strcpy(prompts[FOCUS_ACT_TAKE|FOCUS_ACT_OWNED],"E: Steal");
-        strcpy(prompts[FOCUS_ACT_READ],"E: Read");strcpy(prompts[FOCUS_ACT_READ|FOCUS_ACT_OWNED],"E: Read");
+        labels=1;
+        if(!hud_setting("sTake",prompts[FOCUS_ACT_TAKE],sizeof(prompts[0])))strcpy(prompts[FOCUS_ACT_TAKE],"Take");
+        strcpy(prompts[FOCUS_ACT_TAKE|FOCUS_ACT_OWNED],"Steal");
+        strcpy(prompts[FOCUS_ACT_READ],"Read");strcpy(prompts[FOCUS_ACT_READ|FOCUS_ACT_OWNED],"Read");
     }
     code=FOCUS_ACT_TAKE;
     if(drop_aimed()<0){
@@ -4938,13 +5133,13 @@ int AW_ItemPrompt(char *line,int size,int *steal){
             return inventory_allowed()?container_prompt(&focus_rows[best],line,size,steal):0;
         if(best<0 || focus_rows[best].kind!='I')return 0;
         code=focus_rows[best].action&7;
+        if((code&FOCUS_ACT_OWNED) && !row_owned(&focus_rows[best]))code&=~FOCUS_ACT_OWNED;
         if((code&3)==FOCUS_ACT_READ && !aw_book_reader)code=FOCUS_ACT_TAKE|(code&FOCUS_ACT_OWNED);
         if((code&3)!=FOCUS_ACT_READ && !inventory_allowed())return 0;
     }
     if(!prompts[code][0])return 0;
     *steal=(code&FOCUS_ACT_OWNED)!=0;
-    Q_strcpy_bounded(line,prompts[code],(size_t)size);
-    return 1;
+    return AW_TextUsePrompt(prompts[code],line,size);   /* PROMPT-KEYS-BOUND-75: the bound use key, then the word */
 }
 /* PLANT-PICK-DIRECT-DEFAULT-69: the name of the aimed plant the AmiWind pick takes with the use key (aw_scene.c draws it
  * as an object's title with the mushrooms' action line), NULL for none; *OWNED 1 when picking it is theft (drawn red).
@@ -4955,7 +5150,7 @@ const char *AW_PlacedPlantHint(int *owned){
     if(owned)*owned=0;
     if(drop_aimed()>=0 || !labels_allowed() || !inventory_allowed() || (best=placed_target())<0 ||
        !plant_row(&focus_rows[best]) || container_lock(&focus_rows[best])>0)return NULL;
-    if(owned)*owned=focus_rows[best].owned!=0;
+    if(owned)*owned=row_owned(&focus_rows[best]);
     return focus_rows[best].name;
 }
 /* PICKUP-PLACED-58: the activate key on a placed item in reach takes it, as the original and OpenMW 0.51 do: its
@@ -4990,7 +5185,7 @@ int AW_PlacedBook(unsigned reference,char *id,int *owned){
     if(!id)return 0;
     id[0]=0;
     if(!row || !placed_id(reference,id))return 0;
-    if(owned)*owned=row->owned!=0;
+    if(owned)*owned=row_owned(row);
     return 1;
 }
 /* BOOK-READER-58: the reader's Take: the same path as E on the item (owned taking marked for CRIME-59).
@@ -5065,6 +5260,7 @@ static int placed_use(void){
         if(inventory_allowed() && AW_CrimeWerewolfRefuse("container"))return 1;
         /* TELEKINESIS-EFFECT-73: opened past the activation distance (its trap goes off at it); container_open takes it */
         use_far=inventory_allowed() && placed_aim>AW_ActivateDistance();
+        use_player=inventory_allowed();   /* LOCK-TRAP-PROMPT-WORDS-75: the player's own use (a lock may ready a pick) */
         return inventory_allowed()?container_open(&focus_rows[best]):1;   /* CONTAINER-WINDOW-59 */
     }
     /* ROOM-SCRIPTED-ACTIVATOR-NO-USE-68: a named activator under the crosshair whose script reads OnActivate gives it the
@@ -5102,13 +5298,17 @@ void AW_InventoryRefused(const char *name,const char *id,int32_t count){
 static int take_row(focus_row_t *row){
     aw_inventory_item_t item;char id[FOCUS_ID+1];
     if(!placed_id(row->reference,id) || !AW_InventoryRead(id,&item))return 0;
+    /* INVISIBILITY-NEVER-BROKEN-75: a pick-up ends the player's Invisibility, before the take and its theft
+     * (inventorywindow.cpp 838) */
+    if(aw_inventory_invisibility_break)aw_inventory_invisibility_break(NULL,"an item picked up");
     if(!AW_ItemAdd(&aw_state,item.id,1)){AW_InventoryRefused(row->name,item.id,1);return 1;}
-    if(!AW_ObjectTake(row->reference,row->owned)){AW_ItemAdd(&aw_state,item.id,-1);return 0;}
     /* CELL-CHANGES-59 slice 2: an owned item is stolen from its owner (the reference's owner, else its faction): the
      * pair (item, owner) on the world change list, kept wherever the item goes; STEAL-WITNESSED-NO-CRIME-61: the
-     * crime when a witness sees it (aw_crime.c) */
+     * crime when a witness sees it (aw_crime.c). OWNED-FACTION-RANK-GLOBAL-IGNORED-67: not while its owner lets the
+     * player have it (owner_now: a member at or above its rank, its global non-zero) */
     {
-        char owner[AW_LEDGER_STOLEN_ID+1];int faction,stolen=row->owned && container_owner(row->reference,owner,&faction);
+        char owner[AW_LEDGER_STOLEN_ID+1];int faction,stolen=row->owned && owner_now(row->reference,owner,&faction);
+        if(!AW_ObjectTake(row->reference,stolen)){AW_ItemAdd(&aw_state,item.id,-1);return 0;}
         if(stolen && aw_ledger_on)AW_LedgerStolenAdd(&aw_ledger,item.id,owner,faction,1);
         aw_state.inventory.initialized=1;
         /* PICKUP-NAME-ONLY-BOX-67; ITEM-NAMELESS-NOT-TAKEN-69: an item without a name is taken without a notice */
@@ -5124,6 +5324,7 @@ int AW_InventoryUse(void){
         /* CELL-CHANGES-59: a drop of the world change list comes back and its row goes */
         if((i=ledger_target())<0)return placed_use();
         if(AW_CrimeWerewolfRefuse("item"))return 1;   /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: a dropped item too */
+        if(aw_inventory_invisibility_break)aw_inventory_invisibility_break(NULL,"an item picked up");   /* take_row */
         if(!AW_LedgerPickup(&aw_state,&aw_ledger,map_drops[i].key)){
             AW_InventoryRefused(map_drops[i].label,NULL,1);return 1;}
         AW_UIPickupTaken(map_drops[i].label,1,3);AW_CombatEquipmentChanged();    /* the notice keeps its own copy */
@@ -5132,6 +5333,7 @@ int AW_InventoryUse(void){
     }
     i=inv_target();if(i<0)return placed_use();
     if(AW_CrimeWerewolfRefuse("item"))return 1;
+    if(aw_inventory_invisibility_break)aw_inventory_invisibility_break(NULL,"an item picked up");   /* take_row */
     {int count=(int)aw_state.inventory.dropped[i].count;   /* read before the pick-up empties the row */
      if(!AW_InventoryPickup(&aw_state,i)){
          AW_InventoryRefused(drop_label[i],aw_state.inventory.dropped[i].id,aw_state.inventory.dropped[i].count);return 1;}
@@ -5217,5 +5419,63 @@ int AW_InventoryDetect(const float at[3],float range,int want,
         if((bits=AW_InventoryDetectBits(aw_state.inventory.dropped[i].id))&want){visit(context,e->v.origin,0,bits);n++;}
     }
     return n;
+}
+/* BARTER-STOCK-OWNED-CONTAINERS-MISSING-75 (aw_inventory.h): a merchant's wares out of this place's rows. A row is
+ * this map's (no edict of another, as AW_InventoryDetect reads them), owned (its row flag, then its owner by the owner
+ * list or the loaded area, by record and never by faction: worldimp.cpp 2508 and 2529 compare the owner with the
+ * NPC's record id) and still in the world (not taken or disabled). A container's contents are its contents now (the
+ * data's with the world change list's; a levelled entry rolled as at its first open); an organic one is left out (the
+ * contents list's flag 4: the flora; worldimp.cpp 2504-2506 leaves out a container without capacity, the original's
+ * rule; the build's tables carry the organic flag, not the capacity). Nothing is kept: read when the page opens. */
+static int owned_by(unsigned reference,const char *owner){
+    char who[AW_LEDGER_STOLEN_ID+1];int faction=0;own_rule_t rule;   /* the rank and global rule (locks75): not asked here */
+    return container_owner(reference,who,&faction,&rule)>0 && !faction && same_id_ci(who,owner);
+}
+static const focus_row_t *owned_row(int i,const char *owner){
+    const focus_row_t *row=&focus_rows[i];
+    if((row->kind!='I' && row->kind!='C') || row->edict || !row->owned || AW_ObjectDisabled(row->reference))return NULL;
+    return owned_by(row->reference,owner)?row:NULL;
+}
+static int owned_place(const char *owner){
+    if(!owner || !owner[0] || !sv.active)return 0;
+    if(svs.maxclients==1 && svs.clients && svs.clients[0].edict)focus_refresh(svs.clients[0].edict);
+    return focus_rows && focus_world==sv.worldmodel;
+}
+int AW_InventoryOwnedWares(const char *owner,aw_owned_ware_t *out,int max){
+    int i,j,n=0,count,flags;char id[FOCUS_ID+1];aw_container_item_t items[AW_CONTAINER_ITEMS];const focus_row_t *row;
+    if(!out || max<1 || !owned_place(owner))return 0;
+    for(i=0;i<focus_count && n<max;i++){
+        if(!(row=owned_row(i,owner)))continue;
+        if(row->kind=='I'){   /* a placed thing: one (a take moves one, take_row) */
+            if(!placed_id(row->reference,id))continue;
+            Q_strcpy_bounded(out[n].id,id,sizeof(out[n].id));out[n].count=1;out[n].source=row->reference;out[n].loose=1;n++;
+            continue;
+        }
+        flags=0;
+        if((count=AW_ContainerContents(row->reference,items,AW_CONTAINER_ITEMS,&flags))<=0 || (flags&4))continue;
+        for(j=0;j<count && n<max;j++){
+            if(items[j].count<=0 || !items[j].id[0])continue;
+            Q_strcpy_bounded(out[n].id,items[j].id,sizeof(out[n].id));out[n].count=items[j].count;
+            out[n].source=row->reference;out[n].loose=0;n++;
+        }
+    }
+    return n;
+}
+int AW_InventoryOwnedTake(const char *owner,const char *id){
+    int i,j,pass,count,flags;char got[FOCUS_ID+1];aw_container_item_t items[AW_CONTAINER_ITEMS];const focus_row_t *row;
+    if(!id || !id[0] || !owned_place(owner))return 0;
+    for(pass=0;pass<2;pass++)   /* the containers first, then the loose things (containeritemmodel.cpp 126-157) */
+        for(i=0;i<focus_count;i++){
+            if(!(row=owned_row(i,owner)) || row->kind!=(pass?'I':'C'))continue;
+            if(pass){
+                if(!placed_id(row->reference,got) || !same_id_ci(got,id))continue;
+                return AW_ObjectTake(row->reference,0);   /* bought, not stolen: hidden and saved as taken */
+            }
+            flags=0;
+            if((count=AW_ContainerContents(row->reference,items,AW_CONTAINER_ITEMS,&flags))<=0 || (flags&4))continue;
+            for(j=0;j<count;j++)
+                if(items[j].count>0 && same_id_ci(items[j].id,id))return AW_ContainerChange(row->reference,id,-1,0)==1;
+        }
+    return 0;
 }
 #endif

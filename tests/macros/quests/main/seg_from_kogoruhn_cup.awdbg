@@ -1,0 +1,34 @@
+#% macro 1
+#% what: The start of an entry from the waypoint save kogoruhn_cup: in Kogoruhn's Dome of Pollock's Eve, A2_6_Incarnate 10, the cup and the corprus weepings carried, the silver war axe readied, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save kogoruhn_cup from quests/main/from_kogoruhn_orders_to_kogoruhn_cup
+#% place: map ri6560f30638 interior base cell "Kogoruhn, Dome of Pollock's Eve" local 3663.6 4009.3 17329.4 ref 381682 object misc_goblet_dagoth
+#% expect: map ri6560f30638; journal A2_6_Incarnate = 10; item misc_goblet_dagoth = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 36 (Morrowind.esm). The waypoint save kogoruhn_cup was written in the Dome
+# of Pollock's Eve after the cup and the corprus weepings were taken (rung 35). The silver war axe given at rung 16
+# (quests/main/seg_bow_kit) is still the weapon carried: it is readied and read, as the halls ahead hold flame atronachs
+# and a bonelord, which resist normal weapons (their spell immune to normal weapons). The level is read, not asserted.
+echo ladder start: from the waypoint save kogoruhn_cup in Kogoruhn's Dome of Pollock's Eve
+dbg logtofile r36-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map ri6560f30638
+assert journal A2_6_Incarnate = 10
+assert item misc_goblet_dagoth = 1
+assert item ingred_corprus_weepings_01 = 1
+assert item key_kogoruhn_sewer = 0
+assert health > 0
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

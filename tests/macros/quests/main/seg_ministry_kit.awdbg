@@ -22,14 +22,13 @@
 # (p_invisibility_e, Invisibility for 60 seconds) and one Scroll of Divine Intervention beside the one Caius gave. The
 # full-gameplay replacement: the same bought from a merchant, once a barter has a console word. tools/quest_ladder.py
 # reads the stage as a debug intervention, outside the ladder.
-echo ladder kit: two Open scrolls, two Invisibility potions and a second Divine Intervention scroll given (give-items)
+echo ladder kit: a third Open scroll and two Invisibility potions given (give-items), the second Open scroll and the second Divine Intervention scroll bought in rung 28 carried
 dbg logtofile r29-kit
-assert item sc_ondusisunhinging = 0
+assert item sc_ondusisunhinging = 1
+assert item sc_divineintervention >= 2
 assert item p_invisibility_e = 0
-player->additem sc_ondusisunhinging 2
+player->additem sc_ondusisunhinging 1
 waitfor item sc_ondusisunhinging = 2 timeout 10
 player->additem p_invisibility_e 2
 waitfor item p_invisibility_e = 2 timeout 10
-player->additem sc_divineintervention 1
-waitfor item sc_divineintervention >= 2 timeout 10
 assert health > 0

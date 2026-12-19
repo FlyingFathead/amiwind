@@ -26,6 +26,7 @@
 #include "aw_dial.h"
 #include "aw_listbox.h"
 #include <assert.h>
+#include <ctype.h>
 #include <math.h>
 #include <stdarg.h>
 #include <strings.h>
@@ -88,10 +89,63 @@ static int alch_command(void){alch_commands++;return 0;}
 /* the repair tool, its count and uses (the kind's condition), the list of things to repair, the list box */
 static aw_inventory_item_t hammer;static int hammers;static float hammer_condition=1;
 static int wares_given;static aw_dial_ware_t ware_rows[2];static int ware_max[2]={80,20},ware_now[2]={40,10};
-int AW_InventoryRead(const char *id,aw_inventory_item_t *out){if(strcmp(id,hammer.id))return 0;*out=hammer;return 1;}
-int32_t AW_StateGet(const aw_state_t *s,int kind,const char *id){
-    assert(s==&aw_state && kind==AW_ITEM);return !strcmp(id,hammer.id)?hammers:0;
+/* LOCK-TRAP-PROMPT-WORDS-75: the lockpick kinds carried (their records and counts), in the order the inventory hands
+ * them over (aw_inventory.c AW_InventoryCarried) */
+#define CARRIED_PICKS 4
+static aw_inventory_item_t carried_pick[CARRIED_PICKS];static int carried_count[CARRIED_PICKS],carried_kinds;
+static int carried_find(const char *id){int i;for(i=0;i<carried_kinds;i++)if(!strcmp(id,carried_pick[i].id))return i;return -1;}
+int AW_InventoryRead(const char *id,aw_inventory_item_t *out){
+    int i=carried_find(id);
+    if(i>=0){*out=carried_pick[i];return 1;}
+    if(strcmp(id,hammer.id))return 0;*out=hammer;return 1;
 }
+int32_t AW_StateGet(const aw_state_t *s,int kind,const char *id){
+    int i=carried_find(id);
+    assert(s==&aw_state && kind==AW_ITEM);
+    if(i>=0)return carried_count[i];
+    return !strcmp(id,hammer.id)?hammers:0;
+}
+static int carried_reads;
+int AW_InventoryCarried(void (*row)(void *ctx,int state_row,const aw_inventory_item_t *it,int file_row),void *ctx){
+    int i,n=0;
+    carried_reads++;
+    if(hammers>0){row(ctx,100,&hammer,-1);n++;}             /* a tool that is no lockpick: left out */
+    for(i=0;i<carried_kinds;i++)if(carried_count[i]>0){row(ctx,i,&carried_pick[i],-1);n++;}
+    row(ctx,200,NULL,-1);                                    /* a kind without a record: left out */
+    return n;
+}
+static void carry_pick(const char *id,const char *name,float quality,int count){
+    aw_inventory_item_t *it=&carried_pick[carried_kinds];
+    assert(carried_kinds<CARRIED_PICKS);
+    memset(it,0,sizeof(*it));snprintf(it->id,sizeof(it->id),"%s",id);snprintf(it->name,sizeof(it->name),"%s",name);
+    it->category=AW_INV_MISC;it->flags=AW_INV_TOOL|AW_INV_EQUIP|AW_INV_EQUIP_SUPPORTED;it->slots=1U<<AW_SLOT_RIGHT;
+    it->tool_kind=AW_TOOL_PICK;it->tool_quality=quality;it->health=25;
+    carried_count[carried_kinds++]=count;
+}
+/* the hands' goal field (up 1 for the weapon stance), magic ready, the key bindings (aw_hands.c, keys.c) */
+static eval_t hand_goal_field;
+eval_t *GetEdictFieldValue(edict_t *ed,char *field){
+    return ed==&player_edict && !strcmp(field,"aw_hand_goal")?&hand_goal_field:NULL;
+}
+int aw_magic_readied;
+char *keybindings[256];
+char *Key_KeynumToString(int keynum){
+    return keynum==K_MOUSE1?"MOUSE1":keynum==K_CTRL?"CTRL":keynum=='e'?"e":keynum=='f'?"f":"<KEY>";
+}
+/* PROMPT-KEYS-BOUND-75: aw_textdef.c's AW_TextKeyLabel (checked itself in tests/aga_worldui_test.c), the same rule over
+ * this fixture's bindings: the first key bound to COMMAND, its first letter upper and the rest lower */
+const char *AW_TextKeyLabel(const char *command,char *name,int size){
+    int k,i;const char *s;
+    for(k=0;k<256;k++){
+        if(!keybindings[k] || strcmp(keybindings[k],command) || !(s=Key_KeynumToString(k)) || !*s)continue;
+        for(i=0;s[i] && i<15 && i<size-1;i++)name[i]=(char)(i?tolower((unsigned char)s[i]):toupper((unsigned char)s[i]));
+        name[i]=0;return name;
+    }
+    return NULL;
+}
+/* the hooks the refused use goes through (aw_inventory.c, aw_hinged_door.c in the engine) */
+void (*aw_container_lock_refused)(unsigned reference);
+void (*aw_door_lock_refused)(unsigned reference);
 float AW_InventoryCondition(const char *id){assert(!strcmp(id,hammer.id));return hammer_condition;}
 static char mend_id[40];static int mend_row,mends;static float mend_share;
 int AW_InventorySetCondition(const char *id,float share){
@@ -191,6 +245,10 @@ int AW_DoorOwner(unsigned reference,char *owner,int size,int *faction){
     if(reference!=5000)return 0;
     snprintf(owner,(size_t)size,"thieves guild");*faction=1;return 1;
 }
+/* KEY-ONLY-LOCK-PICKABLE-75: the doors' and the containers' answer (aw_hinged_door.c, aw_inventory.c), set by the test */
+static int door_key_only,chest_key_only;
+int AW_DoorKeyOnly(unsigned reference){(void)reference;return door_key_only;}
+int AW_ContainerKeyOnly(unsigned reference){assert(reference==7000);return chest_key_only;}
 static int crimes;static char crime_owner[40];static int crime_faction;
 int AW_CrimeTrespass(const char *owner,int faction,int bed){
     assert(!bed);crimes++;snprintf(crime_owner,sizeof(crime_owner),"%s",owner);crime_faction=faction;return 0;
@@ -205,6 +263,12 @@ float AW_InventorySlotCondition(const aw_state_t *s,int slot){assert(s==&aw_stat
 int AW_InventorySlotSetCondition(aw_state_t *s,int slot,float value){
     assert(s==&aw_state && slot==AW_SLOT_RIGHT && value>=0 && value<=1);condition=value;return 1;
 }
+/* LOCK-TRAP-PROMPT-WORDS-75: the inventory's Equip into the right hand (aw_inventory.c), and whether ID is worn */
+static int equips;
+int AW_InventoryEquip(aw_state_t *s,const aw_inventory_item_t *it){
+    assert(s==&aw_state && (it->slots&(1U<<AW_SLOT_RIGHT)));held=*it;holding=1;condition=1;equips++;return 1;
+}
+int AW_InventoryEquipped(const aw_state_t *s,const char *id){assert(s==&aw_state);return holding && !strcmp(id,held.id);}
 static int stores,changes,removed,unequipped,taken;
 void AW_CombatEquipmentStore(void){stores++;}
 void AW_CombatEquipmentChanged(void){changes++;}
@@ -511,10 +575,133 @@ int main(void){
          }
      }
      aw_security_try=NULL;agility=50;luck=40;security=30;chest_level=chest_original=0;}
+    /* LOCK-TRAP-PROMPT-WORDS-75 (the maintainer's wording, 18 December 2026): the action line of a locked or trapped
+     * lock, the key first and one word, with what the player carries and has readied now; one state each. A tool is
+     * READIED when it is in the right hand with the hands up (aw_hand_goal 1) and magic is not: what the attack key
+     * works with (aw_combat.c player_strike). The use and attack keys are named as bound, as the controls menu writes
+     * them (no fixed key letter in a player's text, tests/test_tutorial_texts.py). Fails on the code
+     * before: there was no such line (a locked one read "Locked" whatever was carried or readied). */
+    {char l[48];
+     sv.active=true;sv_player=&player_edict;aw_magic_readied=0;hand_goal_field._float=1;
+     memset(keybindings,0,sizeof(keybindings));keybindings['f']="impulse 202";keybindings[K_MOUSE1]="+attack";
+     keybindings['e']="+aw_use";
+     holding=0;
+     /* a door or container that is neither: the use's own word after the use key */
+     assert(AW_SecurityLockPrompt(0,0,0,"Close",l,sizeof(l))==AW_LOCK_ACT_OPEN && !strcmp(l,"E: Close"));
+     /* nothing readied: locked, its key carried, trapped, both */
+     assert(AW_SecurityLockPrompt(1,0,0,"Open",l,sizeof(l))==AW_LOCK_ACT_OPEN && !strcmp(l,"E: Open"));
+     assert(AW_SecurityLockPrompt(1,0,1,"Open",l,sizeof(l))==AW_LOCK_ACT_UNLOCK && !strcmp(l,"E: Unlock"));
+     assert(AW_SecurityLockPrompt(0,1,0,"Open",l,sizeof(l))==AW_LOCK_ACT_OPEN && !strcmp(l,"E: Open"));
+     assert(AW_SecurityLockPrompt(1,1,0,"Open",l,sizeof(l))==AW_LOCK_ACT_OPEN && !strcmp(l,"E: Open"));
+     /* a lockpick readied: the attack key picks the lock, locked or locked and trapped; a trap alone is no work for it */
+     hold_pick(1,25,1);
+     assert(AW_SecurityLockPrompt(1,0,0,"Open",l,sizeof(l))==AW_LOCK_ACT_PICK && !strcmp(l,"Mouse1: Pick lock"));
+     assert(AW_SecurityLockPrompt(1,1,0,"Open",l,sizeof(l))==AW_LOCK_ACT_PICK && !strcmp(l,"Mouse1: Pick lock"));
+     assert(AW_SecurityLockPrompt(0,1,0,"Open",l,sizeof(l))==AW_LOCK_ACT_OPEN && !strcmp(l,"E: Open"));
+     /* its key carried still wins (its use takes the trap too) */
+     assert(AW_SecurityLockPrompt(1,1,1,"Open",l,sizeof(l))==AW_LOCK_ACT_UNLOCK && !strcmp(l,"E: Unlock"));
+     /* in the hand but not readied: the hands down, or magic ready (the attack casts) */
+     hand_goal_field._float=0;assert(AW_SecurityLockPrompt(1,0,0,"Open",l,sizeof(l))==AW_LOCK_ACT_OPEN);
+     hand_goal_field._float=1;aw_magic_readied=1;assert(AW_SecurityLockPrompt(1,0,0,"Open",l,sizeof(l))==AW_LOCK_ACT_OPEN);
+     aw_magic_readied=0;
+     /* the attack key as bound: another key, none at all */
+     keybindings[K_MOUSE1]=NULL;keybindings[K_CTRL]="+attack";
+     assert(AW_SecurityLockPrompt(1,0,0,"Open",l,sizeof(l))==AW_LOCK_ACT_PICK && !strcmp(l,"Ctrl: Pick lock"));
+     keybindings[K_CTRL]=NULL;
+     assert(AW_SecurityLockPrompt(1,0,0,"Open",l,sizeof(l))==AW_LOCK_ACT_PICK && !strcmp(l,"Attack: Pick lock"));
+     keybindings[K_MOUSE1]="+attack";
+     /* a probe readied: the attack key disarms the trap, trapped or locked and trapped; a lock alone is no work for it */
+     hold_probe(1,25,1);
+     assert(AW_SecurityLockPrompt(0,1,0,"Open",l,sizeof(l))==AW_LOCK_ACT_DISARM && !strcmp(l,"Mouse1: Disarm trap"));
+     assert(AW_SecurityLockPrompt(1,1,0,"Open",l,sizeof(l))==AW_LOCK_ACT_DISARM && !strcmp(l,"Mouse1: Disarm trap"));
+     assert(AW_SecurityLockPrompt(1,0,0,"Close",l,sizeof(l))==AW_LOCK_ACT_OPEN && !strcmp(l,"E: Close"));
+     /* the use key as bound too: on F, then on nothing */
+     keybindings['e']=NULL;keybindings['f']="+aw_use";
+     assert(AW_SecurityLockPrompt(1,0,1,"Open",l,sizeof(l))==AW_LOCK_ACT_UNLOCK && !strcmp(l,"F: Unlock"));
+     keybindings['f']=NULL;
+     assert(AW_SecurityLockPrompt(0,0,0,"Open",l,sizeof(l))==AW_LOCK_ACT_OPEN && !strcmp(l,"Use: Open"));
+     keybindings['e']="+aw_use";keybindings['f']="impulse 202";
+     /* too complex (sLockImpossible): the line still says the pick's work, and the attack key's try says the game's line,
+      * the fail sound, a use spent (chance (10 + 4 + 30) x 1 x 1.25 - 100 < 0) */
+     hold_pick(1,25,1);focus=AW_FOCUS_HINGED;door_level=door_original=100;door_story=0;trap=NULL;lock_calls=0;n=lines;
+     assert(AW_SecurityLockPrompt(1,0,0,"Open",l,sizeof(l))==AW_LOCK_ACT_PICK && !strcmp(l,"Mouse1: Pick lock"));
+     assert(aw_combat_player_tool() && lines==n+1 && !strcmp(line,"Lock too complex.") && !lock_calls);
+     assert(!strcmp(sound_path,"security/open_fail.wav") && AW_SecurityUsesLeft(condition,25)==24);
+     /* no room for the line: nothing written */
+     assert(AW_SecurityLockPrompt(1,0,0,"Open",l,8)==-1 && !l[0]);
+     /* E on a lock it does not open: the refusal's hooks are this file's */
+     assert(aw_container_lock_refused==aw_door_lock_refused && aw_door_lock_refused);
+     /* no lockpick carried: AmiWind's line in the game's message box, nothing equipped */
+     holding=0;carried_kinds=0;hammers=0;equips=0;cbufs=0;n=lines;
+     aw_door_lock_refused(200);
+     assert(lines==n+1 && !strcmp(line,"You don't have a lockpick.") && !equips && !cbufs && carried_reads==1);
+     aw_container_lock_refused(7000);assert(lines==n+2 && !strcmp(line,"You don't have a lockpick."));
+     /* a repair hammer is no lockpick */
+     hammers=1;aw_door_lock_refused(200);assert(lines==n+3 && !equips);hammers=0;
+     /* one kind carried (two apprentice's picks), the hands down: readied, equipped and the hands up (F's impulse), no
+      * line (AmiWind adaptation: the original leaves the readying to the inventory, which stays) */
+     carry_pick("pick_apprentice_01","Apprentice's Lockpick",1,2);hand_goal_field._float=0;stores=changes=0;
+     aw_door_lock_refused(200);
+     assert(equips==1 && holding && !strcmp(held.id,"pick_apprentice_01") && stores==1 && changes==1);
+     assert(cbufs==1 && !strcmp(cbuf,"impulse 202\n") && lines==n+3);
+     /* the hands up now: readied; E again does nothing more (the attack key picks it) */
+     hand_goal_field._float=1;cbufs=0;aw_container_lock_refused(7000);assert(equips==1 && !cbufs && lines==n+3);
+     /* in the hand with the hands down: only the hands up; with magic ready: the weapon stance (F from the spell stance) */
+     hand_goal_field._float=0;aw_door_lock_refused(200);assert(equips==1 && cbufs==1);
+     hand_goal_field._float=1;aw_magic_readied=1;cbufs=0;aw_door_lock_refused(200);assert(equips==1 && cbufs==1);
+     aw_magic_readied=0;
+     /* a probe in the hand on a locked door: the lockpick replaces it */
+     hold_probe(1,25,1);cbufs=0;aw_door_lock_refused(200);
+     assert(equips==2 && !strcmp(held.id,"pick_apprentice_01") && !cbufs);
+     /* several kinds: the short list, the best first; choosing one readies it */
+     carry_pick("pick_master","Master's Lockpick",1.3f,1);carry_pick("pick_journeyman_01","Journeyman's Lockpick",1.1f,3);
+     holding=0;n=boxes;
+     {int said=lines;aw_door_lock_refused(200);assert(lines==said);}
+     assert(boxes==n+1 && box.count==3 && !strcmp(box_title,"Ready a lockpick") && equips==2);
+     assert(!strcmp(box_labels[0],"Master's Lockpick\tQuality 1.30"));
+     assert(!strcmp(box_labels[1],"Journeyman's Lockpick\tQuality 1.10"));
+     assert(!strcmp(box_labels[2],"Apprentice's Lockpick\tQuality 1.00"));
+     hand_goal_field._float=0;cbufs=0;box.chosen(box.ctx,0);
+     assert(equips==3 && holding && !strcmp(held.id,"pick_master") && cbufs==1 && !strcmp(cbuf,"impulse 202\n"));
+     /* the console's status counts them */
+     argv1="security";AW_SecurityCommand(1);argv1=NULL;
+     carried_kinds=0;holding=0;hand_goal_field._float=0;sv.active=false;sv_player=NULL;
+     memset(keybindings,0,sizeof(keybindings));door_level=door_original=0;}
     /* the console: the status, and the pick as the strike key would make it */
     hold_pick(5,25,1);focus=AW_FOCUS_HINGED;door_level=20;lock_calls=0;
     argv1="security";AW_SecurityCommand(1);assert(lock_calls==0);
     argv1="pick";AW_SecurityCommand(1);assert(lock_calls==1 && lock_ref==200);
+    argv1=NULL;
+    /* KEY-ONLY-LOCK-PICKABLE-75 (OpenMW 0.53 security.cpp pickLock 32-35: a lock of level 0 is backed out of; its
+     * cellref is locked by its key: spelleffects.cpp 1302-1304, Open of any magnitude opens it; 1277-1285, Lock of any
+     * magnitude above 0 locks it): a lock held by its key alone, which the engine holds at level 1 (the Assemanu Shrine's
+     * two doors, the Ravel and Dralas tomb chests), is not picked: no use spent, no roll, no line, no sound, no
+     * trespass against its owner; an Open spell opens it whatever its magnitude, and a Lock spell of 1 locks it at 1,
+     * a lock the pick can then try. Fails on the code before: the pick tried it at level 1 (always opened, a use spent,
+     * a trespass against its owner), Open 0 failed on it, Lock 1 did nothing. */
+    {aw_spell_effect_t e[2];int sounds_before,lines_before,crimes_before;
+     hold_pick(5,25,1);focus=AW_FOCUS_HINGED;door_level=1;door_original=1;door_story=0;door_key_only=1;trap=NULL;
+     lock_calls=0;sounds_before=sounds;lines_before=lines;crimes_before=crimes;
+     assert(aw_combat_player_tool());
+     if(lock_calls || condition!=1 || sounds!=sounds_before || lines!=lines_before || crimes!=crimes_before){
+         printf("key-only door picked: lock calls %d, condition %g, sounds +%d, lines +%d\n",lock_calls,(double)condition,
+                sounds-sounds_before,lines-lines_before);
+         return 1;
+     }
+     /* the owned key-only container: the same, and no trespass against its owner */
+     focus=AW_FOCUS_THING;chest_level=1;chest_original=0;chest_owned=1;chest_key_only=1;
+     assert(aw_combat_player_tool() && !lock_calls && condition==1 && crimes==crimes_before && lines==lines_before);
+     /* once the key, a script or a spell has changed the lock (the stand-in answers 0), the pick tries level 1 */
+     chest_key_only=0;srand(seed_at_most(50));
+     assert(aw_combat_player_tool() && lock_calls==1 && lock_ref==7000 && crimes==crimes_before+1);
+     /* Open of magnitude 0 on the key-only chest opens it (level 0 <= 0, locked) */
+     memset(e,0,sizeof(e));e[0].effect=13;e[0].range=AW_RANGE_TOUCH;e[0].magnitude_min=e[0].magnitude_max=0;
+     chest_key_only=1;chest_level=1;lock_calls=0;
+     assert(aw_cast_touch_lock(e,1) && lock_calls==1 && lock_lock==0 && !strcmp(line,"Your spell has unlocked its target."));
+     /* Lock 1 on it locks it at 1 (0 < 1) */
+     e[0].effect=12;e[0].magnitude_min=e[0].magnitude_max=1;chest_level=1;chest_key_only=1;lock_calls=0;
+     assert(aw_cast_touch_lock(e,1) && lock_calls==1 && lock_lock==1 && lock_level==1);
+     door_key_only=chest_key_only=0;chest_owned=0;chest_level=chest_original=0;door_level=door_original=0;}
     printf("security glue ok\n");
     return 0;
 }

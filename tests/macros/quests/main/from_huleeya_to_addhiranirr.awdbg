@@ -1,13 +1,13 @@
 #% macro 1
-#% what: From the waypoint save huleeya: Addhiranirr in the St. Olms Underworks, the Census and Excise agent told she left, her thanks and the Sixth House cult, kept over addhiranirr
+#% what: From the save huleeya: Progress of Truth bought from Jobasha, Addhiranirr in the St. Olms Underworks, the informant told she left, her thanks and the Sixth House cult, kept over addhiranirr
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, DBG-PATHFIND-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, DBG-PATHFIND-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: waypoint
 #% start: save huleeya from quests/main/from_mehra_milo_to_huleeya
-#% place: map vqi016 interior base cell "Vivec, Jobasha's Rare Books" ref 218138 object "jobasha"
+#% place: map vqi016 interior base cell "Vivec, Jobasha's Rare Books" local 220.7 -35.9 -102.1 ref 218138 object "jobasha"
 #% place: map vqi016 interior base cell "Vivec, Jobasha's Rare Books" local 128 96 -160 ref 218155 object "door to the Foreign Quarter Lower Waistworks"
 #% place: map vqi007 interior base cell "Vivec, Foreign Quarter Lower Waistworks" local 4288 2688 13440 ref 216218 object "door to the waist walkway"
 #% place: map vivec_city exterior base cell "4,-12" local 3777 6378 1887 global 36545 -91926 1887 ref 137082 object "door to the St. Olms Waistworks"
@@ -17,7 +17,7 @@
 #% place: map voi016 interior base cell "Vivec, St. Olms Underworks" local 6608 928 400 ref 424780 object "door up to the St. Olms Canalworks"
 #% place: map voi008 interior base cell "Vivec, St. Olms Canalworks" local 2943 -212 256 ref 203509 object "door to the St. Olms Waistworks"
 #% place: map voi024 interior base cell "Vivec, St. Olms Waistworks" local 550 248 -87 ref 294922 object "duvianus platorius"
-#% expect: journal A1_6_AddhiranirrInformant = 45; journal A1_V_VivecInformants = 1; health > 0
+#% expect: journal A1_6_AddhiranirrInformant = 45; journal A1_V_VivecInformants = 1; item bk_progressoftruth = 1; health > 0
 #% budget: 6000
 #% last-pass: unrecorded
 #% saves: addhiranirr
@@ -25,7 +25,9 @@
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 11 and the third of Caius's three Vivec informants
 # (Morrowind.esm, quest A1_6_AddhiranirrInformant). It starts from the save huleeya that
 # quests/main/from_mehra_milo_to_huleeya leaves (the harness loads it first: tests/macros/README.md, "Running one").
-# The stages: start (seg_from_huleeya); underworks (six legs on foot from Jobasha's: the five doors below, then
+# The stages: start (seg_from_huleeya); truthbook (seg_buy_truth_book: a copy of Progress of Truth bought on
+# Jobasha's Barter page, the book Caius asks for before the report of rung 12; MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75,
+# since v0.0.75, a buy stage, played); underworks (six legs on foot from Jobasha's: the five doors below, then
 # seg_addhiranirr_duvianus's walk to her) and addhiranirr (her topic Census and Excise agent, 12); duvianus (three
 # legs up: two doors, then seg_duvianus_lie's walk to him) and lie (the lie that she took a gondola to the mainland,
 # 15); back (three legs down: two doors, then seg_addhiranirr_thanks's walk to her), thanks and sixth (her greeting
@@ -46,13 +48,15 @@
 # rules over the original's grids, Morrowind.esm). The last stretches to her: 96, 143, 339 (325 flat, the door 94 above
 # the walkway point as placed), 141, 177 and 55 units, the routes a step in the shop, then about 3649, 25324, 2547, 1997
 # and 1591; up: 310 (148 flat, the door 272 above the grid's last point), 81 and 49, the routes 1591, 1997 and 1906;
-# down: 141, 177 and 55, the routes 2001, 1997 and 1591. The legs go by auto (the teleport where the walk cannot go on,
-# declared in the shortcuts row), so a run goes on to the talks while the verdict fails the road by the leg's number.
+# down: 141, 177 and 55, the routes 2001, 1997 and 1591. Every leg walks (walk path), never the teleport
+# (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75): a leg the walk cannot finish fails by name after its tries, and
+# the verdict names it (walk_from 1).
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_huleeya
+call quests/main/seg_buy_truth_book
 call quests/main/seg_door_leg underworks 1 6 218155 vqi007 "Jobasha's door to the Foreign Quarter Lower Waistworks, reference 218155"
 call quests/main/seg_door_leg underworks 2 6 216218 vivec_city "the Lower Waistworks' door out to the waist walkway of cell 3,-10, reference 216218"
 call quests/main/seg_door_leg underworks 3 6 137082 voi024 "over the canal walkways to the St. Olms waist walkway and the Waistworks' north door, reference 137082"

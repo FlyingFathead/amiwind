@@ -1,20 +1,21 @@
 #% macro 1
-#% what: Hassour Zainsubani found in the Ald Skar Inn in Ald'ruhn and asked his business, the Ashlanders' gift customs and a thoughtful gift: he loves poetry
+#% what: Hassour Zainsubani in the Ald Skar Inn in Ald'ruhn asked his business, the Ashlanders' gift customs and a thoughtful gift: he loves poetry
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map ri62eedf6bdd interior base cell "Ald-ruhn, Ald Skar Inn" local 752.0 -1505.4 -226.9 ref 294909 object "hassour zainsubani"
+#% place: map ri62eedf6bdd interior base cell "Ald-ruhn, Ald Skar Inn" local 188.0 -376.4 -56.7 ref 294909 object "hassour zainsubani"
 #% expect: journal A1_11_ZainsubaniInformant = 20; health > 0
-#% budget: 1500
+#% budget: 900
 #% last-pass: unrecorded
 #% end
-# DBG-PLAYTHROUGH-73, rung 13 (Morrowind.esm, quest A1_11_ZainsubaniInformant). Stage aldskar: one leg from Balmora to
-# Hassour Zainsubani (reference 294909) in the Ald Skar Inn (map ri62eedf6bdd), the teleport fallback (declared: the
-# silt strider's travel menu cannot be chosen from a script yet, DBG-TRAVEL-RIDE-SCRIPTED-74). Stage customs: his
+# DBG-PLAYTHROUGH-73, rung 13 (Morrowind.esm, quest A1_11_ZainsubaniInformant). Hassour Zainsubani (reference 294909)
+# stands in the Ald Skar Inn (map ri62eedf6bdd); the way to him is quests/main/seg_strider_to_aldruhn and
+# quests/main/seg_aldskar_road, walked and the silt strider ridden (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75; up
+# to v0.0.74 one teleported leg from Balmora). Stage customs: his
 # greeting (INFO 2099173394134409, no change) names business; business with the index at 1 is INFO
 # 3224919880373231894 (Choice: 1 the gift customs, 2 the Nerevarine cult, 3 everything, which angers him); choice 1 is
 # INFO 18391127743166232332 (no result, names a thoughtful gift); thoughtful gift is then INFO 3002928192381218202
@@ -25,21 +26,11 @@
 # click, four frames a click. A link needs no scroll and works the same on an image with that fix or without it.
 # So a thoughtful gift is asked by its link in the
 # gift customs' answer (INFO 18391127743166232332, "a thoughtful gift is a sign"); business sorts near the top.
-echo ladder aldskar: leg 1 of 1, Hassour Zainsubani in the Ald Skar Inn in Ald'ruhn, reference 294909
-until line "goto: done: reached" tries 4
-if hostile
-dbg fightallhostiles once
-waitfor line "killed, " timeout 300
-end
-dbg goto ref 294909 auto path
-waitfor line "goto: done" timeout 600
-end
-waitfor loaded timeout 300
 echo ladder customs: Hassour Zainsubani asked his business, the gift customs and a thoughtful gift
 waitfor alive "hassour zainsubani" timeout 30
 assert map ri62eedf6bdd
 assert journal A1_11_ZainsubaniInformant = 1
-dbg interact ref 294909 auto path
+dbg interact ref 294909 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg autodialogue guided topic:business

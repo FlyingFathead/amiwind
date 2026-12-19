@@ -171,7 +171,8 @@ int AW_FightSwingMove(int swings,signed char *forward,signed char *side){
 }
 static const char *const phase_words[AW_FIGHT_PHASES]={"readying the weapon","turning to it","approaching",
     "sidestepping","stepping back","blocking","striking","swinging","letting go of the button",
-    "aiming (the crosshair is not on it)","walking round it (something is in the line)"};
+    "aiming (the crosshair is not on it)","walking round it (something is in the line)",
+    "knocked down (waiting to get up)"};
 const char *AW_FightPhaseWord(int phase){return phase>=0 && phase<AW_FIGHT_PHASES?phase_words[phase]:"unknown";}
 /* the walk round the target for a clear line: the line's way, which the walk turns back (AW_FightArcStep,
  * FIGHTALL-ALLY-IN-LINE-STALL-74) */
@@ -179,6 +180,8 @@ static signed char line_side(const aw_fight_view_t *v){return (signed char)(v->l
 void AW_FightDecide(const aw_fight_view_t *v,aw_fight_move_t *m){
     float yaw=v->yaw_error<0?-v->yaw_error:v->yaw_error,pitch=v->pitch_error<0?-v->pitch_error:v->pitch_error;
     memset(m,0,sizeof(*m));
+    /* knocked down or paralysed: nothing pressed or held until the player is up (aw_fight.h aw_fight_view_t down) */
+    if(v->down){m->phase=AW_FIGHT_PHASE_DOWN;return;}
     /* a swing under way: the button held to its hit (a held button is a full-strength blow), standing (its attack was
      * read at its start); a target that steps out of reach is followed */
     if(v->hands==3){
@@ -233,18 +236,32 @@ void AW_FightDecide(const aw_fight_view_t *v,aw_fight_move_t *m){
     AW_FightSwingMove(v->swings,&m->forward,&m->side);
     m->attack=1;m->phase=AW_FIGHT_PHASE_STRIKE;
 }
-/* FIGHTALL-ALLY-IN-LINE-STALL-74 (aw_fight.h aw_fight_line_t) */
+/* FIGHTALL-ALLY-IN-LINE-STALL-74 (aw_fight.h aw_fight_line_t); FIGHTALL-ALLY-IN-LINE-STALL-74: the stretches add up until the
+ * target is hurt. Before, a clear read and the target stepping past the reach each set the whole line back to nothing. */
 float AW_FightLineStep(aw_fight_line_t *l,double now,int read,int blocked,int away,const float *target,float reach){
-    double t;
-    if(l->on && reach>0){
-        float dx=target[0]-l->spot[0],dy=target[1]-l->spot[1];
-        if(dx*dx+dy*dy>reach*reach)memset(l,0,sizeof(*l));   /* the target went elsewhere: a new line */
+    if(l->on){                                       /* the stretch going: its time into the total */
+        if(now>l->at)l->held+=(float)(now-l->at);
+        l->at=now;
+        if(reach>0){
+            float dx=target[0]-l->spot[0],dy=target[1]-l->spot[1];
+            if(dx*dx+dy*dy>reach*reach)l->on=0;      /* the target went elsewhere: a new stretch, the total kept */
+        }
     }
-    if(read && !blocked){memset(l,0,sizeof(*l));return 0;}
-    if(read && !l->on){l->on=1;l->since=now;l->spot[0]=target[0];l->spot[1]=target[1];l->way=away<0?-1:1;}
+    if(read && !blocked){l->on=0;return 0;}          /* clear: a strike may go; the total and the walk's tries kept */
+    if(read && !l->on){
+        l->on=1;l->since=l->at=now;l->spot[0]=target[0];l->spot[1]=target[1];
+        if(!l->round)l->way=away<0?-1:1;             /* the walk round, once begun, keeps its way ... */
+        else l->round=2;                             /* ... and takes its bearing afresh (AW_FightArcStep) */
+    }
     if(!l->on)return 0;
-    t=now-l->since;
-    return t>.001?(float)t:.001f;
+    return l->held>.001f?l->held:.001f;
+}
+void AW_FightLineHurt(aw_fight_line_t *l){memset(l,0,sizeof(*l));}
+/* FIGHTALL-ALLY-IN-LINE-STALL-74 (aw_fight.h) */
+int AW_FightLineVerdict(int pick,int blow){
+    int pick_ok=pick==AW_FIGHT_HOLDS_TARGET || pick==AW_FIGHT_HOLDS_FOE,blow_ok=blow==AW_FIGHT_HOLDS_TARGET || blow==AW_FIGHT_HOLDS_FOE;
+    if(!pick_ok || !blow_ok)return AW_FIGHT_LINE_BLOCKED;   /* an ally, a bystander, the world or no one in it */
+    return pick==AW_FIGHT_HOLDS_FOE || blow==AW_FIGHT_HOLDS_FOE?AW_FIGHT_LINE_FOE:AW_FIGHT_LINE_CLEAR;
 }
 int AW_FightLineAway(const float *from,const float *to,const float *in_way){
     float fx,fy,dx,dy;
@@ -266,6 +283,8 @@ int AW_FightArcStep(aw_fight_line_t *l,const float *fighter,const float *target,
         l->round=1;l->turns=0;l->bearing=bearing;l->walked=l->best=l->still=l->played=0;
         return l->way;
     }
+    /* resumed in a new stretch (the line read clear in between): its way and tries kept, its bearing from here */
+    if(l->round!=1){l->round=1;l->bearing=bearing;return l->way;}
     step=AW_FightAngleError(bearing,l->bearing)*(float)l->way;
     l->bearing=bearing;
     if(!walking || !(dt>0))return l->way;           /* a frame not walking round (a swing, a turn) is not judged */
@@ -292,6 +311,34 @@ float AW_FightAimHeight(int creature,float feet,float top,int body_known,float b
 }
 int AW_FightNoSwing(int presses,float seconds){
     return presses>=AW_FIGHT_NO_SWING_PRESSES && seconds>=AW_FIGHT_NO_SWING_TIME;
+}
+int AW_FightDownTooLong(float seconds){return seconds>=AW_FIGHT_DOWN_LIMIT;}
+int AW_FightAllyNear(const float to[2],const float forward[2],float radius,float half,float reach,float margin){
+    float f=to[0]*forward[0]+to[1]*forward[1],s=to[0]*forward[1]-to[1]*forward[0],d=(float)sqrt(to[0]*to[0]+to[1]*to[1]);
+    if(!(margin>0))margin=0;
+    if(margin>AW_FIGHT_ALLY_MARGIN)margin=AW_FIGHT_ALLY_MARGIN;
+    if(s<0)s=-s;
+    if(d-radius-half>reach+margin)return 0;            /* too far to come into reach before the hit */
+    if(f<-(radius+margin))return 0;                     /* behind the player, too far to come round in front */
+    return s-radius<=AW_FIGHT_COLUMN_SLACK+margin;      /* in the crosshair's column, or near it */
+}
+/* The arcsine in degrees of S (clamped to -1..1) through atan2 and sqrt: the libm asin reaches __ieee754_asin, whose
+ * instructions the 68040 does not implement (the engine build's FPU check refused it, gate 18120 of the v0.0.75-dev3
+ * line, 2026-12-18); atan2, as AW_FightTurnOff already used, passes that check. */
+float AW_FightAsinDeg(float s){
+    if(s>=1)return 90;
+    if(s<=-1)return -90;
+    return (float)(atan2(s,sqrt(1.0-(double)s*s))*57.29578);
+}
+float AW_FightTurnOff(const float to[2],float yaw,float radius,float cone_deg){
+    float d=(float)sqrt(to[0]*to[0]+to[1]*to[1]),bearing=(float)(atan2(to[1],to[0])*57.29578),wide,off;
+    wide=d>radius?AW_FightAsinDeg(radius/d):90;
+    off=cone_deg+wide+5;
+    /* her side of the view: left (bearing above the heading) turns the view right, and the other way */
+    yaw=AW_FightAngleError(bearing,yaw)>=0?bearing-off:bearing+off;
+    while(yaw<0)yaw+=360;
+    while(yaw>=360)yaw-=360;
+    return yaw;
 }
 static const char *const hands_words[5]={"down","drawing","ready","swinging","lowering"};
 const char *AW_FightHandsWord(int hands){return hands>=0 && hands<5?hands_words[hands]:"unknown";}
@@ -383,7 +430,8 @@ static const char *const end_words[AW_FIGHT_ENDS]={"going","killed","looted","do
     "the game never got the keys (the console or a window stayed open)","its body did not open",
     "an item is not on the body","gone from the place","a ranged weapon is readied (the melee moves only)",
     "the attack button gave no swing (the reason line above)","the weapon stance did not come (the reason line above)",
-    "the crosshair never came onto it (something stays in the way)"};
+    "the crosshair never came onto it (something stays in the way)",
+    "the player stayed knocked down or paralysed (the reason line above)"};
 const char *AW_FightEndWords(int end){return end>=0 && end<AW_FIGHT_ENDS?end_words[end]:"unknown";}
 int AW_FightEndOk(int end){return end==AW_FIGHT_KILLED || end==AW_FIGHT_LOOTED || end==AW_FIGHT_DONE;}
 

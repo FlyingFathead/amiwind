@@ -18,10 +18,8 @@
 # of Gnaar Mok asked about Ilunibi next.
 echo ladder raesakept: the journal over a quicksave and its load after Raesa Pullia's report, the waypoint save raesa_report
 dbg logtofile r19-raesakept
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 dbg screenshot after-load
 assert map rib1fd0c30b5
@@ -29,7 +27,7 @@ assert journal A1_1_FindSpymaster = 18
 assert journal A2_1_MeetSulMatuul = 60
 assert journal A2_2_6thHouse = 10
 assert item bonebiter_bow_unique = 1
-assert item gold_001 >= 800
+assert item gold_001 >= 825
 dbg quest A2_2_6thHouse
 waitfor line "stage 10 now, active" timeout 10
 waitfor alive "raesa pullia" timeout 30

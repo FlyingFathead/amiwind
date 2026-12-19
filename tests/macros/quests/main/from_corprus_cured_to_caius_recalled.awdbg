@@ -2,32 +2,51 @@
 #% what: From the waypoint save corprus_cured: back to Caius Cosades, recalled to the Imperial City; promoted to Operative, his gold, clothes and ring, his last orders, kept over caius_recalled
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: waypoint
 #% start: save corprus_cured from quests/main/from_yagrum_boots_to_corprus_cured
-#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 4133.9 4895.7 14842.7 ref 370589 object "divayth fyr"
+#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 1033.5 1223.9 3710.7 ref 370589 object "divayth fyr"
+#% place: map rie868f5df61 interior base cell "Tower of Tel Fyr, Onyx Hall" local 23.9 59.8 10.4 ref 370824 object ex_t_door_02
+#% place: map vf2380 exterior base cell "18,3" region "Azura's Coast Region" global 148992.0 27624.0 704.0 ref 47977 object Ex_imp_loaddoor_02
+#% place: map rib0a7ba650e interior base cell "Sadrith Mora, Wolverine Hall: Mage's Guild" local -17.5 108.6 16.5 ref 385404 object "iniel"
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
 #% expect: map bmcaius; journal A2_4_MiloGone = 1; journal A2_4_MiloCaiusGone = 5; item caius_ring = 1; health > 0
-#% budget: 1800
-#% last-pass: unrecorded
+#% budget: 9000
+#% last-pass: v0.0.75-dev2 e1f5daf21 2026-12-18 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf
 #% saves: caius_recalled
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 27 (Morrowind.esm, quests A2_4_MiloCaiusGone 5 and
 # A2_4_MiloGone 1, Mehra Milo and the Lost Prophecies begun). It starts from the save corprus_cured that
 # quests/main/from_yagrum_boots_to_corprus_cured leaves, beside Divayth Fyr in the Hall of Fyr (the harness loads it
-# first: tests/macros/README.md, "Running one"). The stages: start (seg_from_corprus_cured); caiusback, operative and
-# recalled (seg_caius_recalled: the road back to Caius in Balmora, the teleport fallback, declared; his greeting tells
+# first: tests/macros/README.md, "Running one"). The stages: start (seg_from_corprus_cured); towerout (down from Divayth
+# Fyr's floor by a drop, the hall's path grid in two parts, to the door to the Onyx Hall; out of the tower; a run and a
+# swim back over Zafirbel Bay to Wolverine Hall and up to its Mages Guild); guideroad (to the guild guide Iniel,
+# walked); guideback (seg_guide_iniel_to_balmora: her Travel row to the guild hall of Balmora, the gold read before and
+# after); caiusback (out of the guild, Caius's door and Caius, walked), operative and recalled (seg_caius_recalled: his
+# greeting tells
 # of his recall and names the promotion to Operative, asked by its link: 750 gold, his clothes and his ring,
 # A2_4_MiloCaiusGone 5; then his orders: the promotion to Operative, A2_4_MiloGone 1, Mehra Milo's note made ready and
 # Mehra Milo moved to the Ministry of Truth); recalledkept (seg_kept_caius_recalled: the journal over a quicksave and
-# its load, the waypoint save caius_recalled). tools/quest_ladder.py has it in QUESTS.
+# its load, the waypoint save caius_recalled). MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the way back is
+# played; Caius's three Levitation potions are spent at Tel Fyr (rungs 24 to 26), so the way down from Divayth Fyr's
+# floor is the player's drop of about 500 units, and the bay is swum: both NOT CHECKED in play; up to v0.0.74 one
+# teleported leg. tools/quest_ladder.py has it in QUESTS.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_corprus_cured
+call quests/main/seg_walked_door_leg towerout 1 5 370712 rie868f5df61 "down from Divayth Fyr's floor, a drop to the floor of the Hall of Fyr's door, then the door to the Onyx Hall, reference 370712" r27-towerout-leg1
+call quests/main/seg_walked_door_leg towerout 2 5 370824 vf2244 "the Onyx Hall's door out of Tel Fyr, reference 370824" r27-towerout-leg2
+call quests/main/seg_logged_run_leg towerout 3 5 47977 "north-east over Zafirbel Bay to Wolverine Hall's ground door, reference 47977, cell 18,3" r27-towerout-leg3
+call quests/main/seg_walked_door_leg towerout 4 5 47977 ri1fde52a8fa "Wolverine Hall's ground door used, reference 47977" r27-towerout-leg4
+call quests/main/seg_walked_door_leg towerout 5 5 361234 rib0a7ba650e "up through Wolverine Hall to the Mages Guild's door, reference 361234" r27-towerout-leg5
+call quests/main/seg_logged_walk_leg guideroad 1 1 385404 "the guild guide Iniel in the guild hall of Wolverine Hall, reference 385404" r27-guideroad-leg1
+call quests/main/seg_guide_iniel_to_balmora
+call quests/main/seg_walked_door_leg caiusback 1 3 41910 balmora "the Balmora guild's door out to the street, reference 41910" r27-caiusback-leg1
+call quests/main/seg_walked_door_leg caiusback 2 3 32637 bmcaius "across Balmora to the door of the house of Caius Cosades, reference 32637, cell -2,-2" r27-caiusback-leg2
 call quests/main/seg_caius_recalled
 call quests/main/seg_kept_caius_recalled
 call quests/main/seg_end

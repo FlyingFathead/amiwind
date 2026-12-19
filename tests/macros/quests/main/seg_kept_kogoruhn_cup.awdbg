@@ -1,0 +1,47 @@
+#% macro 1
+#% what: The journal, the tokens and the potions over a quicksave and its load in Kogoruhn's Dome of Pollock's Eve: A2_6_Incarnate at 10, the cup, the weepings and Restore Health carried; the save kogoruhn_cup
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri6560f30638 interior base cell "Kogoruhn, Dome of Pollock's Eve" local 3663.6 4009.3 17329.4 ref 381682 object misc_goblet_dagoth
+#% expect: map ri6560f30638; journal A2_6_Incarnate = 10; item misc_goblet_dagoth = 1; item p_restore_health_s >= 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: kogoruhn_cup
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 35, rung 9 of the ladder: the journal, the copies and the two tokens over a
+# quicksave and its load in the Dome of Pollock's Eve. The quicksave written here is the waypoint save kogoruhn_cup, from
+# which the way down through Kogoruhn to the Shadow Shield starts. Since v0.0.75 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) the
+# Standard Restore Health potions bought from Nibani Maesa at the rung's start are read back as carried too (at least
+# one: the fight with Dagoth Girer may have drunk some), as rung 36 starts from them (quests/main/seg_ulen_kit).
+echo ladder cupkept: the journal and the two tokens over a quicksave and its load in the Dome of Pollock's Eve, the waypoint save kogoruhn_cup
+dbg logtofile r35-cupkept
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri6560f30638
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 50
+assert journal A2_4_Milo_hola_go = 1
+assert journal A2_6_Incarnate = 10
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+assert item misc_goblet_dagoth = 1
+assert item ingred_corprus_weepings_01 = 1
+assert item p_restore_health_s >= 1
+dbg quest A2_6_Incarnate
+waitfor line "stage 10 now, active" timeout 10
+assert health > 0

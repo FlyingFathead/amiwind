@@ -1,0 +1,43 @@
+#% macro 1
+#% what: Two Open scrolls and a Divine Intervention scroll bought on Galbedir's Barter page in the Balmora Guild of Mages, for Mehra Milo's door and the Ministry of Truth
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -137.4 -18.3 3.4 ref 67621 object "galbedir"
+#% expect: map bmmages; item sc_ondusisunhinging >= 3; item sc_divineintervention >= 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage scrollbuy of quests/main/from_caius_recalled_to_ministry_key
+# (rung 28), a buy stage, played: up to v0.0.74 rung 28 had one Open scroll given and rung 29 two more and a second
+# Divine Intervention scroll. What the masters say (Morrowind.esm): Galbedir (reference 67621, the Balmora Guild of
+# Mages, class Enchanter Service) carries sc_ondusisunhinging x-2 (Scroll of Ondusi's Unhinging, Touch Open 40 to 60,
+# value 73) and sc_divineintervention x-2 (value 63) in his own record; the guild is on the way from Caius's house to
+# the silt strider. Both Open scrolls he has are bought (Mehra Milo's door in rung 28, the Prison Keep's door in rung
+# 29) and one Divine Intervention scroll (the second one rung 29 needs, Mehra Milo's escape and the player's). With Ilen Faveran's, bought before in the Balmora Temple, they are the three the Ministry needs. The walk to him is on the guild's path grid;
+# dbg barter buy chooses the Barter row and the ware's row with the window's own keys and the page's trade takes the
+# gold (DBG-BARTER-BUY-BY-SCRIPT-75); Goodbye closes the window.
+echo ladder scrollbuy: two Open scrolls and a Divine Intervention scroll bought on Galbedir's Barter page, reference 67621
+dbg logtofile r28-scrollbuy
+waitfor alive "galbedir" timeout 30
+assert map bmmages
+assert item sc_ondusisunhinging = 1
+dbg interact ref 67621 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot scrollbuy-talk
+dbg barter status
+dbg barter buy sc_ondusisunhinging 2
+waitfor line "barter: buy: done: 2 sc_ondusisunhinging " timeout 30
+dbg barter buy sc_divineintervention 1
+waitfor line "barter: buy: done: 1 sc_divineintervention " timeout 30
+waitfor item sc_ondusisunhinging >= 3 timeout 10
+waitfor item sc_divineintervention >= 1 timeout 10
+dbg screenshot scrollbuy-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

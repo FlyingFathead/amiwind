@@ -1,16 +1,18 @@
 #% macro 1
-#% what: The rung after Sharn's notes: back to Caius Cosades, the notes handed over under orders and the promotion in the Blades, then his present under Blades Apprentice
+#% what: The rung after Sharn's notes: walked back to Caius Cosades, the notes handed over under orders and the promotion in the Blades, then his present under Blades Apprentice
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 488.0 -1675.8 -727.3 ref 67617 object "sharn gra-muzgob"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 122.0 -419.0 -181.8 ref 67617 object "sharn gra-muzgob"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -128.0 -96.0 -32.0 ref 41910 object in_hlaalu_loaddoor_01
+#% place: map balmora exterior base cell "-2,-2" region "West Gash Region" local 1305.2 -90.3 141.2 global -15259.1 -12649.1 564.6 ref 32637 object "hlaalu_loaddoor_ 02"
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
 #% expect: journal A1_4_MuzgobInformant = 55; item bk_a1_4_sharnsnotes = 0; item sc_divineintervention >= 1; health > 0
-#% budget: 1200
+#% budget: 2400
 #% last-pass: unrecorded
 #% end
 # DBG-PLAYTHROUGH-73, the main quest's next rung (Morrowind.esm, quest A1_4_MuzgobInformant): with Sharn's notes
@@ -19,25 +21,54 @@
 # Player->RemoveItem "bk_A1_4_SharnsNotes" 1, ModDisposition 10, Journal A1_4_MuzgobInformant 25, PCRaiseRank); from
 # level 3 it is INFO 297749082693230546, which sets 30 instead. Then under Blades Apprentice (a topic his answer
 # names) INFO 1010328727326818700 (Player->AddItem "sc_divineintervention" 1 and "sc_almsiviintervention" 1, Journal
-# 55; the entries before it need 55 or A2_1_MeetSulMatuul). Three stages: caiusagain, one leg from Sharn to Caius;
+# 55; the entries before it need 55 or A2_1_MeetSulMatuul). Three stages: caiusagain, the road from Sharn to Caius;
 # promoted, the conversation with the checks before it (alive, on map bmcaius, the journal at 20, the notes carried);
 # apprentice, the next topic in the same window, then goodbye. tools/quest_ladder.py judges them.
-echo ladder caiusagain: leg 1 of 1, Caius Cosades in his house in Balmora, reference 67647
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the road is walked, three legs, never a teleport (up to v0.0.74 one
+# leg, dbg goto's auto way, which teleported from the guild): the guild's street door, reference 41910 (down the
+# guild's path grid from Sharn, out to cell -3,-2), the door of Caius's house across Balmora, reference 32637, then
+# Caius in his house; each door used as the player uses it (dbg interact ... walk path), each leg ending by its scene.
+echo ladder caiusagain: leg 1 of 3, the Balmora Mages Guild's door to the street, reference 41910
+until map balmora tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 41910 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map balmora timeout 300
+echo ladder caiusagain: leg 2 of 3, the door of the house of Caius Cosades, reference 32637, cell -2,-2
+until map bmcaius tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 32637 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map bmcaius timeout 300
+echo ladder caiusagain: leg 3 of 3, Caius Cosades in his house in Balmora, reference 67647
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 67647 auto path
+dbg goto ref 67647 walk path
 waitfor line "goto: done" timeout 600
 end
-waitfor loaded timeout 300
 echo ladder promoted: Sharn's notes handed to Caius Cosades under orders, the rank of Blades Apprentice
 waitfor alive "caius cosades" timeout 30
 assert map bmcaius
 assert journal A1_4_MuzgobInformant = 20
 assert item bk_a1_4_sharnsnotes = 1
-dbg interact ref 67647 auto path
+dbg interact ref 67647 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg autodialogue guided topic:orders

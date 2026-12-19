@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 6 October 2026, in v0.0.29-rc1 |
+| Status | Fixed, since 18 December 2026, in v0.0.75-dev2 |
 | Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.73-dev1 (7a8e8c4d8, build 2026_12_09_v0.0.73-dev1_full-v0.0.73-dev1_7a8e8c4), 9 December 2026; not confirmed in play yet. |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e), 13 December 2026. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
-| Closed | Not closed |
+| Closed | By the developer, on 18 December 2026 at 12:14 UTC, in v0.0.75-dev2; approved by the maintainer; fixed (11e434e, gate 17321) |
 | Where | Carried torch item state (fuel, burn-out) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 6 October 2026, in v0.0.29-rc1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.29-rc1, v0.0.29 (last seen) |
+| Persists in | fixed in v0.0.73-dev1 |
 | Severity | low: The torch never burns out or goes unlit; a fidelity gap, listed as a known issue. |
 | Family | First-person hands and torch (`torch-hands`) |
 | Feature | Lights that can be carried (`carried-lights`) |

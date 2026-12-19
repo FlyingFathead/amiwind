@@ -111,6 +111,14 @@ int AW_PlacedTake(unsigned reference){(void)reference;return 0;}
 void AW_RestPass(int hours,int sleeping){(void)hours;(void)sleeping;}
 int AW_SceneStarting(void){return 0;}
 int32_t AW_StateGet(const aw_state_t *state,int kind,const char *id){(void)state;(void)kind;(void)id;return 0;}
+/* OWNED-FACTION-RANK-GLOBAL-IGNORED-67: the scripts' global rent_test_room (aw_mwhost.c in the game), its value set by
+ * the test; the hook the crime layer sets (aw_inventory.c in the game) */
+static int32_t rent_value;static int global_asked;
+int AW_MwscriptGlobalNamed(const char *name,int32_t *value){
+    if(strcmp(name,"rent_test_room"))return 0;
+    global_asked++;*value=rent_value;return 1;
+}
+int (*aw_owner_holds)(const char *owner,int faction,int rank,const char *global);
 int AW_StateSet(aw_state_t *state,int kind,const char *id,int32_t value){(void)state;(void)kind;(void)id;(void)value;return 0;}
 const char *AW_StatsSkillName(int i){(void)i;return "";}
 void AW_UISubtitle(const char *a,const char *b,double d){(void)a;(void)b;(void)d;}
@@ -346,6 +354,29 @@ int main(void){
      vanished=0;
      for(i=0;i<5 && !greets;i++){realtime+=1;AW_CrimeTick(.1f);}
      assert(greets==1);}
+    /* (i) OWNED-FACTION-RANK-GLOBAL-IGNORED-67 (OpenMW 0.53 isOwned): the crime layer answers the takes' and the locks'
+     * question, does this owner hold it against the player now. An NPC owner always, unless the placement's global is
+     * non-zero (a script global by its name; a rented room); a faction against a non-member and a member below the
+     * rank the placement asks (0: any member). And a theft reported to it is a crime for a member too: the takes have
+     * asked first. Fails on the code before: no such answer (any member took a faction's things whatever the rank asked,
+     * a freeing global was never read) and a member's theft was dropped here. */
+    {AW_CrimeInit();
+     assert(aw_owner_holds && aw_inventory_theft);
+     street();npc("Guard",101,100,1,100);
+     assert(aw_owner_holds("fargoth",0,0,"") && aw_owner_holds("fargoth",0,3,""));
+     assert(aw_owner_holds("fighters guild",1,0,"") && aw_owner_holds("fighters guild",1,3,""));   /* not a member */
+     AW_StandingJoin("fighters guild");                                                             /* rank 0 */
+     assert(!aw_owner_holds("fighters guild",1,0,"") && aw_owner_holds("fighters guild",1,1,""));
+     AW_StandingRaise("fighters guild");AW_StandingRaise("fighters guild");AW_StandingRaise("fighters guild");
+     assert(AW_StandingRank("fighters guild")==3);
+     assert(!aw_owner_holds("fighters guild",1,3,"") && aw_owner_holds("fighters guild",1,4,""));
+     assert(aw_owner_holds("mages guild",1,0,""));                                                   /* another one */
+     rent_value=0;assert(aw_owner_holds("fargoth",0,0,"rent_test_room") && global_asked==1);
+     rent_value=1;assert(!aw_owner_holds("fargoth",0,0,"rent_test_room") && !aw_owner_holds("mages guild",1,5,"rent_test_room"));
+     rent_value=-1;assert(!aw_owner_holds("fargoth",0,0,"rent_test_room"));                       /* non-zero */
+     assert(aw_owner_holds("fargoth",0,0,"no_such_global"));                    /* unknown: the game state's 0 */
+     aw_inventory_theft("fighters guild",1,"test_cup",1,30);
+     if(AW_StandingCrime()!=30){printf("(i) a member's reported theft: bounty %d, expected 30\n",AW_StandingCrime());assert(0);}}
 
     puts("Crime glue: theft, trespass, owned bed, assault, murder; the guard's kill in a street (1040), alone (40, the "
          "original's rule), after the arrest talk (1080), a refless victim and full rows (1040); a werewolf seen and "

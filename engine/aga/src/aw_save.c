@@ -11,6 +11,7 @@
 #include "aw_ledger.h"
 #include "aw_jhist.h"	/* the dated journal history, feature 128 (JOURNAL-ORIGINAL-VIEW-59) */
 #include "aw_vanish.h"	/* dbg vanish is never saved (DBG-VANISH-72) */
+#include "aw_saveslot.h"	/* a slot's file and label (DBG-SAVE-LOAD-CONSOLE-75) */
 /* CELL-CHANGES-59 slice 7: 1 while a save of other game data is loaded (aw_mwhost.c leaves out what names another
  * build's table rows: the known-topic bits by row); the hooks (aw_mwhost.c binds them; NULL: a save of other game
  * data is refused as before, nothing is migrated) */
@@ -42,6 +43,7 @@ static aw_jhist_t pending_jhist;
  * save is written (encode_world) and one of the loaded block's own size while a load waits for its spawn (the decoder
  * takes it, AW_SaveSpawn gives it back); before, two fixed 32 KB buffers lived for the whole game */
 static int loading,scheduled,content_ready;
+static int pending_list_in;   /* 1 once the waiting load's world change list is the session's (AW_SaveSpawn) */
 static double last_auto,settle;
 static byte content_id[32];
 static cvar_t autosaves={"aw_autosaves","5",true};
@@ -57,6 +59,9 @@ static int busy(void){return aw_save_busy && aw_save_busy();}
 /* SAVE-AUTOSAVE-REGRESSED-67: the last save's outcome this session (written, or why not), for dbg save status */
 static char last_save[112];
 static int last_entries;   /* the change entries the last encoded save held (dbg save status) */
+/* DBG-SAVE-LOAD-CONSOLE-75: the last save written this session (its slot and generation, -1 none), for the file the
+ * console's save line names (aw_savecmd.c) */
+static int last_written_slot=-1,last_written_generation=-1;
 int AW_SaveQueued(void){return queued_slot;}
 static const char *actor_fields[]={"aw_hello_count","aw_manual_count","aw_hello_done"};
 static int make_directory(const char *directory)
@@ -78,12 +83,13 @@ static int content(void)
     ok=n==32 && fread(content_id,1,32,f)==32;fclose(f);
     content_ready=ok;return ok;
 }
+/* a slot's file: the game folder and the one slot mapping (aw_saveslot.h AW_SaveSlotFile, which the console's save lines
+ * name too, DBG-SAVE-LOAD-CONSOLE-75) */
 static int path(char *out,int capacity,uint32_t profile,int slot,int generation)
 {
-    int n;
-    if(!profile || slot<0 || slot>20 || generation<0 || generation>1)return 0;
-    n=snprintf(out,capacity,"%s/saves/p%08lx/%c%02ld%c.aws",com_gamedir,(unsigned long)profile,
-               slot<5?'m':'a',(long)(slot<5?slot:slot-4),generation?'b':'a');
+    char file[40];int n;
+    if(!AW_SaveSlotFile(file,sizeof(file),profile,slot,generation))return 0;
+    n=snprintf(out,capacity,"%s/%s",com_gamedir,file);
     return n>0 && n<capacity;
 }
 static int read_file_changes(uint32_t profile,int slot,int generation,aw_save_t *state,aw_changes_t *changes);
@@ -250,6 +256,7 @@ int AW_SaveCapture(void)
 }
 void (*aw_save_actor_leave)(edict_t *e);   /* aw_actors.c AW_ActorsCapture */
 void AW_CombatSheetsStore(void);   /* aw_combat.c; declared here: aw_combat.h is keyed by the CHIM world stage */
+int AW_AmbientPackagesLast(int *left);   /* aw_ambient.c: the last save's AI packages, written (*LEFT left out) */
 int AW_SaveLeave(void)
 {
     int i,ok;edict_t *e;
@@ -285,6 +292,13 @@ void AW_SaveCaptureActor(edict_t *e)
     }
     if(world.actor_count>i)memmove(&world.actors[i+1],&world.actors[i],sizeof(aw_saved_actor_t)*(size_t)(world.actor_count-i));
     world.actors[i]=now;world.actor_count++;
+}
+/* dbg savecheck (aw_savecmd.c): the saved actor rows as the game holds them now, the actor block a save writes and a
+ * load reads back (read only) */
+const aw_saved_actor_t *AW_SaveActorRows(int *count)
+{
+    *count=world.actor_count;
+    return world.actors;
 }
 /* Temporary debug excursions use the same persistent state as normal saves,
  * without touching a profile, manual slot or autosave generation. */
@@ -345,7 +359,7 @@ void AW_SaveSpawn(void)
         if(aw_save_changes_import)aw_save_changes_import(&pending_changes);
         /* the world change list of the save (empty for an older save): the session's from now on; then an older
          * save's object entries and dropped items join it (aw_mwhost.c, aw_inventory.c) */
-        AW_LedgerMove(&aw_ledger,&pending_ledger);
+        AW_LedgerMove(&aw_ledger,&pending_ledger);pending_list_in=1;   /* AW_SaveLoadLedger: the session's now */
         if(aw_save_objects_import)aw_save_objects_import(&pending_changes);
         /* slice 7: a save of other game data: every change of a reference this game no longer has, or that now names
          * another record, is dropped and counted (aw_ledger.h AW_LedgerMigrate), before anything reads the list */
@@ -688,7 +702,7 @@ int AW_SaveWrite(int slot)
         Con_Printf("Save refused: the save folder could not be made; check that the saves folder can be written to.\n");
         snprintf(last_save,sizeof(last_save),"unavailable: the save folder could not be made");return 0;
     }
-    sprintf(label,slot>=5?"Autosave %ld":slot?"Manual %ld":"Quicksave",(long)(slot>=5?slot-4:slot));
+    AW_SaveSlotLabel(slot,label,sizeof(label));   /* "Quicksave", "Manual N", "Autosave N" (aw_saveslot.h) */
     /* SAVE-INSIDE-SCRIPT-STEP-66: asked for inside a script step, the save waits for the settled frame (AW_SaveTick) */
     if(busy()){
         queued_slot=slot;
@@ -715,6 +729,7 @@ int AW_SaveWrite(int slot)
     }
     Con_Printf("Saved %s (%ld bytes, generation %lu).\n",label,(long)n,(unsigned long)world.sequence);
     snprintf(last_save,sizeof(last_save),"%s written (%ld bytes, generation %lu)",label,(long)n,(unsigned long)world.sequence);
+    last_written_slot=slot;last_written_generation=side;   /* the file the console's save line names */
     if(rows_refused){   /* said when it happened; said again with the save it concerns */
         Con_Printf("Saved actor rows: %d captures since the last save could not keep their actors' rows (not enough free memory).\n",
                    rows_refused);
@@ -764,7 +779,7 @@ static int load_queue(aw_save_t *candidate)
     /* a load still pending (its spawn never came) gives its table and its actor rows back first */
     if(pending.state.items.block!=aw_state.items.block)AW_SaveRelease(&pending);
     if(pending.actors!=world.actors)AW_SaveActorsFree(&pending);
-    pending=*candidate;loading=1;scheduled=0;
+    pending=*candidate;loading=1;scheduled=0;pending_list_in=0;
     if(aw_save_load_started)aw_save_load_started();
     pending_other=memcmp(candidate->content,content_id,32)!=0;    /* slice 7: migrated at the spawn */
     IN_AWClearButtons();key_dest=key_game;
@@ -810,6 +825,8 @@ int AW_SaveLoadBytes(const unsigned char *raw,int size,uint32_t profile,uint32_t
 }
 /* 1 while a load waits for its map's spawn */
 int AW_SaveLoadPending(void){return loading;}
+/* the list a waiting load brings (aw_save.h; LOAD-JOINS-READ-OLD-LIST-REROLL-75) */
+struct aw_ledger_s *AW_SaveLoadLedger(void){return loading && !pending_other && !pending_list_in?&pending_ledger:NULL;}
 int AW_SaveRead(uint32_t profile,int slot)
 {
     aw_save_t candidate,other;char map[40];int n,i,generation;
@@ -988,6 +1005,108 @@ int AW_SaveRecoverAutosave(char *label,int size)
 }
 /* AW-RECOVER: a saved game whose map failed to load is dropped, so the next map's spawn does not apply it */
 void AW_SaveLoadDrop(void){if(loading){loading=0;pending_drop();}}
+/* DBG-SAVE-LOAD-CONSOLE-75: what the console's save and load commands read (aw_savecmd.c, aw_save.h) */
+const char *AW_SaveNotAllowed(void){return save_not_allowed();}
+const char *AW_SaveLastOutcome(void){return last_save;}
+int AW_SaveLastWritten(int *generation)
+{
+    if(generation)*generation=last_written_generation;
+    return last_written_slot;
+}
+int AW_SaveSlotNewest(uint32_t profile,int slot,aw_save_t *info)
+{
+    /* the stable character IDs first, as every other read of a save (AW_SaveDescription) */
+    if(!profile || slot<0 || slot>20 || !AW_CharacterLoad())return -1;
+    return newest_info(profile,slot,info);
+}
+/* DBG-SAVE-LOAD-CONSOLE-75: a save in a named file of the game folder (aw_saveslot.h AW_SaveFileName:
+ * saves/files/NAME.aws), the bytes a slot's save holds, to fetch from the emulator's disk and inspect */
+static int file_path(char *out,int capacity,const char *name)
+{
+    char file[64];int n;
+    if(!AW_SaveFileName(file,sizeof(file),name))return 0;
+    n=snprintf(out,capacity,"%s/%s",com_gamedir,file);
+    return n>0 && n<capacity;
+}
+int AW_SaveFilePath(const char *name,char *out,int capacity){return file_path(out,capacity,name);}
+/* the named file's save decoded into STATE (its item table and actor rows the caller's; CHANGES as
+ * AW_SaveDecodeChanges); 0 when there is no such file, it does not read or decode, or it is of other game data */
+static int read_named(const char *name,aw_save_t *state,aw_changes_t *changes)
+{
+    char filename[384];byte *raw;FILE *f;int n=0,ok;
+    if(!file_path(filename,sizeof(filename),name))return 0;
+    f=fopen(filename,"rb");if(!f)return 0;
+    raw=read_whole(f,&n);
+    fclose(f);if(!raw)return 0;
+    ok=AW_SaveDecodeChanges(raw,n,state,changes) && other_content_ok(state);
+    free(raw);return ok;
+}
+int AW_SaveFileInfo(const char *name,aw_save_t *info)
+{
+    if(!AW_CharacterLoad() || !content() || !read_named(name,info,NULL))return 0;
+    AW_SaveRelease(info);
+    return 1;
+}
+int AW_SaveWriteFile(const char *name)
+{
+    byte *raw;aw_save_t check;char filename[384],directory[384],label[32];FILE *f;int n,ok;const char *why;
+    denied_text[0]=0;
+    if((why=save_not_allowed())!=NULL){denied_say(why);return 0;}
+    if(!file_path(filename,sizeof(filename),name)){
+        Con_Printf("Save refused: a save file's name is 1 to %d letters, digits, - and _.\n",AW_SAVE_FILE_NAME_MAX);
+        snprintf(last_save,sizeof(last_save),"unavailable: no such save file name");return 0;
+    }
+    if(!content()){
+        Con_Printf("Save refused: this image holds no save content (save-content.bin), so no save can be written.\n");
+        snprintf(last_save,sizeof(last_save),"unavailable: no save-content.bin in this image");return 0;
+    }
+    /* the character's folder number goes into the bytes, so the file loads back as this character */
+    n=snprintf(directory,sizeof(directory),"%s/%s",com_gamedir,AW_SAVE_FILE_FOLDER);
+    if(!make_profile() || n<1 || n>=(int)sizeof(directory) || (make_directory(directory)<0 && errno!=EEXIST)){
+        Con_Printf("Save refused: the save folder could not be made; check that the saves folder can be written to.\n");
+        snprintf(last_save,sizeof(last_save),"unavailable: the save folder could not be made");return 0;
+    }
+    /* never queued: a file is written now or not at all (a slot's save waits for the script step) */
+    if(busy()){
+        Con_Printf("Save refused: the game is inside a script step; a save file is written from a settled frame.\n");
+        snprintf(last_save,sizeof(last_save),"unavailable: inside a script step");return 0;
+    }
+    snprintf(label,sizeof(label),"File %.24s",name);
+    if(!(raw=encode_world(label,1,&n)))return 0;
+    f=fopen(filename,"wb");if(!f){free(raw);Con_Printf("Save file write failed: %s could not be opened.\n",filename);return 0;}
+    ok=fwrite(raw,1,n,f)==(size_t)n;free(raw);
+    if(fflush(f))ok=0;
+    if(fclose(f))ok=0;
+    if(ok && read_named(name,&check,NULL)){ok=check.sequence==world.sequence && check.profile==world.profile;AW_SaveRelease(&check);}
+    else ok=0;
+    if(!ok){
+        Con_Printf("Save file write/readback failed: %s.\n",filename);
+        snprintf(last_save,sizeof(last_save),"%s: the write or its read-back failed",label);return 0;
+    }
+    Con_Printf("Saved %s (%ld bytes, generation %lu) to %s.\n",label,(long)n,(unsigned long)world.sequence,filename);
+    snprintf(last_save,sizeof(last_save),"%s written (%ld bytes, generation %lu)",label,(long)n,(unsigned long)world.sequence);
+    return 1;
+}
+int AW_SaveReadFile(const char *name)
+{
+    aw_save_t candidate,other;char filename[384],map[40];int n,i;FILE *f;
+    if(!file_path(filename,sizeof(filename),name)){
+        Con_Printf("Load refused: a save file's name is 1 to %d letters, digits, - and _; current game retained.\n",
+                   AW_SAVE_FILE_NAME_MAX);
+        return 0;
+    }
+    if(!(f=fopen(filename,"rb"))){Con_Printf("Load refused: there is no save file %s; current game retained.\n",filename);return 0;}
+    fclose(f);
+    pending_targets();
+    if(!AW_CharacterLoad() || !content()){pending_drop();Con_Printf("No valid compatible save generation; current game retained.\n");return 0;}
+    if(!read_named(name,&candidate,&pending_changes)){pending_drop();decode_refused();return 0;}
+    n=AW_SceneMapSize(candidate.scene,map,sizeof(map));
+    if(n<124){AW_SaveRelease(&candidate);pending_drop();Con_Printf("Saved scene unavailable; current game retained.\n");return 0;}
+    /* as a slot's load: the character's next save is newer than every save it already has */
+    for(i=0;i<=20;i++)if(newest_info(candidate.profile,i,&other)>=0 && other.sequence>candidate.sequence)
+        candidate.sequence=other.sequence;
+    return load_decoded(&candidate);
+}
 static void quicksave(void){   /* without a profile no save is written: say so, as quickload does (QUICKSAVE-NO-PROFILE-SILENT-57) */
     if(!world.profile){Con_Printf("Choose a character in Load game first: no save without one.\n");return;}
     /* SAVE-REFUSED-MESSAGE-WRONG-REASON-70: a quick save the game may not take now is told on screen too, the game's
@@ -1012,7 +1131,7 @@ static void quickload(void){
  * the last save's outcome. Reads the slot files (a debug command; no state changes). */
 static void save_status(void)
 {
-    aw_save_t info;int slot,kept=0,newest=-1;uint32_t sequence=0;const char *hold;double due;keydest_t typed_in=key_dest;
+    aw_save_t info;int slot,kept=0,newest=-1,manual=0;uint32_t sequence=0;const char *hold;double due;keydest_t typed_in=key_dest;
     /* LOOT-WINDOW-GAME-NOT-PAUSED-72: the console now holds the world as every window does (aw_ui.c); the one it is
      * typed in is read as closed for this answer, a window under it still counts */
     status_asked=1;if(typed_in==key_console)key_dest=key_game;
@@ -1038,6 +1157,16 @@ static void save_status(void)
     Con_Printf("Saved actor rows: %d (%d bytes in a save; places left and the last capture)\n",world.actor_count,
                AW_SaveActorRowsBytes(&world));
     Con_Printf("Change entries in the last save: %d (the actors alive then and an older save's own)\n",last_entries);
+    /* SAVE-PACKAGES-LOAD-READS-64-75: the actors' AI packages the last save wrote and left out (named when it was
+     * written; the window's first, the waiting ones after them) */
+    {int pk_left=0,pk=AW_AmbientPackagesLast(&pk_left);
+     Con_Printf("AI packages in the last save: %d written, %d left out (the window's are written first)\n",pk,pk_left);}
+    /* DBG-SAVE-LOAD-CONSOLE-75: the console's save commands this engine has (a script asks for this line before it
+     * uses them, so it runs on an older image too) and the manual slots this character holds */
+    if(world.profile && AW_CharacterLoad())for(slot=AW_SAVE_MANUAL_FIRST;slot<=AW_SAVE_MANUAL_LAST;slot++)
+        if(newest_info(world.profile,slot,&info)>=0)manual++;
+    Con_Printf("Console saves: dbg quicksave, dbg quickload, dbg savegame, dbg loadgame; manual slots used %d of %d\n",
+               manual,AW_SAVE_MANUAL_LAST-AW_SAVE_MANUAL_FIRST+1);
 }
 void AW_SaveInit(void)
 {

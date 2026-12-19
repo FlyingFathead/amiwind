@@ -471,6 +471,11 @@ and `expect` (a check on it, for example `expect gold_again == gold_sellus`, `ex
 `expect fighting 262014 in list_near` with a reference number, or `expect lacks table_back reference 454283`).
 `expect known REGISTER-ID CHECK` is a check for a step that cannot pass today: it is printed as `KNOWN` with its
 register entry and is not counted in the result, and when it passes the result line says the gap closed.
+`expect when NAME OP VALUE or REASON: CHECK` judges CHECK only when its guard holds, for a check that has nothing
+to judge in some runs (a container whose levelled lists rolled empty has nothing to take:
+`expect when crate_mid > 0 or rolled empty: crate_after == crate_mid-1`): a guard that was read and does not hold is
+printed as `NOT APPLICABLE` with its reason and is not counted, and the result line counts those; a guard with no
+reading fails the check.
 `expect autosaves from step N` checks the game's autosave over the run's console: from step N on, every map load (a
 streamed crossing and the load of a save are none) must be followed by a `Saved Autosave` line before the next map
 load or the end of the part, and a failure names each map change without one. In a later part the count starts at

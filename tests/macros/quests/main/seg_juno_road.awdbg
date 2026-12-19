@@ -1,0 +1,40 @@
+#% macro 1
+#% what: From the Ashkhan's yurt to the Urshilaku Burial Caverns, walked: out into the camp, a run over the map borders to the caverns' door, and in
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local -8.0 8.0 0.0 ref 130027 object in_ashl_door_01
+#% place: map vf0814 exterior base cell "-3,16" region "Ashlands Region" global -21641.4 136255.1 863.7 ref 78500 object ex_cave_door_01
+#% expect: map ri387da53679; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's rung 16 (Morrowind.esm, Sul-Matuul's "Urshilaku burial caverns":
+# south-southeast of the camp): stage juno, legs 1 to 3 of 7, never a teleport (up to v0.0.74 one teleported leg into
+# Juno Burial). Leg 1, the Wise Woman's yurt's door out (reference 130027, to the camp at -27096 151333 794, cell -4,18,
+# map vf0747; since v0.0.75 the rung buys its healing from Nibani Maesa there first, stages healroad and bowkit), by
+# quests/main/seg_urshilaku_door_out. Leg 2 runs (the run key) to the caverns' door (reference 78500, ex_cave_door_01,
+# at -21641.4 136255.1 863.7 of cell -3,16, map vf0814 in the v0.0.75-dev2 build) over the map borders by the game's own
+# handoff; the cells between have no path grid save the camp's, and the master's land under the line stays above the
+# water with no steep stretch. Leg 3 uses the door by quests/main/seg_walked_door_leg (to "Urshilaku, Astral Burial" at
+# 3072.0 -1696.0 14240.0, local 768.0 -424.0 3560.0), ending by its scene. Legs 4 to 6, through Astral, Karma and
+# Laterus Burial to Juno Burial, are seg_walked_door_leg calls of the rung's own macro, and leg 7, the wraith, heads
+# quests/main/seg_bonebiter. A leg the walk cannot finish ends with its reason and is tried again, a fight on the way
+# fought first; after its last try the run stops there by name.
+call quests/main/seg_urshilaku_door_out juno 1 7 130027 "the Wise Woman's yurt's door out to the camp, reference 130027" r16-juno-leg1
+echo ladder juno: leg 2 of 7, south-southeast over the map borders to the door of the Urshilaku Burial Caverns, reference 78500, cell -3,16
+dbg logtofile r16-juno-leg2
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 78500 run path
+waitfor line "goto: done" timeout 1200
+end
+call quests/main/seg_walked_door_leg juno 3 7 78500 ri387da53679 "the caverns' door used, reference 78500, to Urshilaku, Astral Burial" r16-juno-leg3
+assert health > 0

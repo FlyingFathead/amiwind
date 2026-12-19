@@ -11,14 +11,17 @@ never stages, even with the player standing in the right room. The names come fr
   cell-numbers.json ("maps": map, number, cell). The "map" field of config/room-batches.json read alone is not that
   rule: a room a town lists is never built under it;
 - an exterior frame ships under its town's map name (the town registry, config/towns.json, and the fixed towns), a
-  scene's (tools/area_config.py SCENES), or as a region frame named after its cell (tools/chim_inclusion.py
-  region_name: -1,-7 is rcm1_m7), or as an open-world frame named after its row of the image's world directory
+  scene's (tools/area_config.py SCENES), or as an open-world frame named after its row of the image's world directory
   (world/regions.awr: tools/prepare_world_regions.py plan, the frozen survey's regions in cell order and then the
   refinements of config/world-region-refinements.json; a CHIM region frame is installed under its row's name too,
   tools/chim/frame_map.py region_map_names), vf and four digits below 4096 by the engine's own rule (aw_maps.h
   AW_TerrainId, tools/door_audit.py terrain_id). Which row is a cell's comes from the survey, a build output, so the
   test holds such a name to that rule only; the image's own travel table and directory name the row, and the run's
-  map step reads it back;
+  map step reads it back. A divided cell has several rows with one place; the engine loads the first (a v0.0.74-dev9
+  run reports cell -1,-3 as vf0940, the first of vf0940 to vf0943). The region frame's area name of a cell
+  (tools/chim_inclusion.py region_name: -1,-7 is rcm1_m7) is a name of the CHIM records, never a map the engine
+  loads, so a macro that names one is refused (the Urshilaku camp's leg waited for rcm4_p18, where the camp loads as
+  vf0747: QUEST-LADDER-MAP-IDS-NOT-SHIPPED-74);
 - the test rooms every image holds (tools/build_aga.py: gym, torchtest, lighttest).
 
 A place row that names its cell is held to that cell's own name; a step that names only a map is held to the names
@@ -111,6 +114,27 @@ class QuestMacroMapsTest(unittest.TestCase):
         # Holamayan's island, cell 19,-5); never a Solstheim or Mournhold frame name, nor one past the directory
         self.assertTrue(world_frame('vf2419') and world_frame('vf0000') and world_frame('vf4095'))
         self.assertFalse(world_frame('vf4096') or world_frame('sl0075') or world_frame('vf24') or world_frame('rcp19_m5'))
+        # a cell's region area name is no loaded map: neither a shipped name nor an open-world frame
+        self.assertNotIn(region_frame('-4,18'), self.shipped)
+        self.assertFalse(world_frame(region_frame('-4,18')))
+
+    def test_a_region_area_name_is_refused(self):
+        # the Urshilaku camp's door leg as it was: its place row and its map step named the cell's region area name
+        from unittest import mock
+        made = [('tests/macros/quests/main/seg_made.awdbg', 10,
+                 '#% place: map rcm4_p18 exterior base cell "-4,18" local -27305.0 149540.0 791.0 ref 130270'),
+                ('tests/macros/quests/main/seg_made.awdbg', 36, 'waitfor map rcm4_p18 timeout 30')]
+        with mock.patch.object(sys.modules[__name__], 'macro_lines', lambda: iter(made)):
+            for test in ('test_every_place_row_names_a_shipped_map', 'test_every_map_step_names_a_shipped_map'):
+                with self.assertRaises(AssertionError) as caught:
+                    getattr(self, test)()
+                self.assertIn('rcm4_p18', str(caught.exception))
+        made = [('tests/macros/quests/main/seg_made.awdbg', 10,
+                 '#% place: map vf0747 exterior base cell "-4,18" local -27305.0 149540.0 791.0 ref 130270'),
+                ('tests/macros/quests/main/seg_made.awdbg', 36, 'waitfor map vf0747 timeout 30')]
+        with mock.patch.object(sys.modules[__name__], 'macro_lines', lambda: iter(made)):
+            self.test_every_place_row_names_a_shipped_map()
+            self.test_every_map_step_names_a_shipped_map()
 
     def test_every_place_row_names_a_shipped_map(self):
         bad = []
@@ -126,9 +150,10 @@ class QuestMacroMapsTest(unittest.TestCase):
                 if name != want:
                     bad.append('%s:%d: map %s, but the room "%s" ships as %s' % (where, no, name, cell, want))
             elif row.get('type') == 'exterior' and region_frame(cell):
-                if name not in self.frames and name != region_frame(cell) and not world_frame(name):
-                    bad.append('%s:%d: map %s is neither a town or scene frame nor the region frame %s of cell %s nor an '
-                               'open-world frame' % (where, no, name, region_frame(cell), cell))
+                if name not in self.frames and not world_frame(name):
+                    bad.append('%s:%d: map %s of cell %s is neither a town or scene frame nor an open-world frame%s' % (
+                        where, no, name, cell, ' (it is the cell\'s region area name, which no image loads)'
+                        if name == region_frame(cell) else ''))
             elif name not in self.shipped:
                 bad.append('%s:%d: map %s is not a map the build ships' % (where, no, name))
         self.assertEqual(bad, [], '\n'.join(bad))
@@ -166,7 +191,7 @@ class QuestMacroMapsTest(unittest.TestCase):
         bad = []
         names, args = self.map_steps()
         for where, no, name in names:
-            if name not in self.shipped and not re.match(r'^rc[mp]\d+_[mp]\d+$', name) and not world_frame(name):
+            if name not in self.shipped and not world_frame(name):
                 bad.append('%s:%d: map %s is not a map the build ships' % (where, no, name))
         self.assertEqual(bad, [], '\n'.join(bad))
 

@@ -2,40 +2,36 @@
 #% what: Divayth Fyr reached on his upper floor and given Yagrum Bagarn's boots: his potion taken before his eyes, two Continues, the corprus's signs gone, the immunities given
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 4133.9 4895.7 14842.7 ref 370589 object "divayth fyr"
+#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 1033.5 1223.9 3710.7 ref 370589 object "divayth fyr"
 #% expect: journal A2_3_CorprusCure = 50; health > 0
 #% budget: 1200
 #% last-pass: unrecorded
 #% end
-# DBG-PLAYTHROUGH-73, the main quest's rung 26 (Morrowind.esm, quest A2_3_CorprusCure). Stage upstairs: Divayth Fyr
-# (reference 370589) stands on the Hall of Fyr's upper floor, which the hall's path grid does not join to the floor of
-# the door from the Onyx Hall (levitation's place): the goto takes the teleport fallback, declared in its done line.
-# Nothing is fought (no hostile lives in the hall). Stage potion: his greeting with A2_3_CorprusCure 25 or more is INFO
-# 31934113292128022669 (it changes nothing). potion from the topic list (his offer named it): INFO
-# 15308224362369325059 (the boots carried: Player->RemoveItem "Dwemer_Boots of Flying" 1, Choice 1 take it here, 2 not
-# ready, 3 take it away); Choice 1: INFO 15529239743264811941 (Choice "Continue" 4); its Continue: INFO
+# DBG-PLAYTHROUGH-73, the main quest's rung 26 (Morrowind.esm, quest A2_3_CorprusCure). Stage upstairs: up to Divayth
+# Fyr (reference 370589) on the Hall of Fyr's upper floor, which its path grid does not join to the floor of the door
+# from the Onyx Hall: the last of the three Levitation potions Caius gave drunk as the inventory's Use drinks it, then
+# the player's own flight up to him (quests/main/seg_levitate_to; MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75; up
+# to v0.0.74 the teleport fallback). Nothing is fought (no hostile lives in the hall). Stage potion: his greeting with
+# A2_3_CorprusCure 25 or more is INFO 31934113292128022669 (it changes nothing). potion from the topic list (his offer
+# named it): INFO 15308224362369325059 (the boots carried: Player->RemoveItem "Dwemer_Boots of Flying" 1, Choice 1 take
+# it here, 2 not ready, 3 take it away); Choice 1: INFO 15529239743264811941 (Choice "Continue" 4); its Continue: INFO
 # 636330165231253963 (Choice "Continue" 5); its Continue: INFO 15488233542752612417 (Journal A2_3_CorprusCure 50,
 # player->addspell common disease immunity, blight disease immunity and corprus immunity, the cures cast,
 # player->removespell corprus). Each Continue is the window's only button (choice:1); the window stays open after.
-echo ladder upstairs: leg 1 of 1, Divayth Fyr on the Hall of Fyr's upper floor, reference 370589
+echo ladder upstairs: leg 1 of 1, up to Divayth Fyr on the Hall of Fyr's upper floor by the last Levitation potion of Caius's, reference 370589
 dbg logtofile r26-upstairs
-until line "goto: done: reached" tries 4
-dbg goto ref 370589 auto path
-waitfor line "goto: done" timeout 600
-end
-waitfor loaded timeout 300
-dbg screenshot arrived
+call quests/main/seg_levitate_to p_levitation_q 370589 divayth
 echo ladder potion: Divayth Fyr given the boots, his potion taken before his eyes, the corprus's signs gone
 dbg logtofile r26-potion
 waitfor alive "divayth fyr" timeout 30
 assert map ri7f818982ea
 assert journal A2_3_CorprusCure = 40
-dbg interact ref 370589 auto path
+dbg interact ref 370589 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg screenshot talk-opened

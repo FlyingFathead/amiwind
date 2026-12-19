@@ -133,9 +133,18 @@ class ActorStateWiringTests(unittest.TestCase):
         # cell, OUTDOOR-CREATURES-HOME-CELL-67, call it)
         join = body(actors, 'static void TableJoinKinds (int cx, int cy, const float *offset, int which)\n{')
         # v0.0.71 (LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71): a kept pick is one that gave a creature; an empty one rolls again
-        self.assertLess(join.index('Respawned (c);'), join.index('if (c && (c->pick > 1 || (c->pick == 1 && !reroll_on)))'))
-        self.assertIn('Respawned (c);', body(actors, 'static void LevelledEntity (edict_t *ent)'))
-        self.assertIn('if (Respawned (c))', body(actors, 'static void ApplyLoaded (void)\n{'))
+        # v0.0.75 (LOAD-JOINS-READ-OLD-LIST-REROLL-75): but at a save's load the points come back as the save left them:
+        # no respawn, and an empty pick stays empty (as OpenMW's load, which changes cell with no respawn)
+        kept_pick = 'if (c && (c->pick > 1 || (c->pick == 1 && (!reroll_on || at_load))))'
+        self.assertLess(join.index('if (!at_load)\n\t\t\t\tRespawned (c);'), join.index(kept_pick))
+        self.assertLess(join.index('int at_load = AW_SaveLoadPending ();'), join.index(kept_pick))
+        levelled = body(actors, 'static void LevelledEntity (edict_t *ent)')
+        self.assertIn('Respawned (c);', levelled)
+        self.assertIn(kept_pick, levelled)
+        self.assertLess(spawn.index('if (!q->loaded)'), spawn.index('Respawned (c);'))
+        apply = body(actors, 'static void ApplyLoaded (void)\n{')
+        self.assertIn('if (!of_load && Respawned (c))', apply)
+        self.assertIn('if (of_load ? c->dead && c->cleared : Cleared (c))', apply)
         # ACTORS-TOWN-ROOM-RETURN-59: the town map entered again from a room applies the list to its own residents
         self.assertIn('tick_map[0] = 0;', body(actors, 'void AW_ActorsRoomTick (void)'))
         self.assertIn('if (strncmp (tick_map, sv.name, sizeof(tick_map) - 1))', body(actors, 'static void Tick (void)'))
@@ -388,8 +397,9 @@ class LedgerWiringTests(unittest.TestCase):
         inventory = code('aw_inventory.c')
         take = body(inventory, 'static int take_row(focus_row_t *row)')
         self.assertIn('AW_LedgerStolenAdd(&aw_ledger,item.id,owner,faction,1)', take)
-        # STEAL-WITNESSED-NO-CRIME-61: the owned take is the stolen pair and the crime (one owner lookup for both)
-        self.assertIn('stolen=row->owned && container_owner(row->reference,owner,&faction);', take)
+        # STEAL-WITNESSED-NO-CRIME-61: the owned take is the stolen pair and the crime (one owner lookup for both;
+        # OWNED-FACTION-RANK-GLOBAL-IGNORED-67: owner_now, whoever holds it against the player now)
+        self.assertIn('stolen=row->owned && owner_now(row->reference,owner,&faction);', take)
         self.assertIn('if(stolen && aw_ledger_on)AW_LedgerStolenAdd', take)
         # a save is written when the list has rows or stolen pairs alone
         self.assertIn('if(AW_LedgerRows(&aw_ledger)>0)', code('aw_save.c'))

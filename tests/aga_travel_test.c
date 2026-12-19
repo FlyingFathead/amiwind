@@ -2,7 +2,8 @@
  * aw_travel_rules.c alone (TRAVEL-SERVICES-CHIM-51): the table's rows of one provider, the OpenMW price and hours.
  * Rules from OpenMW file apps/openmw/mwgui/travelwindow.cpp (outdoors: 3D distance / fTravelMult, at least 1, 2D
  * distance / fTravelTimeMult hours; indoors: fMagesGuildTravel, no time). And dbg travel ride's row (AW_TravelPick,
- * DBG-TRAVEL-SERVICE-75): its number, or its destination by letters and digits; Cancel and missing rows refused. */
+ * DBG-TRAVEL-SERVICE-75): its number, or its destination by letters and digits; Cancel and missing rows refused. And the
+ * fare with travelling followers (AW_TravelFare, TRANSACTIONS-AS-ORIGINAL-75). */
 #include <stdio.h>
 #include <string.h>
 #include "aw_travel.h"
@@ -59,6 +60,13 @@ int main(void){
     /* a guild guide (an interior provider): the guild price, no time */
     CHECK(AW_TravelParse(table,"erranil",&t)==1 && t.interior==1);
     AW_TravelCost(&t,0,player,&price,&hours);CHECK(price==10 && hours==0);
+    /* TRANSACTIONS-AS-ORIGINAL-75: the fare with followers (before the barter offer). The original lets the first
+     * follower ride free and charges the price again for each one after it (OpenMW travelwindow.cpp lines 79-80 say so
+     * and charge every follower: a deviation). Before AW_TravelFare companions rode free and the fare had no rule. */
+    CHECK(AW_TravelFare(10,0)==10 && AW_TravelFare(10,1)==10);    /* alone; with one follower, who rides free */
+    CHECK(AW_TravelFare(10,2)==20 && AW_TravelFare(10,3)==30);    /* the second and third pay */
+    CHECK(AW_TravelFare(0,0)==1 && AW_TravelFare(-5,2)==2);       /* at least 1 before the followers */
+    CHECK(AW_TravelFare(0x40000000,4)==0x7FFFFFFF);               /* held, never wrapped */
     /* malformed rows are skipped, never half read */
     CHECK(AW_TravelParse(table,"broken",&t)==0);
     CHECK(AW_TravelParse(table,"nobody",&t)==0);

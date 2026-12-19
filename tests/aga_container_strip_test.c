@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * CONTAINER-WINDOW-59: an aimed placed container through the real focus table (AWF3 with its owners and contents
- * lists), the real item table and the world change list: the prompt (Open, Steal in red when owned, Locked), the
+ * lists), the real item table and the world change list: the prompt (Open, Steal in red when owned, Open when locked), the
  * focus box's lock line, E opening the strip only when unlocked (a script's Unlock through the lock hook), organic
  * containers left to the harvest, take and put through the container deltas (owned: the stolen pair), refusals that
  * change nothing; and the strip's pure rules (selection, scrolling, sides, the mouse's cell). */
@@ -179,9 +179,10 @@ int main(void){
     tables(1,1,0);level();opened=0;
     assert(AW_ItemPrompt(prompt,sizeof(prompt),&steal) && steal && !strcmp(prompt,"E: Open"));
     assert(AW_InventoryUse() && opened==CHEST && opened_owned==1);
-    /* locked (level 50): "Locked", the box's lock line, E opens nothing and says so; a script's Unlock opens it */
+    /* locked (level 50): "E: Open" (LOCK-TRAP-PROMPT-WORDS-75: the key first, the status line says it is locked;
+     * before, "Locked"), still red (owned), the box's lock line, E opens nothing and says so; a script's Unlock opens it */
     tables(1,1,50);level();opened=0;
-    assert(AW_ItemPrompt(prompt,sizeof(prompt),&steal) && steal && !strcmp(prompt,"Locked"));
+    assert(AW_ItemPrompt(prompt,sizeof(prompt),&steal) && steal && !strcmp(prompt,"E: Open"));
     assert(AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && !strcmp(weight,"Lock Level: 50"));
     assert(AW_InventoryUse() && !opened && subtitles==1 && !strcmp(last_subtitle,"Locked"));
     script_lock=0;

@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 16 December 2026, in v0.0.74-dev7 |
+| Status | Fixed, since 19 December 2026, in v0.0.75-dev3 |
 | Last checked | 18 December 2026, in v0.0.74, in play, the fault not seen (time not recorded) |
-| Status reason | Reported, not seen at the last check: 18 December 2026, in v0.0.74, in play, the fault not seen (time not recorded). |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.74 (b4c5ce192), 18 December 2026. |
 | Filed | By the developer, on 16 December 2026 at 01:46 UTC, in v0.0.74-dev7 |
-| Closed | Not closed |
+| Closed | By the developer, on 19 December 2026 at 01:15 UTC, in v0.0.75-dev3; approved by the maintainer; fixed (b4c5ce1, gate 18059) |
 | Where | Vivec, Library of Vivec (map vpi011, Interior, base game): Mehra Milo returns from the rear reading room, from local -1.5 418.2 -31.8 back to local 0.1 120.5; the player at local 39 122 -15 facing W 268, tilt P:11; reproduced by the automated run of the macro quests/main/probe_mehra_walk_undisturbed (tests/macros/quests/main/probe_mehra_walk_undisturbed.awdbg, the step at line 29; page docs/macros/quest-main.md) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 16 December 2026, in v0.0.74-dev7 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.74-dev7 (last seen) |
+| Persists in | fixed in v0.0.74-dev8 |
 | Severity | low: a character a script sends somewhere and then tells to wander walks back to its starting spot, so scenes the original stages in one place happen elsewhere |
 | Family | Actors and NPCs (`actors-npc`) |
 | Feature | Wander, idle and travel (`npc-ai`) |
@@ -35,11 +35,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | confirmed in play | the v0.0.74 release build | v0.0.74 (b4c5ce192) | 2026-12-18 | library macro mechanics/npc-ai/wander_centred_here, 33 of 33 steps, two stills | Fargoth sent by AITravel near a neighbour's door (Y -70725) and then told to wander 128 units stays there: GetCurrentAIPackage 0 (wander), Y -70833.9 and later -70864.9, not back at his placement (Y -71218) |
+| fixed in source | a developer | v0.0.74-dev8 (4eb37cd26) | 2026-12-19 | a script's Wander is centred where the actor stands when the order is given and the centre is kept in saved games | a character told to wander walked back to where it was placed instead of wandering where it stood |
+| shipped | a developer | v0.0.74-dev8 (1da81243a, build 2026_12_16_v0.0.74-dev8_full-v0.0.74-dev8_1da8124) | 2026-12-19 | the delivered build's commit 1da81243a holds the fix commit 4eb37cd26 (in its git history, checked with git merge-base --is-ancestor); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; the fix was then confirmed in play |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-16: reported in v0.0.74-dev7
 - 2026-12-18: confirmed in play: the v0.0.74 release build, v0.0.74 (b4c5ce192); library macro mechanics/npc-ai/wander_centred_here, 33 of 33 steps, two stills: Fargoth sent by AITravel near a neighbour's door (Y -70725) and then told to wander 128 units stays there: GetCurrentAIPackage 0 (wander), Y -70833.9 and later -70864.9, not back at his placement (Y -71218)
+- 2026-12-19: fixed in source: a developer, v0.0.74-dev8 (4eb37cd26); a script's Wander is centred where the actor stands when the order is given and the centre is kept in saved games: a character told to wander walked back to where it was placed instead of wandering where it stood
+- 2026-12-19: shipped: a developer, v0.0.74-dev8 (1da81243a, build 2026_12_16_v0.0.74-dev8_full-v0.0.74-dev8_1da8124); the delivered build's commit 1da81243a holds the fix commit 4eb37cd26 (in its git history, checked with git merge-base --is-ancestor); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; the fix was then confirmed in play
 
 <!-- END GENERATED TIMELINE -->
 
@@ -196,6 +200,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [GAENOR-ATTACKS-AT-START-67](GAENOR-ATTACKS-AT-START-67.md): Two Gaenors, one of them at level 50, attack a new player in the Temple Courtyard
 - [GETRESIST-ABILITIES-LEFT-OUT-74](GETRESIST-ABILITIES-LEFT-OUT-74.md): GetResistFire, GetResistFrost and the other resistance functions leave out an actor's always-active spells, so a Nord reads Resist Frost 0
 - [GUARD-ORDER-DEAD-SPAWNED-TARGET-72](GUARD-ORDER-DEAD-SPAWNED-TARGET-72.md): Guards who helped kill a creature brought in by the debug spawn command start a fight against its body again every second
+- [GUARD-PURSUIT-ENDS-FAR-AFTER-SEEN-PICK-75](GUARD-PURSUIT-ENDS-FAR-AFTER-SEEN-PICK-75.md): A guard marked as pursuing after a seen lockpick try sometimes walks away and never reaches the player
 - [GUARD-STUCK-FACING-WALL-70](GUARD-STUCK-FACING-WALL-70.md): A guard in Seyda Neen stands stuck facing a house wall by its door
 - [GUARD-WALK-REGRESSION-62](GUARD-WALK-REGRESSION-62.md): The guard at the start turns on the spot on his way to his post beside the door and then stands in the player's route into the Census and Excise Office
 - [GUARDS-FIGHT-EACH-OTHER-65](GUARDS-FIGHT-EACH-OTHER-65.md): Two guards who come after the player in Seyda Neen start fighting each other

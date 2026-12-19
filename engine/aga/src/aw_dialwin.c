@@ -35,6 +35,7 @@
 #include "aw_cast.h"
 #include "aw_travel.h"
 #include "aw_clock.h"
+#include "aw_rest.h"        /* the training's two hours waited (AW_RestPass, TRANSACTIONS-AS-ORIGINAL-75) */
 #include "aw_inventory.h"
 #include "aw_were_rules.h"   /* the werewolf robe is never traded (WEREWOLF-BODY-63) */
 #include "aw_listbox.h"
@@ -55,6 +56,8 @@
 #include "aw_fxrow.h"        /* its effect pictures and descriptions */
 #include "aw_events.h"       /* dbg events: the journal notice's line (DBG-AUTODIALOGUE-73) */
 #include "aw_autodial.h"     /* dbg autodialogue: what the window asked (AW_DialAsked, DBG-AUTODIALOGUE-73) */
+#include "aw_menudelay.h"    /* dbg pointer at dbg menudelay's pace (DBG-MENUSPEED-75) */
+#include "aw_barter.h"       /* dbg barter: a purchase worked with the window's keys (DBG-BARTER-BUY-BY-SCRIPT-75) */
 
 #define BOX_X 8
 #define BOX_Y 6
@@ -187,10 +190,21 @@ static aw_dial_ware_t *en_wares;static char (*en_label)[64];   /* 0 name 1 item 
 static aw_enchwin_t *ew;static aw_ew_view_t *ew_view;static struct ew_pics_s *ew_pics;
 static int ew_on(void);static void ew_draw(void);static int ew_key(int k,int mouse_x,int mouse_y);
 static void ew_dragged(int mouse_x,int mouse_y);static void en_view(void);static void ew_open(void);
-#define WARE_ROWS 32
+/* BARTER-STOCK-OWNED-CONTAINERS-MISSING-75: the barter pages hold 256 rows (32 before: Jobasha's own wares are 68 kinds
+ * and Codus Callonus's 39, by the UESP pages of their wares, so a bookseller's page lost rows; a merchant's containers
+ * add theirs). Their codes moved to -1000 and down, apart from every other list (tests/test_persuasion_62.py). The rows
+ * live with the pages (wares and their labels from the heap while a conversation is open, the three numbers a row in
+ * the program: 3 KB). */
+#define WARE_ROWS 256
 #define CODE_SWITCH (-4)             /* the barter pages' Buy / Sell switch */
-#define CODE_WARE(k) (-100-(k))      /* a ware row: k an index of wares[] */
+#define CODE_WARE(k) (-1000-(k))     /* a ware row: k an index of wares[] */
 static aw_dial_ware_t *wares;static int ware_count,ware_price[WARE_ROWS],ware_max[WARE_ROWS],ware_now[WARE_ROWS];static char (*ware_label)[64];
+static char seller_label[64];   /* the sell page's switch row with the merchant's gold (sSellerGold; TRANSACTIONS-AS-ORIGINAL-75) */
+/* TRANSACTIONS-AS-ORIGINAL-75: the player's offer on the barter pages (the original trade window's offer box with its
+ * "+" and "-"): OFFER_AMOUNT on ware row OFFER_ROW (-1: none, a click trades at the merchant's own price); typing set
+ * once a digit replaced the shown amount (the next digits add to it); OFFER_WORD the game's sOffer */
+static int offer_row=-1,offer_amount,offer_typing;static char offer_word[24];
+static int offer_shown(void);
 #define SPELL_ROWS 24
 #define CODE_SPELL(k) (-60-(k))      /* the spells page's rows: k an index of sale_spell[] */
 static int sale_count,sale_spell[SPELL_ROWS],sale_cost[SPELL_ROWS],sale_price[SPELL_ROWS];
@@ -319,6 +333,18 @@ static void drop_oldest(void) {
     memmove(paras,paras+1,sizeof(para_t)*(size_t)(nparas-1));nparas--;
     for(i=0;i<nparas;i++)paras[i].start=(short)(paras[i].start-cut);
 }
+/* TOOLKIT-LIVE-TEST-VIEW-73, dbg watchpace (aw_watchpace.c): the words the conversation has shown since boot (only
+ * growing); the words new since a scripted press are its reading pause */
+static unsigned long words_shown;
+unsigned long AW_DialWindowWords(void);
+unsigned long AW_DialWindowWords(void){return words_shown;}
+static void count_words(const char *text,int len) {
+    int i,in=0;
+    for(i=0;i<len;i++){
+        if((unsigned char)text[i]>' '){if(!in)words_shown++;in=1;}
+        else in=0;
+    }
+}
 static void append_spans(const char *text,int heading,const aw_dial_span_t *spans,int n) {
     int len=(int)strlen(text),k;para_t *p;
     if(len>HISTORY/2)len=HISTORY/2;
@@ -326,6 +352,7 @@ static void append_spans(const char *text,int heading,const aw_dial_span_t *span
     p=&paras[nparas++];
     p->start=(short)history_len;p->len=(short)len;p->heading=(unsigned char)heading;p->spans=0;
     memcpy(history+history_len,text,(size_t)len);history_len+=len;
+    count_words(text,len);
     for(k=0;k<n && p->spans<PARA_SPANS;k++)
         if(spans[k].offset+spans[k].length<=len)p->span[p->spans++]=spans[k];
     scroll=0;focus=-1;                                         /* show the newest */
@@ -387,7 +414,7 @@ static const char *label(void *ctx,int r){
         if(list[r]<=CODE_SM_FIELD(0) && list[r]>CODE_SM_FIELD(5))return sm_label[9+CODE_SM_FIELD(0)-list[r]];
         if(list[r]<=CODE_SM_PICK(0) && list[r]>CODE_SM_PICK(SM_KNOWN))return sm_label[16+CODE_SM_PICK(0)-list[r]];
     }
-    if(list[r]==CODE_SWITCH)return mode==4?T(AW_DIAL_TEXT_SELL,"Sell"):T(AW_DIAL_TEXT_BUY,"Buy");
+    if(list[r]==CODE_SWITCH)return mode==4?T(AW_DIAL_TEXT_SELL,"Sell"):seller_label[0]?seller_label:T(AW_DIAL_TEXT_BUY,"Buy");
     if(list[r]<=CODE_WARE(0) && list[r]>CODE_WARE(WARE_ROWS))return ware_label?ware_label[CODE_WARE(0)-list[r]]:"";
     if(list[r]<=CODE_TRAIN(0) && list[r]>CODE_TRAIN(3))return train_label[CODE_TRAIN(0)-list[r]];
     if(list[r]<=CODE_SPELL(0) && list[r]>CODE_SPELL(SPELL_ROWS))return sale_label[CODE_SPELL(0)-list[r]];
@@ -553,7 +580,10 @@ static int greyed(int r){
     if(choice_count || list[r]==CODE_SEPARATOR)return 1;   /* DIALOGUE-CHOICES-62: nothing is chosen while a Choice is open; the divider row never */
     if(list[r]<=CODE_TRAIN(0) && list[r]>CODE_TRAIN(3))return AW_MwscriptPlayerGold(0)<train_price[CODE_TRAIN(0)-list[r]];
     if(list[r]<=CODE_SPELL(0) && list[r]>CODE_SPELL(SPELL_ROWS))return AW_MwscriptPlayerGold(0)<sale_price[CODE_SPELL(0)-list[r]];
-    if(list[r]<=CODE_WARE(0) && list[r]>CODE_WARE(WARE_ROWS))return (mode==4 || mode==6) && AW_MwscriptPlayerGold(0)<ware_price[CODE_WARE(0)-list[r]];
+    if(list[r]<=CODE_WARE(0) && list[r]>CODE_WARE(WARE_ROWS)){   /* a buy greys by the offer on it (OpenMW: the balance) */
+        int k=CODE_WARE(0)-list[r];
+        return (mode==4 || mode==6) && AW_MwscriptPlayerGold(0)<(mode==4 && offer_row==k?offer_amount:ware_price[k]);
+    }
     return list[r]<=CODE_ACTION(0) && list[r]>CODE_ACTION(AW_PERSUADE_KINDS) && !affordable(CODE_ACTION(0)-list[r]);
 }
 static void persuade(int kind){
@@ -572,7 +602,13 @@ static void persuade(int kind){
     AW_LevelupUse(25,r.success?0:1,1);
     dispose();
     if(r.fight!=fight || r.flee!=flee)AW_MwscriptSetSpeaker(speaker_record,speaker_reference,-1,r.fight,r.flee);
-    if(r.success && bribe_gold[kind])AW_MwscriptPlayerGold(-bribe_gold[kind]);
+    /* TRANSACTIONS-AS-ORIGINAL-75: a bribe taken goes from the player's gold into the speaker's own (OpenMW 0.53
+     * mwdialogue/dialoguemanagerimp.cpp persuade 549-563) */
+    if(r.success && bribe_gold[kind]){
+        AW_MwscriptPlayerGold(-bribe_gold[kind]);
+        if(!AW_MwscriptGiveSpeakerGold(speaker_record,speaker_reference,bribe_gold[kind]))
+            Con_Printf("Dialogue: no room to keep the bribe with the speaker.\n");
+    }
     Q_snprintf(name,sizeof(name),"%s %s",answer_topic[kind],r.success?"success":"fail");
     answer_of(named_topic(name),T(AW_DIAL_TEXT_ADMIRE+kind,actions[kind]));
     /* Fight from disposition (DIALOGUE-FIGHT-DISPOSITION-57): a taunt or a failed intimidation can bring the Fight
@@ -891,7 +927,9 @@ static void draw(void){
     (void)pick;draw_bar(BAR_TEXT);   /* the text's thin bar stands where the column rule was (DIALOGUE-SCROLLBARS-62) */
     draw_history();
     AW_UIFill(list_x(),body_y()-2,LIST_W,char_h()+4,dark);
-    Q_snprintf(line,sizeof(line),"Find: %s_",box.search);
+    /* TRANSACTIONS-AS-ORIGINAL-75: on a barter page the row shows the offer on the highlighted ware once one is set */
+    if(offer_shown())Q_snprintf(line,sizeof(line),"%s %d_",offer_word,offer_amount);
+    else Q_snprintf(line,sizeof(line),"Find: %s_",box.search);
     text(list_x()+2,body_y(),line,right);
     {   /* DIALOGUE-ARROWS-MOVE-POINTER-60: the pane the keys work in, framed (Tab switches it) */
         int x0=pane==PANE_TEXT?BOX_X+PAD-1:list_x()-2,x1=pane==PANE_TEXT?list_x()-6:list_x()+LIST_W+1;
@@ -1096,6 +1134,9 @@ static long asked_entry=-1;
  * asked, a Choice taken; OPENED_HOW what opens the next windows (AW_DialWindowOpenedBy) */
 void (*aw_event_dialogue)(int what,const char *how,const char *speaker,unsigned long reference,const char *topic,
                           int choice,long entry);
+/* TRANSACTIONS-AS-ORIGINAL-75 (aw_events.h; NULL while dbg events dialogue is off): an offer on a barter page */
+void (*aw_event_barter)(const char *speaker,unsigned long reference,const char *item,int buying,int asked,int offered,
+                        int roll,float chance,int accepted);
 static char opened_how[128],open_how[128];   /* the next open's opener; the last open's (AW_DialWindowOpen takes it) */
 void AW_DialWindowOpenedBy(const char *how){Q_snprintf(opened_how,sizeof(opened_how),"%s",how?how:"");}
 /* the name of the table's TOPIC: the conversation's own list, else read from the table (a greeting's) */
@@ -1140,10 +1181,10 @@ static void training_open(void){
     }
     mode=2;refresh();
 }
-/* Barter, the plain pages (OpenMW's full trade window, with an offer to change, a running total and the merchant's
- * gold, is its own tracker row): PAGE 4 the merchant's stock at the buying offer, 5 the player's things at the selling
- * offer, each only of the kinds the merchant's service flags trade (OpenMW Class::canSell: the kind's bit, or an
- * enchanted thing with Magic Items); one thing a click. */
+/* Barter, the pages: PAGE 4 the merchant's stock at the buying offer, 5 the player's things at the selling offer, each
+ * only of the kinds the merchant's service flags trade (OpenMW Class::canSell: the kind's bit, or an enchanted thing
+ * with Magic Items); one thing an offer (TRANSACTIONS-AS-ORIGINAL-75: the offer on the highlighted ware, its haggle and
+ * the merchant's gold as OpenMW's trade window has them; a running total of several things is not here). */
 static int trades(int category,int enchanted){
     unsigned long bit;
     switch(category){
@@ -1158,11 +1199,24 @@ static int trades(int category,int enchanted){
     return (services&bit)!=0 || (enchanted && (services&0x1000));
 }
 const char *AW_InventoryBoundLine(const char *id);   /* aw_inventory.c: a bound item's refusal line, NULL else */
+/* TRANSACTIONS-AS-ORIGINAL-75: a price the player paid the speaker goes into its gold, as OpenMW's services do
+ * (merchantrepair.cpp 167, spellbuyingwindow.cpp 193, spellcreationdialog.cpp 661, trainingwindow.cpp 201,
+ * travelwindow.cpp 197, enchanting.cpp 414: the gold pool plus the price) */
+static void paid(int price){
+    if(!AW_MwscriptMerchantPaid(speaker_record,speaker_reference,price))Con_Printf("Dialogue: no memory to keep the speaker's gold.\n");
+}
+/* one of the game's barter lines (levelup/settings.txt, the game's own words; FALLBACK when the image lacks it) */
+static void barter_say(const char *key,const char *fallback){
+    char line[160];
+    append(AW_LevelupGameText(key,line,sizeof(line))?line:fallback,0);
+}
 static void barter_open(int page){
     aw_dial_person_t player,npc;int fight,flee,i,n,k=0;
     if(!wares && !(wares=(aw_dial_ware_t *)AW_TryMalloc(sizeof(aw_dial_ware_t)*WARE_ROWS)))return;
     if(!ware_label && !(ware_label=(char (*)[64])AW_TryMalloc(64*WARE_ROWS)))return;
     AW_MwscriptPersons(speaker_record,speaker_reference,&player,&npc,&fight,&flee);
+    offer_row=-1;offer_typing=0;   /* the wares change: no offer stands (OpenMW updateOffer starts from the new total) */
+    if(!AW_LevelupGameText("sOffer",offer_word,sizeof(offer_word)))Q_snprintf(offer_word,sizeof(offer_word),"Offer");
     n=page==4?AW_MwscriptStock(speaker_record,speaker_reference,wares,WARE_ROWS):AW_MwscriptPlayerWares(wares,WARE_ROWS);
     for(i=0;i<n;i++){
         if(!trades(wares[i].category,wares[i].enchanted))continue;
@@ -1170,21 +1224,106 @@ static void barter_open(int page){
         /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72: a bound item is never offered (OpenMW 0.53 mwgui/tradeitemmodel.cpp 193-195) */
         if(page!=4 && AW_InventoryBoundLine(wares[i].id))continue;
         wares[k]=wares[i];
-        ware_price[k]=AW_DialBarterOffer(&table,wares[k].value,page==4,&player,&npc,disposition);
+        /* TRANSACTIONS-AS-ORIGINAL-75: the 75 % hold of OpenMW's updateOffer (a creature's own price uncapped) */
+        ware_price[k]=AW_DialTradePrice(&table,wares[k].value,page==4,&player,&npc,disposition);
         Q_snprintf(ware_label[k],64,"%s (%d) - %d%s",wares[k].name,wares[k].count,ware_price[k],T(AW_DIAL_TEXT_GP,"gp"));
         k++;
     }
+    if(page!=4){   /* the merchant's gold beside the wares it buys (the trade window's seller gold line) */
+        char word[48];
+        if(!AW_LevelupGameText("sSellerGold",word,sizeof(word)))Q_snprintf(word,sizeof(word),"Seller Gold");
+        Q_snprintf(seller_label,sizeof(seller_label),"%s (%s %d%s)",T(AW_DIAL_TEXT_BUY,"Buy"),word,
+                   AW_MwscriptMerchantGold(speaker_record,speaker_reference),T(AW_DIAL_TEXT_GP,"gp"));
+    }
     ware_count=k;mode=page;refresh();
 }
+/* TRANSACTIONS-AS-ORIGINAL-75: the offer row shows when the highlighted row of a barter page is the ware offered on */
+static int offer_shown(void){
+    int s=AW_ListBoxSelected(&box);
+    return (mode==4 || mode==5) && offer_row>=0 && offer_row<ware_count && s>=0 && s<listed && list[s]==CODE_WARE(offer_row);
+}
+/* the highlighted ware row of a barter page, -1 none */
+static int offer_ware(void){
+    int s=AW_ListBoxSelected(&box);
+    if((mode!=4 && mode!=5) || s<0 || s>=listed || list[s]>CODE_WARE(0) || list[s]<=CODE_WARE(WARE_ROWS))return -1;
+    return CODE_WARE(0)-list[s]<ware_count?CODE_WARE(0)-list[s]:-1;
+}
+/* the offer on ware K, starting from the merchant's price the first time (the original's balance starts at the total) */
+static void offer_take(int k){if(offer_row!=k){offer_row=k;offer_amount=ware_price[k];offer_typing=0;}}
+/* Left / Right: one gold down or up (OpenMW onDecreaseButtonTriggered / onIncreaseButtonTriggered, 0 at the least) */
+static void offer_step(int k,int dir){
+    offer_take(k);offer_typing=0;
+    if(dir<0 && offer_amount>0)offer_amount--;
+    if(dir>0 && offer_amount<0x7FFFFFFE)offer_amount++;
+}
+/* a digit typed into the offer (the original's box takes the number): the first replaces the shown amount, a
+ * Backspace (DIGIT -1) takes the last one off; 1 when the key was the offer's */
+static int offer_type(int k,int digit){
+    offer_take(k);
+    if(digit<0){offer_amount/=10;offer_typing=1;return 1;}
+    if(!offer_typing){offer_amount=0;offer_typing=1;}
+    if(offer_amount<=(0x7FFFFFFE - digit)/10)offer_amount=offer_amount*10+digit;   /* spaced: 0x...E-d is one token */
+    return 1;
+}
+/* TRANSACTIONS-AS-ORIGINAL-75: an offer changes an NPC merchant's disposition for this conversation by
+ * iBarterSuccessDisposition (accepted, 1 in Morrowind.esm) or iBarterFailDisposition (refused, -1): OpenMW 0.53
+ * mwgui/tradewindow.cpp 449-456, DialogueManager::applyBarterDispositionChange (the current one, written as its own; the
+ * goodbye writes the original and the persuasions' permanent change back, as the original game does; OpenMW keeps it
+ * only with a setting off by default); none for a creature (isNpc) */
+static void barter_disposition(int accepted){
+    static float change[2]={-1000.0f,-1000.0f};
+    if(!person)return;
+    if(change[accepted]<-999.0f &&
+       !AW_LevelupGameValue(accepted?"iBarterSuccessDisposition":"iBarterFailDisposition",&change[accepted]))
+        change[accepted]=accepted?1.0f:-1.0f;
+    disposition_sync();current_base+=(int)change[accepted];
+    AW_MwscriptSetSpeakerDisposition(speaker_record,speaker_reference,current_base);
+    dispose();
+}
 static void trade(int k){
-    int price,buying=mode==4;
+    aw_dial_person_t player,npc;int fight,flee,price,buying=mode==4,answer,roll=0;float x=0;
     if(k<0 || k>=ware_count)return;
-    if(mode==4 && AW_MwscriptPlayerGold(0)<ware_price[k])return;
-    price=ware_price[k];
+    price=offer_row==k?offer_amount:ware_price[k];   /* the player's offer on it, else the merchant's own price */
+    /* OpenMW tradewindow.cpp 412-424: the player, then the merchant, must be able to pay the offer (sBarterDialog1, 2) */
+    if(mode==4 && AW_MwscriptPlayerGold(0)<price){barter_say("sBarterDialog1","You cannot afford this transaction.");return;}
+    if(mode==5 && AW_MwscriptMerchantGold(speaker_record,speaker_reference)<price){
+        barter_say("sBarterDialog2","I cannot afford this transaction.");return;}
+    /* a thing stolen from the merchant (or its faction) offered back to it (tradewindow.cpp 426-443): sNotifyMessage49
+     * with its name, the confiscation and the theft (aw_mwhost.c AW_MwscriptConfiscate), and the conversation ends
+     * (the trade window's Cancel, then the dialogue's own exit) */
+    if(mode==5 && AW_MwscriptStolenFrom(speaker_record,speaker_reference,wares[k].id)){
+        char form[96],line[160];const char *at;
+        if(!AW_LevelupGameText("sNotifyMessage49",form,sizeof(form)))Q_snprintf(form,sizeof(form),"That %%s is mine.");
+        at=strstr(form,"%s");   /* the name put in where the game's line has it, never the line as a format */
+        if(at)Q_snprintf(line,sizeof(line),"%.*s%s%s",(int)(at-form),form,wares[k].name,at+2);
+        else Q_snprintf(line,sizeof(line),"%s",form);
+        (void)AW_MwscriptConfiscate(speaker_record,speaker_reference,&wares[k],1);
+        AW_UIPickupNotice(line,AW_MsgBoxSeconds(line));
+        leave_after=1;
+        return;
+    }
+    /* the haggle (tradewindow.cpp 446, aw_dial.c AW_DialHaggle): the roll only when the offer is better for the player
+     * than the merchant's own and the merchant is a person (the original draws no roll otherwise) */
+    AW_MwscriptPersons(speaker_record,speaker_reference,&player,&npc,&fight,&flee);
+    answer=AW_DialHaggle(&table,buying,ware_price[k],price,&player,&npc,disposition,0,&x);
+    if(answer==AW_HAGGLE_ACCEPTED || answer==AW_HAGGLE_REFUSED)
+        answer=AW_DialHaggle(&table,buying,ware_price[k],price,&player,&npc,disposition,roll=AW_Roll(100)+1,&x);
+    if(aw_event_barter)aw_event_barter(speaker_record,speaker_reference,wares[k].id,buying,ware_price[k],price,roll,x,answer>0);
+    if(answer<=0){   /* refused: the disposition falls, sNotifyMessage9; the offer stays for another try */
+        barter_disposition(0);
+        barter_say("sNotifyMessage9","Your offer is refused.");
+        return;
+    }
     if(AW_MwscriptTrade(speaker_record,speaker_reference,&wares[k],buying,price)){
-        /* LEVEL-UP-58: Mercantile_Success once per accepted trade, scaled by the share haggled (OpenMW
-         * tradewindow.cpp); these pages take the merchant's own price, so the scale is 0 until the offer can change */
-        AW_LevelupUse(AW_LU_MERCANTILE,AW_USE_MERCANTILE_SUCCESS,AW_LevelupMercantileScale(buying,price,price));
+        /* DIALOGUE-SERVICE-SOUNDS-SILENT-73: a trade closed sounds as the original's, "Item Gold Up" (OpenMW 0.53
+         * mwgui/tradewindow.cpp onOfferButtonClicked 479, after the gold has moved: a purchase and a sale alike),
+         * through the inventory window's sound player (the record's own sound, aw_mwhost.c ui_sound) */
+        if(aw_worldui_sound)(void)aw_worldui_sound("Item Gold Up");
+        /* LEVEL-UP-58: Mercantile_Success on a haggle won by the roll, scaled by the share haggled (tradewindow.cpp
+         * 89-114; an offer taken as the merchant's own trains nothing and draws no skill use) */
+        if(answer==AW_HAGGLE_ACCEPTED)
+            AW_LevelupUse(AW_LU_MERCANTILE,AW_USE_MERCANTILE_SUCCESS,AW_LevelupMercantileScale(buying,price,ware_price[k]));
+        barter_disposition(1);   /* the next page's prices are offered at it */
         barter_open(mode);
     }
     else if(mode==5)append("(The merchant cannot take more kinds of things in this build.)",0);
@@ -1210,7 +1349,7 @@ static void repair_open(void){
 static void mend(int k){
     if(k<0 || k>=ware_count || AW_MwscriptPlayerGold(0)<ware_price[k])return;
     /* the listed copy: the kind's plain copies or a worn copy of its own (REPAIR-WORN-COPY-NOT-LISTED-70) */
-    if(AW_MwscriptMendCopy(wares[k].id,wares[k].row,1)){AW_MwscriptPlayerGold(-ware_price[k]);repair_open();}
+    if(AW_MwscriptMendCopy(wares[k].id,wares[k].row,1)){AW_MwscriptPlayerGold(-ware_price[k]);paid(ware_price[k]);repair_open();}
 }
 /* the effect EFFECT's record: its name, flags and base cost (AMGE); a fallback name when the table has none */
 static int sm_effect_info(int effect,aw_mgef_t *m,char *name,int capacity){
@@ -1312,7 +1451,7 @@ static void sm_buy(void){
     price=AW_DialSpellmakingPrice(&table,e,sm->effects,&player,&npc,disposition);
     if(AW_MwscriptPlayerGold(0)<price){append(T(AW_DIAL_TEXT_NO_GOLD_SPELL,"You do not have enough gold to buy this spell."),0);return;}
     if(AW_MadeSpellAdd(sm)<0){append("(No room for another made spell in this build.)",0);return;}
-    AW_MwscriptPlayerGold(-price);
+    AW_MwscriptPlayerGold(-price);paid(price);
     memset(sm,0,sizeof(*sm));sm_edit=-1;mode=0;refresh();
 }
 static int en_soul(void){return en_gem>=0?AW_GemSoul(en_gem):0;}
@@ -1495,7 +1634,7 @@ static void en_buy(void){
     Q_snprintf(en->base,sizeof(en->base),"%s",en_wares[en_item].id);
     en->charge=en->charge_max=en_constant()?0:(float)en_soul();
     if(!AW_MwscriptEnchant(en,en_gem)){en_say("(No room for another enchanted item in this build.)");return;}
-    AW_MwscriptPlayerGold(-price);
+    AW_MwscriptPlayerGold(-price);paid(price);
     AW_SoulGemPlay(AW_SOULGEM_SOUND_SUCCESS);   /* "enchant success" (OpenMW onBuyButtonClicked; ENCHANTING-61) */
     append(T(AW_DIAL_TEXT_ENCHANT_DONE,"You have successfully created an enchanted item"),0);
     memset(en,0,sizeof(*en));en_item=en_gem=en_edit=-1;mode=0;refresh();
@@ -1857,7 +1996,7 @@ static void spells_open(void){
 static void buy_spell(int k){
     if(AW_MwscriptPlayerGold(0)<sale_price[k])return;
     if(!AW_MwscriptBuySpell(sale_spell[k])){append("(No room for another spell in this build.)",0);return;}
-    AW_MwscriptPlayerGold(-sale_price[k]);
+    AW_MwscriptPlayerGold(-sale_price[k]);paid(sale_price[k]);
     spells_open();
 }
 /* one session: the gold, the NPC must know the skill better, the skill not past its governing attribute; then the skill
@@ -1873,9 +2012,33 @@ static void train(int k){
      * level progress and the governing attribute's counter, the skill's own progress kept); the bare raise when the
      * image has no levelling data */
     if(!AW_LevelupRaise(which,AW_RAISE_TRAINER))AW_MwscriptPlayerSkill(which,1);
-    AW_MwscriptPlayerGold(-train_price[k]);
-    AW_ClockAdvance(2*3600000);
+    AW_MwscriptPlayerGold(-train_price[k]);paid(train_price[k]);
+    /* TRANSACTIONS-AS-ORIGINAL-75 (TRAINING-TRAVEL-HOURS-NO-REST-75): the two hours are waited, as OpenMW's
+     * trainingwindow.cpp lines 222-223 (MechanicsManager::rest(2, false), then the clock): fatigue comes back and the
+     * timed effects run (aw_wait.c AW_RestPass, awake). Before, only the clock moved. */
+    AW_RestPass(2,0);
     leave_after=1;
+}
+/* TRANSACTIONS-AS-ORIGINAL-75 (TRAVEL-MENU-AFTER-CONVERSATION-75): OpenMW opens the travel window over the open
+ * conversation (mwgui/dialogue.cpp lines 451-453) and prices each destination with MechanicsManager::getBarterOffer
+ * (travelwindow.cpp line 83), so the derived disposition the conversation has then (an Admire's change for the talk in
+ * it) sets the fare. Here the menu opens once the window has closed (aw_scene.c travel_use), after the goodbye has put
+ * the talk's change away: the figures the offer needs are kept when Travel is chosen, for that provider's menu, once. */
+static struct {const edict_t *with;aw_dial_person_t player,npc;int disposition;} travel_offer;
+static void travel_offer_keep(void){
+    int fight,flee;
+    memset(&travel_offer,0,sizeof(travel_offer));
+    if(!speaker || !AW_MwscriptPersons(speaker_record,speaker_reference,&travel_offer.player,&travel_offer.npc,&fight,&flee))
+        return;
+    travel_offer.disposition=disposition;travel_offer.with=speaker;
+}
+int AW_DialTravelOffers(const struct edict_s *e,int *fares,int count){
+    int i;
+    if(!e || e!=travel_offer.with){memset(&travel_offer,0,sizeof(travel_offer));return 0;}
+    for(i=0;i<count;i++)fares[i]=AW_DialBarterOffer(&table,fares[i],1,&travel_offer.player,&travel_offer.npc,
+                                                    travel_offer.disposition);
+    memset(&travel_offer,0,sizeof(travel_offer));
+    return 1;
 }
 /* DBG-TRAVEL-SERVICE-75: the service rows chosen (Persuasion, Barter, Spells, Travel, ..., Companion Share: the rows
  * above the topics, kind "service" in the screen report), for dbg autodialogue's service step (AW_DialServed): a count,
@@ -1953,7 +2116,7 @@ static void ask(int r){
         char name[64];int no;
         Q_snprintf(name,sizeof(name),"%s",label(NULL,r));   /* before the refusal's answer redraws the list */
         no=service_refused();served(name,no);
-        if(!no)travel_after=1;
+        if(!no){travel_offer_keep();travel_after=1;}
         return;
     }
     /* DIALOGUE-COMPANION-SHARE-MISSING-68: no service refusal for the share (dialogue.cpp 441-442: not a service) */
@@ -2041,6 +2204,7 @@ static int key(int k,int mouse_x,int mouse_y){
     case K_BACKSPACE:case K_DEL:
         if(mode==7 && sm){size_t n=strlen(sm->name);if(n){sm->name[n-1]=0;sm_labels();}return 1;}   /* the name */
         if(mode==9 && en){size_t n=strlen(en->name);if(n){en->name[n-1]=0;en_labels();}return 1;}
+        if(offer_shown() && offer_type(offer_row,-1))return 1;   /* the offer's last digit (TRANSACTIONS-AS-ORIGINAL-75) */
         r=AW_ListBoxKey(&box,AW_LBKEY_BACKSPACE);break;
     case K_LEFTARROW:case K_RIGHTARROW:
         if(pane==PANE_TEXT){step_link(k==K_RIGHTARROW?1:-1);return 1;}   /* the previous / next link; Enter asks it */
@@ -2050,6 +2214,8 @@ static int key(int k,int mouse_x,int mouse_y){
         if(mode==9){int s=AW_ListBoxSelected(&box);
             if(s>=0 && s<listed && list[s]<=CODE_EN_FIELD(0) && list[s]>CODE_EN_FIELD(5))
                 en_change(CODE_EN_FIELD(0)-list[s],k==K_LEFTARROW?-1:1);}
+        /* TRANSACTIONS-AS-ORIGINAL-75: on a barter page, the offer on the highlighted ware (Enter or a click offers it) */
+        {int w=offer_ware();if(w>=0)offer_step(w,k==K_LEFTARROW?-1:1);}
         return 1;
     case K_ENTER:
         if(pane==PANE_TEXT && focus>=0 && focus<nhits){ask_link(focus);return 1;}
@@ -2082,6 +2248,8 @@ static int key(int k,int mouse_x,int mouse_y){
             if(n<sizeof(sm->name)-1){sm->name[n]=(char)k;sm->name[n+1]=0;sm_labels();}
             return 1;
         }
+        /* TRANSACTIONS-AS-ORIGINAL-75: a digit on a barter page's ware types the offer on it */
+        if(k>='0' && k<='9' && pane==PANE_LIST){int w=offer_ware();if(w>=0){offer_type(w,k-'0');return 1;}}
         if(k>=32 && k<127){pane=PANE_LIST;focus=-1;AW_ListBoxType(&box,k);}   /* typing searches the topics */
         break;
     }
@@ -2142,6 +2310,10 @@ int AW_DialWindowOpen(edict_t *e,const char *greeting,int again){
     if(read_cache)AW_DialCacheInit(read_cache,read_disk,NULL,file_size);
     PHASE();
     services=AW_DialServices(&table,row,read_file,NULL);     /* one read: the speaker's service flags */
+    /* TRANSACTIONS-AS-ORIGINAL-75: the speaker's gold restocked as the conversation opens (OpenMW 0.53 mwgui/dialogue.cpp
+     * 519-541, every conversation); a merchant that buys (any barter flag but Spells, 0x800) keeps the minute */
+    seller_label[0]=0;
+    (void)AW_MwscriptMerchantRestock(speaker_record,speaker_reference,(services&0x37FF)!=0);
     PHASE();
     if((ui_texts=(char *)AW_TryMalloc((size_t)AW_DIAL_UI_TEXT*AW_DIAL_TEXTS))!=NULL &&
        !AW_DialUiTexts(&table,read_file,NULL,ui_texts)){free(ui_texts);ui_texts=NULL;}   /* else the fallback words */
@@ -2575,32 +2747,174 @@ static void pointer_report(void){
     if(active)hover_report();
     else if(AW_InventoryActive())AW_InventoryHoverReport();
 }
+/* DBG-MENUSPEED-75: with dbg menudelay set, a move glides to its target over the delay and a press rests the delay on
+ * it first (aw_menudelay.c, through the same entry points); each step's line comes when it has been given */
+static void pointer_done(int tag){
+    switch(tag){
+    case AW_SI_POINTER_MOVE:Con_Printf("Pointer glide done\n");pointer_report();break;
+    case AW_SI_POINTER_PRESS:Con_Printf("Pointer injected press\n");break;
+    case AW_SI_POINTER_RELEASE:Con_Printf("Pointer injected release\n");break;
+    case AW_SI_POINTER_RPRESS:Con_Printf("Pointer injected right press\n");break;
+    case AW_SI_POINTER_RRELEASE:Con_Printf("Pointer injected right release\n");break;
+    default:break;
+    }
+}
+static void pointer_move(int dx,int dy){
+    Con_Printf("Pointer injected move %d %d\n",dx,dy);
+    if(AW_ScriptMove(dx,dy,AW_SI_POINTER_MOVE)>0)pointer_report();
+    else if(AW_ScriptBusy())Con_Printf("Pointer move queued: a glide over %d ms (dbg menudelay)\n",AW_MenuDelayMs());
+}
+static void pointer_button(int key,int down,int tag){
+    if(AW_ScriptNow()){pointer_done(tag);Key_Event(key,down?true:false);return;}   /* today's order: the line first */
+    if(!AW_ScriptButton(key,down,tag))Con_Printf("Pointer %s queued (dbg menudelay %d ms)\n",down?"press":"release",AW_MenuDelayMs());
+}
 static void pointer_command(void){
     char *w=Cmd_Argc()>1?Cmd_Argv(1):"";
     int x,y,dx,dy;
     if(!Q_strcasecmp(w,"move") && Cmd_Argc()>3){
         dx=Q_atoi(Cmd_Argv(2));dy=Q_atoi(Cmd_Argv(3));
-        Con_Printf("Pointer injected move %d %d\n",dx,dy);IN_AWMouseEvent(dx,dy);pointer_report();return;
+        pointer_move(dx,dy);return;
     }
     if(!Q_strcasecmp(w,"to") && Cmd_Argc()>3){   /* the delta from where the window's pointer is now */
+        /* a glide still under way: where the pointer will be is not known yet */
+        if(AW_ScriptBusy()){Con_Printf("Pointer: FAILED: scripted input still waits (dbg menudelay); wait for its line\n");return;}
         /* DBG-SCREEN-REPORT-73: over a message box (over play or a window), from the box's own pointer */
         if(AW_MsgBoxActive())AW_MsgBoxPointer(&x,&y);
         else if(!AW_WorldUIActive()){Con_Printf("Pointer: no window open\n");return;}
         else AW_WorldUIPointer(&x,&y);
         dx=Q_atoi(Cmd_Argv(2))-x;dy=Q_atoi(Cmd_Argv(3))-y;
-        Con_Printf("Pointer injected move %d %d\n",dx,dy);IN_AWMouseEvent(dx,dy);pointer_report();return;
+        pointer_move(dx,dy);return;
     }
-    if(!Q_strcasecmp(w,"down")){Con_Printf("Pointer injected press\n");Key_Event(K_MOUSE1,true);return;}
-    if(!Q_strcasecmp(w,"up")){Con_Printf("Pointer injected release\n");Key_Event(K_MOUSE1,false);return;}
+    if(!Q_strcasecmp(w,"down")){pointer_button(K_MOUSE1,1,AW_SI_POINTER_PRESS);return;}
+    if(!Q_strcasecmp(w,"up")){pointer_button(K_MOUSE1,0,AW_SI_POINTER_RELEASE);return;}
     /* DBG-POINTER-RIGHT-BUTTON-73: the right button, as sys_amiga.c gives it (IECODE_RBUTTON -> K_MOUSE3): the
      * inventory's item menu, the map's marker */
-    if(!Q_strcasecmp(w,"rdown")){Con_Printf("Pointer injected right press\n");Key_Event(K_MOUSE3,true);return;}
-    if(!Q_strcasecmp(w,"rup")){Con_Printf("Pointer injected right release\n");Key_Event(K_MOUSE3,false);return;}
+    if(!Q_strcasecmp(w,"rdown")){pointer_button(K_MOUSE3,1,AW_SI_POINTER_RPRESS);return;}
+    if(!Q_strcasecmp(w,"rup")){pointer_button(K_MOUSE3,0,AW_SI_POINTER_RRELEASE);return;}
     if(!Q_strcasecmp(w,"where")){pointer_report();return;}
     Con_Printf("aw_pointer move DX DY | to X Y | down | up | rdown | rup | where\n");
 }
+/* DBG-BARTER-BUY-BY-SCRIPT-75 (aw_barter.h; docs/FS-UAE-DEVELOPMENT.md "Buying by script"): dbg barter, the window as
+ * its rules (aw_barter_rules.c) see it. Everything here only reads: the page (mode), the list's rows and selection, the
+ * wares with the price Enter offers on each, the purses. The one way in is the window's keys, pressed through Key_Event
+ * as the keyboard gives them (keys.c to aw_worldui.c AW_WorldUIKey to key() above), so the Barter row asks the
+ * speaker's Service Refusal (ask, service_refused) and a ware is bought by trade() alone, at the page's price, with its
+ * gold check, its haggle, the merchant's gold and the disposition; a thing of the player's is sold the same way on the
+ * Sell page (DBG-BARTER-SELL-BY-SCRIPT-75: the merchant's gold, the stolen goods taken back, the haggle, the sound).
+ * Nothing a frame, nothing allocated: the command's state is on its stack while it runs. */
+extern int con_asked_reply;   /* console.c: a reply a script asked for prints with the debug text off too */
+static int bw_page(void *ctx){
+    (void)ctx;
+    if(!active || !AW_WorldUIActive())return AW_BARTER_PAGE_NONE;
+    if(!speaker || ew_on())return AW_BARTER_PAGE_OTHER;   /* self-enchanting, the Enchanting window */
+    return mode==0?AW_BARTER_PAGE_TOPICS:mode==4?AW_BARTER_PAGE_BUY:mode==5?AW_BARTER_PAGE_SELL:AW_BARTER_PAGE_OTHER;
+}
+static const char *bw_blocked(void *ctx){
+    (void)ctx;
+    if(choice_count)return "a Choice is open in the conversation (answer it first: dbg autodialogue guided choice:N)";
+    if(goodbye_only)return "the conversation has ended: only its Goodbye is left";
+    if(fight_started || travel_after || leave_after || share_after)return "the conversation is closing";
+    if(AW_MsgBoxActive())return "a message box is over the conversation (it takes the keys first)";
+    if(key_dest!=key_menu)return "the console or another window is over the conversation (it takes no key)";
+    return NULL;
+}
+static int bw_rows(void *ctx){(void)ctx;return listed;}
+static int bw_row(void *ctx,int r,int *ware){
+    (void)ctx;
+    if(r<0 || r>=listed)return AW_BARTER_ROW_OTHER;
+    if(list[r]==CODE_SERVICE(SERVICE_BARTER))return AW_BARTER_ROW_SERVICE;
+    if(list[r]==CODE_SWITCH)return AW_BARTER_ROW_SWITCH;
+    if(list[r]==CODE_BACK)return AW_BARTER_ROW_BACK;
+    if((mode==4 || mode==5) && list[r]<=CODE_WARE(0) && list[r]>CODE_WARE(WARE_ROWS) && CODE_WARE(0)-list[r]<ware_count){
+        if(ware)*ware=CODE_WARE(0)-list[r];
+        return AW_BARTER_ROW_WARE;
+    }
+    return AW_BARTER_ROW_OTHER;
+}
+static int bw_place(void *ctx,int r){   /* the row's place among the rows the list box shows (its search kept) */
+    int i;
+    (void)ctx;
+    if(r<0 || !box.shown)return -1;
+    for(i=0;i<box.shown_count;i++)if(box.shown[i]==r)return i;
+    return -1;
+}
+static int bw_selected(void *ctx){(void)ctx;return AW_ListBoxSelected(&box);}
+static int bw_text_keys(void *ctx){(void)ctx;return pane==PANE_TEXT;}
+static int bw_ware(void *ctx,int k,aw_barter_ware_t *w){
+    (void)ctx;
+    if((mode!=4 && mode!=5) || !wares || k<0 || k>=ware_count)return 0;
+    memset(w,0,sizeof(*w));
+    Q_snprintf(w->id,sizeof(w->id),"%s",wares[k].id);
+    Q_snprintf(w->name,sizeof(w->name),"%s",wares[k].name);
+    /* the price Enter offers: the offer set on the row, else the page's own (trade above) */
+    w->count=wares[k].count;w->asked=ware_price[k];w->offered=offer_row==k?offer_amount:ware_price[k];
+    return 1;
+}
+static long bw_gold(void *ctx){(void)ctx;return (long)AW_MwscriptPlayerGold(0);}
+static long bw_carried(void *ctx,const char *id){(void)ctx;return (long)AW_StateGet(&aw_state,AW_ITEM,id);}
+static long bw_merchant_gold(void *ctx){(void)ctx;return (long)AW_MwscriptMerchantGold(speaker_record,speaker_reference);}
+static unsigned long bw_served(void *ctx,int *refused,long *entry){(void)ctx;return AW_DialServed(NULL,0,refused,entry);}
+static const char *bw_speaker(void *ctx,unsigned long *reference){
+    (void)ctx;
+    *reference=speaker_reference;
+    return speaker?pr_strings+speaker->v.netname:"";
+}
+static void bw_press(void *ctx,int which){
+    static const int codes[]={0,K_HOME,K_DOWNARROW,K_ENTER,K_TAB};   /* AW_BARTER_KEY_HOME ... AW_BARTER_KEY_TAB */
+    (void)ctx;
+    if(which<AW_BARTER_KEY_HOME || which>AW_BARTER_KEY_TAB)return;
+    Key_Event(codes[which],true);Key_Event(codes[which],false);
+}
+static void bw_say(void *ctx,const char *line){(void)ctx;con_asked_reply++;Con_Printf("%s",line);con_asked_reply--;}
+/* DBG-BARTER-SELL-BY-SCRIPT-75: why the Sell page (barter_open, page 5) leaves ITEM of the player's things out, asked
+ * in the original's order (OpenMW 0.53 mwgui/inventorywindow.cpp 304-321: summoned, then a kind the merchant does not
+ * buy), then the page's own (a worn copy: AW_MwscriptPlayerWares, BARTER-SELL-PAGE-HIDES-WORN-KIND-75; the werewolf
+ * robe, gold, a full page: another reason). Only reads the player's items (aw_state) and the speaker's Barter flags. */
+static int bw_left_out(void *ctx,const char *item,aw_barter_ware_t *w){
+    int i,pass,found=-1;aw_inventory_item_t it;const char *id;
+    (void)ctx;
+    for(pass=0;pass<2 && found<0;pass++)   /* the id without case first, then the name */
+        for(i=0;i<AW_ItemCount(&aw_state) && found<0;i++){
+            if(AW_ITEM_ROW(&aw_state,i)->value<=0)continue;
+            id=AW_ITEM_ID(&aw_state,i);
+            if(pass==0?!Q_strcasecmp((char *)id,(char *)item):
+               AW_InventoryRead(id,&it) && it.name[0] && !Q_strcasecmp(it.name,(char *)item))found=i;
+        }
+    if(found<0)return AW_BARTER_OUT_NOT_CARRIED;
+    id=AW_ITEM_ID(&aw_state,found);
+    memset(&it,0,sizeof(it));
+    (void)AW_InventoryRead(id,&it);
+    Q_snprintf(w->id,sizeof(w->id),"%s",id);Q_snprintf(w->name,sizeof(w->name),"%s",it.name[0]?it.name:id);
+    w->count=AW_ITEM_ROW(&aw_state,found)->value;
+    if(!Q_strcasecmp((char *)id,"gold_001") || AW_WERE_ROBE_ID(id))return AW_BARTER_OUT_OTHER;
+    if(AW_InventoryBoundLine(id))return AW_BARTER_OUT_SUMMONED;
+    if(!trades(it.category,it.enchantment[0]!=0))return AW_BARTER_OUT_NOT_BOUGHT;
+    if(AW_InventoryEquipped(&aw_state,id))return AW_BARTER_OUT_EQUIPPED;
+    return AW_BARTER_OUT_OTHER;
+}
+/* the thing ID offered is stolen from the speaker or its faction: the Sell page's own trade then takes it back */
+static int bw_stolen(void *ctx,const char *id){(void)ctx;return AW_MwscriptStolenFrom(speaker_record,speaker_reference,id)!=0;}
+static void barter_command(void){
+    aw_barter_args_t a;aw_barter_window_t w;char *argv[3],why[160];int argc=0,i;
+    if(Cmd_Argc()-1>3){
+        bw_say(NULL,"barter: REFUSED: at most three words: buy ITEM [COUNT], sell ITEM [COUNT], status or close\n");return;}
+    for(i=1;i<Cmd_Argc();i++)argv[argc++]=Cmd_Argv(i);
+    if(!AW_BarterArgs(argc,argv,&a,why,(int)sizeof(why))){
+        char line[200];Q_snprintf(line,sizeof(line),"barter: REFUSED: %s\n",why);bw_say(NULL,line);return;}
+    if(!sv.active){bw_say(NULL,"barter: REFUSED: start or load a game first\n");return;}
+    memset(&w,0,sizeof(w));
+    w.page=bw_page;w.blocked=bw_blocked;w.rows=bw_rows;w.row=bw_row;w.place=bw_place;w.selected=bw_selected;
+    w.text_keys=bw_text_keys;w.ware=bw_ware;w.gold=bw_gold;w.carried=bw_carried;w.merchant_gold=bw_merchant_gold;
+    w.served=bw_served;w.speaker=bw_speaker;w.press=bw_press;w.say=bw_say;w.left_out=bw_left_out;w.stolen=bw_stolen;
+    if(a.what==AW_BARTER_STATUS)AW_BarterStatus(&w);
+    else if(a.what==AW_BARTER_CLOSE)(void)AW_BarterClose(&w);
+    else if(a.what==AW_BARTER_SELL)(void)AW_BarterSell(&w,a.item,a.count);   /* DBG-BARTER-SELL-BY-SCRIPT-75 */
+    else (void)AW_BarterBuy(&w,a.item,a.count);
+}
 void AW_DialWindowInit(void){
     Cmd_AddCommand("aw_dial_rows",rows_command);Cmd_AddCommand("aw_pointer",pointer_command);   /* the journal book's topic pages read through these (aw_worldui.c) */
+    Cmd_AddCommand("aw_barter",barter_command);   /* dbg barter (DBG-BARTER-BUY-BY-SCRIPT-75) */
+    {int t;for(t=AW_SI_POINTER_MOVE;t<=AW_SI_POINTER_RRELEASE;t++)AW_ScriptOnDone(t,pointer_done);}   /* DBG-MENUSPEED-75 */
     aw_journal_heard_count=AW_DialHeardCount;aw_journal_heard_at=AW_DialHeardAt;
     aw_journal_topic_name=AW_DialWindowTopicName;aw_journal_entry_text=journal_entry_filled;
     aw_journal_entry_marked=journal_entry_marked;aw_journal_updated=journal_updated;

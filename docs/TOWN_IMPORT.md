@@ -1,6 +1,6 @@
 # Town import
 
-_Last updated with AmiWind v0.0.72-dev4 (4 December 2026)._
+_Last updated with AmiWind v0.0.75-dev2 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -80,7 +80,7 @@ never reorder) with the engine-only facts:
 | `town` | Inline town block for towns not converted by `import_town.py` (Seyda Neen) |
 | `world_slot` | 0/1: Seyda's and Balmora's handoff rows in `world/regions.awr`; -1: the handoff frame comes from the town config (`handoff_core`) and is used once `maps/<map>.bsp` is installed |
 | `flags` | `seyda_scenes`, `legacy_payload`, `own_doors`, `scenery_catalogue`, `teleport_arrival`, `ground_place` (see `aw_town.h`) |
-| `travel` | `{"npc": display name, "target": map, "use_return_point": bool}` or `null` |
+| `travel` | `{"npc": display name, "target": map, "use_return_point": bool}` or `null`. Since v0.0.75 this ride is offered only when the NPC has no destinations of its own in the image's travel services table: a caravaner with a travel record (Seyda Neen's and Balmora's silt strider masters included) offers its record's destinations, prices and hours in the travel window, as every other caravaner does |
 | `shipped_since` | Optional `vX.Y.Z`, towns after Seyda and Balmora only: the release that first ships the town. Every default build imports it (`vivec_arena`: `v0.0.32`); the release feature `extra-towns` in `config/release-features.json` takes its files from this row. Not allowed on a blocked town |
 | `withdrawn` | Optional reason, on a town with `shipped_since`: the town is left out of default builds (and the release feature) until the field is removed; `--extra-town` builds it again. `vivec_arena`: withdrawn from v0.0.33 (CHIM-ARENA-MEMORY-33) |
 | `blocked` | Optional reason: the town is configured but fails a limit. It keeps its table row and save IDs; `build.sh --extra-town` does not offer it and `import_town.py` converts it only with `--dry-run` |

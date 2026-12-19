@@ -2,39 +2,71 @@
 #% what: The rung after Caius: Hasphat Antabolis in the Balmora Fighters Guild, reached from the house of Caius Cosades, asks his favor and the journal takes it
 #% feature: quest-main
 #% register: none
-#% todo: MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
-#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" ref 67614 object "hasphat antabolis"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local 32.0 -96.0 48.0 ref 57327 object in_hlaalu_loaddoor_01
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local -351.2 -357.6 165.0 global -21884.8 -13718.5 660.0 ref 32809 object "hlaalu_loaddoor_ 02"
+#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" local 140.2 128.0 -91.8 ref 67614 object "hasphat antabolis"
 #% expect: journal A1_2_AntabolisInformant = 5; health > 0
-#% budget: 900
+#% budget: 1800
 #% last-pass: unrecorded
 #% end
 # MACRO-LIBRARY-73, the main quest's next rung (Morrowind.esm, quest A1_2_AntabolisInformant): at index 1 Hasphat
 # Antabolis (reference 67614, the Fighters Guild of Balmora) greets with "I require a favor first", which makes
 # favor a topic; his answer to favor at that index (the master's INFO under Favor) sends the player to Arkngthand
-# for a Dwemer puzzle box and sets the journal to 5. Two stages, as the opening's road and report: guild, one
-# leg from Caius's house to Hasphat (dbg goto: the walk within a map, a teleport where it cannot go on, a fight on
-# the way fought first, up to four tries), then favor, the conversation with the checks before it (alive, on map
-# bmfighters, the journal at 1). tools/quest_ladder.py judges both (the chain's entry in QUESTS).
-echo ladder guild: leg 1 of 1, Hasphat Antabolis in the Balmora Fighters Guild, reference 67614
+# for a Dwemer puzzle box and sets the journal to 5. Two stages, as the opening's road and report: guild, then favor,
+# the conversation with the checks before it (alive, on map bmfighters, the journal at 1). tools/quest_ladder.py
+# judges both (the chain's entry in QUESTS).
+# The guild road is walked, three legs and no teleport (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75): the door
+# out of Caius's house (reference 57327, to the exterior of Balmora), the ground floor door of the Fighters Guild
+# (reference 32809, cell -3,-2, on the same map of Balmora), then Hasphat over the guild's path grid, down to its
+# lower floor. Each leg is walked with the player's own keys (walk path) and a door used with the use key; where the
+# walk cannot go on the leg ends with its reason and is tried again, a fight on the way fought first, up to four
+# tries. A door leg ends by its scene (until map, INTERACT-DOOR-WINDOW-LONG-FRAME-74).
+echo ladder guild: leg 1 of 3, the door out of the house of Caius Cosades, reference 57327
+until map balmora tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 57327 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map balmora timeout 300
+echo ladder guild: leg 2 of 3, the door of the Balmora Fighters Guild, reference 32809, cell -3,-2
+until map bmfighters tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 32809 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map bmfighters timeout 300
+echo ladder guild: leg 3 of 3, Hasphat Antabolis in the Balmora Fighters Guild, reference 67614
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 67614 auto path
+dbg goto ref 67614 walk path
 waitfor line "goto: done" timeout 600
 end
-waitfor loaded timeout 300
 echo ladder favor: Hasphat Antabolis asks his favor, the Dwemer puzzle box from Arkngthand
 waitfor alive "hasphat antabolis" timeout 30
 assert map bmfighters
 assert journal A1_2_AntabolisInformant = 1
-dbg interact ref 67614 auto path
+dbg interact ref 67614 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg autodialogue guided topic:favor

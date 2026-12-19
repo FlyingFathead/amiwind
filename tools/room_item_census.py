@@ -373,6 +373,30 @@ def read_areas(raw):
     return rows, owners, hides
 
 
+def read_area_rules(raw):
+    """id1/areas.awa -> {reference: (rank, global id)} of every owned row whose owner asks a faction rank above 0 or names
+    a freeing global variable (the owned row's bytes 6 and 7: tools/prepare_area_tables.py; OWNED-FACTION-RANK-GLOBAL-
+    IGNORED-67). A reference in several areas keeps its first area's."""
+    if raw[:4] != b'AWA1':
+        raise ValueError('areas.awa is not AWA1')
+    out = {}
+    for i in range(struct.unpack_from('<I', raw, 4)[0]):
+        _key, offset, size = struct.unpack_from('<III', raw, 24 + 12 * i)
+        rec = raw[offset:offset + size]
+        if rec[:4] != b'AWB1':
+            continue
+        nrows, nowners, nowned = struct.unpack_from('<3H', rec, 4)
+        at = 16 + nrows * 96
+        ids = [rec[at + 32 * j:at + 32 * (j + 1)].split(b'\0', 1)[0].decode('ascii', 'replace') for j in range(nowners)]
+        at += nowners * 32
+        for j in range(nowned):
+            reference, _index, _faction, rank, glob = struct.unpack_from('<IBBBB', rec, at + 8 * j)
+            name = ids[glob - 1] if 0 < glob <= len(ids) else ''
+            if rank or name:
+                out.setdefault(reference, (rank, name))
+    return out
+
+
 def read_focus_table(raw):
     """focus.awf -> ({key: [row bytes]}, {key: {reference: (owner id, faction)}}, {}), the shape read_areas gives (an
     image without area tables; owners from the one owners list)."""

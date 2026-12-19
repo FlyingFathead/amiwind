@@ -1,0 +1,131 @@
+# The lockpicking journey at Erene Llenim's shack door in Seyda Neen, one try at a door someone owns
+# (SEEN-IN-PLAY-SWEEP-73; engine/aga/src/aw_security.c, aw_crime.c): a FULL image, FS-UAE at 32 MB Fast, started with
+# --map seyda, in the session-script language of tools/journey_smoke.py, played as
+# tests/sessions/journey_lockpick_doors.txt plays: walked from the town's centre (dbg goto ref N walk path, a declared
+# waypoint walk), the plainest lockpick given and equipped by the console (declared), the hands raised by the player's
+# own key (dbg ready weapon), every try the player's own strike key.
+# Security is set to 30 (player->setsecurity, a declared set-stats shortcut): the start character's own is 5, and
+# at 5 every lock above 18 is too complex (the chance is (0.2 Agility + 0.1 Luck + Security) x the pick's quality x
+# the fatigue term, less the lock: 18.75 less the lock for this character, read off dbg door security in the
+# v0.0.75-dev2 runs), so no try could show the dice; at 30 it is 50 less the lock. The dice are the game's own.
+# The door, from the game data (Morrowind.esm, the build's door audit): Erene Llenim's Shack door (reference 113954,
+# Ex_De_Shack_Door, lock 20, owned by Erene Llenim, no key, no trap; global -13538 -71933 161, local -568.6 -63.2 40.3),
+# on the town's west side. A try at a lock someone owns is a crime of trespass whether it succeeds or not (OpenMW
+# 0.53 mwmechanics/security.cpp pickLock calls unlockAttempted before the dice; aw_security.c trespass counts it and
+# hands it to the crime rule, which reports it when a witness with the alarm sees it). Who is near the shack differs
+# from run to run: in the v0.0.75-dev2 run of 8d67d4133 (r4) Indrele Rathryon at 89 units, Erene Llenim at 769 and a
+# guard at 1633 saw the try (3 of 4 in the alarm radius, reported, the bounty 0 to 5) and the guard came to arrest the
+# player; in the run of 196c72daa (r5) only Erene Llenim saw it, who does not raise the alarm (Alarm 0), so it was
+# not reported and nobody came. Both are the original's rule. So this journey judges what does not depend on who is
+# near: the use key's refusal, and one try that is a trespass on her lock and is recorded as a crime against her; who
+# saw it, the report, the bounty and the lock after the try are read, not judged. A report and the guard's arrest talk
+# are judged at a guard's post in tests/sessions/journey_lockpick_seen.txt; a pick that opens a load door and the way
+# in after it are steps 4 and 5 of tests/sessions/journey_lockpick_doors.txt, at a door nobody owns.
+# Earlier: these were steps 4 to 6 of tests/sessions/journey_lockpick_doors.txt; in the v0.0.75-dev2 run of 197bc8927
+# (r3) the walk from the tradehouse's back door stopped against a wall on the town's path grid, on the link it walked
+# the other way in the same image (DBG-GOTO-SEYDA-GRID-LINK-SOUTH-75), so this journey starts at the town's centre,
+# where the route to the shack does not take that link (r4 walked it in 16 s).
+part A
+emu deterministic=1
+wait 8
+cmd developer 1
+cmd dbg all on
+cmd dbg headlamp off
+mark
+cmd aw_debug_hors 0
+saw 30 Created Hors
+wait 20
+waitfor screen 60 game
+cmd aw_camera first
+cmd aw_camera vanity off
+cmd dbg hud on
+wait 2
+
+step 1 the start: Security set to 30 (declared), no bounty; two of the plainest lockpicks given
+rec a-step1-start
+cmd player->setsecurity 30
+wait 1
+probe sec_set player->getsecurity
+expect sec_set == 30
+probe start_pos dbg pos
+probe start_crime aw_placed crime
+pick bounty_start start_crime after bounty now
+pick seen_start start_crime after , seen
+expect bounty_start == 0
+probe picks_before player->getitemcount pick_apprentice_01
+cmd aw_inventory give pick_apprentice_01 2
+wait 2
+probe picks_given player->getitemcount pick_apprentice_01
+expect picks_given == picks_before+2
+shot s01-start
+recstop
+
+step 2 Erene Llenim's Shack door (113954, lock 20): walked to from the town's centre; its focus says Lock Level 20; the use key does not open it
+rec a-step2-shack-door
+mark
+cmd dbg goto ref 113954 walk path
+saw 240 goto: done: reached
+wait 2
+aimed 113954 5
+probe d_pos dbg pos
+probe d_door dbg door security
+expect has d_door load door 113954
+expect has d_door Lock Level: 20
+pick d_lock d_door after ": lock
+expect d_lock == 20
+shot d01-door-focus
+key e
+wait 4
+boxes
+probe d_map state map
+expect has d_map seyda
+probe d_door_e dbg door security
+pick d_lock_e d_door_e after ": lock
+expect d_lock_e == 20
+shot d02-door-use-refused
+recstop
+
+step 3 one try at the shack door: a trespass on her lock, recorded as a crime against her; who saw it, the report, the bounty and the lock read
+rec a-step3-try
+mark
+cmd aw_inventory equip pick_apprentice_01
+saw 10 inventory equip: pick_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+probe d_sec0 dbg door security
+pick d_uses0 d_sec0 before of 25 uses
+pick d_chance0 d_sec0 after ; chance
+pick d_d0_picks d_sec0 before picks (
+pick d_d0_picked d_sec0 after picks (
+pick d_d0_tc d_sec0 before too complex
+pick d_d0_used d_sec0 before tools used up
+pick d_d0_tres d_sec0 before trespasses
+expect d_uses0 == 25
+expect d_chance0 > 0
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+wait 2
+probe d_crime1 aw_placed crime
+pick d_bounty1 d_crime1 after bounty now
+pick d_seen1 d_crime1 after , seen
+probe d_sec1 dbg door security
+pick d_lock1 d_sec1 after ": lock
+pick d_d1_picks d_sec1 before picks (
+pick d_d1_picked d_sec1 after picks (
+pick d_d1_tc d_sec1 before too complex
+pick d_d1_used d_sec1 before tools used up
+pick d_d1_tres d_sec1 before trespasses
+expect d_d1_picks == d_d0_picks+1
+expect d_d1_tres == d_d0_tres+1
+expect has d_crime1 Last crime: trespass
+expect has d_crime1 against erene llenim
+shot d03-first-try
+wait 6
+probe d_screen state screen
+cmd dbg hud on
+shot d04-after-the-try
+recstop

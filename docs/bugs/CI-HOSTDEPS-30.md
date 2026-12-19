@@ -283,6 +283,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [SESSION-STALL-CENSUS-QUICKSTART-58](SESSION-STALL-CENSUS-QUICKSTART-58.md): On the v0.0.58-dev6 image a session that quick-starts into the Census and Excise Office at 135 172 64 stalls before its first still: the runner reports game stalled with the game clock frozen at 23.23 s
 - [SESSION-STALL-EMPTY-STATE-READ-67](SESSION-STALL-EMPTY-STATE-READ-67.md): A scripted test session ends as a game stall when one read of the game's state comes back empty, although the game runs on
 - [SESSION-WAIT-FRACTION-KILLS-RUN-74](SESSION-WAIT-FRACTION-KILLS-RUN-74.md): The emulator session runner accepts a fractional wait, then stops at it mid-run and still reports success
+- [SESSION-WAITFOR-SCREEN-STALE-STATE-75](SESSION-WAITFOR-SCREEN-STALE-STATE-75.md): A scripted session's wait for the game screen can pass on a state written before its last key press
 - [SESSION-WAYPOINT-SAVE-LOST-NO-SAVES-OUT-74](SESSION-WAYPOINT-SAVE-LOST-NO-SAVES-OUT-74.md): A scripted emulator session that writes a waypoint save can end without keeping it
 - [SMOKE-DELIVERY-OLD-COPY-58](SMOKE-DELIVERY-OLD-COPY-58.md): The playtest delivery ran an old copy of the boot smoke: the v0.0.58 release smoke failed four times on a working image
 - [SMOKE-END-CONSOLE-TOGGLE-OUTSIDE-PLAY-64](SMOKE-END-CONSOLE-TOGGLE-OUTSIDE-PLAY-64.md): A scripted session whose last step closes the console is judged as ended outside play while the game is in play
@@ -357,5 +358,9 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - TOOLS-UNPINNED-WRITER-ATMOS-54 (no report page): tools/particle_emitters.py wrote JSON without pinned line endings
 - TRACKER-BUGS-PAGE-SIZE-58 (no report page): docs/BUGS.md lists every bug with its whole status, archived ones too, so the archive rotation cannot keep it under its size limit: it reached 95.06 % of 1 MiB
 - [VERSION-BUMP-TOOLKIT-HEADER-67](VERSION-BUMP-TOOLKIT-HEADER-67.md): A version opening leaves the Toolkit header, the previous-release pin and the size baseline at the old release, and the gate checks none of them
+
+Related bugs in other categories:
+
+- [BUILD-PREFLIGHT-BEFORE-AUTOINSTALL-PYFFI-75](BUILD-PREFLIGHT-BEFORE-AUTOINSTALL-PYFFI-75.md): A first build with --autoinstall stops at once: the early checks read model files with a package the setup has not installed yet
 
 <!-- END GENERATED CATEGORY -->

@@ -177,6 +177,8 @@ typedef struct {
 } aw_save_t;
 /* the row of REFERENCE in SCENE: its index, or -1 - the index it would take */
 int AW_SaveActorFind(const aw_save_t *s,uint32_t reference,int scene);
+/* the game's saved actor rows now (COUNT of them), read only: dbg savecheck's actors part (aw_savecmd.c) */
+const aw_saved_actor_t *AW_SaveActorRows(int *count);
 /* room for WANT rows; 0 when memory says no or WANT is past AW_SAVE_ACTOR_ROWS_MAX (the rows as they were) */
 int AW_SaveActorsReserve(aw_save_t *s,int want);
 /* TO's rows become a copy of COUNT ROWS of its own (TO's earlier rows are not given back: the caller's); 0 memory */
@@ -213,6 +215,11 @@ void AW_SaveSchedule(void);
 unsigned char *AW_SaveEncodeNow(int *size,uint32_t *profile,uint32_t *sequence);
 int AW_SaveLoadBytes(const unsigned char *raw,int size,uint32_t profile,uint32_t sequence);
 int AW_SaveLoadPending(void);
+/* LOAD-JOINS-READ-OLD-LIST-REROLL-75: the world change list of the load that waits for its map's spawn (the save's,
+ * decoded when the load began), for the actors of that map to read before AW_SaveSpawn makes it the session's: the
+ * window's joins run inside the player's scene set-up, before that spawn. NULL when no load waits, or when the save is
+ * of other game data (its list is migrated only at the spawn). */
+struct aw_ledger_s *AW_SaveLoadLedger(void);
 int AW_SaveWrite(int slot);
 int AW_SaveRead(uint32_t profile,int slot);
 int AW_SaveProfiles(uint32_t *ids,char names[][32],int capacity);
@@ -225,6 +232,23 @@ int AW_SaveLatest(uint32_t profile,char *label,int capacity);
  * LABEL (1), or none (0); a saved game whose map failed to load dropped, so no later spawn applies it */
 int AW_SaveRecoverAutosave(char *label,int size);
 void AW_SaveLoadDrop(void);
+/* DBG-SAVE-LOAD-CONSOLE-75 (aw_savecmd.c, the console's save and load commands): why no save may be taken now (the
+ * quick save key's rule), NULL when one may; the last save's outcome this session ("" none, dbg save status's Last
+ * save); the slot of the last save written this session (-1 none) and its file's generation (0 the a file, 1 the b
+ * file); a slot's newest save of PROFILE: its facts in *INFO (the item table and actor rows given back) and its
+ * generation, -1 when the slot holds no save this build loads */
+const char *AW_SaveNotAllowed(void);
+const char *AW_SaveLastOutcome(void);
+int AW_SaveLastWritten(int *generation);
+int AW_SaveSlotNewest(uint32_t profile,int slot,aw_save_t *info);
+/* a save in a named file of the game folder (aw_saveslot.h AW_SaveFileName: saves/files/NAME.aws): its full path in
+ * OUT (0: NAME is no such name or OUT too small); its save's facts in *INFO (the tables given back; 0: no such file,
+ * or not one this build loads); written now as a slot's save is, never queued (1 written, 0 refused with its line);
+ * loaded as a slot's save is (as AW_SaveRead: 1 queued, 2 refused with the refusal screen, 0 refused) */
+int AW_SaveFilePath(const char *name,char *out,int capacity);
+int AW_SaveFileInfo(const char *name,aw_save_t *info);
+int AW_SaveWriteFile(const char *name);
+int AW_SaveReadFile(const char *name);
 uint32_t AW_SaveProfile(void);
 int AW_AutosaveCount(void);
 void AW_SetAutosaveCount(int count);

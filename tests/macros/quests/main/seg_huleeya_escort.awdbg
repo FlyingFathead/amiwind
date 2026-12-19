@@ -5,7 +5,7 @@
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
 #% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217865 object "door to the Lower Waistworks"
 #% place: map vqi007 interior base cell "Vivec, Foreign Quarter Lower Waistworks" ref 216250 object "door to Jobasha's Rare Books"

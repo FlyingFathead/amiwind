@@ -1,0 +1,61 @@
+#% macro 1
+#% what: One leg through a hinged door that splits a room's path grid (stage, leg, count, the door, log name, a point before it, a point past it): walked to, opened with the use key, walked through
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% args: STAGE N OF REF LOG BX BY TX TY
+#% end
+# DBG-PLAYTHROUGH-73: call quests/main/seg_hinged_crossing STAGE N OF REF LOG BX BY TX TY, a leg of a played road
+# through a hinged door where the room's path grid is two parts that the door alone joins (Kogoruhn's Vault of Aerode
+# and Hall of Maki: quests/main/from_kogoruhn_key_to_shadow_shield). There the walk cannot take the player through: it
+# plans over the part he stands on, to its point nearest the target, then straight to it (engine/aga/src/
+# aw_pathfind_rules.c AW_RoutePlan), and that straight stretch runs into the walls beside the door. So the door is
+# crossed as a player crosses it. The walk to the door over the path grid fights back as
+# quests/main/seg_walked_door_leg's does (every 3 s, while someone fights the player, the walk stopped, the attackers
+# fought, the walk started again), until nothing runs; then the door is opened with the use key (dbg interact ... walk
+# path: "door opened"; a door already open closes on the use, so it is used again then, anyone fighting the player
+# fought first). A hinged door turns a quarter turn clockwise seen from above (engine/aga/src/aw_hinged_door.c
+# AW_HingedDoorTick, as OpenMW's World::rotateDoor), and its leaf stops while it would meet the player in its swing
+# (quests/main/seg_tomb_door). So the player walks with the forward key (dbg view walk, ordinary input; it stops within
+# 12 units) to BX BY, on the doorway's middle line on his side and out of the leaf's swing, waits while the leaf turns
+# on (a quarter turn takes a second), and walks on along that line through the doorway to TX TY on its far side, a
+# point the far part of the grid is nearest. X and Y are map units: the master's placement divided by four (neither
+# room is moved toward the origin: tools/town_interiors.py room_offsets lists neither). The words of the leg name the
+# door by its
+# reference; LOG names the leg's own console log (dbg logtofile), and a still is taken past the door.
+echo ladder $1: leg $2 of $3, through the hinged door on the way, reference $4
+dbg logtofile $5
+dbg goto ref $4 walk path
+until line ": nothing runs" tries 99
+sleep 3
+if hostile
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg goto ref $4 walk path
+end
+dbg goto status
+end
+until line "interact: done: door opened" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref $4 walk path
+waitfor line "interact: done" timeout 300
+end
+dbg view walk $6 $7
+waitfor line "Walk to: reached." timeout 30
+sleep 2
+dbg view walk $8 $9
+waitfor line "Walk to: reached." timeout 30
+dbg screenshot past-door
+assert health > 0

@@ -1,6 +1,6 @@
 # HUD: weapon and magic boxes
 
-_Last updated with AmiWind v0.0.72-dev1 (3 December 2026)._
+_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -30,7 +30,7 @@ tests with synthetic pictures.
 
 | Box | Shows | Bar under the box |
 | --- | --- | --- |
-| Weapon | The equipped weapon's own inventory icon; the hand-to-hand icon when unarmed. An enchanted weapon sits on the original blue magic backdrop. | Weapon condition (empty for fists). |
+| Weapon | The equipped weapon's own inventory icon, or a lockpick's or probe's in the right hand (since v0.0.75; before, the hand-to-hand icon); the hand-to-hand icon when the right hand is empty. An enchanted weapon sits on the original blue magic backdrop. | Weapon condition (empty for fists); a lockpick's or probe's uses left of its uses, as the original shows it. |
 | Magic | The selected magic item's icon on the magic backdrop; the empty box when nothing is selected. | The item's enchantment charge. |
 
 The original also shows a selected **spell** (its first effect's icon, with the

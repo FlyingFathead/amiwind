@@ -2,10 +2,10 @@
 #% what: The last leg of the tomb walk, on foot to the skull of Llevule Andrano past the bonewalker by it, the undead that attack fought during the walk, then the skull taken by the use key
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 2559.9 4401.1 13262.0 ref 376620 object misc_skull_llevule
 #% expect: item misc_skull_llevule = 1; health > 0
@@ -17,6 +17,8 @@
 # beside it. Walked to over the path grid (the same map: no teleport), the undead that attack fought during the walk as
 # in quests/main/seg_tomb_door (stopped, fought, walked on), then the last steps tried again until it is reached, anyone
 # fighting the player fought first; then taken by the use key as in quests/main/seg_llevule_skull.
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the last steps and the take walk (walk path), never the auto
+# way's teleport: a walk the grid cannot finish (a door held across its doorway) fails the leg by name.
 echo ladder tombroad: leg 5 of 5, the skull of Llevule Andrano in the tomb's lowest room, reference 376620
 dbg goto ref 376620 walk path
 until line ": nothing runs" tries 90
@@ -34,7 +36,7 @@ if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 376620 auto path
+dbg goto ref 376620 walk path
 waitfor line "goto: done" timeout 600
 end
 echo ladder skull: the skull of Llevule Andrano taken in Andrano Ancestral Tomb, walked to
@@ -45,7 +47,7 @@ if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg interact ref 376620 auto path
+dbg interact ref 376620 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: item taken" timeout 1
 waitfor item misc_skull_llevule = 1 timeout 10

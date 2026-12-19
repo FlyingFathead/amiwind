@@ -1,16 +1,18 @@
 #% macro 1
-#% what: From the waypoint save vivec_informants: to the Library of Vivec, Mehra Milo met, followed to the back of the library and asked about Progress of Truth and the Nerevarine cult, kept over mehra_milo
+#% what: From the save vivec_informants: Balmora's silt strider to Vivec with its fare, Mehra Milo walked to in the Library, followed, asked about Progress of Truth and the cult, kept over mehra_milo
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: waypoint
 #% start: save vivec_informants from quests/main/from_blades_apprentice_to_vivec_informants
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
-#% place: map vpi011 interior base cell "Vivec, Library of Vivec" ref 294923 object "mehra milo"
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" local -186.7 -1501.0 274.3 global -21226.6 -18292.2 1097.3 ref 270749 object "selvil sareloth"
+#% place: map vivec_city exterior base cell "4,-12" region "Ascadian Isles Region" local 271.8 -1387.7 167.6 global 33855.3 -97710.6 670.4 ref 117172 object ex_velothi_loaddoor_01
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -0.8 122.3 -23.6 ref 294923 object "mehra milo"
 #% expect: journal A1_10_MehraMilo = 50; journal A1_V_VivecInformants = 1; health > 0
-#% budget: 3600
+#% budget: 5400
 #% last-pass: v0.0.74-dev7 3d5e8615b 2026-12-16 2026_12_16_v0.0.74-dev7_full-v0.0.74-dev7_3d5e861
 #% saves: mehra_milo
 #% end
@@ -18,17 +20,22 @@
 # (Morrowind.esm, quest A1_10_MehraMilo). It starts from the save vivec_informants that
 # quests/main/from_blades_apprentice_to_vivec_informants leaves (the harness loads it first: tests/macros/README.md,
 # "Running one"). The stages: start (seg_from_vivec_informants, the save's state and the level read after the load);
-# library (seg_mehra_milo, one leg from Balmora to Mehra Milo in the Library of Vivec: a teleport, declared, as the
-# ride's travel menu cannot be chosen from a script yet, DBG-TRAVEL-RIDE-SCRIPTED-74); milo (her greeting: she asks the
-# player to follow her and walks off to the back of the library, AiTravel); backroom (seg_mehra_backroom: spoken to
-# again until her walk is done and her other greeting answers, index 20); truth and milocult (Progress of Truth, 30,
-# and the Nerevarine cult, 50, the index Caius's report needs); milokept (seg_kept_mehra: the journal over a quicksave
-# and its load, the waypoint save mehra_milo). tools/quest_ladder.py has it in QUESTS.
+# portroad and strider (seg_strider_to_vivec: out of Caius's house and across Balmora to the silt strider, walked, then
+# his Travel row and the ride to Vivec with its fare paid, the gold read before and after); library
+# (seg_mehra_milo: three legs walked from the strider port through the Hall of Wisdom to Mehra Milo); milo (her
+# greeting: she asks the player to follow her and walks off to the back of the library, AiTravel); backroom
+# (seg_mehra_backroom: spoken to again until her walk is done and her other greeting answers, index 20); truth and
+# milocult (Progress of Truth, 30, and the Nerevarine cult, 50, the index Caius's report needs); milokept
+# (seg_kept_mehra: the journal over a quicksave and its load, the waypoint save mehra_milo).
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the way is played, the silt strider ridden by its own menu, every
+# leg walked; up to v0.0.74 one teleported leg from Balmora stood in for it (DBG-TRAVEL-RIDE-SCRIPTED-74).
+# tools/quest_ladder.py has it in QUESTS.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_vivec_informants
+call quests/main/seg_strider_to_vivec
 call quests/main/seg_mehra_milo
 call quests/main/seg_mehra_backroom
 call quests/main/seg_kept_mehra

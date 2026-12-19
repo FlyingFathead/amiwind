@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 16 December 2026, in v0.0.74-dev6 |
 | Last checked | 18 December 2026, in v0.0.74, in play, the fault not seen (time not recorded) |
-| Status reason | Reported, not seen at the last check: 18 December 2026, in v0.0.74, in play, the fault not seen (time not recorded). |
+| Status reason | The fix shipped in v0.0.74-dev8 (1da81243a, build 2026_12_16_v0.0.74-dev8_full-v0.0.74-dev8_1da8124), 19 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 16 December 2026 at 00:53 UTC, in v0.0.74-dev7 |
 | Closed | Not closed |
 | Where | the builder's actor tables (the spell rows); reproduced by the automated run of the macro magic/spells-self-10 (its batch session, the step at line 39;page docs/MAGIC_CASTING.md) |
@@ -35,11 +35,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | confirmed in play | the v0.0.74 release build | v0.0.74 (b4c5ce192) | 2026-12-18 | library macro tests/macros/mechanics/casting/left_out_spell_cast.awdbg, run on the v0.0.74 release image, 22 of 22 steps passed (batch C of the sweep, entry head 532d5fe8e); map seyda exterior, cell -2,-9, global -11264 -71680 228, local 0 0 57, facing N 000, tilt 0 | the shrine blessing for Unarmored, a spell no character, script, trap, birthsign or start rule names, is learnt by its id, cast (1 cast, 1 landed), shows effect 83 arg 17 magnitude 5 among the active effects, and raises Unarmored from 15 to 20 |
+| fixed in source | a developer | v0.0.74-dev8 (8c564c819) | 2026-12-19 | every spell of the masters gets its row in the spell table | spells that no character, script, trap, birthsign or starting rule names were left out of the game's spell table |
+| shipped | a developer | v0.0.74-dev8 (1da81243a, build 2026_12_16_v0.0.74-dev8_full-v0.0.74-dev8_1da8124) | 2026-12-19 | the delivered build's commit 1da81243a holds the fix commit 8c564c819 (in its git history, checked with git merge-base --is-ancestor); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; the fix was then confirmed in play |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-16: reported in v0.0.74-dev6
 - 2026-12-18: confirmed in play: the v0.0.74 release build, v0.0.74 (b4c5ce192); library macro tests/macros/mechanics/casting/left_out_spell_cast.awdbg, run on the v0.0.74 release image, 22 of 22 steps passed (batch C of the sweep, entry head 532d5fe8e); map seyda exterior, cell -2,-9, global -11264 -71680 228, local 0 0 57, facing N 000, tilt 0: the shrine blessing for Unarmored, a spell no character, script, trap, birthsign or start rule names, is learnt by its id, cast (1 cast, 1 landed), shows effect 83 arg 17 magnitude 5 among the active effects, and raises Unarmored from 15 ...
+- 2026-12-19: fixed in source: a developer, v0.0.74-dev8 (8c564c819); every spell of the masters gets its row in the spell table: spells that no character, script, trap, birthsign or starting rule names were left out of the game's spell table
+- 2026-12-19: shipped: a developer, v0.0.74-dev8 (1da81243a, build 2026_12_16_v0.0.74-dev8_full-v0.0.74-dev8_1da8124); the delivered build's commit 1da81243a holds the fix commit 8c564c819 (in its git history, checked with git merge-base --is-ancestor); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; the fix was then confirmed in play
 
 <!-- END GENERATED TIMELINE -->
 

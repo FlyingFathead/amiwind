@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 18 November 2026, in v0.0.67-dev2 |
 | Last checked | 18 December 2026, in v0.0.75-dev1, in play, the fault not seen (time not recorded) |
-| Status reason | Fixed in source in v0.0.67-dev3 (branch v0.0.67-dialvars), 18 November 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.67-dev3 (a375b13f2, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13), 19 December 2026; not confirmed in play yet. |
 | Filed | By someone not recorded, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | every window that draws game text in the console font (the dialogue window, its topic list and the speaker's name, the journal's console-font pages, lists, the container strip): the game's texts are Windows-1252, the console fonts have ASCII only and the high bit was cut, so a letter past 127 became the character its low seven bits name. In the dialogue texts of the three masters: the right single quote 41 times (Tribunal), e acute twice (Bloodmoon), u acute once (Morrowind.esm, a smith's name in the Services answers); names with such letters as well; reproduced by the automated run of the macro mechanics/dialogue/dialogue_background_goodbye (tests/sessions/dialogue_background_goodbye.txt, the step at line 73; page docs/MACROS.md) |
@@ -37,12 +37,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev3 (branch v0.0.67-dialvars) | 2026-11-18 | tests/aga_console_test.c (both console fonts draw them), tests/test_dialogue_text_variables.py (ConsoleFontLetters: the table against the code page) | a Windows-1252 character past 127 is drawn as its nearest ASCII character in both console fonts: u acute as u, e acute as e, the right single quote as a straight one |
 | confirmed in play | a scripted test session | v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d) | 2026-12-18 | The macro mechanics/dialogue/dialogue_background_goodbye on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: Elvil Vidron in Suran answers Services naming the smith Garothmuk gro-Muzgub, whose accented u is drawn as a plain u in the dialogue font, never as another letter. All the session's checks passed; stills and a clip in the gallery. | The fix of v0.0.67-dev3 seen working in play on the current image. |
+| fixed in source | a developer | v0.0.67-dev3 (d9f8d1b97) | 2026-12-19 | a Windows-1252 character past 127 is drawn as its nearest plain character in both console fonts; tests/aga_console_test.c | accented letters and curly quotes drawn in the console font showed as other characters |
+| shipped | a developer | v0.0.67-dev3 (a375b13f2, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-12-19 | the delivered build's commit a375b13f2 holds the fix commit d9f8d1b97 (in its git history, checked with git merge-base --is-ancestor); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; the fix was then confirmed in play |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-18: fixed in source: a gated commit, v0.0.67-dev3 (branch v0.0.67-dialvars); tests/aga_console_test.c (both console fonts draw them), tests/test_dialogue_text_variables.py (ConsoleFontLetters: the table against the code page): a Windows-1252 character past 127 is drawn as its nearest ASCII character in both console fonts: u acute as u, e acute as e, the right single quote as a straight one
 - 2026-12-18: confirmed in play: a scripted test session, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d); The macro mechanics/dialogue/dialogue_background_goodbye on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: Elvil Vidron in Suran answers Services naming the smith Garothmuk gro-Muzgub, whose accented u is drawn as a plain u in the dialogue font, never as another letter. All the session's checks passed; stills and a clip in the gallery.: The fix of v0.0.67-dev3 seen working in play on the current image.
+- 2026-12-19: fixed in source: a developer, v0.0.67-dev3 (d9f8d1b97); a Windows-1252 character past 127 is drawn as its nearest plain character in both console fonts; tests/aga_console_test.c: accented letters and curly quotes drawn in the console font showed as other characters
+- 2026-12-19: shipped: a developer, v0.0.67-dev3 (a375b13f2, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13); the delivered build's commit a375b13f2 holds the fix commit d9f8d1b97 (in its git history, checked with git merge-base --is-ancestor); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; the fix was then confirmed in play
 
 <!-- END GENERATED TIMELINE -->
 
@@ -113,9 +117,11 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [DIALOGUE-MSGBOX-BEHIND-60](DIALOGUE-MSGBOX-BEHIND-60.md): Message boxes raised during a conversation open behind the dialogue window
 - DIALOGUE-OPEN-STALL-58 (no report page): Opening a conversation hangs the game for many seconds
 - [DIALOGUE-PADDING-UNEVEN-23](DIALOGUE-PADDING-UNEVEN-23.md): Two dialogue rows had uneven vertical spacing
+- [DOOR-BOX-LOCK-LEVEL-READ-FIRST-75](DOOR-BOX-LOCK-LEVEL-READ-FIRST-75.md): In the Morrowind name-label style a locked door's box can lack its Lock Level line: the level was read before the call that sets it
 - [DOOR-LABEL-TOWN-PART-MISSING-72](DOOR-LABEL-TOWN-PART-MISSING-72.md): The census office's street door in Seyda Neen names its destination without the town's name that the original's destination cell carries
 - [ENCHANT-WINDOW-IN-DIALOGUE-LIST-73](ENCHANT-WINDOW-IN-DIALOGUE-LIST-73.md): Self-enchanting is shown as rows of text in the dialogue window's topic list instead of its own window
 - [EXTRAS-MENU-54](EXTRAS-MENU-54.md): Requested: an Extras choice on the main menu that opens what the game holds: the arena, the dance scenes, the in-game videos, later a library of every book
+- [FOCUS-BOX-NO-TRAPPED-WORD-75](FOCUS-BOX-NO-TRAPPED-WORD-75.md): In the AmiWind focus style a trapped container does not say "Trapped"
 - [FOCUS-BOX-TWO-AT-ONCE-59](FOCUS-BOX-TWO-AT-ONCE-59.md): Two item boxes at once: the box of the item aimed at before stays while the next item's box is drawn below the view
 - FOCUS-BOX-UNDRAWN-ITEMS-58 (no report page): The focus box showed for room items that the room does not draw, and the activate key then took nothing
 - [FOCUS-NPC-OVERRIDES-ITEM-62](FOCUS-NPC-OVERRIDES-ITEM-62.md): Trying to take an item near a character talks to the character instead: the nearby character overrides the item under the crosshair
@@ -133,6 +139,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [HUD-STRIP-TEXTS-OVERDRAWN-72](HUD-STRIP-TEXTS-OVERDRAWN-72.md): In the strip below the view, an aimed door's title is drawn over the line with the version and the place name, and a spoken line's box over the position read-out of the debug display
 - [HUD-TEXTS-OVERLAP-67](HUD-TEXTS-OVERLAP-67.md): Two texts are drawn on top of each other in the HUD: the name of the aimed character and the place name
 - HUD-WEAPON-BOX-EMPTY-59 (no report page): HUD weapon box stays empty after equipping a weapon from the console
+- [HUD-WEAPON-BOX-FIST-WITH-PICK-75](HUD-WEAPON-BOX-FIST-WITH-PICK-75.md): The HUD's weapon box shows the fist while a lockpick or probe is equipped in the right hand
 - [INFO-BOX-TEXT-CUT-62](INFO-BOX-TEXT-CUT-62.md): The name of an aimed door or object is drawn in a box over the view that cuts its text; before, the name was shown only below the view
 - [INVENTORY-ARROWS-SCROLL-62](INVENTORY-ARROWS-SCROLL-62.md): The arrow keys do not move through any list window: dialogue topics, bartering, the inventory, containers and spells
 - [INVENTORY-BURDEN-TEXT-UNREADABLE-61](INVENTORY-BURDEN-TEXT-UNREADABLE-61.md): The carried and maximum weight on the inventory burden bar cannot be read
@@ -154,8 +161,10 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [JOURNAL-QUEST-ENTRIES-NOT-SEEN-67](JOURNAL-QUEST-ENTRIES-NOT-SEEN-67.md): Incomplete: the quests and their finished and restart marks in the journal book are not seen in a built game
 - [JOURNAL-TOPIC-LETTER-INDEX-68](JOURNAL-TOPIC-LETTER-INDEX-68.md): The journal's Topics view lists every topic in one scrolling list instead of the original's A to Z letter index
 - [JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67](JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67.md): Incomplete: the journal topic pages fill the %-values of an entry when the page is read, not when it was said
+- [KEY-ONLY-LOCK-PICK-PROMPT-75](KEY-ONLY-LOCK-PICK-PROMPT-75.md): A lock opened only by its key offers "Pick lock" when a lockpick is readied
 - [LEVEL-UP-MISSING-57](LEVEL-UP-MISSING-57.md): Requested: levelling as in the original: skills rise with use, the level-up box with its text and sound, attributes raised, the new values used by every check
 - [LEVELUP-BOX-VALUES-AT-FRAME-EDGE-72](LEVELUP-BOX-VALUES-AT-FRAME-EDGE-72.md): The attribute values on the right side of the level-up box are drawn against its frame
+- [LOCK-STATUS-LINE-OVERLAPS-PLACE-LINE-75](LOCK-STATUS-LINE-OVERLAPS-PLACE-LINE-75.md): The lock status line under a focused door is drawn over the HUD's place line when the place line is long
 - [LOOT-WINDOW-GAME-NOT-PAUSED-72](LOOT-WINDOW-GAME-NOT-PAUSED-72.md): The world keeps running while a body's loot window is open: a bystander's greeting shows over it
 - [LOOT-WINDOW-ITEM-PROPERTIES-60](LOOT-WINDOW-ITEM-PROPERTIES-60.md): Loot window does not show the selected item's type, weight and value
 - [LOOT-WINDOW-LAYOUT-60](LOOT-WINDOW-LAYOUT-60.md): Loot window: key help cut off, item names clipped, buttons crammed against the frame

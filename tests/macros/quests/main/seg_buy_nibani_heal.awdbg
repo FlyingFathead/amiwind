@@ -1,0 +1,49 @@
+#% macro 1
+#% what: Restore Health potions bought on Nibani Maesa's Barter page in Urshilaku Camp, the Wise Woman's yurt, and the silver war axe carried from rung 7 readied
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 23.1 60.5 -38.6 ref 130071 object "nibani maesa"
+#% expect: map rieaf921f000; item p_restore_health_c >= 3; item p_restore_health_s >= 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage bowkit of quests/main/from_bonebiter_orders_to_bonebiter
+# (rung 16), a buy stage, played: up to v0.0.74 a silver war axe and ten Standard Restore Health potions were given
+# and the axe equipped by the console. The healing is bought from the merchant nearest the rung's road, Nibani Maesa
+# in the camp itself (reference 130071, the Wise Woman's yurt; her record, Morrowind.esm: trade services potions,
+# p_restore_health_c x-3 and p_restore_health_s x-1, both restocking): all she has, three Cheap Restore Health (value
+# 15 each) and one Standard Restore Health (value 35). The fight drinks any Restore Health potion it carries
+# (engine/aga/src/aw_fight.c: picked by the Restore Health effect), so these join what is left of the earlier kits'.
+# The weapon: the silver war axe that rung 7's kit gave and equipped (quests/main/tomb_walk_to_llevule_skull, whose
+# save rung 8 starts from since v0.0.75) stays equipped over the saves, as rung 2's iron battle axe did up to rung 7;
+# dbg ready weapon readies it, and the wait for its name fails the stage when the save has another weapon in hand. The
+# walk to her is on the yurt's path grid (7 points); dbg barter buy chooses the Barter row and the ware's row with the
+# window's own keys and the page's trade takes the gold (DBG-BARTER-BUY-BY-SCRIPT-75); Goodbye closes the window.
+echo ladder bowkit: Restore Health potions bought on Nibani Maesa's Barter page in the Wise Woman's yurt, reference 130071
+dbg logtofile r16-bowkit
+waitfor alive "nibani maesa" timeout 30
+assert map rieaf921f000
+assert item "silver war axe" >= 1
+dbg interact ref 130071 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot bowkit-talk
+dbg barter status
+dbg barter buy p_restore_health_c 3
+waitfor line "barter: buy: done: 3 p_restore_health_c " timeout 30
+waitfor item p_restore_health_c >= 3 timeout 10
+dbg barter buy p_restore_health_s 1
+waitfor line "barter: buy: done: 1 p_restore_health_s " timeout 30
+waitfor item p_restore_health_s >= 1 timeout 10
+dbg screenshot bowkit-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg screenshot axe-ready
+assert health > 0

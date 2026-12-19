@@ -1,0 +1,441 @@
+# The lockpicking journey at Arrille's Tradehouse back door in Seyda Neen (SEEN-IN-PLAY-SWEEP-73,
+# DOOR-LOAD-LOCKS-MISSING-51; engine/aga/src/aw_security.c, docs/STATS_GYM.md "Security"): a FULL image, FS-UAE at 32 MB
+# Fast, started with --map seyda, in the session-script language of tools/journey_smoke.py. Played as a player plays
+# it: the player walks to the door (dbg goto ref N walk path: the player's own forward key along the town's path grid,
+# a declared waypoint walk), never a teleport or noclip; the lockpick is the plainest one (pick_apprentice_01, 25
+# uses), given and equipped by the console (both declared) and readied by the player's own hands key (dbg ready weapon
+# presses F); every try is the player's own strike key (+attack) on the use key's focus.
+# Security is set to 30 (player->setsecurity, a declared set-stats shortcut): the start character's own is 5, and
+# at 5 every lock above 18 is too complex (the chance is (0.2 Agility + 0.1 Luck + Security) x the pick's quality x
+# the fatigue term, less the lock: 18.75 less the lock for this character, read off dbg door security in the
+# v0.0.75-dev2 runs), so no try could show the dice; at 30 it is 50 less the lock. The dice are the game's own.
+# Each check reads the game's state: dbg door security (the focused lock, its owner and the focus box's
+# words, the tool in the right hand with its uses and chance, the counts of picks, too complex tries, tools used up and
+# trespasses), aw_placed crime (the bounty), the map in play. The stills and clips are the evidence; dbg all on puts the
+# position overlay in every one. The first-person hand holding a pick is drawn empty (PICKPROBE-DRAWN-EMPTY-HAND-70):
+# seen here, not a check of this journey. A load door carries no aimed row; the aimed step takes it when the frame's
+# focus is that door (dbg door security names it).
+# The door, from the game data (Morrowind.esm, the build's door audit; the HUD's local frame of map seyda is the
+# global position plus 11264 71680, divided by 4): Arrille's Tradehouse back door (reference 113836,
+# ex_nord_door_01-back, lock 70, no owner, no key, no trap; global -11749 -70102 334, local -121.25 394.5 83.5): a lock
+# beyond this character's pick (the chance is below zero), so every try says it is too complex and still spends a use,
+# and the 25th use takes the pick out of the hand (OpenMW 0.53 mwmechanics/security.cpp pickLock: a use is spent either
+# way and the pick goes with its last). Nobody owns it, so no try is a crime, though the town guard stands near it.
+# The v0.0.75-dev2 run of 197bc8927 (r3) passed steps 1 to 3. Steps 4 and 5: the same door at Security 70 (declared:
+# a trained thief's skill, so the chance is 30 in 100 a try, as at the shack door at 30): the pick opens it and the use
+# key takes the player into Arrille's Tradehouse. A pick that opens a door someone owns is a crime when it is seen, and
+# at Erene Llenim's shack (lock 20, tests/sessions/journey_lockpick_shack.txt) the v0.0.75-dev2 run of 8d67d4133 (r4)
+# was seen by her neighbours and a guard, whose arrest talk stood in the way of the use key; nobody owns this door, so
+# no try here is a crime and nothing stands between the pick and the way in. In the v0.0.75-dev2 run of 196c72daa
+# (r5) steps 1 to 4 passed and the use key took the player in, but at the arrival (local -89 -1415 -85 of map
+# tradehouse) every frame looked up about 140 model files again and the frames ran at about 2 a second, so the wait
+# for a settled frame (until loaded) never ended (a sighting on FIGHT-FRAMES-REOPEN-MODELS-74); step 5 judges the way
+# in by the map, waits, and reads the place and the bounty.
+part A
+emu deterministic=1
+wait 8
+cmd developer 1
+cmd dbg all on
+cmd dbg headlamp off
+mark
+cmd aw_debug_hors 0
+saw 30 Created Hors
+wait 20
+waitfor screen 60 game
+cmd aw_camera first
+cmd aw_camera vanity off
+cmd dbg hud on
+wait 2
+
+step 1 the start: Security set to 30 (declared), no bounty, nothing in the right hand; two of the plainest lockpicks given
+rec a-step1-start
+cmd player->setsecurity 30
+wait 1
+probe sec_set player->getsecurity
+expect sec_set == 30
+probe start_pos dbg pos
+probe start_crime aw_placed crime
+pick bounty_start start_crime after bounty now
+expect bounty_start == 0
+probe start_sec dbg door security
+expect has start_sec no lockpick or probe in the right hand
+probe picks_before player->getitemcount pick_apprentice_01
+cmd aw_inventory give pick_apprentice_01 2
+wait 2
+probe picks_given player->getitemcount pick_apprentice_01
+expect picks_given == picks_before+2
+shot s01-start
+recstop
+
+step 2 Arrille's Tradehouse back door (113836, lock 70, nobody's): walked to; its focus says Lock Level 70; the use key does not open it
+rec a-step2-back-door
+mark
+cmd dbg goto ref 113836 walk path
+saw 240 goto: done: reached
+wait 2
+aimed 113836 5
+probe b_pos dbg pos
+probe b_door dbg door security
+expect has b_door load door 113836
+expect has b_door Lock Level: 70
+expect lacks b_door , owner
+pick b_lock b_door after ": lock
+expect b_lock == 70
+shot b01-back-door-focus
+key e
+wait 4
+boxes
+probe b_map state map
+expect has b_map seyda
+probe b_door_e dbg door security
+pick b_lock_e b_door_e after ": lock
+expect b_lock_e == 70
+shot b02-back-door-use-refused
+recstop
+
+step 3 the pick at the back door: every try is too complex and spends a use; the 25th use takes the pick out of the hand; no try is a crime
+rec a-step3-pick-worn-out
+mark
+cmd aw_inventory equip pick_apprentice_01
+saw 10 inventory equip: pick_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+probe b_stance dbg ready status
+probe b_sec0 dbg door security
+expect has b_sec0 (lockpick)
+pick b_uses0 b_sec0 before of 25 uses
+pick b_chance0 b_sec0 after ; chance
+pick b_skill b_sec0 after ; Security
+pick b_b0_picks b_sec0 before picks (
+pick b_b0_picked b_sec0 after picks (
+pick b_b0_tc b_sec0 before too complex
+pick b_b0_used b_sec0 before tools used up
+pick b_b0_tres b_sec0 before trespasses
+expect b_uses0 == 25
+expect b_chance0 <= 0
+expect b_skill < 40
+shot b03-pick-readied
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+shot b04-too-complex
+probe b_sec1 dbg door security
+pick b_uses1 b_sec1 before of 25 uses
+pick b_lock1 b_sec1 after ": lock
+pick b_b1_picks b_sec1 before picks (
+pick b_b1_picked b_sec1 after picks (
+pick b_b1_tc b_sec1 before too complex
+pick b_b1_used b_sec1 before tools used up
+pick b_b1_tres b_sec1 before trespasses
+expect b_uses1 == 24
+expect b_b1_tc == b_b0_tc+1
+expect b_b1_picks == b_b0_picks+1
+expect b_lock1 == 70
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+probe b_sec24 dbg door security
+pick b_uses24 b_sec24 before of 25 uses
+pick b_b24_picks b_sec24 before picks (
+pick b_b24_picked b_sec24 after picks (
+pick b_b24_tc b_sec24 before too complex
+pick b_b24_used b_sec24 before tools used up
+pick b_b24_tres b_sec24 before trespasses
+expect b_uses24 == 1
+expect b_b24_tc == b_b0_tc+24
+cmd dbg hud on
+shot b05-last-use
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+probe b_sec25 dbg door security
+expect has b_sec25 no lockpick or probe in the right hand
+pick b_lock25 b_sec25 after ": lock
+pick b_b25_picks b_sec25 before picks (
+pick b_b25_picked b_sec25 after picks (
+pick b_b25_tc b_sec25 before too complex
+pick b_b25_used b_sec25 before tools used up
+pick b_b25_tres b_sec25 before trespasses
+expect b_b25_tc == b_b0_tc+25
+expect b_b25_used == b_b0_used+1
+expect b_b25_tres == b_b0_tres
+expect b_b25_picked == b_b0_picked
+expect b_lock25 == 70
+probe b_left player->getitemcount pick_apprentice_01
+expect b_left == picks_given-1
+probe b_crime aw_placed crime
+pick b_bounty b_crime after bounty now
+expect b_bounty == 0
+probe b_stance_after dbg ready status
+cmd dbg hud on
+shot b06-pick-gone
+recstop
+
+step 4 the same door at Security 70 (declared, a trained thief's skill): tries until the lock is gone; nobody owns it, so no try is a crime
+rec a-step4-back-door-picked
+cmd player->setsecurity 70
+wait 1
+probe sec70 player->getsecurity
+expect sec70 == 70
+mark
+cmd aw_inventory equip pick_apprentice_01
+saw 10 inventory equip: pick_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+probe b_sec26 dbg door security
+expect has b_sec26 (lockpick)
+pick b_uses26 b_sec26 before of 25 uses
+pick b_chance26 b_sec26 after ; chance
+pick b_b26_picks b_sec26 before picks (
+pick b_b26_picked b_sec26 after picks (
+pick b_b26_tc b_sec26 before too complex
+pick b_b26_used b_sec26 before tools used up
+pick b_b26_tres b_sec26 before trespasses
+expect b_uses26 == 25
+expect b_chance26 > 0
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+probe b_sec27 dbg door security
+shot b07-first-try
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+mark
+cmd aw_inventory equip pick_apprentice_01
+saw 10 inventory equip: pick_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+mark
+cmd aw_inventory equip pick_apprentice_01
+saw 10 inventory equip: pick_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+mark
+cmd aw_inventory equip pick_apprentice_01
+saw 10 inventory equip: pick_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+probe b_sec50 dbg door security
+pick b_lock50 b_sec50 after ": lock
+pick b_b50_picks b_sec50 before picks (
+pick b_b50_picked b_sec50 after picks (
+pick b_b50_tc b_sec50 before too complex
+pick b_b50_used b_sec50 before tools used up
+pick b_b50_tres b_sec50 before trespasses
+expect b_lock50 == 0
+expect has b_sec50 its box says its name only
+expect b_b50_picked == b_b26_picked+1
+expect b_b50_tres == b_b26_tres
+probe b_crime2 aw_placed crime
+pick b_bounty2 b_crime2 after bounty now
+expect b_bounty2 == 0
+cmd dbg hud on
+shot b08-back-door-unlocked
+recstop
+
+step 5 the unlocked back door: the use key takes the player into Arrille's Tradehouse
+rec a-step5-back-door-enter
+aimed 113836 5
+key e
+waitfor map 60 tradehouse
+wait 10
+boxes
+probe t_pos dbg pos
+probe t_crime aw_placed crime
+pick t_bounty t_crime after bounty now
+expect t_bounty == 0
+shot b09-inside-tradehouse
+recstop

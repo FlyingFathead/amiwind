@@ -97,6 +97,25 @@ void AW_HingedDoorRecentre(const float *d);
  * stands shut and still (OpenMW 0.51 obstacle.cpp leaves out a door that moves or is not at its placed rotation). */
 int AW_HingedDoorCount(void);
 int AW_HingedDoorShut(int i,float origin[3],unsigned *reference);
+/* DBG-GOTO-HINGED-DOOR-NAMED-MAP-74 (the debug walker, aw_interact.c): a hinged door of the current map in the way of a
+ * move. A room's door is a CHIM placement with no entity, so the map's own trace meets the world there; this asks each
+ * door's own collision. AW_HingedDoorInWay: 1 with the door the move of the box MINS..MAXS from START to END meets
+ * first: where along it (FRACTION; 0 when the box starts in it), its reference, hinge and name; how far it is open
+ * (AMOUNT, degrees), its turn (DIR +1 opening, -1 closing, 0 still) and HELD while it holds against the player in its
+ * swing; its lock now (LOCKED, LEVEL, ORIGINAL; STORY_LOCK when the story keeps its lock: the census hall door); its
+ * key's id ("" none) and whether the player carries it; PASSES: the player's use gets through its lock now (not locked,
+ * or its key carried, god mode, or the player hidden from the world; never past the story's lock, as use_door); TRAP its armed trap's spell ("" none)
+ * and TRAPPED when his use would spring it (the key of a locked door disarms it first). Read only: nothing is used,
+ * unlocked, sprung or said. AW_HingedDoorPose: 1 with door REFERENCE's AMOUNT, DIR and HELD when it is on this map. */
+typedef struct {
+    unsigned reference;
+    float origin[3],fraction,amount;
+    int dir,held,locked,level,original,story_lock,key_carried,passes,trapped;
+    char name[32],key[48],trap[48];
+} aw_hinged_way_t;
+int AW_HingedDoorInWay(const float start[3],const float mins[3],const float maxs[3],const float end[3],
+                       aw_hinged_way_t *out);
+int AW_HingedDoorPose(unsigned reference,float *amount,int *dir,int *held);
 
 /* Scripted movers (WORLD-BUTTONS-62): the table's M rows, the references a script moves (Move, MoveWorld, SetPos,
  * SetAtStart) that the CHIM world draws as placements without an entity, the Ghostgate portcullises first.

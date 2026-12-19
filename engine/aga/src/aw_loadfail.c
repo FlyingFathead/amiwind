@@ -404,6 +404,34 @@ static void restart_command(void) {
     Con_Printf("Restart: game ended; Hunk %ld bytes low, %ld high.\n",(long)Hunk_LowMark(),(long)Hunk_HighMark());
     AW_MovieRestartLogo();
 }
+/* dbg completegamerestart [skipintro] (OPENING-PLAYED-FROM-RESTART-75): a new game from its very start, from the
+ * console, in play or from the main menu. The running game ends as dbg restartgame ends it (the restart's reset, the
+ * scene and the server gone, the sounds stopped, the memory back to the boot level), then New Game's own path runs:
+ * the intro video (skipintro: none), then AW_IntroBegin, which makes every reset New Game makes (aw_game_reset(1)
+ * through the registry) and loads the prison ship below deck. Refused, with the game left as it is, where the disk has
+ * no ship opening. Its last line, once the ship's opening has started (aw_intro.c AW_IntroSpawn), is the fixed
+ * "dbg completegamerestart: new game started (intro skipped|intro played)" a macro waits for. Costs nothing untyped. */
+static void complete_restart_command(void) {
+    const char *missing;int skip;
+    if(Cmd_Argc()>2 || (Cmd_Argc()==2 && Q_strcasecmp(Cmd_Argv(1),"skipintro"))){
+        Con_Printf("dbg completegamerestart [skipintro]: every reset New Game makes, then the new game from its very start: "
+                   "the intro video (skipintro: none) and the prison ship; in play or from the main menu\n");
+        return;
+    }
+    skip=Cmd_Argc()==2;
+    if((missing=AW_IntroOpeningMissing())!=NULL){
+        Con_Printf("dbg completegamerestart: refused: %s; nothing changed.\n",missing);return;
+    }
+    box_open=0;AW_MsgBoxClear();
+    game_reset(0);
+    CL_Disconnect();
+    if(sv.active)Host_ShutdownServer(false);
+    S_StopAllSounds(true);
+    Host_ClearMemory();
+    Con_Printf("dbg completegamerestart: the running game ended; Hunk %ld bytes low, %ld high; New Game follows (%s).\n",
+               (long)Hunk_LowMark(),(long)Hunk_HighMark(),skip?"intro skipped":"the intro video first");
+    AW_IntroCompleteRestart(skip);
+}
 /* dbg ver / dbg version (DBG-VERSION-62): the AmiWind build version, the build's commit and date as the image records
  * them (id1/build-stamp.txt: one line "COMMIT DATE"; an image without it says so), and the CHIM engine version. */
 static void version_command(void) {
@@ -423,6 +451,7 @@ void AW_LoadFailInit(void) {
     Cvar_RegisterVariable(&aw_load_timeout);
     Cmd_AddCommand("aw_load_fail",load_fail_command);
     Cmd_AddCommand("aw_restart_game",restart_command);
+    Cmd_AddCommand("aw_complete_game_restart",complete_restart_command);   /* OPENING-PLAYED-FROM-RESTART-75 */
     Cmd_AddCommand("aw_host_error",hosterror_command);   /* AW-RECOVER test aid */
     aw_scene_autosave_load=AW_SaveRecoverAutosave;aw_scene_save_drop=AW_SaveLoadDrop;   /* AW-RECOVER: the chain's saves */
     aw_loadfail_tick=tick;

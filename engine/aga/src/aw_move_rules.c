@@ -2,6 +2,7 @@
  * The movement rules as pure functions (aw_move.h; tests/aga_move_rules_test.c).
  * Rules from OpenMW 0.51 (files named in aw_move.h); independent code.
  */
+#include <ctype.h>
 #include <math.h>
 #include <string.h>
 #include "aw_move.h"
@@ -340,3 +341,15 @@ int AW_MoveScriptObjectAngleSet(int axis,float degrees,float *out) {
     if(k>=0)*out=-degrees;
     return k;
 }
+/* DBG-NOCLIP-USE-PROMPT-HIDDEN-75 (aw_move.h): WORD as typed against the lower-case W */
+static int noclip_word(const char *word,const char *w) {
+    for(;*word && *w;word++,w++)if(tolower((unsigned char)*word)!=*w)return 0;
+    return !*word && !*w;
+}
+int AW_NoclipWanted(const char *arg,int now) {
+    if(!arg || !*arg)return !now;
+    if(noclip_word(arg,"on") || noclip_word(arg,"true") || noclip_word(arg,"1"))return 1;
+    if(noclip_word(arg,"off") || noclip_word(arg,"false") || noclip_word(arg,"0"))return 0;
+    return -1;
+}
+/* AW_UseLineShown is static inline in aw_move.h (the scene's native tests build aw_scene.c without this file) */

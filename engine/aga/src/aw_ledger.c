@@ -48,9 +48,12 @@ static unsigned actor_fields(const aw_ledger_actor_t *a){
     return (a->dead?AW_LEDGER_ACTOR_DEAD:0U)|(a->moved?AW_LEDGER_ACTOR_MOVED:0U)|(a->fight?AW_LEDGER_ACTOR_FIGHT:0U)|
            (a->follow?AW_LEDGER_ACTOR_FOLLOW:0U)|(a->pick?AW_LEDGER_ACTOR_PICK:0U);
 }
+int AW_LedgerActorSaved(const aw_ledger_actor_t *a){
+    return a && actor_fields(a) && !(a->unused&AW_LEDGER_ACTOR_SCENE);   /* SAVE-LOAD-ACTOR-ROWS-GROW-75 */
+}
 static int actors_kept(const aw_ledger_t *l){
     int i,n=0;
-    for(i=0;i<l->actor_count;i++)if(actor_fields(&l->actor[i]))n++;
+    for(i=0;i<l->actor_count;i++)if(AW_LedgerActorSaved(&l->actor[i]))n++;
     return n;
 }
 static int slice6(const aw_ledger_t *l){return actors_kept(l)+(l->records_bytes>0);}
@@ -61,7 +64,8 @@ AW_RESIDENT_GROWS("places' container refill times (CELL-CHANGES-59 slice 7)",AW_
 AW_RESIDENT_GROWS("record hashes of the references the list names (CELL-CHANGES-59 slice 7)",AW_LEDGER_IDENTS_MAX,AW_LEDGER_IDENT_BYTES);
 static int died_kept(const aw_ledger_t *l){
     int i;
-    for(i=0;i<l->actor_count;i++)if(l->actor[i].dead && (l->actor[i].died>0 || l->actor[i].cleared))return 1;
+    for(i=0;i<l->actor_count;i++)
+        if(AW_LedgerActorSaved(&l->actor[i]) && l->actor[i].dead && (l->actor[i].died>0 || l->actor[i].cleared))return 1;
     return 0;
 }
 static int slice7(const aw_ledger_t *l){return l->file_count+l->ident_count+l->stamp_count+died_kept(l);}
@@ -730,6 +734,13 @@ void AW_LedgerActorReset(aw_ledger_actor_t *a){
     uint32_t key=a->key;
     memset(a,0,sizeof(*a));a->key=key;
 }
+void AW_LedgerActorDrop(aw_ledger_t *l,uint32_t key){
+    int lo=0,hi=l?l->actor_count:0;
+    while(lo<hi){int mid=(lo+hi)/2;if(l->actor[mid].key<key)lo=mid+1;else hi=mid;}
+    if(!l || lo>=l->actor_count || l->actor[lo].key!=key)return;
+    memmove(&l->actor[lo],&l->actor[lo+1],(size_t)(l->actor_count-lo-1)*sizeof(aw_ledger_actor_t));
+    l->actor_count--;
+}
 static int stamp_order(int at,int32_t where,const aw_ledger_stamp_t *s){
     if(at!=(int)s->at)return at<(int)s->at?-1:1;
     return where<s->where?-1:where>s->where;
@@ -834,7 +845,7 @@ static int named_keys(const aw_ledger_t *l,uint32_t **out){
     for(i=0;i<l->value_count[t];i++)k[m++]=l->value[t][i].key;
     for(i=0;i<l->local_count;i++)if(!l->local[i].global)k[m++]=l->local[i].key;
     for(i=0;i<l->item_local_count;i++)if(l->item_local[i].holder)k[m++]=l->item_local[i].holder;   /* slice 8 */
-    for(i=0;i<l->actor_count;i++)if(actor_fields(&l->actor[i]))k[m++]=l->actor[i].key;
+    for(i=0;i<l->actor_count;i++)if(AW_LedgerActorSaved(&l->actor[i]))k[m++]=l->actor[i].key;
     for(i=n=0;i<m;i++)if(IDENT_KEY_OK(k[i]))k[n++]=k[i];
     qsort(k,(size_t)n,sizeof(uint32_t),key_order);
     for(i=m=0;i<n;i++)if(!m || k[i]!=k[m-1])k[m++]=k[i];
@@ -1263,7 +1274,7 @@ int AW_LedgerEncode(const aw_ledger_t *l,unsigned char *out,int capacity){
         u32(&k);
         for(i=0;i<l->actor_count && !bad;i++){
             aw_ledger_actor_t x=l->actor[i];
-            if(!actor_fields(&x))continue;            /* nothing kept on it: not saved */
+            if(!AW_LedgerActorSaved(&x))continue;     /* nothing kept on it, or a load's scene row: not saved here */
             actor_row_fields(&x,last);last=x.key;
         }
         if(!bad)u32(&b);

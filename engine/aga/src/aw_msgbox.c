@@ -61,6 +61,9 @@ void AW_MsgBoxShow(const char *raw,const char *const *buttons,int count) {
     raiser[0]=0;
 }
 int AW_MsgBoxActive(void) {return ready && box.open;}
+/* dbg watchpace (aw_watchpace.c, TOOLKIT-LIVE-TEST-VIEW-73): the open box's text, its reading pause's length; "" none */
+const char *AW_MsgBoxText(void);
+const char *AW_MsgBoxText(void) {return AW_MsgBoxActive()?box.text:"";}
 /* DIALOGUE-MSGBOX-BEHIND-60: a box raised by a dialogue answer's result script (or under any world window) is shown
  * over that window and takes its keys first (OpenMW: message boxes are the top layer); elsewhere only in play */
 static int box_here(void) {return key_dest==key_game || (key_dest==key_menu && AW_WorldUIActive());}

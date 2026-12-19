@@ -9,7 +9,7 @@
 #% place: map seyda exterior base
 #% expect: target
 #% budget: 360
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev1 15b584dd6 2026-12-18 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d
 #% file: tests/sessions/persuasion_in_play.txt
 #% end
 # A pointer: runs tests/sessions/persuasion_in_play.txt as it stands (its checks decide). The budget is the file's own wait limits

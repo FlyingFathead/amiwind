@@ -517,8 +517,18 @@ byte *Mod_LeafPVS (mleaf_t *leaf, model_t *model)
 /*
 ===================
 Mod_ClearAll
+
+AmiWind (AREA-CHANGE-MEMORY-64, the area change rule: every area change frees the old area; nothing is kept across it
+but the player's kept parts): every area change (host.c Host_ClearMemory: a door, a teleport, travel, a load, a new
+game) frees the previous area's alias models from the cache at once, so the new area loads into a clean cache. Before,
+their blocks stayed in the LRU (only the gallery's were freed), and a room entered from a town met a cache full of the
+town's models: the room's people were placed into what the LRU gave back one block at a time, in its first frames.
+The pinned blocks (aw_view.c part_pin: the player's assembled body and arms, at the top end since
+FIGHT-FRAMES-REOPEN-MODELS-74) stay: they are the player's, not the area's. A model the new area uses again is read
+again from its file at its first use.
 ===================
 */
+int Cache_Pinned (cache_user_t *c);	/* zone.c (declared here, not in zone.h: a header a world stage keys) */
 void Mod_ClearAll (void)
 {
     int		i;
@@ -527,8 +537,8 @@ void Mod_ClearAll (void)
 
     for (i=0 ; i<mod_numknown ; i++) {
         mod = Mod_Known (i);
-        /* Inspection visits release the previous actor and footprint payloads. */
-        if (mod->type == mod_alias && !strncmp(mod->name,"gallery/",8) && mod->cache.data)
+        /* the previous area's models go (the gallery's inspection visits included); the kept parts stay */
+        if (mod->type == mod_alias && mod->cache.data && !Cache_Pinned (&mod->cache))
             Cache_Free (&mod->cache);
         mod->needload = NL_UNREFERENCED;
 //FIX FOR CACHE_ALLOC ERRORS:

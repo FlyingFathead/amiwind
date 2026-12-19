@@ -3,9 +3,9 @@
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: debug-intervention
+#% kind: full-gameplay
 #% level: A
-#% shortcuts: force-cast
+#% shortcuts: none
 #% start: in-play
 #% place: map vivec_city exterior base cell "1,-13" local 511.1 5894.0 1383.6 global 8703.1 -100602.0 1383.6 ref 270726 object divinemarker
 #% expect: map vivec_city; journal A2_4_MiloGone = 20; health > 0
@@ -13,13 +13,20 @@
 #% last-pass: unrecorded
 #% end
 # DBG-PLAYTHROUGH-73, the main quest's rung 29 (Morrowind.esm, quest A2_4_MiloGone). Stage divine: her own words make
-# the scroll the faster and safer way out. Where it leads from here is read first (dbg mark spell: from the Holding Cells
-# by the rooms' doors, the nearest DivineMarker is Ebonheart's, reference 270726, cell 1,-13;
+# the scroll the faster and safer way out. Where it leads from here is read first (dbg mark spell: from the Holding
+# Cells by the rooms' doors, the nearest DivineMarker is Ebonheart's, reference 270726, cell 1,-13;
 # tools/intervention_markers.py show gives the same), then the scroll (sc_divineintervention, Cast Once, Self Divine
-# Intervention) is selected (aw_magic select) and cast (dbg cast now, the console's press of the cast button with magic
-# ready, the library's force-cast shortcut, a second of the game's time after it; dbg mark spell only reads): the
-# player lands at the marker (engine/aga/src/aw_spellmark.c, DIVINE-ALMSIVI-INTERVENTION-74), Ebonheart, in Vivec's
-# exterior frame, whose map is waited for. Her script MoveMehra moves her to Holamayan once the player has left her cell.
+# Intervention) is selected in the Magic window with its own keys (dbg magic select since v0.0.75; aw_magic
+# select before it) and cast (the attack key pressed with the magic readied, as the player
+# casts it, since v0.0.75; up to v0.0.74 dbg cast now, the console's press of the cast button; dbg mark spell only
+# reads): the player lands at the marker (engine/aga/src/aw_spellmark.c, DIVINE-ALMSIVI-INTERVENTION-74), Ebonheart, in
+# Vivec's exterior frame, whose map is waited for. Her script MoveMehra moves her to Holamayan once the player has left
+# her cell.
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the scroll is cast as the player casts it, the magic readied as the
+# player readies it (dbg ready magic: the R key) and the attack key pressed, held until the cast's line, and let go
+# (+attack, -attack: the player's own control, which with magic ready casts the selected item: engine/aga/src/aw_cast.c,
+# the button's cast_now) (the player arrives at Ebonheart with it readied); up to v0.0.74 dbg cast now cast it with no
+# magic readied (force-cast).
 echo ladder divine: out of the Ministry by Divine Intervention, to the Imperial cult's marker at Ebonheart
 dbg logtofile r29-divine
 assert map vpi001
@@ -27,12 +34,15 @@ assert journal A2_4_MiloGone = 20
 assert item sc_divineintervention >= 1
 dbg mark spell
 waitfor line "Divine Intervention from " timeout 10
-aw_magic select sc_divineintervention
-waitfor line "Selected magic item: Scroll of Divine Intervention." timeout 10
+dbg magic select sc_divineintervention
+waitfor line "magic: select: done: sc_divineintervention " timeout 10
 sleep 1
-dbg cast now
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
 waitfor line "(cast once): " timeout 30
 waitfor line "Used Scroll of Divine Intervention" timeout 1
+-attack
 waitfor loaded timeout 300
 waitfor map vivec_city timeout 300
 dbg screenshot ebonheart

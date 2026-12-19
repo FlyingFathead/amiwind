@@ -26,7 +26,7 @@ assert map ri7f818982ea
 assert journal A2_3_CorprusCure = 50
 assert journal A2_3_CorprusKiller = 0
 assert item dwemer_boots of flying = 0
-assert item gold_001 >= 1800
+assert item gold_001 >= 1113
 assert health > 0
 dbg levelup
 waitfor line "Level 3, level progress " timeout 10

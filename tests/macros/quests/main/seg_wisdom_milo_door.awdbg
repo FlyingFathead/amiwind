@@ -1,0 +1,72 @@
+#% macro 1
+#% what: The Hall of Wisdom's walk to Mehra Milo's door (stage, leg, count, log name): up the corridor; when someone holds it, out by the south door and round the Hall to its north door
+#% feature: quest-main
+#% register: none
+#% todo: LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 1278.9 704.0 3232.0 ref 482765 object in_velothismall_ndoor_01
+#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 1310.2 761.8 3174.5 ref 482631 object "delmene helas"
+#% expect: map vpi008; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% args: STAGE N OF LOG
+#% end
+# LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: call quests/main/seg_wisdom_milo_door STAGE N OF LOG, the main quest's rung 28
+# leg from the Hall of Wisdom's south door (map vpi008) to Mehra Milo's door (reference 482765, lock 20, on the upper
+# gallery: the original's 5115.7 2816 12928, local 1278.9 704 3232), walked as a player walks it, never a teleport.
+# The way over the Hall's path grid (Morrowind.esm PGRD "Vivec, Hall of Wisdom") runs north up the ground-floor corridor
+# from the south door (points 0 to 4), west and up the stairs (points 5 to 11), and along the gallery to her door
+# (points 12, 18, 19). The corridor is about 38 units wide between its walls, and Delmene Helas (reference 482631, a
+# Dark Elf pilgrim, no script, Wander distance 64 with no grid point in reach of her start but its own: the original's
+# wander round her start) stands in its middle between points 3 and 4 (local 1310.2 761.8 3174.5): the player's box,
+# 14.6 wide, passes her on neither side (14.0 and 9.9 left). On the v0.0.75-dev3 image she did not move in three waits of
+# 8 s on four tries, and the walk then went straight into the wall below the gallery (map vpi008, Interior, local 1324
+# 747 3184, facing N 357, P:0, then local 1296 685 3184, facing W 270, P:0). A player who finds the corridor held takes
+# the Hall's other way in: out by its south door (reference 482638) to the Temple canton (cell 4,-13), round the Hall on
+# the canton's walkway (the exterior grids of cells 4,-13 and 4,-12, along its east side, about 1870 units), in by its
+# north canton door (reference 117172, cell 4,-12, the door rung 22 uses from the canal walkways), and from the north end
+# over the grid's points 55, 54, 58, 47, 46, 45, 38 and 4 to the stairs: the corridor's held stretch, south of point 4,
+# is never walked. So: the corridor tried once (the walk's own waits and its way round her), a bounded trace of her
+# package beside it (chim actors ambient trace, a readout only: why she does not step aside), then, unless its done
+# line says reached, the other way; from the north end her door is walked to up to four times, as seg_walk_to_door's.
+# LOG names the leg's own console log (dbg logtofile); a still is taken at each door and at hers.
+echo ladder $1: leg $2 of $3, through the Hall of Wisdom to Mehra Milo's door, locked, reference 482765
+dbg logtofile $4
+chim actors ambient trace 482631 300
+dbg goto ref 482765 walk path
+waitfor line "goto: done" timeout 600
+if line "goto: done: reached"
+echo ladder $1: the corridor north walked
+else
+chim actors ambient trace off
+echo ladder $1: the corridor north is held (the done line names who stands in it): out by the south door, round the Hall over the canton's walkway, in by its north door
+until map vivec_city tries 3
+dbg interact ref 482638 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map vivec_city timeout 300
+dbg screenshot wisdom-south-out
+until map vpi008 tries 4
+dbg interact ref 117172 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map vpi008 timeout 300
+dbg screenshot wisdom-north-in
+until line "goto: done: reached" tries 4
+dbg goto ref 482765 walk path
+waitfor line "goto: done" timeout 600
+end
+end
+chim actors ambient trace off
+dbg screenshot at-door
+assert map vpi008
+assert health > 0

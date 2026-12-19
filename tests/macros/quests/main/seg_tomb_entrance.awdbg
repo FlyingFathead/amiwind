@@ -1,37 +1,41 @@
 #% macro 1
-#% what: The first two legs of the tomb walk: to the door of Andrano Ancestral Tomb outside (a teleport from another map), then through it by the use key into the tomb
+#% what: The first two legs of the tomb walk: run to the door of Andrano Ancestral Tomb outside from the road east of Seyda Neen, then through it by the use key into the tomb
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map seyda exterior base cell -1,-9 region "Bitter Coast Region" global -898 -66312 705 ref 148757 object "ex_velothi_loaddoor_01"
+#% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 3282.8 1084.2 184.3 global 1867.1 -67343.4 737.3 ref 341492 object active_sign_balmora_02
+#% place: map seyda exterior base cell "-1,-9" region "Bitter Coast Region" local 2591.6 1342.0 176.3 global -897.6 -66312.1 705.4 ref 148757 object ex_velothi_loaddoor_01
 #% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" ref 322676 object "in_velothismall_ndoor_01"
 #% expect: loaded; map ri8c361151ce
 #% budget: 1300
 #% last-pass: unrecorded
 #% end
 # DBG-PLAYTHROUGH-73, the tomb walk (quests/main/tomb_walk_to_llevule_skull), its legs 1 and 2. The tomb's door outside
-# is reference 148757 (ex_velothi_loaddoor_01, exterior cell -1,-9, Morrowind.esm; its DNAM is the tomb); from the
-# Balmora Mages Guild it is in another map, so dbg goto's auto way teleports there (declared). Then the door is used
-# as the player uses it (dbg interact): it loads the tomb, the player at its arrival point (1376 7552 14624 in the
-# master's units, by the tomb's way out, reference 322676). Leg 2 walks straight (no path): cell -1,-9 has no path grid,
-# and a path walk there gives way to the teleport (v0.0.74-dev5: the door 50 from the eye after leg 1, the use reach
-# 48, the use teleport-assisted); the straight walk is the player's keys. Runs 3 to 7 of v0.0.74-dev5 still used it
-# teleport-assisted: dbg interact aimed at the door's placed point (the middle of its model, 21 under the eye) and
-# walked to 40 of it (the reach less its margin), but the doorway held the player 42 from it (local 2612 1368 184,
-# facing SW 219), while the use key took the door from leg 1's stand (local 2623 1374 182, 50 from the point). Since
-# INTERACT-AIMS-UNMEASURED-PLACED-POINT-74's load door box, it measures the door by the box the use key tests for it
-# and uses it from where leg 1 leaves the player.
+# is reference 148757 (ex_velothi_loaddoor_01, exterior cell -1,-9, Morrowind.esm; its DNAM is the tomb; master
+# -897.632 -66312.125 705.352, map seyda local 2591.6 1342.0 176.3). MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since
+# v0.0.75): leg 1 starts where the road from Balmora ends (stage tombway, the signpost at the crossroads, reference
+# 341492, cell 0,-9, on the same map) and runs to the door by the run key (run path, never a teleport: up to v0.0.74
+# dbg goto's auto way teleported there from the Balmora Mages Guild, declared). Neither cell 0,-9 nor -1,-9 has a path
+# grid (Morrowind.esm leaves both without a PGRD), so the run goes straight toward the door (a path route outdoors
+# passes over a cell without a grid, engine/aga/src/aw_pathfind.h AW_RouteCellRows; with none in the cells of the way
+# the walk is straight). Then the door is used as the player uses it (dbg interact ... walk, the straight walk with no
+# teleport): it loads the tomb, the player at its arrival point (1376 7552 14624 in the master's units, by the tomb's
+# way out, reference 322676). Runs 3 to 7 of v0.0.74-dev5 used it teleport-assisted: dbg interact aimed at the door's
+# placed point (the middle of its model, 21 under the eye) and walked to 40 of it (the reach less its margin), but the
+# doorway held the player 42 from it (local 2612 1368 184, facing SW 219), while the use key took the door from leg
+# 1's stand (local 2623 1374 182, 50 from the point). Since INTERACT-AIMS-UNMEASURED-PLACED-POINT-74's load door box,
+# it measures the door by the box the use key tests for it and uses it from where leg 1 leaves the player.
 echo ladder tombroad: leg 1 of 5, the door of Andrano Ancestral Tomb, reference 148757, cell -1,-9
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 148757 auto path
+dbg goto ref 148757 run path
 waitfor line "goto: done" timeout 600
 end
 waitfor loaded timeout 300
@@ -45,7 +49,7 @@ if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg interact ref 148757 auto
+dbg interact ref 148757 walk
 waitfor line "interact: done" timeout 600
 sleep 1
 waitfor loaded timeout 300

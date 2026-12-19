@@ -61,7 +61,9 @@ SETTINGS = ('fDispRaceMod', 'fDispPersonalityMult', 'fDispPersonalityBase', 'fDi
             'fBribe1000Mod', 'iPerMinChance', 'iPerMinChange', 'fPerDieRollMult', 'fPerTempMult', 'fFatigueBase',
             'fFatigueMult', 'iTrainingMod', 'fSpellValueMult', 'fRepairMult', 'fEffectCostMult', 'fSpellMakingValueMult',
             'fEnchantmentValueMult', 'fEnchantmentChanceMult', 'fEnchantmentConstantChanceMult',
-            'fEnchantmentConstantDurationMult', 'fEnchantmentMult', 'iSoulAmountForConstantEffect')
+            'fEnchantmentConstantDurationMult', 'fEnchantmentMult', 'iSoulAmountForConstantEffect',
+            # the haggle (OpenMW 0.53 mwgui/tradewindow.cpp haggle; TRANSACTIONS-AS-ORIGINAL-75)
+            'fDispositionMod', 'fBargainOfferBase', 'fBargainOfferMulti')
 FACTION_ID = 32                  # a faction row: its folded id, NUL padded
 
 
@@ -904,9 +906,10 @@ def _fatigue_term(s, who):
 
 def barter_offer(table, base, buying, player, npc, disposition):
     """The price an NPC asks (BUYING: the player buys) or gives for BASE (aw_dial.c AW_DialBarterOffer; the rule of
-    OpenMW's MechanicsManager::getBarterOffer, our own code), single precision; DISPOSITION the derived one."""
-    if base == 0:
-        return 0
+    OpenMW's MechanicsManager::getBarterOffer, our own code), single precision; DISPOSITION the derived one. A creature
+    (npc['creature'] true) asks and gives BASE itself, as does a BASE of 0."""
+    if base == 0 or npc.get('creature'):
+        return base
     s = table['settings']
     a = min(player['mercantile'], 100.0)
     b = min(_f32(_f32(0.1) * player['luck']), 10.0)
@@ -921,6 +924,43 @@ def barter_offer(table, base, buying, player, npc, disposition):
     else:
         term = _f32(_f32(0.01) * _f32(50 - _f32(0.5 * _f32(np_ - pc))))
     return max(1, int(_f32(float(base) * term)))
+
+
+def trade_price(table, base, buying, player, npc, disposition):
+    """A ware's price on the barter pages (aw_dial.c AW_DialTradePrice; OpenMW 0.53 mwgui/tradewindow.cpp updateOffer
+    609-641, our own code): the offer held at 75 % of BASE, at least 1: a buyer pays at least that, an NPC gives at
+    most that, a creature gives its offer (TRANSACTIONS-AS-ORIGINAL-75)."""
+    cap = int(max(1.0, _f32(_f32(0.75) * float(base))))
+    offer = barter_offer(table, base, buying, player, npc, disposition)
+    if buying:
+        return max(offer, cap)
+    return offer if npc.get('creature') else min(offer, cap)
+
+
+HAGGLE_TAKEN, HAGGLE_ACCEPTED, HAGGLE_REFUSED, HAGGLE_CREATURE = 2, 1, 0, -1
+
+
+def haggle(table, buying, asked, offered, player, npc, disposition, roll):
+    """(answer, x) of the merchant to the player's offer (aw_dial.c AW_DialHaggle; OpenMW 0.53 mwgui/tradewindow.cpp
+    haggle 47-117, our own code), single precision; x None when no roll is made (TRANSACTIONS-AS-ORIGINAL-75)."""
+    s = table['settings']
+    offered = max(0, offered)
+    if (offered >= asked) if buying else (offered <= asked):
+        return HAGGLE_TAKEN, None
+    if npc.get('creature'):
+        return HAGGLE_CREATURE, None
+    share = (100 * (asked - offered)) // asked if buying else (100 * (offered - asked)) // offered
+    pc = _f32(_f32(s['fDispositionMod']) * float(disposition - 50))
+    pc = _f32(pc + _f32(player['mercantile']))
+    pc = _f32(pc + _f32(_f32(0.1) * _f32(player['luck'])))
+    pc = _f32(pc + _f32(_f32(0.2) * _f32(player['personality'])))
+    pc = _f32(pc * _fatigue_term(s, player))
+    np = _f32(_f32(npc['mercantile']) + _f32(_f32(0.1) * _f32(npc['luck'])))
+    np = _f32(np + _f32(_f32(0.2) * _f32(npc['personality'])))
+    np = _f32(np * _fatigue_term(s, npc))
+    x = _f32(_f32(_f32(s['fBargainOfferMulti']) * float(share)) + _f32(s['fBargainOfferBase']))
+    x = _f32(x + float(int(_f32(pc - np))))
+    return (HAGGLE_REFUSED if roll > x else HAGGLE_ACCEPTED), x
 
 
 def spell_price(table, cost, player, npc, disposition):

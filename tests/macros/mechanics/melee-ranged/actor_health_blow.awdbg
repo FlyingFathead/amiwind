@@ -5,7 +5,7 @@
 #% todo: ACTOR-HEALTH-STATES-74, RESIDENT-DEATH-TEST-HEALTH-74
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: teleport, god, give-items, console-equip, force-target, set-stats
+#% shortcuts: teleport, god, give-items, console-equip, set-stats
 #% start: map seyda
 #% place: map foryn interior base cell "Seyda Neen, Foryn Gilnith's Shack" ref 129177 object "foryn gilnith"
 #% expect: loaded; map foryn; health > 0

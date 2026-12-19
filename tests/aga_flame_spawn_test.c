@@ -63,6 +63,8 @@ void Host_Error(char *error,...){va_list a;va_start(a,error);vprintf(error,a);va
 void Con_Printf(char *fmt,...){va_list a;va_start(a,fmt);vprintf(fmt,a);va_end(a);}
 void *Cache_Check(cache_user_t *c){return c->data;}
 void Cache_Free(cache_user_t *c){c->data=NULL;}
+/* zone.c Cache_Pinned (model.c Mod_ClearAll frees every alias model not pinned, AREA-CHANGE-MEMORY-64): none is here */
+int Cache_Pinned(cache_user_t *c){(void)c;return 0;}
 static void AW_LoadAudioTick(void){}
 
 /* ---- the real model table ---- */

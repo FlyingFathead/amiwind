@@ -1,0 +1,44 @@
+#% macro 1
+#% what: One leg through a load door the walk cannot reach yet (stage, leg, count, door reference, map behind it, words, log name): a fight on the way fought, the door reached by the teleport fallback, used
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 1200
+#% last-pass: unrecorded
+#% args: STAGE N OF REF MAP WHAT LOG
+#% end
+# DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_assisted_door_leg STAGE N OF REF MAP "WHAT"
+# LOG, the one leg of the main quest's roads from rung 28 on that is still ASSISTED: its door lies on another map, or
+# behind a ride, that the walk cannot reach yet, so it keeps the teleport fallback (dbg interact ... auto path), declared.
+# The capability each such leg needs is named by its stage's needs in tools/quest_ladder.py and in its entry's header:
+# rung 28's road from Caius Cosades' house in Balmora to the Hall of Wisdom's door in Vivec's Temple canton (a silt strider
+# ride), rung 33's road from Khuul to the Urshilaku camp and rung 35's from the camp to the ruins of Kogoruhn (the walk
+# across map borders), and rung 33's way up from Ebonheart to the Foreign Quarter's canton top and its door to the
+# Plaza (a walk off the path grid: Vivec's path grid joins neither Ebonheart nor the docks to the canton's top). Every
+# other door leg of those rungs is walked (dbg interact ... walk path, never a teleport). When
+# the capability exists, the leg moves to the walked segments and this one is used no more. A fight on the way is fought
+# (dbg fightallhostiles) before the leg is tried again. The leg ends by its scene (until map,
+# INTERACT-DOOR-WINDOW-LONG-FRAME-74), a second of the game's time and the load awaited inside each try. LOG names the
+# leg's own console log (dbg logtofile), and a still is taken in the room behind the door.
+echo ladder $1: leg $2 of $3, $6
+dbg logtofile $7
+until map $5 tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref $4 auto path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map $5 timeout 300
+dbg screenshot arrived
+assert health > 0

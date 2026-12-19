@@ -18,10 +18,8 @@
 # run's character): the bow taken back to Sul-Matuul next.
 echo ladder bowkept: the state over a quicksave and its load after the wraith, the waypoint save bonebiter
 dbg logtofile r16-bowkept
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 dbg screenshot after-load
 assert map ri784f882d6d

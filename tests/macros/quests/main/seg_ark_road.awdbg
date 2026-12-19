@@ -1,0 +1,73 @@
+#% macro 1
+#% what: The road from the Balmora Guild of Mages into Arkngthand, Cells of Hollow Hand, walked: out of the guild, over the map borders to Arkngthand's door, through the Hall of Centrifuge, its bandits fought
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -128.0 -96.0 -32.0 ref 41910 object in_hlaalu_loaddoor_01
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 3360.0 -15807.0 3746.0 ref 83130 object door_dwrv_double00
+#% place: map ri0affe0bf72 interior base cell "Arkngthand, Hall of Centrifuge" local -408.0 580.0 176.0 ref 369436 object door_dwrv_load00
+#% expect: loaded; map ri273ed45816; health > 0
+#% budget: 3000
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's road to the Dwemer puzzle box (Morrowind.esm, quest
+# A1_2_AntabolisInformant at 5), walked, five legs and no teleport (stage ark; up to v0.0.74 one leg, a teleport between
+# the maps): legs 1 to 4 here, into the cells; leg 5, the walk to the box, heads quests/main/seg_ark_box (a call is at
+# most one part of 64 steps). The places from the master (Morrowind.esm): the Guild of Mages' door to the street,
+# FRMR 41910 at -512 -384 -128 of "Balmora, Guild of Mages", to the exterior of Balmora at -22067 -14040 621 (since
+# v0.0.75 the road starts there: rung 2 buys its potions in that guild, seg_buy_mages_heal; up to then from the
+# Fighters Guild's ground floor door, FRMR 56717); Arkngthand's door, FRMR
+# 83130 (door_dwrv_double00) at 3360 -15807 3746 of exterior cell 0,-2 (Molag Amur Region), to "Arkngthand, Hall of
+# Centrifuge" at -805 3664 1616; the Hall's upper door to the cells, FRMR 369436 at -1632 2320 704, to "Arkngthand,
+# Cells of Hollow Hand" at 3040 2976 14784. An interior's local is the master's position / 4. Arkngthand's door stands
+# on a map of the open world whose id the build gives (no run has walked there yet), so its place has the cell and the
+# global position only. The path grids join each arrival to the next door (Morrowind.esm PGRD: the Guild of Mages' 46
+# points from Sharn gra-Muzgob up to the street door; the Hall's 23 points from the entrance down to the upper door, 7878 units).
+# Leg 1, the guild's door out, and leg 3, Arkngthand's door used, are walked to over the path grid and used with the
+# player's use key, each ending by its scene (until map, INTERACT-DOOR-WINDOW-LONG-FRAME-74). Leg 2 runs (the run key)
+# from Balmora to Arkngthand's door over the map borders by the game's own handoff, along the path grid where the cells
+# have one and straight where they have none; its done line names the borders walked over. Leg 4 crosses the Hall of
+# Centrifuge, whose three bandits (Surus Velvus 369378, Frink Ruuz 369379, Cristus Lync 369380) attack on sight, by
+# quests/main/seg_walked_door_leg: the walk stopped and the attackers fought whenever someone fights the player, then
+# the door used. A leg the walk cannot finish ends with its reason and is tried again, a fight on the way fought first;
+# after its last try the run stops there, never a teleport.
+echo ladder ark: leg 1 of 5, the door out of the Balmora Guild of Mages, reference 41910
+until map balmora tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 41910 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map balmora timeout 300
+echo ladder ark: leg 2 of 5, the door of Arkngthand, reference 83130, cell 0,-2, over the map borders east of Balmora
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 83130 run path
+waitfor line "goto: done" timeout 900
+end
+echo ladder ark: leg 3 of 5, the door of Arkngthand used, reference 83130, to the Hall of Centrifuge
+until map ri0affe0bf72 tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 83130 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map ri0affe0bf72 timeout 300
+call quests/main/seg_walked_door_leg ark 4 5 369436 ri273ed45816 "the Hall of Centrifuge's upper door to the Cells of Hollow Hand, reference 369436" ark_hall

@@ -69,11 +69,26 @@ enum {AW_MAGIC_SHAPE_EGG,AW_MAGIC_SHAPE_SPHERE,AW_MAGIC_SHAPES};
  * OpenMW components/esm3/loadmgef.hpp ContinuousVfx, mwmechanics/spellcasting.cpp and character.cpp
  * updateContinuousVfx: the hit model loops while the effect is active). */
 #define AW_MAGIC_CONTINUOUS_VFX 0x20
+/* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: an effect's own looping rings (the table's "rg" line; tools/prepare_magic.py
+ * RING_LOOKS: Levitate, e\magic_hit_Levitate.nif, three ring bands at and below the feet). OpenMW 0.53 loops the hit
+ * model of a ContinuousVfx effect on its target for the effect's whole duration, attached at the actor's root
+ * (spellcasting.cpp playEffects, animation.cpp addEffect); for these effects that model is the rings themselves, so
+ * the engine draws them lying flat under the feet for the duration, each band at its own height and width, and the
+ * egg only for the hit's moment. One oriented sprite (SPR_ORIENTED) holds every band: band B's fade F is frame
+ * B x AW_MAGIC_FADE_FRAMES + F (AW_MagicRingFrame). */
+#define AW_MAGIC_RINGS 3
+typedef struct {
+    int bands;                                     /* 0: none (the egg is held for the duration instead) */
+    float size[AW_MAGIC_RINGS],z[AW_MAGIC_RINGS];  /* each band's square's width and its middle above the feet of a
+                                                    * standard character, map units (negative: below the feet) */
+    char sprite[AW_MAGIC_PATH];
+} aw_magic_rings_t;
 typedef struct {
     char name[AW_MAGIC_NAME];
     int mgef,school,flags;
     unsigned char rgb[3];
     aw_magic_phase_t phase[AW_MAGIC_PHASES];
+    aw_magic_rings_t rings;
 } aw_magic_effect_t;
 
 typedef struct {
@@ -87,7 +102,8 @@ typedef struct {
 int AW_MagicNumber(const char *text,float *out);
 /* The header line "AWMG1 <bolt speed>": 1 and the table emptied, or 0. */
 int AW_MagicHeader(aw_magic_table_t *t,const char *line);
-/* One table line (fx / ph / em, # comments and blank lines skipped): 1 taken, 0 refused (the reason in WHY). */
+/* One table line (fx / ph / em / rg, # comments and blank lines skipped): 1 taken, 0 refused (the reason in WHY).
+ * rg NAME SPRITE BANDS then each band's SIZE and Z (aw_magic_rings_t), once per effect. */
 int AW_MagicLine(aw_magic_table_t *t,const char *line,char *why,int why_size);
 /* After the last line: 1 when every effect has its cast phase and every emitter is sane. */
 int AW_MagicCheck(const aw_magic_table_t *t,char *why,int why_size);
@@ -119,6 +135,12 @@ float AW_MagicGrow(float size,float grow,float age,float length);
  * lacks of 128 (negative), or BZ over 128 taken off when it is wider (BX + BY) than tall, else 0; FLIES: a twentieth
  * of it. An NPC's effect takes neither (only the actor's own scale). */
 void AW_MagicCreatureFit(float bx,float by,float bz,int flies,float *scale,float *offset);
+/* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: a ring band's height in the world: FEET (the character's root) plus the
+ * band's Z above the feet of a standard character and the creature's LIFT (AW_MagicCreatureFit's offset, map units),
+ * both at the character's SCALE, as addEffect places the looping model. */
+float AW_MagicRingZ(float feet,float lift,float scale,float z);
+/* The rings sprite's frame of BAND at FADE (each clamped to its range). */
+int AW_MagicRingFrame(int band,int fade);
 /* CAST-EGG-SYNC-62: the look of a cast that plays with the cast animation is held (its release AW_MAGIC_HELD_RELEASE)
  * until the spell itself leaves; a held look whose spell never leaves ends after AW_MAGIC_HELD_MAX seconds. */
 #define AW_MAGIC_HELD_RELEASE 1000.0f

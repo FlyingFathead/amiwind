@@ -192,7 +192,9 @@ class GodModeTests(unittest.TestCase):
         body = body[:body.index('\n}\n')]
         self.assertIn('AW_CombatGodWorldDamage((int)p->v.flags&FL_GODMODE,damage,&world_god_damage)', body)
         host = code('aw_mwhost.c')
-        store = host[host.index('static void player_store(const aw_actor_t *a){'):]
+        # not const since MWSCRIPT-DERIVED-MAXIMA-NOT-FOLLOWED-68: the followed magicka and fatigue maxima are written
+        # back into the record (AW_LevelupSheetStore)
+        store = host[host.index('static void player_store(aw_actor_t *a){'):]
         store = store[:store.index('\n}\n')]
         self.assertIn('AW_CombatGodHealth(((int)sv_player->v.flags&FL_GODMODE)!=0,sv_player->v.health,', store)
         # GODMODE-LAVA-DEATH-62 (v0.0.63-dev3): the maximum caps only when the change drained it

@@ -17,9 +17,16 @@ SRC = ROOT / 'engine' / 'aga' / 'src'
 UBSAN = ['-fsanitize=undefined', '-fno-sanitize-recover=all']
 sys.path.insert(0, str(ROOT / 'tools'))
 ALLOWLIST = ROOT / 'tests' / 'key-hint-allowlist.json'
-# a string literal of the engine that names a fixed letter key: "Press E", "M: map", "(Q)", "P/Esc"
+# a string literal of the engine that names a fixed letter key: "Press E", "M: map", "(Q)", "P/Esc"; and
+# (PROMPT-KEYS-BOUND-75) a fixed key before a word filled in ("E: %s") or after its action ("Enter: E", "Read: E")
 HINT = re.compile(r'\b[Pp]ress(?:ing)?\s+(?:the\s+)?[A-Z]\b|(?<![A-Za-z0-9])[A-Z]: ?[A-Za-z]|\((?:[A-Z])\)|'
-                  r'(?<![A-Za-z])[A-Z]/(?:Esc|Enter)\b|\b[A-Z] to (?:open|close|take|use|read|talk|equip|drop)\b')
+                  r'(?<![A-Za-z])[A-Z]/(?:Esc|Enter)\b|\b[A-Z] to (?:open|close|take|use|read|talk|equip|drop)\b|'
+                  r'(?<![A-Za-z0-9%])[A-Z]: ?%s|[a-z]: [A-Z]\Z')
+# PROMPT-KEYS-BOUND-75: the player's own screens and prompts, which name every key as it is bound or as the window
+# takes it (aw_textdef.c AW_TextUsePrompt, AW_TextKeyLabel, AW_TextKeyName): never in the allowlist
+PLAYER_SCREENS = ('aw_inventory.c', 'aw_scene.c', 'aw_corpse.c', 'aw_cstrip.c', 'aw_reader.c', 'aw_opening.c',
+                  'aw_hinged_door.c', 'aw_security.c', 'aw_worldui.c', 'aw_statswin.c', 'aw_character.c',
+                  'aw_savemenu.c', 'aw_mwhost.c', 'aw_intro.c', 'aw_msgbox.c', 'aw_ui.c', 'aw_menu.c')
 
 
 def code(name):
@@ -43,6 +50,11 @@ def key_hints():
 class TutorialNativeTests(unittest.TestCase):
     def test_every_row_names_the_bound_key(self):
         native.NativeSourceTests().compile_run('aga_tutorial_test.c', [SRC / 'aw_tutorial_rules.c'], cflags=UBSAN)
+
+    def test_prompt_keys_are_named_as_bound(self):
+        # PROMPT-KEYS-BOUND-75: aw_textdef.c's key names, the bound key and the use prompt (tests/aga_textdef_keys_test.c)
+        native.NativeSourceTests().compile_run('aga_textdef_keys_test.c', [SRC / 'aw_textdef.c', SRC / 'aw_tutorial_rules.c'],
+                                               cflags=UBSAN)
 
 
 class TutorialTableTests(unittest.TestCase):
@@ -128,25 +140,46 @@ class TutorialTableTests(unittest.TestCase):
 
 
 class KeyHintCheck(unittest.TestCase):
-    """No new hard-coded key letter in a player-facing text: every hit must be in the allowlist (the rows left for
-    v0.0.66, each named); a fixed hint removed must leave the allowlist too."""
+    """No new hard-coded key letter in a player-facing text: every hit must be in the allowlist; a fixed hint removed
+    must leave the allowlist too. PROMPT-KEYS-BOUND-75: the allowlist holds only the debug tools' own fixed hotkeys,
+    each file with its reason; every prompt and screen of the player names its key as bound (the use key's prompts:
+    "E: Take", "E: Talk", "E: Enter") or as the window takes it."""
 
     def test_no_new_fixed_key_letters(self):
-        allowed = json.loads(ALLOWLIST.read_text(encoding='utf-8'))['files']
+        listed = json.loads(ALLOWLIST.read_text(encoding='utf-8'))
+        allowed = listed['files']
         found = key_hints()
         new = {f: [s for s in v if s not in allowed.get(f, [])] for f, v in found.items()}
         new = {f: v for f, v in new.items() if v}
         gone = {f: [s for s in v if s not in found.get(f, [])] for f, v in allowed.items()}
         gone = {f: v for f, v in gone.items() if v}
         self.assertEqual(new, {}, 'a player-facing text names a fixed key: use the bound key (aw_textdef.c '
-                                  'AW_TextBoundKeyForCommand, the ^Action defines, config/tutorial-texts.json)')
+                                  'AW_TextUsePrompt, AW_TextKeyLabel, AW_TextKeyName, the ^Action defines, '
+                                  'config/tutorial-texts.json)')
         self.assertEqual(gone, {}, 'these allowlisted hints are gone: remove them from tests/key-hint-allowlist.json')
+        # each file left says why its keys are fixed; none of the player's own screens is left
+        self.assertEqual(sorted(listed.get('why', {})), sorted(allowed))
+        self.assertTrue(all(listed['why'][f].strip() for f in allowed))
+        self.assertEqual([f for f in allowed if f in PLAYER_SCREENS], [])
+        self.assertEqual(listed['count'], sum(len(v) for v in allowed.values()))
+
+    def test_the_hint_check_sees_every_form_of_a_fixed_key(self):
+        # PROMPT-KEYS-BOUND-75: the forms that slipped through before ("E: %s", "Enter: E", "Read: E", "Take ring: E")
+        # are caught; a key's name filled in, or a word with no key, is not
+        for literal in ('E: %s', 'E: Take', 'Enter: E', 'Read: E', 'Take ring: E', 'I/Esc close', 'Sort: %s (O)',
+                        'Press E to talk'):
+            self.assertTrue(HINT.search(literal), literal)
+        for literal in ('%s: %s', '%s/Esc close', 'Sort: %s (%s)', 'Enter / %s: yes   Esc / %s: cancel',
+                        '  %s: stack  %s: all  %s: put', 'Read your papers, then take them to the captain.',
+                        'Use: %s', 'Lock Level: %d'):
+            self.assertFalse(HINT.search(literal), literal)
 
 
 if __name__ == '__main__':
     if sys.argv[1:] == ['--allowlist']:
         hints = key_hints()
+        why = json.loads(ALLOWLIST.read_text(encoding='utf-8')).get('why', {})
         print(json.dumps({'format': 'AmiWind key hint allowlist 1', 'count': sum(len(v) for v in hints.values()),
-                          'files': hints}, indent=1))
+                          'files': hints, 'why': {f: why.get(f, '') for f in hints}}, indent=1))
     else:
         unittest.main()

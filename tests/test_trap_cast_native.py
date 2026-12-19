@@ -97,8 +97,10 @@ class TrapSourceTests(unittest.TestCase):
         draw = re.sub(r'\s+', '', body(code('aw_scene.c'), 'void AW_SceneDraw(void) {'))
         self.assertIn('door_box=1;door_ref=links[i].reference;', draw)
         self.assertIn('aw_hinged_hint(&name,&action)){door_box=2;', draw)
-        self.assertIn('intlines=door_box&&aw_door_focus&&AW_DoorFocusLines(aw_door_focus(door_box==1?door_ref:0,'
-                      '&door_level),door_level,focus_weight,focus_value,sizeof(focus_weight));'
+        # FOCUS-BOX-NO-TRAPPED-WORD-75 (DOOR-BOX-LOCK-LEVEL-READ-FIRST-75): the door's flags asked first, then its level
+        # passed; before, the level and the call that sets it were arguments of one call, whose order C leaves open
+        self.assertIn('intflags=door_box&&aw_door_focus?aw_door_focus(door_box==1?door_ref:0,&door_level):0;'
+                      'lines=flags&&AW_DoorFocusLines(flags,door_level,focus_weight,focus_value,sizeof(focus_weight));'
                       'AW_UIFocusBox(shown,lines?focus_weight:NULL,lines?focus_value:NULL,0);', draw)
         hinged = code('aw_hinged_door.c')
         self.assertIn('{extern int (*aw_door_focus)(unsigned reference,int *level);aw_door_focus=AW_DoorFocus;}', hinged)

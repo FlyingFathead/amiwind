@@ -1,0 +1,49 @@
+#% macro 1
+#% what: A manual save from the console, a short walk, the slot loaded back from the console: the lines name the slot and file, and the map, place and journal are the saved ones again
+#% feature: saves
+#% register: none
+#% todo: DBG-SAVE-LOAD-CONSOLE-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset
+#% start: map seyda
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-SAVE-LOAD-CONSOLE-75: dbg savegame and dbg loadgame (engine/aga/src/aw_savecmd.c; docs/FS-UAE-DEVELOPMENT.md
+# "Saves from the console"). The place: the New Game start of smoke/hors_new_game (map seyda, exterior, base game,
+# Bitter Coast Region, local 0 0 64, facing 0, tilt 0: its own place row). Its cell: the chargen exit door 270 units
+# away is in exterior cell -2,-9 (the place rows of the quest macros at reference 119659, local 266.3 36.5 74.9, global
+# -10198.9 -71534.2 232.0), and local 0 0 lies in the same cell. A new character has no manual save, so dbg savegame
+# takes the first free slot, Manual 1, and its line names the file; the same slot written again by its label names the
+# place (the x and y of the start are 0 0). The walk: two seconds forward. Then dbg loadgame Manual 1 loads it back,
+# and a save into the same slot names the place the load put the player at: the start again, not where the walk ended.
+# The journal: the census office's end leaves A1_1_FindSpymaster at 1 (Report to Caius Cosades), before and after.
+# Fails on an image without the commands at step 1 (an unknown debug command fails its step). Not yet run in play.
+call smoke/hors_new_game
+dbg pos
+echo save walk load step 1: dbg savegame into the first free manual slot
+dbg savegame
+waitfor line "dbg savegame: saved slot 1 (Manual 1) file saves/p" timeout 120
+dbg savegame Manual 1
+waitfor line "-2,-9; region Bitter Coast Region; local XYZ 0 0" timeout 120
+assert journal A1_1_FindSpymaster = 1
+echo save walk load step 2: two seconds forward
++forward
+sleep 2
+-forward
+sleep 0.5
+dbg pos
+echo save walk load step 3: dbg loadgame Manual 1
+dbg loadgame Manual 1
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+assert map seyda
+assert journal A1_1_FindSpymaster = 1
+dbg pos
+echo save walk load step 4: the place the load gave back, saved again into the same slot
+dbg savegame 1
+waitfor line "-2,-9; region Bitter Coast Region; local XYZ 0 0" timeout 120
+assert health > 0

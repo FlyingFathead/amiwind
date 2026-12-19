@@ -5,7 +5,7 @@
 #% todo: MACRO-LIBRARY-73
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset, teleport, god, force-target, force-cast, waypoint
+#% shortcuts: character-preset, teleport, god, force-cast, waypoint
 #% start: map seyda
 #% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
 #% place: map ri39b6e74785 interior base cell "Veloth Ancestral Tomb" ref 388910 object sc_firstbarrier

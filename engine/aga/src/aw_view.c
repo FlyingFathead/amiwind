@@ -664,7 +664,8 @@ static void were_look_frame(void) {
  * The race's own arms and every worn piece they show (gloves, gauntlets, bracers, the sleeves of a shirt, robe or
  * cuirass: the set hand_parts_ready assembles from view/parts_1st.txt) are the player's for as long as the race, the
  * form and what is worn on the arms stay the same; a map change or a view switch never changes them. A new map's flush
- * (host.c Host_ClearMemory -> model.c Mod_ClearAll) marks every model slot handed back, its name and data kept; once
+ * (host.c Host_ClearMemory -> model.c Mod_ClearAll) marks every model slot handed back, its name kept (and its data
+ * only while pinned, as the arms' parts are: the area's own models are freed there, AREA-CHANGE-MEMORY-64); once
  * the session has loaded as many models as the table's static base (256), model.c Mod_FindName gives every new name
  * the first handed-back slot and frees its data. Since the arms came from parts (3ee42e944, v0.0.59-dev5) they kept
  * their slot pointers through the flush without claiming them again (AW_ViewSceneSpawn lets the body's parts go, not

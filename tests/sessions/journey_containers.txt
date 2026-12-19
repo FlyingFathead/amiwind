@@ -4,8 +4,11 @@
 # (dbg all on: the position overlay in every one). Containers by reference, read from the game data with
 # tools/container_census.py: the Imperial Prison Ship's crate of Imperial weapons (421299, two fixed items: it never
 # opens in the original, nothing does before the release papers, PRISON-SHIP-ITEMS-TAKEABLE-65; a refusal check), and
-# on the ship before the papers no text overlay and no take: the crate, the travel lantern in the hold (391417), the
-# hammock (421473) and a bottle on the upper deck (299172), read through aw_placed aim's overlay line, a
+# on the ship before the papers no text overlay and no take: the crate, the travel lantern in the hold (421507,
+# light_com_lantern_02_177, a light that can be carried), the hammock (421473, active_de_bed_30) and a bottle on the
+# upper deck's table (421430, misc_com_bottle_02), read through aw_placed aim's overlay line (the references as the
+# cell lists them in Morrowind.esm; 391417 is the ship's shell model and 299172 an empty crate in the hold, the
+# references this journey named before 18 December 2026, which no aim reaches as a lantern or a bottle), a
 # crate of eggs on Balmora's street (41429, one fixed item, outdoors: aimed by its measured box), the census office's
 # basket (119620, owned: E: Steal in red; open after the papers) and its lock practice chest (119623, lock 1, no key:
 # Locked until lockpicks exist), Arrille's basket (331661, owned, fixed items and a levelled list) and his steel armour
@@ -32,7 +35,10 @@ key Return
 wait 3
 
 step 1 the Imperial Prison Ship before the release papers: no text overlay on anything (no name, no action line), E opens nothing and takes nothing (the crate, the travel lantern, the hammock, the upper deck's bottle)
+rec a-step1-ship
 cmd dbg all on
+# DBG-NOCLIP-USE-PROMPT-HIDDEN-75: the use line drawn in noclip too, so the stills of the aimed containers show it
+cmd aw_noclip_use 1
 cmd noclip
 cmd aw_placed container 421299 aim
 wait 2
@@ -50,16 +56,16 @@ wait 2
 shot a2-ship-crate-stays-shut
 probe ship_crate_after aw_placed container 421299
 expect has ship_crate_after 2 kinds of item
-cmd aw_placed container 391417 aim
+cmd aw_placed container 421507 aim
 wait 2
 boxes
-aimed 391417
+aimed 421507
 probe ship_lantern_overlay aw_placed aim
 expect has ship_lantern_overlay overlay none
 shot a1b-ship-lantern-no-overlay
 key e
 wait 3
-aimed 391417
+aimed 421507
 shot a1c-ship-lantern-not-taken
 cmd aw_placed container 421473 aim
 wait 2
@@ -68,19 +74,21 @@ aimed 421473
 probe ship_hammock_overlay aw_placed aim
 expect has ship_hammock_overlay overlay none
 shot a1d-ship-hammock-no-overlay
-cmd aw_placed container 299172 aim
+cmd aw_placed container 421430 aim
 wait 2
 boxes
-aimed 299172
+aimed 421430
 probe ship_bottle_overlay aw_placed aim
 expect has ship_bottle_overlay overlay none
 shot a1e-ship-upper-deck-bottle-no-overlay
 key e
 wait 3
-aimed 299172
+aimed 421430
 shot a1f-ship-upper-deck-bottle-not-taken
+recstop
 
 step 2 Balmora's street: an outdoor crate is aimed at by its box, opens, and one item is taken
+rec a-step2-street-crate
 cmd aw_debug_hors
 wait 20
 waitfor screen 60 game
@@ -88,9 +96,18 @@ cmd map balmora
 waitfor map 60 balmora
 wait 8
 cmd dbg all on
+# The crate of eggs is the back crate of a stack of four (41439 and 41435 to its south-west, 41434 on top of
+# them; nothing else stands within 100 units, the cell's references in Morrowind.esm). The debug aim
+# (aw_placed container 41429 aim) put the eye against the stack, where the use reaches 41439
+# (DBG-CONTAINER-AIM-STALE-ROW-75), so the player stands on the ground on the open north-east side instead: in
+# noclip above the spot (18 units from the crate), the collision back on so the player comes down onto the
+# ground, then faces the crate and the use key takes it from there.
 cmd noclip
-cmd aw_placed container 41429 aim
-wait 2
+cmd aw_view -245 272 160 225 20
+wait 1
+cmd noclip
+wait 3
+face -258 259 132
 boxes
 aimed 41429
 probe street_crate_before aw_placed container 41429
@@ -105,8 +122,10 @@ key Escape
 wait 2
 probe street_crate_after aw_placed container 41429
 expect has street_crate_after 0 kinds of item
+recstop
 
 step 3 the census office: an owned basket says E: Steal in red and opens; the lock practice chest stays Locked
+rec a-step3-census
 cmd map census
 waitfor map 60 census
 wait 6
@@ -131,8 +150,10 @@ wait 2
 shot a7-census-chest-locked
 probe census_chest aw_placed container 119623
 expect has census_chest lock 1
+recstop
 
 step 4 Arrille's Tradehouse: his owned basket and the crate whose levelled list is rolled on the first open
+rec a-step4-arrille
 cmd map tradehouse
 waitfor map 60 tradehouse
 wait 6
@@ -148,8 +169,31 @@ wait 3
 shot a9-arrille-basket-open
 key Escape
 wait 2
-cmd aw_placed container 331573 aim
-wait 2
+# Arrille's steel armour crate stands in his stock room in a row of three crates (341047 to its north, turned 86
+# degrees, 331576 to its south), with a cloth sack (331567) and his own stock crate (371117, turned 28 degrees) stacked
+# on it; its west side is the room's floor, the sacks and kegstands beyond (the cell's references in Morrowind.esm).
+# A room's container is aimed at where the view ray enters its axis-aligned placement box, the nearest first, and the
+# stacked crate's box reaches over the floor about nine units in front of this crate's west face: from the floor 17
+# units west, with the crosshair on that face, the use key and the overlay go to the stacked crate
+# (ROOM-CONTAINER-AXIS-BOX-TAKES-AIM-75). That view is kept here as the fault's reproduction, a still and the aim
+# report with no check. Then the player stands 32 units west of the face, 16 north of the sack there, and looks at
+# the face's bottom: that line passes north of and under the stacked crate's box, south of the north crate's, and
+# enters this crate's box first, within the reach. Each stand is placed above its spot with noclip on and reached by
+# turning the collision back on to come down onto the floor (noclip is still on from the basket).
+cmd aw_view -34 -1385 -78 0 40
+wait 1
+cmd noclip
+wait 3
+face -17 -1385 -96
+wait 1
+shot a10a-arrille-crate-side-aim-goes-to-stacked-crate
+probe arrille_crate_side_aim aw_placed aim
+cmd noclip
+cmd aw_view -50 -1372 -78 -17 43
+wait 1
+cmd noclip
+wait 3
+face -18 -1382 -100
 boxes
 aimed 331573
 key e
@@ -159,8 +203,10 @@ key Escape
 wait 2
 probe arrille_crate aw_placed container 331573
 expect lacks arrille_crate 0 kinds of item
+recstop
 
 step 5 Eldafire's chest: Locked without its key; with key_eldafire carried it opens and stays unlocked
+rec a-step5-eldafire
 cmd map eldafire
 waitfor map 60 eldafire
 wait 6
@@ -184,8 +230,10 @@ key Escape
 wait 2
 probe chest_unlocked aw_placed container 321477
 expect has chest_unlocked lock 0
+recstop
 
 step 6 back to Balmora's street: the crate taken from stays taken; the game's own quicksave
+rec a-step6-street-saved
 cmd map balmora
 waitfor map 60 balmora
 wait 8
@@ -196,6 +244,7 @@ cmd aw_quicksave
 saw 30 bytes, generation
 wait 4
 shot a13-saved
+recstop
 
 part B
 wait 8
@@ -217,15 +266,23 @@ boxes
 state map
 
 step 7 the loaded game: what was taken stays taken, the opened lock stays open
+rec b-step7-loaded
 probe street_crate_loaded aw_placed container 41429
 expect has street_crate_loaded 0 kinds of item
 cmd dbg all on
+cmd aw_noclip_use 1
+# the same stand on the ground as step 2
 cmd noclip
-cmd aw_placed container 41429 aim
-wait 2
+cmd aw_view -245 272 160 225 20
+wait 1
+cmd noclip
+wait 3
+face -258 259 132
+boxes
 shot b1-street-crate-after-load
 cmd map eldafire
 waitfor map 60 eldafire
 wait 6
 probe chest_loaded aw_placed container 321477
 expect has chest_loaded lock 0
+recstop

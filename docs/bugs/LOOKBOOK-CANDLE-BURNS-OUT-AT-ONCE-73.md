@@ -4,21 +4,23 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 10 December 2026, in v0.0.73-dev2 |
-| Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.73-dev2 (6cd8f28b8, build 2026_12_10_v0.0.73-dev2_full-v0.0.73-dev2_6cd8f28), 10 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 18 December 2026, in v0.0.75-dev2 |
+| Last checked | 18 December 2026, in v0.0.75-dev1, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d), 18 December 2026. |
 | Filed | By the developer, on 10 December 2026 at 04:34 UTC, in v0.0.73-dev2 |
-| Closed | Not closed |
-| Where | the player's left hand (any place; seen in the look book session in Seyda Neen) |
+| Closed | By the developer, on 18 December 2026 at 12:14 UTC, in v0.0.75-dev2; approved by the maintainer; fixed (11e434e, gate 17313) |
+| Where | the player's left hand (any place; seen in the look book session in Seyda Neen); reproduced by the automated run of the macro mechanics/carried-lights/held_light_in_hand (tests/lookbook/held_light_in_hand.txt, the step at line 127; page docs/MACROS.md) |
 | Map | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`) |
 | Coordinates | local 0 0 74; cell Seyda Neen; Bitter Coast Region; from a session report |
 | First noticed | 10 December 2026, in v0.0.73-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.73-dev2 (last seen) |
+| Persists in | fixed in v0.0.73-dev2 |
 | Severity | medium: Iron Candlesticks are common in the world; one taken and held is gone at once, which may or may not be the original's behaviour |
 | Family | First-person hands and torch (`torch-hands`) |
 | Feature | Inventory (`inventory`) |
+| Fix commit | `f7b972de` |
+| Planning item | `V073-DEV2-73` |
 | Playtest version | v0.0.73-dev2 |
 | From commit | source 2cececf, engine 2cececf, CHIM world 2cececf |
 | CHIM engine version | CHIM unknown, engine 2cececf, world format unknown |
@@ -38,6 +40,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.73-dev2 (f7b972de) | 2026-12-10 | gate 17313 | The look book's candle step holds the Pewter Candlestick, which has a burning time; a light whose record gives none stays burnt out, as in the original. |
 | shipped | the v0.0.73-dev2 snapshot build | v0.0.73-dev2 (6cd8f28b8, build 2026_12_10_v0.0.73-dev2_full-v0.0.73-dev2_6cd8f28) | 2026-12-10 12:53 +0200 | the delivered build's commit 6cd8f28b8 holds the fix commit f7b972de (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 | confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | A session gave the player a pewter candlestick and held it in the left hand: it stayed lit, its flame drawn, with its burning time counting down from 120 seconds (117 seconds left, then 84 seconds left half a minute later). | A held candle with a burning time now stays lit, where the one used before went out at once. |
+| confirmed in play | a scripted test session | v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d) | 2026-12-18 | The look book page HELD-LIGHT-IN-HAND (macro mechanics/carried-lights/held_light_in_hand) on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: the Pewter Candlestick held in the left hand burns down from its 120 s of light, still burning through the page's views, and does not go out at once. The page passed; stills and a clip in the gallery. | The fix of v0.0.73-dev2 seen working in play on the current image. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -45,6 +48,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-10: fixed in source: a gated commit, v0.0.73-dev2 (f7b972de); gate 17313: The look book's candle step holds the Pewter Candlestick, which has a burning time; a light whose record gives none stays burnt out, as in the original.
 - 2026-12-10 12:53 +0200: shipped: the v0.0.73-dev2 snapshot build, v0.0.73-dev2 (6cd8f28b8, build 2026_12_10_v0.0.73-dev2_full-v0.0.73-dev2_6cd8f28); the delivered build's commit 6cd8f28b8 holds the fix commit f7b972de (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); A session gave the player a pewter candlestick and held it in the left hand: it stayed lit, its flame drawn, with its burning time counting down from 120 seconds (117 seconds left, then 84 seconds left half a minute later).: A held candle with a burning time now stays lit, where the one used before went out at once.
+- 2026-12-18: confirmed in play: a scripted test session, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d); The look book page HELD-LIGHT-IN-HAND (macro mechanics/carried-lights/held_light_in_hand) on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: the Pewter Candlestick held in the left hand burns down from its 120 s of light, still burning through the page's views, and does not go out at once. The page passed; stills and a clip in the gallery.: The fix of v0.0.73-dev2 seen working in play on the current image.
 
 <!-- END GENERATED TIMELINE -->
 

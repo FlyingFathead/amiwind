@@ -1,6 +1,6 @@
 # Dialogue: design (topics, conditions, choices, disposition, journal)
 
-_Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
+_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -162,7 +162,7 @@ earned (already saved), the topics' journal pages (a bit per response said that 
    beside the voice table's.
 2. The engine reader and the first-match search with the shared condition evaluator; a native test against the
    tool's own answers for a few NPCs (as tests/test_ambient_lut.py does).
-3. The window on the list box; Talk: E opens it; greeting, topics, answers, Goodbye.
+3. The window on the list box; the use key ("E: Talk") opens it; greeting, topics, answers, Goodbye.
 4. Result scripts and choices on the existing interpreter.
 5. Disposition and persuasion; the journal entries of every quest.
 6. A/B with headless OpenMW 0.51 for a few NPCs (the same topics, the same answers), and FS-UAE pictures at 32 MB

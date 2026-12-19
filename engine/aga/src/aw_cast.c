@@ -543,6 +543,41 @@ static int item_cast(const aw_inventory_item_t *it,const item_magic_t *mg,edict_
     if(gone && (ranges&((1<<AW_RANGE_TOUCH)|(1<<AW_RANGE_TARGET))))vanish_held++;
     return 1;
 }
+/* INVISIBILITY-NEVER-BROKEN-75: an actor's own act ends its Invisibility, as the original's: a cast (refused for
+ * magicka too, never a power already used today), an attack (its release: a blow, a shot, a pick or probe), an item
+ * used (a magic item, a scroll, a potion drunk, an ingredient that takes), an item picked up or dropped, an alchemy,
+ * repair or recharge try, a constant effect item put on (before its own effects land), and since the follow-up
+ * (gamerules75) every activation of a world object or actor by the player: a door, a container, a person talked to, an
+ * activator, an item, a plant (aw_scene.c AW_SceneUse; OpenMW 0.53 files/data/scripts/omw/activationhandlers.lua 46
+ * removes it before every standard activation). Walking and talking keep it. OpenMW 0.53 (read, not copied): worldimp.cpp breakInvisibility; character.cpp 1562 and 1575 (the
+ * cast's start), 1729 (an attack's release); mwclass/actor.cpp 86-88 (a consumed item, its own effects kept);
+ * inventorywindow.cpp 838 (a pick-up); hud.cpp 172 and worlditemmodel.hpp 27 (a drop); alchemy.cpp 556, repair.cpp 25,
+ * recharge.cpp 47; activespells.cpp 338-341 (a constant effect item worn). Every entry but a script's SetInvisible
+ * (AW_EffectsBreak); a worn item's comes back when an item is put on again. Before v0.0.75 nothing ended it but its
+ * clock. ACTOR the one who acted (NULL or the player's edict: the player); CAUSE the words of the debug line. The
+ * places outside this file call it through their hooks (AW_CastFrame sets them; NULL in a fixture: nothing ends).
+ * A worn item's entry the player's act broke stays off through a save and a load until the item is put on again
+ * (worn_broken, below, gamerules75). */
+static unsigned long invisibility_broken[2];static const char *invisibility_cause="none";
+static void worn_broken(int number);   /* the worn items' entries an act broke stay off (below, with worn_frame) */
+static void break_invisibility(edict_t *actor,const char *cause){
+    aw_actor_t *a;uint32_t owner;int you=!actor || actor==sv_player;
+    if(you)owner=AW_ACTOR_PLAYER_REF;
+    else if((a=AW_MwscriptActorOf(actor,NULL))!=NULL)owner=a->reference;
+    else return;   /* an object: no effects of its own */
+    if(you)worn_broken(AW_EFFECT_INVISIBILITY);   /* before the break: which worn item's entry it ends */
+    if(AW_EffectsBreak(NULL,owner,AW_EFFECT_INVISIBILITY)<1)return;   /* no stat to undo */
+    invisibility_broken[you?0:1]++;
+    if(you)invisibility_cause=cause?cause:"an act";
+    Con_DPrintf("Invisibility of %s ends: %s\n",you?"the player":"an actor",cause?cause:"an act");
+}
+extern void (*aw_combat_invisibility_break)(struct edict_s *actor,const char *cause);      /* aw_combat.c */
+extern void (*aw_inventory_invisibility_break)(struct edict_s *actor,const char *cause);   /* aw_inventory.c */
+extern void (*aw_alchemy_invisibility_break)(struct edict_s *actor,const char *cause);     /* aw_alchemy.c */
+extern void (*aw_security_invisibility_break)(struct edict_s *actor,const char *cause);    /* aw_security.c */
+extern void (*aw_soulgem_invisibility_break)(struct edict_s *actor,const char *cause);     /* aw_soulgem.c */
+extern void (*aw_scene_invisibility_break)(struct edict_s *actor,const char *cause);       /* aw_scene.c: an activation */
+extern void (*aw_inventory_slot_emptied)(int slot,const char *id);   /* aw_inventory.c slot_clear: a worn item taken off */
 /* Cast When Used / Cast Once: the selected item, with magic ready (the cast button) or dbg cast now; and (SCROLL-CAST-64,
  * v0.0.67) a Cast Once item used in the inventory window. 1 when it was cast. */
 static int use_item(const aw_inventory_item_t *it){
@@ -550,6 +585,7 @@ static int use_item(const aw_inventory_item_t *it){
     if(it->enchant_kind!=AW_ENCH_USED && it->enchant_kind!=AW_ENCH_ONCE)return 0;
     if(!item_magic(it,&mg)){say("This item has no effect in this build.");return 0;}
     lock_until=(float)sv.time+CAST_SECONDS;
+    break_invisibility(NULL,"a magic item used");   /* INVISIBILITY-NEVER-BROKEN-75: its charge too short too */
     if(!item_cast(it,&mg,NULL,1))return 0;
     item_uses++;
     Con_Printf("Used %s (%s): %d effects, %d left.\n",it->name,it->enchant_kind==AW_ENCH_ONCE?"cast once":"when used",mg.n,
@@ -625,23 +661,99 @@ static void shot_enchant(edict_t *shooter,edict_t *victim,const char *id,int ite
         if(AW_MwscriptLandFrom(shooter,on,mg.e,mg.m,mg.n,k,AW_EFFECT_SOURCE_ITEM,cost)>0)landed++;
 }
 /* Constant Effect: each equipment slot's worn item; a changed slot's effects go (undone) and the new item's land, each
- * magnitude rolled once (OpenMW ActiveSpells::update, Flag_Equipment). After a load or a reset every slot again. */
+ * magnitude rolled once (OpenMW ActiveSpells::update, Flag_Equipment). After a load or a reset every slot again.
+ * INVISIBILITY-NEVER-BROKEN-75 (gamerules75): THE WORN ITEM, ITS ENCHANTMENT AND THE STATE OF EACH OF ITS EFFECTS ARE
+ * KEPT APART. The item is the slot's id (aw_state.inventory.equipped), the enchantment its record (item_magic), and the
+ * state of the enchantment's effect K (on, or off because an act of the player's broke it) is bit K of worn_off[SLOT].
+ * The original's rule, as OpenMW 0.53 has it (mwmechanics/activespells.cpp, read, not copied): purgeEffect takes the
+ * effect out of the item's own active spell, which stays on the list while the item is worn (Flag_Equipment, not
+ * temporary: update 261-264, 440-455), is saved with the game (writeState 684-690) and so is not landed again by a load
+ * (330-337); an item put on starts its spell anew, every effect on (342). The state is kept in the saved game as the
+ * named fact "amiwind:ceoff:SLOT:ITEM" (aw_state.h aw_state_fact_get / _set, the world change list; its value the
+ * mask), written when an act breaks an effect and dropped when the item leaves its slot, so the fact and worn_off agree.
+ * After a load or a New Game every slot lands again from what is worn: an effect off in the fact stays off, every other
+ * one lands at the magnitude the saved game's entry of it holds (rolled once, when the item was put on; before, a load
+ * rolled it again), else rolled (a New Game; a save whose effects block was unreadable). An item taken off by any route
+ * (aw_inventory.c slot_clear, through aw_inventory_slot_emptied) and put on again lands whole and new, both while the
+ * game is paused too (the inventory window): worn_emptied. A ring turned to the other hand (a third ring put on) is put
+ * on anew here; OpenMW keeps its spell. Cost: 19 + 19 bytes, the entries' copy below (0.9 KB, filled on a load or a New
+ * Game only), one fact read a slot on a load, one write a broken effect: nothing a frame beyond the id compare. */
+int AW_EffectsHasFrom(uint32_t owner,int effect,int source);   /* aw_effects.c (not in aw_effects.h: world stages key it) */
 static char worn_id[AW_INVENTORY_SLOTS][64];static unsigned long worn_generation;
-static void worn_frame(void){
-    int s,k;aw_actor_t *p=NULL;int all=AW_EffectsGeneration()!=worn_generation;
+static unsigned char worn_off[AW_INVENTORY_SLOTS],worn_emptied[AW_INVENTORY_SLOTS];
+static unsigned long worn_kept,worn_held_off;   /* dbg cast spell list: magnitudes a load kept, effects a load left off */
+static aw_effect_info_t worn_saved[AW_EFFECTS_PLAYER];static unsigned char worn_taken[AW_EFFECTS_PLAYER];
+#define WORN_OFF_FACT "amiwind:ceoff:"
+/* the fact of SLOT's item ID into OUT (SIZE bytes); 0 when it cannot be named */
+static int worn_fact(char *out,int size,int slot,const char *id){
+    if(!id || !id[0] || slot<0 || slot>=AW_INVENTORY_SLOTS || (int)strlen(id)+(int)sizeof(WORN_OFF_FACT)+4>=size)return 0;
+    Q_snprintf(out,size,WORN_OFF_FACT "%d:%s",slot,id);
+    return 1;
+}
+static unsigned worn_off_read(int slot,const char *id){
+    char name[96];int32_t v=0;
+    if(!aw_state_fact_get || !worn_fact(name,sizeof(name),slot,id) || !aw_state_fact_get(name,&v))return 0;
+    return (unsigned)v&0xFFu;
+}
+static void worn_off_write(int slot,const char *id,unsigned mask){
+    char name[96];int32_t v=0;
+    if(!aw_state_fact_get || !aw_state_fact_set || !worn_fact(name,sizeof(name),slot,id))return;
+    if(!mask && (!aw_state_fact_get(name,&v) || !v))return;   /* no fact made only to say none */
+    (void)aw_state_fact_set(name,(int32_t)mask);
+}
+/* aw_inventory.c slot_clear: SLOT emptied, its item ID taken off (any route but a count's drop, which the id compare
+ * sees): whatever the slot holds next is put on anew, and ID's broken effects are back for its next wearing */
+static void worn_slot_emptied(int slot,const char *id){
+    if(slot<0 || slot>=AW_INVENTORY_SLOTS)return;
+    worn_emptied[slot]=1;
+    if(!id)return;
+    worn_off_write(slot,id,0);   /* nothing written when it has no fact */
+    if(!strcmp(worn_id[slot],id))worn_off[slot]=0;
+}
+/* break_invisibility, the player's own act: effect NUMBER of each worn item whose entry of it is active is off from now
+ * on, until the item is taken off (called before the pool's break, which takes the entries) */
+static void worn_broken(int number){
+    int s,k;aw_inventory_item_t it;item_magic_t mg;unsigned bits;
     for(s=0;s<AW_INVENTORY_SLOTS;s++){
-        const char *id=aw_state.inventory.equipped[s];aw_inventory_item_t it;item_magic_t mg;
+        if(!worn_id[s][0] || !AW_EffectsHasFrom(AW_ACTOR_PLAYER_REF,number,AW_EFFECT_SOURCE_CONSTANT+s) ||
+           !AW_InventoryRead(worn_id[s],&it) || !item_magic(&it,&mg))continue;
+        for(k=0,bits=0;k<mg.n && k<8;k++)if(mg.e[k].effect==number)bits|=1u<<k;
+        if(!bits || (worn_off[s]&bits)==bits)continue;
+        worn_off[s]=(unsigned char)(worn_off[s]|bits);
+        worn_off_write(s,worn_id[s],worn_off[s]);
+    }
+}
+static void worn_frame(void){
+    int s,k,saved=-1;aw_actor_t *p=NULL;int all=AW_EffectsGeneration()!=worn_generation;
+    for(s=0;s<AW_INVENTORY_SLOTS;s++){
+        const char *id=aw_state.inventory.equipped[s];aw_inventory_item_t it;item_magic_t mg;unsigned off;
         if(id[0] && AW_StateGet(&aw_state,AW_ITEM,id)<1)id="";
-        if(!all && !strcmp(worn_id[s],id))continue;
+        if(!all && !worn_emptied[s] && !strcmp(worn_id[s],id))continue;
         if(!p && !(p=AW_MwscriptPlayerRecord()))return;
+        /* a load or a New Game: the entries the saved game holds, read before any slot's go */
+        if(all && saved<0){saved=AW_EffectsList(AW_ACTOR_PLAYER_REF,worn_saved,AW_EFFECTS_PLAYER);memset(worn_taken,0,sizeof(worn_taken));}
         AW_EffectsRemoveSource(p,AW_EFFECT_SOURCE_CONSTANT+s);
+        if(all)off=worn_off_read(s,id);   /* the saved game's: what an act broke stays off */
+        else{   /* taken off, or another item put on: the old item's state goes, the new one lands whole */
+            if(worn_off[s])worn_off_write(s,worn_id[s],0);
+            worn_off_write(s,id,0);   /* a stale one (nothing written when it has none) */
+            off=0;
+        }
+        worn_emptied[s]=0;worn_off[s]=(unsigned char)off;
         Q_strncpy(worn_id[s],(char *)id,sizeof(worn_id[s])-1);worn_id[s][sizeof(worn_id[s])-1]=0;
         if(!id[0] || !AW_InventoryRead(id,&it) || it.enchant_kind!=AW_ENCH_CONSTANT || !item_magic(&it,&mg) ||
            mg.type!=AW_ENCH_CONSTANT-1)continue;
+        /* INVISIBILITY-NEVER-BROKEN-75: a constant effect item put on ends an Invisibility before its own effects land
+         * (activespells.cpp 338-341); a load's or New Game's landing of every slot is no putting on */
+        if(!all)break_invisibility(NULL,"a constant effect item worn");
         for(k=0;k<mg.n;k++){
-            float mag=mg.m[k].flags&AW_MGEF_NO_MAGNITUDE?1:AW_CastMagnitude(mg.e[k].magnitude_min,mg.e[k].magnitude_max,
-                                                                              (float)AW_Roll(32768)/32768.0f);
-            int arg=mg.e[k].attribute>=0?mg.e[k].attribute:mg.e[k].skill>=0?mg.e[k].skill:AW_EFFECT_NO_ARG;
+            int arg=mg.e[k].attribute>=0?mg.e[k].attribute:mg.e[k].skill>=0?mg.e[k].skill:AW_EFFECT_NO_ARG,j;float mag=-1;
+            if(k<8 && (off&(1u<<k))){worn_held_off++;continue;}   /* broken before the save: off until put on again */
+            for(j=0;j<saved;j++)   /* the saved game's magnitude of it (the slot's, the same effect and argument) */
+                if(!worn_taken[j] && worn_saved[j].source==AW_EFFECT_SOURCE_CONSTANT+s && worn_saved[j].effect==mg.e[k].effect &&
+                   worn_saved[j].arg==(arg>=0 && arg<255?arg:-1)){worn_taken[j]=1;mag=worn_saved[j].magnitude;worn_kept++;break;}
+            if(mag<0)mag=mg.m[k].flags&AW_MGEF_NO_MAGNITUDE?1:AW_CastMagnitude(mg.e[k].magnitude_min,mg.e[k].magnitude_max,
+                                                                                (float)AW_Roll(32768)/32768.0f);
             if(AW_EffectsLand(p,mg.e[k].effect,arg,mag,AW_EFFECT_CONSTANT,AW_EFFECT_SOURCE_CONSTANT+s))worn_landed++;
             else worn_refused++;
         }
@@ -734,6 +846,9 @@ static void cast_now(void){
     }
     if(!(p=AW_MwscriptPlayerRecord())){Con_Printf("Casting: no player record in this build.\n");return;}
     lock_until=(float)sv.time+CAST_SECONDS;
+    /* INVISIBILITY-NEVER-BROKEN-75: the cast's start, refused for magicka too; a power already used today is no cast
+     * (character.cpp 1571-1575) */
+    if(!(spell.type==AW_SPELL_TYPE_POWER && sel_kind==0 && !power_ready(sel_index)))break_invisibility(NULL,"a cast");
     if(!cast_allowed(p,(AW_VanishFlags(sv_player)&FL_GODMODE)!=0))return;   /* vanish as god (DBG-VANISH-72) */
     /* the hands' cast; the spell leaves at its release (at once when the image has no hand table or the hands are
      * not up: the cast never waits on the look) */
@@ -891,6 +1006,11 @@ void AW_CastFrame(void){
     aw_worldui_enchant_lines=item_magic_lines;   /* INVENTORY-ITEM-INFO-67: an enchantment's lines in its box */
     aw_inventory_give_spell=give_spell_command;  /* DBG-GIVE-SPELL-67: dbg give spell, through the inventory command */
     aw_inventory_bound_refusal=bound_drop;       /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72: a bound item is never dropped */
+    /* INVISIBILITY-NEVER-BROKEN-75: the acts that end an Invisibility, at their places */
+    aw_combat_invisibility_break=aw_inventory_invisibility_break=aw_alchemy_invisibility_break=
+        aw_security_invisibility_break=aw_soulgem_invisibility_break=break_invisibility;
+    aw_scene_invisibility_break=break_invisibility;   /* every activation (gamerules75: activationhandlers.lua 46) */
+    aw_inventory_slot_emptied=worn_slot_emptied;      /* a worn item taken off: put on anew, its broken effects back */
     /* NIGHT-EYE-DETECT-NO-EFFECT-71 (OpenMW 0.53 player.cpp 502-503, every frame): the player's Night Eye, its active
      * effects and the always-active spells of its list, as light for the renderer (aw_sky.h); none without a game */
     aw_night_eye_light=!sv.active || !p || p->free?0:
@@ -992,6 +1112,19 @@ static void spell_command(int A){
         if(shot_strikes)Con_Printf("Enchanted rounds: %lu cast on the one they struck\n",shot_strikes);   /* ENCHANTING-61 */
         if(vanish_held)Con_Printf("Vanish (dbg vanish): %lu touch or target casts landed on no one\n",vanish_held);
         if(paralysed_refused)Con_Printf("Paralysed: %lu scrolls not used from the inventory\n",paralysed_refused);
+        /* INVISIBILITY-NEVER-BROKEN-75: the Invisibility an act ended (break_invisibility), and the player's last act */
+        Con_Printf("Invisibility broken: %lu of yours (the last by %s), %lu of other actors'\n",invisibility_broken[0],
+                   invisibility_cause,invisibility_broken[1]);
+        {   /* INVISIBILITY-NEVER-BROKEN-75 (gamerules75): a worn item's effects an act broke, off until it is put on
+             * again (kept through a save and a load), and what the last loads did with the worn items' effects */
+            int ws,wk;aw_inventory_item_t wit;item_magic_t wmg;
+            for(ws=0;ws<AW_INVENTORY_SLOTS;ws++)if(worn_off[ws] && AW_InventoryRead(worn_id[ws],&wit) && item_magic(&wit,&wmg))
+                for(wk=0;wk<wmg.n && wk<8;wk++)if(worn_off[ws]&(1u<<wk))
+                    Con_Printf(" worn slot %d %s: effect %d off until it is put on again\n",ws,worn_id[ws],wmg.e[wk].effect);
+            if(worn_kept || worn_held_off)
+                Con_Printf("Worn items after a load: %lu magnitudes kept from the save, %lu broken effects left off\n",
+                           worn_kept,worn_held_off);
+        }
         {unsigned long b[4];AW_BoundCounts(b);   /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 */
          if(b[0] || b[2])Con_Printf("Bound items: %lu given, %lu taken, %lu could not be worn, %lu earlier items worn again\n",
                                     b[0],b[1],b[2],b[3]);}

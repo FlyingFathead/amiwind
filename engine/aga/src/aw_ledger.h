@@ -368,6 +368,16 @@ int AW_LedgerActorRespawns(const aw_ledger_actor_t *a,int respawns,float now,con
  * passed since its death. 0 otherwise (or already cleared). */
 int AW_LedgerActorClears(aw_ledger_actor_t *a,uint32_t flags,float now,const aw_ledger_respawn_t *r);
 void AW_LedgerActorReset(aw_ledger_actor_t *a);
+/* SAVE-LOAD-ACTOR-ROWS-GROW-75: a row a load makes from the save's own list of actor changes (aw_save.h feature 8: the
+ * actors alive at the save, and an older save's actors) carries AW_LEDGER_ACTOR_SCENE in its UNUSED byte, in memory
+ * only. The list's form never writes such a row: the next save writes it back as the entry it came from (aw_actors.c),
+ * and the actors module drops it once its actor has taken it (a row of a death, a fight or a pick stays, unmarked), so
+ * a load holds what the save held and a save after it writes the same rows. Saved: 1 when the list's form writes A (a
+ * field kept, not such a row); the encoder, the record hashes and dbg savecheck count these only. Drop: the row of
+ * KEY goes (the rows after it move down one). */
+#define AW_LEDGER_ACTOR_SCENE 1U
+int AW_LedgerActorSaved(const aw_ledger_actor_t *a);
+void AW_LedgerActorDrop(aw_ledger_t *l,uint32_t key);
 /* A place (AT, WHERE as the rows' places) is loaded at game hours NOW: 1 when its respawning containers refill (more
  * than 24 x 30 x MONTHS hours after its last refill, the first one after the game's start; the place's time is set to
  * NOW), else 0. Its last refill time (0: none) for the status. */

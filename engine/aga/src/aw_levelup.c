@@ -25,6 +25,7 @@
 #include "aw_combat.h"    /* DBG-STATS-COMMANDS-62: the fight sheet's fatigue */
 #include "aw_mwconsole.h" /* DBG-SET-ATTRIBUTES-73: the original console's SetStrength and the rest */
 #include "aw_events.h"    /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the box and its OK to dbg events box */
+#include "aw_effects.h"   /* MWSCRIPT-DERIVED-MAXIMA-NOT-FOLLOWED-68: the running Fortify Magicka and Fatigue */
 
 aw_levelup_rules_t aw_levelup_rules;
 extern int aw_stats_level_total;        /* aw_statswin.c: the level progress bar's total (0 = no bar) */
@@ -263,12 +264,19 @@ static void box_closed(void){
 static int box_ok(void)
 {
     box_state_t *s=open_box;char line[160];edict_t *p=sv.active && svs.clients?svs.clients[0].edict:NULL;int level;
+    float before[8],extra[2];
     if(!AW_LevelupBoxReady(&s->box)){
         if(!game_text("sNotifyMessage36",line,sizeof(line)))strcpy(line,"You have to distribute all your points.");
         AW_UISubtitle("",line,4);return 1;
     }
     if(p)aw_character.current[0]=p->v.health;      /* health lives on the player entity in play */
+    AW_LevelupModified(&aw_character,before);
     level=AW_LevelupApply(&aw_levelup_rules,&aw_character,s->box.picks,s->box.count);
+    /* MWSCRIPT-DERIVED-MAXIMA-NOT-FOLLOWED-68: the raised attributes move the magicka and fatigue maxima (OpenMW 0.51
+     * levelupdialog.cpp 258 raises each through CreatureStats::setAttribute) */
+    extra[0]=AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,AW_LEVELUP_FORTIFY_MAGICKA,AW_EFFECT_NO_ARG);
+    extra[1]=AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,AW_LEVELUP_FORTIFY_FATIGUE,AW_EFFECT_NO_ARG);
+    AW_LevelupMaximaFollow(&aw_character,before,AW_LevelupMagickaMult(),extra);
     if(p)p->v.health=aw_character.current[0];
     Con_Printf("Level up: level %ld, health %ld/%ld.\n",(long)level,(long)aw_character.current[0],(long)aw_character.maximum[0]);
     if(aw_event_box_pressed)aw_event_box_pressed("the engine's level-up box",0,"OK",1);   /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 */
@@ -437,9 +445,10 @@ int AW_LevelupEndgame(int level)
 /* ---- dbg setattr / setattribute / settattr NAME VALUE [NAME VALUE ...] [uncapped] (DBG-SET-ATTRIBUTES-73) ----
  * Each attribute's BASE value set by the original console's own line on the player, player->SetStrength VALUE and the
  * rest (aw_mwconsole.c: the MWScript host's call a compiled SetStrength makes; OpenMW 0.51 statsextensions.cpp
- * OpSetAttribute: the base set, its modifier and damage cleared), then what the original derives from it
- * (AW_LevelupAttributeFollows: the magicka maximum from Intelligence, the fatigue maximum from Strength, Willpower,
- * Agility and Endurance; the carrying capacity, the jump and the rest read the attribute live). NAME: the full name, the
+ * OpSetAttribute: the base set, its modifier and damage cleared), then what the original derives from it, worked out by
+ * the same Set on its way back to the sheet (aw_mwhost.c player_store, AW_LevelupSheetStore: the magicka maximum from
+ * Intelligence, the fatigue maximum from Strength, Willpower, Agility and Endurance, MWSCRIPT-DERIVED-MAXIMA-NOT-
+ * FOLLOWED-68; the carrying capacity, the jump and the rest read the attribute live). NAME: the full name, the
  * short name (str int wil agi spd end per lck) or the record's id 0..7, any case. VALUE a whole number 0..100; above
  * 100 only with the word uncapped, up to 255: OpenMW's OpSetAttribute clamps nothing, and 255 is the most the fight
  * sheet keeps (aw_combat.c you_refresh); the original's own console was not checked. Every pair is checked before any is
@@ -455,7 +464,7 @@ static int attribute_of(const char *word)
     return -1;
 }
 static int attribute_modified(int i){return aw_character.attributes[i]+aw_character.modifiers[i]-aw_character.damage[i];}
-static float attribute_magicka_mult(void)
+float AW_LevelupMagickaMult(void)
 {   /* the character builder's factor, as dbg maxstats counts it (aw_character.c, AW_LevelupMax) */
     const aw_race_t *r=aw_character.race>=0 && aw_character.race<aw_race_count?&aw_races[aw_character.race]:NULL;
     const aw_birth_t *b=aw_character.birth>=0 && aw_character.birth<aw_birth_count?&aw_births[aw_character.birth]:NULL;
@@ -474,7 +483,8 @@ static int attribute_set(int i,int value,char *line,int size)
         Q_snprintf(line,size,"%s not set: the console's Set%s did not take (the game's scripts are not running)",full,full);
         return 0;
     }
-    AW_LevelupAttributeFollows(&aw_character,i,attribute_magicka_mult());
+    /* the maxima followed already: the Set came back to the sheet through player_store (a second pass here would take
+     * a running Fortify Magicka or Fatigue off the maximum) */
     j=Q_snprintf(line,size,"%s base %d -> %d, modified %d -> %d",full,old,value,old_mod,attribute_modified(i));
     if(j<0 || j>=size)return 1;
     if(i==1)Q_snprintf(line+j,size-j,"; magicka %.0f/%.0f -> %.0f/%.0f",mc,m,aw_character.current[1],aw_character.maximum[1]);

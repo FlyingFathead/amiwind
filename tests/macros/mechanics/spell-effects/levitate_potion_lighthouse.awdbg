@@ -1,0 +1,53 @@
+#% macro 1
+#% what: A potion of Rising Force drunk at the foot of Seyda Neen's lighthouse, the flight up round the tower to its gallery door; the effect runs out there and the door is used from where he stands
+#% feature: spell-effects
+#% register: none
+#% todo: LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, waypoint, consume
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map seyda exterior base cell "-2,-10" region "Bitter Coast Region" global -12182.1 -74450.5 369.3 ref 114038 object Ex_De_Shack_Door
+#% place: map seyda exterior base cell "-2,-10" region "Bitter Coast Region" global -12194.2 -74208.8 911.1 ref 114036 object Ex_De_Shack_Door
+#% expect: item p_levitation_s = 0; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, check (a), the potion. Seyda Neen's lighthouse (ex_common_lighthouse, reference
+# 114026, cell -2,-10) has two doors into it (Morrowind.esm): the ground door (reference 114038, global -12182.1
+# -74450.5 369.3, on the south-east side) and the gallery door (reference 114036, global -12194.2 -74208.8 911.1, 542
+# units higher on the north side, 242 across). The walk takes the player to the ground door over the path grid; a
+# Standard potion of Rising Force (p_levitation_s, Levitate 10 points for 30 s, given here) is drunk as the
+# inventory's Use drinks it, and quests/main/seg_fly_to flies him to the gallery door by that Levitate: 66 degrees up,
+# past the 65 a straight flight may climb, with the tower between, so the route goes up and across by a point beside
+# the door (its route line names it). The effect is read as the scripts read it (GetEffect sEffectLevitate: 1 while it
+# acts, 0 once it has run out on the gallery), and the gallery door is then used with the use key from where he stands
+# (dbg interact ... walk, the exact reference declared): from the ground no walk reaches it, so "door used" proves he
+# stood on the gallery. Each still's line carries its place.
+echo levitate potion: Seyda Neen's lighthouse, from the ground door up to the gallery door
+call smoke/hors_new_game
+dbg logtofile levitate-potion
+dbg hud on
+player->AddItem p_levitation_s 1
+waitfor item p_levitation_s = 1 timeout 10
+dbg goto ref 114038 walk
+waitfor line "goto: done: reached" timeout 300
+dbg screenshot lighthouse-foot
+aw_inventory use "p_levitation_s"
+waitfor line "DIAGNOSTIC use p_levitation_s: done" timeout 10
+player->GetEffect sEffectLevitate
+waitfor line "sEffectLevitate -> 1" timeout 5
+dbg screenshot lighthouse-drunk
+call quests/main/seg_fly_to 114036 lighthouse-gallery
+sleep 30
+player->GetEffect sEffectLevitate
+waitfor line "sEffectLevitate -> 0" timeout 5
+dbg screenshot lighthouse-effect-ended
+dbg interact ref 114036 walk
+waitfor line "interact: done" timeout 120
+waitfor line "interact: done: door used" timeout 1
+waitfor loaded timeout 300
+dbg screenshot lighthouse-inside
+assert item p_levitation_s = 0
+assert health > 0

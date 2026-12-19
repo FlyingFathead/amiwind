@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.75 (18 December 2026)._
+_Last updated with AmiWind v0.0.75-dev4 (19 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -9,9 +9,16 @@ _Last updated with AmiWind v0.0.75 (18 December 2026)._
   - [Batches](#batches)
   - [Scripts](#scripts)
   - [Shots and console logs](#shots-and-console-logs)
+  - [Saves from the console](#saves-from-the-console)
   - [Go to and use](#go-to-and-use)
   - [Talking by script](#talking-by-script)
   - [Travelling by script](#travelling-by-script)
+  - [Buying by script](#buying-by-script)
+  - [Selling by script](#selling-by-script)
+  - [Using, equipping and selecting by script](#using-equipping-and-selecting-by-script)
+  - [Scripted input at a set pace](#scripted-input-at-a-set-pace)
+  - [A watchable pace](#a-watchable-pace)
+  - [Character creation by script](#character-creation-by-script)
   - [The macro library](#the-macro-library)
 - [Which interface does what?](#which-interface-does-what)
 - [Start with an isolated development configuration](#start-with-an-isolated-development-configuration)
@@ -379,13 +386,16 @@ and an event that came during one is seen at the next `waitfor` or `sleep`. So a
 conversation is followed by a `waitfor` or `sleep`, where its handler answers it. When one comes and has a handler, the
 waiting step is suspended with its clock stopped, the handler's steps run as their own batch (named `ID.on-EVENT-R`,
 within what is left of the batch's time), and then the step resumes where it stopped, its timeout going on from there
-and judged by its own condition again: a handler that passed never makes the step pass. A handler step that does not
-complete fails the waiting step, naming the handler and its step, and stops the batch and the script, even with
-`--continue`. One handler runs at a time: an event that comes while one runs is written to the trace as ignored, never
-queued, and an event without a handler is written to the trace as such, with the step going on as before. Death is
-looked at first, then an arrest (when the arrest has a handler, the dialogue it opened is not a second event), then
-the screens. The console and the trace show `event EVENT: handler NAME` and `resume step K/N: TEXT` under the waiting
-step; the trace's word for these lines is `event`, which is never a step's result.
+and judged by its own condition again: a handler that passed never makes the step pass. A line the game prints while
+the handler runs (a fight's result, a command's later reply) counts for the waiting step's line condition as if it
+came while that step waited; the replies of the handler's own command steps count only for the handler's own steps.
+A handler step that does not complete fails the waiting step, naming the handler and its step, and stops the batch and
+the script, even with `--continue`. One handler runs at a time: an event that comes while one runs is written to the
+trace as ignored, never queued, and an event without a handler is written to the trace as such, with the step going on
+as before. Death is looked at first, then an arrest (when the arrest has a handler, the dialogue it opened is not a
+second event), then the screens. The console and the trace show `event EVENT: handler NAME` and
+`resume step K/N: TEXT` under the waiting step; the trace's word for these lines is `event`, which is never a step's
+result.
 
 A script file's name is relative to the script folders: letters, digits, `_`, `-`, `.` and `/` between folder names,
 with no device, no absolute path and no `..`. It is looked for first in `awdbg/` of the remote folder (only while the
@@ -454,31 +464,126 @@ dbg logtofile off
 The pictures land in `shots/seyda-walk/start.pcx`, `shots/seyda-walk/at-fargoth.pcx` and
 `shots/seyda-talk/shot0001.pcx`, the lines in `logs/seyda-walk.log` and `logs/seyda-talk.log`.
 
+### Saves from the console
+
+Since v0.0.75 a script saves and loads with console commands that answer with one fixed line, so a playthrough runs on
+from save to save without the menus. The saves are the game's own: the same writer, refusal rule and lines as the quick
+save key and the save menu, the same load as the Load game window.
+
+- `dbg quicksave` saves into the quicksave (slot 0) under the quick save key's rule: a character whose save folder
+  exists, alive, walking, no window holding the game (the console the command is typed in does not count; a fight or
+  the air does not refuse a save the player asks for, as in the original). One line answers, naming the file this save
+  wrote (a slot keeps two generations, `a` and `b`, and the newer one loads), the character, the game time, the map, the
+  cell and region as the debug HUD shows them, and the local position: `dbg quicksave: saved slot 0 (Quicksave) file
+  saves/p0000abcd/m00b.aws; character Hors, level 3; game 18 Last Seed 9 a.m. (09:12, day 3); map seyda (Seyda Neen);
+  cell CELL -2,-9; region Bitter Coast Region; local XYZ 1234 -567 89`. A save the game may not take now prints the
+  game's own line and `dbg quicksave: refused: WHY` (for example `noclip is on`).
+- `dbg savegame [SLOT]` saves into a manual slot, 1 to 4 or its label `Manual 1` to `Manual 4`; without SLOT into the
+  first free one. With all four used and none named, the four are listed (`dbg savegame: used slot N (Manual N) file
+  ...`) and nothing is written: a manual save is only written over when its slot is named. Its line ends with the manual
+  slots left: `dbg savegame: saved slot 2 (Manual 2) file saves/p0000abcd/m02a.aws; ...; manual slots left 1`.
+- `dbg quickload [SLOT]` loads this character's save in SLOT (0 to 20, or its label: `Quicksave`, `Manual 1` to `Manual
+  4`, `Autosave 1` to `Autosave 16`; none: the quicksave), as the Load game window does, without the folder number
+  `aw_quickload` takes: `dbg quickload: loading slot 0 (Quicksave) file saves/p0000abcd/m00b.aws; character Hors, level
+  3; game ...; map seyda (Seyda Neen); local XYZ ...`, then the game's `Game restored: Hors.` once the map is in play.
+  An empty slot, or one whose save this build cannot read, is refused with that reason and the game goes on.
+- `dbg loadgame [SLOT]` is the same load. Without SLOT it lists the character's saves on the console, one line each
+  (`dbg loadgame: has slot N (LABEL) file ...; game ...; map ...`), and in the console-font list box of `dbg tp`: the
+  slot, label, game time and place on each row, the selected save's file, character and position under the list;
+  Enter or a click loads it, Escape closes the box.
+- `dbg savegame file NAME` writes the same save, under the same rule, into a file of the game folder,
+  `saves/files/NAME.aws` (beside the characters' `pXXXXXXXX` folders), to copy out of the emulator's disk and inspect;
+  a file of that name is written over. NAME is 1 to 24 letters, digits, `-` and `_`: no dot, slash, colon or space, so
+  it never names a path or a place outside that folder. The line names the file and ends with its full path:
+  `dbg savegame: saved file saves/files/run-12.aws; character Hors, level 3; game ...; map seyda (Seyda Neen); cell
+  ...; local XYZ ...; path DH0:AmiWind/id1/saves/files/run-12.aws` (the game folder as this machine names it). It is
+  never queued: inside a running script step it is refused (a slot's save waits for the step's end).
+  `dbg loadgame file NAME` loads it back as a slot's save loads, as the character the file holds (`dbg loadgame:
+  loading file saves/files/run-12.aws; ...; path ...`), or says why not (no such file, another game's data). The word
+  `file` keeps the two apart from the slots: a bare name would read as a label (`manual2`) and a label as a name.
+- `dbg save status` ends with `Console saves: dbg quicksave, dbg quickload, dbg savegame, dbg loadgame; manual slots
+  used N of 4`. An image from before these commands has no such line, so a script that must run on it too asks for the
+  line first and takes the older commands otherwise:
+
+```
+dbg save status
+if line "Console saves:"
+dbg quicksave
+waitfor line "dbg quicksave: saved slot 0" timeout 120
+else
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+end
+```
+
+The library's macros do this through `call mechanics/saves/console_quicksave` and `call
+mechanics/saves/console_quickload`.
+
+`dbg savecheck` shows that a save and its load keep the game whole. It prints one line per part of the game the save
+holds, `dbg savecheck: PART HASH (what it holds)`, then a verdict against the mark it compares with:
+
+- the parts: `place` (the map, the position to 4 units, the facing to the degree), `bars` (health, magicka, fatigue and
+  their maxima), `character` (race, class, birthsign, level, attributes, skills, their changes, the level-up progress,
+  the skill books read), `inventory` (every kind carried with its count, condition and charge, the single copies, what
+  each slot wears, the selected magic item), `journal` (the quest stages, the entries, the dated journal, the scripts'
+  quest indices), `globals` (the global variables and named facts, the clock's own left out; the known topics, the
+  changed dispositions and ranks), `objects` (every changed object of the world, the stolen marks, the containers'
+  changes, the scripts' locals, the harvested plants), `actors` (every changed actor row the save writes into the world
+  change list: dead, moved, fighting, following, its place to 4 units, its health; not the actors alive without a row,
+  whose places the save keeps as entries and play moves on, nor a load's scene rows of them; and every place's saved
+  actor rows: position, facing, health, greetings), `levelled` (the levelled creature points that give a creature at
+  the place now, each point and the creature it gave, whether it stands there or still waits for its spawn: a load
+  gives back the save's, never a new roll), `packages` (the actors' AI packages a save keeps: each travel, follow,
+  escort and script Wander, its actor and the actor it follows or escorts, in the window or waiting for its actor; the
+  line also says how many the last save left out), `spells`, `effects` (the player's active effects, never the time left),
+  `standing` (the bounty, the reputation, the factions) and `clock` (the game time, never hashed);
+- the mark: each console save (`dbg quicksave`, `dbg savegame`, `dbg savegame file NAME`) takes one right after it is
+  written; the console load of that slot or file compares with it (a slot written again since by the menu has none);
+  `dbg savecheck mark` takes one now. Marks last for the session;
+- the verdict: `dbg savecheck: all 14 parts equal to the save of slot 1 (Manual 1); the clock 3 game minutes on`, or
+  `dbg savecheck: 2 of 14 parts differ from the save of slot 1 (Manual 1): inventory, journal; ...`, which names each
+  part that differs. The clock differs when it is earlier than the mark or more than 120 game minutes later. What moves
+  on by itself after a load (fatigue coming back, an effect over time) shows as a difference, so the check runs right
+  after the load.
+
+`mechanics/saves/save_load_all_parts` saves, loads and waits for all 14 parts equal; `save_load_all_parts_map_change`
+does it across a change of map, after the check has named the place as changed.
+
+A load of a save the script did not write itself is the `checkpoint` shortcut, as with `aw_quickload`. Cost: five
+console commands; the list's rows (about 6 KB) are held only while its box is open, and the marks (about 3 KB) for the
+session.
+
 ### Go to and use
 
 Since v0.0.73 two console commands take the player to one placed person, creature or object and use it the way a
 player does, for a test script or a quest macro: `dbg goto` and `dbg interact`. They read the same id table as
 `dbg tp id`.
 
-- `dbg goto ID [N] [walk|run|tp|auto] [path]`: the record id's placement. With several placements, N picks one (`dbg tp id
-  ID` lists them); without N, the one in the scene in play nearest the player, and none there ends the run.
-- `dbg goto ref REFERENCE [walk|run|tp|auto] [path]`: the placed reference itself, by the number the debug HUD shows as its
-  source reference.
+- `dbg goto ID [N] [walk|run|tp|auto|fly] [path]`: the record id's placement. With several placements, N picks one (`dbg
+  tp id ID` lists them); without N, the one in the scene in play nearest the player, and none there ends the run.
+- `dbg goto ref REFERENCE [walk|run|tp|auto|fly] [path]`: the placed reference itself, by the number the debug HUD shows
+  as its source reference.
 - `dbg interact ...`: the same words, then the use.
 - `noorbit`, after the target among those words: no orbit round an object (below), for a test of one spot.
 - `dbg goto stop` and `dbg goto status` (and the same with `interact`).
 
 The target must be in the game now: a person or creature alive in its scene (one that has not joined the scene within
 3 seconds counts as gone), an object that was not taken or disabled. Otherwise the run ends with `missing reference`.
+A person or creature that a script moved to another place (PositionCell, as Caius Cosades' orders move Mehra Milo
+into the Ministry of Truth's Holding Cells) is looked for where it stands now, never at its placement: in the scene in
+play it is the target where it stands; moved to any other place, the run ends with `not reached`, whatever the way,
+and nothing teleports.
 
 How the player gets there is the last word:
 
 - `walk` (the default) and `run` hold the player's own forward key, with Shift for `run`, and turn the view toward the
   target, in a straight line, as the keys and the mouse would. Collision, the controls a script locks and every window
-  stop the run as they stop a player. A walk never goes through a door into another scene.
+  stop the run as they stop a player. A walk never goes through a door into another scene. Outdoors it walks over the
+  map borders (since v0.0.75, below).
 - `tp` is the teleport of `dbg tp id`: in reach of the target, facing it.
-- `auto` walks where the straight walk gets there, and teleports from where the walk stopped, or at once when the
-  target is in another scene.
+- `auto` walks where the walk gets there, over the map borders outdoors too, and teleports from where the walk
+  stopped, or at once when the target is in a room the player is not in, or the player is in a room and the target
+  outdoors.
 - `path`, beside `walk`, `run` or `auto` (before or after it; refused with `tp`), walks along the scene's path grid,
   the network of waypoints the original game gives the cells and most rooms for its people: from the grid point
   nearest the player to the point it reaches nearest the target, by the shortest way over the grid's links, and
@@ -486,12 +591,61 @@ How the player gets there is the last word:
   4) and crosses a cell border where the two cells' grid points meet (within 256 units of the original's measure,
   and 128 in height). When the target is nearer than the grid point at either end, the walk goes straight, as the
   original rules do; when the player already stands past the first point toward the second and the way to the
-  second is clear, the first is left out. A cell or room without a path grid is never walked through by a guess:
-  when the player's or the target's has none, the run ends with `no route` and names it (`auto` teleports instead).
-  The grids are the base game's: an expansion's cell or room has none yet.
+  second is clear, the first is left out. A load door is planned to by the middle of its use box, the box the use key
+  tests for it (`path: planned to its use box's middle, D from its placed point: the door the use key takes`), not by
+  its placed point: up to v0.0.75-dev5 the walk to an Ashlander yurt's door, placed at the yurt's middle with its flap
+  on the yurt's side, ended at the grid point on the far side and met the yurt's hide. A cell or room without a path
+  grid is never walked through by a guess.
+  Outdoors such a cell is passed over, the player's and the target's as the cells between (since v0.0.75: the
+  original leaves most of its wild cells without one, among them the road cells between Seyda Neen and Balmora):
+  the route runs over the grids of the cells that have one, and when none of the cells from the player's to the
+  target's has one, the walk goes straight toward the target (`path: no route in MAP toward it (none of the cells
+  ... has a path grid); straight toward it`). A room without one ends the run with `no route` and names it (`auto`
+  teleports instead).
+  The grids are the base game's: an expansion's cell or room has none yet. A target more than 4 cells away is walked
+  to one window of 4 by 4 cells at a time: the route goes to where the line to the target leaves the window, and the
+  next one is planned from there.
+- `fly` (since v0.0.75) is a levitating player's own flight: he must already be levitating by the game's own means (a
+  Levitate spell cast, a potion of Rising Force drunk with `aw_inventory use`, a scroll read, an enchanted item used or
+  the blessing of the Shrine to Stop the Moon), and the run checks it the way the move itself does: a Levitate effect
+  on him, levitation not disabled by a script (`DisableLevitation`) and nothing paralysing him. Otherwise it ends at
+  once with `refused` and why (`the player is not levitating: no Levitate effect on him; ...`). Never a fly cheat and
+  never a teleport: the flight is the game's own (a levitating player flies along the view, turned and tilted, at the
+  fly speed his Speed and the effect's magnitude give him), and the run only turns and tilts the view toward the way
+  and holds the forward key. The way is straight to the target when that line is open for the player's box and no
+  steeper than 65 degrees up or 75 down (the view's own 70 and 80, less a margin, so a leg is never flown at the
+  view's limit past its point); otherwise up and across by one point beside the target, 2, 4 or 8 stop distances out,
+  first on the way back toward the player and then 45 degrees either side and round, level with the target and then
+  one stop distance above it, the first whose two legs are open and within that tilt (a few are traced each frame; a
+  person or creature moving does not count as in the way). The flight's end is the target's aim point, raised to a
+  standing player's eye over the target's feet, so that he arrives beside a person standing on a ledge rather than
+  under it. Every two seconds a line gives the leg, the distance to its point, the height above the start, the way
+  flown and the time, each Levitate effect with its magnitude and the seconds it has left, the speed and the place
+  (`goto: flying: leg 1 of 2, ...`). A wall, a rock or a ceiling stops him as it stops a player (`blocked`, and what is
+  in the way); the Levitate ending in the air ends the run with `interrupted` (`the Levitate ended in the air ...: he
+  falls`); none of the routes open ends it with `no route`, and a flight longer than 300 seconds with `not reached`.
+  A flight does not go through doors (the target must be in the scene in play). `path` is refused with `fly`. A flight
+  on the Levitate of `dbg levitate` (a debug effect, not the game's) is marked `debug-assisted (dbg levitate)` in its
+  done line in place of `full gameplay`.
+
+Over the map borders (since v0.0.75): the open world is several maps, and the game hands the player from one to the
+next as he walks past a map's edge, keeping his place, his view and his speed. A `walk`, `run` or `auto` run to a
+target placed outdoors on another map, with the player outdoors, walks toward it the same way: with `path` along the
+path grid of the map he is on (the grid points of that map only; the cell of a way point past the map or the window
+without a grid is passed over, never walked through), otherwise straight, and when the game's handoff loads the next
+map the run waits for it, checks that it was the handoff, and plans on from there (`goto: map border: A to B by the
+engine's handoff, the player's place kept (D from where he stood); the walk goes on from PLACE`). A run to a target
+on the same map crosses the same way when its walk takes it over an edge. A scene change that is not the handoff ends
+the run with `interrupted` and names it: a room (a door or a script), or the player more than 1024 units of the
+original's measure from where he stood (a teleport or a load); a handoff that did not happen (the next map refused)
+ends it with `not reached`. A plan after a window's or a border's is made only when the last one brought the player
+at least 256 units nearer, and at most 64 times in a run; otherwise he walks straight toward the target. Such a walk
+can take minutes: it is never too long while it still gets nearer, and it ends when it stops getting nearer (gone round
+once on a `path` run first). Only `tp` and `auto` ever teleport.
 
 A walk ends at a good place to use the target from, with a clear line to it: the eye within the use reach less 8 units
-(the talk reach of 72 for a person or creature; an object's own use reach, 48 for most), on the level at most 48 units
+(the talk reach of 72 for a person or creature; 56 for a door, as the use key reaches a door, up to v0.0.75-dev5 taken
+as 48; an object's own use reach, 48 for most), on the level at most 48 units
 from a person's or creature's box and 16 less than the use reach from an object's (32 for most, at most 56), and the
 view to the aim point tilted at most 80 degrees down or 70 up, the player's own range (up to v0.0.74-dev5 the walk
 kept to 70 down and 60 up, and stepped back from a shelf over the head that a player looks up at). A target low on the
@@ -503,10 +657,22 @@ place is good (`a step back from ...`; a wall behind ends the run with `blocked`
 is within the reach (the target more than about the reach below or above the eye), the run ends with `out of reach`
 once the view would tilt past its limit, before he walks onto it (`auto` teleports instead). Stopped against something
 within the use reach less 8 with a clear line, the walk has also arrived. It has stalled when it gets no 8 units nearer
-for 1.5 seconds, and it ends after 90 seconds. While the player is down (knocked down or out in a fight, or
+for 1.5 seconds, and it ends after 90 seconds. Stalled with something in the line to the aim point (a doorway's frame,
+a counter's edge) but within the use reach, the run asks the use key's own focus from where the player stands, the
+view turned to the aim point and then to the aim points over its box that the face tries: when that focus is the
+target, a player would press the use key there, and so the target is faced and used from there; the done line's route
+then says `the walk stopped D from it (in the way: ...) within the use key's reach R, its focus on it from there`.
+Otherwise, and beyond the reach, the stall goes on as before. Up to v0.0.75-dev5 such a stop ended with `blocked`: the
+walk to the Hall of Wisdom's north canton door in Vivec stopped 36 units from its use box, the doorway in the line. While the player is down (knocked down or out in a fight, or
 paralysed), the walk, the face and the orbit hold, nothing judged and no aim point tried from the eye near the floor,
 and judge afresh once he is up (`the player is down ...: the run waits till he is up`, then `the player is up again
-after T s: ...`); down for 60 seconds, the run ends with `interrupted`. While he walks the view stays level: turned
+after T s: ...`); down for 60 seconds, the run ends with `interrupted`. A script's message box over the walk (a
+tutorial box of the opening, a quest's notice with buttons) holds it the same way, the keys let go, until the box is
+answered, as a player reads it and presses its button (a macro's `on messagebox` handler presses it): `a message box
+is up while ...: the run waits till it is answered`, then `the message box was answered after T s: ... goes on`, every
+clock of the run moved on by the time held, and the done line counts `N message boxes waited for`; a box up for 60
+seconds ends the run with `interrupted`. Any other window, the console, another scene or the player's death still ends
+the walk with `interrupted`. While he walks the view stays level: turned
 to the point he walks to, never tilted. Then the target is faced, turned and tilted, by the one aim rule of the automated aims (the automated
 fight and `dbg aim actor` aim the same way, `engine/aga/src/aw_aimpoint.h`): a person at three quarters of its drawn
 height above its feet (33.25 units times its race and sex's height times its own scale: the upper chest, with the
@@ -527,7 +693,14 @@ frames and a quarter of a second, so that the game's focus is worked out from it
 the crosshair is moved over what shows of
 a measured object, as a player does, each point resting the same time: the middle of the side facing the player, the
 near corner, the other near side and the top; the run fails only when none of them gives it the focus, and says how
-many points were tried.
+many points were tried. A hinged door that is the target itself and has no box of its own (aimed at its placed point,
+the foot of its hinge) gets the crosshair positions a door in the walk's way is tried at: from the level view toward
+that point, turned up to 45 degrees either way and tilted up to 20 degrees down or 10 up, twelve in all, each resting
+the same time, and it is used only once the focus is that door (`the crosshair on the door at position N of 12` in the
+use line; a failure says `its placed point and N crosshair positions on the door tried`). Its distance stays the one
+to its placed point. Up to v0.0.75-dev5 the face looked 62 degrees down at the hinge's foot of the census office's
+hall door in Seyda Neen, the focus there was nothing and the use was refused. People, creatures, load doors and every
+other object keep their own aim points.
 
 When the focus is still not an object's after those points, `interact` (and `goto ... auto`, which then reads the
 focus too before it ends) goes round it, as a player steps round a shelf or a table to find the angle the crosshair
@@ -559,8 +732,27 @@ him within 2 seconds (looked for within 50 units, the full turn within 25; the o
 people) is passed by turning the move aside with the strafe key, never backward, at the same speed; a body is
 passed with half the turn, and the target itself is never stepped round. A stretch that gets no 8 units nearer for
 1.5 seconds is gone round once, forward and to the side the player's box can move to (the right first) for a
-second; when it stalls again the run ends with `blocked`, naming the link (its two grid points), what is in the
-way and the place (`auto` teleports from there). Each stretch ends after 90 seconds.
+second; when it stalls again, the route is planned again without that link, that way only (a wall can be met from one
+side alone), from the link's first grid point, as a player takes another way (four such links in a run at most). When
+no other way is left, when the new plan no longer reaches the grid point nearest the target (which the plan before it
+reached: the left-out link was the only way there), or the stall is on the way to the route's first point, the run ends with `blocked`, naming the
+link (its two grid points), what is in the way and the place (`auto` teleports from there). When what stands in the way is a person or creature that is not
+fighting the player (a wanderer whose spot lies on the only link on, as in the Hall of Wisdom in Vivec), the sides
+are judged past it, by the walls and fixed shapes, away from it first, and a stall after going round is waited out
+as a player would: a step back with the back key for half a second, then no key, until it is off the way or has
+moved 8 units, for 8 seconds at most; then the walk goes on and may go round it again. Three such waits at one
+point at most, then `blocked` by name as before. Each stretch ends after 90 seconds.
+
+Since v0.0.75 a hinged door that stops a walk is met as a player meets one, on a `path` walk or a straight one: it is
+named by its name, reference, pose and lock, never as the map (a room's door is part of its map, with no entity of its
+own). Shut or closing, when the player's use gets through its lock (not locked, or its key carried, god mode or vanish)
+and it has no armed trap, the crosshair is moved over it until the use key's focus is that door (12 positions at most,
+the view resting on each as for the face), the use key's own command is pressed, the back key is held while the door
+holds against the player in its swing, and the walk goes on once it stands open; three uses at most (a trap or a
+script may take one). Locked to the player, or trapped, the walk stops there with `blocked`, the door named with its
+lock level and key; `auto` goes on to its teleport as for any stop. An open door in the way is gone round like
+anything else, and the target itself is never taken for a door in the way. The rule is the one OpenMW's actors follow
+for the doors on their way (a door that is still, with neither a trap nor a lock, or with its key carried).
 
 `interact` then reads the focus, the one the title and the use key go by. Only when it is the target (that person or
 creature; for an object or a door, that placed reference) is the use key's own command run, pressed and
@@ -575,21 +767,39 @@ Every line starts with `goto:` or `interact:`, and the run's last line is always
 goto: start: KIND ID, reference R, LAYER, map M (Interior) at X Y Z; by WAY
 goto: walk to ID from PLACE
 goto: a step back from ID: from here the view to it tilts past 80 down or 70 up (D from it on the level, its aim point H below the eye); at PLACE
+goto: path: planned to its use box's middle, D from its placed point: the door the use key takes
 goto: path: grid route, N points over C cells from X,Y to X,Y (S seams between them), L units of grid from cell X,Y point P (D from the player) to cell X,Y point P (D from the target)
 goto: point K of N (cell X,Y point P, over the cell border) at local X Y Z
 goto: point K of N (the room's point P) D away, within reach, but the way on to the next point is not in sight from here: on to the point itself; at PLACE
 goto: side step to the left round ID in the way; at PLACE
 goto: no nearer for a second and a half, in the way: WHAT; once round it to the right (right open, left shut); at PLACE
+goto: no nearer for a second and a half, in the way: WHO; again round it to the left (right shut, left open, by the walls; it stands on the left); at PLACE
+goto: no nearer for a second and a half, in the way: WHO; a step back and a wait of at most 8 s for it to step off the way (wait K of 3 at this point); at PLACE
+goto: it stepped off the way or moved after T s (it moved D); on; at PLACE
+goto: no nearer for a second and a half, in the way: the hinged door NAME (reference R), shut, not locked; the crosshair on it and the use key; at PLACE
+goto: use on the door in the way: the focus is it (a hinged door), crosshair position K of 12; the use key's command; at PLACE
+goto: the door in the way holds against the player in its swing: the back key; at PLACE
+goto: the door in the way stands open after T s (reference R); on; at PLACE
+goto: done: failed: blocked: ID a locked door in the way, D short of the walk's next point: the hinged door NAME (reference R), shut, locked: lock L, its key KEY, not carried; at PLACE; ...
+goto: the link from cell -2,-9 point 34 to cell -2,-9 point 24 is blocked, in the way: WHAT, after going round once: the route again without it (that way only), from cell -2,-9 point 34; at PLACE
+goto: path: grid route, N points over ... (...; 1 blocked link left out, from the last link's first point), ...
 goto: route walked, K of N points; straight to ID from PLACE
 goto: cell X,Y to X,Y at local X Y Z
+goto: ID is on another map of the open world (global X Y Z, D from the player); walking over the map borders along the path grid from PLACE
+goto: path: grid route, N points over C cells from X,Y to X,Y (S seams between them), L units of grid from cell X,Y point P (D from the player) to cell X,Y point P (D from the target, on another map)
+goto: map border: A to B by the engine's handoff, the player's place kept (D from where he stood); the walk goes on from PLACE
+goto: route walked, K of N points, the end of its window; on from PLACE
+goto: walk toward its map stopped D from ID after L units in T s: WHY, in the way: WHAT; at PLACE
 goto: walk stopped D from ID after L units in T s: WHY, in the way: WHAT; at PLACE
 goto: reached KIND ID: (walked L units in T s); D from the eye (use reach R), aimed at the person, 3/4 of its height: A of H above its feet (RACE SEX, race height F, scale S); PLACE
 goto: reached KIND ID: (walked L units in T s); D from the eye (use reach R), aimed at the creature, the middle of its drawn body, A above its position; PLACE
 goto: done: reached: ID faced, D from the eye (use reach R), disposition N; at PLACE; full gameplay; route straight
 goto: done: reached: ID faced, ...; at PLACE; waypoint-assisted; route grid, K of N points walked, S seams, A side steps, R times round
-goto: done: failed: no route: ID cell X,Y (the target's) has no path grid; ...; at PLACE; full gameplay; route none
+goto: done: reached: ID faced, ...; at PLACE; waypoint-assisted; route grid, K of N points walked, S seams, A side steps, R times round, P plans, 2 map borders walked over (seyda to vf0930 to vf0939)
+goto: done: failed: no route: the room "CELL" (map MAP) has no path grid; ...; at PLACE; full gameplay; route none
 interact: use on ID: the focus is it (KIND), D from the eye; the use key's command
 interact: use on ID: the focus is it (KIND), D from the eye, aimed at its near corner; the use key's command
+interact: use on ID: the focus is it (a hinged door), D from the eye, the crosshair on the door at position N of 12; the use key's command
 interact: reached KIND ID: (in reach where the player stands: no walk); D from the eye (use reach R), aimed at its measured middle; PLACE
 interact: orbit: the focus where the face stands is nothing, not it; round it on 2 rings (31, 22 from its middle; its use reach on this level 4 to 34), a stand every 30 degrees, the left first (from its first stand there the focus is not it), the crosshair on 9 positions at each, standing and crouched (it lies lower than the eye)
 interact: orbit stand 1 of ring 1 (where the ring starts, 31 from its middle) reached, at PLACE
@@ -600,6 +810,14 @@ interact: done: item taken: ID (ID carried 1, was 0); at PLACE; full gameplay; r
 interact: done: dialogue opened: ID (with NAME, reference R, disposition N, was N); at PLACE; full gameplay; route straight
 interact: done: notice: You have been granted the gift of Erlendr's speed.: Act_BM_stone_erlendr (reference 2111068); also magic effect on the player: Fortify Speed 10 for 180 s; at PLACE; teleport-assisted; route teleport
 interact: done: failed: REASON: ID DETAIL; at PLACE; teleport-assisted; route teleport fallback (WHY)
+goto: fly to ID from PLACE: Levitate M for S s, V units/s along the view; the route is chosen
+goto: fly: route up and across by local X Y Z, R from it, H above it (the straight line blocked D short of its end by WHAT), 2 legs, K routes tried; at PLACE
+goto: flying: leg 1 of 2, D from its point, H above the start, L units flown in T s, Levitate M for S s, V units/s; at PLACE
+goto: leg flown: leg 1 of 2, ...; at PLACE
+goto: reached KIND ID: (flew L units in T s, H above the start); D from the eye (use reach R), aimed at ...; PLACE
+goto: done: reached: ID faced, ...; at PLACE; full gameplay; route flight up and across by local X Y Z, ..., L units flown in T s
+goto: done: failed: refused: ID the player is not levitating: no Levitate effect on him; fly moves only by his own Levitate (...); at PLACE; full gameplay; route flight not started, 0 units flown in 0 s
+goto: done: failed: interrupted: ID the Levitate ended in the air (no Levitate effect on him) after T s of flight, leg K of N, L units flown, D from it: he falls; at PLACE; full gameplay; route flight ...
 ```
 
 PLACE is where the player stands, as the debug HUD writes it: the map, Interior or Exterior, the cell (and region
@@ -607,7 +825,13 @@ outdoors), the local and, outdoors, the global XYZ, and the facing with its tilt
 gameplay` when the player walked, `waypoint-assisted` when he walked a `path` route over the grid, and
 `teleport-assisted` when the teleport took the player there. After it the route: `straight`, `grid` with the points
 walked of the route's, the cell borders crossed, the side steps and the times gone round, `none` (a `path` run with no
-route), `teleport`, or `teleport fallback` with why the walk gave way. A person's
+route), `teleport`, `teleport fallback` with why the walk gave way, or `flight` with its route (`straight` or `up and
+across by` its point), the way flown and its seconds; a run that waited for someone in the way adds its waits (`, 2
+waits for someone in the way`), one that opened hinged doors on its way their number (`, 1 door opened on the
+way`), one that left out blocked links their number (`, 1 blocked link left out`), a run over several plans adds
+their number, and one over map borders the maps it
+walked through. A `fly` run on the Levitate of `dbg levitate` ends
+`debug-assisted (dbg levitate)` in place of `full gameplay`. A person's
 disposition is named when the game holds one.
 
 The outcomes of a use: `dialogue opened`, `door used` (another scene), `container opened`, `book opened`, `item
@@ -632,13 +856,13 @@ The sweep's entry for the stone (`tests/macros/sweep/stone_erlendr_brodir.sessio
 before and after the use and checks that it rose by the gift's 10 points.
 
 The reasons a run fails: `not found` (no such id, placement or reference in the table), `missing reference`, `not
-reached` (another scene for a walk, a walk that took too long, a teleport that did not end in its scene), `no route`
-(a `path` run where the player's or the target's cell or room has no path grid, the target is more than 4 cells
-away, or the table is missing), `blocked` (the straight walk stopped, a `path` stretch stalled again after going
+reached` (a room's target, or the player in a room, for a walk; a walk that took too long; a map border's handoff
+that did not happen; a teleport that did not end in its scene), `no route` (a `path` run in a room without a path
+grid, a grid whose points the player does not reach, or the table is missing), `blocked` (the straight walk stopped, a `path` stretch stalled again after going
 round once, or the line from the eye meets something; all name what is in the way), `out of reach`,
 `refused` (the focus is something else, or a locked door stayed shut; after the orbit the reason names how far it
-went), `interrupted` (a window, the console, another
-scene or the player's death during the walk, a stop, or a new run), and `nothing happened` (the use changed none of
+went), `interrupted` (a window other than a script's message box, a message box left up 60 seconds, the console, a scene change that is not the map border's handoff or the player's
+death during the walk, a stop, or a new run), and `nothing happened` (the use changed none of
 the watched things within 4 seconds of the game's time after it; the line says how many frames that took and the
 seconds by the clock). The watch counts each frame as at most a tenth of a second, the game's own longest step, so a
 long frame (a script that runs for seconds in the frame of the use) does not end the watch before a door's load has
@@ -655,7 +879,9 @@ waitfor line "interact: done: dialogue opened" timeout 1
 The first `waitfor` holds whatever the outcome; the second fails the step, and with it the batch, when the outcome was
 another one. The lines print with the debug text switched off too, as the lines of `dbg events` do. While nothing
 runs, the commands cost one test of a pointer in each frame's move; a `path` run reads the grids only when it
-plans its route, and keeps only the route's points while it walks.
+plans its route, and keeps only the route's points while it walks; a `fly` run traces the player's box along the legs of
+at most four routes a frame while it chooses one (49 routes at most, about a dozen frames), then, while it flies, one
+line from the eye a frame once the target is within the stop.
 
 ### Talking by script
 
@@ -786,6 +1012,237 @@ travel: ride: FAILED: no row 3: the menu has 1 destination
 While the console or another window is over the menu no key reaches it, and `ride` and `close` fail at once saying
 so. The commands cost nothing while they are not typed: no frame work, no memory; the dialogue window keeps a count,
 a flag, an entry and the last service's name for the service step.
+
+### Buying by script
+
+Since v0.0.75 a script buys from a merchant the way a player does: in the open conversation the Barter row is chosen,
+then the ware's row on the Barter page, then the page's Back row. Every choice is a key of the window pressed as the
+keyboard gives it (the arrows to the row, each press checked, then Enter), so the purchase is the page's own: the
+speaker's Service Refusal is asked before the page opens, the price is the one the page asks (the original's barter
+offer from disposition and Mercantile, the haggle at that price), the gold goes from the player into the merchant's
+purse and the item comes out of the merchant's stock. Nothing is given and no gold is set: the word reads what each
+press did (the player's gold, the count carried, the merchant's gold, before and after) and says so.
+
+- `dbg barter buy ITEM [COUNT]`, with the merchant's conversation open (its topics, or its Barter page after `dbg
+  autodialogue guided service:barter`): ITEM is the ware's record id (any case) or its name, COUNT 1 to 100 (1 by
+  default), one ware a press as the page sells them; each price is the page's at that press (an accepted trade moves
+  the disposition, and with it the next price). The page is closed after the purchases and after a refusal on it.
+- `dbg barter` (or `dbg barter status`) names the page, the speaker, both purses and the wares with their prices, or
+  says what the conversation shows instead: `barter: open: Buy: Jobasha (reference R), 12 wares, gold 300, the
+  merchant's gold 1000, no row selected`, `barter: ware 3: bk_progressoftruth "Progress of Truth" (1), 60 gold`.
+- `dbg barter close` chooses the page's Back row: the conversation's topics again.
+
+Each purchase prints its line, and the word ends with one line a script waits for: `done:`, `REFUSED:` (the game's own
+refusal, by kind: no barter, service refusal, not sold here, not enough gold, offer refused) or `FAILED:` (the window
+could not be worked: no conversation, a Choice open, the console or a box over it, a key that did not move the
+selection, a press that did something else). The record id in the lines is in lower case. The merchant's gold limits
+a sale only, as in the original, so a purchase has no such refusal.
+
+```
+dbg interact ref R walk
+waitfor line "interact: done: dialogue opened" timeout 120
+dbg barter buy bk_progressoftruth
+waitfor line "barter: buy: done: 1 bk_progressoftruth " timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done: OK" timeout 60
+```
+
+```
+barter: buy: 1 of 1: bk_progressoftruth "Progress of Truth" for 60 gold (the page asks 60), gold 300 -> 240, carried 0 -> 1
+barter: buy: done: 1 bk_progressoftruth ("Progress of Truth") from Jobasha (reference R) for 60 gold (each 60), gold 300 -> 240, carried 0 -> 1, the merchant's gold 1000 -> 1060; the Barter page closed
+barter: buy: REFUSED: not enough gold: bk_progressoftruth "Progress of Truth" costs 60 gold, the player has 50 (the page's own refusal); 0 of 1 bought for 0 gold, gold 50 -> 50, carried 0 -> 0; the Barter page closed
+barter: buy: REFUSED: not sold here: Jobasha (reference R) offers no misc_skooma on its Barter page; the Barter page closed
+barter: buy: REFUSED: service refusal: Jobasha (reference R) refused its Barter with its Service Refusal (INFO entry 42)
+barter: buy: FAILED: the console or another window is over the conversation (it takes no key)
+```
+
+The lines above are a pattern (R the merchant's placed reference; the prices and purses an example's, not read from
+the game). The quest verdict (`tools/quest_ladder.py`) reads such a
+purchase as played: a buy stage holds the `done:` line, its gold paid and its count carried (tests/macros/README.md).
+While the console or a message box is over the conversation no key reaches it, and the word fails at once saying so.
+It costs nothing while it is not typed: no frame work, no memory; a word's state is on its stack while it runs
+(docs/performance/DEBUG_COST.md).
+
+### Selling by script
+
+Since v0.0.75 a script sells to a merchant the way a player does: in the open conversation the Barter row is chosen,
+then the Buy page's Sell row, then the row of the player's thing on the Sell page, then the page's Back row. Every
+choice is a key of the window as in a purchase, so the sale is the page's own: the speaker's Service Refusal is asked
+before the page opens, the price is the one the page offers (the original's barter offer from disposition and
+Mercantile, the item's condition counted, the haggle at that price), the merchant must have that much gold, a thing
+stolen from the merchant or its faction is taken back instead, and the gold goes from the merchant's purse to the
+player with the trade's own sound. Nothing is taken or given around the page: the word reads what each press did (the
+player's gold, the count carried, the merchant's gold, before and after) and says so.
+
+- `dbg barter sell ITEM [COUNT]`, with the merchant's conversation open (its topics, or either Barter page): ITEM is
+  the record id of a carried thing (any case) or its name, COUNT 1 to 100 (1 by default), one a press as the page
+  takes them; each price is the page's at that press (an accepted trade moves the disposition, and with it the next
+  offer). A count above what is carried is refused before anything is sold. The page is closed after the sales and
+  after a refusal on it.
+- `dbg barter` (or `dbg barter status`) on the Sell page names the things it lists with the price offered for each.
+
+The word ends with one line a script waits for: `done:`, `REFUSED:` or `FAILED:` (as a purchase's). The refusals, by
+kind: no barter, service refusal; not carried (none carried, or fewer than COUNT); and, when the Sell page does not
+list the thing, why: summoned (the game's line sBarterDialog9), not bought here (the merchant's Barter flags leave its
+kind out: sBarterDialog4), equipped (the Sell page offers no thing of which a copy is worn; the original takes a worn
+thing off as it is offered, and the page differs there: BARTER-SELL-PAGE-HIDES-WORN-KIND-75), not offered (another
+reason: gold, the werewolf robe, a full page); then the page's own at a press: merchant cannot pay (sBarterDialog2),
+offer refused (an offer above the page's price standing on the row, refused by the haggle), stolen goods (the
+merchant's line sNotifyMessage49 naming the thing, the thing taken back, the theft reported and the conversation ended,
+so nothing is left to close).
+
+```
+dbg interact ref R walk
+waitfor line "interact: done: dialogue opened" timeout 120
+dbg barter sell ingred_diamond_01 2
+waitfor line "barter: sell: done: 2 ingred_diamond_01 " timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done: OK" timeout 60
+```
+
+```
+barter: sell: 1 of 2: ingred_diamond_01 "Diamond" for 187 gold (the page offers 187), gold 300 -> 487, carried 2 -> 1, the merchant's gold 600 -> 413
+barter: sell: done: 2 ingred_diamond_01 ("Diamond") to Ra'Virr (reference R) for 375 gold (the first 187, the last 188), gold 300 -> 675, carried 2 -> 0, the merchant's gold 600 -> 225; the Barter page closed
+barter: sell: REFUSED: merchant cannot pay: ingred_diamond_01 "Diamond" sells for 188 gold, Ra'Virr (reference R) has 40 (the page's own refusal, sBarterDialog2); 1 of 2 sold for 187 gold, gold 300 -> 487, carried 2 -> 1, the merchant's gold 227 -> 40; the Barter page closed
+barter: sell: REFUSED: equipped: iron dagger "Iron Dagger" is worn (2 carried), and the Sell page offers no thing of which a copy is worn: take it off first; the Barter page closed
+barter: sell: REFUSED: not bought here: Jobasha (reference R) does not buy ingred_diamond_01 "Diamond": its Barter flags leave that kind out (the original's sBarterDialog4); the Barter page closed
+barter: sell: REFUSED: stolen goods: bk_guide_to_balmora "Guide to Balmora" offered to Jobasha (reference R), from whom or whose faction it was stolen: 2 taken back (the original's sNotifyMessage49 and the theft), the conversation ended; 0 of 1 sold for 0 gold, gold 300 -> 300, carried 2 -> 0
+```
+
+The lines above are a pattern (R the merchant's placed reference; the prices and purses an example's, not read from
+the game). The quest verdict (`tools/quest_ladder.py`) reads such a sale as played: a sell stage holds the `done:`
+line, its gold received and its count sold (tests/macros/README.md). The cost is a purchase's: nothing while it is not
+typed; its state is on its stack while it runs (docs/performance/DEBUG_COST.md).
+
+### Using, equipping and selecting by script
+
+Since v0.0.75 a script uses a carried thing, puts one on, or selects a scroll or a spell to cast the way a player does:
+through the game's own windows, opened with their own keys. `dbg consume` and `aw_inventory use` stay what they were,
+the inventory's Use without its window (the `consume` shortcut of the macro checker), and `aw_magic select` the
+selection without the Magic window.
+
+- `dbg inventory use ITEM [COUNT]`: the inventory window opened with the key the player bound to it (I by default),
+  pressed as the keyboard gives it, so the opening asks everything it asks of the player (in play, the story allowing
+  the inventory, the player's controls, alive, not a werewolf); its All tab (Tab), ITEM's row (its record id, any case,
+  or its name; Home and the Down arrow, each press checked), the window's use key (E by default) COUNT times (1 to 20),
+  then Esc. A potion is drunk and an ingredient eaten by the window's own action, with its sound and its notice line.
+- `dbg inventory equip ITEM`: the same with the use key once on a thing that is put on (a weapon, armour, clothing, a
+  ring or amulet, a light, a lockpick or probe); the window's own equip, its refusal line (a beast race's boots), its
+  sound and the item's script.
+- `dbg magic select ITEM`: the Magic window opened with its own key (O by default; a character, the story allowing it,
+  not a werewolf), the row of a scroll or another magic item (its record id or its name) or of a spell or power (its
+  name), the Up and Down arrows to it, Enter, Esc. `dbg ready magic` and the player's attack then cast it.
+
+Each word ends with one line a script waits for: `done:`, `REFUSED:` (the game's own refusal, by kind: window shut,
+naming the check of the opening that kept it shut; not carried; not usable, naming the item's action; not equippable;
+already worn; the window refused, with the window's own line; not listed; no casting) or `FAILED:` (the window could
+not be worked: another window or the console has the keys, no key bound, a box over the list, a key that did not move
+the selection, a window that did not close). The window is closed after a refusal in it, as a player closes it. The
+record id in the lines is in lower case; a spell or power has none (`-`).
+
+```
+dbg inventory use p_restore_agility_s
+waitfor line "inventory: use: done: 1 p_restore_agility_s " timeout 10
+dbg magic select sc_ondusisunhinging
+waitfor line "magic: select: done: sc_ondusisunhinging " timeout 10
+dbg ready magic
+```
+
+```
+inventory: use: done: 1 p_restore_agility_s ("Restore Agility") with the inventory window's own keys (row 4 of 12, All; E), carried 5 -> 4; the window said "Drank Restore Agility"; the inventory window closed
+inventory: equip: done: 1 chitin_cuirass ("Chitin Cuirass") with the inventory window's own keys (row 2 of 12, All; E), worn 0 -> 1; the window said "Equipped Chitin Cuirass"; the inventory window closed
+inventory: use: REFUSED: window shut: the inventory key (I) opened nothing: the player is a werewolf (the inventory stays shut)
+inventory: use: REFUSED: not usable: sc_ondusisunhinging ("Ondusi's Unhinging")'s action is a scroll's cast (dbg magic select selects it to cast, as the original does), not a drink or a meal; the inventory window closed
+magic: select: done: sc_ondusisunhinging ("Ondusi's Unhinging"), a magic item, with the Magic window's own keys (row 9 of 9; Enter); the window says "Ondusi's Unhinging: cast once, 1 carried"; the Magic window closed
+```
+
+The lines above are a pattern (the rows, counts and the footer an example's, not read from the game). The quest
+verdict (`tools/quest_ladder.py`) reads a use or an equip as played: a use stage holds the `done:` line and its count
+carried or worn (tests/macros/README.md), and a cast stage names the Magic window's selection with the cast. The words
+cost nothing while they are not typed: no frame work, no memory; a word's state is on its stack while it runs
+(docs/performance/DEBUG_COST.md).
+
+### Scripted input at a set pace
+
+Since v0.0.75 a test run's window input can be slowed down to be watched. `dbg menudelay MS` sets a pause of MS
+milliseconds (0 to 10000) before each scripted key press in a window (the menus, a conversation, character creation,
+the name entry) and the glide time of each scripted pointer move: the pointer travels to its target over MS
+milliseconds through the mouse's own input path, in steps that add up to the move, and rests on its target for MS
+milliseconds before a press; a release follows in the next frame. `dbg menudelay 0` or `dbg menudelay off` (the
+default) gives every scripted input at once, as before. `dbg menudelay` alone prints the status line, `Menu delay: off
+(...)` or `Menu delay: 400 ms before each scripted window key press and over each scripted pointer move (...)`, with
+the count of inputs still waiting.
+
+Only the timing of scripted input changes: what is pressed, clicked and moved, and the game's state, are the same as
+at full speed. The setting is not saved: a load and New Game set it off and drop the inputs still waiting (a button
+pressed by them is released), so a run is never left slow by accident. `dbg pointer`, `dbg autodialogue` and `dbg
+charactermenu` go through it; `dbg travel ride` still presses its keys at once. With a delay set, `dbg pointer move`
+prints `Pointer move queued` at once and `Pointer glide done` with the pointer's place when the glide has ended; `dbg
+pointer to` refuses while inputs still wait (the pointer's place is not known yet). While scripted input waits for the
+delay, the running script step's clock and the batch's stand still, as they do while an event's handler runs: a
+`waitfor` or `sleep` and the batch's timeout never run out because of the delay. `dbg autodialogue` waits for its last
+move or click before it looks again, and its own waits leave the delay out too. Off, it costs one pointer test a frame
+and nothing allocated; on, one look at the queue a frame (docs/performance/DEBUG_COST.md).
+
+### A watchable pace
+
+Since v0.0.75 an automated playthrough can be slowed to a pace a person can follow while it runs, for instance on the
+Toolkit's Live Feed. `dbg watchpace on` turns it on, `dbg watchpace off` (the default) turns it off, and `dbg
+watchpace` alone prints the status line, `Watch pace: off (...)` or `Watch pace: on: ...` with the turns and reading
+pauses made since it went on. Off, the automated play runs as fast as the game's rules allow, as before.
+
+With it on:
+
+- The automated walk and aim (`dbg goto`, `dbg interact`, `dbg view walk`, `dbg aim YAW PITCH`, `dbg aim actor`,
+  `dbg aim follow` and the fight helper of `dbg fightallhostiles`) turn the view at 120 degrees a second, round and up
+  and down, instead of in one frame: a half turn takes 1.5 s. It is never faster than the game's own turn keys turn
+  the view (`cl_yawspeed` 140 and `cl_pitchspeed` 150 by default). While the view turns, the walk waits: its move keys
+  are up and its next decision comes when the turn has ended. A walk's own small steering turns, within one frame's
+  share of the rate, pass as they are. If something else turns the view during a turn (a teleport, a door to another
+  scene, the player's own mouse), the turn ends there.
+- A scripted key or click that answers text not read yet waits a reading pause first: a message box, the new text of
+  a conversation since the last scripted press, a book or scroll page, and a notice shown over them (the journal's
+  "Your journal has been updated."). The pause is 1 s for each 3 words (180 words a minute), 1.5 s at least and 15 s
+  at most, and the console says `Watch pace: a reading pause of 4.3 s for 13 words (the message box) before the
+  scripted press`. The text counts as read once its pause was given, so the press after it goes at once. It waits in
+  the same queue as `dbg menudelay` (`dbg pointer`, `dbg autodialogue` and `dbg charactermenu` go through it, and
+  `dbg reader take` and `dbg reader close` print `reader: take: waits for the page's reading pause (dbg watchpace)`
+  and their `done` line after it); a pointer move never waits to read.
+- No script step starts while a turn or a reading pause is under way, so the command after a turn or a press comes
+  after it, as a player's would. A running step's clock and the batch's stand still for that time, as for `dbg
+  menudelay`: a `waitfor`, a `sleep` and the batch's timeout never run out because of the pace, and the walk's own
+  waits and stall checks leave the turn out as well.
+
+Only the timing changes: what is pressed, clicked and walked, and the game's state, are the same as at full speed. The
+setting is not saved: a load and New Game set it off. Reading pauses already queued when it is turned off still run
+out. The watch profile of `tools/engine_smoke.py` (`--watch`) turns it on together with `dbg menudelay 300`, which
+paces the windows' own keys and the pointer's glides; the two stay separate commands, so a run can use either alone.
+Off, it costs nothing: none of its hooks is set and nothing is allocated; on, one view compare a frame in the move hook
+and a count of the shown words before each scripted press (docs/performance/DEBUG_COST.md).
+
+### Character creation by script
+
+Since v0.0.75 `dbg charactermenu` works the opening's character windows the way a player works them, with their own
+keys, so that a test run can play the opening from New Game with the character it names:
+
+- `dbg charactermenu name NAME`: the name entry on the prison ship (`_` for a space): a wrong text is taken off with
+  Backspace, each letter typed (Shift for a capital), then Enter.
+- `dbg charactermenu ok`: Enter on the guard's movement hint that follows.
+- `dbg charactermenu race RACE`, `class CLASS`, `sign SIGN`: the race window on the pier, the class step and the
+  birthsign window in the census office. Each is picked by its record id or its name, in any case, with `_` for a space
+  (`Dark_Elf`, `The_Steed` or `steed`; `dbg charactermenu list race` lists them): the arrows go the short way to it,
+  Enter takes it, and its "Really choose" box is answered Yes. The class is taken from the class list (the class
+  choice's second way; a question or the own class form open is left with Escape first). The race window's other rows
+  (the sex, the face and the hair) are left as they are.
+- `dbg charactermenu review`: the review's OK and its box.
+- `dbg charactermenu status`, `stop`.
+
+A step waits up to 300 seconds for its window to open, then looks at the window after each key until the window has
+taken the choice: its last line is `charactermenu: race Nord: done (the race window took it)`, or `charactermenu: race
+Nord: FAILED: ...` with why (the window did not open, closed with another choice, the console, a book window or the
+container strip over it, 96 keys pressed without effect). Nothing in the game is set directly: every key goes in where a real key does, and at `dbg menudelay`'s
+pace when a delay is set. A macro waits for the done line: `waitfor line "charactermenu: race $2: done" timeout 330`.
+Costs nothing untyped: no frame work while no step waits.
 
 ### The macro library
 

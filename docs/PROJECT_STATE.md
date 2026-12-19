@@ -1,6 +1,6 @@
 # Project state
 
-_Last updated with AmiWind v0.0.75-dev2 (18 December 2026)._
+_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
 
 This page says where the project stands and which page holds each part of the state. It carries no counts of its own: every
 number lives on a page that is written from data and compared with a fresh render by the test suite, so it follows the
@@ -14,10 +14,12 @@ CHIM Engine v0.2.2 and needs 32 MB of Fast RAM. It is named for the company the 
 new space of its own. What it changed, what is seen in play of each change and what is known to be wrong are in its release
 notes; the front page, the [README](../README.md), summarises it.
 
-The version in development is v0.0.75. Its second development snapshot,
-[v0.0.75-dev2](releases/notes/RELEASE-v0.0.75-dev2.md) (18 December 2026), mends a save refused after a drained value
-came back and Azura's spirit drawn before she appears, and carries the automated playthroughs of the main quest further;
-the first, [v0.0.75-dev1](releases/notes/RELEASE-v0.0.75-dev1.md), mended two faults that stopped automated runs. The [changelog](CHANGELOG.md) lists every snapshot and release.
+The version in development is v0.0.75. Its third development snapshot,
+[v0.0.75-dev3](releases/notes/RELEASE-v0.0.75-dev3.md) (18 December 2026), brings trading closer to the original, gives
+the silt striders their own destinations, ends Invisibility on every activation and carries the automated playthroughs of
+the main quest on from the opening; the second, [v0.0.75-dev2](releases/notes/RELEASE-v0.0.75-dev2.md), mended a save
+refused after a drained value came back and Azura's spirit drawn before she appears, and the first,
+[v0.0.75-dev1](releases/notes/RELEASE-v0.0.75-dev1.md), two faults that stopped automated runs. The [changelog](CHANGELOG.md) lists every snapshot and release.
 
 ## Where each part of the state is kept
 

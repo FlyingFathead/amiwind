@@ -1,0 +1,62 @@
+#% macro 1
+#% what: Mehra Milo's Levitation potion drunk outside the Hall of Wisdom, the flight up to Alvela Saram at the Ministry of Truth's top entrance; the effect runs out there and he walks to her
+#% feature: spell-effects
+#% register: none
+#% todo: LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, give-items
+#% start: save caius_recalled from quests/main/from_corprus_cured_to_caius_recalled
+#% place: map vivec_city exterior base cell "4,-13" global 33872.9 -103138.5 672.4 facing 180 tilt 0 ref 117196 object ex_velothi_loaddoor_01
+#% place: map vivec_city exterior base cell "3,-13" local 7187.9 5146.7 3323.0 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
+#% expect: map vivec_city; item p_levitation_q >= 1; health > 0
+#% budget: 3000
+#% last-pass: unrecorded
+#% end
+# LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: the main quest's rung 28 road (quests/main/from_caius_recalled_to_ministry_key)
+# up to the Hall of Wisdom's south door, then its ascent flown as a player flies it: one of the two potions of Rising
+# Force (p_levitation_q, Levitate 15 points for 45 s) Mehra Milo left beside her note, drunk as the inventory's Use
+# drinks it, and the flight by that Levitate (quests/main/seg_levitate_to: the view turned and tilted to the way, the
+# forward key held; no teleport, no fly cheat). The places, from the game data (Morrowind.esm): the door out of the Hall
+# brings the player to cell "Vivec, Temple" (4,-13), global 33872.9 -103138.5 672.4, facing 180 (its destination's
+# rotation), beside the canton door reference 117196 (when someone holds the Hall's corridor, the walk goes out by
+# its north door and round the Hall to that door instead: quests/main/seg_wisdom_milo_door and
+# seg_wisdom_out_south); Alvela Saram (reference 295994) stands at the Ministry's top
+# entrance in cell 3,-13, global 31763.9 -101349.3 3323.0, 2650 units higher and 2766 across (43.8 degrees up), with
+# the Ministry's top door (reference 117199) at 31864.8 -101082.9 3423.3. The earlier legs keep the shortcuts their
+# segments declare (the road's teleport fallback, the path grid, the exact references); the ascent itself declares
+# only the waypoint steering. The flight ends beside her with his feet at hers; the effect is read as the scripts read
+# it (GetEffect sEffectLevitate: 1 while it acts), it runs out there (0 after 35 s more), and a walk to her over the
+# ground (dbg goto ... walk) proves he stands on the Ministry: from the canton below, no walk reaches her. Each still's
+# line carries its place.
+echo levitate ministry: the rung 28 road to the Hall of Wisdom's south door, then the potion and the flight to Alvela Saram
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_caius_recalled
+call quests/main/seg_quarters_kit
+call quests/main/seg_assisted_door_leg wisdomroad 1 2 117196 vpi008 "from Caius Cosades' house in Balmora to Vivec's Temple canton and the Hall of Wisdom's door, reference 117196" r28-wisdomroad-leg1
+call quests/main/seg_wisdom_milo_door wisdomroad 2 2 r28-wisdomroad-leg2
+call quests/main/seg_unseen_open quartersopen vpi008 "ordinator wander" "an Open scroll read at Mehra Milo's door, lock 20, unseen" r28-quartersopen
+call quests/main/seg_spared_door_leg quarters 1 1 482765 vpi012 "Mehra Milo's door in the Hall of Wisdom, opened by the scroll, reference 482765" r28-quarters
+call quests/main/seg_amaya_note
+call quests/main/seg_spared_door_leg hallout 1 2 470787 vpi008 "her quarters' door back to the Hall of Wisdom, reference 470787" r28-hallout-leg1
+call quests/main/seg_wisdom_out_south hallout 2 2 r28-hallout-leg2
+dbg logtofile levitate-ministry
+dbg hud on
+assert item p_levitation_q >= 2
+dbg screenshot ministry-below
+call quests/main/seg_levitate_to p_levitation_q 295994 ministry
+player->GetEffect sEffectLevitate
+waitfor line "sEffectLevitate -> 1" timeout 5
+sleep 35
+player->GetEffect sEffectLevitate
+waitfor line "sEffectLevitate -> 0" timeout 5
+dbg screenshot ministry-effect-ended
+dbg goto ref 295994 walk
+waitfor line "goto: done: reached" timeout 60
+dbg screenshot ministry-beside-alvela
+assert map vivec_city
+assert item p_levitation_q >= 1
+assert health > 0

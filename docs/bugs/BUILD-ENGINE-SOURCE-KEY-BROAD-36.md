@@ -244,6 +244,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - BUILD-DIRECT-START-CELL-LATE-57 (no report page): A MiniWind with --direct-to-game-map cell:X,Y outside its maps fails only in the image step, 12 minutes in
 - [BUILD-DOOR-CHECK-LATE-54](BUILD-DOOR-CHECK-LATE-54.md): The door engine check reads only the CHIM world's collision but runs in image finalize, hours into a full build
 - [BUILD-DOOR-REFERENCE-SERIAL-33](BUILD-DOOR-REFERENCE-SERIAL-33.md): The door step reads the whole master once per destination cell
+- [BUILD-ENGINE-STAGE-TWO-CORES-75](BUILD-ENGINE-STAGE-TWO-CORES-75.md): The engine stage of a build uses about two of its planned cores
 - [BUILD-ENGINE-STAGE-UNDERUSED-73](BUILD-ENGINE-STAGE-UNDERUSED-73.md): The engine stage uses 6 of 24 workers when it runs alone
 - [BUILD-ENGINE-TWO-JOBS-IN-REUSE-BUILD-74](BUILD-ENGINE-TWO-JOBS-IN-REUSE-BUILD-74.md): A build that reuses almost every stage compiles the engine with two compiler jobs while the other cores wait
 - [BUILD-ENV-FINGERPRINT-GLOBAL-33](BUILD-ENV-FINGERPRINT-GLOBAL-33.md): The stair rule setting invalidates the reuse cache of every build stage, including stages that never read it

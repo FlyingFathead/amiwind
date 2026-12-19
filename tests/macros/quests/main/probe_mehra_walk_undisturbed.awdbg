@@ -3,9 +3,9 @@
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: waypoint
 #% start: save vivec_informants from quests/main/from_blades_apprentice_to_vivec_informants
 #% place: map vpi011 interior base cell "Vivec, Library of Vivec" ref 294923 object "mehra milo"
 #% expect: journal A1_10_MehraMilo = 50; health > 0
@@ -22,6 +22,7 @@ on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_vivec_informants
+call quests/main/seg_strider_to_vivec
 call quests/main/seg_mehra_milo
 call quests/main/seg_mehra_walk_watch
 call quests/main/seg_mehra_walk_sample

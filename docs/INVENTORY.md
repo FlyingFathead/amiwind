@@ -1,6 +1,6 @@
 # Inventory
 
-_Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
+_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -105,7 +105,8 @@ characters and the hammer's button read "Use to repair i"); a row too wide even 
 console font instead of being cut (the shared layout's rule, see HUD.md). Every label is measured at 320 x 200 by
 `tests/aga_ui_layout_test.c`. The key line's second row shows
 the list keys, then the selected item's action and the drop key when it can be dropped
-(`Up/Down select   E/Enter unequip   D drop`); its first row keeps `I/Esc close` and `Tab category`, and names the
+(`Up/Down select   E/Enter unequip   D drop`); its first row keeps `I/Esc close` (since v0.0.75 the key bound to the
+Inventory command, which closes the window too; I by default) and `Tab category`, and names the
 information key (`P info`, below). A worn or held item says **Equipped** at the end of its row in a highlight colour
 (it was a `*` before the name). A drop's result (one dropped, a drop refused) shows in the line above the key line for
 a few seconds and only for the row it was said for; before v0.0.67 an action's result stayed there for every row until
@@ -507,11 +508,25 @@ A picked lock stays open, in saved games too, and Security is trained. An unlock
 held the attack strikes nobody. Picking an owned lock is trespassing, a crime when a witness sees it. The information
 box shows a tool's uses left and its quality. A locked container's use plays the game's locked chest sound.
 
+Since v0.0.75 the action line under a locked or trapped door or container names the key first, as every other prompt:
+`E: Open`, `E: Unlock` while the player carries its key, the attack key's `Pick lock` with a lockpick readied on a
+locked one and `Disarm trap` with a probe readied on a trapped one (readied: in the right hand with the weapon stance
+up; the use and attack keys named as bound in Options > Controls, `E` and `Mouse1` by default); the status line under it says `Locked, level 50`
+or `Trapped`. An AmiWind adaptation (the original only plays its locked sound): the use key on a lock it does not open
+(no key) readies a lockpick when one is carried, equipped in the right hand with the weapon stance up; with several
+kinds carried a short list opens to choose one, the best quality first; with none it says `You don't have a lockpick.`
+(AmiWind's words: the game has no line for it). A lockpick already in the hand is only raised. Readying one from the
+inventory, the original's way, works as before. A trapped lock that is not locked opens and springs its trap on the use
+key as before, so the use key never readies a probe: a probe is readied from the inventory. `dbg door security`
+counts these refused uses and what came of them.
+
 A probe works the same way on a trapped door or container ([GAME_FORMULAS.md](GAME_FORMULAS.md) "Disarming a trap"):
 the chance from Security, Agility, Luck, the probe's quality and the fatigue term; `Trap disarmed!` and the disarm
 sound, or `Disarm trap failed.`; one use spent either way. A disarmed trap stays disarmed in saved games. A trap that
 springs on the one who opens the object plays the game's trap sound, and the key that opens its lock disarms it with the
-disarm sound. A trapped container's focus box says Trapped. Probing an owned trapped object is trespassing.
+disarm sound. A trapped container's focus box says Trapped, and in the AmiWind name-label style its status line under
+the action says "(Trapped)" (with the lock, "(Locked, level 50, trapped)"; v0.0.75). Probing an owned trapped object
+is trespassing.
 
 A Touch spell, scroll or item with Open or Lock, cast with no one in reach, works on the door or container under the
 crosshair: Open unlocks a lock of its magnitude or lower, Lock locks one to its magnitude. A Target Open or Lock spell's
@@ -525,7 +540,9 @@ and the chance now) and `dbg door pick` (the attack's attempt on it, with the pi
 readied tool is drawn in the right hand with its own model, in first and third person, and the hands play the
 original's `pickprobe` group (its draw, its use at the attack, its put-away), with the tool's own up and down sounds as
 it is readied and put away; before, it was drawn as the empty hand playing the punch ([THIRD_PERSON.md](THIRD_PERSON.md)
-"A lockpick or probe in the hand", PICKPROBE-DRAWN-EMPTY-HAND-70). Tests: `tests/test_security.py`
+"A lockpick or probe in the hand", PICKPROBE-DRAWN-EMPTY-HAND-70). Since v0.0.75 the tool's model is at least one game
+unit across both ways, so a lockpick (0.34 by 0.19 units across as made) shows in the hand as a probe does
+(`tests/test_held_blade_thickness.py`). Tests: `tests/test_security.py`
 (`tests/aga_security_test.c`, `tests/aga_security_glue_test.c`), `tests/test_hand_models_native.py`.
 
 ### Repair with a hammer or tongs (v0.0.70)
@@ -628,13 +645,17 @@ from it is theft; until v0.0.67 the line read "E: Steal" there), and the strip's
 line then reads "E: Steal" in red. A container belongs to someone when its placement
 names an owner or a faction (in the game data: 9,698 owned and 601 faction-owned of
 42,044 placed containers, 25,695 of them flora; the outdoor crates, barrels and chests
-of Seyda Neen belong to no one). The original also lets a faction's members of the
-rank the placement asks take freely, and frees a placement whose global variable is
-set; this engine frees any member and reads no global yet
-(OWNED-FACTION-RANK-GLOBAL-IGNORED-67). A locked container reads "Locked", its box
-shows "Lock Level: N" as the original's tooltip does, and E does not open it; the
-lock level comes from the placement in the game data, and a script's Lock or
-Unlock on the world change list overrides it. Organic containers (flora) are not
+of Seyda Neen belong to no one). As in the original, a faction's members of the
+rank the placement asks (or higher) take from it freely, and a placement whose
+global variable is set (a rented room) belongs to no one: the line is then not red,
+nothing taken is marked stolen and picking its lock is no trespass (the rank and the
+global are in the focus table's owner list and the area records, since v0.0.75;
+before, any member took freely and no global was read). A locked container reads
+"Locked", its box shows "Lock Level: N" as the original's tooltip does, and E does
+not open it; the lock level comes from the placement in the game data, and a
+script's Lock or Unlock on the world change list overrides it. A container that
+names a key is locked even at lock level 0, as in the original (since v0.0.75), and
+its box then shows no level. Organic containers (flora) are not
 opened: E picks them as before. A container is aimed at by its box: in a room the
 placement box the room draws; outdoors the container model's measured box, which
 the builder writes into its row (from v0.0.66; before, the containers outdoors
@@ -681,7 +702,12 @@ For in-game checks, `aw_placed container REF aim` (noclip on) puts the eye 24 ma
 units from the container's point (the centre of its box) on a side with a clear line
 to it, looks at it, and asks the use test with that view: it says `Aimed at` only
 when the use takes that container, else which row it takes instead
-(DBG-CONTAINER-AIM-OUT-OF-REACH-67). Bodies of dead people
+(DBG-CONTAINER-AIM-OUT-OF-REACH-67). The line counts as clear when it reaches the
+container's own box (a crate's own collision stops it about 10 units before its
+centre), and a side is taken only when the use test from there takes that container,
+so a crate stacked between others is aimed from the side where it is in front; when
+no side does, it says so and names what the use takes from the player's side
+(DBG-CONTAINER-AIM-NO-SPOT-59, DBG-CONTAINER-AIM-STALE-ROW-75). Bodies of dead people
 and creatures open in the same strip ("E: Search"; v0.0.60; `aw_placed body` in the
 console opens the nearest). Since v0.0.71-dev1 a body's strip lists the dead actor's own
 record: what its game data gave it and every change made while it lived (a script's

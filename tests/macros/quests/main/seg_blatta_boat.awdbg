@@ -25,7 +25,7 @@ echo ladder boat: Blatta Hateria's boat to Holamayan by her Travel service, the 
 dbg logtofile r30-boat
 assert screen dialogue
 assert journal A2_4_Milo_hola_go = 1
-assert item gold_001 >= 38
+assert item gold_001 >= 1274
 dbg autodialogue guided service:travel
 waitfor line "Autodialogue: done" timeout 120
 waitfor line "Autodialogue: done: OK" timeout 1

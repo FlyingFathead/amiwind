@@ -1,0 +1,32 @@
+#% macro 1
+#% what: One walked leg to a person or object in the scene in play with its own console log (stage, leg, count, the target's reference, words, log name): a fight first, then the walk over the path grid
+#% feature: quest-main
+#% register: none
+#% todo: MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 700
+#% last-pass: unrecorded
+#% args: STAGE N OF REF WHAT LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_logged_walk_leg STAGE N OF REF "WHAT" LOG, the last leg of a
+# played road (the person to talk to, the caravaner at a strider) for the rungs whose every leg keeps its own console
+# log (dbg logtofile LOG) and a still at its end: dbg goto ... walk path over the scene's path grid, never a teleport;
+# a leg the walk cannot finish ends with its reason and is tried again, a fight on the way fought first, and after its
+# last try the run stops there by name.
+echo ladder $1: leg $2 of $3, $5
+dbg logtofile $6
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref $4 walk path
+waitfor line "goto: done" timeout 900
+end
+dbg screenshot arrived
+assert health > 0

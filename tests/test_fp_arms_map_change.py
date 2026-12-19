@@ -4,7 +4,8 @@ v0.0.72): the race's own arms, every worn piece shown on them (a robe's or a shi
 and the readied weapon on them.
 
 Since the arms came from parts (v0.0.59-dev5) they kept their model slot pointers through a new map's flush (model.c
-Mod_ClearAll hands every slot back, its name and data kept) without claiming them again; once the session had loaded as
+Mod_ClearAll hands every slot back, its name kept, its data then too; since AREA-CHANGE-MEMORY-64 only a pinned block's,
+as the arms' parts are) without claiming them again; once the session had loaded as
 many models as the table's static base (256), model.c Mod_FindName gave each new name the first handed-back slot and
 freed its data, so a later model took an arm slot and first person drew that model at the arms' place (pieces of a body
 fixed on the screen) with the weapon on it, until a race change assembled the arms again. Now the arms are remembered:

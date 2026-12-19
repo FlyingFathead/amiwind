@@ -19,10 +19,8 @@
 # Morrowind.esm (tools/prepare_world_ui.py journal_assets), mark A1_7HuleeyaInformant 50 finished; A1_V_VivecInformants
 # 1 stays active. The quicksave is the waypoint save huleeya (slot 0 of the run's character).
 echo ladder huleeyakept: the journal over a quicksave and its load after Huleeya's notes, the waypoint save huleeya
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 assert map vqi016
 assert journal A1_1_FindSpymaster = 18

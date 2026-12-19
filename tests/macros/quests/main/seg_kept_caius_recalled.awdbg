@@ -18,10 +18,8 @@
 # save caius_recalled (slot 0 of the run's character): to the Hall of Wisdom in Vivec next, for Mehra Milo's note.
 echo ladder recalledkept: the journal over a quicksave and its load in Caius's house, the waypoint save caius_recalled
 dbg logtofile r27-recalledkept
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 dbg screenshot after-load
 assert map bmcaius
@@ -32,7 +30,7 @@ assert journal A2_3_CorprusCure = 50
 assert journal A2_4_MiloCaiusGone = 5
 assert journal A2_4_MiloGone = 1
 assert item caius_ring = 1
-assert item gold_001 >= 2550
+assert item gold_001 >= 1852
 dbg quest A2_3_CorprusCure
 waitfor line "stage 50 now, finished" timeout 10
 dbg quest A2_4_MiloGone

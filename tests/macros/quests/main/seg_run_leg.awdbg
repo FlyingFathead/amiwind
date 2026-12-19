@@ -1,0 +1,31 @@
+#% macro 1
+#% what: One leg of a road over the open world (stage, leg, count, the target's reference, words): a fight on the way first, then the run to the target over the map borders, never a teleport
+#% feature: quest-main
+#% register: none
+#% todo: MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 700
+#% last-pass: unrecorded
+#% args: STAGE N OF REF WHAT
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_run_leg STAGE N OF REF "WHAT", a leg of a played road in the
+# open world (the road from the Balmora Mages Guild to Andrano Ancestral Tomb, quests/main/tomb_walk_to_llevule_skull:
+# the signposts of rung 1's road in the other direction). The same lines as quests/main/seg_road_leg, the stage and the
+# count given: dbg goto ... run path, the run key along the path grids and straight where the cells of the way have
+# none, over the map borders by the game's own handoff; no auto and no tp: a leg the run cannot finish ends with its
+# reason and is tried again, and never teleports. Someone fighting the player is fought first.
+echo ladder $1: leg $2 of $3, $5
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref $4 run path
+waitfor line "goto: done" timeout 900
+end
+waitfor loaded timeout 300

@@ -1,0 +1,34 @@
+#% macro 1
+#% what: One leg to Navam Veran, the caravaner of Ald-ruhn, at the silt strider's port in the next cell west: run over the map border between the two cells' frames, never a teleport
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vf0801 exterior base cell "-3,6" region "Ashlands Region" local 6921.4 5618.1 2774.7 global -17654.6 54770.1 2774.7 ref 8161 object "navam veran"
+#% expect: map vf0801; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 33 (Morrowind.esm). Stage port: one leg from the Mages Guild's door of
+# Ald-ruhn (cell -2,6, map vf0877) to Navam Veran (reference 8161, cell -3,6, by the silt strider, map vf0801), about
+# 3300 units of the master. MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the leg is run (the run key) along
+# Ald-ruhn's path grid, which the master joins over both cells (one part of 335 points over cells -3,6, -2,6 and
+# -2,7), over the map border between the two cells' frames by the game's own handoff; its done line names the border
+# walked over. Up to v0.0.74 the teleport fallback, declared, as a walk did not cross a map border then. A fight on the
+# way is fought before the leg is tried again; a run that stops says where, never a teleport.
+echo ladder port: leg 1 of 1, Navam Veran at the silt strider's port of Ald-ruhn, reference 8161
+dbg logtofile r33-port
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 8161 run path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+dbg screenshot arrived
+assert health > 0

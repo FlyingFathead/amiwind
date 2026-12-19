@@ -1,0 +1,60 @@
+#% macro 1
+#% what: Called with a carried item of Constant Effect Invisibility and a thing to drop: worn, broken by the drop, off through a quicksave and its load, taken off and put on again, on
+#% feature: spell-effects
+#% register: INVISIBILITY-NEVER-BROKEN-75
+#% todo: INVISIBILITY-NEVER-BROKEN-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: console-equip, force-cast
+#% start: in-play
+#% place: anywhere
+#% expect: health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% args: ITEM DROP
+#% status: draft
+#% end
+# INVISIBILITY-NEVER-BROKEN-75, part 1b (gamerules75): call mechanics/spell-effects/seg_worn_invisibility_kept ITEM
+# DROP. A Constant Effect Invisibility ends on the wearer's own act and stays off, through a save and its load, until
+# the item is taken off and put on again (the original; OpenMW 0.53 activespells.cpp purgeEffect 651-662 takes it out of
+# the item's equipment spell, which is saved, 684-699, and starts anew only when the item is put on, 338-342;
+# engine/aga/src/aw_cast.c worn_off and the saved fact "amiwind:ceoff:SLOT:ITEM"). DROP is another carried thing; its
+# drop is the act (the cast list's "the last by an item dropped"). The cast list names the effect held off (" worn slot
+# S ITEM: effect 39 off until it is put on again") and, after the load, "N broken effects left off".
+# A DRAFT: no item of the masters carries a Constant Effect Invisibility; one is made by Enchanting (with a soul large
+# enough for a Constant Effect), which no entry does yet. Until a caller makes or brings one,
+# this is listed and never run; the rule is checked natively (tests/test_worn_constant_effects.py).
+assert item $1 >= 1
+assert item $2 >= 1
+aw_inventory equip "$1"
+waitfor line "DIAGNOSTIC inventory equip: $1." timeout 10
+sleep 1
+dbg cast spell list
+waitfor line " effect 39 arg -1 magnitude 1 worn (slot " timeout 5
+aw_inventory drop "$2"
+waitfor line "DIAGNOSTIC inventory drop: $2 -1" timeout 5
+dbg cast spell list
+waitfor line "(the last by an item dropped)" timeout 5
+dbg cast spell list
+waitfor line ": effect 39 off until it is put on again" timeout 5
+dbg screenshot worn_invisibility_broken
+call mechanics/saves/console_quicksave
+sleep 4
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+sleep 1
+dbg cast spell list
+waitfor line ": effect 39 off until it is put on again" timeout 5
+dbg cast spell list
+waitfor line " broken effects left off" timeout 5
+dbg screenshot worn_invis_after_load
+aw_inventory unequip "$1"
+waitfor line "DIAGNOSTIC inventory unequip: $1." timeout 10
+sleep 1
+aw_inventory equip "$1"
+waitfor line "DIAGNOSTIC inventory equip: $1." timeout 10
+sleep 1
+dbg cast spell list
+waitfor line " effect 39 arg -1 magnitude 1 worn (slot " timeout 5
+dbg screenshot worn_invisibility_put_on
+assert health > 0

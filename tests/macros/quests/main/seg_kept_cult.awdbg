@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: none
 #% start: in-play
-#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 488.0 -1675.8 -727.3 ref 67617 object "sharn gra-muzgob"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 122.0 -419.0 -181.8 ref 67617 object "sharn gra-muzgob"
 #% expect: loaded; map bmmages; journal A1_4_MuzgobInformant = 20; item bk_a1_4_sharnsnotes = 1
 #% budget: 600
 #% last-pass: unrecorded
@@ -18,10 +18,8 @@
 # quests' status by dbg quest. The quicksave is the waypoint save sharn_notes (slot 0 of the run's character). Not
 # checked from a macro: the journal book's own pages (aw_journal opens the book, and only a key closes it again).
 echo ladder cultkept: the journal over a quicksave and its load with Sharn's notes, the waypoint save sharn_notes
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 assert map bmmages
 assert journal A1_1_FindSpymaster = 18

@@ -1,0 +1,188 @@
+# The trap journey at the urn of Lord Brinne in Samarys Ancestral Tomb (SEEN-IN-PLAY-SWEEP-73, DOOR-TRAPS-NOT-SPRUNG-55;
+# engine/aga/src/aw_hinged_door.c, aw_security.c): a FULL image, FS-UAE at 32 MB Fast, started with --map seyda, in the
+# session-script language of tools/journey_smoke.py. Its one subject: the use key on a trapped container sets the trap
+# off on the player and does not open it (OpenMW 0.53 mwclass/container.cpp activate: a trapped container's use casts
+# its trap, with the sound "Disarm Trap Fail", and the trap is gone after it); the next use opens it. A probe that
+# disarms a trap is its own check, at the stats gym's box (tests/sessions/trap_probe_gym_box.txt): the earlier form of
+# this journey, which probed this urn, stopped six times on the way to it (the v0.0.75-dev2 runs r3 to r8), never at
+# the trap.
+# The tomb lies two cells west of Seyda Neen across the coast, in another of the world's frames: the way there is a
+# declared teleport into the tomb (dbg tp to its map), so the run is an intervened one; inside, the player walks
+# (walkto: the player's own forward key in a straight line, a declared waypoint walk) and opens both doors with the use
+# key, as a player does.
+# The tomb's two creatures attack on sight (Fight 90), and this journey's subject is not a fight:
+# - the ancestor ghost killed the start character in the first hall in the run of 197bc8927 (r3); made peaceful, it
+#   stood in the hall's arch on the walk's line in the run of 8d67d4133 (r4: the player stopped against it at local -66
+#   249 16 facing E 090);
+# - the skeleton behind the second door killed the player at local 73 139 16 facing E 106 in the run of 1e1b8f7f1 (r6),
+#   the moment the door stood open (it saw him at 409 units); with the fight switched off it wanders: in the run of
+#   8be932edf (r7) it went ahead of the player from local 94 to 152 along y 124, and in the run of 051507caa (r8) it
+#   stood in the second doorway, where the path-grid walk (dbg goto ref N walk path) stopped against it at local 79 114
+#   16 facing E 080 tilt 0 and named it the map (a wall or a fixed shape).
+# So the fight is switched off for the whole run (dbg combat off, declared as calm; read back: "Combat off"); the ghost
+# is made peaceful and taken out of the world at the start (ancestor_ghost->setfight 0 and ->disable, declared; read
+# back with GetFight and GetDisabled), and the skeleton the same way at the second door, before it is opened: the
+# console's id names the nearest actor of that record, which there is the one behind the door; its position is read
+# (GetPos) for the record. A disabled actor stays as an entity without a model that nothing collides with (aw_mwhost.c
+# object_hide), so the straight walk passes where it stands; the path-grid walk is not used, as its look ahead counts a
+# disabled actor as in the way (DBG-GOTO-AVOIDS-DISABLED-ACTOR-75, r6). A trap's spell is cast by the magic code
+# (aw_mwhost.c trap_cast, aw_cast.c AW_CastOn), which the switch does not touch: in r7, with the fight off, the use key
+# on this urn set its trap off ("Spell: 1 of 1 effects (range 1) landed on you") and the health bar fell from 55 to
+# about a tenth. The trap (trap_health00, Lifeforce Trap: Damage Health 2 to 20 points for 3 seconds on touch) can take
+# up to 60 health, more than the start character's 55, so the health is set to 200 first (player->sethealth 200, a
+# declared set-stats shortcut) and read back.
+# The way: the first door, a Wooden Door, from local -388 246 (its focus at 19.5 from the eye, facing E 093, r3); the
+# hall over the path grid's own points (local -332 248, -236 250, -105 250, -15 249, -7 188, 53 125: each one reached
+# in r6, r7 and r8); the second door, an arched wooden door on the link from the grid's point 13 to its point 14,
+# opened from local 70 122 (reached at 63 126 in r7 and r8); a step back out of its leaf's swing (local 40 128; a
+# hinged door's leaf stops while its next step would meet the player, aw_hinged_door.c AW_HingedDoorTick); then the
+# grid's points 13 (58 122), 14 (132 123), 7 (193 124) and 8 (243 122), the way r7's walk took to the urn, and the
+# urn's front (local 284 134; the walk stops 12 short of its point). In r7 the walk faced the urn from local 275 135 16
+# at 28 from the eye, facing SE 118 tilt 11: that is the turn to the urn's own position below (face, from the eye).
+# The urn, from the game data (Morrowind.esm, the build's container census): Urn labeled "Lord Brinne" (reference
+# 385668, urn_ash_brinne00_unique, no lock, trapped with trap_health00, nobody's, three stacks; at 309 119 26 of map
+# ri84f3427b6b, the frame the eye's position is read in).
+part A
+emu deterministic=1
+wait 8
+cmd developer 1
+cmd dbg all on
+cmd dbg headlamp off
+mark
+cmd aw_debug_hors 0
+saw 30 Created Hors
+wait 20
+waitfor screen 60 game
+cmd aw_camera first
+cmd aw_camera vanity off
+cmd dbg hud on
+wait 2
+
+step 1 the tomb: the declared teleport into Samarys Ancestral Tomb; the fight switched off; its ghost made peaceful and taken out of the world; the health set to 200 (all declared)
+rec a-step1-tomb
+mark
+cmd dbg tp ri84f3427b6b
+waitfor map 240 ri84f3427b6b
+wait 10
+cmd dbg all on
+cmd dbg hud on
+probe t_arrival dbg pos
+cmd dbg combat off
+wait 1
+probe c_off dbg combat
+expect has c_off Combat off
+probe g_fight0 ancestor_ghost->getfight
+cmd ancestor_ghost->setfight 0
+wait 1
+probe g_fight ancestor_ghost->getfight
+expect g_fight == 0
+cmd ancestor_ghost->disable
+wait 1
+probe g_off ancestor_ghost->getdisabled
+expect g_off == 1
+cmd player->sethealth 200
+wait 1
+probe health_set player->gethealth
+expect health_set == 200
+shot t01-tomb-arrival
+recstop
+
+step 2 the way: the first wooden door opened with the use key; the hall walked to the second door
+rec a-step2-way
+walkto -388 246 30
+wait 2
+probe h_aim aw_placed aim
+expect has h_aim focus the hinged door
+shot t02-wooden-door-shut
+key e
+wait 4
+shot t03-wooden-door-open
+walkto -332 248 30
+walkto -236 250 30
+walkto -105 250 40
+walkto -15 249 30
+walkto -7 188 30
+walkto 53 125 30
+walkto 70 122 20
+wait 2
+probe h2_pos dbg pos
+probe h2_aim aw_placed aim
+expect has h2_aim focus the hinged door
+probe h2_door dbg door security
+shot t04-second-door-shut
+recstop
+
+step 3 the second door: the skeleton behind it made peaceful and taken out of the world (declared); the door opened with the use key; the urn walked to; its focus names the trap
+rec a-step3-urn
+probe sk_fight0 skeleton->getfight
+cmd skeleton->setfight 0
+wait 1
+probe sk_fight skeleton->getfight
+expect sk_fight == 0
+cmd skeleton->disable
+wait 1
+probe sk_off skeleton->getdisabled
+expect sk_off == 1
+probe sk_x skeleton->getpos x
+probe sk_y skeleton->getpos y
+key e
+wait 3
+walkto 40 128 20
+wait 4
+shot t05-second-door-open
+walkto 58 122 20
+walkto 132 123 30
+walkto 193 124 30
+walkto 243 122 30
+walkto 284 134 20
+wait 2
+face 309 119 26
+aimed 385668 10
+probe u_pos dbg pos
+probe s_urn dbg door security
+expect has s_urn container 385668
+expect has s_urn trapped: trap_health00
+expect has s_urn no lockpick or probe in the right hand
+pick s_sounds0 s_urn before trap sounds
+probe s_health0 player->gethealth
+shot u01-urn-trapped
+recstop
+
+step 4 the use key on the trapped urn: its trap goes off on the player (the spell, the trap's sound); the urn stays shut; the trap is gone after it
+rec a-step4-sprung
+mark
+key e
+saw 10 landed on you
+wait 2
+shot s01-trap-sprung
+wait 4
+probe s_screen state screen
+expect s_screen == game
+probe s_urn_after dbg door security
+expect lacks s_urn_after trapped:
+pick s_sounds1 s_urn_after before trap sounds
+expect s_sounds1 == s_sounds0+1
+probe s_health1 player->gethealth
+expect s_health1 < s_health0
+expect s_health1 > 0
+probe s_effects dbg effects
+probe s_after_pos dbg pos
+shot s02-after-the-trap
+recstop
+
+step 5 the urn, its trap gone, opens to the use key; closed again
+rec a-step5-open
+key e
+wait 3
+probe o_screen state screen
+expect o_screen == container
+shot o01-urn-open
+key Escape
+wait 2
+probe o_back state screen
+expect o_back == game
+probe o_contents aw_placed container 385668
+pick o_kinds o_contents before kinds of item
+expect o_kinds == 3
+shot o02-urn-closed
+recstop

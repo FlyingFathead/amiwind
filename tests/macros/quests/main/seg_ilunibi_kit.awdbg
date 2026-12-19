@@ -1,0 +1,34 @@
+#% macro 1
+#% what: The Restore Health carried into the caves of Ilunibi read, what rung 20 bought on the Ald-ruhn Temple healers' Barter pages; nothing given
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rie27652d0e2 interior base cell "Ilunibi, Carcass of the Saint" local 3968.0 6048.0 1600.0 ref 380125 object "door_cavern_doors10"
+#% expect: health > 0
+#% budget: 60
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: what the character carries into the caves of Ilunibi
+# (quests/main/from_ilunibi_mouth_to_souls_rattle). On the v0.0.75-dev2 image the rung's first run died in Marowak's
+# Spine (map rif29f92c26d, local -420 757 58). Two sleepers (NPC_ dreamer, references 380360 and 380361, iron clubs) and
+# an ash slave (the levelled point 409992) attacked together. Their blows knocked the level 3 character down on 31 of
+# the run's 64 hits, and the fight command killed none of them in three rounds. Eight of the ten potions he carried were
+# drunk there before he died. Up to v0.0.74 thirty Standard Restore Health potions were given here (give-items).
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: nothing is given here any more, and rung 21 no longer calls this segment. Rung 20
+# buys the healing on the Ald-ruhn Temple healers' Barter pages (quests/main/seg_buy_temple_heal): from Folvys Andalor
+# five Cheap from her record and five Standard and two Quality from her chest (CONT chest_01_v_potion_h_04, reference
+# 335088, owned by her, which her page offers), from Lloros Sarano five Cheap and five Bargain; Restore Health 2, 1, 10
+# and 20 points for 5 s: 575 points in 22 potions. Her chest's two Exclusive (40 points for 5 s) stay on her page: the
+# gold ledger does not reach them. The Agility the bow's wraith damaged, which made the blows knock him down, is
+# restored in rung 16. This segment only reads what is carried, each count by its own line.
+echo ilunibi healing: the Restore Health carried into the caves of Ilunibi read (bought in rung 20, nothing given)
+dbg logtofile r21-cavekit
+player->getitemcount p_restore_health_c
+player->getitemcount p_restore_health_b
+player->getitemcount p_restore_health_s
+player->getitemcount p_restore_health_q
+assert health > 0

@@ -1,0 +1,72 @@
+#% macro 1
+#% what: A merchant pays only out of his own gold and has it back a day later: diamonds sold to Arrille until he cannot pay, the refusal line, a wait of 24 hours, then his seller gold back to his record's 800
+#% feature: barter
+#% register: BARTER-TRADE-WINDOW-MISSING-67
+#% todo: TRANSACTIONS-AS-ORIGINAL-75
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset, give-items, teleport, force-target, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331473 object arrille
+#% expect: in-play
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# TRANSACTIONS-AS-ORIGINAL-75 fix c (commit 8ed4e53 of the trade branch): a merchant's gold as the original keeps it
+# (OpenMW 0.53 mwmechanics/creaturestats.cpp mGoldPool; mwgui/tradewindow.cpp 421 refuses a sale the merchant cannot
+# pay for with sBarterDialog2, 473 takes the price from his gold; mwgui/dialogue.cpp 525-541 restock: a conversation
+# opened fBarterGoldResetDelay (24) hours after the last restock puts it back to the record's gold). Arrille,
+# reference 331473 (Morrowind.esm, class Trader Service, record gold 800, buys every kind), in his tradehouse; the
+# player's facing and tilt are the "dbg pos" line of the log.
+# THE READING: the sell page's "SELLER GOLD N" row (the dbg screen lines) before the sales, after them and after the
+# wait. Each sale's "Event: Barter offer ... accepted" line takes its price off N; once N is below a diamond's price
+# the next sale ends with the game's line "I cannot afford this transaction." (sBarterDialog2) in the text and no
+# diamond leaves. After "rest: ended: a full wait of 24 hours" the next conversation's sell page shows SELLER GOLD 800.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+boxes
+cmd dbg hud on
+cmd dbg events on dialogue
+cmd player->additem ingred_diamond_01 12
+wait 2
+mark
+cmd dbg tp id arrille
+saw 180 dbg tp id: facing
+until loaded 120
+cmd dbg pos
+mark
+cmd dbg interact ref 331473
+saw 60 interact: done: dialogue opened
+topic Barter
+wait 2
+topic Sell
+wait 2
+mark
+cmd dbg screen
+saw 5 SELLER GOLD 800
+shot arrille-gold-before
+ask 12 Diamond
+mark
+cmd dbg screen
+saw 5 SELLER GOLD
+shot arrille-cannot-pay
+key Escape
+wait 2
+key Escape
+waitfor screen 20 game
+mark
+cmd dbg wait 24
+saw 180 rest: ended: a full wait of 24 hours
+mark
+cmd dbg interact ref 331473
+saw 60 interact: done: dialogue opened
+topic Barter
+wait 2
+topic Sell
+wait 2
+mark
+cmd dbg screen
+saw 5 SELLER GOLD 800
+shot arrille-gold-restocked

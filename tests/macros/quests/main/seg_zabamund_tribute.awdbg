@@ -1,21 +1,23 @@
 #% macro 1
-#% what: To Zabamund in his yurt in the Urshilaku camp, and his permission to speak to Sul-Matuul bought with the tribute of 200 gold
+#% what: Zabamund walked to in his yurt in the Urshilaku camp, and his permission to speak to Sul-Matuul bought with the tribute of 200 gold
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map ri46df5625c0 interior base cell "Urshilaku Camp, Zabamund's Yurt" local 43.5 601.4 -231.2 ref 130268 object "zabamund"
+#% place: map ri46df5625c0 interior base cell "Urshilaku Camp, Zabamund's Yurt" local 10.9 150.3 -57.8 ref 130268 object "zabamund"
 #% expect: journal A2_1_MeetSulMatuul = 35; health > 0
 #% budget: 1200
 #% last-pass: unrecorded
 #% end
-# DBG-PLAYTHROUGH-73, the main quest's rung 15 (Morrowind.esm, quest A2_1_MeetSulMatuul). Stage zabamund: one leg
-# from Balmora to Zabamund (reference 130268, his yurt in the Urshilaku camp, exterior cell -4,18), the teleport
-# fallback (declared: the silt strider's travel menu cannot be chosen from a script yet, DBG-TRAVEL-RIDE-SCRIPTED-74;
-# the camp is north of Maar Gan, where the strider from Ald'ruhn goes). Stage tribute: his first matching answer to
+# DBG-PLAYTHROUGH-73, the main quest's rung 15 (Morrowind.esm, quest A2_1_MeetSulMatuul). Stage zabamund, leg 3 of 3:
+# the walk over the yurt's path grid from its door's arrival to Zabamund (reference 130268, 3 of its 6 points, 263 units
+# of the master); legs 1 and 2, from Khuul to the camp and in by the yurt's door, are quests/main/seg_khuul_to_camp,
+# after the silt striders from Balmora to Ald-ruhn and from Ald-ruhn to Khuul (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since
+# v0.0.75; up to v0.0.74 one teleported leg from Balmora). Walk path, never the teleport: a leg the walk cannot finish
+# fails by name after its tries. Stage tribute: his first matching answer to
 # Nerevarine prophecies at A2_1_MeetSulMatuul 1 is INFO 7361308292213827751 (four Choice rows: a duel, which needs
 # level 6; worthy deeds, which needs reputation 20 or Speechcraft 30; humble words, Speechcraft 30; the tribute of
 # 200 gold, its fourth row); choice 4 with 200 gold or more carried gives INFO 7144368928378775 (player->removeitem
@@ -23,22 +25,21 @@
 # knows the topic since rung 9 (its run's "Topic added" line on the v0.0.74 release image); no greeting of
 # Zabamund's names it, so it is asked from the topic list. An Ashlander of the camp with a disposition of 60 would send the player to Zabamund first (index 20,
 # INFO 173883071789174229); his own answer needs no index above 1, so the run goes to him at once.
-echo ladder zabamund: leg 1 of 1, Zabamund in his yurt in the Urshilaku camp, reference 130268
+echo ladder zabamund: leg 3 of 3, Zabamund in his yurt in the Urshilaku camp, reference 130268
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 130268 auto path
+dbg goto ref 130268 walk path
 waitfor line "goto: done" timeout 600
 end
-waitfor loaded timeout 300
 echo ladder tribute: the tribute of 200 gold offered to Zabamund for the right to speak to Sul-Matuul
 waitfor alive zabamund timeout 30
 assert map ri46df5625c0
 assert journal A2_1_MeetSulMatuul = 1
-assert item gold_001 >= 200
-dbg interact ref 130268 auto path
+assert item gold_001 >= 386
+dbg interact ref 130268 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg autodialogue guided topic:nerevarine_prophecies

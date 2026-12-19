@@ -23,6 +23,16 @@ float AW_ActivateNearest(float a,float b);
  * box round AT is met well within it; the helper stood 40 units out on the floor before, 46 to 60 from the point. */
 #define AW_AIM_EYE 24.0f
 void AW_AimEye(const float at[3],float dx,float dy,float lift,float eye[3],float *yaw,float *pitch);
+/* DBG-CONTAINER-AIM-NO-SPOT-59, DBG-CONTAINER-AIM-STALE-ROW-75: whether the line from a candidate eye to the target's
+ * point is clear enough to try that stand. STOP: where the trace from the eye stopped (LENGTH when nothing stopped it);
+ * LENGTH: the eye's distance to the point; ENTRY: where that line enters the target's own box (its measured box
+ * outdoors, its drawn placement box in a room; below 0: no box, or the line misses it). Clear when the trace reached
+ * within AW_AIM_LINE_SLACK of the point (the rule before) or of the box's own surface: a crate's own collision stops
+ * the trace about 10 units before its centre, so outdoors no side passed the old rule (12 of the 14 aims of the
+ * Pelagiad run said "no clear line from any side"). Something else met more than the slack before the box is in the
+ * way. The stand is then judged by the use test itself (aw_inventory.c AW_ContainerCommand). */
+#define AW_AIM_LINE_SLACK 6.0f
+int AW_AimLineClear(float stop,float length,float entry);
 
 /* FOCUS-NPC-OVERRIDES-ITEM-62: the box the use key's ray meets an actor by, in his own turned frame (map units, his
  * origin at 0 0 0, as aw_scene.c AW_NPCTargetReach turns the ray). A person's model holds ONE stored frame since

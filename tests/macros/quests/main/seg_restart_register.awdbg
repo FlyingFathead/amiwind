@@ -1,0 +1,60 @@
+#% macro 1
+#% what: Main quest rung 0, the census office: the clerk's class, birthsign and review windows worked, the papers taken, the hall door, the dagger on the back room's table
+#% feature: quest-main
+#% register: none
+#% todo: OPENING-PLAYED-FROM-RESTART-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map census interior base cell "Seyda Neen, Census and Excise Office" ref 172859 object "chargen statssheet"
+#% place: map census interior base cell "Seyda Neen, Census and Excise Office" local 130 177 67 ref 119577 object "chargen dagger"
+#% expect: map census; item chargen statssheet = 1; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% args: CLASS SIGN
+#% end
+# OPENING-PLAYED-FROM-RESTART-75, rung 0's third segment. Stage register: the clerk used by dbg interact (his greeting
+# by the use key), then CLASS from the class list, SIGN in the birthsign window and the review's OK, each with the
+# windows' own keys (dbg charactermenu; ids or names, '_' for a space). Stage papers: the release papers read where
+# they lie on the table, once the office's script has laid them, and taken with the reader's own Take (dbg reader
+# take). Stage hall (a road of one leg): the
+# hall guard's door, which opens once the papers are carried. Stage dagger: the iron dagger on the back room's table,
+# taken with the use key. Not seen in play yet: the clerk's greeting by dbg interact's use.
+echo ladder register: the clerk's registration: the class from the list, the birthsign, the review accepted
+dbg interact "chargen class" walk path
+waitfor line "interact: done" timeout 300
+dbg charactermenu class $1
+waitfor line "charactermenu: class $1: done" timeout 330
+dbg charactermenu sign $2
+waitfor line "charactermenu: sign $2: done" timeout 330
+dbg charactermenu review
+waitfor line "charactermenu: review: done" timeout 330
+waitfor screen game timeout 60
+dbg screenshot r0-registered
+echo ladder papers: the release papers read where they lie on the table, then taken with the reader's Take
+assert map census
+assert item chargen statssheet = 0
+# The papers lie on the table only once the census office's script has laid them (CharGenClassNPC, reference 119636):
+# after the review its box says the papers are filled in, the script waits while a box is up, and once the box is
+# answered (the run's message box handler, while a wait or a sleep runs) it enables the papers. On the v0.0.75-dev4
+# image the interact ran at once after the review and found them disabled ("missing reference"), at map census,
+# Interior, cell "Seyda Neen, Census and Excise Office", local 31 -23 64, facing E 099, tilt 15. So a wait for the
+# script first, then the interact, again until the book opens, eight tries at most; never a debug enable.
+until line "interact: done: book opened" tries 8
+sleep 2
+dbg interact ref 172859 walk path
+waitfor line "interact: done" timeout 300
+end
+dbg reader status
+dbg reader take
+waitfor line "reader: take: done" timeout 10
+waitfor item chargen statssheet = 1 timeout 10
+echo ladder hall: leg 1 of 1, the hall guard's door, opened once the papers are carried
+dbg interact ref 172860 walk path
+waitfor line "interact: done" timeout 300
+echo ladder dagger: the iron dagger on the back room's table, taken
+assert map census
+dbg interact ref 119577 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: item taken" timeout 1

@@ -2,15 +2,16 @@
 #% what: The rung after Hasphat's notes: back to Caius Cosades in his Balmora house, the notes handed over, then his orders to see Sharn gra-Muzgob at the Balmora Mages Guild
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" ref 67614 object "hasphat antabolis"
+#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" local 80.0 96.0 0.0 ref 56717 object in_hlaalu_door
+#% place: map balmora exterior base cell "-2,-2" region "West Gash Region" local 1305.2 -90.3 141.2 global -15259.1 -12649.1 564.6 ref 32637 object "hlaalu_loaddoor_ 02"
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
 #% expect: journal A1_2_AntabolisInformant = 20; journal A1_4_MuzgobInformant = 1; item bk_a1_2_antabolistocosades = 0; health > 0
-#% budget: 1200
+#% budget: 2400
 #% last-pass: unrecorded
 #% end
 # DBG-PLAYTHROUGH-73, the main quest's next rung (Morrowind.esm, quests A1_2_AntabolisInformant and
@@ -18,26 +19,56 @@
 # INFO 2012622432489029727 (the notes carried, index 15 or more: Player->RemoveItem "bk_A1_2_AntabolisToCosades" 1,
 # Journal A1_2_AntabolisInformant 20, moddisposition 10); asked again, at index 20 it is INFO 23588256493054024115
 # (Journal A1_4_MuzgobInformant 1: Sharn gra-Muzgob at the Balmora Mages Guild). Every answer listed before those two
-# under orders needs a journal stage this run has not reached. Three stages: caius, one leg from the Fighters Guild to
-# Caius (dbg goto: the walk within a map, a teleport where it cannot go on, a fight on the way fought first, up to four
-# tries); notesgiven, the conversation with the checks before it (alive, on map bmcaius, the journal at 15, the notes
-# carried); sharn, the same topic again in the same window, then goodbye. tools/quest_ladder.py judges them.
-echo ladder caius: leg 1 of 1, Caius Cosades in his house in Balmora, reference 67647
+# under orders needs a journal stage this run has not reached. Three stages: caius, the road from the Fighters Guild to
+# Caius; notesgiven, the conversation with the checks before it (alive, on map bmcaius, the journal at 15, the notes
+# carried); sharn, the same topic again in the same window, then goodbye. tools/quest_ladder.py judges them. The road is
+# walked, three legs and no teleport (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75): leg 1 walks from Hasphat up the
+# guild's path grid to its ground floor door (FRMR 56717 at 320 384 0, to the exterior at -22148 -13732 638, cell -3,-2)
+# and uses it; leg 2 walks across Balmora to the door of Caius's house (FRMR 32637, cell -2,-2) and uses it, the road of
+# the opening's last leg; leg 3 walks to Caius. Each door leg ends by its scene (INTERACT-DOOR-WINDOW-LONG-FRAME-74). A
+# leg the walk cannot finish ends with its reason and is tried again, a fight on the way fought first, up to four tries;
+# after its last try the run stops there, never a teleport.
+echo ladder caius: leg 1 of 3, the door out of the Balmora Fighters Guild, reference 56717
+until map balmora tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 56717 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map balmora timeout 300
+echo ladder caius: leg 2 of 3, the door of the house of Caius Cosades, reference 32637, cell -2,-2
+until map bmcaius tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 32637 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map bmcaius timeout 300
+echo ladder caius: leg 3 of 3, Caius Cosades in his house in Balmora, reference 67647
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 67647 auto path
+dbg goto ref 67647 walk path
 waitfor line "goto: done" timeout 600
 end
-waitfor loaded timeout 300
 echo ladder notesgiven: Hasphat's notes on the Sixth House handed to Caius Cosades under orders
 waitfor alive "caius cosades" timeout 30
 assert map bmcaius
 assert journal A1_2_AntabolisInformant = 15
 assert item bk_a1_2_antabolistocosades = 1
-dbg interact ref 67647 auto path
+dbg interact ref 67647 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg autodialogue guided topic:orders

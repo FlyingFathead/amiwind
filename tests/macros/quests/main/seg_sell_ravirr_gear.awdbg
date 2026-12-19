@@ -1,0 +1,71 @@
+#% macro 1
+#% what: The thugs' gear of rung 10, the iron battle axe and two unread scrolls sold to Ra'Virr in Balmora on his Barter page, the gold for the rides and the healing of rungs 16 and 18
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-SELL-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map bmravirr interior base cell "Balmora, Ra'Virr: Trader" local -76.5 -88.3 3.8 ref 132059 object "ra'virr"
+#% expect: map bmravirr; item netch_leather_boots = 0; item sc_taldamsscorcher = 0; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage gearsale of quests/main/from_urshilaku_orders_to_bonebiter_orders
+# (rung 15), a sell stage, played: the gold the main quest's ledger lacked at the asked prices (the healing for the
+# wraith in rung 16, the two rides back to Caius in rung 18), earned where the road passes Ra'Virr's lower door
+# between the Guild of Mages and the silt strider. What the masters say (Morrowind.esm): Ra'Virr (reference 132059,
+# Trader Service, trade services weapons, armour, clothing, books, magic items, potions and more) holds 600 gold. Sold, the
+# cheapest first, since each accepted trade raises his disposition by one for the rest of the conversation
+# (iBarterSuccessDisposition, engine/aga/src/aw_dialwin.c barter_disposition), so the dear things go at the best offer:
+# the thugs' gear searched on their bodies in rung 10 (quests/main/seg_huleeya_thugs; values 2 to 40), the iron battle
+# axe bought in rung 2 (value 50; the silver war axe replaced it in rung 7) and the two Scrolls of Taldam's Scorcher
+# Sharn gra-Muzgob gives for her errand (value 74), which no rung reads. The gold check after the sale is the purse the
+# gold ledger carries there (tests/test_quest_ladder.py GoldLedgerTests). dbg barter sell chooses the Barter row, the
+# Buy page's Sell row and the thing's row with the window's own keys, and the page's trade pays its offer
+# (DBG-BARTER-SELL-BY-SCRIPT-75); each sale waits for its done line; Goodbye closes the window.
+echo ladder gearsale: the thugs' gear and the spare things sold on Ra'Virr's Barter page, reference 132059
+dbg logtofile r15-gearsale
+waitfor alive "ra'virr" timeout 30
+assert map bmravirr
+dbg interact ref 132059 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot gearsale-talk
+dbg barter status
+dbg barter sell common_shoes_02 1
+waitfor line "barter: sell: done: 1 common_shoes_02 " timeout 30
+dbg barter sell "cloth bracer left" 1
+waitfor line "barter: sell: done: 1 cloth bracer left " timeout 30
+dbg barter sell "cloth bracer right" 1
+waitfor line "barter: sell: done: 1 cloth bracer right " timeout 30
+dbg barter sell common_pants_02 2
+waitfor line "barter: sell: done: 2 common_pants_02 " timeout 30
+dbg barter sell common_shirt_02_h 1
+waitfor line "barter: sell: done: 1 common_shirt_02_h " timeout 30
+dbg barter sell common_shirt_02_hh 1
+waitfor line "barter: sell: done: 1 common_shirt_02_hh " timeout 30
+dbg barter sell netch_leather_boots 2
+waitfor line "barter: sell: done: 2 netch_leather_boots " timeout 30
+dbg barter sell "steel dagger" 1
+waitfor line "barter: sell: done: 1 steel dagger " timeout 30
+dbg barter sell netch_leather_greaves 1
+waitfor line "barter: sell: done: 1 netch_leather_greaves " timeout 30
+dbg barter sell "steel tanto" 1
+waitfor line "barter: sell: done: 1 steel tanto " timeout 30
+dbg barter sell netch_leather_cuirass 1
+waitfor line "barter: sell: done: 1 netch_leather_cuirass " timeout 30
+dbg barter sell netch_leather_boiled_cuirass 1
+waitfor line "barter: sell: done: 1 netch_leather_boiled_cuirass " timeout 30
+dbg barter sell "steel shortsword" 1
+waitfor line "barter: sell: done: 1 steel shortsword " timeout 30
+dbg barter sell "iron battle axe" 1
+waitfor line "barter: sell: done: 1 iron battle axe " timeout 30
+dbg barter sell sc_taldamsscorcher 2
+waitfor line "barter: sell: done: 2 sc_taldamsscorcher " timeout 30
+waitfor item gold_001 >= 434 timeout 10
+dbg screenshot gearsale-sold
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

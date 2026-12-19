@@ -1,14 +1,19 @@
 #% macro 1
-#% what: From the waypoint save caius_recalled: Mehra Milo's quarters opened with her key, her note to Amaya read and taken, her potions, Alvela Saram's key to the Ministry of Truth, kept over ministry_key
+#% what: From the waypoint save caius_recalled: Mehra Milo's quarters opened by a scroll, her note to Amaya read and taken, her potions, Alvela Saram's key to the Ministry of Truth, kept over ministry_key
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, DBGSCRIPT-READER-CLOSE-TAKE-75
-#% kind: teleport-assisted
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: waypoint
 #% start: save caius_recalled from quests/main/from_corprus_cured_to_caius_recalled
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
-#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 5144.6 2979.9 13025.7 ref 482632 object "key_private quarters"
+#% place: map bmtemple interior base cell "Balmora, Temple" local 1059.9 1289.3 3688.8 ref 259837 object "ilen faveran"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -137.4 -18.3 3.4 ref 67621 object "galbedir"
+#% place: map bmnalcarya interior base cell "Balmora, Nalcarya of White Haven: Fine Alchemist" local -55.0 0.9 4.0 ref 132148 object "nalcarya of white haven"
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" local -186.7 -1501.0 274.3 global -21226.6 -18292.2 1097.3 ref 270749 object "selvil sareloth"
+#% place: map vivec_city exterior base cell "4,-13" local 1106.2 3504.8 669.2 global 33874.2 -102991.2 669.2 ref 117196 object ex_velothi_loaddoor_01
+#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 5115.7 2816.0 12928.0 ref 482765 object in_velothismall_ndoor_01
 #% place: map vpi012 interior base cell "Vivec, Milo's Quarters" local -13.6 258.3 -28.9 ref 470785 object bk_notetoamaya
 #% place: map vivec_city exterior base cell "3,-13" local 7187.9 5146.7 3323.0 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
 #% expect: map vivec_city; journal A2_4_MiloGone = 15; item key_ministry_ext = 1; item bk_notetoamaya = 1; health > 0
@@ -19,14 +24,23 @@
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 28 (Morrowind.esm, quest A2_4_MiloGone 10 and 15, Mehra
 # Milo and the Lost Prophecies). It starts from the save caius_recalled that quests/main/from_corprus_cured_to_caius_recalled
 # leaves, in Caius Cosades' house after his last orders (the harness loads it first: tests/macros/README.md, "Running
-# one"). The stages: start (seg_from_caius_recalled); wisdomroad and milokey (seg_milo_key: the road to the Hall of
-# Wisdom in Vivec's Temple canton, the teleport fallback, declared, and the key to her quarters taken from behind the
-# drape beside her door); quarters (her door walked to and opened with that key, seg_spared_door_leg: the Temple's
-# Ordinators and the Hall's people are never fought); note and potions (seg_amaya_note: her note to Amaya read where it
+# one"). The stages: start (seg_from_caius_recalled); scrollkit
+# (seg_quarters_kit: one Open scroll given, declared: her door's key lies disabled for the whole game, the masters'
+# Startup disables it and nothing enables it again); wisdomroad (the road to her door in the Hall of Wisdom in
+# Vivec's Temple canton, two legs: from Caius Cosades' house in Balmora to the Hall of Wisdom's door in the canton,
+# reference 117196 (exterior cell 4,-13), and through it, seg_assisted_door_leg: the teleport fallback, declared, as the
+# leg NEEDS A SILT STRIDER RIDE, Balmora to Vivec, and the walk over the cantons that the ladder does not play yet
+# (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75; the stage's needs); then through the Hall to her door, seg_wisdom_milo_door:
+# up the corridor, or, when someone holds it, out and round the Hall to its north door, LEVITATE-IN-PLAY-
+# MINISTRY-TELVANNI-75);
+# quartersopen (seg_unseen_open: the scroll read at her door's lock, 20, owned by the Hall's Ordinator, once the
+# game's own witness test names no one who would see the trespass; the bounty read 0 before and after); quarters
+# (her door used, seg_spared_door_leg: the Temple's Ordinators and the Hall's people are never fought); note and potions (seg_amaya_note: her note to Amaya read where it
 # lies, A2_4_MiloGone 10, and taken with the reader's own Take; her two Levitation potions); hallout (back through her
-# door, then out of the Hall by its south door into the canton, cell 4,-13, seg_door_out; walked);
+# door, then out of the Hall by its south door into the canton, cell 4,-13, seg_wisdom_out_south: by the north
+# door and round the Hall when the corridor is held; walked);
 # ascent (seg_ministry_ascent: a potion drunk, then up to the Ministry of Truth's top entrance, which floats over the
-# canton: the teleport fallback, declared); alvela (seg_alvela_key: her key to the Ministry's entrance and her warning,
+# canton: the teleport fallback, declared, as the climb NEEDS LEVITATE, the flight the walk does not play yet); alvela (seg_alvela_key: her key to the Ministry's entrance and her warning,
 # A2_4_MiloGone 15); keykept (seg_kept_ministry_key: the journal over a quicksave and its load, the waypoint save
 # ministry_key). tools/quest_ladder.py has it in QUESTS.
 on death call quests/main/stop_on_event death
@@ -34,11 +48,25 @@ on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_caius_recalled
-call quests/main/seg_milo_key
-call quests/main/seg_spared_door_leg quarters 1 1 482765 vpi012 "Mehra Milo's door in the Hall of Wisdom, opened with her key, reference 482765" r28-quarters
+call quests/main/seg_walked_door_leg templeroad 1 2 57327 balmora "the door out of the house of Caius Cosades, reference 57327" r28-templeroad-leg1
+call quests/main/seg_walked_door_leg templeroad 2 2 232611 bmtemple "across Balmora to the Temple's door, reference 232611, cell -3,-2" r28-templeroad-leg2
+call quests/main/seg_buy_ilen_scroll
+call quests/main/seg_walked_door_leg guildroad 1 2 243385 balmora "the Temple's door back out to the street, reference 243385" r28-guildroad-leg1
+call quests/main/seg_walked_door_leg guildroad 2 2 41147 bmmages "across Balmora to the Guild of Mages' lower door, reference 41147, cell -3,-2" r28-guildroad-leg2
+call quests/main/seg_buy_galbedir_scrolls
+call quests/main/seg_walked_door_leg alchemistroad 1 2 41910 balmora "the Guild of Mages' door back out to the street, reference 41910" r28-alchemistroad-leg1
+call quests/main/seg_walked_door_leg alchemistroad 2 2 32983 bmnalcarya "across Balmora to Nalcarya of White Haven's lower door, reference 32983, cell -4,-2" r28-alchemistroad-leg2
+call quests/main/seg_buy_nalcarya_invisibility
+call quests/main/seg_walked_door_leg portroad 1 2 132076 balmora "Nalcarya of White Haven's door back out to the street, reference 132076" r28-portroad-leg1
+call quests/main/seg_logged_walk_leg portroad 2 2 270749 "across Balmora to the silt strider's caravaner Selvil Sareloth, reference 270749, cell -3,-3" r28-portroad-leg2
+call quests/main/seg_ride_selvil_to_vivec
+call quests/main/seg_walked_door_leg wisdomroad 1 2 117196 vpi008 "over Vivec's canal walkways to the Temple canton and the Hall of Wisdom's door, reference 117196, cell 4,-13" r28-wisdomroad-leg1
+call quests/main/seg_wisdom_milo_door wisdomroad 2 2 r28-wisdomroad-leg2
+call quests/main/seg_unseen_open quartersopen vpi008 "ordinator wander" "an Open scroll read at Mehra Milo's door, lock 20, unseen" r28-quartersopen
+call quests/main/seg_spared_door_leg quarters 1 1 482765 vpi012 "Mehra Milo's door in the Hall of Wisdom, opened by the scroll, reference 482765" r28-quarters
 call quests/main/seg_amaya_note
 call quests/main/seg_spared_door_leg hallout 1 2 470787 vpi008 "her quarters' door back to the Hall of Wisdom, reference 470787" r28-hallout-leg1
-call quests/main/seg_door_out hallout 2 2 482638 4,-13 vivec_city "the Hall of Wisdom's south door to the Temple canton, cell 4,-13, reference 482638" r28-hallout-leg2
+call quests/main/seg_wisdom_out_south hallout 2 2 r28-hallout-leg2
 call quests/main/seg_ministry_ascent
 call quests/main/seg_alvela_key
 call quests/main/seg_kept_ministry_key

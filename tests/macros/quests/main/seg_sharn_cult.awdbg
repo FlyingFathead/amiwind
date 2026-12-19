@@ -1,14 +1,14 @@
 #% macro 1
-#% what: The rung after the tomb: back to Sharn gra-Muzgob in the Balmora Mages Guild, the skull given under errand, then her notes on the Nerevarine cult for Caius
+#% what: The rung after the tomb: the last steps to Sharn gra-Muzgob in the Balmora Mages Guild, the skull given under errand, then her notes on the Nerevarine cult for Caius
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 2559.9 4401.1 13262.0 ref 376620 object misc_skull_llevule
-#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 488.0 -1675.8 -727.3 ref 67617 object "sharn gra-muzgob"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 122.0 -419.0 -181.8 ref 67617 object "sharn gra-muzgob"
 #% expect: journal A1_4_MuzgobInformant = 20; item misc_skull_llevule = 0; item bk_a1_4_sharnsnotes = 1; health > 0
 #% budget: 1200
 #% last-pass: unrecorded
@@ -17,17 +17,18 @@
 # (index 12), Sharn gra-Muzgob's first matching answer to errand is INFO 2369241622602432340 (index 10 or more, the
 # skull carried: Player->RemoveItem "misc_skull_llevule" 1, Journal A1_4_MuzgobInformant 15, ModReputation 1,
 # moddisposition 10; the entry before it needs 15); then under Nerevarine cult (a topic Caius's orders named) INFO
-# 2436419953283993854 (index 15 or more: Player->AddItem "bk_A1_4_SharnsNotes" 1, Journal 20; the entries before it
-# need 20 or the end of the main quest). Three stages: sharnback, one leg from the tomb to Sharn (dbg goto, as the other
-# legs); skullgiven, the conversation with the checks before it (alive, on map bmmages, the journal at 12, the skull
-# carried); cult, the next topic in the same window, then goodbye. tools/quest_ladder.py judges them.
-echo ladder sharnback: leg 1 of 1, Sharn gra-Muzgob in the Balmora Mages Guild, reference 67617
+# 2436419953283993854 (index 15 or more: Player->AddItem "bk_A1_4_SharnsNotes" 1, Journal 20; the entries before it need
+# 20 or the end of the main quest). Three stages: sharnback's last leg, from the guild's street door to Sharn (dbg goto
+# ... walk path, the legs before it in quests/main/from_llevule_skull_to_sharn_notes, never a teleport since v0.0.75);
+# skullgiven, the conversation with the checks before it (alive, on map bmmages, the journal at 12, the skull carried);
+# cult, the next topic in the same window, then goodbye. tools/quest_ladder.py judges them.
+echo ladder sharnback: leg 10 of 10, Sharn gra-Muzgob in the Balmora Mages Guild, reference 67617
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 67617 auto path
+dbg goto ref 67617 walk path
 waitfor line "goto: done" timeout 600
 end
 waitfor loaded timeout 300
@@ -36,7 +37,7 @@ waitfor alive "sharn gra-muzgob" timeout 30
 assert map bmmages
 assert journal A1_4_MuzgobInformant = 12
 assert item misc_skull_llevule = 1
-dbg interact ref 67617 auto path
+dbg interact ref 67617 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg autodialogue guided topic:errand

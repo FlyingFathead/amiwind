@@ -694,8 +694,87 @@ unsigned long aw_cache_pinned_bytes;
 
 cache_system_t *Cache_TryAlloc (int size, qboolean nobottom);
 void Cache_UnlinkLRU (cache_system_t *cs);
+void Cache_MakeLRU (cache_system_t *cs);
 
 cache_system_t	cache_head;
+
+/* AmiWind (FIGHT-FRAMES-REOPEN-MODELS-74): a pinned block lives at the top end of the cache, so it never splits the
+ * room the LRU gives the area's models. Pinned where they happened to load, the player's kept parts (29 blocks of the
+ * body's and the arms' sets, 959 KB) cut the cache into pieces smaller than one actor (one person about 240 KB): with
+ * the drawn set fitting in all, a load found no contiguous room, the LRU evicted the models drawn earlier in the same
+ * frame, and every frame read them all from disk again (Arrille's Tradehouse by its back door: 135-150 files a frame,
+ * about 2 frames a second). A block that becomes pinned (Cache_Pin) moves up into the highest free span above it, and a
+ * pinned block a hunk moves (Cache_Move) goes into the highest free span; the LRU's blocks still fill from the bottom,
+ * as the original's do, so the pinned blocks gather at the top and the LRU's room stays in one piece. Nothing changes
+ * in what a block holds or in what is drawn. */
+
+/*
+============
+Cache_TryAllocHigh
+
+AmiWind: like Cache_TryAlloc, from the top down: the highest free span between the hunk marks that holds SIZE, the
+block put at the span's top end. The marks are the new ones while a hunk grows (Hunk_AllocName and Hunk_HighAllocName
+move them before they clear the cache), so nothing is put where the hunk is growing. ABOVE: only a place higher than
+it (NULL: anywhere); NOBOTTOM: not in the span below the lowest block, as Cache_TryAlloc's.
+============
+*/
+static cache_system_t *Cache_TryAllocHigh (int size, byte *above, qboolean nobottom)
+{
+	cache_system_t	*cs, *next = NULL, *new;
+	byte			*start, *end, *low, *top, *at = NULL;
+
+	low = hunk_base + hunk_low_used;
+	top = hunk_base + hunk_size - hunk_high_used;
+	start = low;
+	cs = cache_head.next;
+	while (1)
+	{
+		end = cs == &cache_head || (byte *)cs > top ? top : (byte *)cs;
+		if (start < low)
+			start = low;	/* a block the low side is growing over: no room beside it */
+		/* the spans come in address order: the last that holds it is the highest */
+		if ((!nobottom || cs != cache_head.next) && end - start >= size && (!above || end - size > above))
+		{
+			at = end - size;
+			next = cs;
+		}
+		if (cs == &cache_head || (byte *)cs >= top)
+			break;
+		start = (byte *)cs + cs->size;
+		cs = cs->next;
+	}
+	if (!at)
+		return NULL;
+	new = (cache_system_t *)at;
+	memset (new, 0, sizeof(*new));
+	new->size = size;
+	new->next = next;
+	new->prev = next->prev;
+	next->prev->next = new;
+	next->prev = new;
+	Cache_MakeLRU (new);
+	return new;
+}
+
+/* AmiWind: a block just pinned moves up into the highest free span above it, when there is one (its old place is the
+ * LRU's again); the user's pointer follows it, as a hunk move's does */
+static void Cache_PinLift (cache_system_t *c)
+{
+	cache_system_t	*new;
+
+	new = Cache_TryAllocHigh (c->size, (byte *)c, false);
+	if (!new)
+		return;
+	Q_memcpy (new+1, c+1, c->size - sizeof(cache_system_t));
+	new->user = c->user;
+	Q_memcpy (new->name, c->name, sizeof(new->name));
+	Cache_UnlinkLRU (new);
+	aw_cache_pinned_bytes += new->size;
+	aw_cache_moves++;aw_cache_preserve_free=1;
+	Cache_Free (c->user);
+	aw_cache_preserve_free=0;
+	new->user->data = (void *)(new+1);
+}
 
 /*
 ===========
@@ -707,7 +786,8 @@ void Cache_Move ( cache_system_t *c)
 	cache_system_t		*new;
 
 // we are clearing up space at the bottom, so only allocate it late
-	new = Cache_TryAlloc (c->size, true);
+	/* AmiWind (FIGHT-FRAMES-REOPEN-MODELS-74): a pinned block to the top end, never into the LRU's room */
+	new = CACHE_PINNED (c) ? Cache_TryAllocHigh (c->size, NULL, true) : Cache_TryAlloc (c->size, true);
 	if (new)
 	{
 //		Con_Printf ("cache_move ok\n");
@@ -1056,7 +1136,9 @@ Cache_Pin
 
 AmiWind (ARRIVAL-LONG-FRAME-DEV6-59): ON 1 takes the block out of the LRU list, so a lack of room never evicts it
 (the player's assembled body parts: built once, kept); ON 0 puts it back. A hunk move still moves it (pinned), a
-flush still frees it. The pinned bytes in all: aw_cache_pinned_bytes.
+flush still frees it. The pinned bytes in all: aw_cache_pinned_bytes. Since FIGHT-FRAMES-REOPEN-MODELS-74 a block that
+becomes pinned moves up to the top end when there is room above it (Cache_PinLift): C->data then points at its new
+place, so a caller asks for the data after pinning, never keeps the pointer from before.
 ==============
 */
 void Cache_Pin (cache_user_t *c, int on)
@@ -1069,12 +1151,29 @@ void Cache_Pin (cache_user_t *c, int on)
 	{
 		Cache_UnlinkLRU (cs);
 		aw_cache_pinned_bytes += cs->size;
+		Cache_PinLift (cs);	/* to the top end: the LRU's room stays in one piece (FIGHT-FRAMES-REOPEN-MODELS-74) */
 	}
 	else if (!on && CACHE_PINNED (cs))
 	{
 		aw_cache_pinned_bytes -= cs->size;
 		Cache_MakeLRU (cs);
 	}
+}
+
+/*
+==============
+Cache_Pinned
+
+AmiWind (AREA-CHANGE-MEMORY-64): 1 when C holds a block that is pinned (Cache_Pin), 0 when it holds none or one in the
+LRU. model.c Mod_ClearAll asks it at every area change: the previous area's unpinned models are freed there, the kept
+ones stay (declared in model.c, not in zone.h: a header a world stage keys).
+==============
+*/
+int Cache_Pinned (cache_user_t *c)
+{
+	if (!c || !c->data)
+		return 0;
+	return CACHE_PINNED (((cache_system_t *)c->data) - 1);
 }
 
 

@@ -19,10 +19,8 @@
 # waypoint save hasphat_notes (slot 0 of the run's character). Not checked from a macro: the journal book's own Quests
 # page and its dated pages (aw_journal opens the book, and only a key closes it again).
 echo ladder noteskept: the journal over a quicksave and its load with the notes, the waypoint save hasphat_notes
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 assert map bmfighters
 assert journal A1_1_FindSpymaster = 18

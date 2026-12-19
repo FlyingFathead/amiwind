@@ -3,9 +3,9 @@
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: teleport-assisted
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: save holamayan from quests/main/from_milo_freed_to_holamayan
 #% place: map ri2b39324e8f interior base cell "Holamayan Monastery" local 21.0 -605.0 -423.0
 #% place: map ri2b39324e8f interior base cell "Holamayan Monastery" local 1099.4 396.7 -610.1 ref 472806 object "gilvas barelo"

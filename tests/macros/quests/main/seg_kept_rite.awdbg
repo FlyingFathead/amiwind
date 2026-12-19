@@ -19,10 +19,8 @@
 # finished. The quicksave is the waypoint save bonebiter_orders (slot 0 of the run's character): the burial caverns
 # and the Bonebiter Bow next.
 echo ladder ritekept: the journal over a quicksave and its load after Sul-Matuul's initiation rite, the waypoint save bonebiter_orders
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 assert map ridb50846d67
 assert journal A1_1_FindSpymaster = 18

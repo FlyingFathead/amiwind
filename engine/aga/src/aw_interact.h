@@ -1,18 +1,27 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * aw_interact.h: dbg goto and dbg interact (DBG-INTERACT-ROUTES-73, DBGSCRIPT-GOTO-NPC-INTERACT-73), the commands a test
  * macro uses to reach a placed person, creature or object and to use it the way a player does:
- *   dbg goto <record id> [N] [walk|run|tp|auto] [path] [noorbit]   dbg goto ref <reference> [walk|run|tp|auto] ...
- *   dbg interact <record id> [N] [walk|run|tp|auto] [path] [noorbit] dbg interact ref <reference> [walk|run|tp|auto] ...
+ *   dbg goto <record id> [N] [walk|run|tp|auto|fly] [path] [noorbit]   dbg goto ref <reference> [walk|run|tp|auto|fly] ...
+ *   dbg interact <record id> [N] [walk|run|tp|auto|fly] [path] [noorbit] dbg interact ref <reference> [walk|...|fly] ...
  *   dbg goto stop | status                            (dbg interact stop | status: the same)
+ * fly (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75): a levitating player flies there by his own Levitate movement, the view
+ * tilted and turned to the way and the forward key held (aw_move.c air: the flight goes along the view at the effect's
+ * fly speed), straight when that line is open and within the view's tilt, else up and across by one point beside it
+ * (AW_InteractFlyRoute); refused when he is not levitating (never a fly cheat, never a teleport), stopped by what stops
+ * him, ended "interrupted" when the Levitate ends in the air; a line every two seconds with the effect's time left.
  * The target is one placed reference: the record id's placement N (the id table id1/tp-ids.lut, as dbg tp id reads it)
  * or the reference itself (its stable number, the debug HUD's "source ref"). It must be in the game now (a person or
  * creature alive in its scene, an object not taken or disabled), else the run ends "missing reference".
  * Getting there: walk (the default) and run hold the player's own forward key toward it in a straight line, the view
  * turned to it, as the movement keys and the mouse would (cl_input.c's move hook): collision, locks and every window
- * stop him as they stop a player; it never crosses into another scene (a route through doors is DBG-PATHFIND-73).
- * tp is the debug teleport of dbg tp id (in reach of it, facing it); auto walks where the straight walk reaches it and
- * takes the teleport from where the walk stopped (or at once when it is in another scene). Every end line names the
- * run's kind: "full gameplay" (walked) or "teleport-assisted".
+ * stop him as they stop a player; it never goes through a door into another scene. Outdoors it walks over the map
+ * borders (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): a target placed in the open world on another map is walked toward, and
+ * the engine's own handoff at the border loads the next map as it does for a player (aw_scene.c AW_SceneTick: his
+ * place, view and speed kept); the walk goes on there, its route planned again (AW_InteractFarWay,
+ * AW_InteractCrossVerdict). tp is the debug teleport of dbg tp id (in reach of it, facing it); auto walks where the walk
+ * reaches it, over the map borders outdoors too, and takes the teleport from where the walk stopped (or at once when it
+ * is in a room the player is not in, or the player is indoors). Every end line names the run's kind: "full gameplay"
+ * (walked straight), "waypoint-assisted" (walked over the path grid's route) or "teleport-assisted".
  * The view stays level while he walks. Facing it: the one aim point of the automated aims (aw_aimpoint.h,
  * AIM-LEVEL-WALK-CENTRE-MASS-74): a person at three quarters of its drawn height above its feet (its race's height and
  * its own scale: the upper chest, the head in the frame), a creature at the middle of its drawn body, an object at its
@@ -39,7 +48,7 @@
 #include <stdio.h>
 
 /* how the player gets there (the command's last word; walk when none) */
-enum {AW_IX_WALK,AW_IX_RUN,AW_IX_TP,AW_IX_AUTO,AW_IX_HOWS};
+enum {AW_IX_WALK,AW_IX_RUN,AW_IX_TP,AW_IX_AUTO,AW_IX_FLY,AW_IX_HOWS};
 /* what the words ask for */
 enum {AW_IX_GO=1,AW_IX_STOP,AW_IX_STATUS};
 #define AW_IX_ID 64
@@ -52,10 +61,10 @@ typedef struct {
     int path;                  /* path: the way over the path grids (aw_pathfind.h; DBG-PATHFIND-73) */
     int noorbit;               /* noorbit: no orbit round an object the face could not focus (a test's switch) */
 } aw_ix_args_t;
-/* The words after the command into OUT: [ref NUMBER | ID WORDS [N]] [walk|run|tp|auto] [path] [noorbit], or stop, or
- * status (the way, path and noorbit in any order). A quoted id is one word. 1 when they parse; 0 not (no target, ref
+/* The words after the command into OUT: [ref NUMBER | ID WORDS [N]] [walk|run|tp|auto|fly] [path] [noorbit], or stop,
+ * or status (the way, path and noorbit in any order). A quoted id is one word. 1 when they parse; 0 not (no target, ref
  * without its number, a copy with a reference, a second number, a word after them that is no way of getting there, a
- * way, path or noorbit twice, path with tp: a teleport walks no route). */
+ * way, path or noorbit twice, path with tp: a teleport walks no route; path with fly: the path grid is on the ground). */
 int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out);
 const char *AW_InteractHowName(int how);
 /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 (aw_interact.c, engine only): where the player stands, as the debug HUD and the
@@ -73,6 +82,15 @@ unsigned long AW_InteractRefOther(unsigned long reference);
  * in blocks of AW_IX_SCAN rows from the file (nothing allocated), then one id row a step of a binary search. */
 #define AW_IX_SCAN 32
 long AW_InteractRefFind(FILE *f,long base,long size,unsigned long reference,char *id,long *first,long *count);
+/* A person or creature a script moved (PositionCell; DBG-INTERACT-MOVED-ACTOR-HOME-PLACEMENT-75): its placement row is
+ * where it stood at the game's start, never where it is now, so the run looks for it as its change row says. BEING 1 for
+ * a person or creature; MOVED 1 when its change row says a script moved it (aw_actors.h AW_ActorsMovedPlace: ROOM its
+ * room's stable number, 0 outdoors); HERE the place loaded now (AW_ActorsRoom); ALIVE 1 when an edict of its reference
+ * lives in the scene in play. AW_IX_MOVED_NO: not moved, its placement row as before; AW_IX_MOVED_HERE: that edict is
+ * the target; AW_IX_MOVED_GONE: moved here but not alive in the scene now; AW_IX_MOVED_AWAY: moved to another place.
+ * GONE and AWAY end the run (never its placement, never a teleport). */
+enum {AW_IX_MOVED_NO,AW_IX_MOVED_HERE,AW_IX_MOVED_GONE,AW_IX_MOVED_AWAY};
+int AW_InteractMovedTarget(int being,int moved,long room,long here,int alive);
 
 /* The point a target is faced at when only its box is known (its race, scale and drawn frame not; the engine's face
  * takes the whole rule, aw_aimpoint.c AW_AimPointOf): the one rule of aw_aimpoint_rules.c. BEING the target's kind,
@@ -99,6 +117,63 @@ enum {AW_IX_GOING,AW_IX_ARRIVED,AW_IX_STALLED,AW_IX_TOO_LONG};
 typedef struct {double started,best_at;float best;int judged;} aw_ix_walk_t;
 void AW_InteractWalkStart(aw_ix_walk_t *w,double now);
 int AW_InteractWalkJudge(aw_ix_walk_t *w,float distance,float stop,int clear,double now);
+/* the same verdict with its own time limit LIMIT (seconds) in place of AW_IX_WALK_SECONDS: the flight's */
+int AW_InteractJudge(aw_ix_walk_t *w,float distance,float stop,int clear,double now,double limit);
+
+/* ---- the flight (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75) ----
+ * A levitating player flies along the view (aw_move.c air: OpenMW movementsolver.cpp, the move turned by the view's
+ * pitch and yaw), so a leg is flown with the view turned and tilted at its end point and the forward key held. The
+ * view tilts at most 70 up and 80 down (the player's own range, AW_IX_VIEW_UP/DOWN); a leg steeper than that would be
+ * flown at the limit and pass under or over its point, so every leg keeps within AW_IX_FLY_UP up and AW_IX_FLY_DOWN
+ * down. The route: straight to the aim point when that line is open (the player's box traced along it) and within the
+ * tilt; else up and across by one point beside it: AW_IX_FLY_RADII distances out from it (x the stop distance) in
+ * AW_IX_FLY_TURNS ways round it (the way back to the player first, then 45 degrees either side, and so on round), level
+ * with it and one stop distance above it, each tried in that order until one whose two legs are open and within the
+ * tilt is found (the engine traces them, a few a frame). Its speed is the effect's (the forward key's fly speed). */
+#define AW_IX_FLY_UP 65                 /* degrees: the steepest leg up (the view's 70, less a margin) */
+#define AW_IX_FLY_DOWN 75               /* the steepest leg down (the view's 80, less a margin) */
+#define AW_IX_FLY_UP_TAN 2.1445069f     /* tan(65 degrees) */
+#define AW_IX_FLY_DOWN_TAN 3.7320508f   /* tan(75 degrees) */
+#define AW_IX_FLY_LEGS 2                /* points of a route at most: the one beside it, then the aim point */
+#define AW_IX_FLY_TURNS 8               /* ways round the aim point, 45 degrees apart */
+#define AW_IX_FLY_RADII 3               /* distances out from it: 2, 4 and 8 stop distances */
+#define AW_IX_FLY_HEIGHTS 2             /* level with it, one stop distance above it */
+#define AW_IX_FLY_ROUTES (1+AW_IX_FLY_HEIGHTS*AW_IX_FLY_RADII*AW_IX_FLY_TURNS)
+#define AW_IX_FLY_SECONDS 300.0         /* a flight at most (the walk's 90 s is short for a climb at the slowest speed) */
+#define AW_IX_FLY_SAY_SECONDS 2.0       /* a progress line this often */
+/* 1 when the leg FROM -> TO keeps within the flight's tilt (a leg with no length: 1) */
+int AW_InteractFlyTilt(const float from[3],const float to[3]);
+/* Route K from EYE to the aim point AIM, STOP the stop distance: K 0 the straight line (LEGS[0] the aim point), K 1 ..
+ * AW_IX_FLY_ROUTES-1 up and across (LEGS[0] the point beside it, LEGS[1] the aim point). The count of its points; 0
+ * past the last. */
+int AW_InteractFlyRoute(const float eye[3],const float aim[3],float stop,int k,float legs[AW_IX_FLY_LEGS][3]);
+/* A route's words for the lines and the done line ("straight" / "up and across by local X Y Z, R from it, H above
+ * it"), LEGS of COUNT points to AIM. The length written. */
+int AW_InteractFlyRouteWords(const float legs[AW_IX_FLY_LEGS][3],int count,const float aim[3],char *out,int size);
+/* The leg's end is reached this near: the step of a frame at SPEED (units/s, FRAME seconds) twice, at least 8 units */
+float AW_InteractFlyLegReach(float speed,float frame);
+
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the same verdict for a walk over the open world's maps, whose way can take minutes:
+ * a walk that still gets nearer is never TOO_LONG (each gain moves its best by AW_IX_STALL_GAIN at least, so the distance
+ * bounds it). Past AW_IX_WALK_SECONDS it is STALLED when its last gain is AW_IX_STALL_SECONDS old, else it goes on with
+ * its clock started again. */
+int AW_InteractLongWalkJudge(aw_ix_walk_t *w,float distance,float stop,int clear,double now);
+
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the way to a target that is not in the scene in play. HOW: the run's way
+ * (AW_IX_WALK ...); EXTERIOR: the target is placed in the open world; OUTDOORS: the player stands in it. FAR_WALK: walked
+ * to over the map borders by the movement keys (walk, run and auto), the engine's handoff loading each next map;
+ * FAR_TP: the teleport (tp always; auto when no walk goes there: a room, or the player indoors); FAR_FAIL: named, a walk
+ * never goes through a door. */
+enum {AW_IX_FAR_WALK,AW_IX_FAR_TP,AW_IX_FAR_FAIL};
+int AW_InteractFarWay(int how,int exterior,int outdoors);
+/* A scene change while an outdoor run walks: the map border's handoff keeps the player's place in the open world
+ * (aw_scene.c load_scene with region_crossing: the arrival is his global place in the next map's units). OUTDOORS: he
+ * stands in the open world after it; MOVED: how far his global place (the original's units, flat) is from where he
+ * stood before it, below 0 when it could not be placed. CROSS_ON: the handoff, the walk goes on; CROSS_ROOM: a room
+ * (a door, a script); CROSS_AWAY: moved further than AW_IX_CROSS_MOVED (a teleport, a load) or not placed. */
+#define AW_IX_CROSS_MOVED 1024.0f
+enum {AW_IX_CROSS_ON,AW_IX_CROSS_ROOM,AW_IX_CROSS_AWAY};
+int AW_InteractCrossVerdict(int outdoors,float moved);
 
 /* Where the player may stand to use it (INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74), judged from where he stands. FLAT: the
  * level distance from the eye to the aim point; HALF: its half width (0 not measured); DZ: the aim point's height over
@@ -123,6 +198,36 @@ int AW_InteractStand(float flat,float half,float dz,float reach,float stop);
 /* The good band on the level of the same rule: *LEAST to *MOST from the aim point (FLAT within it: OK). 0 when there is
  * none on this level (AW_IX_STAND_OUT everywhere). */
 int AW_InteractStandBand(float half,float dz,float reach,float stop,float *least,float *most);
+/* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: the use key's own reach for a target, as its focus measures it (aw_scene.c
+ * focus_base): a person or creature (BEING) AW_IX_TALK_REACH (aw_scene.c USE_ACTOR_REACH), a door (DOOR), a load door
+ * or a hinged one, AW_IX_DOOR_REACH (aw_scene.c USE_DOOR_REACH, aw_hinged_door.c HD_REACH), anything else ACTIVATE (the
+ * original's iMaxActivateDist in map units, aw_inventory.c AW_ActivateDistance: 48). The walk, the face and their lines
+ * take it; up to v0.0.75-dev5 a door's was taken as 48. */
+#define AW_IX_TALK_REACH 72.0f
+#define AW_IX_DOOR_REACH 56.0f
+float AW_InteractUseReach(int being,int door,float activate);
+/* A walk stopped short with something in the line from the eye to the aim point (a doorway's frame, a counter's edge):
+ * the target is used from where the player stands, as a player presses the use key there, when the walk's VERDICT is
+ * AW_IX_STALLED (never TOO_LONG), DISTANCE (from the eye to where the line to the aim point enters its box, the walk's
+ * own measure; below 0 unmeasured) is within REACH (the use key's own, AW_InteractUseReach) and FOCUS: the use key's
+ * focus from there, the view turned to the aim point or one of the face's aim points over its box, is the target
+ * (aw_scene.c AW_SceneFocusFrom, the focus the use key takes; never a looser test of its own). 1 then; else 0 and the
+ * stall goes on as before: round it, then blocked by name (auto: the teleport). On v0.0.75-dev4 the walk to the Hall
+ * of Wisdom's north canton door (reference 117172) stopped 36 from its use box, the doorway in the line, and ended
+ * blocked four times at
+ * map vivec_city, Exterior, cell 4,-12 (Ascadian Isles Region / Vivec, St. Olms), local 298 -1358 160, global 33963 -97592 643, facing SW 219, tilt 0 */
+int AW_InteractStallUse(int verdict,float distance,float reach,int focus);
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: where a path run's plan over the path grid goes for its target. A load door
+ * measured by its door bank row's use box (DOOR_BOX 1: the box the use key tests for it, its corners LO and HI) is
+ * planned to that box's middle, set at its bottom: the door the player walks to and uses, the route ending at the grid
+ * point nearest it and the straight rule judged against it. Anything else, a load door with no box included, keeps its
+ * placed point PLACED (DOOR_BOX 0). GOAL gets the point (it may be PLACED itself); 1 the box's, 0 the placed point.
+ * A load door's model may stand far from its placement: an Ashlander yurt's door is placed at the yurt's middle while
+ * its flap, and its use box, is on the yurt's side. On v0.0.75-dev4 the plan to the door of a yurt in Urshilaku Camp
+ * (ex_ashl_door_01, reference 129902) ended at the grid point nearest that middle, on the yurt's far side from the
+ * flap; the straight leg met the yurt's hide and stopped 102 from the use box, four tries, at
+ * map vf0747, Exterior, cell -4,18 (Ashlands Region / Urshilaku Camp), local 326 44 202, global -27367 151731 811, facing SE 134, tilt 0 */
+int AW_InteractPlanGoal(int door_box,const float placed[3],const float lo[3],const float hi[3],float goal[3]);
 /* The aim points over an object's measured box LO..HI seen from EYE, tried in turn while the use key's focus is not the
  * target (LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74: the skill book on the lighthouse's floor shows only its strip in front of
  * the bench; its middle lies under the bench's edge, behind the paper on it), as a player moves the crosshair over what
@@ -227,6 +332,17 @@ int AW_InteractViewWords(float yaw,float pitch,char *out,int size);
 enum {AW_IX_SCREEN_GAME,AW_IX_SCREEN_DIALOGUE,AW_IX_SCREEN_CONTAINER,AW_IX_SCREEN_BOOK,AW_IX_SCREEN_MESSAGEBOX,
       AW_IX_SCREEN_OTHER};
 int AW_InteractScreen(const char *name);
+/* OPENING-PLAYED-FROM-RESTART-75: a script's message box over the game while the run walks (WALKING: a stage that
+ * moves the player by his keys: the walk, the route, the outdoor walk, the door in the way, the orbit), its scene still
+ * the run's (SAME_SCENE) and the player alive (ALIVE): the run holds, its keys let go, until the box is answered (the
+ * macro's handler presses its button, as a player reads it and presses Ok), then the stage goes on with its clocks
+ * moved on by the time held (no stall, wait or timeout runs out because of the box); a box up AW_IX_BOX_WAIT seconds
+ * ends the run "interrupted". Every other window, the console, another scene or the player's death interrupts it as
+ * before. On the v0.0.75-dev3 image the opening's tutorial box at the hatch (the script CharGenCustomsDoor, reference
+ * 397569, at map prison, Interior, "Imperial Prison Ship", local 32 54 43, facing S 164, P:0) ended the hatch walk
+ * "interrupted" ten points into its route. 1 while the run holds */
+#define AW_IX_BOX_WAIT 60.0
+int AW_InteractBoxHold(int walking,int screen,int same_scene,int alive);
 /* DBG-INTERACT-NOTICE-READS-NOTHING-74: one of the player's active magic effects as the watch sees it (aw_effects.h
  * aw_effect_info_t): its number 0..142, the attribute or skill it names (-1 none), its source (the spell's row, an
  * item's), its magnitude and the seconds it has left (below 0: constant) */
@@ -281,7 +397,66 @@ int AW_InteractNoticeWords(const char *text,char *out,int size);
 #define AW_IX_FRAME_CAP 0.1
 double AW_InteractWatchStep(double seconds);
 
+/* DBG-GOTO-HINGED-DOOR-NAMED-MAP-74: a hinged door in the walk's way, met as a player meets one (aw_interact.c
+ * door_next and the DOOR stage). A room's hinged door is a placement of its map with no entity, so the map's own trace
+ * at a stall meets the world there ("the map"); the door module asks each door's own collision (aw_hinged_door.h
+ * AW_HingedDoorInWay). AW_InteractDoorFirst: that door is what stopped the walk's box when the box meets it (DOOR_AT, a
+ * fraction of the move) no later than the map's trace stops (TRACE_AT), within AW_IX_WAYDOOR_FIRST (the same collision
+ * gives the same stop; a wall before the door stops the trace sooner).
+ * AW_InteractDoorNext: what the walk does there, from the door's degrees open AMOUNT, its turn DIR (+1 opening, -1
+ * closing, 0 still), PASSES (the player's use gets through its lock: not locked, or its key carried, god mode,
+ * vanish), TRAPPED (an armed trap his use would spring) and the USES of the use key on it so far:
+ *   USE      shut, part open or closing, and his use gets through and springs nothing: the crosshair on it, the use key
+ *   WAIT     opening: watched till it stands open (the back key while it holds against him in its swing)
+ *   PASS     open and still: nothing to open; the stall goes on as for anything else in the way (round it)
+ *   TRIED    the use key on it AW_IX_WAYDOOR_USES times already: the same
+ *   LOCKED   locked to him: the walk stops there, the door named with its lock
+ *   TRAPPED  an armed trap: the walk stops there, named (a probe or its key disarms it; the walk never springs it)
+ * The rule is OpenMW's for its actors (apps/openmw/mwmechanics/aipackage.cpp AiPackage::openDoors: an idle door on the
+ * way to the next path point is activated when it has neither a trap nor a lock, or when the actor carries its key);
+ * here by the player's own use key, and his god mode or vanish passes a lock as his use does. */
+#define AW_IX_WAYDOOR_FIRST 0.02f
+#define AW_IX_WAYDOOR_OPEN 89.5f        /* degrees: open (aw_hinged_door.h AW_HINGE_OPEN_DEGREES, 90, less a half) */
+#define AW_IX_WAYDOOR_USES 3            /* uses of the key on one door at most (a trap or a script may take one) */
+#define AW_IX_WAYDOOR_AIMS 12           /* crosshair positions tried on it (AW_InteractDoorAim) */
+#define AW_IX_WAYDOOR_QUIET 0.75        /* seconds after a use with no turn: the use did not open it */
+#define AW_IX_WAYDOOR_SECONDS 6.0       /* seconds after a use for it to stand open (its turn takes one) */
+enum {AW_IX_WAYDOOR_USE,AW_IX_WAYDOOR_WAIT,AW_IX_WAYDOOR_PASS,AW_IX_WAYDOOR_TRIED,AW_IX_WAYDOOR_LOCKED,
+      AW_IX_WAYDOOR_TRAPPED};
+int AW_InteractDoorFirst(float door_at,float trace_at);
+int AW_InteractDoorNext(float amount,int dir,int passes,int trapped,int uses);
+/* The crosshair positions tried on it, from the way on (the walk's direction, level) outward: K's turn (degrees, + to
+ * the left) and tilt (+ down); 0 past the last. */
+int AW_InteractDoorAim(int k,float *turn,float *tilt);
+/* OPENING-PLAYED-FROM-RESTART-75: a hinged door that is itself the target and has no box of its own for the aim (no
+ * room placement, no drawn model measured: DOOR 1, MEASURED 0, HINGED 1, its row in the hinged doors' table): its placed
+ * point is the foot of its hinge, and the view put on it looks at the floor by the hinge. The face then tries the
+ * crosshair positions a door in the walk's way is tried at (AW_InteractDoorAim), from a level view toward that point,
+ * before the focus is called another's: their count (AW_IX_WAYDOOR_AIMS), 0 for any other target (a person or
+ * creature, an object, a load door with its use box, a hinged door with a box: their own aim points as before).
+ * AW_InteractHingedAim: K's point to put the view on, from EYE toward PLACED, turned and tilted to crosshair position K,
+ * at the flat distance to PLACED (at least AW_IX_HINGED_NEAR) into AT; 0 past the last (AT untouched). On v0.0.75-dev4
+ * the face on the census office's hall door (chargen door hall, reference 172860, placed at local 65 64 47) looked 62
+ * degrees down at its hinge's foot, the focus there was nothing and the use was refused, at
+ * map census, Interior, cell "Seyda Neen, Census and Excise Office", local 57 47 64, facing NE 024, tilt 62;
+ * the next walk met the same door in its way and the use key took it at the first of these positions, the view level. */
+#define AW_IX_HINGED_NEAR 8.0f
+int AW_InteractHingedTries(int door,int measured,int hinged);
+int AW_InteractHingedAim(int k,const float eye[3],const float placed[3],float at[3]);
+/* Its words, never "the map": "the hinged door NAME (reference R), POSE, LOCK[, trapped: SPELL]" (POSE: shut, open,
+ * "N of 90 degrees open", "opening, N of 90 degrees open", "closing, ..."; LOCK: "not locked", "locked by the story",
+ * "locked: lock L, its key KEY, carried" or "..., not carried", "locked: lock L, no key"). The length written. */
+typedef struct {
+    const char *name,*key,*trap;   /* its name, its key's id and its armed trap's spell ("" or NULL: none) */
+    unsigned long reference;
+    float amount;                  /* degrees open */
+    int dir,locked,level,story_lock,key_carried;
+} aw_ix_door_t;
+int AW_InteractDoorWords(const aw_ix_door_t *d,char *out,int size);
+
 /* ---- aw_interact.c, the engine's half ---- */
 void AW_InteractInit(void);
+/* dbg watchpace (aw_watchpace.c, TOOLKIT-LIVE-TEST-VIEW-73): the run's clocks move on by SECONDS it waited for a turn */
+void AW_InteractHold(double seconds);
 
 #endif

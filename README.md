@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.75-dev2 (18 December 2026)._
+_Last updated with AmiWind v0.0.75-dev5 (19 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -67,14 +67,18 @@ Raspberry Pi 4B the prison ship, the docks and the towns run slower than in v0.0
 
 ## Current development version
 
-The development line is **v0.0.75-dev2**, the second snapshot of v0.0.75, made after the v0.0.74 release
-([its notes](docs/releases/notes/RELEASE-v0.0.75-dev2.md); the first snapshot is
-[v0.0.75-dev1](docs/releases/notes/RELEASE-v0.0.75-dev1.md)). It mends a save refused after a drained value came back
-and Azura's spirit drawn before she appears, and adds debug commands for a script to read a book and to ride a ferry or
-a caravan, and the automated playthroughs of the main quest on to rung 29. Seen in play on the v0.0.74 release image, in
-automated runs: main quest rungs 9 to 16, alchemy, the player's blows at a low creature and a sweep of changes of that
-release; the changes of the snapshot itself are made and tested, not yet seen in play. Its emulator presets are
-`AmiWind-v0.0.75-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.75-dev2-WinUAE.uae`, both with 32 MB of Fast RAM.
+The development line is **v0.0.75-dev5**, the fifth snapshot of v0.0.75, made after the v0.0.74 release
+([its notes](docs/releases/notes/RELEASE-v0.0.75-dev5.md); earlier snapshots:
+[v0.0.75-dev4](docs/releases/notes/RELEASE-v0.0.75-dev4.md),
+[v0.0.75-dev3](docs/releases/notes/RELEASE-v0.0.75-dev3.md),
+[v0.0.75-dev2](docs/releases/notes/RELEASE-v0.0.75-dev2.md) and
+[v0.0.75-dev1](docs/releases/notes/RELEASE-v0.0.75-dev1.md)). It is mostly automated play and the walk that drives it: a
+scripted walk that stops within the use key's reach uses its target, a walk to a load door goes to the middle of the
+door's use box, a hinged door with no box of its own is aimed at, the opening from a complete restart takes the release
+papers, and the main quest is walked and ridden further, through rungs 35 to 37, without teleports. The game itself has
+no new change in this snapshot; the changes of v0.0.75-dev4 stand. The changes of the snapshot itself are made and
+tested, not yet seen in play. Its emulator presets are `AmiWind-v0.0.75-dev5-FS-UAE.fs-uae` and
+`AmiWind-v0.0.75-dev5-WinUAE.uae`, both with 32 MB of Fast RAM.
 
 ## Earlier releases
 
@@ -103,7 +107,7 @@ scripted sessions; the rest is still to be seen in play ([the roadmap](docs/ROAD
 ## What already works
 
 <!-- BEGIN GENERATED README-WORKS: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**Where the game stands (11 December 2026):** you can go everywhere: every one of the 2,874 places of Vvardenfell, Mournhold and Solstheim (towns, wilderness, rooms, caves and ruins) is in the game. The road below follows 117 parts of the game: 9 for the lands and their places, 45 game systems, 8 for the game's scripts, 37 kinds of things you use in the world and the 18 quest lines. **8 of them play as in the original**, 71 work but are not complete yet, 0 are missing, and 38 are in the game but not yet tried in play. In 4 of them AmiWind does more than the original.
+**Where the game stands (11 December 2026):** you can go everywhere: every one of the 2,874 places of Vvardenfell, Mournhold and Solstheim (towns, wilderness, rooms, caves and ruins) is in the game. The road below follows 117 parts of the game: 9 for the lands and their places, 45 game systems, 8 for the game's scripts, 37 kinds of things you use in the world and the 18 quest lines. **8 of them play as in the original**, 71 work but are not complete yet, 0 are missing, and 38 are in the game but not yet tried in play. In 5 of them AmiWind does more than the original.
 
 - **Vvardenfell.** 1,390 of its 1,390 outdoor cells of land and seabed and 1,131 of its 1,131 rooms, caves and ruins are in the game on CHIM, streamed as you walk, with the people and creatures the game places in them ([CHIM progress tracker](docs/chim/PROGRESS_TRACKER.md), [the map's colours](docs/chim/CHIM_PROGRESS_MAP.md)); every load door of the base game leads in and back out, except the few that are one-way in the original.
 - **Tribunal, Mournhold.** Its city districts (11 of 11 cells) and 91 of its 91 rooms are in the game, reached from Ebonheart as in the original and walked from the palace to the Plaza, together with Tribunal's additions to Vvardenfell.
@@ -112,7 +116,7 @@ scripted sessions; the rest is still to be seen in play ([the roadmap](docs/ROAD
 - **Dialogue, the journal and the quests.** The clickable topic words in conversation, lit under the pointer in the original's colours; the journal with dated entries and the quest book, its indexes kept by the dialogue and the scripts so that quests progress, the entry of the ending each quest reaches, quests moving under the finished ones (success and failure alike), a restart entry that reopens a quest, and dates read as in the original; the topic pages of the journal carry working links.
 - **The game's scripts.** Of Morrowind's 528 scripts that do something, 520 run whole and 8 more are carried out by AmiWind's own code, which does every step of the script; Tribunal's 236 of 236 and Bloodmoon's 310 of 310 run whole. Of the 259 functions they call, 167 have the original's whole effect so far and 88 a part of it ([the MWScript tracker](docs/MWSCRIPT_FEATURES.md)).
 
-**Beyond the original.** In 4 features AmiWind already does more than the original game:
+**Beyond the original.** In 5 features AmiWind already does more than the original game:
 
 - **Followers and companions:** A companion can copy the player's speed (the mimic speed mode, on by default), so it runs when the player runs. (The original: a follower runs only when it falls behind.)
 - **Weapons:** An optional held block (Options > Controls): hold the right mouse button to raise the shield; whether the block holds is still decided by the original's formula. (The original: blocking is automatic whenever a shield is equipped; there is no block button.)
@@ -120,6 +124,7 @@ scripted sessions; the rest is still to be seen in play ([the roadmap](docs/ROAD
 - **Weapons:** An option to fight without dice rolls: every swing in reach hits, while damage, armour, fatigue and condition keep the original's rules. (The original: whether a swing hits is always a roll.)
 - **Death and bodies:** After a lost fight the death question offers a third choice, Retry fight, which puts everyone back where the fight began, with the health and fatigue they had then. (The original: the death question offers only to load the most recent save.)
 - **The in-game map:** Named markers of your own on the map (256 by default), a Markers menu to find, rename and follow them, and a hot marker the compass points to. (The original: the map has no markers of the player's own.)
+- **Keys, lockpicks, probes and repair tools:** The use key on a lock it does not open readies a lockpick the player carries (a short list to choose from when several kinds are carried, the best first), or says that none is carried. (The original: the use key on a locked door or container only plays the locked sound; a lockpick is readied from the inventory.)
 
 Every system, place, script, thing you use and quest line by name, with where it stands and what is still missing: the [road to a feature-complete game](docs/ROADMAP.md#the-road-to-a-feature-complete-game).
 <!-- END GENERATED README-WORKS -->
@@ -155,7 +160,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.75**, in development as the snapshot v0.0.75-dev2; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.75**, in development as the snapshot v0.0.75-dev5; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind
@@ -202,9 +207,9 @@ never started over:** do not delete the build folder, run the same command again
 finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
-The emulator presets of the current development version, v0.0.75-dev2, are
-[`AmiWind-v0.0.75-dev2-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.75-dev2-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.75-dev2-WinUAE.uae`](resources/emulators/AmiWind-v0.0.75-dev2-WinUAE.uae); those of the newest release are
+The emulator presets of the current development version, v0.0.75-dev5, are
+[`AmiWind-v0.0.75-dev5-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.75-dev5-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.75-dev5-WinUAE.uae`](resources/emulators/AmiWind-v0.0.75-dev5-WinUAE.uae); those of the newest release are
 [`AmiWind-v0.0.74-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.74-FS-UAE.fs-uae) and
 [`AmiWind-v0.0.74-WinUAE.uae`](resources/emulators/AmiWind-v0.0.74-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything

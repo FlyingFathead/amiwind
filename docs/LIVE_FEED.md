@@ -1,12 +1,13 @@
 # Live Feed: scripted test sessions as they run
 
-_Last updated with AmiWind v0.0.74-dev3 (15 December 2026)._
+_Last updated with AmiWind v0.0.75 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
 - [The parts](#the-parts)
 - [Show a live folder in the Toolkit](#show-a-live-folder-in-the-toolkit)
+- [Start a session with the Live Feed](#start-a-session-with-the-live-feed)
 - [The live folder](#the-live-folder)
 - [The status file](#the-status-file)
 - [The picture](#the-picture)
@@ -61,6 +62,42 @@ python3 tools/live_feed.py settings --live /full/path/to/live
 This keeps the folder in the Toolkit's settings file (`~/.amiwind-toolkit/settings.json`, the same file that keeps the
 gallery's place; `--settings FILE` for another one). The server looks at the file again every few seconds and shows the
 folder without a restart; the page shows the command when no folder is set. The server itself never writes the file.
+
+## Start a session with the Live Feed
+
+The emulator sessions of `tools/engine_smoke.py` feed it when they are given the live folder:
+
+```sh
+python3 tools/engine_smoke.py --engine AmiWind --volume VOLUME --image-dir DIR --scratch DIR --roms ROMS \
+  --out /path/to/runs/run-42 --macro quests/main/seg_box_ok --live /path/to/live
+```
+
+- `--live DIR` copies the writer beside the session, mounts the folder into the emulator's container (as `/live`) and
+  names the session: its id is the `--out` folder's name (`--live-id ID` for another; a retry after an emulator disk
+  stall is a session of its own, `ID-retry`), its macro the `--macro` name or the `--script` file's name, who runs it
+  `--name` (`--live-who NAME` for another), its version the one the image folder's name carries.
+- Every step of the session's script is a step on the tile ("step 3 of 12" and its line), and after it the step's
+  result line and the place: the map id, the local and global position, and the facing and tilt as the debug HUD shows
+  them (`dbg hud on`: the facing a compass heading, 0 north and clockwise; the tilt down positive). A library script,
+  one step that can run for a long time, writes its place every 10 seconds while it runs. A step that stops
+  the run as a stall turns the tile amber with the examination's line; the end writes the last screenshot and passed or
+  failed with the result line.
+- A still of the screen every 2 seconds (`--live-every S`), scaled to 512 wide. A session that has not moved on for 300
+  seconds (`--live-stall S`) is shown as stalled: give a script's longest wait plus a margin.
+- Without `--live` the session runs exactly as before. Every write is best effort: one that fails is said in the run's
+  `logs/live-errors.txt` and never fails the run. The gallery hand-off at the end (`finish --gallery`) is not part of
+  the session; it is called where the gallery is.
+
+`--watch` is the profile for a session a person follows: `dbg watchpace on` (the automated walk, aim and fight turn the
+view at a player's rate, and scripted presses wait a reading pause for the text they answer; see [A watchable
+pace](FS-UAE-DEVELOPMENT.md#a-watchable-pace)) and `dbg menudelay 300` (`--watch-menudelay MS` for another) are sent at
+the session's start and again whenever a load or New Game set them off; the emulator runs at its own speed, never in
+warp; and the session's library scripts get three times their timeout. It needs a scripted session (`--script` or
+`--macro`) with the remote console on. With `--live` as well, the session is on the Live Feed:
+
+```sh
+python3 tools/engine_smoke.py ... --macro quests/main/seg_box_ok --watch --live /path/to/live
+```
 
 ## The live folder
 

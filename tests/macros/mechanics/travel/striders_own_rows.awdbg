@@ -1,0 +1,72 @@
+#% macro 1
+#% what: Seyda Neen's and Balmora's silt striders offer their own destinations through the travel window: the ride to Balmora, then north to Ald-ruhn, each by the window's row, fare and arrival
+#% feature: travel
+#% register: BALMORA-STRIDER-TOWN-TABLE-ONLY-75
+#% todo: BALMORA-STRIDER-TOWN-TABLE-ONLY-75, DBG-TRAVEL-SERVICE-75
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset, give-items, waypoint, teleport
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" global -8604.4 -70205.1 831.3 ref 270748 object "darvame hleran"
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" local 3349.4 6283.8 1097.3 global -21226.6 -18292.2 1097.3 ref 270749 object "selvil sareloth"
+#% place: exterior base cell "-3,6" region "Ashlands Region" global -17642.6 54699.1 2865.9
+#% expect: loaded; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# BALMORA-STRIDER-TOWN-TABLE-ONLY-75. Before v0.0.75 the two town striders were served by the town table
+# (engine/aga/src/aw_town_table.h) instead of their own travel records: Seyda Neen's Darvame Hleran listed the town
+# table's Balmora, Gnisis, Suran and Vivec (only Balmora went anywhere, for no fare) and Balmora's Selvil Sareloth the
+# one row back to Seyda Neen, so the road north (Ald-ruhn) could not go through Balmora. Since then their own records
+# come first (aw_scene.c travel_target, travel_use), as every other caravaner's (OpenMW mwgui/travelwindow.cpp).
+# Read from Morrowind.esm (the NPC records' DODT/DNAM and the references): Darvame Hleran, reference 270748, stands at
+# global -8604.4 -70205.1 831.3 in Seyda Neen (cell -2,-9) and goes to Balmora, Vivec, Suran and Gnisis (13, 10, 16 and
+# 44 gold from his own place, 3, 2, 4 and 11 hours; the window prices from where the player stands); Selvil Sareloth,
+# reference 270749, stands at global -21226.6 -18292.2 1097.3 in Balmora (cell -3,-3) and goes to Ald-ruhn (arrival
+# global -17642.6 54699.1 2865.9, cell -3,6), Seyda Neen, Suran and Vivec (18, 13, 20 and 18 gold, 4, 3, 5 and 4 hours).
+# The old code fails at the first line wait of each strider: its window was titled "Silt Strider:", never "Travel:",
+# and Balmora's listed no Ald-ruhn. The player's facing and tilt at each strider are in the log (dbg pos after each
+# dbg interact); the walks may teleport where they cannot go on (auto).
+call smoke/hors_new_game
+player->additem gold_001 100
+sleep 1
+echo striders step 1: Seyda Neen's strider, his own destinations through the travel window, the ride to Balmora
+dbg interact ref 270748 auto path
+waitfor line "interact: done" timeout 180
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg pos
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: open: Travel: Darvame Hleran, " timeout 5
+dbg travel status
+waitfor line "Gnisis" timeout 5
+dbg screenshot seyda_strider_menu
+dbg travel ride balmora
+waitfor line "travel: ride: done: " timeout 10
+waitfor loaded timeout 300
+waitfor map balmora timeout 300
+dbg pos
+echo striders step 2: Balmora's strider, his own destinations, the ride north to Ald-ruhn
+dbg interact ref 270749 auto path
+waitfor line "interact: done" timeout 180
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg pos
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: open: Travel: Selvil Sareloth, " timeout 5
+dbg travel status
+waitfor line "Ald-ruhn" timeout 5
+dbg screenshot balmora_strider_menu
+dbg travel ride ald-ruhn
+waitfor line "travel: ride: done: " timeout 10
+waitfor loaded timeout 300
+dbg pos
+dbg screenshot arrived_ald_ruhn
+assert health > 0

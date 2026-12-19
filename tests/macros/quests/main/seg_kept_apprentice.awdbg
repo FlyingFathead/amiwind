@@ -19,10 +19,8 @@
 # (slot 0 of the run's character). Not checked from a macro: the journal book's own pages and the Blades rank on the
 # stats window (both open windows that only a key closes again; the rank's Event line is in the log).
 echo ladder apprenticekept: the journal over a quicksave and its load after the promotion, the waypoint save blades_apprentice
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 assert map bmcaius
 assert journal A1_1_FindSpymaster = 18

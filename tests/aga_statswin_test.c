@@ -136,6 +136,35 @@ static int fake_status(char *out,int size){
     if(chosen_kind==2){snprintf(out,(size_t)size,"Almsivi Intervention: cast once, 1 carried");return 1;}
     snprintf(out,(size_t)size,"%s: cost 6, chance 16 %%",chosen_kind?"My Spell":"Fire Bite");return 1;
 }
+/* DBG-WINDOW-KEYS-75: the Magic window as dbg magic select reads and works it (aw_winkeys.c's stand-in: a magic item's
+ * id from its item table row, here row 7 the scroll's) */
+#include "aw_winkeys.h"
+static char mk_said[1024];static int mk_keys;
+static int mk_rows(void *c){(void)c;return AW_MagicWindowRows();}
+static int mk_row(void *c,int r,char *id,int is,char *name,int ns){
+    int power,index;(void)c;
+    if(!AW_MagicWindowRow(r,&power,&index,name,ns))return -1;
+    id[0]=0;
+    if(power==2 && index==7)snprintf(id,(size_t)is,"sc_almsivi");
+    return power;
+}
+static int mk_cursor(void *c){(void)c;return AW_MagicWindowCursor();}
+static int mk_selected(void *c){(void)c;return AW_MagicWindowSelected();}
+static int mk_castable(void *c){(void)c;return AW_MagicWindowCastable();}
+static int mk_status(void *c,char *out,int size){(void)c;return aw_magic_status && aw_magic_status(out,size);}
+static void mk_press(void *c,int which){
+    static const int codes[]={0,K_HOME,K_UPARROW,K_DOWNARROW,K_ENTER,K_TAB,0,K_ESCAPE};(void)c;
+    mk_keys++;
+    if(which<AW_WINKEYS_KEY_HOME || which>AW_WINKEYS_KEY_CLOSE || !codes[which] || !panel_key)return;
+    /* aw_worldui.c AW_WorldUIKey: Esc closes the panel; a key the window answers 0 to closes it too */
+    if(which==AW_WINKEYS_KEY_CLOSE || !panel_key(codes[which],0,0)){panel_closed();panel_key=NULL;}
+}
+static void mk_say(void *c,const char *line){(void)c;if(strlen(mk_said)+strlen(line)<sizeof(mk_said))strcat(mk_said,line);}
+static void mk_fill(aw_winkeys_magic_t *m){
+    memset(m,0,sizeof(*m));mk_said[0]=0;mk_keys=0;
+    m->rows=mk_rows;m->row=mk_row;m->cursor=mk_cursor;m->selected=mk_selected;m->castable=mk_castable;m->status=mk_status;
+    m->press=mk_press;m->say=mk_say;
+}
 static int standing_calls;
 static int fake_standing(aw_stats_sheet_t *s){
     aw_stats_faction_t *f=&s->faction[0];
@@ -285,6 +314,35 @@ int main(void){
      panel_key(K_HOME,0,0);aw_stats_standing=NULL;}
     /* No character: neither window opens. */
     c->valid=0;stats_command();magic_command();assert(opens==5);
+    /* DBG-WINDOW-KEYS-75: dbg magic select's rules (aw_winkeys_rules.c) over this window: what they read is the window's
+     * own (AW_MagicWindow*), every key goes to its key handler; Esc closes it as aw_worldui.c's key handler does (the
+     * window's closed call). A scroll under Magic Items and a spell selected, a row not listed and a window without
+     * casting refused, the window closed after each. */
+    {
+        aw_winkeys_magic_t m;int power,index;char name[48];
+        c->valid=1;
+        assert(AW_MagicWindowRows()==-1 && AW_MagicWindowCursor()==-1 && AW_MagicWindowSelected()==-1 && !AW_MagicWindowCastable());
+        aw_magic_castables=fake_castables;aw_magic_select=fake_select;aw_magic_status=fake_status;chosen_kind=chosen_index=-1;
+        magic_command();assert(opens==6 && AW_MagicWindowRows()==4 && AW_MagicWindowCastable() && AW_MagicWindowCursor()==0);
+        assert(AW_MagicWindowRow(3,&power,&index,name,sizeof(name)) && power==2 && index==7 && !strcmp(name,"Almsivi Intervention"));
+        assert(!AW_MagicWindowRow(4,&power,&index,name,sizeof(name)));
+        mk_fill(&m);
+        assert(AW_WinKeysMagic(&m,"SC_Almsivi")==AW_WINKEYS_DONE && chosen_kind==2 && chosen_index==7 && AW_MagicWindowRows()==-1);
+        assert(!strcmp(mk_said,"magic: select: done: sc_almsivi (\"Almsivi Intervention\"), a magic item, with the Magic window's "
+                               "own keys (row 4 of 4; Enter); the window says \"Almsivi Intervention: cast once, 1 carried\"; the "
+                               "Magic window closed\n"));
+        assert(mk_keys==5);   /* three Down arrows, Enter, Esc */
+        magic_command();mk_fill(&m);
+        assert(AW_WinKeysMagic(&m,"fire bite")==AW_WINKEYS_DONE && chosen_kind==0 && chosen_index==324 && AW_MagicWindowRows()==-1);
+        assert(strstr(mk_said,"magic: select: done: - (\"Fire Bite\"), a spell,"));
+        magic_command();mk_fill(&m);chosen_kind=chosen_index=-1;
+        assert(AW_WinKeysMagic(&m,"sc_paper")==AW_WINKEYS_REFUSED && chosen_index==-1 && AW_MagicWindowRows()==-1);
+        assert(strstr(mk_said,"magic: select: REFUSED: not listed: sc_paper"));
+        aw_magic_castables=NULL;aw_magic_select=NULL;aw_magic_status=NULL;
+        magic_command();mk_fill(&m);
+        assert(AW_WinKeysMagic(&m,"Fire Bite")==AW_WINKEYS_REFUSED && strstr(mk_said,"REFUSED: no casting:") && AW_MagicWindowRows()==-1);
+        puts("dbg magic select over the window's own code: a scroll and a spell selected; not listed and no casting refused");
+    }
     puts("Stats and Magic windows: content rows, grouping, scroll, keys, live update ok");
     return 0;
 }

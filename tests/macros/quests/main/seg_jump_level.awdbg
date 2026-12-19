@@ -1,0 +1,47 @@
+#% macro 1
+#% what: Acrobatics trained in Caius's house by the player's own jump key, held in place a try at a time, until dbg levelup reads a level-up due (WORD names the stage)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -38.5 -7.4 25.2 ref 57329 object "active_de_p_bed_04"
+#% expect: in-play
+#% budget: 4300
+#% last-pass: unrecorded
+#% args: WORD
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): call quests/main/seg_jump_level WORD, where the player stands in
+# Caius Cosades's house (by Caius after the save's load, by his bed after a level-up), then quests/main/seg_levelup_box.
+# Caius's next orders need level 3 (Morrowind.esm, DIAL "orders", INFO 140525241648531121: PCLevel 3 or more). A level
+# comes from ten raises of major or minor skills (iLevelupTotal). Acrobatics is a minor skill of Hors, a Nord Barbarian
+# (not of the class's specialization, factor fMinorSkillBonus 1.0), and each jump is one use of it, 0.15 (the master's
+# skill record; engine/aga/src/aw_move.c, the jump's Acrobatics_Jump use), so a point at 15 takes (15 + 1) / 0.15 = 107
+# jumps. The jump key is held (+jump) for forty seconds a try and let go (-jump): the game jumps again at each landing
+# (aw_move.c engine_jump), each jump costs fatigue, which stops at nothing and never knocks the player down. After each
+# try dbg levelup prints the level and its progress (a read); the loop ends when it reads "(level-up due: rest)", so
+# whatever the roads before have already earned is counted and only the rest is jumped. No count is written here: the
+# game's own level progress ends the loop. From the save at level 1 with nothing earned on the roads, the two levels
+# take about 1367 and 2033 jumps (Acrobatics 15 to 25, then 25 to 35), about an hour at a jump a second; 99 tries of
+# forty seconds are the cap of one level. dbg jump before and after the loop prints the jumps the game's rules made,
+# and the status lines the Acrobatics value and its progress: the verdict names both and the stage's minutes.
+# Not the gym's ring (quests/main/seg_gym_level, kept for the gym's own checks): nothing is given, spawned, set or
+# teleported here. The walked legs of rungs 1 to 7 are left as they are: a jump during a walk could stop the walk.
+echo ladder jump$1: Acrobatics trained by the player's own jump key held in place in Caius's house, until dbg levelup reads a level-up due
+dbg levelup
+waitfor line "level progress " timeout 10
+dbg jump
+waitfor line "Jump rules: " timeout 10
+until line "(level-up due: rest)" tries 99
++jump
+sleep 40
+-jump
+sleep 2
+dbg levelup
+end
+dbg jump
+waitfor line "Jump rules: " timeout 10
+assert health > 0

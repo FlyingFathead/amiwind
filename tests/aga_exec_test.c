@@ -744,6 +744,15 @@ static int step_said(const char *id,int k,int n,const char *state,const char *te
     }
     return 0;
 }
+static int line_with(const char *a,const char *b)   /* a console line holding A and, after it, B */
+{
+    const char *p,*e,*q;
+    for(p=strstr(console,a);p;p=strstr(p+1,a)){
+        e=strchr(p,'\n');q=strstr(p,b);
+        if(q && (!e || q<e))return 1;
+    }
+    return 0;
+}
 static aw_exec_batch_t *stage_steps(const char *id,const char *const *steps,int n,int on_error_continue)
 {
     aw_exec_batch_t *s=AW_ExecStage(id,"script");char why[200];int i;
@@ -826,6 +835,29 @@ static void lines_after_loads(void)
     line_check(contains(console," step 3/3 completed in 0.000 s: assert line gamma-line ("),
                "the line before the handler counts for the step after the waitfor");
 
+    /* 5b. a line the game prints while the handler runs, outside its own steps' replies (DBGSCRIPT-WAITFOR-LINE-LOST-
+     * IN-HANDLER-75: a fight's result and place lines, printed by its controller in the frames a message box's handler
+     * took), counts for the waitfor it interrupted, which completes when it resumes; the handler's own echo still does
+     * not (the step after it, a waitfor for it, times out) */
+    write_text(DIR "awdbg/m-wait.awdbg","echo own-reply\nsleep 0.5\ncloseboxes\n");
+    write_text(DIR "awdbg/t31.awdbg","on messagebox call m-wait\necho before-box2\nwaitfor line game-reply timeout 4\n"
+                                     "waitfor line own-reply timeout 0.5\n");
+    test_ev=0;
+    type_line("dbgscript run t31 --continue");
+    for(i=0;i<5;i++)frame(FRAME);
+    assert(aw_exec_step_running());
+    test_ev=1u<<AW_EXEC_EV_MESSAGEBOX;
+    run_until_text(" event messagebox: handler m-wait.awdbg\n",5);
+    for(i=0;i<4;i++)frame(FRAME);   /* the handler's echo, then its sleep runs */
+    assert(contains(console,"own-reply\n") && aw_exec_step_running());
+    Con_Printf("game-reply\n");   /* a game line while the handler sleeps */
+    run_until_text("dbgscript t31.awdbg done: ",30);
+    test_ev=0;
+    line_check(line_with(" step 2/3 completed in ",": waitfor line game-reply timeout 4 ("),
+               "a game line printed while the handler ran ends the waitfor it interrupted");
+    line_check(contains(console," step 3/3 timed-out in 0.500 s: waitfor line own-reply timeout 0.5 ("),
+               "the handler's own echo still counts for none of the interrupted batch's steps");
+
     /* 6. the macro recorder's until (a batch of its own, looked at from outside): matched from its first look, through
      * a step that printed 3,000 bytes after it, and still seen when the batch has ended (a repeat's pass end); a later
      * batch that does not print it does not see it */
@@ -845,7 +877,101 @@ static void lines_after_loads(void)
     fflush(stdout);   /* the checks' lines reach the test's report before the assert ends the program */
     assert(!line_fails);
     puts("executor: line conditions after a map load's lines, at the old window's edge, in parts, two steps back, "
-         "an until's leg, a handler's held copy, the recorder's until");
+         "an until's leg, a handler's held copy, a game line during a handler, the recorder's until");
+}
+
+/* 11. dbg menudelay (DBG-MENUSPEED-75): while scripted input waits for the delay (aw_menudelay.c's held seconds), the
+ * running step's clock and the batch's stand still, so no waitfor's timeout and no batch timeout runs out because of the
+ * delay; without held time the same waits end as before */
+extern double (*aw_menudelay_held)(void);   /* aw_exec.c */
+static double fake_held;
+static double held_now(void){return fake_held;}
+static void menudelay_waits(void)
+{
+    double t0;int i;
+    console[0]=0;aw_menudelay_held=held_now;
+    /* the control: no input held, a waitfor of 1 s ends timed-out within 1.25 s */
+    {static const char *const st[]={"waitfor line md-never timeout 1"};AW_ExecSubmit(stage_steps("md0",st,1,0));}
+    t0=realtime;run_until("md0",5);
+    assert(contains(console,"batch md0 step 1/1 timed-out in ") && realtime-t0<=1.25+1e-9);
+    /* 3 s of frames with scripted input held all the time: the waitfor of 1 s has not run out */
+    {static const char *const st[]={"waitfor line md-never timeout 1"};AW_ExecSubmit(stage_steps("md1",st,1,0));}
+    for(i=0;i<24;i++){fake_held+=FRAME;frame(FRAME);}
+    assert(!ended("md1") && !contains(console,"batch md1 step 1/1 timed-out"));
+    /* then the input given: the waitfor's own second runs from there, as if the 3 s had not been */
+    t0=realtime;run_until("md1",5);
+    assert(contains(console,"batch md1 step 1/1 timed-out in ") && contains(console,"(timeout 1.000 s)"));
+    assert(realtime-t0>=1-FRAME-1e-9 && realtime-t0<=1.25+1e-9);
+    /* held in part (half of each frame): a waitfor of 1 s lasts 2 s; a line printed then still ends it */
+    {static const char *const st[]={"waitfor line md-late timeout 1","echo md-done"};AW_ExecSubmit(stage_steps("md2",st,2,0));}
+    for(i=0;i<12;i++){fake_held+=FRAME/2;frame(FRAME);}   /* 1.5 s, 0.75 s of it held: 0.75 s of the waitfor's clock */
+    assert(!ended("md2"));
+    Con_Printf("md-late\n");
+    run_until("md2",5);
+    assert(contains(console,"batch md2 done: completed (2 completed,"));
+    /* the batch's own timeout stands still too: a batch of 1 s, 2 s held, a sleep of 0.5 s then completes */
+    send_file("awbatch begin md3 steps 2 timeout 1\nsleep 0.5\necho md3-after\nawbatch end md3\n");
+    for(i=0;i<8 && !contains(console,"batch md3 accepted");i++)frame(FRAME);
+    for(i=0;i<16;i++){fake_held+=FRAME;frame(FRAME);}
+    run_until("md3",5);
+    assert(contains(console,"batch md3 done: completed (2 completed,"));
+    aw_menudelay_held=NULL;
+    puts("executor: a waitfor, a sleep and the batch's timeout stand still while scripted input waits for dbg menudelay");
+}
+
+/* 12. dbg watchpace (TOOLKIT-LIVE-TEST-VIEW-73): while the pace holds (the view turning at a player's rate, a reading
+ * pause before a scripted press: aw_watchpace.c's hold), no step starts, so the command after a turn or a press comes
+ * after it; its time is held seconds (part 11), so the batch's timeout and a running waitfor never run out because of
+ * it; a line printed while it holds is seen by the step after; without the hold the steps follow as before */
+extern int (*aw_watchpace_hold)(void);   /* aw_exec.c */
+static int fake_hold;
+static int hold_now(void){return fake_hold;}
+static void watchpace_holds(void)
+{
+    int i;
+    console[0]=0;aw_menudelay_held=held_now;aw_watchpace_hold=hold_now;fake_hold=0;
+    /* the control: no hold, the two commands follow at once, one a frame */
+    {static const char *const st[]={"echo wp-a0","echo wp-b0"};AW_ExecSubmit(stage_steps("wp0",st,2,0));}
+    for(i=0;i<3;i++)frame(FRAME);
+    assert(contains(console,"wp-a0") && contains(console,"wp-b0"));
+    run_until("wp0",2);
+    assert(contains(console,"batch wp0 done: completed (2 completed,"));
+    /* held from its start: 3 s of frames (all held time) and no step starts; then both, in their order */
+    fake_hold=1;
+    {static const char *const st[]={"echo wp-a1","echo wp-b1"};AW_ExecSubmit(stage_steps("wp1",st,2,0));}
+    for(i=0;i<24;i++){fake_held+=FRAME;frame(FRAME);}
+    assert(!contains(console,"wp-a1") && !ended("wp1"));
+    fake_hold=0;run_until("wp1",2);
+    assert(contains(console,"batch wp1 done: completed (2 completed,") && strstr(console,"wp-a1")<strstr(console,"wp-b1"));
+    /* held between two steps (the first one's turn or press): the second waits for the hold, then runs */
+    {static const char *const st[]={"echo wp-a2","echo wp-b2"};AW_ExecSubmit(stage_steps("wp2",st,2,0));}
+    for(i=0;i<8 && !contains(console,"wp-a2");i++)frame(FRAME);
+    assert(contains(console,"wp-a2"));
+    fake_hold=1;
+    for(i=0;i<16;i++){fake_held+=FRAME;frame(FRAME);}
+    assert(!contains(console,"wp-b2") && !ended("wp2"));
+    fake_hold=0;run_until("wp2",2);
+    assert(contains(console,"wp-b2") && contains(console,"batch wp2 done: completed (2 completed,"));
+    /* a line printed while it holds (a reading pause's press giving its line) is seen by the waitfor after it */
+    {static const char *const st[]={"echo wp-a3","waitfor line wp-given timeout 1"};
+     AW_ExecSubmit(stage_steps("wp3",st,2,0));}
+    for(i=0;i<8 && !contains(console,"wp-a3");i++)frame(FRAME);
+    fake_hold=1;
+    for(i=0;i<16;i++){fake_held+=FRAME;frame(FRAME);}
+    Con_Printf("wp-given\n");
+    fake_hold=0;run_until("wp3",2);
+    assert(contains(console,"batch wp3 done: completed (2 completed,"));
+    /* the batch's own timeout of 1 s: 3 s of turns and pauses between its steps, and it completes */
+    send_file("awbatch begin wp4 steps 2 timeout 1\necho wp-a4\necho wp-b4\nawbatch end wp4\n");
+    for(i=0;i<8 && !contains(console,"wp-a4");i++)frame(FRAME);
+    assert(contains(console,"wp-a4"));
+    fake_hold=1;
+    for(i=0;i<24;i++){fake_held+=FRAME;frame(FRAME);}
+    fake_hold=0;run_until("wp4",2);
+    assert(contains(console,"batch wp4 done: completed (2 completed,"));
+    aw_watchpace_hold=NULL;aw_menudelay_held=NULL;
+    puts("executor: no step starts while dbg watchpace holds, a line given meanwhile still seen, the batch's timeout "
+         "held; without the hold the steps follow as before");
 }
 
 int main(void)
@@ -1222,6 +1348,10 @@ int main(void)
     scripts();
     /* 10. line conditions after a map load (DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74) */
     lines_after_loads();
+    /* 11. dbg menudelay's held time (DBG-MENUSPEED-75) */
+    menudelay_waits();
+    /* 12. dbg watchpace's hold (TOOLKIT-LIVE-TEST-VIEW-73) */
+    watchpace_holds();
     puts("executor: batches on frames through the command file, every state, the trace file, the seam");
     return 0;
 }

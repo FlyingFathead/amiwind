@@ -3,9 +3,9 @@
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: waypoint-assisted
+#% kind: full-gameplay
 #% level: A
-#% shortcuts: waypoint
+#% shortcuts: none
 #% start: save caius_recalled from quests/main/from_corprus_cured_to_caius_recalled
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
 #% expect: map bmcaius; journal A2_4_MiloGone = 1; health > 0

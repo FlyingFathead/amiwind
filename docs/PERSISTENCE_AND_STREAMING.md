@@ -1,6 +1,6 @@
 # Proposed approach: persistent world state and disk loading
 
-_Last updated with AmiWind v0.0.59-dev6 (3 November 2026)._
+_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -177,6 +177,17 @@ object moved between cells must have one authoritative state and appear once.
 Start with explicit loading at interior doors and exterior cell boundaries.
 This provides a useful persistent world before seamless traversal. A transition
 may need a loading screen; keeping two full scenes resident is not assumed.
+
+What an area change frees, as built since v0.0.75-dev3: every area change (a
+door, a teleport, a ride, a loaded game, a new game) frees the area being left
+at once, before the next one loads. Its character and object models leave the
+model cache; only the player's own kept parts (the assembled body and arms)
+stay. A room's models and textures are freed in full. Only an exterior's shared
+models and textures stay, in the extra Fast RAM banks, as a cache the next area
+takes back whenever it needs the room. The changes made in an area are kept, as
+always. There is no keep threshold and no per-room list, so every area starts
+from the same memory, and a place visited again reads its models from disk
+again.
 
 Unloaded NPCs should initially retain compact state rather than fully simulate
 every frame. Later, selected schedules or timed events can use elapsed world

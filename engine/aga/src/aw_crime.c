@@ -875,12 +875,21 @@ static void status(void){
                    last.w[i].pursues?", pursues":"");
     }
 }
-/* the take paths (aw_inventory.c: a placed item, a container's content; aw_harvest_runtime.c: an owned plant):
- * OpenMW 0.51 isOwned: a faction's item is the player's to take once a member (the rank the reference asks for is
- * not in the area data yet: CRIME-59) */
+/* the take paths (aw_inventory.c: a placed item, a container's content; aw_harvest_runtime.c: an owned plant). An
+ * owner the player is allowed by (owner_holds below) never reaches it: aw_inventory.c asks first, as itemTaken asks
+ * isAllowedToUse before it marks anything stolen */
 static void inventory_theft(const char *owner,int faction,const char *id,int count,int value){
-    if(faction && AW_StandingRank(owner)>=0)return;
     AW_CrimeTheft(owner,faction,AW_CrimeTakenValue(id,count,value));
+}
+/* OWNED-FACTION-RANK-GLOBAL-IGNORED-67 (aw_inventory.h aw_owner_holds): whether OWNER (a faction when FACTION) holds
+ * what it owns against the player now, OpenMW 0.53 isOwned (AW_CrimeOwnerHolds): GLOBAL non-zero frees it (a script
+ * global by its name; else a named global of the game state), a faction member at or above RANK takes it freely
+ * (aw_pcstanding.c: the player's rank, -1 not a member). The takes, the aim's hint and the lock picks ask it. */
+int AW_MwscriptGlobalNamed(const char *name,int32_t *value);   /* aw_mwhost.c */
+static int owner_holds(const char *owner,int faction,int rank,const char *global){
+    int32_t value=0;
+    if(global && global[0] && !AW_MwscriptGlobalNamed(global,&value))value=AW_StateGet(&aw_state,AW_GLOBAL,global);
+    return AW_CrimeOwnerHolds(faction,rank,(long)value,faction && owner?AW_StandingRank(owner):-1);
 }
 static void harvest_theft(const char *owner,const char *id,int count){
     aw_inventory_item_t it;
@@ -944,6 +953,7 @@ static int prison_marker(unsigned long ref){
 extern int (*aw_door_is_marker)(unsigned long ref);
 void AW_CrimeInit(void){
     aw_inventory_theft=inventory_theft;aw_harvest_theft=harvest_theft;aw_rest_bed_crime=bed_crime;
+    aw_owner_holds=owner_holds;
     aw_combat_assault=combat_assault;aw_combat_killed=combat_killed;
     aw_placed_crime=command;
     aw_door_is_marker=prison_marker;

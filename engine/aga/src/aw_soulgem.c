@@ -312,12 +312,16 @@ static int recharge_open(const char *gem,int creature){
     if(!AW_ListBoxOpen(&s)){recharge_closed(NULL);return 0;}
     return 1;
 }
+/* INVISIBILITY-NEVER-BROKEN-75 (aw_cast.c break_invisibility sets it; NULL, as in a fixture: nothing ends) */
+void (*aw_soulgem_invisibility_break)(struct edict_s *actor,const char *cause);
 static void recharge_chosen(void *ctx,int row){
     aw_inventory_item_t it;int e,r;float enchant,intelligence,luck,chance,before,after;char gem[40],name[64];
     (void)ctx;
     if(!recharge_rows || row<0 || row>=recharge_count || !recharge_rows[row].id[0])return;
     snprintf(gem,sizeof(gem),"%s",recharge_gem);
     if((e=entry_of(gem,recharge_creature))<0 || !AW_InventoryRead(recharge_rows[row].id,&it))return;
+    /* INVISIBILITY-NEVER-BROKEN-75: a recharge try ends the player's Invisibility (recharge.cpp 47) */
+    if(aw_soulgem_invisibility_break)aw_soulgem_invisibility_break(NULL,"a recharge try");
     player_stats(&enchant,&intelligence,&luck);
     chance=AW_SoulGemRechargeChance(enchant,intelligence,luck,fatigue_term());
     r=AW_Roll(100);recharges++;

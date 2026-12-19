@@ -95,7 +95,9 @@ class WiringTests(unittest.TestCase):
         # guard above the game
         actors = (SRC / 'aw_actors.c').read_text(encoding='utf-8')
         capture = actors[actors.index('void AW_ActorsCapture (edict_t *e)'):actors.index('void AW_ActorsReset (unsigned reference)')]
-        self.assertIn('if (!(c = Change (RefOf (e), 0)))', capture)
+        # a load's scene row (SAVE-LOAD-ACTOR-ROWS-GROW-75) counts as no row: kept only on the same terms, else it goes
+        self.assertIn('if (!(c = Change (RefOf (e), 0)) || (c->unused & AW_LEDGER_ACTOR_SCENE))', capture)
+        self.assertIn('AW_LedgerActorDrop (&aw_ledger, c->key);', capture)
         self.assertIn('if (state != 1 && !AW_ActorIsDead (e) && !AW_CompanionEdict (e) && !AW_ActorHurt (e))', capture)
         self.assertNotIn('v.health', capture)
         health = (SRC / 'aw_actorhealth.c').read_text(encoding='utf-8')

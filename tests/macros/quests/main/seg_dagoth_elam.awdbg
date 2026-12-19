@@ -1,0 +1,62 @@
+#% macro 1
+#% what: In Kogoruhn's Bleeding Heart, Dagoth Elam, the ash ghoul by the Tomb of Dagoth Morin where the Shadow Shield lies, walked to over the room's path grid fighting back, and fought to his death
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ricb72f25a02 interior base cell "Kogoruhn, Bleeding Heart" local -6499.4 1278.0 -109.9 ref 381218 object "dagoth elam"
+#% expect: map ricb72f25a02; health > 0
+#% budget: 1800
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 37 (Morrowind.esm, quest A2_6_Incarnate: the Warrior's Test, its third
+# token). Dagoth Elam (CREA dagoth elam, an ash ghoul of level 16, health 240, Fight 90, reference 381218) stands in the
+# Bleeding Heart's far end, 980 units from the Shadow Shield (reference 381233), and attacks on sight. The way to him
+# from the door the player arrives by is 7564 units of the room's path grid (PGRD "Kogoruhn, Bleeding Heart", one part
+# of 43 points, from point 0 by the door to point 37 beside him: the master's records), past two flame atronachs
+# (references 381217 and 381219, level 7, immune to normal weapons: the silver war axe hits them) and two levelled
+# spawn points of the Sixth House (425588, 425589). Stage elam, a fight stage holding the whole way and fight, so that
+# its record names him wherever it starts: a fight already running on arrival is fought there; while he lives, the walk
+# to him over the path grid fights back as quests/main/seg_walked_door_leg's does (every 3 s, while someone fights the
+# player, the walk stopped, the attackers fought, the walk started again), until nothing runs; then he is awaited as he
+# attacks and fought with the player's own keys (dbg fightallhostiles), anyone still fighting fought again, and he is
+# read dead. His death moves no journal index.
+echo ladder elam: Dagoth Elam walked to and fought to his death in the Bleeding Heart, reference 381218
+dbg logtofile r37-elam
+assert map ricb72f25a02
+if hostile
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+end
+if alive "dagoth elam"
+dbg goto ref 381218 walk path
+until line ": nothing runs" tries 99
+sleep 3
+if hostile
+dbg goto stop
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+dbg goto ref 381218 walk path
+end
+dbg goto status
+end
+dbg screenshot elam-seen
+end
+if alive "dagoth elam"
+waitfor hostile timeout 30
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+end
+dbg pos
+sleep 3
+if hostile
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+dbg pos
+end
+waitfor dead "dagoth elam" timeout 30
+dbg screenshot dead
+assert health > 0

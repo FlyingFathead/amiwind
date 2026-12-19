@@ -4,21 +4,23 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 11 December 2026, in v0.0.73-dev4 |
+| Status | Fixed, since 18 December 2026, in v0.0.75-dev2 |
 | Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540), 11 December 2026; not confirmed in play yet. |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e), 13 December 2026. |
 | Filed | By the developer, on 11 December 2026 at 16:00 UTC, in v0.0.73-dev4 |
-| Closed | Not closed |
+| Closed | By the developer, on 18 December 2026 at 12:14 UTC, in v0.0.75-dev2; approved by the maintainer; fixed (11e434e, gate 17917) |
 | Where | the console, at every map load (the title lines printed when the client joins the map) |
 | Map | `census` (interior, the base game; map file `maps/census.bsp`) |
 | Coordinates | cell Seyda Neen, Census and Excise Office (also seen at the loads of maps sncourt and seyda); from the console |
 | First noticed | 11 December 2026, in v0.0.73-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.73-dev4 (last seen) |
+| Persists in | fixed in v0.0.73-dev5 |
 | Severity | low: the console's load titles cannot be read; the game itself is not affected |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
 | Feature | Menus and options (`menus-options`) |
+| Fix commit | `8025cc40bec8e5a6471807884fd54ca0616a6f39` |
+| Planning item | `CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73` |
 | Regression guard | test `tests/test_aga_native_source.py::NativeSourceTests.test_console_reflow_and_scrolled_log_anchor` ([regression markers](../LOOKBOOK.md#regression-markers)) |
 | Playtest version | v0.0.73-dev4 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
@@ -39,6 +41,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.73-dev5 line (e60ee9a7d, merged f1e59323e) | 2026-12-11 | tests/aga_console_buffer_test.c through tests/test_aga_native_source.py test_console_reflow_and_scrolled_log_anchor (fails on the v0.0.73-dev4 engine at the title line, passes on the fix); gate 17917 on the branch v0.0.73-contitle | the console no longer sets the high bit on a line printed with Quake's colour prefixes, so the map title and the talk lines print as written; not yet built or seen in a still of the console |
 | shipped | the v0.0.73-dev5 snapshot build | v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540) | 2026-12-11 23:48 +0200 | the delivered build's commit 492b54042 holds the fix commits e60ee9a7d, f1e59323e (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 | confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | A session loaded Seyda Neen again, opened the console and paged it back to the map load's title lines: the game's name and version, the server version line and the place's name, Seyda Neen, all read in plain letters. | These title lines were drawn with every letter replaced by an unrelated one on v0.0.73-dev4; on this build they read as written. |
+| fixed in source | a gated commit | v0.0.73-dev5 (8025cc40) | 2026-12-18 | gate 17917 | the item that carried the fix is finished |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -46,6 +49,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-11: fixed in source: a gated commit, v0.0.73-dev5 line (e60ee9a7d, merged f1e59323e); tests/aga_console_buffer_test.c through tests/test_aga_native_source.py test_console_reflow_and_scrolled_log_anchor (fails on the v0.0.73-dev4 engine at the title line, passes on the fix); gate 17917 on the branch v0.0.73-contitle: the console no longer sets the high bit on a line printed with Quake's colour prefixes, so the map title and the talk lines print as written; not yet built or seen in a still of the console
 - 2026-12-11 23:48 +0200: shipped: the v0.0.73-dev5 snapshot build, v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540); the delivered build's commit 492b54042 holds the fix commits e60ee9a7d, f1e59323e (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); A session loaded Seyda Neen again, opened the console and paged it back to the map load's title lines: the game's name and version, the server version line and the place's name, Seyda Neen, all read in plain letters.: These title lines were drawn with every letter replaced by an unrelated one on v0.0.73-dev4; on this build they read as written.
+- 2026-12-18: fixed in source: a gated commit, v0.0.73-dev5 (8025cc40); gate 17917: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 
@@ -115,9 +119,11 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [DIALOGUE-MSGBOX-BEHIND-60](DIALOGUE-MSGBOX-BEHIND-60.md): Message boxes raised during a conversation open behind the dialogue window
 - DIALOGUE-OPEN-STALL-58 (no report page): Opening a conversation hangs the game for many seconds
 - [DIALOGUE-PADDING-UNEVEN-23](DIALOGUE-PADDING-UNEVEN-23.md): Two dialogue rows had uneven vertical spacing
+- [DOOR-BOX-LOCK-LEVEL-READ-FIRST-75](DOOR-BOX-LOCK-LEVEL-READ-FIRST-75.md): In the Morrowind name-label style a locked door's box can lack its Lock Level line: the level was read before the call that sets it
 - [DOOR-LABEL-TOWN-PART-MISSING-72](DOOR-LABEL-TOWN-PART-MISSING-72.md): The census office's street door in Seyda Neen names its destination without the town's name that the original's destination cell carries
 - [ENCHANT-WINDOW-IN-DIALOGUE-LIST-73](ENCHANT-WINDOW-IN-DIALOGUE-LIST-73.md): Self-enchanting is shown as rows of text in the dialogue window's topic list instead of its own window
 - [EXTRAS-MENU-54](EXTRAS-MENU-54.md): Requested: an Extras choice on the main menu that opens what the game holds: the arena, the dance scenes, the in-game videos, later a library of every book
+- [FOCUS-BOX-NO-TRAPPED-WORD-75](FOCUS-BOX-NO-TRAPPED-WORD-75.md): In the AmiWind focus style a trapped container does not say "Trapped"
 - [FOCUS-BOX-TWO-AT-ONCE-59](FOCUS-BOX-TWO-AT-ONCE-59.md): Two item boxes at once: the box of the item aimed at before stays while the next item's box is drawn below the view
 - FOCUS-BOX-UNDRAWN-ITEMS-58 (no report page): The focus box showed for room items that the room does not draw, and the activate key then took nothing
 - [FOCUS-NPC-OVERRIDES-ITEM-62](FOCUS-NPC-OVERRIDES-ITEM-62.md): Trying to take an item near a character talks to the character instead: the nearby character overrides the item under the crosshair
@@ -135,6 +141,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [HUD-STRIP-TEXTS-OVERDRAWN-72](HUD-STRIP-TEXTS-OVERDRAWN-72.md): In the strip below the view, an aimed door's title is drawn over the line with the version and the place name, and a spoken line's box over the position read-out of the debug display
 - [HUD-TEXTS-OVERLAP-67](HUD-TEXTS-OVERLAP-67.md): Two texts are drawn on top of each other in the HUD: the name of the aimed character and the place name
 - HUD-WEAPON-BOX-EMPTY-59 (no report page): HUD weapon box stays empty after equipping a weapon from the console
+- [HUD-WEAPON-BOX-FIST-WITH-PICK-75](HUD-WEAPON-BOX-FIST-WITH-PICK-75.md): The HUD's weapon box shows the fist while a lockpick or probe is equipped in the right hand
 - [INFO-BOX-TEXT-CUT-62](INFO-BOX-TEXT-CUT-62.md): The name of an aimed door or object is drawn in a box over the view that cuts its text; before, the name was shown only below the view
 - [INVENTORY-ARROWS-SCROLL-62](INVENTORY-ARROWS-SCROLL-62.md): The arrow keys do not move through any list window: dialogue topics, bartering, the inventory, containers and spells
 - [INVENTORY-BURDEN-TEXT-UNREADABLE-61](INVENTORY-BURDEN-TEXT-UNREADABLE-61.md): The carried and maximum weight on the inventory burden bar cannot be read
@@ -156,8 +163,10 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [JOURNAL-QUEST-ENTRIES-NOT-SEEN-67](JOURNAL-QUEST-ENTRIES-NOT-SEEN-67.md): Incomplete: the quests and their finished and restart marks in the journal book are not seen in a built game
 - [JOURNAL-TOPIC-LETTER-INDEX-68](JOURNAL-TOPIC-LETTER-INDEX-68.md): The journal's Topics view lists every topic in one scrolling list instead of the original's A to Z letter index
 - [JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67](JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67.md): Incomplete: the journal topic pages fill the %-values of an entry when the page is read, not when it was said
+- [KEY-ONLY-LOCK-PICK-PROMPT-75](KEY-ONLY-LOCK-PICK-PROMPT-75.md): A lock opened only by its key offers "Pick lock" when a lockpick is readied
 - [LEVEL-UP-MISSING-57](LEVEL-UP-MISSING-57.md): Requested: levelling as in the original: skills rise with use, the level-up box with its text and sound, attributes raised, the new values used by every check
 - [LEVELUP-BOX-VALUES-AT-FRAME-EDGE-72](LEVELUP-BOX-VALUES-AT-FRAME-EDGE-72.md): The attribute values on the right side of the level-up box are drawn against its frame
+- [LOCK-STATUS-LINE-OVERLAPS-PLACE-LINE-75](LOCK-STATUS-LINE-OVERLAPS-PLACE-LINE-75.md): The lock status line under a focused door is drawn over the HUD's place line when the place line is long
 - [LOOT-WINDOW-GAME-NOT-PAUSED-72](LOOT-WINDOW-GAME-NOT-PAUSED-72.md): The world keeps running while a body's loot window is open: a bystander's greeting shows over it
 - [LOOT-WINDOW-ITEM-PROPERTIES-60](LOOT-WINDOW-ITEM-PROPERTIES-60.md): Loot window does not show the selected item's type, weight and value
 - [LOOT-WINDOW-LAYOUT-60](LOOT-WINDOW-LAYOUT-60.md): Loot window: key help cut off, item names clipped, buttons crammed against the frame

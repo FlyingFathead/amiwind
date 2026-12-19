@@ -25,7 +25,7 @@ assert map ri7f818982ea
 assert journal A2_2_6thHouse = 50
 assert journal A2_3_CorprusCure = 25
 assert item misc_dwrv_artifact50 = 0
-assert item p_levitation_q >= 3
+assert item p_levitation_q >= 2
 assert health > 0
 dbg levelup
 waitfor line "Level 3, level progress " timeout 10

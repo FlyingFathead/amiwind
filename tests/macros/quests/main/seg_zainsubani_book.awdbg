@@ -2,12 +2,12 @@
 #% what: A declared debug intervention for the gift Hassour Zainsubani is given: a copy of Words of the Wind, a book of Ashlander poetry he does not own, given to the player
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73
+#% todo: DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
 #% kind: debug-intervention
 #% level: A
 #% shortcuts: give-items
 #% start: in-play
-#% place: map ri62eedf6bdd interior base cell "Ald-ruhn, Ald Skar Inn" local 752.0 -1505.4 -226.9 ref 294909 object "hassour zainsubani"
+#% place: map ri62eedf6bdd interior base cell "Ald-ruhn, Ald Skar Inn" local 188.0 -376.4 -56.7 ref 294909 object "hassour zainsubani"
 #% expect: item bk_words_of_the_wind >= 1; health > 0
 #% budget: 60
 #% last-pass: unrecorded

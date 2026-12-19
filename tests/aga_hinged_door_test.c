@@ -3,7 +3,8 @@
  * own collision (world.c SV_Move, SV_ClipMoveToEntity with a turned brush
  * model, SV_LinkEdict): the table, the 90 degree turn in one second, the
  * prompt, the sounds, locks, reversing, a door that holds when it would turn
- * into the player, and a CHIM placement door through the CHIM hooks. */
+ * into the player, and a CHIM placement door through the CHIM hooks; the door
+ * in the way of a move for the debug walker (way). */
 #include "quakedef.h"
 #include "aw_hinged_door.h"
 #include "aw_state.h"
@@ -36,9 +37,13 @@ const char *(*aw_trap_armed)(unsigned reference);   /* aw_inventory.c in the eng
 int (*aw_door_focus)(unsigned reference,int *level);   /* aw_scene.c in the engine (DOOR-TRAPS-NOT-SPRUNG-55: a door's box) */
 int AW_DoorFocus(unsigned reference,int *level);       /* aw_hinged_door.c, declared there */
 int (*aw_lock_pass)(unsigned reference,const char *key);   /* aw_inventory.c in the engine (LOCKED-CONTAINERS-NEVER-OPEN-67) */
+int (*aw_owner_holds)(const char *owner,int faction,int rank,const char *global);   /* aw_inventory.c in the engine */
 /* aw_security.c in the engine (LOCKPICK-OPEN-67: AW_HingedDoorInit starts it, dbg door security and pick go to it) */
 #include "aw_security.h"
 static int security_inits,security_commands;
+/* LOCK-TRAP-PROMPT-WORDS-75: the player's use a door's lock refused, as aw_security.c is told it */
+static int refused_calls;static unsigned refused_ref;
+static void count_refused(unsigned reference){refused_calls++;refused_ref=reference;}
 void AW_SecurityInit(void){security_inits++;}
 void AW_SecurityCommand(int first){assert(first==1);security_commands++;}
 /* The player's items: the engine's aw_state.c (linked); the key's catalogue name. */
@@ -192,7 +197,7 @@ static void door_mode(void){
     assert(AW_HingedDoorProtect(&edicts[1]) && AW_HingedDoorProtect(&edicts[3]) && AW_HingedDoorProtect(&edicts[4]));
     /* closed: blocks the doorway (x 0..4, y 0..32), the swing quadrant east is open */
     assert(solid_at(d,2,16,24) && !solid_at(d,16,-2,24));
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(name,"Door") && !strcmp(action,"Open: E"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(name,"Door") && !strcmp(action,"E: Open"));
     /* HUD-TEXTS-OVERLAP-67: the aimed door's distance along the view is given to the one focus a frame (within reach),
      * and the engine's scene reads it through the hook */
     assert(aw_hinged_aim==AW_HingedDoorAimDistance);
@@ -211,13 +216,13 @@ static void door_mode(void){
     assert(!AW_HingedDoorHint(&name,&action) && AW_HingedDoorAimDistance()<0);
     /* close: the Close Sound, back to the placed yaw */
     place_player(45,-2,180);
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"Close: E"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Close"));
     assert(AW_HingedDoorUse() && started==2 && last_volume==.25f && !strcmp(last_path,"doors/dfedcba9876543210.wav"));
     tick(.1,10);assert(d->v.angles[1]==0 && solid_at(d,2,16,24));
     /* a use while it turns reverses it from where it is */
     place_player(40,16,180);
     assert(AW_HingedDoorUse());tick(.1,3);assert(fabs(d->v.angles[1]+27)<.01f);
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"Close: E"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Close"));
     assert(AW_HingedDoorUse());tick(.1,2);assert(fabs(d->v.angles[1]+9)<.01f);
     tick(.1,5);assert(d->v.angles[1]==0);
     /* the player in the swing: the door turns until it would touch them and holds, its sound stops */
@@ -236,14 +241,14 @@ static void door_mode(void){
     {
         float before;
         place_player(30,-20,135);	/* aim at the open door from the south-east */
-        assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"Close: E"));
+        assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Close"));
         assert(AW_HingedDoorUse());place_player(20,14,135);tick(.05,40);
         before=d->v.angles[1];assert(before<-10 && before>-85 && subtitles==2);
         place_player(60,60,180);tick(.1,10);assert(d->v.angles[1]==0 && subtitles==2);
     }
     /* locked: the locked sound, nothing turns, the prompt says so */
     place_player(340,16,180);
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(name,"Gate of the Tribunal") && !strcmp(action,"Locked"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(name,"Gate of the Tribunal") && !strcmp(action,"E: Open"));
     i=started;assert(AW_HingedDoorUse() && started==i+1 && !strcmp(last_path,"doors/d00000000000000aa.wav"));
     tick(.1,10);assert(edicts[3].v.angles[1]==0);
     /* dbg door opens it anyway (testing); dbg door status/list print */
@@ -251,16 +256,16 @@ static void door_mode(void){
     argv1="list";door_command();argv1=NULL;
     /* the hall door is a hinged door too; with no story rule its table lock (level 100) keeps it shut */
     place_player(-260,16,180);
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(name,"Door") && !strcmp(action,"Locked"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(name,"Door") && !strcmp(action,"E: Open"));
     assert(AW_HingedDoorUse());tick(.1,10);assert(edicts[4].v.angles[1]==0);
     /* object state (v0.0.51): a script's Unlock opens a door the game data locks, its Lock shuts an open one;
      * the story's word still comes first (tested below); the game data's own levels for GetLocked */
     assert(AW_HingedDoorOriginalLock(200)==50 && AW_HingedDoorOriginalLock(100)==0 &&
            AW_HingedDoorOriginalLock(172860)==100 && AW_HingedDoorOriginalLock(999)==-1);
     script_ref=172860;script_level=0;aw_object_lock_level=script_lock;
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"Open: E"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Open"));
     script_ref=172860;script_level=40;
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"Locked"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Open"));
     aw_object_lock_level=NULL;
     /* out of reach: nothing */
     place_player(200,16,180);assert(!AW_HingedDoorHint(&name,&action));
@@ -294,7 +299,7 @@ static void chim_mode(void){
     /* the world's yaw-0 hull stands in for the placement drawn at yaw 0: aim at its middle */
     chim_door->v.angles[1]=0;yaw=0;AW_HingedDoorMapBegin();
     assert(AW_HingedDoorPlacement(7,100,chim_door->v.origin,32.2f,&yaw) && yaw==0);
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"Open: E"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Open"));
     assert(AW_HingedDoorUse() && last_entity==MAX_EDICTS);
     n=chim_turns;tick(.1,10);assert(chim_turns>n && chim_door->v.angles[1]==-90);
     /* a chunk that loads again gets the door's present pose */
@@ -314,7 +319,7 @@ static void chim_mode(void){
         yaw=0;AW_HingedDoorMapBegin();
         assert(AW_HingedDoorPlacement(7,100,chim_door->v.origin,32.2f,&yaw) && yaw==0);
         place_player(o[0]+40,o[1]+16,180);
-        assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"Open: E"));
+        assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Open"));
         n=chim_turns;assert(AW_HingedDoorUse());tick(.1,10);assert(chim_turns>n && chim_door->v.angles[1]==-90);
         place_player(40,16,180);assert(!AW_HingedDoorHint(&name,&action));
         world.hulls[0]=door.hulls[0];world.hulls[1]=door.hulls[1];VectorCopy(vec3_origin,chim_door->v.origin);
@@ -323,7 +328,7 @@ static void chim_mode(void){
      * shut: the prompt says Locked, the use plays the locked sound and nothing is turned. */
     chim_door->v.angles[1]=0;yaw=0;AW_HingedDoorMapBegin();
     assert(AW_HingedDoorPlacement(7,200,chim_door->v.origin,32.2f,&yaw) && yaw==0);
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"Locked"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Open"));
     n=chim_turns;assert(AW_HingedDoorUse() && !strcmp(last_path,"doors/d00000000000000aa.wav"));
     tick(.1,10);assert(chim_turns==n && chim_door->v.angles[1]==0);
     /* An activated object's collision-only marker (a func_wall whose model has no faces, kept by a CHIM map:
@@ -368,10 +373,13 @@ static void census_mode(void){
     assert(AW_HingedDoorProtect(h));
     /* before the papers: Locked; the use plays the locked sound and the story says why; nothing turns */
     place_player(-260,16,180);
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(name,"Door") && !strcmp(action,"Locked"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(name,"Door") && !strcmp(action,"E: Open"));
     i=started;
+    /* LOCK-TRAP-PROMPT-WORDS-75: the story's lock is no pick's work: its refusal readies no lockpick */
+    aw_door_lock_refused=count_refused;refused_calls=0;
     assert(AW_HingedDoorUse() && started==i+1 && !strcmp(last_path,"doors/d00000000000000aa.wav") &&
-           story_events[AW_HINGE_STORY_REFUSED]==1 && !story_open);
+           story_events[AW_HINGE_STORY_REFUSED]==1 && !story_open && !refused_calls);
+    aw_door_lock_refused=NULL;
     tick(.1,10);assert(h->v.angles[1]==0 && solid_at(h,-298,16,24));
     /* the story's lock holds in god mode too (DEBUG-GOD-LOCKED-DOORS-51: only a door's own lock gives way) */
     edicts[2].v.flags=FL_GODMODE;i=started;
@@ -379,7 +387,7 @@ static void census_mode(void){
     tick(.1,10);assert(h->v.angles[1]==0);edicts[2].v.flags=0;
     /* the papers shown, the guard unlocks it: Open; its record's open sound; 90 degrees in one second */
     story_hall=1;
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"Open: E"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Open"));
     assert(AW_HingedDoorUse() && !strcmp(last_path,"doors/d0123456789abcdef.wav") && story_open==1);
     tick(.1,5);assert(fabs(h->v.angles[1]+45)<.01f);
     tick(.1,5);assert(h->v.angles[1]==-90);
@@ -390,7 +398,7 @@ static void census_mode(void){
     assert(h->v.angles[1]==-90 && !solid_at(h,-298,16,24));
     /* closing on the player in its swing: it holds, its sound stops, the words once; then it shuts */
     place_player(-270,-20,135);
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"Close: E"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Close"));
     i=subtitles;assert(AW_HingedDoorUse());place_player(-280,14,135);tick(.05,40);
     assert(h->v.angles[1]<-10 && h->v.angles[1]>-85 && subtitles==i+1 && !strcmp(last_subtitle,AW_HINGE_HELD_TEXT));
     assert(story_open==1);
@@ -446,10 +454,32 @@ static void locks_mode(void){
     script_ref=6000;script_level=20;assert(AW_HingedDoorLoadLock(6000,0));aw_object_lock_level=NULL;
     /* the hinged door 200 (lock 50, its key named): refused; god mode opens it with the box */
     place_player(340,16,180);
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"Locked"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Open"));
     i=started;assert(AW_HingedDoorUse() && started==i+1);tick(.1,10);assert(edicts[3].v.angles[1]==0);
+    /* LOCK-TRAP-PROMPT-WORDS-75: the key first and one word; with its key carried the door reads "E: Unlock" and its
+     * box's flags say so (bit 4: the load door's line, aw_scene.c); the key-only load door 5001 alike. The player's
+     * use the lock refuses goes on to the lockpick's readying (aw_door_lock_refused, aw_security.c): the hinged door's
+     * E and a load door's use (1, and 2 at range), never a script's Activate (the hinged door's own, a load door's use
+     * 3), god mode or the key. Fails on the code before: the line read "Locked" and no refusal went on. */
+    carry_key(1);
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Unlock"));
+    {int level=-1;assert(AW_DoorFocus(0,&level)==5 && level==50);
+     level=-1;assert(AW_DoorFocus(5001,&level)==5 && level==0);
+     carry_key(0);level=-1;assert(AW_DoorFocus(5001,&level)==1 && AW_DoorFocus(0,&level)==1);}
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Open"));
+    aw_door_lock_refused=count_refused;refused_calls=0;refused_ref=0;
+    i=started;assert(AW_HingedDoorUse() && started==i+1 && refused_calls==1 && refused_ref==200);
+    assert(AW_HingedDoorActivate(200) && started==i+2 && refused_calls==1);            /* a script's: the sound alone */
+    assert(AW_HingedDoorLoadLock(5000,1) && refused_calls==2 && refused_ref==5000);
+    assert(AW_HingedDoorLoadLock(5000,2) && refused_calls==3);
+    assert(AW_HingedDoorLoadLock(5000,3) && started==i+5 && refused_calls==3);         /* a script's: refused, the sound */
+    assert(!AW_HingedDoorLoadLock(6000,1) && refused_calls==3);                         /* no lock */
+    carry_key(1);assert(!AW_HingedDoorLoadLock(5001,1) && refused_calls==3);carry_key(0);
+    edicts[2].v.flags=FL_GODMODE;assert(!AW_HingedDoorLoadLock(5000,1) && refused_calls==3);edicts[2].v.flags=0;
+    tick(.1,10);assert(edicts[3].v.angles[1]==0);
     edicts[2].v.flags=FL_GODMODE;
     assert(AW_HingedDoorUse() && !strcmp(last_subtitle,AW_DOOR_GOD_TEXT));tick(.1,10);assert(edicts[3].v.angles[1]==-90);
+    assert(refused_calls==3);aw_door_lock_refused=NULL;
     edicts[2].v.flags=0;
     /* the same door again from closed: its key opens it */
     AW_HingedDoorMapBegin();edicts[3].v.angles[1]=0;SV_LinkEdict(&edicts[3],false);AW_HingedDoorSpawn();
@@ -460,10 +490,10 @@ static void locks_mode(void){
     AW_HingedDoorMapBegin();edicts[3].v.angles[1]=0;SV_LinkEdict(&edicts[3],false);AW_HingedDoorSpawn();
     argv1="locks";argv2="off";door_command();
     assert(!AW_HingedDoorLoadLock(5000,0) && !AW_HingedDoorLoadLock(5000,1));
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"Open: E"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Open"));
     argv2="sideways";door_command();assert(!AW_HingedDoorLoadLock(5000,0));
     argv2="on";door_command();assert(AW_HingedDoorLoadLock(5000,0));
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"Locked"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Open"));
     argv2=NULL;door_command();argv1=NULL;   /* prints the switch */
     printf("locks ok\n");
 }
@@ -499,7 +529,7 @@ static void kept_mode(void){
     AW_HingedDoorMapBegin();d->v.angles[1]=0;SV_LinkEdict(d,false);AW_HingedDoorSpawn();
     assert(d->v.angles[1]==-90 && !solid_at(d,2,16,24));
     place_player(45,-2,180);
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"Close: E"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Close"));
     /* closed: no longer kept; the map again: closed */
     assert(AW_HingedDoorUse() && kept_count==0);tick(.1,10);assert(d->v.angles[1]==0);
     AW_HingedDoorMapBegin();AW_HingedDoorSpawn();assert(d->v.angles[1]==0 && solid_at(d,2,16,24));
@@ -510,12 +540,12 @@ static void kept_mode(void){
     /* aw_hinged_door lock N [level] / unlock [N] (door N of the list, else the aimed one): kept like a script's */
     argv1="lock";argv2="0";argv3="30";door_command();argv3=NULL;
     assert(lock_calls==1 && lock_last_ref==100 && lock_last_lock==1 && script_level==30);
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"Locked"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Open"));
     /* use N while it is locked: the lock holds, nothing turns, nothing kept */
     argv1="use";door_command();assert(kept_count==0 && !d->v.angles[1]);
     argv1="lock";argv2=NULL;door_command();assert(lock_calls==2 && script_level==50);   /* aimed, no level: the last */
     argv1="unlock";door_command();
-    assert(lock_calls==3 && lock_last_lock==0 && AW_HingedDoorHint(&name,&action) && !strcmp(action,"Open: E"));
+    assert(lock_calls==3 && lock_last_lock==0 && AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Open"));
     /* use N unlocked: it opens and is kept, as with E; again: it closes */
     argv2="0";argv1="use";door_command();assert(kept_count==1);tick(.1,10);assert(d->v.angles[1]==-90);
     door_command();assert(kept_count==0);tick(.1,10);assert(d->v.angles[1]==0);
@@ -529,12 +559,12 @@ static void kept_mode(void){
     /* the player's key unlocks the door for good (OpenMW: the reference is unlocked); after it no key is needed */
     AW_HingedDoorMapBegin();AW_HingedDoorSpawn();script_ref=0;
     place_player(340,16,180);carry_key(1);
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"Locked"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Unlock"));   /* LOCK-TRAP-PROMPT-WORDS-75 */
     i=lock_calls;assert(AW_HingedDoorUse() && lock_calls==i+1 && lock_last_ref==200 && lock_last_lock==0);
     tick(.1,10);assert(edicts[3].v.angles[1]==-90);carry_key(0);
     AW_HingedDoorMapBegin();edicts[3].v.angles[1]=0;SV_LinkEdict(&edicts[3],false);AW_HingedDoorSpawn();
     assert(edicts[3].v.angles[1]==-90);
-    place_player(345,-2,180);assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"Close: E"));
+    place_player(345,-2,180);assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Close"));
     /* a load door's key the same; god mode goes through but unlocks nothing */
     carry_key(1);i=lock_calls;
     assert(!AW_HingedDoorLoadLock(5001,1) && lock_calls==i+1 && lock_last_ref==5001 && lock_last_lock==0);
@@ -543,7 +573,7 @@ static void kept_mode(void){
     assert(!AW_HingedDoorLoadLock(5000,1) && lock_calls==i);edicts[2].v.flags=0;
     /* aw_hinged_door go N (test sessions): the player in front of door N, aimed at it */
     argv1="go";argv2="0";door_command();argv1=argv2=NULL;
-    assert(AW_HingedDoorHint(&name,&action) && !strcmp(name,"Door") && !strcmp(action,"Open: E"));
+    assert(AW_HingedDoorHint(&name,&action) && !strcmp(name,"Door") && !strcmp(action,"E: Open"));
     assert(fabs(edicts[2].v.origin[0]-40)<.5f && fabs(edicts[2].v.origin[1]-16.1f)<.5f);
     aw_door_open=NULL;aw_object_lock=NULL;aw_object_lock_level=NULL;
     printf("kept ok\n");
@@ -969,6 +999,87 @@ static void owners_mode(void){
     argv1="security";door_command();argv1="pick";door_command();argv1=NULL;assert(security_commands==2);
     printf("owners ok\n");
 }
+/* OWNED-FACTION-RANK-GLOBAL-IGNORED-67: the R rows give an O row's owner the faction rank it asks of a member and the
+ * global variable that frees the door (tools/prepare_door_audio.py door_owners); AW_DoorOwner asks the crime layer
+ * (aw_owner_holds, a stand-in here: a member of rank 3, the global rent_room at 1) whether its owner holds the door
+ * against the player now. Rows of no O row, out of order, unusable, a 33rd global: left out, the table kept. Fails on
+ * the code before: an R row dropped the whole table (no row of that kind), no rank, no global was kept or asked. */
+static const char *owner_rule_table=
+    "AWHD1\n"
+    "W doors/d0123456789abcdef.wav 0.5 1.2\n"
+    "B 0 0 Door\n"
+    "D 100 0 0 0\n"
+    "D 200 0 50 1\n"
+    "O 100 1 telvanni\n"
+    "O 200 0 lucky\n"
+    "O 300 1 imperial legion\n"
+    "O 400 1 telvanni\n"
+    "R 100 8 -\n"
+    "R 200 0 rent_room\n"
+    "R 250 3 no_owner_row\n"
+    "R 300 2 -\n"
+    "R 400 300 -\n"
+    "R 400 two words\n";
+static int holds_calls,holds_rank;static char holds_owner[40],holds_global[40];
+static int holds_stand_in(const char *owner,int faction,int rank,const char *global){
+    holds_calls++;holds_rank=rank;snprintf(holds_owner,sizeof(holds_owner),"%s",owner);
+    snprintf(holds_global,sizeof(holds_global),"%s",global);
+    if(global[0] && !strcmp(global,"rent_room"))return 0;          /* the room is rented */
+    return !faction || rank>3;                                       /* a member of rank 3 */
+}
+/* KEY-ONLY-LOCK-PICKABLE-75: the doors held by their key alone (the K row: level 0, locked, a key; the Assemanu
+ * Shrine's two load doors in the game data), which no pick opens: AW_DoorKeyOnly from the table; a door with a level,
+ * one without a key, no K row, and one a script has changed (aw_object_lock_level answers its change) are not. Fails on
+ * the code before: no such answer (the engine held the lock at 1 and the pick tried it). */
+static const char *key_only_table=
+    "AWHD1\n"
+    "W doors/d0123456789abcdef.wav 0.5 1.2\n"
+    "B 0 0 Door\n"
+    "D 100 0 0 3\n"
+    "D 200 0 40 3\n"
+    "K 100 0 3 key_hinged\n"
+    "K 200 40 3 key_b\n"
+    "K 5000 0 3 key_assemanu_02\n"
+    "K 6000 0 1\n"
+    "K 7000 20 1\n";
+static void key_only_mode(void){
+    int original;
+    table=key_only_table;setup();AW_HingedDoorInit();aw_object_lock_level=NULL;
+    assert(AW_HingedDoorRow(100)==0 && AW_HingedDoorRow(200)==1);
+    assert(AW_DoorKeyOnly(100) && !AW_DoorKeyOnly(200) && AW_DoorKeyOnly(5000));
+    assert(!AW_DoorKeyOnly(6000) && !AW_DoorKeyOnly(7000) && !AW_DoorKeyOnly(9999));
+    /* held at level 1 all the same: locked, its key opens it (the lock check and the aim box as before) */
+    assert(AW_DoorLockLevel(100,&original)==1 && original==1 && AW_DoorLockLevel(5000,&original)==1 && original==1);
+    /* a script's Lock 30 or the key's unlock on the change list: no longer the data's key-only lock */
+    script_ref=5000;script_level=30;aw_object_lock_level=script_lock;
+    assert(!AW_DoorKeyOnly(5000) && AW_DoorKeyOnly(100));
+    script_level=0;assert(!AW_DoorKeyOnly(5000));
+    aw_object_lock_level=NULL;script_ref=0;
+    printf("key-only doors ok\n");
+}
+static void owner_rules_mode(void){
+    char owner[40];int faction;
+    table=owner_rule_table;setup();AW_HingedDoorInit();
+    AW_HingedDoorMapBegin();AW_HingedDoorSpawn();
+    assert(AW_HingedDoorRow(100)==0 && AW_HingedDoorRow(200)==1);   /* the table stands with its R rows */
+    /* without the crime layer every owner holds (the tools' own tests) */
+    aw_owner_holds=NULL;
+    assert(AW_DoorOwner(100,owner,sizeof(owner),&faction) && !strcmp(owner,"telvanni") && faction==1);
+    assert(AW_DoorOwner(200,owner,sizeof(owner),&faction) && !strcmp(owner,"lucky") && faction==0);
+    aw_owner_holds=holds_stand_in;
+    /* rank 8 asked: a member of rank 3 trespasses */
+    assert(AW_DoorOwner(100,owner,sizeof(owner),&faction) && holds_rank==8 && !holds_global[0] && faction==1);
+    /* the rented room's door: freed, no owner */
+    assert(!AW_DoorOwner(200,owner,sizeof(owner),&faction) && !owner[0] && !strcmp(holds_global,"rent_room") &&
+           !strcmp(holds_owner,"lucky"));
+    /* rank 2 asked of the legion: the member of rank 3 is allowed */
+    assert(!AW_DoorOwner(300,owner,sizeof(owner),&faction) && holds_rank==2);
+    /* the R rows left out (rank 300, two words): its owner asks no rank, so the member is allowed */
+    assert(!AW_DoorOwner(400,owner,sizeof(owner),&faction) && holds_rank==0 && !holds_global[0]);
+    assert(!AW_DoorOwner(250,owner,sizeof(owner),&faction));        /* an R row of no O row adds no owner */
+    aw_owner_holds=NULL;
+    printf("owner rules ok (%d asked)\n",holds_calls);
+}
 /* TELEKINESIS-EFFECT-73: ordinary doors and traps used at range with Telekinesis (OpenMW 0.53 mwclass/door.cpp 125-139:
  * a door used farther than the activation distance glows in the effect's colour for 1 second, before its lock is asked;
  * mwworld/class.hpp 320: a door allows it; mwworld/actiontrap.cpp 20-27: a trap sprung at range goes off at the object,
@@ -1018,10 +1129,105 @@ static void telekinesis_mode(void){
     aw_hinged_reach(0);aw_door_glow=NULL;aw_trap_cast=NULL;
     printf("telekinesis ok\n");
 }
+/* DBG-GOTO-HINGED-DOOR-NAMED-MAP-74: the hinged door in the way of a move of the player's box, for the debug walker
+ * (aw_hinged_door.h AW_HingedDoorInWay, AW_HingedDoorPose), on an entity door and on a CHIM placement. A room's doors
+ * are placements: the map's own trace meets the world there, so the walk named them the map and stopped (v0.0.75-dev2:
+ * Arrille's Tradehouse, map tradehouse, Interior, "Seyda Neen, Arrille's Tradehouse", local -2 -17 112 facing S 176,
+ * tilt 0, the hinged door 331481, lock 40, its key key_arrile; the Samarys Ancestral Tomb, map ri84f3427b6b, Interior,
+ * local 78 118 16 facing E 081, tilt 0, the hinged door 167475, not locked). Asking says, unlocks and springs nothing. */
+static const char *way_table=
+    "AWHD1\n"
+    "W doors/d0123456789abcdef.wav 0.5 1.2\n"
+    "W doors/dfedcba9876543210.wav 0.25 0.9\n"
+    "W doors/d00000000000000aa.wav 1 0.4\n"
+    "B 0 1 Door\n"
+    "B -1 -1 Gate of the Tribunal\n"
+    "D 100 0 0 0\n"
+    "D 150 0 0 4\n"
+    "D 200 1 50 3\n"
+    "D 172860 0 100 1\n"
+    "L 2\n"
+    "K 200 50 3 key_Private Quarters\n"
+    "T 150 trap_frost00\n"
+    "U used to open lock\n";
+static int way_close(float a,float b,float e){return fabs(a-b)<=e;}
+/* the player's box at X,Y (feet on the floor, facing west) moved DX along x: the map's own trace in *T, the door asked */
+static int way_move(float x,float y,float dx,aw_hinged_way_t *w,trace_t *t){
+    vec3_t s,e;
+    place_player(x,y,180);
+    VectorSet(s,x,y,16.625f);VectorSet(e,x+dx,y,16.625f);
+    *t=SV_Move(s,pmins,pmaxs,e,MOVE_NORMAL,&edicts[2]);
+    return AW_HingedDoorInWay(s,pmins,pmaxs,e,w);
+}
+static void way_mode(void){
+    aw_hinged_way_t w;trace_t t;float amount=-1,yaw=0;int dir=-2,held=-1,i,n;const char *name,*action;
+    table=way_table;setup();AW_HingedDoorInit();AW_HingedDoorMapBegin();AW_HingedDoorSpawn();
+    /* the unlocked door 100 (x 0..4, y 0..32): the box walking west at y 16 meets it 4.68 of 24 units on; an entity
+     * door, so the map's own trace meets it there too */
+    assert(way_move(16,16,-24,&w,&t) && w.reference==100 && !strcmp(w.name,"Door"));
+    assert(way_close(w.fraction,4.68f/24,.01f) && t.ent==&edicts[1] && way_close(t.fraction,w.fraction,.01f));
+    assert(!w.amount && !w.dir && !w.held && !w.locked && !w.level && w.passes && !w.trapped && !w.key[0] && !w.trap[0]);
+    assert(!w.origin[0] && !w.origin[1]);
+    /* beside the doorway, and walking away from it: none */
+    assert(!way_move(16,60,-24,&w,&t) && !w.reference);
+    assert(!way_move(16,16,24,&w,&t));
+    /* the locked door 200 (lock 50, its key named): locked to the player; with its key carried, or in god mode, his use
+     * gets through; the asking says, unlocks and springs nothing (the lock holds after it) */
+    n=subtitles;
+    assert(way_move(316,16,-24,&w,&t) && w.reference==200 && !strcmp(w.name,"Gate of the Tribunal"));
+    assert(w.locked && w.level==50 && w.original==50 && !w.passes && !w.key_carried);
+    assert(!strcmp(w.key,"key_Private Quarters") && !w.trapped);
+    carry_key(1);assert(way_move(316,16,-24,&w,&t) && w.locked && w.passes && w.key_carried);carry_key(0);
+    edicts[2].v.flags=FL_GODMODE;assert(way_move(316,16,-24,&w,&t) && w.locked && w.passes && !w.key_carried);
+    edicts[2].v.flags=0;
+    assert(subtitles==n && AW_HingedDoorOriginalLock(200)==50);
+    /* LOCK-TRAP-PROMPT-WORDS-75 (uifocus75, met here on the v0.0.75-dev4 line): the locked door's action line reads the
+     * key first and one word ("E: Open", nothing readied, its key not carried); the lock is the status line's, not the
+     * action's (before, "Locked") */
+    place_player(340,16,180);assert(AW_HingedDoorHint(&name,&action) && !strcmp(action,"E: Open"));
+    /* a script's Unlock: no longer locked */
+    script_ref=200;script_level=0;aw_object_lock_level=script_lock;
+    assert(way_move(316,16,-24,&w,&t) && !w.locked && !w.level && w.passes);
+    aw_object_lock_level=NULL;
+    /* the pose: used from in front, it turns away and stands open; the doorway is clear then */
+    place_player(40,16,180);assert(AW_HingedDoorUse());
+    assert(AW_HingedDoorPose(100,&amount,&dir,&held) && amount==0 && dir==1 && !held);
+    tick(.1,3);assert(AW_HingedDoorPose(100,&amount,&dir,&held) && amount>20 && amount<40 && dir==1);
+    tick(.1,10);assert(AW_HingedDoorPose(100,&amount,&dir,&held) && amount==90 && !dir);
+    assert(!way_move(16,16,-24,&w,&t));
+    assert(!AW_HingedDoorPose(999,&amount,&dir,&held));
+    /* the player in its swing: it holds against him (HELD) till he steps back */
+    AW_HingedDoorMapBegin();edicts[1].v.angles[1]=0;SV_LinkEdict(&edicts[1],false);AW_HingedDoorSpawn();
+    place_player(20,16,180);assert(AW_HingedDoorUse());tick(.1,10);
+    assert(AW_HingedDoorPose(100,&amount,&dir,&held) && held && dir==1 && amount>0 && amount<90);
+    place_player(60,16,180);tick(.1,12);
+    assert(AW_HingedDoorPose(100,&amount,&dir,&held) && amount==90 && !held && !dir);
+    /* a CHIM placement, a room's door with no entity: the map's own trace meets the world; asked, the door is named */
+    chim_door=&edicts[5];memset(chim_door,0,sizeof(*chim_door));chim_door->v.modelindex=2;
+    chim_door->v.solid=SOLID_BSP;chim_door->v.movetype=MOVETYPE_PUSH;
+    world.hulls[0]=door.hulls[0];world.hulls[1]=door.hulls[1];
+    for(i=1;i<5;i++)if(i!=2){SV_UnlinkEdict(&edicts[i]);edicts[i].free=1;}
+    aw_chim_door_yaw=chim_yaw;aw_chim_door_clip=chim_clip;
+    AW_HingedDoorMapBegin();yaw=0;assert(AW_HingedDoorPlacement(7,200,chim_door->v.origin,32.2f,&yaw) && yaw==0);
+    assert(way_move(16,16,-24,&w,&t) && t.ent==sv.edicts && t.fraction<1);
+    assert(w.reference==200 && way_close(w.fraction,t.fraction,.01f) && w.locked && w.level==50 && !w.passes);
+    assert(AW_HingedDoorPose(200,&amount,&dir,&held) && amount==0 && !dir && !held);
+    /* the trapped door 150 (not locked, its trap armed): the use would spring it */
+    AW_HingedDoorMapBegin();yaw=0;assert(AW_HingedDoorPlacement(7,150,chim_door->v.origin,32.2f,&yaw));
+    assert(way_move(16,16,-24,&w,&t) && w.reference==150 && !w.locked && w.passes && w.trapped);
+    assert(!strcmp(w.trap,"trap_frost00") && AW_TrapSpell(150));
+    /* the unlocked door 100 as a placement: the use key opens it */
+    AW_HingedDoorMapBegin();yaw=0;assert(AW_HingedDoorPlacement(7,100,chim_door->v.origin,32.2f,&yaw));
+    assert(way_move(16,16,-24,&w,&t) && w.reference==100 && w.passes && !w.trapped && !w.locked);
+    printf("way ok\n");
+}
+
 int main(int argc,char **argv){
     assert(argc==2);
     if(!strcmp(argv[1],"telekinesis")){telekinesis_mode();return 0;}
     if(!strcmp(argv[1],"owners")){owners_mode();return 0;}
+    if(!strcmp(argv[1],"ownerrules")){owner_rules_mode();return 0;}
+    if(!strcmp(argv[1],"keyonly")){key_only_mode();return 0;}
     if(!strcmp(argv[1],"traps")){traps_mode();return 0;}
     if(!strcmp(argv[1],"containerlocks")){container_locks_mode();return 0;}
     if(!strcmp(argv[1],"movers")){movers_mode();return 0;}
@@ -1030,6 +1236,7 @@ int main(int argc,char **argv){
     if(!strcmp(argv[1],"touch")){touch_mode();return 0;}
     if(!strcmp(argv[1],"locks")){locks_mode();return 0;}
     if(!strcmp(argv[1],"kept")){kept_mode();return 0;}
+    if(!strcmp(argv[1],"way")){way_mode();return 0;}
     if(!strcmp(argv[1],"table"))table_mode();
     else if(!strcmp(argv[1],"badtable"))bad_table_mode();
     else if(!strcmp(argv[1],"door"))door_mode();

@@ -23,7 +23,7 @@ echo ladder boat: Vevrana Aryon's boat back to Ebonheart by her Travel service, 
 dbg logtofile r32-boat
 assert screen dialogue
 assert journal A2_4_Milo_hola_go = 1
-assert item gold_001 >= 38
+assert item gold_001 >= 1219
 dbg autodialogue guided service:travel
 waitfor line "Autodialogue: done" timeout 120
 waitfor line "Autodialogue: done: OK" timeout 1

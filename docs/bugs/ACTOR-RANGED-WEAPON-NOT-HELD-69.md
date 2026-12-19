@@ -62,7 +62,7 @@ Entries that are probably the same fault seen another way, or that may share its
 
 - Possibly related: [ACTOR-RANGED-COMBAT-MISSING-66](ACTOR-RANGED-COMBAT-MISSING-66.md) (open): People and creatures that carry a bow, crossbow or thrown weapon fight hand to hand or with a melee weapon. Why: The shooting was added there; the weapon in the hand is still the melee choice.
 - Possibly related: [NPC-BOW-RIGHT-HAND-69](NPC-BOW-RIGHT-HAND-69.md) (open): A bow carried by a person or creature is placed on the right hand: the original attaches a bow to the left hand's weapon bone. Why: Which hand a bow hangs on can only be seen once a bow is held at all.
-- Possibly related: [NPC-WEAPON-MESH-33](NPC-WEAPON-MESH-33.md) (open): NPCs hold no weapons or shields; combat uses them unseen. Why: The ranged weapons of people are part of what this entry asks to be shown in hand.
+- Possibly related: [NPC-WEAPON-MESH-33](NPC-WEAPON-MESH-33.md) (fixed in v0.0.69-dev6): NPCs hold no weapons or shields; combat uses them unseen. Why: The ranged weapons of people are part of what this entry asks to be shown in hand.
 
 ## Bugs in the same category
 
@@ -215,6 +215,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [GAENOR-ATTACKS-AT-START-67](GAENOR-ATTACKS-AT-START-67.md): Two Gaenors, one of them at level 50, attack a new player in the Temple Courtyard
 - [GETRESIST-ABILITIES-LEFT-OUT-74](GETRESIST-ABILITIES-LEFT-OUT-74.md): GetResistFire, GetResistFrost and the other resistance functions leave out an actor's always-active spells, so a Nord reads Resist Frost 0
 - [GUARD-ORDER-DEAD-SPAWNED-TARGET-72](GUARD-ORDER-DEAD-SPAWNED-TARGET-72.md): Guards who helped kill a creature brought in by the debug spawn command start a fight against its body again every second
+- [GUARD-PURSUIT-ENDS-FAR-AFTER-SEEN-PICK-75](GUARD-PURSUIT-ENDS-FAR-AFTER-SEEN-PICK-75.md): A guard marked as pursuing after a seen lockpick try sometimes walks away and never reaches the player
 - [GUARD-STUCK-FACING-WALL-70](GUARD-STUCK-FACING-WALL-70.md): A guard in Seyda Neen stands stuck facing a house wall by its door
 - [GUARD-WALK-REGRESSION-62](GUARD-WALK-REGRESSION-62.md): The guard at the start turns on the spot on his way to his post beside the door and then stands in the player's route into the Census and Excise Office
 - [GUARDS-FIGHT-EACH-OTHER-65](GUARDS-FIGHT-EACH-OTHER-65.md): Two guards who come after the player in Seyda Neen start fighting each other

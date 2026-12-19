@@ -1,0 +1,48 @@
+#% macro 1
+#% what: Two of Sul-Matuul's three tokens taken in Kogoruhn's Dome of Pollock's Eve: the House Dagoth cup from its table and the corprus weepings beside it, with the use key
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri6560f30638 interior base cell "Kogoruhn, Dome of Pollock's Eve" local 3663.6 4009.3 17329.4 ref 381682 object misc_goblet_dagoth
+#% place: map ri6560f30638 interior base cell "Kogoruhn, Dome of Pollock's Eve" local 4069.0 4444.0 17255.0 ref 381681 object ingred_corprus_weepings_01
+#% expect: item misc_goblet_dagoth = 1; item ingred_corprus_weepings_01 = 1; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 35 (Morrowind.esm, quest A2_6_Incarnate). Sul-Matuul's Warrior's Test asks
+# for three tokens (DIAL "Third trial" INFO 31828326972765523739: misc_goblet_dagoth, shadow_shield and
+# ingred_corprus_weepings_01, one each). Two lie in the Dome of Pollock's Eve: the cup (MISC misc_goblet_dagoth "House
+# Dagoth cup", reference 381682) and corprus weepings (INGR ingred_corprus_weepings_01, reference 381681), neither owned
+# nor scripted, so each is taken as any item and moves no journal index. Stages cup and weepings: each walked to and
+# taken with the use key (dbg interact ... walk path), a fight on the way fought first.
+echo ladder cup: the House Dagoth cup taken from its table in the Dome of Pollock's Eve
+dbg logtofile r35-cup
+assert map ri6560f30638
+assert item misc_goblet_dagoth = 0
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 381682 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: item taken" timeout 1
+waitfor item misc_goblet_dagoth = 1 timeout 10
+dbg screenshot cup-taken
+echo ladder weepings: the corprus weepings taken beside the cup in the Dome of Pollock's Eve
+dbg logtofile r35-weepings
+assert map ri6560f30638
+assert item ingred_corprus_weepings_01 = 0
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 381681 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: item taken" timeout 1
+waitfor item ingred_corprus_weepings_01 = 1 timeout 10
+dbg screenshot weepings-taken
+assert health > 0

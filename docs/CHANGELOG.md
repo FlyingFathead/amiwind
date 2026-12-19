@@ -1,10 +1,13 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.75-dev2 (18 December 2026)._
+_Last updated with AmiWind v0.0.75-dev5 (19 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.75-dev5: fifth snapshot of v0.0.75, 19 December 2026](#v0075-dev5-fifth-snapshot-of-v0075-19-december-2026)
+- [v0.0.75-dev4: fourth snapshot of v0.0.75, 19 December 2026](#v0075-dev4-fourth-snapshot-of-v0075-19-december-2026)
+- [v0.0.75-dev3: third snapshot of v0.0.75, 18 December 2026](#v0075-dev3-third-snapshot-of-v0075-18-december-2026)
 - [v0.0.75-dev2: second snapshot of v0.0.75, 18 December 2026](#v0075-dev2-second-snapshot-of-v0075-18-december-2026)
 - [v0.0.75-dev1: first snapshot of v0.0.75, 18 December 2026](#v0075-dev1-first-snapshot-of-v0075-18-december-2026)
 - [v0.0.74: In Good Company, 17 December 2026](#v0074-in-good-company-17-december-2026)
@@ -281,6 +284,138 @@ _Last updated with AmiWind v0.0.75-dev2 (18 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.75-dev5: fifth snapshot of v0.0.75, 19 December 2026
+
+The fifth development snapshot of v0.0.75 ([release notes](releases/notes/RELEASE-v0.0.75-dev5.md)). Emulator presets:
+`AmiWind-v0.0.75-dev5-FS-UAE.fs-uae` and `AmiWind-v0.0.75-dev5-WinUAE.uae`, both with 32 MB of Fast RAM. Each change below
+is tested and gated; none of this snapshot's own changes is seen in play yet. This snapshot is mostly automated play and
+the walk that drives it; there is no engine change for the game itself, and the game changes of v0.0.75-dev4 stand.
+
+**New**
+
+- A scripted walk that stops short within the use key's own reach of its target (a door 56, a person or creature 72,
+  anything else 48) uses the target when the use key's focus from where the player stands is it; a walk to a load door
+  is planned to the middle of the door's use box, not to its placed point; a hinged door with no box of its own is aimed
+  at with the crosshair positions a door in the way gets. Not seen in play yet.
+- The opening from a complete restart takes the release papers once the census office's own script has laid them, and
+  `dbg autoheal` drinks its potion through the inventory window's own keys
+  ([AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md)). Not seen in play yet.
+- The macro library refuses a declared shortcut that no step runs; 85 rows were corrected
+  ([MACROS.md](MACROS.md)). Builder only.
+- The main quest is walked and ridden further: rung 8 earns its two levels by the player's own jumps, one gold ledger
+  runs over the whole ladder at the asked prices with the thugs' gear looted and sold, rungs 35 and 36 walk the camp to
+  Kogoruhn over the map borders and buy the potions for Dagoth Ulen, and rung 37 goes down through Kogoruhn's lower halls
+  to the Shadow Shield on foot ([the main quest's page](macros/quest-main.md)). Not seen in play yet.
+
+**Seen in play on the v0.0.75-dev4 image** (before this snapshot): the save and load round trips by their state digest, in
+one place and across a change of map, and the lock journeys (a chest, a shack, the doors, a lockpick try seen by a guard
+and a probe in a tomb). The opening, the Levitate ascent and the run from the Bonebiter orders stopped on that image;
+this snapshot's walker changes aim at them and are not passes.
+
+**Known**
+
+- The Known list of [v0.0.75-dev4](releases/notes/RELEASE-v0.0.75-dev4.md#known-in-this-build) stands, adjusted in the
+  [release notes](releases/notes/RELEASE-v0.0.75-dev5.md#known-in-this-build). New, open: the lock status line is drawn
+  over the HUD's place line when the place line is long
+  ([LOCK-STATUS-LINE-OVERLAPS-PLACE-LINE-75](bugs/LOCK-STATUS-LINE-OVERLAPS-PLACE-LINE-75.md)) and a guard marked as
+  pursuing after a seen lockpick try sometimes walks away
+  ([GUARD-PURSUIT-ENDS-FAR-AFTER-SEEN-PICK-75](bugs/GUARD-PURSUIT-ENDS-FAR-AFTER-SEEN-PICK-75.md)).
+
+## v0.0.75-dev4: fourth snapshot of v0.0.75, 19 December 2026
+
+The fourth development snapshot of v0.0.75 ([release notes](releases/notes/RELEASE-v0.0.75-dev4.md)). Emulator presets:
+`AmiWind-v0.0.75-dev4-FS-UAE.fs-uae` and `AmiWind-v0.0.75-dev4-WinUAE.uae`, both with 32 MB of Fast RAM. Each change below
+is tested and gated; none of this snapshot's own changes is seen in play yet.
+
+**New**
+
+- Every area change frees the old area's models, a room is freed in full on leaving it and the player's own parts are
+  kept, so coming into a room by its back door keeps the frame rate
+  ([FIGHT-FRAMES-REOPEN-MODELS-74](bugs/FIGHT-FRAMES-REOPEN-MODELS-74.md);
+  [PERSISTENCE_AND_STREAMING.md](PERSISTENCE_AND_STREAMING.md)). Not seen in play yet.
+- The lockpick and the probe are drawn in the hand; the action line under the view says `E: Open` or `E: Unlock`,
+  `Pick lock` or `Disarm trap` with the tool readied, `Locked, level N` and `Trapped`, and `You don't have a lockpick.`;
+  every prompt names its bound key and the weapon box shows a readied tool
+  ([FOCUS-BOX-NO-TRAPPED-WORD-75](bugs/FOCUS-BOX-NO-TRAPPED-WORD-75.md); [INVENTORY.md](INVENTORY.md)). Not seen in play yet.
+- A merchant's owned containers and shelf items are on its Barter page, and a trade plays its sound
+  ([DIALOGUE_FEATURES.md](DIALOGUE_FEATURES.md)). Not seen in play yet.
+- A load keeps the save's actor changes, gives back the creatures of the save's levelled points instead of rolling them
+  again, and reads every package a save can write (255, where it read 64); the headroom table of what a save holds
+  ([SAVEGAME_PLAN.md](SAVEGAME_PLAN.md#headroom-every-count-a-save-holds-against-the-most-the-game-reaches-v0075)). Not seen
+  in play yet.
+- Debug tools: `dbg watchpace` and the Live Feed's live and watch probe for a watchable run; `dbg barter buy` and
+  `dbg barter sell`, `dbg inventory use` and `dbg inventory equip`, and `dbg magic select` through the windows' own keys
+  ([AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md); [LIVE_FEED.md](LIVE_FEED.md)). Not seen in play yet.
+- The build checks every lock, key, trap and owner against the original game's masters. Builder only.
+- The main quest's rungs 1, 2, 7 and 9 to 30, 32 and 33 are walked and ridden with no teleport, its purchases go through
+  the Barter page, the walk holds while a script's message box is up, the opening's door legs end on the next scene, a
+  detour that can no longer reach its target ends as blocked and names who stands in the way
+  ([the main quest's page](macros/quest-main.md)). Not seen in play yet.
+
+**Known**
+
+- The Known list of [v0.0.75-dev3](releases/notes/RELEASE-v0.0.75-dev3.md#known-in-this-build) stands, adjusted in the
+  [release notes](releases/notes/RELEASE-v0.0.75-dev4.md#known-in-this-build): the room slowdown was seen again on the
+  v0.0.75-dev3 image and reopened, and this snapshot's fix is not seen in play yet; a trapped container's name saying
+  "Trapped" is fixed in source and not seen in play yet; locked containers opening to the pick and the key and trapped
+  doors and containers springing their trap were seen in play on the v0.0.75-dev3 image for the parts run. New, open: two
+  chests locked by a key alone open without it
+  ([CONTAINER-KEY-ONLY-LOCK-OPENS-75](bugs/CONTAINER-KEY-ONLY-LOCK-OPENS-75.md)) and picking a door that a script locked is
+  no trespass ([DOOR-OWNER-OPEN-IN-DATA-NOT-CARRIED-75](bugs/DOOR-OWNER-OPEN-IN-DATA-NOT-CARRIED-75.md)).
+
+## v0.0.75-dev3: third snapshot of v0.0.75, 18 December 2026
+
+The third development snapshot of v0.0.75 ([release notes](releases/notes/RELEASE-v0.0.75-dev3.md)). Emulator presets:
+`AmiWind-v0.0.75-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.75-dev3-WinUAE.uae`, both with 32 MB of Fast RAM. Each change below
+is tested and gated; none of this snapshot's own changes is seen in play yet.
+
+**New**
+
+- The silt striders of Seyda Neen and Balmora offer their own destinations with the fare and the hours
+  ([BALMORA-STRIDER-TOWN-TABLE-ONLY-75](bugs/BALMORA-STRIDER-TOWN-TABLE-ONLY-75.md)). Not seen in play yet.
+- Every activation (a door, a container, a person, an item, a cast, an attack) ends the player's Invisibility, and a worn
+  item's broken Invisibility stays off through a load while every other worn effect keeps its magnitude
+  ([INVISIBILITY-NEVER-BROKEN-75](bugs/INVISIBILITY-NEVER-BROKEN-75.md); [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md)). Not seen in
+  play yet.
+- Transactions as in the original: travel fares by disposition, Mercantile and companions, asked for while the conversation
+  is open; a merchant's limited gold, paid out of and into and restocked a day later, kept in the save; a typed offer and
+  haggling on the barter pages, prices held at three quarters of the value, a creature merchant at the base price, a worn
+  thing by its condition; restocking wares never used up; stolen goods taken back; a bribe's gold given to the person
+  ([TRAVEL-FARE-NOT-AS-ORIGINAL-75](bugs/TRAVEL-FARE-NOT-AS-ORIGINAL-75.md);
+  [DIALOGUE_FEATURES.md](DIALOGUE_FEATURES.md)). Not seen in play yet.
+- Maximum magicka and fatigue follow changed attributes
+  ([MWSCRIPT-DERIVED-MAXIMA-NOT-FOLLOWED-68](bugs/MWSCRIPT-DERIVED-MAXIMA-NOT-FOLLOWED-68.md)). Not seen in play yet.
+- Levitate's rings are drawn under the feet while it lasts, and the Levitation potion, scroll and spell checks run as a
+  player plays them ([MAGIC_EFFECTS.md](MAGIC_EFFECTS.md)). Not seen in play yet.
+- The player's kept models no longer split the model cache, so a room's people are read once instead of every frame
+  ([FIGHT-FRAMES-REOPEN-MODELS-74](bugs/FIGHT-FRAMES-REOPEN-MODELS-74.md)). Not seen in play yet.
+- `dbg noclip on` and `dbg noclip off`, and `dbg noclip use` shows the use line in noclip. Not seen in play yet.
+- Debug tools: `dbg completegamerestart [skipintro]`, `dbg menudelay` and `dbg charactermenu` start a new game from the
+  console and play the opening as rung 0 of the main quest; `dbg savegame`, `dbg loadgame`, `dbg quicksave`,
+  `dbg quickload`, their file NAME forms and `dbg savecheck` save, load and compare the game's state
+  ([AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md)). Not seen in play yet.
+- The main quest's first rungs and rungs 28 to 36 are walked without a teleport inside their maps: the debug walk crosses
+  map borders and cells with no path grid, steps round only drawn actors, opens a hinged door in its way and plans again
+  without a blocked link, and a run is judged played only when nothing stood in for the player
+  ([the main quest's page](macros/quest-main.md)). The automatic fight keeps clear of companions, waits while the
+  player is knocked down and takes on an enemy in its line ([COMBAT.md](COMBAT.md)). Not seen in play yet.
+- Library entries and data: the lockpick and trap journeys, the gym's probe check and the Pelagiad containers journey; a
+  proof level for every seen-in-play claim, read by the roadmap, the feature list and the register; the tries ledger and
+  the macro headers with the runs of the v0.0.75-dev1 and dev2 images ([MACROS.md](MACROS.md)). Builder and documentation
+  only.
+- Seen in play on the v0.0.75-dev2 image by the automated runs: the main quest's legs from the Urshilaku burial caverns to
+  Caius Cosades' recall, the save after Nibani Maesa's test, lockpicking (a chest, a refused lock, a door, a pick seen by a
+  guard, a pick wearing out) and traps (a trapped urn, a probe disarming the gym's trapped box).
+
+**Known**
+
+- The Known list of [v0.0.75-dev2](releases/notes/RELEASE-v0.0.75-dev2.md#known-in-this-build) stands, adjusted in the
+  [release notes](releases/notes/RELEASE-v0.0.75-dev3.md#known-in-this-build): the striders, Invisibility, the maximum
+  magicka and fatigue, the room slowdown and the transaction faults are fixed in source and not seen in play yet; the save
+  refused after Nibani Maesa's test, trapped doors and containers opening without their trap and locked containers never
+  opening are confirmed in play on the v0.0.75-dev2 image. New: a trapped container's name does not say "Trapped"
+  ([FOCUS-BOX-NO-TRAPPED-WORD-75](bugs/FOCUS-BOX-NO-TRAPPED-WORD-75.md)).
 
 ## v0.0.75-dev2: second snapshot of v0.0.75, 18 December 2026
 

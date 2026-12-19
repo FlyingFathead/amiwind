@@ -8,6 +8,7 @@
 #include "aw_activated.h"
 #include "aw_hinged_door.h"
 #include "aw_msgbox.h"
+#include "aw_textdef.h"
 /* OPENING-TUTORIAL-KEYS-65 (aw_textdef.c sets it): SOURCE's text defines filled in with the bound keys; NULL in fixtures */
 int (*aw_opening_defines)(const char *source,char *out,int capacity);
 static int route_started,route_failed,route_done;
@@ -498,9 +499,12 @@ int AW_OpeningTick(void)
         aw_story.census_timer+=dt;
         if(aw_story.census_timer>1){
             /* OPENING-TUTORIAL-KEYS-65: the bound activate key (the text defines, aw_textdef.c), E only without them */
-            static char line[96];const char *say="E: read your papers, then take them to the captain.";
-            if(aw_opening_defines && aw_opening_defines("^ActionActivate: read your papers, then take them to the captain.",
-                                                        line,sizeof(line)))say=line;
+            static char line[96];const char *say=line;
+            /* PROMPT-KEYS-BOUND-75: without the text defines, the bound use key too (aw_textdef.c), never a fixed E */
+            if(!(aw_opening_defines && aw_opening_defines("^ActionActivate: read your papers, then take them to the captain.",
+                                                          line,sizeof(line))) &&
+               !AW_TextUsePrompt("read your papers, then take them to the captain.",line,sizeof(line)))
+                say="Read your papers, then take them to the captain.";
             AW_UISubtitle("Registration",say,8);aw_story.census=-1;aw_story.census_timer=0;
         }
     }else if(aw_story.census==-1 && !AW_Papers() && !aw_story.captain && near_actor(6)<45 && AW_SpeechRemaining()<=0){
@@ -568,16 +572,22 @@ static edict_t *opening_target(void)
     }
     return target;
 }
+/* PROMPT-KEYS-BOUND-75: the opening's prompts as every other, the key first and the one bound to the use command
+ * (aw_textdef.c AW_TextUsePrompt): "E: Talk", "E: Read", "E: Take ring"; before, "Talk: E" and the like with a fixed E */
+static const char *opening_use(const char *word){
+    static char line[32];
+    return AW_TextUsePrompt(word,line,sizeof(line))?line:word;
+}
 int AW_OpeningHint(const char **name,const char **action)
 {
     edict_t *target=opening_target();eval_t *v;int ref;
     if(!target)return 0;
     if(target==AW_IntroRole(6) || target==AW_IntroRole(7) || target==AW_IntroRole(8)){
-        *name=pr_strings+target->v.netname;*action="Talk: E";return 1;
+        *name=pr_strings+target->v.netname;*action=opening_use("Talk");return 1;
     }
     v=GetEdictFieldValue(target,"aw_ref");ref=(int)v->_float;
-    if(ref==AW_REF_CENSUS_PAPERS){*name="Identification papers";*action="Read: E";}
-    else{*name="Barrel";*action=AW_CourtyardRingAvailable()?"Take ring: E":"Empty";}
+    if(ref==AW_REF_CENSUS_PAPERS){*name="Identification papers";*action=opening_use("Read");}
+    else{*name="Barrel";*action=AW_CourtyardRingAvailable()?opening_use("Take ring"):"Empty";}
     return 1;
 }
 /* The census hall door (AW_REF_CENSUS_HALL_DOOR, DOOR "chargen door hall": lock level 100, no

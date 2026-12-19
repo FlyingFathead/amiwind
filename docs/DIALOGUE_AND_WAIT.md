@@ -1,6 +1,6 @@
 # Dialogue, character confirmation and waiting — v0.0.23-dev4
 
-_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
+_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -99,8 +99,20 @@ Options > Prefs > **Name labels** (saved setting `aw_name_labels`, console `dbg 
 chooses how the thing under the crosshair is named. It covers doors, people and creatures, items, containers, plants
 and the other things the activate key uses.
 
-- **AmiWind** (default, `aw_name_labels 1`): the title and the way to use the target ("(E: Talk)", "(Open: E)",
-  "(E: Take)", "(E: Pick)", "(Enter: E)") show only below the viewport, on the right. No box is drawn over the view.
+- **AmiWind** (default, `aw_name_labels 1`): the title and the way to use the target ("(E: Talk)", "(E: Open)",
+  "(E: Take)", "(E: Pick)", "(E: Enter)") show only below the viewport, on the right. No box is drawn over the view.
+  Every such line names its key first, the one bound to Activate in Options > Controls (E by default): rebound to F,
+  the lines read "(F: Talk)", "(F: Take)"; with nothing bound, "(Use: Take)" (v0.0.75; before, a fixed "E", and a
+  load door's "(Enter: E)" had the key last).
+  A locked or trapped door or container also gets a status line under the action, in the words of the Morrowind
+  box: "(Locked, level 50)", "(Trapped)" or "(Locked, level 50, trapped)" (v0.0.75; the original shows both whatever
+  the player's Security). When there is room below the view for the action line only, the status line is left out.
+  Since v0.0.75 the action line of such a door or container names the key first and then one word, as every other
+  prompt: "(E: Open)" (a hinged door that stands open: "(E: Close)"; before, "(Open: E)", "(Close: E)" and a bare
+  "(Locked)"), "(E: Unlock)" while the player carries its key (its use unlocks it and disarms its trap), and the attack
+  key's "(Mouse1: Pick lock)" with a lockpick readied on a locked one or "(Mouse1: Disarm trap)" with a probe readied
+  on a trapped one (both keys named as bound in Options > Controls: E and Mouse1 by default). An unlocked load door
+  reads "(E: Enter)".
 - **Morrowind** (`aw_name_labels 0`): only the original's framed box over the view, for every kind of target, with an
   item's or container's weight, value and lock level; nothing is drawn below the view. The box is sized from the
   measured width of its text in the font it is drawn with, plus padding, and a line wider than the screen wraps onto
@@ -112,7 +124,7 @@ Reset to defaults (Options > Controls) sets the AmiWind style again.
 
 Targeting uses a 96-unit solid-world/entity ray,
 not the broad greeting cone. Walls and other solid entities block it. Menus,
-reading and character selectors suppress it. Identification is independent of speech availability/cooldowns; `(Talk: E)` is
+reading and character selectors suppress it. Identification is independent of speech availability/cooldowns; `(E: Talk)` is
 shown only when a supported manual greeting can target that same NPC.
 
 The name-entry caret is a drawn vertical line. In the appearance screen, click

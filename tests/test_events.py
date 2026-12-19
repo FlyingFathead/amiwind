@@ -286,7 +286,9 @@ class SwitchOnly(unittest.TestCase):
                      'Journal notice (text: ', 'Journal entry (id: ', 'Quest status (id: ',
                      # PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74
                      'Message box (by ', 'Message box notice (by ', 'Message box button (by ', 'Dialogue opened (by ',
-                     'Dialogue topic (speaker: ', 'Dialogue choice (speaker: ', 'Attack (attacker: '):
+                     'Dialogue topic (speaker: ', 'Dialogue choice (speaker: ', 'Attack (attacker: ',
+                     # TRANSACTIONS-AS-ORIGINAL-75
+                     'Barter offer (speaker: '):
             self.assertIn('Event: ' + text, header, text)
             self.assertIn(text, events, text)
         self.assertIn('Con_Printf("Event: %s\\n",text);', events)

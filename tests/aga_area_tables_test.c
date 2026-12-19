@@ -68,6 +68,25 @@ static icon_t icons[MAXC];static int nicons;
 /* LOCKED-CONTAINERS-NEVER-OPEN-67: "L room ref key" (key "-": none), a container's key from its area record */
 typedef struct {int room;unsigned ref;char key[40];} area_key_t;
 static area_key_t keys[MAXC];static int nkeys;
+/* OWNED-FACTION-RANK-GLOBAL-IGNORED-67: "O room ref rank global stolen" (global "-": none): the rank an owning faction
+ * asks and the global that frees the container, from its area's owned row (phase 2) or focus.awf's owner list (phase
+ * 1), and whether a take is stolen for the stand-in's player: a member of rank 3, rent_x at 1, rent_y at 0.
+ * CONTAINER-KEY-ONLY-LOCK-OPENS-75: "X room ref lock": the lock now of a container of the loaded room */
+typedef struct {int room,rank,stolen;unsigned ref;char global[40];} owner_rule_t;
+static owner_rule_t rules[MAXC];static int nrules;
+typedef struct {int room,lock,key_only;unsigned ref;} lock_now_t;
+/* KEY-ONLY-LOCK-PICKABLE-75: a script's lock change on container CHANGED_REF (its level CHANGED_LEVEL), the stand-in
+ * of the world change list's (aw_cstrip.c sets AW_ObjectLockLevel in the game) */
+int AW_ContainerKeyOnly(unsigned reference);   /* aw_security.h */
+static unsigned changed_ref;static int changed_level;
+static int changed_lock(unsigned reference,int original){return reference==changed_ref?changed_level:original;}
+static lock_now_t locks[MAXC];static int nlocks;
+static int asked_rank,asked_calls;static char asked_global[40];
+static int member_of_rank_3(const char *owner,int faction,int rank,const char *global){
+    (void)owner;asked_calls++;asked_rank=rank;snprintf(asked_global,sizeof(asked_global),"%s",global);
+    if(global[0])return strcmp(global,"rent_x")!=0;      /* rent_x is 1: freed; rent_y is 0 */
+    return !faction || rank>3;
+}
 static void expectations(void){
     char path[512],kind[4];FILE *f;int i;
     snprintf(path,sizeof(path),"%s/expect.txt",folder);
@@ -84,6 +103,11 @@ static void expectations(void){
             assert(fscanf(f,"%39s %d %d %d",k->id,&k->w,&k->h,&k->first)==4);
         }else if(!strcmp(kind,"L")){area_key_t *k=&keys[nkeys++];
             assert(fscanf(f,"%d %u %39s",&k->room,&k->ref,k->key)==3);
+        }else if(!strcmp(kind,"O")){owner_rule_t *o=&rules[nrules++];
+            assert(fscanf(f,"%d %u %d %39s %d",&o->room,&o->ref,&o->rank,o->global,&o->stolen)==5);
+            if(!strcmp(o->global,"-"))o->global[0]=0;
+        }else if(!strcmp(kind,"X")){lock_now_t *x=&locks[nlocks++];
+            assert(fscanf(f,"%d %u %d %d",&x->room,&x->ref,&x->lock,&x->key_only)==4);
         }else assert(0);
     }
     fclose(f);
@@ -116,6 +140,46 @@ static void ask(int room){
             assert(AW_ContainerChange(c->ref,c->id[0],-1,1)==1);
             assert(AW_LedgerStolenCount(&aw_ledger,c->id[0],c->owner,c->faction)==before+1);
             assert(AW_ContainerChange(c->ref,c->id[0],1,0)==1);
+            /* OWNED-FACTION-RANK-GLOBAL-IGNORED-67: with the crime layer's answer (a member of rank 3; rent_x 1, rent_y
+             * 0) the take is stolen only while its owner holds it: the rank and global read from the same table */
+            for(j=0;j<nrules;j++)if(rules[j].ref==c->ref){
+                int calls=asked_calls;
+                before=AW_LedgerStolenCount(&aw_ledger,c->id[0],c->owner,c->faction);
+                aw_owner_holds=member_of_rank_3;
+                assert(AW_ContainerChange(c->ref,c->id[0],-1,1)==1);
+                aw_owner_holds=NULL;
+                if(asked_calls!=calls+1 || asked_rank!=rules[j].rank || strcmp(asked_global,rules[j].global) ||
+                   AW_LedgerStolenCount(&aw_ledger,c->id[0],c->owner,c->faction)!=before+rules[j].stolen){
+                    printf("container %u (room %d): asked %d, rank %d, global \"%s\", stolen %d (expected rank %d, \"%s\", "
+                           "%d)\n",c->ref,room,asked_calls-calls,asked_rank,asked_global,
+                           AW_LedgerStolenCount(&aw_ledger,c->id[0],c->owner,c->faction)-before,rules[j].rank,
+                           rules[j].global,rules[j].stolen);
+                    assert(0);
+                }
+                assert(AW_ContainerChange(c->ref,c->id[0],1,0)==1);
+            }
+        }
+    }
+    /* CONTAINER-KEY-ONLY-LOCK-OPENS-75: a container's lock now among the loaded room's rows: its level, 1 for the one
+     * that holds level 0 and names a key (the original locks it: OpenMW 0.53 cellref.cpp), 0 for one without either.
+     * Fails on the code before: 1002 read 0 and opened without its key */
+    for(i=0;i<nlocks && room>=0;i++){
+        int lock;
+        if(locks[i].room!=room)continue;
+        if((lock=AW_PlacedContainerLock(locks[i].ref))!=locks[i].lock){
+            printf("container %u (room %d): lock %d, expected %d\n",locks[i].ref,room,lock,locks[i].lock);assert(0);}
+        /* KEY-ONLY-LOCK-PICKABLE-75: the one held by its key alone is so (no pick opens it); a script's lock change on
+         * it ends that (the change list's level: the stand-in); one with a level never is. Fails on the code before:
+         * no such answer (the pick tried it at 1) */
+        if(AW_ContainerKeyOnly(locks[i].ref)!=locks[i].key_only){
+            printf("container %u (room %d): key-only %d, expected %d\n",locks[i].ref,room,
+                   AW_ContainerKeyOnly(locks[i].ref),locks[i].key_only);assert(0);}
+        if(locks[i].key_only){
+            aw_container_lock=changed_lock;changed_ref=locks[i].ref;changed_level=30;
+            assert(!AW_ContainerKeyOnly(locks[i].ref) && AW_PlacedContainerLock(locks[i].ref)==30);
+            changed_level=0;assert(!AW_ContainerKeyOnly(locks[i].ref) && AW_PlacedContainerLock(locks[i].ref)==0);
+            aw_container_lock=NULL;changed_ref=0;
+            assert(AW_ContainerKeyOnly(locks[i].ref));
         }
     }
     for(i=0;i<nitems && room<0;i++){
@@ -162,7 +226,7 @@ int main(int argc,char **argv){
     unsigned long s[6],t[6];int rooms[8],nrooms=0,i,j;
     assert(argc==2);folder=argv[1];
     expectations();
-    assert(nconts>=3 && nitems>=3 && nplaced>=1 && nicons>=1);
+    assert(nconts>=3 && nitems>=3 && nplaced>=1 && nicons>=1 && nrules>=4 && nlocks>=3);
     for(i=0;i<nconts;i++){for(j=0;j<nrooms;j++)if(rooms[j]==conts[i].room)break;if(j==nrooms)rooms[nrooms++]=conts[i].room;}
     assert(nrooms>=3);
     aw_ledger_on=1;AW_LedgerClear(&aw_ledger);AW_StateReset();

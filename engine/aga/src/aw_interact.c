@@ -14,9 +14,18 @@
  * With the word path (DBG-PATHFIND-73) the walk follows the scene's path grids (aw_pathfind.h, aw_pathfind.c): the
  * route is planned at the KEYS stage, ROUTE walks its points one by one by the same keys (the view turned to each,
  * the strafe keys' move aside for a person or creature in the way, once round a blocked link), then the WALK stage
- * takes the last stretch straight to the target. No grid in the player's or the target's cell or room: no route,
- * named (auto: the teleport). Every done line ends with the route's kind: straight, grid (the points walked), teleport
- * or teleport fallback.
+ * takes the last stretch straight to the target. Outdoors the cells without a grid are passed over and the grids of
+ * the others used; none with a grid: straight toward the target, as toward another map (MSQ-FULL-GAMEPLAY-NO-
+ * SHORTCUTS-75). No grid in the room: no route, named (auto: the teleport). Every done line ends with the route's
+ * kind: straight, grid (the points walked), teleport or teleport fallback.
+ * OVER THE MAP BORDERS (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): a target placed in the open world on another map, the
+ * player outdoors, is walked to (walk, run and auto; aw_interact.h AW_InteractFarWay): its place converted into the
+ * scene's units (the conversion holds past the scene's ground), the route planned toward it (a long way one window of
+ * 4 x 4 cells at a time, aw_pathfind.h AW_RouteWindowGoal), else FAR walks straight toward it, until the engine's own
+ * handoff at the map border loads the next map (aw_scene.c AW_SceneTick, as for a player: his place, view and speed
+ * kept). CROSS waits for that map, checks it is the handoff (outdoors, his place kept: AW_InteractCrossVerdict; a room
+ * or a jump ends the run by name, a refused handoff too) and the KEYS stage plans again from there. A run to a target
+ * of this scene crosses the same way when its walk takes it over a border. Only tp and auto ever teleport.
  * ORBIT (DBG-INTERACT-PLACE-POINT-CROUCH-74; interact, and goto ... auto, on an object the use key's focus can hold,
  * unless the word noorbit): when the face's focus is not the object after its aim points, the run goes round it as a
  * player does (aw_interact.h "the orbit"): on rings round its middle, a stand every AW_IX_ORBIT_STEP degrees, reached by
@@ -43,6 +52,7 @@
 #include "aw_move.h"         /* the sneak stance and its drawn eye (DBG-INTERACT-PLACE-POINT-CROUCH-74) */
 #include "aw_effects.h"      /* the player's active magic effects (DBG-INTERACT-NOTICE-READS-NOTHING-74) */
 #include "aw_statswin.h"     /* the attribute and skill names an effect's words take */
+#include "aw_actors.h"       /* a being a script moved: its change row (DBG-INTERACT-MOVED-ACTOR-HOME-PLACEMENT-75) */
 
 int AW_SceneStarting(void);                                   /* aw_scene.c */
 /* aw_ui.c: the count of notice lines shown so far and the newest one's text (DBG-INTERACT-NOTICE-READS-NOTHING-74) */
@@ -67,8 +77,7 @@ extern int (*aw_combat_input_locked)(void);   /* aw_intro.c, set by aw_combat.c:
 void (*aw_interact_frame)(usercmd_t *cmd);                    /* aw_debug.c walkto_move calls it; NULL: nothing runs */
 
 static const char ids_path[]="tp-ids.lut";
-#define IX_TALK_REACH 72      /* a person's or creature's use reach (aw_scene.c AW_NPCTarget) */
-#define IX_TALK_STOP 48       /* the walk to a person or creature stops this close (eye to its box) */
+#define IX_TALK_STOP 48      /* the walk to a person or creature stops this close (eye to its box) */
 #define IX_THING_STOP 56      /* ... to an object, at most (and within its use reach) */
 #define IX_KEYS_WAIT 60.0     /* seconds the run waits for the game to get the keys */
 #define IX_JOIN_WAIT 3.0      /* seconds a person or creature of this scene may take to join it (aw_actors.c) */
@@ -78,9 +87,17 @@ static const char ids_path[]="tp-ids.lut";
 #define IX_FACE_SECONDS 0.25
 #define IX_PICK_MAX 512       /* an id's placements looked through for the one in this scene */
 #define IX_DOWN_WAIT 60.0     /* seconds the run waits for the player to get up (knocked down or out, or paralysed) */
-enum {IX_OFF,IX_KEYS,IX_WALK,IX_TP,IX_FACE,IX_USED,IX_ROUTE,IX_ORBIT};
+#define IX_PLANS_MAX 64       /* route plans a run makes at most (one per window and map border) */
+#define IX_DETOURS_MAX 4      /* route links a run leaves out at most (DBG-GOTO-SEYDA-GRID-LINK-SOUTH-75) */
+#define IX_PLAN_GAIN 256.0f   /* a window's plan again only when the last one brought it this much nearer (flat) */
+enum {IX_OFF,IX_KEYS,IX_WALK,IX_TP,IX_FACE,IX_USED,IX_ROUTE,IX_ORBIT,IX_FLYPLAN,IX_FLY,IX_FAR,IX_CROSS,IX_DOOR};
 static const char *const stage_words[]={"off","waiting for the game","walking","teleporting","facing it","watching the use",
-                                         "walking the path grid route","going round it for the use key's focus"};
+                                         "walking the path grid route","going round it for the use key's focus",
+                                         "choosing the flight's route","flying",
+                                         "walking toward its map","at the map border, the next map loading",
+                                         "opening a door in the way"};
+#define IX_FLY_PLAN_STEP 4    /* flight routes traced a frame while one is chosen (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75) */
+#define IX_FLY_CLEAR 2.0f     /* the flight's end this far over the target's feet beyond the player's own eye height */
 /* the orbit's own steps: the strafe to a stand, the crosshair positions there, the sneak key's change of stance */
 enum {ORB_NONE,ORB_MOVE,ORB_SWEEP,ORB_STANCE,ORB_DONE};
 #define IX_STANCE_WAIT 1.5    /* seconds the sneak key may take to change the stance */
@@ -120,12 +137,19 @@ static struct {
     char aim_scene[64];              /* an object's aim point is measured once a scene (its placement does not move) */
     int path,route,leg,legs,seams,points_walked,sidesteps,retries,retried,evade_side,avoiding;
     double evade_until,walk_began;
+    /* INTERACT-WALK-BLOCKED-BY-WANDERER-75: the waits at this point and in the whole run for a person or creature in the
+     * way (aw_pathfind.h AW_RouteStallNext), its edict, where it stood, the wait's start, the back key's and its end */
+    int waits,all_waits,wait_ent;
+    float wait_from[3];
+    double wait_began,wait_back_until,wait_until;
     /* ROUTE-POINT-REACH-CUTS-CORNER-74: the route point held (its leg + 1, 0 none) because the way on to the next one
      * was not in sight within the reach; the least distance to it so far and when it last came nearer */
     int hold_leg;float hold_best;double hold_at;
     char route_why[192];             /* why there is no route, or why the walk gave way to the teleport */
     /* DBG-TP-DOOR-REACH-MISMATCH-74: when the player went down (0 up) and how often in this run */
     double down_at;int downs;
+    /* OPENING-PLAYED-FROM-RESTART-75: when a script's message box came up over the walk (0 none) and how many came */
+    double box_at;int boxes;
     /* the orbit (DBG-INTERACT-PLACE-POINT-CROUCH-74): its rings and stands (aw_interact.h), its step (ORB_*), the stand
      * walked to, the crosshair position, the stance asked for and the step after it, its middle and box, the degrees
      * gone round from the ring's start, positions tried; the sneak key held (aw_sneak_toggle 0) and the toggled sneak
@@ -136,6 +160,45 @@ static struct {
     float orb_mid[3],orb_lo[3],orb_hi[3],orb_theta,orb_last[2];
     double orb_began,orb_at,orb_settled,orb_quiet;
     char orb_found[96],orb_why[192];
+    /* over the map borders (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): the run may cross (a target in the open world, the
+     * player in it), its target is on another map now, the last plan's goal was a window's; the plans made, the grid
+     * route walked in any of them, the route totals over them, the way left at the last plan; the player's last global
+     * place (the original's units) and the maps crossed */
+    int cross,far,window,plans,grid_used,crossings,global_ok,all_legs,all_points,all_seams;
+    float plan_left,last_global[3];
+    char cross_from[64],cross_path[160];
+    /* DBG-GOTO-SEYDA-GRID-LINK-SOUTH-75: the route's links left out after they stayed blocked, the plan made for one
+     * (past the window's gain rule) and the last one's words */
+    int detours,detour;
+    char detour_words[192];
+    /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: the last grid plan reached the grid point nearest the target (1) */
+    int nearest_before;
+    /* the flight (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75): its route's points and count, the leg flown, the next route
+     * to trace, dbg levitate's own effect seen on the player, the way flown, the height at the start, the last line's
+     * time, the route's words and the straight line's blocker (for a refusal) */
+    float fly_legs[AW_IX_FLY_LEGS][3],fly_flown,fly_last[3],fly_from_z,fly_speed;
+    int fly_count,fly_leg,fly_k,fly_debug;
+    double fly_said,fly_began;
+    char fly_words[128],fly_why[192];
+    /* DBG-GOTO-HINGED-DOOR-NAMED-MAP-74: a hinged door in the walk's way (DOOR): its reference and words, the point the
+     * walk was going to, the stage it goes back to, the crosshair position tried, aiming (0) or watching (1), the uses
+     * of the key on it, the back key said, the clock of the last step and of the stop; the doors opened in the run */
+    unsigned long door_ref;
+    char door_words[192];
+    float door_to[3];
+    int door_from,door_k,door_phase,door_uses,door_backed,doors;
+    double door_at,door_began;
+    /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: the walk stopped short within the use key's reach and its focus was the
+     * target from there (aw_interact.h AW_InteractStallUse): how far from it, that reach, what was in the way */
+    int stall_used;
+    float stall_at,stall_reach;
+    char stall_what[96];
+    /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the plan went to a load door's use box (aw_interact.h AW_InteractPlanGoal),
+     * said once a run */
+    int plan_box;
+    /* OPENING-PLAYED-FROM-RESTART-75: the crosshair positions tried on a hinged door target with no box of its own
+     * (aw_interact.h AW_InteractHingedAim), from its first */
+    int hinge_try;
 } ix;
 
 static edict_t *player(void){
@@ -144,7 +207,9 @@ static edict_t *player(void){
 }
 static const char *verb(void){return ix.use?"interact":"goto";}
 static const char *run_kind(void){
-    return ix.teleported?"teleport-assisted":ix.route==IX_RK_GRID?"waypoint-assisted":"full gameplay";
+    /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: a flight on dbg levitate's own effect proves no Levitate of the game's */
+    return ix.teleported?"teleport-assisted":ix.fly_debug?"debug-assisted (dbg levitate)":
+           ix.route==IX_RK_GRID || ix.grid_used?"waypoint-assisted":"full gameplay";
 }
 static const char *kind_word(int k){return k>=0 && k<AW_TPI_KINDS?kind_words[k]:kind_words[0];}
 static const char *layer_word(int l){return l>=0 && l<4?layer_words[l]:layer_words[3];}
@@ -182,6 +247,10 @@ int AW_InteractPlaceWords(char *out,int size){
     return 1;
 }
 static void stop_run_key(void){if(ix.run_held){Cbuf_AddText("-speed\n");ix.run_held=0;}}
+/* run: the player's own Shift (+speed), pressed once a run (a walk over the map borders starts its walks again) */
+static void run_key(void){if(ix.how==AW_IX_RUN && !ix.run_held){Cbuf_AddText("+speed\n");ix.run_held=1;}}
+/* the use key's own command, pressed and released: the one place a run sends it (the face's use, a door in the way) */
+static void press_use(void){Cbuf_AddText("+aw_use\n-aw_use\n");}
 /* DBG-INTERACT-PLACE-POINT-CROUCH-74: the sneak key as the player presses it (cl_input.c IN_SneakDown): once to change
  * the stance (aw_sneak_toggle 1, the default), held down or let go (0) */
 static void sneak_key(int down){
@@ -199,18 +268,40 @@ static void stop_sneak_key(void){
 }
 /* the way the run took: straight, grid (its points walked), teleport or teleport fallback (and why) */
 static void route_words(char *out,int size){
-    if(ix.teleported && ix.how==AW_IX_TP)Q_snprintf(out,size,"teleport");
-    else if(ix.teleported)Q_snprintf(out,size,"teleport fallback (%s%s)",ix.route==IX_RK_GRID?"after the grid route: ":"",
-                                     ix.route_why[0]?ix.route_why:"the walk could not get there");
-    else if(ix.route==IX_RK_NONE)Q_snprintf(out,size,"none");
-    else if(ix.route==IX_RK_GRID)
+    if(ix.how==AW_IX_FLY)Q_snprintf(out,size,"flight %s, %ld units flown in %ld s",ix.fly_words[0]?ix.fly_words:
+                                    "not started",(long)ix.fly_flown,ix.fly_began?(long)(realtime-ix.fly_began):0L);
+    else if(ix.teleported && ix.how==AW_IX_TP)Q_snprintf(out,size,"teleport");
+    else if(ix.teleported)Q_snprintf(out,size,"teleport fallback (%s%s)",ix.route==IX_RK_GRID || ix.grid_used?
+                                     "after the grid route: ":"",ix.route_why[0]?ix.route_why:"the walk could not get there");
+    else if(ix.route==IX_RK_NONE && !ix.grid_used)Q_snprintf(out,size,"none");
+    else if(ix.route==IX_RK_GRID || ix.grid_used)
         Q_snprintf(out,size,"grid, %d of %d points walked, %d seam%s, %d side step%s, %d time%s round",
-                   ix.points_walked,ix.legs,ix.seams,ix.seams==1?"":"s",ix.sidesteps,ix.sidesteps==1?"":"s",
+                   ix.all_points,ix.all_legs,ix.all_seams,ix.all_seams==1?"":"s",ix.sidesteps,ix.sidesteps==1?"":"s",
                    ix.retries,ix.retries==1?"":"s");
     else Q_snprintf(out,size,"straight%s%s%s",ix.path?" (":"",ix.path?ix.route_why[0]?ix.route_why:
                     "the target nearer than the path grid":"",ix.path?")":"");
-    if(ix.path && ix.route!=IX_RK_GRID && ix.sidesteps)
+    if(ix.path && ix.route!=IX_RK_GRID && !ix.grid_used && ix.sidesteps)
         Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d side step%s",ix.sidesteps,ix.sidesteps==1?"":"s");
+    /* INTERACT-WALK-BLOCKED-BY-WANDERER-75: the waits for someone in the way */
+    if(ix.all_waits)Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d wait%s for someone in the way",
+                               ix.all_waits,ix.all_waits==1?"":"s");
+    /* OPENING-PLAYED-FROM-RESTART-75: the scripts' message boxes the walk waited for */
+    if(ix.boxes)Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d message box%s waited for",ix.boxes,
+                           ix.boxes==1?"":"es");
+    /* DBG-GOTO-HINGED-DOOR-NAMED-MAP-74: the hinged doors opened on the way by the use key */
+    if(ix.doors)Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d door%s opened on the way",ix.doors,
+                           ix.doors==1?"":"s");
+    /* DBG-GOTO-SEYDA-GRID-LINK-SOUTH-75: the route's links left out after they stayed blocked */
+    if(ix.detours)Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d blocked link%s left out",ix.detours,
+                             ix.detours==1?"":"s");
+    /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: faced from where the walk stopped short, the use key's focus on it there */
+    if(ix.stall_used)
+        Q_snprintf(out+strlen(out),size-(int)strlen(out),", the walk stopped %ld from it (in the way: %s) within the use "
+                   "key's reach %ld, its focus on it from there",(long)ix.stall_at,ix.stall_what,(long)ix.stall_reach);
+    /* over the map borders: the plans and the maps walked through (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) */
+    if(ix.plans>1)Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d plans",ix.plans);
+    if(ix.crossings)Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d map border%s walked over (%s)",ix.crossings,
+                               ix.crossings==1?"":"s",ix.cross_path);
     /* the orbit round it (DBG-INTERACT-PLACE-POINT-CROUCH-74): where it found the focus, or how far it went */
     if(ix.orb && ix.orb_found[0])
         Q_snprintf(out+strlen(out),size-(int)strlen(out),", orbit: the focus at %s after %d crosshair position%s",
@@ -227,6 +318,7 @@ static void finish(const char *outcome,const char *detail){
     say("%s: done: %s: %s %s; at %s; %s; route %s",verb(),outcome,ix.label,detail,place,run_kind(),route);
     ix.stage=IX_OFF;aw_interact_frame=NULL;
     AW_PathfindFree();
+    AW_PathfindLeaveOutClear();
 }
 static void fail(const char *reason,const char *fmt,...){
     char detail[640],outcome[64];va_list ap;
@@ -384,16 +476,22 @@ static int aim_now(void){
 }
 /* the eye the view is drawn from and the use key's focus looks from: lower while sneaking (aw_move.h AW_MoveEyeDrop) */
 static void eye_of(edict_t *p,float *eye){VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2]-AW_MoveEyeDrop(p);}
-static float use_reach(void){return ix.being?(float)IX_TALK_REACH:AW_ActivateDistance();}
+/* the use key's own reach for it (aw_interact.h AW_InteractUseReach): a person's or creature's 72, a door's 56, anything
+ * else the activate distance (48). LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: up to v0.0.75-dev5 a door's was taken as 48
+ * here, while the use key reaches a door from 56 */
+static float use_reach(void){return AW_InteractUseReach(ix.being,ix.kind==AW_TPI_DOOR,AW_ActivateDistance());}
+static int is_it(unsigned aimed){return aimed && (aimed==ix.reference || aimed==AW_InteractRefOther(ix.reference));}
 /* DBG-TP-DOOR-REACH-MISMATCH-74: how far it is from EYE, the one measure of the walk, the face and their lines, and the
  * one dbg tp id gives (aw_tpplaces.c tpid_aim): a measured object's box where the line from the eye to its point nearest
  * the eye enters it (aw_listbox.h AW_BoxAim), whichever crosshair point the face is trying; else the aim point less its
  * half width (AW_TpReach). Before, the face measured to the crosshair point it tried last: a door 16 from the eye was
  * called 49 away, out of reach. */
 static float reach_of(const float *eye){
-    float nearest[3];
+    float nearest[3],placed[3];
     if(!ix.being && ix.measured)return AW_BoxAim(eye,ix.box_centre,(const float (*)[3])ix.box_axis,nearest);
-    return AW_TpReach(eye,ix.aim,ix.half);
+    /* OPENING-PLAYED-FROM-RESTART-75: a hinged door's crosshair positions (face_frame) are directions of the view, not
+     * its place: its distance stays its placed point's */
+    return AW_TpReach(eye,!ix.being && ix.hinge_try && here(placed)?placed:ix.aim,ix.half);
 }
 /* the player knocked down or out, or paralysed (aw_combat.c input_locked): his controls locked, his eye near the floor
  * while down */
@@ -444,14 +542,38 @@ static void no_stand(edict_t *p){
          "the view tilted at most %d down or %d up",by<0?-by:by,by<0?"below":"above",(long)use_reach(),AW_IX_TILT_DOWN,
          AW_IX_TILT_UP);
 }
-/* what the player's box meets right ahead on the way to TO (the walk's stall) */
-static const char *walk_blocker(edict_t *p,const float *to){
-    vec3_t end,d;trace_t t;float len;edict_t *e;
+/* the box's look ahead at a stall: its move IX_AHEAD units toward TO on the level (walk_blocker, door_next); 0 when TO
+ * is overhead or underfoot */
+#define IX_AHEAD 24.f
+static int box_ahead(edict_t *p,const float *to,vec3_t end,trace_t *t){
+    vec3_t d;float len;
     VectorSubtract(to,p->v.origin,d);d[2]=0;len=(float)sqrt(DotProduct(d,d));
-    if(len<1)return "nothing (it is overhead or underfoot)";
-    VectorCopy(p->v.origin,end);end[0]+=d[0]/len*24;end[1]+=d[1]/len*24;
-    t=SV_Move(p->v.origin,p->v.mins,p->v.maxs,end,MOVE_NORMAL,p);
+    if(len<1)return 0;
+    VectorCopy(p->v.origin,end);end[0]+=d[0]/len*IX_AHEAD;end[1]+=d[1]/len*IX_AHEAD;
+    *t=SV_Move(p->v.origin,p->v.mins,p->v.maxs,end,MOVE_NORMAL,p);
+    return 1;
+}
+/* DBG-GOTO-HINGED-DOOR-NAMED-MAP-74: the hinged door that move meets first, 1 with its row (aw_hinged_door.h). A room's
+ * door is a placement of its map with no entity, so the trace meets the world there: each door's own collision is
+ * asked, and the door counts when the box meets it no later than the trace stops (aw_interact.h AW_InteractDoorFirst) */
+static int door_in_way(edict_t *p,const vec3_t end,const trace_t *t,aw_hinged_way_t *w){
+    if(t->fraction>=1 && !t->startsolid)return 0;
+    if(!AW_HingedDoorInWay(p->v.origin,p->v.mins,p->v.maxs,end,w))return 0;
+    return AW_InteractDoorFirst(w->fraction,t->startsolid?0:t->fraction);
+}
+static void way_door_words(const aw_hinged_way_t *w,char *out,int size){
+    aw_ix_door_t d;
+    d.name=w->name;d.key=w->key;d.trap=w->trap;d.reference=w->reference;d.amount=w->amount;d.dir=w->dir;
+    d.locked=w->locked;d.level=w->level;d.story_lock=w->story_lock;d.key_carried=w->key_carried;
+    AW_InteractDoorWords(&d,out,size);
+}
+/* what the player's box meets right ahead on the way to TO (the walk's stall): a hinged door by its name, reference,
+ * pose and lock (DBG-GOTO-HINGED-DOOR-NAMED-MAP-74), never as the map; else the map or the entity */
+static const char *walk_blocker(edict_t *p,const float *to){
+    static char door[192];vec3_t end;trace_t t;edict_t *e;aw_hinged_way_t w;
+    if(!box_ahead(p,to,end,&t))return "nothing (it is overhead or underfoot)";
     if(t.fraction>=1)return "nothing in the box's way (a step too high, a slope, or the controls held)";
+    if(door_in_way(p,end,&t,&w)){way_door_words(&w,door,(int)sizeof(door));return door;}
     e=t.ent;
     if(!e || e==sv.edicts)return "the map (a wall or a fixed shape)";
     if(e->v.netname && pr_strings[e->v.netname])return pr_strings+e->v.netname;
@@ -459,6 +581,23 @@ static const char *walk_blocker(edict_t *p,const float *to){
 }
 static int game_has_keys(void){
     return key_dest==key_game && cls.signon==SIGNONS && !AW_SceneStarting() && !strcmp(AW_RemoteScreen(),"game");
+}
+/* ---- over the map borders (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) ---- */
+static int outdoors(void){
+    long cx=0,cy=0;char cell[64];const char *region=NULL;
+    return AW_HudPlayerCell(&cx,&cy,cell,sizeof(cell),&region)==1;
+}
+/* a target of the open world in this scene's units: the conversion holds past the scene's ground (aw_world.c) */
+static int far_point(float *out){return !ix.map[0] && AW_SourceToWorld(sv.name,ix.point,out);}
+/* the next map loading or in play while an outdoor run walks: the map border's handoff (aw_scene.c AW_SceneTick, a
+ * level change that keeps the player's place, view and speed), or a door, a script, a load: CROSS waits for the scene
+ * and tells which (cross_frame). 0 when the run may not cross or the scene is the walk's own */
+static int cross_now(void){
+    if(!ix.cross || AW_PlayerDead())return 0;
+    if(!AW_SceneStarting() && cls.signon==SIGNONS && !strcmp(sv.name,ix.scene))return 0;
+    Q_snprintf(ix.cross_from,sizeof(ix.cross_from),"%s",ix.scene);
+    stage(IX_CROSS);
+    return 1;
 }
 static void set_view(edict_t *p,int tell_server){
     float eye[3],yaw=cl.viewangles[1],pitch;
@@ -514,7 +653,8 @@ static void to_face(edict_t *p,const char *how){
         return;
     }
     if(ix.kind==AW_TPI_PERSON && ix.disposition<0)ix.disposition=AW_MwscriptSpeakerDisposition(ix.id,ix.reference,-1);
-    ix.aim_try=0;ix.backing=0;
+    if(ix.hinge_try && !ix.measured)here(ix.aim);   /* a hinged door's crosshair positions from the first again */
+    ix.aim_try=0;ix.hinge_try=0;ix.backing=0;
     set_view(p,1);
     eye_of(p,eye);
     place_words(p,place,sizeof(place));
@@ -546,7 +686,7 @@ static void start_walk(edict_t *p){
     place_words(p,place,sizeof(place));
     AW_InteractWalkStart(&ix.walk,realtime);
     VectorCopy(p->v.origin,ix.last);ix.walked=0;ix.cell_known=0;ix.cell_at=0;ix.walk_began=realtime;
-    if(ix.how==AW_IX_RUN){Cbuf_AddText("+speed\n");ix.run_held=1;}
+    run_key();
     say("%s: walk%s to %s from %s",verb(),ix.how==AW_IX_RUN?" (running)":"",ix.label,place);
     stage(IX_WALK);
 }
@@ -556,6 +696,8 @@ static void start_walk(edict_t *p){
 static void track(edict_t *p){
     float d[3];
     VectorSubtract(p->v.origin,ix.last,d);d[2]=0;ix.walked+=(float)sqrt(DotProduct(d,d));VectorCopy(p->v.origin,ix.last);
+    /* the global place a map border's handoff keeps (cross_frame checks it) */
+    if(ix.cross && AW_WorldToSource(sv.name,p->v.origin,ix.last_global))ix.global_ok=1;
     if(realtime>=ix.cell_at){
         long cx=0,cy=0;char cell[64];const char *region=NULL;
         ix.cell_at=realtime+0.5;
@@ -577,19 +719,74 @@ static void face_way(edict_t *p,const float *to){
     cl.viewangles[0]=0;cl.viewangles[2]=0;
 }
 static float walk_speed(void){return cl_forwardspeed.value*(ix.run_held?cl_movespeedkey.value:1);}
-/* a stalled stretch of a path run, once: forward and to the open side for AW_PF_EVADE_SECONDS (OpenMW obstacle.cpp's
- * evasion, the side the player's box can move to, the right first); 0 when it already went round (then it is
- * blocked) or the run walks no path */
-static int go_round(edict_t *p,const float *to,const char *what){
+/* a stalled stretch of a path run: forward and to the open side for AW_PF_EVADE_SECONDS (OpenMW obstacle.cpp's
+ * evasion, the side the player's box can move to, the right first). INTERACT-WALK-BLOCKED-BY-WANDERER-75: round a
+ * person or creature that is not fighting (BEING, its edict, on BEING_SIDE: aw_pathfind.c AW_PathfindBeingAhead) the
+ * sides are judged past it, by the walls and fixed shapes, away from it first, else round its far side (aw_pathfind.h
+ * AW_RouteEvadeSideRound) */
+static void go_round(edict_t *p,const float *to,const char *what,int being,int being_side){
     int right,left;char place[256];
-    if(!ix.path || ix.retried)return 0;
-    right=AW_PathfindSideOpen(p,to,1);left=AW_PathfindSideOpen(p,to,-1);
-    ix.evade_side=AW_RouteEvadeSide(right,left);
-    ix.evade_until=realtime+AW_PF_EVADE_SECONDS;ix.retried=1;ix.retries++;
+    right=AW_PathfindSideOpen(p,to,1,being);left=AW_PathfindSideOpen(p,to,-1,being);
+    ix.evade_side=AW_RouteEvadeSideRound(right,left,being_side);
+    ix.evade_until=realtime+AW_PF_EVADE_SECONDS;ix.retried++;ix.retries++;
     place_words(p,place,sizeof(place));
-    say("%s: no nearer for a second and a half, in the way: %s; once round it to the %s (right %s, left %s); at %s",
-        verb(),what,ix.evade_side>0?"right":"left",right?"open":"shut",left?"open":"shut",place);
-    return 1;
+    say("%s: no nearer for a second and a half, in the way: %s; %s round it to the %s (right %s, left %s%s%s); at %s",
+        verb(),what,ix.retried>1?"again":"once",ix.evade_side>0?"right":"left",right?"open":"shut",left?"open":"shut",
+        being_side?
+        ", by the walls; it stands on the ":"",being_side>0?"right":being_side<0?"left":"",place);
+}
+/* INTERACT-WALK-BLOCKED-BY-WANDERER-75: a stalled stretch with a person or creature in the way that is not fighting:
+ * a step back and a wait for it to step off the way, AW_PF_WAITS times a point at most (aw_pathfind.h
+ * AW_RouteStallNext) */
+static void wait_for(edict_t *p,const char *what,int being){
+    edict_t *e=EDICT_NUM(being);char place[256];
+    ix.waits++;ix.all_waits++;ix.wait_ent=being;VectorCopy(e->v.origin,ix.wait_from);
+    ix.wait_began=realtime;ix.wait_back_until=realtime+AW_PF_WAIT_BACK_SECONDS;
+    ix.wait_until=realtime+AW_PF_WAIT_SECONDS;
+    place_words(p,place,sizeof(place));
+    say("%s: no nearer for a second and a half, in the way: %s; a step back and a wait of at most %ld s for it to "
+        "step off the way (wait %d of %d at this point); at %s",verb(),what,(long)AW_PF_WAIT_SECONDS,ix.waits,
+        AW_PF_WAITS,place);
+}
+/* while waiting: the back key for AW_PF_WAIT_BACK_SECONDS, then no key, the view on the way; it ends when the one
+ * waited for is off the way to TO or has moved (aw_pathfind.h AW_RouteWaitOver) or is gone, or at AW_PF_WAIT_SECONDS,
+ * and the walk goes on, its stall's count started again */
+static int waiting(edict_t *p,const float *to,usercmd_t *cmd){
+    edict_t *e;float self[2],dest[2],at[2],from[2],clear,moved[2];int off;char place[256];
+    if(!ix.wait_until)return 0;
+    face_way(p,to);
+    cmd->forwardmove=realtime<ix.wait_back_until?-walk_speed():0;cmd->sidemove=0;cmd->upmove=0;
+    if(realtime<ix.wait_back_until)return 1;
+    e=ix.wait_ent>0 && ix.wait_ent<sv.num_edicts?EDICT_NUM(ix.wait_ent):NULL;
+    off=!e || e->free;
+    if(!off){
+        self[0]=p->v.origin[0];self[1]=p->v.origin[1];dest[0]=to[0];dest[1]=to[1];
+        at[0]=e->v.origin[0];at[1]=e->v.origin[1];from[0]=ix.wait_from[0];from[1]=ix.wait_from[1];
+        clear=p->v.maxs[0]+(e->v.maxs[0]>=1?e->v.maxs[0]:AW_PERSON_HALF_X)+AW_PF_GAP;
+        off=AW_RouteWaitOver(self,dest,at,from,clear);
+    }
+    if(!off && realtime<ix.wait_until)return 1;
+    moved[0]=e?e->v.origin[0]-ix.wait_from[0]:0;moved[1]=e?e->v.origin[1]-ix.wait_from[1]:0;
+    place_words(p,place,sizeof(place));
+    say("%s: %s after %ld s (it moved %ld); on; at %s",verb(),off?"it stepped off the way or moved":
+        "still in the way",
+        (long)(realtime-ix.wait_began),(long)sqrt(moved[0]*moved[0]+moved[1]*moved[1]),place);
+    ix.wait_until=0;
+    AW_InteractWalkStart(&ix.walk,realtime);
+    return 0;
+}
+/* a stalled stretch of a path run, its next step (aw_pathfind.h AW_RouteStallNext): once round, a wait for a person
+ * or creature in the way that is not fighting, again round; 0 when none is left (then it is blocked, by name) or the
+ * run walks no path */
+static int stall_next(edict_t *p,const float *to,const char *what){
+    int side=0,being;
+    if(!ix.path)return 0;
+    being=AW_PathfindBeingAhead(p,to,ix.being?ix.edict:0,&side);
+    switch(AW_RouteStallNext(being>0,ix.waits,ix.retried)){
+    case AW_PF_STALL_ROUND:go_round(p,to,what,being,being>0?side:0);return 1;
+    case AW_PF_STALL_WAIT:wait_for(p,what,being);return 1;
+    }
+    return 0;
 }
 /* while going round: the forward and strafe keys, the view on the way; its end starts the stall's count again */
 static int going_round(edict_t *p,const float *to,usercmd_t *cmd){
@@ -614,62 +811,273 @@ static void steer(edict_t *p,const float *to,float goal_distance,usercmd_t *cmd)
     }
     cmd->forwardmove=speed*move[1];cmd->sidemove=speed*move[0];
 }
+/* ---- a hinged door in the walk's way (DBG-GOTO-HINGED-DOOR-NAMED-MAP-74) ---- */
+/* the view on the door: toward the point the walk was going to, turned and tilted to crosshair position door_k */
+static void door_view(edict_t *p){
+    float turn=0,tilt=0;
+    AW_InteractDoorAim(ix.door_k,&turn,&tilt);
+    face_way(p,ix.door_to);V_StopPitchDrift();
+    cl.viewangles[1]+=turn;cl.viewangles[0]=tilt;
+}
+/* a stall at a hinged door, met as a player meets one (aw_interact.h AW_InteractDoorNext): shut or closing and his use
+ * gets through it: the crosshair on it, the use key, and the walk on once it stands open (DOOR); opening already: the
+ * same watch; locked or trapped: the walk stops there, by name (auto: the stall goes on to its stop and the teleport, as
+ * for anything in the way). 0 when no door is in the way, it is the target itself, it stands open, or the use key was
+ * tried on it AW_IX_WAYDOOR_USES times (then the stall goes on as before: round it, then blocked, the door named) */
+static int door_next(edict_t *p,const float *to){
+    vec3_t end;trace_t t;aw_hinged_way_t w;int next,stop;char place[256];
+    if(!box_ahead(p,to,end,&t) || !door_in_way(p,end,&t,&w))return 0;
+    if((unsigned long)w.reference==ix.reference || (unsigned long)w.reference==AW_InteractRefOther(ix.reference))return 0;
+    if((unsigned long)w.reference!=ix.door_ref){ix.door_ref=w.reference;ix.door_uses=0;}
+    next=AW_InteractDoorNext(w.amount,w.dir,w.passes,w.trapped,ix.door_uses);
+    if(next==AW_IX_WAYDOOR_PASS || next==AW_IX_WAYDOOR_TRIED)return 0;
+    stop=next==AW_IX_WAYDOOR_LOCKED || next==AW_IX_WAYDOOR_TRAPPED;
+    if(stop && ix.how==AW_IX_AUTO)return 0;
+    way_door_words(&w,ix.door_words,(int)sizeof(ix.door_words));
+    place_words(p,place,sizeof(place));
+    if(stop){
+        stop_run_key();
+        say("%s: no nearer for a second and a half, in the way: %s; %s: the walk stops here; at %s",verb(),ix.door_words,
+            next==AW_IX_WAYDOOR_LOCKED?"locked to the player":"its trap would go off on the player",place);
+        fail("blocked","a %s door in the way, %ld short of the walk's next point: %s",next==AW_IX_WAYDOOR_LOCKED?
+             "locked":"trapped",(long)flat_to(p,to),ix.door_words);
+        return 1;
+    }
+    say("%s: no nearer for a second and a half, in the way: %s; %s; at %s",verb(),ix.door_words,
+        next==AW_IX_WAYDOOR_WAIT?"it is opening: watched till it stands open":"the crosshair on it and the use key",place);
+    ix.door_from=ix.stage;VectorCopy(to,ix.door_to);ix.door_k=0;ix.door_backed=0;
+    ix.door_phase=next==AW_IX_WAYDOOR_WAIT;
+    stage(IX_DOOR);
+    ix.door_at=ix.door_began=realtime;
+    return 1;
+}
+/* DOOR: the door in the walk's way opened as a player opens one: the crosshair moved over it till the use key's focus is
+ * that door (aw_interact.h AW_InteractDoorAim; the view rests IX_FACE_FRAMES frames at each position), the use key's
+ * own command, then watched: the back key while it holds against the player in its swing, and the walk back on once it
+ * stands open (its stall's count started again). No turn AW_IX_WAYDOOR_QUIET s after a use (a trap, a script or its
+ * lock took it): the key again, AW_IX_WAYDOOR_USES uses at most. Named when the focus is never that door, the uses do
+ * not open it, or it does not stand open AW_IX_WAYDOOR_SECONDS after the use */
+static void door_frame(edict_t *p,usercmd_t *cmd){
+    float amount=0;int dir=0,held=0,focus;unsigned aimed=0;char place[256];
+    if(!game_has_keys() || strcmp(sv.name,ix.scene) || AW_PlayerDead()){
+        fail("interrupted","stopped at the door in the way: %s",AW_PlayerDead()?"the player died":
+             strcmp(sv.name,ix.scene)?"the scene changed":"a window or the console opened");
+        return;
+    }
+    cmd->forwardmove=0;cmd->sidemove=0;cmd->upmove=0;
+    if(!AW_HingedDoorPose((unsigned)ix.door_ref,&amount,&dir,&held)){
+        fail("blocked","the door in the way, reference %lu, is no longer in this scene",ix.door_ref);
+        return;
+    }
+    if(!ix.door_phase){
+        if(ix.door_k>=AW_IX_WAYDOOR_AIMS){
+            fail("blocked","the use key's focus was not that door at any of %d crosshair positions from here: %s",
+                 AW_IX_WAYDOOR_AIMS,ix.door_words);
+            return;
+        }
+        door_view(p);
+        if(++ix.frames<IX_FACE_FRAMES || realtime<ix.door_at+IX_FACE_SECONDS)return;
+        focus=AW_SceneFocusKind();
+        if(focus==AW_FOCUS_HINGED)AW_HingedDoorAimed(&aimed,NULL,NULL,0,NULL,NULL,NULL);
+        if((unsigned long)aimed!=ix.door_ref){ix.door_k++;ix.frames=0;ix.door_at=realtime;return;}
+        place_words(p,place,sizeof(place));
+        say("%s: use on the door in the way: the focus is it (a hinged door), crosshair position %d of %d; the use key's "
+            "command; at %s",verb(),ix.door_k+1,AW_IX_WAYDOOR_AIMS,place);
+        press_use();
+        ix.door_uses++;ix.door_phase=1;ix.door_at=realtime;
+        return;
+    }
+    door_view(p);
+    if(!dir && amount>=AW_IX_WAYDOOR_OPEN){
+        ix.doors++;
+        place_words(p,place,sizeof(place));
+        say("%s: the door in the way stands open after %.1f s (reference %lu); on; at %s",verb(),realtime-ix.door_began,
+            ix.door_ref,place);
+        stage(ix.door_from);
+        AW_InteractWalkStart(&ix.walk,realtime);ix.evade_until=0;ix.avoiding=0;
+        return;
+    }
+    if(dir>0){
+        if(held){
+            if(!ix.door_backed){
+                ix.door_backed=1;
+                place_words(p,place,sizeof(place));
+                say("%s: the door in the way holds against the player in its swing: the back key; at %s",verb(),place);
+            }
+            cmd->forwardmove=-walk_speed();
+        }
+        if(realtime>ix.door_at+AW_IX_WAYDOOR_SECONDS)
+            fail("blocked","the door in the way did not stand open %ld s after the use (%ld of 90 degrees%s): %s",
+                 (long)AW_IX_WAYDOOR_SECONDS,(long)amount,held?", held against the player":"",ix.door_words);
+        return;
+    }
+    if(realtime<ix.door_at+AW_IX_WAYDOOR_QUIET)return;
+    if(ix.door_uses>=AW_IX_WAYDOOR_USES){
+        fail("blocked","the use key on the door in the way %d times did not open it: %s",ix.door_uses,ix.door_words);
+        return;
+    }
+    place_words(p,place,sizeof(place));
+    say("%s: the door in the way did not turn %.2f s after the use (a trap, a script or its lock took it): the use key "
+        "again; at %s",verb(),AW_IX_WAYDOOR_QUIET,place);
+    ix.door_phase=0;ix.frames=0;ix.door_at=realtime;
+}
 /* KEYS of a path run: the route over the scene's path grids (aw_pathfind.c); none (no grid in the player's or the
  * target's cell or room) is a named failure, or the teleport for auto; straight when the target is nearer than the
  * grid (OpenMW's rule); the first point left out when the player already stands past it and the way to the second
  * is clear (the same) */
 static void plan_route(edict_t *p){
-    float feet[3],goal[3],global[3],*goal_global=NULL;aw_pf_plan_t plan;char about[192],first[48],last[48];int kind;
-    const aw_pf_step_t *a,*b;
+    float feet[3],goal[3],global[3],from[3],win[3],door[3],*goal_global=NULL,left;aw_pf_plan_t plan;
+    char about[192],first[48],last[48];
+    int kind,cut=0,was_detour=ix.detour;const aw_pf_step_t *a,*b;
     feet_of(p,feet);
-    if(!here(goal)){fail("missing reference","is not in this scene now");return;}
-    if(ix.being){
-        edict_t *e=being_now(goal);
-        if(e){VectorCopy(e->v.origin,goal);goal[2]+=e->v.mins[2];}
+    if(ix.far){
+        if(!far_point(goal)){fail("not reached","its place cannot be put in the units of %s",sv.name);return;}
+    }else{
+        if(!here(goal)){fail("missing reference","is not in this scene now");return;}
+        if(ix.being){
+            edict_t *e=being_now(goal);
+            if(e){VectorCopy(e->v.origin,goal);goal[2]+=e->v.mins[2];}
+        }else if(AW_InteractPlanGoal(ix.measured && ix.box_from==IX_BOX_DOOR && !strcmp(ix.aim_scene,sv.name),goal,
+                                     ix.lo,ix.hi,door)){
+            /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a load door by its use box's middle, never its placed point (a yurt's
+             * door is placed at the yurt's middle, its flap on its side): the route ends at the grid point nearest
+             * the door itself */
+            if(!ix.plan_box)
+                say("%s: path: planned to its use box's middle, %ld from its placed point: the door the use key takes",
+                    verb(),(long)sqrt((door[0]-goal[0])*(door[0]-goal[0])+(door[1]-goal[1])*(door[1]-goal[1])));
+            ix.plan_box=1;
+            VectorCopy(door,goal);
+        }
     }
-    if(!ix.map[0] && AW_WorldToSource(sv.name,goal,global))goal_global=global;
+    /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a plan after a window's or a map border's walks on only when the last one
+     * brought it nearer (no plan round in a circle); else straight toward it */
+    left=(float)sqrt((goal[0]-feet[0])*(goal[0]-feet[0])+(goal[1]-feet[1])*(goal[1]-feet[1]));
+    if(ix.plans && !ix.detour && (ix.far || ix.window || ix.crossings) &&
+       (left>ix.plan_left-IX_PLAN_GAIN || ix.plans>=IX_PLANS_MAX)){
+        say("%s: path: %s (%ld from it, %ld at the last plan); straight toward it",verb(),ix.plans>=IX_PLANS_MAX?
+            "as many plans as a run makes":"the last plan brought it no nearer",(long)left,(long)ix.plan_left);
+        ix.window=0;
+        if(ix.far)stage(IX_FAR);
+        return;
+    }
+    ix.plan_left=left;ix.plans++;ix.detour=0;
+    if(!ix.map[0] && AW_WorldToSource(sv.name,goal,global)){
+        goal_global=global;
+        /* a long way: this window's end (aw_pathfind.h AW_RouteWindowGoal), the next plan from there */
+        if(AW_WorldToSource(sv.name,feet,from) && (cut=AW_RouteWindowGoal(from,global,win))!=0){
+            VectorCopy(win,global);AW_SourceToWorld(sv.name,global,goal);
+        }
+    }
+    ix.window=cut;
     kind=AW_PathfindPlan(feet,goal,goal_global,&plan,ix.route_why,sizeof(ix.route_why),about,sizeof(about));
+    if(kind==AW_PF_ROUTE_NONE && (ix.far || cut || plan.no_grid)){
+        /* toward another map or past the window, or outdoors no grid in any cell from here to the target: no grid
+         * route is no end; the straight walk goes on (FAR, or the WALK stage the keys began) until the handoff, the
+         * target in reach or the walk stops by name */
+        say("%s: path: no route in %s toward it (%s); straight toward it",verb(),sv.name,ix.route_why);
+        ix.window=0;
+        if(ix.far)stage(IX_FAR);
+        return;
+    }
     if(kind==AW_PF_ROUTE_NONE){
         stop_run_key();ix.route=IX_RK_NONE;
         if(ix.how==AW_IX_AUTO){say("%s: no route: %s; teleport-assisted",verb(),ix.route_why);to_teleport();return;}
+        /* DBG-GOTO-SEYDA-GRID-LINK-SOUTH-75: no way left without the blocked links: blocked, by the last one */
+        if(ix.detours){fail("blocked","%s; no other way over the path grid: %s",ix.detour_words,ix.route_why);return;}
         fail("no route","%s",ix.route_why);return;
     }
     if(kind==AW_PF_ROUTE_STRAIGHT){
         Q_snprintf(ix.route_why,sizeof(ix.route_why),"the target nearer than the path grid's points");
-        say("%s: path: straight, the target is nearer than the path grid's points (%s)",verb(),about);return;
+        say("%s: path: straight, the target is nearer than the path grid's points (%s)",verb(),about);
+        ix.window=0;
+        if(ix.far)stage(IX_FAR);
+        return;
     }
+    /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: a detour's plan that lost the grid point nearest the target (the one before
+     * reached it): the only way on is the left-out link, blocked by what is in it, by name (aw_pathfind.h
+     * AW_RouteDetourBlocked); never its partial route and a straight walk into the map */
+    if(!ix.far && !cut && AW_RouteDetourBlocked(was_detour,ix.nearest_before,plan.end_nearest)){
+        stop_run_key();
+        if(ix.how==AW_IX_AUTO){
+            say("%s: %s; the grid point nearest the target is reached only through it; teleport-assisted",verb(),
+                ix.detour_words);
+            to_teleport();return;
+        }
+        fail("blocked","%s; no other way over the path grid: the grid point nearest the target is reached only "
+             "through it",ix.detour_words);
+        return;
+    }
+    ix.nearest_before=plan.end_nearest;
     ix.route=IX_RK_GRID;ix.legs=plan.count;ix.seams=plan.seams;ix.leg=0;ix.points_walked=0;ix.hold_leg=0;
+    ix.grid_used=1;ix.all_legs+=plan.count;ix.all_seams+=plan.seams;
     a=AW_PathfindStep(0);b=AW_PathfindStep(1);
     if(a && b && AW_RoutePastFirst(feet,a->at,b->at) && AW_PathfindLineClear(p,b->at))ix.leg=1;
     AW_PathfindStepName(0,first,sizeof(first));AW_PathfindStepName(plan.count-1,last,sizeof(last));
     a=AW_PathfindStep(0);b=AW_PathfindStep(plan.count-1);
     say("%s: path: grid route, %d points over %s, %ld units of grid from %s (%ld from the player) to %s (%ld from the "
-        "target)%s%s",verb(),plan.count,about,(long)plan.length,first,(long)flat_to(p,a->at),last,
+        "%s)%s%s",verb(),plan.count,about,(long)plan.length,first,(long)flat_to(p,a->at),last,
         (long)sqrt((b->at[0]-goal[0])*(b->at[0]-goal[0])+(b->at[1]-goal[1])*(b->at[1]-goal[1])),
+        cut?"end of this window of 4 by 4 cells toward the target":ix.far?"target, on another map":"target",
         ix.leg?"; the first point is behind the player and the second in sight: left out":"",
         plan.end_nearest?"":"; the grid point nearest the target is not reached from here: the route ends at the "
         "nearest one it reaches");
     stage(IX_ROUTE);
 }
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the route of a window or toward another map walked to its end: the next plan from
+ * here (the KEYS stage: its map border crossed or not, the target in this scene or not), or straight toward it */
+static void next_plan(edict_t *p){
+    char place[256];
+    place_words(p,place,sizeof(place));
+    say("%s: route walked, %d of %d points, %s; on from %s",verb(),ix.points_walked,ix.legs,ix.window?
+        "the end of its window":"the end of the grid toward the target's map",place);
+    AW_InteractWalkStart(&ix.walk,realtime);ix.retried=0;ix.evade_until=0;ix.avoiding=0;ix.waits=0;ix.wait_until=0;
+    stage(IX_KEYS);
+}
 /* every point walked: the last stretch straight to the target, by the WALK stage */
 static void last_leg(edict_t *p){
     char place[256];
+    if(ix.far || ix.window){next_plan(p);return;}   /* toward another map or past the window: plan on from here */
     place_words(p,place,sizeof(place));
     say("%s: route walked, %d of %d points; straight to %s from %s",verb(),ix.points_walked,ix.legs,ix.label,place);
-    AW_InteractWalkStart(&ix.walk,realtime);ix.retried=0;ix.evade_until=0;ix.avoiding=0;
+    AW_InteractWalkStart(&ix.walk,realtime);ix.retried=0;ix.evade_until=0;ix.avoiding=0;ix.waits=0;ix.wait_until=0;
     stage(IX_WALK);
+}
+/* DBG-GOTO-SEYDA-GRID-LINK-SOUTH-75: a link of the route still blocked after going round it once: the route again
+ * without that link, that way only (the other way may pass: a wall met from one side), from the link's first point, as
+ * a player takes another way; IX_DETOURS_MAX in a run, then blocked by name as before. On v0.0.75-dev2 the walk south
+ * from cell -2,-9 point 34 to point 24 in Seyda Neen stopped at
+ * map seyda, Exterior, cell -2,-9 (Bitter Coast Region / Seyda Neen), local -44 99 64, global -11441 -71280 258,
+ * facing S 159, tilt 0;
+ * the grid's other way, by point 35, goes round it */
+static int detour(edict_t *p,const char *what){
+    char from[48],to[48],place[256];
+    if(!ix.leg || ix.detours>=IX_DETOURS_MAX)return 0;
+    AW_PathfindStepName(ix.leg-1,from,sizeof(from));AW_PathfindStepName(ix.leg,to,sizeof(to));
+    if(!AW_PathfindLeaveOut(ix.leg))return 0;
+    ix.detours++;
+    Q_snprintf(ix.detour_words,sizeof(ix.detour_words),"the link from %s to %s is blocked, in the way: %s",from,to,
+               what);
+    place_words(p,place,sizeof(place));
+    say("%s: %s, after going round once: the route again without it (that way only), from %s; at %s",verb(),
+        ix.detour_words,from,place);
+    AW_InteractWalkStart(&ix.walk,realtime);ix.retried=0;ix.evade_until=0;ix.avoiding=0;ix.waits=0;ix.wait_until=0;
+    ix.detour=1;
+    plan_route(p);
+    return 1;
 }
 /* ROUTE: the route's points one by one, each by the player's own forward key with the view turned to it, judged as the
  * walk is (reached within AW_RoutePointReach, stalled, too long): aside for the people in the way, once round a
  * stalled stretch, then blocked by name (auto: the teleport) */
 static void route_frame(edict_t *p,usercmd_t *cmd){
     const aw_pf_step_t *s;float distance,reach;int verdict;char name[48],from[48],place[256];
+    if(cross_now())return;   /* the map border's handoff: CROSS (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) */
     if(!game_has_keys() || strcmp(sv.name,ix.scene) || AW_PlayerDead()){
         fail("interrupted","the route was stopped: %s",AW_PlayerDead()?"the player died":strcmp(sv.name,ix.scene)?
              "the scene changed":"a window or the console opened");
         return;
     }
-    if(!aim_now()){fail("missing reference","left the scene or died during the walk");return;}
+    /* the aim point; toward another map, its place in this scene's units (the look ahead's distance) */
+    if(ix.far?!far_point(ix.aim):!aim_now()){fail("missing reference","left the scene or died during the walk");return;}
     track(p);
     if(!(s=AW_PathfindStep(ix.leg))){last_leg(p);return;}
     distance=flat_to(p,s->at);
@@ -699,23 +1107,29 @@ static void route_frame(edict_t *p,usercmd_t *cmd){
         AW_PathfindStepName(ix.leg,name,sizeof(name));
         say("%s: point %d of %d (%s%s) at local %ld %ld %ld",verb(),ix.leg+1,ix.legs,name,
             s->seam?", over the cell border":"",(long)p->v.origin[0],(long)p->v.origin[1],(long)p->v.origin[2]);
-        ix.leg++;ix.points_walked++;ix.retried=0;ix.evade_until=0;
+        ix.leg++;ix.points_walked++;ix.retried=0;ix.evade_until=0;ix.waits=0;ix.wait_until=0;
+        ix.all_points++;
         AW_InteractWalkStart(&ix.walk,realtime);
         if(!AW_PathfindStep(ix.leg))last_leg(p);
         return;
     }
+    if(waiting(p,s->at,cmd))return;
     if(going_round(p,s->at,cmd))return;
     verdict=AW_InteractWalkJudge(&ix.walk,distance,reach,1,realtime);
     if(verdict!=AW_IX_GOING){
-        const char *what=walk_blocker(p,s->at);
-        if(verdict==AW_IX_STALLED && go_round(p,s->at,what))return;
+        const char *what;
+        if(verdict==AW_IX_STALLED && door_next(p,s->at))return;   /* a hinged door in the way */
+        what=walk_blocker(p,s->at);
+        if(verdict==AW_IX_STALLED && stall_next(p,s->at,what))return;
+        if(verdict==AW_IX_STALLED && detour(p,what))return;   /* the route again without that link */
         AW_PathfindStepName(ix.leg,name,sizeof(name));
         if(ix.leg)AW_PathfindStepName(ix.leg-1,from,sizeof(from));else Q_snprintf(from,sizeof(from),"the player's place");
         stop_run_key();
         place_words(p,place,sizeof(place));
         say("%s: route stopped %ld from point %d of %d (%s) after %ld units in %ld s: %s, in the way: %s; at %s",verb(),
             (long)distance,ix.leg+1,ix.legs,name,(long)ix.walked,(long)(realtime-ix.walk_began),
-            verdict==AW_IX_TOO_LONG?"too long":"no nearer after going round once",what,place);
+            verdict==AW_IX_TOO_LONG?"too long":ix.waits?"no nearer after its waits and going round":
+            "no nearer after going round once",what,place);
         if(ix.how==AW_IX_AUTO){
             Q_snprintf(ix.route_why,sizeof(ix.route_why),"the link from %s to %s was blocked by %s",from,name,what);
             say("%s: teleport-assisted from here",verb());to_teleport();return;
@@ -730,9 +1144,323 @@ static void route_frame(edict_t *p,usercmd_t *cmd){
     cmd->forwardmove=walk_speed();cmd->sidemove=0;cmd->upmove=0;
     steer(p,s->at,flat_to(p,ix.aim),cmd);
 }
+/* ---- over the map borders (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) ---- */
+/* the target is on another map of the open world: the walk toward it, over the path grid (path) or straight (FAR) */
+static void far_start(edict_t *p){
+    float at[3],g[3];char place[256];
+    if(!far_point(at)){fail("not reached","its place cannot be put in the units of %s",sv.name);return;}
+    place_words(p,place,sizeof(place));
+    if(!ix.far){
+        say("%s: %s is on another map of the open world (global %ld %ld %ld, %ld from the player); walking over the map "
+            "borders%s from %s",verb(),ix.label,(long)ix.point[0],(long)ix.point[1],(long)ix.point[2],(long)flat_to(p,at),
+            ix.path?" along the path grid":"",place);
+        run_key();
+    }
+    ix.far=1;
+    if(AW_WorldToSource(sv.name,p->v.origin,g)){VectorCopy(g,ix.last_global);ix.global_ok=1;}
+    AW_InteractWalkStart(&ix.walk,realtime);ix.retried=0;ix.evade_until=0;ix.avoiding=0;ix.waits=0;ix.wait_until=0;
+    VectorCopy(p->v.origin,ix.last);ix.cell_known=0;ix.cell_at=0;ix.walk_began=realtime;
+    stage(IX_FAR);
+    if(ix.path)plan_route(p);   /* IX_ROUTE over the grid, or FAR straight on */
+}
+/* FAR: straight toward a target on another map by the player's own forward key (no grid route, or its end reached):
+ * until the engine's handoff at the map border (CROSS), the target in this scene (KEYS), or the walk stops: once round a
+ * stalled stretch on a path run, then blocked or too long by name (auto: the teleport from there) */
+static void far_frame(edict_t *p,usercmd_t *cmd){
+    float at[3],distance;int verdict;const char *what;char place[256];
+    if(cross_now())return;
+    if(!game_has_keys() || AW_PlayerDead()){
+        fail("interrupted","the walk was stopped: %s",AW_PlayerDead()?"the player died":"a window or the console opened");
+        return;
+    }
+    if(here(at)){say("%s: %s is in the scene in play now: on to it",verb(),ix.label);ix.far=0;stage(IX_KEYS);return;}
+    if(!far_point(at)){fail("not reached","its place cannot be put in the units of %s",sv.name);return;}
+    VectorCopy(at,ix.aim);
+    track(p);
+    if(waiting(p,at,cmd))return;
+    if(going_round(p,at,cmd))return;
+    distance=flat_to(p,at);
+    verdict=AW_InteractLongWalkJudge(&ix.walk,distance,-1,1,realtime);   /* a long way: only a stall ends it */
+    if(verdict!=AW_IX_GOING){
+        if(verdict==AW_IX_STALLED && door_next(p,at))return;   /* a hinged door in the way */
+        what=walk_blocker(p,at);
+        if(verdict==AW_IX_STALLED && stall_next(p,at,what))return;
+        stop_run_key();
+        place_words(p,place,sizeof(place));
+        say("%s: walk toward its map stopped %ld from %s after %ld units in %ld s: %s, in the way: %s; at %s",verb(),
+            (long)distance,ix.label,(long)ix.walked,(long)(realtime-ix.walk_began),verdict==AW_IX_TOO_LONG?"too long":
+            "no nearer for a second and a half",what,place);
+        if(ix.how==AW_IX_AUTO){
+            Q_snprintf(ix.route_why,sizeof(ix.route_why),"the walk toward its map stopped %ld from it, in the way: %s",
+                       (long)distance,what);
+            say("%s: teleport-assisted from here",verb());to_teleport();return;
+        }
+        if(verdict==AW_IX_TOO_LONG)fail("not reached","%ld from it after %ld s of walking toward its map",(long)distance,
+                                       (long)AW_IX_WALK_SECONDS);
+        else fail("blocked","the walk toward its map stopped %ld from it, in the way: %s",(long)distance,what);
+        return;
+    }
+    face_way(p,at);
+    cmd->forwardmove=walk_speed();cmd->sidemove=0;cmd->upmove=0;
+    if(ix.path)steer(p,at,distance,cmd);
+}
+/* CROSS: the scene changed or loads while an outdoor run walked. Waits for the next map in play and the keys, then
+ * tells the map border's handoff (outdoors, the player's global place kept: the walk goes on, KEYS plans again) from a
+ * room, a jump, or a handoff that did not happen (the map refused: the same scene), each ending the run by name */
+static void cross_frame(edict_t *p,usercmd_t *cmd){
+    float g[3]={0,0,0},moved=-1;long cx=0,cy=0;char cell[64],place[256];const char *region=NULL;int where,verdict;
+    size_t n;
+    cmd->forwardmove=cmd->sidemove=cmd->upmove=0;
+    if(AW_PlayerDead()){fail("interrupted","the player died at the map border");return;}
+    if(AW_SceneStarting() || cls.signon!=SIGNONS){
+        /* the load still pending in the old map: where he stands there is the place to keep */
+        if(!strcmp(sv.name,ix.cross_from) && AW_WorldToSource(sv.name,p->v.origin,g)){VectorCopy(g,ix.last_global);
+                                                                                     ix.global_ok=1;}
+        if(realtime>ix.stage_at+IX_TP_WAIT)fail("interrupted","the next map was not in play %ld s after the map border "
+                                                "of %s",(long)IX_TP_WAIT,ix.cross_from);
+        return;
+    }
+    if(!strcmp(sv.name,ix.cross_from)){
+        fail("not reached","the map border's handoff from %s did not happen (the next map was refused or not loaded); "
+             "the player is still in it",ix.cross_from);
+        return;
+    }
+    if(!game_has_keys()){
+        if(realtime>ix.stage_at+IX_KEYS_WAIT)fail("interrupted","the game never got the keys after the map border "
+                                                 "(the console or a window stayed open %ld s)",(long)IX_KEYS_WAIT);
+        return;
+    }
+    if(ix.frames++<2)return;   /* the new map's first frames: its own tick places the player */
+    where=AW_HudPlayerCell(&cx,&cy,cell,sizeof(cell),&region);
+    if(where==1 && ix.global_ok && AW_WorldToSource(sv.name,p->v.origin,g))
+        moved=(float)sqrt((g[0]-ix.last_global[0])*(g[0]-ix.last_global[0])+(g[1]-ix.last_global[1])*
+                          (g[1]-ix.last_global[1]));
+    verdict=AW_InteractCrossVerdict(where==1,moved);
+    if(verdict==AW_IX_CROSS_ROOM){
+        fail("interrupted","the scene changed from %s to %s, a room (\"%s\"), not the next map of the open world",
+             ix.cross_from,sv.name,where==2?cell:"unknown");
+        return;
+    }
+    if(verdict==AW_IX_CROSS_AWAY){
+        fail("interrupted","the scene changed from %s to %s and the player stands %ld from where he stood (the map "
+             "border's handoff keeps his place: a teleport or a load)",ix.cross_from,sv.name,(long)moved);
+        return;
+    }
+    ix.crossings++;
+    n=strlen(ix.cross_path);
+    if(!n)Q_snprintf(ix.cross_path,sizeof(ix.cross_path),"%s to %s",ix.cross_from,sv.name);
+    else if(n+strlen(sv.name)+6<sizeof(ix.cross_path))
+        Q_snprintf(ix.cross_path+n,(int)(sizeof(ix.cross_path)-n)," to %s",sv.name);
+    place_words(p,place,sizeof(place));
+    say("%s: map border: %s to %s by the engine's handoff, the player's place kept (%ld from where he stood); the walk "
+        "goes on from %s",verb(),ix.cross_from,sv.name,(long)moved,place);
+    VectorCopy(g,ix.last_global);
+    stage(IX_KEYS);
+}
+
+/* ---- the flight (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, aw_interact.h "the flight") ----
+ * The player's own Levitate movement only: the view turned and tilted to the leg's point (cl.viewangles, as the mouse
+ * moves it) and the forward key held (the move's forward part); the flight itself is aw_move.c's (along the view at the
+ * effect's fly speed). Nothing here moves him: a wall, a rock or a ceiling stops him as it stops a player. */
+/* the player's Levitate as the lines say it ("Levitate 15 for 44 s", each entry; dbg levitate's marked) */
+static void levitate_words(char *out,int size){
+    aw_effect_info_t fx[AW_IX_FX];aw_ix_fx_t one;char w[64];int i,n,used=0;
+    out[0]=0;
+    n=AW_EffectsList(AW_ACTOR_PLAYER_REF,fx,AW_IX_FX);
+    for(i=0;i<n && used<size-1;i++){
+        if(fx[i].effect!=AW_EFFECT_LEVITATE)continue;
+        one.effect=(short)fx[i].effect;one.arg=-1;one.source=fx[i].source;one.magnitude=fx[i].magnitude;
+        one.left=fx[i].kind?-1.f:fx[i].left;
+        effect_words(&one,w,sizeof(w));
+        Q_snprintf(out+used,size-used,"%s%s%s",used?", ":"",w,fx[i].source==AW_EFFECT_SOURCE_DEBUG?" (dbg levitate)":"");
+        used=(int)strlen(out);
+    }
+    if(!used)Q_snprintf(out,size,"Levitate from an always-active spell or a worn item");
+}
+/* the player's box with its eye at EYE: its origin */
+static void origin_at(edict_t *p,const float *eye,float *origin){
+    float now[3];
+    eye_of(p,now);
+    origin[0]=eye[0];origin[1]=eye[1];origin[2]=eye[2]-(now[2]-p->v.origin[2]);
+}
+/* the player's box along the leg FROM -> TO (eye points; the people and creatures left out, they move): NULL open, else
+ * what is in the way and *SHORT how far short of TO */
+static const char *box_blocker(edict_t *p,const float *from,const float *to,float *short_by){
+    vec3_t a,b,d;trace_t t;edict_t *e;float length;
+    origin_at(p,from,a);origin_at(p,to,b);
+    t=SV_Move(a,p->v.mins,p->v.maxs,b,MOVE_NOMONSTERS,p);
+    if(t.fraction>=1 && !t.allsolid)return NULL;
+    VectorSubtract(b,a,d);length=(float)sqrt(DotProduct(d,d));
+    if(short_by)*short_by=(1-t.fraction)*length;
+    e=t.ent;
+    if(!e || e==sv.edicts)return "the map (a wall, a floor, a rock or a fixed shape)";
+    if(e->v.netname && pr_strings[e->v.netname])return pr_strings+e->v.netname;
+    return e->v.classname?pr_strings+e->v.classname:"an entity";
+}
+/* the flight's end: the aim point, raised so that the player's box over it clears the target's feet (a person on a
+ * ledge is aimed at the chest; the box below the eye would meet the ledge) */
+static void fly_goal(edict_t *p,float *goal){
+    float local[3],feet,stand;edict_t *e;
+    VectorCopy(ix.aim,goal);
+    feet=ix.aim[2];
+    if(ix.being && here(local) && (e=being_now(local))!=NULL)feet=e->v.origin[2]+e->v.mins[2];
+    else if(!ix.being && ix.measured)feet=ix.lo[2];
+    stand=p->v.view_ofs[2]-p->v.mins[2]+IX_FLY_CLEAR;   /* the eye over the player's own feet */
+    if(goal[2]<feet+stand)goal[2]=feet+stand;
+}
+/* the flight's lines: where and how far, the effect's time left */
+static void fly_say(edict_t *p,const char *what){
+    char place[256],lev[192];float eye[3],*to=ix.fly_legs[ix.fly_leg];
+    eye_of(p,eye);
+    place_words(p,place,sizeof(place));levitate_words(lev,sizeof(lev));
+    say("%s: %s: leg %d of %d, %ld from its point, %ld above the start, %ld units flown in %ld s, %s, %ld units/s; at %s",
+        verb(),what,ix.fly_leg+1,ix.fly_count,(long)sqrt((to[0]-eye[0])*(to[0]-eye[0])+(to[1]-eye[1])*(to[1]-eye[1])+
+        (to[2]-eye[2])*(to[2]-eye[2])),(long)(p->v.origin[2]-ix.fly_from_z),(long)ix.fly_flown,
+        (long)(realtime-ix.fly_began),lev,(long)ix.fly_speed,place);
+    ix.fly_said=realtime;
+}
+/* KEYS for fly: refused unless the player is levitating; in reach already: the face; else the route is chosen */
+static void fly_keys(edict_t *p,int is_here){
+    const char *why="";float speed=0,eye[3],short_by=0;char place[256],lev[192];
+    if(!is_here){
+        fail("not reached","is in another scene (%s), the player in %s; a flight does not go through doors",
+             ix.map[0]?ix.map:"outdoors, another map",sv.name);
+        return;
+    }
+    if(!aim_now()){fail("missing reference","is not in this scene now");return;}
+    if(!AW_MoveLevitating(&speed,&why)){
+        fail("refused","the player is not levitating: %s; fly moves only by his own Levitate (a spell, a potion, a "
+             "scroll, an enchantment or a blessing on him first)",why);
+        return;
+    }
+    eye_of(p,eye);
+    if(reach_of(eye)<=stop_distance() && !line_blocker(p,&short_by)){to_face(p,"(in reach where he is: no flight)");return;}
+    ix.fly_debug=AW_MoveDebugLevitate();ix.fly_speed=speed;ix.fly_k=0;ix.fly_why[0]=0;
+    place_words(p,place,sizeof(place));levitate_words(lev,sizeof(lev));
+    say("%s: fly to %s from %s: %s, %ld units/s along the view; the route is chosen",verb(),ix.label,place,lev,
+        (long)speed);
+    stage(IX_FLYPLAN);
+}
+/* FLYPLAN: the routes of AW_InteractFlyRoute in order, a few a frame, the player's box traced along each leg; the first
+ * one open and within the tilt is flown; none: named */
+static void fly_plan_frame(edict_t *p,usercmd_t *cmd){
+    float eye[3],goal[3],legs[AW_IX_FLY_LEGS][3],from[3],end[3],d[3],length,short_by=0,stop;const char *why="",*what;
+    int n,i,k,ok;char place[256];
+    cmd->forwardmove=cmd->sidemove=cmd->upmove=0;
+    if(!game_has_keys() || strcmp(sv.name,ix.scene) || AW_PlayerDead()){
+        fail("interrupted","the flight was stopped: %s",AW_PlayerDead()?"the player died":strcmp(sv.name,ix.scene)?
+             "the scene changed":"a window or the console opened");
+        return;
+    }
+    if(!aim_now()){fail("missing reference","left the scene or died");return;}
+    if(!AW_MoveLevitating(&ix.fly_speed,&why)){fail("interrupted","the Levitate ended before the flight: %s",why);return;}
+    eye_of(p,eye);fly_goal(p,goal);stop=stop_distance();
+    for(k=0;k<IX_FLY_PLAN_STEP;k++,ix.fly_k++){
+        if(!(n=AW_InteractFlyRoute(eye,goal,stop,ix.fly_k,legs))){
+            place_words(p,place,sizeof(place));
+            fail("no route","none of the %d flight routes from here is open and within the view's tilt (%d up, %d down); "
+                 "the straight line: %s; at %s",AW_IX_FLY_ROUTES,AW_IX_FLY_UP,AW_IX_FLY_DOWN,
+                 ix.fly_why[0]?ix.fly_why:"open",place);
+            return;
+        }
+        VectorCopy(eye,from);ok=1;
+        for(i=0;i<n && ok;i++){
+            if(!AW_InteractFlyTilt(from,legs[i])){
+                if(!ix.fly_k)Q_snprintf(ix.fly_why,sizeof(ix.fly_why),"tilts past %d up or %d down",AW_IX_FLY_UP,
+                                         AW_IX_FLY_DOWN);
+                ok=0;break;
+            }
+            /* the last leg is traced to the stop distance short of its end (the target's own box is there) */
+            VectorCopy(legs[i],end);
+            if(i==n-1){
+                VectorSubtract(legs[i],from,d);length=(float)sqrt(DotProduct(d,d));
+                if(length>stop)VectorMA(legs[i],-stop/length,d,end);else VectorCopy(from,end);
+            }
+            if((what=box_blocker(p,from,end,&short_by))!=NULL){
+                if(!ix.fly_k)Q_snprintf(ix.fly_why,sizeof(ix.fly_why),"blocked %ld short of its end by %s",(long)short_by,
+                                         what);
+                ok=0;break;
+            }
+            VectorCopy(legs[i],from);
+        }
+        if(!ok)continue;
+        memcpy(ix.fly_legs,legs,sizeof(legs));ix.fly_count=n;ix.fly_leg=0;
+        AW_InteractFlyRouteWords((const float (*)[3])ix.fly_legs,n,goal,ix.fly_words,(int)sizeof(ix.fly_words));
+        if(n>1 && ix.fly_why[0])
+            Q_snprintf(ix.fly_words+strlen(ix.fly_words),(int)(sizeof(ix.fly_words)-strlen(ix.fly_words)),
+                       " (the straight line %s)",ix.fly_why);
+        ix.fly_flown=0;VectorCopy(eye,ix.fly_last);ix.fly_from_z=p->v.origin[2];ix.fly_began=realtime;
+        VectorCopy(p->v.origin,ix.last);ix.walked=0;ix.cell_known=0;ix.cell_at=0;ix.walk_began=realtime;
+        AW_InteractWalkStart(&ix.walk,realtime);
+        place_words(p,place,sizeof(place));
+        say("%s: fly: route %s, %d leg%s, %ld routes tried; at %s",verb(),ix.fly_words,n,n==1?"":"s",(long)ix.fly_k+1,
+            place);
+        stage(IX_FLY);
+        return;
+    }
+}
+/* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: the flight's view, turned AND tilted to the leg's point, the one place besides
+ * the face (set_view) that tilts it: a levitating player climbs and dives by where he looks (aw_move.c), so the flight
+ * steers with the pitch; every walk keeps the view level (tests/test_aimpoint.py) */
+static void fly_view(float tilt,float yaw){
+    V_StopPitchDrift();cl.viewangles[0]=tilt;cl.viewangles[1]=yaw;cl.viewangles[2]=0;
+}
+/* FLY: each leg flown by the view and the forward key, judged each frame like the walk (reached, stalled, too long);
+ * the last leg's end follows the target (a person may move); the Levitate ending in the air ends the run */
+static void fly_frame(edict_t *p,usercmd_t *cmd){
+    float eye[3],*to,d[3],distance,reach,yaw=cl.viewangles[1],pitch,short_by=0;int verdict,last;const char *why="",*what;
+    char how[160];
+    if(!game_has_keys() || strcmp(sv.name,ix.scene) || AW_PlayerDead()){
+        fail("interrupted","the flight was stopped: %s",AW_PlayerDead()?"the player died":strcmp(sv.name,ix.scene)?
+             "the scene changed":"a window or the console opened");
+        return;
+    }
+    if(!aim_now()){fail("missing reference","left the scene or died during the flight");return;}
+    eye_of(p,eye);
+    VectorSubtract(eye,ix.fly_last,d);ix.fly_flown+=(float)sqrt(DotProduct(d,d));VectorCopy(eye,ix.fly_last);
+    if(AW_MoveDebugLevitate())ix.fly_debug=1;
+    if(!AW_MoveLevitating(&ix.fly_speed,&why)){
+        fail("interrupted","the Levitate ended in the air (%s) after %ld s of flight, leg %d of %d, %ld units flown, "
+             "%ld from it: he falls",why,(long)(realtime-ix.fly_began),ix.fly_leg+1,ix.fly_count,(long)ix.fly_flown,
+             (long)reach_of(eye));
+        return;
+    }
+    track(p);
+    last=ix.fly_leg>=ix.fly_count-1;
+    if(last)fly_goal(p,ix.fly_legs[ix.fly_leg]);   /* the target's place now */
+    to=ix.fly_legs[ix.fly_leg];
+    VectorSubtract(to,eye,d);distance=(float)sqrt(DotProduct(d,d));
+    reach=AW_InteractFlyLegReach(ix.fly_speed,(float)host_frametime);
+    if(last && ((reach_of(eye)<=stop_distance() && !line_blocker(p,&short_by)) || distance<=reach)){
+        Q_snprintf(how,sizeof(how),"(flew %ld units in %ld s, %ld above the start)",(long)ix.fly_flown,
+                   (long)(realtime-ix.fly_began),(long)(p->v.origin[2]-ix.fly_from_z));
+        to_face(p,how);
+        return;
+    }
+    if(!last && distance<=reach){
+        fly_say(p,"leg flown");
+        ix.fly_leg++;AW_InteractWalkStart(&ix.walk,realtime);
+        return;
+    }
+    verdict=AW_InteractJudge(&ix.walk,distance,-1,1,realtime,AW_IX_FLY_SECONDS);
+    if(verdict!=AW_IX_GOING){
+        what=box_blocker(p,eye,to,&short_by);
+        fly_say(p,verdict==AW_IX_TOO_LONG?"flight too long":"flight stopped, no nearer for a second and a half");
+        if(verdict==AW_IX_TOO_LONG)fail("not reached","leg %d of %d still %ld from its point after %ld s of flight",
+                                       ix.fly_leg+1,ix.fly_count,(long)distance,(long)AW_IX_FLY_SECONDS);
+        else fail("blocked","the flight stopped %ld from leg %d's point of %d, in the way: %s",(long)distance,
+                  ix.fly_leg+1,ix.fly_count,what?what:"nothing the player's box meets (the controls held?)");
+        return;
+    }
+    if(realtime>=ix.fly_said+AW_IX_FLY_SAY_SECONDS)fly_say(p,"flying");
+    /* the view turned and tilted to the leg's point (the player's own range), the forward key held */
+    AW_InteractView(eye,to,&yaw,&pitch);
+    fly_view(pitch,yaw);
+    cmd->forwardmove=cl_forwardspeed.value;cmd->sidemove=0;cmd->upmove=0;
+}
 /* KEYS: the game has the keys and the scene is in play; then the target is checked and the way chosen */
 static void keys_frame(edict_t *p){
-    float local[3],short_by=0;int is_here,stand;
+    float local[3],short_by=0;int is_here,stand,way;
     if(!game_has_keys()){
         if(realtime>ix.stage_at+IX_KEYS_WAIT)fail("interrupted","the game never got the keys (the console or a window "
                                                  "stayed open %ld s)",(long)IX_KEYS_WAIT);
@@ -748,14 +1476,20 @@ static void keys_frame(edict_t *p){
         fail("missing reference","is taken or disabled now");return;
     }
     if(ix.how==AW_IX_TP){to_teleport();return;}
+    /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a target of the open world, the player in it: the walk may cross map borders */
+    ix.cross=!ix.map[0] && outdoors();
+    if(ix.how==AW_IX_FLY){fly_keys(p,is_here);return;}   /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75 */
     if(!is_here){
-        if(ix.how==AW_IX_AUTO){say("%s: %s is not in the scene in play (%s); teleport-assisted",verb(),ix.label,sv.name);
-                               Q_snprintf(ix.route_why,sizeof(ix.route_why),"not in the scene in play");
-                               to_teleport();return;}
-        fail("not reached","is in another scene (%s), the player in %s; a walk does not go through doors (tp or auto "
-             "teleports)",ix.map[0]?ix.map:"outdoors, another map",sv.name);
+        way=AW_InteractFarWay(ix.how,!ix.map[0],ix.cross);
+        if(way==AW_IX_FAR_WALK){far_start(p);return;}
+        if(way==AW_IX_FAR_TP){say("%s: %s is not in the scene in play (%s); teleport-assisted",verb(),ix.label,sv.name);
+                              Q_snprintf(ix.route_why,sizeof(ix.route_why),"not in the scene in play");
+                              to_teleport();return;}
+        fail("not reached","is in another scene (%s), the player in %s%s; a walk does not go through doors (tp or auto "
+             "teleports)",ix.map[0]?ix.map:"outdoors, another map",sv.name,ix.map[0]?"":", a room");
         return;
     }
+    ix.far=0;
     if(!aim_now()){fail("missing reference","is not in this scene now");return;}
     /* INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74: already in reach with a clear line and the view within its tilt: no walk
      * (the walk went on to the target's own place: onto a bench to the book under it, over the bar's flap); no place
@@ -801,9 +1535,41 @@ static void step_back(edict_t *p,const float *eye,usercmd_t *cmd){
     cl.viewangles[0]=0;cl.viewangles[2]=0;
     cmd->forwardmove=-walk_speed();cmd->sidemove=0;cmd->upmove=0;
 }
+/* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: a walk stalled DISTANCE from the target (the eye EYE's own measure, reach_of)
+ * with WHAT in the way: within the use key's own reach for it (use_reach) the use key's focus is asked from where the
+ * player stands, the view turned and tilted to the aim point, then to the face's aim points over its measured box
+ * (aw_scene.c AW_SceneFocusFrom: the focus the use key takes from there, the player's place and view put back). When it
+ * is the target (aw_interact.h AW_InteractStallUse), the face takes it from here, as a player presses the use key there,
+ * and the done line's route says so: 1. Else 0, and the stall goes on as before (a door in the way, round it, blocked by
+ * name, auto's teleport). On v0.0.75-dev4 the walk to the Hall of Wisdom's north canton door (reference 117172)
+ * stopped 36 from its use box with the doorway in the line, and ended blocked four times, at
+ * map vivec_city, Exterior, cell 4,-12 (Ascadian Isles Region / Vivec, St. Olms), local 298 -1358 160, global 33963 -97592 643, facing SW 219, tilt 0 */
+static int stall_use(edict_t *p,const float *eye,float distance,const char *what){
+    float at[3],angles[3],reach=use_reach();unsigned r=0;edict_t *actor=NULL;int k,kind,focus=0;char how[256];
+    if(distance>reach)return 0;   /* beyond the reach no focus is asked */
+    for(k=0;k<AW_IX_AIM_TRIES && !focus;k++){
+        if(!k){VectorCopy(ix.aim,at);}
+        else if(ix.being || !ix.measured || !AW_InteractAimTry(ix.lo,ix.hi,eye,k,at))break;
+        angles[1]=cl.viewangles[1];angles[2]=0;AW_InteractView(eye,at,&angles[1],&angles[0]);
+        kind=AW_SceneFocusFrom(p->v.origin,angles,&r,&actor);
+        if(ix.being)focus=kind==AW_FOCUS_ACTOR && actor && ix.edict>0 && actor==EDICT_NUM(ix.edict);
+        else if(ix.kind==AW_TPI_DOOR)focus=(kind==AW_FOCUS_DOOR || kind==AW_FOCUS_HINGED) && is_it(r);
+        else focus=kind==AW_FOCUS_THING && is_it(r);
+    }
+    if(!AW_InteractStallUse(AW_IX_STALLED,distance,reach,focus))return 0;
+    stop_run_key();
+    ix.stall_used=1;ix.stall_at=distance;ix.stall_reach=reach;
+    Q_snprintf(ix.stall_what,sizeof(ix.stall_what),"%s",what);
+    Q_snprintf(how,sizeof(how),"(the walk stopped %ld from it after %ld units in %ld s, in the way: %s; within the use "
+               "key's reach %ld its focus is it from here)",(long)distance,(long)ix.walked,(long)(realtime-ix.walk_began),
+               what,(long)reach);
+    to_face(p,how);
+    return 1;
+}
 /* WALK: the forward key held and the view turned to it, judged each frame */
 static void walk_frame(edict_t *p,usercmd_t *cmd){
     float eye[3],distance,short_by=0;int verdict,stand;const char *blocker;char place[256];
+    if(cross_now())return;   /* the map border's handoff: CROSS (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) */
     if(!game_has_keys() || strcmp(sv.name,ix.scene) || AW_PlayerDead()){
         fail("interrupted","the walk was stopped: %s",AW_PlayerDead()?"the player died":strcmp(sv.name,ix.scene)?
              "the scene changed":"a window or the console opened");
@@ -811,6 +1577,7 @@ static void walk_frame(edict_t *p,usercmd_t *cmd){
     }
     if(!aim_now()){fail("missing reference","left the scene or died during the walk");return;}
     track(p);
+    if(waiting(p,ix.aim,cmd))return;
     if(going_round(p,ix.aim,cmd))return;
     eye_of(p,eye);
     distance=reach_of(eye);
@@ -823,7 +1590,8 @@ static void walk_frame(edict_t *p,usercmd_t *cmd){
     if(stand==AW_IX_STAND_BACK){step_back(p,eye,cmd);return;}
     if(ix.backing==1){ix.backing=2;AW_InteractWalkStart(&ix.walk,realtime);}   /* stepped back: judged afresh */
     if(stand==AW_IX_STAND_OK && (!blocker || ix.backing))verdict=AW_IX_ARRIVED;   /* stepped back: the face decides */
-    else verdict=AW_InteractWalkJudge(&ix.walk,distance,-1,blocker==NULL,realtime);
+    /* outdoors toward a target of the open world (ix.cross) the way can be long: only a stall ends it */
+    else verdict=(ix.cross?AW_InteractLongWalkJudge:AW_InteractWalkJudge)(&ix.walk,distance,-1,blocker==NULL,realtime);
     /* stopped against something (a counter, a table) but within the use reach with a clear line: there */
     if(verdict==AW_IX_STALLED && !blocker && distance<=use_reach()-AW_IX_REACH_MARGIN)verdict=AW_IX_ARRIVED;
     if(verdict==AW_IX_ARRIVED){
@@ -835,8 +1603,13 @@ static void walk_frame(edict_t *p,usercmd_t *cmd){
         return;
     }
     if(verdict!=AW_IX_GOING){
-        const char *what=walk_blocker(p,ix.aim);
-        if(verdict==AW_IX_STALLED && go_round(p,ix.aim,what))return;   /* a path run: once round it first */
+        const char *what;
+        /* stopped short with something in the line, within the use key's reach: its focus from here decides */
+        if(verdict==AW_IX_STALLED && stall_use(p,eye,distance,blocker?blocker:walk_blocker(p,ix.aim)))return;
+        if(verdict==AW_IX_STALLED && door_next(p,ix.aim))return;   /* a hinged door in the way */
+        what=walk_blocker(p,ix.aim);
+        /* a path run: round it, a wait for a person or creature in the way, round again (stall_next) */
+        if(verdict==AW_IX_STALLED && stall_next(p,ix.aim,what))return;
         stop_run_key();
         place_words(p,place,sizeof(place));
         say("%s: walk stopped %ld from %s after %ld units in %ld s: %s, in the way: %s; at %s",verb(),(long)distance,
@@ -880,6 +1653,8 @@ static const char *tried_words(void){
     static char text[256];
     text[0]=0;
     if(ix.aim_try)Q_snprintf(text,sizeof(text),"; %d aim points over its box tried",ix.aim_try+1);
+    if(ix.hinge_try)Q_snprintf(text+strlen(text),(int)(sizeof(text)-strlen(text)),"; its placed point and %d crosshair "
+                               "position%s on the door tried",ix.hinge_try,ix.hinge_try==1?"":"s");
     if(ix.orb && ix.orb_why[0])Q_snprintf(text+strlen(text),(int)(sizeof(text)-strlen(text)),"; the orbit: %s",ix.orb_why);
     return text;
 }
@@ -892,7 +1667,6 @@ static int orbit_wanted(void){
     if(ix.being || ix.kind==AW_TPI_DOOR || ix.noorbit || !(ix.use || ix.how==AW_IX_AUTO) || !ix.reference)return 0;
     return AW_PlacedFocusHolds((unsigned)ix.reference) || (other!=ix.reference && AW_PlacedFocusHolds((unsigned)other));
 }
-static int is_it(unsigned aimed){return aimed && (aimed==ix.reference || aimed==AW_InteractRefOther(ix.reference));}
 /* the use key's focus now: 1 when it is the object; else WORDS say what it is and what the line to the aim point meets */
 static int focus_now(edict_t *p,char *words,int size){
     int focus=AW_SceneFocusKind();const char *name,*blocker;float short_by=0;
@@ -1115,9 +1889,22 @@ static void faced(float distance,const char *more){
                     more);
     finish("reached",detail);
 }
+/* OPENING-PLAYED-FROM-RESTART-75: the target is a hinged door: its row in the hinged doors' table, by either form of
+ * its reference (aw_hinged_door.c AW_HingedDoorRow; a load door has none) */
+static int hinged_target(void){
+    unsigned long other=AW_InteractRefOther(ix.reference);
+    if(ix.kind!=AW_TPI_DOOR || !ix.reference)return 0;
+    return AW_HingedDoorRow((unsigned)ix.reference)>=0 || (other!=ix.reference && AW_HingedDoorRow((unsigned)other)>=0);
+}
+/* the words of the crosshair position on a hinged door the focus was found at (hinged_target) */
+static const char *hinge_words(void){
+    static char text[64];
+    Q_snprintf(text,sizeof(text),"position %d of %d",ix.hinge_try,AW_IX_WAYDOOR_AIMS);
+    return text;
+}
 /* FACE: the view on the aim point; then goto ends, interact uses it */
 static void face_frame(edict_t *p){
-    float eye[3],short_by=0,distance;int focus,orbit;const char *blocker,*name;edict_t *actor;unsigned aimed;
+    float eye[3],placed[3],short_by=0,distance;int focus,orbit;const char *blocker,*name;edict_t *actor;unsigned aimed;
     char more[384];
     if(cls.signon!=SIGNONS || strcmp(sv.name,ix.scene)){fail("interrupted","the scene changed while facing it");return;}
     if(!aim_now()){fail("missing reference","left the scene or died");return;}
@@ -1157,6 +1944,14 @@ static void face_frame(edict_t *p){
            AW_InteractAimTry(ix.lo,ix.hi,eye,ix.aim_try+1,ix.aim)){
             ix.aim_try++;stage(IX_FACE);return;
         }
+        /* OPENING-PLAYED-FROM-RESTART-75: a hinged door with no box of its own, aimed at its hinge's foot: the
+         * crosshair positions a door in the way is tried at, from a level view toward that point (aw_interact.h
+         * AW_InteractHingedTries, AW_InteractHingedAim), the use only once the frame's focus is that door */
+        if(!ix.being && ix.hinge_try<AW_InteractHingedTries(ix.kind==AW_TPI_DOOR,ix.measured,hinged_target()) &&
+           here(placed) && AW_InteractHingedAim(ix.hinge_try,eye,placed,ix.aim)){
+            ix.hinge_try++;stage(IX_FACE);return;
+        }
+        if(ix.hinge_try && !ix.measured)here(ix.aim);   /* every position tried: the line judged to its placed point */
         /* DBG-INTERACT-PLACE-POINT-CROUCH-74: round it, the crosshair over it, crouched where it lies low (the orbit) */
         if(orbit && orbit_on(p,focus,name))return;
         if(!ix.use){
@@ -1182,9 +1977,10 @@ static void face_frame(edict_t *p){
     look(&ix.before);
     say("%s: use on %s: the focus is it (%s), %ld from the eye%s%s; the use key's command",verb(),ix.label,
         ix.being?"a person or creature":focus_word(AW_SceneFocusKind()),(long)distance,
-        ix.orb_found[0]?", found by the orbit at ":ix.aim_try?", aimed at its ":"",
-        ix.orb_found[0]?ix.orb_found:ix.aim_try?AW_InteractAimTryName(ix.aim_try):"");
-    Cbuf_AddText("+aw_use\n-aw_use\n");
+        ix.orb_found[0]?", found by the orbit at ":ix.aim_try?", aimed at its ":ix.hinge_try?
+        ", the crosshair on the door at ":"",
+        ix.orb_found[0]?ix.orb_found:ix.aim_try?AW_InteractAimTryName(ix.aim_try):ix.hinge_try?hinge_words():"");
+    press_use();
     ix.bits=0;ix.first_change=0;ix.used_frame=host_framecount;
     ix.notice[0]=0;ix.effects[0]=0;ix.fx_told=0;
     stage(IX_USED);
@@ -1295,7 +2091,8 @@ static void used_frame(edict_t *p){
  * stage judges afresh: the walk's and the strafe's stall timers, the face's aim points from the first. 1 while it holds. */
 static int down_hold(usercmd_t *cmd){
     double down;
-    if(ix.stage!=IX_WALK && ix.stage!=IX_ROUTE && ix.stage!=IX_FACE && ix.stage!=IX_ORBIT)return 0;
+    if(ix.stage!=IX_WALK && ix.stage!=IX_ROUTE && ix.stage!=IX_FACE && ix.stage!=IX_ORBIT && ix.stage!=IX_FAR &&
+       ix.stage!=IX_DOOR)return 0;
     if(player_down()){
         if(!ix.down_at){
             ix.down_at=realtime;ix.downs++;
@@ -1312,10 +2109,41 @@ static int down_hold(usercmd_t *cmd){
     if(!ix.down_at)return 0;
     down=realtime-ix.down_at;ix.down_at=0;
     say("%s: the player is up again after %.1f s: %s afresh",verb(),down,stage_words[ix.stage]);
+    /* OPENING-PLAYED-FROM-RESTART-75: a hinged door's crosshair positions from its placed point again */
+    if(ix.stage==IX_FACE && ix.hinge_try){if(!ix.measured)here(ix.aim);ix.hinge_try=0;}
     if(ix.stage==IX_FACE){ix.aim_try=0;stage(IX_FACE);return 1;}   /* the aim points again, from the standing eye */
     ix.stage_at+=down;ix.frames=0;
+    if(ix.stage==IX_DOOR)ix.door_at=realtime;   /* a door in the way: its step judged afresh */
     AW_InteractWalkStart(&ix.walk,realtime);
     if(ix.stage==IX_ORBIT){ix.orb_began+=down;ix.orb_at=realtime;ix.orb_settled=0;}
+    return 1;
+}
+/* OPENING-PLAYED-FROM-RESTART-75: a script's message box over the walk (aw_interact.h AW_InteractBoxHold): the stage
+ * holds, its keys let go, until the box is answered (AW_IX_BOX_WAIT at most); then every clock of the run moves on by
+ * the time held (AW_InteractHold, as for dbg watchpace's turn) and the stage judges afresh. 1 while it holds. */
+static int box_hold(usercmd_t *cmd){
+    double held;
+    int walking=ix.stage==IX_WALK || ix.stage==IX_ROUTE || ix.stage==IX_FAR || ix.stage==IX_DOOR || ix.stage==IX_ORBIT;
+    if(cls.signon==SIGNONS && !AW_SceneStarting() &&
+       AW_InteractBoxHold(walking,AW_InteractScreen(AW_RemoteScreen()),!strcmp(sv.name,ix.scene),!AW_PlayerDead())){
+        if(!ix.box_at){
+            ix.box_at=realtime;ix.boxes++;
+            say("%s: a message box is up while %s: the run waits till it is answered (%.0f s at most), as a player "
+                "reads it and presses its button",verb(),stage_words[ix.stage],AW_IX_BOX_WAIT);
+        }else if(realtime>ix.box_at+AW_IX_BOX_WAIT){
+            fail("interrupted","a message box stayed up %.0f s while %s",AW_IX_BOX_WAIT,stage_words[ix.stage]);
+            return 1;
+        }
+        cmd->forwardmove=cmd->sidemove=cmd->upmove=0;
+        return 1;
+    }
+    if(!ix.box_at)return 0;
+    held=realtime-ix.box_at;ix.box_at=0;
+    say("%s: the message box was answered after %.1f s: %s goes on",verb(),held,stage_words[ix.stage]);
+    AW_InteractHold(held);
+    ix.frames=0;
+    if(ix.stage==IX_DOOR)ix.door_at=realtime;   /* a door in the way: its step judged afresh */
+    AW_InteractWalkStart(&ix.walk,realtime);
     return 1;
 }
 /* every frame while a run is on (aw_debug.c walkto_move, before the move is sent) */
@@ -1323,6 +2151,7 @@ static void ix_frame(usercmd_t *cmd){
     edict_t *p=player();
     if(!p){if(ix.stage)fail("interrupted","the game ended");return;}
     if(down_hold(cmd))return;
+    if(box_hold(cmd))return;
     switch(ix.stage){
     case IX_KEYS:keys_frame(p);break;
     case IX_WALK:walk_frame(p,cmd);break;
@@ -1331,6 +2160,11 @@ static void ix_frame(usercmd_t *cmd){
     case IX_USED:used_frame(p);break;
     case IX_ROUTE:route_frame(p,cmd);break;
     case IX_ORBIT:orbit_frame(p,cmd);break;
+    case IX_FAR:far_frame(p,cmd);break;
+    case IX_DOOR:door_frame(p,cmd);break;
+    case IX_CROSS:cross_frame(p,cmd);break;
+    case IX_FLYPLAN:fly_plan_frame(p,cmd);break;
+    case IX_FLY:fly_frame(p,cmd);break;
     default:aw_interact_frame=NULL;break;
     }
 }
@@ -1362,8 +2196,8 @@ static void not_found(int use,const char *fmt,...){
     say("%s: done: failed: not found: %s; at %s",use?"interact":"goto",detail,place);
 }
 static void usage(int use){
-    say("Usage: dbg %s <record id> [N] [walk|run|tp|auto] [path] [noorbit] | ref <reference> [walk|run|tp|auto] [path] "
-        "[noorbit] | stop | status",use?"interact":"goto");
+    say("Usage: dbg %s <record id> [N] [walk|run|tp|auto|fly] [path] [noorbit] | ref <reference> [walk|run|tp|auto|fly] "
+        "[path] [noorbit] | stop | status (fly: a levitating player's own flight, no path)",use?"interact":"goto");
 }
 static void status(void){
     if(!ix.stage){say("%s: nothing runs",verb());return;}
@@ -1372,9 +2206,13 @@ static void status(void){
         ix.noorbit?", noorbit":"");
     if(ix.stage==IX_ROUTE)say("%s: route point %d of %d, %d side step%s, %d time%s round",verb(),ix.leg+1,ix.legs,
                               ix.sidesteps,ix.sidesteps==1?"":"s",ix.retries,ix.retries==1?"":"s");
+    if(ix.plans>1 || ix.crossings || ix.far)
+        say("%s: %d plan%s, %d map border%s walked over%s%s%s",verb(),ix.plans,ix.plans==1?"":"s",ix.crossings,
+            ix.crossings==1?"":"s",ix.crossings?" (":"",ix.cross_path,ix.crossings?")":"");
     if(ix.stage==IX_ORBIT)say("%s: orbit ring %d of %d, %d stand%s reached, %d crosshair position%s tried, %ld of %ld s",
                               verb(),ix.orbit.ring+1,ix.orbit.rings,ix.orbit.stands,ix.orbit.stands==1?"":"s",ix.orb_tries,
                               ix.orb_tries==1?"":"s",(long)(realtime-ix.orb_began),(long)AW_IX_ORBIT_SECONDS);
+    if(ix.stage==IX_FLY){edict_t *p=player();if(p)fly_say(p,"status");}
 }
 static void command(int use){
     char *words[16],named[AW_TP_ID];FILE *f=NULL;long size,base,first=-1,count=0,n;int k;aw_ix_args_t a;
@@ -1417,6 +2255,7 @@ static void command(int use){
     fclose(f);
     if(!k){not_found(use,"%s is unreadable",ids_path);return;}
     memset(&ix,0,sizeof(ix));
+    AW_PathfindLeaveOutClear();
     ix.use=use;ix.how=a.how;ix.kind=row.kind;ix.layer=row.layer;ix.reference=row.reference;ix.path=a.path;
     ix.noorbit=a.noorbit;
     ix.being=row.kind==AW_TPI_PERSON || row.kind==AW_TPI_CREATURE;
@@ -1434,6 +2273,42 @@ static void command(int use){
              kind_word(ix.kind),ix.label,ix.reference,layer_word(ix.layer),(long)floor(row.x/8192.0),
              (long)floor(row.y/8192.0),row.x,row.y,row.z,ix.path?ix.how==AW_IX_RUN?"run over the path grid":
              ix.how==AW_IX_AUTO?"auto, over the path grid":"walk over the path grid":AW_InteractHowName(ix.how));
+    /* DBG-INTERACT-MOVED-ACTOR-HOME-PLACEMENT-75: a person or creature a script moved (PositionCell: Caius Cosades'
+     * orders put Mehra Milo in the Ministry of Truth's Holding Cells) is sought where its change row puts it, never at
+     * its placement: in the scene in play, the edict of its reference; anywhere else the run ends, with no walk to its
+     * placement and no teleport (aw_interact_rules.c AW_InteractMovedTarget) */
+    if(ix.being){
+        long room=0;unsigned long other=AW_InteractRefOther(ix.reference);int i,moved,alive;edict_t *e,*found=NULL;
+        vec3_t g={0,0,0};
+        moved=AW_ActorsMovedPlace((unsigned)ix.reference,&room) ||
+              (other!=ix.reference && AW_ActorsMovedPlace((unsigned)other,&room));
+        for(i=1;moved && !found && i<sv.num_edicts;i++){
+            e=EDICT_NUM(i);
+            if(live_actor(e) && (edict_ref(e)==ix.reference || edict_ref(e)==other))found=e;
+        }
+        alive=found && (room || AW_WorldToSource(sv.name,found->v.origin,g));
+        switch(AW_InteractMovedTarget(ix.being,moved,room,AW_ActorsRoom(),alive)){
+        case AW_IX_MOVED_HERE:
+            if(room){Q_snprintf(ix.map,sizeof(ix.map),"%s",sv.name);VectorCopy(found->v.origin,ix.point);}
+            else{ix.map[0]=0;VectorCopy(g,ix.point);}
+            ix.edict=NUM_FOR_EDICT(found);
+            say("%s: %s was moved by a script: sought where it stands now, in the scene in play (%s) at local %ld %ld "
+                "%ld; its placement is not used",verb(),ix.label,sv.name,(long)found->v.origin[0],
+                (long)found->v.origin[1],(long)found->v.origin[2]);
+            break;
+        case AW_IX_MOVED_GONE:
+            fail("missing reference","was moved by a script into the scene in play (%s) and is not alive in it now; its "
+                 "placement is not used",sv.name);
+            return;
+        case AW_IX_MOVED_AWAY:
+            if(room)fail("not reached","was moved by a script to room %ld, not the scene in play (%s); its placement is "
+                         "not used and nothing teleports",room,sv.name);
+            else fail("not reached","was moved by a script outdoors, not the scene in play (%s); its placement is not "
+                      "used and nothing teleports",sv.name);
+            return;
+        default:break;
+        }
+    }
     stage(IX_KEYS);
     aw_interact_frame=ix_frame;
 }
@@ -1446,8 +2321,23 @@ static void interact_reset(int new_game){
     if(ix.sneak_held)Cbuf_AddText("-aw_sneak\n");   /* the toggled sneak: New Game's own reset (aw_loadfail.c) */
     memset(&ix,0,sizeof(ix));aw_interact_frame=NULL;
     AW_PathfindFree();
+    AW_PathfindLeaveOutClear();
 }
 static unsigned long interact_digest(void){return AW_ResetHash(AW_RESET_SEED,&ix.stage,sizeof(ix.stage));}
+/* TOOLKIT-LIVE-TEST-VIEW-73, dbg watchpace (aw_watchpace.c): the run waited SECONDS while the view turned at a player's
+ * rate (its frame not called): every clock of the run moves on by them, so no stall, wait, settle or timeout runs out
+ * because of the turn, and its times said (walked in N s) leave the turn out. A clock not set (0) stays unset.
+ * ix.watched is the game's time since the use (the world ran on), never moved. tests/test_watchpace.py keeps the list
+ * whole: every double of ix is here or named there as not a clock. */
+void AW_InteractHold(double seconds){
+    double *const clocks[]={&ix.started,&ix.stage_at,&ix.first_change,&ix.cell_at,&ix.watch_last,&ix.walk.started,
+                            &ix.walk.best_at,&ix.evade_until,&ix.walk_began,&ix.wait_began,&ix.wait_back_until,
+                            &ix.wait_until,&ix.hold_at,&ix.down_at,&ix.orb_began,&ix.orb_at,&ix.orb_settled,
+                            &ix.orb_quiet,&ix.fly_said,&ix.fly_began,&ix.door_at,&ix.door_began,&ix.box_at};
+    int i;
+    if(!ix.stage || seconds<=0)return;
+    for(i=0;i<(int)(sizeof(clocks)/sizeof(clocks[0]));i++)if(*clocks[i]!=0)*clocks[i]+=seconds;
+}
 void AW_InteractInit(void){
     Cmd_AddCommand("aw_goto",goto_command);         /* dbg goto */
     Cmd_AddCommand("aw_goto_use",use_command);      /* dbg interact */

@@ -2,10 +2,10 @@
 #% what: One leg through a load door where no one may be harmed (stage, leg, count, door reference, the map behind it, words, log name): the walk to the door and its use, never a fight
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: anywhere
 #% expect: loaded
@@ -17,16 +17,18 @@
 # place whose actors are spared (the Corprusarium at Tel Fyr: quests/main/from_divayth_fyr_to_yagrum_boots). Its
 # inmates attack on sight, but a dead inmate costs the quest (Divayth Fyr's greetings), so unlike
 # quests/main/seg_walked_door_leg nothing is fought: the door is walked to over the path grid and used with the player's
-# use key (dbg interact ... auto path) while the attacks go on, the debug heal keeping the player up. Where the walk
-# cannot go on, auto takes the teleport and says so in its done line; the verdict refuses a teleported leg where the
-# walk is played (the stage's walk_from), and refuses a fight or a spared actor's death on the stage's legs (its
-# spared). The leg ends by its scene (until map, INTERACT-DOOR-WINDOW-LONG-FRAME-74), a second of the game's time and
-# the load awaited inside each try. LOG names the leg's own console log (dbg logtofile), and a still is taken in the
-# room behind the door.
+# use key (dbg interact ... walk path) while the attacks go on, the automatic healing (dbg autoheal: the player's own
+# potions and spells) keeping the player up. MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the walk never takes
+# the teleport; where it cannot go on (a room's door it cannot reach, a door in another scene), the leg fails by name
+# after its tries, and the verdict refuses a fight or a spared actor's death on the stage's legs (its spared). A leg
+# that still needs the teleport is written with quests/main/seg_assisted_door_leg in a road stage that names its need.
+# The leg ends by its scene (until map, INTERACT-DOOR-WINDOW-LONG-FRAME-74), a second of the game's time and the load
+# awaited inside each try. LOG names the leg's own console log (dbg logtofile), and a still is taken in the room behind
+# the door.
 echo ladder $1: leg $2 of $3, $6
 dbg logtofile $7
 until map $5 tries 4
-dbg interact ref $4 auto path
+dbg interact ref $4 walk path
 waitfor line "interact: done" timeout 600
 sleep 1
 waitfor loaded timeout 300

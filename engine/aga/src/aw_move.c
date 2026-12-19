@@ -192,6 +192,22 @@ static int levitation_allowed(void) {return AW_ControlAllowed(AW_CONTROL_LEVITAT
 static int levitating(edict_t *p) {
     return rules_on(p) && levitation_allowed() && player_effect(p,AW_EFFECT_LEVITATE)>0 && !paralyzed(p);
 }
+/* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75 (aw_move.h): the move's own test, for dbg goto ... fly */
+int AW_MoveLevitating(float *speed,const char **why) {
+    edict_t *p=sv.active && svs.clients?svs.clients[0].edict:NULL;aw_move_inputs_t in;
+    if(levitating(p)){
+        if(speed){
+            AW_MovePlayerInputs(&in);
+            *speed=AW_MoveCurrentSpeed(&settings,&in,1,0)*AW_MOVE_UNIT_SCALE;   /* ground()'s, the forward key held */
+        }
+        return 1;
+    }
+    if(why)*why=!p?"no game":!rules_on(p)?"the jump rules are off, or superspeed, noclip or dbg vanish is on":
+                player_effect(p,AW_EFFECT_LEVITATE)<=0?"no Levitate effect on him":
+                !levitation_allowed()?"the scripts disable levitation here (DisableLevitation)":"he is paralysed";
+    return 0;
+}
+int AW_MoveDebugLevitate(void) {return dbg_lev.on;}
 void AW_MoveAirInertia(float xy[2]) {xy[0]=air_xy[0];xy[1]=air_xy[1];}
 void AW_MoveAirReset(void) {air_xy[0]=air_xy[1]=0;jump_flying=0;}   /* a New Game's place is not a landing */
 void AW_MovePlayerInputs(aw_move_inputs_t *in) {

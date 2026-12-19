@@ -59,13 +59,16 @@ enum {AW_DIAL_SET_RACE, AW_DIAL_SET_PERSONALITY_MULT, AW_DIAL_SET_PERSONALITY_BA
       AW_DIAL_SET_FATIGUE_MULT, AW_DIAL_SET_TRAINING_MOD, AW_DIAL_SET_SPELL_VALUE_MULT, AW_DIAL_SET_REPAIR_MULT, AW_DIAL_SET_EFFECT_COST_MULT,
       AW_DIAL_SET_SPELLMAKING_VALUE_MULT, AW_DIAL_SET_ENCHANT_VALUE_MULT, AW_DIAL_SET_ENCHANT_CHANCE_MULT,
       AW_DIAL_SET_ENCHANT_CONSTANT_CHANCE_MULT, AW_DIAL_SET_ENCHANT_CONSTANT_DURATION_MULT, AW_DIAL_SET_ENCHANT_MULT,
-      AW_DIAL_SET_SOUL_FOR_CONSTANT, AW_DIAL_SETTINGS};
+      AW_DIAL_SET_SOUL_FOR_CONSTANT,
+      /* TRANSACTIONS-AS-ORIGINAL-75: the haggle (OpenMW 0.53 mwgui/tradewindow.cpp haggle) */
+      AW_DIAL_SET_DISPOSITION_MOD, AW_DIAL_SET_BARGAIN_BASE, AW_DIAL_SET_BARGAIN_MULTI, AW_DIAL_SETTINGS};
 /* Persuasion (the rule of OpenMW's MechanicsManager::getPersuasionDispositionChange, our own code). */
 enum {AW_PERSUADE_ADMIRE, AW_PERSUADE_INTIMIDATE, AW_PERSUADE_TAUNT, AW_PERSUADE_BRIBE10, AW_PERSUADE_BRIBE100,
       AW_PERSUADE_BRIBE1000, AW_PERSUADE_KINDS};
 typedef struct {
     float personality,luck,reputation,speechcraft,mercantile,level;
     float fatigue;                 /* current over maximum (1 when rested) */
+    int creature;                  /* a creature (OpenMW getBarterOffer: a creature's price is the base price) */
 } aw_dial_person_t;
 typedef struct {
     int success,temp,perm;         /* the conversation's temporary change, the permanent one */
@@ -276,9 +279,28 @@ enum {AW_DIAL_TEXT_PERSUASION,AW_DIAL_TEXT_ADMIRE,AW_DIAL_TEXT_INTIMIDATE,AW_DIA
 int AW_DialUiTexts(const aw_dial_t *d,aw_dial_read_t read,void *user,char *out);
 /* the attribute skill SKILL is governed by (0..7, the SKIL record), -1 unknown */
 int AW_DialSkillAttribute(const aw_dial_t *d,int skill,aw_dial_read_t read,void *user);
-/* OpenMW getBarterOffer: the price asked (BUYING) or given for BASE; DISPOSITION the derived one */
+/* OpenMW getBarterOffer: the price asked (BUYING) or given for BASE; DISPOSITION the derived one; a creature's (NPC's
+ * creature set) is BASE itself, as is a BASE of 0 (mwmechanics/mechanicsmanagerimp.cpp getBarterOffer) */
 int AW_DialBarterOffer(const aw_dial_t *d,int base,int buying,const aw_dial_person_t *player,const aw_dial_person_t *npc,
                        int disposition);
+/* TRANSACTIONS-AS-ORIGINAL-75: a ware's price on the barter pages (OpenMW 0.53 mwgui/tradewindow.cpp updateOffer
+ * 609-641): BASE its effective value (the value, times its condition's share when it has one: getEffectiveValue), the
+ * offer held at 75 % of BASE (at least 1): a buyer pays at least that, an NPC gives at most that (a creature: its
+ * offer) */
+int AW_DialTradePrice(const aw_dial_t *d,int base,int buying,const aw_dial_person_t *player,const aw_dial_person_t *npc,
+                      int disposition);
+/* TRANSACTIONS-AS-ORIGINAL-75: the merchant's answer to the player's offer (OpenMW 0.53 mwgui/tradewindow.cpp haggle
+ * 47-117, our own code): ASKED the merchant's price on the page (AW_DialTradePrice), OFFERED the player's (BUYING: what
+ * the player pays, else what the merchant pays; below 0 counts as 0), DISPOSITION the derived one, ROLL 1..100 (the
+ * original's rollDice(100) + 1). An offer no worse for the merchant than its own is taken without a roll
+ * (AW_HAGGLE_TAKEN); a creature refuses any other (AW_HAGGLE_CREATURE); else x = fBargainOfferMulti x d +
+ * fBargainOfferBase + int(the player's term - the merchant's), d the share haggled in whole percent, each term the
+ * Mercantile, a tenth of Luck and a fifth of Personality (the player's with fDispositionMod x (disposition - 50)) times
+ * the fatigue term, and the roll must not be above x (AW_HAGGLE_ACCEPTED, else AW_HAGGLE_REFUSED). *CHANCE (NULL: not
+ * asked) x when the roll was made. */
+enum {AW_HAGGLE_CREATURE=-1,AW_HAGGLE_REFUSED=0,AW_HAGGLE_ACCEPTED=1,AW_HAGGLE_TAKEN=2};
+int AW_DialHaggle(const aw_dial_t *d,int buying,int asked,int offered,const aw_dial_person_t *player,
+                  const aw_dial_person_t *npc,int disposition,int roll,float *chance);
 /* the NPC's three best skills of SKILLS[COUNT] into OUT (ties: the earlier skill); the count */
 int AW_DialTrainingPicks(const float *skills,int count,int *out);
 /* OpenMW SpellBuyingWindow: max(1, cost x fSpellValueMult), then the offer */
@@ -375,10 +397,29 @@ int AW_MwscriptBuySpell(int spell);
 /* Barter (the plain pages; OpenMW's full window is its own tracker row): a ware of the merchant's stock or the
  * player's inventory, its name, value, inventory category, whether enchanted and how many */
 typedef struct {char id[40],name[48];int value,category,enchanted,count,row;} aw_dial_ware_t;
+/* ROW: the merchant's item row (0 and up), -1 the player's, -2 sold to it (BARTER-SOLD-ITEM-LOST-58), or
+ * AW_DIAL_WARE_PLACE: a thing it owns in the place only, in a container or on a shelf (BARTER-STOCK-OWNED-CONTAINERS-
+ * MISSING-75, aw_inventory.h AW_InventoryOwnedWares) */
+#define AW_DIAL_WARE_PLACE (-3)
+/* TRANSACTIONS-AS-ORIGINAL-75: ID stolen from the merchant (its record) or its faction (OpenMW isItemStolenFrom); the
+ * confiscation of up to COUNT of W offered back to it (confiscateStolenItemToOwner: moved to it, the stolen pair down,
+ * the theft reported), the number moved */
+int AW_MwscriptStolenFrom(const char *record,unsigned long reference,const char *id);
+int AW_MwscriptConfiscate(const char *record,unsigned long reference,const aw_dial_ware_t *w,int count);
+/* TRANSACTIONS-AS-ORIGINAL-75: a bribe's GOLD into the speaker's own gold (OpenMW persuade); 0 when not kept */
+int AW_MwscriptGiveSpeakerGold(const char *record,unsigned long reference,int gold);
 int AW_MwscriptStock(const char *record,unsigned long reference,aw_dial_ware_t *out,int max);
 int AW_MwscriptPlayerWares(aw_dial_ware_t *out,int max);
-/* one item changes hands at PRICE gold: BUY from the merchant, else sold to it; 1 done */
+/* one item changes hands at PRICE gold: BUY from the merchant (the price into its gold), else sold to it (out of its
+ * gold: 0 when it cannot pay, nothing changed); 1 done */
 int AW_MwscriptTrade(const char *record,unsigned long reference,const aw_dial_ware_t *w,int buy,int price);
+/* TRANSACTIONS-AS-ORIGINAL-75 (aw_actorstate.h AW_GoldPool*): the speaker's gold to pay the player with. Restock: a
+ * conversation opens (OpenMW 0.53 mwgui/dialogue.cpp restock: the record's gold again fBarterGoldResetDelay hours
+ * after the last; BARTERS: it buys from the player). Paid: DELTA gold to it (every price of a service or a ware; a
+ * negative one paid out, 0 when it cannot: nothing changed); 1 done. */
+int AW_MwscriptMerchantRestock(const char *record,unsigned long reference,int barters);
+int AW_MwscriptMerchantGold(const char *record,unsigned long reference);
+int AW_MwscriptMerchantPaid(const char *record,unsigned long reference,int delta);
 /* the player's weapons and armour below full health (their health and current points); mending one to full */
 int AW_MwscriptRepairables(aw_dial_ware_t *out,int *maximum,int *durability,int max);
 int AW_MwscriptMend(const char *id);

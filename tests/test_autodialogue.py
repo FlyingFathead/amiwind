@@ -106,9 +106,16 @@ class Wiring(unittest.TestCase):
     def test_inputs_are_the_mouse_s_own_and_nothing_is_set_directly(self):
         glue = uncommented(code('aw_autodial.c'))
         frame = function(glue, 'frame')
-        self.assertIn('IN_AWMouseEvent(act.dx,act.dy);', frame)
-        self.assertIn('Key_Event(K_MOUSE1,true);', frame)
-        self.assertIn('Key_Event(K_MOUSE1,false);', function(glue, 'release'))
+        # through dbg menudelay's queue (DBG-MENUSPEED-75), which gives them by the mouse's own entry points: at once
+        # while the delay is off, as before
+        self.assertIn('AW_ScriptMove(act.dx,act.dy,0);', frame)
+        self.assertIn('AW_ScriptButton(K_MOUSE1,1,0);', frame)
+        self.assertIn('AW_ScriptButton(K_MOUSE1,0,0);', function(glue, 'release'))
+        self.assertLess(frame.index('if(AW_ScriptBusy())return;'), frame.index('AW_AdFrame('))
+        self.assertIn('s.now=run_clock();', frame)
+        give = function(uncommented(code('aw_menudelay.c')), 'give')
+        self.assertIn('IN_AWMouseEvent(a->dx,a->dy);', give)
+        self.assertIn('Key_Event(a->key,a->down?true:false);', give)
         self.assertIn('release();', function(glue, 'finish'))
         self.assertIn('release();', function(glue, 'autodial_reset'))
         self.assertIn('Cbuf_AddText("aw_goto_use ");', frame)   # the talk: dbg interact's own command
@@ -144,7 +151,8 @@ class Wiring(unittest.TestCase):
         self.assertIn('if(list[r]==CODE_COMPANION){served(label(NULL,r),0);share_after=1;return;}', ask)
         travel = ask[ask.index('if(list[r]==CODE_TRAVEL){'):ask.index('if(list[r]==CODE_COMPANION)')]
         self.assertLess(travel.index('label(NULL,r)'), travel.index('no=service_refused();served(name,no);'))
-        self.assertLess(travel.index('served(name,no);'), travel.index('if(!no)travel_after=1;'))
+        # since v0.0.75 the fare is kept at the conversation's disposition in the same step (TRAVEL-FARE-NOT-AS-ORIGINAL-75)
+        self.assertLess(travel.index('served(name,no);'), travel.index('if(!no){travel_offer_keep();travel_after=1;}'))
         services = ask[ask.index('if(list[r]<=CODE_SERVICE(0) && list[r]>CODE_SERVICE(SERVICES)){'):]
         self.assertLess(services.index('if(service_refused()){served(name,1);return;}'), services.index('served(name,0);'))
         self.assertLess(services.index('served(name,0);'), services.index('training_open();'))

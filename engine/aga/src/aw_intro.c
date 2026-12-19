@@ -151,8 +151,39 @@ void AW_IntroBegin(void) {
     AW_BeginLoadingStyle();
     Cbuf_AddText("map prison\n");
 }
+/* dbg completegamerestart (OPENING-PLAYED-FROM-RESTART-75; the command in aw_loadfail.c): 1 intro skipped, 2 intro
+ * played, 3 the disk has no intro video; its result line once the ship's opening has started (AW_IntroSpawn) or failed
+ * there, then 0. The restart's own request, carried through the New Game it starts to the ship's first frame, so it is
+ * no state of the reset registry (whose New Game reset runs inside that New Game); a menu New Game clears it. */
+static int complete_restart;
+static void complete_restart_end(const char *why) {
+    static const char *const how[4]={"","intro skipped","intro played","no intro video on this disk"};
+    int k=complete_restart;
+    complete_restart=0;
+    if(k<1 || k>3)return;
+    if(why)Con_Printf("dbg completegamerestart: FAILED: %s (%s)\n",why,how[k]);
+    else Con_Printf("dbg completegamerestart: new game started (%s)\n",how[k]);
+}
+const char *AW_IntroOpeningMissing(void) {
+    FILE *f=NULL;
+    if(AW_MiniwindActive())return "this partial-area build has no ship opening (its New Game is the quick start)";
+    if(AW_SkipCensus())return "this build starts without the ship (its New Game is the quick character screen)";
+    if(COM_FOpenFile("intro/chargenname1.txt",&f)<0 || !f)return "the opening's converted assets are not on this disk";
+    fclose(f);return NULL;
+}
+/* after the running game has ended (aw_loadfail.c): New Game's own path, the intro video first unless SKIP_INTRO */
+void AW_IntroCompleteRestart(int skip_intro) {
+    debug_scene=NULL;debug_scene_ready=0;active=prompt=pending=0;
+    /* a movie or the Fast RAM box still up (the main menu's logo, a debug video) ends without its own next step */
+    AW_MovieCancel();
+    IN_AWClearButtons();key_dest=key_game;
+    if(skip_intro){complete_restart=1;AW_IntroBegin();return;}
+    complete_restart=2;
+    if(!AW_MovieStart()){complete_restart=3;AW_IntroBegin();}
+}
 static void new_game(void) {
     FILE *f=NULL;
+    complete_restart=0;   /* a menu New Game is no complete restart */
     /* A partial-area build has no ship opening: New Game is its quick start (aw_miniwind.c). */
     if(AW_MiniwindActive()){Cbuf_AddText("aw_quick_start\n");return;}
     /* --skip-census: the quick character screen in Seyda Neen, no ship (aw_scene.c). */
@@ -246,11 +277,13 @@ void AW_IntroSpawn(void) {
     }
     pending=0;active=1;jiub_state=guard_state=upper_state=prompt=unlocked=failed=0;elapsed=jiub_timer=guard_timer=upper_timer=0;
     player_name[0]=0;
-    if(!AW_BarrierLoad()){failure("Required authored barriers unavailable");return;}
-    if(strcmp(sv.name,"prison") || !roles[1] || !roles[2] || !AW_NavLoad("prison")){failure("Required ship actors or path grid unavailable");return;}
-    if(!AW_InteriorPlace(player(),start)){failure("Original starting position blocked");return;}
+    if(!AW_BarrierLoad()){failure("Required authored barriers unavailable");complete_restart_end("the ship's barriers");return;}
+    if(strcmp(sv.name,"prison") || !roles[1] || !roles[2] || !AW_NavLoad("prison")){
+        failure("Required ship actors or path grid unavailable");complete_restart_end("the ship's actors or path grid");return;}
+    if(!AW_InteriorPlace(player(),start)){failure("Original starting position blocked");complete_restart_end("the start blocked");return;}
     player()->v.angles[0]=0;player()->v.angles[1]=110;player()->v.angles[2]=0;player()->v.fixangle=1;
     Con_Printf("Ship intro started: original name/escort script adapter.\n");
+    complete_restart_end(NULL);   /* dbg completegamerestart's last line (OPENING-PLAYED-FROM-RESTART-75) */
 }
 void AW_IntroTick(void) {
     double dt;int result;

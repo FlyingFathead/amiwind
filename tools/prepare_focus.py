@@ -24,9 +24,12 @@ owner list; the engine reads all three):
                     rest of a name longer than 35 bytes, up to 31 more: INFO-BOX-TEXT-CUT-62, the engine joins the two
                     when the name field is full) }
   then the owners list (CELL-CHANGES-59 slice 2): "AWO1" u32 n,
-  n x { u32 reference, u16 offset of its owner id in the pool, u8 flags (bit 0: a faction owns it), u8 0 }
+  n x { u32 reference, u16 offset of its owner id in the pool, u8 flags (bit 0: a faction owns it, bit 1: a global
+          variable frees it), u8 the faction rank it asks of a member (OWNED-FACTION-RANK-GLOBAL-IGNORED-67: INDX
+          above 0; 0 any member, and in older files) }
           ascending reference: every owned item row whose owner id fits (OWNER_ID bytes, printable)
-  u32 pool bytes, the pool: each owner id once, folded, NUL-ended
+  u32 pool bytes, the pool: each owner id once, folded, NUL-ended (with flags bit 1 the global's id follows the
+          owner's, NUL-ended: an entry of its own)
   then the containers' contents (CELL-CHANGES-59 slice 3; an engine of slice 2 stops reading before it):
   "AWC1" u32 n, n x { u32 reference, u32 first item, u16 items, u8 flags (bit 0: an entry restocks, bit 1: a levelled
           list left as the data has it, bit 2: organic), u8 0 }   ascending reference: every placed container ('C' rows, a container
@@ -979,30 +982,40 @@ def action_code(kind_action, owned):
 
 
 def owner_of(ref):
-    """Whom taking the placed thing REF steals from (OpenMW 0.51 itemTaken): (owner id, 0) for its owner (ANAM), else
-    (faction id, 1) for its owning faction (CNAM); None when neither is set or the id does not fit the engine's list
-    (printable, at most OWNER_ID bytes)."""
+    """Whom taking the placed thing REF steals from (OpenMW 0.51 itemTaken): (owner id, 0, 0, global) for its owner
+    (ANAM), else (faction id, 1, rank, global) for its owning faction (CNAM); None when neither is set or the id does not
+    fit the engine's list (printable, at most OWNER_ID bytes). OWNED-FACTION-RANK-GLOBAL-IGNORED-67 (OpenMW 0.53 isOwned):
+    RANK the faction rank the reference asks of a member (INDX above 0, at most 255; 0 asks membership alone), GLOBAL the
+    global variable (BNAM, folded; '' none) whose non-zero value frees it."""
     for key, faction in (('ANAM', 0), ('CNAM', 1)):
         if ref.get(key):
             ident = string(ref[key], key, errors='replace').strip().casefold()
             raw = ident.encode('ascii', 'replace')
             if not raw or len(raw) > OWNER_ID or any(b < 32 or b > 126 for b in raw):
                 return None
-            return ident, faction
+            rank = struct.unpack('<i', ref['INDX'][:4])[0] if faction and len(ref.get('INDX', b'')) >= 4 else 0
+            glob = string(ref['BNAM'], 'BNAM', errors='replace').strip().casefold() if ref.get('BNAM') else ''
+            graw = glob.encode('ascii', 'replace')
+            if len(graw) > OWNER_ID or any(b < 33 or b > 126 for b in graw):
+                raise SystemExit('[focus] reference %d names a global variable the engine cannot keep: %r'
+                                 % (ref.get('number', 0), glob))
+            return ident, faction, max(0, min(255, rank)), glob
     return None
 
 
 def owner_list(owners):
-    """The owners list after the rows: OWNERS maps reference -> (owner id, faction flag)."""
+    """The owners list after the rows: OWNERS maps reference -> (owner id, faction flag[, rank, global]): each entry's
+    flags bit 0 a faction, bit 1 a global (its id after the owner's id in the pool), its last byte the rank."""
     pool, offsets, entries = bytearray(), {}, []
     for reference in sorted(owners):
-        ident, faction = owners[reference]
-        if ident not in offsets:
-            offsets[ident] = len(pool)
-            pool += ident.encode('ascii') + b'\0'
+        ident, faction, rank, glob = (tuple(owners[reference]) + (0, ''))[:4]
+        text = ident + ('\0' + glob if glob else '')
+        if text not in offsets:
+            offsets[text] = len(pool)
+            pool += text.encode('ascii') + b'\0'
             if len(pool) > OWNER_POOL:
                 raise SystemExit('[focus] the pool of owner ids is over %d bytes' % OWNER_POOL)
-        entries.append(struct.pack('<IHBB', reference, offsets[ident], faction & 1, 0))
+        entries.append(struct.pack('<IHBB', reference, offsets[text], (faction & 1) | (2 if glob else 0), rank))
     return b'AWO1' + struct.pack('<I', len(entries)) + b''.join(entries) + struct.pack('<I', len(pool)) + bytes(pool)
 
 

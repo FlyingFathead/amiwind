@@ -2,12 +2,12 @@
 #% what: A level-up's rest in Caius's house: his bed reached and rested in by the rest window's own rules until a full night passes, a woken rest taken again, at most six (WORD names the stage)
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
 #% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" ref 57329 object "active_de_p_bed_04"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -38.5 -7.4 25.2 ref 57329 object "active_de_p_bed_04"
 #% expect: in-play
 #% budget: 900
 #% last-pass: unrecorded
@@ -21,7 +21,9 @@
 # handler, seg_box_ok) until a full night passes, at most six rests. Up to v0.0.74-dev5 three rests were written out
 # here, and a boxtwo whose first three rests were all woken (an assassin, the first dream, an assassin) failed on the
 # missing level-up box.
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the bed is walked to on the house's path grid (4 points), never
+# the auto way's teleport.
 echo ladder box$1: Caius's bed, rested in by the rest window's own rules until a full night passes (a woken rest taken again, at most 6), and the level-up box: a coin on Strength, Endurance and Agility, then OK, level $2
-dbg goto ref 57329 auto path
+dbg goto ref 57329 walk path
 waitfor line "goto: done" timeout 120
 call quests/main/seg_rest_bed 57329

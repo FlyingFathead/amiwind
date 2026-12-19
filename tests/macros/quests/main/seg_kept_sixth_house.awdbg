@@ -18,10 +18,8 @@
 # the waypoint save sixth_house_orders (slot 0 of the run's character): Raesa Pullia at Fort Buckmoth next.
 echo ladder sixthkept: the journal over a quicksave and its load after the Sixth House base orders, the waypoint save sixth_house_orders
 dbg logtofile r18-sixthkept
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 dbg screenshot after-load
 assert map bmcaius
@@ -32,7 +30,7 @@ assert journal A2_2_6thHouse = 7
 assert item bonebiter_bow_unique = 1
 assert item bk_a2_1_sevenvisions = 1
 assert item bk_a2_1_thestranger = 1
-assert item gold_001 >= 800
+assert item gold_001 >= 846
 dbg quest A2_2_6thHouse
 waitfor line "stage 7 now, active" timeout 10
 dbg quest A2_1_MeetSulMatuul

@@ -1,0 +1,30 @@
+#% macro 1
+#% what: A declared debug intervention before Mehra Milo's quarters: one Open scroll given, what a played character brings to her locked door, whose key lies disabled for the whole game
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: give-items
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: item sc_ondusisunhinging = 1; health > 0
+#% budget: 60
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: what the way into Mehra Milo's quarters needs (Morrowind.esm, quest A2_4_MiloGone). Her door in
+# the Hall of Wisdom (reference 482765) has lock 20, the Hall's Ordinator (ordinator wander) as its owner, and
+# key_Private Quarters as its key. That key (reference 482632, behind the drape beside the door) is disabled from the
+# new game on: the global script Main starts Startup, which disables it with the story's later arrivals, and the key's
+# record is persistent, so the disable reaches it wherever the player is; MiloKey, the one script that enables it
+# again, is on no record of the masters. The lock is therefore opened by Open or a pick (the character's Security is
+# 5). Given here (give-items), declared: one Scroll of Ondusi's Unhinging (sc_ondusisunhinging, Cast Once, Touch Open
+# 40 to 60), the scroll rung 29 reads at the Ministry's locks. The full-gameplay replacement: the same bought from a
+# merchant, once a barter has a console word. tools/quest_ladder.py reads the stage as a debug intervention, outside
+# the ladder.
+echo ladder scrollkit: one Open scroll given for Mehra Milo's locked door (give-items)
+dbg logtofile r28-scrollkit
+assert item sc_ondusisunhinging = 0
+player->additem sc_ondusisunhinging 1
+waitfor item sc_ondusisunhinging = 1 timeout 10
+assert health > 0

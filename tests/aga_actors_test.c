@@ -935,6 +935,117 @@ static void dead_stay_dead (void)
 	puts ("dead stay dead passed");
 }
 
+/* SAVE-LOAD-ACTOR-ROWS-GROW-75: a load holds what its save held, and a save at once after it writes the same rows and
+ * entries. Seyda Neen's start in small: the town map's own residents (911 to 914, no row of the list: unchanged, 912
+ * walked) alive at the save, two rows of the list (951 a levelled point that gave nothing, 952 an actor let go where it
+ * stood), and the entry of an actor alive at the save that the load does not spawn (990, its cell not joined yet).
+ * The save: the list's bytes and the save's entries. The load, in aw_save.c's order: the entries imported into the
+ * decoded list, that list made the session's; the map spawns its residents again at the game data's places and the
+ * scene is set up. Then each resident stands where it was saved, the list keeps its two rows and the entry no actor
+ * took (3; before, the load kept every entry as a row: 7, and wrote them as rows), its bytes are the save's, and a save
+ * at once writes the same five entries (none before). Prints "load rows: list N rows, entries A then B". */
+static void town_seyda (void)
+{
+	reset_level ();
+	strcpy (sv.name, "seyda");
+	map_actor ("\"classname\" \"aw_npc\" \"model\" \"progs/a_near.mdl\" \"origin\" \"100 0 0\" \"aw_ref\" \"911\" }");
+	map_actor ("\"classname\" \"aw_npc\" \"model\" \"progs/a_mid.mdl\" \"origin\" \"200 0 0\" \"aw_ref\" \"912\" }");
+	map_actor ("\"classname\" \"aw_npc\" \"model\" \"progs/a_near.mdl\" \"origin\" \"300 0 0\" \"aw_ref\" \"913\" }");
+	map_actor ("\"classname\" \"aw_creature\" \"model\" \"progs/a_mid.mdl\" \"origin\" \"400 0 0\" \"aw_ref\" \"914\" }");
+}
+static edict_t *by_ref (float ref)
+{
+	int i;
+	eval_t *v;
+	for (i=2 ; i<sv.num_edicts ; i++)
+		if (!ents[i].free && ents[i].v.classname && (v = GetEdictFieldValue (&ents[i], "aw_ref")) != NULL && v->_float == ref)
+			return &ents[i];
+	return NULL;
+}
+static void scene_set_up (void)
+{
+	int i;
+	test_client->spawned = false;		/* the scene set-up's first tick: the change list waits for the spawn */
+	chim_actors_tick ();
+	combat_scene_reset ();
+	test_client->spawned = true;
+	for (i=0 ; i<4 ; i++)
+	{
+		chim_actors_tick ();
+		AW_ActorsRoomTick ();
+	}
+}
+static int entry_order (const void *a, const void *b)
+{
+	uint32_t x = ((const aw_change_t *)a)->key, y = ((const aw_change_t *)b)->key;
+	return x < y ? -1 : x > y;		/* the codec writes them sorted (aw_save_codec.c) */
+}
+static void load_rows (void)
+{
+	static aw_ledger_t loaded;
+	static unsigned char first[65536], again[65536];
+	static aw_changes_t saved, resaved;
+	static aw_change_t at_save[16];
+	static const float where[4][2] = {{100, 0}, {200, 77}, {300, 0}, {400, 0}};
+	aw_ledger_actor_t *c;
+	aw_change_t *e;
+	edict_t *r;
+	int i, k, k2, entries;
+	nlaid = 0;
+	command ("clear", NULL);
+	town_seyda ();
+	scene_set_up ();
+	assert (aw_ledger.actor_count == 0);			/* the residents keep no row: unchanged, nothing to keep */
+	by_ref (912)->v.origin[1] = 77;					/* 912 walked */
+	assert ((c = AW_LedgerActor (&aw_ledger, 951, 1)) != NULL);
+	c->pick = 1;									/* a levelled point that gave nothing */
+	assert ((c = AW_LedgerActor (&aw_ledger, 952, 1)) != NULL);
+	c->moved = 1;									/* let go where it stood */
+	c->origin[0] = 5000; c->origin[1] = 6000; c->origin[2] = 10; c->health = 40;
+	/* the save: the list's bytes, the entries of the actors alive now, and one alive whose cell the load does not join */
+	k = AW_LedgerEncode (&aw_ledger, first, sizeof(first));
+	assert (k > 0);
+	assert (aw_save_changes_export (&saved) == 4 && saved.count == 4);
+	assert ((e = AW_SaveChangeAdd (&saved, 990)) != NULL);
+	e->flags = AW_CHANGE_MOVED;
+	e->position[0] = 7000; e->position[1] = 7100; e->position[2] = 20; e->yaw = 45; e->health = 10;
+	e->where = (int32_t)((3U << 16) | 3U);			/* its cell 3 3, as the save writes an outdoor place */
+	entries = saved.count;
+	memcpy (at_save, saved.entry, sizeof(aw_change_t) * (size_t)entries);
+	qsort (at_save, (size_t)entries, sizeof(aw_change_t), entry_order);
+	/* the load */
+	AW_LedgerClear (&loaded);
+	assert (AW_LedgerDecode (first, k, &loaded));
+	saved.ledger = &loaded;
+	command ("clear", NULL);
+	assert (aw_ledger.actor_count == 0);
+	aw_save_changes_import (&saved);
+	AW_LedgerMove (&aw_ledger, &loaded);
+	saved.ledger = NULL;
+	AW_SaveChangesClear (&saved);
+	town_seyda ();									/* the map spawns its residents at the game data's places */
+	scene_set_up ();
+	for (i=0 ; i<4 ; i++)
+	{
+		assert ((r = by_ref (911 + i)) != NULL);
+		assert (fabs (r->v.origin[0] - where[i][0]) < 0.01f && fabs (r->v.origin[1] - where[i][1]) < 0.01f);
+	}
+	/* the list: its two rows and the entry no actor took; its bytes the save's */
+	k2 = AW_LedgerEncode (&aw_ledger, again, sizeof(again));
+	/* a save at once: the same entries */
+	i = aw_save_changes_export (&resaved);
+	printf ("load rows: list %d rows, entries %d then %d\n", aw_ledger.actor_count, entries, i);
+	assert (aw_ledger.actor_count == 3 && AW_LedgerActor (&aw_ledger, 990, 0) != NULL);
+	assert (k2 == k && !memcmp (first, again, (size_t)k));
+	assert (i == entries && resaved.count == entries);
+	qsort (resaved.entry, (size_t)resaved.count, sizeof(aw_change_t), entry_order);
+	for (i=0 ; i<entries ; i++)
+		assert (!memcmp (&resaved.entry[i], &at_save[i], sizeof(aw_change_t)));
+	AW_SaveChangesClear (&resaved);
+	sv.name[0] = 0;
+	puts ("load rows passed");
+}
+
 /* ACTOR-RESPAWN-CORPSE-RULES-66: the original's death rules over time (OpenMW 0.51 CellStore::respawn and clearCorpse,
  * Morrowind.esm's fCorpseRespawnDelay 72 and fCorpseClearDelay 72). Three town residents die at game hour 10: 701 an
  * ordinary NPC (no flag), 702 flagged Respawn, 703 Persistent. At hour 81 (71 h later) the town is entered again: all
@@ -1418,6 +1529,152 @@ static void reroll_passes (unsigned seed, const char *reroll)
 	printf ("reroll %s passed\n", reroll);
 }
 
+/* LOAD-JOINS-READ-OLD-LIST-REROLL-75 (v0.0.75): a save's load spawns its map, and the player's scene set-up joins the
+ * window's cells (aw_scene.c AW_SceneSpawn) before the save's spawn makes the save's world change list the session's
+ * (aw_save.c AW_SaveSpawn). The joins read the list of the game before the load, and a levelled point that had rolled
+ * nothing rolled again: at Seyda Neen 53 creatures were queued at the save and 62 after its load, the list itself equal.
+ * Here AW_SaveLoadPending and AW_SaveLoadLedger are the save's (TEST_LOADING: the load waits for its spawn, its list
+ * TEST_LOAD_LIST). The region map (home cell 0 0) and cell 1 0 join; the save is taken (seed SEED: reference 21 rolled
+ * nothing); then play goes on and reference 21 gives the creature PICK (as a later join in play may); then twelve loads
+ * of that save, each in the engine's order: the map's tick and the window's join while the load waits, then the save's
+ * spawn (its entries, its list), then the ticks. After every load the place holds the actors it held at the save (each
+ * reference and its model), and reference 21 stays empty on the list. Prints "loadjoin ..." lines for the Python side. */
+static int test_loading;
+static aw_ledger_t test_load_list;
+int AW_SaveLoadPending (void) {return test_loading;}
+struct aw_ledger_s *AW_SaveLoadLedger (void) {return test_loading ? &test_load_list : NULL;}
+extern int AW_ActorsLevelledHere (uint32_t **pairs, int *queued, int *standing) __attribute__((weak));
+#define PLACE_MAX 24
+typedef struct {int n; float ref[PLACE_MAX]; char model[PLACE_MAX][48];} place_t;
+static void place_take (place_t *s)
+{
+	int i, j;
+	eval_t *v;
+	s->n = 0;
+	for (i=2 ; i<sv.num_edicts ; i++)
+	{
+		if (ents[i].free || !ents[i].v.classname || !(v = GetEdictFieldValue (&ents[i], "aw_ref")) || v->_float <= 0)
+			continue;
+		assert (s->n < PLACE_MAX);
+		for (j=s->n ; j>0 && s->ref[j-1] > v->_float ; j--)
+		{
+			s->ref[j] = s->ref[j-1];
+			memcpy (s->model[j], s->model[j-1], sizeof(s->model[j]));
+		}
+		s->ref[j] = v->_float;
+		snprintf (s->model[j], sizeof(s->model[j]), "%s", pr_strings + ents[i].v.model);
+		s->n++;
+	}
+}
+static void place_print (const char *what, const place_t *s)
+{
+	int i;
+	printf ("loadjoin %s:", what);
+	for (i=0 ; i<s->n ; i++)
+		printf (" %.0f=%s", s->ref[i], s->model[i]);
+	printf ("\n");
+}
+static int place_same (const place_t *a, const place_t *b)
+{
+	int i;
+	if (a->n != b->n)
+		return 0;
+	for (i=0 ; i<a->n ; i++)
+		if (a->ref[i] != b->ref[i] || strcmp (a->model[i], b->model[i]))
+			return 0;
+	return 1;
+}
+/* the levelled points that give a creature here (aw_actors.c AW_ActorsLevelledHere; absent in an engine before it) */
+static int levelled_here (const char *what, uint32_t *pairs, int max)
+{
+	uint32_t *p = NULL;
+	int n, queued, standing;
+	if (!AW_ActorsLevelledHere)
+		return -2;
+	n = AW_ActorsLevelledHere (&p, &queued, &standing);
+	assert (n >= 0 && n <= max && queued + standing >= n);
+	printf ("loadjoin %s: %d levelled points give a creature (%d standing, %d waiting)\n", what, n, standing, queued);
+	if (n)
+		memcpy (pairs, p, sizeof(uint32_t) * 2 * (size_t)n);
+	free (p);
+	return n;
+}
+static void load_join (unsigned seed, unsigned pick)
+{
+	static const float east[2] = {1024, 0};
+	static unsigned char bytes[65536];
+	static aw_changes_t saved;
+	static place_t at_save, now;
+	uint32_t pairs_save[2*PLACE_MAX], pairs[2*PLACE_MAX];
+	char s[16];
+	int i, k, pass, n_save, n, differ = 0;
+	aw_ledger_actor_t *row;
+	assert (pick > 1);					/* a creature's pick: 2 + its base */
+	reset_level ();
+	command ("clear", NULL);
+	command ("table", "1");
+	command ("budget", "0");
+	snprintf (s, sizeof(s), "%u", seed);
+	command ("seed", s);
+	leaving_cx = leaving_cy = 0;
+	strcpy (sv.name, "region");
+	AW_ActorsServerReset ();			/* a new game's map: its home cell joins */
+	chim_actors_tick ();
+	chim_actors_join (1, 0, "frame", east);	/* and the window's cell 1 0 */
+	for (i=0 ; i<4 ; i++)
+		chim_actors_tick ();
+	row = AW_LedgerActor (&aw_ledger, 21, 0);
+	assert (row && row->pick == 1);			/* the seed's first roll of 21: nothing */
+	/* the save: the list's bytes and the entries of the actors alive now */
+	place_take (&at_save);
+	place_print ("at the save", &at_save);
+	n_save = levelled_here ("at the save", pairs_save, PLACE_MAX);
+	k = AW_LedgerEncode (&aw_ledger, bytes, sizeof(bytes));
+	assert (k > 0);
+	saved.count = 0;
+	aw_save_changes_export (&saved);
+	/* play goes on: a later join gave 21 the creature PICK (the list the load must not read) */
+	assert ((row = AW_LedgerActor (&aw_ledger, 21, 1)) != NULL);
+	row->pick = (unsigned short)pick;
+	for (pass=0 ; pass<12 ; pass++)
+	{
+		/* the load: its map spawns and the window joins while the load waits for its spawn */
+		AW_LedgerClear (&test_load_list);
+		assert (AW_LedgerDecode (bytes, k, &test_load_list));
+		test_loading = 1;
+		reset_level ();
+		AW_ActorsServerReset ();
+		chim_actors_tick ();
+		chim_actors_join (1, 0, "frame", east);
+		if (!pass)
+			levelled_here ("while the load waits", pairs, PLACE_MAX);
+		/* the save's spawn (AW_SaveSpawn): its entries, then its list is the session's */
+		saved.ledger = &test_load_list;
+		aw_save_changes_import (&saved);
+		AW_LedgerMove (&aw_ledger, &test_load_list);
+		saved.ledger = NULL;
+		test_loading = 0;
+		for (i=0 ; i<4 ; i++)
+			chim_actors_tick ();
+		place_take (&now);
+		place_print (place_same (&now, &at_save) ? "after a load, as at the save" : "after a load, NOT as at the save", &now);
+		differ += !place_same (&now, &at_save);
+		row = AW_LedgerActor (&aw_ledger, 21, 0);
+		printf ("loadjoin pass %d: list ref 21 pick %d\n", pass, row ? (int)row->pick : -1);
+		differ += !row || row->pick != 1;
+		n = levelled_here ("after a load", pairs, PLACE_MAX);
+		if (n != -2)
+			differ += n != n_save || (n > 0 && memcmp (pairs, pairs_save, sizeof(uint32_t) * 2 * (size_t)n));
+	}
+	command ("table", NULL);
+	printf ("loadjoin: %d differences from the save in 12 loads\n", differ);
+	assert (!differ);
+	AW_SaveChangesClear (&saved);
+	sv.name[0] = 0;
+	command ("budget", "1");
+	puts ("load join passed");
+}
+
 /* CHIM-CROSSING-SLUGGISH-43 (v0.0.72): the first frame after an arrival in a town map applies the change list to the
  * map's own residents (ApplyLoaded), two room-number lookups for every moved row. Each lookup read the whole map text
  * (Seyda Neen's town map: 231,449 bytes, no "_aw_cell_int" anywhere), so 15 to 17 rows made the long frame of every
@@ -1585,6 +1842,8 @@ int main (int argc, char **argv)
 		named_lists ();
 	else if (!strcmp (argv[1], "deadstay"))
 		dead_stay_dead ();
+	else if (!strcmp (argv[1], "loadrows"))
+		load_rows ();
 	else if (!strcmp (argv[1], "corpse"))
 		corpse_rules ();
 	else if (!strcmp (argv[1], "outdoorcorpse"))
@@ -1601,6 +1860,8 @@ int main (int argc, char **argv)
 		arrival_room ();
 	else if (!strcmp (argv[1], "firstthink"))
 		first_think ();
+	else if (!strcmp (argv[1], "loadjoin"))
+		load_join ((unsigned)atoi (argv[4]), argc > 6 ? (unsigned)atoi (argv[6]) : 0);
 	else if (!strcmp (argv[1], "reroll"))
 	{
 		reroll_passes ((unsigned)atoi (argv[4]), "1");

@@ -4,21 +4,23 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 16 November 2026, in v0.0.66-dev10 |
+| Status | Fixed, since 18 December 2026, in v0.0.75-dev2 |
 | Last checked | 18 December 2026, in v0.0.74, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.66-dev12 (ac37e80b, build 2026_11_16_v0.0.66-dev12_full-v0.0.66-dev12_ac37e80), 16 November 2026; not confirmed in play yet. |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.74 (b4c5ce192), 18 December 2026. |
 | Filed | By someone not recorded, on 16 November 2026, time not recorded, in v0.0.66-dev11 |
-| Closed | Not closed |
+| Closed | By the developer, on 18 December 2026 at 12:14 UTC, in v0.0.75-dev2; approved by the maintainer; fixed (b4c5ce1, gate 10959) |
 | Where | engine/aga/src/aw_combat.c start_cast (AW_ActorModCurrent with stat 1) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 16 November 2026, in v0.0.66-dev10 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.66-dev10 (last seen) |
+| Persists in | fixed in v0.0.66-dev12 |
 | Severity | medium: a fighter with spells casts without running out of magicka (OpenMW takes the cost) |
 | Family | Actors and NPCs (`actors-npc`) |
 | Feature | Player casting (`casting`) |
+| Fix commit | `ac37e80b62152cfb480bf08b1b807a85aee74c95` |
+| Planning item | `NPC-CAST-MAGICKA-NOT-PAID-66` |
 | Playtest version | 2026_11_16_v0.0.66-dev10_full-v0.0.66-dev10_f446092 |
 | From commit | source and engine f446092 |
 | CHIM engine version | none: legacy engine |
@@ -37,6 +39,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.66-dev12 (f42314ab) | 2026-11-16 | gate 10959 passed on ac37e80b, which holds it; tests/aga_combat_test.c and tests/test_npc_spellcasting.py | start_cast pays the cast with the magicka stat: a fighter with magicka for two casts casts twice, not a third time |
 | shipped | the v0.0.66-dev12 snapshot build | v0.0.66-dev12 (ac37e80b, build 2026_11_16_v0.0.66-dev12_full-v0.0.66-dev12_ac37e80) | 2026-11-16 | the delivered build holds the commit (git merge-base --is-ancestor f42314ab ac37e80b); the v0.0.66 release holds it too | a numbered build carries the payment; the in-game check of a fighter paying its spell is still owed |
 | confirmed in play | the v0.0.74 release build | v0.0.74 (b4c5ce192) | 2026-12-18 | library macro tests/macros/mechanics/casting/fighter_spell_pays_magicka.awdbg, run on the v0.0.74 release image, 48 of 48 steps passed (batch A of the sweep; entry head 3c9f0922e) | the gym partner with magicka for one Fireball casts it at the player, its magicka falls by the cost of the spell, and it casts no second one |
+| fixed in source | a gated commit | v0.0.66-dev12 (ac37e80b) | 2026-12-18 | gate 10959 | the item that carried the fix is finished |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -45,6 +48,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-16 | v0.0.66-dev11 | filed | - | - | - | - | someone not recorded | - |
 | 2026-11-16 | v0.0.66-dev10 | noticed | 2026_11_16_v0.0.66-dev10_full-v0.0.66-dev10_f446092 | - | - | - | review | - |
 | 2026-12-06 16:15 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | Seen in play on v0.0.72-dev6: in Dagoth Ur, Lower Facility (map ri504cc05f5e, local 32 -841 66, facing south, tilt 0), the ash vampire Dagoth Gilvoth cast his 63-point spell 22 times in about a minute with 500 magicka; the payment fixed in ... |
+| 2026-12-18T12:14Z | v0.0.75-dev2 | fixed | b4c5ce1 | - | - | - | the developer | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -53,6 +57,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-16: shipped: the v0.0.66-dev12 snapshot build, v0.0.66-dev12 (ac37e80b, build 2026_11_16_v0.0.66-dev12_full-v0.0.66-dev12_ac37e80); the delivered build holds the commit (git merge-base --is-ancestor f42314ab ac37e80b); the v0.0.66 release holds it too: a numbered build carries the payment; the in-game check of a fighter paying its spell is still owed
 - 2026-12-06 16:15 +0200: seen again in v0.0.72-dev6: Seen in play on v0.0.72-dev6: in Dagoth Ur, Lower Facility (map ri504cc05f5e, local 32 -841 66, facing south, tilt 0), the ash vampire Dagoth Gilvoth cast his 63-point spell 22 times in about a minute with 500 magicka; the payment fixed in ...
 - 2026-12-18: confirmed in play: the v0.0.74 release build, v0.0.74 (b4c5ce192); library macro tests/macros/mechanics/casting/fighter_spell_pays_magicka.awdbg, run on the v0.0.74 release image, 48 of 48 steps passed (batch A of the sweep; entry head 3c9f0922e): the gym partner with magicka for one Fireball casts it at the player, its magicka falls by the cost of the spell, and it casts no second one
+- 2026-12-18: fixed in source: a gated commit, v0.0.66-dev12 (ac37e80b); gate 10959: the item that carried the fix is finished
 
 <!-- END GENERATED TIMELINE -->
 
@@ -274,6 +279,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [GAENOR-ATTACKS-AT-START-67](GAENOR-ATTACKS-AT-START-67.md): Two Gaenors, one of them at level 50, attack a new player in the Temple Courtyard
 - [GETRESIST-ABILITIES-LEFT-OUT-74](GETRESIST-ABILITIES-LEFT-OUT-74.md): GetResistFire, GetResistFrost and the other resistance functions leave out an actor's always-active spells, so a Nord reads Resist Frost 0
 - [GUARD-ORDER-DEAD-SPAWNED-TARGET-72](GUARD-ORDER-DEAD-SPAWNED-TARGET-72.md): Guards who helped kill a creature brought in by the debug spawn command start a fight against its body again every second
+- [GUARD-PURSUIT-ENDS-FAR-AFTER-SEEN-PICK-75](GUARD-PURSUIT-ENDS-FAR-AFTER-SEEN-PICK-75.md): A guard marked as pursuing after a seen lockpick try sometimes walks away and never reaches the player
 - [GUARD-STUCK-FACING-WALL-70](GUARD-STUCK-FACING-WALL-70.md): A guard in Seyda Neen stands stuck facing a house wall by its door
 - [GUARD-WALK-REGRESSION-62](GUARD-WALK-REGRESSION-62.md): The guard at the start turns on the spot on his way to his post beside the door and then stands in the player's route into the Census and Excise Office
 - [GUARDS-FIGHT-EACH-OTHER-65](GUARDS-FIGHT-EACH-OTHER-65.md): Two guards who come after the player in Seyda Neen start fighting each other

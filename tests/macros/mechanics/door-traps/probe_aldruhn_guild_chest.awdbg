@@ -31,6 +31,7 @@ player->setsecurity 100
 waitfor skill security = 100 timeout 10
 noclip
 waitfor line noclip ON timeout 5
+aw_noclip_use 1
 aw_placed container 478707 aim
 waitfor line Aimed at timeout 10
 dbg gym security world 30 probe_master

@@ -12,15 +12,26 @@
  * its words, rings, stand order, strafe keys and crosshair positions, run as the engine runs it in small worlds of
  * boxes (the Dwemer puzzle box on the open lower board of the Dwemer bookshelf in Arkngthand, Cells of Hollow Hand, with
  * the spot where the line met the shelf and the spot where the focus was the box; one reached only crouched, one behind
- * a post, one from another side only), and the player's whole view range for a target far above the eye; and what a
- * use changed, in the order it is told, with the changes that end the watch at once. */
+ * a post, one from another side only), and the player's whole view range for a target far above the eye; what a
+ * use changed, in the order it is told, with the changes that end the watch at once; where a being a script moved is
+ * sought (DBG-INTERACT-MOVED-ACTOR-HOME-PLACEMENT-75: where it stands now, never its placement); and over the map
+ * borders (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) which way goes to a target on another map, and which scene change is the
+ * map border's handoff the walk goes on after; a hinged door in the walk's way (DBG-GOTO-HINGED-DOOR-NAMED-MAP-74): what
+ * stopped the box, what the walk does there, the crosshair positions on it and its words; the use key's own reach by
+ * kind and a walk stopped short within it with the use key's focus on the target (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75:
+ * the Hall of Wisdom's north canton door, used from 36, never from beyond the reach); where a path run's plan goes for a
+ * load door (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: its use box's middle, a yurt's door by its flap, with aw_pathfind_rules.c
+ * on a model of the yurt's grid); and a hinged door target's own crosshair positions (OPENING-PLAYED-FROM-RESTART-75: the
+ * census office's hall door, never its hinge's foot alone). */
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "aw_listbox.h"
 #include "aw_interact.h"
 #include "aw_aimpoint.h"
+#include "aw_pathfind.h"
 
 static int near(float a,float b,float e){return fabs(a-b)<=e;}
 
@@ -68,6 +79,14 @@ static void words_checks(void){
     assert(!parse("run",&a));                                     /* a way with no target */
     assert(!parse("aaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbb cccccccccccccccc dddddddddddddddd",&a));   /* longer than an id */
     assert(!AW_InteractArgs(1,one,NULL));
+    /* fly (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75): a way of its own, never a part of the id; never with path (the path
+     * grid is on the ground) nor with another way */
+    assert(parse("ref 295994 fly",&a) && a.reference==295994ul && a.how==AW_IX_FLY && !a.path &&
+           !strcmp(AW_InteractHowName(a.how),"fly"));
+    assert(parse("alvela saram FLY noorbit",&a) && !strcmp(a.id,"alvela saram") && a.how==AW_IX_FLY && a.noorbit);
+    assert(parse("ac_shrine_stopmoon 1 fly",&a) && a.copy==1 && a.how==AW_IX_FLY);
+    assert(!parse("ref 295994 fly path",&a) && !parse("ref 295994 path fly",&a) && !parse("fargoth fly walk",&a) &&
+           !parse("fargoth tp fly",&a) && !parse("fargoth fly fly",&a) && !parse("fly",&a));
 }
 
 /* ---- the reference ---- */
@@ -175,6 +194,199 @@ static void walk_checks(void){
     AW_InteractWalkStart(&w,0);
     for(t=0;t<89.9;t+=1)assert(AW_InteractWalkJudge(&w,(float)(10000-t*10),48,1,t)==AW_IX_GOING);
     assert(AW_InteractWalkJudge(&w,1000,48,1,90)==AW_IX_TOO_LONG);
+}
+
+/* ---- over the map borders (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) ---- */
+static void far_checks(void){
+    int how;
+    /* a target of the open world on another map, the player outdoors: walked to by walk, run and auto (before, walk and
+     * run ended "a walk does not go through doors" and auto teleported at once: the road legs of the main quest's
+     * macros were teleports); a flight is never one (it ends at once with "a flight does not go through doors" before
+     * the way is chosen, aw_interact.c fly_keys) */
+    for(how=0;how<AW_IX_HOWS;how++)
+        assert(AW_InteractFarWay(how,1,1)==(how==AW_IX_TP?AW_IX_FAR_TP:how==AW_IX_FLY?AW_IX_FAR_FAIL:AW_IX_FAR_WALK));
+    /* tp is always the teleport; a room's target, or the player in a room: no walk goes there, auto's teleport (its
+     * declared shortcut) or a failure by name, never a walk through a door */
+    assert(AW_InteractFarWay(AW_IX_TP,0,0)==AW_IX_FAR_TP);
+    assert(AW_InteractFarWay(AW_IX_AUTO,0,1)==AW_IX_FAR_TP);
+    assert(AW_InteractFarWay(AW_IX_AUTO,1,0)==AW_IX_FAR_TP);
+    assert(AW_InteractFarWay(AW_IX_WALK,0,1)==AW_IX_FAR_FAIL);
+    assert(AW_InteractFarWay(AW_IX_RUN,1,0)==AW_IX_FAR_FAIL);
+    assert(AW_InteractFarWay(AW_IX_WALK,0,0)==AW_IX_FAR_FAIL);
+    /* the scene changed under the walk: the handoff keeps his global place, outdoors (the walk goes on); a room is a
+     * door or a script; a jump past 1024 of the original's units, or a place that could not be read, is a teleport or a
+     * load, never counted as walked */
+    assert(AW_InteractCrossVerdict(1,0)==AW_IX_CROSS_ON);
+    assert(AW_InteractCrossVerdict(1,300)==AW_IX_CROSS_ON);
+    assert(AW_InteractCrossVerdict(1,AW_IX_CROSS_MOVED)==AW_IX_CROSS_ON);
+    assert(AW_InteractCrossVerdict(1,AW_IX_CROSS_MOVED+1)==AW_IX_CROSS_AWAY);
+    assert(AW_InteractCrossVerdict(1,50000)==AW_IX_CROSS_AWAY);
+    assert(AW_InteractCrossVerdict(1,-1)==AW_IX_CROSS_AWAY);
+    assert(AW_InteractCrossVerdict(0,0)==AW_IX_CROSS_ROOM);
+    assert(AW_InteractCrossVerdict(0,50000)==AW_IX_CROSS_ROOM);
+    /* the long walk: a walk that still gets nearer goes on past AW_IX_WALK_SECONDS (the straight walk's judge calls it
+     * too long there); one whose last gain is old is stalled; it still arrives and still stalls at once */
+    {
+        aw_ix_walk_t a,b;double t;float d=100000;
+        AW_InteractWalkStart(&a,0);AW_InteractWalkStart(&b,0);
+        for(t=0;t<300;t+=0.5,d-=100){
+            int la=AW_InteractLongWalkJudge(&a,d,-1,1,t),lb=AW_InteractWalkJudge(&b,d,-1,1,t);
+            assert(la==AW_IX_GOING);
+            if(t>=AW_IX_WALK_SECONDS)assert(lb==AW_IX_TOO_LONG);
+        }
+        /* no gain from here: stalled after AW_IX_STALL_SECONDS, never too long */
+        assert(AW_InteractLongWalkJudge(&a,d,-1,1,t)==AW_IX_GOING);
+        assert(AW_InteractLongWalkJudge(&a,d,-1,1,t+AW_IX_STALL_SECONDS)==AW_IX_STALLED);
+        AW_InteractWalkStart(&a,0);
+        assert(AW_InteractLongWalkJudge(&a,5,10,1,500)==AW_IX_ARRIVED);
+        AW_InteractWalkStart(&a,0);
+        assert(AW_InteractLongWalkJudge(&a,900,-1,1,0)==AW_IX_GOING);
+        assert(AW_InteractLongWalkJudge(&a,900,-1,1,AW_IX_WALK_SECONDS+5)==AW_IX_STALLED);
+    }
+}
+
+/* ---- the flight (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75) ---- */
+/* the player's box as Quake's (mins -16 -16 -24, maxs 16 16 32, the eye 22 over the origin), the person's stop (48);
+ * the obstacles are boxes; the move is the player's own: the view turned and tilted to the leg's point by
+ * AW_InteractView (his range, clamped), the flight along the view at SPEED, refused where the box would overlap one */
+#define FLY_EYE 22.0f
+#define FLY_STOP 48.0f
+typedef struct {float lo[3],hi[3];} fly_box_t;
+static int fly_overlaps(const float *origin,const fly_box_t *b,int n){
+    static const float mins[3]={-16,-16,-24},maxs[3]={16,16,32};int i,k,in;
+    for(i=0;i<n;i++){
+        for(in=1,k=0;k<3 && in;k++)in=origin[k]+maxs[k]>b[i].lo[k] && origin[k]+mins[k]<b[i].hi[k];
+        if(in)return 1;
+    }
+    return 0;
+}
+/* the player's box along FROM -> TO (eye points) meets a box: as aw_interact.c box_blocker's trace, in 2-unit steps */
+static int fly_swept(const float *from,const float *to,const fly_box_t *b,int n){
+    float d[3],o[3],length;int k,i,steps;
+    for(k=0;k<3;k++)d[k]=to[k]-from[k];
+    length=(float)sqrt(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]);steps=(int)(length/2)+1;
+    for(i=0;i<=steps;i++){
+        for(k=0;k<3;k++)o[k]=from[k]+d[k]*i/steps;
+        o[2]-=FLY_EYE;
+        if(fly_overlaps(o,b,n))return 1;
+    }
+    return 0;
+}
+/* the route the engine flies (aw_interact.c fly_plan_frame): the first of AW_InteractFlyRoute's in order whose legs
+ * keep within the tilt and are open (the last traced to the stop short of its end); its index, -1 none */
+static int fly_plan(const float *eye,const float *aim,const fly_box_t *b,int n,float legs[AW_IX_FLY_LEGS][3],int *count){
+    int k,i,c,ok;float from[3],end[3],d[3],length;
+    for(k=0;(c=AW_InteractFlyRoute(eye,aim,FLY_STOP,k,legs))>0;k++){
+        memcpy(from,eye,sizeof(from));ok=1;
+        for(i=0;i<c && ok;i++){
+            if(!AW_InteractFlyTilt(from,legs[i])){ok=0;break;}
+            memcpy(end,legs[i],sizeof(end));
+            if(i==c-1){
+                int j;for(j=0;j<3;j++)d[j]=legs[i][j]-from[j];
+                length=(float)sqrt(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]);
+                for(j=0;j<3;j++)end[j]=length>FLY_STOP?legs[i][j]-d[j]*FLY_STOP/length:from[j];
+            }
+            if(fly_swept(from,end,b,n)){ok=0;break;}
+            memcpy(from,legs[i],sizeof(from));
+        }
+        if(ok){*count=c;return k;}
+    }
+    return -1;
+}
+/* the flight, frame by frame as aw_interact.c fly_frame flies it; 1 arrived (within the stop, the line to the aim open)
+ * with the seconds taken in *TOOK, 0 stalled or too long */
+static int fly_sim(float *eye,const float *aim,const fly_box_t *b,int n,float legs[AW_IX_FLY_LEGS][3],int count,
+                   float speed,double *took){
+    aw_ix_walk_t w;double t=0;float yaw=0,pitch=0,d[3],dist,next[3],o[3];int leg=0,k,v;const float dt=.05f;
+    AW_InteractWalkStart(&w,t);
+    for(;;){
+        for(k=0;k<3;k++)d[k]=aim[k]-eye[k];
+        if((float)sqrt(d[0]*d[0]+d[1]*d[1]+d[2]*d[2])-16<=FLY_STOP && leg==count-1 && !fly_swept(eye,eye,b,n)){
+            *took=t;return 1;
+        }
+        for(k=0;k<3;k++)d[k]=legs[leg][k]-eye[k];
+        dist=(float)sqrt(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]);
+        if(leg<count-1 && dist<=AW_InteractFlyLegReach(speed,dt)){leg++;AW_InteractWalkStart(&w,t);continue;}
+        if((v=AW_InteractJudge(&w,dist,-1,1,t,AW_IX_FLY_SECONDS))!=AW_IX_GOING)return 0;
+        AW_InteractView(eye,legs[leg],&yaw,&pitch);
+        /* along the view (Quake's pitch: down is +), the box refused where it would overlap */
+        next[0]=eye[0]+(float)(cos(pitch*M_PI/180)*cos(yaw*M_PI/180))*speed*dt;
+        next[1]=eye[1]+(float)(cos(pitch*M_PI/180)*sin(yaw*M_PI/180))*speed*dt;
+        next[2]=eye[2]-(float)sin(pitch*M_PI/180)*speed*dt;
+        memcpy(o,next,sizeof(o));o[2]-=FLY_EYE;
+        if(!fly_overlaps(o,b,n))memcpy(eye,next,sizeof(next));
+        t+=dt;
+    }
+}
+static void fly_checks(void){
+    float eye[3]={0,0,0},to[3],legs[AW_IX_FLY_LEGS][3],aim[3],start[3];int count,k;double took;char words[128];
+    aw_ix_walk_t w;
+    /* the tilt: 65 up and 75 down at most (the view's 70 and 80 less a margin), level and no length both fine */
+    to[0]=100;to[1]=0;to[2]=100*2.14f;assert(AW_InteractFlyTilt(eye,to));
+    to[2]=100*2.15f;assert(!AW_InteractFlyTilt(eye,to));
+    to[2]=-100*3.73f;assert(AW_InteractFlyTilt(eye,to));
+    to[2]=-100*3.74f;assert(!AW_InteractFlyTilt(eye,to));
+    to[0]=0;to[2]=50;assert(!AW_InteractFlyTilt(eye,to));          /* straight up: no view tilts that far */
+    to[2]=0;assert(AW_InteractFlyTilt(eye,to));
+    /* the routes: the straight line first; then a point beside the aim, the first on the way back to the player, 2 stop
+     * distances out and level with it, then 45 degrees either side, round, then further out, then one stop higher */
+    aim[0]=0;aim[1]=600;aim[2]=560;
+    assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,0,legs)==1 && legs[0][0]==0 && legs[0][1]==600 && legs[0][2]==560);
+    assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,1,legs)==2 && near(legs[0][0],0,.01f) && near(legs[0][1],600-96,.01f) &&
+           legs[0][2]==560 && legs[1][1]==600);
+    assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,2,legs)==2 && near(legs[0][1],600-96*.70710678f,.01f) &&
+           near((float)fabs(legs[0][0]),96*.70710678f,.01f));
+    assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,1+AW_IX_FLY_TURNS,legs)==2 && near(legs[0][1],600-192,.01f));
+    assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,1+2*AW_IX_FLY_TURNS,legs)==2 && near(legs[0][1],600-384,.01f));
+    assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,1+AW_IX_FLY_TURNS*AW_IX_FLY_RADII,legs)==2 &&
+           near(legs[0][1],600-96,.01f) && legs[0][2]==560+FLY_STOP);
+    assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,AW_IX_FLY_ROUTES-1,legs)==2);
+    assert(!AW_InteractFlyRoute(eye,aim,FLY_STOP,AW_IX_FLY_ROUTES,legs) && !AW_InteractFlyRoute(eye,aim,FLY_STOP,-1,legs));
+    /* every point is the stop's multiple out from the aim */
+    for(k=1;k<AW_IX_FLY_ROUTES;k++){
+        float dx,dy,r;
+        assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,k,legs)==2);
+        dx=legs[0][0]-aim[0];dy=legs[0][1]-aim[1];r=(float)sqrt(dx*dx+dy*dy);
+        assert(near(r,96,.05f) || near(r,192,.05f) || near(r,384,.05f));
+    }
+    /* the words */
+    assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,0,legs)==1);
+    AW_InteractFlyRouteWords((const float (*)[3])legs,1,aim,words,(int)sizeof(words));assert(!strcmp(words,"straight"));
+    assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,1+AW_IX_FLY_TURNS*AW_IX_FLY_RADII,legs)==2);
+    AW_InteractFlyRouteWords((const float (*)[3])legs,2,aim,words,(int)sizeof(words));
+    assert(!strcmp(words,"up and across by local 0 504 608, 96 from it, 48 above it"));
+    /* a leg's end is reached within two frames' flight, 8 units at least */
+    assert(AW_InteractFlyLegReach(42,.05f)==8 && near(AW_InteractFlyLegReach(200,.1f),40,.01f));
+    /* the flight's own time limit: 300 s, where the walk's is 90 */
+    AW_InteractWalkStart(&w,0);
+    for(k=0;k<299;k++)assert(AW_InteractJudge(&w,(float)(100000-k*100),-1,1,k,AW_IX_FLY_SECONDS)==AW_IX_GOING);
+    assert(AW_InteractJudge(&w,1000,-1,1,300,AW_IX_FLY_SECONDS)==AW_IX_TOO_LONG);
+    assert(AW_InteractJudge(&w,1000,48,1,300,AW_IX_FLY_SECONDS)==AW_IX_TOO_LONG);
+    /* the Ministry in small: a person on a rock's near edge (the rock 0..512 high, its face at y 560), the player on the
+     * ground 600 short of her; the straight line meets the rock's edge with the box under the eye, so it is up and
+     * across, by the point on his side level with her; flown at a slow 42 units/s (Speed 40, a magnitude 15 potion) it
+     * arrives beside her, never through the rock */
+    {fly_box_t rock={{-300,560,-200},{300,1200,512}};
+     start[0]=0;start[1]=0;start[2]=FLY_EYE;memcpy(eye,start,sizeof(eye));
+     aim[0]=0;aim[1]=600;aim[2]=560;
+     assert(fly_swept(eye,aim,&rock,1));
+     k=fly_plan(eye,aim,&rock,1,legs,&count);
+     assert(k==1 && count==2 && near(legs[0][1],504,.01f) && legs[0][2]==560);
+     assert(fly_sim(eye,aim,&rock,1,legs,count,42,&took) && took<30 && eye[2]-FLY_EYE-24>=512-1 && eye[1]<560+16);
+     /* without the route, straight at her: the box meets the rock's edge and the flight stalls there */
+     memcpy(eye,start,sizeof(eye));
+     assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,0,legs)==1);
+     assert(!fly_sim(eye,aim,&rock,1,legs,1,42,&took));}
+    /* straight above, 400 up: no view tilts there, and 2 stops out is past 65 degrees; 4 stops out is taken */
+    {fly_box_t none={{9000,9000,9000},{9001,9001,9001}};
+     eye[0]=eye[1]=0;eye[2]=FLY_EYE;aim[0]=0;aim[1]=0;aim[2]=FLY_EYE+400;
+     k=fly_plan(eye,aim,&none,1,legs,&count);
+     assert(k==1+AW_IX_FLY_TURNS && count==2 && near(legs[0][0],192,.01f));
+     assert(fly_sim(eye,aim,&none,1,legs,count,42,&took) && took<20);}
+    /* nothing open: a lid over the player; no route */
+    {fly_box_t lid={{-2000,-2000,80},{2000,2000,120}};
+     eye[0]=eye[1]=0;eye[2]=FLY_EYE;aim[0]=0;aim[1]=300;aim[2]=400;
+     assert(fly_plan(eye,aim,&lid,1,legs,&count)==-1);}
 }
 
 /* ---- where the player may stand to use it (INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74) ---- */
@@ -816,6 +1028,19 @@ static void change_checks(void){
     assert(AW_InteractScreen("container")==AW_IX_SCREEN_CONTAINER && AW_InteractScreen("book")==AW_IX_SCREEN_BOOK);
     assert(AW_InteractScreen("messagebox")==AW_IX_SCREEN_MESSAGEBOX && AW_InteractScreen("console")==AW_IX_SCREEN_OTHER);
     assert(AW_InteractScreen(NULL)==AW_IX_SCREEN_OTHER);
+    /* OPENING-PLAYED-FROM-RESTART-75: the hatch walk of the opening (map prison, Interior, "Imperial Prison Ship",
+     * local 32 54 43, facing S 164, P:0): the tutorial box of CharGenCustomsDoor (reference 397569) holds the walk; the
+     * console, a dialogue, a book, another scene or the player's death do not (they interrupt it as before); a stage
+     * that does not walk (the facing, the use's watch) waits for the keys as before */
+    assert(AW_InteractBoxHold(1,AW_InteractScreen("messagebox"),1,1)==1);
+    assert(AW_InteractBoxHold(1,AW_InteractScreen("console"),1,1)==0);
+    assert(AW_InteractBoxHold(1,AW_InteractScreen("dialogue"),1,1)==0);
+    assert(AW_InteractBoxHold(1,AW_InteractScreen("book"),1,1)==0);
+    assert(AW_InteractBoxHold(1,AW_InteractScreen("game"),1,1)==0);
+    assert(AW_InteractBoxHold(1,AW_InteractScreen("messagebox"),0,1)==0);
+    assert(AW_InteractBoxHold(1,AW_InteractScreen("messagebox"),1,0)==0);
+    assert(AW_InteractBoxHold(0,AW_InteractScreen("messagebox"),1,1)==0);
+    assert(AW_IX_BOX_WAIT>=30.0);
     assert(AW_InteractHash("seyda-chim")==AW_InteractHash("seyda-chim") && AW_InteractHash("a")!=AW_InteractHash("b"));
     /* nothing changed */
     n=b;assert(!AW_InteractChanges(&b,&n) && !AW_InteractMain(0) && !strcmp(AW_InteractOutcome(0),"nothing happened"));
@@ -872,11 +1097,269 @@ static void change_checks(void){
      assert(frames==40);}
 }
 
+/* ---- a being a script moved (DBG-INTERACT-MOVED-ACTOR-HOME-PLACEMENT-75) ---- */
+/* Caius Cosades' orders (Morrowind.esm, INFO 256041812384511341) move Mehra Milo (reference 294923, placed in the Library
+ * of Vivec) by PositionCell into the Ministry of Truth's Holding Cells; the run looks for her there, never in the
+ * Library, and never teleports to her placement (the two rooms' stable numbers stand for any two rooms) */
+#define LIBRARY 2311L
+#define HOLDING_CELLS 2077L
+static void moved_checks(void){
+    /* not moved: its placement row, as before (and an object is never a moved being) */
+    assert(AW_InteractMovedTarget(1,0,0,HOLDING_CELLS,1)==AW_IX_MOVED_NO);
+    assert(AW_InteractMovedTarget(0,1,HOLDING_CELLS,HOLDING_CELLS,1)==AW_IX_MOVED_NO);
+    /* moved into the scene in play and alive there: the edict here is the target */
+    assert(AW_InteractMovedTarget(1,1,HOLDING_CELLS,HOLDING_CELLS,1)==AW_IX_MOVED_HERE);
+    /* moved here, not alive in the scene now: the run ends */
+    assert(AW_InteractMovedTarget(1,1,HOLDING_CELLS,HOLDING_CELLS,0)==AW_IX_MOVED_GONE);
+    /* moved elsewhere: the run ends, also when the player stands in its first place (the Library) */
+    assert(AW_InteractMovedTarget(1,1,HOLDING_CELLS,LIBRARY,0)==AW_IX_MOVED_AWAY);
+    assert(AW_InteractMovedTarget(1,1,HOLDING_CELLS,LIBRARY,1)==AW_IX_MOVED_AWAY);
+    /* outdoors is room 0: moved outdoors and the outdoors in play, or a room in play */
+    assert(AW_InteractMovedTarget(1,1,0,0,1)==AW_IX_MOVED_HERE);
+    assert(AW_InteractMovedTarget(1,1,0,HOLDING_CELLS,1)==AW_IX_MOVED_AWAY);
+    assert(AW_InteractMovedTarget(1,1,HOLDING_CELLS,0,1)==AW_IX_MOVED_AWAY);
+}
+
+/* DBG-GOTO-HINGED-DOOR-NAMED-MAP-74: a hinged door in the walk's way, met as a player meets one. A room's door is a
+ * placement of its map, so the walk named it the map and stopped (v0.0.75-dev2):
+ * Arrille's Tradehouse, map tradehouse, Interior, "Seyda Neen, Arrille's Tradehouse", local -2 -17 112 facing S 176,
+ * tilt 0, the hinged door 331481, lock 40, its key key_arrile; the Samarys Ancestral Tomb, map ri84f3427b6b, Interior,
+ * local 78 118 16 facing E 081, tilt 0, the hinged door 167475, not locked */
+static void way_door_checks(void){
+    char w[256];aw_ix_door_t d;float turn,tilt,seen[AW_IX_WAYDOOR_AIMS][2];int k,j;
+    /* the door stopped the box when the box meets it no later than the map's trace stops */
+    assert(AW_InteractDoorFirst(.195f,.195f) && AW_InteractDoorFirst(.21f,.195f) && AW_InteractDoorFirst(0,0));
+    assert(!AW_InteractDoorFirst(.22f,.195f) && !AW_InteractDoorFirst(.5f,.1f));
+    /* the Samarys door: shut, not locked, no trap: the use key */
+    assert(AW_InteractDoorNext(0,0,1,0,0)==AW_IX_WAYDOOR_USE);
+    /* Arrille's: shut, lock 40, its key not carried: the walk stops there (its key carried or god mode: passes, the key) */
+    assert(AW_InteractDoorNext(0,0,0,0,0)==AW_IX_WAYDOOR_LOCKED);
+    /* an armed trap his use would spring: never by the walk; locked and trapped: the lock first */
+    assert(AW_InteractDoorNext(0,0,1,1,0)==AW_IX_WAYDOOR_TRAPPED && AW_InteractDoorNext(0,0,0,1,0)==AW_IX_WAYDOOR_LOCKED);
+    /* closing: the use turns it back; opening: watched; open and still: gone round as anything else in the way */
+    assert(AW_InteractDoorNext(40,-1,1,0,1)==AW_IX_WAYDOOR_USE);
+    assert(AW_InteractDoorNext(40,1,1,0,1)==AW_IX_WAYDOOR_WAIT && AW_InteractDoorNext(10,1,0,1,9)==AW_IX_WAYDOOR_WAIT);
+    assert(AW_InteractDoorNext(90,0,1,0,0)==AW_IX_WAYDOOR_PASS && AW_InteractDoorNext(90,0,0,1,0)==AW_IX_WAYDOOR_PASS);
+    assert(AW_InteractDoorNext(AW_IX_WAYDOOR_OPEN,0,1,0,0)==AW_IX_WAYDOOR_PASS);
+    assert(AW_InteractDoorNext(AW_IX_WAYDOOR_OPEN-.01f,0,1,0,0)==AW_IX_WAYDOOR_USE);
+    /* the use key AW_IX_WAYDOOR_USES times at most */
+    assert(AW_InteractDoorNext(0,0,1,0,AW_IX_WAYDOOR_USES-1)==AW_IX_WAYDOOR_USE);
+    assert(AW_InteractDoorNext(0,0,1,0,AW_IX_WAYDOOR_USES)==AW_IX_WAYDOOR_TRIED);
+    /* the words: the door by its name, reference, pose and lock, never the map */
+    memset(&d,0,sizeof(d));d.name="Door";d.key="key_arrile";d.trap="";d.reference=331481;d.locked=1;d.level=40;
+    AW_InteractDoorWords(&d,w,(int)sizeof(w));
+    assert(!strcmp(w,"the hinged door Door (reference 331481), shut, locked: lock 40, its key key_arrile, not carried"));
+    d.key_carried=1;AW_InteractDoorWords(&d,w,(int)sizeof(w));
+    assert(!strcmp(w,"the hinged door Door (reference 331481), shut, locked: lock 40, its key key_arrile, carried"));
+    memset(&d,0,sizeof(d));d.name="Door";d.reference=167475;
+    assert(AW_InteractDoorWords(&d,w,(int)sizeof(w))==(int)strlen(w));
+    assert(!strcmp(w,"the hinged door Door (reference 167475), shut, not locked"));
+    d.amount=90;AW_InteractDoorWords(&d,w,(int)sizeof(w));
+    assert(!strcmp(w,"the hinged door Door (reference 167475), open, not locked"));
+    d.amount=34.6f;d.dir=1;AW_InteractDoorWords(&d,w,(int)sizeof(w));
+    assert(!strcmp(w,"the hinged door Door (reference 167475), opening, 34 of 90 degrees open, not locked"));
+    d.amount=20;d.dir=-1;AW_InteractDoorWords(&d,w,(int)sizeof(w));
+    assert(!strcmp(w,"the hinged door Door (reference 167475), closing, 20 of 90 degrees open, not locked"));
+    d.amount=18;d.dir=0;AW_InteractDoorWords(&d,w,(int)sizeof(w));
+    assert(!strcmp(w,"the hinged door Door (reference 167475), 18 of 90 degrees open, not locked"));
+    d.amount=0;d.trap="trap_frost00";AW_InteractDoorWords(&d,w,(int)sizeof(w));
+    assert(!strcmp(w,"the hinged door Door (reference 167475), shut, not locked, trapped: trap_frost00"));
+    d.trap=NULL;d.name=NULL;d.locked=1;d.level=50;AW_InteractDoorWords(&d,w,(int)sizeof(w));
+    assert(!strcmp(w,"the hinged door Door (reference 167475), shut, locked: lock 50, no key"));
+    d.story_lock=1;d.level=100;AW_InteractDoorWords(&d,w,(int)sizeof(w));
+    assert(!strcmp(w,"the hinged door Door (reference 167475), shut, locked by the story") && !strstr(w,"the map"));
+    /* a short buffer: cut, never past it */
+    assert(AW_InteractDoorWords(&d,w,16)==15 && strlen(w)==15);
+    /* the crosshair positions: from the way on, level, first; each a little to a side, up or down, within the view's
+     * range, none twice; none past the last */
+    for(k=0;k<AW_IX_WAYDOOR_AIMS;k++){
+        assert(AW_InteractDoorAim(k,&turn,&tilt));
+        assert(fabs(turn)<=45 && tilt<=AW_IX_VIEW_DOWN && tilt>=-AW_IX_VIEW_UP);
+        if(!k)assert(turn==0 && tilt==0);
+        for(j=0;j<k;j++)assert(seen[j][0]!=turn || seen[j][1]!=tilt);
+        seen[k][0]=turn;seen[k][1]=tilt;
+    }
+    assert(!AW_InteractDoorAim(AW_IX_WAYDOOR_AIMS,&turn,&tilt) && !AW_InteractDoorAim(-1,&turn,&tilt));
+}
+
+/* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, the v0.0.75-dev4 run of mechanics/spell-effects/levitate_ministry_ascent: after
+ * the grid route (12 of 12 points) the straight walk to the Hall of Wisdom's north canton door ex_velothi_loaddoor_01
+ * (reference 117172) stopped with the player at
+ * map vivec_city, Exterior, cell 4,-12 (Ascadian Isles Region / Vivec, St. Olms), local 298 -1358 160, global 33963 -97592 643, facing SW 219, tilt 0,
+ * 36 from the eye to the door's use box, the doorway in the line to the box's point nearest the eye: "no nearer for a
+ * second and a half", round it once, then blocked, four times, where a player presses the use key (the use key reaches
+ * a door from 56). The box here is built to give the run's 36, not read from the scene. A walk stopped short is used
+ * from there only when the use key's own focus there is the door and it is within the use key's own reach for it. */
+static void stall_use_checks(void){
+    float lo[3]={262,-1404,146},hi[3]={270,-1372,206},centre[3],axis[3][3],eye[3]={298,-1358,176},back[3],aim[3],at,
+          far_at,door,thing,being;
+    aw_ix_walk_t w;double t;int k;
+    AW_BoxFromBounds(lo,hi,centre,axis);
+    at=AW_BoxAim(eye,centre,(const float (*)[3])axis,aim);
+    assert(near(at,36,.5f));
+    /* the use key's own reach: a door's 56 (aw_scene.c USE_DOOR_REACH, aw_hinged_door.c HD_REACH), a person's or
+     * creature's 72 (USE_ACTOR_REACH), anything else the activate distance (the original's 192, 48 in map units) */
+    door=AW_InteractUseReach(0,1,48);thing=AW_InteractUseReach(0,0,48);being=AW_InteractUseReach(1,0,48);
+    assert(door==56 && door==AW_IX_DOOR_REACH && thing==48 && being==72 && being==AW_IX_TALK_REACH);
+    /* the walk there: the line blocked, no nearer for a second and a half: stalled, never arrived (as the run went) */
+    AW_InteractWalkStart(&w,0);
+    for(k=0,t=0;t<1.45;k++,t=k*.1)assert(AW_InteractWalkJudge(&w,at,-1,0,t)==AW_IX_GOING);
+    assert(AW_InteractWalkJudge(&w,at,-1,0,1.5)==AW_IX_STALLED);
+    /* within the door's reach with the use key's focus on it from there: used from there */
+    assert(AW_InteractStallUse(AW_IX_STALLED,at,door,1));
+    /* the focus another's there (the doorway's frame, nothing): the stall goes on as before */
+    assert(!AW_InteractStallUse(AW_IX_STALLED,at,door,0));
+    /* stopped further back on the same line, beyond the reach: never, whatever the focus */
+    for(k=0;k<3;k++)back[k]=eye[k]+(eye[k]-aim[k])*.7f;
+    far_at=AW_BoxAim(back,centre,(const float (*)[3])axis,aim);
+    assert(far_at>door && !AW_InteractStallUse(AW_IX_STALLED,far_at,door,1));
+    /* a walk that ran too long is no stop short: never */
+    assert(!AW_InteractStallUse(AW_IX_TOO_LONG,at,door,1) && !AW_InteractStallUse(AW_IX_GOING,at,door,1));
+    /* the reach is the kind's own: 50 off, a door is within it, an object not (48); a person 70 off is (72) */
+    assert(AW_InteractStallUse(AW_IX_STALLED,50,door,1) && !AW_InteractStallUse(AW_IX_STALLED,50,thing,1));
+    assert(AW_InteractStallUse(AW_IX_STALLED,70,being,1) && !AW_InteractStallUse(AW_IX_STALLED,73,being,1));
+    /* at the reach: in; just past it: out; unmeasured: out; the eye inside its box: in */
+    assert(AW_InteractStallUse(AW_IX_STALLED,56,door,1) && !AW_InteractStallUse(AW_IX_STALLED,56.01f,door,1));
+    assert(!AW_InteractStallUse(AW_IX_STALLED,-1,door,1) && AW_InteractStallUse(AW_IX_STALLED,0,door,1));
+}
+
+/* ---- where the plan goes (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) ----
+ * The v0.0.75-dev4 run of quests/main/from_bonebiter_orders_to_bonebiter: dbg goto and then dbg interact to the door
+ * of a yurt in Urshilaku Camp (ex_ashl_door_01, reference 129902, placed at global -26992 151768 834) walked the grid
+ * round the yurt to the point nearest that placed point, went straight, met the yurt's hide and stopped 102 from the
+ * door's use box, four tries, at
+ * map vf0747, Exterior, cell -4,18 (Ashlands Region / Urshilaku Camp), local 326 44 202, global -27367 151731 811, facing SE 134, tilt 0;
+ * the retries from there walked straight ("the target is nearer than the path grid's points") into the same hide. A
+ * model of the place from the run's own lines: the grid points the route walked round the yurt (cell -4,18 points 47,
+ * 8, 9, 45, 42, 41, 40, 39, 38 and 37, their local places from its point lines), linked in the route's order both ways
+ * (its way from 47 to 37 went round the yurt's east side); the door's placed point at the yurt's middle, about 100
+ * from each of them; a use box on the side the walk faced from where it stopped (SE 134, the run's 102 from the eye),
+ * built to that, not read from the scene. Local to global as the run's place rows give it: x 4 - 28671, y 4 + 151555,
+ * z 4 + 3. */
+static const short yurt_xyz[10][3]={{337,-260,191},{410,-250,192},{463,-181,192},{434,-86,194},{473,-44,196},
+                                    {525,26,208},{518,104,223},{450,164,247},{363,139,239},{320,82,219}};
+static const unsigned char yurt_counts[10]={1,2,2,2,2,2,2,2,2,1};
+static const unsigned short yurt_to[18]={1, 0,2, 1,3, 2,4, 3,5, 4,6, 5,7, 6,8, 7,9, 8};
+static void yurt_global(const float *local,float *global){
+    global[0]=local[0]*4-28671;global[1]=local[1]*4+151555;global[2]=local[2]*4+3;
+}
+static float flat_apart(const float *a,const float *b){
+    return (float)sqrt((a[0]-b[0])*(a[0]-b[0])+(a[1]-b[1])*(a[1]-b[1]));
+}
+static void plan_goal_checks(void){
+    static short cell_xyz[10][3];
+    float placed[3]={420,53,208},lo[3]={390,-48,200},hi[3]={426,-32,230},stop[3]={326,44,202},eye[3]={326,44,224},
+          centre[3],axis[3][3],aim[3],goal[3],feet_g[3],goal_g[3],point[3],far_end,yaw,pitch,box_end;
+    aw_pf_grid_t grid;aw_pf_graph_t g;void *block;unsigned short route[16];aw_pf_plan_t plan;int k,end;
+    /* the model's box: on the side the walk faced, about 102 from the eye there, not round the placed point */
+    AW_BoxFromBounds(lo,hi,centre,axis);
+    assert(near(AW_BoxAim(eye,centre,(const float (*)[3])axis,aim),102,2));
+    yaw=0;AW_InteractView(eye,aim,&yaw,&pitch);
+    yaw=450-yaw;if(yaw>=360)yaw-=360;                        /* the HUD's compass: N 0, E 090 */
+    assert(yaw>124 && yaw<144);                              /* the run's SE 134 */
+    assert(!(placed[0]>=lo[0] && placed[0]<=hi[0] && placed[1]>=lo[1] && placed[1]<=hi[1]));
+    /* the grid of cell -4,18 in the original's units, its points kept relative to the cell (-4 x 8192, 18 x 8192) */
+    for(k=0;k<10;k++){
+        float local[3],global[3];
+        local[0]=yurt_xyz[k][0];local[1]=yurt_xyz[k][1];local[2]=yurt_xyz[k][2];yurt_global(local,global);
+        cell_xyz[k][0]=(short)(global[0]+4*AW_PG_CELL);cell_xyz[k][1]=(short)(global[1]-18*AW_PG_CELL);
+        cell_xyz[k][2]=(short)global[2];
+    }
+    grid.exterior=1;grid.cx=-4;grid.cy=18;grid.points=10;grid.links=18;grid.xyz=(const short (*)[3])cell_xyz;
+    grid.counts=yurt_counts;grid.to=yurt_to;
+    block=malloc((size_t)AW_RouteGraphBytes(10,18));assert(block);
+    AW_RouteGraphInit(&g,block,10,18);
+    assert(AW_RouteGraphBuild(&g,&grid,1,NULL,0) && g.points==10 && g.links==18);
+    yurt_global(stop,feet_g);
+    assert(near(g.at[9][0],-27391,.5f) && near(g.at[9][1],151883,.5f));   /* point 37: the run's -27389 151881 */
+    /* as on dev4, to the placed point: straight from where it stopped (the grid's points lie further than the yurt's
+     * middle), into the hide */
+    yurt_global(placed,goal_g);
+    assert(AW_RoutePlan(&g,feet_g,-1,goal_g,route,16,&plan)==AW_PF_ROUTE_STRAIGHT && plan.start==9 && plan.end==9);
+    /* ... and from the yurt's south side (point 47, where the grid route began its last stretch) the route ends at
+     * point 37, on the far side from the flap */
+    assert(AW_RoutePlan(&g,g.at[0],-1,goal_g,route,16,&plan)==AW_PF_ROUTE_GRID && plan.end==9);
+    far_end=flat_apart(g.at[9],goal_g);
+    /* a load door with its use box: planned to the box's middle at its bottom */
+    assert(AW_InteractPlanGoal(1,placed,lo,hi,goal)==1);
+    assert(near(goal[0],408,.01f) && near(goal[1],-40,.01f) && near(goal[2],200,.01f));
+    yurt_global(goal,goal_g);
+    /* from where it stopped: over the grid, round the yurt, to point 45 by the flap */
+    assert(AW_RoutePlan(&g,feet_g,-1,goal_g,route,16,&plan)==AW_PF_ROUTE_GRID && plan.end_nearest);
+    assert(plan.start==9 && plan.end==3 && plan.count==7 && route[0]==9 && route[6]==3);
+    end=plan.end;
+    point[0]=(g.at[end][0]+28671)/4;point[1]=(g.at[end][1]-151555)/4;point[2]=(g.at[end][2]-3)/4;
+    box_end=flat_apart(point,goal);
+    assert(box_end<60);                                      /* about 50 from the door's middle */
+    assert(flat_apart(g.at[9],goal_g)/4>2*box_end);          /* point 37 lies past the yurt from it */
+    assert(far_end/4>100);
+    /* from the yurt's south side the route now ends by the flap too */
+    assert(AW_RoutePlan(&g,g.at[0],-1,goal_g,route,16,&plan)==AW_PF_ROUTE_GRID && plan.end==3 && plan.count==4);
+    /* anything else keeps its placed point: no box (a person, a thing, a load door without its use box) */
+    assert(AW_InteractPlanGoal(0,placed,lo,hi,goal)==0 && goal[0]==420 && goal[1]==53 && goal[2]==208);
+    assert(AW_InteractPlanGoal(1,placed,NULL,NULL,goal)==0 && goal[0]==420);
+    {float flat_lo[3]={390,-32,200},flat_hi[3]={426,-48,230};   /* corners the wrong way round: no box */
+     assert(AW_InteractPlanGoal(1,placed,flat_lo,flat_hi,goal)==0 && goal[1]==53);}
+    /* the goal may be the placed point itself */
+    goal[0]=placed[0];goal[1]=placed[1];goal[2]=placed[2];
+    assert(AW_InteractPlanGoal(1,goal,lo,hi,goal)==1 && near(goal[0],408,.01f) && near(goal[2],200,.01f));
+    goal[0]=placed[0];goal[1]=placed[1];goal[2]=placed[2];
+    assert(AW_InteractPlanGoal(0,goal,lo,hi,goal)==0 && goal[0]==420 && goal[1]==53);
+    free(block);
+}
+
+/* ---- a hinged door's own crosshair positions (OPENING-PLAYED-FROM-RESTART-75) ----
+ * The v0.0.75-dev4 run of quests/main/opening_restart_to_seyda: dbg interact on the census office's hall door (chargen
+ * door hall, reference 172860, a hinged door placed at local 65 64 47, the foot of its hinge) reached it 39 from the
+ * eye, aimed at that placed point (no box of it: no room placement, no drawn model measured), looked 62 degrees down at
+ * the floor by the hinge, and the use was refused (the focus nothing), at
+ * map census, Interior, cell "Seyda Neen, Census and Excise Office", local 57 47 64, facing NE 024, tilt 62;
+ * the next walk met the same door in its way and the use key took it at the first crosshair position, the view level.
+ * The eye here is the run's: 17 over the player's place, so 39 from the placed point at 62 down. */
+static void hinged_aim_checks(void){
+    float eye[3]={57,47,81},placed[3]={65,64,47},over[3]={65,64,81},at[3],yaw0,pitch0,yaw,pitch,turn,tilt,d,flat;int k;
+    /* the old aim: its placed point, the hinge's foot, about 62 down and 39 from the eye, as the run looked */
+    yaw0=0;assert(near(AW_InteractView(eye,placed,&yaw0,&pitch0),39,1));
+    assert(pitch0>58 && pitch0<64);
+    /* only a hinged door with no box of its own gets them: never a person or creature (no door), a load door or any
+     * door with its box (measured), an object or a load door (no hinged row) */
+    assert(AW_InteractHingedTries(1,0,1)==AW_IX_WAYDOOR_AIMS && AW_IX_WAYDOOR_AIMS==12);
+    assert(!AW_InteractHingedTries(0,0,1) && !AW_InteractHingedTries(1,1,1) && !AW_InteractHingedTries(1,0,0));
+    assert(!AW_InteractHingedTries(0,0,0) && !AW_InteractHingedTries(0,1,0));
+    /* the first: level, toward the placed point, at its flat distance */
+    assert(AW_InteractHingedAim(0,eye,placed,at));
+    yaw=0;AW_InteractView(eye,at,&yaw,&pitch);
+    flat=(float)sqrt((at[0]-eye[0])*(at[0]-eye[0])+(at[1]-eye[1])*(at[1]-eye[1]));
+    assert(near(pitch,0,.05f) && near(yaw,yaw0,.05f) && near(at[2],eye[2],.01f) && near(flat,18.79f,.05f));
+    /* each: the turn and tilt of the table a door in the walk's way is tried at, from that level view; never the floor
+     * by the hinge */
+    for(k=0;k<AW_IX_WAYDOOR_AIMS;k++){
+        assert(AW_InteractDoorAim(k,&turn,&tilt) && AW_InteractHingedAim(k,eye,placed,at));
+        yaw=0;AW_InteractView(eye,at,&yaw,&pitch);
+        d=yaw-yaw0-turn;
+        while(d>180)d-=360;
+        while(d<-180)d+=360;
+        assert(near(d,0,.05f) && near(pitch,tilt,.05f));
+        assert(pitch<=20 && pitch>=-10 && pitch<pitch0-30);
+    }
+    /* past the last, or before the first: none, AT untouched */
+    at[0]=at[1]=at[2]=-1;
+    assert(!AW_InteractHingedAim(AW_IX_WAYDOOR_AIMS,eye,placed,at) && !AW_InteractHingedAim(-1,eye,placed,at));
+    assert(at[0]==-1 && at[1]==-1 && at[2]==-1);
+    /* the eye right over the placed point: a view all the same, at the least distance */
+    assert(AW_InteractHingedAim(0,over,placed,at));
+    flat=(float)sqrt((at[0]-over[0])*(at[0]-over[0])+(at[1]-over[1])*(at[1]-over[1]));
+    assert(near(flat,AW_IX_HINGED_NEAR,.01f) && near(at[2],over[2],.01f));
+}
+
 int main(void){
     words_checks();
     reference_checks();
+    moved_checks();
     facing_checks();
     walk_checks();
+    far_checks();
+    fly_checks();
     stand_checks();
     aim_try_checks();
     box_aim_checks();
@@ -885,6 +1368,10 @@ int main(void){
     orbit_case_checks();
     high_target_checks();
     door_reach_checks();
+    stall_use_checks();
+    plan_goal_checks();
+    hinged_aim_checks();
+    way_door_checks();
     change_checks();
     puts("aga_goto_test: ok");
     return 0;

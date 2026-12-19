@@ -1,0 +1,29 @@
+#% macro 1
+#% what: A Levitation potion carried is drunk as the inventory's Use drinks it, then the player flies by that Levitate to a placed reference, with stills rising, at height and arrived
+#% feature: spell-effects
+#% register: none
+#% todo: LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 450
+#% last-pass: unrecorded
+#% args: POTION REF NAME
+#% end
+# LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: call quests/main/seg_levitate_to POTION REF NAME. POTION is a carried potion
+# with a Levitate effect (the five potions of Rising Force of Morrowind.esm: p_levitation_b Bargain, 5 points for 30
+# s; p_levitation_c Cheap, 8 for 15 s; p_levitation_s Standard, 10 for 30 s; p_levitation_q Quality, 15 for 45 s, the
+# two Mehra Milo gives; p_levitation_e Exclusive, 20 for 60 s), drunk with the inventory window's own use (dbg inventory use since v0.0.75; aw_inventory
+# use: the potion's effects land, one is taken; docs/ALCHEMY.md); nothing is given here. Then quests/main/seg_fly_to
+# flies to REF by that Levitate (its stills are named by NAME). A spell or a scroll is cast by the caller (the Magic
+# window's selection and the cast button) before it calls quests/main/seg_fly_to itself.
+echo levitate: $1 drunk, then the flight to reference $2
+assert item $1 >= 1
+dbg inventory use $1
+waitfor line "inventory: use: done: 1 $1 " timeout 10
+sleep 1
+dbg screenshot fly-$3-drunk
+call quests/main/seg_fly_to $2 $3

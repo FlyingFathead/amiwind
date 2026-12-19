@@ -321,4 +321,21 @@ typedef struct {
 #define AW_MOVE_JUMP_END_FLYING 3
 /* 0 when the rules made no jump since the start (R untouched) */
 int AW_MoveJumpLast(aw_move_jump_record_t *r);
+/* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75 (aw_move.c; dbg goto ... fly, aw_interact.c): 1 while the player flies (a
+ * Levitate magnitude over 0 while the scripts allow levitation and nothing paralyses him, under the rules: the test the
+ * move itself makes), with his fly speed in AmiWind units/s in *SPEED (may be NULL); 0 with why not in *WHY (may be
+ * NULL): "no game", "the jump rules are off, or superspeed, noclip or dbg vanish is on", "no Levitate effect on him",
+ * "the scripts disable levitation here (DisableLevitation)" or "he is paralysed". */
+int AW_MoveLevitating(float *speed,const char **why);
+/* 1 while dbg levitate's own Levitate is on the player (DBG-LEVITATE-73): a flight then is no proof of the game's */
+int AW_MoveDebugLevitate(void);
+/* DBG-NOCLIP-USE-PROMPT-HIDDEN-75: the noclip command's word (host_cmd.c Host_Noclip_f; tests/aga_move_rules_test.c).
+ * ARG NULL or empty: noclip the other way from NOW (1 while it is on); on, true or 1: on; off, false or 0: off (any
+ * case); -1 any other word, refused. */
+int AW_NoclipWanted(const char *arg,int now);
+/* the use line (the aimed thing's name and its action line, aw_scene.c AW_SceneDraw): drawn while WALKING; in NOCLIP
+ * only with NOCLIP_USE (dbg noclip use on, aw_noclip_use; default off, the debug flight's own look); never in another
+ * movement (fly). Inline here: aw_scene.c calls it, and the scene's native tests build aw_scene.c without
+ * aw_move_rules.c */
+static inline int AW_UseLineShown(int walking,int noclip,int noclip_use) {return walking || (noclip && noclip_use);}
 #endif

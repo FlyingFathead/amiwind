@@ -1,36 +1,29 @@
 #% macro 1
-#% what: Up to the Ministry of Truth over Vivec's Temple canton: a Levitation potion drunk, then the teleport fallback to Alvela Saram at its top entrance, declared (no walk reaches it)
+#% what: Up to the Ministry of Truth over Vivec's Temple canton: a Levitation potion drunk, then the player's own flight to Alvela Saram at its top entrance
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map vivec_city exterior base cell "3,-13" local 7187.9 5146.7 3323.0 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
 #% expect: map vivec_city; item p_levitation_q >= 1; health > 0
 #% budget: 900
 #% last-pass: unrecorded
 #% end
-# DBG-PLAYTHROUGH-73, the main quest's rung 28 (Morrowind.esm, quest A2_4_MiloGone). Stage ascent: one leg from the
-# Hall of Wisdom's door in the Temple canton (cell 4,-13, at the water's height) to Alvela Saram (reference 295994),
+# DBG-PLAYTHROUGH-73, the main quest's rung 28 (Morrowind.esm, quest A2_4_MiloGone). Stage ascent: one leg from the Hall
+# of Wisdom's south door in the Temple canton (cell 4,-13, at the water's height) to Alvela Saram (reference 295994),
 # the Ordinator at the Ministry of Truth's top entrance (cell 3,-13, about 2650 units higher). The Ministry is the rock
 # that floats over the canton: only levitation reaches it (the note's own advice; the shrine below it gives the same).
-# One of the potions is drunk as the inventory's Use drinks it (aw_inventory use, docs/ALCHEMY.md); the flight itself
-# is then the teleport fallback, declared: the walk over the path grid has no route through the air, and the
-# automated walk does not fly a levitating player.
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): one of the two potions taken in Mehra Milo's quarters is drunk as
+# the inventory's Use drinks it and the player flies up to her by that Levitate (quests/main/seg_levitate_to,
+# levitate75's: the view turned and tilted to the way, the forward key held, never a teleport); up to v0.0.74 the flight
+# was the teleport fallback, declared (its need: Levitate). The other potion stays carried for the way down in rung 29.
 echo ladder ascent: leg 1 of 1, Alvela Saram at the Ministry of Truth's top entrance, reference 295994
 dbg logtofile r28-ascent
 assert item p_levitation_q >= 2
-aw_inventory use "p_levitation_q"
-waitfor line "DIAGNOSTIC use p_levitation_q: done" timeout 10
-dbg screenshot levitating
-until line "goto: done: reached" tries 4
-dbg goto ref 295994 auto path
-waitfor line "goto: done" timeout 600
-end
-waitfor loaded timeout 300
-dbg screenshot arrived
+call quests/main/seg_levitate_to p_levitation_q 295994 alvela
 waitfor map vivec_city timeout 30
 assert item p_levitation_q >= 1
 assert health > 0

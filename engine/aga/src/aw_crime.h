@@ -118,6 +118,12 @@ int AW_CrimeCanCommitAgainst(int npc,int aggressive,int engaged,int pursuing,int
 /* actorKilled: the player's killing of an NPC is a murder when it could commit a crime against it at the blow or the
  * victim keeps a crime's number (it reacted to one of the player's crimes: an assault on it, a theft it saw). */
 int AW_CrimeIsMurder(int npc,int by_player,int can_commit,int crime_id);
+/* OWNED-FACTION-RANK-GLOBAL-IGNORED-67, isOwned (OpenMW 0.53 mwmechanics/mechanicsmanagerimp.cpp 78-106): 1 while an
+ * owner holds what it owns against the player (taking it is theft, picking or probing its lock a trespass), 0 when it is
+ * the player's: its global variable non-zero (GLOBAL_VALUE: a rented room) frees it from any owner; an owning faction
+ * (FACTION) holds it against a non-member (PLAYER_RANK -1) and a member below RANK (the rank the placement asks, INDX; 0
+ * any member); an owning NPC holds it always. */
+int AW_CrimeOwnerHolds(int faction,int rank,long global_value,int player_rank);
 /* goToJail: the days of a sentence for BOUNTY, max(1, bounty / iDaysinPrisonMod). */
 int AW_CrimeJailDays(const aw_crime_settings_t *s,int bounty);
 /* The jail's skill rule (playerskillhandlers.lua jailTimeServed): one skill a day, picked by the roll; Security (18)

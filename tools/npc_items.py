@@ -174,6 +174,47 @@ def thicken(frames, minimum):
     return frames
 
 
+def thicken_section(frames, minimum):
+    """FRAMES (frames x vertices x 3, game units) with every axis but the longest spread to at least MINIMUM about its
+    middle (PICKPROBE-HELD-MODEL-70): a lockpick or a probe is a rod, thin both ways across its length (the apprentice's
+    lockpick 0.34 by 0.19 game units across its 5.5, the probe 0.88 by 0.21 across its 5.08, in the v0.0.75-dev2 image),
+    so held in the hand it draws no span seen from either side; a blade's rule (thicken: the thinnest axis alone) would
+    leave it a line seen across the other. The length, the grip and the texture are unchanged. Unchanged when it is that
+    thick already or MINIMUM is 0; an axis of no extent (a flat card) has no side to spread and is left as it is."""
+    frames = np.array(frames, float)
+    if minimum <= 0 or frames.size == 0:
+        return frames
+    lo, hi = frames.reshape(-1, 3).min(axis=0), frames.reshape(-1, 3).max(axis=0)
+    extent = hi - lo
+    longest = int(np.argmax(extent))
+    for axis in range(3):
+        if axis == longest or extent[axis] >= minimum or extent[axis] <= 1e-6:
+            continue
+        middle = (lo[axis] + hi[axis]) / 2
+        frames[..., axis] = middle + (frames[..., axis] - middle) * (minimum / extent[axis])
+    return frames
+
+
+def held_tool_model(assets, part, palette, N):
+    """item_model for a lockpick's or a probe's mesh (PICKPROBE-HELD-MODEL-70: held in the right hand in both views, on
+    the weapon bone, as the original holds the PickProbe type): the same bake, then at least item_min_thickness() across
+    its length both ways (thicken_section), the held items' rule (HELD-BLADE-EDGE-ON-61). A sibling of item_model, not a
+    branch in it: the stages that reach item_model alone (the actor library's and the residents' carried weapons and
+    shields) keep their keys; only the item model table (tools/prepare_item_models.py) calls this."""
+    from npc_geometry import animated_mdl, assemble, bake
+    appearance = {'parts': [part], 'weight': 1.0, 'height': 1.0}
+    shapes, materials, textures = assemble(assets, appearance, _Rest(N), np.zeros(1))
+    for budget in (240, 160, 96):
+        try:
+            frames, faces, uv, skin = bake(shapes, materials, textures, palette, budget=budget)
+            break
+        except ValueError as error:
+            if str(error) != 'Alias vertex budget exceeded' or budget == 96:
+                raise
+    frames = thicken_section(frames, item_min_thickness())
+    return animated_mdl(frames, faces, uv, skin, names=['item00'])
+
+
 def item_model(assets, part, palette, N):
     """One-frame alias model of a carried part (carried_parts row) in its own axes, at least item_min_thickness() thick
     along its thinnest axis."""

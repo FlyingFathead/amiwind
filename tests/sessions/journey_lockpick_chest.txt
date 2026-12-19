@@ -1,0 +1,325 @@
+# The lockpicking journey at Draren Thiralas' chest in Seyda Neen (SEEN-IN-PLAY-SWEEP-73,
+# LOCKED-CONTAINERS-NEVER-OPEN-67; engine/aga/src/aw_security.c): a FULL image, FS-UAE at 32 MB Fast, started with
+# --map seyda, in the session-script language of tools/journey_smoke.py, played as
+# tests/sessions/journey_lockpick_doors.txt plays: walked (dbg goto ref N walk path, a declared waypoint walk), the
+# plainest lockpick given and equipped by the console (declared), the hands raised by the player's own key (dbg ready
+# weapon), every try the player's own strike key.
+# Security is set to 20 (player->setsecurity, a declared set-stats shortcut): the start character's own is 5, and
+# at 5 every lock above 18 is too complex (the chance is (0.2 Agility + 0.1 Luck + Security) x the pick's quality x
+# the fatigue term, less the lock: 18.75 less the lock for this character, read off dbg door security in the
+# v0.0.75-dev2 runs), so no try could show the dice; at 20 it is 37.5 less the lock. The dice are the game's own.
+# At this chest's lock 10 that is 27.5 in 100 a try (at 30 it would be 40), so a failed try before the success is
+# likely, as the check asks to see failed tries, then a success; 20 is still an ordinary skill.
+# The way in is the house's front door (113870, ex_nord_door_01, unlocked; global -11007 -67860 427, local 64.25 955
+# 106.75), used with the use key. The chest, from the game data (Morrowind.esm, the build's container census): the Chest
+# (reference 321605, com_chest_01_misc06, lock 10, owned, no key carried, no trap, three stacks) in Seyda Neen, Draren
+# Thiralas' House. Draren Thiralas is at home (the build's placed actor census, reference 129176): a try he sees is a
+# trespass and the bounty is read (the seen journey judges that part); no guard is indoors, so nobody comes to arrest
+# the player and the tries run to the end. The use key says the chest is locked, the pick fails and then succeeds, the
+# chest opens to the use key, and Q takes the selected stack (the kinds of item drop by exactly one).
+# Earlier form: Arrille's Low Quality Chest (331671) in Arrille's Tradehouse. In the v0.0.75-dev2 runs the room's path
+# grid led there through Arrille's locked Sturdy Arched Door (hinged door 331481, lock 40, his key), which the walk
+# stopped at (DBG-GOTO-HINGED-DOOR-NAMED-MAP-74), so the journey moved to a chest no locked door stands in front of.
+part A
+emu deterministic=1
+wait 8
+cmd developer 1
+cmd dbg all on
+cmd dbg headlamp off
+mark
+cmd aw_debug_hors 0
+saw 30 Created Hors
+wait 20
+waitfor screen 60 game
+cmd aw_camera first
+cmd aw_camera vanity off
+cmd dbg hud on
+wait 2
+
+step 1 the start: Security set to 20 (declared), no bounty; five of the plainest lockpicks given
+rec a-step1-start
+cmd player->setsecurity 20
+wait 1
+probe sec_set player->getsecurity
+expect sec_set == 20
+probe start_pos dbg pos
+probe start_crime aw_placed crime
+pick bounty_start start_crime after bounty now
+expect bounty_start == 0
+probe picks_before player->getitemcount pick_apprentice_01
+cmd aw_inventory give pick_apprentice_01 5
+wait 2
+probe picks_given player->getitemcount pick_apprentice_01
+expect picks_given == picks_before+5
+recstop
+
+step 2 the way in: Draren Thiralas' House front door (113870, unlocked) walked to and used
+rec a-step2-way-in
+mark
+cmd dbg goto ref 113870 walk path
+saw 240 goto: done: reached
+wait 2
+aimed 113870 5
+probe r_door dbg door security
+expect has r_door load door 113870
+pick r_lock r_door after ": lock
+expect r_lock == 0
+shot r01-front-door
+key e
+waitfor map 60 draren
+until loaded 60
+boxes
+probe r_inside dbg pos
+recstop
+
+step 3 the chest (321605, lock 10, owned): walked to; its focus, lock and owner read; who would see a crime; the use key does not open it
+rec a-step3-chest
+cmd dbg hud on
+mark
+cmd dbg goto ref 321605 walk path
+saw 120 goto: done: reached
+wait 2
+aimed 321605 5
+probe a_pos dbg pos
+probe a_chest dbg door security
+expect has a_chest container 321605
+expect has a_chest , owner
+pick a_lock a_chest after ": lock
+expect a_lock == 10
+probe a_watch aw_placed crime watch "draren thiralas"
+pick a_seers a_watch before would see it
+probe a_view aw_placed aim
+probe a_contents0 aw_placed container 321605
+pick a_kinds0 a_contents0 before kinds of item
+expect has a_contents0 lock 10
+shot a01-chest-focus
+key e
+wait 3
+boxes
+probe a_screen_e state screen
+expect a_screen_e == game
+probe a_chest_e dbg door security
+pick a_lock_e a_chest_e after ": lock
+expect a_lock_e == 10
+shot a02-chest-use-locked
+recstop
+
+step 4 the pick at the chest: failed tries, then a success; the lock is gone
+rec a-step4-chest-picked
+mark
+cmd aw_inventory equip pick_apprentice_01
+saw 10 inventory equip: pick_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+probe a_sec0 dbg door security
+pick a_uses0 a_sec0 before of 25 uses
+pick a_chance0 a_sec0 after ; chance
+pick a_skill a_sec0 after ; Security
+pick a_a0_picks a_sec0 before picks (
+pick a_a0_picked a_sec0 after picks (
+pick a_a0_tc a_sec0 before too complex
+pick a_a0_used a_sec0 before tools used up
+pick a_a0_tres a_sec0 before trespasses
+expect a_chance0 > 0
+expect a_skill < 40
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+probe a_sec1 dbg door security
+pick a_a1_picks a_sec1 before picks (
+pick a_a1_picked a_sec1 after picks (
+pick a_a1_tc a_sec1 before too complex
+pick a_a1_used a_sec1 before tools used up
+pick a_a1_tres a_sec1 before trespasses
+shot a03-first-try
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+probe a_sec6 dbg door security
+pick a_lock6 a_sec6 after ": lock
+pick a_a6_picks a_sec6 before picks (
+pick a_a6_picked a_sec6 after picks (
+pick a_a6_tc a_sec6 before too complex
+pick a_a6_used a_sec6 before tools used up
+pick a_a6_tres a_sec6 before trespasses
+mark
+cmd aw_inventory equip pick_apprentice_01
+saw 10 inventory equip: pick_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+mark
+cmd aw_inventory equip pick_apprentice_01
+saw 10 inventory equip: pick_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+mark
+cmd aw_inventory equip pick_apprentice_01
+saw 10 inventory equip: pick_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+mark
+cmd aw_inventory equip pick_apprentice_01
+saw 10 inventory equip: pick_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+probe a_sec30 dbg door security
+pick a_lock30 a_sec30 after ": lock
+pick a_a30_picks a_sec30 before picks (
+pick a_a30_picked a_sec30 after picks (
+pick a_a30_tc a_sec30 before too complex
+pick a_a30_used a_sec30 before tools used up
+pick a_a30_tres a_sec30 before trespasses
+expect a_lock30 == 0
+expect a_a30_picked == a_a0_picked+1
+expect a_a30_picks >= a_a0_picks+1
+expect a_a30_tc == a_a0_tc
+probe a_crime aw_placed crime
+pick a_bounty a_crime after bounty now
+cmd dbg hud on
+shot a04-chest-unlocked
+recstop
+
+step 5 the unlocked chest opens to the use key; Q takes the selected stack
+rec a-step5-chest-open
+key e
+wait 3
+probe a_open state screen
+expect a_open == container
+shot a05-chest-open
+key q
+wait 3
+shot a06-stack-taken
+key Escape
+wait 2
+probe a_closed state screen
+expect a_closed == game
+probe a_contents1 aw_placed container 321605
+pick a_kinds1 a_contents1 before kinds of item
+expect a_kinds1 == a_kinds0-1
+probe a_crime_end aw_placed crime
+pick a_bounty_end a_crime_end after bounty now
+recstop

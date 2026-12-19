@@ -4,21 +4,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
-| Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (7 releases); the last look: first noticed, 18 November 2026. Its last fix step: shipped, v0.0.67-dev3 (a375b13f2, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13), 19 November 2026. |
+| Status | Open, since 19 December 2026, in v0.0.75-dev4 |
+| Last checked | 19 December 2026 09:52 UTC, in v0.0.75-dev4, a report |
+| Status reason | Came back (reopened 1 time; last between v0.0.67-dev3 and v0.0.75-dev4). |
 | Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
+| Reopened | &bull; 19 December 2026, 09:52 UTC, version v0.0.75-dev4 |
 | Where | tools/engine_smoke.py, the session probe's wait check (play) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 18 November 2026, in v0.0.67-dev2 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.67-dev2 (last seen) |
-| Severity | medium: a test session is stopped part way and its remaining takes are lost, while nothing is wrong with the game |
+| Persists in | v0.0.75-dev4 (last seen) |
+| Severity | high: Regressed in v0.0.75-dev4 (was medium): a test session is stopped part way and its remaining takes are lost, while nothing is wrong with the game |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.67-dev3 (903860b) and v0.0.75-dev4 (c8975d1) |
 | Playtest version | v0.0.67-dev2 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -31,18 +34,29 @@
 
 ## Timeline
 
-Closure steps (how this bug was closed, [the schema](README.md#closure)):
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
-| Stage | Who | Where | When | How | Why |
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-18 | v0.0.67-dev2 | noticed | v0.0.67-dev2 | - | - | - | test | - |
+| 2026-11-19 | v0.0.67-dev3 | filed | - | - | - | - | a build check | - |
+| 2026-12-19 11:52 +0200 | v0.0.75-dev4 | seen again | - | - | - | - | - | Seen again on v0.0.75-dev4: a scripted session was judged stalled at the start of Seyda Neen while its state file could not be read, although the game's clock was still moving. |
+| 2026-12-19T09:52Z | v0.0.75-dev4 | came back | 2026_12_19_v0.0.75-dev4_full-v0.0.75-dev4_c8975d1 | - | - | - | the developer | Came back between v0.0.67-dev3 (903860b) and v0.0.75-dev4 (c8975d1). |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.67-dev2 (903860b4) | 2026-11-18 | gate 11760; tests/test_engine_smoke.py test_play_rereads_a_half_written_state_file_before_judging | the wait check reads an empty state value again (up to 10 rounds of 1 s) before any verdict, and an empty realtime reading with moving ticks is no stall; merged into the v0.0.67-dev3 line as e14a2590 |
-| shipped | the v0.0.67-dev3 snapshot build | v0.0.67-dev3 (a375b13f2, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-11-19 11:45 +0200 | the delivered build's commit a375b13f2 holds the fix commit 903860b4 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| 1 | 19 December 2026, 09:52 UTC | v0.0.75-dev4 | Came back between v0.0.67-dev3 (903860b) and v0.0.75-dev4 (c8975d1) | not recorded | Seen again on v0.0.75-dev4: a scripted session was judged stalled at the start of Seyda Neen while its state file could not be read, although the game's clock was still moving. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
-- 2026-11-18: fixed in source: a gated commit, v0.0.67-dev2 (903860b4); gate 11760; tests/test_engine_smoke.py test_play_rereads_a_half_written_state_file_before_judging: the wait check reads an empty state value again (up to 10 rounds of 1 s) before any verdict, and an empty realtime reading with moving ticks is no stall; merged into the v0.0.67-dev3 line as e14a2590
-- 2026-11-19 11:45 +0200: shipped: the v0.0.67-dev3 snapshot build, v0.0.67-dev3 (a375b13f2, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13); the delivered build's commit a375b13f2 holds the fix commit 903860b4 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-11-18: Before the regression: fixed in source, v0.0.67-dev2 (903860b4) (a gated commit; gate 11760; tests/test_engine_smoke.py test_play_rereads_a_half_written_state_file_before_judging: the wait check reads an empty state value again (up to 10 ...
+- 2026-11-19 11:45 +0200: Before the regression: shipped, v0.0.67-dev3 (a375b13f2, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) (the v0.0.67-dev3 snapshot build; the delivered build's commit a375b13f2 holds the fix commit 903860b4 (in its git history); it is ...
+- 2026-12-19 11:52 +0200: seen again in v0.0.75-dev4: Seen again on v0.0.75-dev4: a scripted session was judged stalled at the start of Seyda Neen while its state file could not be read, although the game's clock was still moving.
+- 2026-12-19 11:52 +0200: v0.0.75-dev4: Came back in v0.0.75-dev4 after its fix (v0.0.67-dev2, v0.0.67-dev3, closed internally) did not hold: Seen again on v0.0.75-dev4: a scripted session was judged stalled at the start of Seyda Neen while its state file could not be read ...
+- 2026-12-19T09:52Z: came back in v0.0.75-dev4 (closed internally in v0.0.67-dev3 before): Seen again on v0.0.75-dev4: a scripted session was judged stalled at the start of Seyda Neen while its state file could not be read, although the game's clock was still moving.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -214,6 +228,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [SESSION-SLOT-HELD-WHILE-WAITING-68](SESSION-SLOT-HELD-WHILE-WAITING-68.md): A test session that waits for another emulator run holds an emulator slot meanwhile, and a gate's smoke waits for it
 - [SESSION-STALL-CENSUS-QUICKSTART-58](SESSION-STALL-CENSUS-QUICKSTART-58.md): On the v0.0.58-dev6 image a session that quick-starts into the Census and Excise Office at 135 172 64 stalls before its first still: the runner reports game stalled with the game clock frozen at 23.23 s
 - [SESSION-WAIT-FRACTION-KILLS-RUN-74](SESSION-WAIT-FRACTION-KILLS-RUN-74.md): The emulator session runner accepts a fractional wait, then stops at it mid-run and still reports success
+- [SESSION-WAITFOR-SCREEN-STALE-STATE-75](SESSION-WAITFOR-SCREEN-STALE-STATE-75.md): A scripted session's wait for the game screen can pass on a state written before its last key press
 - [SESSION-WAYPOINT-SAVE-LOST-NO-SAVES-OUT-74](SESSION-WAYPOINT-SAVE-LOST-NO-SAVES-OUT-74.md): A scripted emulator session that writes a waypoint save can end without keeping it
 - [SMOKE-DELIVERY-OLD-COPY-58](SMOKE-DELIVERY-OLD-COPY-58.md): The playtest delivery ran an old copy of the boot smoke: the v0.0.58 release smoke failed four times on a working image
 - [SMOKE-END-CONSOLE-TOGGLE-OUTSIDE-PLAY-64](SMOKE-END-CONSOLE-TOGGLE-OUTSIDE-PLAY-64.md): A scripted session whose last step closes the console is judged as ended outside play while the game is in play

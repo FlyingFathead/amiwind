@@ -171,6 +171,13 @@ int AW_RouteGraphBuild(aw_pf_graph_t *g,const aw_pf_grid_t *grids,int count,cons
     return 1;
 }
 
+int AW_RouteGraphDropLink(aw_pf_graph_t *g,int a,int b){
+    int e,n=0;
+    if(a<0 || b<0 || a>=g->points || b>=g->points || a==b)return 0;
+    for(e=g->first[a];e<g->first[a+1];e++)if(g->to[e]==b){g->to[e]=(unsigned short)a;g->seam[e]=0;n++;}
+    return n;
+}
+
 /* ---- the route ---- */
 static float dist2(const float *a,const float *b){
     float x=a[0]-b[0],y=a[1]-b[1],z=a[2]-b[2];
@@ -337,7 +344,77 @@ int AW_RouteAvoid(const float self[3],const float fwd[2],float speed,float half,
     move[0]/=len;move[1]/=len;
     return who;
 }
+/* DBG-GOTO-AVOIDS-DISABLED-ACTOR-75 (aw_pathfind.h) */
+int AW_RouteActorDrawn(float modelindex){return modelindex<0 || modelindex>0;}
 int AW_RouteEvadeSide(int right_open,int left_open){return right_open || !left_open?1:-1;}
+/* INTERACT-WALK-BLOCKED-BY-WANDERER-75 (aw_pathfind.h) */
+int AW_RouteEvadeSideRound(int right_open,int left_open,int being_side){
+    int away=being_side>0?-1:1;
+    if(!being_side)return AW_RouteEvadeSide(right_open,left_open);
+    if(away>0?right_open:left_open)return away;
+    if(being_side>0?right_open:left_open)return being_side;
+    return AW_RouteEvadeSide(right_open,left_open);
+}
+int AW_RouteStallNext(int being,int waits,int rounds){
+    if(rounds<=(being?waits:0))return AW_PF_STALL_ROUND;   /* once round, and again after each wait */
+    if(being && waits<AW_PF_WAITS)return AW_PF_STALL_WAIT;
+    return AW_PF_STALL_STOP;
+}
+/* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75 (aw_pathfind.h) */
+int AW_RouteDetourBlocked(int detour,int nearest_before,int nearest_now){return detour && nearest_before && !nearest_now;}
+int AW_RouteInTheWay(const float self[2],const float to[2],const float at[2],float clear){
+    float d[2],r[2],len,along,side;
+    d[0]=to[0]-self[0];d[1]=to[1]-self[1];
+    r[0]=at[0]-self[0];r[1]=at[1]-self[1];
+    len=(float)sqrt(d[0]*d[0]+d[1]*d[1]);
+    if(len<1)return r[0]*r[0]+r[1]*r[1]<clear*clear;
+    d[0]/=len;d[1]/=len;
+    along=r[0]*d[0]+r[1]*d[1];
+    if(along<=-clear || along>=len+clear)return 0;   /* behind the player, or past the point */
+    side=r[0]*d[1]-r[1]*d[0];
+    return (side<0?-side:side)<clear;
+}
+int AW_RouteWaitOver(const float self[2],const float to[2],const float at[2],const float from[2],float clear){
+    float m[2];
+    m[0]=at[0]-from[0];m[1]=at[1]-from[1];
+    return !AW_RouteInTheWay(self,to,at,clear) || m[0]*m[0]+m[1]*m[1]>=AW_PF_WAIT_MOVED*AW_PF_WAIT_MOVED;
+}
 const char *AW_RouteKindName(int kind){
     return kind==AW_PF_ROUTE_STRAIGHT?"straight":kind==AW_PF_ROUTE_GRID?"grid":"none";
+}
+
+/* ---- the cells of an outdoor route, and the window of a long way (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) ---- */
+int AW_RouteCellRows(FILE *f,const aw_pg_file_t *t,long cx,long cy,long gx,long gy,aw_pg_row_t rows[AW_PF_GRIDS],
+                     short gap[AW_PF_GRIDS][2],int *gaps){
+    long x,y,x0=cx<gx?cx:gx,x1=cx<gx?gx:cx,y0=cy<gy?cy:gy,y1=cy<gy?gy:cy;int n=0;
+    *gaps=0;
+    if(x1-x0>=AW_PF_CELLS_SIDE || y1-y0>=AW_PF_CELLS_SIDE)return -1;
+    for(x=x0;x<=x1;x++)for(y=y0;y<=y1;y++){
+        if(AW_PathGridFindCell(f,t,(int)x,(int)y,&rows[n])>=0){n++;continue;}
+        gap[*gaps][0]=(short)x;gap[*gaps][1]=(short)y;(*gaps)++;
+    }
+    return n;
+}
+static long window_cell(float v){return (long)floor(v/AW_PG_CELL);}
+int AW_RouteWindowGoal(const float from[3],const float goal[3],float out[3]){
+    float d[3],t=1,edge[2]={0,0},tk;int k,cut=-1;long c[2]={0,0},g;
+    for(k=0;k<3;k++){out[k]=goal[k];d[k]=goal[k]-from[k];}
+    for(k=0;k<2;k++){
+        c[k]=window_cell(from[k]);g=window_cell(goal[k]);
+        if(g-c[k]<AW_PF_CELLS_SIDE && c[k]-g<AW_PF_CELLS_SIDE)continue;
+        /* the last unit inside the window's far cell toward the goal: cell C+3 going up, C-3 going down */
+        edge[k]=g>c[k]?(float)((c[k]+AW_PF_CELLS_SIDE)*(long)AW_PG_CELL-1):
+                       (float)((c[k]-AW_PF_CELLS_SIDE+1)*(long)AW_PG_CELL);
+        tk=(edge[k]-from[k])/d[k];
+        if(cut<0 || tk<t){t=tk;cut=k;}
+    }
+    if(cut<0)return 0;
+    if(t<0)t=0;
+    for(k=0;k<3;k++)out[k]=from[k]+t*d[k];
+    out[cut]=edge[cut];   /* the axis that ends the window lands on its edge exactly */
+    /* the other axis, rounded past its own window by a hair, kept inside it */
+    k=1-cut;
+    if(window_cell(out[k])-c[k]>=AW_PF_CELLS_SIDE)out[k]=(float)((c[k]+AW_PF_CELLS_SIDE)*(long)AW_PG_CELL-1);
+    else if(c[k]-window_cell(out[k])>=AW_PF_CELLS_SIDE)out[k]=(float)((c[k]-AW_PF_CELLS_SIDE+1)*(long)AW_PG_CELL);
+    return 1;
 }

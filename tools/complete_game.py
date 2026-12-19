@@ -16,7 +16,8 @@ Usage:
   complete_game.py set KEY FIELD=VALUE ...   change curated fields of one record (way takes a comma list)
   complete_game.py plan --version V --title T --text X | --drop V    the next-versions entry of a version
   complete_game.py meta intro=TEXT | area:KEY:about=TEXT | outside:KEY=NAME ...   the block's own texts and parts
-  complete_game.py check    validate the JSON against the schema and the trackers; fail if a rendered page is stale
+  complete_game.py check    validate the JSON against the schema and the trackers; fail if a rendered page is stale;
+                            warn of each row at seen in play or beyond whose proof in play is level 0
   complete_game.py render    write the generated blocks of docs/ROADMAP.md and the history page's reconcile marks
   complete_game.py areas     print every key a TODO item's 'area' may name (features, their parts, then the outside
                              parts)
@@ -25,7 +26,8 @@ Usage:
         [--entry ID] [--from STAGE] [--missing TEXT] [--next TEXT | --texts-hold] [--by ROLE]
         move a feature or a part to its next stage (missing, built, tested, seen, plays), one stage at a time with the
         evidence of each (built: the commit and its gate; tested: a test of the tree; seen: a gallery entry of the still
-        or clip; plays: every part seen in play and no open register entry linked), or back (a regression: --entry, an
+        or clip, and the row's proof in play at level 1 or more, every check of the macro library on it with a played
+        PASS; plays: every part seen in play and no open register entry linked), or back (a regression: --entry, an
         open register entry linked to the row); writes the row's state here and in docs/game-features.json, and the
         texts that speak for the row (--next, --texts-hold); a part's first move names the stage it stands at (--from)
   complete_game.py enhance ROW --what TEXT --compared TEXT --since vX.Y.Z [--page docs/...md] (--commit SHA --gate N |
@@ -107,6 +109,19 @@ STAGE_EVIDENCE = {'built': 'the commit and the passed gate that built it (--comm
                   'tested': 'the test that checks it (--test tests/...)',
                   'seen': 'the gallery entry of the still or clip that shows it in play (--gallery ID)',
                   'plays': 'every part of the row seen in play and no open register entry linked to it'}
+# THE PROOF IN PLAY OF A ROW (PROOF-LEVELS-AUTO-TRIES-75, 18 December 2026): the checks of a row are the macro library's
+# (tools/macro_library.py row_checks: its sweep row's entry, every entry whose feature it is, each claim of
+# tests/macros/claims.json on it, a claim with no entry a check of its own), each with its proof level computed from the
+# tries ledger and the review and approval records (0 not seen in play, 1 seen in play by an automated run, 2 confirmed
+# by a reviewer, 3 approved by the maintainer). The row's level is the LOWEST of its checks' levels; a row no check names
+# has level 0. `move --to seen` (and every move that passes seen) is refused below level 1, naming the checks with no
+# played PASS. A row that stands at seen or beyond with level 0 got there by a move made before the levels: it is never
+# moved back by this, and the check names each one as a warning (seen by an older move, no proof level yet) for review.
+# The roadmap's tables show each row's level.
+PROOF_LEVEL_NAMES = ('not seen in play', 'seen in play by an automated run', 'confirmed by a reviewer',
+                     'approved by the maintainer')
+PROOF_MIN_SEEN = 1
+NAMES_SHOWN = 12        # the checks a refusal or a warning names; the rest are counted
 # BEYOND THE ORIGINAL (ROADMAP-AUTO-SYNC-73, 10 December 2026): a row may carry, apart from its stage, what AmiWind
 # adds beyond the original (and beyond OpenMW where that holds), in docs/feature-moves.json "enhanced": each entry with
 # the original's behaviour, its evidence (a commit and its gate, a test, or a gallery entry), the version it is in since
@@ -318,6 +333,82 @@ def parts_below(doc, key):
 def release_of(v):
     """The release a version belongs to: v0.0.73-dev3 -> v0.0.73."""
     return str(v).split('-')[0]
+
+
+# ---------------------------------------------------------------- the proof in play ------------------------------------
+
+_PROOFS = {}
+
+
+def row_proofs(root=ROOT):
+    """{row key: (its proof level, [(check name, level, state), ...])} of every row the macro library has a check for
+    (tools/macro_library.py row_checks): the level is the lowest of its checks' levels. A row missing from it has no
+    check (level 0). Read once per tree; {} when the library cannot be read (every row then reads level 0)."""
+    key = str(root)
+    if key not in _PROOFS:
+        try:
+            import macro_library as ml
+            lib = ml.Library(Path(root))
+            out = {}
+            for it in ml.row_checks(lib):
+                checks = [(c['name'], c['level']['level'], c['state']) for c in it['checks']]
+                out[it['row']] = (min(lv for _, lv, _ in checks), checks)
+        except (ImportError, OSError, ValueError, KeyError, TypeError):
+            out = {}
+        _PROOFS[key] = out
+    return _PROOFS[key]
+
+
+def proof_of(row, proofs):
+    """(ROW's proof level, its checks): level 0 and no checks for a row no check names."""
+    return proofs.get(row, (0, []))
+
+
+def names_text(names):
+    shown = ', '.join(names[:NAMES_SHOWN])
+    return shown + (' and %d more' % (len(names) - NAMES_SHOWN) if len(names) > NAMES_SHOWN else '')
+
+
+def proof_refusals(row, proofs):
+    """Why ROW may not move to seen in play: its proof in play is below level 1 (PROOF_MIN_SEEN), with the checks that
+    have no played PASS; [] when every check has one."""
+    level, checks = proof_of(row, proofs)
+    if not checks:
+        return ['to seen: no check of the macro library names %s yet (an entry whose feature it is, its sweep row or a '
+                'claim of tests/macros/claims.json on it), so its proof in play is level 0, %s: write the check and '
+                'record a played PASS of it (tools/macro_library.py try)' % (row, PROOF_LEVEL_NAMES[0])]
+    if level >= PROOF_MIN_SEEN:
+        return []
+    low = [n for n, lv, _ in checks if lv < PROOF_MIN_SEEN]
+    return ['to seen: the proof in play of %s is level %d, %s (the lowest of its %d check%s); no played PASS yet: %s '
+            '(a PASS try recorded by tools/macro_library.py try; a check with no entry needs its entry first)' % (
+                row, level, PROOF_LEVEL_NAMES[level], len(checks), '' if len(checks) == 1 else 's', names_text(low))]
+
+
+def proof_warnings(doc, moves, proofs=None):
+    """The rows that stand at seen in play or beyond with proof level 0: moved there before the proof levels (or read
+    as playing from their tracker). Never moved back; each named for review. One line each."""
+    proofs = row_proofs() if proofs is None else proofs
+    out = []
+    for key, (stage, last) in stages(doc, moves).items():
+        if stage not in ('seen', 'plays'):
+            continue
+        level, checks = proof_of(key, proofs)
+        if level >= PROOF_MIN_SEEN:
+            continue
+        low = [n for n, lv, _ in checks if lv < PROOF_MIN_SEEN]
+        out.append('%s (%s%s): seen by an older move, no proof level yet (%s)' % (
+            key, STAGE_LABEL[stage], ' since %s' % last['version'] if last and last.get('version') else '',
+            'no check names it' if not checks else 'no played PASS: %s' % names_text(low)))
+    return out
+
+
+def proof_cell(key, proofs):
+    """A row's proof in play as the roadmap's tables show it."""
+    level, checks = proof_of(key, proofs)
+    if not checks:
+        return 'no check yet'
+    return '%d, %s (%d check%s)' % (level, PROOF_LEVEL_NAMES[level], len(checks), '' if len(checks) == 1 else 's')
 
 
 # ---------------------------------------------------------------- the tree ---------------------------------------------
@@ -1230,25 +1321,35 @@ def block_complete(doc, bugs, moves=None):
               'built (a commit and its passed gate), checked by tests (the test named), seen in play (a still or clip '
               'of it) and plays as the original (every part of it seen in play, nothing missing, no open fault). A move '
               'back is a regression and names its entry in the bug register. A feature whose move is recorded shows '
-              'its stage and the version it moved in beside its state.', '']
+              'its stage and the version it moved in beside its state.', '',
+              'The proof in play of a feature is computed from the macro library\'s checks of it (the entries whose '
+              'feature it is, its sweep row and the claims on it), each with its level from the recorded tries and '
+              'their reviews: 0 not seen in play, 1 seen in play by an automated run, 2 confirmed by a reviewer, 3 '
+              'approved by the maintainer ([tests/macros/README.md](../tests/macros/README.md#proof-levels)). A '
+              'feature\'s level is the lowest of its checks; a move to seen in play needs level 1. A feature that '
+              'stands at seen in play or beyond with level 0 was moved there before the levels and is listed for '
+              'review, never moved back by them.', '']
     return lines
 
 
-def area_table(doc, a, feats, st, beyond, bugs):
-    """One area's heading, its plain count line and its table, each row by name (the road's order)."""
+def area_table(doc, a, feats, st, beyond, bugs, proofs=None):
+    """One area's heading, its plain count line and its table, each row by name (the road's order), with its proof in
+    play (row_proofs)."""
+    proofs = row_proofs() if proofs is None else proofs
     rows = [f for f in feats if f['area'] == a['key']]
     c = tally(rows)
     lines = ['### ' + a['name'], '', a['about'] + ' ' + a['plays_means'], '',
              '**%d of %d play as in the original**, %d not complete yet, %d missing, %d not yet tried in play.'
              % (c['plays'], len(rows), c['partial'], c['missing'], c['not-checked']), '',
-             '| What it is | Where it stands | Whose rules | What is missing | Open tasks |',
-             '| --- | --- | --- | --- | --- |']
+             '| What it is | Where it stands | Proof in play | Whose rules | What is missing | Open tasks |',
+             '| --- | --- | --- | --- | --- | --- |']
     order = {s: n for n, s in enumerate(('plays', 'partial', 'not-checked', 'missing'))}
     for f in sorted(rows, key=lambda f: (order[f['state']], -f['todo']['P0'], -items_of(f))) \
             if a['key'] in ('systems', 'interactions') else rows:
-        lines.append('| %s | %s | %s | %s | %s |' % (name_cell(f, beyond), state_cell(f, st),
-                                                     ', '.join(WAY_LABEL[w] for w in f['way']),
-                                                     cell(f['missing']), work_cell(f, bugs)))
+        lines.append('| %s | %s | %s | %s | %s | %s |' % (name_cell(f, beyond), state_cell(f, st),
+                                                          proof_cell(f['key'], proofs),
+                                                          ', '.join(WAY_LABEL[w] for w in f['way']),
+                                                          cell(f['missing']), work_cell(f, bugs)))
     lines.append('')
     lines += block_parts(doc, {f['key'] for f in rows}, st)
     return lines
@@ -1802,9 +1903,10 @@ def auto_moves(doc, moves, bugs):
     return n, bad
 
 
-def plan_move(doc, moves, bugs, row, to, ev, why, start=None, root=ROOT):
+def plan_move(doc, moves, bugs, row, to, ev, why, start=None, root=ROOT, proofs=None):
     """The move records that take ROW to the stage TO, or (None, the reasons it is refused). EV: the evidence given
-    (commit, gate, test, gallery, entry); START: the stage a part with no move recorded starts from."""
+    (commit, gate, test, gallery, entry); START: the stage a part with no move recorded starts from; PROOFS: the rows'
+    proofs in play (row_proofs of ROOT when None): a move that passes seen in play needs level 1 or more."""
     feats = {f['key'] for f in doc['features']}
     kids = {c['key'] for c in children(doc)}
     if row not in feats and row not in kids:
@@ -1863,6 +1965,7 @@ def plan_move(doc, moves, bugs, row, to, ev, why, start=None, root=ROOT):
         elif stage == 'seen':
             if not ev.get('gallery'):
                 bad.append('to seen: %s' % STAGE_EVIDENCE['seen'])
+            bad += proof_refusals(row, row_proofs(root) if proofs is None else proofs)
             e = {'gallery': ev.get('gallery') or ''}
         elif stage == 'plays':
             st = stages(doc, moves)
@@ -2195,6 +2298,11 @@ def main(argv=None):
     if bad:
         print('\n'.join('complete game: ' + b for b in bad))
         return 1
+    warned = proof_warnings(doc, load_moves())
+    print('\n'.join('complete game: warning: ' + w for w in warned))
+    if warned:
+        print('complete game: %d row%s at seen in play or beyond with no proof level yet (seen by an older move; '
+              'listed for review, not moved back)' % (len(warned), '' if len(warned) == 1 else 's'))
     t = tally(doc['features'])
     print('complete game ok: %d features, %d play as the original, %d partial, %d missing, %d not checked in play; '
           '%d old boxes reconciled' % (len(doc['features']), t['plays'], t['partial'], t['missing'], t['not-checked'],

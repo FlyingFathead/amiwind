@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 16 times; something has to be done
+## PERSISTING: reported 17 times; something has to be done
 
 - Reported with v0.0.57-dev1 at 2026-10-30 11:17 +0200: v0.0.57-dev2 full build (2026_10_30_v0.0.57-dev1_full-dev2_2a4027c): actor-library again at 1.6 of 12 cores with 415 units queued and none running, the same start-up stall as the dev1 build
 - Reported with v0.0.57-dev4 at 2026-10-30 19:19 +0200: PERSISTING: dev4 full run 2026_10_30_v0.0.57-dev4_full-...-after-the-collision-fix_c53994d, actor-library at 11.78 of 24 cores with 37 units queued and 23 running (fail_watch UNDERUSED); the resource plan had already throttled it to 19 workers for memory (672 MiB each beside a 741 MiB parent), so part of this is the memory limit, part the slowest unit's tail
@@ -20,6 +20,7 @@
 - Reported with v0.0.72-dev7 at 2026-12-07 05:54 +0200: Seen again in v0.0.72-dev7, in a test build that re-baked a single creature model: the actor library's surface check of 31 creature models ran on about 11 of the 24 allowed cores for over three minutes, with 31 units queued and none running, and made up most of the stage's five minutes.
 - Reported with v0.0.72-dev7 at 2026-12-07 10:49 +0200: Seen again in the v0.0.72-dev7 build: the actor methods stage ran on about 2 of its 24 allowed cores for 95 seconds with one unit queued and none in work, while it baked six creature models; the build carried on.
 - Reported with v0.0.72 at 2026-12-09 16:39 +0200: Seen again in the v0.0.72 from-scratch build: the actor methods stage ran on about 2 to 4 of its 11 allowed cores, baking six creature models and three people, the longest about two minutes each.
+- Reported with v0.0.75-dev4 at 2026-12-19 07:24 +0200: Seen again in the v0.0.75-dev4 build: the actor methods stage baked its five creature models on under two of 24 cores after its reuse was refused.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -28,7 +29,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 30 October 2026, in v0.0.57 |
-| Last checked | 9 December 2026 14:39 UTC, in v0.0.72, a report |
+| Last checked | 19 December 2026 05:24 UTC, in v0.0.75-dev4, a report |
 | Status reason | Came back (reopened 2 times; last between v0.0.57 and v0.0.57). |
 | Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.54 |
 | Closed | Not closed |
@@ -83,6 +84,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-07 05:54 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev7, in a test build that re-baked a single creature model: the actor library's surface check of 31 creature models ran on about 11 of the 24 allowed cores for over three minutes, with 31 units queued and none ... |
 | 2026-12-07 10:49 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | Seen again in the v0.0.72-dev7 build: the actor methods stage ran on about 2 of its 24 allowed cores for 95 seconds with one unit queued and none in work, while it baked six creature models; the build carried on. |
 | 2026-12-09 16:39 +0200 | v0.0.72 | seen again | - | - | - | - | - | Seen again in the v0.0.72 from-scratch build: the actor methods stage ran on about 2 to 4 of its 11 allowed cores, baking six creature models and three people, the longest about two minutes each. |
+| 2026-12-19 07:24 +0200 | v0.0.75-dev4 | seen again | - | - | - | - | - | Seen again in the v0.0.75-dev4 build: the actor methods stage baked its five creature models on under two of 24 cores after its reuse was refused. |
 | unknown | v0.0.54-dev1 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 | unknown | v0.0.57 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
@@ -115,6 +117,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07 05:54 +0200: seen again in v0.0.72-dev7: Seen again in v0.0.72-dev7, in a test build that re-baked a single creature model: the actor library's surface check of 31 creature models ran on about 11 of the 24 allowed cores for over three minutes, with 31 units queued and none ...
 - 2026-12-07 10:49 +0200: seen again in v0.0.72-dev7: Seen again in the v0.0.72-dev7 build: the actor methods stage ran on about 2 of its 24 allowed cores for 95 seconds with one unit queued and none in work, while it baked six creature models; the build carried on.
 - 2026-12-09 16:39 +0200: seen again in v0.0.72: Seen again in the v0.0.72 from-scratch build: the actor methods stage ran on about 2 to 4 of its 11 allowed cores, baking six creature models and three people, the longest about two minutes each.
+- 2026-12-19 07:24 +0200: seen again in v0.0.75-dev4: Seen again in the v0.0.75-dev4 build: the actor methods stage baked its five creature models on under two of 24 cores after its reuse was refused.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -123,7 +126,7 @@ _Last updated with AmiWind v0.0.57-dev5 (30 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 16 times; something has to be done](#persisting-reported-16-times-something-has-to-be-done)
+- [PERSISTING: reported 17 times; something has to be done](#persisting-reported-17-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 30 October 2026](#status-30-october-2026)
 - [Symptom](#symptom)
@@ -234,6 +237,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-DOOR-CHECK-LATE-54](BUILD-DOOR-CHECK-LATE-54.md): The door engine check reads only the CHIM world's collision but runs in image finalize, hours into a full build
 - [BUILD-DOOR-REFERENCE-SERIAL-33](BUILD-DOOR-REFERENCE-SERIAL-33.md): The door step reads the whole master once per destination cell
 - [BUILD-ENGINE-SOURCE-KEY-BROAD-36](BUILD-ENGINE-SOURCE-KEY-BROAD-36.md): Any engine source edit changes the keys of the chim and world-flora stages
+- [BUILD-ENGINE-STAGE-TWO-CORES-75](BUILD-ENGINE-STAGE-TWO-CORES-75.md): The engine stage of a build uses about two of its planned cores
 - [BUILD-ENGINE-STAGE-UNDERUSED-73](BUILD-ENGINE-STAGE-UNDERUSED-73.md): The engine stage uses 6 of 24 workers when it runs alone
 - [BUILD-ENGINE-TWO-JOBS-IN-REUSE-BUILD-74](BUILD-ENGINE-TWO-JOBS-IN-REUSE-BUILD-74.md): A build that reuses almost every stage compiles the engine with two compiler jobs while the other cores wait
 - [BUILD-ENV-FINGERPRINT-GLOBAL-33](BUILD-ENV-FINGERPRINT-GLOBAL-33.md): The stair rule setting invalidates the reuse cache of every build stage, including stages that never read it

@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.75-dev2 (18 December 2026)._
+_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -1013,14 +1013,18 @@ loses says so. Added in v0.0.73 and checked by the engine's own tests; not yet s
   by default, 64 to 16384). `once` (the default) ends when none is left or after LIMIT seconds (300 by default);
   `on` keeps watching for newcomers until `dbg fightallhostiles off`.
 - `dbg autoheal <PERCENT> [potion / spell / any]` heals the player when health falls to PERCENT of its maximum or
-  below: by drinking a carried Restore Health potion exactly as the inventory window's Use does (the potion with the
-  smallest total that still covers the missing health, else the strongest one carried), or by casting a known spell
-  with a Self Restore Health effect that the magicka pays for (raised with the magic stance and cast with the attack
-  button, then the stance and the selected spell or item put back). `potion` is the default; `any` tries a potion
-  first. A second heal waits a second, and none is taken while a Restore Health effect is still running unless health
-  keeps falling. With nothing left to use it says so once, then looks again only when the carried items or the
-  magicka change, and says so when it finds something again. `dbg autoheal off` ends it; `dbg autoheal` alone or
-  `status` lists the potions held.
+  below: by drinking a carried Restore Health potion with the inventory window's own keys, as `dbg inventory use`
+  drinks it (the potion with the smallest total that still covers the missing health, else the strongest one carried;
+  since v0.0.75 the window is opened with the key the player bound to it and the potion's row used with its use key,
+  so a drink asks what the player's opening asks, and the window's lines are logged as autoheal's), or by casting a
+  known spell with a Self Restore Health effect that the magicka pays for (raised with the magic stance and cast with
+  the attack button, then the stance and the selected spell or item put back). `potion` is the default; `any` tries a
+  potion first. A second heal waits a second, and none is taken while a Restore Health effect is still running unless
+  health keeps falling. With nothing left to use it says so once, then looks again only when the carried items or the
+  magicka change, and says so when it finds something again; a window that could not be worked at that moment
+  (another window or the console had the keys) is tried again at the next heal due. The window's opening lets go of
+  the held keys, as the player's own does, and a fight presses what it wants again at its next step. `dbg autoheal off`
+  ends it; `dbg autoheal` alone or `status` lists the potions held.
 
 Every one of them takes `off` and `status` as well. A new command stops the run going; New Game ends every run and
 switches autoheal off.
@@ -1063,11 +1067,35 @@ sight tests only the world, the ground and doors). Up to v0.0.74 a body lying on
 the crosshair, and the fight stood ten seconds without a swing and ended failed; the inspect HUD's own pin still names
 a body, to search it. The 60 seconds are counted on the
 clock, however long the frames take, and the fight's own walk round, which can take the target out of the
-strike's reach for a moment, does not start them again: only a clear line does, or the target moving off by more
-than the reach. The walk round's own measures (its 0.6 seconds, its 15 seconds) are seconds of play, the movement's
+strike's reach for a moment, does not start them again. They add up over every stretch the line is blocked, and the
+walk round keeps its way and its turns from one stretch to the next, until the target is hurt (its health goes down,
+by the player's blow or anyone's): a line that clears for a moment (a companion's drawn frame swaying in and out of
+it, a swing that misses) or a target that steps about no longer starts the count again. Up to v0.0.75-dev2 each of
+those started it all again, and a fight with the line blocked most of the time stood until its 300-second limit. The
+walk round's own measures (its 0.6 seconds, its 15 seconds) are seconds of play, the movement's
 own time, which a long frame does not stretch. Up to v0.0.74-dev7 they were counted in game time, at most 0.1 s a frame, started again by any such
 moment, and the sidestep went left and right in turn: a fight stood almost a minute in front of an enemy with a
 companion in the line, never swinging and never ending.
+An enemy of the player in the line is fought, never walked round: when the blow would take, or the crosshair holds,
+another living actor that fights the player (the combat layer's own state, as `dbg fightallhostiles` chooses its
+enemies), `dbg fightallhostiles` takes that enemy on first, as the player's own blow would take it, and sets the
+target aside, neither killed nor failed (`dbg fightallhostiles: enemy 1: NAME (reference R) set aside after S s:
+NAME (reference R), who fights the player too, holds the line to it; fought first`, then that enemy's own `enemy 2:`
+line); the target set aside is chosen again when it is the nearest, under its own number, and the summary counts each
+enemy once. `dbg npcattack` strikes such an enemy on the way to its own target (`...: it fights the player too; struck
+on the way`). A companion or a bystander in the line is still never struck. Up to v0.0.75-dev2 an enemy pressed
+against the player in the line was handled as a companion is: a fight stood 300 seconds walking round its target in
+the Black Shalk Cornerclub while another thug held the line.
+The game decides a blow when it lands, at the swing's hit key (about two thirds of the way through the swing), so an
+actor who steps into the crosshair's column after a swing has begun takes it, as in the original. The automated fights
+never strike a companion or a bystander, so they look ahead: no swing starts while such an actor is in the column or
+near it, within the reach plus how far she can move (her own speed, measured frame to frame) before the hit key
+(`dbg <command>: no swing: NAME (entity N), whom the fight never strikes, is near the blow's way (gap G) and could step
+into it before the hit; a step aside`, then the step aside and the walk round as for her in the line). One who comes
+near after a swing has begun gets the view turned off where she will be at the hit, out of the hit cone, until the
+hit lands (`... comes near the blow's way T s before its hit (gap G): the view turned off her`); that blow then finds
+no one. The game's hit rule and the hands are as they are. Up to v0.0.75-dev2 a swing started on the one frame whose
+blow read clear, and a companion at the column's edge was struck once in the Black Shalk Cornerclub.
 The blow's own rule must take the target too: before a swing the fight asks
 which actor the swing's hit would take now, by the hit mode the swing uses (the crosshair's column, its ray, the hit
 cone, or the original's cone), and when that is another actor (a companion standing nearer in the crosshair's column)
@@ -1103,8 +1131,13 @@ stopped at the limit, stopped (off), the place changed, the game never got the k
 open for a minute), its body did not open (three tries with the use key), an item is not on the body, gone from the
 place, a ranged weapon readied, the attack button gave no swing (three presses over two seconds without the hands
 going into the punch; a line before it says what held the button back: fighting switched off by the story or a
-script, the player knocked down, or the inspect HUD), the weapon stance did not come (the stance function's line says
-why), or the crosshair never came onto it. The counts are the combat layer's own (its swings, hits, misses, blocks, health
+script, or the inspect HUD), the weapon stance did not come (the stance function's line says
+why), or the crosshair never came onto it. While the player is knocked down or paralysed the fight holds nothing and
+waits for him to get up (the trace says `knocked down (waiting to get up)`), and its count of presses without a swing
+starts again from nothing; up to v0.0.75-dev2 it pressed on while he lay down and gave the target up after two
+seconds as "the attack button gave no swing", three times in a row in a fight with three foes who knocked him down
+often, and npcattack gave its one target up the same way. A wait of 30 seconds of real time without getting up (a
+lasting paralysis) ends the run as `the player stayed knocked down or paralysed`, after a line that says how long. The counts are the combat layer's own (its swings, hits, misses, blocks, health
 dealt and taken), added up across its encounters, and the heals are the ones autoheal used during the run. The last
 word is the run mode: `normal play`, or `assisted:` with each aid that was on (vanish, god mode, notarget, noclip).
 fightallhostiles writes one such line per enemy (`dbg fightallhostiles: enemy 2: OK: ...`) and a summary line with

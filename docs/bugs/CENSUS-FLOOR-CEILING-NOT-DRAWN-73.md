@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Fixed, since 13 December 2026, in v0.0.73 |
-| Last checked | 13 December 2026 21:05 UTC, in v0.0.73-dev11, in play, the fault not seen |
-| Status reason | The fix is confirmed: confirmed by the maintainer, v0.0.73-dev11 (34bafaec1), 13 December 2026. |
+| Last checked | 18 December 2026, in v0.0.75-dev1, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d), 18 December 2026. |
 | Filed | By the developer, on 11 December 2026 at 14:38 UTC, in v0.0.73-dev4 |
 | Closed | By the maintainer, on 13 December 2026 at 21:11 UTC, in v0.0.73; fixed (34bafae, gate 17987) |
 | Where | Census and Excise Office, Seyda Neen: the floor by the stairs, the floor near the back and the ceiling above it; reproduced by the automated run of the macro mechanics/interiors/census_office_whole (tests/lookbook/census_office_whole.txt, the step at line 23; page docs/MACROS.md) |
@@ -43,6 +43,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | confirmed by a test | the census journey | v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540) | 2026-12-12 00:34 +0200 | the census fall journey (journey_census_fall.txt) on the dev5 image at 32 MB Fast in FS-UAE: a new game through the opening, the script status and the office piece read on the docks, at the office load and a second later; all 10 of its checks passed | at the office load and a second later the office piece (a wall entity of the room) stays at 112 224 48.0 and no dead body is listed there; on the v0.0.73-dev4 image the same piece was moved as a body to -14.0; the floor, wall and ceiling are not yet seen in a picture or in play |
 | confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | A session played a new game through the prison ship and the registration into the Census and Excise Office and looked at the four reported views: the floor, the walls and the ceiling were all drawn, and the office's wall piece stayed in its place at every view. | After the opening the census office is drawn whole: its floor, wall and ceiling are no longer moved away. |
 | confirmed by the maintainer | the maintainer | v0.0.73-dev11 (34bafaec1) | 2026-12-13 23:05 +0200 | his own play on the Raspberry Pi 4B stick: a new game, the Census and Excise Office's second room after the paperwork | the floor and the wall of that room are drawn again |
+| confirmed in play | a scripted test session | v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d) | 2026-12-18 | The look book page `census-office-whole` (macro mechanics/interiors/census_office_whole) on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: at both reported spots of the Census and Excise Office the floor and, with the view turned up, the ceiling are drawn whole, and the overflow windows at both spots, looking down and looking up, show no frame short of surfaces or edges. The page passed; stills and a clip in the gallery. | The fix of v0.0.73-dev5 seen working in play on the current image, the ceiling half included. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -63,6 +64,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-12 00:34 +0200: confirmed by a test: the census journey, v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540); the census fall journey (journey_census_fall.txt) on the dev5 image at 32 MB Fast in FS-UAE: a new game through the opening, the script status and the office piece read on the docks, at the office load and a second later; all 10 of its checks passed: at the office load and a second later the office piece (a wall entity of the room) stays at 112 224 48.0 and no dead body is listed there; on the v0.0.73-dev4 image the same piece was moved as a body to -14.0; the floor, wall and ceiling ...
 - 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); A session played a new game through the prison ship and the registration into the Census and Excise Office and looked at the four reported views: the floor, the walls and the ceiling were all drawn, and the office's wall piece stayed in its place at every view.: After the opening the census office is drawn whole: its floor, wall and ceiling are no longer moved away.
 - 2026-12-13 23:05 +0200: confirmed by the maintainer: the maintainer, v0.0.73-dev11 (34bafaec1); his own play on the Raspberry Pi 4B stick: a new game, the Census and Excise Office's second room after the paperwork: the floor and the wall of that room are drawn again
+- 2026-12-18: confirmed in play: a scripted test session, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d); The look book page `census-office-whole` (macro mechanics/interiors/census_office_whole) on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: at both reported spots of the Census and Excise Office the floor and, with the view turned up, the ceiling are drawn whole, and the overflow windows at both spots, looking down and looking up, show no frame short of surfaces or edges. The page passed; stills and a clip in the gallery.: The fix of v0.0.73-dev5 seen working in play on the current image, the ceiling half included.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -124,6 +126,7 @@ Family: Rendering cost and visibility (`render-performance`). Read the visibilit
 
 Related bugs in other categories:
 
+- [REGISTER-CONFIRMED-NEVER-CLOSED-75](REGISTER-CONFIRMED-NEVER-CLOSED-75.md): Register entries stay open after their fix is confirmed in play: the confirmation step does not move the entry's state, and nothing reports the mismatch
 - [TAXMAN-BODY-NO-GROUND-UNDER-IT-73](TAXMAN-BODY-NO-GROUND-UNDER-IT-73.md): Processus Vitellius' body in Seyda Neen finds no ground under it, so the game keeps it waiting to fall for as long as the town is loaded
 
 <!-- END GENERATED CATEGORY -->

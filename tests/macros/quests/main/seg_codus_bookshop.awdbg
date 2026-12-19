@@ -1,0 +1,26 @@
+#% macro 1
+#% what: From Ald-ruhn's silt strider to Codus Callonus's bookshop, run: over the map border into the town, then his door
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vf0877 exterior base cell "-2,6" region "Ashlands Region" global -13216.3 56720.3 2653.0 ref 10072 object Ex_redoran_hut_01_a
+#% place: map rie9133221ca interior base cell "Ald-ruhn, Codus Callonus: Bookseller" local 0.0 -96.0 -32.0 ref 13964 object in_redoran_hut_door_01
+#% expect: map rie9133221ca; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), the road of quests/main/from_caius_report_to_zainsubani (rung 13)
+# from Navam Veran's silt strider (map vf0801, cell -3,6) to Codus Callonus's bookshop (stage bookshop): leg 1 runs over
+# the map border into the town's cell -2,6 (map vf0877) to his door (reference 10072, Morrowind.esm: it leads into Ald-ruhn,
+# Codus Callonus: Bookseller), the next map loaded by the game's own handoff at its border; leg 2 uses the door
+# (quests/main/seg_door_leg). Neither leg teleports; the verdict refuses a teleported leg (walk_from 1).
+echo ladder bookshop: leg 1 of 2, over the map border into Ald-ruhn to Codus Callonus's door, reference 10072, cell -2,6
+until line "goto: done: reached" tries 4
+dbg goto ref 10072 run path
+waitfor line "goto: done" timeout 900
+end
+call quests/main/seg_door_leg bookshop 2 2 10072 rie9133221ca "Codus Callonus's door used, reference 10072"

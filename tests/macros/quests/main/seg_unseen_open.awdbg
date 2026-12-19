@@ -1,0 +1,38 @@
+#% macro 1
+#% what: An Open scroll read at an owned locked door with the focus once no one would see it (stage, map, owner, words, log name): the game's witness test asked until it names no one, the bounty read around it
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: loaded; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% args: STAGE MAP OWNER WHAT LOG
+#% end
+# DBG-PLAYTHROUGH-73: call quests/main/seg_unseen_open STAGE MAP OWNER "WHAT" LOG, after quests/main/seg_walk_to_door
+# left a locked door with the focus whose lock has an owner (quests/main/from_caius_recalled_to_ministry_key: Mehra
+# Milo's door in the Hall of Wisdom, lock 20, owner ordinator wander). Opening an owned lock is a trespass when someone
+# sees it (OpenMW unlockAttempted; engine/aga/src/aw_security.c trespass, aw_crime.c commit): an NPC within the alarm
+# radius with a line of sight notices a player who does not sneak, and an Ordinator who reports it comes to arrest. As
+# a player waits for the hall to empty, the stage asks the game's own witness test for a crime against OWNER where the
+# player stands (aw_placed crime watch: the same NPCs, sight and awareness roll as the trespass's, nothing changes)
+# every few seconds, up to 40 times, until it names no one; then the scroll is read as quests/main/seg_open_scroll
+# reads it. The bounty is read 0 before and after: a witness who walked in between fails the stage. The wait has its
+# own console log, LOG-watch; the scroll's is LOG. The witness test is the loop's last step: it prints its line in its
+# own command step, and the loop's end reads the lines of the step before it only (aw_exec.c LINE CONDITIONS). On the
+# v0.0.75-dev2 image a wait for that line stood between them, and the loop never ended though the test named no one
+# from its fifth try on.
+echo ladder $1: $4
+dbg logtofile $5-watch
+assert map $2
+assert bounty = 0
+until line ", 0 would see it" tries 40
+sleep 3
+aw_placed crime watch "$3"
+end
+call quests/main/seg_open_scroll $1 $2 "$4" $5
+assert bounty = 0

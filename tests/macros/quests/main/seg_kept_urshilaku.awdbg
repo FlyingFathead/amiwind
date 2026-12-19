@@ -19,10 +19,8 @@
 # finished and leave A2_1_MeetSulMatuul 1 active (they mark 60). The quicksave is the waypoint save urshilaku_orders
 # (slot 0 of the run's character): the road north to the Urshilaku camp next.
 echo ladder urshilakukept: the journal over a quicksave and its load after the Urshilaku orders, the waypoint save urshilaku_orders
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 assert map bmcaius
 assert journal A1_1_FindSpymaster = 18

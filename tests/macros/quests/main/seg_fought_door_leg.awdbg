@@ -1,0 +1,40 @@
+#% macro 1
+#% what: One leg walked through a load door among creatures that attack on sight (stage, leg, count, door reference, map behind it, words, log name): a fight on the way fought, the door used, no teleport
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 1200
+#% last-pass: unrecorded
+#% args: STAGE N OF REF MAP WHAT LOG
+#% end
+# DBG-PLAYTHROUGH-73: call quests/main/seg_fought_door_leg STAGE N OF REF MAP "WHAT" LOG, quests/main/seg_door_leg with its
+# own record, for a leg whose door stands among creatures that attack on sight in the scene in play (Kogoruhn's ruins
+# in the Ashlands, cell 0,14: quests/main/from_kogoruhn_cup_to_kogoruhn_key). The door is walked to over the path grid
+# and used with the player's use key (dbg interact ... walk path): never a teleport (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75);
+# where the walk cannot go on, its done line says where and the leg is tried again. A fight on the way is fought (dbg
+# fightallhostiles) before the leg is tried again. The leg ends by its scene (until map,
+# INTERACT-DOOR-WINDOW-LONG-FRAME-74), a second of the game's time and the load awaited inside each try. LOG names the
+# leg's own console log (dbg logtofile), and a still is taken in the room behind the door. A leg whose door the walk
+# cannot reach yet (another map) is quests/main/seg_assisted_door_leg's.
+echo ladder $1: leg $2 of $3, $6
+dbg logtofile $7
+until map $5 tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref $4 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map $5 timeout 300
+dbg screenshot arrived
+assert health > 0

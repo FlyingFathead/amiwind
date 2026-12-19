@@ -1,0 +1,8 @@
+{
+ "format": "amiwind-proof-levels",
+ "schema": 1,
+ "about": "The review and approval records of the tries of the macro library (tests/macros/tries.json), as tools/macro_library.py review and approve wrote them, each sealed with the SHA-256 of its fields (config/schemas/amiwind-proof-levels-1.json). The proof level of every entry and claim is computed from them and the ledger: 1 a PASS try, 2 a review of it, 3 the maintainer's approval of that review.",
+ "records": [
+  "the end of the list: tools/macro_library.py review and approve write each record above this line, one a line; a record is never typed, edited or removed"
+ ]
+}

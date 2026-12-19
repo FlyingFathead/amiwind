@@ -1,0 +1,58 @@
+#% macro 1
+#% what: Main quest rung 0, the ship: a new game from its very start, the name typed at Jiub's question, the guard's hint closed, up through the hatch onto the deck
+#% feature: quest-main
+#% register: none
+#% todo: OPENING-PLAYED-FROM-RESTART-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map prison interior base cell "Imperial Prison Ship" object chargen_shipdoor
+#% expect: map seyda; journal A1_1_FindSpymaster = 0; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% args: NAME
+#% end
+# OPENING-PLAYED-FROM-RESTART-75, rung 0 of the main quest (tools/quest_ladder.py, quests/main/opening_restart_to_seyda),
+# its first segment. Stage start: dbg completegamerestart makes every reset New Game makes and starts the new game at
+# the prison ship (the intro video skipped), the run's first state read after the load. Stage name: NAME typed at
+# Jiub's question by dbg charactermenu (the name entry's own keys), then the guard's movement hint closed with Enter.
+# Stage hatch (a road of one leg): behind the guard to the hold (aw_view walk role 2, until his second line), then the
+# hatch, the overhead door chargen_shipdoor, used by dbg interact (its way and its use key). Not seen in play yet: the
+# hatch's use by dbg interact (the old journey left the ship by a console map change at this point).
+# The guard's last walk (Morrowind.esm, his script CharGenWalkNPC, state 53: AITravel 185 174 170, "so he turns around")
+# leaves him at the foot of the hold's stairs, on the grid's way to the hatch (map prison, Interior, local about 46 44
+# 43): the walk goes round him as a player does. Near the hatch (within 300 of the original's units) the script
+# CharGenCustomsDoor (reference 397569) shows its tutorial box once, whichever way the player comes: the walk holds
+# while it is up, and the opening's messagebox handler (quests/main/seg_box_ok) presses its Ok as a player does; the
+# walk goes on. On the v0.0.75-dev3 image that box ended the walk "interrupted" (at local 32 54 43, facing S 164, P:0)
+# and the leg's bare done-line wait took the failed line as its end: the leg ends by its scene now (until map seyda),
+# each try's done line, a second and the load awaited inside it (quests/main/seg_door_leg's form).
+echo ladder start: a new game from its very start: every reset New Game makes, then the prison ship
+dbg events on journal quest topic item faction death box dialogue attack
+dbg completegamerestart skipintro
+waitfor line "dbg completegamerestart: new game started" timeout 300
+waitfor map prison timeout 120
+waitfor loaded timeout 300
+assert map prison
+assert journal A1_1_FindSpymaster = 0
+assert health > 0
+dbg screenshot r0-ship
+echo ladder name: the name typed at Jiub's question, then the guard's movement hint closed
+dbg charactermenu name $1
+waitfor line "charactermenu: name $1: done" timeout 330
+dbg charactermenu ok
+waitfor line "charactermenu: ok: done" timeout 330
+echo ladder hatch: leg 1 of 1, behind the guard to the hold, then up through the hatch onto the deck
+aw_view walk role 2
+waitfor line "Intro speech: chargenwalk2" timeout 180
+aw_view walk off
+until map seyda tries 3
+dbg interact chargen_shipdoor walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map seyda timeout 300
+assert map seyda

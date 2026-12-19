@@ -2,10 +2,10 @@
 #% what: One leg out of a room into the world's exterior (stage, leg, count, the door's reference, the exterior cell, its map, words, log name): the door walked to and used, the cell reached
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: anywhere
 #% expect: loaded; health > 0
@@ -16,22 +16,24 @@
 # DBG-PLAYTHROUGH-73: call quests/main/seg_door_out STAGE N OF REF CELL MAP "WHAT" LOG, a leg of a played road out of a
 # room by its load door into the world's exterior (quests/main/from_caius_recalled_to_ministry_key: out of Vivec's Hall
 # of Wisdom into the Temple canton, Morrowind.esm cell 4,-13). The door (REF, inside the room) is walked to over the
-# room's path grid and used with the player's use key (dbg interact ... auto path); the teleport only where the walk
-# cannot go on, which the leg's verdict then refuses (the stage's walk_from). The leg ends by the door's arrival line,
-# which names the exterior and its cell ("Exterior, cell CELL (" in the place it reports), a second of the game's time
-# and the load awaited inside each try; then the exterior's map is checked on a step of its own (MAP, as the build's
-# world manifest names it), so a map spelled otherwise in the game fails there and is read off that step's line, never
-# the walk. LOG names the leg's own console log (dbg logtofile), and a still is taken outside. The camp's own form, with
-# its cell and map written in: quests/main/seg_urshilaku_door_out.
-echo ladder $1: leg $2 of $3, $7
+# room's path grid and used with the player's use key (dbg interact ... walk path), never by a teleport
+# (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): where the walk cannot go on, its done line says where and the leg is
+# tried again. The leg ends by its scene, as
+# seg_door_leg's does (until map MAP, the exterior's map as the build's world manifest names it;
+# INTERACT-DOOR-WINDOW-LONG-FRAME-74), a second of the game's time and the load awaited inside each try. An until's end
+# reads a line condition over its body's last step and the one before it only (aw_exec.c, line_seen), so the door's
+# arrival line, three steps before the end, cannot end the loop (the camp's form, quests/main/seg_urshilaku_door_out,
+# failed so on v0.0.75-dev2, 2026-12-18). CELL names the exterior cell in the leg's words. LOG names the leg's own
+# console log (dbg logtofile), and a still is taken outside.
+echo ladder $1: leg $2 of $3, $7 (exterior cell $5)
 dbg logtofile $8
-until line "Exterior, cell $5 (" tries 4
-dbg interact ref $4 auto path
+until map $6 tries 4
+dbg interact ref $4 walk path
 waitfor line "interact: done" timeout 600
 sleep 1
 waitfor loaded timeout 300
 end
 waitfor loaded timeout 300
+waitfor map $6 timeout 300
 dbg screenshot arrived
-waitfor map $6 timeout 30
 assert health > 0

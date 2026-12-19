@@ -5,7 +5,7 @@
 #% todo: ACTOR-HEALTH-STATES-74, RESIDENT-DEATH-TEST-HEALTH-74
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: teleport, god, give-items, console-equip, force-target, set-stats
+#% shortcuts: teleport, god, give-items, console-equip, set-stats
 #% start: map seyda
 #% place: map finemouth interior base cell "Seyda Neen, Fine-Mouth's Shack" ref 129178 object fine_mouth
 #% expect: loaded; map finemouth; health > 0

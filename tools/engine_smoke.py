@@ -488,7 +488,7 @@ face(){ AIMX=$1; AIMY=$2; AIMZ=$3; e=$(st local)
     log "face $1 $2 $3: too close or too steep from local $e, stepping back to $w"; walk_to $w 15; e=$(st local); fi
   a=$(aim_calc $1 $2 $3 $e); rc "aw_aim $a"; FACE_EYE=$e; log "face $1 $2 $3 from local $e: aw_aim $a"; sleep 1; }
 aimed(){ aimed_run "$@"; AIMX=; }
-aimed_run(){ ref=$1; secs=${2:-3}; set -- $(st angles); bp=${1:-0}; by=${2:-0}; n=0; lrow=; lpick=; lwho=
+aimed_run(){ ref=$1; secs=${2:-3}; set -- $(st angles); bp=${1:-0}; by=${2:-0}; n=0; lrow=; lpick=; lwho=; ldoor=
   # JOURNEY-DOOR-USE-GOES-TO-ACTOR-66 (the v0.0.66-dev4 journey): a message box still up (the release's "Press J"
   # notice) takes the use key as its button, and the step then waits for a load it never asked for
   [ "$(st screen)" = messagebox ] && { key Return; log "aimed $ref: a message box was up, Enter"; sleep $((2*K)); }
@@ -506,7 +506,7 @@ aimed_run(){ ref=$1; secs=${2:-3}; set -- $(st angles); bp=${1:-0}; by=${2:-0}; 
     if [ "$1" != 0 ] || [ "$2" != 0 ]; then
       a=$(echo "$bp $by $1 $2" | awk '{p=$1+$3; y=$2+$4; if(y<0)y+=360; if(y>=360)y-=360; if(p>80)p=80; if(p<-70)p=-70
         printf "%.1f %.1f", y, p}'); rc "aw_aim $a"; sleep 1; fi
-    M0=$(clines); rc "aw_placed aim"; rc "aw_inspect"; s=0
+    M0=$(clines); rc "aw_placed aim"; rc "aw_inspect"; s=0; dask=
     while [ $s -lt $((secs*K)) ]; do alive || finish "FAIL emulator exited checking the aim at $ref"
       sleep 1; s=$((s+1)); out=$(since "$M0")
       row=$(echo "$out" | sed -n 's/.*aimed row \([0-9][0-9]*\).*/\1/p' | tail -n 1); [ -n "$row" ] && lrow=$row
@@ -517,6 +517,16 @@ aimed_run(){ ref=$1; secs=${2:-3}; set -- $(st angles); bp=${1:-0}; by=${2:-0}; 
       # lay in front of the census door, the focus row was the door, and E searched the body; the journey then waited
       # 45 s for a load and the stop was counted as the load hang)
       who=$(echo "$out" | sed -n 's/^aw_placed aim: use goes to the actor; actor \(.*\) box .*/\1/p' | tail -n 1)
+      # a load or a hinged door has no aimed row: the use key's focus on it is the door's use box, which the placed
+      # rows do not carry (the v0.0.75-dev2 lockpicking journey at Arrille's Tradehouse back door 113836: "aimed row
+      # -1", "focus the load door", the use line on the door, and all 13 tries failed). There the frame's own focus is
+      # asked by reference, once a try: dbg door security names the door the use key and a pick would act on
+      if [ -z "$who" ] && echo "$out" | grep -E -q '^aw_placed aim: focus the (load|hinged) door;'; then
+        [ -z "$dask" ] && { rc "dbg door security"; dask=1; }
+        if echo "$out" | grep -E -q "^Security: (load|hinged) door $ref "; then
+          log "aimed $ref: the frame's focus is the door, named by dbg door security, try $n"; return 0; fi
+        d=$(echo "$out" | awk '/^Security: (load|hinged) door [0-9]+ /{print $4}' | tail -n 1); [ -n "$d" ] && ldoor=$d
+      fi
       # the focus row, when the report prints it, is what the use key takes: it decides (the v0.0.66-dev2 journey's
       # pick named the crab meat while the focus, and E, took the silver plate under it)
       if [ -n "$rowline" ]; then
@@ -532,6 +542,7 @@ aimed_run(){ ref=$1; secs=${2:-3}; set -- $(st angles); bp=${1:-0}; by=${2:-0}; 
   done
   shot "aimed-missing-$ref"
   [ -n "$lwho" ] && finish "FAIL aimed $ref: the use key goes to the actor $lwho standing in front of it (the focus row ${lrow:--} is on it) in $n tries around pitch $bp yaw $by (local $(st local)); the use key would search or talk, not use it"
+  [ -n "$ldoor" ] && finish "FAIL aimed $ref: the frame's focus is the door $ldoor (dbg door security), not it, in $n tries around pitch $bp yaw $by (local $(st local))"
   finish "FAIL aimed $ref: neither the use key's focus (aw_placed aim, aimed row ${lrow:--}) nor the crosshair's pick (aw_inspect: ${lpick:--}) is on it in $n tries around pitch $bp yaw $by (local $(st local))"; }
 look_at(){ k=0; seen=
   while [ $k -lt 10 ]; do alive || finish "FAIL emulator exited turning to $1"
@@ -1617,6 +1628,117 @@ EMU_MANAGED = re.compile('^(%s)$' % EMU_MANAGED_PATTERN)
 PROBE = PROBE.replace('@EMU_MANAGED@', EMU_MANAGED_PATTERN).replace('@EMU_PROOF_DETERMINISTIC@', EMU_PROOF_LINE) \
     .replace('@WARP_MARK@', WARP_MARK)
 
+# THE LIVE FEED (TOOLKIT-LIVE-TEST-VIEW-73, docs/LIVE_FEED.md; --live DIR): the session's step, its result, the place
+# and the screen go to the live folder the Toolkit's Live Feed page shows (the writer tools/live_feed.py, copied beside
+# stall.py). These lines go into the probe only with --live: without it the probe is PROBE as it was, byte for byte.
+# Every write is best effort: a failed one is said in logs/live-errors.txt and never fails the run.
+LIVE_HEAD = r'''# LIVE FEED (TOOLKIT-LIVE-TEST-VIEW-73, docs/LIVE_FEED.md): with LIVE_ID set and the live folder mounted (/live, or
+# LIVE_DIR), the session's step, result, place and screen go to the live folder the Toolkit's Live Feed page shows. Best
+# effort: never fails the run. A step is a script line of the verbs below (an awdbg or awrec line's own lines are not).
+LIVE_DIR=${LIVE_DIR:-/live}
+live(){ [ -n "${LIVE_ID:-}" ] && [ -d "$LIVE_DIR" ] || return 0; lc=$1; shift
+  python3 $R/live_feed.py "$lc" --live "$LIVE_DIR" --session "$LIVE_ID" "$@" >/dev/null 2>>$R/logs/live-errors.txt || true; }
+LIVE_VERBS='^(cmd|key|xdo|wait|shot|rec|recstop|state|examine|walkto|waitfor|boxes|mark|saw|topic|ask|face|aimed|lookat|until|batch|rtt|bulk|awdbg|awrec|script)( |$)'
+LIVE_N=0; LIVE_OF=$(awk -v re="$LIVE_VERBS" 'skip>0{skip--;next} $0~re{n++} /^(awdbg|awrec) /{skip=$3+0} END{print n+0}' $R/script.txt 2>/dev/null); LIVE_OF=${LIVE_OF:-0}
+# the HUD's facing and tilt (aw_hud.c, dbg hud on) from the state file's angles (PITCH YAW, the engine's): the facing a
+# compass heading, 0 north and clockwise, from the engine's yaw (0 east, counter-clockwise), (90 - yaw) mod 360; the
+# tilt the pitch as it is, down positive (the HUD's P:); whole degrees as the HUD cuts them
+live_view(){ [ -n "${1:-}" ] && [ -n "${2:-}" ] || return 0
+  awk -v p="$1" -v y="$2" 'BEGIN{h=90-y+360; h=h-360*int(h/360); if(h<0)h+=360; printf "--facing %d --tilt %d\n", int(h), int(p)}'; }
+# one still of the screen every LIVE_EVERY seconds until the session ends (LIVE_TESTSRC: an ffmpeg test pattern instead
+# of the screen, for a dry run of these lines)
+live_grab(){ if [ -n "${LIVE_TESTSRC:-}" ]; then set -- --input "$LIVE_TESTSRC" --input-format lavfi; else set -- --input :$N --size 1024x768; fi
+  exec python3 $R/live_feed.py grab --live "$LIVE_DIR" --session "$LIVE_ID" "$@" --width 512 --every "${LIVE_EVERY:-2}" >/dev/null 2>>$R/logs/live-errors.txt; }
+live start --macro "${LIVE_MACRO:-session}" --who "${LIVE_WHO:-engine_smoke}" --steps "$LIVE_OF" \
+  --version "${LIVE_VERSION:-}" --stall-after "${LIVE_STALL:-300}"
+LGP=; if [ -n "${LIVE_ID:-}" ] && [ -d "$LIVE_DIR" ]; then ( live_grab ) & LGP=$!; fi
+'''
+LIVE_STEP = r'''    if [ -n "${LIVE_ID:-}" ] && printf '%s\n' "$line" | grep -qE "$LIVE_VERBS"; then LIVE_N=$((LIVE_N+1)); live update --n $LIVE_N --of $LIVE_OF --text "$line"; fi
+'''
+LIVE_RESULT = r'''    if [ $LIVE_N -gt 0 ] && [ -n "${LIVE_ID:-}" ]; then
+      if [ "${REMOTE:-1}" = 0 ]; then live update --result "$(tail -n 1 $R/logs/steps.log | cut -c10-)"
+      else set -- $(st angles); live update --result "$(tail -n 1 $R/logs/steps.log | cut -c10-)" \
+        --map "$(st server)" --local "$(st local)" --global "$(st global)" $(live_view "${1:-}" "${2:-}"); fi; fi
+'''
+LIVE_STALLED = r'''  live stalled --text "$S"
+'''
+# a library script (one step of the session that can run for an hour: a whole quest) says where it is every 10 s, so
+# its tile moves on and is not shown as stalled while the script runs
+LIVE_SCRIPT_WAIT = r'''    if [ -n "${LIVE_ID:-}" ] && [ $((s % 10)) -eq 9 ]; then set -- $(st angles)
+      live update --map "$(st server)" --local "$(st local)" --global "$(st global)" $(live_view "${1:-}" "${2:-}"); fi
+'''
+LIVE_FINISH = r'''  [ -s $R/shots/final.png ] && live frame --file $R/shots/final.png
+  case "$1" in PASS*) live finish --state passed --text "$1";; *) live finish --state failed --text "$1";; esac
+  [ -n "${LGP:-}" ] && kill $LGP 2>/dev/null
+'''
+# THE WATCH PROFILE (--watch, TOOLKIT-LIVE-TEST-VIEW-73): the game paced for a person to follow (dbg watchpace on, the
+# windows' scripted keys and the pointer's glides at dbg menudelay MS), the emulator at its own speed (never warp); also
+# only with --watch. Both settings are not saved (a load and New Game set them off), so the probe sends them at the
+# session start and again whenever the game's state file says they are off (its pace line, aw_remote.c).
+WATCH_HEAD = r'''# WATCH (--watch, TOOLKIT-LIVE-TEST-VIEW-73, docs/FS-UAE-DEVELOPMENT.md "A watchable pace"): dbg watchpace on and dbg
+# menudelay MENUDELAY ms, sent at the session start and again whenever the state file's pace line (aw_remote.c: pace
+# ON MS) says a load or New Game set them off; no pace line (an engine without them, or no state read now): nothing
+watch_keep(){ set -- $(st pace); [ -n "${1:-}" ] || return 0
+  [ "$1" = 1 ] && [ "${2:-}" = "${MENUDELAY:-300}" ] && return 0
+  rc "dbg watchpace on"; rc "dbg menudelay ${MENUDELAY:-300}"; log "watch: dbg watchpace on, dbg menudelay ${MENUDELAY:-300} (the game had pace $1 ${2:-})"; }
+'''
+WATCH_START = r'''  watch_keep
+'''
+WATCH_STEP = r'''    watch_keep
+'''
+WATCH_SCRIPT_WAIT = r'''    watch_keep
+'''
+WATCH_SCRIPT_TIMEOUT = r'''  mto=$((mto*3))   # the watch pace: turns, reading pauses and the windows' pace take longer than full speed
+'''
+# Where each part goes: (the probe's own line it follows, the part); each line is in PROBE exactly once
+_WIN = '''win(){ xdotool search --name "FS-UAE" 2>/dev/null | head -1; }\n'''
+_LOOP = '''  while IFS= read -r line <&3 || [ -n "$line" ]; do  # fd 3: ffmpeg (shot) reads stdin\n'''
+_AFTER_STEP = '''    alive || finish "FAIL emulator exited after script step: $line"\n'''
+_STALL = ('''stall(){ : > $R/examined; S=$( (python3 $R/stall.py 5 || echo 'STALL unknown: stall check could not run') '''
+          '''2>>$R/logs/stall-errors.txt | tail -n 1); log "$S"\n''')
+_FINISH_SHOT = '''  cp $R/awctl/console.log $R/logs/console.log 2>/dev/null; alive && shot final\n'''
+_SCRIPT_START = '''if [ -s $R/script.txt ]; then\n'''
+_SCRIPT_SENT = '''  mf=$(printf '%s' "$mn" | tr / -); mr=$R/awctl/$mf.awdbg.result; mm=$(clines); mt0=$(date +%s); md=\n'''
+_SCRIPT_WAIT = '''    [ -n "$md" ] && break\n'''
+
+
+def probe_text(live=False, watch=False):
+    """The probe for this run: PROBE as it is, plus the Live Feed's lines with LIVE and the watch profile's with WATCH
+    (TOOLKIT-LIVE-TEST-VIEW-73). Raises ValueError when a line a part follows is not in PROBE exactly once."""
+    parts = []
+    # each part goes right after its line, so a later one comes before an earlier one there: the watch's first, so a
+    # step's live result is read before the watch logs a line of its own
+    if watch:
+        parts += [(_WIN, WATCH_HEAD), (_SCRIPT_START, WATCH_START), (_AFTER_STEP, WATCH_STEP),
+                  (_SCRIPT_SENT, WATCH_SCRIPT_TIMEOUT), (_SCRIPT_WAIT, WATCH_SCRIPT_WAIT)]
+    if live:
+        parts += [(_WIN, LIVE_HEAD), (_LOOP, LIVE_STEP), (_AFTER_STEP, LIVE_RESULT), (_STALL, LIVE_STALLED),
+                  (_FINISH_SHOT, LIVE_FINISH), (_SCRIPT_WAIT, LIVE_SCRIPT_WAIT)]
+    text = PROBE
+    for anchor, part in parts:
+        if PROBE.count(anchor) != 1 or text.count(anchor) != 1:
+            raise ValueError('the probe line %r is not there once' % anchor.strip()[:60])
+        at = text.index(anchor) + len(anchor)
+        text = text[:at] + part + text[at:]
+    return text
+
+
+def live_id(out, given=''):
+    """The Live Feed's session id: GIVEN, else the run's output folder's name; a stall retry's (OUT/retry) gets -retry
+    on the end, a session of its own. Letters, digits and . _ - only, at most 81 (tools/live_feed.py)."""
+    retry = out.name == 'retry'
+    name = (given or (out.parent.name if retry else out.name)) + ('-retry' if retry else '')
+    name = re.sub(r'[^A-Za-z0-9._-]', '-', name)[:81]
+    if not re.fullmatch(r'[A-Za-z0-9._-]{1,81}', name):
+        raise ValueError('--live-id: no session id from %r' % (given or out.name))
+    return name
+
+
+def image_version(image_dir):
+    """The version an image folder's name carries (v0.0.75-dev3), or ''."""
+    found = re.search(r'v\d+\.\d+\.\d+(?:-[A-Za-z]+\d*)?', image_dir or '')
+    return found.group(0) if found else ''
+
 
 def parse_emu_options(items):
     """--emu-option KEY=VALUE values -> [(key, value)]; raises ValueError on a bad or a managed key. ['none'] = []."""
@@ -1851,6 +1973,25 @@ def main(argv=None):
     ap.add_argument('--cpus', default='2')
     ap.add_argument('--cpu-shares', default='')
     ap.add_argument('--name', default='aw-engine-smoke')
+    # TOOLKIT-LIVE-TEST-VIEW-73 (docs/LIVE_FEED.md, docs/FS-UAE-DEVELOPMENT.md "A watchable pace")
+    ap.add_argument('--live', type=Path, metavar='DIR',
+                    help='the Live Feed folder the Toolkit serves: the session\'s step, result, place and screen are '
+                         'written there while it runs (mounted at /live in the emulator\'s container); without it the '
+                         'run is as before')
+    ap.add_argument('--live-id', default='', metavar='ID',
+                    help='--live: the session\'s id (letters, digits, . _ -; default the --out folder\'s name)')
+    ap.add_argument('--live-who', default='', metavar='NAME', help='--live: who runs it (default --name)')
+    ap.add_argument('--live-every', type=float, default=2.0, metavar='S',
+                    help='--live: seconds between two stills of the screen (2)')
+    ap.add_argument('--live-stall', type=int, default=300, metavar='S',
+                    help='--live: seconds without a new step before the page says stalled (300)')
+    ap.add_argument('--watch', action='store_true',
+                    help='the watch profile, for a scripted session a person follows live: dbg watchpace on and dbg '
+                         'menudelay MS sent at the session start and again after each load or New Game, the emulator at '
+                         'its own speed (never warp), the scripts\' waits three times as long; the Live Feed too when '
+                         '--live names its folder')
+    ap.add_argument('--watch-menudelay', type=int, default=300, metavar='MS',
+                    help='--watch: the dbg menudelay value (300 ms)')
     args = ap.parse_args(argv)
     if not re.fullmatch(r'[A-Za-z0-9._/-]+', args.image_dir + args.scratch) or '..' in args.scratch \
             or not args.scratch.strip('/'):
@@ -1896,6 +2037,18 @@ def main(argv=None):
             if min(args.route_seconds, args.shot_every, args.frozen) < 1:
                 raise ValueError('--route-seconds, --shot-every and --frozen must be 1 or more')
             autoexec = route_autoexec(args.map, args.tp, args.route_frames, args.load_trace)
+        if args.live is not None:
+            if not args.live.is_dir():
+                raise ValueError('--live %s: not a folder' % args.live)
+            args.live = args.live.resolve()
+            if args.live_every <= 0 or args.live_stall < 1:
+                raise ValueError('--live-every must be above 0 and --live-stall 1 or more')
+            live_id(args.out.resolve(), args.live_id)   # a bad id refused before anything runs
+        if args.watch:
+            if args.remote != 'on' or not (args.script or args.macro):
+                raise ValueError('--watch paces a scripted session: --script or --macro, with the remote console on')
+            if not 0 <= args.watch_menudelay <= 10000:
+                raise ValueError('--watch-menudelay is 0 to 10000 ms (dbg menudelay\'s range)')
         if args.alternate == 'emu' and not emu_options:
             raise ValueError('--alternate emu needs at least one --emu-option')
         if args.alternate and args.runs < 1:
@@ -1914,8 +2067,11 @@ def main(argv=None):
         shutil.rmtree(out)
     out.mkdir(parents=True)
     shutil.copyfile(args.engine, out / 'engine.AmiWind')
-    (out / 'probe.sh').write_text(PROBE, encoding='utf-8', newline='\n')
+    (out / 'probe.sh').write_text(probe_text(live=args.live is not None, watch=args.watch), encoding='utf-8',
+                                  newline='\n')
     (out / 'stall.py').write_text(STALL_PY, encoding='utf-8', newline='\n')
+    if args.live is not None:   # the Live Feed's writer, alone beside stall.py (it needs nothing else there)
+        shutil.copyfile(HERE / 'live_feed.py', out / 'live_feed.py')
     (out / 'judge.py').write_text(JUDGE_PY, encoding='utf-8', newline='\n')
     if emu_options:
         (out / 'emu-options.txt').write_text(emu_config_lines(emu_options), encoding='utf-8', newline='\n')
@@ -1990,7 +2146,19 @@ echo "readback=$(sha256sum /tmp/back | cut -d' ' -f1)"'''
             print('engine smoke: preparing the play copy failed (see prep.log)')
             print('smoke-exit=2')
             return 2
+        # --live: the live folder and the session's names; --watch: the pace, never warp (only with them: without
+        # either the run's command is as it was)
+        live_args = []
+        if args.live is not None:
+            macro = args.macro or (args.script.name if args.script else 'smoke')
+            live_args = ['-v', f'{args.live}:/live', '-e', f'LIVE_ID={live_id(out, args.live_id)}',
+                         '-e', f'LIVE_MACRO={macro}', '-e', f'LIVE_WHO={args.live_who or args.name}',
+                         '-e', f'LIVE_VERSION={image_version(args.image_dir)}', '-e', f'LIVE_EVERY={args.live_every:g}',
+                         '-e', f'LIVE_STALL={args.live_stall}']
+        if args.watch:
+            live_args += ['-e', 'WATCH=1', '-e', f'MENUDELAY={args.watch_menudelay}', '-e', 'WARP=0']
         docker(*base, '--cpus', args.cpus, '--memory', '3g', '--name', args.name + '-run', '--entrypoint', 'sh',
+               *live_args,
                '-e', f'PROF={args.prof}', '-e', f'WORLD={world.group(1) if world else ""}', '-e', f'MAP1={args.map}',
                '-e', f'TP={args.tp}', '-e', f'PLAY={args.play}', '-e', f'REPEAT={max(1, args.repeat)}', '-e', f'START={args.start}', '-e', f'AFTER={args.after_load}', '-e', f'ILLEGAL={int(args.log_illegal)}', '-e', f'IDETRACE={int(args.ide_trace)}', '-e', f'LOADTRACE={int(args.load_trace)}', '-e', 'REMOTE=%d' % (args.remote == 'on'), '-e', f'ROUTESECS={args.route_seconds}', '-e', f'SHOTEVERY={args.shot_every}', '-e', f'FROZEN={args.frozen}','-e', f'KICK={args.kickstart}', '-e', f'FASTMB={args.fast_mb}', '-e', f'SWEEP={args.sweep}', '-e', f'STANCE={args.stance}', '-e', 'ZONEFULL=%s' % ('allow' if args.allow_zone_full else 'fail'), '-e', 'ENGERR=%s' % ('allow' if args.allow_engine_errors else 'fail'),
                '--mount', f'type=volume,src={args.volume},dst=/w,volume-subpath={scratch}',

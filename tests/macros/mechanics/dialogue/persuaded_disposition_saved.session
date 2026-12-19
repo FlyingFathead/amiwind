@@ -1,0 +1,65 @@
+#% macro 1
+#% what: A persuaded character keeps his disposition through a save and a load: Fargoth bribed with 100 gold, his disposition read after the goodbye, a quick save and a quick load, and read again
+#% feature: dialogue
+#% register: PERSUASION-BROKEN-62 SAVE-REFUSED-VALUE-RANGE-NIBANI-75
+#% todo: TRANSACTIONS-AS-ORIGINAL-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, force-target
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10511 -71218 196 ref 128964 object fargoth
+#% expect: in-play
+#% budget: 700
+#% last-pass: unrecorded
+#% end
+# TRANSACTIONS-AS-ORIGINAL-75 fix a (the guard of commit d6effab of the trade branch, a native test of the same path):
+# a persuasion's lasting part is the character's own disposition (OpenMW 0.53 NpcStats base disposition, saved), kept
+# by his reference through a save and a load. Fargoth, reference 128964, near the census office's door; the player's
+# facing and tilt are the "dbg pos" line of the log.
+# THE READING: the three "getdisposition" lines: before the bribe, after the goodbye and after the quick load. The
+# second and the third are the same number (a successful bribe raises it; a failed one leaves it); the save line
+# ("bytes, generation") shows the save was taken and not refused.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+boxes
+cmd dbg hud on
+cmd dbg events on dialogue
+cmd player->additem gold_001 300
+wait 2
+cmd dbg pos
+mark
+cmd fargoth->getdisposition
+saw 5 getdisposition
+mark
+cmd dbg npcs talk fargoth
+waitfor screen 10 dialogue
+saw 10 Talk: Fargoth
+topic Persuasion
+wait 2
+topic Bribe 100 Gold
+wait 2
+shot fargoth-bribed
+topic Back
+wait 2
+mark
+cmd dbg autodialogue guided goodbye
+saw 60 Autodialogue: done: OK
+waitfor screen 20 game
+mark
+cmd fargoth->getdisposition
+saw 5 getdisposition
+mark
+cmd aw_quicksave
+saw 30 bytes, generation
+wait 4
+cmd aw_quickload
+key Return
+key Return
+until loaded 90
+wait 10
+mark
+cmd fargoth->getdisposition
+saw 5 getdisposition
+shot fargoth-after-load

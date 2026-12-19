@@ -235,9 +235,16 @@
    "register": ["BOOK-OPEN-SOUND-SILENT-73", "BOOK-JOURNAL-SOUNDS-SILENT-73"]
   },
   {
+   "key": "barter-trade",
+   "event": "A trade on the Barter page closed: an offer accepted, a purchase or a sale",
+   "match": [{"kind": "OPENMW", "id": "Item Gold Up", "where": "tradewindow\\.cpp"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_dialwin.c", "if(aw_worldui_sound)(void)aw_worldui_sound(\"Item Gold Up\");"]]
+  },
+  {
    "key": "dialogue-services",
-   "event": "A service of the dialogue: a spell bought, a trade closed, a spell made, the guild guide's travel, a merchant's repair",
-   "match": [{"kind": "OPENMW", "id": "Item Gold Up", "where": "(spellbuyingwindow|tradewindow)\\.cpp"},
+   "event": "A service of the dialogue: a spell bought, a spell made, the guild guide's travel, a merchant's repair",
+   "match": [{"kind": "OPENMW", "id": "Item Gold Up", "where": "spellbuyingwindow\\.cpp"},
              {"kind": "OPENMW", "id": "Mysticism Hit", "where": "spellcreationdialog\\.cpp"},
              {"kind": "OPENMW", "id": "mysticism cast", "where": "travelwindow\\.cpp"},
              {"kind": "OPENMW", "id": "Repair", "where": "merchantrepair\\.cpp"}],

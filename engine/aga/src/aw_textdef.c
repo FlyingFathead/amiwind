@@ -199,6 +199,61 @@ const char *AW_TextDefineBoundKey(int action)
     if (action < 0 || action >= AW_TD_ACTIONS || !action_commands[action]) return NULL;
     return AW_TextBoundKeyForCommand(action_commands[action]);
 }
+/* PROMPT-KEYS-BOUND-75 (aw_textdef.h): a key as the controls menu writes it (aw_menu.c key_label), the key bound to a
+ * command so named, and the use prompt. Cost: a loop over the 256 bindings (the bound ones compared) for each prompt
+ * drawn, only while something is aimed; nothing kept. */
+const char *AW_TextKeyName(int keynum, char *name, int size)
+{
+    const char *s;
+    int i;
+    if (!name || size < 1) return "";
+    name[0] = 0;
+    if (keynum == K_UPARROW) s = "Up";
+    else if (keynum == K_DOWNARROW) s = "Down";
+    else if (keynum == K_LEFTARROW) s = "Left";
+    else if (keynum == K_RIGHTARROW) s = "Right";
+    else s = Key_KeynumToString(keynum);
+    if (!s) return name;
+    for (i = 0; s[i] && i < 15 && i < size - 1; i++) {
+        char c = s[i];
+        if (i && c >= 'A' && c <= 'Z') c = (char)(c + 'a' - 'A');
+        if (!i && c >= 'a' && c <= 'z') c = (char)(c - ('a' - 'A'));
+        name[i] = c;
+    }
+    name[i] = 0;
+    return name;
+}
+const char *AW_TextKeyLabel(const char *command, char *name, int size)
+{
+    int k;
+    if (!command || !*command || !name || size < 2) return NULL;
+    for (k = 0; k < 256; k++)
+        if (keybindings[k] && !Q_strcasecmp(keybindings[k], (char *)command) && *AW_TextKeyName(k, name, size))
+            return name;
+    return NULL;
+}
+int AW_TextKeyIs(int keynum, const char *command)
+{
+    return command && keynum >= 0 && keynum < 256 && keybindings[keynum] &&
+           !Q_strcasecmp(keybindings[keynum], (char *)command);
+}
+int AW_TextUsePrompt(const char *word, char *out, int size)
+{
+    char name[16];
+    const char *key = AW_TextKeyLabel("+aw_use", name, sizeof(name));
+    size_t k, w;
+    if (!out || size < 1) return 0;
+    out[0] = 0;
+    if (!key) key = "Use";
+    if (!word || !*word) return 0;
+    k = strlen(key);
+    w = strlen(word);
+    if (k + 2 + w >= (size_t)size) return 0;
+    memcpy(out, key, k);
+    memcpy(out + k, ": ", 2);
+    memcpy(out + k + 2, word, w + 1);
+    return 1;
+}
 /* OPENING-TUTORIAL-KEYS-65: every message box passes the tutorial table first (aw_msgbox.c aw_msgbox_tutorial) */
 extern int (*aw_msgbox_tutorial)(const char *text, char *out, int capacity);
 static int tutorial(const char *text, char *out, int capacity)

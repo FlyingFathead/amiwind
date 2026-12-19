@@ -21,14 +21,16 @@ static float condition=.5f,charge=5;
 /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: the werewolf's hand-to-hand picture (hud:werewolf, colour 25); built with
  * -DAW_TEST_NO_WERE_ROW the table has none, as an image without Bloodmoon or built before v0.0.74
  * (tests/test_werewolf_first_person_view.py) */
+/* HUD-WEAPON-BOX-FIST-WITH-PICK-75: a lockpick's inventory picture (inv:pick_apprentice_01, colour 26) and a probe's
+ * HUD picture (item:probe_journeyman_01, colour 27) */
 #ifndef AW_TEST_NO_WERE_ROW
-static const char *keys[]={"hud:bar","hud:box","hud:sneak","hud:track:magic","hud:track:weapon","hud:werewolf","inv:iron claymore","inv:steel longsword","inv:steel longsword:equip","item:steel longsword","item:test_ring","skill:26","ui:head:block","ui:head:left","ui:head:right"};
-static const int sizes[][3]={{20,4,11},{20,20,12},{18,18,23},{18,2,13},{18,2,14},{18,18,25},{16,16,24},{16,16,21},{16,16,22},{18,18,15},{18,18,16},{18,18,17},{154,12,18},{1,12,19},{1,12,20}};
-#define ROWS 15
+static const char *keys[]={"hud:bar","hud:box","hud:sneak","hud:track:magic","hud:track:weapon","hud:werewolf","inv:iron claymore","inv:pick_apprentice_01","inv:steel longsword","inv:steel longsword:equip","item:probe_journeyman_01","item:steel longsword","item:test_ring","skill:26","ui:head:block","ui:head:left","ui:head:right"};
+static const int sizes[][3]={{20,4,11},{20,20,12},{18,18,23},{18,2,13},{18,2,14},{18,18,25},{16,16,24},{16,16,26},{16,16,21},{16,16,22},{18,18,27},{18,18,15},{18,18,16},{18,18,17},{154,12,18},{1,12,19},{1,12,20}};
+#define ROWS 17
 #else
-static const char *keys[]={"hud:bar","hud:box","hud:sneak","hud:track:magic","hud:track:weapon","inv:iron claymore","inv:steel longsword","inv:steel longsword:equip","item:steel longsword","item:test_ring","skill:26","ui:head:block","ui:head:left","ui:head:right"};
-static const int sizes[][3]={{20,4,11},{20,20,12},{18,18,23},{18,2,13},{18,2,14},{16,16,24},{16,16,21},{16,16,22},{18,18,15},{18,18,16},{18,18,17},{154,12,18},{1,12,19},{1,12,20}};
-#define ROWS 14
+static const char *keys[]={"hud:bar","hud:box","hud:sneak","hud:track:magic","hud:track:weapon","inv:iron claymore","inv:pick_apprentice_01","inv:steel longsword","inv:steel longsword:equip","item:probe_journeyman_01","item:steel longsword","item:test_ring","skill:26","ui:head:block","ui:head:left","ui:head:right"};
+static const int sizes[][3]={{20,4,11},{20,20,12},{18,18,23},{18,2,13},{18,2,14},{16,16,24},{16,16,26},{16,16,21},{16,16,22},{18,18,27},{18,18,15},{18,18,16},{18,18,17},{154,12,18},{1,12,19},{1,12,20}};
+#define ROWS 16
 #endif
 static int sneaking;
 int AW_MoveSneaking(void){return sneaking;}
@@ -94,11 +96,20 @@ int AW_UIWidth(const char *text){return 8*(int)strlen(text);}
 static int text_x=-1,text_y,text_w,text_h;
 void AW_UITextCentred(int x,int y,int w,int h,const char *text,int c){(void)text;(void)c;text_x=x;text_y=y;text_w=w;text_h=h;}
 void AW_UIFill(int x,int y,int w,int h,int c){int i,j;for(j=y;j<y+h;j++)for(i=x;i<x+w;i++)screen[j][i]=(byte)c;}
+/* HUD-WEAPON-BOX-FIST-WITH-PICK-75: TOOL the right hand's item is a lockpick (1) or a probe (2), its copy's uses share
+ * SLOT_SHARE (the right slot's condition, aw_inventory.c AW_InventorySlotCondition) */
+static int tool;static float slot_share=.4f;
 int AW_InventoryEquippedItem(int slot,aw_inventory_item_t *out){
     if(!armed || slot!=AW_SLOT_RIGHT)return 0;
-    memset(out,0,sizeof(*out));strcpy(out->id,armed_id);out->category=AW_INV_WEAPON;out->health=900;return 1;
+    memset(out,0,sizeof(*out));strcpy(out->id,armed_id);out->category=AW_INV_WEAPON;out->health=900;
+    if(tool){
+        strcpy(out->id,tool==1?"pick_apprentice_01":"probe_journeyman_01");out->category=AW_INV_MISC;
+        out->flags=AW_INV_TOOL|AW_INV_EQUIP;out->tool_kind=tool==1?AW_TOOL_PICK:AW_TOOL_PROBE;out->health=25;
+    }
+    return 1;
 }
-float AW_InventoryCondition(const char *id){(void)id;return condition;}
+float AW_InventoryCondition(const char *id){(void)id;assert(!tool);return condition;}
+float AW_InventorySlotCondition(const aw_state_t *s,int slot){assert(s==&aw_state && slot==AW_SLOT_RIGHT && tool);return slot_share;}
 int AW_MagicSelectedItem(aw_inventory_item_t *out){
     if(!selected)return 0;
     memset(out,0,sizeof(*out));strcpy(out->id,"test_ring");out->enchant_kind=AW_ENCH_USED;out->charge_max=20;return 1;
@@ -166,6 +177,20 @@ int main(void){
     reads=opens;for(i=0;i<8;i++)assert(aw_hud_item_boxes(y,AW_HUD_ALL));assert(opens==reads);
     armed_id="no such weapon";memset(screen,0,sizeof(screen));assert(aw_hud_item_boxes(y,AW_HUD_ALL));
     assert(count(86,y+1,18,18,12)==18*18);armed_id="steel longsword";
+    /* HUD-WEAPON-BOX-FIST-WITH-PICK-75: a lockpick in the right hand: its picture (its 16 x 16 inventory one, centred,
+     * as a weapon without a HUD picture) and its uses left as the bar, 10 of 25 (0.4 of 18 = 7 pixels); a probe with
+     * its own HUD picture, its uses full (18). As the original's box (OpenMW 0.53 setSelectedWeapon: the item and its
+     * normalized health). Fails on the code before: the box showed the fist (skill:26) and no bar. */
+    memset(screen,0,sizeof(screen));tool=1;slot_share=.4f;assert(aw_hud_item_boxes(y,AW_HUD_ALL));
+    assert(count(87,y+2,16,16,26)==16*16 && count(86,y+1,18,18,17)==0 && count(86,y+21,18,2,14)==7*2);
+    memset(screen,0,sizeof(screen));tool=2;slot_share=1;assert(aw_hud_item_boxes(y,AW_HUD_ALL));
+    assert(count(86,y+1,18,18,27)==18*18 && count(86,y+21,18,2,14)==18*2);
+    /* its last use spent (the share 0): the picture stays, the bar empty */
+    memset(screen,0,sizeof(screen));slot_share=0;assert(aw_hud_item_boxes(y,AW_HUD_ALL));
+    assert(count(86,y+1,18,18,27)==18*18 && count(86,y+21,18,2,14)==0);
+    /* the hand empty again: the fist */
+    memset(screen,0,sizeof(screen));tool=0;armed=0;assert(aw_hud_item_boxes(y,AW_HUD_ALL));
+    assert(count(86,y+1,18,18,17)==18*18);armed=1;
     /* An unknown key fails once and is not looked up again every frame. */
     {aw_icon_t slot;memset(&slot,0,sizeof(slot));assert(!AW_IconLoad(&slot,"item:none"));reads=opens;
      assert(!AW_IconLoad(&slot,"item:none"));assert(opens==reads);}

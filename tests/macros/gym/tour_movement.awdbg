@@ -13,7 +13,7 @@
 #% place: map gym interior local 40 96 17 facing 90 tilt 0
 #% expect: loaded; map seyda; health > 0
 #% budget: 2700
-#% last-pass: v0.0.74-dev4 7b698c2c0 2026-12-15 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2
+#% last-pass: v0.0.75-dev1 15b584dd6 2026-12-18 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d
 #% end
 # MACRO-LIBRARY-73, the gym tours (docs/STATS_GYM.md "Running and jumping", "The fall shaft"; tools/engine_smoke.py
 # --macro gym/tour_movement). From the known start into the gym, its log tagged movement and seeded: Athletics by the

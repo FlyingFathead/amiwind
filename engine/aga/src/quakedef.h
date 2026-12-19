@@ -983,7 +983,12 @@ void AW_MovieDraw(void);
 void AW_MoviePaint(portable_samplepair_t *,int,int);
 byte *AW_MoviePalette(void);
 int AW_MovieKey(int key,int down);
+void AW_MovieCancel(void);   /* dbg completegamerestart skipintro: a movie that plays closed without its end's action */
 void AW_IntroBegin(void);
+/* dbg completegamerestart (aw_loadfail.c; OPENING-PLAYED-FROM-RESTART-75): why this disk has no ship opening (NULL: it
+ * has one); New Game's path after the running game has ended, with or without the intro video */
+const char *AW_IntroOpeningMissing(void);
+void AW_IntroCompleteRestart(int skip_intro);
 void AW_IntroInit(void);
 void AW_IntroInputReport(void);
 void AW_UIBookBegin(void);

@@ -24,7 +24,7 @@ assert map bmcaius
 assert journal A1_11_ZainsubaniInformant = 50
 assert journal A2_1_MeetSulMatuul = 1
 assert item bk_a1_1_packagedecoded = 1
-assert item gold_001 >= 200
+assert item gold_001 >= 425
 assert health > 0
 dbg levelup
 waitfor line "Level 3, level progress " timeout 10

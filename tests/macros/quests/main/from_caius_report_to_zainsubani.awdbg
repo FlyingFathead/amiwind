@@ -1,14 +1,18 @@
 #% macro 1
-#% what: From the waypoint save caius_report: Caius's orders for Hassour Zainsubani, the Ald Skar Inn in Ald'ruhn, his gift customs, a book of poetry given (declared) and his notes, kept over zainsubani
+#% what: From the save caius_report: Caius's orders, the silt strider to Ald-ruhn, Words of the Wind bought, the Ald Skar Inn walked to, his customs, the book given, his notes, kept over zainsubani
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target, give-items
+#% shortcuts: waypoint
 #% start: save caius_report from quests/main/from_addhiranirr_to_caius_report
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
-#% place: map ri62eedf6bdd interior base cell "Ald-ruhn, Ald Skar Inn" local 752.0 -1505.4 -226.9 ref 294909 object "hassour zainsubani"
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" local -186.7 -1501.0 274.3 global -21226.6 -18292.2 1097.3 ref 270749 object "selvil sareloth"
+#% place: map vf0877 exterior base cell "-2,6" region "Ashlands Region" global -13216.3 56720.3 2653.0 ref 10072 object Ex_redoran_hut_01_a
+#% place: map rie9133221ca interior base cell "Ald-ruhn, Codus Callonus: Bookseller" local -18.7 87.9 -54.6 ref 13965 object "codus callonus"
+#% place: map vf0877 exterior base cell "-2,6" region "Ashlands Region" global -14452.0 56031.8 2403.5 ref 8155 object Ex_redoran_hut_01_a
+#% place: map ri62eedf6bdd interior base cell "Ald-ruhn, Ald Skar Inn" local 188.0 -376.4 -56.7 ref 294909 object "hassour zainsubani"
 #% expect: journal A1_11_ZainsubaniInformant = 50; item bk_a1_11_zainsubaninotes = 1; health > 0
 #% budget: 4200
 #% last-pass: unrecorded
@@ -16,20 +20,30 @@
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 13, the Ashlander informant (Morrowind.esm, quest
 # A1_11_ZainsubaniInformant). It starts from the save caius_report that quests/main/from_addhiranirr_to_caius_report
-# leaves (the harness loads it first: tests/macros/README.md, "Running one"). The stages: start
-# (seg_from_caius_report); zainsubani (seg_caius_zainsubani: Caius's orders, index 1 and 100 gold); aldskar and
-# customs (seg_zainsubani_customs: one leg to Hassour Zainsubani in the Ald Skar Inn, a declared teleport, and his gift
-# customs, 20); giftbook (seg_zainsubani_book: Words of the Wind given, declared give-items); gift and hassournotes
-# (seg_zainsubani_notes: the gift taken, 32, and his notes, 50); zainsubanikept (seg_kept_zainsubani: the journal over
-# a quicksave and its load, the waypoint save zainsubani). tools/quest_ladder.py has it in QUESTS.
+# leaves (the harness loads it first: tests/macros/README.md, "Running one"). The stages: start (seg_from_caius_report);
+# zainsubani (seg_caius_zainsubani: Caius's orders, index 1 and 100 gold); portroad and strider (seg_strider_to_aldruhn:
+# out of Caius's house and across Balmora to the silt strider, walked, then his Travel row and the ride to Ald-ruhn with
+# its fare paid, the gold read before and after); bookshop (seg_codus_bookshop: over the map border into Ald-ruhn to
+# Codus Callonus's door, run, and the door); giftbook (seg_buy_gift_book: Words of the Wind, the book of Ashlander
+# poetry Hassour Zainsubani does not own, bought on Codus Callonus's Barter page, a buy stage, played); bookout (his
+# door back out to the town); aldskar (seg_aldskar_road: across Ald-ruhn to the Ald Skar Inn's door, the door, then
+# Hassour Zainsubani, walked); customs (seg_zainsubani_customs: his gift customs, 20); gift and hassournotes
+# (seg_zainsubani_notes: the gift taken, 32, and his notes, 50); zainsubanikept (seg_kept_zainsubani: the journal over a
+# quicksave and its load, the waypoint save zainsubani). MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the way is
+# played, up to v0.0.74 one teleported leg from Balmora, and the book was given by the console (seg_zainsubani_book, no
+# longer called). tools/quest_ladder.py has it in QUESTS.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_caius_report
 call quests/main/seg_caius_zainsubani
+call quests/main/seg_strider_to_aldruhn
+call quests/main/seg_codus_bookshop
+call quests/main/seg_buy_gift_book
+call quests/main/seg_door_leg bookout 1 1 13964 vf0877 "Codus Callonus's door back out to Ald-ruhn, reference 13964"
+call quests/main/seg_aldskar_road
 call quests/main/seg_zainsubani_customs
-call quests/main/seg_zainsubani_book
 call quests/main/seg_zainsubani_notes
 call quests/main/seg_kept_zainsubani
 call quests/main/seg_end

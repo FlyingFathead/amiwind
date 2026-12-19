@@ -68,6 +68,7 @@ static long RoomNumber (void);
 
 static aw_changes_t	carried;		/* loaded change entries this module does not place (kept for the next save) */
 static int			apply_pending;	/* a load's changes wait for the next window tick (ApplyLoaded) */
+static int			apply_of_load;	/* 1: that apply is a save's load's (SaveImport; JoinList) */
 static void ApplyLoaded (void);
 static int		aw_actors_trace;		/* aw_actors trace 1: one line per tick that spawns */
 static struct
@@ -138,6 +139,28 @@ static change_t *Change (float ref, int make)
 	if (!(ref >= 1 && ref <= 16777215.0f))
 		return NULL;
 	return AW_LedgerActor (&aw_ledger, (uint32_t)ref, make);
+}
+
+/* LOAD-JOINS-READ-OLD-LIST-REROLL-75: a save's load spawns its map, and the player's scene set-up primes the window
+ * (aw_scene.c AW_SceneSpawn: its cells join, TownJoin, HomeJoin), before the save's spawn (aw_save.c AW_SaveSpawn)
+ * makes the save's world change list the session's. The joins of that map read the save's list (aw_save.c
+ * AW_SaveLoadLedger) and roll nothing again: a levelled point keeps what the save says it gave, a dead creature stays
+ * as the save left it; the creatures they queue wait until the list is the session's (SpawnQueued), and their spawn and
+ * the load's first apply bring no actor back and clear no body (OpenMW 0.51 statemanagerimp.cpp loadGame changes cell
+ * without its change event: scene.cpp Scene::loadCell with respawn false, no CellStore::respawn at a save's load; the
+ * next load of a cell in play does both). Before, the joins read the game before the load: a point that had rolled
+ * nothing rolled again, a creature stood where the loaded list says the point gave nothing, and the roll went into the
+ * list the load then dropped (Seyda Neen, v0.0.75-dev3: 53 creatures queued at the save, 62 after its load). */
+static aw_ledger_t *JoinList (void)
+{
+	aw_ledger_t *l = AW_SaveLoadLedger ();
+	return l ? l : &aw_ledger;
+}
+static change_t *JoinChange (float ref, int make)
+{
+	if (!(ref >= 1 && ref <= 16777215.0f))
+		return NULL;
+	return AW_LedgerActor (JoinList (), (uint32_t)ref, make);
 }
 
 static edict_t *Player (void)
@@ -303,6 +326,25 @@ static void Capture (edict_t *e, change_t *c)
 	c->hours = GameHours ();
 	if (!(c->hours >= 0 && c->hours <= 10000000))
 		c->hours = 0;
+	c->unused = 0;		/* a row of play now, no longer a load's scene row (SceneTaken below) */
+}
+
+/* SAVE-LOAD-ACTOR-ROWS-GROW-75: a row a load made from the save's entry of an actor alive then (aw_ledger.h
+ * AW_LEDGER_ACTOR_SCENE), now that its actor has taken it (ApplyLoaded, SpawnOne): a death, a fight or a levelled pick
+ * stays a row, as play keeps one for them (the fight's capture every tick, the roll, the death); a row of nothing else
+ * (where it stood, following) goes, as that actor had no row before the save. Before, every such row stayed: a save
+ * at Seyda Neen's start held 97 rows and the town map's 17 actors as entries, its load kept 114 rows, and a save after
+ * that load wrote all 114 as rows (no entry), each of the 17 keeping a row for the rest of the game as no actor
+ * without a save in between does. */
+static void SceneTaken (uint32_t key)
+{
+	change_t *c = AW_LedgerActor (&aw_ledger, key, 0);
+	if (!c || !(c->unused & AW_LEDGER_ACTOR_SCENE))
+		return;
+	if (c->dead || c->fight || c->pick)
+		c->unused = 0;
+	else
+		AW_LedgerActorDrop (&aw_ledger, key);
 }
 
 /* CELL-CHANGES-59 slice 7, respawn (aw_ledger.h; the rules of OpenMW 0.51 Creature::respawn, Npc::respawn and
@@ -473,6 +515,7 @@ typedef struct
 	short	visitor;		/* 1: an actor of another place a PositionCell brought here (its row places it) */
 	float	ref;			/* its reference (aw_ref), once read (kept: disabled) */
 	unsigned	levelled;	/* a levelled list's pick: its record's base hash (0 none; MWSCRIPT-UNPLACED-ATTACH-62) */
+	short	loaded;			/* 1: queued by a save's load (JoinList): its spawn brings none back, clears no body */
 } pending_t;
 void (*aw_actors_levelled_spawned)(edict_t *ent, unsigned hash);
 /* WANDER-DOOR-AFTER-LOAD-67: an actor's placement, told when it is spawned (SpawnOne, SPAWNED 1) or moved off it by its
@@ -631,6 +674,7 @@ static void Enabled (unsigned reference)
 			pending[npending].origin[0] -= d[0];
 			pending[npending].origin[1] -= d[1];
 			pending[npending].warmed = 0;
+			pending[npending].loaded = 0;		/* an Enable in play */
 			npending++;
 			waitq[i] = waitq[--nwaitq];		/* the text went with it */
 			kept_enabled++;
@@ -684,9 +728,14 @@ static int SpawnOne (pending_t *q)
 			v->_float = q->scale;
 	}
 	ref = RefOf (ent);
-	c = DeadRow (ref);		/* the record's death too (ACTOR-DEAD-RESPAWN-INTERIOR-65) */
-	Respawned (c);			/* slice 7: a dead one whose time has come is back */
-	Cleared (c);			/* ACTOR-RESPAWN-CORPSE-RULES-66: or its body goes for good */
+	/* the record's death too (ACTOR-DEAD-RESPAWN-INTERIOR-65); a room's levelled creature spawned while a save's load
+	 * waits for its spawn: the save's row (its records are the save's only at that spawn; ApplyLoaded reads both) */
+	c = q->loaded && AW_SaveLoadLedger () ? JoinChange (ref, 0) : DeadRow (ref);
+	if (!q->loaded)
+	{
+		Respawned (c);		/* slice 7: a dead one whose time has come is back */
+		Cleared (c);		/* ACTOR-RESPAWN-CORPSE-RULES-66: or its body goes for good */
+	}						/* a save's load: as the save left it (JoinList) */
 	if (c && c->dead && (c->cleared || !corpses_on))
 	{
 		/* its body was cleared away (dead for good), or chim actors corpses 0 (the method before v0.0.66: a dead
@@ -794,6 +843,8 @@ static int SpawnOne (pending_t *q)
 		}
 		st.corpses++;		/* and below: its record's script runs on a body too (OpenMW) */
 	}
+	if (!ent->free && ref >= 1 && ref <= 16777215.0f)
+		SceneTaken ((uint32_t)ref);	/* a load's scene row, taken now (SAVE-LOAD-ACTOR-ROWS-GROW-75) */
 	st.spawned++;
 	spawned_last = ent;
 	if (q->levelled && aw_actors_levelled_spawned && !ent->free)
@@ -812,6 +863,7 @@ static struct
 	unsigned char		*cells, *bases, *lists, *scales;
 	unsigned long		joins, records, spawnable, no_model, not_actor, full;
 	unsigned long		levelled, levelled_none, levelled_no_model, levelled_kept;
+	unsigned long		load_nothing_kept;	/* points a save's load kept empty (LOAD-JOINS-READ-OLD-LIST-REROLL-75) */
 } table;
 static unsigned		roll_seed;			/* chim actors seed N */
 
@@ -1033,19 +1085,23 @@ static void TableJoinKinds (int cx, int cy, const float *offset, int which)
 		{
 			/* a levelled reference: its kept creature, or a roll at the player's level (kept in the change list); a
 			 * point that rolled nothing rolls again at this load (LevelledPoint, LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71) */
-			change_t *c = Change ((float)r.key, 0);
+			change_t *c = JoinChange ((float)r.key, 0);		/* a save's load: the save's list (JoinList) */
 			unsigned pick;
+			int at_load = AW_SaveLoadPending ();
 			table.levelled++;
-			Respawned (c);		/* slice 7: its creature dead long enough: the list rolls again */
-			if (c && (c->pick > 1 || (c->pick == 1 && !reroll_on)))
+			if (!at_load)
+				Respawned (c);	/* slice 7: its creature dead long enough: the list rolls again */
+			if (c && (c->pick > 1 || (c->pick == 1 && (!reroll_on || at_load))))
 			{
-				pick = c->pick;
+				pick = c->pick;	/* a save's load rolls no nothing again (JoinList) */
 				table.levelled_kept++;
+				if (at_load && pick == 1)
+					table.load_nothing_kept++;
 			}
 			else
 			{
 				pick = LevelledPoint (c, r.key, b.at);
-				if ((c = Change ((float)r.key, 1)) != NULL)
+				if ((c = JoinChange ((float)r.key, 1)) != NULL)
 					c->pick = (unsigned short)pick;
 			}
 			if (pick == 1 || !ChimActors_Base (table.bases + (pick-2)*CHIM_ACTOR_BASE_BYTES, &table.head, &b))
@@ -1093,6 +1149,7 @@ static void TableJoinKinds (int cx, int cy, const float *offset, int which)
 		q->scale = table.scales ? ChimActors_Scale (table.scales, cell.first + k) : 1.0f;
 		q->visitor = 0;
 		q->levelled = picked;
+		q->loaded = AW_SaveLoadPending () != 0;
 		VectorCopy (r.origin, q->origin);
 		q->offset[0] = offset[0];
 		q->offset[1] = offset[1];
@@ -1124,21 +1181,25 @@ static void LevelledEntity (edict_t *ent)
 	float ref = v ? v->_float : 0;
 	unsigned list = (unsigned)ent->v.sounds, pick;
 	change_t *c;
+	int at_load = AW_SaveLoadPending ();
 	if (!TableLoad () || !table.lists || list >= table.head.lists)
 		return;
 	table.levelled++;
-	c = Change (ref, 0);
-	Respawned (c);			/* slice 7: as TableJoin */
-	if (c && (c->pick > 1 || (c->pick == 1 && !reroll_on)))
+	c = JoinChange (ref, 0);	/* a save's load: the save's list, nothing rolled again (JoinList) */
+	if (!at_load)
+		Respawned (c);		/* slice 7: as TableJoin */
+	if (c && (c->pick > 1 || (c->pick == 1 && (!reroll_on || at_load))))
 	{
 		pick = c->pick;
 		table.levelled_kept++;
+		if (at_load && pick == 1)
+			table.load_nothing_kept++;
 	}
 	else
 	{
 		/* the room's load: a point that rolled nothing rolls again (LevelledPoint, LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71) */
 		pick = LevelledPoint (c, (unsigned)ref, list);
-		if ((c = Change (ref, 1)) != NULL)
+		if ((c = JoinChange (ref, 1)) != NULL)
 			c->pick = (unsigned short)pick;
 	}
 	if (pick == 1 || !ChimActors_Base (table.bases + (pick-2)*CHIM_ACTOR_BASE_BYTES, &table.head, &b))
@@ -1176,6 +1237,7 @@ static void LevelledEntity (edict_t *ent)
 	q.rec.yaw = ent->v.angles[1];
 	q.rec.flags = 0;
 	q.levelled = b.hash;		/* its record's script (MWSCRIPT-UNPLACED-ATTACH-62) */
+	q.loaded = at_load != 0;	/* spawned at once (the map is loading): brings none back (JoinList) */
 	if (SpawnOne (&q) > 0)
 		table.spawnable++;
 	free (q.text);
@@ -1341,6 +1403,7 @@ static void Join (int cx, int cy, const char *map, const float *offset)
 			q->scale = 1.0f;
 			q->visitor = 0;
 			q->levelled = 0;
+			q->loaded = 0;
 			npending++;
 			queued++;
 		}
@@ -1365,6 +1428,8 @@ static void SpawnQueued (void)
 	double t0, tl;
 	if (!p)
 		return;
+	if (AW_SaveLoadLedger ())
+		return;		/* a save's load: its queue waits until its list is the session's (JoinList) */
 	if (warm_on && limit > 0 && ClientSoundStep ())
 		return;		/* this tick loaded a sound the client was still missing */
 	if (!npending)
@@ -1484,6 +1549,7 @@ void AW_ActorsServerReset (void)
 {
 	tick_map[0] = 0;
 	room_map[0] = 0;
+	apply_of_load = 0;		/* a load's apply is its own spawn's (SaveImport sets it after this) */
 }
 
 void AW_ActorsRoomTick (void)
@@ -1870,12 +1936,12 @@ static void Command (void)
 		Con_Printf ("chim actors table %d (%s): joins %lu, records %lu, queued %lu, without a model %lu, "
 			"not an actor %lu, queue full %lu; levelled %lu (kept picks %lu, nothing %lu, no model %lu; player level %ld, "
 			"seed %lu); town cells joined %lu, home cells joined %lu; empty points rolled again %lu (%lu gave a creature; "
-			"reroll %d)\n", table_on, table_on ?
+			"reroll %d); kept empty at a save's load %lu\n", table_on, table_on ?
 			"actors join from the actor table" : "actors join from the frame maps", table.joins, table.records,
 			table.spawnable, table.no_model, table.not_actor, table.full, table.levelled, table.levelled_kept,
 			table.levelled_none, table.levelled_no_model,
 			(long)(aw_character.valid && aw_character.level > 0 ? aw_character.level : 1), (unsigned long)roll_seed,
-			town_joins, home_joins, rerolled, rerolled_some, reroll_on);
+			town_joins, home_joins, rerolled, rerolled_some, reroll_on, table.load_nothing_kept);
 		return;
 	}
 	/* LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71: "chim actors reroll 0|1" (LevelledPoint) */
@@ -2198,6 +2264,12 @@ static int SaveExport (aw_changes_t *out)
 			return -1;
 		*to = carried.entry[i];
 	}
+	/* SAVE-LOAD-ACTOR-ROWS-GROW-75: a load's scene row that no actor has taken yet (its cell has not joined since the
+	 * load) goes back as the entry it came from: the list's own form leaves it out (aw_ledger.h AW_LEDGER_ACTOR_SCENE);
+	 * an actor of it alive now replaces it below (Entry finds the same key) */
+	for (i=0 ; i<aw_ledger.actor_count ; i++)
+		if ((aw_ledger.actor[i].unused & AW_LEDGER_ACTOR_SCENE) && !ToEntry (&aw_ledger.actor[i], out))
+			return -1;
 	/* slice 6: the rows of the actors let go are in the world change list (feature 32, AWL6); here only the actors
 	 * alive in the session now (at most the edicts), whose capture replaces their row at a load */
 	if (sv.active)
@@ -2210,7 +2282,9 @@ static int SaveExport (aw_changes_t *out)
 			live.key = (uint32_t)RefOf (e);
 			{
 				change_t *c = Change (RefOf (e), 0);
-				if (c)
+				/* a row the list's form writes (a scene row, or one with no field left, is not saved there: the
+				 * actor is captured as one without a row) */
+				if (c && AW_LedgerActorSaved (c))
 				{
 					/* it has a row already (killed, hurt, moved before): the row is what is saved; one in a fight is
 					 * brought up to now in place (the list's size, counted before this, does not change) */
@@ -2229,7 +2303,8 @@ static int SaveExport (aw_changes_t *out)
 /* A loaded save's change list becomes the session's (before the window spawns its actors): the save's world change
  * list (IN->ledger, the session's once aw_save.c moves it in) already holds the rows of AWL6; the entries of feature 8
  * (the actors alive at the save, and every actor row of a save made before slice 6: migrated) are put into it, an
- * entry replacing the row of its reference. */
+ * entry replacing the row of its reference, as scene rows (SAVE-LOAD-ACTOR-ROWS-GROW-75, SceneTaken). The console
+ * line counts both: "N changes from the save (R rows of the list, E actors alive at the save; C carried ...)". */
 static void SaveImport (const aw_changes_t *in)
 {
 	int i;
@@ -2266,9 +2341,22 @@ static void SaveImport (const aw_changes_t *in)
 		c->health = e->health;
 		c->hours = e->hours;
 		c->room = (e->flags & AW_CHANGE_ROOM) ? (int32_t)e->where : 0;
+		/* SAVE-LOAD-ACTOR-ROWS-GROW-75: a scene row, for the actor to take (SceneTaken); never written as a row of the
+		 * list, a save before it is taken writes it back as this entry (SaveExport) */
+		c->unused = AW_LEDGER_ACTOR_SCENE;
 	}
 	apply_pending = 1;
-	Con_Printf ("actors: %d changes from the save (%d carried for other modules)\n", into->actor_count, carried.count);
+	apply_of_load = 1;		/* its apply brings none back and clears no body (JoinList) */
+	{
+		int rows = 0, scene = 0;
+		for (i=0 ; i<into->actor_count ; i++)
+		{
+			rows += AW_LedgerActorSaved (&into->actor[i]);
+			scene += (into->actor[i].unused & AW_LEDGER_ACTOR_SCENE) != 0;
+		}
+		Con_Printf ("actors: %d changes from the save (%d rows of the list, %d entries of actors alive at the save; "
+			"%d carried for other modules)\n", rows + scene, rows, scene, carried.count);
+	}
 }
 
 /* After a load or a level change, at the first window tick (the scene's combat set-up has run by then): the actors
@@ -2277,11 +2365,12 @@ static void SaveImport (const aw_changes_t *in)
 static void ApplyLoaded (void)
 {
 	float d[3];
-	int i, applied = 0;
+	int i, applied = 0, of_load = apply_of_load;
 	/* CHIM-CROSSING-SLUGGISH-43: the apply's own time and its room lookups' share, on its console line */
 	double t0 = Sys_FloatTime (), room_t0 = roomlookup_time;
 	unsigned long room_n0 = roomlookup_calls;
 	apply_pending = 0;
+	apply_of_load = 0;
 	MarkHome ();		/* a load spawned the map's actors again (the same map name: no new map seen) */
 	IslandOffset (d);
 	for (i=1 ; i<sv.num_edicts ; i++)
@@ -2290,13 +2379,14 @@ static void ApplyLoaded (void)
 		change_t *c;
 		if (!IsActor (e) || !(c = DeadRow (RefOf (e))))
 			continue;
-		if (Respawned (c))
-			continue;		/* slice 7: the map spawned it as the game data has it */
-		if (Cleared (c))
+		if (!of_load && Respawned (c))
+			continue;		/* slice 7: the map spawned it as the game data has it (never at a save's load) */
+		if (of_load ? c->dead && c->cleared : Cleared (c))
 		{
 			/* ACTOR-RESPAWN-CORPSE-RULES-66: its body was cleared away: not on the map any more, dead for good */
 			AW_CombatForget (e);
 			ED_Free (e);
+			SceneTaken (c->key);
 			continue;
 		}
 		if (c->moved && !c->follow && c->room != RoomNumber ())
@@ -2338,6 +2428,7 @@ static void ApplyLoaded (void)
 		else if (c->fight && FightResume (e))
 			AW_CombatSetHealth (e, c->health);
 		applied++;
+		SceneTaken (c->key);	/* a load's scene row, taken now (SAVE-LOAD-ACTOR-ROWS-GROW-75); C goes with it */
 	}
 	Con_Printf ("actors: the save's changes applied to %d of the scene's actors in %.1f ms (room lookups %lu, %.1f ms; "
 		"roomlookup %d)\n", applied, (Sys_FloatTime () - t0)*1000, roomlookup_calls - room_n0,
@@ -2379,11 +2470,16 @@ void AW_ActorsCapture (edict_t *e)
 	int state;
 	if (!e || e->free || !IsActor (e))
 		return;
-	if (!(c = Change (RefOf (e), 0)))
+	/* a load's scene row its actor has not taken (SAVE-LOAD-ACTOR-ROWS-GROW-75): as no row, and it goes */
+	if (!(c = Change (RefOf (e), 0)) || (c->unused & AW_LEDGER_ACTOR_SCENE))
 	{
 		state = AW_CombatSlotState (e, NULL);
 		if (state != 1 && !AW_ActorIsDead (e) && !AW_CompanionEdict (e) && !AW_ActorHurt (e))
+		{
+			if (c)
+				AW_LedgerActorDrop (&aw_ledger, c->key);
 			return;
+		}
 		c = Change (RefOf (e), 1);
 	}
 	if (c)
@@ -2863,6 +2959,73 @@ static void Stand (edict_t *e)
 	pr_global_struct->self = self;
 	pr_global_struct->other = other;
 	pr_global_struct->time = when;
+}
+
+/* dbg savecheck's levelled part (aw_savecmd.c; LOAD-JOINS-READ-OLD-LIST-REROLL-75): the levelled creature points that
+ * give a creature at this place now, as pairs of the point's reference and the creature's record hash (its base's id
+ * hash, as the queue keeps it for MWSCRIPT-UNPLACED-ATTACH-62), sorted by reference, each once: queued for its spawn,
+ * kept while a script has it disabled, or standing (an actor whose row holds a creature's pick, a body too). *PAIRS
+ * (two numbers a point) is the caller's to free (NULL when none); the count of points, -1 no memory; *QUEUED and
+ * *STANDING count each kind. A save and its load at the same place give the same pairs (the load's joins roll nothing
+ * again, JoinList). Declared by its caller, not in aw_actors.h (the CHIM world stage keys that header). */
+static int PairOrder (const void *a, const void *b)
+{
+	uint32_t x = ((const uint32_t *)a)[0], y = ((const uint32_t *)b)[0];
+	return x < y ? -1 : x > y;
+}
+static unsigned PickHash (unsigned pick)
+{
+	chim_actor_base_t b;
+	if (pick < 2 || !TableLoad () || pick - 2 >= table.head.bases ||
+		!ChimActors_Base (table.bases + (pick-2)*CHIM_ACTOR_BASE_BYTES, &table.head, &b))
+		return 0;
+	return b.hash;
+}
+static int LevelledPair (uint32_t *p, int n, const pending_t *q)
+{
+	p[2*n] = q->rec.key;
+	p[2*n+1] = q->levelled;
+	return n + 1;
+}
+int AW_ActorsLevelledHere (uint32_t **pairs, int *queued, int *standing);
+int AW_ActorsLevelledHere (uint32_t **pairs, int *queued, int *standing)
+{
+	uint32_t *p;
+	int i, n = 0, k = 0, edicts = sv.active ? sv.num_edicts : 0;
+	*pairs = NULL;
+	*queued = *standing = 0;
+	if (!(p = (uint32_t *)AW_TryMalloc (sizeof(uint32_t) * 2 * (unsigned long)(npending + nwaitq + edicts + 1))))
+		return -1;
+	for (i=0 ; i<npending ; i++)
+		if (pending[i].levelled)
+			n = LevelledPair (p, n, &pending[i]), (*queued)++;
+	for (i=0 ; i<nwaitq ; i++)
+		if (waitq[i].levelled)
+			n = LevelledPair (p, n, &waitq[i]), (*queued)++;
+	for (i=1 ; i<edicts ; i++)
+	{
+		edict_t *e = EDICT_NUM(i);
+		change_t *c;
+		if (!IsActor (e) || !(c = Change (RefOf (e), 0)) || c->pick < 2)
+			continue;
+		p[2*n] = c->key;
+		p[2*n+1] = PickHash (c->pick);
+		n++;
+		(*standing)++;
+	}
+	qsort (p, (size_t)n, sizeof(uint32_t) * 2, PairOrder);
+	for (i=0 ; i<n ; i++)
+		if (!k || p[2*(k-1)] != p[2*i])
+		{
+			p[2*k] = p[2*i];
+			p[2*k+1] = p[2*i+1];
+			k++;
+		}
+	if (!k)
+		free (p);
+	else
+		*pairs = p;
+	return k;
 }
 
 void AW_ActorsInit (void)

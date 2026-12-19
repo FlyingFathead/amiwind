@@ -16,6 +16,11 @@ Since 10 December 2026 (ROADMAP-AUTO-SYNC-73) a row's state is written from its 
 (docs/feature-moves.json holds every move), and its work items and register entries are drawn from the trackers'
 own links (the items' area, counted in docs/complete-game.json; the open entries' feature field in
 docs/bugs/bugs.json); the typed "todo" and "bugs" lists stay empty and the check refuses ids typed into them.
+
+Since 18 December 2026 (PROOF-LEVELS-AUTO-TRIES-75) the page shows each row's proof in play: the lowest proof level of
+the claims on it in the macro library's claims list (tests/macros/claims.json, by the claim's row; a claim on a part
+counts with its row), computed by tools/macro_library.py; a row no claim names shows "no macro yet". Read, never
+written into the data.
 """
 import json
 import re
@@ -178,7 +183,53 @@ def links():
     return work, faults
 
 
-def render(doc):
+PROOF_LEVEL_NAMES = ('not seen in play', 'seen in play by an automated run', 'confirmed by a reviewer',
+                     'approved by the maintainer')
+NO_MACRO = 'no macro yet'
+
+
+def claim_levels(root=ROOT):
+    """{row id: [(claim id, its proof level dict), ...]} of the claims of the macro library's claims list
+    (tests/macros/claims.json) by their row, a claim on a part of a row counted with the row it belongs to (the parts of
+    docs/complete-game.json); each claim's level computed by tools/macro_library.py proof_level from the tries ledger and
+    the review and approval records (PROOF-LEVELS-AUTO-TRIES-75). A reader only: nothing is written into this data. {}
+    when the library cannot be read."""
+    try:
+        import macro_library as ml
+        lib = ml.Library(Path(root))
+        claims = (lib.claims() or {}).get('claims') or []
+        levels = ml.proof_levels(lib)
+        road = json.loads((Path(root) / 'docs' / 'complete-game.json').read_text(encoding='utf-8'))
+    except (ImportError, OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {}
+    parent = {c['key']: c['parent'] for c in road.get('children') or []}
+    out = {}
+    for c in claims:
+        if not isinstance(c, dict) or not isinstance(c.get('id'), str) or not isinstance(c.get('row'), str):
+            continue
+        k, seen = c['row'], set()
+        while k in parent and k not in seen:
+            seen.add(k)
+            k = parent[k]
+        out.setdefault(k, []).append((c['id'], ml.proof_level(lib, c, levels=levels)))
+    return out
+
+
+def proof_cell(row_id, levels):
+    """A row's proof in play: the lowest level of the claims on it, with how many there are and how many have no entry
+    yet; 'no macro yet' for a row no claim names."""
+    mine = levels.get(row_id) or []
+    if not mine:
+        return NO_MACRO
+    low = min(lv['level'] for _, lv in mine)
+    bare = sum(1 for _, lv in mine if lv.get('entry') is None)
+    return '%d, %s (%d claim%s%s)' % (low, PROOF_LEVEL_NAMES[low], len(mine), '' if len(mine) == 1 else 's',
+                                     ', %d with no macro yet' % bare if bare else '')
+
+
+def render(doc, levels=None):
+    """docs/GAME_FEATURES.md from the data; LEVELS: the claims' proof levels by row (claim_levels when None)."""
+    levels = claim_levels() if levels is None else levels
     feats = doc['features']
     total = tally(feats)
     m = doc['mwscript']
@@ -236,11 +287,16 @@ def render(doc):
               'The work items and register entries of a row are drawn from the trackers themselves: a work item names '
               'its row (or a part of it) by its area and is counted here by priority, and an open register entry names '
               'it by its feature field. The stage of each row, with every move and its evidence, is on the '
-              '[roadmap](ROADMAP.md#the-road-to-a-feature-complete-game).', '']
+              '[roadmap](ROADMAP.md#the-road-to-a-feature-complete-game).', '',
+              'The proof in play of a row is the lowest proof level of the claims on it in the macro library\'s claims '
+              'list ([tests/macros/claims.json](../tests/macros/claims.json)), each computed from the recorded tries '
+              'and their reviews: 0 not seen in play, 1 seen in play by an automated run, 2 confirmed by a reviewer, 3 '
+              'approved by the maintainer ([tests/macros/README.md](../tests/macros/README.md#proof-levels)); a row no '
+              'claim names shows %s.' % NO_MACRO, '']
     for key, title in AREAS:
         rows = [f for f in feats if f['area'] == key]
-        lines += ['### ' + title, '', '| System | State | What | Reference | Proof | Missing | Open work items | '
-                  'Open register entries |', '| --- | --- | --- | --- | --- | --- | --- | --- |']
+        lines += ['### ' + title, '', '| System | State | Proof in play | What | Reference | Proof | Missing | Open work '
+                  'items | Open register entries |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |']
         for f in rows:
             ids = faults.get(f['id'], [])
             shown = ', '.join('[%s](bugs/%s.md)' % (b, b) if (ROOT / 'docs' / 'bugs' / ('%s.md' % b)).is_file()
@@ -249,8 +305,8 @@ def render(doc):
                                   if len(ids) > LINKS_SHOWN else '')) if ids else '-'
             counts = work.get(f['id']) or {}
             items = ', '.join('%s %d' % (p, counts[p]) for p in ('P0', 'P1', 'P2', 'P3') if counts.get(p)) or '-'
-            cells = [f['name'], f['state'], f['what'], f['reference'], f.get('proof') or '-',
-                     f.get('missing') or '-', items, bugs]
+            cells = [f['name'], f['state'], proof_cell(f['id'], levels), f['what'], f['reference'],
+                     f.get('proof') or '-', f.get('missing') or '-', items, bugs]
             lines.append('| ' + ' | '.join(x.replace('|', '/').replace('\n', ' ') for x in cells) + ' |')
         lines.append('')
     # the contents list doc_toc.py gives every page past its length (150 lines), so the two tools agree on the page

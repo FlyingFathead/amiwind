@@ -1,11 +1,11 @@
 #% macro 1
-#% what: One leg of the road to Balmora, called with its number, the signpost's reference and its words: a fight on the way first, then the walk to the post, a teleport where the walk cannot go on
+#% what: One leg of the road to Balmora, called with its number, the signpost's reference and its words: a fight on the way first, then the run to the post over the map borders, never a teleport
 #% feature: quest-main
 #% register: none
-#% todo: MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport
+#% shortcuts: waypoint
 #% start: in-play
 #% place: anywhere
 #% expect: loaded
@@ -15,13 +15,15 @@
 #% end
 # MACRO-LIBRARY-73: a road leg of tests/macros/quests/main/opening_seyda_to_caius.awdbg (its legs 1 to 8, each the same lines with
 # the leg number, reference and words of the post), called once a leg by quests/main/opening_chain_to_hasphat.
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: run path, over the map borders by the game's own handoff; no auto and no tp: a
+# leg the walk cannot finish ends with its reason and is tried again, and never teleports.
 echo ladder road: leg $1 of 9, $3
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref $2 auto path
-waitfor line "goto: done" timeout 600
+dbg goto ref $2 run path
+waitfor line "goto: done" timeout 900
 end
 waitfor loaded timeout 300

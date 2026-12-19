@@ -902,6 +902,20 @@
     "diseases": [],
     "named": [
      {
+      "file": "aw_interact.c",
+      "function": "levitate_words",
+      "how": [
+       "compare"
+      ]
+     },
+     {
+      "file": "aw_move.c",
+      "function": "AW_MoveLevitating",
+      "how": [
+       "always"
+      ]
+     },
+     {
       "file": "aw_move.c",
       "function": "AW_MovePlayerInputs",
       "how": [

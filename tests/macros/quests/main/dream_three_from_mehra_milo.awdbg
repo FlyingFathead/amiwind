@@ -2,10 +2,10 @@
 #% what: From the save mehra_milo: the walk to the St. Olms Underworks by the canton's doors, a rest there giving the third dream (A1_Dreams 10 and its box), then a second rest there giving none
 #% feature: quest-main
 #% register: none
-#% todo: SLEEPERS-AWAKE-IN-PLAY-74, DBG-PLAYTHROUGH-73, DBG-PATHFIND-73
-#% kind: teleport-assisted
+#% todo: SLEEPERS-AWAKE-IN-PLAY-74, DBG-PLAYTHROUGH-73, DBG-PATHFIND-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: save mehra_milo from quests/main/from_vivec_informants_to_mehra_milo
 #% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -3 489 -95 ref 294923 object "mehra milo"
 #% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -320 640 -128 ref 216689 object "door to the Hall of Wisdom"
@@ -42,8 +42,9 @@
 # Morrowind.esm). The last stretches are 112, 107, 325, 141, 177 and 55 units, the routes about 291, 1641, 9141, 2547,
 # 1997 and 1591 units long. The 325 units at the Waistworks' door
 # are the one stretch the exterior grid does not cover (its last point on the waist walkway, the door 94 above it as
-# placed); the walk takes it straight. The legs go by auto (the teleport where the walk cannot go on, declared in the
-# shortcuts row), so a run goes on to the rests; the verdict refuses a teleported leg here (walk_from 1).
+# placed); the walk takes it straight. Every leg walks (walk path), never the teleport
+# (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75): a leg the walk cannot finish fails by name after its tries, and
+# the verdict names it (walk_from 1).
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/seg_box_ok
@@ -60,7 +61,7 @@ if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 294918 auto path
+dbg goto ref 294918 walk path
 waitfor line "goto: done" timeout 600
 end
 waitfor loaded timeout 300

@@ -82,10 +82,12 @@ def answers_for(journey, overrides=None, marks=None):
         elif cmd == 'aw_camera held':
             good[name] = [GOOD_GRIP]
         elif cmd == 'aw_camera' and name.startswith('view_'):
+            # a still named up (the census ceiling) looks up, every other first-person still down at the hands
+            up = '_up_' in name
             good[name] = ['View: %s person (primary first person), distance 60.0 (7.5..200.0), vanity off' % (
                 'first' if '_first' in name else 'third'),
                 'First-person view: the original\'s (aw_fp_view 1): its own field 74 degrees high, the arms turn 0.50 '
-                'of the pitch; view pitch 40.0, arms pitch 20.0']
+                'of the pitch; view pitch %s' % ('-60.0, arms pitch -30.0' if up else '40.0, arms pitch 20.0')]
         elif cmd == 'aw_camera':
             good[name] = ['View: third person', 'Assembled body: 9 parts (scale 1.000 x 1.000), table t; slots 0 1 3',
                           'First-person arms: 3 parts, table x, frame 0, assembled 1 times, last 2.0 ms; slots 1 2']
@@ -432,11 +434,21 @@ class SpotTests(JudgeBase):
     def test_good_answers_pass_both_pages(self):
         ok, lines, report = self.run_book()
         self.assertTrue(ok, '\n'.join(lines))
-        for pid in (CENSUS_PAGE, PRISON_PAGE):
+        for pid, windows in ((CENSUS_PAGE, 4), (PRISON_PAGE, 2)):   # the census spots look at floor and ceiling
             page = page_of(report, pid)
             self.assertEqual(page['state'], 'PASS', page['checks'])
             self.assertTrue(any(c.startswith('PASS marks:') for c in page['checks']), page['checks'])
-            self.assertEqual(sum(c.startswith('PASS overflow') for c in page['checks']), 2, page['checks'])
+            self.assertEqual(sum(c.startswith('PASS overflow') for c in page['checks']), windows, page['checks'])
+
+    def test_a_ceiling_still_not_looking_up_fails_its_page(self):
+        level = ['View: first person (primary first person), distance 60.0 (7.5..200.0), vanity off',
+                 'First-person view: the original\'s (aw_fp_view 1): view pitch 0.0, arms pitch 0.0']
+        ok, lines, report = self.run_book({'view_census_office_whole_census_hall_up_first': level})
+        self.assertFalse(ok)
+        page = page_of(report, CENSUS_PAGE)
+        self.assertEqual(page['state'], 'FAIL', page['checks'])
+        self.assertTrue(any(c.startswith('FAIL') and 'pitch_census_office_whole_census_hall_up_first <= -45' in c
+                            for c in page['checks']), page['checks'])
 
     def test_the_dev4_census_office_fails_its_page(self):
         # v0.0.73-dev4: the town's body kept in the list across the load, the room piece dropped 61.7 units

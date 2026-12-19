@@ -155,22 +155,78 @@ class WanderCentreTests(unittest.TestCase):
         self.assertLessEqual(far, 2 * NEAR, self.spans(lines))  # the span starts within its distance of the centre
         self.assertGreater(spawn, AWAY - 2 * NEAR, self.spans(lines))
 
-    def test_a_save_keeps_the_packages_first_and_the_wanders_that_fit(self):
-        # a load takes at most 64 packages (aw_ambient.c SAVED_PACKAGES): the travel goes first, the scripts' Wanders
-        # fill the rest, and the block still loads (more rows would make the whole block unreadable)
+    @staticmethod
+    def blocks(lines):
+        """Every pkgsave's block: [(reference, kind), ...] in its order, with the block's bytes."""
+        out = []
+        for w in (l.split() for l in lines if l.startswith('pkgblock ')):
+            block = bytes.fromhex(w[3]) if len(w) > 3 else b''
+            rows = [block[6 + 39 * i:6 + 39 * (i + 1)] for i in range(block[5] if len(block) > 5 else 0)]
+            out.append(([(round(struct.unpack('>f', r[:4])[0]), r[4]) for r in rows], block))
+        return out
+
+    @staticmethod
+    def actors_at(refs):
+        return ['actor %d walker_test creature %d %d 0' % (r, -2000 + 200 * (i % 10), 400 + 200 * (i // 10))
+                for i, r in enumerate(refs)]
+
+    def test_a_save_keeps_every_wander_the_window_holds(self):
+        # SAVE-PACKAGES-LOAD-READS-64-75: a load reads as many packages as the block holds (255); before, it read 64 and
+        # the save left the scripts' Wanders past them out: here the travel and all 70 Wanders are kept and load
         many = [WALKER + 1 + i for i in range(70)]
-        actors = ['actor %d walker_test creature %d %d 0' % (r, -2000 + 200 * (i % 10), 400 + 200 * (i // 10))
-                  for i, r in enumerate(many)]
         lines = self.run_bench(['wander %d 128' % r for r in many] + ['travel %d %d 0 0' % (WALKER, AWAY),
                                                                          'frames 5 0.1', 'pkgsave', 'pkgload',
-                                                                         'frames 20 0.1'], actors)
-        block = bytes.fromhex(next(l.split() for l in lines if l.startswith('pkgblock '))[3])
-        rows = [block[6 + 39 * i:6 + 39 * (i + 1)] for i in range(block[5])]
-        self.assertEqual(len(rows), 64, block[:6])
-        self.assertEqual([r[4] for r in rows].count(1), 1, [r[4] for r in rows])          # the travel
-        self.assertEqual([r[4] for r in rows].count(6), 63, [r[4] for r in rows])         # the Wanders that fit
+                                                                         'frames 20 0.1'], self.actors_at(many))
+        rows, block = self.blocks(lines)[0]
+        self.assertEqual(len(rows), 71, block[:6])
+        self.assertEqual([k for _, k in rows].count(1), 1, rows)          # the travel
+        self.assertEqual([k for _, k in rows].count(6), 70, rows)         # every Wander
         self.assertIn('pkgload bytes %d ok 1' % len(block), ' '.join(lines))
         self.assertIn((1, 0), self.packages(lines), lines[-40:])
+
+    def test_a_load_takes_back_more_than_64_travel_follow_and_escort_packages(self):
+        # SAVE-PACKAGES-LOAD-READS-64-75: 100 actors with a travel, a follow of the player or an escort of the player, a
+        # save, its load and a save again: the same 100 packages (before: the load refused the block of more than 64,
+        # ok 0, and the actors kept none). A travel that arrived or a follow that started is the same package.
+        many = [WALKER + 1 + i for i in range(100)]
+        steps = []
+        for i, r in enumerate(many):
+            steps.append('travel %d %d 0 0' % (r, AWAY) if i % 3 == 0 else
+                         'follow %d 0' % r if i % 3 == 1 else 'escort %d 0 %d 400 0' % (r, AWAY))
+        lines = self.run_bench(steps + ['frames 5 0.1', 'pkgsave', 'pkgload', 'frames 25 0.1', 'pkgsave'],
+                               self.actors_at(many))
+        (first, block), (again, _) = self.blocks(lines)[:2]
+        group = {1: 1, 2: 1, 3: 3, 4: 3, 5: 5, 6: 6}
+        self.assertEqual(len(first), 100, block[:6])
+        self.assertEqual(sorted({r for r, _ in first}), many)
+        self.assertNotIn(6, [k for _, k in first])
+        self.assertIn('pkgload bytes %d ok 1' % len(block), ' '.join(lines))
+        self.assertEqual(sorted((r, group[k]) for r, k in again), sorted((r, group[k]) for r, k in first))
+
+    def test_past_the_limit_the_waiting_packages_are_left_out_named_and_the_windows_kept(self):
+        # SAVE-PACKAGES-LOAD-READS-64-75: a load of 255 packages whose actors are not here (they wait), then 10 actors
+        # here given a travel: the save writes the window's 10 first and 245 of the waiting ones, and names the 10 it
+        # leaves out; the block loads whole. Before: the load refused the 255 (ok 0).
+        def f32(v):
+            return struct.pack('>f', v)
+        waiting = list(range(20000, 20255))
+        rows = b''.join(f32(r) + bytes([1, 0]) + f32(250.0) + f32(0.0) + f32(0.0) + f32(0.0) + f32(0.0) +
+                        struct.pack('>i', 0) + bytes([0]) + bytes(8) for r in waiting)
+        loaded = b'AWPK\x04' + bytes([len(waiting)]) + rows
+        here = [WALKER + 1 + i for i in range(10)]
+        lines = self.run_bench(['pkgload ' + loaded.hex()] + ['travel %d %d 0 0' % (r, AWAY) for r in here] +
+                               ['frames 15 0.1', 'pkgsave', 'pkgload', 'frames 5 0.1'], self.actors_at(here))
+        self.assertIn('pkgload bytes %d ok 1' % len(loaded), ' '.join(lines))
+        saved, block = self.blocks(lines)[0]
+        self.assertEqual(len(saved), 255, block[:6])
+        self.assertEqual(sorted(r for r, _ in saved[:10]), here)               # the window's first, all of them
+        self.assertEqual(len({r for r, _ in saved} & set(waiting)), 245)
+        left = [l for l in lines if 'left out of the save, waiting for its actor; the save keeps at most 255' in l]
+        self.assertEqual(len(left), 10, left)
+        self.assertTrue(all('Saved AI packages: the travel package of reference 2' in l for l in left), left)
+        self.assertTrue(any('Saved AI packages: 255 written, 10 left out (the save keeps at most 255)' in l
+                            for l in lines), [l for l in lines if 'AI packages' in l][-3:])
+        self.assertIn('pkgload bytes %d ok 1' % len(block), ' '.join(lines))
 
     def test_an_older_saved_block_still_loads(self):
         # a version 3 block (31 bytes a package, no Wander): its travel is read as before

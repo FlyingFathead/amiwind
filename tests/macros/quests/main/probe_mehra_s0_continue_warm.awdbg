@@ -5,7 +5,7 @@
 #% todo: NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, DBG-PLAYTHROUGH-73
 #% kind: teleport-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: teleport, waypoint
 #% start: save vivec_informants from quests/main/from_blades_apprentice_to_vivec_informants
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
 #% place: map vpi011 interior base cell "Vivec, Library of Vivec" local 39 122 -15 facing 270 tilt 11 ref 294923 object "mehra milo"
@@ -47,8 +47,7 @@ call quests/main/seg_mehra_s_try s0-continue-try
 call quests/main/seg_mehra_s_try s0-continue-try
 call quests/main/seg_mehra_s_finish s0-continue-end
 echo ladder warm: S0 loaded again in the same run
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 assert map vpi011
 assert journal A1_10_MehraMilo = 0

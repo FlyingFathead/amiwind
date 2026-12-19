@@ -1,44 +1,49 @@
 #% macro 1
-#% what: The road into Ilunibi: the cave's door on Khartag Point reached (a teleport, declared) and used as the player uses it, into the Carcass of the Saint
+#% what: The way into Ilunibi: from Gnaar Mok over the shallows to the cave's door on Khartag Point, run, and the door used as the player uses it, into the Carcass of the Saint
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map rie27652d0e2 interior base cell "Ilunibi, Carcass of the Saint" local 3968.0 6048.0 1600.0 ref 380125 object "door_cavern_doors10"
+#% place: map vf0234 exterior base cell "-9,4" region "Bitter Coast Region" global -68330.4 34736.5 321.1 ref 83166 object door_cavern_doors10
+#% place: map rie27652d0e2 interior base cell "Ilunibi, Carcass of the Saint" local 976.5 1550.5 400.0 ref 380125 object "door_cavern_doors10"
 #% expect: map rie27652d0e2; health > 0
-#% budget: 1200
+#% budget: 2400
 #% last-pass: unrecorded
 #% end
-# DBG-PLAYTHROUGH-73, the main quest's rung 20, its stage ilunibi (two legs). The cave's door outside is reference
-# 83166 (door_cavern_doors10, Khartag Point, exterior cell -9,4, Morrowind.esm; its DNAM is Ilunibi, Carcass of the
-# Saint, the arrival 3968 6048 1600 by the way out, reference 380125); from Gnaar Mok it is in another map, so dbg
-# goto's auto way teleports there (declared: the scout's answer names the place, ShowMap "Khartag Point"). Then the
-# door is used as the player uses it (dbg interact, a straight walk: the form of the tomb's door in
-# quests/main/seg_tomb_entrance). INTERACT-DOOR-WINDOW-LONG-FRAME-74: the leg ends by its scene, never by the use's
-# done line alone; a second of the game's time and the load are awaited inside each try.
-echo ladder ilunibi: leg 1 of 2, the door of Ilunibi on Khartag Point, reference 83166, cell -9,4
-dbg logtofile r20-ilunibi-leg1
+# DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's rung 20, its stage ilunibi, legs 2 and 3 of 3
+# (leg 1, Druegh-jigger's Rest's door out, is the rung's own call). The cave's door outside is reference 83166
+# (door_cavern_doors10, Khartag Point, at -68330.4 34736.5 321.1 of exterior cell -9,4, map vf0234 in the v0.0.75-dev2
+# build; its DNAM is Ilunibi, Carcass of the Saint, the arrival 3968 6048 1600 by the way out, reference 380125); the
+# scout's answer names the place (ShowMap "Khartag Point"). Leg 2 runs (the run key) from Gnaar Mok (cell -8,3, map
+# vf0322) over the map borders by the game's own handoff, along Gnaar Mok's path grid and straight over cells -9,3 and
+# -9,4, which have none; no dry land joins Gnaar Mok to Khartag Point (the master's LAND heights: shallows down to
+# about 180 units under the water line on the straight line), so the run wades and swims as the player does: NOT
+# CHECKED in play (up to v0.0.74 dbg goto's auto way teleported there). Leg 3 uses the door as the player uses it (dbg
+# interact ... walk, a straight walk with no path: the form of the tomb's door in quests/main/seg_tomb_entrance; never
+# the teleport). INTERACT-DOOR-WINDOW-LONG-FRAME-74: the leg ends by its scene, never by the use's done line alone; a
+# second of the game's time and the load are awaited inside each try.
+echo ladder ilunibi: leg 2 of 3, over the shallows to the door of Ilunibi on Khartag Point, reference 83166, cell -9,4
+dbg logtofile r20-ilunibi-leg2
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 83166 auto path
-waitfor line "goto: done" timeout 600
+dbg goto ref 83166 run path
+waitfor line "goto: done" timeout 1200
 end
-waitfor loaded timeout 300
 dbg screenshot arrived
-echo ladder ilunibi: leg 2 of 2, into Ilunibi, Carcass of the Saint through its door, reference 83166
-dbg logtofile r20-ilunibi-leg2
+echo ladder ilunibi: leg 3 of 3, into Ilunibi, Carcass of the Saint through its door, reference 83166
+dbg logtofile r20-ilunibi-leg3
 until map rie27652d0e2 tries 4
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg interact ref 83166 auto
+dbg interact ref 83166 walk
 waitfor line "interact: done" timeout 600
 sleep 1
 waitfor loaded timeout 300

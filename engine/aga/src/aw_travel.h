@@ -28,6 +28,11 @@ int AW_TravelParse(const char *text,const char *provider,aw_travel_t *out);
 /* The price and hours of ROW: from PLAYER (the player's original coordinates; NULL when unknown) as OpenMW reckons
  * them, else the table's own. */
 void AW_TravelCost(const aw_travel_t *t,int row,const float *player,int *price,int *hours);
+/* TRANSACTIONS-AS-ORIGINAL-75 (TRAVEL-FARE-NOT-AS-ORIGINAL-75): the fare of PRICE (AW_TravelCost's) for the player and
+ * the FOLLOWERS who travel with him, before the barter offer: the original lets the first follower ride free and
+ * charges the price again for each one after it (OpenMW apps/openmw/mwgui/travelwindow.cpp lines 79-80 say so of the
+ * original and charge every follower instead: a deviation of OpenMW, not followed here); at least 1. */
+int AW_TravelFare(int price,int followers);
 /* The unbuilt-target guard (a layer, an expansion's cell, not in this image): the rows whose map BUILT(map, ctx)
  * refuses are left out of the menu, kept order, as OpenMW's travel window leaves out a destination of an unknown cell
  * (apps/openmw/mwgui/travelwindow.cpp: logged, not offered). SKIPPED (may be NULL) gets the first such map. Returns
@@ -42,4 +47,12 @@ int AW_TravelPick(const char *words,const char *const *labels,int count,char *wh
 struct edict_s;
 int AW_SceneTravelOffers(struct edict_s *e);
 void AW_SceneTravelWith(struct edict_s *e);
+/* TRANSACTIONS-AS-ORIGINAL-75 (TRAVEL-MENU-AFTER-CONVERSATION-75; aw_dialwin.c): the fares of the menu E's conversation
+ * opened, each of the COUNT FARES (AW_TravelFare's) made the provider's barter offer (OpenMW travelwindow.cpp line 83:
+ * MechanicsManager::getBarterOffer, aw_dial.c AW_DialBarterOffer) with the conversation's derived disposition, the
+ * persuasion's change for the talk in it, and the player's and the provider's stats as they were when Travel was
+ * chosen (OpenMW opens the travel window over the open conversation). Used once: the conversation's figures are
+ * forgotten after it. Returns 1 when they were E's (the fares made offers), 0 when no conversation of E's chose Travel
+ * (the fares kept). */
+int AW_DialTravelOffers(const struct edict_s *e,int *fares,int count);
 #endif

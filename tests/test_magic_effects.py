@@ -298,6 +298,83 @@ class TextureTests(unittest.TestCase):
         raw = M.bubble_bytes(self.glow(), [128, 0, 128], self.palette(), shell=(colour, strength, side, zc))
         self.assertEqual(M.read_sprite(raw), (4, 32, 32))
 
+    def rings(self):
+        # the Levitate hit model's three ring bands (e\magic_hit_Levitate.nif, measured from the original data: inner
+        # and outer radius, lowest and highest point), each a 16-sided band from its outer edge below to its inner one
+        parts = []
+        for name, (inner, outer, low, high) in (('vfx_levitate02', (22.0, 27.5, -19.3, -11.8)),
+                                                ('vfx_levitate01', (17.2, 22.5, -10.4, -3.9)),
+                                                ('vfx_levitate', (14.4, 17.8, -2.8, 2.6))):
+            verts, uv, tris = [], [], []
+            for j, (z, r) in enumerate(((low, outer), (high, inner))):
+                for i in range(16):
+                    a = i * 2 * math.pi / 16
+                    verts.append([r * math.cos(a), r * math.sin(a), z])
+                    uv.append([i / 16, j])
+            for i in range(16):
+                p, q = i, (i + 1) % 16
+                tris += [[p, q, q + 16], [p, q + 16, p + 16]]
+            parts.append({'texture': name, 'root_first': False, 'alpha': 13, 'verts': np.array(verts, dtype=float),
+                          'uv': np.array(uv, dtype=float), 'tris': np.array(tris)})
+        return parts
+
+    def test_levitate_rings_kept_whole_under_the_feet(self):
+        # LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: baked into the egg's frame (the Shield's hit model: 158.6 units square
+        # around z 70.8, from 8.5 below the feet) the lowest ring is cut off and the middle one kept in part (the
+        # original data: 0 % and 62 %), a sliver at the egg's foot; Levitate's own look keeps every band whole
+        rings = self.rings()
+        kept = [M.kept_share(g['verts'], (158.6, 70.8)) for g in rings]
+        self.assertEqual(kept[0], 0.0)
+        self.assertTrue(0.0 < kept[1] < 1.0)
+        self.assertEqual(kept[2], 1.0)
+        self.assertIn(10, M.RING_LOOKS)
+        self.assertEqual(M.RING_LOOKS, frozenset({10}))          # every other effect keeps its egg
+        self.assertTrue(M.RING_LOOKS <= M.CONTINUOUS_VFX)        # looping for the duration, as OpenMW's
+        tex = {g['texture']: np.full((8, 8, 4), (155, 80, 150, 200), np.uint8) for g in rings}
+        raw, table, note = M.rings_look(rings, tex, self.palette(), 'progs/awmr_10.spr')
+        frames = len(M.FADES)
+        self.assertEqual(M.read_sprite(raw, M.RING_PIXELS, kind=M.SPR_ORIENTED), (3 * frames, 64, 64))
+        self.assertEqual(struct.unpack_from('<i', raw, 8)[0], 3)   # SPR_ORIENTED: the engine lays it flat
+        with self.assertRaises(ValueError):
+            M.read_sprite(raw, M.RING_PIXELS)                      # not a sprite facing the view
+        self.assertEqual([b['texture'] for b in note['bands']], ['vfx_levitate02', 'vfx_levitate01', 'vfx_levitate'])
+        side = M.RING_PIXELS
+        y, x = np.mgrid[0:side, 0:side]
+        for k, ((size, z), band) in enumerate(zip(table['bands'], note['bands'])):
+            self.assertGreaterEqual(size / M.SCALE, 2 * band['outer'])                 # the whole band in its square
+            self.assertAlmostEqual(z, (band['low'] + band['high']) / 2 * M.SCALE, places=2)   # at its own height
+            at = 36 + k * frames * (20 + side * side) + 20
+            full = np.frombuffer(raw[at:at + side * side], np.uint8).reshape(side, side)
+            r = np.hypot(x + 0.5 - side / 2, y + 0.5 - side / 2) * (size / M.SCALE) / side   # NIF units
+            shown = full != 255
+            self.assertGreater(shown.sum(), 0)
+            pixel = size / M.SCALE / side
+            self.assertGreaterEqual(r[shown].min(), band['inner'] - 2 * pixel)          # a ring: nothing in the middle
+            self.assertLessEqual(r[shown].max(), band['outer'] + 2 * pixel)
+            sectors = set((np.degrees(np.arctan2(y[shown] + 0.5 - side / 2, x[shown] + 0.5 - side / 2)) // 45).astype(int))
+            self.assertEqual(len(sectors), 8)                                          # all the way round
+        self.assertLess(table['bands'][0][1], table['bands'][1][1])                     # lowest first
+        self.assertLess(table['bands'][1][1], table['bands'][2][1])
+        # the table's rg line, read as the engine reads it (aw_magic_rules.c)
+        fx = {'name': 'levitate', 'mgef': 10, 'school': 'alteration', 'rgb': [198, 11, 244], 'flags': 32,
+              'phases': {'cast': {'length': 1, 'sprite': None, 'size': 6, 'radius': 0, 'sound': None, 'emitters': []}},
+              'rings': table}
+        text = M.table_text(250, [fx])
+        self.assertIn('\nrg levitate progs/awmr_10.spr 3 ', text)
+        self.assertEqual(M.read_table(text)['levitate']['rings']['bands'],
+                         [(float(M.number(s)), float(M.number(h))) for s, h in table['bands']])
+        plain = M.table_text(250, [dict(fx, rings=None)])
+        self.assertNotIn('\nrg ', plain)
+        self.assertEqual(M.read_table(plain + 'rg levitate progs/awmr_10.spr 1 13 -3\n')['levitate']['rings']['bands'],
+                         [(13.0, -3.0)])
+        for bad in ('rg levitate progs/awmr_10.spr 4 1 0 1 0 1 0 1 0', 'rg levitate - 1 13 -3',
+                    'rg nosuch progs/awmr_10.spr 1 13 -3', 'rg levitate progs/awmr_10.spr 2 13 -3',
+                    'rg levitate progs/awmr_10.spr 1 0 -3'):
+            with self.assertRaises(ValueError):
+                M.read_table(plain + bad + '\n')
+        with self.assertRaises(ValueError):
+            M.read_table(text + text.splitlines()[-1] + '\n')         # once per effect
+
     def egg(self):
         # an upright egg like the Shield's hit model (e\magic_hit_S.nif: 101 x 147, from z -2.7 to 144.2): a
         # 16-sided ring of quads from the feet to above the head, widest at the middle

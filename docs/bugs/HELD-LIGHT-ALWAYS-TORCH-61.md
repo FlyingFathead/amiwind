@@ -5,11 +5,11 @@
 | Fact | Value |
 | --- | --- |
 | Status | Fixed, since 7 November 2026, in v0.0.62-dev1 |
-| Last checked | 6 November 2026, in v0.0.61-dev2, a report (time not recorded) |
-| Status reason | Fixed in v0.0.61; no check of the fix is recorded. |
+| Last checked | 18 December 2026, in v0.0.75-dev1, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d), 18 December 2026. |
 | Filed | By someone not recorded, on 7 November 2026, time not recorded, in v0.0.61 |
 | Closed | By someone not recorded, on 7 November 2026, time not recorded, in v0.0.62-dev1; the maintainer's approval not recorded; fixed |
-| Where | engine held light (torch and hand models) |
+| Where | engine held light (torch and hand models); reproduced by the automated run of the macro mechanics/carried-lights/held_light_in_hand (tests/lookbook/held_light_in_hand.txt, the step at line 94; page docs/MACROS.md) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 6 November 2026, in v0.0.61-dev2 |
@@ -31,15 +31,37 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed in play | a scripted test session | v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d) | 2026-12-18 | The look book page HELD-LIGHT-IN-HAND (macro mechanics/carried-lights/held_light_in_hand) on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: each carried light is drawn as itself in the hand, the glass lantern as a lantern and the candle as a candle, not as the torch. The page passed; stills and a clip in the gallery. | The fix seen working in play on the current image. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-06: reported in v0.0.61-dev2
 - 2026-11-06: HELD-LIGHT-ALWAYS-TORCH-61: every carried light is held as the torch: HELD-LIGHT-ALWAYS-TORCH-61: a candle, candlestick or lantern equipped from the inventory goes into the left hand as in the original, but the hand shows the torch model ...
 - 2026-11-18: v0.0.67-dev2: Guarded by the look book page HELD-LIGHT-IN-HAND (docs/lookbook/HELD-LIGHT-IN-HAND.md): A carried light (the debug torch, the glass lantern, a candle) is held in the left hand in first and in third person; a change to the code it lives in ...
+- 2026-12-18: confirmed in play: a scripted test session, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d); The look book page HELD-LIGHT-IN-HAND (macro mechanics/carried-lights/held_light_in_hand) on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: each carried light is drawn as itself in the hand, the glass lantern as a lantern and the candle as a candle, not as the torch. The page passed; stills and a clip in the gallery.: The fix seen working in play on the current image.
 
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.61-dev2 (6 November 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Status: 6 November 2026](#status-6-november-2026)
+- [Symptom](#symptom)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Records](#records)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 6 November 2026
 

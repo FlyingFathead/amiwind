@@ -1,0 +1,604 @@
+# Pelagiad's outdoor containers (OUTDOOR-CONTAINER-AIM-66; CONTAINER-WINDOW-59): a FULL image, FS-UAE at 32 MB Fast,
+# started with --map seyda, in the session-script language of tools/journey_smoke.py. On the v0.0.67 release image
+# (20 November 2026) the maintainer stood in Pelagiad (Vvardenfell, Ascadian Isles Region, cell 0,-7, global
+# 4825 -56591 1747, local 182 -835 436, facing NW 310, tilt 40) with the crosshair on a crate (pinned: o/contain_crate_01,
+# local 164.5 -820.8 426.0) and found no E action on it nor on any crate or barrel of the town. The HUD's local frame
+# there is the global position less the centre of cell 0,-7 (4096 -53248), divided by 4: his position and his click
+# both convert exactly, and the click is the origin of the crate 3450 (crate_01_random_pos, global 4754 -56531 1704).
+# The containers of cell 0,-7 by reference, read from Morrowind.esm (17 placed there: 15 crates and barrels, all
+# unowned, unlocked, untrapped, not respawning, their contents levelled lists; two heather plants, which are no
+# containers to a player, are left out): step 1 stands where he stood and reads what the use test and the overlay make
+# of his view; each container after it is aimed at by the debug aim (aw_placed container REF aim: the eye 24 units
+# from its box's centre on a side with a clear line, then the use test asked from that view), its overlay line read,
+# opened with the use key (the window open is the game's own screen state, "container"), closed, its rolled contents
+# read, opened again, and the selected stack taken with Q (E takes one item, which after a roll can leave the count of
+# kinds as it was; Q takes the whole stack, so the kinds of item drop by exactly one). A container whose levelled
+# lists rolled empty has nothing to take: its take check is reported as not applicable ("rolled empty") and its aim,
+# overlay and open checks still count. The last step is his crate again from his own stand, aimed by the walker
+# (aimed 3450), opened and a stack taken the same way. Strength is set to 100 first so that what is taken from
+# fifteen containers never meets the carrying limit. Every shot has the position overlay (dbg all on, dbg hud on);
+# each debug aim's answer prints the container's point and the view (aw_view X Y Z YAW PITCH) of its stills.
+emu deterministic=1
+wait 8
+cmd developer 1
+cmd dbg all on
+cmd dbg headlamp off
+mark
+cmd aw_debug_hors 0
+saw 30 Created Hors
+wait 20
+waitfor screen 60 game
+cmd aw_camera first
+cmd aw_camera vanity off
+cmd dbg hud on
+cmd player->setstrength 100
+wait 2
+
+step 1 his spot in Pelagiad: from where he stood, looking at the crate he clicked, the use test and the overlay name a crate with E: Open
+rec a-step1-his-spot
+# his place: global 4825 -56591 1747, local 182.25 -835.75 436.75 (the frame above), facing NW 310 = yaw 140, tilt 40; the crate 3450 at local 164.5 -820.75 426
+cmd dbg tp 4825 -56591 1747
+wait 60
+probe spot_map state map
+probe spot_arrival dbg pos
+# DBG-NOCLIP-USE-PROMPT-HIDDEN-75: the use line drawn in noclip too, so the stills of the aimed containers show it
+cmd aw_noclip_use 1
+cmd noclip
+cmd aw_view 182 -835 444 140 40
+wait 1
+cmd noclip
+wait 3
+face 164.5 -820.75 426
+wait 1
+probe spot_stand dbg pos
+shot p01-his-spot-crate-3450
+probe spot_aim aw_placed aim
+expect lacks spot_aim overlay none
+expect has spot_aim overlay Crate E: Open
+recstop
+
+step 2 the barrel 3451 (barrel_01_pos, the barrel beside his crate, 83 game units north-east of it): aimed by its box, its overlay line, opened, a stack taken
+rec a-step2-3451
+# barrel_01_pos 3451: global 4807 -56467 1706, local 177.75 -804.75 426.5
+cmd noclip
+probe c3451_aim aw_placed container 3451 aim
+expect has c3451_aim Aimed at
+expect has c3451_aim (container 3451): aw_view
+wait 2
+probe c3451_view aw_placed aim
+expect lacks c3451_view overlay none
+expect has c3451_view E: Open
+shot p02-3451-aimed
+key e
+wait 3
+probe c3451_open state screen
+expect c3451_open == container
+shot p02-3451-open
+key Escape
+wait 2
+probe c3451_mid aw_placed container 3451
+pick c3451_kinds c3451_mid before kinds of item
+key e
+wait 3
+probe c3451_again state screen
+expect c3451_again == container
+key q
+wait 3
+shot p02-3451-stack-taken
+key Escape
+wait 2
+probe c3451_closed state screen
+expect c3451_closed == game
+probe c3451_after aw_placed container 3451
+pick c3451_left c3451_after before kinds of item
+expect when c3451_kinds > 0 or rolled empty: c3451_left == c3451_kinds-1
+recstop
+
+step 3 the crate 3452 (crate_01_random_pos, the crate 96 game units north of his): aimed by its box, its overlay line, opened, a stack taken
+rec a-step3-3452
+# crate_01_random_pos 3452: global 4734 -56437 1704, local 159.5 -797.25 426
+probe c3452_aim aw_placed container 3452 aim
+expect has c3452_aim Aimed at
+expect has c3452_aim (container 3452): aw_view
+wait 2
+probe c3452_view aw_placed aim
+expect lacks c3452_view overlay none
+expect has c3452_view E: Open
+shot p03-3452-aimed
+key e
+wait 3
+probe c3452_open state screen
+expect c3452_open == container
+shot p03-3452-open
+key Escape
+wait 2
+probe c3452_mid aw_placed container 3452
+pick c3452_kinds c3452_mid before kinds of item
+key e
+wait 3
+probe c3452_again state screen
+expect c3452_again == container
+key q
+wait 3
+shot p03-3452-stack-taken
+key Escape
+wait 2
+probe c3452_closed state screen
+expect c3452_closed == game
+probe c3452_after aw_placed container 3452
+pick c3452_left c3452_after before kinds of item
+expect when c3452_kinds > 0 or rolled empty: c3452_left == c3452_kinds-1
+recstop
+
+step 4 the crate 3449 (crate_01_random_pos, the crate stacked on 3452): aimed by its box, its overlay line, opened, a stack taken
+rec a-step4-3449
+# crate_01_random_pos 3449: global 4735 -56439 1768, local 159.75 -797.75 442
+probe c3449_aim aw_placed container 3449 aim
+expect has c3449_aim Aimed at
+expect has c3449_aim (container 3449): aw_view
+wait 2
+probe c3449_view aw_placed aim
+expect lacks c3449_view overlay none
+expect has c3449_view E: Open
+shot p04-3449-aimed
+key e
+wait 3
+probe c3449_open state screen
+expect c3449_open == container
+shot p04-3449-open
+key Escape
+wait 2
+probe c3449_mid aw_placed container 3449
+pick c3449_kinds c3449_mid before kinds of item
+key e
+wait 3
+probe c3449_again state screen
+expect c3449_again == container
+key q
+wait 3
+shot p04-3449-stack-taken
+key Escape
+wait 2
+probe c3449_closed state screen
+expect c3449_closed == game
+probe c3449_after aw_placed container 3449
+pick c3449_left c3449_after before kinds of item
+expect when c3449_kinds > 0 or rolled empty: c3449_left == c3449_kinds-1
+recstop
+
+step 5 the crate 3830 (crate_01_random_pos, the west group, 816 game units from his spot): aimed by its box, its overlay line, opened, a stack taken
+rec a-step5-3830
+# crate_01_random_pos 3830: global 4022 -56738 1648.8, local -18.5 -872.5 412.2
+probe c3830_aim aw_placed container 3830 aim
+expect has c3830_aim Aimed at
+expect has c3830_aim (container 3830): aw_view
+wait 2
+probe c3830_view aw_placed aim
+expect lacks c3830_view overlay none
+expect has c3830_view E: Open
+shot p05-3830-aimed
+key e
+wait 3
+probe c3830_open state screen
+expect c3830_open == container
+shot p05-3830-open
+key Escape
+wait 2
+probe c3830_mid aw_placed container 3830
+pick c3830_kinds c3830_mid before kinds of item
+key e
+wait 3
+probe c3830_again state screen
+expect c3830_again == container
+key q
+wait 3
+shot p05-3830-stack-taken
+key Escape
+wait 2
+probe c3830_closed state screen
+expect c3830_closed == game
+probe c3830_after aw_placed container 3830
+pick c3830_left c3830_after before kinds of item
+expect when c3830_kinds > 0 or rolled empty: c3830_left == c3830_kinds-1
+recstop
+
+step 6 the crate 3832 (crate_02_random_pos, the west group): aimed by its box, its overlay line, opened, a stack taken
+rec a-step6-3832
+# crate_02_random_pos 3832: global 4015 -56815 1640.8, local -20.25 -891.75 410.2
+probe c3832_aim aw_placed container 3832 aim
+expect has c3832_aim Aimed at
+expect has c3832_aim (container 3832): aw_view
+wait 2
+probe c3832_view aw_placed aim
+expect lacks c3832_view overlay none
+expect has c3832_view E: Open
+shot p06-3832-aimed
+key e
+wait 3
+probe c3832_open state screen
+expect c3832_open == container
+shot p06-3832-open
+key Escape
+wait 2
+probe c3832_mid aw_placed container 3832
+pick c3832_kinds c3832_mid before kinds of item
+key e
+wait 3
+probe c3832_again state screen
+expect c3832_again == container
+key q
+wait 3
+shot p06-3832-stack-taken
+key Escape
+wait 2
+probe c3832_closed state screen
+expect c3832_closed == game
+probe c3832_after aw_placed container 3832
+pick c3832_left c3832_after before kinds of item
+expect when c3832_kinds > 0 or rolled empty: c3832_left == c3832_kinds-1
+recstop
+
+step 7 the crate 3831 (crate_02_random_pos, stacked on 3832): aimed by its box, its overlay line, opened, a stack taken
+rec a-step7-3831
+# crate_02_random_pos 3831: global 4013 -56822 1704.8, local -20.75 -893.5 426.2
+probe c3831_aim aw_placed container 3831 aim
+expect has c3831_aim Aimed at
+expect has c3831_aim (container 3831): aw_view
+wait 2
+probe c3831_view aw_placed aim
+expect lacks c3831_view overlay none
+expect has c3831_view E: Open
+shot p07-3831-aimed
+key e
+wait 3
+probe c3831_open state screen
+expect c3831_open == container
+shot p07-3831-open
+key Escape
+wait 2
+probe c3831_mid aw_placed container 3831
+pick c3831_kinds c3831_mid before kinds of item
+key e
+wait 3
+probe c3831_again state screen
+expect c3831_again == container
+key q
+wait 3
+shot p07-3831-stack-taken
+key Escape
+wait 2
+probe c3831_closed state screen
+expect c3831_closed == game
+probe c3831_after aw_placed container 3831
+pick c3831_left c3831_after before kinds of item
+expect when c3831_kinds > 0 or rolled empty: c3831_left == c3831_kinds-1
+recstop
+
+step 8 the crate 3455 (crate_01_random_pos, the east group, 1714 game units from his spot): aimed by its box, its overlay line, opened, a stack taken
+rec a-step8-3455
+# crate_01_random_pos 3455: global 6533.2 -56728 1744, local 609.3 -870 436
+probe c3455_aim aw_placed container 3455 aim
+expect has c3455_aim Aimed at
+expect has c3455_aim (container 3455): aw_view
+wait 2
+probe c3455_view aw_placed aim
+expect lacks c3455_view overlay none
+expect has c3455_view E: Open
+shot p08-3455-aimed
+key e
+wait 3
+probe c3455_open state screen
+expect c3455_open == container
+shot p08-3455-open
+key Escape
+wait 2
+probe c3455_mid aw_placed container 3455
+pick c3455_kinds c3455_mid before kinds of item
+key e
+wait 3
+probe c3455_again state screen
+expect c3455_again == container
+key q
+wait 3
+shot p08-3455-stack-taken
+key Escape
+wait 2
+probe c3455_closed state screen
+expect c3455_closed == game
+probe c3455_after aw_placed container 3455
+pick c3455_left c3455_after before kinds of item
+expect when c3455_kinds > 0 or rolled empty: c3455_left == c3455_kinds-1
+recstop
+
+step 9 the crate 3457 (crate_02_random_pos, the east group): aimed by its box, its overlay line, opened, a stack taken
+rec a-step9-3457
+# crate_02_random_pos 3457: global 6531.3 -56796.9 1744, local 608.83 -887.23 436
+probe c3457_aim aw_placed container 3457 aim
+expect has c3457_aim Aimed at
+expect has c3457_aim (container 3457): aw_view
+wait 2
+probe c3457_view aw_placed aim
+expect lacks c3457_view overlay none
+expect has c3457_view E: Open
+shot p09-3457-aimed
+key e
+wait 3
+probe c3457_open state screen
+expect c3457_open == container
+shot p09-3457-open
+key Escape
+wait 2
+probe c3457_mid aw_placed container 3457
+pick c3457_kinds c3457_mid before kinds of item
+key e
+wait 3
+probe c3457_again state screen
+expect c3457_again == container
+key q
+wait 3
+shot p09-3457-stack-taken
+key Escape
+wait 2
+probe c3457_closed state screen
+expect c3457_closed == game
+probe c3457_after aw_placed container 3457
+pick c3457_left c3457_after before kinds of item
+expect when c3457_kinds > 0 or rolled empty: c3457_left == c3457_kinds-1
+recstop
+
+step 10 the crate 3456 (crate_02_random_pos, stacked in the east group, 64 above 3457): aimed by its box, its overlay line, opened, a stack taken
+rec a-step10-3456
+# crate_02_random_pos 3456: global 6534.1 -56780.2 1808, local 609.53 -883.05 452
+probe c3456_aim aw_placed container 3456 aim
+expect has c3456_aim Aimed at
+expect has c3456_aim (container 3456): aw_view
+wait 2
+probe c3456_view aw_placed aim
+expect lacks c3456_view overlay none
+expect has c3456_view E: Open
+shot p10-3456-aimed
+key e
+wait 3
+probe c3456_open state screen
+expect c3456_open == container
+shot p10-3456-open
+key Escape
+wait 2
+probe c3456_mid aw_placed container 3456
+pick c3456_kinds c3456_mid before kinds of item
+key e
+wait 3
+probe c3456_again state screen
+expect c3456_again == container
+key q
+wait 3
+shot p10-3456-stack-taken
+key Escape
+wait 2
+probe c3456_closed state screen
+expect c3456_closed == game
+probe c3456_after aw_placed container 3456
+pick c3456_left c3456_after before kinds of item
+expect when c3456_kinds > 0 or rolled empty: c3456_left == c3456_kinds-1
+recstop
+
+step 11 the crate 3824 (crate_02_random_pos, the far west group (global x 2580 to 2900, y -55965 to -57007)): aimed by its box, its overlay line, opened, a stack taken
+rec a-step11-3824
+# crate_02_random_pos 3824: its point is printed by the debug aim
+probe c3824_aim aw_placed container 3824 aim
+expect has c3824_aim Aimed at
+expect has c3824_aim (container 3824): aw_view
+wait 2
+probe c3824_view aw_placed aim
+expect lacks c3824_view overlay none
+expect has c3824_view E: Open
+shot p11-3824-aimed
+key e
+wait 3
+probe c3824_open state screen
+expect c3824_open == container
+shot p11-3824-open
+key Escape
+wait 2
+probe c3824_mid aw_placed container 3824
+pick c3824_kinds c3824_mid before kinds of item
+key e
+wait 3
+probe c3824_again state screen
+expect c3824_again == container
+key q
+wait 3
+shot p11-3824-stack-taken
+key Escape
+wait 2
+probe c3824_closed state screen
+expect c3824_closed == game
+probe c3824_after aw_placed container 3824
+pick c3824_left c3824_after before kinds of item
+expect when c3824_kinds > 0 or rolled empty: c3824_left == c3824_kinds-1
+recstop
+
+step 12 the crate 3825 (crate_01_random_pos, the far west group): aimed by its box, its overlay line, opened, a stack taken
+rec a-step12-3825
+# crate_01_random_pos 3825: its point is printed by the debug aim
+probe c3825_aim aw_placed container 3825 aim
+expect has c3825_aim Aimed at
+expect has c3825_aim (container 3825): aw_view
+wait 2
+probe c3825_view aw_placed aim
+expect lacks c3825_view overlay none
+expect has c3825_view E: Open
+shot p12-3825-aimed
+key e
+wait 3
+probe c3825_open state screen
+expect c3825_open == container
+shot p12-3825-open
+key Escape
+wait 2
+probe c3825_mid aw_placed container 3825
+pick c3825_kinds c3825_mid before kinds of item
+key e
+wait 3
+probe c3825_again state screen
+expect c3825_again == container
+key q
+wait 3
+shot p12-3825-stack-taken
+key Escape
+wait 2
+probe c3825_closed state screen
+expect c3825_closed == game
+probe c3825_after aw_placed container 3825
+pick c3825_left c3825_after before kinds of item
+expect when c3825_kinds > 0 or rolled empty: c3825_left == c3825_kinds-1
+recstop
+
+step 13 the barrel 3826 (barrel_01_pos, the far west group): aimed by its box, its overlay line, opened, a stack taken
+rec a-step13-3826
+# barrel_01_pos 3826: its point is printed by the debug aim
+probe c3826_aim aw_placed container 3826 aim
+expect has c3826_aim Aimed at
+expect has c3826_aim (container 3826): aw_view
+wait 2
+probe c3826_view aw_placed aim
+expect lacks c3826_view overlay none
+expect has c3826_view E: Open
+shot p13-3826-aimed
+key e
+wait 3
+probe c3826_open state screen
+expect c3826_open == container
+shot p13-3826-open
+key Escape
+wait 2
+probe c3826_mid aw_placed container 3826
+pick c3826_kinds c3826_mid before kinds of item
+key e
+wait 3
+probe c3826_again state screen
+expect c3826_again == container
+key q
+wait 3
+shot p13-3826-stack-taken
+key Escape
+wait 2
+probe c3826_closed state screen
+expect c3826_closed == game
+probe c3826_after aw_placed container 3826
+pick c3826_left c3826_after before kinds of item
+expect when c3826_kinds > 0 or rolled empty: c3826_left == c3826_kinds-1
+recstop
+
+step 14 the crate 3827 (crate_01_random_pos, the far west group): aimed by its box, its overlay line, opened, a stack taken
+rec a-step14-3827
+# crate_01_random_pos 3827: its point is printed by the debug aim
+probe c3827_aim aw_placed container 3827 aim
+expect has c3827_aim Aimed at
+expect has c3827_aim (container 3827): aw_view
+wait 2
+probe c3827_view aw_placed aim
+expect lacks c3827_view overlay none
+expect has c3827_view E: Open
+shot p14-3827-aimed
+key e
+wait 3
+probe c3827_open state screen
+expect c3827_open == container
+shot p14-3827-open
+key Escape
+wait 2
+probe c3827_mid aw_placed container 3827
+pick c3827_kinds c3827_mid before kinds of item
+key e
+wait 3
+probe c3827_again state screen
+expect c3827_again == container
+key q
+wait 3
+shot p14-3827-stack-taken
+key Escape
+wait 2
+probe c3827_closed state screen
+expect c3827_closed == game
+probe c3827_after aw_placed container 3827
+pick c3827_left c3827_after before kinds of item
+expect when c3827_kinds > 0 or rolled empty: c3827_left == c3827_kinds-1
+recstop
+
+step 15 the crate 3829 (crate_02_random_pos, the far west group): aimed by its box, its overlay line, opened, a stack taken
+rec a-step15-3829
+# crate_02_random_pos 3829: its point is printed by the debug aim
+probe c3829_aim aw_placed container 3829 aim
+expect has c3829_aim Aimed at
+expect has c3829_aim (container 3829): aw_view
+wait 2
+probe c3829_view aw_placed aim
+expect lacks c3829_view overlay none
+expect has c3829_view E: Open
+shot p15-3829-aimed
+key e
+wait 3
+probe c3829_open state screen
+expect c3829_open == container
+shot p15-3829-open
+key Escape
+wait 2
+probe c3829_mid aw_placed container 3829
+pick c3829_kinds c3829_mid before kinds of item
+key e
+wait 3
+probe c3829_again state screen
+expect c3829_again == container
+key q
+wait 3
+shot p15-3829-stack-taken
+key Escape
+wait 2
+probe c3829_closed state screen
+expect c3829_closed == game
+probe c3829_after aw_placed container 3829
+pick c3829_left c3829_after before kinds of item
+expect when c3829_kinds > 0 or rolled empty: c3829_left == c3829_kinds-1
+recstop
+
+step 16 his crate 3450 from his own stand: the walker aims at it, the use key opens it and a stack is taken
+rec a-step16-3450
+# crate_01_random_pos 3450: global 4754 -56531 1704, local 164.5 -820.75 426; the stand is his (local 182 -835, on the ground)
+cmd aw_view 182 -835 444 140 40
+wait 1
+cmd noclip
+wait 3
+face 164.5 -820.75 426
+wait 1
+probe c3450_stand dbg pos
+boxes
+aimed 3450
+probe c3450_view aw_placed aim
+expect lacks c3450_view overlay none
+expect has c3450_view overlay Crate E: Open
+shot p16-3450-aimed
+key e
+wait 3
+probe c3450_open state screen
+expect c3450_open == container
+shot p16-3450-open
+key Escape
+wait 2
+probe c3450_mid aw_placed container 3450
+pick c3450_kinds c3450_mid before kinds of item
+key e
+wait 3
+probe c3450_again state screen
+expect c3450_again == container
+key q
+wait 3
+shot p16-3450-stack-taken
+key Escape
+wait 2
+probe c3450_closed state screen
+expect c3450_closed == game
+probe c3450_after aw_placed container 3450
+pick c3450_left c3450_after before kinds of item
+expect when c3450_kinds > 0 or rolled empty: c3450_left == c3450_kinds-1
+recstop

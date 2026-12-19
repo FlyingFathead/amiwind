@@ -47,6 +47,9 @@ WEAK edict_t *AW_NPCMeleeTarget(edict_t *p,float drop,float limit,float reach,fl
  * keys through: a fixture with the scene and without keys.c presses nothing (tests/aga_scene_test.c gives the menu the
  * key, as keys.c does) */
 WEAK void Key_Event(int key,qboolean down){(void)key;(void)down;}
+/* REST-BED-RENT-GLOBAL-NOT-READ-75, OWNED-FACTION-RANK-GLOBAL-IGNORED-67: a script global by its name (aw_mwhost.c):
+ * a fixture without the script host has none (the callers read the game state's named value then) */
+WEAK int AW_MwscriptGlobalNamed(const char *name,int32_t *value){(void)name;(void)value;return 0;}
 /* HUD-TEXTS-OVERLAP-67: the frame's one focus (aw_scene.c): a fixture without the scene has none */
 #include "aw_activate.h"
 WEAK aw_focus_aim_t aw_focus_last={-1,-1,-1,-1,-1};
@@ -78,6 +81,23 @@ WEAK int AW_CrimeWerewolfRefuse(const char *what){(void)what;return 0;}
 WEAK int AW_CrimeKilled(struct edict_s *victim,int can_commit){(void)victim;(void)can_commit;return 0;}
 /* The game clock (aw_clock.c): the travel services move it by a ride's hours (aw_scene.c travel_ride). */
 WEAK int AW_ClockAdvance(int milliseconds){(void)milliseconds;return 0;}
+/* TRANSACTIONS-AS-ORIGINAL-75: a paid ride's hours slept (aw_wait.c AW_RestPass), the conversation's barter offer on
+ * the fares (aw_dialwin.c AW_DialTravelOffers: none here, the fares kept) and the followers who come along (aw_mwhost.c
+ * defines the pointer, aw_ambient.c sets it): a fixture without those modules rests nothing and has no company */
+WEAK void AW_RestPass(int hours,int sleeping){(void)hours;(void)sleeping;}
+WEAK int AW_DialTravelOffers(const struct edict_s *e,int *fares,int count){(void)e;(void)fares;(void)count;return 0;}
+WEAK int (*aw_mwscript_followers)(struct edict_s *player,struct edict_s **out,int max);
+/* TRANSACTIONS-AS-ORIGINAL-75: the speakers' gold (aw_mwhost.c AW_MwscriptMerchant*): a fixture without the host
+ * keeps none and every merchant can pay */
+WEAK int AW_MwscriptMerchantRestock(const char *record,unsigned long reference,int barters){(void)record;(void)reference;(void)barters;return 0;}
+WEAK int AW_MwscriptMerchantGold(const char *record,unsigned long reference){(void)record;(void)reference;return 0x7FFFFFFF;}
+WEAK int AW_MwscriptMerchantPaid(const char *record,unsigned long reference,int delta){(void)record;(void)reference;(void)delta;return 1;}
+/* the stolen things offered back to their owner (aw_mwhost.c; TRANSACTIONS-AS-ORIGINAL-75): none here */
+#include "aw_dial.h"
+WEAK int AW_MwscriptStolenFrom(const char *record,unsigned long reference,const char *id){(void)record;(void)reference;(void)id;return 0;}
+WEAK int AW_MwscriptConfiscate(const char *record,unsigned long reference,const aw_dial_ware_t *w,int count){
+    (void)record;(void)reference;(void)w;(void)count;return 0;}
+WEAK int AW_MwscriptGiveSpeakerGold(const char *record,unsigned long reference,int gold){(void)record;(void)reference;(void)gold;return 1;}
 /* The owned-item crosshair cue (view.c defines it; aw_harvest_runtime.c sets it). */
 WEAK int (*aw_crosshair_owned)(void);
 /* The inventory window's armour rating (aw_worldui.c defines it; aw_combat.c sets it, INVENTORY-NO-ARMOR-RATING-61). */
@@ -237,7 +257,57 @@ const char *AW_PlacedPlantHint(int *owned);
 WEAK const char *AW_PlacedPlantHint(int *owned){if(owned)*owned=0;return NULL;}
 WEAK void AW_ConsoleCharacterRed(int x,int y,int c,int red){(void)x;(void)y;(void)c;(void)red;}
 WEAK int AW_PlacedFocus(const char **name,char *weight_line,char *value_line,int line_size,int *owned){(void)name;(void)weight_line;(void)value_line;(void)line_size;(void)owned;return 0;}
+/* FOCUS-BOX-NO-TRAPPED-WORD-75: aw_inventory.c's lock and trap of AW_PlacedFocus's last container and their status
+ * line (aw_scene.c AW_SceneDraw): none */
+int AW_PlacedFocusState(int *level);
+WEAK int AW_PlacedFocusState(int *level){if(level)*level=0;return 0;}
+int AW_FocusStateLine(int flags,int level,char *line,int size);
+WEAK int AW_FocusStateLine(int flags,int level,char *line,int size){(void)flags;(void)level;(void)size;if(line)line[0]=0;return 0;}
 /* DOOR-TRAPS-NOT-SPRUNG-55: aw_inventory.c's lines of a door's box (aw_scene.c AW_SceneDraw): none without it */
+/* PROMPT-KEYS-BOUND-75: aw_textdef.c's key names for the prompts (aw_inventory.c, aw_scene.c, aw_corpse.c,
+ * aw_opening.c, aw_reader.c, aw_cstrip.c, aw_statswin.c, aw_worldui.c, aw_character.c, aw_savemenu.c, aw_security.c):
+ * without it the default keys of config/keymaps.cfg (the real ones: tests/aga_worldui_test.c) */
+const char *AW_TextKeyName(int keynum,char *name,int size);
+const char *AW_TextKeyLabel(const char *command,char *name,int size);
+int AW_TextUsePrompt(const char *word,char *out,int size);
+WEAK const char *AW_TextKeyName(int keynum,char *name,int size){
+    if(!name || size<1)return "";
+    if(keynum==K_TAB)snprintf(name,(size_t)size,"Tab");
+    else if(keynum==K_ENTER)snprintf(name,(size_t)size,"Enter");
+    else if(keynum==K_ESCAPE)snprintf(name,(size_t)size,"Escape");
+    else if(keynum>='a' && keynum<='z')snprintf(name,(size_t)size,"%c",keynum-'a'+'A');
+    else if(keynum>32 && keynum<127)snprintf(name,(size_t)size,"%c",keynum);
+    else name[0]=0;
+    return name;
+}
+WEAK const char *AW_TextKeyLabel(const char *command,char *name,int size){
+    static const char *const keys[][2]={{"+aw_use","E"},{"+attack","Mouse1"},{"aw_inventory","I"},{"aw_stats","P"},
+                                        {"aw_worldmap","M"},{"aw_journal","J"}};
+    int i;
+    if(!command || !name || size<2)return NULL;
+    for(i=0;i<(int)(sizeof(keys)/sizeof(keys[0]));i++)
+        if(!strcmp(command,keys[i][0])){snprintf(name,(size_t)size,"%s",keys[i][1]);return name;}
+    return NULL;
+}
+int AW_TextKeyIs(int keynum,const char *command);
+WEAK int AW_TextKeyIs(int keynum,const char *command){(void)keynum;(void)command;return 0;}
+WEAK int AW_TextUsePrompt(const char *word,char *out,int size){
+    if(!out || size<1)return 0;
+    out[0]=0;
+    if(!word || !*word || 3+strlen(word)>=(size_t)size)return 0;
+    snprintf(out,(size_t)size,"E: %s",word);return 1;
+}
+/* LOCK-TRAP-PROMPT-WORDS-75: aw_security.c's action line of a locked or trapped lock (aw_inventory.c, aw_hinged_door.c,
+ * aw_scene.c): without it no tool is readied and the use key is E, so "E: Unlock" while locked with the key carried,
+ * else "E: " and the use's own word (the rules: tests/aga_security_test.c) */
+int AW_SecurityLockPrompt(int locked,int trapped,int key,const char *word,char *line,int size);
+WEAK int AW_SecurityLockPrompt(int locked,int trapped,int key,const char *word,char *line,int size){
+    const char *s=locked && key?"Unlock":word?word:"";size_t n=strlen(s);
+    (void)trapped;
+    if(!line || size<1)return -1;
+    if(!n || n+4>(size_t)size){line[0]=0;return -1;}
+    memcpy(line,"E: ",3);memcpy(line+3,s,n+1);return locked && key?1:0;
+}
 int AW_DoorFocusLines(int flags,int level,char *lock_line,char *trap_line,int size);
 WEAK int AW_DoorFocusLines(int flags,int level,char *lock_line,char *trap_line,int size){(void)flags;(void)level;(void)size;if(lock_line)lock_line[0]=0;if(trap_line)trap_line[0]=0;return 0;}
 /* and aw_hinged_door.c's door state behind it (dbg door security asks it): nothing locked or trapped without it */
@@ -401,6 +471,15 @@ const char *AW_InventoryItemDoneWord(const aw_inventory_item_t *it);
 WEAK const char *AW_InventoryItemDoneWord(const aw_inventory_item_t *it){(void)it;return "Used";}
 WEAK int (*aw_worldui_cast)(const aw_inventory_item_t *it);
 WEAK void (*aw_inventory_give_spell)(int first);   /* DBG-GIVE-SPELL-67 */
+/* INVISIBILITY-NEVER-BROKEN-75: the places that end an Invisibility (aw_cast.c sets them): NULL in a fixture without
+ * the file that calls it */
+WEAK void (*aw_combat_invisibility_break)(struct edict_s *actor,const char *cause);
+WEAK void (*aw_inventory_invisibility_break)(struct edict_s *actor,const char *cause);
+WEAK void (*aw_alchemy_invisibility_break)(struct edict_s *actor,const char *cause);
+WEAK void (*aw_security_invisibility_break)(struct edict_s *actor,const char *cause);
+WEAK void (*aw_soulgem_invisibility_break)(struct edict_s *actor,const char *cause);
+WEAK void (*aw_scene_invisibility_break)(struct edict_s *actor,const char *cause);   /* the player's activation (gamerules75) */
+WEAK void (*aw_inventory_slot_emptied)(int slot,const char *id);   /* a worn item taken off (aw_inventory.c slot_clear), put on anew (gamerules75) */
 #include "aw_iteminfo.h"
 WEAK int (*aw_worldui_condition)(const char *id,float *condition);
 WEAK int (*aw_worldui_enchant_lines)(const aw_inventory_item_t *it,char *out,int size,short *effects,int max);
@@ -518,6 +597,13 @@ WEAK void (*aw_save_markers_reset)(void);
  * actors without the save writer */
 WEAK void (*aw_save_actor_leave)(struct edict_s *e);
 WEAK void AW_SaveCaptureActor(struct edict_s *e){(void)e;}   /* the released actor's saved row (aw_save.c) */
+/* a save's load waiting for its map, and its list (aw_save.c; LOAD-JOINS-READ-OLD-LIST-REROLL-75): none here */
+WEAK int AW_SaveLoadPending(void){return 0;}
+WEAK struct aw_ledger_s *AW_SaveLoadLedger(void){return 0;}
+/* the actors' AI packages a save keeps (aw_ambient.c; SAVE-PACKAGES-LOAD-READS-64-75): none here */
+#include <stdint.h>
+WEAK int AW_AmbientPackagesHere(uint32_t **list,int *window,int *waiting){*list=0;*window=*waiting=0;return 0;}
+WEAK int AW_AmbientPackagesLast(int *left){if(left)*left=0;return 0;}
 WEAK char *Cmd_Argv(int arg){(void)arg;return "";}
 WEAK int AW_Interior(void){return 0;}
 /* DOOR-ARRIVAL-INSIDE-ACTOR-66 (world.c) in fixtures without it: the body rule's switch (sv_main.c registers it), the
@@ -585,3 +671,21 @@ WEAK int AW_DialResultOrigin(char *topic,int size,long *entry){(void)topic;(void
 WEAK int aw_logtofile_open;
 WEAK void AW_LogToFileFrame(void){}
 WEAK void AW_LogToFileQuit(void){}
+/* DBG-MENUSPEED-75: dbg menudelay's scripted input (aw_menudelay.c): a fixture without it gives every input at once,
+ * as the delay off does, through the same entry points (a fixture without the mouse's entry point moves nothing) */
+#pragma weak IN_AWMouseEvent
+void IN_AWMouseEvent(int dx,int dy);
+WEAK int AW_ScriptKey(int key,int shift,int tag){
+    (void)tag;if(shift)Key_Event(K_SHIFT,true);Key_Event(key,true);Key_Event(key,false);if(shift)Key_Event(K_SHIFT,false);return 1;}
+WEAK int AW_ScriptButton(int key,int down,int tag){(void)tag;Key_Event(key,down?true:false);return 1;}
+WEAK int AW_ScriptMove(int dx,int dy,int tag){(void)tag;if(IN_AWMouseEvent)IN_AWMouseEvent(dx,dy);return 1;}
+WEAK int AW_ScriptCheck(int tag){(void)tag;return 1;}
+/* TOOLKIT-LIVE-TEST-VIEW-73: dbg watchpace's reading pause (the book reader's take and close): none, at once */
+WEAK int AW_ScriptRead(int tag){(void)tag;return 1;}
+WEAK void AW_ScriptOnDone(int tag,void (*fn)(int tag)){(void)tag;(void)fn;}
+WEAK int AW_ScriptBusy(void){return 0;}
+WEAK int AW_ScriptNow(void){return 1;}
+WEAK int AW_MenuDelayMs(void){return 0;}
+WEAK double AW_MenuDelayHeld(void){return 0;}
+/* dbg completegamerestart (aw_intro.c): a fixture without aw_movie.c has no movie to close */
+WEAK void AW_MovieCancel(void){}

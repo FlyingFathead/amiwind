@@ -1,31 +1,34 @@
 #% macro 1
-#% what: From the head of the path at Holamayan's portal down to Vevrana Aryon on the island's dock, the teleport fallback declared: the island has no path grid
+#% what: From the head of the path at Holamayan's portal down to Vevrana Aryon on the island's dock, run: the plateau's edge, down the west slope over the map border, along the water, never a teleport
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport
+#% shortcuts: waypoint
 #% start: in-play
+#% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" global 158952.6 -31630.3 2077.7 ref 185901 object flora_kreshweed_01
+#% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" global 158038.4 -31560.9 1717.8 ref 288336 object flora_stoneflower_01
+#% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" global 156686.2 -35029.4 26.7 ref 185922 object flora_saltrice_01
 #% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" local 4675.5 4994.5 99.3 global 160323.5 -35965.5 99.3 ref 295992 object "vevrana aryon"
 #% expect: map vf2419; health > 0
-#% budget: 900
+#% budget: 7600
 #% last-pass: unrecorded
 #% end
-# DBG-PLAYTHROUGH-73, the main quest's rung 32 (Morrowind.esm). Stage dock: the way back of rung 30's path, from the
-# monastery's door (out at cell 19,-4) down the stone pathway to the dock in cell 19,-5, where Vevrana Aryon (reference
-# 295992) waits. The island has no path grid, so the walk takes the teleport fallback, declared; someone who attacks on
-# the way is fought first.
-echo ladder dock: leg 1 of 1, Vevrana Aryon on Holamayan's dock, reference 295992
-dbg logtofile r32-dock
-until line "goto: done: reached" tries 4
-if hostile
-dbg fightallhostiles once
-waitfor line "killed, " timeout 300
-end
-dbg goto ref 295992 auto path
-waitfor line "goto: done" timeout 600
-end
-waitfor loaded timeout 300
-dbg screenshot arrived
-assert health > 0
+# DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's rung 32 (Morrowind.esm). Stage dock: the way
+# back of rung 30's path (quests/main/seg_holamayan_path), four legs by the run key (quests/main/seg_logged_run_leg:
+# dbg goto ... run path, over the map borders by the game's own handoff, never a teleport), from where the monastery's
+# door sets the player down at dusk (cell 19,-4, inside the open shield) to Vevrana Aryon (reference 295992) on the dock
+# in cell 19,-5: (1) out through the open shield to the kreshweed at the plateau's edge (reference 185901, about 1100
+# units south, under 21 degrees); (2) down to the stoneflower (reference 288336); (3) down the west slope by the coastal
+# stones to the saltrice on the west shore (reference 185922), the steepest stretch about 40 degrees, over the map
+# border into cell 19,-5 (map vf2419) on the way; (4) along the water east to the dock, swum. The straight way from the
+# portal to the dock drops over slopes of 50 to 63 degrees; the island has no path grid, so each leg runs straight
+# toward its mark, flora being the only references a goto targets on that slope. Up to v0.0.74 the stage was one leg
+# of dbg goto's auto way, the teleport fallback declared (its need: the walk across map borders). A leg the run cannot
+# finish ends by name and is tried again (its until), never teleported; someone who attacks on the way is fought first.
+call quests/main/seg_logged_run_leg dock 1 4 185901 "the kreshweed at the plateau's edge, out through the portal's open shield, reference 185901" r32-dock-head
+call quests/main/seg_logged_run_leg dock 2 4 288336 "the stoneflower down from the plateau, reference 288336" r32-dock-slope
+call quests/main/seg_logged_run_leg dock 3 4 185922 "the saltrice on the island's west shore, down the west slope by the coastal stones, over the map border into cell 19,-5, reference 185922" r32-dock-shore
+call quests/main/seg_logged_run_leg dock 4 4 295992 "Vevrana Aryon on Holamayan's dock, along the water from the west shore, reference 295992" r32-dock-vevrana
+assert map vf2419

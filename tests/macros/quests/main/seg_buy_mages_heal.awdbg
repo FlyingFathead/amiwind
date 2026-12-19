@@ -1,0 +1,46 @@
+#% macro 1
+#% what: A Standard Restore Health potion bought on Sharn gra-Muzgob's Barter page in the Balmora Guild of Mages, from her chest, for the way to the Dwemer puzzle box
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75, BARTER-STOCK-OWNED-CONTAINERS-MISSING-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 122.0 -419.0 -181.8 ref 67617 object "sharn gra-muzgob"
+#% expect: map bmmages; item p_restore_health_s >= 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage healbuy of quests/main/chain_to_puzzle_box (rung 2), a buy
+# stage, played: up to v0.0.74 four Standard Restore Health potions were given (seg_arm_axe, give-items). What the
+# masters say (Morrowind.esm): Sharn gra-Muzgob (reference 67617, Balmora, Guild of Mages, trade services potions) owns a
+# chest holding p_restore_health_s x-5 (chest_01_v_potion_h_03, reference 332054, restocking; Standard Restore Health
+# Potion: Restore Health 10 points for 5 s, value 35), which her Barter page offers since a page takes a merchant's
+# owned containers (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75). The guild's street door (reference 41147) is about 300
+# units south of the Fighters Guild's, on the way out of Balmora. One, not four: the gold carried has to last to rung
+# 8's orders, and rung 7 buys the silver war axe the tomb's ghost does not resist (quests/main/seg_buy_silver_axe):
+# 87 + 200 = 287 gold, less about 58 to 62 for the axe, 38 to 41 for this potion and 141 to 149 for the silver war
+# axe (estimates from the records by engine/aga/src/aw_dial.c AW_DialTradePrice at dispositions 30 to 45, not read
+# off a page), leaves 35 to 50, a margin a player keeps before a purchase he cannot redo; a second potion would
+# leave as little as -6. Selling loot first would raise it, but dbg barter has no sell word (status, buy, close). The fight drinks any Restore Health
+# potion carried (engine/aga/src/aw_fight.c: picked by the Restore Health effect); what rung 2 does not drink, rung 7
+# carries into the tomb. The walk to her is on the guild's path grid; dbg barter buy chooses the Barter row and the
+# ware's row with the window's own keys and the page's trade takes the gold (DBG-BARTER-BUY-BY-SCRIPT-75); Goodbye
+# closes the window.
+echo ladder healbuy: a Standard Restore Health potion bought on Sharn gra-Muzgob's Barter page, from her chest, reference 67617
+dbg logtofile r2-healbuy
+waitfor alive "sharn gra-muzgob" timeout 30
+assert map bmmages
+dbg interact ref 67617 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot healbuy-talk
+dbg barter status
+dbg barter buy p_restore_health_s 1
+waitfor line "barter: buy: done: 1 p_restore_health_s " timeout 30
+waitfor item p_restore_health_s >= 1 timeout 10
+dbg screenshot healbuy-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

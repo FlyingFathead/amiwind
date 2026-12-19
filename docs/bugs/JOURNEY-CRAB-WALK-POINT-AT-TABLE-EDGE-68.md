@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
-| Last checked | 22 November 2026, in v0.0.68-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev6 (6 releases); the last look: first noticed, 22 November 2026. Its last fix step: shipped, v0.0.68-dev7 (951a01b5), 23 November 2026. |
+| Status | Fixed, since 19 December 2026, in v0.0.75-dev3 |
+| Last checked | 18 December 2026, in v0.0.75-dev1, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d), 18 December 2026. |
 | Filed | By the developer, on 22 November 2026, time not recorded, in v0.0.68-dev7 |
-| Closed | Not closed |
-| Where | Census and Excise Office, the back room's table (the opening journey's second step) |
+| Closed | By the developer, on 19 December 2026 at 01:15 UTC, in v0.0.75-dev3; approved by the maintainer; fixed (15b584d, gate 12482) |
+| Where | Census and Excise Office, the back room's table (the opening journey's second step); reproduced by the automated run of the macro routes/journey_opening (tests/sessions/journey_opening.txt, the step at line 272; page docs/MACROS.md) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 22 November 2026, in v0.0.68-dev6 |
 | Reproduction | unknown |
 | Duplicate of | no |
-| Persists in | v0.0.68-dev6 (last seen) |
+| Persists in | fixed in v0.0.68-dev7 |
 | Severity | low: the opening journey stops in its second step in some runs; nothing changes for a player |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | Interiors (`interiors`) |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev7 (951a01b5) | 2026-11-22 | gate 12482 | The journey's walk to the crab meat now ends north of the back-room table's edge, where the table cannot stop the player outside the walk's reach; not yet run in a session. |
 | shipped | the v0.0.68-dev7 build | v0.0.68-dev7 (951a01b5) | 2026-11-23 | the delivered build holds the commit (the planning item's shipped list) | the fix is in a numbered build; not yet confirmed by a play check |
+| confirmed in play | a scripted test session | v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d) | 2026-12-18 | The macro routes/journey_opening on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: the walk to the crab meat in the census office's back room reaches its point beside the table at once, and the crab meat is taken from there. The journey passed 50 of 50 checks; stills and a clip in the gallery. | The fix of v0.0.68-dev7 seen working in play on the current image. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-22: reported in v0.0.68-dev6
 - 2026-11-22: fixed in source: a gated commit, v0.0.68-dev7 (951a01b5); gate 12482: The journey's walk to the crab meat now ends north of the back-room table's edge, where the table cannot stop the player outside the walk's reach; not yet run in a session.
 - 2026-11-23: shipped: the v0.0.68-dev7 build, v0.0.68-dev7 (951a01b5); the delivered build holds the commit (the planning item's shipped list): the fix is in a numbered build; not yet confirmed by a play check
+- 2026-12-18: confirmed in play: a scripted test session, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d); The macro routes/journey_opening on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: the walk to the crab meat in the census office's back room reaches its point beside the table at once, and the crab meat is taken from there. The journey passed 50 of 50 checks; stills and a clip in the gallery.: The fix of v0.0.68-dev7 seen working in play on the current image.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -213,6 +215,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [SESSION-STALL-CENSUS-QUICKSTART-58](SESSION-STALL-CENSUS-QUICKSTART-58.md): On the v0.0.58-dev6 image a session that quick-starts into the Census and Excise Office at 135 172 64 stalls before its first still: the runner reports game stalled with the game clock frozen at 23.23 s
 - [SESSION-STALL-EMPTY-STATE-READ-67](SESSION-STALL-EMPTY-STATE-READ-67.md): A scripted test session ends as a game stall when one read of the game's state comes back empty, although the game runs on
 - [SESSION-WAIT-FRACTION-KILLS-RUN-74](SESSION-WAIT-FRACTION-KILLS-RUN-74.md): The emulator session runner accepts a fractional wait, then stops at it mid-run and still reports success
+- [SESSION-WAITFOR-SCREEN-STALE-STATE-75](SESSION-WAITFOR-SCREEN-STALE-STATE-75.md): A scripted session's wait for the game screen can pass on a state written before its last key press
 - [SESSION-WAYPOINT-SAVE-LOST-NO-SAVES-OUT-74](SESSION-WAYPOINT-SAVE-LOST-NO-SAVES-OUT-74.md): A scripted emulator session that writes a waypoint save can end without keeping it
 - [SMOKE-DELIVERY-OLD-COPY-58](SMOKE-DELIVERY-OLD-COPY-58.md): The playtest delivery ran an old copy of the boot smoke: the v0.0.58 release smoke failed four times on a working image
 - [SMOKE-END-CONSOLE-TOGGLE-OUTSIDE-PLAY-64](SMOKE-END-CONSOLE-TOGGLE-OUTSIDE-PLAY-64.md): A scripted session whose last step closes the console is judged as ended outside play while the game is in play

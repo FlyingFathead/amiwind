@@ -1,0 +1,46 @@
+#% macro 1
+#% what: Balmora's silt strider to Ald-ruhn: the caravaner Selvil Sareloth's Travel row, the gold read before and after, the fare, the hours and the arrival
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" local -186.7 -1501.0 274.3 global -21226.6 -18292.2 1097.3 ref 270749 object "selvil sareloth"
+#% place: map vf0801 exterior base cell "-3,6" region "Ashlands Region" global -17642.6 54699.1 2865.9 object "the ride's arrival at Ald-ruhn's silt strider"
+#% expect: map vf0801; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the ride of quests/main/seg_strider_to_aldruhn on its own, for the rungs whose
+# every leg keeps its own console log (the walk to the caravaner is their own logged leg). Stage strider, a service
+# step: the gold read (player->getitemcount gold_001), Selvil Sareloth's Travel row clicked in the conversation (dbg
+# autodialogue guided service:travel), the menu's own row to Ald-ruhn ridden by its keys (dbg travel ride ald-ruhn: his
+# travel record DODT -17642.6 54699.1 2865.9, Ald-ruhn, cell -3,6, on the open world's map vf0801, which the
+# v0.0.75-dev2 build gives that cell: 18 gold from his own place before the barter, 4 hours), the fare taken, the clock
+# moved by the hours, the fade and the arrival; then the gold read again, lower by the fare (DBG-TRAVEL-SERVICE-75).
+echo ladder strider: Selvil Sareloth's silt strider to Ald-ruhn by his Travel service, the gold read before and after the ride
+waitfor alive "selvil sareloth" timeout 30
+assert map balmora
+player->getitemcount gold_001
+dbg interact ref 270749 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+assert screen dialogue
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: row 1: " timeout 5
+dbg screenshot travel-menu
+dbg travel ride ald-ruhn
+waitfor line "travel: ride: done: " timeout 10
+waitfor loaded timeout 300
+waitfor map vf0801 timeout 300
+player->getitemcount gold_001
+dbg screenshot arrived
+dbg time
+assert health > 0

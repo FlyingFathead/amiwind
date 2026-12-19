@@ -1,0 +1,45 @@
+#% macro 1
+#% what: The iron battle axe bought on Thorek's Barter page in The Razor Hole, Balmora, off his shelf, for the bandits beside the Dwemer puzzle box
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75, BARTER-STOCK-OWNED-CONTAINERS-MISSING-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map bmrazorhole interior base cell "Balmora, The Razor Hole" local 102.4 39.4 -61.4 ref 67598 object "thorek"
+#% place: map bmrazorhole interior base cell "Balmora, The Razor Hole" local 114.7 -14.8 -29.4 ref 56466 object "iron battle axe"
+#% expect: map bmrazorhole; item "iron battle axe" >= 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage axebuy of quests/main/chain_to_puzzle_box (rung 2), a buy
+# stage, played: up to v0.0.74 the iron battle axe was given (seg_arm_axe, give-items). What the masters say
+# (Morrowind.esm): Thorek (reference 67598, Balmora, The Razor Hole, trade services weapons, armor and repair) owns an iron
+# battle axe on his shelf (reference 56466, WEAP iron battle axe: two-handed, value 50, weight 30), a placed thing he
+# owns, which his Barter page offers (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75: OpenMW 0.53 tradewindow.cpp 214,
+# getItemsOwnedBy). The other iron battle axe on rung 2's way is in Arrille's crate in Seyda Neen (reference 331576),
+# where the character has only the 87 gold of the census office; The Razor Hole's street door (reference 32815) is in
+# the same cell as the Fighters Guild's (-3,-2), about 1800 units north-west of it, and the character has Caius's 200
+# by then. The price the page asks is the original's (engine/aga/src/aw_dial.c AW_DialTradePrice): about 60 gold for
+# Hors (Mercantile 5, Luck 40, Personality 30, disposition about 40) against Thorek's Mercantile 25 (an estimate from
+# the records, not read off a page). The walk to him is on the shop's path grid (12 points); dbg barter buy chooses the Barter
+# row and the ware's row with the window's own keys and the page's trade takes the gold (DBG-BARTER-BUY-BY-SCRIPT-75);
+# Goodbye closes the window. The axe is equipped and readied after the potions (stage arm, seg_arm_axe), so the shops
+# see no weapon drawn (fDispWeaponDrawn).
+echo ladder axebuy: the iron battle axe bought on Thorek's Barter page in The Razor Hole, off his shelf, reference 67598
+dbg logtofile r2-axebuy
+waitfor alive "thorek" timeout 30
+assert map bmrazorhole
+dbg interact ref 67598 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot axebuy-talk
+dbg barter status
+dbg barter buy "iron battle axe" 1
+waitfor line "barter: buy: done: 1 iron battle axe " timeout 30
+waitfor item "iron battle axe" >= 1 timeout 10
+dbg screenshot axebuy-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

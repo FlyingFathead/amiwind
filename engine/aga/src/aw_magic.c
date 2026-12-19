@@ -84,6 +84,13 @@ static sfx_t *sounds[AW_MAGIC_EFFECTS][AW_MAGIC_PHASES];
 /* the bubbles' other copies (shell_model): [shape][fine], the egg's 32-pixel one is the phase sprite itself */
 static model_t *shell_models[AW_MAGIC_EFFECTS][AW_MAGIC_SHAPES][2];
 static unsigned char shell_tried[AW_MAGIC_EFFECTS][AW_MAGIC_SHAPES][2];
+/* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: each effect's rings sprite (ring_model) and what the last frame drew of them
+ * (dbg cast: the Rings line) */
+static model_t *ring_models[AW_MAGIC_EFFECTS];
+static unsigned char ring_tried[AW_MAGIC_EFFECTS];
+static unsigned long frame_rings;
+static int ring_last_fx=-1;
+static float ring_last_low,ring_last_high,ring_last_size[AW_MAGIC_RINGS];
 static cast_t casts[CASTS];
 static double last_time;
 static model_t *last_world;
@@ -147,6 +154,7 @@ static int load_table(void) {
     palette_ramps();
     memset(sprites,0,sizeof(sprites));memset(sounds,0,sizeof(sounds));
     memset(shell_models,0,sizeof(shell_models));memset(shell_tried,0,sizeof(shell_tried));
+    memset(ring_models,0,sizeof(ring_models));memset(ring_tried,0,sizeof(ring_tried));
     table_state=1;return 1;
 }
 static model_t *sprite_of(int fx,int phase) {
@@ -318,6 +326,45 @@ static float shell_place(const cast_t *c,int n,const vec3_t feet,float height,in
     at[2]=f.mid;
     size=bub->present && bub->sprite_size*f.height/STD_HEIGHT>f.height*1.15f?bub->sprite_size*f.height/STD_HEIGHT:f.height*1.15f;
     return own?size*.8f:size;
+}
+/* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: the effect's rings sprite (aw_magic_rings_t), NULL when it has none or the
+ * image lacks the file */
+static model_t *ring_model(int fx) {
+    aw_magic_rings_t *r=&table->fx[fx].rings;FILE *f=NULL;model_t *m;   /* not const: COM_FOpenFile, Mod_ForName */
+    if(r->bands<=0 || !r->sprite[0])return NULL;
+    if(ring_tried[fx])return ring_models[fx];
+    ring_tried[fx]=1;
+    COM_FOpenFile(r->sprite,&f);
+    if(!f)return NULL;
+    fclose(f);
+    m=Mod_ForName(r->sprite,false);
+    ring_models[fx]=m && m->type==mod_sprite?m:NULL;
+    return ring_models[fx];
+}
+/* The rings of a looping effect on the character N (FEET and HEIGHT the cast's record of it when N is gone), T seconds
+ * into their LENGTH: every band lying flat at its own height under the feet, as OpenMW's addEffect places the looping
+ * hit model at the actor's root at the actor's scale (shell_frame: the race's height, a creature's fit), full until
+ * the last SHELL_END seconds fade them. The renderer draws an oriented sprite only from the side its face looks away
+ * from (r_sprite.c R_SetupAndDrawSprite), so each band faces down when the eye is above it and up when below. */
+static void rings_at(const cast_t *c,int n,const vec3_t feet,float height,float t,float length) {
+    const aw_magic_rings_t *r=&table->fx[c->fx].rings;shell_frame_t f;model_t *m;entity_t *e;vec3_t at;
+    int b,fade;float px;
+    if(r->bands<=0 || !(length>0) || t>length || !(m=ring_model(c->fx)))return;
+    shell_frame(n,feet,height,&f);
+    fade=t>length-SHELL_END?2+(t>length-SHELL_END*.5f):0;
+    px=m->maxs[0]-m->mins[0]>1?m->maxs[0]-m->mins[0]:AW_MAGIC_SPRITE_PIXELS;
+    for(b=0;b<r->bands;b++){
+        at[0]=f.x;at[1]=f.y;at[2]=AW_MagicRingZ(f.feet,f.lift,f.k,r->z[b]);
+        if(!(e=CL_NewTempEntity())){dropped_sprites++;continue;}
+        e->model=m;VectorCopy(at,e->origin);e->frame=AW_MagicRingFrame(b,fade);
+        e->angles[0]=r_refdef.vieworg[2]>=at[2]?90:-90;
+        e->aw_sprite_scale=r->size[b]*f.k/px;
+        frame_sprites++;frame_rings++;
+        if(b==0 || f.feet-at[2]>ring_last_low)ring_last_low=f.feet-at[2];
+        if(b==0 || f.feet-at[2]<ring_last_high)ring_last_high=f.feet-at[2];
+        ring_last_size[b]=r->size[b]*f.k;
+    }
+    ring_last_fx=c->fx;
 }
 /* The shell at CENTRE, SIZE map units wide, around a body HEIGHT tall. OWN: the player himself (seen from behind): a
  * frame fainter and the finer copy */
@@ -584,12 +631,16 @@ static void update_cast(cast_t *c,int slot,float t0,float t1) {
             float len=hit_hold(c),body,wide;vec3_t feet,now;
             edict_t *t=c->target>0 && c->target<sv.num_edicts?EDICT_NUM(c->target):NULL;
             int own=t && t==sv_player;
+            /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: an effect with its own rings loops them for the duration; its
+             * egg passes with the hit's moment, as a spell without a duration's (MAGIC-SHELL-EGG-STYLE-67 kept) */
+            int ringed=fx->rings.bands>0 && c->duration>0;
             if(t && t->free)t=NULL;
             VectorCopy(c->hit,feet);feet[2]-=c->hit_height*.5f;   /* the landing's record when the target is gone */
+            if(ringed)rings_at(c,t?c->target:0,feet,c->hit_height,la1,len);
             /* the player's own shell: seen from his eyes or from behind, decided every frame (a held shell that
              * landed in first person showed its veil in third person too, MAGIC-SHELL-EGG-STYLE-67) */
             if(own && !chase_active.value){
-                if(c->duration>0 && fx->phase[AW_MAGIC_BUBBLE].present && la1<=len){
+                if(!ringed && c->duration>0 && fx->phase[AW_MAGIC_BUBBLE].present && la1<=len){
                     /* the tint of the effect's colour, full until the shell's end fades it (VIEW_TINT) */
                     int p=(int)(VIEW_TINT*(len-la1<SHELL_END?(len-la1)/SHELL_END:1));
                     if(view_look()==VIEW_TINTED && p>tint_percent){
@@ -598,9 +649,10 @@ static void update_cast(cast_t *c,int slot,float t0,float t1) {
                 }
             }else{
                 wide=shell_place(c,t?c->target:0,feet,c->hit_height,c->shape>=0?c->shape:shell_default(),own,now,&body);
-                orb_at(c,now,wide,body,la1,len,c->duration>0,own);
+                if(ringed)orb_at(c,now,wide,body,la1,fx->phase[AW_MAGIC_BUBBLE].length,0,own);
+                else orb_at(c,now,wide,body,la1,len,c->duration>0,own);
             }
-            if(own && !chase_active.value && view_look()==VIEW_VEILED && c->duration>0 && sv_player &&
+            if(own && !ringed && !chase_active.value && view_look()==VIEW_VEILED && c->duration>0 && sv_player &&
                fx->phase[AW_MAGIC_BUBBLE].present && la1<=len){
                 vec3_t eye,fw,rt,upv;
                 /* before the eye the client draws from (r_refdef.vieworg, cl.viewangles): vpn is only the last
@@ -664,7 +716,7 @@ void AW_MagicUpdate(void) {
     dt=(float)(cl.time-last_time);last_time=cl.time;
     if(!(dt>0))return;
     if(dt>.25f)dt=.25f;
-    frame_dt=dt;t=Sys_FloatTime();frame_particles=frame_sprites=0;
+    frame_dt=dt;t=Sys_FloatTime();frame_particles=frame_sprites=frame_rings=0;
     for(i=0;i<CASTS;i++)if(casts[i].used){
         float t1=(float)(cl.time-casts[i].start),t0=t1-dt;
         if(t0<0)t0=-1;   /* the first frame takes everything that starts at 0 */
@@ -718,6 +770,14 @@ static void status(void) {
                view_look()==VIEW_TINTED?"tint (the default)":"veil",look_starts,look_releases,look_fails);
     Con_Printf("Hit looks of landed effects (a trap, a potion, a strike, a spell): %lu shown, %lu shown by the cast's own look\n",
                hit_looks,hit_covered);
+    /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: the looping rings the last frame drew (rings_at) */
+    if(frame_rings && ring_last_fx>=0 && table_state>0){
+        const aw_magic_rings_t *r=&table->fx[ring_last_fx].rings;int b;
+        Con_Printf("Rings: %lu band(s) of %s drawn last frame, flat under the feet, %.1f to %.1f map units below them, widths",
+                   frame_rings,table->fx[ring_last_fx].name,ring_last_high,ring_last_low);
+        for(b=0;b<r->bands && b<AW_MAGIC_RINGS;b++)Con_Printf(" %.1f",ring_last_size[b]);
+        Con_Printf("\n");
+    }else Con_Printf("Rings: none drawn last frame\n");
     Con_Printf("Doors used through Telekinesis glowed: %lu, %lu particles\n",glows,glow_particles);   /* TELEKINESIS-EFFECT-73 */
     /* ENCHANTING-61 */
     Con_Printf("The soul trap's look (VFX_Soul_Trap): %s; %lu shown, %lu trapped souls with no look in the table\n",

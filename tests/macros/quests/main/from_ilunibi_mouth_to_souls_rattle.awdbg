@@ -3,9 +3,9 @@
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: teleport-assisted
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: save ilunibi_mouth from quests/main/from_raesa_report_to_ilunibi_mouth
 #% place: map rie27652d0e2 interior base cell "Ilunibi, Carcass of the Saint" local -68.0 -842.0 828.0 ref 380133 object "door_cavern_doors10"
 #% place: map rif29f92c26d interior base cell "Ilunibi, Marowak's Spine" local 2146.0 2235.0 320.0 ref 380366 object "door_cavern_doors10"
@@ -18,8 +18,10 @@
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 21 (Morrowind.esm, quest A2_2_6thHouse holds at 10). It
 # starts from the save ilunibi_mouth that quests/main/from_raesa_report_to_ilunibi_mouth leaves (the harness loads it
-# first: tests/macros/README.md, "Running one"). The stages: start (seg_from_ilunibi_mouth); caves, three legs on foot,
-# each walked over its room's path grid with the attackers fought on the way, then its load door used
+# first: tests/macros/README.md, "Running one"). The stages: start (seg_from_ilunibi_mouth); the Restore Health bought
+# in rung 20 carried (since v0.0.75 all of the Ald-ruhn Temple healers' stock, their records and Folvys Andalor's chest;
+# up to then a kit, seg_ilunibi_kit, gave thirty, since the v0.0.75-dev2 run died in Marowak's Spine); caves, three legs
+# on foot, each walked over its room's path grid with the attackers fought on the way, then its load door used
 # (seg_walked_door_leg): the Carcass of the Saint to Marowak's Spine (door 380133, 9788 units of path grid from the
 # arrival), Marowak's Spine to the Blackened Heart (door 380366, 14267 units), the Blackened Heart to Soul's Rattle
 # (door 379836, 9907 units); no teleport (the stage's walk_from 1), and at least one of the rooms' own sleepers or

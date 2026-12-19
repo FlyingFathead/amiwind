@@ -1,0 +1,29 @@
+#% macro 1
+#% what: The start of an entry from the waypoint save prophecies_told: in the Wise Woman's yurt of the Urshilaku camp, A2_6_Incarnate 1, the copies from Holamayan carried, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save prophecies_told from quests/main/from_ebonheart_back_to_prophecies_told
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 92.3 242.1 -154.6 ref 130071 object "nibani maesa"
+#% expect: map rieaf921f000; journal A2_6_Incarnate = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 34 (Morrowind.esm). The waypoint save prophecies_told was written beside
+# Nibani Maesa after the lost prophecies were told to her (rung 33). The level is read, not asserted.
+echo ladder start: from the waypoint save prophecies_told in the Wise Woman's yurt of the Urshilaku camp
+dbg logtofile r34-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map rieaf921f000
+assert journal A2_4_MiloGone = 50
+assert journal A2_6_Incarnate = 1
+assert item bk_thelostprophecy = 1
+assert health > 0
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

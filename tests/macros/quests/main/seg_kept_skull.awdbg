@@ -18,10 +18,8 @@
 # the waypoint save llevule_skull (slot 0 of the run's character). Not checked from a macro: the journal book's own
 # pages (aw_journal opens the book, and only a key closes it again).
 echo ladder skullkept: the journal over a quicksave and its load with the skull, the waypoint save llevule_skull
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 assert map ri8c361151ce
 assert journal A1_1_FindSpymaster = 18

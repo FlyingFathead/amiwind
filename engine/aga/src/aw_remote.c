@@ -45,6 +45,11 @@ static long command_files;
  * stats is "window"; the container window over the game is "container"); with none, game / menu / message by
  * key_dest. */
 static unsigned long ticks;
+/* TOOLKIT-LIVE-TEST-VIEW-73: the state file's pace line, "pace ON MS": dbg watchpace on (1, aw_watchpace.c sets it) and
+ * dbg menudelay's milliseconds. Neither is saved (a load and New Game set them off), so the session runner's watch
+ * profile (tools/engine_smoke.py --watch) reads them here and sends them again */
+int aw_remote_watch;
+int AW_MenuDelayMs(void);   /* aw_menudelay.c (a fixture without it: 0) */
 int AW_DialWindowActive(void);int AW_LevelupBoxActive(void);int AW_MsgBoxActive(void);
 int AW_ListBoxActive(void);int AW_QuickCharActive(void);int AW_CharacterActive(void);int AW_SaveMenuActive(void);
 static const char *screen_name(void)
@@ -176,6 +181,7 @@ static void write_state(void)
     fprintf(f,"scene %s\n",AW_SceneName());
     fprintf(f,"local %s %s %s\n",fixed(a,r_refdef.vieworg[0],0),fixed(b,r_refdef.vieworg[1],0),fixed(c,r_refdef.vieworg[2],0));
     fprintf(f,"angles %s %s\n",fixed(a,cl.viewangles[PITCH],1),fixed(b,cl.viewangles[YAW],1));
+    fprintf(f,"pace %d %d\n",aw_remote_watch,AW_MenuDelayMs());
     if(have_global)fprintf(f,"global %s %s %s\n",fixed(a,global[0],0),fixed(b,global[1],0),fixed(c,global[2],0));
     if(AW_ClockEnsure()){AW_ClockDate(&year,&month,&day,&hour,&minute);fprintf(f,"time %02d:%02d\nday %d %d %d\n",hour,minute,day,month,year);}
     fprintf(f,"daynight %s\n",AW_DayNightFrozen()?"off":"on");

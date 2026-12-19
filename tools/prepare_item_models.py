@@ -7,7 +7,9 @@ A build stage of its own (builder step item-models, after the census for its pal
 inventory catalogues (tools/prepare_inventory.py source_items: weapons, armour, clothing, potions, ingredients,
 books, misc items, keys, gold, tools, carried lights) names a mesh; each distinct mesh is converted once
 (npc_items.item_model) on every core, and the converted file is squeezed: the skin is cut to the rows and
-columns its texture coordinates reach (the model's only large part). The output is
+columns its texture coordinates reach (the model's only large part). A lockpick's or probe's mesh (HELD_TOOL_KINDS)
+is converted as a held tool (npc_items.held_tool_model: at least the held items' thickness across its length both
+ways, PICKPROBE-HELD-MODEL-70) and the stage stops on one that is not (check_held_tools). The output is
 
   id1/progs/items/m<16 hex>.mdl   one per mesh (the name is the SHA-256 of the mesh key)
   id1/progs/items/models.awt      the table: "AWT1 <rows>" then one "<mesh key>\t<payload path>" line per mesh
@@ -50,6 +52,11 @@ PLACED_MODELS = 96
 PLACED_ROW = 48
 PLACED_ROWS = 1024          # per key: the engine's focus table (aw_inventory.c FOCUS_ROWS)
 SCALE_ONE = 1 << 12         # u16 scale in twelve fraction bits (TES3 XSCL is 0.5 to 2.0)
+# PICKPROBE-HELD-MODEL-70: the record kinds whose item is held in the right hand as a tool (the original's PickProbe
+# weapon type, OpenMW 0.51 weapontype.cpp getActiveWeapon): a lockpick and a probe. The engine draws their model on the
+# weapon bone in both views (aw_hand_models.c, aw_view.c), so it is converted to the held items' thickness
+# (npc_items.held_tool_model) and the stage refuses one thinner (check_held_tools).
+HELD_TOOL_KINDS = ('LOCK', 'PROB')
 _STATE = {}
 
 
@@ -83,9 +90,16 @@ def squeeze(raw):
     return bytes(head) + cut + raw[uv_at:]
 
 
+def converter(tool):
+    """The conversion of a mesh: a lockpick's or probe's (TOOL, HELD_TOOL_KINDS) npc_items.held_tool_model, any other
+    item's npc_items.item_model."""
+    from npc_items import held_tool_model, item_model
+    return held_tool_model if tool else item_model
+
+
 def _convert(task):
-    """Pool worker: (key, raw squeezed model or None, size before, error)."""
-    data, key, mesh, palette = task
+    """Pool worker: (key, raw squeezed model or None, size before, error). TOOL: the mesh of a lockpick or probe."""
+    data, key, mesh, palette, tool = task
     if _STATE.get('data') != data:
         from npc_geometry import Assets
         from mwad.audit import BSA
@@ -94,25 +108,78 @@ def _convert(task):
         from prepare_scenery import nif_reader
         _STATE.clear()
         _STATE.update(data=data, nif=nif_reader(), assets=Assets(Path(data), BSA(child_ci(Path(data), 'Morrowind.bsa'))))
-    from npc_items import item_model
     try:
-        raw = item_model(_STATE['assets'], {'slot': 25, 'id': key, 'mesh': mesh, 'attach': '', 'filter': ''},
-                         palette, _STATE['nif'])
+        raw = converter(tool)(_STATE['assets'], {'slot': 25, 'id': key, 'mesh': mesh, 'attach': '', 'filter': ''},
+                              palette, _STATE['nif'])
     except (ValueError, KeyError, OSError, IndexError) as error:
         return key, None, 0, str(error)[:200]
     return key, squeeze(raw), len(raw), None
 
 
-def meshes(data):
-    """{mesh key: original mesh path} of every item the inventory catalogues."""
-    from prepare_inventory import source_items, mesh_key
-    items = source_items(data)[0]
+def meshes(data, tools=None):
+    """{mesh key: original mesh path} of every item the inventory catalogues; TOOLS (a set, when given) gets the keys of
+    the meshes a lockpick or probe names (catalogue_meshes)."""
+    from prepare_inventory import source_items
+    return catalogue_meshes(source_items(data)[0], tools)
+
+
+def catalogue_meshes(items, tools=None):
+    """{mesh key: original mesh path} of ITEMS (prepare_inventory.source_items rows); TOOLS (a set, when given) gets the
+    keys of the meshes a record of HELD_TOOL_KINDS names (PICKPROBE-HELD-MODEL-70: held in the right hand)."""
+    from prepare_inventory import mesh_key
     out = {}
     for identifier in sorted(items):
         mesh = items[identifier]['source_model']
         if mesh:
-            out.setdefault(mesh_key(mesh), mesh)
+            key = mesh_key(mesh)
+            out.setdefault(key, mesh)
+            if tools is not None and items[identifier].get('kind') in HELD_TOOL_KINDS:
+                tools.add(key)
     return out
+
+
+def model_extent(raw):
+    """(x, y, z) extent in game units of an alias model's first frame (IDPO version 6, single skins, a simple frame
+    first): what the engine draws, after the byte encoding."""
+    if raw[:4] != b'IDPO' or struct.unpack_from('<i', raw, 4)[0] != 6:
+        raise ValueError('Not an alias model')
+    scale = struct.unpack_from('<3f', raw, 8)
+    numskins, w, h, nv, nt, nf = struct.unpack_from('<6i', raw, 48)
+    at = 84
+    for _ in range(numskins):
+        if struct.unpack_from('<i', raw, at)[0] != 0:
+            raise ValueError('A skin group: not read here')
+        at += 4 + w * h
+    at += 12 * nv + 16 * nt
+    if nf < 1 or struct.unpack_from('<i', raw, at)[0] != 0:
+        raise ValueError('No simple first frame')
+    at += 4 + 8 + 16
+    if len(raw) < at + 4 * nv:
+        raise ValueError('A short alias model')
+    verts = [raw[at + 4 * i:at + 4 * i + 3] for i in range(nv)]
+    return tuple((max(v[k] for v in verts) - min(v[k] for v in verts)) * scale[k] for k in range(3))
+
+
+def check_held_tools(results, tools, minimum):
+    """PICKPROBE-HELD-MODEL-70: the stage's verdict on the held tools' models, as the engine reads them: every axis but
+    the longest at least MINIMUM game units (less one byte step of that axis, the encoding's rounding); [] when every one
+    passes, else one line per model that does not (its extents). A tool mesh that did not convert is listed by the
+    receipt's held rows, not here. MINIMUM 0 (AMIWIND_ITEM_MIN_THICKNESS=0, the authored thickness): nothing to check."""
+    failures = []
+    if minimum <= 0:
+        return failures
+    for key in sorted(tools):
+        raw = results.get(key, (None,))[0]
+        if raw is None:
+            continue
+        extent = model_extent(raw)
+        step = struct.unpack_from('<3f', raw, 8)
+        longest = max(range(3), key=lambda k: extent[k])
+        thin = [k for k in range(3) if k != longest and extent[k] < minimum - step[k] - 1e-6]
+        if thin:
+            failures.append('%s: %s game units across (less than %g)' % (
+                key, ' x '.join('%.2f' % extent[k] for k in range(3) if k != longest), minimum))
+    return failures
 
 
 def build(data_files, palette, out, jobs=None, presented=None):
@@ -124,17 +191,20 @@ def build(data_files, palette, out, jobs=None, presented=None):
     if len(palette) != 768:
         raise ValueError('Expected the 256-colour game palette')
     out = Path(out)
-    wanted = meshes(data)
+    tools = set()
+    wanted = meshes(data, tools)
     game = pass_cache.game_data_digest()
     cache = pass_cache.PassCache.open('item-models', {'palette': hashlib.sha256(palette).hexdigest(), 'form': 1},
                                       (str(Path(__file__).resolve()), '_convert')) if game else None
     results, tasks = {}, []
+    # a lockpick's or probe's mesh is converted as a held tool (PICKPROBE-HELD-MODEL-70): its own key
+    unit = lambda key: pass_cache.input_digest([game, key, 'held-tool'] if key in tools else [game, key])
     for key, mesh in sorted(wanted.items()):
-        found = cache.load(pass_cache.input_digest([game, key])) if cache else None
+        found = cache.load(unit(key)) if cache else None
         if found is not None and found[1] is not None:
             results[key] = (found[1], found[0].get('before', len(found[1])), None)
         else:
-            tasks.append((str(data), key, mesh, palette))
+            tasks.append((str(data), key, mesh, palette, key in tools))
     start = time.time()
     print('[item-models] %d meshes: %d from the cache, %d to convert on %s workers' % (
         len(wanted), len(results), len(tasks), jobs or 'all'), flush=True)
@@ -143,7 +213,14 @@ def build(data_files, palette, out, jobs=None, presented=None):
             print('[item-models] converted %d/%d (%.0f s)' % (done, len(tasks), time.time() - start), flush=True)
         results[key] = (raw, before, error)
         if cache and raw is not None:
-            cache.store(pass_cache.input_digest([game, key]), {'before': before}, raw)
+            cache.store(unit(key), {'before': before}, raw)
+    # PICKPROBE-HELD-MODEL-70: a held tool thinner across than the held items' thickness is drawn as no span in the
+    # hand; the stage stops on it (the decoded model, as the engine reads it), it never ships it
+    from npc_items import item_min_thickness
+    thin = check_held_tools(results, tools, item_min_thickness())
+    if thin:
+        raise ValueError('Held tool models thinner than the held items\' thickness (PICKPROBE-HELD-MODEL-70): '
+                         + '; '.join(thin))
     folder = out / 'id1/progs/items'
     folder.mkdir(parents=True, exist_ok=True)
     rows, receipt = [], {'models': {}, 'held': {}}
@@ -167,6 +244,8 @@ def build(data_files, palette, out, jobs=None, presented=None):
               receipt['placed']['rows'], receipt['placed']['rooms'], receipt['placed']['exterior_cells'],
               receipt['placed']['distinct_models'], receipt['placed']['most_models_room'],
               receipt['placed']['most_models_outdoors'], PLACED_MODELS), flush=True)
+    receipt['held_tools'] = {key: [round(v, 2) for v in model_extent(results[key][0])]
+                             for key in sorted(tools) if results.get(key, (None,))[0] is not None}
     receipt.update(meshes=len(wanted), converted=len(rows), table=TABLE,
                    palette_sha256=hashlib.sha256(palette).hexdigest(),
                    table_sha256=hashlib.sha256(table).hexdigest(),

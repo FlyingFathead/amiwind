@@ -2,41 +2,33 @@
 #% what: To Raesa Pullia, Champion of Fort Buckmoth: the patrol's fate, the cave the locals call Ilunibi near Gnaar Mok, and the Sixth House priest Dagoth Gares who spared one trooper
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map rib1fd0c30b5 interior base cell "Buckmoth Legion Fort, Interior" local 1.3 503.9 -121.0 ref 352879 object "raesa pullia"
+#% place: map rib1fd0c30b5 interior base cell "Buckmoth Legion Fort, Interior" local 0.3 126.0 -30.2 ref 352879 object "raesa pullia"
 #% expect: journal A2_2_6thHouse = 10; health > 0
 #% budget: 1200
 #% last-pass: unrecorded
 #% end
-# DBG-PLAYTHROUGH-73, the main quest's rung 19 (Morrowind.esm, quest A2_2_6thHouse). Stage buckmoth: one leg from
-# Caius's house in Balmora to Raesa Pullia (reference 352879) in Buckmoth Legion Fort, another map: the teleport
-# fallback, declared (Caius sends the player to her, A2_2_6thHouse 5 and 7). Stage raesa: her greeting at 5 or more the
+# DBG-PLAYTHROUGH-73, the main quest's rung 19 (Morrowind.esm, quest A2_2_6thHouse). Stage buckmoth, leg 3 of 3: the
+# walk over the fort's path grid to Raesa Pullia (reference 352879, 3 of its points from the gate's arrival, 522 units
+# of the master); legs 1 and 2, a run from Ald-ruhn's silt strider over the map borders to the fort's gate and the gate
+# used, are the rung's own calls after Balmora's strider (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75; up to
+# v0.0.74 one teleported leg). Caius sends the player to her (A2_2_6thHouse 5 and 7). Stage raesa: her greeting at 5 or
+# more the
 # first time is INFO 175341960303625714 (TalkedToPc 0: Caius sent the player about this Sixth House base near Gnaar
 # Mok), so the topic is asked by its link there; Sixth House base at 5 or more is INFO 14693212602900226839 (the one
 # trooper who returned, Ilunibi, ask the locals in Gnaar Mok; Choice "Continue" 1), and Continue gives INFO
 # 9240151851750911432 (Journal A2_2_6thHouse 10).
-echo ladder buckmoth: leg 1 of 1, Raesa Pullia in Buckmoth Legion Fort, reference 352879
-dbg logtofile r19-buckmoth
-until line "goto: done: reached" tries 4
-if hostile
-dbg fightallhostiles once
-waitfor line "killed, " timeout 300
-end
-dbg goto ref 352879 auto path
-waitfor line "goto: done" timeout 600
-end
-waitfor loaded timeout 300
-dbg screenshot arrived
+call quests/main/seg_logged_walk_leg buckmoth 3 3 352879 "Raesa Pullia in Buckmoth Legion Fort, reference 352879" r19-buckmoth-leg3
 echo ladder raesa: Raesa Pullia asked about the Sixth House base, the patrol's one survivor and the cave called Ilunibi
 dbg logtofile r19-raesa
 waitfor alive "raesa pullia" timeout 30
 assert map rib1fd0c30b5
 assert journal A2_2_6thHouse = 7
-dbg interact ref 352879 auto path
+dbg interact ref 352879 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg screenshot talk-opened

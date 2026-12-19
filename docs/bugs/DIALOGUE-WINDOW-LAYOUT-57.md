@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 31 October 2026, in v0.0.57-dev4 |
+| Status | Fixed, since 18 December 2026, in v0.0.75-dev2 |
 | Last checked | 18 December 2026, in v0.0.75-dev1, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c), 24 November 2026; not confirmed in play yet. |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d), 18 December 2026. |
 | Filed | By the maintainer, on 31 October 2026, time not recorded, in v0.0.57 |
-| Closed | Not closed |
+| Closed | By the developer, on 18 December 2026 at 12:14 UTC, in v0.0.75-dev2; approved by the maintainer; fixed (15b584d, gate 12964) |
 | Where | engine/aga/src/aw_dialwin.c (DIALOGUE-57 step 3 window) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 31 October 2026, in v0.0.57-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.57-dev4 (last seen) |
+| Persists in | fixed in v0.0.68-dev12 |
 | Severity | medium: the conversation works, but disposition, persuasion and the services the original offers there are missing |
 | Family | Actors and NPCs (`actors-npc`) |
 | Feature | Dialogue (`dialogue`) |
@@ -46,6 +46,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-31 | v0.0.57 | filed | - | - | - | - | the maintainer | - |
 | 2026-10-31 | v0.0.57-dev4 | noticed | MiniWind v0.0.57-dev4 (dialogue branch) | - | - | - | maintainer | - |
 | 2026-11-23 22:14 +0200 | v0.0.68-dev11 | seen again | - | - | - | - | - | The talk window's right column gets the original's order: the disposition bar on top, Persuasion and the person's services in their own block, a divider line, then the topics, and Goodbye at the bottom. |
+| 2026-12-18T12:14Z | v0.0.75-dev2 | fixed | 15b584d | - | - | - | the developer | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -210,6 +211,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [GAENOR-ATTACKS-AT-START-67](GAENOR-ATTACKS-AT-START-67.md): Two Gaenors, one of them at level 50, attack a new player in the Temple Courtyard
 - [GETRESIST-ABILITIES-LEFT-OUT-74](GETRESIST-ABILITIES-LEFT-OUT-74.md): GetResistFire, GetResistFrost and the other resistance functions leave out an actor's always-active spells, so a Nord reads Resist Frost 0
 - [GUARD-ORDER-DEAD-SPAWNED-TARGET-72](GUARD-ORDER-DEAD-SPAWNED-TARGET-72.md): Guards who helped kill a creature brought in by the debug spawn command start a fight against its body again every second
+- [GUARD-PURSUIT-ENDS-FAR-AFTER-SEEN-PICK-75](GUARD-PURSUIT-ENDS-FAR-AFTER-SEEN-PICK-75.md): A guard marked as pursuing after a seen lockpick try sometimes walks away and never reaches the player
 - [GUARD-STUCK-FACING-WALL-70](GUARD-STUCK-FACING-WALL-70.md): A guard in Seyda Neen stands stuck facing a house wall by its door
 - [GUARD-WALK-REGRESSION-62](GUARD-WALK-REGRESSION-62.md): The guard at the start turns on the spot on his way to his post beside the door and then stands in the player's route into the Census and Excise Office
 - [GUARDS-FIGHT-EACH-OTHER-65](GUARDS-FIGHT-EACH-OTHER-65.md): Two guards who come after the player in Seyda Neen start fighting each other

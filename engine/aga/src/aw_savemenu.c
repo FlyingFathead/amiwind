@@ -1,6 +1,10 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "quakedef.h"
 #include "aw_save.h"
+#include "aw_textdef.h"
+/* PROMPT-KEYS-BOUND-75: the question's own keys; its key line names them by these codes */
+#define CONFIRM_YES_KEY 'y'
+#define CONFIRM_NO_KEY 'n'
 static int active,load_mode,profile_count,profile_at,row,confirm;
 static uint32_t profiles[32];
 static char names[32][32],descriptions[21][96],notice[80];
@@ -54,13 +58,13 @@ int AW_SaveMenuKey(int key)
     if(key=='s' || key=='S')key=K_DOWNARROW;
     if(key==K_ESCAPE){if(confirm)confirm=0;else active=0;return 1;}
     if(confirm){
-        if(key=='y' || key==K_ENTER){
+        if(key==CONFIRM_YES_KEY || key==K_ENTER){
             ok=load_mode?AW_SaveRead(profiles[profile_at],row):AW_SaveWrite(row);
             confirm=0;
             if(!load_mode && ok==2){strcpy(notice,QUEUED);active=0;}   /* SAVE-INSIDE-SCRIPT-STEP-66: written at the settled frame */
             else if(ok){if(load_mode)active=0;else{strcpy(notice,"Saved.");AW_SaveMenuOpen(0);strcpy(notice,"Saved.");}}
             else strcpy(notice,"Unable to complete. Previous saves retained.");
-        }else if(key=='n')confirm=0;
+        }else if(key==CONFIRM_NO_KEY)confirm=0;
         return 1;
     }
     if(key==K_LEFTARROW || key==K_RIGHTARROW){
@@ -90,7 +94,12 @@ void AW_SaveMenuDraw(void)
     if(confirm){
         if(load_mode && sv.active)AW_UICenteredLinesUpTo(12,50,296,58,load_question[0]?load_question:LOAD_OVER_GAME,3);
         else AW_UITextBox(12,67,296,22,load_mode?"Load this saved game?":"Overwrite this manual slot?",gold);
-        AW_UITextBox(12,112,296,22,"Enter / Y: yes   Esc / N: cancel",gold);return;
+        {   char yes[16],no[16];   /* PROMPT-KEYS-BOUND-75: the question's own keys by the codes it takes */
+            Q_snprintf(line,sizeof(line),"Enter / %s: yes   Esc / %s: cancel",AW_TextKeyName(CONFIRM_YES_KEY,yes,sizeof(yes)),
+                       AW_TextKeyName(CONFIRM_NO_KEY,no,sizeof(no)));
+            AW_UITextBox(12,112,296,22,line,gold);
+        }
+        return;
     }
     AW_UITextBox(10,32,300,20,profile_count?names[profile_at]:load_mode?"No saved characters":aw_story.name,gold);
     start=(row/5)*5;

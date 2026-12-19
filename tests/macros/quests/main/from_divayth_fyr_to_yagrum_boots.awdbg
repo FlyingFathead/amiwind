@@ -2,16 +2,16 @@
 #% what: From the waypoint save divayth_fyr: down to the Corprusarium, Vistha-Kai's warning, Yagrum Bagarn's boots in its Bowels, no inmate harmed, kept over yagrum_boots
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: waypoint
 #% start: save divayth_fyr from quests/main/from_corprus_orders_to_divayth_fyr
-#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 3846.0 3920.0 14392.0 ref 370712 object "ex_t_door_02"
-#% place: map rie868f5df61 interior base cell "Tower of Tel Fyr, Onyx Hall" local 96.0 -24.0 -336.0 ref 370825 object "ex_t_door_02"
+#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 961.5 980.0 3598.0 ref 370712 object "ex_t_door_02"
+#% place: map rie868f5df61 interior base cell "Tower of Tel Fyr, Onyx Hall" local 24.0 -6.0 -84.0 ref 370825 object "ex_t_door_02"
 #% place: map ri725a8367a0 interior base cell "Corprusarium" local 4.0 -130.0 138.6 ref 103177 object "vistha_kai"
-#% place: map ri725a8367a0 interior base cell "Corprusarium" local 0.0 1892.0 250.0 ref 160501 object "door_cavern_doors10"
-#% place: map ri058151e676 interior base cell "Corprusarium Bowels" local 1226.7 5332.7 11990.1 ref 234438 object "yagrum bagarn"
+#% place: map ri725a8367a0 interior base cell "Corprusarium" local 0.0 473.0 62.5 ref 160501 object "door_cavern_doors10"
+#% place: map ri058151e676 interior base cell "Corprusarium Bowels" local 306.7 1333.2 2997.5 ref 234438 object "yagrum bagarn"
 #% expect: map ri058151e676; journal A2_3_CorprusCure = 40; journal A2_3_Corprus_Vistha = 1; health > 0
 #% budget: 3000
 #% last-pass: unrecorded
@@ -20,10 +20,13 @@
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 25 (Morrowind.esm, quest A2_3_CorprusCure 40, and
 # A2_3_Corprus_Vistha 1). It starts from the save divayth_fyr that quests/main/from_corprus_orders_to_divayth_fyr
 # leaves, beside Divayth Fyr on the upper floor of the Hall of Fyr (the harness loads it first: tests/macros/README.md,
-# "Running one"). The stages: start (seg_from_divayth_fyr); tower, two legs through load doors (seg_spared_door_leg):
-# the Hall of Fyr's door down to the Onyx Hall (door 370712; the Hall's path grid has two parts, Divayth Fyr's floor at
-# 14832 to 14960 and the door's at 14320 to 14338, joined only by levitation, so this leg takes the teleport fallback,
-# declared), the Onyx Hall's door down to the Corprusarium (door 370825, walked); vistha (seg_vistha_warning: her
+# "Running one"). The stages: start (seg_from_divayth_fyr); tower, two legs through load doors: the Hall of Fyr's door
+# down to the Onyx Hall (door 370712; the Hall's path grid has two parts, Divayth Fyr's floor at 14832 to 14960 and the
+# door's at 14320 to 14338, joined only by levitation: the second of the three Levitation potions Caius gave is drunk as
+# the inventory's Use drinks it and the player flies down to the door by it, quests/main/seg_levitate_to, then uses it,
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75; up to v0.0.74 the teleport fallback), the Onyx Hall's door down to
+# the Corprusarium (door 370825, walked:
+# seg_spared_door_leg, never a teleport since v0.0.75); vistha (seg_vistha_warning: her
 # greeting warns the player not to harm the inmates, A2_3_Corprus_Vistha 1); bowels, the Corprusarium's door down to its
 # Bowels (door 160501) and the walk to Yagrum Bagarn (seg_yagrum_boots), both walked; yagrum (his greeting names the
 # boots, asked by its link: the boots and A2_3_CorprusCure 40); bootskept (seg_kept_yagrum_boots: the journal over a
@@ -35,7 +38,19 @@ on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_divayth_fyr
-call quests/main/seg_spared_door_leg tower 1 2 370712 rie868f5df61 "the door down to the Onyx Hall, reference 370712" r25-tower-leg1
+echo ladder tower: leg 1 of 2, down from Divayth Fyr's floor by a Levitation potion of Caius's to the door to the Onyx Hall, reference 370712
+dbg logtofile r25-tower-leg1
+call quests/main/seg_levitate_to p_levitation_q 370712 hallfyr
+until map rie868f5df61 tries 4
+dbg interact ref 370712 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map rie868f5df61 timeout 300
+dbg screenshot arrived
+assert health > 0
 call quests/main/seg_spared_door_leg tower 2 2 370825 ri725a8367a0 "the door down to the Corprusarium, reference 370825" r25-tower-leg2
 call quests/main/seg_vistha_warning
 call quests/main/seg_spared_door_leg bowels 1 2 160501 ri058151e676 "the door down to the Corprusarium Bowels, reference 160501" r25-bowels-leg1

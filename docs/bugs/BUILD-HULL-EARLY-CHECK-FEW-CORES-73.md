@@ -1,12 +1,21 @@
 # BUILD-HULL-EARLY-CHECK-FEW-CORES-73: The early check that measures the outer hull of every reused actor model runs for about two and a half minutes on four processes while the build holds every core
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.75-dev4 at 2026-12-19 07:07 +0200: Seen again in the v0.0.75-dev4 build check: the early checks ran on four processes for about six minutes while the build held every core.
+- Reported with v0.0.75-dev5 at 2026-12-19 12:20 +0200: Seen again in the v0.0.75-dev5 build: the early check ran on four processes while the build host had many more cores free.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev5 |
-| Last checked | 11 December 2026, in v0.0.73-dev5, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev5. |
+| Last checked | 19 December 2026 10:20 UTC, in v0.0.75-dev5, a report |
+| Status reason | Seen within the last 3 releases: last seen 19 December 2026, in v0.0.75-dev5. |
 | Filed | By the developer, on 11 December 2026 at 19:10 UTC, in v0.0.73-dev5 |
 | Closed | Not closed |
 | Where | the builder's early checks of stored stage outputs (the actor outer-hull check), in a build check and in a build |
@@ -26,6 +35,37 @@
 | Platform or emulator | not in game (a builder fault: the build check's own stage, not the image) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-11 | v0.0.73-dev5 | noticed | v0.0.73-dev5 build check | - | - | - | build | - |
+| 2026-12-11T19:10Z | v0.0.73-dev5 | filed | - | - | - | - | the developer | - |
+| 2026-12-19 07:07 +0200 | v0.0.75-dev4 | seen again | - | - | - | - | - | Seen again in the v0.0.75-dev4 build check: the early checks ran on four processes for about six minutes while the build held every core. |
+| 2026-12-19 12:20 +0200 | v0.0.75-dev5 | seen again | - | - | - | - | - | Seen again in the v0.0.75-dev5 build: the early check ran on four processes while the build host had many more cores free. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-11: reported in v0.0.73-dev5
+- 2026-12-19 07:07 +0200: seen again in v0.0.75-dev4: Seen again in the v0.0.75-dev4 build check: the early checks ran on four processes for about six minutes while the build held every core.
+- 2026-12-19 12:20 +0200: seen again in v0.0.75-dev5: Seen again in the v0.0.75-dev5 build: the early check ran on four processes while the build host had many more cores free.
+
+<!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -93,6 +133,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-DOOR-CHECK-LATE-54](BUILD-DOOR-CHECK-LATE-54.md): The door engine check reads only the CHIM world's collision but runs in image finalize, hours into a full build
 - [BUILD-DOOR-REFERENCE-SERIAL-33](BUILD-DOOR-REFERENCE-SERIAL-33.md): The door step reads the whole master once per destination cell
 - [BUILD-ENGINE-SOURCE-KEY-BROAD-36](BUILD-ENGINE-SOURCE-KEY-BROAD-36.md): Any engine source edit changes the keys of the chim and world-flora stages
+- [BUILD-ENGINE-STAGE-TWO-CORES-75](BUILD-ENGINE-STAGE-TWO-CORES-75.md): The engine stage of a build uses about two of its planned cores
 - [BUILD-ENGINE-STAGE-UNDERUSED-73](BUILD-ENGINE-STAGE-UNDERUSED-73.md): The engine stage uses 6 of 24 workers when it runs alone
 - [BUILD-ENGINE-TWO-JOBS-IN-REUSE-BUILD-74](BUILD-ENGINE-TWO-JOBS-IN-REUSE-BUILD-74.md): A build that reuses almost every stage compiles the engine with two compiler jobs while the other cores wait
 - [BUILD-ENV-FINGERPRINT-GLOBAL-33](BUILD-ENV-FINGERPRINT-GLOBAL-33.md): The stair rule setting invalidates the reuse cache of every build stage, including stages that never read it

@@ -168,7 +168,9 @@ int main(int argc,char **argv){
            sscanf(b," B %31s %f %f %f %f %f",room,&r[0],&r[1],&r[2],&ryaw,&rpitch)==6){
             place(room,r,ryaw,rpitch);set_eye(r,zero,ryaw,rpitch);
             bprompt[0]=0;door_actions(0,bprompt,bname,back,bact,sizeof(back));
-            if(strcmp(bprompt,"(Enter: E)"))snprintf(back+strlen(back),sizeof(back)-strlen(back),"|%s",bprompt);
+            /* PROMPT-KEYS-BOUND-75: key first ("(E: Enter)"); an earlier scene source wrote it after the action */
+            if(strcmp(bprompt,"(E: Enter)") && strcmp(bprompt,"(Enter: E)"))
+                snprintf(back+strlen(back),sizeof(back)-strlen(back),"|%s",bprompt);
         }
         printf("R %u\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",ref,after,at,prompt,name,use,activate,back,note[0]?note:"-");
         fflush(stdout);

@@ -2,10 +2,10 @@
 #% what: The way to Huleeya in the Black Shalk Cornerclub and her talk: her friend's bookstore, the thugs who bother her, the walk to Jobasha's agreed (she follows the player, the thugs attack)
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" local 690 -347 -48 ref 217856 object "huleeya"
 #% expect: journal A1_7HuleeyaInformant = 18; health > 0
@@ -17,8 +17,9 @@
 # thugs (urven davor 217852, ethys savil 217853, favel gobor 217854). Stage cornerclub: legs 1 to 4, the doors from the
 # Library of Vivec to the club, are the entry's (quests/main/from_mehra_milo_to_huleeya, the road and why there); leg
 # 5 is here, a fight first when someone fights the player, then the walk to her over the club's path grid (from the
-# door's arrival about 943 units, ending 36 short of her). It goes by auto (the teleport where the walk cannot go on,
-# declared); the verdict refuses a teleported leg (walk_from 1). Stage huleeya: her
+# door's arrival about 943 units, ending 36 short of her). It walks (walk path), never the teleport
+# (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75): a leg the walk cannot finish fails by name after its tries
+# (walk_from 1). Stage huleeya: her
 # greeting the first time (INFO 2507632029393927903, no journal), then "friend's bookstore" (INFO 2061188022966727680,
 # Journal 1; its text gives "travel together"). Stage fools: "troublesome fools" (INFO 6972632857616578, Journal 2).
 # Stage travel: "travel together" (INFO 178631673225958934, a Choice) and its first answer. With the thugs not talked
@@ -45,7 +46,7 @@ if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 217856 auto path
+dbg goto ref 217856 walk path
 waitfor line "goto: done" timeout 600
 end
 waitfor loaded timeout 300
@@ -53,7 +54,7 @@ echo ladder huleeya: Huleeya's greeting, then her friend's bookstore: she asks t
 waitfor alive "huleeya" timeout 30
 assert map vqi005
 assert journal A1_7HuleeyaInformant = 0
-dbg interact ref 217856 auto path
+dbg interact ref 217856 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg autodialogue guided link:friend's_bookstore
@@ -73,7 +74,7 @@ echo ladder travel: Huleeya spoken to again and asked to travel together, the fi
 waitfor alive "huleeya" timeout 30
 assert map vqi005
 sleep 4
-dbg interact ref 217856 auto path
+dbg interact ref 217856 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg autodialogue guided link:travel_together

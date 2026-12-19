@@ -20,8 +20,11 @@ the Amiga file system). Little-endian:
           u32 the first reference of every block of 256 entries
   an area, "AWB1" u16 rows, u16 owners, u16 owned, u16 containers, u16 contents, u16 items, then:
     rows       x 96 bytes   the area's focus.awf rows, as they are there
-    owners     x 32 bytes   the owning NPC and faction ids the area uses (folded, NUL-padded)
-    owned      x 8 bytes    { u32 reference, u8 owner index, u8 1 a faction, u16 0 }   ascending reference
+    owners     x 32 bytes   the owning NPC and faction ids the area uses, then the global variables that free them
+                            (folded, NUL-padded)
+    owned      x 8 bytes    { u32 reference, u8 owner index, u8 1 a faction, u8 the faction rank it asks of a member
+                            (0 any member), u8 its freeing global's index + 1 (0 none) }   ascending reference
+                            (OWNED-FACTION-RANK-GLOBAL-IGNORED-67: OpenMW 0.53 isOwned; 0 0 in older files)
     containers x 12 bytes   { u32 reference, u16 first content, u16 contents, u8 flags (focus.awf AWC1's bits 0-2,
                             8 trapped, 16 its record respawns), u8 lock (0..100), u16 its key: the key's index in
                             the area's items + 1, 0 none (LOCKED-CONTAINERS-NEVER-OPEN-67; 0 in older files) }
@@ -94,6 +97,31 @@ def read_focus(raw):
                 refs[word & 0xFFFFFF] = word >> 24
         at = p + 8 * rows
     return rooms, owners, containers, refs, read_levelled(raw, at)
+
+
+def read_owner_rules(raw):
+    """focus.awf's owners list -> {ref: (rank, global)} of every owned reference whose owner asks a faction rank above 0
+    or names a freeing global variable (prepare_focus.owner_list: flags bit 1 the global's id after its owner's id in the
+    pool, the entry's last byte the rank; OWNED-FACTION-RANK-GLOBAL-IGNORED-67). An older list gives none."""
+    if raw[:4] != b'AWF3':
+        raise ValueError('focus.awf is not AWF3')
+    n = u32(raw, 4)
+    at = 8 + 12 * n + sum(struct.unpack_from('<III', raw, 8 + 12 * i)[2] for i in range(n)) * ROW
+    if raw[at:at + 4] != b'AWO1':
+        raise ValueError('focus.awf has no owners list')
+    count = u32(raw, at + 4)
+    pool_at = at + 8 + 8 * count
+    pool = raw[pool_at + 4: pool_at + 4 + u32(raw, pool_at)]
+    out = {}
+    for i in range(count):
+        ref, off, flags, rank = struct.unpack_from('<IHBB', raw, at + 8 + 8 * i)
+        glob = ''
+        if flags & 2:
+            start = pool.index(b'\0', off) + 1
+            glob = pool[start:pool.index(b'\0', start)].decode('ascii')
+        if rank or glob:
+            out[ref] = (rank, glob)
+    return out
 
 
 def read_levelled(raw, at):
@@ -220,8 +248,10 @@ def expand_item(packed):
     return bytes(row)
 
 
-def area(rows, owners, containers, refs, extras, items, icons, levelled=None, extra_items=(), stats=None):
-    """One area's AWB1 record and its counts (EXTRA_ITEMS: item records it holds besides its own, item_chunks)."""
+def area(rows, owners, containers, refs, extras, items, icons, levelled=None, extra_items=(), stats=None, rules=None):
+    """One area's AWB1 record and its counts (EXTRA_ITEMS: item records it holds besides its own, item_chunks; RULES:
+    read_owner_rules, an owned reference's rank and freeing global)."""
+    rules = rules or {}
     levelled = levelled or {}
     stats_block, stats_report = b'', {'entries': 0, 'ref_offsets': {}}
     if stats is not None:
@@ -253,12 +283,22 @@ def area(rows, owners, containers, refs, extras, items, icons, levelled=None, ex
     order = [k for k in items if k in used]         # items.awi order (ascending)
     index = {k: i for i, k in enumerate(order)}
     owner_ids, owned = [], []
-    for ref in sorted(set(refs_here)):
-        if ref in owners:
-            ident, faction = owners[ref]
-            if ident not in owner_ids:
-                owner_ids.append(ident)
-            owned.append(struct.pack('<IBBH', ref, owner_ids.index(ident), faction, 0))
+    here = [ref for ref in sorted(set(refs_here)) if ref in owners]
+    for ref in here:                          # the owners first, then the globals (an older reader asks owners alone)
+        ident = owners[ref][0]
+        if ident not in owner_ids:
+            owner_ids.append(ident)
+    for ref in here:
+        glob = rules.get(ref, (0, ''))[1]
+        if glob and glob not in owner_ids:
+            owner_ids.append(glob)
+    if len(owner_ids) > 255:
+        raise ValueError('area has %d owner and global ids: over the owned rows\' u8 index' % len(owner_ids))
+    for ref in here:
+        ident, faction = owners[ref][:2]
+        rank, glob = rules.get(ref, (0, ''))
+        owned.append(struct.pack('<IBBBB', ref, owner_ids.index(ident), faction, min(255, max(0, rank)),
+                                 owner_ids.index(glob) + 1 if glob else 0))
     cont_rows, content_rows = [], []
     lock_of = {u32(r, 4): r[3] for r in rows if r[0] == ord('C')}
     for ref in conts:
@@ -452,7 +492,9 @@ def stats_maker(id1, stats_path):
 def build(id1, extras_path=None, stats_path=None):
     id1 = Path(id1)
     stat_section = stats_maker(id1, stats_path)
-    rooms, owners, containers, refs, levelled = read_focus((id1 / 'focus.awf').read_bytes())
+    focus = (id1 / 'focus.awf').read_bytes()
+    rooms, owners, containers, refs, levelled = read_focus(focus)
+    rules = read_owner_rules(focus)
     items = read_items((id1 / 'inventory' / 'items.awi').read_bytes())
     icons = {}
     if (id1 / 'gfx' / 'icons.awl').is_file() and (id1 / 'gfx' / 'icons.awp').is_file():
@@ -462,7 +504,7 @@ def build(id1, extras_path=None, stats_path=None):
     records, stats = [], []
     for done, key in enumerate(keys, 1):
         record, s = area(rooms[key], owners, containers, refs, extras, items, icons, levelled,
-                         stats=(lambda found, k=key: stat_section(found, k)) if stat_section else None)
+                         stats=(lambda found, k=key: stat_section(found, k)) if stat_section else None, rules=rules)
         records.append(record); s['key'] = key; stats.append(s)
         if done % 500 == 0 or done == len(keys):
             print('[areas] %d / %d areas' % (done, len(keys)), flush=True)

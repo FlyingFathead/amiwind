@@ -1,6 +1,6 @@
 # Development overlays
 
-_Last updated with AmiWind v0.0.74 (17 December 2026)._
+_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -602,8 +602,10 @@ converted source gain; the earlier extra 5 dB reduction is removed.
 - `dbg ui targetplace below/topright/hudleft`: place aimed NPC names.
   `dbg ui labels below/topright/hudleft`: independently place object/action labels.
 - `dbg ui namelabels amiwind/morrowind`: the name-label style. AmiWind (default) shows the title and the action
-  only below the view; Morrowind shows only the framed box over the view. Archived parameter `aw_name_labels`,
-  also Options > Prefs > Name labels.
+  only below the view, and under the action a status line for a locked or trapped door or container ("(Locked,
+  level 50, trapped)"); the action itself is key first ("(E: Open)", "(E: Unlock)", "(Mouse1: Pick lock)",
+  "(Mouse1: Disarm trap)"; v0.0.75); Morrowind shows only the framed box over the view. Archived parameter
+  `aw_name_labels`, also Options > Prefs > Name labels.
 - `dbg timeofday`: show time/date; append an hour in [0,24), or `morning`,
   `night`, `midday`, `day`, `evening`, `sunset`, `sunrise`, `dawn`, `dusk`.
   Preserves legacy evening=18:00 / sunset=19:00 aliases.

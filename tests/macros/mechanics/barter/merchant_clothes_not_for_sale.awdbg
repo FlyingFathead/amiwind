@@ -1,0 +1,83 @@
+#% macro 1
+#% what: A merchant's own clothes are not for sale: Milie Hastien, the Balmora clothier, wears her exquisite outfit and her Barter page offers only her stock; a spare of her worn shirt is offered, one
+#% feature: barter
+#% register: MWSCRIPT-ADDITEM-NO-EQUIP-68
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint, give-items
+#% start: map seyda
+#% place: map bmmilie interior base cell "Balmora, Milie Hastien: Fine Clothier" region "West Gash Region" local -248.9 42.8 11.5 ref 67645 object "milie hastien"
+#% expect: in-play
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# SEEN-IN-PLAY-SWEEP-73, MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74). The merchant's stock is what its record holds less the
+# copies it wears (engine/aga/src/aw_mwhost.c AW_MwscriptStock; OpenMW 0.53 mwgui/tradeitemmodel.cpp leaves the worn
+# stack out). Why Milie Hastien (reference 67645, Morrowind.esm): a clothier (services: clothing only) whose record
+# holds one each of the exquisite ring, skirt, belt, shirt and shoes, which she wears, and a stock of extravagant belts,
+# shirts and pants (restocking, one each) and two levelled lists of expensive clothes; none of her stock is exquisite,
+# so no row of her Barter page may start "Exquisite". Her wares are listed in her record's order with the worn ones
+# among the first ten, so they would be among the drawn rows (14 under the Sell row).
+# The Barter row is clicked as a player clicks it (dbg autodialogue's service step, DBG-TRAVEL-SERVICE-75, in
+# v0.0.75-dev2 and later). Each look at the page is one screen report (dbg screen; docs/DEBUG_SCREEN_REPORT.md: a
+# service page's rows are targets "row:LABEL", the label "NAME (COUNT) - PRICEgp"); a report's lines belong to the
+# dbg screen step, so the line check comes right after it.
+# Then one more exquisite shirt is given to her (the console's AddItem on her, a debug intervention): she keeps wearing
+# hers, so the page offers one, the spare, and never the one she wears.
+call smoke/hors_new_game
+dbg tp id "milie hastien" 1
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+dbg hud on
+dbg pos
+"milie hastien"->HasItemEquipped exquisite_shirt_01
+waitfor line "hasitemequipped exquisite_shirt_01 -> 1" timeout 10
+"milie hastien"->HasItemEquipped exquisite_skirt_01
+waitfor line "hasitemequipped exquisite_skirt_01 -> 1" timeout 10
+"milie hastien"->GetItemCount exquisite_shirt_01
+waitfor line "getitemcount exquisite_shirt_01 -> 1" timeout 10
+dbg interact ref 67645
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided service:barter
+waitfor line "Autodialogue: done" timeout 60
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screen
+waitfor line "row:sell" timeout 10
+dbg screen
+waitfor line "row:extravagant shirt (1) - " timeout 10
+dbg screen
+if line "row:exquisite "
+echo merchant clothes: a row of the Barter page offers an exquisite piece, which she only wears
+assert map worn_clothes_offered_for_sale
+end
+dbg screenshot clothes_her_stock
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 60
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 20
+"milie hastien"->AddItem exquisite_shirt_01 1
+waitfor line "additem exquisite_shirt_01 -> " timeout 10
+"milie hastien"->HasItemEquipped exquisite_shirt_01
+waitfor line "hasitemequipped exquisite_shirt_01 -> 1" timeout 10
+"milie hastien"->GetItemCount exquisite_shirt_01
+waitfor line "getitemcount exquisite_shirt_01 -> 2" timeout 10
+dbg interact ref 67645
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided service:barter
+waitfor line "Autodialogue: done" timeout 60
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screen
+waitfor line "row:exquisite shirt (1) - " timeout 10
+dbg screen
+if line "row:exquisite skirt ("
+echo merchant clothes: the exquisite skirt she wears is offered after the shirt was given
+assert map worn_clothes_offered_for_sale
+end
+dbg screenshot clothes_spare_shirt
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 60
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 20

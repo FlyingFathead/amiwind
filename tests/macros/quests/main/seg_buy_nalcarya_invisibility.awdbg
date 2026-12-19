@@ -1,0 +1,44 @@
+#% macro 1
+#% what: Two Invisibility potions bought on Nalcarya of White Haven's Barter page in her Balmora shop, from her shelf and her chest, for the Ministry of Truth
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75, BARTER-STOCK-OWNED-CONTAINERS-MISSING-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map bmnalcarya interior base cell "Balmora, Nalcarya of White Haven: Fine Alchemist" local -55.0 0.9 4.0 ref 132148 object "nalcarya of white haven"
+#% place: map bmnalcarya interior base cell "Balmora, Nalcarya of White Haven: Fine Alchemist" local -79.1 14.0 37.6 ref 290534 object p_invisibility_e
+#% expect: map bmnalcarya; item p_invisibility_e >= 1; item p_invisibility_s >= 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage invisbuy of quests/main/from_caius_recalled_to_ministry_key
+# (rung 28), a buy stage, played: the two Invisibility potions rung 29 drinks at the Ministry of Truth's back door and
+# at the Prison Keep's door (up to v0.0.75's earlier slices given in its kit). What the masters say (Morrowind.esm): no
+# merchant carries Invisibility in its own record; Nalcarya of White Haven (reference 132148, class Alchemist, trade
+# services potions), in cell -4,-2 on the way to the silt strider, owns one Exclusive Invisibility on her shelf
+# (reference 290534, value 175: Invisibility for 60 s) and one Standard Potion of Invisibility in her chest
+# (chest_01_v_potion_al_04, reference 332063, value 35: 30 s). Her Barter page offers both since the page takes a
+# merchant's owned containers and shelf items (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75). The walk to her is on her
+# shop's path grid; dbg barter buy chooses the Barter row and the ware's row with the window's own keys and the page's
+# trade takes the gold (DBG-BARTER-BUY-BY-SCRIPT-75); Goodbye closes the window.
+echo ladder invisbuy: two Invisibility potions bought on Nalcarya of White Haven's Barter page in her shop, reference 132148
+dbg logtofile r28-invisbuy
+waitfor alive "nalcarya of white haven" timeout 30
+assert map bmnalcarya
+dbg interact ref 132148 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot invisbuy-talk
+dbg barter status
+dbg barter buy p_invisibility_e 1
+waitfor line "barter: buy: done: 1 p_invisibility_e " timeout 30
+dbg barter buy p_invisibility_s 1
+waitfor line "barter: buy: done: 1 p_invisibility_s " timeout 30
+waitfor item p_invisibility_e >= 1 timeout 10
+waitfor item p_invisibility_s >= 1 timeout 10
+dbg screenshot invisbuy-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

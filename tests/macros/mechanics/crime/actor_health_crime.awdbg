@@ -5,7 +5,7 @@
 #% todo: ACTOR-HEALTH-STATES-74, RESIDENT-DEATH-TEST-HEALTH-74
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: teleport, god, give-items, console-equip, force-target, set-stats
+#% shortcuts: teleport, god, give-items, console-equip, set-stats
 #% start: map seyda
 #% place: map warehouse interior base cell "Seyda Neen, Census and Excise Warehouse" ref 402321 object "adraria vandacia"
 #% place: map warehouse interior base cell "Seyda Neen, Census and Excise Warehouse" ref 484077 object "imperial guard"

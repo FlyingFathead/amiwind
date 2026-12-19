@@ -21,6 +21,8 @@
 #include "aw_character.h"
 #include "aw_statswin.h"
 #include "aw_tryalloc.h"
+#include "aw_textdef.h"
+#include "aw_winkeys.h"     /* the Magic window's side of dbg magic select (DBG-WINDOW-KEYS-75) */
 
 extern int (*aw_title_bar)(int x,int y,int w,const char *title);
 /* aw_worldui.c: the inventory's modal for another window; key returns 0 to close, closed runs on every close. */
@@ -183,7 +185,11 @@ void AW_StatsDrawSheet(const aw_stats_sheet_t *s,int top){
     pair(8,154,130,"Birthsign",s->birth[0]?s->birth:"-",gold,gold);
     if(aw_stats_effects_row)aw_stats_effects_row(8,EFFECTS_Y,122);
     AW_UIFill(8,CLOSE_Y-2,122,1,muted);
-    small(CLOSE_X,CLOSE_Y,CLOSE_W,"P/Esc close",gold);
+    {   char key[16],close[24];   /* PROMPT-KEYS-BOUND-75: the key bound to the window's command (own_key takes it) */
+        if(AW_TextKeyLabel("aw_stats",key,sizeof(key)))Q_snprintf(close,sizeof(close),"%s/Esc close",key);
+        else Q_snprintf(close,sizeof(close),"Esc close");
+        small(CLOSE_X,CLOSE_Y,CLOSE_W,close,gold);
+    }
     small(8,CLOSE_Y+8,122,aw_stats_effects_open?"Up/Down skills, V effects":"Up/Down skills",gold);
     n=AW_StatsRows(s,rows);
     if(top>n-LIST_VISIBLE)top=n-LIST_VISIBLE;
@@ -365,6 +371,19 @@ void AW_MagicMenuOpen(void){
     AW_MagicList(magic);
     if(!AW_WorldUIOpenMenuPanel(magic_draw,magic_key,magic_closed,AW_MENU_MAGIC))magic_closed();   /* EnableMagicMenu */
 }
+/* DBG-WINDOW-KEYS-75 (aw_winkeys.h): the open Magic window as dbg magic select reads it between the keys it presses;
+ * nothing here changes it. Rows -1 while it is shut (MAGIC lives only while it is open). */
+int AW_MagicWindowRows(void){return magic?magic->count:-1;}
+int AW_MagicWindowRow(int r,int *power,int *index,char *name,int size){
+    if(!magic || r<0 || r>=magic->count || r>=32)return 0;
+    if(power)*power=magic->power[r];
+    if(index)*index=magic->index[r];
+    if(name && size>0){strncpy(name,magic->name[r],(size_t)size-1);name[size-1]=0;}
+    return 1;
+}
+int AW_MagicWindowCursor(void){return magic?magic->cursor:-1;}
+int AW_MagicWindowSelected(void){return magic?magic->selected:-1;}
+int AW_MagicWindowCastable(void){return magic?magic->castable:0;}
 /* INVENTORY-ITEM-INFO-67 (aw_iteminfo.h aw_worldui_player_skill): the player's skill as the character sheet holds it
  * (the combat sheet reads the same, aw_combat.c you_refresh), for an armour piece's rating in the item information
  * box; -1 without a character */

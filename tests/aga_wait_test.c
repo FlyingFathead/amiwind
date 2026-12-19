@@ -42,7 +42,15 @@ static const char rest_file[]="AWRS1\nset fRestMagicMult 0.15\nset fEndFatigueMu
     "text sRestIllegal Test: illegal here.\ntext sRestMenu3 Test: rest.\ntext sRest Rest\ntext sWait Wait\n"
     "text sSleepInterrupt Test: interrupted.\nstunted wombburned\nsleepregion ex_test_sleep Test Region\n"
     "nosleep -2 -9\nnosleepi seyda neen, census and excise office\n"
-    "bed 100 -2|-|-|draren thiralas\nbed 101 -2|-|rent_test|arrille\nbed 102 2|fighters guild|-|-\n";
+    "bed 100 -2|-|-|draren thiralas\nbed 101 -2|-|rent_test|arrille\nbed 102 2|fighters guild|-|-\n"
+    "bed 103 -2|-|Rent_Balmora_Lucky|benunius agrudilius\n";
+/* REST-BED-RENT-GLOBAL-NOT-READ-75: the scripts' globals (aw_mwhost.c in the engine): rent_balmora_lucky, the one the
+ * publican's answer sets, at SCRIPT_RENT; no other */
+static int32_t script_rent;
+int AW_MwscriptGlobalNamed(const char *name,int32_t *value){
+    if(strcasecmp(name,"rent_balmora_lucky"))return 0;
+    *value=script_rent;return 1;
+}
 static int cell_kind=1;static long cell_x=5,cell_y=5;static const char *cell_region="Quiet Region",*cell_id="";
 int AW_HudPlayerCell(long *x,long *y,char *id,int size,const char **region){
     *x=cell_x;*y=cell_y;*region=cell_kind==1?cell_region:NULL;snprintf(id,size,"%s",cell_id);return cell_kind;}
@@ -390,6 +398,19 @@ static void rest_and_wait(void){
     subtitle[0]=0;assert(!AW_RestOpen(100) && key_dest==key_game && !strcmp(subtitle,"Test: not your bed."));
     assert(!AW_RestOpen(101));AW_StateSet(&aw_state,AW_GLOBAL,"rent_test",1);
     assert(AW_RestOpen(101) && AW_RestCanSleep());AW_WaitKey(K_ESCAPE);
+    /* REST-BED-RENT-GLOBAL-NOT-READ-75 (OpenMW 0.53 isOwned: getGlobalInt non-zero frees it): the rent is a script
+     * global (Balmora, Lucky Lockup's bed 42153, its global Rent_Balmora_Lucky, set by the publican's answer in the
+     * script machine): refused while it is 0, the player's bed while it is 1, and so for any value but 0 (a game state
+     * value too). Fails on the code before: the script global was never read (refused at 1) and a negative value was
+     * no rent */
+    script_rent=0;subtitle[0]=0;assert(!AW_RestOpen(103) && key_dest==key_game && !strcmp(subtitle,"Test: not your bed."));
+    script_rent=1;
+    if(!AW_RestOpen(103)){printf("rented bed 103: refused while its script global is 1\n");assert(0);}
+    assert(AW_RestCanSleep());AW_WaitKey(K_ESCAPE);
+    script_rent=-1;assert(AW_RestOpen(103) && AW_RestCanSleep());AW_WaitKey(K_ESCAPE);
+    script_rent=0;assert(!AW_RestOpen(103));
+    AW_StateSet(&aw_state,AW_GLOBAL,"rent_test",-1);assert(AW_RestOpen(101) && AW_RestCanSleep());AW_WaitKey(K_ESCAPE);
+    AW_StateSet(&aw_state,AW_GLOBAL,"rent_test",1);
     player_rank=1;assert(!AW_RestOpen(102));player_rank=2;assert(AW_RestOpen(102) && AW_RestCanSleep());AW_WaitKey(K_ESCAPE);
     player.v.flags=0;assert(AW_RestOpen(999) && AW_RestCanSleep());AW_WaitKey(K_ESCAPE);
     player.v.waterlevel=1;assert(!AW_RestOpen(999));player.v.waterlevel=0;player.v.flags=FL_ONGROUND;

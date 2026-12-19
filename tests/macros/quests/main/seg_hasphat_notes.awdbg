@@ -2,41 +2,68 @@
 #% what: The rung after the puzzle box: back to Hasphat Antabolis in the Balmora Fighters Guild, the box given under favor, then his notes on the Sixth House for Caius
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map ri273ed45816 interior base cell "Arkngthand, Cells of Hollow Hand" ref 369136 object misc_dwrv_ark_cube00
-#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" ref 67614 object "hasphat antabolis"
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local -351.2 -357.6 165.0 global -21884.8 -13718.5 660.0 ref 32809 object "hlaalu_loaddoor_ 02"
+#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" local 140.2 128.0 -91.8 ref 67614 object "hasphat antabolis"
 #% expect: journal A1_2_AntabolisInformant = 15; item misc_dwrv_ark_cube00 = 0; item bk_a1_2_antabolistocosades = 1; health > 0
-#% budget: 1200
+#% budget: 2400
 #% last-pass: unrecorded
 #% end
 # DBG-PLAYTHROUGH-73, the main quest's next rung (Morrowind.esm, quest A1_2_AntabolisInformant): with the puzzle box
 # carried (index 7), Hasphat Antabolis's answer to favor (INFO 17006234403263719357, whose filter is the box carried)
 # takes the box (RemoveItem misc_dwrv_Ark_cube00 1) and sets the journal to 10; then his answer to Sixth House at
 # index 10 (INFO 24786265931023614933) gives the notes (AddItem bk_A1_2_AntabolisToCosades 1) and sets 15. Three
-# stages: back, one leg from the box to Hasphat (dbg goto: the walk within a map, a teleport where it cannot go on, a
-# fight on the way fought first, up to four tries); boxgiven, the conversation with the checks before it (alive, on
-# map bmfighters, the journal at 7, the box carried); notes, the next topic in the same window, then goodbye.
+# stages: back, the road from the box to Hasphat; boxgiven, the conversation with the checks before it (alive, on map
+# bmfighters, the journal at 7, the box carried); notes, the next topic in the same window, then goodbye.
 # tools/quest_ladder.py judges them (the waypoint entry's row in QUESTS).
-echo ladder back: leg 1 of 1, Hasphat Antabolis in the Balmora Fighters Guild, reference 67614
+# The road back is walked, five legs and no teleport (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75): legs 1 and 2,
+# out of the cells and out of Arkngthand, are quests/main/seg_ark_out; here leg 3 runs (the run key) from Arkngthand's
+# door west to the Balmora Fighters Guild's ground floor door (reference 32809, cell -3,-2) over the map borders by the
+# game's own handoff, leg 4 uses that door with the use key (ending by its scene, INTERACT-DOOR-WINDOW-LONG-FRAME-74),
+# leg 5 walks to Hasphat over the guild's path grid down to its lower floor (Morrowind.esm PGRD, 15 points, 3579
+# units). A leg the walk cannot finish ends with its reason and is tried again, a fight on the way fought first, up to
+# four tries; after its last try the run stops there, never a teleport.
+echo ladder back: leg 3 of 5, the door of the Balmora Fighters Guild, reference 32809, cell -3,-2, over the map borders west of Arkngthand
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 67614 auto path
-waitfor line "goto: done" timeout 600
+dbg goto ref 32809 run path
+waitfor line "goto: done" timeout 900
+end
+echo ladder back: leg 4 of 5, the door of the Balmora Fighters Guild used, reference 32809
+until map bmfighters tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 32809 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
 end
 waitfor loaded timeout 300
+waitfor map bmfighters timeout 300
+echo ladder back: leg 5 of 5, Hasphat Antabolis in the Balmora Fighters Guild, reference 67614
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 67614 walk path
+waitfor line "goto: done" timeout 600
+end
 echo ladder boxgiven: the Dwemer puzzle box given to Hasphat Antabolis under favor
 waitfor alive "hasphat antabolis" timeout 30
 assert map bmfighters
 assert journal A1_2_AntabolisInformant = 7
 assert item misc_dwrv_ark_cube00 = 1
-dbg interact ref 67614 auto path
+dbg interact ref 67614 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg autodialogue guided topic:favor

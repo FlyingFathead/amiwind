@@ -1,0 +1,95 @@
+#% macro 1
+#% what: The offer on a barter page as the original: Arrille's scrib jerky offered a gold under his price, at 1 gold and at his price, each answered by the haggle, read off the barter offer lines
+#% feature: barter
+#% register: BARTER-TRADE-WINDOW-MISSING-67
+#% todo: TRANSACTIONS-AS-ORIGINAL-75
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset, give-items, teleport, force-target, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331473 object arrille
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# TRANSACTIONS-AS-ORIGINAL-75 fix d (commits 870845a and be310ea of the trade branch): the highlighted ware of a barter
+# page takes an offer (Left and Right a gold down or up, digits type it, Backspace takes a digit off; the row above
+# the list shows it with the game's word "Offer"); Enter offers it. OpenMW 0.53 mwgui/tradewindow.cpp 47-117 haggle
+# and 388-480 onOfferButtonClicked: an offer no worse than the merchant's is taken without a roll; otherwise a roll of
+# 1-100 is held against x = fBargainOfferMulti x the share haggled + fBargainOfferBase + the difference of the two
+# parties' terms (Mercantile, a tenth of Luck, a fifth of Personality, the fatigue term, the disposition through
+# fDispositionMod); a roll above x refuses with "Your offer is refused." (sNotifyMessage9) and lowers his disposition
+# by iBarterFailDisposition for the conversation, an accepted one raises it by iBarterSuccessDisposition. Scrib jerky
+# (ingred_scrib_jerky_01) is on his list with a restocking count, so it never runs out (commit 1de3a0c). Arrille,
+# reference 331473; the facing and tilt are the "dbg pos" line of the log.
+# THE READING: three "Event: Barter offer (speaker: arrille, ...; buying: ingred_scrib_jerky_01; asked A, offered O;
+# roll K against X|no roll; accepted|refused ...)" lines: the first offered A-1 (rolled), the second offered 1 (rolled;
+# refused unless the roll is under its x, and then the text shows the refusal line), the third offered A (no roll,
+# accepted). Each x is checked against the formula with the character's stats (the "dbg events" line of the stats)
+# and his disposition; the player's gold moves only on an accepted offer, by the offered amount.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+boxes
+cmd dbg hud on
+cmd dbg events on dialogue
+cmd player->additem gold_001 200
+wait 2
+mark
+cmd dbg tp id arrille
+saw 180 dbg tp id: facing
+until loaded 120
+cmd dbg pos
+mark
+cmd dbg interact ref 331473
+saw 60 interact: done: dialogue opened
+topic Barter
+wait 2
+# 1. a gold under his price: the jerky found by its name in the list, Left once, Enter
+key j
+key e
+key r
+key k
+key y
+wait 1
+mark
+key Left
+wait 1
+shot haggle-offer-under
+key Return
+saw 10 Event: Barter offer
+wait 2
+shot haggle-answer-under
+# 2. 1 gold: typed over the shown amount
+key j
+key e
+key r
+key k
+key y
+wait 1
+mark
+key 1
+wait 1
+shot haggle-offer-1
+key Return
+saw 10 Event: Barter offer
+wait 2
+shot haggle-answer-1
+# 3. his own price: Right once and Left once leave it there
+key j
+key e
+key r
+key k
+key y
+wait 1
+mark
+key Right
+key Left
+key Return
+saw 10 Event: Barter offer
+wait 2
+shot haggle-answer-asked
+mark
+cmd player->getitemcount gold_001
+saw 5 getitemcount gold_001

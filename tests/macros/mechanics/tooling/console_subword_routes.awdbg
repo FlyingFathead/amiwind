@@ -1,0 +1,46 @@
+#% macro 1
+#% what: The console's sub-word routes reach their command with their own word: the camera's fpview, hands and parts, the casting words, the camera shots' off, help type and repair, each with its own reply
+#% feature: tooling
+#% register: DBG-SUBWORD-ROUTE-DROPPED-62
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, force-cast
+#% start: map seyda
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" global -11264 -71680 228 local 0 0 57 facing 0 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 300
+#% last-pass: v0.0.75-dev1 15b584dd6 2026-12-18 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d
+#% end
+# DBG-SUBWORD-ROUTE-DROPPED-62 (config/debug-commands.txt, engine/aga/src/aw_console.c): a row whose words are a
+# command and a sub-word ("camera fpview" -> aw_camera fpview) once reached its command without its own word, so the
+# command answered as for its bare form. Each step here gives a route's words and waits for the reply only that
+# sub-word prints (engine/aga/src/aw_view.c camera words, aw_cast.c AW_CastCommand, aw_mwhost.c the starting spells,
+# aw_cam.c the shots' off, aw_console.c help type, aw_security.c the repair command). The camera words are given their
+# default value, on, so nothing the player keeps is changed; the camera shots are only told off while none runs.
+# The gym's station words and dbg cast now and spell have entries of their own (mechanics/tooling/gym_seed_repeats_ring,
+# mechanics/spell-effects/damage_magicka_fatigue_attribute).
+call smoke/hors_new_game
+dbg camera fpview on
+waitfor line "First-person view: the original's" timeout 5
+dbg camera hands on
+waitfor line "First-person arms: assembled from what is worn" timeout 5
+dbg camera parts on
+waitfor line "Player body: assembled from what is worn" timeout 5
+dbg cast casting on
+waitfor line "Casting on." timeout 5
+dbg cast start
+waitfor line "Starting spells" timeout 5
+dbg cast strike
+waitfor line "Strike" timeout 5
+dbg cam fight off
+waitfor line "Camera fight: not running." timeout 5
+dbg cam pan off
+waitfor line "Camera pan: not running." timeout 5
+dbg cam track off
+waitfor line "Camera track: not running." timeout 5
+dbg help type
+waitfor line "Help type " timeout 5
+dbg repair
+waitfor line "aw_inventory repair <repair tool id>" timeout 5
+assert health > 0

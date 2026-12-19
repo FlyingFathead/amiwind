@@ -96,10 +96,15 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [AZURA-RING-NOT-IN-WORLD-72](AZURA-RING-NOT-IN-WORLD-72.md): After Azura's spirit ends the main quest in the Facility Cavern, the Ring of Azura is not there: it is not drawn and cannot be taken
 - [BALMORA-STRIDER-TOWN-TABLE-ONLY-75](BALMORA-STRIDER-TOWN-TABLE-ONLY-75.md): Balmora's silt strider offers only the ride back to Seyda Neen, not his own destinations
 - [BAR-FLAP-MELDOR-NO-FOCUS-74](BAR-FLAP-MELDOR-NO-FOCUS-74.md): The counter flap in Meldor's armour shop in Balmora cannot be aimed at: the use key finds nothing on it
+- [BARTER-ESCAPE-CLOSES-WHOLE-TALK-75](BARTER-ESCAPE-CLOSES-WHOLE-TALK-75.md): Escape on a merchant's Barter page ends the whole conversation instead of returning to it
+- [BARTER-PRICE-WEAR-CAP-CREATURE-75](BARTER-PRICE-WEAR-CAP-CREATURE-75.md): Barter prices ignore an item's wear, have no cap against the base value, and price creature merchants as people
+- [BARTER-SELL-PAGE-HIDES-WORN-KIND-75](BARTER-SELL-PAGE-HIDES-WORN-KIND-75.md): The barter Sell page leaves out a worn thing and every other carried copy of the same kind
+- [BARTER-STOCK-OWNED-CONTAINERS-MISSING-75](BARTER-STOCK-OWNED-CONTAINERS-MISSING-75.md): A merchant's Barter page offers only what the merchant carries, not the things in the containers it owns in its shop
 - [BC-TREE-FLOATING-60](BC-TREE-FLOATING-60.md): A Bitter Coast tree near cell -2,-8 floats above the ground
 - [BODY-SEARCH-NOT-ACTOR-RECORD-70](BODY-SEARCH-NOT-ACTOR-RECORD-70.md): A body's search shows the person's things from the game data and earlier searches only: what a script, a conversation or Companion Share gave the person (a mercenary's contract gold) is missing from the body, and what a script took from it is still there
 - [BOOK-READ-IN-COMBAT-70](BOOK-READ-IN-COMBAT-70.md): A book or scroll in the inventory can be read during a fight; the original refuses it with its own line and opens nothing
 - [BOOK-USE-SKIPS-SCRIPT-70](BOOK-USE-SKIPS-SCRIPT-70.md): A book or scroll read from the inventory opens at once without asking its script: the sealed papers show no seal, the council books start no topics
+- [BRIBE-GOLD-NOT-GIVEN-TO-NPC-75](BRIBE-GOLD-NOT-GIVEN-TO-NPC-75.md): Gold paid in a successful bribe disappears instead of going to the person bribed
 - [CAPTAIN-EXIT-DOOR-DEAD-AFTER-REENTRY-66](CAPTAIN-EXIT-DOOR-DEAD-AFTER-REENTRY-66.md): The census office's two scripted doors of the captain's wing open only once: used a second time, E does nothing (the exit door to Seyda Neen, and the courtyard door into his room)
 - [CARRIED-RECORDS-SEARCH-PER-KIND-61](CARRIED-RECORDS-SEARCH-PER-KIND-61.md): With hundreds of kinds of item carried, a place load takes up to a minute: one catalogue search per kind
 - [CARRY-CAPACITY-DROPS-GODMODE-72](CARRY-CAPACITY-DROPS-GODMODE-72.md): With god mode on, the player's carry capacity keeps falling (125 to 95) near Dagoth Ur
@@ -151,6 +156,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66](CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66.md): The console's player->getitemcount answers "no such item id" for an item the player carries when no script and no actor names it (the census iron dagger)
 - [CONTAINER-BRUSH-ROWS-67](CONTAINER-BRUSH-ROWS-67.md): The containers of the Imperial Prison Ship and the Census and Excise Office cannot be opened: drawn as brushes of their own, their use rows are skipped
 - [CONTAINER-ITEM-OWN-STATE-LOST-72](CONTAINER-ITEM-OWN-STATE-LOST-72.md): An item put into a container loses its own condition and charge: a container keeps only a count per kind of item, so a damaged weapon or a spent enchanted item comes back as new
+- [CONTAINER-KEY-ONLY-LOCK-OPENS-75](CONTAINER-KEY-ONLY-LOCK-OPENS-75.md): A chest locked by its key alone (lock level 0 with a key) opens without the key
 - [CONTAINER-LEVELLED-CONTENTS-EMPTY-59](CONTAINER-LEVELLED-CONTENTS-EMPTY-59.md): Containers whose contents are levelled lists open empty
 - [CONTAINER-SCRIPT-ACTIVATE-67](CONTAINER-SCRIPT-ACTIVATE-67.md): Containers whose script takes the activation open directly, without their script
 - [CONTAINER-STRIP-OPEN-MANY-KINDS-61](CONTAINER-STRIP-OPEN-MANY-KINDS-61.md): With hundreds of kinds of item carried, opening a body or a container holds the game for about 10 seconds
@@ -196,6 +202,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [DOCK-GUARD-WALK-HELD-AT-PIECE-JOINT-68](DOCK-GUARD-WALK-HELD-AT-PIECE-JOINT-68.md): The dock guard's first walk of a new game can be held about 10 units short of the foot of the plank, where two dock pieces meet
 - [DOOR-LOAD-DISABLED-STILL-USED-68](DOOR-LOAD-DISABLED-STILL-USED-68.md): A load door switched off by its script still shows its prompt and can be used
 - [DOOR-LOAD-LOCKS-MISSING-51](DOOR-LOAD-LOCKS-MISSING-51.md): Load doors ignore the original game's locks: every door into a room opens, locked or not
+- [DOOR-OWNER-OPEN-IN-DATA-NOT-CARRIED-75](DOOR-OWNER-OPEN-IN-DATA-NOT-CARRIED-75.md): An owned door that the data leave unlocked and untrapped has no owner in the door table, so picking it after a script or the Lock effect locks it is no trespass
 - [DOOR-TRAPS-NOT-SPRUNG-55](DOOR-TRAPS-NOT-SPRUNG-55.md): Trapped doors and containers open without their trap
 - DROP-CHIM-REFUSED-59 (no report page): Dropping an item on a streamed outdoor map is refused: Cannot place items in this area yet
 - [DROP-ONLY-WHAT-IS-CARRIED-68](DROP-ONLY-WHAT-IS-CARRIED-68.md): A scripted Drop puts on the ground what the actor holds of the item and no more; OpenMW makes up the rest (a freed slave leaves one bracer, not two)
@@ -255,8 +262,10 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - JOURNAL-BOOK-32-QUESTS-59 (no report page): The journal book lists only the quests of the old 32-slot table, although every quest's stage is now kept
 - [JOURNAL-LOWER-INDEX-ENTRY-64](JOURNAL-LOWER-INDEX-ENTRY-64.md): A Journal command at or below the quest index adds no entry, no finished or restart mark and no notice
 - [JOURNEY-STEP7-FIGHT-NO-DAMAGE-71](JOURNEY-STEP7-FIGHT-NO-DAMAGE-71.md): In the opening journey's fight step the summoned guard fights but takes no health off the player, since v0.0.71-dev2
+- [KEY-ONLY-LOCK-PICKABLE-75](KEY-ONLY-LOCK-PICKABLE-75.md): A lock held by its key alone (lock level 0 with a key) can be picked; the original allows only the key or an Open spell
 - [LAVA-NO-DAMAGE-63](LAVA-NO-DAMAGE-63.md): Lava does no damage and is not drawn in the Red Mountain lava pool
 - [LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74](LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74.md): In the Seyda Neen lighthouse the Unarmored skill book on the table cannot be aimed at: the use key finds nothing at its spot
+- [LOAD-JOINS-READ-OLD-LIST-REROLL-75](LOAD-JOINS-READ-OLD-LIST-REROLL-75.md): Loading a saved game during play rolls levelled creature points again: the cells around the player join while the previous game's change list is still in use, so points that gave nothing get creatures whose rolls are not kept
 - [LOADED-ITEMS-NOT-WEIGHED-61](LOADED-ITEMS-NOT-WEIGHED-61.md): After loading a save of another character the carried weight reads 0 until the next place load
 - [LOCKED-CONTAINERS-NEVER-OPEN-67](LOCKED-CONTAINERS-NEVER-OPEN-67.md): Locked containers never open: no key, lockpick or Open spell works on them
 - [MAGIC-ABSORB-CASTER-GAINS-NOTHING-72](MAGIC-ABSORB-CASTER-GAINS-NOTHING-72.md): An Absorb effect takes from its target but gives the one who cast it nothing
@@ -273,6 +282,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MAP-PLACES-SHOWN-UNVISITED-67](MAP-PLACES-SHOWN-UNVISITED-67.md): The map shows places the player has never visited (Pelagiad, the Moonmoth Legion fort)
 - [MARKS-SUMMON-CARRIERS-NOT-LIVE-63](MARKS-SUMMON-CARRIERS-NOT-LIVE-63.md): The guarded items whose taking summons a guardian are not live references, so the summon never comes
 - [MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74](MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74.md): A blocked or fully resisted melee blow of the player trains no weapon skill
+- [MERCHANT-RESTOCK-WARES-RUN-OUT-75](MERCHANT-RESTOCK-WARES-RUN-OUT-75.md): A merchant's restocking wares run out after enough purchases and never come back
 - [MODREGION-KEEPS-UNGIVEN-CHANCES-68](MODREGION-KEEPS-UNGIVEN-CHANCES-68.md): ModRegion with fewer than ten chances kept the region's own chances for the other weathers and allowed a chance over 100
 - [MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68](MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68.md): The attribute, skill, health, magicka and fatigue effects of an ability, disease or curse a script adds are not applied, and GetEffect and GetSpellEffects do not see such always-active effects (GetEffect asks only about the player)
 - [MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68](MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68.md): SetHello, SetFlee and ModFlee keep their value but nothing uses it: the greeting distance and the decision to flee stay those of the game data
@@ -396,6 +406,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [REPAIR-ROW-CONDITION-POINT-LOST-73](REPAIR-ROW-CONDITION-POINT-LOST-73.md): The repair lists show a piece's condition one point below its information box, and a successful repair can lose a point of what it adds
 - [REPAIR-WORN-COPY-NOT-LISTED-70](REPAIR-WORN-COPY-NOT-LISTED-70.md): With two or more copies of a weapon or armour piece carried, the worn copy's wear is not shown or mended by the repair list
 - [RESIST-NORMAL-WEAPONS-61](RESIST-NORMAL-WEAPONS-61.md): Ghosts and other creatures that resist normal weapons take full damage from ordinary weapons, with no "no effect" message
+- [REST-BED-RENT-GLOBAL-NOT-READ-75](REST-BED-RENT-GLOBAL-NOT-READ-75.md): A rented room's bed stays someone else's after the rent: the rest rule does not read the global the rent sets
 - [REST-CENSUS-NO-CELL-ID-61](REST-CENSUS-NO-CELL-ID-61.md): The rest window offers Rest in the Census and Excise Office, a cell the game marks as no sleeping
 - [REST-CUT-NO-CREATURE-67](REST-CUT-NO-CREATURE-67.md): A wilderness rest that is cut short brings no creature and no message
 - [REST-CUT-TOO-OFTEN-67](REST-CUT-TOO-OFTEN-67.md): Wilderness rests are cut short by a creature far more often than the original's one in four
@@ -419,8 +430,10 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SAVE-ITEM-INSTANCES-ONE-PER-KIND-66](SAVE-ITEM-INSTANCES-ONE-PER-KIND-66.md): The player's items are saved per kind with one condition and charge, so two copies of the same item cannot keep different states
 - [SAVE-ITEM-SCRIPT-LOCALS-66](SAVE-ITEM-SCRIPT-LOCALS-66.md): The script values of items were not saved, and a worn item lost them at every map change
 - [SAVE-LAVA-DEATH-LOOP-38](SAVE-LAVA-DEATH-LOOP-38.md): Lava fall can leave an autosave that reloads into repeated death
+- [SAVE-LOAD-ACTOR-ROWS-GROW-75](SAVE-LOAD-ACTOR-ROWS-GROW-75.md): After loading a save, the actor change table holds more rows than the save did (97 saved, 114 after the load in Seyda Neen)
 - [SAVE-LOCALS-BOUND-UNDER-GAME-66](SAVE-LOCALS-BOUND-UNDER-GAME-66.md): The saved script locals are bounded at 8,192 values while the base game alone declares 7,388
 - [SAVE-MADE-RECORDS-64-CAP-66](SAVE-MADE-RECORDS-64-CAP-66.md): Made spells, enchanted items, potions and filled soul gems are capped at 64 each in the saved game
+- [SAVE-PACKAGES-LOAD-READS-64-75](SAVE-PACKAGES-LOAD-READS-64-75.md): A saved game with more than 64 actor travel, follow or escort packages loads with none: the load reads at most 64 packages while the save writes all of them, and refuses the whole block
 - [SAVE-REFUSED-MESSAGE-WRONG-REASON-70](SAVE-REFUSED-MESSAGE-WRONG-REASON-70.md): A save refused while the player is in noclip, has a book open or waits for a load says "Save unavailable: complete registration and release first, and check the writable save folder."
 - [SAVE-REFUSED-VALUE-RANGE-NIBANI-75](SAVE-REFUSED-VALUE-RANGE-NIBANI-75.md): A save after Nibani Maesa's test in the Urshilaku Camp is refused as a value out of range
 - [SAVE-REVEALED-PLACES-128-CAP-66](SAVE-REVEALED-PLACES-128-CAP-66.md): The places a script reveals on the map stop at 128 while the dialogue results alone call ShowMap 249 times
@@ -446,6 +459,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SPELL-EFFECTS-TABLE-CUT-64](SPELL-EFFECTS-TABLE-CUT-64.md): Game spells cast nothing: the actor table read only the first 32 sections of the compiled scripts file
 - [STEAL-WITNESS-NO-ATTACK-69](STEAL-WITNESS-NO-ATTACK-69.md): NPCs who see the player steal shout but often do not turn hostile; the reaction differs from NPC to NPC and does not follow the original crime rule
 - [STEAL-WITNESSED-NO-CRIME-60](STEAL-WITNESSED-NO-CRIME-60.md): Taking an owned item in full view of its owner or other people has no consequence
+- [STOLEN-GOODS-SOLD-BACK-TO-OWNER-75](STOLEN-GOODS-SOLD-BACK-TO-OWNER-75.md): An item stolen from a merchant can be sold back to him without consequence
 - [STORM-WALK-NOT-SLOWED-68](STORM-WALK-NOT-SLOWED-68.md): Walking into an ash storm, blight storm or blizzard is not slowed, the weathers have no sounds, and guards put their torches away in ash storms
 - [SWEEP-ARENA-PIT-TWO-FAIL-54](SWEEP-ARENA-PIT-TWO-FAIL-54.md): dbg sweep reports two failing entities in the Vivec Arena Pit (map vai000) in every session of the Arena Pit images
 - [SWIM-PLAYER-DOES-NOT-STAY-AT-DEPTH-68](SWIM-PLAYER-DOES-NOT-STAY-AT-DEPTH-68.md): A player placed deep in the water does not stay at that depth: moments later the player is near the surface or above the water
@@ -462,7 +476,10 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [TOWN-OUTDOOR-SCRIPTS-NOT-ATTACHED-66](TOWN-OUTDOOR-SCRIPTS-NOT-ATTACHED-66.md): On a town map, scripted objects without an entity are never attached, so their scripts do not run (the falling mage's journal near Seyda Neen)
 - [TP-BEING-TRIBUNAL-FALLS-THROUGH-67](TP-BEING-TRIBUNAL-FALLS-THROUGH-67.md): Teleporting to a character in some Tribunal interiors drops the player through the floor (the pawnbroker Ten-Tongues Weerhat, the Assassin)
 - [TP-DRAW-WEAPON-LAGS-67](TP-DRAW-WEAPON-LAGS-67.md): In third person, drawing or sheathing the weapon or fists starts late, also when the player stands still
+- [TRAINING-TRAVEL-HOURS-NO-REST-75](TRAINING-TRAVEL-HOURS-NO-REST-75.md): Training and paid travel move the clock without the rest those hours give in the original
 - [TRAPPED-URN-NO-FOCUS-BOX-72](TRAPPED-URN-NO-FOCUS-BOX-72.md): A trapped urn under the aim shows no name box and no "Trapped" line in a debug session
+- [TRAVEL-FARE-NOT-AS-ORIGINAL-75](TRAVEL-FARE-NOT-AS-ORIGINAL-75.md): Travel fares ignore disposition, Mercantile and travelling companions, and the old town-to-town strider ride took no fare
+- [TRAVEL-MENU-AFTER-CONVERSATION-75](TRAVEL-MENU-AFTER-CONVERSATION-75.md): The travel menu opens only after the conversation ends, so persuading the provider cannot change the fare
 - TRAVEL-SERVICES-CHIM-51 (no report page): Silt strider rides between towns do not work: travel knows only the old Seyda Neen and Balmora town maps, not the CHIM world, and none of the other routes
 - [UI-HUD-TOGGLE-KEY-51](UI-HUD-TOGGLE-KEY-51.md): Requested: a key combination (for example Ctrl+Alt+H) that hides and shows the whole HUD in game, the crosshair with it
 - [UI-INVENTORY-INTEGRATION-40](UI-INVENTORY-INTEGRATION-40.md): Inventory integration and safe world placement remain incomplete

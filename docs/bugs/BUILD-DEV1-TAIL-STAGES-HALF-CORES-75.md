@@ -1,12 +1,21 @@
 # BUILD-DEV1-TAIL-STAGES-HALF-CORES-75: A development build ran on about 10 of its 24 cores for six minutes across its engine, tracker data and room stages
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.75-dev2 at 2026-12-18 10:23 +0200: The development build of v0.0.75-dev2 again ran its image step's finalize part on well under half the cores it was given (about 5 of 24 for over three minutes), while 403 units waited.
+- Reported with v0.0.75-dev5 at 2026-12-19 12:31 +0200: Seen again in the v0.0.75-dev5 build: about 10 of 24 cores for six minutes across the reuse, engine and image stages.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 18 December 2026, in v0.0.75-dev1 |
-| Last checked | 18 December 2026 08:23 UTC, in v0.0.75-dev2, a report |
-| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.75-dev2. |
+| Last checked | 19 December 2026 10:31 UTC, in v0.0.75-dev5, a report |
+| Status reason | Seen within the last 3 releases: last seen 19 December 2026, in v0.0.75-dev5. |
 | Filed | By the developer, on 18 December 2026 at 03:40 UTC, in v0.0.75-dev1 |
 | Closed | Not closed |
 | Where | the build: the engine, cell-progress and chim-interiors stages of a build that reuses the earlier world |
@@ -37,13 +46,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-18 | v0.0.75-dev1 | noticed | 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d | - | - | - | developer | - |
 | 2026-12-18T03:40Z | v0.0.75-dev1 | filed | - | - | - | - | the developer | - |
 | 2026-12-18 10:23 +0200 | v0.0.75-dev2 | seen again | - | - | - | - | - | The development build of v0.0.75-dev2 again ran its image step's finalize part on well under half the cores it was given (about 5 of 24 for over three minutes), while 403 units waited. |
+| 2026-12-19 12:31 +0200 | v0.0.75-dev5 | seen again | - | - | - | - | - | Seen again in the v0.0.75-dev5 build: about 10 of 24 cores for six minutes across the reuse, engine and image stages. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-18: reported in v0.0.75-dev1
 - 2026-12-18 10:23 +0200: seen again in v0.0.75-dev2: The development build of v0.0.75-dev2 again ran its image step's finalize part on well under half the cores it was given (about 5 of 24 for over three minutes), while 403 units waited.
+- 2026-12-19 12:31 +0200: seen again in v0.0.75-dev5: Seen again in the v0.0.75-dev5 build: about 10 of 24 cores for six minutes across the reuse, engine and image stages.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -104,6 +124,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-DOOR-CHECK-LATE-54](BUILD-DOOR-CHECK-LATE-54.md): The door engine check reads only the CHIM world's collision but runs in image finalize, hours into a full build
 - [BUILD-DOOR-REFERENCE-SERIAL-33](BUILD-DOOR-REFERENCE-SERIAL-33.md): The door step reads the whole master once per destination cell
 - [BUILD-ENGINE-SOURCE-KEY-BROAD-36](BUILD-ENGINE-SOURCE-KEY-BROAD-36.md): Any engine source edit changes the keys of the chim and world-flora stages
+- [BUILD-ENGINE-STAGE-TWO-CORES-75](BUILD-ENGINE-STAGE-TWO-CORES-75.md): The engine stage of a build uses about two of its planned cores
 - [BUILD-ENGINE-STAGE-UNDERUSED-73](BUILD-ENGINE-STAGE-UNDERUSED-73.md): The engine stage uses 6 of 24 workers when it runs alone
 - [BUILD-ENGINE-TWO-JOBS-IN-REUSE-BUILD-74](BUILD-ENGINE-TWO-JOBS-IN-REUSE-BUILD-74.md): A build that reuses almost every stage compiles the engine with two compiler jobs while the other cores wait
 - [BUILD-ENV-FINGERPRINT-GLOBAL-33](BUILD-ENV-FINGERPRINT-GLOBAL-33.md): The stair rule setting invalidates the reuse cache of every build stage, including stages that never read it

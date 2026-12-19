@@ -4,21 +4,23 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 28 November 2026, in v0.0.68-dev10 |
+| Status | Fixed, since 18 December 2026, in v0.0.75-dev2 |
 | Last checked | 14 December 2026, in v0.0.73-dev11, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213), 29 November 2026; not confirmed in play yet. |
+| Status reason | The fix is confirmed: confirmed by the maintainer, v0.0.73-dev11 (34bafaec1), 14 December 2026. |
 | Filed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1 |
-| Closed | Not closed |
+| Closed | By the developer, on 18 December 2026 at 12:14 UTC, in v0.0.75-dev2; approved by the maintainer; fixed (34bafae, gate 14261) |
 | Where | the engine's weather and sound; the builder stages no weather sound |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 28 November 2026, in v0.0.68-dev10 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.68-dev10 (last seen) |
+| Persists in | fixed in v0.0.70-dev4 |
 | Severity | low: a missing part of the original's atmosphere outdoors; play is not stopped |
 | Family | Music and sound (`audio`) |
 | Feature | Weather (`weather`) |
+| Fix commit | `b2a9d08a` |
+| Planning item | `WEATHER-SOUNDS-MISSING-68` |
 | Playtest version | v0.0.69 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

@@ -4,7 +4,9 @@
  * the number of points), one-way links kept, the end the start reaches nearest the goal (said when another point is
  * nearer), two neighbouring cells joined only where their points meet at the border, OpenMW's straight and
  * past-the-first-point rules; and the look ahead that steps the walker aside (to the side away from the one in the
- * way, never for a hostile one, nobody behind or out of reach, half the correction for a body).
+ * way, never for a hostile one, nobody behind or out of reach, half the correction for a body); the window of a long
+ * way (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the goal of one plan within 4 x 4 cells, Seyda Neen to Balmora among them),
+ * and the cells an outdoor route reads (a cell without a grid passed over, the player's and the target's included).
  * With two arguments (TABLE EXPECT), the reader agrees with tools/path_grid_lut.py on every row, point and link. */
 #include <assert.h>
 #include <math.h>
@@ -253,9 +255,58 @@ static void walk_checks(void){
     /* two: the one met first */
     {aw_pf_actor_t two[2];two[0]=o;two[1]=o;two[0].at[1]=45;two[1].at[0]=-3;two[1].at[1]=28;
      assert(AW_RouteAvoid(self,fwd,50,7.32f,16,0,two,2,move)==1 && move[0]>0);}
+    /* DBG-GOTO-AVOIDS-DISABLED-ACTOR-75, the Samarys Ancestral Tomb's case (map ri84f3427b6b, Interior, "Samarys
+     * Ancestral Tomb"): the walk to the ash urn urn_ash_Brinne00_unique stepped aside twice round the ancestor ghost, an
+     * actor its script keeps disabled (its edict kept with model 0 and no collision), at local 57 125 16 facing E 091,
+     * tilt 0, and at local 72 141 16 facing E 107, tilt 0 (v0.0.75-dev2). Only a drawn one is counted: a disabled one
+     * (model 0) never, a living one and a body (both keep their model) as before */
+    assert(!AW_RouteActorDrawn(0) && AW_RouteActorDrawn(1) && AW_RouteActorDrawn(37));
     /* the way round a blocked link: right unless only the left is open */
     assert(AW_RouteEvadeSide(1,1)==1 && AW_RouteEvadeSide(1,0)==1 && AW_RouteEvadeSide(0,0)==1);
     assert(AW_RouteEvadeSide(0,1)==-1);
+}
+/* INTERACT-WALK-BLOCKED-BY-WANDERER-75: the Hall of Wisdom's case (map vpi008, Interior, Vivec, Hall of Wisdom; the
+ * route from the room's point 4 to its point 3 toward the south door, reference 482638): the player at local 1303 776
+ * 3184 facing S 168, tilt 0, stood 18 s behind Delmene Helas (reference 482631, AI wander distance 64, placed on that
+ * link at local 1310 762), went round once to the walled right and gave up (v0.0.75-dev2). Now: round first, a step
+ * back and a wait for her, round again, AW_PF_WAITS waits at a point, then blocked by name; the map in the way keeps
+ * the one round and the stop; round her by the walls, away from her first, else round her far side */
+static void stall_checks(void){
+    float self[2]={1303,776},to[2]={1312,737},her[2]={1310,762},clear=7.32f+7.32f+AW_PF_GAP;
+    int w,r,k,order[2*AW_PF_WAITS+2];
+    /* the map in the way: once round, then the stop (as before) */
+    assert(AW_RouteStallNext(0,0,0)==AW_PF_STALL_ROUND);
+    assert(AW_RouteStallNext(0,0,1)==AW_PF_STALL_STOP);
+    /* a person in the way: round, wait, round, wait, ... the waits spent and the last round gone: the stop */
+    for(w=0,r=0,k=0;k<(int)(sizeof(order)/sizeof(order[0]));k++){
+        order[k]=AW_RouteStallNext(1,w,r);
+        if(order[k]==AW_PF_STALL_ROUND)r++;else if(order[k]==AW_PF_STALL_WAIT)w++;else break;
+    }
+    assert(k==2*AW_PF_WAITS+1 && w==AW_PF_WAITS && r==AW_PF_WAITS+1);
+    for(k=0;k<2*AW_PF_WAITS+1;k++)assert(order[k]==(k%2?AW_PF_STALL_WAIT:AW_PF_STALL_ROUND));
+    assert(AW_RouteStallNext(1,AW_PF_WAITS,AW_PF_WAITS+1)==AW_PF_STALL_STOP);
+    /* she stands in the way where she was placed, and off it a step aside, behind the player or past the point */
+    assert(AW_RouteInTheWay(self,to,her,clear));
+    {float aside[2]={1310+20,762},beside[2]={1303+clear+2,776},behind[2]={1303,776+clear+5},past[2]={1312,737-clear-5};
+     assert(!AW_RouteInTheWay(self,to,aside,clear));
+     assert(!AW_RouteInTheWay(self,to,behind,clear) && !AW_RouteInTheWay(self,to,past,clear));
+     assert(!AW_RouteInTheWay(self,to,beside,clear));}
+    /* the player on the point itself: in the way within the clearance round him */
+    assert(AW_RouteInTheWay(to,to,her,40) && !AW_RouteInTheWay(to,to,her,20));
+    /* the wait is over when she is off the way, or has moved AW_PF_WAIT_MOVED from where she stood (her wander spot
+     * lies on the link itself, 64 of the original's units round it: the walk tries again each time she moved) */
+    {float stood[2]={1310,762},shuffled[2]={1310+4,762+4},walked[2]={1310,762-AW_PF_WAIT_MOVED};
+     assert(!AW_RouteWaitOver(self,to,her,stood,clear));
+     assert(!AW_RouteWaitOver(self,to,shuffled,stood,clear));
+     assert(AW_RouteWaitOver(self,to,walked,stood,clear));
+     {float off_way[2]={1310+25,762};assert(AW_RouteWaitOver(self,to,off_way,off_way,clear));}}
+    /* the side: she stands on the left of the way south (east of it); the right walled, the left open by the walls:
+     * round her far side, the left (v0.0.75-dev2 went right: both sides shut, her own box closing the left) */
+    assert(AW_RouteEvadeSideRound(0,1,-1)==-1);
+    /* away from her when that side is open */
+    assert(AW_RouteEvadeSideRound(1,1,-1)==1 && AW_RouteEvadeSideRound(1,1,1)==-1 && AW_RouteEvadeSideRound(1,0,1)==1);
+    /* both walled: AW_RouteEvadeSide's right; no one in the way: AW_RouteEvadeSide itself */
+    assert(AW_RouteEvadeSideRound(0,0,-1)==1 && AW_RouteEvadeSideRound(0,1,0)==-1 && AW_RouteEvadeSideRound(1,1,0)==1);
 }
 
 /* the reader against the builder's own reading (tests/test_path_grid_lut.py): rows "row\tMAP\tCX\tCY\tPOINTS\tLINKS"
@@ -295,6 +346,137 @@ static int agree(const char *table,const char *expect){
     return 0;
 }
 
+/* ---- the cells an outdoor route reads (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) ---- */
+static int has_gap(short gap[AW_PF_GRIDS][2],int gaps,int x,int y){
+    int k;for(k=0;k<gaps;k++)if(gap[k][0]==x && gap[k][1]==y)return 1;
+    return 0;
+}
+static void cell_rows_checks(void){
+    FILE *f=tmpfile();aw_pg_file_t t;aw_pg_row_t rows[AW_PF_GRIDS];short gap[AW_PF_GRIDS][2];int gaps=-1;long size;
+    assert(f);
+    size=write_table(f,grids,4,0);
+    assert(AW_PathGridOpen(f,0,size,&t));
+    /* the player's cell 1,0 has no grid, the target's 0,0 has: its grid is read, the player's cell passed over (up to
+     * v0.0.74 the route was refused: "cell 1,0 (the player's) has no path grid") */
+    assert(AW_RouteCellRows(f,&t,1,0,0,0,rows,gap,&gaps)==1 && rows[0].cx==0 && rows[0].cy==0);
+    assert(gaps==1 && has_gap(gap,gaps,1,0));
+    /* the target's cell -1,0 without a grid, the player's 0,0 with one: the same */
+    assert(AW_RouteCellRows(f,&t,0,0,-1,0,rows,gap,&gaps)==1 && rows[0].cx==0 && rows[0].cy==0);
+    assert(gaps==1 && has_gap(gap,gaps,-1,0));
+    /* the player's cell and the target's both without a grid, gridded cells between them in the rectangle (from 1,0
+     * to -1,1: 0,0, 0,1 and 1,1 have one): their three grids read, the three others passed over */
+    assert(AW_RouteCellRows(f,&t,1,0,-1,1,rows,gap,&gaps)==3 && gaps==3);
+    assert(has_gap(gap,gaps,1,0) && has_gap(gap,gaps,-1,0) && has_gap(gap,gaps,-1,1) && !has_gap(gap,gaps,0,0));
+    /* no cell with a grid: no rows, every cell a gap (the caller walks straight) */
+    assert(AW_RouteCellRows(f,&t,5,5,6,6,rows,gap,&gaps)==0 && gaps==4 && has_gap(gap,gaps,6,5));
+    /* the whole window, 4 x 4 cells: every row it has; a cell more on either axis: refused */
+    assert(AW_RouteCellRows(f,&t,0,0,3,3,rows,gap,&gaps)==3 && gaps==13);
+    assert(AW_RouteCellRows(f,&t,0,0,4,0,rows,gap,&gaps)==-1 && AW_RouteCellRows(f,&t,3,-1,3,3,rows,gap,&gaps)==-1);
+    /* a room's grid is never an exterior cell's */
+    assert(AW_RouteCellRows(f,&t,0,0,0,0,rows,gap,&gaps)==1 && !rows[0].map[0] && rows[0].points==7);
+    fclose(f);
+}
+
+/* ---- the window of a long way (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) ---- */
+static long cell(float v){return (long)floor(v/AW_PG_CELL);}
+static void window_checks(void){
+    float from[3],goal[3],out[3];
+    /* within 4 x 4 cells (3 apart at most on each axis): the goal itself */
+    from[0]=100;from[1]=100;from[2]=0;goal[0]=3*8192.0f+5;goal[1]=-2*8192.0f;goal[2]=64;
+    assert(!AW_RouteWindowGoal(from,goal,out) && out[0]==goal[0] && out[1]==goal[1] && out[2]==goal[2]);
+    /* 10 cells east: cut where the line leaves cell 3, its last unit; the height along the line */
+    goal[0]=10*8192.0f+100;goal[1]=100;goal[2]=800;
+    assert(AW_RouteWindowGoal(from,goal,out));
+    assert(out[0]==4*8192.0f-1 && cell(out[0])==3 && near(out[1],100,0.01f));
+    assert(near(out[2],800*(out[0]-100)/(goal[0]-100),0.5f));
+    /* west in negative cells: from cell -2 the window ends at the first unit of cell -5 */
+    from[0]=-2*8192.0f+10;from[1]=0;goal[0]=-12*8192.0f;goal[1]=0;
+    assert(AW_RouteWindowGoal(from,goal,out) && out[0]==-5*8192.0f && cell(out[0])==-5);
+    /* the main quest's first road: Seyda Neen (cell -2,-9) to Balmora (cell -3,-2), 7 cells north: cut at cell -6,
+     * the x along the line, still in cells -2 or -3 */
+    from[0]=-11500;from[1]=-71000;from[2]=200;goal[0]=-21000;goal[1]=-14000;goal[2]=1200;
+    assert(cell(from[0])==-2 && cell(from[1])==-9 && cell(goal[0])==-3 && cell(goal[1])==-2);
+    assert(AW_RouteWindowGoal(from,goal,out));
+    assert(out[1]==-5*8192.0f-1 && cell(out[1])==-6);
+    assert(cell(out[0])>=-3 && cell(out[0])<=-2 && out[0]<from[0] && out[0]>goal[0]);
+    /* both axes past the window: the nearer edge cuts, the other axis stays inside */
+    from[0]=10;from[1]=10;goal[0]=20*8192.0f;goal[1]=8*8192.0f;
+    assert(AW_RouteWindowGoal(from,goal,out) && cell(out[0])==3 && cell(out[1])>=0 && cell(out[1])<=3);
+    goal[0]=8*8192.0f;goal[1]=-20*8192.0f;
+    assert(AW_RouteWindowGoal(from,goal,out) && cell(out[1])==-3 && cell(out[0])>=0 && cell(out[0])<=3);
+    /* every window ends within 4 x 4 cells of the start, and nearer the goal than the start (the next plan gains) */
+    {
+        long i;
+        for(i=0;i<200;i++){
+            float d0,d1;
+            from[0]=(float)((i*7919L)%400000L-200000L);from[1]=(float)((i*104729L)%400000L-200000L);from[2]=0;
+            goal[0]=(float)((i*1299709L)%400000L-200000L);goal[1]=(float)((i*15485863L)%400000L-200000L);goal[2]=0;
+            if(!AW_RouteWindowGoal(from,goal,out))continue;
+            assert(labs(cell(out[0])-cell(from[0]))<AW_PF_CELLS_SIDE && labs(cell(out[1])-cell(from[1]))<AW_PF_CELLS_SIDE);
+            d0=(goal[0]-from[0])*(goal[0]-from[0])+(goal[1]-from[1])*(goal[1]-from[1]);
+            d1=(goal[0]-out[0])*(goal[0]-out[0])+(goal[1]-out[1])*(goal[1]-out[1]);
+            assert(d1<d0);
+        }
+    }
+}
+
+/* DBG-GOTO-SEYDA-GRID-LINK-SOUTH-75: a route link left out, that way only. Seyda Neen's path grid, cell -2,-9: its
+ * points 10, 24, 34, 35 and 32 as the master places them (in the cell) and the links among them. On v0.0.75-dev2 the
+ * walk south from point 34 to point 24 stopped at a wall after going round once (map seyda, Exterior, cell -2,-9,
+ * local -44 99 64, global -11441 -71280 258, facing S 159, tilt 0); the same link walked north passes. Without it the
+ * route from 34 goes by point 35; the way north keeps it. */
+static const short s_xyz[5][3]={{4769,1869,125},{5019,2242,182},{4896,2846,217},{5258,2687,208},{4882,3155,225}};
+static const unsigned char s_counts[5]={1,3,3,2,1};
+static const unsigned short s_to[]={1, 0,2,3, 1,4,3, 1,2, 2};
+static void detour_checks(void){
+    aw_pf_grid_t s;aw_pf_graph_t g;void *b;unsigned short route[16];aw_pf_plan_t plan;float at[3],goal[3],direct;
+    s.exterior=1;s.cx=-2;s.cy=-9;s.points=5;s.links=10;s.xyz=s_xyz;s.counts=s_counts;s.to=s_to;
+    b=malloc((size_t)AW_RouteGraphBytes(5,10));assert(b);
+    AW_RouteGraphInit(&g,b,5,10);
+    assert(AW_RouteGraphBuild(&g,&s,1,NULL,0) && g.points==5 && g.links==10);
+    assert(g.at[2][0]==-11488 && g.at[2][1]==-70882 && g.at[1][0]==-11365 && g.at[1][1]==-71486);   /* 34 and 24 */
+    /* from point 34 toward point 10: south over the link to 24 */
+    at[0]=g.at[2][0];at[1]=g.at[2][1];at[2]=g.at[2][2];
+    goal[0]=g.at[0][0];goal[1]=g.at[0][1]-20;goal[2]=g.at[0][2];
+    assert(AW_RoutePlan(&g,at,-1,goal,route,16,&plan)==AW_PF_ROUTE_GRID);
+    assert(plan.count==3 && route[0]==2 && route[1]==1 && route[2]==0);
+    direct=plan.length;
+    /* the link 34 -> 24 left out: the way goes by 35 */
+    assert(AW_RouteGraphDropLink(&g,2,1)==1);
+    assert(AW_RoutePlan(&g,at,-1,goal,route,16,&plan)==AW_PF_ROUTE_GRID);
+    assert(plan.count==4 && route[0]==2 && route[1]==3 && route[2]==1 && route[3]==0 && plan.end_nearest);
+    assert(plan.length>direct+200);
+    /* from where the walk stopped the nearest point is 24 itself, past the wall: the plan starts at the link's first
+     * point, 34, as AW_PathfindLeaveOut asks */
+    at[0]=-11441;at[1]=-71280;at[2]=200;
+    AW_RoutePlan(&g,at,-1,goal,route,16,&plan);
+    assert(plan.start==1);
+    assert(AW_RoutePlan(&g,at,2,goal,route,16,&plan)==AW_PF_ROUTE_GRID);
+    assert(plan.start==2 && plan.count==4 && route[1]==3);
+    /* the way north keeps its link: from 24 toward 32, over 34 */
+    at[0]=g.at[1][0];at[1]=g.at[1][1];at[2]=g.at[1][2];
+    goal[0]=g.at[4][0];goal[1]=g.at[4][1]+20;goal[2]=g.at[4][2];
+    assert(AW_RoutePlan(&g,at,-1,goal,route,16,&plan)==AW_PF_ROUTE_GRID);
+    assert(plan.count==3 && route[0]==1 && route[1]==2 && route[2]==4);
+    /* again, a link there is not, the same point, a point outside: nothing */
+    assert(!AW_RouteGraphDropLink(&g,2,1) && !AW_RouteGraphDropLink(&g,0,4) && !AW_RouteGraphDropLink(&g,2,2));
+    assert(!AW_RouteGraphDropLink(&g,-1,0) && !AW_RouteGraphDropLink(&g,0,5));
+    /* 35 -> 24 left out too: from 34 nothing reaches 24 or 10 any more; the route ends at the nearest point reached */
+    assert(AW_RouteGraphDropLink(&g,3,1)==1);
+    at[0]=g.at[2][0];at[1]=g.at[2][1];at[2]=g.at[2][2];
+    goal[0]=g.at[0][0];goal[1]=g.at[0][1]-20;goal[2]=g.at[0][2];
+    AW_RoutePlan(&g,at,2,goal,route,16,&plan);
+    assert(plan.end==3 && !plan.end_nearest && AW_RouteSearch(&g,2)==3);
+    /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: that detour's plan lost the point nearest the target, which the plan before
+     * it reached (by 35): the only way on is a left-out link, blocked by name, never the straight walk from point 35
+     * (the Hall of Wisdom's walk to Mehra Milo's door went straight into the wall below the gallery so, map vpi008,
+     * Interior, local 1296 685 3184, facing W 270, P:0) */
+    assert(AW_RouteDetourBlocked(1,1,plan.end_nearest)==1);
+    assert(AW_RouteDetourBlocked(1,1,1)==0);   /* the detour reaches it: walked */
+    assert(AW_RouteDetourBlocked(0,1,0)==0);   /* no detour: the first plan's own nearest point, walked on as before */
+    assert(AW_RouteDetourBlocked(1,0,0)==0);   /* the plan before never reached it either: as before */
+    free(b);
+}
 int main(int argc,char **argv){
     if(argc==3)return agree(argv[1],argv[2]);
     grids[0].map="";grids[0].cx=0;grids[0].cy=0;grids[0].points=7;grids[0].xyz=a_xyz;grids[0].counts=a_counts;
@@ -310,6 +492,10 @@ int main(int argc,char **argv){
     seam_checks();
     route_checks();
     walk_checks();
+    stall_checks();
+    cell_rows_checks();
+    window_checks();
+    detour_checks();
     free(block);
     puts("aga_pathfind_test: ok");
     return 0;

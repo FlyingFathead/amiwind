@@ -1,6 +1,6 @@
 # Third person, vanity camera and the death scene
 
-_Last updated with AmiWind v0.0.74-dev2 (14 December 2026)._
+_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -73,7 +73,7 @@ is gone) is asked by every path that shows or starts an interaction:
 | What | While dead |
 | --- | --- |
 | Names under the crosshair (people, the silt strider driver, plants) | not shown |
-| Prompts ("E: Talk", "E: Pick", door names and "Enter: E", the opening's hints) | not shown |
+| Prompts ("E: Talk", "E: Pick", door names and "E: Enter", the opening's hints) | not shown |
 | The use key (talk, doors, travel, picking), attack, jump, movement, waiting | do nothing |
 | The crosshair (and the red companion-pick crosshair) | not shown |
 | The enemy's health bar | not shown |
@@ -330,6 +330,14 @@ kept the same way. `aw_player_cache 0` gives the previous way (every part in the
 the parts free to be evicted) for a comparison on the same image. The console says what each assembly cost:
 "Assembled player body: 21 parts, N file lookups, T ms over F frames (K KB kept)".
 
+Since v0.0.75 the kept parts sit at the top end of the model cache: a part moves up there when it is first kept, and
+again when a map load or a file read moves it. Kept where they happened to load, the 29 parts of the body and the
+arms (about 960 KB) cut the cache into pieces smaller than one person's model, so in a room whose people and items
+fit the cache in all, each frame still found no room in one piece, evicted the models it had just drawn and read them
+all from disk again (Arrille's Tradehouse by its back door ran at about 2 frames a second, with 135 to 150 file
+lookups a frame, FIGHT-FRAMES-REOPEN-MODELS-74). At the top end they leave the rest of the cache in one piece, and a
+room's models are read once and stay while they are drawn, as in the original. Nothing drawn changes.
+
 Measured on 3 November 2026 (v0.0.59-dev6 image, FS-UAE, JIT, 68040, 32 MB Fast RAM, Seyda Neen):
 
 | | Previous way (dev5, dev6 engines) | Kept body |
@@ -484,7 +492,11 @@ idle while held. A clip the skeleton lacks is the one-handed stance's clip (`pla
 names any), and an image whose table has no `pp` stance holds the pick in the one-handed stance. A light in the left
 hand stays. The baked arms have no such stance: with `aw_hand_parts 0`, while a torch is carried or while the shield
 guards, the pick is not drawn (the empty hand, as before). Before, the arms showed the empty hand with a pick or probe
-readied: only weapons were given to them. `dbg camera` names what the right hand holds: "First-person right hand:
+readied: only weapons were given to them. Since v0.0.75 a lockpick's or probe's model is built at least one game unit
+across its length both ways (`tools/npc_items.py` held_tool_model, the held blades' one unit), and the item model stage
+stops on one that is thinner: the lockpicks, 0.34 by 0.19 units across as made, drew no pixel at the hand's distance and
+the hand looked empty while the probes, 0.88 across, showed. The world's lockpicks and probes use the same model and
+are as thick. `AMIWIND_ITEM_MIN_THICKNESS=0` builds them as made. `dbg camera` names what the right hand holds: "First-person right hand:
 progs/... stance 11 (a lockpick or probe: pickprobe), on the arms' weapon bone", or "First-person right hand: no item
 model drawn". No sound is added: the original plays none for the pick's draw or its use beyond the lock's and the
 trap's own (`Open Lock`, `Open Lock Fail`, `Disarm Trap`, `Disarm Trap Fail`), which were already played. Register:

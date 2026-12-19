@@ -73,10 +73,10 @@ class ActorsNativeTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def run_check(self, mode, seed=0):
+    def run_check(self, mode, seed=0, *extra):
         tmp = Path(self.tmp.name)
         result = subprocess.run([str(self.exe), mode, str(tmp / 'chim-actors.cca'), str(tmp / 'frame.chim'), str(seed),
-                                 str(tmp / 'frame2.chim')], capture_output=True, text=True, cwd=tmp)
+                                 str(tmp / 'frame2.chim'), *map(str, extra)], capture_output=True, text=True, cwd=tmp)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result.stdout
 
@@ -113,6 +113,19 @@ class ActorsNativeTests(unittest.TestCase):
         # left twice, then a save and a load: the town's map spawns them again inside the player's scene set-up, which
         # empties the combat slots; the change list is applied after it, so both bodies lie dead and the third lives
         self.assertIn('dead stay dead passed', self.run_check('deadstay'))
+
+    def test_a_load_holds_what_the_save_held(self):
+        """SAVE-LOAD-ACTOR-ROWS-GROW-75: a save at Seyda Neen's start held 97 rows of the world change list and the
+        town map's 17 actors alive then as the save's own entries; its load kept all 114 as rows, so dbg savecheck
+        found the actors part changed, and a save after that load wrote 114 rows and no entry. Now an entry becomes a
+        scene row that its actor takes at the load and that goes then (a death, a fight, a pick stay rows); one no
+        actor took yet is written back as its entry. In small: four residents alive at the save (one walked), two rows,
+        one entry of an actor the load does not spawn: after the load each resident stands where it was saved, the
+        list holds 3 rows (before: 7) with the save's bytes, and a save at once writes the same five entries (before:
+        none)."""
+        out = self.run_check('loadrows')
+        self.assertIn('load rows: list 3 rows, entries 5 then 5\n', out)
+        self.assertIn('load rows passed', out)
 
     def test_respawn_and_corpse_clearing_follow_the_original_over_time(self):
         # ACTOR-RESPAWN-CORPSE-RULES-66 (OpenMW 0.51 CellStore::respawn / clearCorpse; Morrowind.esm fCorpseRespawnDelay
@@ -337,6 +350,41 @@ class ActorsNativeTests(unittest.TestCase):
         self.assertEqual(gave, 1)
         # the method before: a nothing kept for good
         self.assertEqual(rows['0'], [('none', 'none')] * 12)
+
+    def test_a_load_gives_back_the_saved_levelled_points(self):
+        """LOAD-JOINS-READ-OLD-LIST-REROLL-75: a save's load spawns its map, and the window's joins ran there before the
+        save's spawn made the save's world change list the session's: they read the list of the game before the load,
+        and a point that had rolled nothing rolled again (Seyda Neen: 53 creatures queued at the save, 62 after its
+        load, the list itself equal). Now the joins of a load read the save's list and roll nothing again; the creatures
+        they queue wait for the save's spawn (OpenMW 0.51 loads a saved game's cells without their respawn). A save with
+        reference 21 empty, then play gives 21 a rat, then twelve loads of the save: after each the place holds the
+        save's actors, 21 stays empty on the list, and the levelled points that give a creature are the save's (the
+        same count waiting while the load waits for its spawn). Before, the first load spawned the rat at 21."""
+        import re
+        outer = next(b['list'] for b in self.bases if b.get('kind') == self.A.KINDS['LEVC'] and
+                     b['hash'] == self.A.fnv('outer'))
+        seed = next(s for s in range(500)
+                    if self.A.levelled_pick(self.lists, outer, 1, self.A.rng_seed(21, s))[0] == self.A.PICK_NONE)
+        rat = next(i for i, b in enumerate(self.bases) if b.get('kind') == self.A.KINDS['CREA'] and
+                   'progs/c_rat.mdl' in b.get('text', ''))
+        out = self.run_check('loadjoin', seed, rat + 2)
+        self.assertIn('load join passed', out)
+        self.assertIn('loadjoin: 0 differences from the save in 12 loads', out)
+        saved = re.search(r'^loadjoin at the save:(.*)$', out, re.M).group(1).split()
+        self.assertNotIn('21=progs/c_rat.mdl', saved)
+        after = re.findall(r'^loadjoin after a load, as at the save:(.*)$', out, re.M)
+        self.assertEqual(after, [' ' + ' '.join(saved)] * 12 if saved else [''] * 12)
+        self.assertEqual(re.findall(r'^loadjoin pass \d+: list ref 21 pick (\d+)$', out, re.M), ['1'] * 12)
+        points = re.findall(r'^loadjoin (at the save|while the load waits|after a load): (\d+) levelled points give a '
+                            r'creature \((\d+) standing, (\d+) waiting\)$', out, re.M)
+        at_save = [p for p in points if p[0] == 'at the save']
+        waits = [p for p in points if p[0] == 'while the load waits']
+        loads = [p for p in points if p[0] == 'after a load']
+        self.assertEqual(len(at_save), 1)
+        self.assertEqual(waits, [('while the load waits', at_save[0][1], '0', at_save[0][1])])
+        self.assertEqual(loads, [('after a load', at_save[0][1], at_save[0][1], '0')] * 12)
+        kept = re.findall(r"kept empty at a save's load (\d+)", out)
+        self.assertTrue(kept and int(kept[-1]) >= 12, out)                    # 21 at each of the twelve loads
 
     def test_an_arrival_reads_only_the_worldspawn_for_the_room_number(self):
         """CHIM-CROSSING-SLUGGISH-43 (v0.0.72): the first frame after an arrival in a town map applies the change list to

@@ -363,5 +363,18 @@ int main(void) {
         assert(AW_MoveStormFactor(east,still,.25f)==1 && AW_MoveStormFactor(NULL,with,.25f)==1);
         assert(near(AW_MoveStormFactor(east,into,0),1));                   /* a setting of 0: no wind on the walk */
     }
+    /* DBG-NOCLIP-USE-PROMPT-HIDDEN-75: dbg noclip turns noclip the other way, dbg noclip on / off sets it (each form
+     * from both states; any case; another word refused); the use line walking always, in noclip only with dbg noclip
+     * use on, in another movement (fly) never */
+    assert(AW_NoclipWanted(NULL,0)==1 && AW_NoclipWanted(NULL,1)==0 && AW_NoclipWanted("",1)==0);
+    assert(AW_NoclipWanted("on",0)==1 && AW_NoclipWanted("on",1)==1 && AW_NoclipWanted("ON",0)==1 &&
+           AW_NoclipWanted("true",0)==1 && AW_NoclipWanted("1",0)==1);
+    assert(AW_NoclipWanted("off",1)==0 && AW_NoclipWanted("off",0)==0 && AW_NoclipWanted("Off",1)==0 &&
+           AW_NoclipWanted("false",1)==0 && AW_NoclipWanted("0",1)==0);
+    assert(AW_NoclipWanted("use",0)==-1 && AW_NoclipWanted("onn",0)==-1 && AW_NoclipWanted("o",1)==-1 &&
+           AW_NoclipWanted("2",0)==-1);
+    assert(AW_UseLineShown(1,0,0) && AW_UseLineShown(1,0,1));
+    assert(!AW_UseLineShown(0,1,0) && AW_UseLineShown(0,1,1));
+    assert(!AW_UseLineShown(0,0,0) && !AW_UseLineShown(0,0,1));
     return 0;
 }

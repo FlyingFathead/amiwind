@@ -898,7 +898,8 @@ HINGED_TEXT = '\n'.join([
     'D 100 0 40 0', 'D 101 0 0 0',
     'K 200 30 0 key_a', 'K 199 10 0 key_b',            # out of order: the engine's loader leaves it out
     'T 100 trap_fire', 'T 300 trap_fire', 'T 301 trap_frost',
-    'O 100 1 fighters guild', 'O 200 0 manse andus', 'O 201 2 nobody']) + '\n'
+    'O 100 1 fighters guild', 'O 200 0 manse andus', 'O 201 2 nobody',
+    'R 100 2 -', 'R 200 0 rent_x', 'R 201 3 -']) + '\n'               # 201: its O row left out, so is its R row
 
 
 def mech_ref(reference, tag, mech, state='in build', **more):
@@ -920,7 +921,8 @@ class MechanicsTests(unittest.TestCase):
         self.tables = {
             'doors': wp.hinged_table(HINGED_TEXT),
             'areas': {'containers': {300: (8, 50, 1), 302: (0, 20, 0)},
-                      'owned': {300: ('fighters guild', 1), 400: ('aunius', 0), 402: ('someone else', 0)}},
+                      'owned': {300: ('fighters guild', 1), 400: ('aunius', 0), 402: ('someone else', 0)},
+                      'rules': {300: (1, ''), 400: (0, 'g')}},
             'beds': wp.rest_beds('AWRS1\nbed 500 -2|-|rent_x|ralaal\nbed 501 -2|mages guild|-|-\n'),
             'scripts': {'flags': {'bedscript': SCRIPT_HANDWRITTEN, 'plain_s': 0, 'notyet_s': SCRIPT_NOTYET,
                                   'inert_s': SCRIPT_INERT, 'broken_s': SCRIPT_BROKEN},
@@ -966,7 +968,8 @@ class MechanicsTests(unittest.TestCase):
         self.assertEqual(doors['K'], {200: (30, 'key_a')})
         self.assertEqual(doors['T'], {100: 'trap_fire', 300: 'trap_fire', 301: 'trap_frost'})
         self.assertEqual(doors['O'], {100: (1, 'fighters guild'), 200: (0, 'manse andus')})
-        self.assertEqual(doors['left_out'], {'K': {199}, 'O': {201}})
+        self.assertEqual(doors['R'], {100: (2, ''), 200: (0, 'rent_x')})
+        self.assertEqual(doors['left_out'], {'K': {199}, 'O': {201}, 'R': {201}})
         # merged reference numbers name the stable ids (a Tribunal reference: master 1 in bits 22 up)
         self.assertEqual(wp.hinged_table('AWHD1\nT %d trap_fire\n' % (1 << 22 | 7))['T'], {1 << 20 | 7: 'trap_fire'})
         # a bound of the engine's table: the rows past it are left out
@@ -1011,18 +1014,32 @@ class MechanicsTests(unittest.TestCase):
                           'not carried: its area record names no key'))
 
     def test_owners_ranks_and_globals(self):
+        # OWNED-FACTION-RANK-GLOBAL-IGNORED-67: a door's rank and global ride its R row, a container's or item's its
+        # area owned row; DOOR-OWNER-OPEN-IN-DATA-NOT-CARRIED-75: an owned door neither locked nor trapped needs its
+        # owner row too (a script or the Lock effect locks it in play)
         self.assertEqual(self.by[100]['owner'], 'carried: its owner row')
-        self.assertEqual(self.by[100]['rank'], "not carried: the door table's owner rows hold no rank, so any member "
-                                               "of the faction may pick it")
-        self.assertTrue(self.by[101]['owner'].startswith(wp.NO_MATTER + ': a door neither locked nor trapped'))
+        self.assertEqual(self.by[100]['rank'], 'carried: its rank row')
+        self.assertEqual(self.by[101]['owner'], 'not carried: no owner row in the door table')
         self.assertEqual(self.by[200]['owner'], 'carried: its owner row')
-        self.assertTrue(self.by[200]['global'].startswith("not carried: the door table's owner rows hold no global"))
+        self.assertEqual(self.by[200]['global'], 'carried: its rank row')
         self.assertEqual(self.by[201]['owner'], wp.LEFT_OUT % 'owner')
         self.assertEqual((self.by[300]['owner'], self.by[300]['rank']),
-                         ('carried: its area owned row', 'not carried: the area owned rows hold no rank, so any '
-                                                         'member of the faction takes it freely'))
+                         ('carried: its area owned row', "carried: its area owned row's rank"))
         self.assertEqual(self.by[400]['owner'], 'carried: its area owned row')
-        self.assertTrue(self.by[400]['global'].startswith('not carried: the area owned rows hold no global variable'))
+        self.assertEqual(self.by[400]['global'], "carried: its area owned row's global")
+        # another rank or global, or none: not carried
+        tables = dict(self.tables, areas=dict(self.tables['areas'], rules={300: (3, ''), 400: (0, 'h')}),
+                      doors=wp.hinged_table(HINGED_TEXT.replace('R 100 2 -', 'R 100 1 -').replace('R 200 0 rent_x\n', '')))
+        refs = [mech_ref(100, 'DOOR', {'lock': 40, 'faction': 'fighters guild', 'rank': 2}),
+                mech_ref(200, 'DOOR', {'lock': 30, 'owner': 'manse andus', 'global': 'rent_x'}, load_door=True),
+                mech_ref(300, 'CONT', {'faction': 'fighters guild', 'rank': 1}),
+                mech_ref(400, 'MISC', {'owner': 'aunius', 'global': 'g'})]
+        wp.mechanics(refs, tables)
+        by = {p['reference']: p['mechanics'] for p in refs}
+        self.assertEqual((by[100]['rank'], by[200]['global'], by[300]['rank'], by[400]['global']),
+                         ('not carried: its rank row holds another rank', 'not carried: no rank row in the door table',
+                          'not carried: its area owned row holds another rank',
+                          'not carried: its area owned row names another global variable'))
         self.assertEqual(self.by[401]['owner'], 'not carried: its area record has no owned row')
         self.assertEqual(self.by[402]['owner'], 'not carried: its area owned row names another owner')
         # the beds: owner, rank and global in the rest table's bed rows
@@ -1053,8 +1070,8 @@ class MechanicsTests(unittest.TestCase):
         mech = t['mechanics']
         self.assertEqual(list(mech), list(wp.MECH_FACETS))
         self.assertEqual({f: (r['placed'], r['carried'], r['not a gap'], r['gaps']) for f, r in mech.items()}, {
-            'trap': (3, 2, 0, 1), 'lock': (8, 3, 1, 4), 'key': (4, 2, 0, 2), 'owner': (13, 6, 3, 4),
-            'rank': (2, 0, 0, 2), 'global': (4, 1, 1, 2), 'script': (12, 5, 1, 6)})
+            'trap': (3, 2, 0, 1), 'lock': (8, 3, 1, 4), 'key': (4, 2, 0, 2), 'owner': (13, 6, 2, 5),
+            'rank': (2, 2, 0, 0), 'global': (4, 3, 1, 0), 'script': (12, 5, 1, 6)})
         self.assertEqual(self.by[201]['lock'], 'not carried: no door row in the door table')
         self.assertTrue(mech['trap']['verdicts']["its trap spell is not in the actor table's spells: the engine cannot "
                                                  "cast it"]['gap'])

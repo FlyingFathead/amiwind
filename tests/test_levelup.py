@@ -129,14 +129,26 @@ class LevelupBuilderTests(unittest.TestCase):
         import prepare_levelup as p
         self.assertIn('sInventoryMessage4', p.TEXTS)
         self.assertIn('sMagicCorprusWorsens', p.TEXTS)
-        self.assertEqual(p.GAME_VALUES, ('fMagicSunBlockedMult',))
+        self.assertEqual(p.GAME_VALUES, ('fMagicSunBlockedMult', 'fBarterGoldResetDelay', 'iBarterSuccessDisposition',
+                                         'iBarterFailDisposition'))
+        # TRANSACTIONS-AS-ORIGINAL-75: the merchants' gold, its refusals and the offer, the game's own words
+        for key in ('sBarterDialog1', 'sBarterDialog2', 'sSellerGold', 'sOffer', 'sNotifyMessage9'):
+            self.assertIn(key, p.TEXTS)
         kinds = fixture_kinds()
         lines = p.settings_text(kinds, {}, None).splitlines()
         self.assertFalse([l for l in lines if l.startswith('gmst ') or 'sInventoryMessage4' in l])
         kinds['GMST']['sinventorymessage4'] = gmst('sInventoryMessage4', 'You cannot read during battle.')
         kinds['GMST']['smagiccorprusworsens'] = gmst('sMagicCorprusWorsens', 'Your case of Corprus has worsened.')
         kinds['GMST']['fmagicsunblockedmult'] = gmst('fMagicSunBlockedMult', .5)
+        kinds['GMST']['fbartergoldresetdelay'] = gmst('fBarterGoldResetDelay', 24.0)
         lines = p.settings_text(kinds, {}, None).splitlines()
+        self.assertIn('gmst fBarterGoldResetDelay 24', lines)
+        kinds['GMST']['ibartersuccessdisposition'] = gmst('iBarterSuccessDisposition', 1)
+        lines = p.settings_text(kinds, {}, None).splitlines()
+        self.assertIn('gmst iBarterSuccessDisposition 1', lines)
+        kinds['GMST']['ibarterfaildisposition'] = gmst('iBarterFailDisposition', -1)
+        lines = p.settings_text(kinds, {}, None).splitlines()
+        self.assertIn('gmst iBarterFailDisposition -1', lines)
         self.assertIn('text sInventoryMessage4 You cannot read during battle.', lines)
         self.assertIn('text sMagicCorprusWorsens Your case of Corprus has worsened.', lines)
         self.assertIn('gmst fMagicSunBlockedMult 0.5', lines)
@@ -224,11 +236,15 @@ class LevelupSourceContractTests(unittest.TestCase):
         self.assertIn('AW_LevelupMoveSeconds(', move)
         self.assertIn('AW_LevelupRaise(which,AW_RAISE_TRAINER)', code('aw_dialwin.c'))
         self.assertIn('AW_LevelupUse(25,r.success?0:1,1);', code('aw_dialwin.c'))
-        # Mercantile_Success once per accepted trade, after the trade, scaled by the share haggled
+        # Mercantile_Success once per haggle won by the roll, after the trade, scaled by the share haggled (the
+        # player's offer against the merchant's price; TRANSACTIONS-AS-ORIGINAL-75: an offer taken as the merchant's
+        # own draws no skill use, OpenMW 0.53 tradewindow.cpp haggle returns before it)
         trade = code('aw_dialwin.c').split('static void trade(int k){')[1].split('\n}')[0]
         self.assertEqual(trade.count('AW_LevelupUse('), 1)
-        self.assertLess(trade.index('AW_MwscriptTrade('), trade.index(
-            'AW_LevelupUse(AW_LU_MERCANTILE,AW_USE_MERCANTILE_SUCCESS,AW_LevelupMercantileScale(buying,price,price));'))
+        use = trade.index('AW_LevelupUse(AW_LU_MERCANTILE,AW_USE_MERCANTILE_SUCCESS,'
+                          'AW_LevelupMercantileScale(buying,price,ware_price[k]));')
+        self.assertLess(trade.index('AW_MwscriptTrade('), use)
+        self.assertLess(trade.index('if(answer==AW_HAGGLE_ACCEPTED)'), use)
 
     def test_the_box_has_no_cancel(self):
         ui = code('aw_worldui.c')
@@ -321,15 +337,19 @@ class LevelupSourceContractTests(unittest.TestCase):
 
     def test_dbg_setattr_is_the_consoles_set_and_refuses_whole(self):
         # DBG-SET-ATTRIBUTES-73: each base by the original console's own line on the player (player->SetStrength V:
-        # aw_mwconsole.c, the MWScript host's SetStrength), then what follows by OpenMW's setAttribute rule
-        # (AW_LevelupAttributeFollows, tests/aga_levelup_rules_test.c); every pair checked before any is set; refused
-        # in a fight; the last line OK or REFUSED. Fails on a command that writes the sheet itself or sets half a line
+        # aw_mwconsole.c, the MWScript host's SetStrength), then what follows by OpenMW's setAttribute rule, worked out
+        # on the Set's own way back to the sheet (aw_mwhost.c player_store, AW_LevelupSheetStore; MWSCRIPT-DERIVED-
+        # MAXIMA-NOT-FOLLOWED-68, tests/test_derived_maxima_native.py) and not a second time here; every pair checked
+        # before any is set; refused in a fight; the last line OK or REFUSED. Fails on a command that writes the sheet
+        # itself or sets half a line
         lv = code('aw_levelup.c')
         self.assertIn('Cmd_AddCommand("aw_setattr",setattr_command);', lv)
         setter = lv[lv.index('static int attribute_set('):lv.index('static void setattr_command(void)')]
         self.assertIn('Q_snprintf(text,sizeof(text),"player->set%s %d",name,value);', setter)
         self.assertIn('if(!AW_MwConsoleLine(text) || aw_character.attributes[i]!=value){', setter)
-        self.assertIn('AW_LevelupAttributeFollows(&aw_character,i,attribute_magicka_mult());', setter)
+        self.assertNotIn('AW_LevelupMaximaFollow(', setter)
+        self.assertIn('AW_LevelupSheetStore(&aw_character,a->attr_base,a->attr_mod,a->dyn_base,a->dyn_cur,'
+                      'AW_LevelupMagickaMult(),extra);', code('aw_mwhost.c'))
         self.assertNotIn('aw_character.attributes[i]=', setter)
         cmd = lv[lv.index('static void setattr_command(void)'):lv.index('static void levelup_command(void)')]
         ready = lv[lv.index('static int setattr_ready(void)'):lv.index('static void menu_set(int i,int value)')]

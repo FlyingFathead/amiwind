@@ -154,6 +154,23 @@ class EngineWiring(unittest.TestCase):
         # only the face tilts the view (set_view, to the aim point once there)
         self.assertEqual(interact.count('cl.viewangles[0]=pitch;'), 1)
         self.assertIn('cl.viewangles[0]=pitch;', function(interact, 'static void set_view('))
+        # LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, the one exception: a flight steers up and down by the view's pitch (a
+        # levitating player climbs and dives where he looks, aw_move.c), so fly_view tilts it, and only the flight's
+        # frame calls it; no walk does
+        self.assertEqual(interact.count('cl.viewangles[0]=tilt;'), 2)
+        self.assertIn('cl.viewangles[0]=tilt;', function(interact, 'static void fly_view('))
+        self.assertEqual(interact.count('fly_view('), 2)                       # its definition and one call
+        self.assertIn('fly_view(pitch,yaw);', function(interact, 'static void fly_frame('))
+        # DBG-GOTO-HINGED-DOOR-NAMED-MAP-74, the other: the crosshair moved over a hinged door in the walk's way till
+        # the use key's focus is it (a little to a side, up or down among its positions); only the DOOR stage's frame
+        # calls it, never a walk
+        self.assertIn('cl.viewangles[1]+=turn;cl.viewangles[0]=tilt;', function(interact, 'static void door_view('))
+        self.assertEqual(interact.count('door_view('), 3)                      # its definition and the door frame's two
+        self.assertEqual(function(interact, 'static void door_frame(').count('door_view(p);'), 2)
+        self.assertEqual(len(re.findall(r'cl\.viewangles\[0\]=(?!0;)', interact)), 3)   # nothing else tilts it
+        for walk in ('static void face_way(',):
+            self.assertNotIn('fly_view(', function(interact, walk))
+            self.assertNotIn('door_view(', function(interact, walk))
 
     def test_the_console_names_the_aim(self):
         fight = uncommented(code('aw_fight.c'))

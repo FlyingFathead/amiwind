@@ -182,6 +182,13 @@ int AW_EffectsDispel(aw_actor_t *a,float magnitude,int current,int (*roll)(void)
 /* OWNER's effects of NUMBER end now, each undone as at its end when A is OWNER's record (A may be NULL: nothing to
  * undo, as for a summoning effect); how many (a summoned creature died: OpenMW ends its effect). */
 int AW_EffectsEnd(aw_actor_t *a,uint32_t owner,int number);
+/* INVISIBILITY-NEVER-BROKEN-75: OWNER's own act broke its effect NUMBER (a cast, an attack, an item used, a pick-up, a
+ * drop end an Invisibility: aw_cast.c break_invisibility): every entry of NUMBER ends, each undone as at its end when A
+ * is OWNER's record (A may be NULL: an effect without a stat), a worn item's constant entry included (it comes back
+ * when an item is worn again), but never a script's base modifier (AW_EFFECT_SOURCE_SCRIPT: SetInvisible and
+ * ModInvisible stay, as the original's base modifiers are no spell on the actor). OpenMW 0.53 worldimp.cpp
+ * breakInvisibility and activespells.cpp purgeEffect, read, not copied. How many. */
+int AW_EffectsBreak(aw_actor_t *a,uint32_t owner,int number);
 /* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68 (above): an always-active spell's EFFECT (ARG, MAGNITUDE) that acts once acts
  * on A: SIGN +1 when the spell joined A's list, -1 when it left (undone); ABILITY 1 for an ability's (base values). 1
  * when it acted; 0 for an effect that acts each second or has no stat. */

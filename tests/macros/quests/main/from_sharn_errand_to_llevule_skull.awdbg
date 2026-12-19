@@ -5,9 +5,9 @@
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
 #% kind: teleport-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: teleport, waypoint
 #% start: save sharn_errand from quests/main/from_sharn_orders_to_sharn_errand
-#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 488.0 -1675.8 -727.3 ref 67617 object "sharn gra-muzgob"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 122.0 -419.0 -181.8 ref 67617 object "sharn gra-muzgob"
 #% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 2559.9 4401.1 13262.0 ref 376620 object misc_skull_llevule
 #% expect: journal A1_4_MuzgobInformant = 12; item misc_skull_llevule = 1; health > 0
 #% budget: 2400

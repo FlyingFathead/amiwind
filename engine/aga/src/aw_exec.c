@@ -92,13 +92,36 @@ unsigned (*aw_exec_events)(void);
 void (*aw_fight_frame)(void);
 /* DBG-AUTODIALOGUE-73: dbg autodialogue's run (aw_autodial.c) takes its frame beside them; NULL while no run is on */
 void (*aw_autodial_frame)(void);
+/* DBG-MENUSPEED-75: dbg menudelay's queue of scripted input (aw_menudelay.c) gives its inputs first; NULL while nothing
+ * waits. Its held seconds (only growing; NULL in the fixtures without it): while scripted input waits for the delay, the
+ * running step's clock and the batch's stand still, as for a handler (handler_end), so no waitfor and no batch timeout
+ * runs out because of the delay. */
+void (*aw_menudelay_frame)(void);
+double (*aw_menudelay_held)(void);
+static double menudelay_seen;
+/* OPENING-PLAYED-FROM-RESTART-75: dbg charactermenu's step (aw_charmenu.c) looks at its window and presses its next key
+ * here; NULL while no step waits */
+void (*aw_charmenu_frame)(void);
+/* TOOLKIT-LIVE-TEST-VIEW-73: dbg watchpace (aw_watchpace.c), 1 while the view turns at a player's rate or scripted input
+ * waits (a reading pause): no step starts until it ends, so a command after a turn or a press comes after it, as a
+ * player's would; a running step goes on being judged, its clock standing still by the held seconds above. NULL while
+ * the watch pace is off (the default, and in the fixtures without it) */
+int (*aw_watchpace_hold)(void);
 int (*AW_ExecHandlerHook)(const aw_exec_batch_t *b,int event,aw_exec_batch_t *h,char *name,int size);
 static unsigned events_prev;
 static int handling,handler_runs,handler_stopped;
+/* THE HELD STEP'S LINES WHILE ITS HANDLER RUNS: a print that is not the reply of one of the handler's own command steps
+ * (the game's, a controller's from its frame, a command's later result) is matched against the held batch's texts too,
+ * so the waitfor the handler interrupted sees it when it resumes; the handler's own replies stay the handler's. Until
+ * v0.0.75-dev3 nothing printed during a handler reached the held step: on 2026-12-18 a fight's result and place lines,
+ * printed by its controller in the frames a death's message box handler took, never ended the waitfor for them
+ * (DBGSCRIPT-WAITFOR-LINE-LOST-IN-HANDLER-75). */
 static struct {
     aw_exec_batch_t run;
     int current,ended,jump_to,again,end_as,clock_prev,tail_len,sounds_len,sounds_more;
+    int lines,line_max;                /* the held batch's texts (LINE CONDITIONS) */
     double started,paused;             /* the batch's start; when its step was suspended */
+    signed char line_step[LINE_TEXTS];
     unsigned char line_seen[LINE_TEXTS];
     char line_tail[AW_EXEC_STEP_TEXT+1],sounds[200],name[64];
 } held;
@@ -125,6 +148,7 @@ static void line_extra_watch(const char *arg)   /* the recorder's text, from its
     snprintf(line_extra,sizeof(line_extra),"%s",arg);
     line_seen[0]=0;held.line_seen[0]=0;
     if((n=(int)strlen(line_extra))>line_max)line_max=n;
+    if(n>held.line_max)held.line_max=n;
 }
 static int line_found(const char *arg)
 {
@@ -333,6 +357,7 @@ static int handler_start(int event)
     held.current=current;held.ended=ended;held.jump_to=jump_to;held.again=again;held.end_as=end_as;
     held.clock_prev=clock_prev;held.started=batch_started;held.paused=realtime;
     memcpy(held.line_seen,line_seen,sizeof(line_seen));memcpy(held.line_tail,line_tail,tail_len);held.tail_len=tail_len;
+    memcpy(held.line_step,line_step,sizeof(line_step));held.lines=lines;held.line_max=line_max;
     memcpy(held.sounds,sounds,sizeof(sounds));held.sounds_len=sounds_len;held.sounds_more=sounds_more;
     snprintf(held.name,sizeof(held.name),"%.63s",name);   /* a macro's name: under 64 */
     /* the handler: its own batch, within what is left of the batch's time, stopping at its first step that does not
@@ -595,6 +620,7 @@ static void chain(void)
     char now[96];int to;
     if(!active || running() || again || (cmd_text.cursize && !AW_RemoteOnlyAskedMarks()) || frame_steps>=run.per_frame)
         return;
+    if(aw_watchpace_hold && aw_watchpace_hold())return;   /* dbg watchpace: not before the turn or reading pause ends */
     to=jump_to>=0?jump_to:current+1;
     if(to>=run.count || run.steps[to].kind!=AW_EXEC_CMD)return;
     if(!loaded_now() || strcmp(AW_RemoteScreen(),"game"))return;
@@ -610,8 +636,19 @@ void AW_ExecFrame(void)
     /* the debug fight controller and autoheal (aw_fight.c, DBG-FIGHTALLHOSTILES-73): their inputs go in before the
      * frame's commands, a batch running or not, a window open or not (the body's window is worked through its keys);
      * one pointer test while neither is on */
+    if(aw_menudelay_frame)aw_menudelay_frame();   /* dbg menudelay's waiting scripted inputs, before those below */
     if(aw_fight_frame)aw_fight_frame();
     if(aw_autodial_frame)aw_autodial_frame();   /* dbg autodialogue's pointer and button, the same way */
+    if(aw_charmenu_frame)aw_charmenu_frame();   /* dbg charactermenu's keys, the same way */
+    if(aw_menudelay_held){   /* the time scripted input waited for the delay since the last frame: the clocks stand still */
+        double h=aw_menudelay_held(),d=h-menudelay_seen;
+        menudelay_seen=h;
+        if(d>0 && active){
+            batch_started+=d;
+            if(handling)held.started+=d;
+            if(running())run.steps[current].started+=d;
+        }
+    }
     if(!active)return;
     gap=realtime-last_frame;last_frame=realtime;
     if(aw_exec_events && realtime-batch_started<run.timeout &&
@@ -629,6 +666,7 @@ void AW_ExecFrame(void)
         return;
     }
     if(running())return;
+    if(aw_watchpace_hold && aw_watchpace_hold())return;   /* dbg watchpace: the next step waits for a turn or a reading pause */
     frame_steps=1;place(frame_place,sizeof(frame_place));   /* the frame's first step: the place its run keeps */
     if(again){   /* a retry's next try, or an until's next pass: never in the frame the last one ended */
         if(!pending)return;
@@ -722,38 +760,54 @@ void AW_ExecScreenLine(const char *summary)
     trace(&run,running()?current+1:0,AW_EXEC_SCREEN,0,s,NULL);
 }
 
-/* console.c Con_Printf: every print while a batch runs, matched against the texts its line conditions name (LINE
- * CONDITIONS, the top of this file); nothing kept but the unfinished line's last bytes. A batch without a line
- * condition: one more test */
-void AW_ExecConsole(const char *text)
+/* one print matched against the texts of batch B (STEP: the step whose argument each text is, N of them; 0, the
+ * recorder's), each found one marked LINE_NOW in SEEN; TAIL keeps the unfinished line's last MAX-1 bytes (*TAIL_N) */
+static void line_match(const char *text,const aw_exec_batch_t *b,const signed char *step,int n,int max,
+                       unsigned char *seen,char *tail,int *tail_n)
 {
-    char edge[2*AW_EXEC_STEP_TEXT+1];const char *t,*nl;int i,n,e,len,from,keep=line_max-1;
-    if(!active || printing || !text || (!lines && !line_extra[0]))return;
-    n=(int)strlen(text);
-    if(tail_len>keep)tail_len=keep>0?keep:0;
-    if(tail_len){   /* the unfinished line's bytes and the print's first ones: a text split over two prints */
-        e=n<keep?n:keep;
-        memcpy(edge,line_tail,tail_len);memcpy(edge+tail_len,text,e);edge[tail_len+e]=0;
+    char edge[2*AW_EXEC_STEP_TEXT+1];const char *t,*nl;int i,size,e,len,from,keep=max-1,tl=*tail_n;
+    size=(int)strlen(text);
+    if(tl>keep)tl=keep>0?keep:0;
+    if(tl){   /* the unfinished line's bytes and the print's first ones: a text split over two prints */
+        e=size<keep?size:keep;
+        memcpy(edge,tail,tl);memcpy(edge+tl,text,e);edge[tl+e]=0;
     }
-    for(i=line_extra[0]?0:1;i<=lines;i++){
-        if(line_seen[i]&LINE_NOW)continue;
-        t=line_text(i);
-        if(strstr(text,t))line_seen[i]|=LINE_NOW;
-        else if(tail_len){   /* only a match that ends in this print: one wholly in the kept bytes was looked at before */
-            from=tail_len-(int)strlen(t)+1;
-            if(strstr(edge+(from>0?from:0),t))line_seen[i]|=LINE_NOW;
+    for(i=line_extra[0]?0:1;i<=n;i++){
+        if(seen[i]&LINE_NOW)continue;
+        t=i?AW_ExecStepArg(b,step[i]):line_extra;
+        if(strstr(text,t))seen[i]|=LINE_NOW;
+        else if(tl){   /* only a match that ends in this print: one wholly in the kept bytes was looked at before */
+            from=tl-(int)strlen(t)+1;
+            if(strstr(edge+(from>0?from:0),t))seen[i]|=LINE_NOW;
         }
     }
     /* the unfinished line now: what follows the print's last newline, or the one before with the print added */
     nl=strrchr(text,'\n');
-    if(nl){t=nl+1;len=n-(int)(t-text);tail_len=0;}
-    else{t=text;len=n;}
-    if(keep<=0)tail_len=0;
-    else if(len>=keep){memcpy(line_tail,t+len-keep,keep);tail_len=keep;}
+    if(nl){t=nl+1;len=size-(int)(t-text);tl=0;}
+    else{t=text;len=size;}
+    if(keep<=0)tl=0;
+    else if(len>=keep){memcpy(tail,t+len-keep,keep);tl=keep;}
     else{
-        if(tail_len+len>keep){memmove(line_tail,line_tail+tail_len+len-keep,keep-len);tail_len=keep-len;}
-        memcpy(line_tail+tail_len,t,len);tail_len+=len;
+        if(tl+len>keep){memmove(tail,tail+tl+len-keep,keep-len);tl=keep-len;}
+        memcpy(tail+tl,t,len);tl+=len;
     }
+    *tail_n=tl;
+}
+/* console.c Con_Printf: every print while a batch runs, matched against the texts its line conditions name (LINE
+ * CONDITIONS, the top of this file); nothing kept but the unfinished line's last bytes. While a handler runs, a print
+ * that is not the reply of its own command step is matched for the held batch too (THE HELD STEP'S LINES, above). A
+ * batch without a line condition: one more test */
+void AW_ExecConsole(const char *text)
+{
+    if(!active || printing || !text)return;
+    if(handling){
+        if(running() && run.steps[current].kind==AW_EXEC_CMD)held.tail_len=0;   /* the handler's own reply */
+        else if(held.lines || line_extra[0])
+            line_match(text,&held.run,held.line_step,held.lines,held.line_max,held.line_seen,held.line_tail,
+                       &held.tail_len);
+    }
+    if(!lines && !line_extra[0])return;
+    line_match(text,&run,line_step,lines,line_max,line_seen,line_tail,&tail_len);
 }
 
 /* 1 while a batch step runs: its command's replies are asked for (the debug text switch lets them reach console.log) */

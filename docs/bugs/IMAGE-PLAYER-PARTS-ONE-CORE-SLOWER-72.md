@@ -1,12 +1,21 @@
 # IMAGE-PLAYER-PARTS-ONE-CORE-SLOWER-72: The image step's player parts install took 3 min 45 s on one core in the v0.0.72-dev8 build, against 28 s in v0.0.72-dev7, with every body part already cached
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.73-dev10 at 2026-12-13 17:06 +0200: Seen again in a development build: the image step's player parts took 25.7 s on 1.3 cores, and its world interface step 23.1 s on one core, while 24 were planned.
+- Reported with v0.0.75-dev3 at 2026-12-19 00:01 +0200: Seen again on the third development snapshot: the image step spent its first five minutes on one of its 24 planned cores before its parallel part started.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 8 December 2026, in v0.0.72-dev8 |
-| Last checked | 13 December 2026 15:06 UTC, in v0.0.73-dev10, a report |
-| Status reason | Seen within the last 3 releases: last seen 13 December 2026, in v0.0.73-dev10. |
+| Last checked | 18 December 2026 22:01 UTC, in v0.0.75-dev3, a report |
+| Status reason | Seen within the last 3 releases: last seen 19 December 2026, in v0.0.75-dev3. |
 | Filed | By a build check, on 8 December 2026 at 02:36 UTC, in v0.0.72-dev8 |
 | Closed | Not closed |
 | Where | the image step: player parts install (tools/build_aga.py image) |
@@ -37,13 +46,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-08 | v0.0.72-dev8 | noticed | v0.0.72-dev8 | - | - | - | build | - |
 | 2026-12-08T02:36Z | v0.0.72-dev8 | filed | - | - | - | - | a build check | - |
 | 2026-12-13 17:06 +0200 | v0.0.73-dev10 | seen again | - | - | - | - | - | Seen again in a development build: the image step's player parts took 25.7 s on 1.3 cores, and its world interface step 23.1 s on one core, while 24 were planned. |
+| 2026-12-19 00:01 +0200 | v0.0.75-dev3 | seen again | - | - | - | - | - | Seen again on the third development snapshot: the image step spent its first five minutes on one of its 24 planned cores before its parallel part started. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-08: reported in v0.0.72-dev8
 - 2026-12-13 17:06 +0200: seen again in v0.0.73-dev10: Seen again in a development build: the image step's player parts took 25.7 s on 1.3 cores, and its world interface step 23.1 s on one core, while 24 were planned.
+- 2026-12-19 00:01 +0200: seen again in v0.0.75-dev3: Seen again on the third development snapshot: the image step spent its first five minutes on one of its 24 planned cores before its parallel part started.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -105,6 +125,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-DOOR-CHECK-LATE-54](BUILD-DOOR-CHECK-LATE-54.md): The door engine check reads only the CHIM world's collision but runs in image finalize, hours into a full build
 - [BUILD-DOOR-REFERENCE-SERIAL-33](BUILD-DOOR-REFERENCE-SERIAL-33.md): The door step reads the whole master once per destination cell
 - [BUILD-ENGINE-SOURCE-KEY-BROAD-36](BUILD-ENGINE-SOURCE-KEY-BROAD-36.md): Any engine source edit changes the keys of the chim and world-flora stages
+- [BUILD-ENGINE-STAGE-TWO-CORES-75](BUILD-ENGINE-STAGE-TWO-CORES-75.md): The engine stage of a build uses about two of its planned cores
 - [BUILD-ENGINE-STAGE-UNDERUSED-73](BUILD-ENGINE-STAGE-UNDERUSED-73.md): The engine stage uses 6 of 24 workers when it runs alone
 - [BUILD-ENGINE-TWO-JOBS-IN-REUSE-BUILD-74](BUILD-ENGINE-TWO-JOBS-IN-REUSE-BUILD-74.md): A build that reuses almost every stage compiles the engine with two compiler jobs while the other cores wait
 - [BUILD-ENV-FINGERPRINT-GLOBAL-33](BUILD-ENV-FINGERPRINT-GLOBAL-33.md): The stair rule setting invalidates the reuse cache of every build stage, including stages that never read it

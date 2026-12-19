@@ -1,6 +1,6 @@
 # The macro library
 
-_Last updated with AmiWind v0.0.74 (18 December 2026)._
+_Last updated with AmiWind v0.0.75-dev3 (19 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -10,11 +10,13 @@ _Last updated with AmiWind v0.0.74 (18 December 2026)._
   - [Evidence levels and shortcuts](#evidence-levels-and-shortcuts)
 - [Running one](#running-one)
   - [Pictures and a log from the run itself](#pictures-and-a-log-from-the-run-itself)
+  - [Saves from the console](#saves-from-the-console)
   - [Reading a batch of runs](#reading-a-batch-of-runs)
 - [Quest runs](#quest-runs)
 - [Tries and outcomes](#tries-and-outcomes)
 - [The seen-in-play sweep](#the-seen-in-play-sweep)
 - [The claims list and the checks of each row](#the-claims-list-and-the-checks-of-each-row)
+- [Proof levels](#proof-levels)
 - [Adding one](#adding-one)
   - [From a recording](#from-a-recording)
 
@@ -22,7 +24,7 @@ _Last updated with AmiWind v0.0.74 (18 December 2026)._
 
 Every automated play test of AmiWind in one place, each run by its name the same way from the game's console, from
 the test harness and from a test farm. The index of every entry, by type, feature, quest, register entry, last try
-and last pass, is [docs/MACROS.md](../../docs/MACROS.md) (generated); each quest's tries and outcome tree are in
+and proof in play, is [docs/MACROS.md](../../docs/MACROS.md) (generated); each quest's tries and outcome tree are in
 [docs/macros/](../../docs/macros/README.md). The step language is the game's own
 ([docs/FS-UAE-DEVELOPMENT.md](../../docs/FS-UAE-DEVELOPMENT.md), "Scripts"); the header's schema is
 [macro.schema.json](macro.schema.json).
@@ -102,11 +104,74 @@ The shortcuts: `teleport`, `god`, `noclip`, `vanish`, `give-items`, `set-stats`,
 `mark-recall`, `kill-hostiles`, `kill`, `checkpoint` (a save loaded that the entry did not make), `journal-set`,
 `force-target` (the aim or the talk forced), `waypoint` (a scripted walk), `time-set`, `fault-inject`, `calm`,
 `force-cast`, `gym-workout`, `console-equip` and `unlock`. The checker finds them in the steps and refuses one that
-is not declared. `dbg goto` and `dbg interact` walk by script (`waypoint`), with `tp` or `auto` also `teleport`;
-`dbg interact` and `dbg autodialogue id` also turn to the target and use it (`force-target`). `dbg autodialogue` in a
-conversation that is open clicks the window as a player does and is no shortcut. A shortcut on the mechanic under
-test caps the entry at A (a teleport cannot prove the doors, given items cannot prove the barter), and C needs full
-gameplay from the title menu or a save.
+is not declared, and (since v0.0.75) one declared that no step runs, since the row and the kind say what stood in
+for the player: in an .awdbg script with its calls in place and its handlers' macros, and in a macro with an args
+row by its own lines with any words, the rows of the macros it calls and its lines as every call in the library runs
+them. A session's row is not refused that way, as the checker reads its harness words only in part (the look book's
+`spot`, the probes). `dbg tp id ID [N] god` and `vanish` are `god` and `vanish` too, and the script host's summon
+(`dbg mwscript summon`, a summoning effect landed with no cast) is `force-cast`. `dbg consume` and `aw_inventory use` are both `consume` (since v0.0.75): each calls the hook the
+inventory window's Use calls without the window, so neither asks what opening it asks (the Inventory window allowed,
+the werewolf form, the player's controls). The played way is the window itself: `dbg inventory use ITEM [COUNT]`
+and `dbg inventory equip ITEM` open the inventory window with its own key and press its use key on the item's row,
+`dbg magic select ITEM` selects a scroll, a magic item or a spell in the Magic window with its own keys (then `dbg
+ready magic` and the attack cast it), and `dbg autoheal` drinks its potion the same way as `dbg inventory use`
+(since v0.0.75; its window lines are logged as its own); none of them is a shortcut ([Using, equipping and selecting by
+script](../../docs/FS-UAE-DEVELOPMENT.md#using-equipping-and-selecting-by-script)), and a use stage of the quest
+verdict holds the `inventory: use: done:` or `inventory: equip: done:` line ("items used played: ..."). `dbg goto` and `dbg interact` walk by script (`waypoint`), with `tp` or `auto` also `teleport`.
+`dbg interact` presses the use key only when the game's own focus (the one the key itself takes) is the target, and
+fails otherwise, so it forces no target; `dbg autodialogue id`, `aw_aim`, `dbg npcs talk`, an aim set by `aw_placed`
+and a console activate (`->activate`) do (`force-target`), and an interact after such an aim counts with it.
+`dbg autodialogue` in a conversation that is open clicks the window as a player does and is no shortcut. A shortcut
+on the mechanic under test caps the entry at A (a teleport cannot prove the doors, given items cannot prove the
+barter), and C needs full gameplay from the title menu or a save.
+
+Played and assisted (since v0.0.75). The kinds `full-gameplay`, `waypoint-assisted` and `recorded` are played: the
+player's own keys and windows do it, on a route a script chooses for `waypoint-assisted`. The kinds
+`teleport-assisted`, `forced-target` and `debug-intervention` are assisted: a teleport, a forced target or another
+debug shortcut stands in for the player. The main quest chart shows each rung's kind with its class and counts both.
+A run that took any of these never makes a played pass: a goto or interact run whose done line says
+`teleport-assisted` (a `tp`, or an `auto` where the walk did not go on), and every step that ran `teleport`,
+`give-items`, `set-stats`, `journal-set`, `god`, `noclip`, `kill`, `kill-hostiles`, `force-cast`, `console-equip`,
+`unlock`, `consume`, `checkpoint`, `character-preset`, `mark-recall`, `time-set`, `calm`, `vanish` or `gym-workout`.
+The quest verdict (`tools/quest_ladder.py`) names each one by its stage and ends `QUEST RESULT INTERVENED`, never
+`PASS`: a teleported leg or approach as `stage S rung 2 by teleport (needs: CAPABILITY)`, the capability the stage's
+`needs` names (the walk across map borders, a silt strider ride, a boat ride, a guild guide, Levitate, a walk off the
+path grid; "no capability named" without it), the others as `stage S by SHORTCUT` (rung 0 in the start stage). A
+travel service ridden through the conversation's Travel row and the travel window, its fare paid from the player's
+gold, is played; a ride with no fare taken is not: a row priced at nothing, or the town table a silt strider opens in
+place of his own rows (`travel: open: Silt Strider: ...`, BALMORA-STRIDER-TOWN-TABLE-ONLY-75), holds its travel stage
+only as `stage S by teleport (needs: ...)`. A ware bought on a merchant's Barter page with `dbg barter buy ITEM
+[COUNT]` (the conversation's Barter row and the ware's row chosen with the window's own keys, the page's own trade
+taking the gold at its price; [Buying by script](../../docs/FS-UAE-DEVELOPMENT.md#buying-by-script)) is played: its buy
+stage holds the word's `barter: buy: done:` line for each ware it names, the gold paid taken from the player's and the
+count carried up by the count bought, and the verdict names it ("purchases played: ..."); a ware given (`give-items`)
+stays an intervention, in a buy stage too. A thing of the player's sold on the same page with `dbg barter sell ITEM
+[COUNT]` (the Barter row, the Buy page's Sell row and the thing's row chosen with the window's own keys, the page's own
+trade paying the price it offers; [Selling by script](../../docs/FS-UAE-DEVELOPMENT.md#selling-by-script)) is played
+the same way: its sell stage holds the word's `barter: sell: done:` line for each thing it names, the gold received
+added to the player's and taken from the merchant's and the count carried down by the count sold, and the verdict names
+it ("sales played: ..."); gold given instead stays an intervention. A shortcut a rung still needs stays declared in its header and
+its verdict says INTERVENED. The main quest's shared road segments (`seg_spared_door_leg`, `seg_walked_door_leg`,
+`seg_urshilaku_door_out`, `seg_walk_to_door`) walk with `walk path` and never teleport: where the walk does not get
+there, the leg fails by name. A leg that still needs the teleport keeps `auto path` in a road stage whose `needs`
+names the capability (`seg_assisted_door_leg`, or the leg written out in its rung).
+
+The main quest's gold is one ledger over the whole ladder (since v0.0.75, `tests/test_quest_ladder.py`
+`GoldLedgerTests`): from the census office's 87 (the master's answer adds it) through every reward and tribute the
+rungs' stages name, every purchase at the price the merchant's page asks and every ride at the fare the menu asks
+(the engine's own rules for the preset character: the record's terms, the same race, Personality, and the faction term
+with the ranks the player holds at that rung, the Blades' promotions and the Ashlanders' clanfriend counted), and
+every sale at what the page offers for the thing's record value. A buy or sell stage is one conversation, and each
+accepted trade in it raises the merchant's disposition by one for the rest of it (iBarterSuccessDisposition; the
+goodbye gives the old one back), so ten potions in one go cost a little less than ten times the first. The purse is
+never set back to nothing: where it runs short, the shortfall is a named gap with the ledger's own size, to be covered
+by gold the run earns on its road (a counted sale of loot it picked up), never by gold given. Every gold check in the
+main quest's macros (`assert item gold_001 >= N`, or a wait for it) and every gold row of the verdict's start states
+holds the purse the ledger carries at that stage, never a typed figure; a model run's purchase and sale lines are
+checked against the same prices. There is no gap at the asked prices: rung 15 sells the thugs' gear of rung 10, the
+iron battle axe and two unread scrolls to Ra'Virr for 162 gold; the purse is lowest after rung 12's ride back to Caius,
+at 20, before his 200, and from the sale on after rung 18's two rides back to Caius, at 46, before his orders' 800;
+rung 20 leaves Folvys Andalor's two Exclusive Restore Health on her page.
 
 ## Running one
 
@@ -150,6 +215,28 @@ dbg screenshot
 dbg logtofile off
 ```
 
+### Saves from the console
+
+A macro saves and loads with `dbg quicksave`, `dbg savegame [SLOT]`, `dbg quickload [SLOT]` and `dbg loadgame [SLOT]`
+(SLOT: 0 to 20 or the slot's label, `Quicksave`, `Manual 1` to `Manual 4`, `Autosave 1` to `Autosave 16`), each
+answering with one fixed line that names the slot, its file, the game time and the place, or why it was refused
+([Saves from the console](../../docs/FS-UAE-DEVELOPMENT.md#saves-from-the-console)). `dbg savegame` never writes over
+a manual save whose slot it was not given. `dbg savegame file NAME` and `dbg loadgame file NAME` write and load the same
+save as a file of the game folder, `saves/files/NAME.aws` (NAME: 1 to 24 letters, digits, `-` and `_`), whose line ends
+with the file's full path, to fetch from the emulator's disk. An image from before these commands has none of them: its
+`dbg save status` lacks the line `Console saves:`, so a macro that must run there too asks for that line (`if line
+"Console saves:"`) and takes `aw_quicksave` and `aw_quickload` otherwise. The library's macros do it through two
+wrappers, `call mechanics/saves/console_quicksave` (waits 120 s for the save's line) and `call
+mechanics/saves/console_quickload` (waits 300 s for `Game restored`), so a run on an older image still passes; the
+save's `Saved Quicksave` line, which the quest ladder reads, is printed either way.
+`mechanics/saves/save_walk_load_back` saves to a manual slot, walks, loads it back and checks the map, the place in
+the slot's line and the journal.
+`dbg savecheck` prints the game's state part by part with a hash (place, bars, character, inventory, journal, globals,
+objects, actors, levelled, packages, spells, effects, standing, clock) and compares it with the mark the last console save took:
+`mechanics/saves/save_load_all_parts` saves, loads and waits for `all 14 parts equal to the save of slot 1`;
+`save_load_all_parts_map_change` does it across a change of map, after the check has named the place as changed. A
+part the load did not bring back is named in the verdict line (`K of 14 parts differ from ...: NAMES`).
+
 ### Reading a batch of runs
 
 `python3 tools/playthrough_report.py RUN [RUN ...] --out SUMMARY.txt` reads any number of run folders (or a folder
@@ -174,9 +261,16 @@ quest entry, the quest ladder's verdict. It exits 0 when every row passed, 1 oth
 A quest is played as one macro per stage of the quest, on the game's own executor: the way there (`dbg goto` and
 `dbg interact`), the conversation clicked as a player clicks it (`dbg autodialogue`), a fight on the way
 (`dbg fightallhostiles`, `dbg autoheal`) and assertions on the journal, the items and the player's health. The first
-is `quests/main/opening_seyda_to_caius`: from the census office in Seyda Neen with the package and the orders
-(`dbg aw hors`), by road to Caius Cosades in Balmora, the package handed over and the Blades joined, the first orders
-and the orders to see Hasphat Antabolis, all of it kept over a quicksave and its load.
+is `quests/main/opening_seyda_to_caius`: from the census office in Seyda Neen with the package and the orders (rung
+0's waypoint save `seyda_released`, since v0.0.75), by road to Caius Cosades in Balmora, the package handed over and the Blades joined, the first orders
+and the orders to see Hasphat Antabolis, all of it kept over a quicksave and its load. Its road is walked, every leg
+(stage `road`, `walk_from` 1): the eight Balmora signposts by `dbg goto ref R run path` over the open world's map
+borders (four: from the map of Seyda Neen to those west of Pelagiad, south of Fort Moonmoth, of Fort Moonmoth and of
+Balmora), the door of Caius's house and Caius himself by `walk path`, the same road as `routes/walk_seyda_to_balmora`;
+none teleports. Its start is rung 0's save (`quests/main/opening_restart_to_seyda`, the ship, the docks and the census
+office played there), so nothing stands in for the player in it; up to v0.0.74 it started from the preset character
+(`dbg aw hors`), which the chains of segments (`opening_chain_to_hasphat`, `chain_to_puzzle_box`) still do, declared
+(stage `start`, its need: the ship, the docks and the census office played).
 
 Run it with the harness, then read its log with the verdict:
 
@@ -216,7 +310,10 @@ How the run marks it for the verdict:
 - `dbg events on journal quest topic item faction death box dialogue attack` at its start, so the log holds the
   changes as lines, and every message box, dialogue window and attack on the player with who or what caused it.
 - `on death`, `on arrest`, `on messagebox` and `on levelup` call `quests/main/stop_on_event EVENT`: a screen report
-  into the log, then the run stops with the event named, read as the step it interrupted failing.
+  into the log, then the run stops with the event named, read as the step it interrupted failing. A skill raised on
+  the road, and a level-up it makes due, show only as a held notice line ("You should rest and meditate on what you've
+  learned."): no box and no event, so a walked rung goes on through them as the player does. The `levelup` event is
+  the level-up box, which opens after a full rest asleep, by a script's EnableLevelupMenu or by `dbg levelup`.
 - Each command whose outcome matters is followed by a `waitfor line` on its done line and a second one, `timeout 1`,
   on the outcome wanted, so the step that fails is the one that names the outcome. The two stay in one part: the
   executor runs a script in parts of 64 steps, and a line wait sees only the lines printed while the step before it
@@ -224,9 +321,10 @@ How the run marks it for the verdict:
   falls between them, the step waits once, on the outcome (the checker refuses a line wait that opens a part after a
   command or a line wait).
 
-A road leg walks along the path grid within a map and teleports where the walk cannot go on (the next map, no route,
-blocked); its done line says which, so a run's kind is `teleport-assisted` until a walk can cross from one map to the
-next. A leg through a load door ends by its scene: `until map M tries 4` round the walk and the use, each try
+A road leg walks by the player's keys, along the path grid where the cells have one, and since v0.0.75 over the
+borders between the open world's maps as a player does (the game's handoff loads the next map; the done line names the
+borders walked over). With `auto` it teleports where the walk cannot go on (no route, blocked, a room); with `walk` or
+`run` it never teleports and ends there by name. Its done line says which. A leg through a load door ends by its scene: `until map M tries 4` round the walk and the use, each try
 waiting `sleep 1` and `waitfor loaded` after the use's done line, then `waitfor loaded` and `waitfor map M` after
 the block. A single use of a load door (an arrival through it) waits the same `sleep 1` and `waitfor loaded` after
 its done line, then asserts the map. A use whose watch ended before the door's load began says `nothing happened`
@@ -242,51 +340,84 @@ The same opening, cut at its rungs, is `quests/main/opening_chain_to_hasphat`: a
 most 64 steps each (`seg_start`, `seg_road_leg` once a leg with its number, post and words, `seg_caius_door`,
 `seg_caius_report`, `seg_caius_orders`, `seg_kept`), each holding the opening's own lines, so a failure names the
 segment as well as the rung. It goes one rung further: `seg_hasphat_favor` goes from Caius's house to Hasphat
-Antabolis in the Balmora Fighters Guild (stage `guild`, a road of one leg), asks his favor and waits for the
-journal's index 5 of `A1_2_AntabolisInformant` (stage `favor`); `seg_end` closes the run. `tools/quest_ladder.py`
-judges the chain as it judges the opening (`--quest quests/main/opening_chain_to_hasphat`, or the last quest run in
-the log). The next rungs are added as segments in the same way, with their stages in the chain's entry of `QUESTS`.
+Antabolis in the Balmora Fighters Guild (stage `guild`, a road of three legs, all walked: the door out of Caius's
+house, the guild's ground floor door in cell -3,-2, then Hasphat on the guild's lower floor), asks his favor and
+waits for the journal's index 5 of `A1_2_AntabolisInformant` (stage `favor`); `seg_end` closes the run.
+`tools/quest_ladder.py` judges the chain as it judges the opening (`--quest quests/main/opening_chain_to_hasphat`, or
+the last quest run in the log). The next rungs are added as segments in the same way, with their stages in the
+chain's entry of `QUESTS`.
 
-`quests/main/chain_to_puzzle_box` is that chain one rung further: `seg_ark_box` takes the road into Arkngthand, Cells
-of Hollow Hand (stage `ark`, one leg, the bandits there fought when they fight the player) and uses the Dwemer puzzle
-box with the player's use key (stage `box`, a take stage: its script sets `A1_2_AntabolisInformant` to 7 and the box
-is carried); `seg_kept_box` then checks the journal over a quicksave and its load (stage `boxkept`): every stage set
+Rung 0, before the census office's door, is `quests/main/opening_restart_to_seyda`: a new game from its very start
+played as a player plays it, in four segments whose words are the character. `seg_restart_ship NAME`: `dbg
+completegamerestart skipintro` (every reset New Game makes, then the prison ship; stage `start`), the name typed at
+Jiub's question and the guard's movement hint closed (stage `name`), behind the guard and up through the hatch (stage
+`hatch`, a road of one leg). `seg_restart_pier RACE`: down the plank to the dock guard and the race window (stage
+`race`), then up the pier once he stands at his post (stage `office`). `seg_restart_register CLASS SIGN`: the clerk's
+class (from the list), birthsign and review windows (stage `register`), the papers read and taken with the reader's
+Take (stage `papers`), the hall door (stage `hall`), the dagger (stage `dagger`). `seg_restart_release`: the yard, the
+ring, the captain's door, Sellus Gravius's Morrowind and duties topics (stage `duties`: A1_1_FindSpymaster 1, the
+package) and the census office's door (stage `release`). The run plays Hors, a Nord Barbarian under the Steed; another
+character is the same segments with other words (a race, class or birthsign by its id or its name, `_` for a space).
+The character windows are worked with their own keys by `dbg charactermenu` (docs/FS-UAE-DEVELOPMENT.md, "Character
+creation by script"); the verdict judges them as `chargen` stages, outside the ladder and played: each step's done
+line, in order, with no FAILED line. Its quicksave is the waypoint save `seyda_released`. `tests/test_quest_ladder_restart.py`
+plays its steps against a model of the game's lines: two characters pass, and a failing window, a missing greeting
+and a run cut off on the ship fail at their stage.
+
+`quests/main/chain_to_puzzle_box` is that chain one rung further: the road into Arkngthand, Cells of Hollow Hand
+(stage `ark`, five legs, all walked: `seg_ark_road` out of the guild, the run over the map borders to Arkngthand's
+door in cell 0,-2, the door used, the Hall of Centrifuge crossed by `seg_walked_door_leg` with its bandits fought back;
+then `seg_ark_box`, the walk to the box, the bandits there fought when they fight the player), and the Dwemer puzzle
+box used with the player's use key (stage `box`, a take stage: its script sets `A1_2_AntabolisInformant` to 7 and the
+box is carried); `seg_kept_box` then checks the journal over a quicksave and its load (stage `boxkept`): every stage set
 so far, the items, and each quest's status as `dbg quest ID` reads it (`stage N now, finished` or `active`). A take
 stage has rungs 1, 2 and 6 to 8 (the item in its room, the approach, the item taken with its script's lines, the
 journal index, the notice); the conversation's rungs have no place in it. That quicksave is the chain's waypoint save
 `puzzle_box` (its `saves` row): slot 0 of the run's character. Not checked from a macro yet: the journal book's own
 quest list and dated pages (the book opens with `aw_journal` and only a key closes it again).
 
-`seg_ark_box` carries one declared intervention inside the ladder (shortcut `force-target`), for a fault of the game
-(ARK-PUZZLE-BOX-NO-FOCUS-74: the use key cannot focus the box from where the player stands, the line from the eye
-meets the room's shape before it). Only when the use ends `failed: blocked`, `misc_dwrv_ark_cube00->activate` uses the
-box from the console, so its own script still sets the journal and takes the box; any other end of the use has no
-fallback. The verdict then marks the box's rungs 2 and 6 (the approach and the use) `INTERVENED`, still checks the
-script's lines, the journal index and the notice, and ends `QUEST RESULT INTERVENED`, never a played pass. The entry
-of `QUESTS` declares it as the stage's `fallback` (when, the step, the shortcut, the fault). It comes out once the box
-can be taken with the use key.
+`seg_ark_box` uses the box with the player's use key on the game's own focus only (since v0.0.75,
+MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75). Up to v0.0.74 it carried a declared intervention for a fault of the game
+(ARK-PUZZLE-BOX-NO-FOCUS-74, open: the use key could not focus the box from where the player stood, the line from the
+eye meeting the Dwemer bookshelf it lies on): where the use ended `failed: blocked`, `misc_dwrv_ark_cube00->activate`
+took the box from the console. That forced target is gone: a blocked use now fails the box's stage there by name, as
+every other end of the use does, until the engine's focus reaches the box as a player's does.
 
-Before the box, `seg_arm_axe` is a declared debug intervention (stage `arm`, shortcuts `give-items` and
-`console-equip`): an iron battle axe and Restore Health potions given, the axe equipped and readied, because the
-character the opening makes cannot win the fight beside the box bare-handed. It is not played gameplay and no pass
-counts that stretch as played: the verdict's PASS line names it (`debug interventions: arm`), and a failing step of it
-fails the run outside the ladder. Its full-gameplay replacement is the axe and the potions bought in Balmora with the
-gold of Caius's first orders. A stage of that kind in `QUESTS` is a `prep` stage.
+Before the box the character arms, because the character the opening makes cannot win the fight beside the box
+bare-handed. Since v0.0.75 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) it buys what it needs with the gold it carries (87
+from the census office and Caius's 200), as a player does: out of the Fighters Guild and into The Razor Hole (stage
+`shoproad`, two legs of `seg_walked_door_leg`), the iron battle axe off Thorek's shelf on his Barter page (stage
+`axebuy`, `seg_buy_razor_axe`), out and into the Guild of Mages (stage `healroad`), a Standard Restore Health
+potion from Sharn gra-Muzgob's chest on hers (stage `healbuy`, `seg_buy_mages_heal`), then the axe put on with the
+inventory window's own keys and readied (stage `arm`, `seg_arm_axe`: `dbg inventory equip`, a use stage, played),
+and the road to Arkngthand leaves from the Guild of Mages' door. Up to v0.0.74 the axe and four potions were given
+and the axe put on by the console (`give-items`, `console-equip`), a declared debug intervention (a `prep` stage in
+`QUESTS`). One potion, not four: the gold has to last to rung 8's orders, and rung 7 buys a silver war axe; with
+one the pages' asked prices (58 for the axe, 38 for the potion, 141 for rung 7's axe, from the gold ledger above)
+leave 50 of the 287 gold, with a second potion 12. Selling
+loot first would raise it: `dbg barter sell` does that since v0.0.75 (a sell stage), and this rung does not use it
+yet.
 
 `quests/main/from_puzzle_box_to_hasphat_notes` is the next rung as a waypoint entry: it starts from the save
 `puzzle_box` (start `save puzzle_box from quests/main/chain_to_puzzle_box`), checks after the load what that save holds
-(stage `start`), takes the box back to Hasphat Antabolis (stage `back`, one leg), gives it under favor (stage
+(stage `start`), takes the box back to Hasphat Antabolis (stage `back`, five legs, all walked: `seg_ark_out` out of
+the cells and out of Arkngthand, each door reached over the room's path grid with the bandits fought back on the way;
+then the run over the map borders west to the guild's door in cell -3,-2, the door used, and Hasphat on the guild's
+lower floor; the open world outside Arkngthand is the map `vf1025`, cell 0,-2, as the build's door tables name
+it), gives it under favor (stage
 `boxgiven`, journal 10, the box taken) and asks him about the Sixth House (stage `notes`, journal 15, his notes for
 Caius carried), then keeps the journal over the waypoint save `hasphat_notes` (stage `noteskept`).
 
 `quests/main/from_hasphat_notes_to_sharn_orders` is the rung after it: from the save `hasphat_notes` it checks the
-save's state (stage `start`), goes back to Caius Cosades (stage `caius`, one leg), hands him the notes under orders
+save's state (stage `start`), goes back to Caius Cosades (stage `caius`, three legs, all walked: the guild's ground
+floor door, the door of his house across Balmora, Caius), hands him the notes under orders
 (stage `notesgiven`, journal A1_2_AntabolisInformant 20, the notes taken), asks for orders again (stage `sharn`,
 A1_4_MuzgobInformant 1: Sharn gra-Muzgob at the Balmora Mages Guild) and keeps the journal over the waypoint save
 `sharn_orders` (stage `sharnkept`), reading each quest's status back with `dbg quest`.
 
 `quests/main/from_sharn_orders_to_sharn_errand` follows from the save `sharn_orders`: the save's state (stage
-`start`), the way to Sharn gra-Muzgob in the Balmora Mages Guild (stage `mages`, one leg), her errand (stage `errand`,
+`start`), the way to Sharn gra-Muzgob in the Balmora Mages Guild (stage `mages`, three legs, all walked: the door out
+of Caius's house, the guild's street door in cell -3,-2, then down the guild to Sharn), her errand (stage `errand`,
 A1_4_MuzgobInformant 10: the skull of Llevule Andrano), her directions to Andrano Ancestral Tomb with Fireblade and two
 kinds of scrolls (stage `tomb`, 12), and the journal over the waypoint save `sharn_errand` (stage `errandkept`).
 
@@ -296,45 +427,66 @@ Tomb (stage `tombroad`, one leg), the undead beside the skull fought and the sku
 `llevule_skull` (stage `skullkept`).
 
 `quests/main/from_llevule_skull_to_sharn_notes` follows from the save `llevule_skull`: back to Sharn gra-Muzgob (stage
-`sharnback`, one leg), the skull given under errand (stage `skullgiven`, A1_4_MuzgobInformant 15, the skull taken), her
-notes on the Nerevarine cult (stage `cult`, 20, the notes carried) and the journal over the waypoint save
-`sharn_notes` (stage `cultkept`).
+`sharnback`, ten legs, every one walked or run since v0.0.75: up the tomb's path grid to its way out, rung 1's
+signposts by the run key over the map borders to Balmora, the door of Caius's house, the guild's street door, then
+Sharn), the skull given under errand (stage `skullgiven`, A1_4_MuzgobInformant 15, the skull taken), her notes on the
+Nerevarine cult (stage `cult`, 20, the notes carried) and the journal over the waypoint save `sharn_notes` (stage
+`cultkept`).
 
-`quests/main/tomb_walk_to_llevule_skull` plays the tomb that rung leaves to the teleport fallback: from the same
-save `sharn_errand`, six Restore Health potions and a silver war axe are given and the axe is equipped and readied
-(stage `tombkit`, a declared intervention: the character is at level 1 there; the tomb's ancestor ghost resists normal
-weapons, which a silver, magical or enchanted weapon is not; and Fireblade, which Sharn's errand gave, is a short
-blade, a skill this Barbarian has at 5, so against the ghost's evasion and Chameleon its hit chance is -10, while
-Axe is a major skill of the class), then the road (stage `tombroad`, five legs) goes to the tomb's door outside (leg 1, a teleport,
-declared), through it (leg 2, a straight walk: that cell has no path grid), opens the two hinged doors on the tomb's
-path grid route down (legs 3 and 4, `seg_tomb_door`) and reaches the skull (leg 5, `seg_tomb_skull`). The walks inside
-fight back while they go: every 2 s, while someone fights the player, the walk is stopped (`dbg goto stop`), the
-attackers are fought and the walk starts again, until `dbg goto status` says nothing runs. Before each door's use the
-player walks with the forward key to a point in front of the door's leaf (`dbg view walk X Y`, map local units, the
-walk stopping within 12 of it) and faces it level (`dbg aim 270 0`): a hinged door's room keeps a square round its
-hinge that holds every pose, the use measures the door by that square, and from beside the doorway inside it its aim
-points missed the leaf (DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74). After the use the player walks out of the leaf's
-swing to a point on the route beside the door and waits two seconds: the leaf turns a quarter turn into the side the
-route comes from and stops while the player stands in its way, so from inside its swing it stays across the doorway
-and the next walk is blocked there. Its verdict fails a leg
-from 2 on that teleported, and a walk on which none of the tomb's eight undead (their references from the master) was
-fought; it names the ones fought. Then the same take and kept stages, and the same waypoint save `llevule_skull`.
+`quests/main/tomb_walk_to_llevule_skull` plays the tomb that rung leaves to the teleport fallback: from the same save
+`sharn_errand`. The tomb needs a weapon its ancestor ghost does not resist (a silver, magical or enchanted one): the
+character is at level 1 there, and Fireblade, which Sharn's errand gave, is a short blade, a skill this Barbarian has
+at 5, so against the ghost's evasion and Chameleon its hit chance is -10, while Axe is a major skill of the class.
+Since v0.0.75 the road to the tomb is played (stage `tombway`, seven legs, none teleported): out of the guild by its
+street door (leg 1, `seg_walked_door_leg`), across Balmora to Caius Cosades' house door (leg 2), then the signposts
+of rung 1's road the other way, by the run key over the map borders, to the one west of Pelagiad (legs 3 to 7,
+`seg_run_leg`). There the character buys the axe with the gold it carries: the run to the street door of Mebestien
+Ence: Trader in Pelagiad and the door used (stage `shoproad`), the silver war axe from his chest on his Barter page
+(stage `axebuy`, `seg_buy_silver_axe`), the axe put on with the inventory window's own keys and readied (stage
+`tombkit`, `seg_tomb_kit`, a use stage, played), out of the shop and the run to the crossroads east of Seyda Neen
+(stage `crossroads`). Its Restore Health potion is the one rung 2 bought, if the fights since left it. Up to v0.0.74 the
+axe and six potions were given and the axe put on by the console (`give-items`, `console-equip`). Then the tomb (stage `tombroad`, five legs, every one on
+foot) is run to from there (leg 1: neither that cell nor the tomb's has a path grid, so the run is straight), entered
+(leg 2, a straight walk), its two hinged doors on the tomb's path grid route down opened (legs 3 and 4,
+`seg_tomb_door`) and the skull reached (leg 5, `seg_tomb_skull`); the uses and the last steps walk, never the auto
+way's teleport. The walks inside fight back while they go: every 2 s, while someone fights the player, the walk is
+stopped (`dbg goto stop`), the attackers are fought and the walk starts again, until `dbg goto status` says nothing
+runs. Before each door's use the player walks with the forward key to a point in front of the door's leaf (`dbg view
+walk X Y`, map local units, the walk stopping within 12 of it); the use turns the view to the leaf itself, as the
+mouse does (since v0.0.75, with no console facing before it, `dbg aim`, a forced target up to v0.0.74): a hinged
+door's room keeps a square round its hinge that holds every pose, the use measures the door by that square, and from
+beside the doorway inside it its aim points missed the leaf (DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74). After the use the
+player walks out of the leaf's swing to a point on the route beside the door and waits two seconds: the leaf turns a
+quarter turn into the side the route comes from and stops while the player stands in its way, so from inside its swing
+it stays across the doorway and the next walk is blocked there. Its verdict fails a leg of either road that
+teleported, and a walk on which none of the tomb's eight undead (their references from the master) was fought; it
+names the ones fought. Then the same take and kept stages, and the same waypoint save `llevule_skull`. The kit keeps
+the result INTERVENED (given and equipped by the console) until the potions and the axe can be bought with the gold
+carried.
 
 `quests/main/from_sharn_notes_to_blades_apprentice` follows from the save `sharn_notes`: back to Caius Cosades (stage
-`caiusagain`, one leg), Sharn's notes handed over under orders (stage `promoted`, A1_4_MuzgobInformant 25 below level 3,
-the notes taken and the rank of Blades Apprentice), his two intervention scrolls under Blades Apprentice (stage
-`apprentice`, 55) and the journal over the waypoint save `blades_apprentice` (stage `apprenticekept`). Caius's next
-orders need the character at level 3, so the rung after it starts with a declared gym segment.
+`caiusagain`, three legs, all walked since v0.0.75: the guild's street door, the door of his house, Caius), Sharn's
+notes handed over under orders (stage `promoted`, A1_4_MuzgobInformant 25 below level 3, the notes taken and the rank of
+Blades Apprentice), his two intervention scrolls under Blades Apprentice (stage `apprentice`, 55) and the journal over
+the waypoint save `blades_apprentice` (stage `apprenticekept`). Caius's next orders need the character at level 3, so
+the rung after it starts by earning two levels in play.
 
 `quests/main/from_blades_apprentice_to_vivec_informants` follows from the save `blades_apprentice`, with the character
-at level 1 (stage `start` reads the level after the load). Caius's next orders need level 3, so two declared gym visits
-(`seg_gym_level`, stages `gymtwo` and `gymthree`: the stats gym by teleport, the gym's axe kit as give-items, a mudcrab
-at the ring as gym-workout; Axe trained by blows struck at the ring until `dbg levelup` reads a level-up due), each
+at level 1 (stage `start` reads the level after the load). Caius's next orders need level 3. Since v0.0.75 the levels
+are earned by the player's own jump key in Caius's house (`seg_jump_level`, stages `jumptwo` and `jumpthree`):
+Acrobatics is a minor skill of the preset Nord Barbarian and each jump is one use of it, so the jump key is held for
+forty seconds a try and let go, and `dbg levelup` reads the progress after each try until it reads a level-up due. The
+loop ends on the game's own level progress, so whatever the roads before already earned counts and only the rest is
+jumped; from nothing earned the two levels take about 1367 and 2033 jumps (Acrobatics 15 to 25, then 25 to 35). `dbg
+jump` before and after the loop gives the jumps the game's rules made, and the verdict names the skill's value before
+and after, the jumps and the stage's minutes ("skills trained in play"). Up to v0.0.74 two declared visits to the stats
+gym trained Axe at its ring (a teleport, the gym's axe kit given, a mudcrab spawned), and the result was INTERVENED; a
+trainer is no way here, as the gold carried into the rung is below one session of the cheapest skill. Each level is
 followed by the level-up played (stages `boxtwo` and `boxthree`: `seg_levelup_box`, rests in Caius's bed, which has no
 owner, by the rest window's own rules with `dbg rest 8 bed 57329` until a full night passes, then `seg_levelup_coins`,
 the level-up box's coins on Strength, Endurance and Agility and its OK, each a press and a release of the left button
-through `dbg pointer`). The gym stages are interventions; the level-up stages are played and named apart in the verdict
-("level-ups played"). A woken rest gives no level-up and is counted. `seg_rest_bed` takes the rest again after any
+through `dbg pointer`). The training and the level-up stages are played and named apart in the verdict ("skills
+trained in play", "level-ups played"). A woken rest gives no level-up and is counted. `seg_rest_bed` takes the rest again after any
 wake, in one loop with a cap of six rests: an assassin from Tribunal's attack on a sleeper (below level 4 at most
 three in all, each with a timed notice and no box) is fought on the next try, and a dream's box (the main quest's four
 dreams, each once, a single Ok button) is pressed by the chain's handler, `on messagebox call
@@ -343,26 +495,38 @@ screen's middle column in steps smaller than a button, `dbg screen` after each, 
 where the report shows the Ok button under the pointer (`"hover":true`). A run that reaches the cap fails at the loop's
 end, and the verdict names the rests and what woke them. Then Caius's orders at level 3 (stage `informants`:
 A1_V_VivecInformants 1, 200 gold and his note naming three informants in Vivec) and the journal over the waypoint save
-`vivec_informants` (stage `informantskept`, the level read back too).
+`vivec_informants` (stage `informantskept`, the level read back too). Nothing in the rung stands in for the player:
+its kind is waypoint-assisted for the walks to the bed and to Caius.
 
 `quests/main/from_vivec_informants_to_mehra_milo` is rung 9, the first of the three Vivec informants, from the save
-`vivec_informants`: the road to Mehra Milo in the Library of Vivec (stage `library`, one leg: the teleport fallback,
-declared, as a travel menu's destination cannot be chosen from a script yet); her first greeting (stage `milo`: she
-asks the player to follow her and walks off to the back of the library); her greeting there once her walk is done
-(stage `backroom`, `seg_mehra_backroom`: a short wait, then she is used again until that greeting answers); Progress
-of Truth and the Nerevarine cult (stages `truth` and `milocult`, A1_10_MehraMilo 30 and 50); the journal over the
-waypoint save `mehra_milo`. The two greeting stages ask no topic: the game picks a greeting as the window opens and
-runs its result, so their evidence is the journal index set between the use's start line and its `dialogue opened`
-line (`tools/quest_ladder.py`, a talk stage with `greeting`).
+`vivec_informants`, played from Caius's house to her, no stage held by an intervention (since v0.0.75; up to v0.0.74
+one teleported leg from Balmora). The way out (stage `portroad`, `seg_strider_to_vivec`, two legs walked: Caius's
+door, then across Balmora to the silt strider's caravaner Selvil Sareloth); the ride (stage `strider`, a travel stage:
+his window opened by the use key, his Travel row chosen with `dbg autodialogue guided service:travel`, the menu's
+Vivec row ridden with `dbg travel ride vivec`, and the player's gold read with `player->getitemcount gold_001` before
+the ride and after the arrival: the verdict needs the two reads to differ by exactly the fare paid); the way to her
+(stage `library`, `seg_mehra_milo`, three legs walked from the strider port: over the canal walkways to the Hall of
+Wisdom's north door, the Hall's door to the Library, then Mehra Milo); her first greeting (stage `milo`: she asks the
+player to follow her and walks off to the back of the library); her greeting there once her walk is done (stage
+`backroom`, `seg_mehra_backroom`: a short wait, then she is used again until that greeting answers); Progress of Truth
+and the Nerevarine cult (stages `truth` and `milocult`, A1_10_MehraMilo 30 and 50); the journal over the waypoint save
+`mehra_milo`. The two greeting stages ask no topic: the game picks a greeting as the window opens and runs its result,
+so their evidence is the journal index set between the use's start line and its `dialogue opened` line
+(`tools/quest_ladder.py`, a talk stage with `greeting`). Every leg is `walk path`: a leg the walk cannot finish is
+tried four times, a fight first when someone fights the player, and then the run stops there and the verdict names the
+leg.
 
 `quests/main/from_mehra_milo_to_huleeya` is rung 10, the second of the three Vivec informants, from the save
-`mehra_milo`: the road to Huleeya in the Black Shalk Cornerclub (stage `cornerclub`, one leg: the teleport fallback,
-declared); her friend's bookstore, the troublesome fools and travel together with its first answer (stages `huleeya`,
+`mehra_milo`: the road to Huleeya in the Black Shalk Cornerclub (stage `cornerclub`, five legs walked door by door from
+the Library, never the teleport); her friend's bookstore, the troublesome fools and travel together with its first answer (stages `huleeya`,
 `fools` and `travel`, A1_7HuleeyaInformant 1, 2 and 18: she follows the player, and three thugs in the club attack).
 The thugs are fought (stage `thugs`, `seg_huleeya_thugs`): a fight stage, outside the ladder like a level-up and
 played, named in the verdict ("fights played: ..."); its evidence is a thug engaged by `dbg fightallhostiles`, by
 reference, and all three read dead with `waitfor dead`. Talking them round instead needs their disposition at 60 and
-the persuasion window, which `dbg autodialogue` has no step for yet, so the fight is the path played. Then the walk
+the persuasion window, which `dbg autodialogue` has no step for yet, so the fight is the path played. Since v0.0.75
+their gear is then taken from their bodies (`dbg npcloot`, five searches, each named stack taken with the container's
+own keys; the stage also needs each body's OK line): armour, clothes and their swords, for the sale in rung 15; their
+records carry no gold, and their throwing knives and stars stay, since the fight may have spent some. Then the walk
 with her following (stage `escort`, two legs on foot, never the teleport, which would leave her behind: the club's
 door, then the Lower Waistworks to the door of Jobasha's Rare Books), a few seconds at each door for her to come up.
 Through that door (stage `arrival`, `seg_huleeya_jobasha`) her script sets 20 and greets the player: an arrive stage,
@@ -371,63 +535,111 @@ only when she came along) and then the window her greeting opens. Then the Nerev
 notes for Caius) and the journal over the waypoint save `huleeya`.
 
 `quests/main/from_huleeya_to_addhiranirr` is rung 11, the third of the three Vivec informants, from the save
-`huleeya`: Addhiranirr in the St. Olms Underworks (stage `underworks`, one leg, and stage `addhiranirr`: her talk
-about the Census and Excise agent who hunts her, A1_6_AddhiranirrInformant 12); Duvianus Platorius in the St. Olms
-Waistworks (stage `duvianus`, one leg, and stage `lie`: asked about her, the first answer of his Choice, that she took
-a gondola to the mainland, 15; the third answer sends him to her, the path that angers her); back to her (stage
-`back`, one leg), her greeting's thanks for Duvianus gone (stage `thanks`, a greeting stage, 30); the Sixth House
-cult (stage `sixth`, 45, the index Caius's report checks for exactly); the journal over the waypoint save
-`addhiranirr`. Each leg goes to another map, so each is the teleport fallback, declared.
+`huleeya`, which leaves the player in Jobasha's Rare Books: a copy of Progress of Truth bought on Jobasha's Barter
+page (stage `truthbook`, `seg_buy_truth_book`, a buy stage, played since v0.0.75: the book Caius asks for before the
+report of rung 12; no merchant carries it in its record or a container, Jobasha owns the copy on his shelf, and a
+Barter page offers what its merchant owns in the cell; the verdict checks the purchase's done line, its gold taken
+from the purse and the count carried up by one); Addhiranirr in the St. Olms Underworks (stage `underworks`, one leg,
+and stage `addhiranirr`: her talk about the Census and Excise agent who hunts her, A1_6_AddhiranirrInformant 12);
+Duvianus Platorius in the St. Olms Waistworks (stage `duvianus`, one leg, and stage `lie`: asked about her, the first
+answer of his Choice, that she took a gondola to the mainland, 15; the third answer sends him to her, the path that
+angers her); back to her (stage `back`, one leg), her greeting's thanks for Duvianus gone (stage `thanks`, a greeting
+stage, 30); the Sixth House cult (stage `sixth`, 45, the index Caius's report checks for exactly); the journal over
+the waypoint save `addhiranirr`, the book carried. The three roads are walked door by door (`seg_door_leg`, `walk
+path`), never the teleport: a leg the walk cannot finish stops the run there by name.
 
 `quests/main/from_addhiranirr_to_caius_report` is rung 12, the report on the three Vivec informants, from the save
-`addhiranirr`: a copy of Progress of Truth given (stage `truthbook`, a declared give-items prep: Caius's answer that
-sends the player for a copy comes before the report in the master's order, so without the book the report never
-fires; buying it is the played path once a barter has a console word); one leg to Caius in Balmora (stage
-`caiusreport`, the teleport fallback, declared); the report under orders (stage `report`: A1_V_VivecInformants 50,
-the rank of Blades Journeyman and 200 gold, after the book and Huleeya's notes are checked carried); the journal over
-the waypoint save `caius_report`. The expansions mark A1_V_VivecInformants 50 finished, and the kept stage reads it
-so.
+`addhiranirr`, the copy of Progress of Truth bought in rung 11 checked carried at the start (Caius's answer that sends
+the player for a copy comes before the report in the master's order, so without the book the report never fires); the
+way up and out (stage `portway`, `seg_vivec_portway`, four legs walked: the Underworks' door to the Canalworks, the
+Canalworks' door to the Waistworks, the Waistworks' door out to the waist walkway, then over the canal walkways to the
+silt strider's caravaner Adondasi Sadalvel); the ride (stage `striderback`, `seg_strider_to_balmora`, a travel stage:
+his Travel row, the menu's Balmora row ridden by its keys, the gold read before and after, lower by the fare); the way
+to Caius (stage `caiusreport`, two legs walked: across Balmora to his door, then Caius); the report under orders
+(stage `report`: A1_V_VivecInformants 50, the rank of Blades Journeyman and 200 gold, after the book and Huleeya's
+notes are checked carried); the journal over the waypoint save `caius_report`. The expansions mark
+A1_V_VivecInformants 50 finished, and the kept stage reads it so. Up to v0.0.74 one teleported leg from Vivec stood in
+for the way back and the book was given by the console here; since v0.0.75 the rung is played, no stage held by an
+intervention.
 
 `quests/main/from_caius_report_to_zainsubani` is rung 13, the Ashlander informant, from the save `caius_report`:
 Caius's next orders (stage `zainsubani`: A1_11_ZainsubaniInformant 1 and 100 gold; his script counts a day from the
-report, and the first frame after it already counts one); one leg to Hassour Zainsubani in the Ald Skar Inn in
-Ald'ruhn (stage `aldskar`, the teleport fallback, declared); his business, the gift customs and a thoughtful gift
-(stage `customs`, 20: he loves poetry); a copy of Words of the Wind given (stage `giftbook`, a declared give-items
-prep: of the three books of Ashlander poetry his answers take, it is the one he does not own, placed only in a
-bookseller's shop in Ald'ruhn; buying it is the played path once a barter has a console word); the gift taken (stage
-`gift`, 32) and his notes on the Ashlanders (stage `hassournotes`, 50); the journal over the waypoint save
-`zainsubani`.
+report, and the first frame after it already counts one); the way out (stage `portroad`, `seg_strider_to_aldruhn`, two
+legs walked: Caius's door, then across Balmora to the silt strider's caravaner Selvil Sareloth); the ride (stage
+`strider`, a travel stage: his Travel row, the menu's Ald-ruhn row ridden by its keys, the gold read before and after,
+lower by the fare); the way to Codus Callonus's bookshop (stage `bookshop`, `seg_codus_bookshop`, two legs: a run over
+the map border into Ald-ruhn to his door, then the door); a copy of Words of the Wind bought on his Barter page (stage
+`giftbook`, `seg_buy_gift_book`, a buy stage, played since v0.0.75: of the three books of Ashlander poetry Hassour's
+answers take, it is the one he does not own; no merchant carries it in its record or a container, Codus Callonus owns
+the copy on his shelf); his door back out (stage `bookout`, one leg); the way to Hassour Zainsubani (stage `aldskar`,
+`seg_aldskar_road`, three legs: across Ald-ruhn to the Ald Skar Inn's door, the door, then him, walked); his business,
+the gift customs and a thoughtful gift (stage `customs`, 20: he loves poetry); the gift taken (stage `gift`, 32) and
+his notes on the Ashlanders (stage `hassournotes`, 50); the journal over the waypoint save `zainsubani`. Up to v0.0.74
+one teleported leg from Balmora stood in for the way and the book was given by the console; since v0.0.75 the rung is
+played, no stage held by an intervention.
 
-`quests/main/from_zainsubani_to_urshilaku_orders` is rung 14, from the save `zainsubani`: one leg back to Caius in
-Balmora (stage `caiusurshilaku`, the teleport fallback, declared) and his answer to orders with the notes reported
-(stage `urshilaku`): three Continue choices, each the window's only button, then a promotion, 200 gold, the decoded
-package and A2_1_MeetSulMatuul 1; the journal over the waypoint save `urshilaku_orders`, where A2_1_MeetSulMatuul 1
-reads active (the expansions mark its 60 finished) and A1_11_ZainsubaniInformant 50 finished.
+`quests/main/from_zainsubani_to_urshilaku_orders` is rung 14, from the save `zainsubani`, played from the inn to
+Caius, no stage held by an intervention (since v0.0.75; up to v0.0.74 one teleported leg): the way out (stage
+`portway`, `seg_aldruhn_portway`, two legs: the inn's door, then a run over the map border to Ald-ruhn's silt strider
+and its caravaner Navam Veran); the ride (stage `striderback`, `seg_strider_navam_to_balmora`: his Travel row, the
+menu's Balmora row, the gold read before and after); the way to Caius (stage `caiusurshilaku`, two legs walked: his
+door, then Caius) and his answer to orders with the notes reported (stage `urshilaku`): three Continue choices, each
+the window's only button, then a promotion, 200 gold, the decoded package and A2_1_MeetSulMatuul 1; the journal over
+the waypoint save `urshilaku_orders`, where A2_1_MeetSulMatuul 1 reads active (the expansions mark its 60 finished)
+and A1_11_ZainsubaniInformant 50 finished.
 
 `quests/main/from_urshilaku_orders_to_bonebiter_orders` is rung 15, Meet Sul-Matuul in the Urshilaku camp, from the
-save `urshilaku_orders` (stage `start` also checks the 200 gold the tribute needs): one leg to Zabamund in his yurt
-(stage `zabamund`, the teleport fallback, declared) and his Nerevarine prophecies, whose fourth Choice row is the
-tribute of 200 gold (stage `tribute`, A2_1_MeetSulMatuul 35: the gold taken; the other rows need level 6, reputation
-20 or Speechcraft 30); three legs to Sul-Matuul in the Ashkhan's yurt, all walked (stage `ashkhan`): out of
-Zabamund's yurt by its door into the camp (`seg_urshilaku_door_out`: the door's arrival line names the camp's cell
--4,18, and the camp's map is then checked on a step of its own), across the camp to the Ashkhan's yurt and in by its
-door (`seg_walked_door_leg`), and to Sul-Matuul inside; the Nerevarine prophecies by the link in his greeting, then his initiation rite by the link in that answer
-(stage `rite`, 40: fetch his father's Bonebiter Bow from the Urshilaku Burial Caverns) and the caverns by the link in
-the rite's answer (stage `caverns`, 42); the journal over the waypoint save `bonebiter_orders`, where
-A2_1_MeetSulMatuul 42 reads active.
+save `urshilaku_orders` (stage `start` also checks the 425 gold the ledger carries there, the tribute's 200 in it),
+played from Caius's house to Sul-Matuul, no stage held by an intervention (since v0.0.75; up to v0.0.74 one teleported leg from Balmora), the way
+the game's own directions give it ("many footsteps east of the village of Khuul"). Out of the house into the Balmora
+Guild of Mages, walked (stage `guildroad`), and the four Restore Agility potions its merchants own bought on their
+Barter pages, one from Ajira's chest and three from Sharn gra-Muzgob's (stages `ajirabuy` and `sharnbuy`,
+`seg_buy_guild_agility`, played since v0.0.75: rung 16 drinks them after the Bonebiter Bow's wraith); out of the guild
+and down the street in by Ra'Virr's lower door, walked (stage `traderoad`), and a sale on his Barter page (stage
+`gearsale`, `seg_sell_ravirr_gear`, a sell stage, played since v0.0.75: the thugs' gear of rung 10, the iron battle
+axe and the two Scrolls of Taldam's Scorcher no rung reads, the cheapest first, each sale waiting for its done line,
+272 gold before and 434 after, the gold the healing of rung 16 and the rides of rung 18 need); out by his own door
+and across Balmora to the silt strider, walked (stage `portroad`), the ride to Ald-ruhn (stage `strider`,
+`seg_ride_selvil_to_aldruhn`); Ald-ruhn's caravaner Navam Veran walked to (stage `navamroad`,
+`seg_strider_navam_to_khuul`) and the ride to Khuul (stage `striderkhuul`), each ride with the gold read before and
+after, lower by the fare; then stage `zabamund`, three legs: a run east from Khuul over the open world's map borders
+to Zabamund's yurt door (`seg_khuul_to_camp`; the cells between Khuul and the camp have no path grid and are crossed
+straight, over a ridge that is not yet seen climbed in play: a ridge the run cannot climb stops it there by name), the
+door, and Zabamund inside (`seg_zabamund_tribute`). His Nerevarine prophecies, whose fourth Choice row is the tribute
+of 200 gold (stage `tribute`, A2_1_MeetSulMatuul 35: the gold taken; the other rows need level 6, reputation 20 or
+Speechcraft 30); three legs to Sul-Matuul in the Ashkhan's yurt, all walked (stage `ashkhan`): out of Zabamund's yurt
+by its door into the camp (`seg_urshilaku_door_out`: the leg ends by its scene, the camp's map `vf0747`, as a door leg
+does; a loop on the door's arrival line never ends, as an until's end reads a line over its body's last two steps
+only), across the camp to the Ashkhan's yurt and in by its door (`seg_walked_door_leg`), and to Sul-Matuul inside; the
+Nerevarine prophecies by the link in his greeting, then his initiation rite by the link in that answer (stage `rite`,
+40: fetch his father's Bonebiter Bow from the Urshilaku Burial Caverns) and the caverns by the link in the rite's
+answer (stage `caverns`, 42); the journal over the waypoint save `bonebiter_orders`, where A2_1_MeetSulMatuul 42 reads
+active.
 
 `quests/main/from_bonebiter_orders_to_bonebiter` is rung 16, the Bonebiter Bow, from the save `bonebiter_orders`. The
 bow is placed nowhere in the world: the wraith of Sul-Senipul carries it, at the end of Urshilaku, Juno Burial (level
-10, 200 health, attacks on sight, immune to normal weapons). A silver war axe and ten Restore Health potions are given
-and the axe equipped (stage `bowkit`, a declared intervention: the character's iron battle axe is a normal weapon);
-one leg into Juno Burial (stage `juno`, the teleport fallback, declared; the walk through the caverns' four burials
-is the played way to come); the wraith fought by `dbg fightallhostiles` until no one fights the player, read dead and
-its body searched for the bow with `dbg npcloot` (stage `wraith`, a fight stage whose verdict also needs the search's
-OK line and the bow's Event line); the state over the waypoint save `bonebiter`, the wraith still dead after the
-load. Taking the bow sets no journal index, so the chart names this rung on the Meet Sul-Matuul row itself.
+10, 200 health, attacks on sight, immune to normal weapons). Out of the Ashkhan's yurt and across the camp into the
+Wise Woman's yurt, walked (stage `healroad`, two legs); all the Restore Health Nibani Maesa has, three Cheap and one
+Standard, bought on her Barter page, and the silver war axe readied that rung 7's kit gave and equipped, the wraith
+resisting the iron battle axe of rung 2 (stage `bowkit`, `seg_buy_nibani_heal`, a buy stage, played since v0.0.75; up
+to v0.0.74 an axe and ten potions given and the axe equipped by the console); seven legs into Juno Burial, walked
+(stage `juno`, since v0.0.75; up to v0.0.74 one teleported leg): out of the Wise Woman's yurt into the camp, a run
+over the map borders to the caverns' door (`seg_juno_road`), and door by door through Astral, Karma and Laterus Burial
+(`seg_walked_door_leg`, their undead fought on the way) to the wraith; Astral and Karma Burial's path grids are in
+parts, so a walk goes over a grid as far as it joins and straight from there, a try that stops short starting again
+from where it stopped (not yet seen in play); the wraith fought by `dbg fightallhostiles` until no one fights the
+player, read dead and its body searched for the bow with `dbg npcloot` (stage `wraith`, a fight stage whose verdict
+also needs the search's OK line and the bow's Event line); the four Restore Agility potions bought in rung 15 drunk
+with the inventory window's own use (`dbg inventory use`), for the Damage Agility the wraith casts with the bow (stage
+`restorekit`, a use stage, played since v0.0.75; before it `aw_inventory use`, the `consume` shortcut, and up to then
+five given here); the state over the waypoint save `bonebiter`, the wraith still dead after the load. Taking the bow sets no
+journal index, so the chart names this rung on the Meet Sul-Matuul row itself.
 
-`quests/main/from_bonebiter_to_nibani_test` is rung 17, the end of Meet Sul-Matuul, from the save `bonebiter`: one leg
-back to Sul-Matuul (stage `ashkhanback`, the teleport fallback, declared) and the bow shown under initiation rite by
+`quests/main/from_bonebiter_to_nibani_test` is rung 17, the end of Meet Sul-Matuul, from the save `bonebiter`, played
+from Juno Burial to Nibani Maesa's test, no stage held by an intervention (since v0.0.75; up to v0.0.74 one teleported
+leg): seven legs back to Sul-Matuul, walked (stage `ashkhanback`: door by door down through Laterus and Karma Burial
+and up through Astral Burial to its door out, a run over the map borders to the camp and in by the Ashkhan's yurt's
+door, `seg_caverns_to_camp`, then him) and the bow shown under initiation rite by
 the link in his greeting (stage `clanfriend`, A2_1_MeetSulMatuul 45: Clanfriend of the Ashlanders, the bow kept);
 three legs to Nibani Maesa in the wise woman's yurt, all walked (stage `wisewoman`): out of the Ashkhan's yurt by its
 door into the camp, across the camp to the wise woman's yurt and in by its door, and to her inside; her Nerevarine
@@ -440,40 +652,61 @@ quest's own is a question of its own (JOURNAL-LOWER-INDEX-ENTRY-64). The journal
 where A2_1_MeetSulMatuul 60 reads finished.
 
 `quests/main/from_nibani_test_to_sixth_house_orders` is rung 18, the start of the Sixth House Base, from the save
-`nibani_test` (stage `start` also checks level 3: the cautious answers below need a level under 6): one leg back to
-Caius in Balmora (stage `caiussixth`, the teleport fallback, declared). Caius asks whether the player is ready for a
-very tough assignment, and the rung takes the cautious way, each answer in a conversation of its own, orders asked by
-the link in his greeting: willing but cautious (stage `cautious`, A2_2_6thHouse 1: 400 gold to train with first);
-asked again, still cautious (stage `freelance`, 2: more freelance work first, no gold); asked a third time, ready for
-anything, and its Continue (stage `sixthhouse`, 5: the Sixth House base near Gnaar Mok, Dagoth Gares to kill, 400
-gold); the Sixth House base asked by the link in that answer (stage `basetold`, 7: Raesa Pullia at Fort Buckmoth has
-the details). Choosing ready at once sets 5 without 1 and 2. The journal over the waypoint save `sixth_house_orders`,
-where A2_2_6thHouse 7 reads active and the 800 gold is carried.
+`nibani_test` (stage `start` also checks level 3: the cautious answers below need a level under 6): the way back to
+Caius in Balmora, played (since v0.0.75; up to v0.0.74 one teleported leg): out of the wise woman's yurt and a run
+west over the map borders to Khuul's silt strider (stage `campout`; the run east of rung 15 the other way, over the
+same ridge), Seldus Nerendus's ride to Ald-ruhn (stage `striderald`), Navam Veran walked to (stage `navamroad`) and
+his ride to Balmora (stage `striderback`), each ride with the gold read before and after, then Caius's door and Caius,
+walked (stage `caiussixth`). Caius asks whether the player is ready for a very tough assignment, and the rung takes
+the cautious way, each answer in a conversation of its own, orders asked by the link in his greeting: willing but
+cautious (stage `cautious`, A2_2_6thHouse 1: 400 gold to train with first); asked again, still cautious (stage
+`freelance`, 2: more freelance work first, no gold); asked a third time, ready for anything, and its Continue (stage
+`sixthhouse`, 5: the Sixth House base near Gnaar Mok, Dagoth Gares to kill, 400 gold); the Sixth House base asked by
+the link in that answer (stage `basetold`, 7: Raesa Pullia at Fort Buckmoth has the details). Choosing ready at once
+sets 5 without 1 and 2. The journal over the waypoint save `sixth_house_orders`, where A2_2_6thHouse 7 reads active
+and the 800 gold is carried.
 
-`quests/main/from_sixth_house_orders_to_raesa_report` is rung 19, from the save `sixth_house_orders`: one leg to
-Raesa Pullia, Champion of Buckmoth Legion Fort (stage `buckmoth`, the teleport fallback, declared); the Sixth House
-base asked by the link in her first greeting, then its Continue (stage `raesa`, A2_2_6thHouse 10: the patrol's one
-survivor died of corprus, the cave he called Ilunibi is not on the maps, ask the locals of Gnaar Mok). The journal over
-the waypoint save `raesa_report`, where A2_2_6thHouse 10 reads active. Index 20 of the quest (a Gnaar Mok scout's
-directions) is written by no entry or script of the three masters: the locals' answers about Ilunibi only mark
-Khartag Point on the map.
+`quests/main/from_sixth_house_orders_to_raesa_report` is rung 19, from the save `sixth_house_orders`: the way to Raesa
+Pullia, Champion of Buckmoth Legion Fort, played (since v0.0.75; up to v0.0.74 one teleported leg): Caius's door and
+across Balmora to the silt strider, walked (stage `portroad`), the ride to Ald-ruhn with the gold read before and
+after (stage `strider`), a run over the map borders to the fort's gate, the gate and Raesa, walked (stage `buckmoth`);
+the Sixth House base asked by the link in her first greeting, then its Continue (stage `raesa`, A2_2_6thHouse 10: the
+patrol's one survivor died of corprus, the cave he called Ilunibi is not on the maps, ask the locals of Gnaar Mok).
+The journal over the waypoint save `raesa_report`, where A2_2_6thHouse 10 reads active. Index 20 of the quest (a Gnaar
+Mok scout's directions) is written by no entry or script of the three masters: the locals' answers about Ilunibi only
+mark Khartag Point on the map.
 
-`quests/main/from_raesa_report_to_ilunibi_mouth` is rung 20, from the save `raesa_report`: one leg to Balan, a scout
-of Gnaar Mok in Druegh-jigger's Rest (stage `gnaarmok`, the teleport fallback, declared); the topic Ilunibi (stage
-`scout`: an answer that marks Khartag Point on the map and sets no index, so the stage's rung 7 is the journal read at
-10 after it, and it has no rung 8); the cave's door on Khartag Point reached by a declared teleport and used as the
-player uses it, into Ilunibi, Carcass of the Saint (stage `ilunibi`, two legs). The journal over the waypoint save
-`ilunibi_mouth`, where A2_2_6thHouse 10 reads active. A talk stage of the ladder whose answer moves no index names the
-index it holds at (`holds`).
+`quests/main/from_raesa_report_to_ilunibi_mouth` is rung 20, from the save `raesa_report`: the way to Balan, a scout
+of Gnaar Mok in Druegh-jigger's Rest, played (since v0.0.75; up to v0.0.74 one teleported leg): out of the fort (stage
+`fortout`); a run over the map border into Ald-ruhn to the Temple's door and the door (stage `templeroad`); the
+Restore Health for the caves of Ilunibi bought on the Temple healers' Barter pages (stages `healbuy` and `priestbuy`,
+`seg_buy_temple_heal`, buy stages, played since v0.0.75: her five Cheap from her record and five Standard and two
+Quality from her chest, Lloros Sarano's five Cheap and five Bargain, 549 gold and 575 points of healing, all that
+rung 21 has, nothing given; her chest's two Exclusive stay on her page, beyond the gold ledger; the 800 gold of
+Caius's orders goes on them, so the checks after it ask for the purse the gold ledger carries, not that gold);
+the Temple's door back out and a run over the map border to Ald-ruhn's silt strider (stage `templeout`), the ride to
+Khuul (stage `striderkhuul`), a run to Khuul's dock (stage `khuulport`) and Talmeni Drethan's ship to Gnaar Mok (stage
+`ship`), each ride with the gold read before and after, then the shack's door and Balan, walked (stage `gnaarmok`);
+the topic Ilunibi (stage `scout`: an answer that marks Khartag Point on the map and sets no index, so the stage's rung
+7 is the journal read at 10 after it, and it has no rung 8); out of the shack, a run over the shallows to the cave's
+door on Khartag Point (no dry land joins Gnaar Mok to it, so the run wades and swims; not yet seen in play) and the
+door used as the player uses it, a straight walk, into Ilunibi, Carcass of the Saint (stage `ilunibi`, three legs; up
+to v0.0.74 a teleport to the door). The journal over the waypoint save `ilunibi_mouth`, where A2_2_6thHouse 10 reads
+active. A talk stage of the ladder whose answer moves no index names the index it holds at (`holds`).
 
-Rung 21, `quests/main/from_ilunibi_mouth_to_souls_rattle`, starts from `ilunibi_mouth` and walks the caves of Ilunibi
-down to Soul's Rattle, where Dagoth Gares waits: three legs on foot through the rooms' load doors (the Carcass of the
-Saint to Marowak's Spine, then to the Blackened Heart, then to Soul's Rattle), each with `seg_walked_door_leg`: the walk
-over the room's path grid fights back while it goes, as the tomb walk's does (stopped while someone fights the player,
-the attackers fought, walked on), then the door used, its room waited for. The stage `caves` is a played walk (no
-teleport from leg 1) and must fight at least one of the rooms' own sleepers or levelled creatures, which
-`dbg fightallhostiles` names by the placed reference (a levelled point's creature keeps the list reference's id). The
-run leaves `souls_rattle`, saved with no one fighting the player, A2_2_6thHouse still active at 10.
+Rung 21, `quests/main/from_ilunibi_mouth_to_souls_rattle`, starts from `ilunibi_mouth`, the Restore Health bought in
+rung 20 carried, and walks the caves of Ilunibi down to Soul's Rattle, where Dagoth Gares waits. No kit since v0.0.75
+(up to then thirty Standard Restore Health given, `seg_ilunibi_kit`, no longer called and since v0.0.75 giving
+nothing: it reads the Restore Health carried, 575 points bought in rung 20, where the thirty gave 1500; the v0.0.75-dev2
+run died in Marowak's Spine after drinking eight of the ten Standard rung 16's kit gave then, 400 points, before rung
+16 restored the Agility). Then three legs on foot through the rooms' load doors (the Carcass of the Saint to
+Marowak's Spine, then to the Blackened Heart, then to
+Soul's Rattle), each with `seg_walked_door_leg`: the walk over the room's path grid fights back while it goes, as the
+tomb walk's does (stopped while someone fights the player, the attackers fought, walked on), then the door used, its
+room waited for. The stage `caves` is a played walk (no teleport from leg 1) and must fight at least one of the rooms'
+own sleepers or levelled creatures, which `dbg fightallhostiles` names by the placed reference (a levelled point's
+creature keeps the list reference's id). The run leaves `souls_rattle`, saved with no one fighting the player,
+A2_2_6thHouse still active at 10.
 
 Rung 22, `quests/main/from_souls_rattle_to_dagoth_gares`, starts from `souls_rattle` and ends Sixth House Base. Dagoth
 Gares is a creature whose own script greets the player once, the first time the player is within 1000 units of him,
@@ -489,86 +722,124 @@ player corprus, shows a box with one button (answered by `seg_box_ok`) and sets 
 place, an approach (the fight's result line: OK, killed), a script (his death read and the script's Event lines), the
 journal index and its notice. The run leaves `dagoth_gares`, where A2_2_6thHouse 50 reads finished.
 
-`quests/main/from_dagoth_gares_to_corprus_orders` is rung 23, from the save `dagoth_gares`: one leg to Caius Cosades in
-Balmora (stage `caiuscure`, the teleport fallback, declared); orders asked by the link in his greeting and its two
-Continues (stage `traveler`, A2_3_CorprusCure 1: Dagoth Gares dead, the promotion to Traveller, the cure at Divayth
-Fyr's tower, with a Dwemer artifact, 1000 gold and three Levitation potions); Tel Fyr asked by its link in that answer
-(stage `telfyr`, 5: the tower marked on the map with Sadrith Mora). The journal over the waypoint save
+`quests/main/from_dagoth_gares_to_corprus_orders` is rung 23, from the save `dagoth_gares`: the way back to Caius
+Cosades in Balmora, played (since v0.0.75; up to v0.0.74 one teleported leg): up through the caves of Ilunibi door by
+door and out, then over the shallows to Gnaar Mok's dock (stage `caveout`; waded and swum, not yet seen in play),
+Valveli Arelas's ship to Khuul (stage `shipkhuul`), a run to Khuul's silt strider (stage `khuulport`), the striders to
+Ald-ruhn and on to Balmora (stages `striderald`, `navamroad` and `striderback`), each ride with the gold read before
+and after, then Caius's door and Caius, walked (stage `caiuscure`); orders asked by the link in his greeting and its
+two Continues (stage `traveler`, A2_3_CorprusCure 1: Dagoth Gares dead, the promotion to Traveller, the cure at
+Divayth Fyr's tower, with a Dwemer artifact, 1000 gold and three Levitation potions); Tel Fyr asked by its link in
+that answer (stage `telfyr`, 5: the tower marked on the map with Sadrith Mora). The journal over the waypoint save
 `corprus_orders`, where A2_2_6thHouse reads finished at 50 and A2_3_CorprusCure active at 5.
 
-`quests/main/from_corprus_orders_to_divayth_fyr` is rung 24, from the save `corprus_orders`: one leg to Divayth Fyr in
-the Hall of Fyr at Tel Fyr (stage `fyrroad`, the teleport fallback, declared); his greeting asks about the Dwemer
+`quests/main/from_corprus_orders_to_divayth_fyr` is rung 24, from the save `corprus_orders`: the way to Divayth Fyr in
+the Hall of Fyr at Tel Fyr, played (since v0.0.75; up to v0.0.74 one teleported leg): Caius's door, the Mages Guild's
+street door and its guide Masalinie Merian, walked (stage `guildroad`), her Travel row to the guild hall of Wolverine
+Hall in Sadrith Mora with the gold read before and after (stage `guide`), then stage `fyrroad`, six legs: out of the
+guild and Wolverine Hall by their doors, a run and a swim over Zafirbel Bay to Tel Fyr's door (no dry land joins
+Sadrith Mora to the island; not yet seen in play), the door and the Onyx Hall's door up to the Hall of Fyr, then one
+of the three Levitation potions Caius gave drunk as the inventory's Use drinks it and the player's own flight up to
+Divayth Fyr's floor, which the hall's path grid does not join to the floor of its door (`seg_levitate_to`); the other
+two potions are for the way down to the Corprusarium and back up (rungs 25 and 26); his greeting asks about the Dwemer
 artifact and its first button gives it to him (stage `gift`, A2_3_CorprusCure 15, the artifact gone); corprus disease
-from the topic list (stage `corprus`, 20); the Nerevarine prophecies explained and its Continue (stage `offer`, 25: his
-potion for a pair of boots from Yagrum Bagarn in the Corprusarium). No fight step follows the arrival: a killed inmate
-of the Corprusarium costs his disposition the potion needs. The journal over the waypoint save `divayth_fyr`, where
-A2_3_CorprusCure reads active at 25.
+from the topic list (stage `corprus`, 20); the Nerevarine prophecies explained and its Continue (stage `offer`, 25:
+his potion for a pair of boots from Yagrum Bagarn in the Corprusarium). No fight step follows the arrival: a killed
+inmate of the Corprusarium costs his disposition the potion needs. The journal over the waypoint save `divayth_fyr`,
+where A2_3_CorprusCure reads active at 25.
 
 `quests/main/from_divayth_fyr_to_yagrum_boots` is rung 25, from the save `divayth_fyr`: down through two load doors
-(stage `tower`, `seg_spared_door_leg`): the Hall of Fyr's door, reached by the teleport fallback, declared, since
-Divayth Fyr's upper floor joins the door's floor only by levitation, then the Onyx Hall's door, walked; Vistha-Kai's
-greeting at the Corprusarium's entrance (stage `vistha`, A2_3_Corprus_Vistha 1: the warning); the door down to the
-Bowels and the walk to Yagrum Bagarn (stage `bowels`, both walked); his greeting names the Dwemer boots, asked by that
-link (stage `yagrum`, A2_3_CorprusCure 40, the boots carried). No step fights: the inmates attack on sight and the walks
-go on through it with the debug heal on, and the verdict refuses a fight or a spared actor's death on those roads (the
-stage's `spared`). The journal over the waypoint save `yagrum_boots`, where A2_3_CorprusCure reads active at 40 and
-A2_3_CorprusKiller at 0.
+(stage `tower`): the Hall of Fyr's door, flown down to, since Divayth Fyr's upper floor joins the door's floor only by
+levitation: the second of the three Levitation potions Caius gave drunk as the inventory's Use drinks it and the
+player's own flight (`seg_levitate_to`; since v0.0.75, up to v0.0.74 the teleport fallback), then the Onyx Hall's
+door, walked (`seg_spared_door_leg`); Vistha-Kai's greeting at the Corprusarium's entrance (stage `vistha`,
+A2_3_Corprus_Vistha 1: the warning); the door down to the Bowels and the walk to Yagrum Bagarn (stage `bowels`, both
+walked); his greeting names the Dwemer boots, asked by that link (stage `yagrum`, A2_3_CorprusCure 40, the boots
+carried). No step fights: the inmates attack on sight and the walks go on through it with the debug heal on, and the
+verdict refuses a fight or a spared actor's death on those roads (the stage's `spared`). The journal over the waypoint
+save `yagrum_boots`, where A2_3_CorprusCure reads active at 40 and A2_3_CorprusKiller at 0.
 
 `quests/main/from_yagrum_boots_to_corprus_cured` is rung 26, from the save `yagrum_boots`: back up through the
 Corprusarium's three load doors, all walked and nothing fought (stage `climb`, spared as on the way down); Divayth Fyr
-on the Hall of Fyr's upper floor, reached by the teleport fallback, declared, levitation's place (stage `upstairs`); the
-boots given and his potion taken before his eyes, its two Continues each the window's only button (stage `potion`:
-A2_3_CorprusCure 50, the three immunities given and the disease's signs removed). The journal over the waypoint save
-`corprus_cured`, where A2_3_CorprusCure reads finished at 50.
+on the Hall of Fyr's upper floor, flown up to with the last of Caius's Levitation potions (stage `upstairs`; since
+v0.0.75, up to v0.0.74 the teleport fallback); the boots given and his potion taken before his eyes, its two Continues
+each the window's only button (stage `potion`: A2_3_CorprusCure 50, the three immunities given and the disease's signs
+removed). The journal over the waypoint save `corprus_cured`, where A2_3_CorprusCure reads finished at 50.
 
-`quests/main/from_corprus_cured_to_caius_recalled` is rung 27, from the save `corprus_cured`: the road back to Caius
-Cosades in Balmora (stage `caiusback`, the teleport fallback, declared); his greeting tells of his recall to the
-Imperial City and names the promotion to Operative, asked by its link (stage `operative`: 750 gold, his clothes and his
-ring, A2_4_MiloCaiusGone 5); his orders from the topic list (stage `recalled`: A2_4_MiloGone 1, the Blades rank raised
-to Operative). The journal over the waypoint save `caius_recalled`, where A2_3_CorprusCure reads finished and
-A2_4_MiloGone active at 1.
+`quests/main/from_corprus_cured_to_caius_recalled` is rung 27, from the save `corprus_cured`: the way back to Caius
+Cosades in Balmora, played (since v0.0.75; up to v0.0.74 one teleported leg): down from Divayth Fyr's floor by a drop
+of about 500 units to the door (Caius's three Levitation potions are spent at Tel Fyr), out of the tower, a run and a
+swim back over Zafirbel Bay to Wolverine Hall and up to its Mages Guild (stage `towerout`; the drop and the swim not
+yet seen in play), the guild guide Iniel walked to (stage `guideroad`) and her Travel row to the guild hall of Balmora
+with the gold read before and after (stage `guideback`), then out of the guild, Caius's door and Caius, walked (stage
+`caiusback`); his greeting tells of his recall to the Imperial City and names the promotion to Operative, asked by its
+link (stage `operative`: 750 gold, his clothes and his ring, A2_4_MiloCaiusGone 5); his orders from the topic list
+(stage `recalled`: A2_4_MiloGone 1, the Blades rank raised to Operative). The journal over the waypoint save
+`caius_recalled`, where A2_3_CorprusCure reads finished and A2_4_MiloGone active at 1.
 
-`quests/main/from_caius_recalled_to_ministry_key` is rung 28, from the save `caius_recalled`: the road to the Hall of
-Wisdom in Vivec's Temple canton (stage `wisdomroad`, the teleport fallback, declared); the key to Mehra Milo's quarters
-taken from behind the drape beside her door (stage `milokey`); her door walked to and opened with it, nothing fought
-(stage `quarters`); her note to Amaya read where it lies on her dresser, its script moving the journal as it opens in the
+`quests/main/from_caius_recalled_to_ministry_key` is rung 28, from the save `caius_recalled`: what the Ministry of
+Truth will need, bought in Balmora on the way to the silt strider (buy stages, played since v0.0.75; up to v0.0.74 one
+Open scroll given here and the rest in rung 29's kit): out of Caius's house into the Temple, walked (stage
+`templeroad`), a Scroll of Ondusi's Unhinging on Ilen Faveran's page (stage `templescroll`); into the Guild of Mages
+(stage `guildroad`), two more and a Scroll of Divine Intervention on Galbedir's (stage `scrollbuy`), all the Open
+scrolls their records carry; into Nalcarya of White Haven's shop (stage `alchemistroad`), the Exclusive Invisibility
+on her shelf and the Standard in her chest, which no merchant carries in its record (stage `invisbuy`): Mehra Milo's
+door is locked, 20, and its key is disabled for the whole game, the masters' Startup disabling it and nothing enabling
+it again; out of her shop and across Balmora to the silt strider, walked (stage `portroad`); Selvil Sareloth's strider
+to Vivec, his Travel row and the menu's Vivec row ridden by its keys, the gold read before and after (stage `strider`,
+`seg_ride_selvil_to_vivec`); over Vivec's canal walkways to the Hall of Wisdom's door in the Temple canton and through
+the Hall to her door, walked (stage `wisdomroad`; since v0.0.75, up to v0.0.74 the teleport fallback from Balmora);
+the scroll read at its lock as the player reads it, the magic readied (`dbg ready magic`) and the attack key pressed
+and held until its notice (`+attack`, `-attack`; since v0.0.75, `dbg cast now` up to v0.0.74), once the game's own
+witness test, `aw_placed crime watch`, names no one who would see the trespass (the lock is the Hall's Ordinator's),
+the bounty read 0 before and after (stage `quartersopen`, `seg_unseen_open`); her door used, nothing fought (stage
+`quarters`); her note to Amaya read where it lies on her dresser, its script moving the journal as it opens in the
 reader, then taken with the reader's own Take, `dbg reader take` (stage `note`: A2_4_MiloGone 10); the two Levitation
 potions she left beside it (stage `potions`); back through her door and out of the Hall by its south door into the
-canton, the arrival line naming cell 4,-13 and the canton's map checked on a step of its own (stage `hallout`, walked);
-a potion drunk with `aw_inventory use`, then up to the Ministry of Truth's top entrance, which floats over the canton,
-by the teleport fallback, declared: no walk reaches it (stage `ascent`); Alvela Saram told the player is there to visit
+canton, cell 4,-13, the leg ending by its scene, the canton's map (stage `hallout`, walked); a potion drunk with
+the inventory window's own use (`dbg inventory use`; the `consume` shortcut before v0.0.75), then up to the Ministry of Truth's top entrance, which floats over the
+canton, by the player's own Levitate (stage `ascent`, `seg_levitate_to`: the view turned and tilted to the way, the
+forward key held; since v0.0.75, up to v0.0.74 the teleport fallback); Alvela Saram told the player is there to visit
 someone, and its Continue (stage `alvela`: the key to the Ministry's entrance, A2_4_MiloGone 15). The journal over the
-waypoint save `ministry_key`, where A2_4_MiloGone reads active at 15 and the note, a potion and both keys are carried.
+waypoint save `ministry_key`, where A2_4_MiloGone reads active at 15 and the note, a potion and the Ministry's key are
+carried.
 
-`quests/main/from_ministry_key_to_milo_freed` is rung 29, from the save `ministry_key`: two Scrolls of Ondusi's
-Unhinging, two Exclusive Invisibility potions and a second Scroll of Divine Intervention given, declared (stage `kit`:
-the Prison Keep's door and Mehra Milo's cell door are locked, the second door's key lies in a desk its guard owns, and
-the guards attack on sight); the walk across the top to the upper back door Alvela Saram names as the best, a potion
-drunk at it with `aw_inventory use`, and the door used with her key (stage `backdoor`); the Hall of Processing's ramp
-walked unseen to the Prison Keep's door (stage `hall`); an Open scroll selected with `aw_magic select` and cast with
-`dbg cast now`, the lock opened with the game's notice (stage `hallopen`); a second potion and the door used (stage
-`keepdoor`); the Prison Keep walked unseen to her cell's door (stage `keep`); the second scroll (stage `keepopen`); her
-door used (stage `cells`); her topic about the scrolls asked by its link, and its Continue (stage `mehra`: a scroll
-given to her for her escape, A2_4_MiloGone 20); where Divine Intervention leads read with `dbg mark spell`, then the
-player's own scroll cast out to the Imperial cult's marker at Ebonheart (stage `divine`). No one is fought on any leg.
-The verdict names each cast in its result line ("magic items cast"). The journal over the waypoint save `milo_freed`,
-where A2_4_MiloGone reads active at 20 and both scrolls and both potions are gone.
+`quests/main/from_ministry_key_to_milo_freed` is rung 29, from the save `ministry_key`: the two Open scrolls, the two
+Invisibility potions and the second Divine Intervention scroll carried from rung 28's purchases (since v0.0.75; up to
+then a kit gave them: the Prison Keep's door and Mehra Milo's cell door are locked, the second door's key lies in a
+desk its guard owns, and the guards attack on sight); the walk across the top to the upper back door Alvela Saram
+names as the best, a potion drunk at it with the inventory window's own use (`dbg inventory use`; the `consume`
+shortcut before v0.0.75), and the door used with her
+key (stage `backdoor`); the Hall of Processing's ramp walked unseen to the Prison Keep's door (stage `hall`); an Open
+scroll selected in the Magic window with `dbg magic select` and cast with the magic readied and the attack key pressed (`dbg ready magic`,
+`+attack`; `dbg cast now` up to v0.0.74), the lock opened with the game's notice (stage `hallopen`); a second potion,
+the Standard one, and the door used (stage `keepdoor`); the Prison Keep walked unseen to her cell's door (stage
+`keep`); the second scroll (stage `keepopen`); her door used (stage `cells`); her topic about the scrolls asked by its
+link, and its Continue (stage `mehra`: a scroll given to her for her escape, A2_4_MiloGone 20); where Divine
+Intervention leads read with `dbg mark spell`, then the player's own scroll cast out to the Imperial cult's marker at
+Ebonheart (stage `divine`). No one is fought on any leg. The verdict names each cast in its result line ("magic items
+cast"). The journal over the waypoint save `milo_freed`, where A2_4_MiloGone reads active at 20 and both scrolls and
+both potions are gone.
 
 `quests/main/from_milo_freed_to_holamayan` is rung 30, from the save `milo_freed`: the road to Blatta Hateria on the
-East Docks of Ebonheart (stage `docks`, the teleport fallback, declared); her greeting asks whether she knows the
+East Docks of Ebonheart (stage `docks`, walked: where Ebonheart's path grid is not joined to the docks', the last
+stretch is walked straight; up to v0.0.74 the teleport fallback); her greeting asks whether she knows the
 player, and her topics, asked by their links, bring the player to the question of going fishing, answered Yes (stage
 `blatta`: A2_4_Milo_hola_go 1, which lifts her refusal of her service); her boat by her Travel service, still in her
 window: its Travel row clicked with `dbg autodialogue guided service:travel`, the travel menu listed with `dbg travel
 status` and its row ridden with `dbg travel ride 1`, the menu's own fare, hours and arrival at the island's dock (stage
 `boat`); Vevrana Aryon's greeting at the dock, which tells of the portal that opens only at dusk and dawn (stage
-`vevrana`: A2_4_MiloGone 22); the way up to the head of the path at the portal (stage `path`, the teleport fallback,
-declared: the island has no path grid); rests of an hour each by the rest window's own rules with `dbg rest 1` until
+`vevrana`: A2_4_MiloGone 22); the way up to the head of the path below the portal's shield (stage `path`, three legs
+by the run key: along the water to the saltrice on the island's west shore, up the west slope by the coastal stones to
+the stoneflower, over the map border from cell 19,-5 into 19,-4 by the game's own handoff, and on to the kreshweed at
+the plateau's edge; the island has no path grid, and the straight way from the dock is too steep to walk; up to
+v0.0.74 the teleport fallback); rests of an hour each by the rest window's own rules with `dbg rest 1` until
 the hour before dawn, then the clock to 07:00 with `waitfor clock`, when the portal's shield stands open (stage
 `twilight`: a fight with `dbg fightallhostiles` when something attacks between the rests, and a level-up box the rests
 open played by the run's `on levelup` handler, `quests/main/seg_levelup_due`); the portal's door used while it stands
-open (stage `portal`, walked). The verdict names the ride ("services used") and the rests ("hours passed by rests") in
-its result line. The journal over the waypoint save `holamayan` inside the monastery, where A2_4_MiloGone reads active
-at 22.
+open (stage `portal`, walked). No leg teleports and nothing is handed over. The verdict names the ride ("services
+used") and the rests ("hours passed by rests") in its result line. The journal over the waypoint save `holamayan`
+inside the monastery, where A2_4_MiloGone reads active at 22.
 
 `quests/main/from_holamayan_to_prophecies` is rung 31, from the save `holamayan` inside the monastery: Gilvas Barelo,
 its abbot, walked to with the use key; his greeting names no topic, so the lost prophecies are asked from the topic
@@ -579,12 +850,88 @@ where A2_4_MiloGone reads active at 50 and the three copies are carried.
 `quests/main/from_prophecies_to_ebonheart_back` is rung 32, from the save `prophecies`: waits of an hour each by the
 rest window's own Wait with `dbg wait 1` (the monastery forbids sleep, so the window offers only Wait) until the hour
 before dusk, then the clock to 19:00 with `waitfor clock`, when the portal stands open (stage `dusk`); out by the
-monastery's door (stage `exit`, walked); down to Vevrana Aryon on the dock (stage `dock`, the teleport fallback,
-declared: the island has no path grid); her return to Vivec asked by its link and answered Yes (stage `vevrana`: no
+monastery's door (stage `exit`, walked); down to Vevrana Aryon on the dock (stage `dock`, four legs by the run key,
+rung 30's way up run back: out through the open shield to the kreshweed at the plateau's edge, down to the
+stoneflower, down the west slope over the map border from cell 19,-4 into 19,-5 to the saltrice on the west shore,
+and along the water to the dock; the island has no path grid; up to v0.0.74 the teleport fallback); her return to
+Vivec asked by its link and answered Yes (stage `vevrana`: no
 journal index); her boat back by her Travel service, the travel menu's own row, fare, hours and arrival at Ebonheart
 (stage `boat`). The verdict names the ride and the waits ("hours passed by waits") in its result line. The journal over
 the waypoint save `ebonheart_back`, where A2_4_MiloGone reads active at 50 and the three copies are carried. The
 way back sets no journal index, so the chart names this rung on the Mehra Milo and the Lost Prophecies row itself.
+
+`quests/main/from_ebonheart_back_to_prophecies_told` is rung 33, from the save `ebonheart_back`: up to the Foreign
+Quarter's canton top and its door to the Plaza (stage `canton`, three legs since v0.0.75: Vivec's path grid joins
+neither Ebonheart nor the docks to the canton's top, so a run out of Ebonheart over its north bridge to a willow
+flower in the meadow, a run along the shore to a gold kanet by the land end of the Foreign Quarter's bridge, where
+Vivec's path grid starts, and the walk over the bridge and up to the door); across the Plaza to the
+Mages Guild's door (stage `plaza`, walked); the guild guide walked to with the use key and her Travel service to the Mages Guild of Ald-ruhn, the menu's
+row named by its destination (`dbg travel ride ald-ruhn guild of mages`), its fare and the instant arrival (stage
+`guide`); out of the Ald-ruhn guild by its door (stage `guildexit`, walked); a run to the caravaner in the next cell,
+over the map border between the two cells' frames (stage `port`, since v0.0.75); his silt strider to Khuul by his
+Travel service (stage `strider`); from Khuul a run east over the open world's map borders to the Wise Woman's yurt of
+the Urshilaku camp, and in by its door (stage `camp`, since v0.0.75; up to v0.0.74 the canton, the port and the camp
+took the teleport fallback, declared); Nibani Maesa told of the lost prophecies by the
+link in her greeting (stage `nibani`: A2_6_Incarnate 1, the reputation raised by one). A guide or caravaner with
+nothing to say before the ride is walked up to in the travel stage itself, which then holds the walk and the window
+the use opened. The journal over the waypoint save `prophecies_told`, where A2_6_Incarnate reads active at 1.
+
+`quests/main/from_prophecies_told_to_kogoruhn_orders` is rung 34, from the save `prophecies_told`: two days waited out
+in the Wise Woman's yurt with `dbg wait 24`, twice (the yurt forbids sleep, so the window offers only Wait; stage
+`moons`). Nibani Maesa's judgement waits for her own script to count two new days, and that count cannot be read on
+the console, so the stage reads her script's first local (the day it last saw) with `dbg mwscript call getlocal`
+before the waits and after each: it must change after each, which shows the script ran in the hours. The verdict
+checks the dates the waits print, two day changes or more, and names them in its result line ("2 waits over 2 day
+changes"). Her judgement follows by the link in her greeting and its two Choices (stage `judgement`: A2_6_Incarnate 5;
+with fewer days her greeting turns the player away and names no judgement). Out of her yurt by its door, across the
+camp to the Ashkhan's yurt and in, and to Sul-Matuul inside, every leg walked (stage `ashkhan`); his third trial by the
+link in his greeting and its two Choices (stage `trial`: A2_6_Incarnate 10, the three tokens of Kogoruhn). The journal
+over the waypoint save `kogoruhn_orders`, where A2_6_Incarnate reads active at 10.
+
+`quests/main/from_kogoruhn_orders_to_kogoruhn_cup` is rung 35, from the save `kogoruhn_orders`: out of the Ashkhan's
+yurt by its door and across the camp to the Wise Woman's yurt (stage `campout`, both legs walked); ten Standard Restore
+Health potions bought one by one on Nibani Maesa's Barter page for the next rung's Dagoth Ulen (stage `ulenbuy`, a buy
+stage, played, since v0.0.75: her record's entry restocks and her page holds one at a time, so each buy waits for its
+own done line; the ten at the price her page asks fit the gold the ladder carries into the rung, a model test; up to
+v0.0.74 rung 36 gave them by the console); out of her yurt and from the camp to the ruins of Kogoruhn (cell 0,14) and
+in by the door of the Dome of Pollock's Eve (stage `kogoruhn`, ten legs since v0.0.75: her yurt's door out, then, as
+the wilderness between has no path grid and the line straight to the door crosses a ridge too steep to climb, runs
+over the open world's map borders to seven plants and roots picked from the master's land heights and the shapes on
+each line, at most 35 degrees up or down, the last run over the ridge north of the ruins and their path grid to the
+door, and the door used on foot; up to v0.0.74 the teleport fallback, declared); the ash ghoul Dagoth Girer inside
+walked to and
+fought to his death (stage `girer`, a fight stage holding the whole fight, also when he attacks at once on arrival: the
+foe engaged by reference and read dead after it); the House Dagoth cup and
+the corprus weepings beside him taken with the use key (stages `cup` and `weepings`: two of the three tokens of
+Sul-Matuul's test, neither owned nor scripted, so no journal index moves and the chart names this rung on the Path of
+the Incarnate row itself). The journal, both tokens and the bought potions (at least one: the fight may drink some) over the
+waypoint save `kogoruhn_cup`. The third token, the
+Shadow Shield, lies deeper in the ruins behind a door whose key Dagoth Ulen carries: rungs 36 and 37.
+
+`quests/main/from_kogoruhn_cup_to_kogoruhn_key` is rung 36, from the save `kogoruhn_cup`: the silver war axe of rung 16
+readied and read (the halls hold creatures that resist normal weapons) and the Restore Health potions bought in rung
+35 read as carried, both in the start (since v0.0.75; up to v0.0.74 ten were given here, stage `ulenkit`, a declared
+debug intervention); out of the Dome of Pollock's Eve by its door, walked, and across the ruins to the door of the Hall
+of Phisto (stage `ruins`, walked, never a teleport, its creatures fought on the way); through
+the Hall of Phisto and the Hall of Maki to the Vault of Aerode (stage `halls`, both legs walked over the rooms' path
+grids, fighting back); Dagoth Ulen walked to and fought to his death and his body searched for the Lower Kogoruhn Key
+(stage `ulen`, a fight stage holding the whole fight and the search). The key moves no journal index; it opens the Hall
+of Maki's locked door to Nabith Waterway, the way down to the Shadow Shield. The journal, both tokens and the key over
+the waypoint save `kogoruhn_key`.
+
+`quests/main/from_kogoruhn_key_to_shadow_shield` is rung 37, from the save `kogoruhn_key`: the axe readied and the key,
+the cup and the weepings read as carried (stage `start`); down through Kogoruhn's lower halls, seven legs on foot,
+never a teleport (stage `down`). The path grids of the Vault of Aerode and of the Hall of Maki are each two parts that
+a hinged door alone joins, so the walk over the grid is not taken through it: there the door is walked to, opened with
+the use key and walked through with the forward key along the doorway's middle line, from a point out of the leaf's
+swing to a point the far part of the grid is nearest (`seg_hinged_crossing`). The legs: the Vault's door between Dagoth
+Ulen's room and its way out, the Vault's door back up to the Hall of Maki, the Hall of Maki's door to its lower
+crossing, its locked door to Nabith Waterway (the Lower Kogoruhn Key opens it), along the waterway's west sewer where
+its grid has no points to a light half way along it (`seg_fought_walk_leg`), on to its door to Charma's Breath, and
+through Charma's Breath to the Bleeding Heart. Dagoth Elam walked to and fought to his death (stage `elam`, a fight
+stage), and the Shadow Shield taken from the Tomb of Dagoth Morin with the use key (stage `shield`: the third token,
+neither owned nor scripted, so no journal index moves). The journal, the three tokens and the key over the waypoint
+save `kogoruhn_shield`. Sul-Matuul's Third trial, which takes the three tokens, is the next rung.
 
 The rungs from 16 on keep their own record in the game folder ("Shots and console logs" in
 [FS-UAE-DEVELOPMENT.md](../../docs/FS-UAE-DEVELOPMENT.md)): `dbg logtofile rNN-STAGE` opens a console log at each road
@@ -606,7 +953,21 @@ python3 tools/macro_library.py try NAME RUN --version V --commit SHA [--date YYY
 ```
 
 `RUN` is the folder the harness wrote (`--out RUN`): its console log `logs/console.log`, `logs/steps.log`,
-`script.txt`, `SESSION-REPORT.json` and the stills and clips in `shots/`. The row holds:
+`script.txt`, `SESSION-REPORT.json` and the stills and clips in `shots/`.
+
+A journey or a look book page runs more than one session, and its `RUN` is the folder the plan's commands wrote
+(`macro_library.py plan NAME`, `{out}`): for a journey `scripts/` (`tools/journey_smoke.py scripts`) and one folder a
+part (`A/`, `B/`, ...); for a look book page `scripts/` and `run/`, or, for a book run in several sessions, `s1/` and
+`run1/`, `s2/` and `run2/`. `try` judges the run again from those sessions with the same judge the plan runs
+(`tools/journey_smoke.py judge` on the run's own `scripts/journey.json`, `tools/lookbook.py judge` on the page), so no
+saved verdict is taken on trust. It refuses a folder whose part scripts were made from another journey file, a book
+run that holds no session of the entry's page, and a folder with no console log in any session. The row's verdict is
+the journey's (`JOURNEY RESULT`) or the page's state (PASS only for PASS; a known gap, a page not reached, a stop or a
+failed check or still is FAILED); a failed journey keeps the first stop of a part (`failed`) or the first failed check
+(`harness`), its step as STEP/STEPS and its line in the journey file; the build, version and date come from every
+session's `SESSION-REPORT.json`; the stills and clips are named by their path in the folder (`A/shots/NAME.png`), a
+page's own stills only when it named them; the console is the SHA-256 of the sessions' console logs one after the
+other in order. The row holds:
 
 - the entry, its feature row and the quest row of `docs/complete-game.json` it belongs to;
 - the run folder's name, the build run of the image it played (when the run's report names it), the version, the
@@ -635,7 +996,8 @@ the entry's last PASS try (a row from before the ledger began, 15 December 2026,
 
 The tries are rendered per quest: [docs/macros/](../../docs/macros/README.md) has a page for each quest row with an
 entry or a try (`python3 tools/macro_library.py index write` writes them with [docs/MACROS.md](../../docs/MACROS.md),
-`index check` refuses a stale one). A quest's page shows its entries with their last try and last pass, its outcome
+`index check` refuses a stale one). A quest's page shows its entries with their last try and proof in play
+([Proof levels](#proof-levels)), its outcome
 tree (each conversation its tries reached: the topics and the Choice rows, each tried and passed, tried and failed with
 where and why, or not tried yet), the journal indexes its tries reached, and every try, newest first. A branch is not
 tried when a run listed it and no try took it; an ending no run listed is not on the page (the endings are in the
@@ -720,18 +1082,69 @@ main quest chart counts its rungs. Each row's checks with their state are on
 passed in play, W written, M missing`) on [docs/macros/README.md](../../docs/macros/README.md#checks-per-feature-row).
 Both are generated; a pass counts only once `tools/macro_library.py try` has written its try into the ledger.
 
+## Proof levels
+
+Every claim that something was seen in play carries a proof level. The level is computed from typed records and is
+never typed into a page:
+
+| Level | Name | The record it rests on |
+| --- | --- | --- |
+| 0 | not seen in play | none |
+| 1 | seen in play by an automated run | a PASS try of the tries ledger: its entry, run, version, build and commit, and the stills and clips of the run |
+| 2 | confirmed by a reviewer | a review of that try: the reviewer's role, when, what was seen in one plain line, and the stills, clips and log lines read |
+| 3 | approved by the maintainer | an approval of that review: the date, the version and one plain line |
+
+A pass only through a declared intervention (the quest ladder's `INTERVENED`) is not a played pass: it raises no
+level and cannot be reviewed. An entry with no PASS try whose `last-pass` row was written before the ledger began
+(15 December 2026) is at level 1 with that row; it has no try, so no review can rest on it until a try passes again.
+
+The reviews and approvals are kept in [reviews.json](reviews.json), beside the ledger and in its form: its head, one
+record a line in the order written, its end line, each record sealed with the SHA-256 of its fields (the schema:
+[config/schemas/amiwind-proof-levels-1.json](../../config/schemas/amiwind-proof-levels-1.json)). The ledger keeps its
+one writer, `try`, and the records have theirs:
+
+```
+python3 tools/macro_library.py review NAME RUN --by ROLE --saw "what was seen" --read FILE [FILE ...] [--try SEAL]
+python3 tools/macro_library.py approve NAME RUN --date YYYY-MM-DD --version V --what "what was approved" [--try SEAL]
+python3 tools/macro_library.py level NAME|claim:ID [--json]
+```
+
+`RUN` is the run folder's name as the try holds it; `--try` gives the start of the try's seal when that name is more
+than one try. `review` writes the date and time itself and refuses a run that is not a recorded PASS try of `NAME`, a
+role outside `worker`, `coordinator`, `developer` and `tester` (a role, never a name), an empty `--saw` or one of fewer
+than three words or more than one line, and a `--read` that names a file that is not the run's (a still or clip by its
+name in the run folder, `logs/console.log`, `logs/steps.log`, `script.txt` or `SESSION-REPORT.json`, a log with
+`:LINE` or `:FIRST-LAST`) or none of its stills and clips when the run has any. `approve` refuses a try with no
+review, a review approved already, a date before the review's, a date or version not of its form, and a `--what` that
+is empty or holds a quote mark: it says what was approved in its own words. Both write only `reviews.json`, then
+the index and the pages again.
+
+The checker refuses a record whose seal does not match its fields, a record outside the schema, a review that names
+no PASS try of the ledger (or names another entry's or run's), reads a file that is not the run's, an approval with no
+review above it or dated before it, a second approval of one review, and a file not in the form the tools write. A
+refused record raises no level. `level` prints an entry's or a claim's level with the try, review and approval it
+rests on; with `--json`, the object the schema's `level` describes.
+
+An entry's level is the highest its PASS tries reach, the newest of equals, shown with that try's version, date and
+run, the reviewer's role and date or the maintainer's version and date, and a FAILED try after it when there is one.
+A claim's level is the level of the entry that shows it; a claim with no entry is at level 0. The levels are on
+[docs/MACROS.md](../../docs/MACROS.md) (each entry and the count of each level), each quest's page in
+[docs/macros/](../../docs/macros/README.md), each row's checks on
+[docs/macros/features.md](../../docs/macros/features.md) and every claim of the claims list on
+[docs/macros/claims.md](../../docs/macros/claims.md), all generated by `tools/macro_library.py index write`.
+
 ## Adding one
 
-1. Choose the folder and a name that says what it tests; read `python3 tools/macro_library.py list` first, so the
-   same test is never added under a second name.
-2. Write the header and the steps. To make an existing session file runnable by name, write a pointer to it. A
-   strike is aimed first, at the target's centre of mass (a person at three quarters of its drawn height, so the head
-   stays in view; a creature's body middle, a small one below the view looked down at), turned and tilted: `dbg aim follow NAME` keeps the view on
-   it every frame, the automated fight (`dbg fight`, `dbg fightallhostiles`) and the stats gym's ring aim by
-   themselves, and the harness's `face X Y Z` turns to a fixed point. The check refuses the attack pressed with no aim
-   before it.
-3. `python3 tools/macro_library.py check` and `python3 tools/macro_library.py index write`, then list the new file in
-   `tools/release-files.json`.
+1. Choose the folder and a name that says what it tests; read `python3 tools/macro_library.py list` first, so the same
+test is never added under a second name. 2. Write the header and the steps. To make an existing session file runnable
+by name, write a pointer to it. A strike is aimed first (the attack key pressed with the magic readied is a cast of
+the selected spell or item, not a strike: a Self cast has no target and a Touch cast takes what the view faces), at
+the target's centre of mass (a person at three quarters of its drawn height, so the head stays in view; a creature's
+body middle, a small one below the view looked down at), turned and tilted: `dbg aim follow NAME` keeps the view on it
+every frame, the automated fight (`dbg fight`, `dbg fightallhostiles`) and the stats gym's ring aim by themselves, and
+the harness's `face X Y Z` turns to a fixed point. The check refuses the attack pressed with no aim before it. 3.
+`python3 tools/macro_library.py check` and `python3 tools/macro_library.py index write`, then list the new file in
+`tools/release-files.json`.
 
 ### From a recording
 

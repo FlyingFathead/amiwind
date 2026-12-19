@@ -19,7 +19,7 @@ dbg autodialogue guided topic:orders
 # one wait here, on the outcome, as in the opening (where the executor's part of 64 steps ends at it)
 waitfor line "Autodialogue: done: OK" timeout 120
 waitfor journal A1_1_FindSpymaster = 18 timeout 10
-waitfor item gold_001 >= 200 timeout 10
+waitfor item gold_001 >= 287 timeout 10
 echo ladder hasphat: the orders to see Hasphat Antabolis at the Fighters Guild
 dbg autodialogue guided topic:orders
 waitfor line "Autodialogue: done" timeout 120

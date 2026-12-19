@@ -1,0 +1,46 @@
+#% macro 1
+#% what: Two worn Constant Effect items at Seyda Neen, Mentor's Ring (Fortify Intelligence and Willpower 10) and a Sanguine belt (Fortify Athletics 5): each on through a quicksave and load, off and on
+#% feature: spell-effects
+#% register: INVISIBILITY-NEVER-BROKEN-75
+#% todo: INVISIBILITY-NEVER-BROKEN-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, console-equip, force-cast
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% expect: loaded; map seyda; item ring_mentor_unique = 1; item sanguinebeltfleetness = 1; health > 0
+#% budget: 1300
+#% last-pass: unrecorded
+#% end
+# INVISIBILITY-NEVER-BROKEN-75, the constant-effect guard in play (gamerules75). Two Constant Effect items of
+# Morrowind.esm, read from the master's own records (CLOT with an ENCH of type 3): Mentor's Ring (ring_mentor_unique,
+# enchantment "the master's circle": Fortify Attribute, effect 79, Intelligence (1) and Willpower (2), 10 each) and the
+# Belt of Sanguine Fleetness (sanguinebeltfleetness, "sanguine fleetness_en": Fortify Skill, effect 83, Athletics (8),
+# 5). Each goes through mechanics/spell-effects/seg_worn_effect_kept: worn, the effect in the cast list, a quicksave
+# and its load, the effect still there and the line "N magnitudes kept from the save", taken off and put on again.
+# Their magnitudes are fixed (10 and 5), so the lines name them whole.
+# DECLARED: character-preset (the known start, smoke/hors_new_game); give-items (both items: they are what is tested,
+# and neither lies near the start); console-equip (the inventory's equip and unequip words, as the inventory window
+# puts an item on); force-cast only for the read-out dbg cast spell list. No god mode, no teleport.
+# NOT HERE: a Constant Effect Water Breathing item. None of the three masters has one (their CLOT and ARMO records with
+# a Constant Effect enchantment carry no effect 0); one is made by Enchanting, whose window no macro drives yet. The
+# native guard (tests/test_worn_constant_effects.py) checks Water Breathing through a load with the other effects.
+# The place: the New Game start in Seyda Neen (local 0 0 64, facing 0, tilt 0); nothing moves.
+call smoke/hors_new_game
+player->additem ring_mentor_unique 1
+waitfor item ring_mentor_unique = 1 timeout 10
+player->additem sanguinebeltfleetness 1
+waitfor item sanguinebeltfleetness = 1 timeout 10
+dbg pos
+echo worn constant effects 1 of 2: Mentor's Ring, Fortify Intelligence 10 and Willpower 10
+call mechanics/spell-effects/seg_worn_effect_kept ring_mentor_unique 79 1
+dbg cast spell list
+waitfor line " effect 79 arg 2 magnitude 10 worn (slot " timeout 5
+echo worn constant effects 2 of 2: the Belt of Sanguine Fleetness, Fortify Athletics 5
+call mechanics/spell-effects/seg_worn_effect_kept sanguinebeltfleetness 83 8
+dbg cast spell list
+waitfor line " effect 83 arg 8 magnitude 5 worn (slot " timeout 5
+dbg cast spell list
+waitfor line " effect 79 arg 1 magnitude 10 worn (slot " timeout 5
+dbg pos
+assert health > 0

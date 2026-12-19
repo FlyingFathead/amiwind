@@ -1,0 +1,46 @@
+#% macro 1
+#% what: In Kogoruhn's Dome of Pollock's Eve, Dagoth Girer, the ash ghoul who guards the House Dagoth cup and the corprus weepings, walked to and fought to his death
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri6560f30638 interior base cell "Kogoruhn, Dome of Pollock's Eve" local 4318.0 4445.0 17257.0 ref 381676 object "dagoth girer"
+#% expect: map ri6560f30638; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 35 (Morrowind.esm, quest A2_6_Incarnate: the Warrior's Test). Dagoth Girer
+# (CREA dagoth girer, an ash ghoul of level 16, Fight 90, reference 381676) stands by the corprus weepings, 830 units from
+# the door the player arrives by, and attacks on sight. Stage girer, a fight stage: the whole fight in this stage, so that
+# its record names him wherever it starts: if he already fights the player on arrival, he is fought there; while he
+# lives, he is walked to over the room's path grid (dbg goto ... walk path), awaited as he attacks and fought with the
+# player's own keys (dbg fightallhostiles); anyone still fighting is fought again, and he is read dead. His death moves
+# no journal index; the tokens lie beside him (quests/main/seg_kogoruhn_tokens).
+echo ladder girer: Dagoth Girer walked to and fought to his death in the Dome of Pollock's Eve, reference 381676
+dbg logtofile r35-girer
+assert map ri6560f30638
+if hostile
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+end
+if alive "dagoth girer"
+dbg goto ref 381676 walk path
+waitfor line "goto: done" timeout 600
+dbg screenshot girer-seen
+waitfor hostile timeout 30
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+end
+dbg pos
+sleep 3
+if hostile
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+dbg pos
+end
+waitfor dead "dagoth girer" timeout 30
+dbg screenshot dead
+assert health > 0

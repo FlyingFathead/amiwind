@@ -16,6 +16,7 @@
 #include "aw_ui_arrow.h"
 #include "aw_msgbox.h"      /* the share's closing question goes through the box pipeline (aw_msgbox_rules.c) */
 #include "aw_levelup.h"     /* the share's words are the game's own (levelup/settings.txt, tools/prepare_levelup.py) */
+#include "aw_textdef.h"     /* the key line names the bound use key and the strip's own keys (PROMPT-KEYS-BOUND-75) */
 /* LOOT-WINDOW-LAYOUT-60: the rows and their room (aw_cstrip_rules.c AW_CStripLayout, native-tested) */
 #define STRIP_CELL AW_CSTRIP_CELL
 #define STRIP_COLUMNS AW_CSTRIP_COLUMNS
@@ -509,6 +510,8 @@ int AW_CStripKey(int key){
     case 'q':case 'Q':strip_act_timed(1);return 1;
     case 't':case 'T':strip_act_timed(2);return 1;
     }
+    /* PROMPT-KEYS-BOUND-75: the key bound to the use command takes or puts too (the key line names it) */
+    if(AW_TextKeyIs(key,"+aw_use")){strip_act_timed(0);return 1;}
     return 1;   /* every other key waits while the strip is open */
 }
 void AW_CStripDraw(void){
@@ -616,15 +619,20 @@ void AW_CStripDraw(void){
         }else ctext(left,o.name_y,l->side==AW_CSTRIP_CONTAINER?"Empty.":"You carry nothing to put in.",name_right,-1);
     }
     /* CONTAINER-STEAL-FLAG-CHECK-67 (the maintainer, 18 November 2026): an owned container's take reads "E: Steal" in
-     * red (taking is theft), the rest of the keys in the line's own colour */
-    if(l->side==AW_CSTRIP_CONTAINER && strip->owned){
-        static const char keys[]="E: Steal  Q: stack  T: all  Tab: put";
-        char steal[9];int w=AW_ConsoleCharWidth();if(w<1)w=8;
-        memcpy(steal,keys,8);steal[8]=0;                      /* "E: Steal" */
-        ctext(left,o.keys_y,steal,right,red);
-        ctext(left+8*w,o.keys_y,keys+8,right,-1);
-    }else ctext(left,o.keys_y,l->side==AW_CSTRIP_CONTAINER?"E: Take  Q: stack  T: all  Tab: put":
-                                                         "E: Put  Q: stack  Tab: back",right,-1);
+     * red (taking is theft), the rest of the keys in the line's own colour. PROMPT-KEYS-BOUND-75: the take or put key is
+     * the one bound to the use command (the strip takes it, as E and Enter: AW_CStripKey), named as the controls menu
+     * writes it; the strip's own keys by their key codes (aw_textdef.c AW_TextKeyName); before, fixed letters */
+    {   char use[16],q[16],t[16],tab[16],first[40],rest[64];const char *u=AW_TextKeyLabel("+aw_use",use,sizeof(use));
+        int container=l->side==AW_CSTRIP_CONTAINER,w=AW_ConsoleCharWidth(),n;
+        if(w<1)w=8;
+        AW_TextKeyName('q',q,sizeof(q));AW_TextKeyName('t',t,sizeof(t));AW_TextKeyName(K_TAB,tab,sizeof(tab));
+        Q_snprintf(first,sizeof(first),"%s: %s",u?u:"Use",container?(strip->owned?"Steal":"Take"):"Put");
+        if(container)Q_snprintf(rest,sizeof(rest),"  %s: stack  %s: all  %s: put",q,t,tab);
+        else Q_snprintf(rest,sizeof(rest),"  %s: stack  %s: back",q,tab);
+        n=(int)strlen(first);
+        ctext(left,o.keys_y,first,right,container && strip->owned?red:-1);
+        ctext(left+n*w,o.keys_y,rest,right,-1);
+    }
     if(strip->ask){ask_draw();strip_dirty=STRIP_DIRTY_FRAMES;}   /* the closing question over the strip */
     if(!AW_UICursor(mouse_x,mouse_y)){AW_UIFill(mouse_x,mouse_y,2,6,white);AW_UIFill(mouse_x,mouse_y,6,2,white);}
     if(strip_dirty>0){scr_copyeverything=1;strip_dirty--;}

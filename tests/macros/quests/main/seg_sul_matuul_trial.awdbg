@@ -1,0 +1,53 @@
+#% macro 1
+#% what: To Sul-Matuul in the Ashkhan's yurt with Nibani Maesa's judgement: the third trial by the link in his greeting, his own Warrior's Test, the three tokens of Kogoruhn (A2_6_Incarnate 10)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 47.5 446.3 -191.9 ref 146607 object "sul-matuul"
+#% expect: journal A2_6_Incarnate = 10; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 34 (Morrowind.esm, quest A2_6_Incarnate). The road's third leg: Sul-Matuul
+# (reference 146607) walked to over the yurt's path grid. Stage trial: with A2_6_Incarnate at 5 his greeting is Greeting 5
+# INFO 590390582980813436, which names the third trial. Its link gives DIAL "Third trial" INFO 6083324482612425094
+# (A2_6_Incarnate 5 or more: his own test, Choice "Continue" 1), then INFO 24551220402436128428 (Choice 1: Kogoruhn, the
+# ancient halls of House Dagoth; Choice "Continue" 2), then INFO 3220269021649926963 (Choice 2: the three tokens, corprus
+# weepings from a corprus beast, a cup with the mark of House Dagoth and the Shadow Shield; Journal A2_6_Incarnate 10).
+echo ladder ashkhan: leg 3 of 3, Sul-Matuul in the Ashkhan's yurt of the Urshilaku camp, reference 146607
+dbg logtofile r34-ashkhan-leg3
+until line "goto: done: reached" tries 4
+dbg goto ref 146607 walk path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+dbg screenshot arrived
+echo ladder trial: Sul-Matuul's third trial by the link in his greeting, his Warrior's Test and the three tokens of Kogoruhn
+dbg logtofile r34-trial
+waitfor alive "sul-matuul" timeout 30
+assert map ridb50846d67
+assert journal A2_6_Incarnate = 5
+dbg interact ref 146607 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided link:third_trial
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_6_Incarnate = 10 timeout 10
+dbg screenshot journal-incarnate-10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

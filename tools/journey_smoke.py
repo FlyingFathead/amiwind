@@ -26,6 +26,11 @@ fresh engine and loads the save the part before wrote), plus three words of its 
   expect known ID CHECK   any of the checks above, for a step that cannot pass today: ID is its register entry. Its
                           result is printed as KNOWN (failing as registered) or as a PASS that says the gap closed;
                           it is not counted in the journey's result (ENDGAME-HEART-SESSION-66: the chamber's collapse)
+  expect when NAME OP VALUE or REASON: CHECK   any of the checks above, judged only when its guard NAME OP VALUE
+                          holds (a container whose levelled lists rolled empty has nothing to take: "expect when
+                          crate_mid > 0 or rolled empty: crate_after == crate_mid-1"); a guard read and not holding
+                          prints NOT APPLICABLE with REASON and is not counted (the result line counts them); a
+                          guard with no reading fails the check, as unmeasured is no pass
   pick NAME PROBE after|before TEXT   a number read from the answer of an earlier probe: the first number right
                           after (or right before) TEXT (case-sensitive), kept as NAME like a probe's value (the counts of
                           a long status answer: "pick matched_now status before matched")
@@ -161,9 +166,23 @@ def parse(text):
 
 
 KNOWN_ID = r'[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+'
+# expect when GUARD or REASON: CHECK (the reason ends at the first colon; the check may hold colons)
+WHEN = re.compile(r'when\s+(\w+\s*(?:==|!=|>=|<=|>|<)\s*\S+)\s+or\s+([^:]*[^:\s])\s*:\s*(\S.*)')
 
 
 def parse_expect(rest, probes, where, step):
+    m = WHEN.fullmatch(rest)
+    if m:
+        guard = parse_expect(m.group(1), probes, where, step)
+        e = parse_expect(m.group(3), probes, where, step)
+        if e.get('when'):
+            raise JourneyError('%s: expect when takes one guard' % where)
+        e['when'] = {'guard': guard, 'reason': m.group(2)}
+        e['text'] = rest
+        return e
+    if re.match(r'when\b', rest):
+        raise JourneyError('%s: expect when NAME OP VALUE or REASON: CHECK (expect when crate_mid > 0 or rolled empty: '
+                           'crate_after == crate_mid-1)' % where)
     m = re.fullmatch(r'known\s+(%s)\s+(\S.*)' % KNOWN_ID, rest)
     if m:
         if m.group(2).startswith('known '):
@@ -353,7 +372,7 @@ def judge_checks(journey, runs):
         v = pick_number(raw[pr['from']], pr['side'], pr['text'])
         raw[name] = ['%s "%s" in %s: %s' % (pr['side'], pr['text'], pr['from'], 'no number' if v is None else '%g' % v)]
         values[name] = v
-    out, fails, total, known_open, known_closed = [], 0, 0, [], []
+    out, fails, total, known_open, known_closed, not_applicable = [], 0, 0, [], [], []
     titles = {s['step']: s['title'] for s in journey['steps']}
     for e in journey['expects']:
         ok, why = check(e, journey, raw, values, consoles)
@@ -364,6 +383,16 @@ def judge_checks(journey, runs):
                 why = 'not reached: part %s stopped %s (%s)' % (
                     part, 'in step %d' % stops[part][0] if stops[part][0] else 'before step 1', stops[part][1][:200])
         head = 'step %s (%s): %s' % (e['step'], titles.get(e['step'], '?'), e['text'])
+        if e.get('when'):
+            # a guarded check: judged only when its guard was read and holds; read and not holding, it is reported
+            # with its reason and never counted; a guard with no reading is no pass (the check fails)
+            gok, gwhy = check(e['when']['guard'], journey, raw, values, consoles)
+            if not gok and gwhy.startswith('read '):
+                not_applicable.append(e['when']['reason'])
+                out.append('NOT APPLICABLE %s: %s (%s %s)' % (head, e['when']['reason'], e['when']['guard']['text'], gwhy))
+                continue
+            if not gok:
+                ok, why = False, 'its guard %s has no reading: %s' % (e['when']['guard']['text'], gwhy)
         if e.get('known'):
             # a known gap: reported, never counted in the result; a pass says the gap closed (the register to update)
             if ok:
@@ -390,6 +419,8 @@ def judge_checks(journey, runs):
             len(known_open), len(known_open) + len(known_closed),
             ' (%s)' % ', '.join(sorted(set(known_open))) if known_open else '',
             ', closed now: %s' % ', '.join(sorted(set(known_closed))) if known_closed else '')
+    if not_applicable:
+        known += '; %d not applicable (%s)' % (len(not_applicable), ', '.join(sorted(set(not_applicable))))
     if fails or missing_parts or stops:
         out.append('JOURNEY RESULT FAIL %d of %d checks failed (steps %s)%s%s%s' % (
             fails, total, ', '.join(str(s) for s in failed_steps) or '-', known,

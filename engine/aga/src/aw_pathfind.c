@@ -4,8 +4,11 @@
  * id1/path-grids.lut (outdoors: the cells from the player's to the target's, joined where their points meet at the
  * borders; in a room: its own grid), places every point in the scene's units (a point outside the scene's ground is
  * never used), and keeps only the route's points: the table and the graph are freed before the walk begins. A cell
- * of the way without a grid is never walked through by a guess: the start's or the target's refuses the route by
- * name. The look ahead (AW_PathfindAvoid) reads the people and creatures near the walker and steps it aside.
+ * of the way without a grid is never walked through by a guess: outdoors it is passed over, the start's and the
+ * target's as the cells between (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the route runs over the others' grids, and with
+ * none the caller walks straight); a room without one refuses the route by name. The look ahead (AW_PathfindAvoid)
+ * reads the people and creatures near the walker and steps it aside (only the drawn ones: one a script disabled keeps
+ * its edict, with no model and no collision, DBG-GOTO-AVOIDS-DISABLED-ACTOR-75).
  * Nothing here runs while no path run is on: no frame work, no memory but the few words below. */
 #include <stdarg.h>
 #include "quakedef.h"
@@ -23,6 +26,11 @@ static aw_pf_step_t *steps;           /* the route of the run (allocated at its 
 static int step_count;
 #define SEEN_MAX 8                    /* the people near the walker whose last place gives their speed */
 static struct {int num;float at[2];double t;} seen[SEEN_MAX];
+/* DBG-GOTO-SEYDA-GRID-LINK-SOUTH-75: the links the run left out (one way each, by their points' cells and numbers in
+ * their grids) and the point its next plan starts at; kept from plan to plan, cleared at the run's start and end */
+static struct {unsigned char exterior;short acx,acy,bcx,bcy;unsigned short a,b;} left_out[AW_PF_LEFT_OUT_MAX];
+static int left_out_count;
+static struct {unsigned char set,exterior;short cx,cy;unsigned short point;} start_at;
 
 static void words(char *out,int size,const char *fmt,...){
     va_list ap;
@@ -35,6 +43,29 @@ void AW_PathfindFree(void){
     memset(seen,0,sizeof(seen));
 }
 int AW_PathfindSteps(void){return step_count;}
+void AW_PathfindLeaveOutClear(void){left_out_count=0;memset(&start_at,0,sizeof(start_at));}
+int AW_PathfindLeftOut(void){return left_out_count;}
+int AW_PathfindLeaveOut(int k){
+    const aw_pf_step_t *a=AW_PathfindStep(k-1),*b=AW_PathfindStep(k);int i;
+    if(k<1 || !a || !b || left_out_count>=AW_PF_LEFT_OUT_MAX)return 0;
+    for(i=0;i<left_out_count;i++)
+        if(left_out[i].exterior==a->exterior && left_out[i].a==a->point && left_out[i].b==b->point &&
+           left_out[i].acx==a->cell[0] && left_out[i].acy==a->cell[1] && left_out[i].bcx==b->cell[0] &&
+           left_out[i].bcy==b->cell[1])return 0;
+    left_out[left_out_count].exterior=a->exterior;
+    left_out[left_out_count].acx=a->cell[0];left_out[left_out_count].acy=a->cell[1];left_out[left_out_count].a=a->point;
+    left_out[left_out_count].bcx=b->cell[0];left_out[left_out_count].bcy=b->cell[1];left_out[left_out_count].b=b->point;
+    left_out_count++;
+    start_at.set=1;start_at.exterior=a->exterior;start_at.cx=a->cell[0];start_at.cy=a->cell[1];start_at.point=a->point;
+    return 1;
+}
+/* the graph's number of the point POINT of the grid of cell CX,CY (-1 none) */
+static int graph_point(const aw_pf_graph_t *g,const aw_pf_grid_t *grid,int cx,int cy,int point){
+    int k;
+    for(k=0;k<g->points;k++)
+        if(g->index[k]==point && grid[g->grid[k]].cx==cx && grid[g->grid[k]].cy==cy)return k;
+    return -1;
+}
 const aw_pf_step_t *AW_PathfindStep(int k){return k>=0 && k<step_count?&steps[k]:NULL;}
 void AW_PathfindStepName(int k,char *out,int size){
     const aw_pf_step_t *s=AW_PathfindStep(k);
@@ -43,26 +74,29 @@ void AW_PathfindStepName(int k,char *out,int size){
     else words(out,size,"the room's point %u",(unsigned)s->point);
 }
 
-/* the rows of the grids to load: outdoors the cells from CX,CY to the target's GX,GY, in a room the map's own */
+/* the rows of the grids to load: outdoors the cells from CX,CY to the target's GX,GY (aw_pathfind.h AW_RouteCellRows:
+ * MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, a cell without a grid, the player's and the target's included, passed over like
+ * the cells between; NO_GRID set when none of them has one), in a room the map's own */
 typedef struct {aw_pg_row_t row[AW_PF_GRIDS];int count;} rows_t;
 static int exterior_rows(FILE *f,const aw_pg_file_t *t,long cx,long cy,long gx,long gy,rows_t *out,char *why,int size,
-                         char *skipped,int skipped_size){
-    long x,y,x0=cx<gx?cx:gx,x1=cx<gx?gx:cx,y0=cy<gy?cy:gy,y1=cy<gy?gy:cy;aw_pg_row_t r;
-    skipped[0]=0;
-    if(x1-x0>=AW_PF_CELLS_SIDE || y1-y0>=AW_PF_CELLS_SIDE){
-        words(why,size,"the target is in cell %ld,%ld, %ld by %ld cells from the player's %ld,%ld; a path "
-              "route covers at most %d by %d cells",gx,gy,x1-x0+1,y1-y0+1,cx,cy,AW_PF_CELLS_SIDE,AW_PF_CELLS_SIDE);
+                         char *skipped,int skipped_size,int *no_grid){
+    short gap[AW_PF_GRIDS][2];int gaps=0,k;
+    skipped[0]=0;*no_grid=0;
+    out->count=AW_RouteCellRows(f,t,cx,cy,gx,gy,out->row,gap,&gaps);
+    if(out->count<0){
+        out->count=0;
+        words(why,size,"the target is in cell %ld,%ld, %ld by %ld cells from the player's %ld,%ld; a path route covers "
+              "at most %d by %d cells",gx,gy,(gx>cx?gx-cx:cx-gx)+1,(gy>cy?gy-cy:cy-gy)+1,cx,cy,AW_PF_CELLS_SIDE,
+              AW_PF_CELLS_SIDE);
         return 0;
     }
-    out->count=0;
-    for(x=x0;x<=x1;x++)for(y=y0;y<=y1;y++){
-        if(AW_PathGridFindCell(f,t,(int)x,(int)y,&r)>=0){out->row[out->count++]=r;continue;}
-        if((x==cx && y==cy) || (x==gx && y==gy)){
-            words(why,size,"cell %ld,%ld (the %s's) has no path grid; a path walk never guesses through a "
-                  "cell without one",x,y,x==cx && y==cy?"player":"target");
-            return 0;
-        }
-        words(skipped+strlen(skipped),skipped_size-(int)strlen(skipped),"%s%ld,%ld",skipped[0]?" ":"",x,y);
+    for(k=0;k<gaps;k++)
+        words(skipped+strlen(skipped),skipped_size-(int)strlen(skipped),"%s%d,%d",skipped[0]?" ":"",gap[k][0],
+              gap[k][1]);
+    if(!out->count){
+        *no_grid=1;
+        words(why,size,"none of the cells from the player's %ld,%ld to the target's %ld,%ld has a path grid",cx,cy,gx,
+              gy);
     }
     return out->count;
 }
@@ -77,14 +111,17 @@ static int room_rows(FILE *f,const aw_pg_file_t *t,const char *map,const char *c
     return out->count;
 }
 
-int AW_PathfindPlan(const float feet[3],const float goal[3],const float goal_global[3],aw_pf_plan_t *plan,
-                    char *why,int size,char *about,int about_size){
+int AW_PathfindPlan(const float feet[3],const float goal[3],const float goal_global[3],aw_pf_plan_t *plan,char *why,
+                    int size,char *about,int about_size){
     FILE *f=NULL;long file_size,cx=0,cy=0,bytes;aw_pg_file_t t;rows_t rows;aw_pf_grid_t grid[AW_PF_GRIDS];
-    int k,j,points=0,links=0,seams=0,exterior,kind,usable=0;unsigned char *raw=NULL,*at;void *block=NULL;
+    int k,j,points=0,links=0,seams=0,exterior,kind,usable=0,start=-1,dropped=0;unsigned char *raw=NULL,*at;
+    void *block=NULL;
     unsigned short (*pairs)[2];unsigned short *route;aw_pf_graph_t g;char cell[64],skipped[96];const char *region;
+    struct {unsigned char set,exterior;short cx,cy;unsigned short point;} start_from;
     memset(plan,0,sizeof(*plan));plan->start=plan->end=-1;
     why[0]=0;about[0]=0;skipped[0]=0;
     AW_PathfindFree();
+    memcpy(&start_from,&start_at,sizeof(start_from));start_at.set=0;   /* the start a left-out link gave: this plan's */
     exterior=AW_HudPlayerCell(&cx,&cy,cell,sizeof(cell),&region);
     if(!exterior){words(why,size,"the player's cell is unknown");return AW_PF_ROUTE_NONE;}
     exterior=exterior==1;
@@ -99,7 +136,7 @@ int AW_PathfindPlan(const float feet[3],const float goal[3],const float goal_glo
     if(exterior){
         if(!goal_global){fclose(f);words(why,size,"the target is not outdoors");return AW_PF_ROUTE_NONE;}
         if(!exterior_rows(f,&t,cx,cy,cell_of(goal_global[0]),cell_of(goal_global[1]),&rows,why,size,skipped,
-                          sizeof(skipped))){fclose(f);return AW_PF_ROUTE_NONE;}
+                          sizeof(skipped),&plan->no_grid)){fclose(f);return AW_PF_ROUTE_NONE;}
     }else if(!room_rows(f,&t,sv.name,cell,&rows,why,size)){fclose(f);return AW_PF_ROUTE_NONE;}
     /* the grids, as stored */
     for(k=0;k<rows.count;k++){points+=rows.row[k].points;links+=rows.row[k].links;}
@@ -157,11 +194,24 @@ int AW_PathfindPlan(const float feet[3],const float goal[3],const float goal_glo
         words(why,size,"no point of the path grid%s is in the scene in play",rows.count>1?"s":"");
         return AW_PF_ROUTE_NONE;
     }
-    kind=AW_RoutePlan(&g,feet,-1,goal,route,points,plan);
+    /* DBG-GOTO-SEYDA-GRID-LINK-SOUTH-75: the links this run left out, and the point the plan starts at after one */
+    for(k=0;k<left_out_count;k++)if(left_out[k].exterior==(unsigned char)exterior){
+        int a=graph_point(&g,grid,left_out[k].acx,left_out[k].acy,left_out[k].a);
+        int b=graph_point(&g,grid,left_out[k].bcx,left_out[k].bcy,left_out[k].b);
+        if(a>=0 && b>=0)dropped+=AW_RouteGraphDropLink(&g,a,b);
+    }
+    if(start_from.set && start_from.exterior==(unsigned char)exterior)
+        start=graph_point(&g,grid,start_from.cx,start_from.cy,start_from.point);
+    kind=AW_RoutePlan(&g,feet,start,goal,route,points,plan);
     if(exterior)words(about,about_size,"%d cell%s from %ld,%ld to %ld,%ld (%d seam%s between them)%s%s%s",rows.count,
                       rows.count==1?"":"s",cx,cy,cell_of(goal_global[0]),cell_of(goal_global[1]),seams,seams==1?"":"s",
                       skipped[0]?"; cells without a grid, never entered: ":"",skipped,"");
     else words(about,about_size,"the room's path grid (%d points)",g.points);
+    if(dropped){
+        k=(int)strlen(about);
+        words(about+k,about_size-k,"; %d blocked link%s left out%s",dropped,dropped==1?"":"s",start>=0?
+              ", from the last link's first point":"");
+    }
     if(kind==AW_PF_ROUTE_GRID &&
        (steps=(aw_pf_step_t *)AW_TryMalloc((unsigned long)sizeof(aw_pf_step_t)*(unsigned long)plan->count))!=NULL){
         for(k=0;k<plan->count;k++){
@@ -215,6 +265,8 @@ int AW_PathfindAvoid(edict_t *p,const float to[3],float goal_distance,int skip,f
         if(i==skip || e->free || !e->v.classname)continue;
         c=pr_strings+e->v.classname;
         if(strcmp(c,"aw_npc") && strcmp(c,"aw_creature"))continue;
+        /* DBG-GOTO-AVOIDS-DISABLED-ACTOR-75: a disabled one keeps its edict, with no model and no collision */
+        if(!AW_RouteActorDrawn(e->v.modelindex))continue;
         d[0]=e->v.origin[0]-self[0];d[1]=e->v.origin[1]-self[1];
         if(d[0]*d[0]+d[1]*d[1]>AW_PF_LOOK*AW_PF_LOOK*4)continue;
         memset(&o[n],0,sizeof(o[n]));
@@ -240,7 +292,7 @@ int AW_PathfindAvoid(edict_t *p,const float to[3],float goal_distance,int skip,f
         return nums[hit];
     }
 }
-int AW_PathfindSideOpen(edict_t *p,const float to[3],int side){
+int AW_PathfindSideOpen(edict_t *p,const float to[3],int side,int past){
     vec3_t end;trace_t tr;float d[2],len;
     d[0]=to[0]-p->v.origin[0];d[1]=to[1]-p->v.origin[1];
     len=(float)sqrt(d[0]*d[0]+d[1]*d[1]);
@@ -248,7 +300,34 @@ int AW_PathfindSideOpen(edict_t *p,const float to[3],int side){
     /* the right of the way is the way turned a quarter clockwise */
     VectorCopy(p->v.origin,end);end[0]+=d[1]/len*side*AW_PF_SIDE_LOOK;end[1]-=d[0]/len*side*AW_PF_SIDE_LOOK;
     tr=SV_Move(p->v.origin,p->v.mins,p->v.maxs,end,MOVE_NORMAL,p);
+    if(tr.fraction>=1)return 1;
+    if(past<=0 || past>=sv.num_edicts || tr.ent!=EDICT_NUM(past))return 0;
+    /* only the one in the way met on that side: open when the walls and fixed shapes let the box by (MOVE_NOMONSTERS
+     * passes every box but the map's and the brush models') */
+    tr=SV_Move(p->v.origin,p->v.mins,p->v.maxs,end,MOVE_NOMONSTERS,p);
     return tr.fraction>=1;
+}
+int AW_PathfindBeingAhead(edict_t *p,const float to[3],int skip,int *side){
+    vec3_t end;trace_t tr;float d[2],len,rel[2];edict_t *e;const char *c;int fights=0;
+    if(side)*side=0;
+    d[0]=to[0]-p->v.origin[0];d[1]=to[1]-p->v.origin[1];
+    len=(float)sqrt(d[0]*d[0]+d[1]*d[1]);
+    if(len<1)return 0;
+    d[0]/=len;d[1]/=len;
+    /* the box's way 24 units on (aw_interact.c walk_blocker's trace) */
+    VectorCopy(p->v.origin,end);end[0]+=d[0]*24;end[1]+=d[1]*24;
+    tr=SV_Move(p->v.origin,p->v.mins,p->v.maxs,end,MOVE_NORMAL,p);
+    e=tr.ent;
+    if(tr.fraction>=1 || !e || e==sv.edicts || e->free || !e->v.classname || NUM_FOR_EDICT(e)==skip)return 0;
+    c=pr_strings+e->v.classname;
+    if(strcmp(c,"aw_npc") && strcmp(c,"aw_creature"))return 0;
+    if(AW_ActorIsDead(e))return 0;                          /* a body never steps off the way */
+    AW_CombatTargetOf(e,&fights);
+    if(fights)return 0;                                     /* the walker's own fight is fought, never waited for */
+    /* its side of the way: the way turned a quarter clockwise is the right */
+    rel[0]=e->v.origin[0]-p->v.origin[0];rel[1]=e->v.origin[1]-p->v.origin[1];
+    if(side)*side=rel[0]*d[1]-rel[1]*d[0]>=0?1:-1;
+    return NUM_FOR_EDICT(e);
 }
 int AW_PathfindLineClear(edict_t *p,const float to[3]){
     vec3_t end;trace_t tr;

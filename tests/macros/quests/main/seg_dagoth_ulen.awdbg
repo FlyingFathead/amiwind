@@ -1,0 +1,55 @@
+#% macro 1
+#% what: In Kogoruhn's Vault of Aerode, Dagoth Ulen walked to and fought to his death, his body searched for the Lower Kogoruhn Key
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri601a4458a7 interior base cell "Kogoruhn, Vault of Aerode" local 5045.9 3491.2 13699.2 ref 382401 object "dagoth ulen"
+#% expect: map ri601a4458a7; item key_kogoruhn_sewer = 1; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 36 (Morrowind.esm, quest A2_6_Incarnate: the Warrior's Test). The Shadow
+# Shield lies in Kogoruhn's lower halls, behind the Hall of Maki's door to Nabith Waterway (reference 381722, lock 20,
+# key key_kogoruhn_sewer). The key (MISC key_kogoruhn_sewer, Lower Kogoruhn Key) is placed nowhere: Dagoth Ulen carries
+# it (CREA dagoth ulen, an ascended sleeper of level 20, Fight 90, reference 382401), about 2000 units from the door the
+# player arrives by, beside a bonelord (reference 382402, Fight 100). Stage ulen, a fight stage holding the whole fight,
+# as quests/main/seg_dagoth_girer's: a fight already running on arrival is fought there; while he lives, he is walked to
+# over the room's path grid, awaited as he attacks and fought with the player's own keys (dbg fightallhostiles), anyone
+# still fighting fought again, and he is read dead. Then his body is searched for the key (dbg npcloot: walked to,
+# opened with the use key, the key taken in its own window), waited for by its last line (at map ...), as
+# quests/main/seg_bonebiter's search. Taking the key moves no journal index.
+echo ladder ulen: Dagoth Ulen walked to and fought to his death in the Vault of Aerode, his body searched for the Lower Kogoruhn Key
+dbg logtofile r36-ulen
+assert map ri601a4458a7
+assert item key_kogoruhn_sewer = 0
+if hostile
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+end
+if alive "dagoth ulen"
+dbg goto ref 382401 walk path
+waitfor line "goto: done" timeout 600
+dbg screenshot ulen-seen
+waitfor hostile timeout 30
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+end
+dbg pos
+sleep 3
+if hostile
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+dbg pos
+end
+waitfor dead "dagoth ulen" timeout 30
+dbg screenshot dead
+dbg npcloot 382401 key_kogoruhn_sewer
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor line "dbg npcloot: OK" timeout 1
+waitfor item key_kogoruhn_sewer = 1 timeout 10
+dbg screenshot key-taken
+assert health > 0

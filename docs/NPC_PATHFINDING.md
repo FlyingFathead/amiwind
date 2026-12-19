@@ -1,6 +1,6 @@
 # NPC pathfinding: how NPCs find their way
 
-_Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
+_Last updated with AmiWind v0.0.75-dev4 (19 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -726,7 +726,31 @@ clear. Outdoors the grids of the cells from the player's to the target's are joi
 points meet across their border (256 units flat and 128 in height at most; the original's grids end at the borders,
 with matching points on both sides; this join is ours: OpenMW's grid route stays inside one cell's grid). From the
 silt strider in Balmora to the far side of the canal, 18 points of the two cells' grids are walked, one join between
-them. A cell without a grid is never crossed by a guess: no route, by name. The look ahead steps the walker aside for
-the people in its way as the original's actors do for each other, and a stretch that does not get nearer is gone round
-once before it is called blocked. Kept by `tests/aga_pathfind_test.c` (a made-up grid), `tests/test_path_grid_lut.py`
-and `tests/test_pathfind_route.py`. Not yet: the doors between cells and rooms on a route.
+them. A cell without a grid is never crossed by a guess: outdoors it is passed over (the player's and the
+target's too, since v0.0.75), the route runs over the others' grids, and with none of them the walk goes straight; a
+room without one ends the run with no route, by name. The look ahead steps the walker aside for
+the people in its way as the original's actors do for each other (since v0.0.75 never for one a script has disabled,
+which keeps its place in the engine but is neither drawn nor solid), and a stretch that does not get nearer is gone round
+once before it is called blocked. Since v0.0.75 a person or creature that is not fighting and stands in the way after
+that (a wanderer whose spot lies on the only link on) is waited for, as a player waits: a step back, then the keys let
+go until it is off the way or has moved, at most 8 seconds and three times at one point, each wait followed by
+another way round it, judged past it by the walls; OpenMW's own give-way for standing people is off by default
+(its setting "NPCs avoid collisions"), so the walker never counts on one. Kept by `tests/aga_pathfind_test.c` (a made-up grid), `tests/test_path_grid_lut.py`
+and `tests/test_pathfind_route.py`. Since v0.0.75 a hinged door that stops the walk is named, never as the map,
+and opened by the player's own use key when his use gets through its lock and it has no armed trap; a locked or
+trapped one stops the walk by name (OpenMW's actors open the doors on their way by the same rule). A link of the
+route still blocked after going round once is left out, that way only, and the route planned again from the link's
+first point; when that plan no longer reaches the grid point nearest the target, the run ends blocked by what stands
+in the link, by name, rather than walking on from the nearest point it does reach. A load door is planned to by the
+middle of its use box (the box the use key tests for it, at its bottom), not by its placed point: a model can stand
+far from its placement, and an Ashlander yurt's door is placed at the yurt's middle while its flap is on the yurt's
+side, so a route planned to that middle ended at the grid point on the far side from the flap. People, creatures and
+other targets keep their placed points. Not yet: the load doors between cells and rooms on a route.
+
+Since v0.0.75 such a run also walks over the borders between the open world's maps, as a player does: toward a target
+placed outdoors on another map, the route is planned over the grids of the map the player is on (their points outside
+that map are never used), the game's own handoff at the map's edge loads the next map with his place, view and speed
+kept, and the route is planned again there. A target more than 4 cells away is planned for one window of 4 by 4 cells
+at a time. Since only about one exterior cell in ten has a grid, most of such a way outside the towns is walked
+straight toward the target, by the same keys; a walk that stalls there is gone round once (a person or creature in
+the way waited for, as on the grid) and then ends by name.

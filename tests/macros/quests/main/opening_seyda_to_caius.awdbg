@@ -2,19 +2,19 @@
 #% what: The main quest's opening: from the census office in Seyda Neen with the package to Caius Cosades in Balmora, the package handed over, the first orders taken, kept over a save
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: character-preset, teleport, waypoint, force-target
-#% start: map seyda
+#% shortcuts: waypoint
+#% start: save seyda_released from quests/main/opening_restart_to_seyda
 #% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 74.9 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
 #% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local -40.4 1132.4 70.8 global -11425.5 -67150.6 283.3 ref 363698 object active_sign_balmora_01
 #% place: map seyda exterior base cell "-1,-9" region "Bitter Coast Region" local 2330.0 441.1 264.3 global -1944.0 -69915.5 1057.3 ref 363600 object active_sign_balmora_02
 #% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 3282.8 1084.2 184.3 global 1867.1 -67343.4 737.3 ref 341492 object active_sign_balmora_02
-#% place: map rcm1_m7 exterior base cell "-1,-7" region "Ascadian Isles Region" local 588.8 -990.0 324.2 global -1740.8 -57208.0 1297.0 ref 6130 object active_sign_balmora_01
-#% place: map rcm1_m7 exterior base cell "-1,-7" region "Ascadian Isles Region" local -139.2 232.1 242.6 global -4652.8 -52319.5 970.3 ref 363568 object active_sign_balmora_02
-#% place: map rcm1_m4 exterior base cell "-1,-4" region "Ascadian Isles Region" local -431.7 649.9 159.2 global -5822.9 -26072.5 636.7 ref 341563 object active_sign_balmora_02
-#% place: map rcm1_m3 exterior base cell "-1,-3" region "West Gash Region" local -760.5 376.8 242.9 global -7137.9 -18972.9 971.7 ref 363253 object active_sign_balmora_01
+#% place: map vf0930 exterior base cell "-1,-7" region "Ascadian Isles Region" local 588.8 -990.0 324.2 global -1740.8 -57208.0 1297.0 ref 6130 object active_sign_balmora_01
+#% place: map vf0930 exterior base cell "-1,-7" region "Ascadian Isles Region" local -139.2 232.1 242.6 global -4652.8 -52319.5 970.3 ref 363568 object active_sign_balmora_02
+#% place: map vf0939 exterior base cell "-1,-4" region "Ascadian Isles Region" local -431.7 649.9 159.2 global -5822.9 -26072.5 636.7 ref 341563 object active_sign_balmora_02
+#% place: map vf0940 exterior base cell "-1,-3" region "West Gash Region" local -760.5 376.8 242.9 global -7137.9 -18972.9 971.7 ref 363253 object active_sign_balmora_01
 #% place: map balmora exterior base cell "-2,-3" region "West Gash Region" local 2571.3 -1635.2 210.9 global -10194.8 -18828.8 843.7 ref 323901 object active_sign_balmora_01
 #% place: map balmora exterior base cell "-2,-2" region "West Gash Region" local 1305.2 -90.3 141.2 global -15259.1 -12649.1 564.6 ref 32637 object "hlaalu_loaddoor_ 02"
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
@@ -24,25 +24,31 @@
 #% end
 # DBG-PLAYTHROUGH-73, the first quest run: Report to Caius Cosades (A1_1_FindSpymaster) up to the orders that send the
 # player to Hasphat Antabolis (A1_2_AntabolisInformant). The journal ids, indices, items and answers are the master's
-# (Morrowind.esm): A1_1_FindSpymaster 1, the orders and the package from Sellus Gravius (set by dbg aw hors); 14, the
+# (Morrowind.esm): A1_1_FindSpymaster 1, the orders and the package from Sellus Gravius (set in rung 0's census office,
+# quests/main/opening_restart_to_seyda, whose waypoint save seyda_released this run starts from: the harness loads it
+# first, tests/macros/README.md, "Running one"); 14, the
 # package handed over and the Blades joined (Caius's answers to "Report to Caius Cosades": the first Yes takes the
 # package, RemoveItem bk_A1_1_CaiusPackage; the second gives Journal 14 and PCJoinFaction Blades); 18, the first orders
 # and 200 gold, gold_001, for a character under level 4 (his answer to "orders"); A1_2_AntabolisInformant 1, the orders
 # to see Hasphat Antabolis (his answer to "orders" again, then its Choice "Continue").
 # Each stage starts with an "echo ladder STAGE:" step. tools/quest_ladder.py reads the run's console log by them and
 # names the first failing rung of the quest failure ladder (tests/macros/README.md, "Quest runs").
-# The road: each leg goes to the next Balmora signpost along the path grid (dbg goto ... auto path). It walks within
-# a map and teleports where the walk cannot go on (the next map, no route, blocked); each leg's done line says which.
-# A fight on the way is fought before the leg is tried again.
+# The road: each leg goes to the next Balmora signpost by dbg goto ... run path (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): the
+# forward key with Shift, along the path grid where the cells have one and straight where they have none, one window of
+# 4 by 4 cells at a time, and over each map border by the game's own handoff (the done line names the borders walked
+# over). No auto and no tp: a leg the walk cannot finish ends with its reason (blocked, not reached, no route,
+# interrupted) and is tried again, after its last try the run stops there; it never teleports. The door of Caius's
+# house and Caius himself are walked to the same way (walk path), and used with the use key on the game's own focus.
+# A fight on the way is fought before the leg is tried again. MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the run
+# starts from rung 0's save, the ship, the docks and the census office played there, so no shortcut is left in it; up to
+# v0.0.74 it started from the preset character (dbg aw hors, a declared character-preset), as the chains
+# quests/main/opening_chain_to_hasphat and quests/main/chain_to_puzzle_box still do (quests/main/seg_start).
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
-echo ladder start: Hors out of the census office in Seyda Neen, with the package and the orders
+echo ladder start: from the waypoint save seyda_released, out of the census office in Seyda Neen with the package and the orders
 dbg events on journal quest topic item faction death box dialogue attack
-dbg aw hors
-waitfor line "Created Hors" timeout 120
-sleep 2
 waitfor loaded timeout 300
 assert map seyda
 assert journal A1_1_FindSpymaster = 1
@@ -55,8 +61,8 @@ if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 363698 auto path
-waitfor line "goto: done" timeout 600
+dbg goto ref 363698 run path
+waitfor line "goto: done" timeout 900
 end
 waitfor loaded timeout 300
 echo ladder road: leg 2 of 9, the Balmora signpost east of Seyda Neen, reference 363600, cell -1,-9
@@ -65,8 +71,8 @@ if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 363600 auto path
-waitfor line "goto: done" timeout 600
+dbg goto ref 363600 run path
+waitfor line "goto: done" timeout 900
 end
 waitfor loaded timeout 300
 echo ladder road: leg 3 of 9, the Balmora signpost at the crossroads, reference 341492, cell 0,-9
@@ -75,8 +81,8 @@ if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 341492 auto path
-waitfor line "goto: done" timeout 600
+dbg goto ref 341492 run path
+waitfor line "goto: done" timeout 900
 end
 waitfor loaded timeout 300
 echo ladder road: leg 4 of 9, the Balmora signpost west of Pelagiad, reference 6130, cell -1,-7
@@ -85,8 +91,8 @@ if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 6130 auto path
-waitfor line "goto: done" timeout 600
+dbg goto ref 6130 run path
+waitfor line "goto: done" timeout 900
 end
 waitfor loaded timeout 300
 echo ladder road: leg 5 of 9, the Balmora signpost north-west of Pelagiad, reference 363568, cell -1,-7
@@ -95,8 +101,8 @@ if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 363568 auto path
-waitfor line "goto: done" timeout 600
+dbg goto ref 363568 run path
+waitfor line "goto: done" timeout 900
 end
 waitfor loaded timeout 300
 echo ladder road: leg 6 of 9, the Balmora signpost south of Fort Moonmoth, reference 341563, cell -1,-4
@@ -105,8 +111,8 @@ if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 341563 auto path
-waitfor line "goto: done" timeout 600
+dbg goto ref 341563 run path
+waitfor line "goto: done" timeout 900
 end
 waitfor loaded timeout 300
 echo ladder road: leg 7 of 9, the Balmora signpost of Fort Moonmoth, reference 363253, cell -1,-3
@@ -115,8 +121,8 @@ if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 363253 auto path
-waitfor line "goto: done" timeout 600
+dbg goto ref 363253 run path
+waitfor line "goto: done" timeout 900
 end
 waitfor loaded timeout 300
 echo ladder road: leg 8 of 9, the Balmora signpost east of Balmora, reference 323901, cell -2,-3
@@ -125,8 +131,8 @@ if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 323901 auto path
-waitfor line "goto: done" timeout 600
+dbg goto ref 323901 run path
+waitfor line "goto: done" timeout 900
 end
 waitfor loaded timeout 300
 echo ladder road: leg 9 of 9, the door of the house of Caius Cosades, reference 32637, cell -2,-2
@@ -139,7 +145,7 @@ if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg interact ref 32637 auto path
+dbg interact ref 32637 walk path
 waitfor line "interact: done" timeout 600
 sleep 1
 waitfor loaded timeout 300
@@ -151,7 +157,7 @@ waitfor alive "caius cosades" timeout 30
 assert map bmcaius
 assert journal A1_1_FindSpymaster = 1
 assert item bk_a1_1_caiuspackage = 1
-dbg interact ref 67647 auto path
+dbg interact ref 67647 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg autodialogue guided topic:report_to_caius_cosades
@@ -171,7 +177,7 @@ dbg autodialogue guided topic:orders
 # would see no line printed in this one (tools/macro_library.py part_start_line_waits)
 waitfor line "Autodialogue: done: OK" timeout 120
 waitfor journal A1_1_FindSpymaster = 18 timeout 10
-waitfor item gold_001 >= 200 timeout 10
+waitfor item gold_001 >= 287 timeout 10
 echo ladder hasphat: the orders to see Hasphat Antabolis at the Fighters Guild
 dbg autodialogue guided topic:orders
 waitfor line "Autodialogue: done" timeout 120
@@ -185,16 +191,14 @@ waitfor line "Autodialogue: done" timeout 120
 waitfor line "Autodialogue: done: OK" timeout 1
 waitfor screen game timeout 30
 echo ladder kept: the quest's state over a quicksave and its load
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 assert map bmcaius
 assert journal A1_1_FindSpymaster = 18
 assert journal A1_2_AntabolisInformant = 1
 assert item bk_a1_1_caiuspackage = 0
-assert item gold_001 >= 200
+assert item gold_001 >= 287
 waitfor alive "caius cosades" timeout 30
 assert health > 0
 echo ladder end: the package delivered and the first orders received

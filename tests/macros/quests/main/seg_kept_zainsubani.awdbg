@@ -18,10 +18,8 @@
 # (tools/prepare_world_ui.py journal_assets), mark A1_11_ZainsubaniInformant 50 and A1_V_VivecInformants 50 finished.
 # The quicksave is the waypoint save zainsubani (slot 0 of the run's character): the notes to Caius next.
 echo ladder zainsubanikept: the journal over a quicksave and its load after Hassour Zainsubani's notes, the waypoint save zainsubani
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 assert map ri62eedf6bdd
 assert journal A1_1_FindSpymaster = 18

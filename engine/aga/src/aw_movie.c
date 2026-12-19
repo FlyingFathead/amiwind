@@ -218,6 +218,17 @@ void AW_MovieStartup(void){
 static void startup_logo(void){
     if(!start_movie("intro/amiwind.awv",1))Cbuf_AddText((char *)AW_MiniwindAfterLogo());
 }
+/* dbg completegamerestart skipintro (aw_loadfail.c, OPENING-PLAYED-FROM-RESTART-75): a movie that plays now (the
+ * startup logo, the intro, a debug or script video) or the Fast RAM box closes without its end's action (the logo's
+ * main menu, the intro's New Game, the debug video's return), since the restart starts the new game itself */
+void AW_MovieCancel(void){
+    int debug=buffers!=NULL && branding==2 && !debug_pending;   /* its sound began (AW_MovieUpdate) */
+    if(!AW_MovieActive())return;
+    close_movie();ram_warning=0;holding=0;script_no_skip=0;
+    if(debug)S_MovieAudioEnd();
+    IN_AWClearButtons();Key_ClearStates();
+    Con_Printf("Movie: closed for a complete restart.\n");
+}
 /* dbg restartgame (aw_scene.c): the logo again, then the main menu, as at boot (no Fast RAM box a second time). */
 void AW_MovieRestartLogo(void){
     close_movie();ram_warning=0;holding=0;IN_AWClearButtons();Key_ClearStates();key_dest=key_game;

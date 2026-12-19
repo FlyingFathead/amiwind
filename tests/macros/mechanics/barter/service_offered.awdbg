@@ -5,7 +5,7 @@
 #% todo: MACRO-LIBRARY-73
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: teleport, force-target, waypoint
+#% shortcuts: teleport, waypoint
 #% start: in-play
 #% place: anywhere
 #% expect: in-play

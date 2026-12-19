@@ -168,7 +168,9 @@ int main(void)
         object.v.absmin[2]=object.v.absmax[2]=13;
         reference._float=172859;aw_story.stage=AW_STAGE_PAPERS;
         assert(AW_StoryHudChannels()==AW_HUD_STATS);
-        assert(AW_OpeningHint(&name,&action) && !strcmp(action,"Read: E"));
+        /* PROMPT-KEYS-BOUND-75: the opening's prompts as every other, the bound use key first (E by default; before,
+         * "Read: E", "Take ring: E", "Talk: E") */
+        assert(AW_OpeningHint(&name,&action) && !strcmp(action,"E: Read"));
         assert(AW_OpeningUse() && reads==1);
         assert(!AW_Papers() && !AW_StoryFighting());
         assert(AW_StoryHudChannels()==(AW_HUD_STATS|AW_HUD_WEAPON));
@@ -193,7 +195,7 @@ int main(void)
         sv.models[1]=NULL;object.v.absmin[0]=object.v.absmax[0]=30;
         object.v.absmin[1]=object.v.absmax[1]=0;object.v.absmin[2]=13;
         reference._float=172851;object.v.absmax[2]=13;AW_StoryReset(0); /* No false empty outside tutorial stage. */
-        assert(AW_OpeningHint(&name,&action) && !strcmp(action,"Take ring: E"));
+        assert(AW_OpeningHint(&name,&action) && !strcmp(action,"E: Take ring"));
         /* CHIM frame (CHIM-COURT-BARREL-USE-33): the barrel is drawn and collides as a chunk
          * placement (a world hit); its edict is a brush marker without faces. A world hit
          * inside the marker's linked box is the barrel itself; one in front of it occludes. */
@@ -204,7 +206,7 @@ int main(void)
             object.v.absmin[0]=28;object.v.absmax[0]=32;object.v.absmin[1]=-2;object.v.absmax[1]=2;
             object.v.absmin[2]=11;object.v.absmax[2]=15;
             world_hit=1;hit_pos[0]=28.5f;hit_pos[1]=0;hit_pos[2]=13;
-            assert(AW_OpeningHint(&name,&action) && !strcmp(name,"Barrel") && !strcmp(action,"Take ring: E"));
+            assert(AW_OpeningHint(&name,&action) && !strcmp(name,"Barrel") && !strcmp(action,"E: Take ring"));
             hit_pos[0]=20;assert(!AW_OpeningHint(&name,&action) && !AW_OpeningUse());
             hit_pos[0]=28.5f;marker.nummodelsurfaces=1;   /* a drawn brush (legacy maps): the plain rule */
             assert(!AW_OpeningHint(&name,&action));
@@ -214,7 +216,7 @@ int main(void)
              * takes it, advances to CAPTAIN and opens the gate. */
             AW_StoryReset(1);aw_story.stage=AW_STAGE_COURTYARD;strcpy(sv.name,"seyda");
             assert(AW_CourtyardRingAvailable() && !AW_StoryDoor(113889));
-            assert(AW_OpeningHint(&name,&action) && !strcmp(action,"Take ring: E"));
+            assert(AW_OpeningHint(&name,&action) && !strcmp(action,"E: Take ring"));
             assert(AW_OpeningUse() && AW_Ring()==1 && aw_story.stage==AW_STAGE_CAPTAIN);
             assert(AW_StoryDoor(113889) && !AW_CourtyardRingAvailable());
             assert(AW_OpeningHint(&name,&action) && !strcmp(action,"Empty"));
@@ -231,7 +233,7 @@ int main(void)
         assert(AW_OpeningUse() && !AW_Ring());
         object.v.modelindex=0;clerk.v.modelindex=1;clerk.v.origin[0]=20;
         pr_strings="\0Socucius Ergalla";clerk.v.netname=1;AW_StoryReset(1);aw_story.stage=AW_STAGE_OFFICE;
-        assert(AW_OpeningHint(&name,&action) && !strcmp(action,"Talk: E") && !strcmp(name,"Socucius Ergalla"));
+        assert(AW_OpeningHint(&name,&action) && !strcmp(action,"E: Talk") && !strcmp(name,"Socucius Ergalla"));
         speech=0;assert(AW_OpeningUse() && aw_story.census==10);
         assert(!AW_OpeningHint(&name,&action));
         /* CENSUS-INTRO-SCRIPTS-62: Sellus Gravius talks through the dialogue window (his Greeting 1 and "duties"
@@ -261,7 +263,7 @@ int main(void)
             assert(!AW_OpeningHint(&name,&action));
             assert(!AW_OpeningUse() && reads==before);
             aw_census_type.value=1;
-            assert(AW_OpeningHint(&name,&action) && !strcmp(action,"Talk: E"));
+            assert(AW_OpeningHint(&name,&action) && !strcmp(action,"E: Talk"));
             assert(AW_OpeningUse() && reads==before+1);
             aw_census_type.value=2;
             AW_OpeningTick();assert(aw_story.captain==0);              /* he has not taken them yet */
@@ -354,7 +356,7 @@ int main(void)
         aw_census_type.value=1;
         assert(AW_ItemAdd(&aw_state,"chargen statssheet",-1));
         AW_StoryReset(1);aw_story.stage=AW_STAGE_PAPERS;
-        assert(AW_OpeningHint(&name,&action) && !strcmp(action,"Read: E"));
+        assert(AW_OpeningHint(&name,&action) && !strcmp(action,"E: Read"));
         aw_census_type.value=2;object.v.modelindex=0;clerk.v.modelindex=1;
         AW_StoryReset(1);aw_story.stage=AW_STAGE_OFFICE;
         aw_census_type.value=1;

@@ -1,0 +1,88 @@
+#% macro 1
+#% what: The Shrine to Stop the Moon used without a potion of Rising Force (its story) and with one (the Grace of Daring, Levitate 100), then the flight by that blessing up to Alvela Saram
+#% feature: spell-effects
+#% register: none
+#% todo: LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset teleport waypoint force-target give-items
+#% start: map seyda
+#% place: map vivec_city exterior base cell "3,-13" global 31856.0 -102288.0 1096.5 ref 469728 object ac_shrine_stopmoon
+#% place: map vivec_city exterior base cell "3,-13" local 7187.9 5146.7 3323.0 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, check (c). The Shrine to Stop the Moon (ac_shrine_stopmoon, reference 469728,
+# cell "Vivec, Temple" 3,-13, global 31856.0 -102288.0 1096.5) runs shrineStopMoon (Morrowind.esm): used with no potion
+# of Rising Force carried (P_Levitation_B, _C, _S, _Q, _E), it shows the story of the moon Vivec stopped, one box with
+# Ok (key 1); with one carried it asks "Would you like to donate a potion of rising force and ask for a blessing?" with
+# Yes (key 1) and No; Yes takes the first potion it finds (B, C, S, Q, E in that order), casts shrine_stopmoon_sp on
+# the player (Stop the Moon Blessings: Levitate 100 points for 1440 s, on touch, cast by the shrine) and shows the
+# Grace of Daring (Ok, key 1), then sets TT_StopMoon to 100. Hors carries no such potion at the start; a Standard one
+# (p_levitation_s) is given for the second use. The shrine is reached by dbg tp id (declared); its boxes are read from
+# the screen reports (dbg screen push), and a key is the harness's, pressed between batches, so the batch after it
+# reads the screen as it is. Then the blessing's Levitate is read (GetEffect sEffectLevitate) and the player flies by it
+# (dbg goto ... fly: the view and the forward key, no teleport, no fly cheat) to Alvela Saram (reference 295994, cell
+# 3,-13, global 31763.9 -101349.3 3323.0), 2227 units up and 943 across (67 degrees up: up and across by a point beside
+# her). The clip runs from the first use to the arrival.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+batch levshrinego timeout 300
+dbg tp id ac_shrine_stopmoon 1
+waitfor line "dbg tp id: facing" timeout 180
+assert item p_levitation_b = 0
+assert item p_levitation_c = 0
+assert item p_levitation_s = 0
+assert item p_levitation_q = 0
+assert item p_levitation_e = 0
+dbg hud on
+end
+rec levitate_shrine
+batch levshrinestory timeout 120
+dbg events on item
+dbg screen push on
+dbg interact ref 469728
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: message box" timeout 1
+waitfor line "Here Vivec stopped the moon" timeout 5
+dbg screenshot shrine-story
+end
+key 1
+batch levshrinegive timeout 120
+waitfor screen game timeout 10
+player->AddItem p_levitation_s 1
+waitfor item p_levitation_s = 1 timeout 10
+dbg interact ref 469728
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: message box" timeout 1
+waitfor line "donate a potion of rising force" timeout 5
+dbg screenshot shrine-donate-asked
+end
+key 1
+batch levshrinegrace timeout 60
+waitfor item p_levitation_s = 0 timeout 10
+waitfor screen messagebox timeout 10
+dbg screen
+waitfor line "The Grace of Daring" timeout 10
+dbg screenshot shrine-grace
+end
+key 1
+batch levshrineflight timeout 420
+waitfor screen game timeout 10
+dbg screen push off
+waitfor journal TT_StopMoon = 100 timeout 10
+player->GetEffect sEffectLevitate
+waitfor line "sEffectLevitate -> 1" timeout 5
+dbg levitate status
+waitfor line "dbg levitate: off" timeout 5
+dbg goto ref 295994 fly
+waitfor line "goto: fly: route " timeout 30
+dbg screenshot shrine-flight-rising
+waitfor line "goto: done: reached" timeout 330
+dbg screenshot shrine-flight-at-alvela
+assert health > 0
+end
+shot levitate_shrine
+recstop

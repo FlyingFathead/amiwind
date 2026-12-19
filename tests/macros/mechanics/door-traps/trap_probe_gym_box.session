@@ -1,0 +1,19 @@
+#% macro 1
+#% what: A probe disarms a trap with the player's own strike key: the stats gym's box set to the shock trap, probed until disarmed, then opened with nothing set off
+#% feature: door-traps
+#% register: DOOR-TRAPS-NOT-SPRUNG-55
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset teleport gym-workout set-stats give-items console-equip waypoint force-target
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" cell "Seyda Neen" local 0 0 64 facing 0 tilt 0
+#% place: map gym interior local -36 0 17 facing 90 tilt 52 ref 16776960 object aw_gym_box
+#% expect: target
+#% budget: 1234
+#% last-pass: v0.0.75-dev2 e1f5daf 2026-12-18 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf
+#% file: tests/sessions/trap_probe_gym_box.txt
+#% end
+# A pointer: runs tests/sessions/trap_probe_gym_box.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time. force-target is the library's class of the aimed check after
+# each walk: small turns around the view as it is until the use key's focus names the target, never a forced pick.

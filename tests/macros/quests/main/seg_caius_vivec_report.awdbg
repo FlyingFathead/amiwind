@@ -1,20 +1,23 @@
 #% macro 1
-#% what: Back to Caius Cosades in Balmora with the three Vivec informants heard: the report under orders, the rank of Blades Journeyman and 200 gold
+#% what: Back to Caius Cosades in Balmora with the three Vivec informants heard, walked from the silt strider: the report under orders, the rank of Blades Journeyman and 200 gold
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
+#% place: map balmora exterior base cell "-2,-2" region "West Gash Region" local 1305.2 -90.3 141.2 global -15259.1 -12649.1 564.6 ref 32637 object "hlaalu_loaddoor_ 02"
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
 #% expect: journal A1_V_VivecInformants = 50; health > 0
-#% budget: 1200
+#% budget: 1500
 #% last-pass: unrecorded
 #% end
-# DBG-PLAYTHROUGH-73, the main quest's rung 12 (Morrowind.esm, quest A1_V_VivecInformants). Stage caiusreport: one leg
-# from Vivec to Caius Cosades (reference 67647) in Balmora, the teleport fallback (declared: the silt strider's travel
-# menu cannot be chosen from a script yet, DBG-TRAVEL-RIDE-SCRIPTED-74). Stage report: his first matching answer to
+# DBG-PLAYTHROUGH-73, the main quest's rung 12 (Morrowind.esm, quest A1_V_VivecInformants). Stage caiusreport, two legs
+# walked from where Vivec's silt strider sets the player down in Balmora (quests/main/seg_strider_to_balmora;
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75: up to v0.0.74 one teleported leg from Vivec): across Balmora to the
+# door of Caius's house (reference 32637, cell -2,-2) and in, then Caius Cosades (reference 67647); walk path, never the
+# teleport: a leg the walk cannot finish fails by name after its tries. Stage report: his first matching answer to
 # orders is INFO 13405161733617114 (A1_6_AddhiranirrInformant exactly 45, A1_7HuleeyaInformant 50 or more,
 # A1_10_MehraMilo 50 or more: Journal A1_V_VivecInformants 50, moddisposition 10, PCRaiseRank, player->additem gold_001
 # 200). The entries before it in the file that could match: INFO 1629619842882527404 (no copy of Progress of Truth
@@ -25,16 +28,16 @@
 # click, four frames a click. A link needs no scroll and works the same on an image with that fix or without it.
 # So orders is asked by its link in Caius's greeting
 # (INFO 2618730816270503334, "Are you here to discuss your orders"), the text drawn when the window opens.
-echo ladder caiusreport: leg 1 of 1, Caius Cosades in his house in Balmora, reference 67647
+call quests/main/seg_door_leg caiusreport 1 2 32637 bmcaius "across Balmora to the door of the house of Caius Cosades, reference 32637, cell -2,-2"
+echo ladder caiusreport: leg 2 of 2, Caius Cosades in his house in Balmora, reference 67647
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 67647 auto path
+dbg goto ref 67647 walk path
 waitfor line "goto: done" timeout 600
 end
-waitfor loaded timeout 300
 echo ladder report: the three informants reported to Caius Cosades under orders, the rank of Blades Journeyman
 waitfor alive "caius cosades" timeout 30
 assert map bmcaius
@@ -42,7 +45,7 @@ assert journal A1_V_VivecInformants = 1
 assert journal A1_6_AddhiranirrInformant = 45
 assert item bk_progressoftruth >= 1
 assert item bk_a1_7_huleeyainformant = 1
-dbg interact ref 67647 auto path
+dbg interact ref 67647 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg autodialogue guided link:orders

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "amiwind-proof-levels-1",
+  "title": "The proof levels of play (amiwind-proof-levels, schema 1): the review and approval records of the macro library's tries",
+  "description": "Every claim that something was seen in play carries a level, computed from typed records and never typed by hand: 0 not seen in play (no record); 1 seen in play by an automated run (a PASS try of the tries ledger tests/macros/tries.json: its entry, run, version, build and commit, the stills and clips the run named; a last-pass row written before the ledger began counts too); 2 confirmed by a reviewer (a review record on that try); 3 approved by the maintainer (an approval record of that review). The records file tests/macros/reviews.json holds the reviews and approvals: tools/macro_library.py review and approve write it, one record a line above its end line, each sealed with the SHA-256 of its other fields in a fixed form (json.dumps with sorted keys and no spaces). tools/macro_library.py check holds it to this schema and to the rules it cannot say: the form the tools write; a review names a PASS try of the ledger by its seal, with that try's entry and run, and reads only that run's stills, clips and logs (a still or clip among them when the run has one); an approval names a review above it of the same try, dated on or after it, one approval a review. A record that does not hold is refused and raises no level. The level object ($defs/level) is what tools/macro_library.py level --json prints and proof_level returns.",
+  "type": "object",
+  "required": ["format", "schema", "about", "records"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {"const": "amiwind-proof-levels"},
+    "schema": {"const": 1},
+    "about": {"type": "string"},
+    "records": {"type": "array", "minItems": 1, "items": {"oneOf": [{"$ref": "#/$defs/review"}, {"$ref": "#/$defs/approval"}, {"$ref": "#/$defs/end"}]}, "description": "The records in the order they were written, then the end line (once, last)."}
+  },
+  "$defs": {
+    "end": {"const": "the end of the list: tools/macro_library.py review and approve write each record above this line, one a line; a record is never typed, edited or removed"},
+    "sha": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "entry": {"type": "string", "pattern": "^[a-z]+(/[A-Za-z0-9_-]+)+$", "description": "The library entry, by its name."},
+    "run": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,63}$", "description": "The run folder's name, as the try holds it."},
+    "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "version": {"type": "string", "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z]+[0-9]+)?$"},
+    "line": {"type": "string", "minLength": 10, "maxLength": 400, "pattern": "^[^\\n\\r]+$", "description": "One plain line."},
+    "level_name": {"enum": ["not seen in play", "seen in play by an automated run", "confirmed by a reviewer", "approved by the maintainer"], "description": "The four levels, 0 to 3, in order."},
+    "review": {
+      "type": "object",
+      "required": ["kind", "entry", "run", "try", "by", "date", "time", "saw", "read", "seal"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"const": "review"},
+        "entry": {"$ref": "#/$defs/entry"},
+        "run": {"$ref": "#/$defs/run"},
+        "try": {"$ref": "#/$defs/sha", "description": "The seal of the PASS try it confirms."},
+        "by": {"enum": ["worker", "coordinator", "developer", "tester"], "description": "The reviewer's role, never a name."},
+        "date": {"$ref": "#/$defs/date", "description": "The day it was written (UTC), by the tool."},
+        "time": {"type": "string", "pattern": "^[0-9]{2}:[0-9]{2}$", "description": "The time it was written (UTC), by the tool."},
+        "saw": {"$ref": "#/$defs/line", "description": "What was seen, in one plain line."},
+        "read": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^(?!.*(?:^|/)\\.\\.(?:/|$))[^/\\\\\\n][^\\\\\\n]*$"}, "description": "The stills and clips read, by their names in the run folder, and the run's logs read (logs/console.log, logs/steps.log, script.txt, SESSION-REPORT.json; a log with :LINE or :FIRST-LAST for the lines read)."},
+        "seal": {"$ref": "#/$defs/sha", "description": "The SHA-256 of the record's other fields."}
+      }
+    },
+    "approval": {
+      "type": "object",
+      "required": ["kind", "entry", "run", "try", "review", "by", "date", "version", "what", "seal"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"const": "approval"},
+        "entry": {"$ref": "#/$defs/entry"},
+        "run": {"$ref": "#/$defs/run"},
+        "try": {"$ref": "#/$defs/sha", "description": "The seal of the PASS try."},
+        "review": {"$ref": "#/$defs/sha", "description": "The seal of the review it approves."},
+        "by": {"const": "maintainer"},
+        "date": {"$ref": "#/$defs/date", "description": "The day of the approval."},
+        "version": {"$ref": "#/$defs/version", "description": "The version the approval was given in."},
+        "what": {"type": "string", "minLength": 10, "maxLength": 400, "pattern": "^[^\\n\\r\"“”„«»]+$", "description": "What was approved, one plain line in its own words, never a quote."},
+        "seal": {"$ref": "#/$defs/sha", "description": "The SHA-256 of the record's other fields."}
+      }
+    },
+    "level": {
+      "type": "object",
+      "required": ["level", "name", "entry", "source", "version", "run", "date", "commit", "build", "try", "review", "approval", "failed_since"],
+      "additionalProperties": false,
+      "description": "The proof level of an entry or a claim, computed (never stored): the highest level its played PASS tries reach, the newest of equals.",
+      "properties": {
+        "level": {"type": "integer", "minimum": 0, "maximum": 3},
+        "name": {"$ref": "#/$defs/level_name"},
+        "entry": {"oneOf": [{"const": null}, {"type": "string"}], "description": "The entry; null for a claim with no entry."},
+        "source": {"enum": ["", "tries", "last-pass"], "description": "tries: a PASS try of the ledger; last-pass: a last-pass row written before the ledger began; empty at level 0."},
+        "version": {"type": "string"},
+        "run": {"type": "string"},
+        "date": {"type": "string"},
+        "commit": {"type": "string"},
+        "build": {"type": "string"},
+        "try": {"type": "string", "description": "The seal of the try that reached the level; empty for a last-pass row and at level 0."},
+        "review": {"oneOf": [{"const": null}, {"type": "object", "required": ["by", "date", "time", "saw", "read"], "additionalProperties": false, "properties": {"by": {"type": "string"}, "date": {"type": "string"}, "time": {"type": "string"}, "saw": {"type": "string"}, "read": {"type": "array", "items": {"type": "string"}}}}]},
+        "approval": {"oneOf": [{"const": null}, {"type": "object", "required": ["date", "version", "what"], "additionalProperties": false, "properties": {"date": {"type": "string"}, "version": {"type": "string"}, "what": {"type": "string"}}}]},
+        "failed_since": {"oneOf": [{"const": null}, {"type": "object", "required": ["version", "date", "run"], "additionalProperties": false, "properties": {"version": {"type": "string"}, "date": {"type": "string"}, "run": {"type": "string"}}}]},
+        "claim": {"type": "string", "description": "A claim's id (a claim's level only)."},
+        "why": {"oneOf": [{"const": null}, {"type": "string"}], "description": "A claim with no entry: why (a claim's level only)."}
+      }
+    }
+  }
+}

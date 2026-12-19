@@ -3,9 +3,9 @@
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: waypoint-assisted
+#% kind: full-gameplay
 #% level: A
-#% shortcuts: waypoint
+#% shortcuts: none
 #% start: in-play
 #% place: map vivec_city exterior base cell "1,-13" local 511.1 5894.0 1383.6 global 8703.1 -100602.0 1383.6 ref 270726 object divinemarker
 #% expect: journal A2_4_MiloGone = 20; item key_ministry_ext = 1; health > 0
@@ -21,10 +21,8 @@
 # Holamayan.
 echo ladder freedkept: the journal over a quicksave and its load at Ebonheart, the waypoint save milo_freed
 dbg logtofile r29-freedkept
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 dbg screenshot after-load
 assert map vivec_city
@@ -39,6 +37,7 @@ assert item bk_notetoamaya = 1
 assert item key_ministry_ext = 1
 assert item sc_ondusisunhinging = 0
 assert item p_invisibility_e = 0
+assert item p_invisibility_s = 0
 dbg quest A2_4_MiloGone
 waitfor line "stage 20 now, active" timeout 10
 assert health > 0

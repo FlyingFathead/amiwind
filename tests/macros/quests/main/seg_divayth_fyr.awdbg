@@ -2,20 +2,24 @@
 #% what: To Divayth Fyr in the Hall of Fyr: the Dwemer artifact given when his greeting asks about it, his corprus talk, and the cure he offers for a pair of boots from Yagrum Bagarn
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 4133.9 4895.7 14842.7 ref 370589 object "divayth fyr"
+#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 1033.5 1223.9 3710.7 ref 370589 object "divayth fyr"
 #% expect: journal A2_3_CorprusCure = 25; health > 0
 #% budget: 1200
 #% last-pass: unrecorded
 #% end
-# DBG-PLAYTHROUGH-73, the main quest's rung 24 (Morrowind.esm, quest A2_3_CorprusCure). Stage fyrroad: one leg from
-# Caius's house in Balmora to Divayth Fyr (reference 370589) in the Hall of Fyr, another map: the teleport fallback,
-# declared (the played way is Sadrith Mora, then over Zafirbel Bay by water walking or levitation, and the tower's door
-# up by levitation: Caius's three potions are for it). Stage gift: with the artifact carried, his greeting is Greeting 1
+# DBG-PLAYTHROUGH-73, the main quest's rung 24 (Morrowind.esm, quest A2_3_CorprusCure). Stage fyrroad, leg 6 of 6: up to
+# Divayth Fyr (reference 370589, at 4133.9 4895.7 14842.7 of the Hall of Fyr) on the hall's upper floor, which its path
+# grid does not join to the floor of the door (the nearest parts 542 units apart and 524 up): one of the three
+# Levitation potions Caius gave (p_levitation_q, Rising Force of Quality: Levitate 15 for 45 s) drunk as the inventory's
+# Use drinks it, then the player's own flight to him (quests/main/seg_levitate_to, levitate75's), never a teleport
+# (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75; up to v0.0.74 one teleported leg from Balmora). Legs 1 to 5 are the
+# rung's own calls: out of the Mages Guild of Wolverine Hall and the hall, the swim over Zafirbel Bay to Tel Fyr's door,
+# the Onyx Hall's door to the Hall of Fyr. Stage gift: with the artifact carried, his greeting is Greeting 1
 # INFO 12986238521349227591 (Choice 1 offer it as a gift, 2 show it and put it away); Choice 1 answers from that
 # greeting again: INFO 159141733123312338 (Player->RemoveItem misc_dwrv_artifact50 1, Journal A2_3_CorprusCure 15,
 # SetDisposition 80). Stage corprus: corprus disease, known since Caius's orders named it, from the topic list: INFO
@@ -23,25 +27,16 @@
 # explain the Nerevarine prophecies, 2 know nothing of them). Stage offer: Choice 1 is INFO 22065221482166914792
 # (Choice "Continue" 3), its Continue INFO 2243271898244639 (Journal A2_3_CorprusCure 25: the potion, for Yagrum
 # Bagarn's boots). Each Continue is the window's only button.
-echo ladder fyrroad: leg 1 of 1, Divayth Fyr in the Hall of Fyr at Tel Fyr, reference 370589
-dbg logtofile r24-fyrroad
-until line "goto: done: reached" tries 4
-if hostile
-dbg fightallhostiles once
-waitfor line "killed, " timeout 300
-end
-dbg goto ref 370589 auto path
-waitfor line "goto: done" timeout 600
-end
-waitfor loaded timeout 300
-dbg screenshot arrived
+echo ladder fyrroad: leg 6 of 6, up to Divayth Fyr's floor of the Hall of Fyr by a Levitation potion of Caius's, reference 370589
+dbg logtofile r24-fyrroad-leg6
+call quests/main/seg_levitate_to p_levitation_q 370589 divayth
 echo ladder gift: Divayth Fyr asks about the Dwemer artifact, given to him as a gift
 dbg logtofile r24-gift
 waitfor alive "divayth fyr" timeout 30
 assert map ri7f818982ea
 assert journal A2_3_CorprusCure = 5
 assert item misc_dwrv_artifact50 = 1
-dbg interact ref 370589 auto path
+dbg interact ref 370589 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg screenshot talk-opened

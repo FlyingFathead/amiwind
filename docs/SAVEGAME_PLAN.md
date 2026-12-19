@@ -1,6 +1,6 @@
 # Save/load milestone: compact state and a manageable save list
 
-_Last updated with AmiWind v0.0.75-dev1 (18 December 2026)._
+_Last updated with AmiWind v0.0.75-dev3 (19 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -30,6 +30,9 @@ _Last updated with AmiWind v0.0.75-dev1 (18 December 2026)._
 - [Item instances: two copies of one kind kept apart (v0.0.66)](#item-instances-two-copies-of-one-kind-kept-apart-v0066)
 - [Bounds checked against the game, and old saves (v0.0.72)](#bounds-checked-against-the-game-and-old-saves-v0072)
 - [The values a save keeps, and a refusal that names its field (v0.0.75)](#the-values-a-save-keeps-and-a-refusal-that-names-its-field-v0075)
+- [A load holds what its save held (v0.0.75)](#a-load-holds-what-its-save-held-v0075)
+- [A load gives back the creatures its save had (v0.0.75)](#a-load-gives-back-the-creatures-its-save-had-v0075)
+- [Headroom: every count a save holds against the most the game reaches (v0.0.75)](#headroom-every-count-a-save-holds-against-the-most-the-game-reaches-v0075)
 - [References inspected](#references-inspected)
 
 <!-- contents end -->
@@ -789,6 +792,157 @@ current fatigue stood above its maximum: every later save was refused (SAVE-REFU
   the codec with each value above and each named refusal; a far actor row), the named line through the real save path
   (`tests/aga_save_refusal_test.c`), and every save of that main quest step read with the new code and written again
   to the very same bytes.
+
+## A load holds what its save held (v0.0.75)
+
+A save keeps an actor's changes in one of two places: the world change list's actor rows (a death, a fight, a levelled
+point's roll, an actor let go away from where the game data puts it) and the save's own entries for the actors alive at
+the save that have no row (where each one stands, its facing, its health). Until v0.0.75 a load made every entry a row
+of the list for good. A save at the new game's start in Seyda Neen held 97 rows and the town map's 17 actors as
+entries; after its load the list held 114 rows, the console's state check (`dbg savecheck`) named the actors part as
+changed, and a save made at once wrote all 114 as rows and no entry, so each of the 17 kept a row for the rest of the
+game, which no actor does without a save in between (SAVE-LOAD-ACTOR-ROWS-GROW-75).
+
+- **An entry is the place of its actor at the save, taken once.** A load reads each entry as a scene row, held in
+  memory only. When its actor spawns (the map's own actors at the scene's first tick, a joining cell's actors at their
+  spawn) it takes its place, facing and fight from that row, and the row goes, unless it holds a death, a fight or a
+  levelled roll, which stay rows as play keeps them.
+- **Nothing the save held is lost.** A scene row no actor has taken yet (its cell has not joined since the load) is
+  written by the next save as the entry it came from; the list's own form never writes it.
+- **An actor alive at the save whose row holds nothing** (a respawned actor, its row emptied) is saved as an actor
+  without a row: its place as an entry. Before, the save left its place out.
+- **The check counts what a save writes.** `dbg savecheck`'s actors part counts and hashes the rows a save writes: not
+  a row with no field left, and not a scene row. The load's console line names both parts: `actors: N changes from the
+  save (R rows of the list, E entries of actors alive at the save; C carried for other modules)`.
+- Kept by the actors' native test (`tests/aga_actors_test.c`, mode `loadrows`): four residents alive at the save (one
+  walked), two rows and the entry of an actor the load does not spawn; after the load each resident stands where it was
+  saved, the list holds 3 rows with the save's very bytes, and a save at once writes the same five entries (the code
+  before: 7 rows, and no entry). The state check's test (`tests/aga_savecmd_test.c`) holds a row emptied by a respawn
+  and a scene row, neither counted.
+
+## A load gives back the creatures its save had (v0.0.75)
+
+A load spawns the save's map first, and the player's scene set-up joins the cells around the player while it does,
+before the save's world change list becomes the game's. Until v0.0.75 those joins read the list of the game before the
+load, and a levelled creature point that had rolled nothing rolled again, as it does when its cell joins in play. A
+save at the new game's start in Seyda Neen had 53 creatures waiting to spawn; after its load 62 waited, with the list
+itself equal: seven cells had rolled their empty points again, and the creatures stood where the loaded list says
+those points gave nothing. A point the game before the load had changed since the save could stand there too
+(LOAD-JOINS-READ-OLD-LIST-REROLL-75).
+
+- **The joins of a load read the save's list.** While a load waits for its map, the cells that join, the town's own
+  cells and a room's levelled creatures read the save's list, never the game's before the load. A point the save never
+  rolled rolls once and its roll goes into the save's list.
+- **A load rolls nothing again.** A point that gave nothing at the save gives nothing after its load, a creature dead
+  long enough stays as the save left it, and a body is cleared only by the delay that runs in play. The next time the
+  cell joins in play the original's rules apply again. This follows OpenMW 0.51, whose load of a saved game changes to
+  the save's cell without the change event, so its cells load without their respawn (`statemanagerimp.cpp`,
+  `scene.cpp` `Scene::loadCell` with respawn off).
+- **The load's creatures wait for its list.** The creatures the load's joins queue spawn once the save's list is the
+  game's, so each takes its own row from that list.
+- **The check counts them.** `dbg savecheck` has a part for it, `levelled`: the levelled creature points that give a
+  creature at the place now, each point and the creature it gave, whether it already stands there or still waits for
+  its spawn (`N creatures of levelled points here: S standing, W waiting`). A save and its load at the same place give
+  the same; the window's status line (`chim actors table`) counts the empty points a load kept empty.
+- Kept by the actors' native test (`tests/aga_actors_test.c`, mode `loadjoin`): a save with a levelled point empty,
+  then play gives that point a rat, then twelve loads of the save in the engine's order; after each the place holds the
+  save's actors, the point stays empty on the list, and the same two points give a creature, both waiting while the
+  load waits. The code before spawned the rat at the first load and rolled the point again at every later one (11 of
+  23 rolls gave a creature).
+
+## Headroom: every count a save holds against the most the game reaches (v0.0.75)
+
+Every count a saved game holds, with its limit (the engine's own constant), the most the game can reach with both
+expansions where it has been counted, and the room left between them. A limit is a guard against a damaged file or a
+runaway, never a cap play should meet; reaching one is a bug. The game's counts come from the game data as the
+earlier rounds counted them (the sections above, `aw_ledger.h`), and from a late original save of one long playthrough
+(about 100 hours: 7,700 changed objects, 242 touched containers, 3,000 changed actors, 2,800 script locals, 1,400
+refilled places; [the save's budget](performance/SAVE-BUDGET.md)). "Not counted" means nobody has counted it yet: the
+room left is then unknown, not ample.
+
+**The world change list** (what play changed against the game data; held in play, written by every save):
+
+| What it holds | Limit | The most the game reaches | Room left | At the limit |
+| --- | --- | --- | --- | --- |
+| Changed objects (taken, moved, disabled, locked, opened, dropped) | 32,768 | about 7,700 in the long game (Morrowind.esm alone places 316,116 objects) | about 25,000 (4.3 x) | not kept, counted |
+| Of them with a place (moved objects, the player's drops) | 4,096 | 800 drops in the long game; the objects scripts move not counted | about 3,300 over the drops | not kept, counted |
+| Stolen marks (one per kind of item and owner) | 1,024 | not counted | unknown | not kept, counted |
+| Container changes (one per container and kind of item) | 8,192 | 726 in the long game (242 containers, 3 kinds each); Morrowind.esm has 890 containers | 7,466 (11 x) | not kept, counted |
+| NPC faction ranks a script raised or lowered (one per NPC) | 2,048 | not counted; only an NPC a script raises or lowers takes one (the game places about 3,050 NPCs) | unknown | not kept, counted |
+| Globals | 8,192 | 143 | 8,049 (57 x) | not kept, counted |
+| Quest stages | 8,192 | 632 quests | 7,560 (13 x) | not kept, counted |
+| Known topics | 8,192 | about 2,400 | about 5,800 (3.4 x) | not kept, counted |
+| Changed dispositions (one per NPC) | 8,192 | at most one per placed NPC, about 3,050 | about 5,140 (2.7 x) | not kept, counted |
+| The engine's own named facts past its 32 numbered ones | 1,024 | not counted (their names are made per place or row: drowning, water levels) | unknown | not kept, counted |
+| Script locals of placed objects and global scripts | 65,536 | 7,388 declared in the base game, about 11,000 with both expansions; 2,800 changed in the long game | about 54,500 (6 x) | not kept, counted |
+| Global scripts started or stopped against a new game | 2,048 | not counted; at most one per script of the game (811 of them have variables) | unknown | not kept, counted |
+| Script layouts (one per script a kept local belongs to) | 4,096 | 811 scripts with variables, both expansions | 3,285 (5 x) | not kept, counted |
+| Locals of scripted items (by holder and copy) | 4,096 | 929 values of 491 scripted items in placed holders; 40 scripted items the player can wear (their values not counted) | about 3,100 over the held ones | not kept, counted |
+| Changed actors (death, place, fight, levelled roll) | 32,768 | about 13,800 placed actors (about 3,050 NPCs, 4,798 creatures, 6,352 levelled points) | about 19,000 (2.4 x) | not kept, counted |
+| Changed actor records, the save's copy | 2,097,152 bytes (8,192 records of 182 bytes) | 546,012 bytes in the long game (3,000 records) | about 1.5 MB (3.8 x) | not kept, counted |
+| Places with a refill time | 8,192 | 1,420 exterior cells and about 1,000 rooms; 1,400 in the long game | about 5,770 (3.4 x) | not kept, counted |
+| Reference identities (one per reference the list names) | 65,536 | at most about 10,700 in the long game (its changed objects and actors) | about 54,800 (6 x) | not kept, counted |
+| Poses of objects scripts moved | 1,024 | not counted; about 50 of the game's scripts move, turn or scale objects | unknown | not kept, counted |
+
+**The save's other parts:**
+
+| What it holds | Limit | The most the game reaches | Room left | At the limit |
+| --- | --- | --- | --- | --- |
+| The file | 4,194,304 bytes | 984,606 bytes for the long game | about 3.2 MB (4.3 x) | the save is refused and names the part |
+| Live actor records (the actors' changed stats) | 8,192 | 3,000 changed in the long game; the game places about 7,850 NPCs and creatures and 6,352 levelled points | 5,192 over the long game; under the game's actors if nearly every one is changed | no new record (an unchanged record gives its place first) |
+| Saved actor rows (greetings, the builder's roles), every place | 16,384 | about 3,050 placed NPCs | about 13,300 (5.4 x) | the place keeps its earlier rows, said on the console |
+| Change entries (the actors alive at the save, an older save's entries) | 4,096 | 2,648: 600 actors alive on a map and an older save's 2,048 | 1,448 (1.5 x) | not kept |
+| Dated journal entries | 8,192 | 2,489 in Morrowind.esm (the expansions' not counted) | 5,703 (3.3 x) | not kept, counted |
+| Explored land cells | 8,192 | under 1,600 (the island and Solstheim) | over 6,590 (5.1 x) | not marked explored |
+| Explored rooms | 2,048 | about 1,750 | about 300 (1.17 x) | not marked explored |
+| Item kinds carried | 65,536 | not counted | unknown | no new kind taken |
+| Item instances (copies with their own condition or charge) | 65,536 | not counted | unknown | no new instance |
+| Made spells | 1,024 | the player's own: not counted | unknown | not made, said in the spellmaking window |
+| Made items (enchanted items and potions) | 1,024 | the player's own: a long game brews hundreds of potions | unknown | not made |
+| Filled soul gems | 1,024 | the player's own: not counted | unknown | not kept |
+| The NPCs' crime marks | 1,024 | every witness of a long game: hundreds, not counted | unknown | a bystander's mark is reused |
+| Places revealed on the map by scripts | 1,024 | the dialogue results call ShowMap 249 times, scripts more | about 775 over the dialogue's | not kept |
+| Scripted weather rows | 32 | 16 regions in the three masters | 16 (2 x) | not kept |
+| Saved AI packages: travel, follow, escort and a script's Wander (64 a load read before v0.0.75) | 255, written and read | 128 actor slots each with a package, and 8 more taken through a door: about 136 in play; the game's scripts and dialogue give a package to 273 actors, so the loose bound is 401 (the 128 slots full and every one of those 273 waiting as well) | about 119 over play (1.9 x); under the loose bound | the window's packages are written first; a waiting one past 255 is left out of the save, named on the console and counted in the save status and in `dbg savecheck` |
+| Map markers | 4,096 (the setting's allowance, 256 by default) | the player's own | as the setting allows | no new marker |
+| Charges of enchanted items other actors hold | 256 | not counted | unknown | no new one kept |
+| Merchants' gold | 1,024 | one per merchant: not counted | unknown | a merchant's row goes, one holding its record's own gold first |
+| Items sold to merchants | 1,024 | one per merchant and kind: not counted | unknown | the oldest is forgotten |
+| One actor's inventory and spell changes | 255 each | an actor's own: not counted | unknown | not kept |
+
+**Three counts sit close to, or under, what the game can hold:**
+
+- **Explored rooms** keep 2,048 against about 1,750 rooms: 17 % room. The land is never cut; a room past the limit is
+  not marked explored.
+- **Live actor records** keep 8,192: a long game changes about 3,000, but the game places about 7,850 NPCs and creatures
+  and 6,352 levelled points, so a game that changes nearly every actor would pass it. How many a whole playthrough
+  changes is not counted.
+- **Saved AI packages:** until v0.0.75 a load read at most 64, while a save wrote every travel, follow and escort
+  package of the 128 actor slots and the packages still waiting from a load; a save with more than 64 of those loaded
+  with none (register entry SAVE-PACKAGES-LOAD-READS-64-75, found reading the code; no session had reached it). Now a
+  load reads all 255 a save can write (below). Play reaches about 136; only the loose bound of 401 passes 255.
+
+**Saved AI packages since v0.0.75.** The block keeps its form (`AWPK`, version 4, a one-byte count, 39 bytes a
+package), so earlier saves load as before. The limit is 255 for the save and the load alike (a static list in
+`aw_ambient.c`, `SAVED_PACKAGES`), and a script's Wander counts with the others instead of being left out past 64. A
+save writes the window's packages first (the actors in the 128 slots, travel, follow and escort before the Wanders),
+then the packages still waiting for their actor. A waiting package past 255 is left out of the save: the console names
+it (its kind, its actor's reference, whom it follows or escorts) and gives the count written and left out; the save
+status (`dbg save status`) shows the last save's two counts, and `dbg savecheck` has a `packages` part (each package's
+actor, kind and the actor it follows or escorts, in the window or waiting, and how many the last save left out), so a
+load that kept fewer is named. The host tests: `tests/test_wander_centre.py` (100 packages saved and loaded; 255 waiting
+and 10 in the window, the 10 left out named) and `tests/aga_savecmd_test.c`.
+
+**Open: the waiting list can grow across saves.** A loaded package whose actor is not in the window waits for it (a
+follow or escort also waits for its target), and every save writes it again. Nothing bounds how long it waits: an actor
+that never comes back keeps its package in every later save. A long game can therefore fill the waiting list from
+saves alone; past 255 the last of the waiting list are the ones left out. This slice does not change it: whether a
+waiting package should end (after some days, or when its place is left) is a decision still to be taken, with these
+numbers.
+
+The limits are the engine's own constants (`engine/aga/src/aw_ledger.h`, `aw_save.h`, `aw_actorstate.h`,
+`aw_mapfog.h`, `aw_jhist.h`, `aw_state.h`, `aw_mapmarks.h`, `aw_weather.h`, `aw_crime.h`, `aw_actorstate.c`,
+`aw_ambient.c`, `quakedef.h`); the bound tests of the sections above keep them.
 
 ## References inspected
 

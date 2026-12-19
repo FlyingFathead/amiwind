@@ -5,7 +5,7 @@
 #% todo: MACRO-LIBRARY-73
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset, teleport, waypoint, force-target
+#% shortcuts: character-preset, teleport, waypoint
 #% start: map seyda
 #% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
 #% place: map bmmeldor interior base cell "Balmora, Meldor: Armorer" ref 41661 object Active_De_Bar_Door

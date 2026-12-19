@@ -2,10 +2,10 @@
 #% what: From the waypoint save mehra_milo: to Huleeya in the Black Shalk Cornerclub, the thugs' attack fought, Huleeya followed to Jobasha's Rare Books and asked about the Nerevarine cult, kept over huleeya
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, DBG-PATHFIND-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, DBG-PATHFIND-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: waypoint
 #% start: save mehra_milo from quests/main/from_vivec_informants_to_mehra_milo
 #% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -3 489 -95 ref 294923 object "mehra milo"
 #% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -320 640 -128 ref 216689 object "door to the Hall of Wisdom"
@@ -16,7 +16,7 @@
 #% place: map vqi016 interior base cell "Vivec, Jobasha's Rare Books" ref 218138 object "jobasha"
 #% expect: journal A1_7HuleeyaInformant = 50; journal A1_V_VivecInformants = 1; health > 0
 #% budget: 6000
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev2 e1f5daf21 2026-12-18 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf
 #% saves: huleeya
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 10 and the second of Caius's three Vivec informants
@@ -40,8 +40,8 @@
 # outdoors the grid ends on the walkway 195 to 500 units short of the waist doors, so the shortest stretch off the grid
 # decides (the engine's route rules over the original's grids, Morrowind.esm). The last stretches are 112, 107, 217
 # (195 flat, the door 95 above the walkway point as placed), 143 and 36 units, the routes about 291, 1641, 31523, 4421
-# and 943 units long. The legs go by auto (the teleport where the walk cannot go on, declared in the shortcuts row), so
-# a run goes on to her talk while the verdict fails the road by the leg's number.
+# and 943 units long. Every leg walks (walk path), never the teleport (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since
+# v0.0.75): a leg the walk cannot finish fails by name after its tries, and the verdict names it (walk_from 1).
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox

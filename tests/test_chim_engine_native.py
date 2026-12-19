@@ -902,6 +902,14 @@ class ChimWorldTests(unittest.TestCase):
         out = self.run_world(['roomdoor'], placed=True, room=True)[0]
         self.assertIn('roomdoor ok', out)
 
+    def test_a_room_is_freed_in_full_at_its_end(self):
+        # AREA-CHANGE-MEMORY-64 (the area change rule): with the automatic Fast RAM banks a room's models and textures
+        # are loaded into the persistent banks; at the room's end none is left (three rooms in a row, and after a
+        # frame map, whose own stay as the purgeable cache). Before, the room's stayed there.
+        out = self.run_world(['roomfree'], placed=True, room=True)[0]
+        self.assertIn('roomfree ok', out)
+        self.assertIn('roomfree: after room visit 3: 0 model blocks (0 bytes), 0 texture blocks (0 bytes)', out)
+
     def test_a_taken_room_placement_leaves_drawing_and_collision(self):
         # PICKUP-PLACED-58: a placed item the player takes from a CHIM room (chim_room.c ChimRoom_Hide): its efrags
         # go, it is no longer solid, and an Enable brings it back.

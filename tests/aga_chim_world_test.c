@@ -1854,6 +1854,42 @@ static void roomdoor(void){
     printf("roomdoor ok%c",10);
 }
 
+/* AREA-CHANGE-MEMORY-64 (the area change rule): a room's loaded data is freed in full on leaving it; only an exterior's
+ * models and textures stay, unlocked, as the purgeable cache. With the automatic Fast RAM banks (persistent: a model or
+ * texture goes there first) the room's (doorroom, on the test world's store) are loaded into them; at the room's end
+ * none is left, through three visits in a row (a door from a room into a room of the same store) and after a frame
+ * map, whose own stay (autoram). Fails on the engine before: a room's models and textures stayed in the persistent
+ * banks after its end (only a store change, town to room, dropped them). */
+static void roomfree(void){
+    chim_zone_stats_t s;int k,ticks;
+    chim_fast_avail=fake_avail;chim_fast_alloc=fake_alloc;chim_fast_free=fake_free;
+    fake_machine(128,64,51);
+    reset_engine();Chim_Init();memory_start();
+    ChimZone_Stats(&s);assert(s.banks==2);
+    for(k=0;k<3;k++){
+        begin_map(room_map);assert(ChimRoom_Active());frame_at(64,64,40);
+        ChimZone_Stats(&s);assert(s.kind_blocks[CHIM_KIND_MODEL]>0);       /* the room's models, loaded */
+        end_map();
+        ChimZone_Stats(&s);
+        printf("roomfree: after room visit %d: %d model blocks (%lu bytes), %d texture blocks (%lu bytes)\n",k+1,
+               s.kind_blocks[CHIM_KIND_MODEL],s.kind_bytes[CHIM_KIND_MODEL],s.kind_blocks[CHIM_KIND_TEXTURE],
+               s.kind_bytes[CHIM_KIND_TEXTURE]);
+        assert(!s.kind_blocks[CHIM_KIND_MODEL] && !s.kind_blocks[CHIM_KIND_TEXTURE]);
+        assert(s.banks==2);                                                 /* the banks stay: only their contents go */
+    }
+    /* an exterior frame map's stay as the purgeable cache */
+    begin_map(frame_map);for(ticks=0;ticks<5;ticks++)frame_at(64,64,40);end_map();
+    ChimZone_Stats(&s);
+    printf("roomfree: after the frame map: %d model blocks, %d texture blocks\n",s.kind_blocks[CHIM_KIND_MODEL],
+           s.kind_blocks[CHIM_KIND_TEXTURE]);
+    assert(s.kind_blocks[CHIM_KIND_MODEL]>0);
+    /* and the room after it: at its end nothing of either is kept */
+    begin_map(room_map);assert(ChimRoom_Active());frame_at(64,64,40);end_map();
+    ChimZone_Stats(&s);assert(!s.kind_blocks[CHIM_KIND_MODEL] && !s.kind_blocks[CHIM_KIND_TEXTURE]);
+    chim_fast_avail=NULL;chim_fast_alloc=NULL;chim_fast_free=NULL;
+    printf("roomfree ok\n");
+}
+
 /* ROOM-FIRST-LOAD-SLOW-67: a room's load opens the files of the index's file table it reads (here the test world's
  * sector files). Each open used to measure the file's length by a seek to its end, which walks the file's whole
  * extension chain on FFS (about 1,850 blocks for a 66 MB pack of the interiors store; 23 opens in Akulakhan's Chamber's
@@ -3119,6 +3155,7 @@ int main(int argc,char **argv){
     else if(!strcmp(argv[1],"story"))story();
     else if(!strcmp(argv[1],"door"))door();
     else if(!strcmp(argv[1],"roomdoor"))roomdoor();
+    else if(!strcmp(argv[1],"roomfree"))roomfree();
     else if(!strcmp(argv[1],"packopen"))packopen();
     else if(!strcmp(argv[1],"roomhandles"))roomhandles();
     else if(!strcmp(argv[1],"roomtake"))roomtake();

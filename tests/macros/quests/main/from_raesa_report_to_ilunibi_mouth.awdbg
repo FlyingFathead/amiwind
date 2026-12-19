@@ -1,33 +1,58 @@
 #% macro 1
-#% what: From the waypoint save raesa_report: to Gnaar Mok, its scout asked about Ilunibi (the journal holds at 10), the cave's door on Khartag Point used, kept over ilunibi_mouth
+#% what: From the save raesa_report: Restore Health bought in the Ald-ruhn Temple, to Gnaar Mok, its scout asked about Ilunibi (the journal at 10), the cave's door used, kept over ilunibi_mouth
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: waypoint
 #% start: save raesa_report from quests/main/from_sixth_house_orders_to_raesa_report
-#% place: map rib1fd0c30b5 interior base cell "Buckmoth Legion Fort, Interior" local 1.3 503.9 -121.0 ref 352879 object "raesa pullia"
-#% place: map ri1a7d76a4ea interior base cell "Gnaar Mok, Druegh-jigger's Rest" local 4052.1 4242.9 14487.8 ref 113180 object "balan"
-#% place: map rie27652d0e2 interior base cell "Ilunibi, Carcass of the Saint" local 3968.0 6048.0 1600.0 ref 380125 object "door_cavern_doors10"
+#% place: map rib1fd0c30b5 interior base cell "Buckmoth Legion Fort, Interior" local 0.3 126.0 -30.2 ref 352879 object "raesa pullia"
+#% place: map vf0877 exterior base cell "-2,6" region "Ashlands Region" global -8315.3 55148.1 2849.4 ref 182778 object ex_velothi_loaddoor_01
+#% place: map ri0459bdc228 interior base cell "Ald-ruhn, Temple" local 1038.9 956.6 3750.2 ref 259847 object "folvys andalor"
+#% place: map ri0459bdc228 interior base cell "Ald-ruhn, Temple" local 1153.6 864.0 3686.6 ref 259849 object "lloros sarano"
+#% place: map vf0801 exterior base cell "-3,6" region "Ashlands Region" global -17654.6 54770.1 2774.7 ref 8161 object "navam veran"
+#% place: map vf0271 exterior base cell "-9,17" region "West Gash Region" global -69561.2 142137.6 94.0 ref 470782 object "talmeni drethan"
+#% place: map vf0322 exterior base cell "-8,3" region "Bitter Coast Region" global -60666.6 27532.8 439.3 ref 67931 object Ex_De_Shack_Door
+#% place: map ri1a7d76a4ea interior base cell "Gnaar Mok, Druegh-jigger's Rest" local 1013.0 1060.7 3622.0 ref 113180 object "balan"
+#% place: map rie27652d0e2 interior base cell "Ilunibi, Carcass of the Saint" local 976.5 1550.5 400.0 ref 380125 object "door_cavern_doors10"
 #% expect: map rie27652d0e2; journal A2_2_6thHouse = 10; health > 0
-#% budget: 2400
-#% last-pass: unrecorded
+#% budget: 9000
+#% last-pass: v0.0.75-dev2 e1f5daf21 2026-12-18 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf
 #% saves: ilunibi_mouth
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 20 (Morrowind.esm, quest A2_2_6thHouse holds at 10). It
 # starts from the save raesa_report that quests/main/from_sixth_house_orders_to_raesa_report leaves (the harness loads
-# it first: tests/macros/README.md, "Running one"). The stages: start (seg_from_raesa_report); gnaarmok and scout
-# (seg_gnaar_mok_scout: one leg to Balan the scout in Gnaar Mok, a declared teleport, and the topic Ilunibi, whose
-# answer marks Khartag Point on the map and sets no index); ilunibi (seg_ilunibi_entrance: the cave's door outside, a
-# declared teleport, then used, into the Carcass of the Saint); mouthkept (seg_kept_ilunibi_mouth: the journal over a
-# quicksave and its load, the waypoint save ilunibi_mouth). tools/quest_ladder.py has it in QUESTS.
+# it first: tests/macros/README.md, "Running one"). The stages: start (seg_from_raesa_report); fortout (the fort's door
+# out); templeroad (a run over the map border into Ald-ruhn to the Temple's door, then the door); healbuy and priestbuy
+# (seg_buy_temple_heal, buy stages, played since v0.0.75: the Cheap and Bargain Restore Health that Folvys Andalor's and
+# Lloros Sarano's records carry, fifteen potions, bought on their Barter pages for the caves of Ilunibi in rung 21);
+# templeout (the Temple's door back out, then a run over the map border to Ald-ruhn's silt strider); striderkhuul
+# (seg_strider_navam_to_khuul: Navam Veran's ride to Khuul, the gold read before and after); khuulport (a run through
+# Khuul to its dock); ship (seg_ship_talmeni_to_gnaar_mok: Talmeni Drethan's ship to Gnaar Mok, the gold read before and
+# after); gnaarmok (the door of Druegh-jigger's Rest, then Balan, walked) and scout (seg_gnaar_mok_scout: the topic
+# Ilunibi, whose answer marks Khartag Point on the map and sets no index); ilunibi (the shack's door out, a run over the
+# shallows to the cave's door on Khartag Point and the door used, seg_ilunibi_entrance: into the Carcass of the Saint);
+# mouthkept (seg_kept_ilunibi_mouth: the journal over a quicksave and its load, the waypoint save ilunibi_mouth).
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the way is played; up to v0.0.74 two teleported legs.
+# tools/quest_ladder.py has it in QUESTS.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_raesa_report
+call quests/main/seg_walked_door_leg fortout 1 1 352883 vf0876 "Buckmoth Legion Fort's door out, reference 352883" r20-fortout-leg1
+call quests/main/seg_logged_run_leg templeroad 1 2 182778 "north over the map border into Ald-ruhn to the Temple's door, reference 182778, cell -2,6" r20-templeroad-leg1
+call quests/main/seg_walked_door_leg templeroad 2 2 182778 ri0459bdc228 "the Temple's door used, reference 182778" r20-templeroad-leg2
+call quests/main/seg_buy_temple_heal
+call quests/main/seg_walked_door_leg templeout 1 2 260016 vf0877 "the Temple's door back out to Ald-ruhn, reference 260016" r20-templeout-leg1
+call quests/main/seg_logged_run_leg templeout 2 2 8161 "west over the map border to Ald-ruhn's silt strider and its caravaner Navam Veran, reference 8161, cell -3,6" r20-templeout-leg2
+call quests/main/seg_strider_navam_to_khuul
+call quests/main/seg_logged_run_leg khuulport 1 1 470782 "through Khuul to its dock and the shipmaster Talmeni Drethan, reference 470782, cell -9,17" r20-khuulport-leg1
+call quests/main/seg_ship_talmeni_to_gnaar_mok
+call quests/main/seg_walked_door_leg gnaarmok 1 2 67931 ri1a7d76a4ea "through Gnaar Mok to the door of Druegh-jigger's Rest, reference 67931" r20-gnaarmok-leg1
 call quests/main/seg_gnaar_mok_scout
+call quests/main/seg_walked_door_leg ilunibi 1 3 231834 vf0322 "Druegh-jigger's Rest's door out to Gnaar Mok, reference 231834" r20-ilunibi-leg1
 call quests/main/seg_ilunibi_entrance
 call quests/main/seg_kept_ilunibi_mouth
 call quests/main/seg_end

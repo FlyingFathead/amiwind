@@ -1,6 +1,8 @@
 # ROOM-AIM-ROWS-OUTDOORS-AFTER-COURTYARD-68: the opening journey's part A up to its step 3 (tests/sessions/journey_opening.txt,
 # the same lines), for a short check of the census office's back room after the courtyard and back. The model table
-# (mcache) is read in the courtyard and back in the room: the world model of each map and the table's size.
+# (mcache) is read in the courtyard and back in the room: the world model of each map and the table's size. One clip
+# (b-back-room-dagger) runs from the back room's table through the courtyard and back, with a still at each check (the
+# dagger before and after the take, the courtyard, the table after the return).
 part A
 wait 8
 cmd developer 1
@@ -171,14 +173,17 @@ walkto 76 232 15
 walkto 120 212 25
 walkto 145 205 20
 boxes
+rec b-back-room-dagger
 walkto 130 181 20
 face 129.9 177.2 66.8
 aimed 119577
 probe dagger_before aw_placed aim
+shot b1-back-room-dagger-before
 key e
 wait 3
 boxes
 probe dagger_taken aw_placed aim
+shot b2-back-room-dagger-taken
 expect has dagger_before 119577 Iron Dagger: at 130 177 67, edict 0 drawn 0 disabled 0
 expect has dagger_taken 119577 Iron Dagger: at 130 177 67, edict 0 drawn 0 disabled 1
 probe mc_room mcache
@@ -193,6 +198,7 @@ until loaded 60
 boxes
 probe away_map state map
 probe mc_away mcache
+shot b3-courtyard
 face 78 -175.5 66
 aimed 113864
 key e
@@ -205,5 +211,7 @@ walkto 150 205 20
 walkto 130 181 20
 face 129.9 177.2 66.8
 probe table_back aw_placed aim
+shot b4-back-room-dagger-still-taken
+recstop
 expect away_map != back_map
 expect has table_back 119577 Iron Dagger: at 130 177 67, edict 0 drawn 0 disabled 1

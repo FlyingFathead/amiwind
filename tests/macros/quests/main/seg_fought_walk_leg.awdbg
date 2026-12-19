@@ -1,0 +1,50 @@
+#% macro 1
+#% what: One leg on foot inside a dungeon to a placed thing that is not used (stage, leg, count, its reference, words, log name): the walk fights back, then walks again until it reports it reached
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% args: STAGE N OF REF WHAT LOG
+#% end
+# DBG-PLAYTHROUGH-73: call quests/main/seg_fought_walk_leg STAGE N OF REF "WHAT" LOG, a leg of a played road inside a
+# dungeon that ends at a placed thing the player walks past, not one he uses: a way point where the room's path grid
+# has a stretch with no points, so that it is two parts (Kogoruhn's Nabith Waterway, its west sewer:
+# quests/main/from_kogoruhn_key_to_shadow_shield). The engine plans a walk over the part of the grid the player stands
+# on, to its point nearest the target, then straight to it (engine/aga/src/aw_pathfind_rules.c AW_RoutePlan). So a
+# target on the far part, in line with the stretch, takes the walk along it, and the next leg plans from that far
+# part. The walk
+# fights back as quests/main/seg_walked_door_leg's does: started with dbg goto ... walk path (never a teleport), and
+# every 3 s, while someone fights the player, stopped, the attackers fought, and started again; the loop ends when dbg
+# goto status says nothing runs. Then the walk is made again until its done line says the target is reached (a fight
+# first), at most three times, so the leg fails by name where it cannot reach it. LOG names the leg's own console log
+# (dbg logtofile), and a still is taken there.
+echo ladder $1: leg $2 of $3, $5
+dbg logtofile $6
+dbg goto ref $4 walk path
+until line ": nothing runs" tries 99
+sleep 3
+if hostile
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg goto ref $4 walk path
+end
+dbg goto status
+end
+until line "goto: done: reached" tries 3
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref $4 walk path
+waitfor line "goto: done" timeout 600
+end
+dbg screenshot arrived
+assert health > 0

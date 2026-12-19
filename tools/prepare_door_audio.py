@@ -32,9 +32,15 @@ hinged-doors.txt (AWHD1, AW-20260928-12): every placed DOOR reference of Morrowi
                                                 door by its number in the game data (as the door's map carries it),
                                                 a container by its stable id (tools/ref_identity.py stable_ref), the
                                                 key its use-table row has (aw_inventory.c container_open)
-  O <reference> <faction 0|1> <owner ID>        door owners, ascending (LOCKPICK-OPEN-67): every locked or trapped
-                                                door with an owner (0, ANAM) or else an owning faction (1, CNAM),
-                                                the one a pick, a probe or Open trespasses against
+  O <reference> <faction 0|1> <owner ID>        door owners, ascending (LOCKPICK-OPEN-67): every door with an
+                                                owner (0, ANAM, not the player) or else an owning faction (1, CNAM),
+                                                locked, trapped or neither (a script or the Lock effect locks it in
+                                                play: DOOR-OWNER-OPEN-IN-DATA-NOT-CARRIED-75), the one a pick, a probe
+                                                or Open trespasses against
+  R <reference> <rank> <global or ->            after the O rows, ascending: an owner's faction rank asked of a
+                                                member (INDX above 0) and the global variable whose non-zero value
+                                                frees the door (BNAM: a rented room), for an owner with either
+                                                (OWNED-FACTION-RANK-GLOBAL-IGNORED-67, OpenMW 0.53 isOwned)
 flags: 1 locked (a lock level above 0 or a key: OpenMW components/esm3/cellref.cpp for content files), 2 key
 (KNAM), 4 trap (TNAM), 8 the DOOR record has a script. The census hall door keeps its story rule in the engine.
 """
@@ -306,16 +312,23 @@ def trap_catalogue(raw):
     return rows
 
 
-HINGED_OWNERS,HINGED_OWNER_POOL=256,2048   # aw_hinged_door.c HD_OWNERS, HD_OWNER_POOL
+HINGED_OWNERS,HINGED_OWNER_POOL,HINGED_OWNER_GLOBALS=256,2560,32   # aw_hinged_door.c HD_OWNERS, HD_OWNER_POOL, HD_GLOBALS
+HINGED_OWNER_ID,HINGED_GLOBAL_ID=32,31      # aw_hinged_door.c load(): an owner id up to 32, a global's name up to 31
 
 
 def door_owners(raw):
-    """LOCKPICK-OPEN-67: [(reference, faction, owner ID)] ascending of every placed DOOR reference (a load door or a
-    hinged one) that is locked (a lock level above 0 or a key) or trapped and has an owner (ANAM; FACTION 0) or else an
-    owning faction (CNAM; FACTION 1): whom picking its lock, probing its trap or casting Open on it trespasses against
-    (OpenMW 0.53 mwmechanics/mechanicsmanagerimp.cpp unlockAttempted and isOwned: the reference's owner, else its
-    faction). By the door's number in the game data, as its D, K and T rows. The masters' own count (Morrowind.esm with
-    the expansions merged): 99 references, 83 distinct owners, 1,092 bytes of IDs."""
+    """LOCKPICK-OPEN-67, DOOR-OWNER-OPEN-IN-DATA-NOT-CARRIED-75, OWNED-FACTION-RANK-GLOBAL-IGNORED-67: [(reference,
+    faction, owner ID, rank, global)] ascending of every placed DOOR reference (a load door or a hinged one) that has an
+    owner (ANAM, not the player; FACTION 0) or else an owning faction (CNAM; FACTION 1), locked, trapped or neither:
+    whom picking its lock, probing its trap or casting Open on it trespasses against (OpenMW 0.53
+    mwmechanics/mechanicsmanagerimp.cpp unlockAttempted and isOwned: the reference's owner, else its faction). A door the
+    data leave open counts too: a script's Lock and the Lock effect (the spells lock and fenrick's doorjam, the scroll of
+    Galm's Seal) lock it in play, and picking it then is the same trespass. RANK the faction rank the reference asks of a
+    member (INDX above 0; 0 asks membership alone: isOwned's found->second < getFactionRank()), GLOBAL the global
+    variable (BNAM, folded; '' none) whose non-zero value frees it (a rented room's door). By the door's number in the
+    game data, as its D, K and T rows. The masters' own count (Morrowind.esm with the expansions merged): 226 references
+    (105 locked or trapped, 121 neither), 1,825 bytes of owner IDs, 7 with a rank above 0, 14 with a global (2,076 bytes
+    with their names)."""
     doors=set();refs=[]
     for tag,_,payload in records(raw):
         if tag=='DOOR':
@@ -329,19 +342,38 @@ def door_owners(raw):
                 elif ref is None:continue
                 elif t=='NAME':ref['id']=string(data)
                 elif t=='FLTV':ref['lock']=struct.unpack('<i',data[:4])[0]
-                elif t in ('KNAM','TNAM','ANAM','CNAM'):ref[t]=string(data)
+                elif t=='INDX' and 'INDX' not in ref and len(data)>=4:ref['INDX']=struct.unpack('<i',data[:4])[0]
+                elif t in ('KNAM','TNAM','ANAM','CNAM','BNAM') and t not in ref:ref[t]=string(data)
                 elif t=='DELE':ref['deleted']=True
     out={}
     for ref in refs:
         if ref.get('deleted') or ref.get('id','').casefold() not in doors:continue
-        if not (ref['lock']>0 or ref.get('KNAM') or ref.get('TNAM')):continue
-        if ref.get('ANAM'):out[ref['number']]=(0,key_id(ref['ANAM'].casefold()))
-        elif ref.get('CNAM'):out[ref['number']]=(1,key_id(ref['CNAM'].casefold()))
+        npc,faction=ref.get('ANAM','').strip().casefold(),ref.get('CNAM','').strip().casefold()
+        if npc and npc!='player':owner=(0,owner_id(npc),0)
+        elif faction:owner=(1,owner_id(faction),max(0,min(255,ref.get('INDX') or 0)))
+        else:continue
+        out[ref['number']]=owner+(global_id(ref.get('BNAM','').strip().casefold()),)
     rows=[(n,)+out[n] for n in sorted(out)]
-    owners={o for _,_,o in rows}
-    if len(rows)>HINGED_OWNERS or sum(len(o)+1 for o in owners)>HINGED_OWNER_POOL:
-        raise ValueError('Door owner table exceeds the runtime bounds (%d rows, %d owners)' % (len(rows),len(owners)))
+    pool={o for _,_,o,_,_ in rows}|{g for *_,g in rows if g}
+    globals_=sum(1 for *_,g in rows if g)
+    if len(rows)>HINGED_OWNERS or sum(len(o)+1 for o in pool)>HINGED_OWNER_POOL or globals_>HINGED_OWNER_GLOBALS:
+        raise ValueError('Door owner table exceeds the runtime bounds (%d rows, %d bytes of ids, %d globals)'
+                         % (len(rows),sum(len(o)+1 for o in pool),globals_))
     return rows
+
+
+def owner_id(text):
+    """An owner's ID as the door table keeps it (at most HINGED_OWNER_ID characters, printable ASCII)."""
+    if not text or len(text)>HINGED_OWNER_ID or any(not 32<=ord(c)<127 for c in text):
+        raise ValueError('Unusable owner ID: %r' % text)
+    return text
+
+
+def global_id(text):
+    """A global variable's name as the R rows carry it ('' none): one word, printable, at most HINGED_GLOBAL_ID."""
+    if text and (len(text)>HINGED_GLOBAL_ID or any(not 33<=ord(c)<127 for c in text) or text=='-'):
+        raise ValueError('Unusable global variable name: %r' % text)
+    return text
 
 
 def key_id(text):
@@ -363,7 +395,8 @@ def safe_name(text):
 def hinged_text(bases,rows,sounds,sample,locks=(),key_used='',movers=(),traps=(),owners=()):
     """The AWHD1 table. sample(source) -> (path, seconds) converts (or reuses) one SOUN file; LOCKS and KEY_USED from
     door_locks() (K and U rows); MOVERS from mover_catalogue() (M rows); TRAPS from trap_catalogue() (T rows); OWNERS
-    from door_owners() (O rows)."""
+    from door_owners() (O rows, then an R row for each owner that asks a rank or names a global: OWNED-FACTION-RANK-
+    GLOBAL-IGNORED-67; a row of (reference, faction, owner) alone has neither)."""
     samples=[];index={}
     def w(identifier):
         if not identifier:return -1
@@ -391,7 +424,9 @@ def hinged_text(bases,rows,sounds,sample,locks=(),key_used='',movers=(),traps=()
     if key_used:lines.append('U '+key_used)
     lines+=['M %d' % r for r in sorted(movers)]
     lines+=['T %d %s' % (r,s) for r,s in sorted(traps)]
-    lines+=['O %d %d %s' % (r,f,o) for r,f,o in sorted(owners)]
+    owners=[tuple(o)+(0,'')[len(o)-3:] for o in sorted(owners)]
+    lines+=['O %d %d %s' % (r,f,o) for r,f,o,_,_ in owners]
+    lines+=['R %d %d %s' % (r,k,g or '-') for r,_,_,k,g in owners if k or g]
     return '\n'.join(lines)+'\n'
 
 
@@ -442,8 +477,9 @@ def prepare(data,scene,ffmpeg='ffmpeg'):
                        'with_key':sum(1 for k in locks if k['key'])},
             'movers':{'references':len(movers),'records':moved},
             'traps':{'references':len(traps),'spells':len({s.casefold() for _,s in traps})},
-            'owners':{'references':len(owners),'faction':sum(1 for _,f,_ in owners if f),
-                      'owners':len({o for _,_,o in owners})}}
+            'owners':{'references':len(owners),'faction':sum(1 for _,f,*_ in owners if f),
+                      'owners':len({o for _,_,o,*_ in owners}),'ranks':sum(1 for _,_,_,k,_ in owners if k),
+                      'globals':sum(1 for *_,g in owners if g)}}
     (scene/'door-audio.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8',newline='\n');return report
 
 

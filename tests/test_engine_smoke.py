@@ -2055,6 +2055,37 @@ class WalkerStepTests(unittest.TestCase):
             lines = self.run_sh(tmp, 'aimed 113833 2', clear)
         self.assertEqual(lines[-2:], ["log aimed 113833: the use key's focus row 164 (aw_placed aim), try 1", 'done'])
 
+    DOOR_AIM = ("rc(){ echo \"rc $1\"; [ \"$1\" = 'dbg door security' ] && : > $R/asked; :; }\n"
+                "sleep(){ N=$((N+1)); printf 'aw_placed aim: reach 48, 381 rows (outdoors), eye -94 381 91, aimed row -1\\n"
+                "aw_placed aim: the view ray meets no edict with a reference within the reach\\n"
+                "  166 D 113836 Seyda Neen, Tradehouse: at -121 394 84, edict 0 drawn 0 disabled 0, dist 28.5\\n"
+                "aw_placed aim: use goes to no actor; actor none box -1.0..-1.0, item -1.0, plant -1.0\\n"
+                "aw_placed aim: focus the load door; actor -1.0..-1.0, thing -1.0, load door 28.4, hinged door -1.0\\n"
+                "PINNED: entity 6 / frame bounds pick\\nsource ref: 128962\\n' >> $R/awctl/console.log; "
+                "[ -e $R/asked ] && printf 'Security: load door %s \"Tradehouse\": lock 70 (data 70)\\n' "
+                ">> $R/awctl/console.log; :; }\n")
+
+    @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
+    def test_aimed_takes_a_load_door_named_by_the_frames_focus(self):
+        # the v0.0.75-dev2 lockpicking journey at the tradehouse back door: no aimed row (a load door's focus is its use
+        # box), the crosshair's pick on a guard behind it, the focus line "the load door": dbg door security names it
+        with tempfile.TemporaryDirectory() as tmp:
+            lines = self.run_sh(tmp, 'aimed 113836 2', self.DOOR_AIM % 113836)
+        self.assertEqual(lines.count('rc dbg door security'), 1, lines)
+        self.assertEqual(lines[-2:], ["log aimed 113836: the frame's focus is the door, named by dbg door security, "
+                                      'try 1', 'done'])
+
+    @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
+    def test_aimed_refuses_a_load_door_focus_on_another_door(self):
+        # the focus is a load door, but dbg door security names another one: never accepted, the stop names it
+        with tempfile.TemporaryDirectory() as tmp:
+            lines = self.run_sh(tmp, 'aimed 113836 2', self.DOOR_AIM % 113973)
+        self.assertFalse([l for l in lines if l.startswith('log aimed 113836: the frame')], lines)
+        self.assertEqual(lines.count('rc dbg door security'), 13, lines)
+        self.assertEqual(lines[-2], 'shot aimed-missing-113836')
+        self.assertEqual(lines[-1], "finish FAIL aimed 113836: the frame's focus is the door 113973 (dbg door security), "
+                                    'not it, in 13 tries around pitch 1 yaw 0 (local 10 20 30)')
+
     @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
     def test_aimed_answers_a_message_box_first(self):
         # the v0.0.66-dev4 journey: the release's "Press J" notice was still up when E was pressed at the door; the box

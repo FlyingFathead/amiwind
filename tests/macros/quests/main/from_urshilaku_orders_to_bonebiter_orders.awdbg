@@ -1,34 +1,63 @@
 #% macro 1
-#% what: From the waypoint save urshilaku_orders: to the Urshilaku camp, Zabamund's permission bought with a tribute, Sul-Matuul's initiation rite and the way to the burial caverns, kept over bonebiter_orders
+#% what: From the save urshilaku_orders: two silt striders to Khuul with their fares, the run east to the Urshilaku camp, Zabamund's tribute, Sul-Matuul's initiation rite, kept over bonebiter_orders
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: waypoint
 #% start: save urshilaku_orders from quests/main/from_zainsubani_to_urshilaku_orders
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
-#% place: map ri46df5625c0 interior base cell "Urshilaku Camp, Zabamund's Yurt" local 43.5 601.4 -231.2 ref 130268 object "zabamund"
-#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 47.5 446.3 -191.9 ref 146607 object "sul-matuul"
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" local -186.7 -1501.0 274.3 global -21226.6 -18292.2 1097.3 ref 270749 object "selvil sareloth"
+#% place: map vf0801 exterior base cell "-3,6" region "Ashlands Region" global -17654.6 54770.1 2774.7 ref 8161 object "navam veran"
+#% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" global -27739.7 149349.3 796.2 ref 124319 object ex_ashl_door_02
+#% place: map ri46df5625c0 interior base cell "Urshilaku Camp, Zabamund's Yurt" local 10.9 150.3 -57.8 ref 130268 object "zabamund"
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 11.9 111.6 -48.0 ref 146607 object "sul-matuul"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -131.0 -186.6 -187.4 ref 67618 object "ajira"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 122.0 -419.0 -181.8 ref 67617 object "sharn gra-muzgob"
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local -432.9 -729.6 164.2 global -22211.6 -15206.2 656.9 ref 41148 object "hlaalu_loaddoor_ 02"
+#% place: map bmravirr interior base cell "Balmora, Ra'Virr: Trader" local -76.5 -88.3 3.8 ref 132059 object "ra'virr"
 #% expect: journal A2_1_MeetSulMatuul = 42; health > 0
-#% budget: 2400
+#% budget: 9000
 #% last-pass: v0.0.74 b4c5ce1 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
 #% saves: bonebiter_orders
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 15 (Morrowind.esm, quest A2_1_MeetSulMatuul, Meet
 # Sul-Matuul). It starts from the save urshilaku_orders that quests/main/from_zainsubani_to_urshilaku_orders leaves
 # (the harness loads it first: tests/macros/README.md, "Running one"). The stages: start (seg_from_urshilaku_orders);
-# zabamund and tribute (seg_zabamund_tribute: one leg to Zabamund in his yurt, a declared teleport, and the tribute of
-# 200 gold, A2_1_MeetSulMatuul 35); ashkhan, three legs walked: out of Zabamund's yurt by its door 130229
+# portroad and strider (seg_strider_to_aldruhn: out of Caius's house and across Balmora to the silt strider, walked,
+# then the ride to Ald-ruhn with its fare paid, the gold read before and after); navamroad and striderkhuul
+# (seg_strider_navam_to_khuul: to Ald-ruhn's caravaner Navam Veran, walked, then the ride to Khuul, the gold read before
+# and after); zabamund (seg_khuul_to_camp: a run east from Khuul over the map borders to the camp and in by Zabamund's
+# yurt door; seg_zabamund_tribute: him, walked) and tribute (the tribute of 200 gold, A2_1_MeetSulMatuul 35); ashkhan,
+# three legs walked: out of Zabamund's yurt by its door 130229
 # (seg_urshilaku_door_out, the camp's exterior cell -4,18), across the camp to the Ashkhan's yurt and in by its door
 # 124311 (seg_walked_door_leg), and to Sul-Matuul inside; rite and caverns (seg_sul_matuul_rite: his initiation rite,
 # 40, and the way to the burial caverns, 42); ritekept (seg_kept_rite: the journal over a quicksave and its load, the
-# waypoint save bonebiter_orders). tools/quest_ladder.py has it in QUESTS.
+# waypoint save bonebiter_orders). MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the way is played, as the game's
+# own directions give it ("many footsteps east of the village of Khuul"); up to v0.0.74 one teleported leg from Balmora.
+# Since v0.0.75 also: guildroad, ajirabuy and sharnbuy (the Restore Agility for rung 16, seg_buy_guild_agility);
+# traderoad (out of the Guild of Mages and down the street in by Ra'Virr's lower door 41148, walked) and gearsale
+# (seg_sell_ravirr_gear: the thugs' gear of rung 10 and the things no later rung uses sold to him, the gold the
+# ledger lacked for rungs 16 and 18); portroad leaves by his own door 131950.
+# tools/quest_ladder.py has it in QUESTS.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_urshilaku_orders
+call quests/main/seg_walked_door_leg guildroad 1 2 57327 balmora "the door out of the house of Caius Cosades, reference 57327" r15-guildroad-leg1
+call quests/main/seg_walked_door_leg guildroad 2 2 41147 bmmages "across Balmora to the Guild of Mages' lower door, reference 41147, cell -3,-2" r15-guildroad-leg2
+call quests/main/seg_buy_guild_agility
+call quests/main/seg_walked_door_leg traderoad 1 2 41910 balmora "the Guild of Mages' door back out to the street, reference 41910" r15-traderoad-leg1
+call quests/main/seg_walked_door_leg traderoad 2 2 41148 bmravirr "down the street to Ra'Virr's lower door, reference 41148, cell -3,-2" r15-traderoad-leg2
+call quests/main/seg_sell_ravirr_gear
+call quests/main/seg_walked_door_leg portroad 1 2 131950 balmora "Ra'Virr's lower door back out to the street, reference 131950" r15-portroad-leg1
+call quests/main/seg_logged_walk_leg portroad 2 2 270749 "across Balmora to the silt strider's caravaner Selvil Sareloth, reference 270749, cell -3,-3" r15-portroad-leg2
+call quests/main/seg_ride_selvil_to_aldruhn
+call quests/main/seg_logged_walk_leg navamroad 1 1 8161 "Ald-ruhn's silt strider port to its caravaner Navam Veran, reference 8161, cell -3,6" r15-navamroad-leg1
+call quests/main/seg_strider_navam_to_khuul
+call quests/main/seg_khuul_to_camp
 call quests/main/seg_zabamund_tribute
 call quests/main/seg_urshilaku_door_out ashkhan 1 3 130229 "Zabamund's yurt's door out to the camp, reference 130229" r15-ashkhan-leg1
 call quests/main/seg_walked_door_leg ashkhan 2 3 124311 ridb50846d67 "across the camp to the Ashkhan's yurt's door, reference 124311" r15-ashkhan-leg2

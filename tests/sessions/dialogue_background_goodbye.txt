@@ -22,6 +22,13 @@ wait 60
 # loaded: to Balmora, where its speakers stand. God mode after the census: the New Game reset of dbg aw
 # hors turns it off again (aw_debug.c godmode_reset)
 cmd dbg god on
+# Background is no topic a new character knows: the start topics are those the census captain's answers add
+# (tools/dialogue_lut.py start_topics, read from Morrowind.esm), and on the v0.0.75-dev1 image none of the three
+# speakers listed it, so "topic Background" found nothing. It is taught here as a script's AddTopic teaches it (the
+# console's addtopic answers "addtopic background: known."), so each speaker's own Background answer is asked.
+mark
+cmd addtopic background
+saw 10 background: known.
 cmd dbg tp balmora
 until loaded 90
 state map

@@ -12,6 +12,8 @@
 #include "aw_aimpoint.h"   /* the one aim point (AIM-LEVEL-WALK-CENTRE-MASS-74) */
 /* mathlib.c's FPU-safe arc tangent: libm's atan2 reaches instructions a 68040 does not implement */
 double Q_atan2(double y,double x);
+/* ... and its sine and cosine of degrees (no libm trigonometry, the same reason) */
+void Q_SinCosDeg(float degrees,float *s,float *c);
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
 #endif
@@ -22,7 +24,7 @@ static int same_word(const char *a,const char *b){
     for(;*a && *b;a++,b++)if(lower((unsigned char)*a)!=lower((unsigned char)*b))return 0;
     return !*a && !*b;
 }
-static const char *const hows[AW_IX_HOWS]={"walk","run","tp","auto"};
+static const char *const hows[AW_IX_HOWS]={"walk","run","tp","auto","fly"};
 const char *AW_InteractHowName(int how){return how>=0 && how<AW_IX_HOWS?hows[how]:"?";}
 static int how_word(const char *w){
     int i;
@@ -82,7 +84,8 @@ int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out){
         if((h=how_word(argv[i]))<0 || way)return 0;   /* a second number, a word that is no way, a second way */
         out->how=h;way=1;
     }
-    return !(out->path && out->how==AW_IX_TP);         /* a teleport walks no route */
+    /* a teleport walks no route; a flight is in the air, the path grid on the ground (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75) */
+    return !(out->path && (out->how==AW_IX_TP || out->how==AW_IX_FLY));
 }
 
 /* ---- the reference ---- */
@@ -156,12 +159,75 @@ float AW_InteractView(const float eye[3],const float at[3],float *yaw,float *pit
 void AW_InteractWalkStart(aw_ix_walk_t *w,double now){
     w->started=w->best_at=now;w->best=0;w->judged=0;
 }
-int AW_InteractWalkJudge(aw_ix_walk_t *w,float distance,float stop,int clear,double now){
+int AW_InteractJudge(aw_ix_walk_t *w,float distance,float stop,int clear,double now,double limit){
     if(distance<=stop && clear)return AW_IX_ARRIVED;
     if(!w->judged || distance<w->best-AW_IX_STALL_GAIN){w->best=distance;w->best_at=now;w->judged=1;}
-    if(now-w->started>=AW_IX_WALK_SECONDS)return AW_IX_TOO_LONG;
+    if(now-w->started>=limit)return AW_IX_TOO_LONG;
     if(now-w->best_at>=AW_IX_STALL_SECONDS)return AW_IX_STALLED;
     return AW_IX_GOING;
+}
+int AW_InteractWalkJudge(aw_ix_walk_t *w,float distance,float stop,int clear,double now){
+    return AW_InteractJudge(w,distance,stop,clear,now,AW_IX_WALK_SECONDS);
+}
+
+/* ---- the flight (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, aw_interact.h) ---- */
+int AW_InteractFlyTilt(const float from[3],const float to[3]){
+    float dx=to[0]-from[0],dy=to[1]-from[1],dz=to[2]-from[2],flat=(float)sqrt(dx*dx+dy*dy);
+    if(dz>0)return dz<=flat*AW_IX_FLY_UP_TAN;
+    return -dz<=flat*AW_IX_FLY_DOWN_TAN;
+}
+int AW_InteractFlyRoute(const float eye[3],const float aim[3],float stop,int k,float legs[AW_IX_FLY_LEGS][3]){
+    /* the ways round the aim point in steps of 45 degrees from the way back to the player: 0, +1, -1, +2, ... 4; their
+     * cosines and sines (no trigonometry call: mathlib.c's FPU-safe rule) */
+    static const float turn_cos[AW_IX_FLY_TURNS]={1,.70710678f,.70710678f,0,0,-.70710678f,-.70710678f,-1};
+    static const float turn_sin[AW_IX_FLY_TURNS]={0,.70710678f,-.70710678f,1,-1,.70710678f,-.70710678f,0};
+    static const float radius[AW_IX_FLY_RADII]={2,4,8};
+    float ux,uy,len,r,c,s;int t,i,h;
+    if(k<0 || k>=AW_IX_FLY_ROUTES || !eye || !aim || !legs)return 0;
+    if(k==0){legs[0][0]=aim[0];legs[0][1]=aim[1];legs[0][2]=aim[2];return 1;}
+    k--;
+    t=k%AW_IX_FLY_TURNS;i=(k/AW_IX_FLY_TURNS)%AW_IX_FLY_RADII;h=k/(AW_IX_FLY_TURNS*AW_IX_FLY_RADII);
+    ux=eye[0]-aim[0];uy=eye[1]-aim[1];len=(float)sqrt(ux*ux+uy*uy);
+    if(len<0.01f){ux=1;uy=0;}else{ux/=len;uy/=len;}   /* right under or over it: east first */
+    c=turn_cos[t];s=turn_sin[t];
+    r=radius[i]*(stop>8?stop:8);
+    legs[0][0]=aim[0]+(ux*c-uy*s)*r;legs[0][1]=aim[1]+(ux*s+uy*c)*r;legs[0][2]=aim[2]+(h?(stop>8?stop:8):0);
+    legs[1][0]=aim[0];legs[1][1]=aim[1];legs[1][2]=aim[2];
+    return 2;
+}
+int AW_InteractFlyRouteWords(const float legs[AW_IX_FLY_LEGS][3],int count,const float aim[3],char *out,int size){
+    float dx,dy;int n;
+    if(!out || size<1)return 0;
+    if(count<2 || !legs || !aim)n=snprintf(out,(size_t)size,"straight");
+    else{
+        dx=legs[0][0]-aim[0];dy=legs[0][1]-aim[1];
+        n=snprintf(out,(size_t)size,"up and across by local %ld %ld %ld, %ld from it, %ld above it",(long)legs[0][0],
+                   (long)legs[0][1],(long)legs[0][2],(long)(sqrt(dx*dx+dy*dy)+.5),(long)(legs[0][2]-aim[2]));
+    }
+    return n<0?0:n>=size?size-1:n;
+}
+float AW_InteractFlyLegReach(float speed,float frame){
+    float step=speed*frame*2;
+    return step>8?step:8;
+}
+int AW_InteractLongWalkJudge(aw_ix_walk_t *w,float distance,float stop,int clear,double now){
+    int verdict=AW_InteractWalkJudge(w,distance,stop,clear,now);
+    if(verdict!=AW_IX_TOO_LONG)return verdict;
+    if(now-w->best_at>=AW_IX_STALL_SECONDS)return AW_IX_STALLED;
+    w->started=now;
+    return AW_IX_GOING;
+}
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (aw_interact.h): a target on another map of the open world is walked to by every
+ * way but tp; a room's, or one the player would have to come out of a room for, only by the teleport auto declares */
+int AW_InteractFarWay(int how,int exterior,int outdoors){
+    if(how==AW_IX_TP)return AW_IX_FAR_TP;
+    if(exterior && outdoors && (how==AW_IX_WALK || how==AW_IX_RUN || how==AW_IX_AUTO))return AW_IX_FAR_WALK;
+    return how==AW_IX_AUTO?AW_IX_FAR_TP:AW_IX_FAR_FAIL;
+}
+int AW_InteractCrossVerdict(int outdoors,float moved){
+    if(!outdoors)return AW_IX_CROSS_ROOM;
+    if(!(moved>=0) || moved>AW_IX_CROSS_MOVED)return AW_IX_CROSS_AWAY;
+    return AW_IX_CROSS_ON;
 }
 /* INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74 (aw_interact.h): the good places on the level lie between LEAST (nearer, the
  * view tilts past its limit) and MOST (further, the reach or the stop is passed) from the aim point */
@@ -183,6 +249,24 @@ int AW_InteractStand(float flat,float half,float dz,float reach,float stop){
 int AW_InteractStandBand(float half,float dz,float reach,float stop,float *least,float *most){
     stand_band(half,dz,reach,stop,least,most);
     return *most>=*least;
+}
+/* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75 (aw_interact.h) */
+float AW_InteractUseReach(int being,int door,float activate){
+    return being?AW_IX_TALK_REACH:door?AW_IX_DOOR_REACH:activate;
+}
+int AW_InteractStallUse(int verdict,float distance,float reach,int focus){
+    return verdict==AW_IX_STALLED && focus && distance>=0 && distance<=reach;
+}
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (aw_interact.h) */
+int AW_InteractPlanGoal(int door_box,const float placed[3],const float lo[3],const float hi[3],float goal[3]){
+    float at[3];
+    if(!door_box || !lo || !hi || hi[0]<lo[0] || hi[1]<lo[1] || hi[2]<lo[2]){
+        if(goal!=placed){goal[0]=placed[0];goal[1]=placed[1];goal[2]=placed[2];}
+        return 0;
+    }
+    at[0]=(lo[0]+hi[0])*.5f;at[1]=(lo[1]+hi[1])*.5f;at[2]=lo[2];
+    goal[0]=at[0];goal[1]=at[1];goal[2]=at[2];
+    return 1;
 }
 /* LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74 (aw_interact.h) */
 static const char *const aim_try_names[AW_IX_AIM_TRIES]={"middle","side facing the eye","near corner","other near side",
@@ -388,6 +472,10 @@ int AW_InteractScreen(const char *name){
     if(!strcmp(name,"messagebox"))return AW_IX_SCREEN_MESSAGEBOX;
     return AW_IX_SCREEN_OTHER;
 }
+/* OPENING-PLAYED-FROM-RESTART-75: the walk holds for a script's message box only (aw_interact.h) */
+int AW_InteractBoxHold(int walking,int screen,int same_scene,int alive){
+    return walking && screen==AW_IX_SCREEN_MESSAGEBOX && same_scene && alive;
+}
 unsigned long AW_InteractHash(const char *text){
     unsigned long h=2166136261ul;
     for(;text && *text;text++){h^=(unsigned char)*text;h=(h*16777619ul)&0xFFFFFFFFul;}
@@ -490,4 +578,57 @@ int AW_InteractFinal(unsigned bits){
 }
 double AW_InteractWatchStep(double seconds){
     return seconds>AW_IX_FRAME_CAP?AW_IX_FRAME_CAP:seconds>0?seconds:0;
+}
+/* DBG-INTERACT-MOVED-ACTOR-HOME-PLACEMENT-75 (aw_interact.h): a being a script moved is sought where its row puts it */
+int AW_InteractMovedTarget(int being,int moved,long room,long here,int alive){
+    if(!being || !moved)return AW_IX_MOVED_NO;
+    if(room!=here)return AW_IX_MOVED_AWAY;
+    return alive?AW_IX_MOVED_HERE:AW_IX_MOVED_GONE;
+}
+/* ---- a hinged door in the walk's way (DBG-GOTO-HINGED-DOOR-NAMED-MAP-74, aw_interact.h) ---- */
+int AW_InteractDoorFirst(float door_at,float trace_at){return door_at<=trace_at+AW_IX_WAYDOOR_FIRST;}
+int AW_InteractDoorNext(float amount,int dir,int passes,int trapped,int uses){
+    if(dir>0)return AW_IX_WAYDOOR_WAIT;
+    if(!dir && amount>=AW_IX_WAYDOOR_OPEN)return AW_IX_WAYDOOR_PASS;
+    if(uses>=AW_IX_WAYDOOR_USES)return AW_IX_WAYDOOR_TRIED;
+    if(!passes)return AW_IX_WAYDOOR_LOCKED;
+    if(trapped)return AW_IX_WAYDOOR_TRAPPED;
+    return AW_IX_WAYDOOR_USE;
+}
+int AW_InteractDoorAim(int k,float *turn,float *tilt){
+    static const signed char aims[AW_IX_WAYDOOR_AIMS][2]={{0,0},{15,0},{-15,0},{0,10},{30,0},{-30,0},{15,10},
+                                                          {-15,10},{0,-10},{45,0},{-45,0},{0,20}};
+    if(k<0 || k>=AW_IX_WAYDOOR_AIMS)return 0;
+    *turn=aims[k][0];*tilt=aims[k][1];
+    return 1;
+}
+/* OPENING-PLAYED-FROM-RESTART-75 (aw_interact.h) */
+int AW_InteractHingedTries(int door,int measured,int hinged){
+    return door && !measured && hinged?AW_IX_WAYDOOR_AIMS:0;
+}
+int AW_InteractHingedAim(int k,const float eye[3],const float placed[3],float at[3]){
+    float turn,tilt,dx=placed[0]-eye[0],dy=placed[1]-eye[1],flat=(float)sqrt(dx*dx+dy*dy),yaw,s,c,ts,tc;
+    if(!AW_InteractDoorAim(k,&turn,&tilt))return 0;
+    yaw=flat>=0.01f?(float)(Q_atan2(dy,dx)*180/M_PI):0;
+    if(flat<AW_IX_HINGED_NEAR)flat=AW_IX_HINGED_NEAR;
+    Q_SinCosDeg(yaw+turn,&s,&c);Q_SinCosDeg(tilt,&ts,&tc);
+    at[0]=eye[0]+c*flat;at[1]=eye[1]+s*flat;
+    at[2]=eye[2]-(tc>0.01f?ts/tc:0)*flat;                  /* tilt + down: the view's own pitch */
+    return 1;
+}
+int AW_InteractDoorWords(const aw_ix_door_t *d,char *out,int size){
+    char pose[48],lock[160];int n;
+    if(size<=0)return 0;
+    if(d->dir)snprintf(pose,sizeof(pose),"%s, %d of 90 degrees open",d->dir>0?"opening":"closing",(int)d->amount);
+    else if(d->amount>=AW_IX_WAYDOOR_OPEN)snprintf(pose,sizeof(pose),"open");
+    else if(d->amount>0)snprintf(pose,sizeof(pose),"%d of 90 degrees open",(int)d->amount);
+    else snprintf(pose,sizeof(pose),"shut");
+    if(!d->locked)snprintf(lock,sizeof(lock),"not locked");
+    else if(d->story_lock)snprintf(lock,sizeof(lock),"locked by the story");
+    else if(d->key && d->key[0])snprintf(lock,sizeof(lock),"locked: lock %d, its key %.64s, %s",d->level,d->key,
+                                         d->key_carried?"carried":"not carried");
+    else snprintf(lock,sizeof(lock),"locked: lock %d, no key",d->level);
+    n=snprintf(out,(size_t)size,"the hinged door %s (reference %lu), %s, %s%s%s",d->name && d->name[0]?d->name:"Door",
+               d->reference,pose,lock,d->trap && d->trap[0]?", trapped: ":"",d->trap && d->trap[0]?d->trap:"");
+    return n<0?0:n>=size?size-1:n;
 }

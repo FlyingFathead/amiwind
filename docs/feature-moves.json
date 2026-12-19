@@ -1776,6 +1776,19 @@
    "at": "2026-12-10 21:41 UTC",
    "by": "developer",
    "page": "docs/ANIMKIT.md"
+  },
+  {
+   "row": "keys-tools",
+   "what": "The use key on a lock it does not open readies a lockpick the player carries (a short list to choose from when several kinds are carried, the best first), or says that none is carried.",
+   "compared": "The use key on a locked door or container only plays the locked sound; a lockpick is readied from the inventory.",
+   "evidence": {
+    "test": "tests/aga_security_glue_test.c"
+   },
+   "since": "v0.0.75",
+   "version": "v0.0.75-dev4",
+   "at": "2026-12-18 19:35 UTC",
+   "by": "developer",
+   "page": "docs/INVENTORY.md"
   }
  ]
 }

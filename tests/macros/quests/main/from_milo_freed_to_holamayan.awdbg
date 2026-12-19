@@ -2,17 +2,20 @@
 #% what: From milo_freed: Blatta Hateria asked to go fishing, her boat to Holamayan by her Travel service, Vevrana Aryon at its dock (A2_4_MiloGone 22), rests until dawn, in as the portal opens
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, DBG-TRAVEL-SERVICE-75
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: waypoint
 #% start: save milo_freed from quests/main/from_ministry_key_to_milo_freed
 #% place: map vivec_city exterior base cell "2,-13" local 4186.1 5180.9 86.3 global 20570.1 -101315.1 86.3 ref 294907 object "blatta hateria"
 #% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" local 4675.5 4994.5 99.3 global 160323.5 -35965.5 99.3 ref 295992 object "vevrana aryon"
+#% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" global 156686.2 -35029.4 26.7 ref 185922 object flora_saltrice_01
+#% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" global 158038.4 -31560.9 1717.8 ref 288336 object flora_stoneflower_01
+#% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" global 158952.6 -31630.3 2077.7 ref 185901 object flora_kreshweed_01
 #% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" local 3457.8 2469.7 2077.2 global 159105.8 -30298.3 2077.2 ref 185886 object ex_velothi_loaddoor_01
 #% place: map ri2b39324e8f interior base cell "Holamayan Monastery" local 21.0 -605.0 -423.0
 #% expect: map ri2b39324e8f; journal A2_4_MiloGone = 22; journal A2_4_Milo_hola_go = 1; health > 0
-#% budget: 4200
+#% budget: 9000
 #% last-pass: unrecorded
 #% saves: holamayan
 #% end
@@ -20,14 +23,17 @@
 # A2_4_MiloGone 22, Mehra Milo and the Lost Prophecies). It starts from the save milo_freed that
 # quests/main/from_ministry_key_to_milo_freed leaves, at the Imperial cult's marker in Ebonheart (the harness loads it
 # first: tests/macros/README.md, "Running one"). The stages: start (seg_from_milo_freed); docks and blatta
-# (seg_blatta_fishing: the declared teleport fallback to Blatta Hateria on the East Docks, then her words with the
+# (seg_blatta_fishing: Blatta Hateria on the East Docks walked to, off Ebonheart's path grid where it is not joined to
+# the docks', the last stretch straight; then her words with the
 # player who wants to go fishing, A2_4_Milo_hola_go 1); boat (seg_blatta_boat: her Travel service, the travel menu's own
-# row, fare, hours and arrival at Holamayan's dock, a service step and no shortcut); vevrana (seg_vevrana_dock: her
-# greeting, A2_4_MiloGone 22, the portal opens only at dusk and dawn); path (seg_holamayan_path: up to the head of the
-# path at the portal, the declared teleport fallback: the island has no path grid); twilight (seg_twilight_rest: rests
+# row, fare, hours and arrival at Holamayan's dock, a service step and no shortcut); vevrana (seg_vevrana_dock: she
+# is walked to, her greeting, A2_4_MiloGone 22, the portal opens only at dusk and dawn); path (seg_holamayan_path: up to the head of the
+# path below the portal's shield in three legs by the run key, along the water to the west shore, up the slope over
+# the map border into cell 19,-4, on to the plateau's edge; the island has no path grid); twilight (seg_twilight_rest: rests
 # by the rest window's own rules until the hour before dawn, then the clock to dawn, the shield turning open); portal
-# (the portal's door used as it stands open); holakept (seg_kept_holamayan: the journal over a quicksave and its load,
-# the waypoint save holamayan). A level-up the rests open is played (seg_levelup_due), not stopped on.
+# (the portal's door walked to and used as it stands open); holakept (seg_kept_holamayan: the journal over a quicksave and its load,
+# the waypoint save holamayan). A level-up the rests open is played (seg_levelup_due), not stopped on. No teleport and
+# no item handed over since v0.0.75 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): every leg walked or run, the boat ridden.
 # tools/quest_ladder.py has it in QUESTS.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest

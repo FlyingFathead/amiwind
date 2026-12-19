@@ -3,9 +3,9 @@
 #% feature: quest-main
 #% register: none
 #% todo: NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, DBG-PLAYTHROUGH-73
-#% kind: forced-target
+#% kind: full-gameplay
 #% level: A
-#% shortcuts: force-target
+#% shortcuts: none
 #% start: in-play
 #% place: map vpi011 interior base cell "Vivec, Library of Vivec" local 39 122 -15 facing 270 tilt 11 ref 294923 object "mehra milo"
 #% expect: in-play

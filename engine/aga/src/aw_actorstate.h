@@ -236,6 +236,13 @@ int AW_ActorRemoveItem(aw_actor_t *a,int item,int count);         /* removes up 
 /* The same for a copy the player takes by choice (a merchant's ware, a companion's share): spare copies before worn
  * ones (MWSCRIPT-ADDITEM-NO-EQUIP-68, below at AW_ActorWearsItem) */
 int AW_ActorRemoveSpare(aw_actor_t *a,int item,int count);
+/* TRANSACTIONS-AS-ORIGINAL-75: 1 when A's record lists ITEM with a restocking count (a negative count in the
+ * original's list, AWI_INV_RESTOCKS): a merchant's restocking ware is never used up by a purchase (OpenMW 0.53
+ * mwgui/containeritemmodel.cpp removeItem 133-138) */
+int AW_ActorItemRestocks(const aw_actor_t *a,int item);
+/* TRANSACTIONS-AS-ORIGINAL-75: GOLD (above 0) into A's own things, beside its barter gold (a bribe it took: OpenMW 0.53
+ * mwdialogue/dialoguemanagerimp.cpp persuade 549-563, the actor's container); 0 when its change list is full */
+int AW_ActorGiveGold(aw_actor_t *a,int gold);
 int AW_ActorEquipped(const aw_actor_t *a,int entry);              /* 1: base entry ENTRY is worn or held */
 /* 1 when a worn or held entry of A's base list is the AITM row ITEM, still carried (HasItemEquipped, v0.0.63); and
  * (v0.0.74) a bound item A carries, which then holds its slot instead of its own entry there (AW_ActorBoundSlots) */
@@ -526,6 +533,38 @@ int AW_SoldAdd(uint32_t reference,const char *id,int delta);
 int AW_SoldForget(uint32_t reference);
 int AW_SoldExport(unsigned char *out,int capacity);
 int AW_SoldImport(const unsigned char *p,int bytes);
+/* TRANSACTIONS-AS-ORIGINAL-75 (BARTER-TRADE-WINDOW-MISSING-67): the merchants' gold (OpenMW 0.53
+ * mwmechanics/creaturestats.cpp mGoldPool and mLastRestock, saved with the actor; set from the record's gold,
+ * mwclass/npc.cpp line 376 and creature.cpp line 166). A merchant pays the player out of it (mwgui/tradewindow.cpp
+ * lines 421-424: sBarterDialog2 when it cannot; line 473: the pool less the balance), every price paid to it goes into
+ * it (the trade; training, travel, spells, spellmaking, enchanting, repair), and a conversation that opens a day after
+ * the last restock puts it back to the record's gold (mwgui/dialogue.cpp restock, lines 525-541: fBarterGoldResetDelay).
+ * Kept by reference: a merchant's row from its first conversation (the minute of its restock; its gold -1 while it is
+ * the record's), another actor's from the first price paid to it; no row: the record's gold, restocked long ago.
+ * Times are game minutes since the start (aw_clock.h AW_ClockDays). Saved with the game ("AWGP"). */
+/* the three masters place 686 references of actors that can hold one (a barter or paid service, travel, or record gold
+ * above 0; 696 records), the bound rounded up to a power of two; a full table lets the row restocked longest ago go
+ * (its next conversation would put it back to the record's gold), so neither a trade nor a save is ever refused */
+#define AW_GOLDPOOL_MAX 1024
+#define AW_GOLDPOOL_BYTES 12        /* one row: u32 reference, i32 gold, i32 the minute of its last restock */
+void AW_GoldPoolReset(void);
+int AW_GoldPoolCount(void);
+/* a conversation with REFERENCE opens at minute NOW: its gold is the record's BASE again when NOW is at least DELAY
+ * minutes past its last restock, NOW its restock; KEEP (a merchant that buys) keeps that minute in its row, else the
+ * row goes. The gold it has now. */
+int AW_GoldPoolRestock(uint32_t reference,int base,long now,long delay,int keep);
+/* the gold REFERENCE has to pay with (BASE, its record's, when it has no row) */
+int AW_GoldPool(uint32_t reference,int base);
+/* DELTA gold into (more than 0) or out of (less than 0) REFERENCE's gold; a row made now takes OPENED as its last
+ * restock (the minute its conversation opened). 1 done; 0 when it cannot pay (its gold below -DELTA; nothing changed)
+ * or no memory. Its gold is held at 0x7FFFFFFF. */
+int AW_GoldPoolAdd(uint32_t reference,int base,int delta,long opened);
+int AW_GoldPoolForget(uint32_t reference);
+/* "AWGP" u16 rows, then per row u32 reference, i32 gold (-1: the record's), i32 restock minute; nothing (0 bytes)
+ * with no row; -1 no room. Import: the block above, replacing what is kept; the bytes read, -1 unreadable (then none
+ * kept). */
+int AW_GoldPoolExport(unsigned char *out,int capacity);
+int AW_GoldPoolImport(const unsigned char *p,int bytes);
 /* DIALOGUE-COMPANION-SHARE-MISSING-68 (v0.0.70): the Companion Share window's view of a companion (OpenMW 0.53
  * mwgui/companionitemmodel.cpp over inventoryitemmodel.cpp: the actor's own inventory, the worn things too; the barter
  * gold pool is not in it, npc.cpp 376 setGoldPool). Its things are A's record (its base list and changes, what its

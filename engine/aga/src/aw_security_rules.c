@@ -109,3 +109,28 @@ int AW_SecurityFatiguePercent(float current,float maximum){
     if(!(share>0))return 0;
     return share>=1?100:(int)(share*100+.5f);
 }
+/* LOCK-TRAP-PROMPT-WORDS-75: the action line of a locked or trapped door or container (aw_security.h) */
+int AW_SecurityLockAction(int locked,int trapped,int key,int tool){
+    if(locked && key)return AW_LOCK_ACT_UNLOCK;                      /* the key: the lock and its trap at one use */
+    if(locked && tool==AW_LOCK_TOOL_PICK)return AW_LOCK_ACT_PICK;
+    if(trapped && tool==AW_LOCK_TOOL_PROBE)return AW_LOCK_ACT_DISARM;
+    return AW_LOCK_ACT_OPEN;
+}
+int AW_SecurityLockLine(int action,const char *word,const char *use,const char *attack,char *line,int size){
+    const char *say,*key;size_t k,w;
+    if(!line || size<1)return 0;
+    line[0]=0;
+    if(!use || !use[0])use="Use";
+    if(!attack || !attack[0])attack="Attack";
+    switch(action){
+    case AW_LOCK_ACT_OPEN:key=use;say=word?word:"";break;
+    case AW_LOCK_ACT_UNLOCK:key=use;say="Unlock";break;
+    case AW_LOCK_ACT_PICK:key=attack;say="Pick lock";break;
+    case AW_LOCK_ACT_DISARM:key=attack;say="Disarm trap";break;
+    default:return 0;
+    }
+    k=strlen(key);w=strlen(say);
+    if(!w || k+2+w+1>(size_t)size)return 0;
+    memcpy(line,key,k);memcpy(line+k,": ",2);memcpy(line+k+2,say,w+1);
+    return 1;
+}

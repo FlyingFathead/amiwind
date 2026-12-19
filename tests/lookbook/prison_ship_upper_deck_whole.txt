@@ -7,6 +7,9 @@
 # surface table (r_maxsurfs), printed every such frame as "Short N surfaces" (and "Short roughly N edges" for the edge
 # table). At this spot the surfaces dropped were the ship's own floors and walls, drawn after the hold's decorations:
 # 4784 short every frame on the v0.0.72 and v0.0.73-dev3 images, none on v0.0.71.
+# The page's clip for the gallery (a check seen in play is shown by its stills and a clip):
+# tools/engine_smoke.py records it from here to recstop, into shots/lookbook-prison-ship-upper-deck-whole.mp4.
+rec lookbook-prison-ship-upper-deck-whole
 spot prison-deck
 overflow prison-deck 10
 cmd aw_debug_hud on
@@ -19,3 +22,4 @@ cmd aw_debug_hud on
 wait 3
 still prison-stairs-first
 cmd aw_debug_hud off
+recstop

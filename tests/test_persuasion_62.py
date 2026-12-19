@@ -43,7 +43,9 @@ def body(text, start):
 
 def code_ranges():
     """{macro: (low, high)} of every CODE_* list code of the window, a range macro over its row count."""
-    sizes = {'CODE_CHOICE': 10, 'CODE_SERVICE': 7, 'CODE_ACTION': 6, 'CODE_TRAIN': 3, 'CODE_WARE': 32,
+    # the barter pages' rows: WARE_ROWS of the window (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75 raised it from 32)
+    wares = int(re.search(r'#define WARE_ROWS (\d+)', WIN).group(1))
+    sizes = {'CODE_CHOICE': 10, 'CODE_SERVICE': 7, 'CODE_ACTION': 6, 'CODE_TRAIN': 3, 'CODE_WARE': wares,
              'CODE_SPELL': 24, 'CODE_SM_EFFECT': 8, 'CODE_SM_FIELD': 5, 'CODE_SM_PICK': 48, 'CODE_EN_EFFECT': 8,
              'CODE_EN_FIELD': 5, 'CODE_EN_PICKITEM': 24, 'CODE_EN_PICKGEM': 64, 'CODE_EN_PICK': 48}
     out = {}

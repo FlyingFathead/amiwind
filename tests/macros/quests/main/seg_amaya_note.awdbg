@@ -2,10 +2,10 @@
 #% what: In Mehra Milo's quarters: her note to Amaya read where it lies on the dresser (A2_4_MiloGone 10) and taken with the reader's own Take, then the two Levitation potions she left beside it
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBGSCRIPT-READER-CLOSE-TAKE-75
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBGSCRIPT-READER-CLOSE-TAKE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map vpi012 interior base cell "Vivec, Milo's Quarters" local -13.6 258.3 -28.9 ref 470785 object bk_notetoamaya
 #% expect: journal A2_4_MiloGone = 10; item bk_notetoamaya = 1; item p_levitation_q >= 2; health > 0
@@ -25,7 +25,7 @@ dbg logtofile r28-note
 assert map vpi012
 assert journal A2_4_MiloGone = 1
 assert item bk_notetoamaya = 0
-dbg interact ref 470785 auto path
+dbg interact ref 470785 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: book opened" timeout 1
 dbg screenshot note-open
@@ -38,10 +38,10 @@ dbg screenshot journal-milogone-10
 echo ladder potions: the two Levitation potions Mehra Milo left beside her note taken
 dbg logtofile r28-potions
 assert map vpi012
-dbg interact ref 470814 auto path
+dbg interact ref 470814 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: item taken" timeout 1
-dbg interact ref 470815 auto path
+dbg interact ref 470815 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: item taken" timeout 1
 waitfor item p_levitation_q >= 2 timeout 10

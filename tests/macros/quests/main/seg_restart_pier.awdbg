@@ -1,0 +1,45 @@
+#% macro 1
+#% what: Main quest rung 0, the pier: down the plank to the dock guard, the race window worked, then up the pier into the census office once he stands at his post
+#% feature: quest-main
+#% register: none
+#% todo: OPENING-PLAYED-FROM-RESTART-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" ref 113893 object "chargen door"
+#% expect: journal A1_1_FindSpymaster = 0; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% args: RACE
+#% end
+# OPENING-PLAYED-FROM-RESTART-75, rung 0's second segment. Stage race: from the deck where the hatch sets the player
+# down, down the plank to the dock guard's plank point (the journey's points, aw_view walk), his greeting (his line
+# chargendock1), then RACE (an id or a name, '_' for a space) picked in the race window with its own keys and its OK
+# taken (dbg charactermenu race). Stage office (a road of one leg): the dock guard walks to his post beside the office
+# door (aw_intro_status reads his walk done), then the office door used by dbg interact. The door leg ends by its
+# scene (until map census, each try's done line, a second and the load inside it: quests/main/seg_door_leg's form),
+# never on the done line alone, which a failed walk prints too.
+echo ladder race: down the plank to the dock guard, his greeting, the race window worked
+aw_view walk 661.9 -402.3
+waitfor line "Walk to: reached." timeout 60
+aw_view walk 587.0 -354.1
+waitfor line "Intro speech: chargendock1" timeout 90
+aw_view walk off
+dbg charactermenu race $1
+waitfor line "charactermenu: race $1: done" timeout 330
+waitfor screen game timeout 60
+dbg screenshot r0-race-taken
+echo ladder office: leg 1 of 1, the dock guard to his post, then up the pier into the census office
+until line "failed 0 done 1" tries 99
+sleep 1
+aw_intro_status
+end
+until map census tries 3
+dbg interact ref 113893 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map census timeout 300

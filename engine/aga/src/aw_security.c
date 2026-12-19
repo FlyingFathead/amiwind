@@ -7,7 +7,11 @@
  * character.cpp 1730-1747, mwclass/container.cpp activate); the lines and sounds are the game's own (its GMSTs and SOUN
  * records, id1/security/settings.txt); AmiWind's: the pick happens at the hands' strike key (the original's pickprobe
  * group starts it at once); the held pick or probe is drawn in the hand with its own model and the pickprobe group since
- * v0.0.73 (PICKPROBE-HELD-MODEL-70: aw_hand_models.c, aw_view.c, aw_animpick_rules.inc).
+ * v0.0.73 (PICKPROBE-HELD-MODEL-70: aw_hand_models.c, aw_view.c, aw_animpick_rules.inc); the action line of a locked
+ * or trapped lock in the prompt's key-first words ("E: Unlock", "Mouse1: Pick lock"), and, an AMIWIND ADAPTATION, the
+ * use key on a lock it does not open readies a lockpick carried (one kind at once, several from a short list, the best
+ * first) or says that none is carried (LOCK-TRAP-PROMPT-WORDS-75); the original only plays its locked sound there and
+ * leaves the readying to the inventory, which works as before.
  *
  * The lock is the one under the crosshair that has the frame's focus (aw_scene.c focus_kind: a hinged door, a load
  * door or a container), the same lock its key opens (aw_hinged_door.c lock_rule). A pick held in the right hand
@@ -17,9 +21,10 @@
  * there (aw_cast_bolt_lock, OPEN-SPELL-TARGET-BOLT-LOCKS-70).
  *
  * Cost (the budget sheet): resident about 1.3 KB (this file's settings, lines and sound paths, read from the 1 KB
- * settings file at the first use and kept) and the 4 KB of door owners in aw_hinged_door.c; per press one focus look
- * (the frame's, cached), one item read (the hand's, cached), at most one owner look-up (in memory; a container's area
- * table, else one read of focus.awf) and one sound; nothing per frame; no draw. */
+ * settings file at the first use and kept) and the 4.8 KB of door owners in aw_hinged_door.c (with their ranks and
+ * freeing globals); per press one focus look (the frame's, cached), one item read (the hand's, cached), at most one
+ * owner look-up (in memory; a container's area table, else one read of focus.awf; its rank and global asked of the
+ * player's standing and the scripts' globals) and one sound; nothing per frame; no draw. */
 #include <stdlib.h>
 #include <string.h>
 #include "quakedef.h"
@@ -38,6 +43,7 @@
 #include "aw_dial.h"
 #include "aw_listbox.h"
 #include "aw_tryalloc.h"
+#include "aw_textdef.h"
 
 /* DOOR-TRAPS-NOT-SPRUNG-55: a door's box (aw_hinged_door.c, aw_inventory.c; declared there and by their callers) */
 int AW_DoorFocus(unsigned reference,int *level);
@@ -118,7 +124,16 @@ static float fatigue_term(void){
 /* ---- the lock of the frame's focus ---- */
 enum {LOCK_NONE,LOCK_HINGED,LOCK_LOAD,LOCK_CONTAINER};
 static const char *const lock_kind[]={"none","hinged door","load door","container"};
-typedef struct {int kind,level,original,story,owned;unsigned reference;const char *trap;char name[96];vec3_t origin;} target_t;
+/* KEY_ONLY (KEY-ONLY-LOCK-PICKABLE-75): the lock in force is the data's lock held by its key alone (lock level 0 with a
+ * key: the engine holds it at level 1, aw_hinged_door.c original_lock, aw_inventory.c container_original_lock), no
+ * script's or spell's lock change since; its level for the rules is the data's 0 (lock_level below) */
+typedef struct {int kind,level,original,story,owned,key_only;unsigned reference;const char *trap;char name[96];vec3_t origin;} target_t;
+static void key_only_of(target_t *t){
+    t->key_only=t->kind==LOCK_CONTAINER?AW_ContainerKeyOnly(t->reference):t->kind?AW_DoorKeyOnly(t->reference):0;
+}
+/* the lock's level for the original's rules: 0 for a lock held by its key alone (OpenMW 0.53 cellref: its level is 0,
+ * the reference locked), else the level in force */
+static int lock_level(const target_t *t){return t->key_only?0:t->level;}
 static int target(target_t *t){
     memset(t,0,sizeof(*t));
     switch(AW_SceneFocusKind()){
@@ -136,7 +151,7 @@ static int target(target_t *t){
             t->kind=LOCK_CONTAINER;
         break;
     }
-    if(t->kind)t->trap=AW_TrapSpell(t->reference);
+    if(t->kind){t->trap=AW_TrapSpell(t->reference);key_only_of(t);}
     return t->kind;
 }
 static int owner_of(const target_t *t,char *owner,int size,int *faction){
@@ -191,7 +206,10 @@ static void tried(const aw_inventory_item_t *it,const target_t *t,int is_probe,c
 static int pick(const aw_inventory_item_t *it,const target_t *t){
     float s[4];int r,roll;
     if(t->story){Con_Printf("Lockpick: the opening's story holds this door's lock.\n");return 0;}
-    if(t->level<=0 || uses_left(it)<=0)return 0;   /* an unlocked lock is not tried: no use spent (pickLock 34-39) */
+    /* an unlocked lock is not tried: no use spent (pickLock 34-39); KEY-ONLY-LOCK-PICKABLE-75: nor is a lock held by its
+     * key alone, whose level is 0 (pickLock 32-35: "lock levels <= 0 can exist but they cannot be picked"): no use, no
+     * trespass, no line, no sound; its key or an Open spell opens it */
+    if(lock_level(t)<=0 || uses_left(it)<=0)return 0;
     player_stats(&s[0],&s[1],&s[2]);s[3]=fatigue_term();
     last_chance=AW_SecurityPickChance(&data.set,s[0],s[1],s[2],it->tool_quality,s[3],t->level);
     trespass(t);                                   /* before the roll, as unlockAttempted */
@@ -252,6 +270,92 @@ static void trap_sound(unsigned reference,int sprung){
     trap_sounds++;sound_at(sprung?S_DISARM_FAIL:S_DISARM,at);
 }
 
+/* ---- LOCK-TRAP-PROMPT-WORDS-75: the action line of the aimed lock, and a use the lock refused ----
+ * The line (aw_security.h AW_SecurityLockPrompt): asked by the prompts while a hinged door or a locked or trapped load
+ * door or container has the focus; the hand's item read (cached) only for a locked or trapped one, and one pass over
+ * the 256 key bindings for the key's name (the bound ones compared, some tens). The refused use: on that key press
+ * only, one pass over the carried kinds
+ * (aw_inventory.c AW_InventoryCarried: the records in memory, or one pass over the item file past 8 kinds) and the
+ * kinds' rows below (8 x 148 bytes, resident). */
+extern int aw_magic_readied;   /* aw_hands.c (aw_hand_models.h): magic ready takes the attack key first (aw_cast.c) */
+/* the hands' goal field of the player: up (1) for the weapon stance or the fists, NULL without hands in the progs */
+static eval_t *hand_goal(void){return sv.active && sv_player?GetEdictFieldValue(sv_player,"aw_hand_goal"):NULL;}
+/* the tool the attack key works with now: a lockpick or probe in the right hand with the hands up for it, not magic */
+static int tool_readied(aw_inventory_item_t *it){
+    eval_t *goal;
+    if(!tool_in_hand(it) || aw_magic_readied)return 0;
+    goal=hand_goal();
+    return goal && goal->_float==1;
+}
+/* the hands up for the tool in the right hand (F's impulse, as aw_cycleitems.c hands_up; from the spell stance it puts
+ * the magic away and the hands stay up) */
+static void hands_up(void){
+    eval_t *goal=hand_goal();
+    if(goal && (goal->_float!=1 || aw_magic_readied))Cbuf_AddText("impulse 202\n");
+}
+/* the first key bound to COMMAND as the controls menu writes it ("E", "Mouse1", "Ctrl"): aw_textdef.c AW_TextKeyLabel */
+static const char *bound_key(const char *command,char name[16]){return AW_TextKeyLabel(command,name,16);}
+int AW_SecurityLockPrompt(int locked,int trapped,int key,const char *word,char *line,int size){
+    aw_inventory_item_t it;int tool=AW_LOCK_TOOL_NONE,action,attacks;char use[16],attack[16];
+    if((locked || trapped) && !(locked && key) && tool_readied(&it))
+        tool=it.tool_kind==AW_TOOL_PICK?AW_LOCK_TOOL_PICK:AW_LOCK_TOOL_PROBE;
+    action=AW_SecurityLockAction(locked,trapped,key,tool);
+    attacks=action==AW_LOCK_ACT_PICK || action==AW_LOCK_ACT_DISARM;
+    return AW_SecurityLockLine(action,word,attacks?NULL:bound_key("+aw_use",use),attacks?bound_key("+attack",attack):NULL,
+                               line,size)?action:-1;
+}
+/* the lockpick kinds carried, best quality first (the first of equal ones kept first); their list's rows */
+#define PICK_KINDS 8
+#define NO_PICK_TEXT "You don't have a lockpick."   /* AmiWind's words: the original has no line for it */
+typedef struct {char id[64],label[80];float quality;} pick_kind_t;
+static pick_kind_t pick_kinds[PICK_KINDS];static int pick_kind_count;
+static unsigned long lock_refusals,picks_readied,pick_lists,no_pick_notices;
+static void pick_kind_add(void *ctx,int state_row,const aw_inventory_item_t *it,int file_row){
+    int i,j;pick_kind_t *k;
+    (void)ctx;(void)state_row;(void)file_row;
+    if(!it || !(it->flags&AW_INV_TOOL) || it->tool_kind!=AW_TOOL_PICK)return;
+    for(i=0;i<pick_kind_count && pick_kinds[i].quality>=it->tool_quality;i++){}
+    if(i>=PICK_KINDS)return;                              /* a ninth kind, no better than the eight: left out */
+    for(j=pick_kind_count<PICK_KINDS?pick_kind_count:PICK_KINDS-1;j>i;j--)pick_kinds[j]=pick_kinds[j-1];
+    k=&pick_kinds[i];
+    snprintf(k->id,sizeof(k->id),"%s",it->id);k->quality=it->tool_quality;
+    snprintf(k->label,sizeof(k->label),"%.48s\t%.16s %.2f",it->name[0]?it->name:it->id,data.text[T_QUALITY],it->tool_quality);
+    if(pick_kind_count<PICK_KINDS)pick_kind_count++;
+}
+/* lockpick ID readied: equipped in the right hand (its copy, as the inventory's Equip) and the hands up for it */
+static void ready_pick(const char *id){
+    aw_inventory_item_t it;
+    if(!AW_InventoryRead(id,&it) || AW_StateGet(&aw_state,AW_ITEM,id)<1){Con_Printf("Lockpick: %s is not carried.\n",id);return;}
+    AW_CombatEquipmentStore();
+    if(!AW_InventoryEquipped(&aw_state,it.id) && !AW_InventoryEquip(&aw_state,&it)){
+        AW_CombatEquipmentChanged();Con_Printf("Lockpick: %s could not be equipped.\n",it.id);return;
+    }
+    AW_CombatEquipmentChanged();
+    hands_up();picks_readied++;
+    Con_Printf("Lockpick: %s readied (quality %.2f).\n",it.id,it.tool_quality);
+}
+static const char *pick_label(void *ctx,int row){(void)ctx;return row>=0 && row<pick_kind_count?pick_kinds[row].label:"";}
+static void pick_chosen(void *ctx,int row){(void)ctx;if(row>=0 && row<pick_kind_count)ready_pick(pick_kinds[row].id);}
+/* aw_inventory.c container_open (aw_container_lock_refused) and aw_hinged_door.c use_door, AW_HingedDoorLoadLock
+ * (aw_door_lock_refused): the player's use of REFERENCE refused by its lock, after the locked sound (aw_security.h) */
+static void lock_refused(unsigned reference){
+    aw_inventory_item_t it;aw_listbox_spec_t s;
+    load();lock_refusals++;
+    if(tool_in_hand(&it) && it.tool_kind==AW_TOOL_PICK){   /* the one in the hand: the attack key picks it */
+        if(!tool_readied(&it)){hands_up();picks_readied++;}
+        return;
+    }
+    pick_kind_count=0;
+    AW_InventoryCarried(pick_kind_add,NULL);
+    if(!pick_kind_count){no_pick_notices++;AW_MsgBoxShow(NO_PICK_TEXT,NULL,0);return;}
+    if(pick_kind_count==1){ready_pick(pick_kinds[0].id);return;}
+    if(AW_ListBoxActive())return;
+    memset(&s,0,sizeof(s));
+    s.title="Ready a lockpick";s.count=pick_kind_count;s.label=pick_label;s.chosen=pick_chosen;
+    if(AW_ListBoxOpen(&s))pick_lists++;
+    Con_Printf("Lockpick: %u refused its use; %d kinds carried, the list to choose one.\n",reference,pick_kind_count);
+}
+
 /* ---- the Open and Lock effects (spelleffects.cpp 1269-1322) of RANGE among E, on the lock T ---- */
 static int lock_effect_in(const aw_spell_effect_t *e,int n,int range){
     int i;
@@ -267,18 +371,19 @@ static int lock_effects(target_t *t,const aw_spell_effect_t *e,int n,int range){
         magnitude=(int)AW_CastMagnitude(e[i].magnitude_min,e[i].magnitude_max,(float)AW_Roll(32768)/32768.0f);
         cast++;
         if(e[i].effect==EFFECT_LOCK){
-            if(!AW_SecurityLock(t->level,magnitude) || !aw_object_lock)continue;
+            if(!AW_SecurityLock(lock_level(t),magnitude) || !aw_object_lock)continue;
             if(magnitude>100)magnitude=100;
-            aw_object_lock(t->reference,1,magnitude);t->level=magnitude;locked_by_spell++;
+            aw_object_lock(t->reference,1,magnitude);t->level=magnitude;t->key_only=0;locked_by_spell++;
             sound_at(S_OPEN,t->origin);say(T_LOCK_SPELL);
             continue;
         }
         opens++;
         trespass(t);    /* the player's attempt, whoever cast it (OpenMW: the player, for the original's crime rule) */
-        switch(AW_SecurityOpen(t->level,t->level>0,magnitude)){
+        /* a lock held by its key alone: level 0, locked (spelleffects.cpp 1302-1304: any magnitude opens it) */
+        switch(AW_SecurityOpen(lock_level(t),t->level>0,magnitude)){
         case AW_OPEN_UNLOCKS:
             if(aw_object_lock)aw_object_lock(t->reference,0,0);
-            t->level=0;opened++;sound_at(S_OPEN,t->origin);say(T_OPEN_SUCCESS);break;
+            t->key_only=0;t->level=0;opened++;sound_at(S_OPEN,t->origin);say(T_OPEN_SUCCESS);break;
         case AW_OPEN_FAILS:sound_at(S_OPEN_FAIL,t->origin);break;
         }
     }
@@ -319,7 +424,7 @@ static int target_in_line(target_t *t,float reach,float *distance){
        (*distance<0 || d<*distance)){
         c.kind=LOCK_CONTAINER;*t=c;*distance=d;
     }
-    if(t->kind)t->trap=AW_TrapSpell(t->reference);
+    if(t->kind){t->trap=AW_TrapSpell(t->reference);key_only_of(t);}
     return t->kind;
 }
 /* aw_cast.c (aw_cast_bolt_lock), as bolt SLOT leaves: 1 when it carries a Target Open or Lock and a lock is in its line
@@ -425,6 +530,8 @@ static void repair_lines(const aw_inventory_item_t *tool,int left){
              (int)armorer,(int)strength,(int)luck,AW_SecurityFatiguePercent(fatigue,maximum),
              AW_SecurityRepairPercent(chance),AW_SecurityRepairMost(&data.set,tool->tool_quality,chance));
 }
+/* INVISIBILITY-NEVER-BROKEN-75 (aw_cast.c break_invisibility sets it; NULL, as in a fixture: nothing ends) */
+void (*aw_security_invisibility_break)(struct edict_s *actor,const char *cause);
 /* Repair::repair on row ROW with the tool of the list */
 static void repair_chosen(void *ctx,int row){
     aw_inventory_item_t tool;int left,uses,r,points;float strength,luck,armorer,chance;repair_row_t *x;
@@ -432,6 +539,8 @@ static void repair_chosen(void *ctx,int row){
     if(!repair_rows || row<0 || row>=repair_count || !repair_tool_read(repair_tool,&tool,&left) || left<=0)return;
     x=&repair_rows[row];uses=uses_of(&tool);
     if(x->max<=0)return;                                   /* the row that says there is nothing to repair */
+    /* INVISIBILITY-NEVER-BROKEN-75: a repair try ends the player's Invisibility (repair.cpp 25) */
+    if(aw_security_invisibility_break)aw_security_invisibility_break(NULL,"a repair try");
     left--;                                                /* the use first (repair.cpp 30-33) */
     AW_InventorySetCondition(tool.id,AW_SecurityUsesShare(left,uses));
     player_body(&strength,&luck,&armorer);
@@ -584,8 +693,9 @@ void AW_SecurityCommand(int first){
     kind=target(&t);hand=tool_in_hand(&it);
     if(kind){
         char owner[40];int faction,owned=owner_of(&t,owner,sizeof(owner),&faction);
-        Con_Printf("Security: %s %u \"%s\": lock %d (data %d)%s%s%s%s%s\n",lock_kind[t.kind],t.reference,t.name,t.level,
-                   t.original,t.story?", the opening's story holds it":"",t.trap?", trapped: ":"",t.trap?t.trap:"",
+        Con_Printf("Security: %s %u \"%s\": lock %d (data %d)%s%s%s%s%s%s\n",lock_kind[t.kind],t.reference,t.name,t.level,
+                   t.original,t.key_only?", held by its key alone (no pick; its key or Open)":"",
+                   t.story?", the opening's story holds it":"",t.trap?", trapped: ":"",t.trap?t.trap:"",
                    owned?(faction?", faction ":", owner "):"",owned?owner:"");
         /* DOOR-TRAPS-NOT-SPRUNG-55: what a door's focus box says (the Morrowind name-label style; aw_hinged_door.c
          * AW_DoorFocus, aw_inventory.c AW_DoorFocusLines), for a test session to read */
@@ -614,6 +724,9 @@ void AW_SecurityCommand(int first){
                picks,picked,probes,disarmed,impossible,used_up,opens,opened,locked_by_spell,bolt_locks_aimed,
                bolt_locks_reached,trespasses,locked_chest,trap_sounds,data.sound[S_OPEN][0]?"read":"not on this disk",
                data.set.pick_lock_mult);
+    /* LOCK-TRAP-PROMPT-WORDS-75: the uses a lock refused and what came of them, for a session's log */
+    Con_Printf("Security: %lu uses refused by a lock: %lu lockpicks readied, %lu lists to choose one, %lu \"%s\".\n",
+               lock_refusals,picks_readied,pick_lists,no_pick_notices,NO_PICK_TEXT);
 }
 
 void AW_SecurityInit(void){
@@ -625,6 +738,8 @@ void AW_SecurityInit(void){
     aw_combat_player_tool=tool_strike;aw_cast_touch_lock=touch_lock;aw_container_locked=container_locked;
     aw_cast_bolt_lock=bolt_aim;aw_cast_bolt_lock_land=bolt_reached;   /* OPEN-SPELL-TARGET-BOLT-LOCKS-70 */
     aw_trap_sound=trap_sound;   /* aw_hinged_door.c: a trap sprung or disarmed by its key (TRAPS-WHEN-OPENED-63) */
+    /* LOCK-TRAP-PROMPT-WORDS-75: the player's use a lock refused (aw_inventory.c, aw_hinged_door.c) */
+    aw_container_lock_refused=lock_refused;aw_door_lock_refused=lock_refused;
     /* REPAIR-WITH-TOOLS-70: a repair tool's use (the alchemy's hooks kept for every other item: AW_AlchemyInit runs
      * before AW_HingedDoorInit, aw_debug.c) */
     use_before=aw_inventory_use;aw_inventory_use=inventory_use;

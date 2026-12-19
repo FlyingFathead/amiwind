@@ -32,11 +32,22 @@ def ev(**kw):
     return out
 
 
+class Proven(dict):
+    """Every row's proof in play at level 1 (one check with a played PASS): the stages' own rules tested alone. The
+    proof levels' refusal of a move to seen is tests/test_proof_levels_trackers.py's."""
+
+    def get(self, key, default=None):
+        return (1, [('a check with a played pass', 1, 'PASSED')])
+
+
 class Stages(unittest.TestCase):
     def setUp(self):
         self.doc = C.load()
         self.moves = C.load_moves()
         self.bugs = C.register()
+        patcher = mock.patch.object(C, 'row_proofs', return_value=Proven())
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def curated(self, doc, state='partial'):
         """A census row at STATE in DOC (a row whose state the move writes here)."""

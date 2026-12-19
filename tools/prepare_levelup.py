@@ -54,11 +54,21 @@ TEXTS = ('sNotifyMessage39', 'sLevelUpMsg', 'sLevelUpMenu1', 'sLevelUpMenu2', 's
          'sNotifyMessage60', 'sNotifyMessage61', 'sNotifyMessage62', 'sNotifyMessage63', 'sBookSkillMessage',
          'sNotifyMessage13', 'sNotifyMessage14', 'sNotifyMessage15', 'sInventoryMessage4', 'sMagicCorprusWorsens',
          'sCompanionShare', 'sProfitValue', 'sCompanionWarningMessage', 'sCompanionWarningButtonOne',
-         'sCompanionWarningButtonTwo', 'sLevitateDisabled', 'sInventoryMessage1', 'sTeleportDisabled')
+         'sCompanionWarningButtonTwo', 'sLevitateDisabled', 'sInventoryMessage1', 'sTeleportDisabled',
+         'sBarterDialog1', 'sBarterDialog2', 'sSellerGold', 'sOffer', 'sNotifyMessage9')
+# sBarterDialog1, sBarterDialog2 and sSellerGold: a trade the player cannot pay for, one the merchant cannot pay for,
+# and the merchant's gold beside the wares (aw_dialwin.c; OpenMW 0.53 mwgui/tradewindow.cpp 412-424 and the trade
+# window's seller gold line; TRANSACTIONS-AS-ORIGINAL-75); sOffer and sNotifyMessage9: the offer's word on the barter
+# pages and the line of an offer refused (tradewindow.cpp 458-463, the haggle).
 # Game settings other engine rules read from this file as "gmst NAME VALUE" lines (aw_levelup.c AW_LevelupGameValue),
 # apart from the levelling "set" lines: fMagicSunBlockedMult, the share of a vampire's Sun Damage that still lands
-# under clouds (OpenMW 0.53 mwmechanics/spelleffects.cpp 767-770; ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70).
-GAME_VALUES = ('fMagicSunBlockedMult',)
+# under clouds (OpenMW 0.53 mwmechanics/spelleffects.cpp 767-770; ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70);
+# fBarterGoldResetDelay, the hours after which a merchant's gold is its record's again (OpenMW 0.53 mwgui/dialogue.cpp
+# 525-541, at the conversation's start; TRANSACTIONS-AS-ORIGINAL-75); iBarterSuccessDisposition, an NPC merchant's
+# disposition change for the conversation after an accepted trade, iBarterFailDisposition after a refused offer
+# (mwgui/tradewindow.cpp 449-456, mwdialogue/dialoguemanagerimp.cpp applyBarterDispositionChange;
+# TRANSACTIONS-AS-ORIGINAL-75).
+GAME_VALUES = ('fMagicSunBlockedMult', 'fBarterGoldResetDelay', 'iBarterSuccessDisposition', 'iBarterFailDisposition')
 BOOKS_MAX = 512           # the engine's read list (aw_character.h AW_BOOKS_READ_MAX)
 # The level-up pictures by name (aw_levelup_rules.c AW_LevelupClassImage; OpenMW getLevelupClassImage).
 PICTURES = ('acrobat', "agent", 'archer', 'assassin', 'barbarian', 'bard', 'battlemage', 'crusader', 'healer',

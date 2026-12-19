@@ -1,30 +1,77 @@
 # FIGHT-FRAMES-REOPEN-MODELS-74: After fighters fall, every frame looks up about a hundred model files again
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 3 times; something has to be done
+
+- Reported with v0.0.75-dev2 at 2026-12-18 18:10 +0200: Seen again with no fight on the v0.0.75-dev2 image: after entering Arrille's Tradehouse in Seyda Neen through its back door, every frame looked up about 140 model files again (the same few models, the trader's among them) and the room ran at about 2 frames a second for over a minute; entered by its front door in another run, it settled within 3 seconds.
+- Reported with v0.0.75-dev2 at 2026-12-18 19:18 +0200: Also seen without any fight: arriving in Arrille's Tradehouse by its back door, every frame read the room's people and item models from disk again for over a minute, at about 2 frames a second, while the player's first-person arms were kept in memory beside the body; arriving by the front door, with only the body kept, it settled at once.
+- Reported with v0.0.75-dev3 at 2026-12-19 03:08 +0200: Seen again on the v0.0.75-dev3 build when entering Arrille's Tradehouse by its back door: the frame stays busy reading models again; the fix for this case is in the next development snapshot.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 16 December 2026, in v0.0.74-dev7 |
-| Last checked | 16 December 2026, in v0.0.74-dev7, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 16 December 2026, in v0.0.74-dev7. |
+| Status | Open, since 19 December 2026, in v0.0.75-dev3 |
+| Last checked | 19 December 2026 01:08 UTC, in v0.0.75-dev3, a report |
+| Status reason | Came back (reopened 1 time; last between v0.0.75-dev3 and v0.0.75-dev3). |
 | Filed | By the developer, on 16 December 2026 at 03:16 UTC, in v0.0.74-dev7 |
 | Closed | Not closed |
+| Reopened | &bull; 19 December 2026, 01:08 UTC, version v0.0.75-dev3 |
 | Where | The Black Shalk Cornerclub in Vivec (map vqi005, Interior, base game), after two of the three attackers died in the fight at about local 184 -101 -16, and on the walk to the door (reference 217865) at local -6 -6 0 facing S 192, tilt P:0; reproduced by the automated run of the macro quests/main/from_mehra_milo_to_huleeya (tests/macros/quests/main/from_mehra_milo_to_huleeya.awdbg, the step at line 37; page docs/macros/quest-main.md) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 16 December 2026, in v0.0.74-dev7 |
 | Reproduction | once |
 | Duplicate of | no |
-| Persists in | v0.0.74-dev7 (last seen) |
-| Severity | medium: the room ran at about one frame a second for over thirty frames during and after the fight |
+| Persists in | v0.0.75-dev3 (last seen) |
+| Severity | high: Regressed in v0.0.75-dev3 (was medium): the room ran at about one frame a second for over thirty frames during and after the fight |
 | Family | Loading and disk reads (`disk-loading`) |
 | Feature | Speed and memory on the Amiga (`performance`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.75-dev3 (f5d89c5) and v0.0.75-dev3 (02c1afe) |
 | Playtest version | v0.0.74-dev7 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
 | Unknown because | the build receipt does not record source commit, engine commit, world commit |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-16 | v0.0.74-dev7 | noticed | v0.0.74-dev7 | - | - | - | test | - |
+| 2026-12-16T03:16Z | v0.0.74-dev7 | filed | - | - | - | - | the developer | - |
+| 2026-12-18 18:10 +0200 | v0.0.75-dev2 | seen again | 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf | `tradehouse` (interior, the base game; map file `maps/tradehouse.chim`) | local -89 -1415 -85; facing N 000, tilt P:0; cell Seyda Neen, Arrille's Tradehouse; Bitter Coast Region; from a picture's debug HUD | - | journey | Seen again with no fight on the v0.0.75-dev2 image: after entering Arrille's Tradehouse in Seyda Neen through its back door, every frame looked up about 140 model files again (the same few models, the trader's among them) and the room ran ... |
+| 2026-12-18 19:18 +0200 | v0.0.75-dev2 | seen again | 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf | `tradehouse` (interior, the base game; map file `maps/tradehouse.chim`) | local -89 -1415 -84; facing N 000, tilt P:0; cell Seyda Neen, Arrille's Tradehouse; Bitter Coast Region; from the console | - | journey | Also seen without any fight: arriving in Arrille's Tradehouse by its back door, every frame read the room's people and item models from disk again for over a minute, at about 2 frames a second, while the player's first-person arms were ... |
+| 2026-12-19 03:08 +0200 | v0.0.75-dev3 | seen again | - | - | - | - | - | Seen again on the v0.0.75-dev3 build when entering Arrille's Tradehouse by its back door: the frame stays busy reading models again; the fix for this case is in the next development snapshot. |
+| 2026-12-19T01:08Z | v0.0.75-dev3 | came back | 2026_12_18_v0.0.75-dev3_full-v0.0.75-dev3_02c1afe | - | - | - | the developer | Came back between v0.0.75-dev3 (f5d89c5) and v0.0.75-dev3 (02c1afe). |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 19 December 2026, 01:08 UTC | v0.0.75-dev3 | Came back between v0.0.75-dev3 (f5d89c5) and v0.0.75-dev3 (02c1afe) | not recorded | Seen again on the v0.0.75-dev3 build when entering Arrille's Tradehouse by its back door: the frame stays busy reading models again; the fix for this case is in the next development snapshot. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-16: reported in v0.0.74-dev7
+- 2026-12-18: Before the regression: fixed in source, v0.0.75-dev3 line (f5d89c5, branch v0.0.75-framefiles) (a worker commit; tests/aga_cache_pinned_top_test.c (tests.test_aga_native_source test_pinned_blocks_leave_the_area_models_one_room); engine ...
+- 2026-12-18 18:10 +0200: seen again in v0.0.75-dev2: Seen again with no fight on the v0.0.75-dev2 image: after entering Arrille's Tradehouse in Seyda Neen through its back door, every frame looked up about 140 model files again (the same few models, the trader's among them) and the room ran ...
+- 2026-12-18 19:18 +0200: seen again in v0.0.75-dev2: Also seen without any fight: arriving in Arrille's Tradehouse by its back door, every frame read the room's people and item models from disk again for over a minute, at about 2 frames a second, while the player's first-person arms were ...
+- 2026-12-19 01:43 +0200: Before the regression: shipped, v0.0.75-dev3 (02c1afe7b, build 2026_12_18_v0.0.75-dev3_full-v0.0.75-dev3_02c1afe) (the v0.0.75-dev3 snapshot build; the delivered build's commit 02c1afe7b holds the fix commit f5d89c5 (in its git history) ...
+- 2026-12-19 03:08 +0200: seen again in v0.0.75-dev3: Seen again on the v0.0.75-dev3 build when entering Arrille's Tradehouse by its back door: the frame stays busy reading models again; the fix for this case is in the next development snapshot.
+- 2026-12-19 03:08 +0200: v0.0.75-dev3: Came back in v0.0.75-dev3 after its fix (v0.0.75-dev3, closed internally) did not hold: Seen again on the v0.0.75-dev3 build when entering Arrille's Tradehouse by its back door: the frame stays busy reading models again; the fix for this ...
+- 2026-12-19T01:08Z: came back in v0.0.75-dev3 (closed internally in v0.0.75-dev3 before): Seen again on the v0.0.75-dev3 build when entering Arrille's Tradehouse by its back door: the frame stays busy reading models again; the fix for this case is in the next development snapshot.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -44,6 +91,7 @@ Family: Loading and disk reads (`disk-loading`). Load time follows bytes read an
 - [ENGINE-FOPEN-TEXT-MODE-35](ENGINE-FOPEN-TEXT-MODE-35.md): Binary files (paks, maps) were opened in text mode
 - [ENGINE-PAK-HEADER-TRUST-35](ENGINE-PAK-HEADER-TRUST-35.md): The pak loader trusted the header: a negative or oversized directory length sized a read into a 128 KiB stack array, and entry offsets were never checked
 - [ENGINE-SYNC-IO-MAIN-LOOP-36](ENGINE-SYNC-IO-MAIN-LOOP-36.md): Disk reads and writes on the main loop wait without a bound: one lost reply stops the game
+- [FIGHT-CORNERCLUB-LONG-FRAMES-75](FIGHT-CORNERCLUB-LONG-FRAMES-75.md): During a long automated fight in the Black Shalk Cornerclub, a third of the frames take more than half a second, opening about ninety files each
 - [HANG-IDLE-DUSK-35](HANG-IDLE-DUSK-35.md): The game freezes with the music looping after the player is left idle for a few minutes outdoors, seen around sundown
 - [HEART-CHAMBER-LOAD-HANG-62](HEART-CHAMBER-LOAD-HANG-62.md): The game stops on the Loading screen when teleporting to the heart chamber, with the music still playing
 - [IMAGE-LOADS-SLOWER-66](IMAGE-LOADS-SLOWER-66.md): Area loads on the v0.0.66-dev2 image take 1.3 to 2.2 times as long as on v0.0.66-dev1 with the same file work (Vivec 13.6 s against 29.9 s)

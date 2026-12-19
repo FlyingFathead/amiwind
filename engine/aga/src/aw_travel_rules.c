@@ -5,7 +5,9 @@
  * - a provider in an interior (the guild guides) charges fMagesGuildTravel; no time passes;
  * - one outdoors charges the 3D distance from the player to the destination / fTravelMult (the distance alone when
  *   the setting is 0), truncated, at least 1; the ride takes the 2D distance / fTravelTimeMult whole hours.
- * Not applied yet: the barter adjustment (disposition, Mercantile) and the price of travelling followers.
+ * The fare (AW_TravelFare, TRANSACTIONS-AS-ORIGINAL-75): the price again for each follower after the first, who rides
+ * free in the original (OpenMW travelwindow.cpp lines 79-80: OpenMW charges every follower, a deviation it names);
+ * the barter offer on it is the dialogue's (aw_dialwin.c AW_DialTravelOffers over aw_dial.c AW_DialBarterOffer).
  */
 #include <math.h>
 #include <stdio.h>
@@ -87,6 +89,11 @@ void AW_TravelCost(const aw_travel_t *t,int row,const float *player,int *price,i
     *price=(int)(t->mult!=0?d3/t->mult:d3);
     if(*price<1)*price=1;
     *hours=t->time_mult>0?(int)(d2/t->time_mult):0;
+}
+int AW_TravelFare(int price,int followers){
+    if(price<1)price=1;
+    if(followers<1)followers=1;   /* the player, and the first follower free */
+    return price>0x7FFFFFFF/followers?0x7FFFFFFF:price*followers;   /* held at the largest int (a 32-bit long too) */
 }
 /* a label's letters and digits alone, lower case (bytes past ASCII kept as they are) */
 static void squeeze(char *out,int size,const char *s){

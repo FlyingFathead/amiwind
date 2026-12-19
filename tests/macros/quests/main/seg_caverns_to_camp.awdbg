@@ -1,0 +1,37 @@
+#% macro 1
+#% what: From the Urshilaku Burial Caverns' door out back to the Ashkhan's yurt: a run over the map borders to the camp, and in by the yurt's door
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vf0814 exterior base cell "-3,16" region "Ashlands Region" global -21632.0 136480.0 834.0 object "the caverns' door out's arrival"
+#% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" global -27202.0 149237.0 795.0 ref 124311 object ex_ashl_door_02
+#% expect: map ridb50846d67; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's rung 17 (Morrowind.esm): stage ashkhanback, legs 5 and 6 of 7,
+# never a teleport (up to v0.0.74 one teleported leg from Juno Burial to Sul-Matuul). Leg 5 runs (the run key) from the
+# caverns' door out (reference 371506, to the open world at -21632 136480 834 of cell -3,16, map vf0814 in the
+# v0.0.75-dev2 build) over the map borders by the game's own handoff to the Ashkhan's yurt's door (reference 124311, at
+# -27202.0 149237.0 795.0 of cell -4,18, map vf0747). Leg 6 uses the door by quests/main/seg_walked_door_leg (to the
+# yurt, ending by its scene). Legs 1 to 4, from Juno Burial down through Laterus and Karma Burial and up through Astral
+# Burial to its door out, are seg_walked_door_leg calls of the rung's own macro, and leg 7, Sul-Matuul, heads
+# quests/main/seg_sul_matuul_clanfriend. Astral Burial's path grid is in parts (the part at its door out and the part
+# at the door from Karma Burial come within 263 units of each other, unlinked): the walk goes over the grid as far as
+# it joins and straight from there, and a try that stops short starts again from where it stopped. NOT CHECKED in play.
+echo ladder ashkhanback: leg 5 of 7, north-northwest over the map borders to the camp and the Ashkhan's yurt's door, reference 124311, cell -4,18
+dbg logtofile r17-ashkhanback-leg5
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 124311 run path
+waitfor line "goto: done" timeout 1200
+end
+call quests/main/seg_walked_door_leg ashkhanback 6 7 124311 ridb50846d67 "the Ashkhan's yurt's door used, reference 124311" r17-ashkhanback-leg6
+assert health > 0

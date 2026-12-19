@@ -247,6 +247,35 @@ extern float (*aw_worldui_armor_rating)(void);
 static void click(void){AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);}
 static int uses,use_refused;   /* use_refused: the use says no (aw_alchemy.c: an ingredient without an effect) */
 static int test_use(const aw_inventory_item_t *it){if(use_refused)return 0;uses++;return AW_ItemAdd(&aw_state,it->id,-1)?1:0;}
+/* DBG-WINDOW-KEYS-75: dbg inventory use and equip's rules (aw_winkeys_rules.c) over this window: what they read is the
+ * window's own (aw_worldui.c AW_InventoryWindow*), every key they press goes in through AW_WorldUIKey (the game's
+ * aw_winkeys.c presses them through Key_Event, which hands them to it) */
+#include "aw_winkeys.h"
+static char wk_said[2048],wk_use_name[16];static int wk_use_code,werewolf_form;
+static int test_werewolf(void){return werewolf_form;}
+static int wk_rows(void *c){(void)c;return AW_InventoryWindowRows();}
+static int wk_row(void *c,int r,char *id,int is,char *name,int ns){(void)c;return AW_InventoryWindowRow(r,id,is,name,ns);}
+static int wk_selected(void *c){(void)c;return AW_InventoryWindowSelected();}
+static int wk_category(void *c){(void)c;return AW_InventoryWindowCategory();}
+static int wk_kind(void *c){(void)c;return AW_InventoryWindowKind();}
+static const char *wk_box(void *c){(void)c;return AW_InventoryWindowBox();}
+static long wk_carried(void *c,const char *id){(void)c;return (long)AW_StateGet(&aw_state,AW_ITEM,id);}
+static int wk_worn(void *c,const char *id){(void)c;return AW_InventoryEquipped(&aw_state,id)>0;}
+static const char *wk_notice(void *c){(void)c;return AW_InventoryWindowNotice();}
+static const char *wk_use_key(void *c){(void)c;return wk_use_name;}
+static void wk_key(int k){AW_WorldUIKey(k,1);AW_WorldUIKey(k,0);}
+static void wk_press(void *c,int which){
+    static const int codes[]={0,K_HOME,K_UPARROW,K_DOWNARROW,K_ENTER,K_TAB,0,K_ESCAPE};(void)c;
+    if(which==AW_WINKEYS_KEY_USE){if(wk_use_code)wk_key(wk_use_code);}
+    else if(which>=AW_WINKEYS_KEY_HOME && which<=AW_WINKEYS_KEY_CLOSE && codes[which])wk_key(codes[which]);
+}
+static void wk_say(void *c,const char *line){(void)c;if(strlen(wk_said)+strlen(line)<sizeof(wk_said))strcat(wk_said,line);}
+static void wk_fill(aw_winkeys_inventory_t *w){
+    memset(w,0,sizeof(*w));wk_said[0]=0;
+    w->rows=wk_rows;w->row=wk_row;w->selected=wk_selected;w->category=wk_category;w->kind=wk_kind;w->box=wk_box;
+    w->carried=wk_carried;w->worn=wk_worn;w->notice=wk_notice;w->use_key=wk_use_key;w->press=wk_press;w->say=wk_say;
+    wk_use_code=AW_InventoryWindowUseKey(wk_use_name,sizeof(wk_use_name));
+}
 /* INVENTORY-APPARATUS-ALCHEMY-WORD-74: the alchemy glue's use as aw_alchemy.c use_item answers it (a carried piece of
  * apparatus: 2, the alchemy window opens and nothing is used up; a potion or an ingredient: one used, 1), and the
  * opening of its window (aw_alchemy.c open_hook), counted */
@@ -722,6 +751,58 @@ int main(void){
         AW_WorldUIKey('i',1);assert(!AW_InventoryActive());
         aw_worldui_use=NULL;aw_worldui_read=NULL;aw_worldui_cast=NULL;kinds_mode=layout_capture=0;
         puts("inventory hints: equip, unequip with Equipped, use, a scroll's cast, read, none; the equip's and the root's notice; a drop's line keeps to its row and time pass");
+    }
+    /* DBG-WINDOW-KEYS-75: dbg inventory use and dbg inventory equip work this window with its own keys (the rules of
+     * aw_winkeys_rules.c over the window's code): a potion drunk twice from another tab (Tab back to All), a ring put on
+     * by its name and then refused as worn, a root eaten, the scroll left to the Magic window, the window's own refusal,
+     * a thing not carried; the window closed after each. And the reason a shut window gives, the opening's own checks */
+    {
+        aw_winkeys_inventory_t w;int i;char id[40],name[64],key[16];unsigned long asks;
+        kinds_fill();kinds_mode=1;layout_capture=0;layout_mode=sorting=scroll_mode=0;test_clock=600;
+        memset(&aw_state,0,sizeof(aw_state));
+        for(i=0;i<7;i++)assert(AW_ItemAdd(&aw_state,kinds[i].id,i==2?3:i==6?2:1));
+        aw_worldui_use=test_use;aw_worldui_read=test_read;aw_worldui_cast=test_cast;uses=use_refused=cast_calls=read_calls=0;
+        story_restricted=1;AW_InventoryOpen();
+        assert(!AW_InventoryActive() && AW_InventoryWindowRows()==-1 && !strcmp(AW_InventoryShutReason(),"the story keeps the inventory shut"));
+        story_restricted=0;aw_worldui_werewolf=test_werewolf;werewolf_form=1;AW_InventoryOpen();
+        assert(!AW_InventoryActive() && !strcmp(AW_InventoryShutReason(),"the player is a werewolf (the inventory stays shut)"));
+        werewolf_form=0;svs.clients[0].edict->v.health=0;AW_InventoryOpen();
+        assert(!AW_InventoryActive() && !strcmp(AW_InventoryShutReason(),"the player is dead (health at or below 0)"));
+        svs.clients[0].edict->v.health=100;key_dest=key_console;AW_InventoryOpen();
+        assert(!AW_InventoryActive() && !strcmp(AW_InventoryShutReason(),"the console or a menu has the keys"));
+        key_dest=key_game;asks=AW_InventoryOpenAsks();AW_InventoryOpen();
+        assert(AW_InventoryActive() && AW_InventoryOpenAsks()==asks+1 && !AW_InventoryShutReason());
+        assert(AW_InventoryWindowRows()==7 && AW_InventoryWindowCategory()==0 && AW_InventoryWindowSelected()==0);
+        assert(AW_InventoryWindowRow(2,id,sizeof(id),name,sizeof(name)) && !strcmp(id,"c_potion") && !strcmp(name,"C Potion"));
+        assert(!AW_InventoryWindowRow(7,id,sizeof(id),name,sizeof(name)) && !AW_InventoryWindowBox());
+        assert(AW_InventoryWindowKind()==AW_WINKEYS_KIND_EQUIP && AW_InventoryWindowUseKey(key,sizeof(key))=='e' && !strcmp(key,"E"));
+        AW_WorldUIKey(K_TAB,1);assert(AW_InventoryWindowCategory()==1);   /* another tab: the word goes back to All */
+        wk_fill(&w);
+        assert(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"c_potion",2)==AW_WINKEYS_DONE);
+        assert(uses==2 && AW_StateGet(&aw_state,AW_ITEM,"c_potion")==1 && !AW_InventoryActive() && key_dest==key_game);
+        assert(!strcmp(wk_said,"inventory: use: done: 2 c_potion (\"C Potion\") with the inventory window's own keys (row 3 of 7, "
+                               "All; E), carried 3 -> 1; the window said \"Drank C Potion\"; the inventory window closed\n"));
+        AW_InventoryOpen();wk_fill(&w);
+        assert(AW_WinKeysInventory(&w,AW_WINKEYS_EQUIP,"b ring",1)==AW_WINKEYS_DONE && AW_InventoryEquipped(&aw_state,"b_ring")==1);
+        assert(!strcmp(wk_said,"inventory: equip: done: 1 b_ring (\"B Ring\") with the inventory window's own keys (row 2 of 7, "
+                               "All; E), worn 0 -> 1; the window said \"Equipped B Ring\"; the inventory window closed\n"));
+        AW_InventoryOpen();wk_fill(&w);
+        assert(AW_WinKeysInventory(&w,AW_WINKEYS_EQUIP,"b_ring",1)==AW_WINKEYS_REFUSED && AW_InventoryEquipped(&aw_state,"b_ring")==1);
+        assert(strstr(wk_said,"inventory: equip: REFUSED: already worn: b_ring") && !AW_InventoryActive());
+        AW_InventoryOpen();wk_fill(&w);
+        assert(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"G Root",1)==AW_WINKEYS_DONE && AW_StateGet(&aw_state,AW_ITEM,"g_root")==1);
+        assert(strstr(wk_said,"carried 2 -> 1; the window said \"Ate G Root\""));
+        AW_InventoryOpen();wk_fill(&w);
+        assert(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"d_scroll",1)==AW_WINKEYS_REFUSED && !cast_calls && !AW_InventoryActive());
+        assert(strstr(wk_said,"REFUSED: not usable: d_scroll (\"D Scroll\")'s action is a scroll's cast"));
+        AW_InventoryOpen();wk_fill(&w);use_refused=1;
+        assert(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"c_potion",1)==AW_WINKEYS_REFUSED && AW_StateGet(&aw_state,AW_ITEM,"c_potion")==1);
+        assert(strstr(wk_said,"the window refused: c_potion (\"C Potion\"): \"Cannot use this item now.\" (the use key E)"));
+        use_refused=0;AW_InventoryOpen();wk_fill(&w);
+        assert(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"misc_skooma",1)==AW_WINKEYS_REFUSED && strstr(wk_said,"not carried: misc_skooma"));
+        assert(!AW_InventoryActive() && key_dest==key_game);
+        aw_worldui_use=NULL;aw_worldui_read=NULL;aw_worldui_cast=NULL;aw_worldui_werewolf=NULL;kinds_mode=0;
+        puts("dbg inventory use and equip over the window's own code: drunk, put on, eaten, refused by kind; the shut window's reasons");
     }
     /* INVENTORY-APPARATUS-ALCHEMY-WORD-74: the inventory says what an alchemy row's Use does, from the one word table
      * (aw_inventory.c AW_InventoryItemActionWord): a potion "Drink", an ingredient "Eat", a piece of apparatus "Alchemy",

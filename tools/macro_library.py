@@ -38,7 +38,24 @@ session file "session" writes for any harness that takes --script) and from a te
                                            at with its console line, the place, the stills and clip by their names in
                                            the run, the version, commit and date; a PASS also moves the entry's
                                            last-pass row (the one route that writes it); then the index and the quest
-                                           pages are written again
+                                           pages are written again. A journey's or a look book page's run folder (the
+                                           plan's OUT: scripts/ and each part's folder, or scripts/ and run/, or a
+                                           book's sN/ and runN/) is judged again from its own sessions
+  macro_library.py review NAME RUN --by ROLE --saw "..." --read FILE [FILE ...] [--try SEAL]
+                                           a reviewer's confirmation of a recorded PASS try of NAME (RUN: the try's run
+                                           folder name; --try the start of the try's seal when that name is more than
+                                           one try): the role (worker, coordinator, developer or tester, never a name),
+                                           what was seen in one plain line, and the stills, clips and log lines read
+                                           (FILE: a still or clip by its name in the run, a log of the run, a log with
+                                           :LINE or :FIRST-LAST), appended to the proof records tests/macros/reviews.json
+                                           with the time it was written; then the index and the pages written again
+  macro_library.py approve NAME RUN --date YYYY-MM-DD --version V --what "..." [--try SEAL]
+                                           the maintainer's approval of what a reviewer confirmed on that try: the date,
+                                           the version and one plain line (never a quote), appended to the proof records
+  macro_library.py level NAME|claim:ID [--json]
+                                           the proof level of an entry or a claim of the claims list, computed from the
+                                           records: 0 not seen in play, 1 seen in play by an automated run, 2 confirmed
+                                           by a reviewer, 3 approved by the maintainer; with its version, run and records
   macro_library.py untried QUEST|NAME [--json]
                                            the Choice rows the runs listed that no try took (a quest row such as
                                            quest-main, or an entry), each with the guided steps that take it
@@ -77,6 +94,12 @@ The rules the schema cannot say (each refusal names the file, the line or the fi
     refused), one try a run (the same console log twice is refused); an entry's last-pass row is its last PASS try of
     the ledger (by version, date and order), and an entry with no PASS try keeps only a row written before the ledger
     began (TRIES_SINCE)
+  - the proof levels (PROOF-LEVELS-AUTO-TRIES-75; config/schemas/amiwind-proof-levels-1.json): a claim that something
+    was seen in play is never typed: its level is computed from the records, 1 from a PASS try of the ledger (or a
+    last-pass row written before the ledger began), 2 from a review record on that try, 3 from the maintainer's
+    approval of that review; the records file tests/macros/reviews.json is in the form the tools write (its head, one
+    sealed record a line, its end line), and a record whose seal, try or review does not hold is refused and raises no
+    level
 Standard library only. Nothing of it is resident in the engine: the game reads a script file when it is run.
 """
 import argparse
@@ -104,7 +127,7 @@ TRIES_SCHEMA = LIBRARY + '/tries.schema.json'
 CLAIMS = LIBRARY + '/claims.json'
 CLAIMS_SCHEMA = LIBRARY + '/claims.schema.json'
 LIBRARY_DOCS = ('README.md', 'macro.schema.json', 'sweep.json', 'sweep.schema.json', 'tries.json', 'tries.schema.json',
-                'claims.json', 'claims.schema.json')
+                'claims.json', 'claims.schema.json', 'reviews.json')
 # the claims list (claims.json): each change a release's notes call made and tested and not seen in play, with the
 # feature row it belongs to and the entry that shows it in play (macro, or null with why)
 CLAIM_KEYS = ('id', 'source', 'what', 'row', 'register', 'todo', 'macro', 'proof')
@@ -186,14 +209,21 @@ SHORTCUTS = {
 SHORTCUT_RULES = [(re.compile(p), s) for p, s in (
     (r'^(dbg (tp|unstuck|scene)|aw_teleport|coc|coe|centeroncell|centeronexterior|map|changelevel)\b'
      r'|->(position|positioncell|setpos)\b|^(position|positioncell)\b|^dbg gym( leave)?\s*$', 'teleport'),
-    (r'^dbg god(\s+on)?\s*$|^(god|tgm|togglegodmode)\b', 'god'),
+    # dbg tp id ID [N] [god|vanish|photo|use] turns god mode or vanish on at the arrival (engine/aga/src/aw_tpplaces.c,
+    # AW_TPID_GOD and AW_TPID_VANISH: aw_godmode on, aw_godmode vanish on)
+    (r'^dbg god(\s+on)?\s*$|^(god|tgm|togglegodmode)\b|^dbg tp\b.*\sgod(\s|$)', 'god'),
     (r'^(dbg noclip|noclip|tcl|togglecollision)\b', 'noclip'),
-    (r'^dbg vanish(\s+on)?\s*$', 'vanish'),
+    (r'^dbg vanish(\s+on)?\s*$|^dbg tp\b.*\svanish(\s|$)', 'vanish'),
     (r'->additem\b|^(additem|dbg give|dbg gym give|aw_inventory (give|additem))\b', 'give-items'),
     (r'->(set|mod|force)(?!angle|pos|scale|delete)[a-z]+\b|->(addspell|removespell)\b|^(addspell|removespell)\b'
      r'|^(dbg (maxstats|setlvl|setlevel|restorestats|setattr|setskill)|setattr|setskill)\b', 'set-stats'),
     (r'^(dbg aw (hors|nerevarine)|aw_debug_hors)\b', 'character-preset'),
-    (r'^dbg (consume|drink|eat)\b', 'consume'),
+    # dbg consume and aw_inventory use (CONSUME-SHORTCUT-INCONSISTENT-75): both call the hook the inventory window's Use
+    # calls (engine/aga/src/aw_alchemy.c use_item, as aw_worldui_use and aw_inventory_use) without the window, so
+    # neither asks what opening it asks (the Inventory window allowed, the werewolf form: aw_worldui.c): both stand in
+    # for the player, the same shortcut. The played way (DBG-WINDOW-KEYS-75) is the window worked with its own keys:
+    # dbg inventory use / equip and dbg magic select (engine/aga/src/aw_winkeys.c), no shortcut
+    (r'^dbg (consume|drink|eat)\b|^aw_inventory use\b', 'consume'),
     # dbg mark sets a debug mark and dbg recall goes back to one; dbg mark spell and dbg mark list only read
     # (engine/aga/src/aw_dbgmark.c), so they bypass nothing
     (r'^dbg (mark(?!\s+(spell|list)\s*$)|recall)\b', 'mark-recall'),
@@ -205,15 +235,23 @@ SHORTCUT_RULES = [(re.compile(p), s) for p, s in (
     # a reference used by the console (ID->Activate, or Activate on the console target): its use with no reach or focus
     (r'->activate\b|^activate\b', 'force-target'),
     (r'^aw_view walk\b', 'waypoint'),
-    # dbg goto and dbg interact (aw_goto, aw_goto_use) and dbg autodialogue id: a scripted walk to a placed target,
-    # interact also turning to it and pressing use; tp and auto teleport (auto where the walk cannot go on)
+    # dbg goto and dbg interact (aw_goto, aw_goto_use) and dbg autodialogue id: a scripted walk to a placed target (the
+    # route chosen by the script, walked by the player's own keys); tp and auto teleport (auto where the walk cannot go
+    # on). MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: interact's use is the player's own use key, pressed only when the game's
+    # own focus (the frame's focus from the view, the one the key itself takes: engine/aga/src/aw_interact.c face_frame)
+    # is the target, and refused otherwise, so it forces no target; dbg autodialogue id opens the conversation without
+    # that focus (force-target), as aw_aim, dbg npcs talk and a console activate do
     (r'^(dbg (goto|interact)|aw_goto(_use)?)\s+(?!(stop|status)\s*$)\S|^(dbg |aw_)autodialogue id\b', 'waypoint'),
     (r'^(dbg (goto|interact)|aw_goto(_use)?|(dbg |aw_)autodialogue id)\b.*\s(tp|auto)\b', 'teleport'),
-    (r'^(dbg interact|aw_goto_use)\s+(?!(stop|status)\s*$)\S|^(dbg |aw_)autodialogue id\b', 'force-target'),
+    (r'^(dbg |aw_)autodialogue id\b', 'force-target'),
     (r'^(dbg time \S|set gamehour|aw_time set)', 'time-set'),
     (r'^(dbg (loadfail|hosterror|mempurge test)|aw_load_fail|aw_host_error)\b', 'fault-inject'),
-    (r'^dbg combat calm\b', 'calm'),
-    (r'^dbg cast (now|spell|start|strike)\b', 'force-cast'),
+    # dbg combat calm ends every fight once; dbg combat off (0, false) keeps every fight from starting until it is
+    # on again (engine/aga/src/aw_combat.c, the one engage): both keep the actors from fighting the player
+    (r'^dbg combat (calm|off|0|false)\s*$', 'calm'),
+    # aw_mwscript_status summon EFFECT SECONDS (dbg mwscript summon): a summoning effect landed on the player as a cast's
+    # Self effect lands, with no cast (engine/aga/src/aw_mwhost.c status, SUMMONED-CREATURES-62)
+    (r'^dbg cast (now|spell|start|strike)\b|^(aw_mwscript_status|dbg mwscript) summon\b', 'force-cast'),
     (r'^dbg gym (?!log\b|seed\b|state\b|kits?\b|give\b|ditch\b|report\b|leave\b|help\b|status\b)\S', 'gym-workout'),
     (r'->equip\b|^aw_inventory equip\b', 'console-equip'),
     (r'->unlock\b|^(unlock|dbg unlock)\b', 'unlock'),
@@ -221,6 +259,71 @@ SHORTCUT_RULES = [(re.compile(p), s) for p, s in (
 # the harness's own words that steer the player (tools/engine_smoke.py WALKER-STEPS)
 HOST_SHORTCUTS = {'walkto': 'waypoint', 'face': 'force-target', 'aimed': 'force-target', 'lookat': 'force-target'}
 KIND_NEEDS = {'teleport-assisted': 'teleport', 'waypoint-assisted': 'waypoint', 'forced-target': 'force-target'}
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (tests/macros/README.md, "Evidence levels and shortcuts"): the kinds of a played
+# entry (the player's own keys and windows; with waypoint-assisted the route chosen by the script) apart from the
+# assisted ones (a teleport, a forced target or another debug shortcut stood in for the player)
+PLAYED_KINDS = ('full-gameplay', 'waypoint-assisted', 'recorded')
+ASSISTED_KINDS = ('teleport-assisted', 'forced-target', 'debug-intervention')
+# the shortcuts that stand in for the player: a step that ran one makes a quest run's verdict INTERVENED, never PASS
+# (tools/quest_ladder.py Verdict.bypasses); waypoint and force-target are counted by the entry's kind, fault-inject
+# tests the game's own failure paths
+BYPASSES = ('teleport', 'give-items', 'set-stats', 'journal-set', 'god', 'noclip', 'kill', 'kill-hostiles', 'force-cast',
+            'console-equip', 'unlock', 'consume', 'checkpoint', 'character-preset', 'mark-recall', 'time-set', 'calm',
+            'vanish', 'gym-workout')
+
+
+def overdeclared_line(path, over):
+    """The refusal of a shortcuts row that declares OVER, which no step of the entry at PATH runs."""
+    return ('%s: its shortcuts row declares %s, which no step of its runs by the checker\'s rules (a shortcut is '
+            'declared for a step that runs it; the kind follows the row)' % (path, ', '.join(sorted(over))))
+
+
+def kind_class(kind):
+    """'played' or 'assisted': the chart's split of an entry's kind (PLAYED_KINDS, ASSISTED_KINDS)."""
+    return 'played' if kind in PLAYED_KINDS else 'assisted'
+
+
+def line_shortcuts(lines, saved=None):
+    """[set of shortcuts] of each console line of LINES (and harness word), in order: SHORTCUT_RULES and the harness's
+    words, and checkpoint for a load of a save the lines before it did not make (SAVED: the saves made before them)."""
+    out, saved = [], set(saved or ())
+    for line in lines:
+        found = set()
+        low = line.strip().lower()
+        word = low.split(' ', 1)[0]
+        if word in HOST_SHORTCUTS:
+            out.append({HOST_SHORTCUTS[word]})
+            continue
+        for rx, s in SHORTCUT_RULES:
+            if rx.search(low):
+                found.add(s)
+        m = re.match(r'^(save|load) +"?([^"]+)"?\s*$', low)
+        if m and m.group(1) == 'save':
+            saved.add(m.group(2).strip())
+        elif m and m.group(2).strip() not in saved:
+            found.add('checkpoint')
+        if re.match(r'^(aw_quicksave|quicksave|dbg quicksave)\b', low):
+            saved.add('quick')
+        elif re.match(r'^dbg savegame\b', low):
+            # DBG-SAVE-LOAD-CONSOLE-75: none (the first free manual slot) or a manual slot: 'manual'; file NAME: that
+            # file; any other slot is refused by the game and writes nothing
+            words = low[len('dbg savegame'):]
+            kind = 'manual' if not words.strip() else console_save_kind(words)
+            if kind == 'manual' or kind.startswith('file:'):
+                saved.add(kind)
+        elif re.match(r'^(aw_quickload|quickload)\b', low) and 'quick' not in saved:
+            found.add('checkpoint')
+        else:
+            # DBG-SAVE-LOAD-CONSOLE-75: dbg quickload [SLOT] and dbg loadgame SLOT (or file NAME) load a save this
+            # entry wrote when it wrote one of that kind first (the quicksave by a quick save, a manual slot by dbg
+            # savegame, a file by dbg savegame file NAME); an autosave, or a save it never wrote, is a save it did not
+            # make. dbg loadgame alone only lists the saves.
+            m = re.match(r'^dbg (quickload|loadgame)\b *(.*)$', low)
+            if m and (m.group(1) == 'quickload' or m.group(2)):
+                if console_save_kind(m.group(2)) not in saved:
+                    found.add('checkpoint')
+        out.append(found)
+    return out
 
 
 # THE AIM (GYM-RING-AIM-CENTRE-MASS-74; the maintainer's rule: aim for the centre of mass by default, pan and tilt, a
@@ -237,14 +340,26 @@ AIM_LINE = re.compile(r'^(?:(?:aw_aim|dbg\s+aim)\s+(?:follow|actor)\b(?!\s+off\b
                       r'face\s+-?[\d.]+\s+-?[\d.]+\s+-?[\d.]+\s*$)', re.I)
 
 
+# the hands readied (dbg ready / aw_ready, engine/aga/src/aw_fight.c stance words): with magic ready the attack key
+# casts the selected spell or magic item (engine/aga/src/aw_cast.c, the button's cast_now) instead of striking
+READY_LINE = re.compile(r'^(?:dbg\s+ready|aw_ready|dbg\s+readymagic|dbg\s+readycombat)\s+(?P<what>\S+)', re.I)
+
+
 def strikes_without_aim(lines):
-    """The console lines among LINES that strike before any line has aimed (in order)."""
-    out, aimed = [], False
+    """The console lines among LINES that strike before any line has aimed (in order). The attack key pressed while
+    the magic is readied (dbg ready magic, until another stance is readied) is a cast of the selected spell or item,
+    not a strike at a creature (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a scroll read as the player reads it): a Self cast
+    has no target and a Touch cast takes what the view faces, so the centre-of-mass aim does not apply to it."""
+    out, aimed, magic = [], False, False
     for line in lines:
         text = line.strip()
+        ready = READY_LINE.match(text)
+        if ready:
+            word = ready.group('what').lower()
+            magic = (word == 'magic') or (text.lower().startswith('dbg readymagic') and word == 'on')
         if AIM_LINE.match(text):
             aimed = True
-        elif STRIKE_LINE.match(text) and not aimed:
+        elif STRIKE_LINE.match(text) and not aimed and not magic:
             out.append(text)
     return out
 
@@ -902,8 +1017,8 @@ class Library:
                 continue
             if p.suffix not in SUFFIXES:
                 self.errors.append('%s: not a library file (%s, a recorded macro\'s %s, or the README, the schemas, '
-                                   'the sweep list and the tries ledger)' % (shown(p, self.root), ', '.join(SUFFIXES),
-                                                                             RECORDING))
+                                   'the sweep list, the claims list, the tries ledger and the proof records)'
+                                   % (shown(p, self.root), ', '.join(SUFFIXES), RECORDING))
                 continue
             e = read_entry(p, self.base, self.root)
             key = e['name'].lower()
@@ -986,9 +1101,14 @@ class Library:
 
     def register(self):
         if self._register is None:
+            # bugs.json and its frozen archives: a fixed or closed entry rotates into an archive and stays a register
+            # entry (tools/bug_register.py load reads the same files); an unread bugs.json is still no register.
             try:
-                self._register = {b['id']: b for b in json.loads((self.root / 'docs/bugs/bugs.json')
-                                                                 .read_text(encoding='utf-8'))}
+                reg = {b['id']: b for b in json.loads((self.root / 'docs/bugs/bugs.json').read_text(encoding='utf-8'))}
+                for path in sorted((self.root / 'docs/bugs/archive').glob('*.json')):
+                    for b in json.loads(path.read_text(encoding='utf-8')):
+                        reg.setdefault(b['id'], b)
+                self._register = reg
             except (OSError, ValueError, KeyError, TypeError):
                 self._register = {}
         return self._register
@@ -1085,9 +1205,11 @@ class Library:
         text = self.target_text(e) if e['header'].get('file') else '\n'.join(s['text'] for s in e['steps'])
         return [int(x) for x in re.findall(r'^step ([0-9]+) ', text or '', re.M)]
 
-    def expand(self, e, errors):
+    def expand(self, e, errors, called=None, handled=None):
         """The steps an .awdbg entry runs, its calls put in place: ([(record, unit number)], walk errors), and its
-        handlers' macros checked. ERRORS gets every refusal."""
+        handlers' macros checked. ERRORS gets every refusal. CALLED, when given (a dict), gets for each macro with an
+        args row that the steps call the console lines it runs as called here (its own calls in place), under its name;
+        HANDLED, when given (a list), the console lines of the handlers' macros."""
         out, walk, unit, saved = [], Walk(), 0, set()
         start = e['header'].get('start') or {}
         if start.get('kind') == 'save':
@@ -1114,6 +1236,14 @@ class Library:
                                                                              m.group(3), m.group(3)))
             out.append((rec, unit))
 
+        def collected(into, sink):
+            """INTO, with each console line it takes also put in SINK (a macro's lines as one call runs them)"""
+            def step(rec, no, where):
+                if rec['kind'] == 'command':
+                    sink.append(rec['text'])
+                into(rec, no, where)
+            return step
+
         def macro(name, words, no, chain, depth, into):
             """the call NAME WORDS (line NO of the entry) through CHAIN; into(rec, no, where) takes each step"""
             if depth >= MACRO_DEPTH:
@@ -1135,6 +1265,8 @@ class Library:
                               % (e['path'], no, m['name'], len(words), '' if len(words) == 1 else 's', len(args),
                                  ' '.join(args) or 'none'))
                 return False
+            if called is not None and args:
+                into = collected(into, called.setdefault(m['name'], []))
             depth0 = len(walk.open)
             for s in m['steps']:
                 if s['kind'] == 'on':
@@ -1190,6 +1322,8 @@ class Library:
                     hout.append(r)
                 macro(s['name'], s['words'], s['line'], [e['name']], 0, handler_step)
                 walk.open = keep
+                if handled is not None:
+                    handled += [r['text'] for r in hout if r['kind'] == 'command']
                 if len(hout) > MAX_STEPS or 1 + sum(r['need'] for r in hout) > POOL:
                     errors.append('%s line %d: the handler of %s has more steps than one batch of 64'
                                   % (e['path'], s['line'], s['event']))
@@ -1247,26 +1381,7 @@ class Library:
 
     def shortcuts_in(self, lines, saved=None):
         """The shortcuts a list of console lines (and harness words) uses."""
-        found, saved = set(), set(saved or ())
-        for line in lines:
-            low = line.strip().lower()
-            word = low.split(' ', 1)[0]
-            if word in HOST_SHORTCUTS:
-                found.add(HOST_SHORTCUTS[word])
-                continue
-            for rx, s in SHORTCUT_RULES:
-                if rx.search(low):
-                    found.add(s)
-            m = re.match(r'^(save|load) +"?([^"]+)"?\s*$', low)
-            if m and m.group(1) == 'save':
-                saved.add(m.group(2).strip())
-            elif m and m.group(2).strip() not in saved:
-                found.add('checkpoint')
-            if re.match(r'^(aw_quicksave|quicksave)\b', low):
-                saved.add('quick')
-            elif re.match(r'^(aw_quickload|quickload)\b', low) and 'quick' not in saved:
-                found.add('checkpoint')
-        return found
+        return set().union(*line_shortcuts(lines, saved))
 
     def session_lines(self, text):
         """The console lines and harness words of a session text: cmd lines, batch steps, journey probes."""
@@ -1333,6 +1448,20 @@ class Library:
             text = (prelude.read_text(encoding='utf-8') if prelude.is_file() else '') + '\n' + (text or '')
         return self.shortcuts_in(self.session_lines(text or ''))
 
+    def macro_shortcuts(self, e, called=()):
+        """The shortcuts a macro with an args row can run (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): its own console lines with
+        each word $1..$9 standing for a plain word, the shortcuts declared by the macros it calls, and its lines as the
+        library's calls run them (CALLED: the console lines of every call of it, from Library.expand)."""
+        own, calls = [], set()
+        for s in e['steps']:
+            if s['kind'] == 'call':
+                c = self.get(s.get('name') or '')
+                if c and c['header']:
+                    calls |= set(c['header'].get('shortcuts') or ())
+            elif s['kind'] == 'command':
+                own.append(re.sub(r'\$[1-9]', 'x', s.get('raw') or s.get('text') or ''))
+        return self.shortcuts_in(own) | calls | self.shortcuts_in(list(called))
+
     # -----------------------------------------------------------------------------------------------------------------
     def check(self):
         """Every refusal of the library (a list of lines; empty = the library passes)."""
@@ -1347,6 +1476,7 @@ class Library:
             errors.append('the console tables (engine/aga/src, config/debug-commands.txt, config/mwscript-console.json) '
                           'cannot be read: no console line can be checked')
         stems, targets, pagesseen, bodies, claimed = {}, {}, {}, {}, set()
+        called = {}     # each macro with an args row: the console lines its calls run (Library.expand)
         for e in self.entries.values():
             errors += e['errors']
             h, p, name = e['header'], e['path'], e['name']
@@ -1398,15 +1528,17 @@ class Library:
                                   'save reference' % (p, st['save'], st['from'], st['from']))
             # the format's own rules
             r = self.runner(e)
-            uses, expanded = set(), None
+            uses, expanded, handled = set(), None, []
             if e['format'] == 'awdbg':
                 uses_args = any(re.search(r'\$[1-9]', s.get('raw') or s.get('text') or '') for s in e['steps'])
                 if uses_args and not h.get('args'):
                     errors.append('%s: it uses $1..$9: a macro, with its args row' % p)
                 if h.get('args') and not uses_args:
                     errors.append('%s: an args row but no $1..$9 in its steps' % p)
+                # a door leg that ends on the run's done line alone (OPENING-PLAYED-FROM-RESTART-75)
+                errors += done_line_leg_problems(p, [s.get('raw') or s.get('text') or '' for s in e['steps']])
                 if not h.get('args'):
-                    steps = self.expand(e, errors)
+                    steps = self.expand(e, errors, called, handled)
                     cut = []
                     self.parts(e, steps, errors, cut)
                     errors += part_start_line_waits(p, cut)
@@ -1541,6 +1673,15 @@ class Library:
             if uses - declared:
                 errors.append('%s: its steps use %s, not declared in its shortcuts row' % (
                     p, ', '.join(sorted(uses - declared))))
+            # and none declared that no step runs (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): the row and the kind say what
+            # stood in for the player, so a shortcut no step runs makes a played entry read as assisted. Where the
+            # checker reads every step: an .awdbg script (its calls in place, its handlers' macros too) and a stack
+            # (its parts' rows); a macro with an args row after every call is read (below). A session's harness words
+            # are read only in part (the look book's spot, the probes), so its row is not refused here.
+            if r == 'stack' or (e['format'] == 'awdbg' and not h.get('args')):
+                over = declared - uses - self.shortcuts_in(handled)
+                if over:
+                    errors.append(overdeclared_line(p, over))
             if h['kind'] == 'full-gameplay' and declared:
                 errors.append('%s: kind full-gameplay with shortcuts (%s)' % (p, ', '.join(sorted(declared))))
             if h['kind'] in KIND_NEEDS and KIND_NEEDS[h['kind']] not in declared:
@@ -1554,6 +1695,15 @@ class Library:
             if h['level'] == 'C' and (h['kind'] != 'full-gameplay' or st['kind'] not in ('title', 'save')):
                 errors.append('%s: level C is an end-to-end playthrough: full gameplay from the title menu (or from '
                               'a save: C from that save)' % p)
+        # a macro with an args row: its own lines (each word standing for a plain one), the rows of the macros it
+        # calls, and its lines as every call in the library runs them (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75)
+        for e in self.entries.values():
+            h = e['header']
+            if e['errors'] or not h or e['format'] != 'awdbg' or not h.get('args'):
+                continue
+            over = set(h['shortcuts']) - self.macro_shortcuts(e, called.get(e['name'], ()))
+            if over:
+                errors.append(overdeclared_line(e['path'], over))
         for stem, path in sorted(self.recordings.items()):
             if stem not in claimed:
                 errors.append('%s: a recording without its macro (a recorded macro %s.awdbg beside it whose recording '
@@ -1569,6 +1719,8 @@ class Library:
         # the tries ledger (the real library's is required) and the last-pass rows it writes
         tries, bad = ledger(self)
         errors += bad + last_pass_problems(self, tries)
+        # the proof records (review, approve: the real library's is required): a record that does not hold is refused
+        errors += proof_records(self, tries)[2]
         # coverage: every session file and look book session page has its entry
         if not self.coverage:
             return errors
@@ -2155,11 +2307,13 @@ def dbg_route_problems(path, lines, rows, extras):
 
 # god mode on and off as the console takes it (dbg god / godmode, aw_godmode, Quake's god, the Morrowind console's
 # tgm), and the commands that start a New Game (engine/aga/src/aw_scene.c hors_command and nerevarine_command:
-# aw_game_reset(1))
+# aw_game_reset(1); engine/aga/src/aw_loadfail.c complete_restart_command, dbg completegamerestart: every reset New
+# Game makes, then the new game from the prison ship, OPENING-PLAYED-FROM-RESTART-75)
 GOD_ON = re.compile(r'^(?:(?:dbg|debug)\s+god(?:mode)?(?:\s+(?:on|1|true|yes))?|aw_godmode(?:\s+(?:on|1|true|yes))?|'
                     r'god|tgm|togglegodmode)\s*$', re.I)
 GOD_OFF = re.compile(r'^(?:(?:dbg|debug)\s+god(?:mode)?|aw_godmode)\s+(?:off|0|false|no)\s*$', re.I)
-NEW_GAME = re.compile(r'^(?:(?:dbg|debug)\s+aw\s+(?:hors|nerevarine)|aw_debug_(?:hors|nerevarine))\b', re.I)
+NEW_GAME = re.compile(r'^(?:(?:dbg|debug)\s+aw\s+(?:hors|nerevarine)|aw_debug_(?:hors|nerevarine)|'
+                      r'(?:dbg|debug)\s+completegamerestart)\b', re.I)
 
 
 def god_reset_problems(path, lines):
@@ -2188,15 +2342,42 @@ def god_reset_problems(path, lines):
 
 
 # a quick save and a quick load as the console takes them (engine/aga/src/aw_save.c AW_SaveInit: aw_quicksave,
-# aw_quickload [PROFILE [SLOT]]), and the menu's New Game as the console takes it (aw_new_game: the opening played)
-QUICKSAVE_LINE = re.compile(r'^aw_quicksave\s*$', re.I)
-QUICKLOAD_LINE = re.compile(r'^aw_quickload\b', re.I)
+# aw_quickload [PROFILE [SLOT]]; since v0.0.75 also engine/aga/src/aw_savecmd.c: dbg quicksave, dbg savegame [SLOT or
+# file NAME], dbg quickload [SLOT], dbg loadgame [SLOT or file NAME]; dbg loadgame alone only lists the saves), and
+# the menu's New Game as the console takes it (aw_new_game: the opening played)
+QUICKSAVE_LINE = re.compile(r'^(?:aw_quicksave|dbg quicksave)\s*$|^dbg savegame\b', re.I)
+QUICKLOAD_LINE = re.compile(r'^(?:aw_quickload|dbg quickload)\b|^dbg loadgame\s+\S', re.I)
+
+
+def console_save_kind(words):
+    """The kind of save a dbg quickload or dbg loadgame SLOT (WORDS, lower case) loads: 'quick' (none, 0 or
+    Quicksave), 'manual' (1 to 4 or Manual N; the four slots are one kind here), 'auto' (an autosave), 'file:NAME'
+    (file NAME) or 'other' (words that name no slot; the game refuses them), as engine/aga/src/aw_savecmd_rules.c
+    AW_SaveCmdSlot and AW_SaveCmdFileWord read them."""
+    parts = words.lower().split()
+    if len(parts) == 2 and parts[0] == 'file':
+        return 'file:' + parts[1]
+    text = re.sub(r'[\s"]', '', words.lower())
+    if text in ('', '0', 'quicksave'):
+        return 'quick'
+    m = re.fullmatch(r'(manual|autosave)?(\d{1,2})', text)
+    if not m:
+        return 'other'
+    n = int(m.group(2))
+    if m.group(1) == 'manual':
+        return 'manual' if 1 <= n <= 4 else 'other'
+    if m.group(1) == 'autosave':
+        return 'auto' if 1 <= n <= 16 else 'other'
+    return 'manual' if 1 <= n <= 4 else 'auto' if 5 <= n <= 20 else 'quick' if n == 0 else 'other'
+
+
 MENU_NEW_GAME = re.compile(r'^aw_new_game\b', re.I)
 
 
 def quicksave_character_problems(path, lines, start):
     """The refusals of an entry PATH that starts from the debug start (START {'kind': 'map'}) and quick saves (its
-    console LINES) before a New Game (dbg aw hors, dbg aw nerevarine, aw_new_game) or a load gave it a character. The
+    console LINES) before a New Game (dbg aw hors, dbg aw nerevarine, dbg completegamerestart, aw_new_game) or a load
+    gave it a character. The
     debug start has none, and the game writes no save without one: aw_quicksave answers "Choose a character in Load
     game first: no save without one." (engine/aga/src/aw_save.c quicksave), and an entry waiting for "Saved Quicksave"
     waits in vain
@@ -2215,6 +2396,33 @@ def quicksave_character_problems(path, lines, start):
                     'Load game first"); start a New Game first (call smoke/hors_new_game) or start from a save' %
                     (path, t)]
     return []
+
+
+def done_line_leg_problems(path, steps):
+    """The refusals of an .awdbg entry PATH (STEPS: its step texts in order) with a leg through a load door that ends on
+    the run's done line alone: `waitfor line "interact: done"` (or goto's) right before a map wait, outside an `until
+    map` loop. The done line comes on a failure too (`interact: done: failed: REASON: ...`), so the wait goes on to the
+    map wait, which runs out far from the reason (OPENING-PLAYED-FROM-RESTART-75: on the v0.0.75-dev3 image the
+    opening's hatch walk, map prison, Interior, "Imperial Prison Ship", local 32 54 43, facing S 164, P:0, ended
+    "interrupted" by the tutorial box; its done line ended the wait and `waitfor map seyda` ran out 120 s later). Such a
+    leg ends by its scene: `until map MAP tries N` around the use, its done line, a second and the load, as
+    quests/main/seg_door_leg's does."""
+    out, loops = [], []
+    steps = [s.strip() for s in steps if s.strip() and not s.strip().startswith('#')]
+    for i, s in enumerate(steps):
+        word = s.split(' ', 1)[0]
+        if word == 'until':
+            loops.append(s)
+        elif word == 'end' and loops:
+            loops.pop()
+        if not re.fullmatch(r'waitfor\s+line\s+"(interact|goto): done"(\s+timeout\s+\S+)?', s):
+            continue
+        after = steps[i + 1] if i + 1 < len(steps) else ''
+        if re.match(r'^waitfor\s+map\b', after) and not any(re.match(r'^until\s+map\b', u) for u in loops):
+            out.append('%s: %s, then %s: a failed run\'s done line ends the wait too, and the map wait runs out far '
+                       'from the reason; end the leg by its scene: until map MAP tries N around the use, its done '
+                       'line, a second and the load (quests/main/seg_door_leg)' % (path, s, after))
+    return out
 
 
 def part_start_line_waits(path, cut):
@@ -2968,7 +3176,8 @@ def read_try(lib, name, run, version, commit, date=None):
     """The try of entry NAME that the run folder RUN holds, as a sealed ledger row. MacroError refuses: an entry
     not in the library, a folder that holds no run of it (its script.txt names another entry, or nothing says it ran
     this one), no console log, a version, commit or date that is not one or that the run's own record (the image's
-    build run, SESSION-REPORT.json) contradicts."""
+    build run, SESSION-REPORT.json) contradicts. A journey's or a look book page's run (more than one session) is
+    read by parts_try."""
     pr, ql = _readers()
     e = lib.get(name)
     if not e or not e['header'] or e['errors']:
@@ -2977,6 +3186,9 @@ def read_try(lib, name, run, version, commit, date=None):
     run = Path(run).resolve()
     if not run.is_dir():
         raise MacroError('%s is not a run folder' % run)
+    runner = lib.runner(e)
+    if runner in ('journey', 'lookbook'):   # PROOF-LEVELS-AUTO-TRIES-75: the runs of more than one session
+        return parts_try(lib, e, run, version, commit, date, runner)
     console, lines = run_console(run)
     if console is None:
         raise MacroError('%s has no console log (logs/console.log): a try is read from the run\'s own lines' % run.name)
@@ -3029,6 +3241,261 @@ def read_try(lib, name, run, version, commit, date=None):
            'stills': [p.relative_to(run).as_posix() for p in files if p.suffix.lower() in RUN_STILLS],
            'clips': [p.relative_to(run).as_posix() for p in files if p.suffix.lower() in RUN_CLIPS],
            'console': hashlib.sha256(console.read_bytes()).hexdigest()}
+    out['seal'] = seal_of(out)
+    bad = row_problems(out, tries_schema(lib)['$defs'], 'the try')
+    if bad:
+        raise MacroError('the try does not fit %s, nothing written: %s' % (TRIES_SCHEMA, '; '.join(bad)))
+    return out
+
+
+# ---- reading a journey's or the look book's run folder (PROOF-LEVELS-AUTO-TRIES-75) ----
+
+JOURNEY_SOURCE = re.compile(r'^# generated by tools/journey_smoke\.py from (?P<file>.+?), part (?P<part>\S+); ')
+JOURNEY_MARK = re.compile(r'^JOURNEY STEP (?P<step>[0-9]+)\s*$')
+JOURNEY_STOP = re.compile(r'^STOP part (?P<part>\S+) (?:in step (?P<step>[0-9]+)|before step 1): (?P<why>.*)$')
+JOURNEY_FAIL = re.compile(r'^FAIL step (?P<step>[0-9]+) \(')
+FAIL_STILL = re.compile(r'fail|missing', re.I)
+
+
+def _judges():
+    """tools/journey_smoke.py and tools/lookbook.py, imported when a journey's or the look book's try is read."""
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import journey_smoke
+    import lookbook
+    return journey_smoke, lookbook
+
+
+def session_dirs(run, folders):
+    """The session folders of FOLDERS that hold a console log, in order: [(folder, its console log, its lines)]."""
+    out = []
+    for f in folders:
+        if f is None:
+            continue
+        console, lines = run_console(f)
+        if console is not None:
+            out.append((f, console, lines))
+    return out
+
+
+def sessions_build(sessions, run, version, commit, date):
+    """(build run, the last session's end stamp match or None) of the sessions' SESSION-REPORT.json files, refused
+    when one session's image or the last one's end day disagrees with --version, --commit or --date."""
+    build, stamp = '', None
+    for folder, _, _ in sessions:
+        report = run_report(folder)
+        b_run = run_build(report)
+        b = BUILD_RUN.match(b_run)
+        if b and (b.group('version') != version or not (commit.startswith(b.group('commit')) or
+                                                         b.group('commit').startswith(commit))):
+            raise MacroError('the run %s played the image of build %s in %s (version %s, commit %s): --version %s '
+                             '--commit %s do not agree' % (run.name, b_run, folder.name, b.group('version'),
+                                                           b.group('commit'), version, commit))
+        build = build or b_run
+        stamp = RUN_STAMP.search(str(report.get('stamp_end') or report.get('stamp_start') or '')) or stamp
+    if stamp and date and date != stamp.group('date'):
+        raise MacroError('the run %s ended on %s (its SESSION-REPORT.json): --date %s does not agree' % (
+            run.name, stamp.group('date'), date))
+    return build, stamp
+
+
+def step_end(lines, step):
+    """The index of the last line of journey step STEP in LINES (a session's console lines, its JOURNEY STEP
+    markers), None when no marker of it is there."""
+    start = next((no for no, line in enumerate(lines) if JOURNEY_MARK.match(line) and
+                  int(JOURNEY_MARK.match(line).group('step')) == step), None)
+    if start is None:
+        return None
+    for no in range(start + 1, len(lines)):
+        if JOURNEY_MARK.match(lines[no]):
+            return no - 1
+    return len(lines) - 1
+
+
+def fail_still(run, folder):
+    """The still that shows a session's failure: a shot named for it (fail, missing), else its final shot, else ''."""
+    shots = folder / 'shots'
+    files = sorted(p for p in shots.rglob('*') if p.is_file() and p.suffix.lower() in RUN_STILLS) \
+        if shots.is_dir() else []
+    pick = next((p for p in files if FAIL_STILL.search(p.name)), None) or \
+        next((p for p in files if p.name == 'final.png'), None)
+    return pick.relative_to(run).as_posix() if pick else ''
+
+
+def journey_origin(lib, e, step):
+    """FILE:LINE of the line "step STEP ..." in the entry's journey file (the file alone when it has none)."""
+    f = e['header'].get('file') or e['path']
+    for no, line in enumerate((lib.target_text(e) or '').splitlines(), 1):
+        if re.match(r'^step %d ' % step, line):
+            return '%s:%d' % (f, no)
+    return f
+
+
+def journey_try(lib, e, run):
+    """(the judge's lines, failure or None, [session folders in part order], the segment to read, UPTO) of a journey's
+    run folder as the library's plan leaves it (OUT/scripts from tools/journey_smoke.py scripts, each part's session
+    in OUT/PART). The journey is judged again from the folder: tools/journey_smoke.py judge on its own journey.json."""
+    js, _ = _judges()
+    scripts = run / 'scripts'
+    try:
+        journey = json.loads((scripts / 'journey.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        raise MacroError('the run %s holds no journey (scripts/journey.json, written by tools/journey_smoke.py '
+                         'scripts)' % run.name)
+    want = Path(e['header'].get('file') or '').name
+    names = set()
+    for p in sorted(scripts.glob('part-*.txt')):
+        m = JOURNEY_SOURCE.match(p.read_text(encoding='utf-8', errors='replace').split('\n', 1)[0])
+        names.add(m.group('file') if m else '?')
+    if names != {want}:
+        raise MacroError('the run %s ran the journey %s, not %s of %s (its scripts/part-*.txt heads)' % (
+            run.name, ', '.join(sorted(names)) or 'of no file', want, e['name']))
+    folders = [run / p['name'] if (run / p['name']).is_dir() else None for p in journey['parts']]
+    sessions = session_dirs(run, folders)
+    if not sessions:
+        raise MacroError('the run %s has no console log in any part (PART/logs/console.log): a try is read from the '
+                         'run\'s own lines' % run.name)
+    passed, lines = js.judge(journey, [js.read_run(f) if f is not None else None for f in folders])
+    total = len(journey.get('steps') or [])
+    stop = next((JOURNEY_STOP.match(x) for x in lines if JOURNEY_STOP.match(x)), None)
+    fail = next((JOURNEY_FAIL.match(x) for x in lines if JOURNEY_FAIL.match(x)), None)
+    result = next((x for x in reversed(lines) if x.startswith('JOURNEY RESULT')), 'no JOURNEY RESULT line')
+    # the segment: every part's console lines in part order; a failure's place is read up to the end of its step
+    seg, upto, offset = [], None, 0
+    step = int(stop.group('step') or 0) if stop else int(fail.group('step')) if fail else 0
+    part = stop.group('part') if stop else next((s['part'] for s in journey.get('steps') or []
+                                                  if int(s['step']) == step), '')
+    for folder, _, plines in sessions:
+        if step and folder.name == part:
+            end = step_end(plines, step)
+            upto = offset + (end if end is not None else len(plines) - 1)
+        seg += [(offset + no, line) for no, line in enumerate(plines)]
+        offset += len(plines)
+    if passed:
+        return lines, None, sessions, seg, None, None
+    still_in = next((f for f, _, _ in sessions if f.name == part), sessions[-1][0])
+    if stop:
+        kind, text = 'failed', 'part %s stopped %s: %s' % (
+            stop.group('part'), 'in step %s' % stop.group('step') if stop.group('step') else 'before step 1',
+            stop.group('why'))
+    elif fail:
+        kind, text = 'harness', fail.string[len('FAIL '):]
+    else:
+        kind, text = 'no end', result
+    failure = {'kind': kind, 'step': '%d/%d' % (step, total) if step and total else '', 'text': text,
+               'origin': journey_origin(lib, e, step) if step else (e['header'].get('file') or e['path']),
+               'call': '', 'line': result, 'stage': '', 'rung': None, 'rung_name': '',
+               'still': fail_still(run, still_in)}
+    return lines, failure, sessions, seg, upto, None
+
+
+def lookbook_try(lib, e, run):
+    """(the page's lines, failure or None, [its session folder], the segment to read, UPTO) of a look book run folder:
+    the plan's OUT/scripts and OUT/run, or OUT/sN and OUT/runN of a book run in several sessions; the sessions whose
+    composed book holds the entry's page, judged again with tools/lookbook.py judge (a later session's result wins)."""
+    _, lb = _judges()
+    page = e['header'].get('page') or ''
+    pairs = [(run / 'scripts', run / 'run')] + [(run / ('s%d' % n), run / ('run%d' % n)) for n in range(1, 100)]
+    sessions, metas = [], {}
+    for scripts, folder in pairs:
+        try:
+            meta = json.loads((scripts / 'lookbook.json').read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        if page in (meta.get('pages') or {}).values() and folder.is_dir():
+            sessions.append((str(scripts), str(folder)))
+            metas[str(folder)] = meta
+    if not sessions:
+        raise MacroError('the run %s holds no session of the look book page %s of %s (scripts/lookbook.json and '
+                         'run/, or sN/lookbook.json and runN/)' % (run.name, page, e['name']))
+    try:
+        book = lb.load_book(lib.root)
+    except Exception as err:   # the book's own refusal (tools/lookbook.py BookError)
+        raise MacroError('the look book %s cannot be read: %s' % (lb.BOOK, err))
+    # judged in a build scratch folder (the repo's ignored build/.scratch, or the build's scratch root), never /tmp
+    from build_scratch import scratch_dir
+    with scratch_dir(prefix='macro-try-', near=lib.root / 'build', keep_on_failure=False) as scratch:
+        tmp = str(scratch)
+        lb.judge(book, sessions, tmp, root=lib.root)
+        report = json.loads((Path(tmp) / 'LOOKBOOK-REPORT.json').read_text(encoding='utf-8'))
+    r = next((x for x in report['pages'] if x['page'] == page), None)
+    if r is None:
+        raise MacroError('the run %s holds no result of the look book page %s' % (run.name, page))
+    folder = Path(r['session'])
+    console, plines = run_console(folder)
+    if console is None:
+        raise MacroError('the run %s has no console log in %s (logs/console.log): a try is read from the run\'s own '
+                         'lines' % (run.name, folder.name))
+    sessions = [(folder, console, plines)]
+    lines = ['%s %s: %s' % (r['state'], page, r['title'])] + list(r['checks']) + \
+        ['%s %s' % (s['state'], s['line']) for s in r['stills']] + (['STOP ' + r['stop']] if r['stop'] else [])
+    seg = list(enumerate(plines))
+    steps = {v: int(k) for k, v in (metas.get(str(folder), {}).get('pages') or {}).items()}
+    step, total = steps.get(page, 0), len(steps)
+    end = step_end(plines, step) if step else None
+    if step and end is not None:
+        first = next(no for no, x in enumerate(plines) if JOURNEY_MARK.match(x) and
+                     int(JOURNEY_MARK.match(x).group('step')) == step)
+        seg = seg[first:end + 1]
+    own = {s['shot'] for s in r['stills'] if s.get('shot')}
+    if r['state'] == 'PASS':
+        return lines, None, sessions, seg, None, own
+    bad_check = next((c for c in r['checks'] if c.startswith('FAIL ')), None)
+    bad_still = next((s for s in r['stills'] if s['state'] in ('FAIL', 'MISSING')), None)
+    if r['stop']:
+        kind, text = 'failed', 'page %s: %s' % (page, r['stop'])
+    elif r['state'] == 'NOT RUN':
+        kind, text = 'no end', 'page %s was not reached in its session' % page
+    elif r['state'] == 'KNOWN':
+        kind, text = 'harness', 'page %s is a known gap (%s): its checks still fail' % (page, r['known'])
+    elif bad_check:
+        kind, text = 'harness', bad_check[len('FAIL '):]
+    elif bad_still:
+        kind, text = 'harness', bad_still['line']
+    else:
+        kind, text = 'harness', '%s %s' % (r['state'], page)
+    shot = folder / 'shots' / bad_still['shot'] if bad_still and bad_still.get('shot') else None
+    failure = {'kind': kind, 'step': '%d/%d' % (step, total) if step and total else '', 'text': text,
+               'origin': e['header'].get('file') or e['path'], 'call': '', 'line': lines[0], 'stage': '',
+               'rung': None, 'rung_name': '',
+               'still': shot.relative_to(run).as_posix() if shot is not None and shot.is_file() else
+               fail_still(run, folder)}
+    return lines, failure, sessions, seg, end if step else None, own
+
+
+def parts_try(lib, e, run, version, commit, date, runner):
+    """The try of a journey or look book entry E from its run folder RUN, as a sealed ledger row: the verdict is the
+    journey's or the page's, judged again from the folder's own sessions; the build, version and date from their
+    SESSION-REPORT.json files; the stills and clips from their shots, by their names in the folder; the console the
+    SHA-256 of the sessions' console logs one after the other, in order (one session: its own log's)."""
+    pr, ql = _readers()
+    name, h = e['name'], e['header']
+    lines, failure, sessions, seg, upto, own = (journey_try if runner == 'journey' else lookbook_try)(lib, e, run)
+    build, stamp = sessions_build(sessions, run, version, commit, date)
+    digest = hashlib.sha256()
+    for _, console, _ in sessions:
+        digest.update(console.read_bytes())
+    path, listed, journal = conversation(ql, seg)
+    files = []
+    for folder, _, _ in sessions:
+        shots = folder / 'shots'
+        files += sorted(p for p in shots.rglob('*') if p.is_file()) if shots.is_dir() else []
+    stills = [p for p in files if p.suffix.lower() in RUN_STILLS]
+    if own is not None:   # a look book page: its own stills (a clip of its session shows every page of it)
+        stills = [p for p in stills if p.name in own] or stills
+    out = {'entry': name, 'quest': quest_of(lib, h['feature']), 'feature': h['feature'], 'run': run.name,
+           'build': build, 'version': version, 'commit': commit,
+           'date': stamp.group('date') if stamp else (date or datetime.datetime.now(datetime.timezone.utc)
+                                                       .strftime('%Y-%m-%d')),
+           'time': stamp.group('time') if stamp else '',
+           'result': 'FAILED' if failure else 'PASS', 'ladder': '',
+           'failure': failure, 'path': path, 'listed': listed, 'journal': journal,
+           'happened': [{'kind': k, 'line': t} for _, k, t, _ in ql.happenings(seg)],
+           'place': pr.last_place(dict(seg), upto),
+           'stills': [p.relative_to(run).as_posix() for p in stills],
+           'clips': [p.relative_to(run).as_posix() for p in files if p.suffix.lower() in RUN_CLIPS],
+           'console': digest.hexdigest()}
     out['seal'] = seal_of(out)
     bad = row_problems(out, tries_schema(lib)['$defs'], 'the try')
     if bad:
@@ -3091,6 +3558,437 @@ def record_try(lib, name, run, version, commit, date=None):
     if lib.base == lib.root / LIBRARY:
         out += write_pages(Library(lib.root))
     return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# THE PROOF LEVELS (PROOF-LEVELS-AUTO-TRIES-75; tests/macros/README.md "Proof levels", the schema
+# config/schemas/amiwind-proof-levels-1.json)
+#
+# Every claim that something was seen in play carries a level, computed from typed records and never typed by hand:
+#   0 not seen in play: no record
+#   1 seen in play by an automated run: a PASS try of the tries ledger (its entry, run, version, build and commit, the
+#     stills and clips the run named); a last-pass row written before the ledger began counts too (it has no try, so
+#     no review can rest on it)
+#   2 confirmed by a reviewer: a review record on that PASS try (a role, never a name; when; what was seen, in one
+#     plain line; the stills, clips and log lines read)
+#   3 approved by the maintainer: an approval record of that review (the date, the version, one plain line)
+# The review and approval records are kept in tests/macros/reviews.json beside the ledger, in the ledger's form (its
+# head, one sealed record a line in the order written, its end line): the ledger has its one writer (try, for every
+# finished run) and the records theirs (review, approve), so neither writes the other's file. A record whose seal,
+# try or review does not hold is refused by the check and raises no level. An entry's level is the highest its PASS
+# tries reach (the newest of equals), with the version and run of that try, and a FAILED try after it is shown with
+# it; a claim's level is the level of the entry that shows it.
+
+REVIEWS = LIBRARY + '/reviews.json'
+PROOF_SCHEMA = 'config/schemas/amiwind-proof-levels-1.json'
+PROOF_FORMAT = 'amiwind-proof-levels'
+PROOF_LEVELS = ('not seen in play', 'seen in play by an automated run', 'confirmed by a reviewer',
+                'approved by the maintainer')
+REVIEW_ROLES = ('worker', 'coordinator', 'developer', 'tester')
+APPROVER = 'maintainer'
+RUN_LOGS = ('logs/console.log', 'logs/steps.log', 'script.txt', 'SESSION-REPORT.json')
+LOG_LINES = re.compile(r'^(?P<file>[^:]+)(?::(?P<a>[1-9][0-9]*)(?:-(?P<b>[1-9][0-9]*))?)?$')
+QUOTE_MARKS = '"“”„«»'
+REVIEWS_END = ('the end of the list: tools/macro_library.py review and approve write each record above this line, one '
+               'a line; a record is never typed, edited or removed')
+REVIEWS_ABOUT = ('The review and approval records of the tries of the macro library (tests/macros/tries.json), as '
+                 'tools/macro_library.py review and approve wrote them, each sealed with the SHA-256 of its fields '
+                 '(config/schemas/amiwind-proof-levels-1.json). The proof level of every entry and claim is computed '
+                 'from them and the ledger: 1 a PASS try, 2 a review of it, 3 the maintainer\'s approval of that '
+                 'review.')
+CLAIMS_PAGE = PAGES + '/claims.md'
+
+
+def proof_schema(lib):
+    return json.loads((lib.root / PROOF_SCHEMA).read_text(encoding='utf-8'))
+
+
+def played_pass(row):
+    """Whether the try ROW is a played pass: PASS, and not one the quest ladder calls INTERVENED (every rung has its
+    evidence, some only through a declared intervention: the quest chart counts it written, not passed)."""
+    return row['result'] == 'PASS' and 'INTERVENED' not in (row.get('ladder') or '')
+
+
+def reviews_text(recs, about=REVIEWS_ABOUT):
+    """The records file as the tools write it: its head, one record a line in the order written, its end line."""
+    return '\n'.join(['{', ' "format": %s,' % json.dumps(PROOF_FORMAT), ' "schema": 1,',
+                      ' "about": %s,' % json.dumps(about, ensure_ascii=False), ' "records": ['] +
+                     [ledger_line(r) for r in recs] + ['  %s' % json.dumps(REVIEWS_END), ' ]', '}']) + '\n'
+
+
+def read_item_ok(row, item):
+    """Whether ITEM (one file a review read) is the try ROW's own: one of its stills or clips by its name in the run
+    folder, or one of the run's logs (RUN_LOGS), a log with :LINE or :FIRST-LAST for the lines read."""
+    if item in row['stills'] or item in row['clips']:
+        return True
+    m = LOG_LINES.match(item)
+    if not m or m.group('file') not in RUN_LOGS:
+        return False
+    return not m.group('b') or int(m.group('b')) >= int(m.group('a'))
+
+
+def review_problems(row, rec, at):
+    """The refusals of the review REC (AT names it) against the try ROW it names (None: no PASS try of the ledger)."""
+    if row is None:
+        return ['%s: it names no PASS try of %s (try %s): a review confirms a recorded PASS try' % (
+            at, TRIES, rec['try'][:12])]
+    if (row['entry'], row['run']) != (rec['entry'], rec['run']):
+        return ['%s: its entry and run (%s, %s) are not those of the try it names (%s, %s)' % (
+            at, rec['entry'], rec['run'], row['entry'], row['run'])]
+    bad = [x for x in rec['read'] if not read_item_ok(row, x)]
+    if bad:
+        return ['%s: read %s: no still or clip of the run %s and none of its logs (%s, a log with :LINE or '
+                ':FIRST-LAST)' % (at, ', '.join(bad), row['run'], ', '.join(RUN_LOGS))]
+    media = row['stills'] + row['clips']
+    if media and not any(x in media for x in rec['read']):
+        return ['%s: read names none of the %d stills and clips of the run %s: a reviewer looks at the pictures' % (
+            at, len(media), row['run'])]
+    return []
+
+
+def proof_records(lib, rows=None):
+    """(the reviews that hold, the approvals that hold, each in the file's order; the refusals of the records file).
+    A review holds when it fits the schema, its seal is the SHA-256 of its fields, and it names a PASS try of the
+    ledger (by the try's seal) with that try's entry and run, a role, what was seen, and the stills, clips and logs of
+    that run it read (a still or clip among them when the run has one). An approval holds when it fits and its seal
+    holds, and it names a review that holds above it, of the same try, dated on or before it; one approval a review.
+    A record that does not hold is refused and counts for nothing. A library without the file has no records; the real
+    library must have it. ROWS: the ledger's tries that pass its check (ledger)."""
+    if rows is None:
+        rows, _ = ledger(lib)
+    p = lib.base / 'reviews.json'
+    if not p.is_file():
+        return [], [], (['%s is missing: the proof records (tools/macro_library.py review and approve write them; an '
+                         'empty one holds its head and its end line)' % REVIEWS] if lib.coverage else [])
+    try:
+        text = p.read_text(encoding='utf-8')
+        doc = json.loads(text)
+    except (OSError, ValueError) as err:
+        return [], [], ['%s does not read as JSON: %s' % (REVIEWS, err)]
+    if not isinstance(doc, dict) or sorted(doc) != ['about', 'format', 'records', 'schema'] or \
+            doc['format'] != PROOF_FORMAT or doc['schema'] != 1 or not isinstance(doc['records'], list) or \
+            not isinstance(doc['about'], str):
+        return [], [], ['%s: an object of format "%s", schema 1, about and records (%s)' % (REVIEWS, PROOF_FORMAT,
+                                                                                         PROOF_SCHEMA)]
+    items = doc['records']
+    if not items or items[-1] != REVIEWS_END or items.count(REVIEWS_END) != 1:
+        return [], [], ['%s: its list ends with its end line, once: %s' % (REVIEWS, json.dumps(REVIEWS_END))]
+    try:
+        defs = proof_schema(lib)['$defs']
+    except (OSError, ValueError, KeyError) as err:
+        return [], [], ['%s cannot be read: no record can be checked (%s)' % (PROOF_SCHEMA, err)]
+    tries = {r['seal']: r for r in rows if played_pass(r)}
+    reviews, approvals, errs, seals, approved = [], [], [], {}, {}
+    for i, rec in enumerate(items[:-1]):
+        at = '%s record %d' % (REVIEWS, i + 1)
+        kind = rec.get('kind') if isinstance(rec, dict) else None
+        if kind not in ('review', 'approval'):
+            errs.append('%s: a record is a review or an approval (its kind)' % at)
+            continue
+        bad = validate(rec, defs[kind], defs, at)
+        if not bad and rec['seal'] != seal_of(rec):
+            bad = ['%s: its seal is not the SHA-256 of its fields: a record is written by tools/macro_library.py %s, '
+                   'never typed or edited' % (at, 'review' if kind == 'review' else 'approve')]
+        if not bad and rec['seal'] in seals:
+            bad = ['%s: the same record as record %d' % (at, seals[rec['seal']])]
+        if not bad and kind == 'review':
+            bad = review_problems(tries.get(rec['try']), rec, at)
+        if not bad and kind == 'approval':
+            rv = next((r for r in reviews if r['seal'] == rec['review']), None)
+            if rv is None:
+                bad = ['%s: it names no review above it that holds (review %s): the maintainer approves what a '
+                       'reviewer confirmed' % (at, rec['review'][:12])]
+            elif (rv['entry'], rv['run'], rv['try']) != (rec['entry'], rec['run'], rec['try']):
+                bad = ['%s: its entry, run and try are not those of the review it approves' % at]
+            elif rec['date'] < rv['date']:
+                bad = ['%s: dated %s, before the review it approves (%s)' % (at, rec['date'], rv['date'])]
+            elif rec['review'] in approved:
+                bad = ['%s: that review is approved already (record %d)' % (at, approved[rec['review']])]
+        errs += bad
+        if bad:
+            continue
+        seals[rec['seal']] = i + 1
+        if kind == 'review':
+            reviews.append(rec)
+        else:
+            approved[rec['review']] = i + 1
+            approvals.append(rec)
+    if all(isinstance(r, dict) for r in items[:-1]) and text != reviews_text(items[:-1], doc['about']):
+        errs.append('%s is not in the form tools/macro_library.py review and approve write it: its head, one record a '
+                    'line in the order written, its end line' % REVIEWS)
+    return reviews, approvals, errs
+
+
+def no_level(entry):
+    """Level 0 of ENTRY (a name, or None for a claim with no entry): no record shows it in play."""
+    return {'level': 0, 'name': PROOF_LEVELS[0], 'entry': entry, 'source': '', 'version': '', 'run': '', 'date': '',
+            'commit': '', 'build': '', 'try': '', 'review': None, 'approval': None, 'failed_since': None}
+
+
+def proof_levels(lib, rows=None, recs=None):
+    """{entry, lower case: its level (proof_level's dict)} of every entry with a PASS try in ROWS (the ledger's tries)
+    or a last-pass row written before the ledger began; RECS: (reviews, approvals) that hold (proof_records). An entry
+    missing from it is at level 0."""
+    if rows is None:
+        rows, _ = ledger(lib)
+    if recs is None:
+        recs = proof_records(lib, rows)[:2]
+    reviews, approvals = recs
+    of_try = {}
+    for rv in reviews:
+        of_try.setdefault(rv['try'], ([], []))[0].append(rv)
+    for ap in approvals:
+        of_try.setdefault(ap['try'], ([], []))[1].append(ap)
+    best = {}
+    for at, r in enumerate(rows):
+        if not played_pass(r):
+            continue
+        rvs, aps = of_try.get(r['seal'], ([], []))
+        key = (3 if aps else 2 if rvs else 1, try_order(r, at))
+        k = r['entry'].lower()
+        if k not in best or key > best[k][0]:
+            best[k] = (key, r, rvs, aps)
+    last, out = last_of(rows), {}
+
+    def failed_since(k, after):
+        lt = last.get(k)
+        if lt and lt[0]['result'] != 'PASS' and (after is None or try_order(*lt) > after):
+            return {'version': lt[0]['version'], 'date': lt[0]['date'], 'run': lt[0]['run']}
+        return None
+    for k, (key, r, rvs, aps) in best.items():
+        lv = dict(no_level(r['entry']), level=key[0], name=PROOF_LEVELS[key[0]], source='tries', version=r['version'],
+                  run=r['run'], date=r['date'], commit=r['commit'], build=r['build'], **{'try': r['seal']})
+        if aps:
+            ap = aps[-1]
+            rv = next(x for x in rvs if x['seal'] == ap['review'])
+            lv['approval'] = {'date': ap['date'], 'version': ap['version'], 'what': ap['what']}
+        else:
+            rv = rvs[-1] if rvs else None
+        if rv:
+            lv['review'] = {'by': rv['by'], 'date': rv['date'], 'time': rv['time'], 'saw': rv['saw'],
+                            'read': list(rv['read'])}
+        lv['failed_since'] = failed_since(k, key[1])
+        out[k] = lv
+    # an entry with no PASS try at all: a last-pass row from before the ledger stands (last_pass_problems)
+    tried = {r['entry'].lower() for r in rows if r['result'] == 'PASS'}
+    for e in lib.entries.values():
+        k = e['name'].lower()
+        lp = e['header'].get('last-pass') if e['header'] else None
+        if k in out or k in tried or e['errors'] or not isinstance(lp, dict) or str(lp.get('date')) > TRIES_SINCE:
+            continue
+        out[k] = dict(no_level(e['name']), level=1, name=PROOF_LEVELS[1], source='last-pass', version=lp['version'],
+                      run=lp['run'], date=lp['date'], commit=lp['commit'], failed_since=failed_since(k, None))
+    return out
+
+
+def proof_level(lib, what, rows=None, recs=None, levels=None):
+    """The proof level of WHAT, the reader other renderers call: an entry's name, or a claim of the claims list
+    ('claim:ID', or the claim's own dict). A dict: level (0 to 3) and its name (PROOF_LEVELS), entry, source ('tries',
+    'last-pass' or ''), the version, run, date, commit and build of the try that reached it, the try's seal, the review
+    and the approval it rests on (or None), failed_since (a FAILED try after it: its version, date and run, or None);
+    a claim's also claim (its id) and why (a claim with no entry). Computed from the ledger and the records, never
+    typed; MacroError for a name that is no entry or claim."""
+    if levels is None:
+        levels = proof_levels(lib, rows, recs)
+    claim = what if isinstance(what, dict) else None
+    if claim is None and str(what).startswith('claim:'):
+        cid = str(what)[len('claim:'):]
+        claims = lib.claims() or {}
+        claim = next((c for c in claims.get('claims') or [] if isinstance(c, dict) and c.get('id') == cid), None)
+        if claim is None:
+            raise MacroError('%s is no claim of %s' % (cid, CLAIMS))
+    if claim is not None:
+        macro = claim.get('macro')
+        if not isinstance(macro, str):
+            return dict(no_level(None), claim=claim.get('id'), why=claim.get('why') or 'no entry yet')
+        e = lib.get(macro)
+        lv = levels.get(macro.lower()) or no_level(e['name'] if e else macro)
+        return dict(lv, claim=claim.get('id'), why=None)
+    e = lib.get(what)
+    if not e:
+        raise MacroError('%s is no entry of the library' % what)
+    return dict(levels.get(e['name'].lower()) or no_level(e['name']))
+
+
+def proof_text(lv):
+    """The level as the pages write it: 'N, its name' and, from level 1 on, the try that reached it (version, date,
+    run), the reviewer's role and date, the maintainer's approval, and a FAILED try after it."""
+    out = '%d, %s' % (lv['level'], lv['name'])
+    if lv['level'] == 0:
+        return out
+    if lv.get('approval'):
+        out += ' (%s, %s)' % (lv['approval']['version'], lv['approval']['date'])
+    elif lv.get('review'):
+        out += ' (a %s, %s)' % (lv['review']['by'], lv['review']['date'])
+    out += ': %s (%s, run %s%s)' % (lv['version'], lv['date'], lv['run'],
+                                    '; recorded before the tries ledger' if lv['source'] == 'last-pass' else '')
+    f = lv.get('failed_since')
+    if f:
+        out += '; FAILED since in %s (%s, run %s)' % (f['version'], f['date'], f['run'])
+    return out
+
+
+def level_counts(levels):
+    """{level: how many} of the level dicts LEVELS, every level named."""
+    return {n: sum(1 for lv in levels if lv['level'] == n) for n in range(len(PROOF_LEVELS))}
+
+
+def level_counts_text(counts):
+    """'A approved by the maintainer, R confirmed by a reviewer, S seen in play by an automated run, N not seen in
+    play' (the highest first)."""
+    return ', '.join('%d %s' % (counts[n], PROOF_LEVELS[n]) for n in range(len(PROOF_LEVELS) - 1, -1, -1))
+
+
+def find_try(lib, rows, name, run, seal=None):
+    """The PASS try of entry NAME whose run folder is RUN (a folder's path or its name), among the ledger's ROWS; SEAL,
+    the start of the try's seal, picks one when RUN is the name of more than one. MacroError refuses: no entry, no
+    PASS try of that run (a FAILED one said so), more than one and no SEAL."""
+    e = lib.get(name)
+    if not e or not e['header'] or e['errors']:
+        raise MacroError('%s is no entry of the library that passes its check' % name)
+    run = Path(str(run)).name
+    mine = [r for r in rows if r['entry'].lower() == e['name'].lower() and r['run'] == run]
+    if seal:
+        mine = [r for r in mine if r['seal'].startswith(seal)]
+    passed = [r for r in mine if played_pass(r)]
+    if not passed:
+        why = ''
+        if any(r['result'] == 'PASS' for r in mine):
+            why = ' (a pass only through a declared intervention: not a played pass)'
+        elif mine:
+            why = ' (it is a FAILED try)'
+        raise MacroError('the run %s is no recorded PASS try of %s in %s%s: only a PASS try is reviewed or approved '
+                         '(tools/macro_library.py try records a run)' % (run, e['name'], TRIES, why))
+    if len(passed) > 1:
+        raise MacroError('the run %s is %d PASS tries of %s: --try names one by the start of its seal (%s)' % (
+            run, len(passed), e['name'], ', '.join('%s %s %s' % (r['seal'][:12], r['version'], r['date'])
+                                                   for r in passed)))
+    return passed[0]
+
+
+def append_record(path, rec):
+    """REC written into the records file PATH above its end line (a new file whole), under a lock on the file."""
+    if not path.is_file():
+        path.write_text(reviews_text([rec]), encoding='utf-8', newline='\n')
+        return
+    with open(path, 'r+', encoding='utf-8', newline='\n') as fh:
+        try:
+            import fcntl
+            fcntl.flock(fh, fcntl.LOCK_EX)
+        except (ImportError, OSError):
+            pass
+        text = fh.read()
+        end = '  %s\n' % json.dumps(REVIEWS_END)
+        at = text.rfind(end)
+        if at < 0:
+            raise MacroError('%s has no end line: it is not in the form the tools write' % REVIEWS)
+        fh.seek(0)
+        fh.write(text[:at] + ledger_line(rec) + '\n' + text[at:])
+        fh.truncate()
+
+
+def plain_line(text, what, quotes=False):
+    """TEXT as one plain line (spaces folded), or MacroError: empty, fewer than three words, a line break, a quote
+    mark when QUOTES refuses them."""
+    line = ' '.join(str(text or '').split())
+    if '\n' in str(text or '') or '\r' in str(text or ''):
+        raise MacroError('%s is one line' % what)
+    if len(line.split()) < 3:
+        raise MacroError('%s is one plain line of at least three words, not %r' % (what, line))
+    if quotes and any(q in line for q in QUOTE_MARKS):
+        raise MacroError('%s is a plain line in its own words, never a quote (no quote marks)' % what)
+    return line
+
+
+def _written(lib, rec, kind):
+    """REC checked as the check would read it (schema, seal, its try or review), appended, the pages written again in
+    the real library; returns its level line. MacroError: nothing written."""
+    rec['seal'] = seal_of(rec)
+    rows, bad = ledger(lib)
+    if bad:
+        raise MacroError('%s is refused, nothing written:\n  %s' % (TRIES, '\n  '.join(bad)))
+    reviews, approvals, bad = proof_records(lib, rows)
+    if bad:
+        raise MacroError('%s is refused, nothing written:\n  %s' % (REVIEWS, '\n  '.join(bad)))
+    defs = proof_schema(lib)['$defs']
+    bad = validate(rec, defs[kind], defs, 'the %s' % kind)
+    if not bad and kind == 'review':
+        bad = review_problems({r['seal']: r for r in rows if played_pass(r)}.get(rec['try']), rec, 'the review')
+    if bad:
+        raise MacroError('the %s does not fit %s, nothing written: %s' % (kind, PROOF_SCHEMA, '; '.join(bad)))
+    append_record(lib.base / 'reviews.json', rec)
+    fresh = Library(lib.root, library=None if lib.base == lib.root / LIBRARY else lib.base)
+    lv = proof_level(fresh, rec['entry'], rows)
+    out = ['  level: %s' % proof_text(lv)]
+    if lib.base == lib.root / LIBRARY:
+        out += write_pages(fresh)
+    return out
+
+
+def record_review(lib, name, run, by, saw, read, seal=None, now=None):
+    """A reviewer's confirmation of the PASS try of NAME in the run folder RUN, written to the records file: the role
+    BY, what was SAW (one plain line), the files READ (the run's stills, clips and logs, a log with its lines), the
+    date and time it is written (NOW, UTC; never typed). Returns the lines it reports; MacroError refuses (nothing
+    written): a run that is no recorded PASS try of NAME, a role outside REVIEW_ROLES, an empty or broken SAW, no READ,
+    a file that is not the run's, no still or clip read of a run that has one."""
+    if by not in REVIEW_ROLES:
+        raise MacroError('--by is a role, never a name: %s (not %r)' % (', '.join(REVIEW_ROLES), by))
+    saw = plain_line(saw, '--saw')
+    read = [str(x).strip() for x in read or () if str(x).strip()]
+    if not read:
+        raise MacroError('--read names the stills, clips and log lines the review read (by their names in the run)')
+    rows, bad = ledger(lib)
+    if bad:
+        raise MacroError('%s is refused, nothing written:\n  %s' % (TRIES, '\n  '.join(bad)))
+    row = find_try(lib, rows, name, run, seal)
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    rec = {'kind': 'review', 'entry': row['entry'], 'run': row['run'], 'try': row['seal'], 'by': by,
+           'date': now.strftime('%Y-%m-%d'), 'time': now.strftime('%H:%M'), 'saw': saw, 'read': read}
+    bad = review_problems(row, rec, 'the review')
+    if bad:
+        raise MacroError('; '.join(bad) + ' (nothing written)')
+    out = _written(lib, rec, 'review')
+    return ['REVIEW: %s run %s (%s, %s) confirmed by a %s: %s' % (row['entry'], row['run'], row['version'], row['date'],
+                                                                  by, saw)] + out
+
+
+def record_approval(lib, name, run, date, version, what, seal=None):
+    """The maintainer's approval of the review of the PASS try of NAME in RUN, written to the records file: DATE
+    (YYYY-MM-DD), VERSION and WHAT (one plain line in its own words, never a quote). It rests on the try's last review
+    that holds. Returns the lines it reports; MacroError refuses (nothing written): no review of that try, a review
+    approved already, a date before the review's, a date or version not of its form, an empty WHAT or one with quote
+    marks."""
+    what = plain_line(what, '--what', quotes=True)
+    if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', str(date or '')):
+        raise MacroError('--date is the day of the approval, YYYY-MM-DD (not %r)' % date)
+    try:
+        datetime.date.fromisoformat(date)
+    except ValueError:
+        raise MacroError('--date %s is no day of the calendar' % date)
+    if not VERSION_NAME.match(str(version or '')):
+        raise MacroError('--version is the version the approval was given in, such as v0.0.75 or v0.0.75-dev2 '
+                         '(not %r)' % version)
+    rows, bad = ledger(lib)
+    if bad:
+        raise MacroError('%s is refused, nothing written:\n  %s' % (TRIES, '\n  '.join(bad)))
+    row = find_try(lib, rows, name, run, seal)
+    reviews, approvals, _ = proof_records(lib, rows)
+    mine = [r for r in reviews if r['try'] == row['seal']]
+    if not mine:
+        raise MacroError('the run %s of %s has no review record: the maintainer approves what a reviewer confirmed '
+                         '(tools/macro_library.py review %s %s ... first)' % (row['run'], row['entry'], row['entry'],
+                                                                             row['run']))
+    rv = mine[-1]
+    if any(a['review'] == rv['seal'] for a in approvals):
+        raise MacroError('the review of the run %s of %s (%s, a %s) is approved already' % (row['run'], row['entry'],
+                                                                                          rv['date'], rv['by']))
+    if date < rv['date']:
+        raise MacroError('--date %s is before the review it approves (%s)' % (date, rv['date']))
+    rec = {'kind': 'approval', 'entry': row['entry'], 'run': row['run'], 'try': row['seal'], 'review': rv['seal'],
+           'by': APPROVER, 'date': date, 'version': version, 'what': what}
+    out = _written(lib, rec, 'approval')
+    return ['APPROVAL: %s run %s (%s, %s), its review by a %s (%s), approved by the maintainer in %s (%s): %s' % (
+        row['entry'], row['run'], row['version'], row['date'], rv['by'], rv['date'], version, date, what)] + out
 
 
 # ---- the outcome tree ----
@@ -3224,7 +4122,7 @@ def try_count(rows):
 
 def last_try_text(r, code=False):
     if r is None:
-        return 'not tried'
+        return '-'
     return '%s in %s (%s, run %s)%s' % (r['result'], r['version'], r['date'], esc(r['run']),
                                        ': ' + esc(where_text(r, code)) if r['failure'] else '')
 
@@ -3251,18 +4149,21 @@ def rung_state(lib, best, name):
     e = lib.get(name)
     if not e or not e['header'] or e['errors']:
         return 'missing', '`%s` is no entry of the library' % name
+    # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: played (full gameplay, waypoint-assisted) apart from assisted, by its kind
+    kind = e['header'].get('kind')
+    how = ' (%s, %s)' % (kind_class(kind), kind) if kind else ''
     b = best.get(e['name'].lower())
     if b:
         r = b[0]
         where = '%s, build %s, run %s, %s' % (r['version'], r['build'] or '-', r['run'], r['date'])
         if 'INTERVENED' in (r.get('ladder') or ''):
-            return 'intervened', '`%s` passed only through a declared intervention (%s)' % (name, where)
-        return 'passed', '`%s` passed in play (%s)' % (name, where)
+            return 'intervened', '`%s`%s passed only through a declared intervention (%s)' % (name, how, where)
+        return 'passed', '`%s`%s passed in play (%s)' % (name, how, where)
     lp = e['header'].get('last-pass')
     if isinstance(lp, dict):
-        return 'passed', '`%s` passed in play (%s, run %s, %s; recorded before the tries ledger)' % (
-            name, lp['version'], lp['run'], lp['date'])
-    return 'written', '`%s` written, no pass yet' % name
+        return 'passed', '`%s`%s passed in play (%s, run %s, %s; recorded before the tries ledger)' % (
+            name, how, lp['version'], lp['run'], lp['date'])
+    return 'written', '`%s`%s written, no pass yet' % (name, how)
 
 
 def chart_state(lib, best, rungs):
@@ -3314,6 +4215,13 @@ def render_chart(lib, rows):
     total = sum(len(s) for it in items for _, s in it['row']['journals'])
     set_ = sum(len(v) for it in items for v in it['reached'].values())
     count = lambda xs, st: sum(1 for x in xs if x['state'] == st)
+    # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the rungs by their kind, played apart from assisted
+    names = []
+    for it in items:
+        names += [n for n in it['rungs'] if n not in names]
+    kinds = [((lib.get(n) or {}).get('header') or {}).get('kind') for n in names]
+    played = [k for k in kinds if k and kind_class(k) == 'played']
+    assisted = [k for k in kinds if k and kind_class(k) == 'assisted']
     out = ['## The chart', '',
            'Every quest of the main quest\'s chart (reference: %s, revision %d) as the quest ladder holds it '
            '(`CHART` in [tools/quest_ladder.py](../../tools/quest_ladder.py)): the journals the master writes for each '
@@ -3324,7 +4232,15 @@ def render_chart(lib, rows):
            '%d quests: %d PASSED, %d WRITTEN, %d MISSING. Journal indexes set by a rung: %d of the master\'s %d. '
            'Checks: %d, %d PASSED, %d WRITTEN, %d MISSING.' % (
                len(items), count(items, 'PASSED'), count(items, 'WRITTEN'), count(items, 'MISSING'), set_, total,
-               len(checks), count(checks, 'PASSED'), count(checks, 'WRITTEN'), count(checks, 'MISSING')), '']
+               len(checks), count(checks, 'PASSED'), count(checks, 'WRITTEN'), count(checks, 'MISSING')), '',
+           'Rungs by their kind: %d, %d played (%d full gameplay, %d waypoint-assisted: the player\'s own keys and '
+           'windows, the route chosen by the script), %d assisted (%d teleport-assisted, %d forced-target, %d '
+           'debug-intervention: a teleport, a forced target or another debug shortcut stands in for the player). A '
+           'rung\'s run whose verdict is INTERVENED is never a played pass (tests/macros/README.md, "Evidence levels '
+           'and shortcuts").' % (
+               len(played) + len(assisted), len(played), played.count('full-gameplay'),
+               played.count('waypoint-assisted'), len(assisted), assisted.count('teleport-assisted'),
+               assisted.count('forced-target'), assisted.count('debug-intervention')), '']
     for part, title in ql.CHART_PARTS:
         mine = [it for it in items if it['row']['part'] == part]
         if not mine:
@@ -3383,14 +4299,18 @@ def render_quest_page(lib, quest, rows, version=None):
                        states.count('failed'), states.count('untried')), '']
     if quest == CHART_QUEST:
         out += render_chart(lib, rows)
-    out += ['## Entries', '', '| Entry | What it tests | Tries | Last try | Last pass |', '| --- | --- | --- | --- | --- |']
+    levels = proof_levels(lib, rows)
+    out += ['## Entries', '', 'Each entry\'s proof in play is its level, computed from the tries and the review and '
+            'approval records ([tests/macros/README.md](../../tests/macros/README.md#proof-levels)): 0 not seen in play, '
+            '1 seen in play by an automated run, 2 confirmed by a reviewer, 3 approved by the maintainer.', '',
+            '| Entry | What it tests | Tries | Last try | Proof in play |', '| --- | --- | --- | --- | --- |']
     for e in entries:
         mine_e = [rows[i] for i in sorted(mine) if rows[i]['entry'].lower() == e['name'].lower()]
         lt = last.get(e['name'].lower())
         out.append('| [%s](../../%s) | %s | %s | %s | %s |' % (
             e['name'], e['path'], esc(e['header']['what']), try_count(mine_e), last_try_text(lt[0] if lt else None,
                                                                                             True),
-            last_pass_text(e['header'])))
+            esc(proof_text(levels.get(e['name'].lower()) or no_level(e['name'])))))
     for name in gone:
         mine_e = [rows[i] for i in sorted(mine) if rows[i]['entry'] == name]
         lt = last.get(name.lower())
@@ -3523,7 +4443,7 @@ def row_checks(lib, rows=None):
             add(c.get('row'), c['macro'], 'claim ' + c['id'])
         else:
             add(c.get('row'), 'claim ' + c['id'], 'claim ' + c['id'], c.get('why') or 'no entry yet')
-    out = []
+    out, levels = [], proof_levels(lib, rows)
     for key, checks in found.items():
         if not checks:
             continue
@@ -3531,10 +4451,12 @@ def row_checks(lib, rows=None):
         for c in checks.values():
             if c['why'] is not None:
                 state, text = 'MISSING', 'no entry yet: %s' % c['why']
+                level = no_level(None)
             else:
                 s, text = rung_state(lib, best, c['name'])
                 state = 'PASSED' if s == 'passed' else 'MISSING' if s == 'missing' else 'WRITTEN'
-            items.append({'name': c['name'], 'from': c['from'], 'state': state, 'text': text})
+                level = levels.get(c['name'].lower()) or no_level(c['name'])
+            items.append({'name': c['name'], 'from': c['from'], 'state': state, 'text': text, 'level': level})
         items.sort(key=lambda i: (CHART_STATES.index(i['state']), i['name']))
         counts = {s: sum(1 for i in items if i['state'] == s) for s in CHART_STATES}
         out.append({'row': key, 'name': feats[key], 'checks': items, 'counts': counts})
@@ -3563,16 +4485,21 @@ def render_features_page(lib, rows, version=None):
            '([tests/macros/claims.json](../../tests/macros/claims.json): the changes a release calls made and tested '
            'and not seen in play). Each check is PASSED (its last pass in play, with its version, build and run, from '
            'the tries ledger [tests/macros/tries.json](../../tests/macros/tries.json) or a pass recorded before it), '
-           'WRITTEN (in the library, no pass yet) or MISSING (no entry yet). This page is generated by '
+           'WRITTEN (in the library, no pass yet) or MISSING (no entry yet), and has its proof in play, the level '
+           'computed from the tries and the review and approval records '
+           '([tests/macros/README.md](../../tests/macros/README.md#proof-levels)): 0 not seen in play, 1 seen in play '
+           'by an automated run, 2 confirmed by a reviewer, 3 approved by the maintainer. This page is generated by '
            '`tools/macro_library.py index write`; do not edit it by hand. The summary of all rows is in '
            '[README.md](README.md#checks-per-feature-row).', '',
-           'All rows: %s.' % counts_text(n, counts), '']
+           'All rows: %s.' % counts_text(n, counts),
+           '', 'Proof in play of these checks: %s.' % level_counts_text(level_counts(
+               [c['level'] for it in items for c in it['checks']])), '']
     for it in items:
         out += ['## %s (`%s`)' % (esc(it['name']), it['row']), '', counts_text(len(it['checks']), it['counts']) + '.',
-                '', '| Check | Named by | Status |', '| --- | --- | --- |']
+                '', '| Check | Named by | Status | Proof in play |', '| --- | --- | --- | --- |']
         for c in it['checks']:
-            out.append('| `%s` | %s | **%s**: %s |' % (c['name'], esc(', '.join(c['from'])), c['state'],
-                                                       esc(c['text'])))
+            out.append('| `%s` | %s | **%s**: %s | %s |' % (c['name'], esc(', '.join(c['from'])), c['state'],
+                                                            esc(c['text']), esc(proof_text(c['level']))))
         out.append('')
     if not items:
         out += ['No row has a check yet.', '']
@@ -3594,7 +4521,10 @@ def render_row_summary(lib, rows):
                                                         c['WRITTEN'], c['MISSING']))
     if not items:
         out.append('| none | | | | |')
-    out += ['', '**All rows: %s.**' % counts_text(n, counts), '']
+    out += ['', '**All rows: %s.**' % counts_text(n, counts), '',
+            'Proof in play of these checks: %s (each check\'s level on [features.md](features.md), each claim\'s on '
+            '[claims.md](claims.md)).' % level_counts_text(level_counts([c['level'] for it in items
+                                                                          for c in it['checks']])), '']
     return out
 
 
@@ -3605,7 +4535,7 @@ def render_pages_index(lib, rows, quests, version=None):
     points = points_of(rows)
     out = ['# Quest tries and outcomes', '', _generated_line(lib.root, TRIES, version), '',
            'One page per quest row of docs/complete-game.json that has an entry of the macro library or a try: its '
-           'entries with their last try and last pass, and its outcome tree, read from the tries ledger '
+           'entries with their last try and their proof in play, and its outcome tree, read from the tries ledger '
            '[tests/macros/tries.json](../../tests/macros/tries.json) (`tools/macro_library.py try` writes each try '
            'from its run folder; how: [tests/macros/README.md](../../tests/macros/README.md#tries-and-outcomes)). The '
            'whole library: [MACROS.md](../MACROS.md). These pages are generated by `tools/macro_library.py index '
@@ -3631,13 +4561,50 @@ def render_pages_index(lib, rows, quests, version=None):
     return '\n'.join(out)
 
 
+def render_claims_page(lib, rows, version=None):
+    """docs/macros/claims.md: every claim of the claims list with its row, what must be seen, its entry and its proof
+    in play (the level of that entry, computed from the tries and the records; a claim with no entry: 0, with why)."""
+    claims = lib.claims() or {}
+    items = [c for c in claims.get('claims') or [] if isinstance(c, dict) and isinstance(c.get('id'), str)]
+    levels, feats = proof_levels(lib, rows), lib.features()
+    shown_ = [(c, proof_level(lib, c, levels=levels)) for c in items]
+    counts = level_counts([lv for _, lv in shown_])
+    out = ['# Claims and their proof in play', '', _generated_line(lib.root, TRIES, version), '',
+           'Every claim of the claims list [tests/macros/claims.json](../../tests/macros/claims.json) (each change a '
+           'release calls made and tested and not yet seen in play, and each register entry fixed in source and not '
+           'yet confirmed in play) with its proof in play: the level of the entry that shows it, computed from the '
+           'tries ledger [tests/macros/tries.json](../../tests/macros/tries.json) and the review and approval records '
+           '[tests/macros/reviews.json](../../tests/macros/reviews.json), never typed: 0 not seen in play, 1 seen in '
+           'play by an automated run (a PASS try, with its version and run), 2 confirmed by a reviewer (a review of '
+           'that try: the role, what was seen, the stills, clips and log lines read), 3 approved by the maintainer '
+           '(an approval of that review). How the records are written: '
+           '[tests/macros/README.md](../../tests/macros/README.md#proof-levels). This page is generated by '
+           '`tools/macro_library.py index write`; do not edit it by hand.', '',
+           '%d claims: %s; %d of them with no entry yet.' % (len(items), level_counts_text(counts),
+                                                              sum(1 for c in items if not isinstance(c.get('macro'),
+                                                                                                     str))), '']
+    if not items:
+        return '\n'.join(out + ['No claim yet.', ''])
+    out += ['| Claim | Row | What must be seen | Entry | Proof in play |', '| --- | --- | --- | --- | --- |']
+    for c, lv in shown_:
+        row = c.get('row')
+        e = lib.get(c['macro']) if isinstance(c.get('macro'), str) else None
+        entry = ('[%s](../../%s)' % (e['name'], e['path']) if e else '`%s`' % esc(c['macro'])) if c.get('macro') \
+            else 'none yet: %s' % esc(c.get('why') or '')
+        out.append('| `%s` | %s | %s | %s | %s |' % (
+            c['id'], '%s (`%s`)' % (esc(feats.get(row, row)), row) if row else 'none', esc(c.get('what') or ''),
+            entry, esc(proof_text(lv))))
+    out.append('')
+    return '\n'.join(out)
+
+
 def render_pages(lib, version=None):
-    """{path: text} of every generated page: docs/MACROS.md, docs/macros/README.md, docs/macros/features.md and each
-    quest page."""
+    """{path: text} of every generated page: docs/MACROS.md, docs/macros/README.md, docs/macros/features.md,
+    docs/macros/claims.md and each quest page."""
     rows, _ = ledger(lib)
     quests = quests_shown(lib, rows)
     out = {INDEX: render_index(lib, version, rows), PAGES_INDEX: render_pages_index(lib, rows, quests, version),
-           FEATURES_PAGE: render_features_page(lib, rows, version)}
+           FEATURES_PAGE: render_features_page(lib, rows, version), CLAIMS_PAGE: render_claims_page(lib, rows, version)}
     for q in quests:
         out['%s/%s.md' % (PAGES, q)] = render_quest_page(lib, q, rows, version)
     return out
@@ -3707,13 +4674,17 @@ def render_index(lib, version=None, rows=None):
     entries = sorted((e for e in lib.entries.values() if e['header'] and not e['errors']), key=lambda e: e['name'])
     feats = lib.features()
     last = last_of(rows)
+    levels = proof_levels(lib, rows)
 
     def link(e):
         return '[%s](../%s)' % (e['name'], e['path'])
 
     def last_try(e):
         r = last.get(e['name'].lower())
-        return '%s %s (%s)' % (r[0]['result'], r[0]['version'], r[0]['date']) if r else 'not tried'
+        return '%s %s (%s)' % (r[0]['result'], r[0]['version'], r[0]['date']) if r else '-'
+
+    def proof(e):
+        return levels.get(e['name'].lower()) or no_level(e['name'])
 
     out = ['# The macro library', '', _generated_line(lib.root, LIBRARY + '/', version), '',
            'Every entry of the macro library: the automated play tests of the game, each run by its name the same way '
@@ -3721,12 +4692,18 @@ def render_index(lib, version=None, rows=None):
            '[tests/macros/README.md](../tests/macros/README.md); the header\'s schema: '
            '[tests/macros/macro.schema.json](../tests/macros/macro.schema.json). Every run is a try, PASS or FAILED, '
            'written from its run folder into the tries ledger [tests/macros/tries.json](../tests/macros/tries.json) '
-           '(`tools/macro_library.py try`): the last try and the last pass below come from it, and each quest\'s tries '
-           'and outcome tree are on its page in [macros/](macros/README.md). This page is generated by '
-           '`tools/macro_library.py index write` from the library itself; do not edit it by hand.', '',
+           '(`tools/macro_library.py try`): the last try below comes from it, and each quest\'s tries and outcome tree '
+           'are on its page in [macros/](macros/README.md). This page is generated by `tools/macro_library.py index '
+           'write` from the library itself; do not edit it by hand.', '',
            'The evidence levels: A, the game\'s internal state verified; B, actual gameplay verified; C, an '
            'end-to-end playthrough verified. A debug shortcut on the mechanic under test caps an entry at A.', '',
-           '%d entries.' % len(entries), '']
+           'The proof in play of each entry is computed from the records, never typed '
+           '([tests/macros/README.md](../tests/macros/README.md#proof-levels)): 0, not seen in play; 1, seen in play by '
+           'an automated run (a PASS try of the ledger, with its version, date and run); 2, confirmed by a reviewer (a '
+           'review of that try in [tests/macros/reviews.json](../tests/macros/reviews.json): the role, what was seen, '
+           'the stills, clips and log lines read); 3, approved by the maintainer (an approval of that review). A '
+           'FAILED try after it is named with it. Each claim\'s proof in play: [macros/claims.md](macros/claims.md).',
+           '', '%d entries.' % len(entries), '']
     out += ['## By type', '']
     for t in TYPES:
         group = [e for e in entries if e['type'] == t]
@@ -3734,14 +4711,14 @@ def render_index(lib, version=None, rows=None):
         if not group:
             out += ['No entries yet.', '']
             continue
-        out += ['| Entry | Format | What it tests | Kind | Level | Shortcuts | Budget | Last try | Last pass |',
+        out += ['| Entry | Format | What it tests | Kind | Level | Shortcuts | Budget | Proof in play | Last try |',
                 '| --- | --- | --- | --- | --- | --- | --- | --- | --- |']
         for e in group:
             h = e['header']
             out.append('| %s | %s | %s | %s | %s | %s | %d s | %s | %s |' % (
                 link(e), e['format'] + ('' if lib.runner(e) in ('dbgscript', 'stack') else ' (%s)' % lib.runner(e)),
                 esc(h['what']) + (' (draft)' if h.get('status') == 'draft' else ''), h['kind'], level_text(h),
-                ', '.join(h['shortcuts']) or 'none', h['budget'], last_try(e), last_pass_text(h)))
+                ', '.join(h['shortcuts']) or 'none', h['budget'], esc(proof_text(proof(e))), last_try(e)))
         out.append('')
     out += render_sweep(lib, link)
     out += ['## By feature', '']
@@ -3770,13 +4747,18 @@ def render_index(lib, version=None, rows=None):
                    '- %s: %s' % (rid, ', '.join(link(e) for e in entries if rid in e['header']['register'])))
     if not ids:
         out.append('No entries yet.')
-    out += ['', '## By last pass', '']
-    passed = sorted((e for e in entries if isinstance(e['header'].get('last-pass'), dict)),
-                    key=lambda e: e['header']['last-pass']['date'], reverse=True)
-    for e in passed:
-        out.append('- %s: %s, run %s' % (link(e), last_pass_text(e['header']), e['header']['last-pass']['run']))
-    out.append('- not recorded yet: %d entries' % (len(entries) - len(passed)))
-    out.append('')
+    out += ['', '## By proof in play', '']
+    counts = level_counts([proof(e) for e in entries])
+    out += ['%d entries: %s.' % (len(entries), level_counts_text(counts)), '']
+    for n in range(len(PROOF_LEVELS) - 1, 0, -1):
+        group = sorted((e for e in entries if proof(e)['level'] == n),
+                       key=lambda e: (proof(e)['date'], e['name']), reverse=True)
+        if not group:
+            continue
+        out += ['### %d, %s' % (n, PROOF_LEVELS[n]), '']
+        out += ['- %s: %s' % (link(e), esc(proof_text(proof(e)))) for e in group] + ['']
+    out += ['### 0, %s' % PROOF_LEVELS[0], '',
+            '%d entries: no PASS try in the tries ledger and no pass recorded before it.' % counts[0], '']
     return '\n'.join(out)
 
 
@@ -3987,7 +4969,7 @@ def import_recorded(lib, source, kind_type=None, name=None, feature=None, replac
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('command', choices=('check', 'list', 'show', 'index', 'session', 'plan', 'verdict', 'try',
-                                        'untried', 'record', 'import', 'sweep'))
+                                        'untried', 'record', 'import', 'sweep', 'review', 'approve', 'level'))
     ap.add_argument('args', nargs='*')
     ap.add_argument('--root', type=Path, default=ROOT)
     ap.add_argument('--type')
@@ -4002,7 +4984,15 @@ def main(argv=None):
     ap.add_argument('--steps', default='')
     ap.add_argument('--version')
     ap.add_argument('--commit')
-    ap.add_argument('--date', help='the try\'s date (YYYY-MM-DD) when the run does not say it; default today (UTC)')
+    ap.add_argument('--date', help='the try\'s date (YYYY-MM-DD) when the run does not say it; default today (UTC); '
+                                   'approve: the day of the approval')
+    ap.add_argument('--by', help='review: the reviewer\'s role (%s), never a name' % ', '.join(REVIEW_ROLES))
+    ap.add_argument('--saw', help='review: what was seen, one plain line')
+    ap.add_argument('--read', nargs='+', default=[], help='review: the stills, clips and logs read, by their names in '
+                                                          'the run (a log with :LINE or :FIRST-LAST)')
+    ap.add_argument('--what', help='approve: what the maintainer approved, one plain line in its own words')
+    ap.add_argument('--try', dest='seal', help='review, approve: the start of the try\'s seal when the run\'s name is '
+                                               'more than one try')
     a = ap.parse_args(argv)
     lib = Library(a.root)
     try:
@@ -4045,7 +5035,7 @@ def main(argv=None):
                 if bad:
                     return 1
                 print('macro index ok: %s and %s/ (%d quest pages)' % (
-                    INDEX, PAGES, len(render_pages(lib)) - 2))
+                    INDEX, PAGES, len(render_pages(lib)) - 4))
                 return 0
             lines = write_pages(lib)
             print('\n'.join(lines))
@@ -4108,6 +5098,41 @@ def main(argv=None):
                     ' "%s"' % u['label'] if u['label'] else '', ' '.join(u['steps']), u['command'],
                     try_name(u['listed_by'])))
             print('untried %s: %d branches a run listed and no try took' % (a.args[0], len(todo)))
+            return 0
+        if a.command == 'review':
+            if len(a.args) != 2 or not (a.by and a.saw is not None and a.read):
+                raise MacroError('review NAME RUN --by ROLE --saw "what was seen" --read FILE [FILE ...] [--try SEAL]')
+            print('\n'.join(record_review(lib, a.args[0], a.args[1], a.by, a.saw, a.read, a.seal)))
+            return 0
+        if a.command == 'approve':
+            if len(a.args) != 2 or not (a.date and a.version and a.what is not None):
+                raise MacroError('approve NAME RUN --date YYYY-MM-DD --version V --what "what was approved" '
+                                 '[--try SEAL]')
+            print('\n'.join(record_approval(lib, a.args[0], a.args[1], a.date, a.version, a.what, a.seal)))
+            return 0
+        if a.command == 'level':
+            if len(a.args) != 1:
+                raise MacroError('level NAME|claim:ID [--json]')
+            rows, bad = ledger(lib)
+            reviews, approvals, bad2 = proof_records(lib, rows)
+            for line in bad + bad2:
+                print('REFUSED ' + line)
+            lv = proof_level(lib, a.args[0], rows, (reviews, approvals))
+            if a.json:
+                print(json.dumps(lv, indent=1, ensure_ascii=False))
+            else:
+                print('LEVEL %s%s: %s' % (a.args[0], ' (entry %s)' % lv['entry'] if lv.get('claim') and lv['entry']
+                                          else '', proof_text(lv)))
+                if lv.get('review'):
+                    print('  review: a %s, %s %s UTC: %s (read %s)' % (
+                        lv['review']['by'], lv['review']['date'], lv['review']['time'], lv['review']['saw'],
+                        ', '.join(lv['review']['read'])))
+                if lv.get('approval'):
+                    print('  approval: the maintainer, %s in %s: %s' % (lv['approval']['date'],
+                                                                         lv['approval']['version'],
+                                                                         lv['approval']['what']))
+                if lv.get('why'):
+                    print('  no entry yet: %s' % lv['why'])
             return 0
         if a.command == 'record':
             raise MacroError('the last-pass row is written by try after a PASS, read from the run folder (one route): '

@@ -1,15 +1,14 @@
 #% macro 1
-#% what: From the waypoint save blades_apprentice: two declared gym visits train Axe, each level-up played in Caius's bed and its box, then his orders for the Vivec informants, kept over vivec_informants
+#% what: From the waypoint save blades_apprentice: Acrobatics trained by the player's own jumps until each level-up is due, played in Caius's bed and its box, then his orders for the Vivec informants
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: debug-intervention
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target, give-items, gym-workout
+#% shortcuts: waypoint
 #% start: save blades_apprentice from quests/main/from_sharn_notes_to_blades_apprentice
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
-#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" ref 57329 object "active_de_p_bed_04"
-#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -38.5 -7.4 25.2 ref 57329 object "active_de_p_bed_04"
 #% expect: journal A1_V_VivecInformants = 1; item bk_a1_v_vivecinformants = 1; health > 0
 #% budget: 7200
 #% last-pass: v0.0.74-dev5 de107114e 2026-12-15 2026_12_15_v0.0.74-dev5_full-v0.0.74-dev5_de10711
@@ -18,24 +17,29 @@
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 8. It starts from the save blades_apprentice that
 # quests/main/from_sharn_notes_to_blades_apprentice leaves (the harness loads it first: tests/macros/README.md,
 # "Running one"), with the character at level 1. Caius's next orders (A1_V_VivecInformants) need level 3, so: the start
-# stage (seg_from_blades_apprentice, the save's state and the level read after the load); two declared gym visits
-# (seg_gym_level, stages gymtwo and gymthree: Axe trained by blows struck in the ring until a level-up is due), each
-# followed by the level-up played (stages boxtwo and boxthree: seg_levelup_box, rests in Caius's bed until a full night
-# passes, a rest a script woke taken again, at most six, then seg_levelup_coins, the level-up box's coins and OK placed
-# with the pointer); then the orders (seg_caius_informants, stage informants: A1_V_VivecInformants 1, 200 gold, his
-# note) and the journal over a quicksave and its load (seg_kept_informants, stage informantskept). That quicksave is the
-# waypoint save vivec_informants. No handler for the level-up box (it is the expected screen here). A message box is
-# answered: a script's box over the game (a dream that woke a rest) has its Ok button pressed where the screen report
-# shows it (seg_box_ok), and the rest is taken again (seg_rest_bed).
-# tools/quest_ladder.py has it in QUESTS.
+# stage (seg_from_blades_apprentice, the save's state and the level read after the load); Acrobatics trained by the
+# player's own jump key held in place in the house until dbg levelup reads a level-up due (seg_jump_level, stages
+# jumptwo and jumpthree), each followed by the level-up played (stages boxtwo and boxthree: seg_levelup_box, rests in
+# Caius's bed until a full night passes, a rest a script woke taken again, at most six, then seg_levelup_coins, the
+# level-up box's coins and OK placed with the pointer); then the orders (seg_caius_informants, stage informants:
+# A1_V_VivecInformants 1, 200 gold, his note) and the journal over a quicksave and its load (seg_kept_informants, stage
+# informantskept). That quicksave is the waypoint save vivec_informants. No handler for the level-up box (it is the
+# expected screen here). A message box is answered: a script's box over the game (a dream that woke a rest) has its Ok
+# button pressed where the screen report shows it (seg_box_ok), and the rest is taken again (seg_rest_bed).
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the bed and Caius are walked to on the house's path grid, never the
+# auto way's teleport, and the levels are earned in play: up to v0.0.74 two declared visits to the stats gym (a
+# teleport there and back, the gym's axe kit given, a mudcrab spawned at the ring) trained Axe, and the result was
+# INTERVENED. A trainer is no way here: the gold the ledger carries into this rung (tests/test_quest_ladder.py
+# ledger) is below one session of Hors's cheapest major or minor skill (its value times iTrainingMod, then the barter
+# offer), and two levels take twenty. tools/quest_ladder.py has it in QUESTS.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/seg_box_ok
 call quests/main/seg_from_blades_apprentice
-call quests/main/seg_gym_level two msq8a 81
+call quests/main/seg_jump_level two
 call quests/main/seg_levelup_box two 2
 call quests/main/seg_levelup_coins 2
-call quests/main/seg_gym_level three msq8b 82
+call quests/main/seg_jump_level three
 call quests/main/seg_levelup_box three 3
 call quests/main/seg_levelup_coins 3
 call quests/main/seg_caius_informants

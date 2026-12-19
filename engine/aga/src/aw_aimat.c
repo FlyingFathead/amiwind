@@ -20,6 +20,10 @@
 #include "aw_aimpoint.h"     /* the one aim point of the automated aims (AIM-LEVEL-WALK-CENTRE-MASS-74) */
 
 aw_aimat_follow_t aw_aimat_follow;
+/* TOOLKIT-LIVE-TEST-VIEW-73: dbg watchpace (aw_watchpace.c) while it is on, NULL off (the default): a command that set
+ * the view at once (aw_aim actor here, aw_aim YAW PITCH in aw_debug.c) hands it the view before it, and the view turns
+ * from there at a player's rate. aw_aim follow's frames run in the move hook, which the watch pace paces itself. */
+void (*aw_watchpace_turned)(const float *from);
 
 static edict_t *aimat_player(void){
     if(!sv.active || svs.maxclients!=1 || !svs.clients || cls.state!=ca_connected)return NULL;
@@ -91,8 +95,10 @@ int AW_AimAtCommand(void){
     e=EDICT_NUM(slot);memset(&a,0,sizeof(a));aimat_actor(e,p,&a);
     yaw=cl.viewangles[1];d=aimat_view(p,e,&aimed,&yaw,&pitch);
     /* as aw_aim YAW PITCH turns it */
-    V_StopPitchDrift();cl.viewangles[0]=pitch;cl.viewangles[1]=yaw;cl.viewangles[2]=0;
-    p->v.angles[0]=pitch;p->v.angles[1]=yaw;p->v.angles[2]=0;p->v.fixangle=1;
+    {float before[3];VectorCopy(cl.viewangles,before);
+     V_StopPitchDrift();cl.viewangles[0]=pitch;cl.viewangles[1]=yaw;cl.viewangles[2]=0;
+     p->v.angles[0]=pitch;p->v.angles[1]=yaw;p->v.angles[2]=0;p->v.fixangle=1;
+     if(aw_watchpace_turned)aw_watchpace_turned(before);}   /* dbg watchpace: it turns there at a player's rate */
     if(follow)AW_AimAtFollowStart(&aw_aimat_follow,slot,a.name,a.id);
     Con_Printf("aw_aim %s: %s (%s) at %d units, yaw %.1f pitch %.1f%s\n",verb,a.name[0]?a.name:"no name",
                a.id[0]?a.id:"no record id",(int)(d+.5f),(double)yaw,(double)pitch,

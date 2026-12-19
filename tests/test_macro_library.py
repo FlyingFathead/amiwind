@@ -3,7 +3,7 @@
 
 The real library passes its check and its index is current; the checker refuses, on libraries made here, a file
 without a valid header, a duplicate name or test, a broken reference (a call, a stack's run, a save, a file, a page),
-an undeclared shortcut, a level the shortcuts rule out, and a step the game's executor refuses (its Python rules are
+an undeclared shortcut or a declared one no step runs, a level the shortcuts rule out, and a step the game's executor refuses (its Python rules are
 held against the C rules, engine/aga/src/aw_exec_rules.c, compiled here when a C compiler is at hand). The harness's
 run path (tools/engine_smoke.py: the awdbg and script words, --macro) is checked with its shell block run on stubs.
 """
@@ -70,6 +70,31 @@ class RealLibraryTests(unittest.TestCase):
 
     def test_the_library_passes(self):
         self.assertEqual(self.lib.check(), [])
+
+    def test_the_old_over_declared_rows_of_the_main_quest_are_refused(self):
+        """MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: up to v0.0.74 rungs 31 and 34 were teleport-assisted with no teleport step,
+        and 22 parts of rungs 10 and 28 to 36 declared force-target with no step that forces a target (since interact
+        presses the use key only on the game's own focus). Each such row put back is refused; as they are, they pass."""
+        lib = ml.Library(ROOT)
+        old = {'quests/main/from_holamayan_to_prophecies': ('teleport-assisted', 'force-target, teleport'),
+               'quests/main/from_prophecies_told_to_kogoruhn_orders': ('teleport-assisted', 'force-target, teleport')}
+        for seg in ('seg_huleeya_jobasha', 'seg_huleeya_escort', 'seg_alvela_key', 'seg_wisdom_out_south',
+                    'seg_amaya_note', 'seg_wisdom_milo_door', 'seg_mehra_scroll', 'seg_unseen_door_leg',
+                    'from_milo_freed_to_holamayan', 'seg_vevrana_dock', 'seg_gilvas_prophecies',
+                    'from_prophecies_to_ebonheart_back', 'seg_vevrana_return', 'seg_nibani_prophecies_told',
+                    'seg_navam_strider', 'seg_flacassia_guide', 'seg_sul_matuul_trial', 'seg_nibani_judgement',
+                    'seg_kogoruhn_tokens', 'seg_fought_door_leg'):
+            old['quests/main/' + seg] = ('waypoint-assisted', 'force-target')
+        self.assertEqual(len(old), 22)
+        for name, (kind, extra) in old.items():
+            h = lib.get(name)['header']
+            self.assertEqual((h['kind'], h['shortcuts']), ('waypoint-assisted', ['waypoint']), name)
+            h['kind'] = kind
+            h['shortcuts'] = h['shortcuts'] + extra.split(', ')
+        errors = '\n'.join(lib.check())
+        for name, (kind, extra) in old.items():
+            self.assertIn('tests/macros/%s.awdbg: its shortcuts row declares %s, which no step of its runs'
+                          % (name, extra), errors)
 
     def test_a_quoted_console_target_is_read_as_the_console_reads_it(self):
         """NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: an id with a space is quoted before the arrow, as the engine's
@@ -231,6 +256,14 @@ class RefusalTests(unittest.TestCase):
             self.assertEqual(ml.quicksave_character_problems('x', ['aw_quicksave'], start), [], start)
         for lines in (['aw_quicksave'], ['dbg tp x', 'AW_QuickSave', 'dbg aw hors 0'], ['aw_quicksave', 'aw_quickload']):
             self.assertTrue(ml.quicksave_character_problems('x', lines, {'kind': 'map', 'map': 'seyda'}), lines)
+        # the console's own save commands (DBG-SAVE-LOAD-CONSOLE-75) are saves and loads to it as well; dbg loadgame
+        # alone only lists the saves
+        for lines in (['dbg quicksave'], ['dbg savegame'], ['dbg savegame 2'], ['dbg savegame file run-1'],
+                      ['dbg loadgame', 'dbg quicksave']):
+            self.assertTrue(ml.quicksave_character_problems('x', lines, {'kind': 'map', 'map': 'seyda'}), lines)
+        for lines in (['dbg quickload', 'dbg quicksave'], ['dbg loadgame manual 1', 'dbg savegame'],
+                      ['dbg loadgame file run-1', 'dbg quicksave'], ['dbg aw hors', 'dbg savegame file run-1']):
+            self.assertEqual(ml.quicksave_character_problems('x', lines, {'kind': 'map', 'map': 'seyda'}), [], lines)
         # the library's own entries that quick save from the debug start make the character first
         lib = ml.Library(ROOT)
         for name in ('mechanics/death-corpses/actor_health_kill', 'mechanics/melee-ranged/actor_health_part1'):
@@ -255,6 +288,35 @@ class RefusalTests(unittest.TestCase):
                      ['echo ready', 'waitfor line "ready" timeout 5']):
             self.assertEqual(Fixture(self).add('smoke/cut.awdbg', head() + pad + tail).check(), [], tail)
         self.assertEqual(ml.part_start_line_waits('x', [['echo a'], ['waitfor loaded timeout 5']]), [])
+
+    def test_a_door_leg_never_ends_on_the_done_line_alone(self):
+        """OPENING-PLAYED-FROM-RESTART-75: on the v0.0.75-dev3 image the opening's hatch walk (map prison, Interior,
+        "Imperial Prison Ship", local 32 54 43, facing S 164, P:0) ended "interrupted" by the tutorial box; the leg's
+        `waitfor line "interact: done"` took that failed done line as its end and `waitfor map seyda` ran out 120 s
+        later. A door leg ends by its scene: until map MAP around the use (quests/main/seg_door_leg's form)."""
+        bare = ['dbg interact chargen_shipdoor walk path', 'waitfor line "interact: done" timeout 300',
+                'waitfor map seyda timeout 120', 'waitfor loaded timeout 300']
+        errs = ml.done_line_leg_problems('quests/main/x.awdbg', bare)
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn('until map MAP tries N', errs[0])
+        self.assertEqual(len(ml.done_line_leg_problems('x', ['dbg goto ref 1 walk path', 'waitfor line "goto: done"',
+                                                              'waitfor map census timeout 60'])), 1)
+        # the scene's own loop, or a done line followed by its outcome's wait: passes
+        looped = ['until map seyda tries 3', 'dbg interact chargen_shipdoor walk path',
+                  'waitfor line "interact: done" timeout 300', 'sleep 1', 'waitfor loaded timeout 300', 'end',
+                  'waitfor loaded timeout 300', 'waitfor map seyda timeout 300']
+        self.assertEqual(ml.done_line_leg_problems('x', looped), [])
+        outcome = ['dbg interact ref 172859 walk path', 'waitfor line "interact: done" timeout 300',
+                   'waitfor line "interact: done: book opened" timeout 1']
+        self.assertEqual(ml.done_line_leg_problems('x', outcome), [])
+        # another loop round the leg is no scene loop
+        other = ['until line "x" tries 2'] + bare + ['end']
+        self.assertEqual(len(ml.done_line_leg_problems('x', other)), 1)
+        # the library's own opening segments end each door leg by its scene
+        for name in ('seg_restart_ship', 'seg_restart_pier', 'seg_restart_release'):
+            text = (ROOT / 'tests/macros/quests/main' / (name + '.awdbg')).read_text(encoding='utf-8').split('\n')
+            self.assertEqual(ml.done_line_leg_problems(name, text), [], name)
+            self.assertIn('until map ', '\n'.join(text), name)
 
     def test_an_unclosed_header(self):
         self.assertRefused(Fixture(self).add('smoke/open.awdbg', head()[:-1] + ['echo hello']).check(),
@@ -294,6 +356,48 @@ class RefusalTests(unittest.TestCase):
                            'load never_made: no save never_made before it', 'start save s1 from smoke/missing',
                            'does not exist (a broken reference)', 'page NO-SUCH-PAGE is no look book session page')
 
+    def test_the_consoles_saves_and_loads_are_read_like_the_quick_ones(self):
+        """DBG-SAVE-LOAD-CONSOLE-75: dbg quicksave and dbg savegame write a save the entry made, dbg quickload and dbg
+        loadgame SLOT (or file NAME) load one: a load of a kind the entry never wrote is the checkpoint shortcut, as
+        aw_quickload without aw_quicksave is; dbg loadgame alone only lists the saves."""
+        lib = ml.Library(ROOT)
+        own = (['dbg quicksave', 'dbg quickload'], ['aw_quicksave', 'dbg quickload 0'],
+               ['dbg quicksave', 'dbg loadgame quicksave'], ['dbg savegame', 'dbg loadgame 2'],
+               ['dbg savegame manual 3', 'dbg loadgame "Manual 3"'], ['dbg savegame file run-1', 'dbg loadgame file run-1'],
+               ['dbg loadgame'], ['dbg savegame', 'dbg loadgame'])
+        for lines in own:
+            self.assertNotIn('checkpoint', lib.shortcuts_in(lines), lines)
+        made = (['dbg quickload'], ['dbg savegame', 'dbg quickload'], ['dbg quicksave', 'dbg loadgame 1'],
+                ['dbg quicksave', 'dbg loadgame autosave 3'], ['dbg savegame file run-1', 'dbg loadgame file run-2'],
+                ['dbg savegame 9', 'dbg loadgame 9'], ['dbg quickload', 'dbg quicksave'])
+        for lines in made:
+            self.assertIn('checkpoint', lib.shortcuts_in(lines), lines)
+        kinds = {'': 'quick', '0': 'quick', 'quicksave': 'quick', ' 1': 'manual', 'manual 4': 'manual',
+                 '"manual 2"': 'manual', '5': 'auto', 'autosave 16': 'auto', '20': 'auto', 'file run-1': 'file:run-1',
+                 '21': 'other', 'manual 5': 'other', 'autosave 17': 'other', 'bogus': 'other'}
+        for words, kind in kinds.items():
+            self.assertEqual(ml.console_save_kind(words), kind, words)
+        # the wrappers the library's macros call for a quick save and its load: the dbg form on an engine that says
+        # "Console saves:" in dbg save status, the old one otherwise, each waiting for its line right after it
+        for name, new, old, line in (('console_quicksave', 'dbg quicksave', 'aw_quicksave', 'Saved Quicksave'),
+                                     ('console_quickload', 'dbg quickload', 'aw_quickload', 'Game restored')):
+            e = lib.get('mechanics/saves/' + name)
+            self.assertEqual(e['errors'], [], name)
+            texts = [s['text'] for s in e['steps'] if s.get('text')]
+            at = texts.index('if line "Console saves:"')
+            self.assertEqual(texts[at - 1], 'dbg save status', name)
+            self.assertEqual(texts[at + 1], new, name)
+            self.assertTrue(texts[at + 2].startswith('waitfor line "'), name)
+            self.assertEqual(texts[at + 3:at + 5], ['else', old], name)
+            self.assertEqual(texts[at + 5], 'waitfor line "%s" timeout %s' % (line, texts[at + 5].split()[-1]), name)
+            self.assertEqual(texts[at + 6], 'end', name)
+        # no macro of the library saves or loads with a bare aw_quicksave or aw_quickload any more: the wrappers
+        for e in lib.entries.values():
+            if e['path'].endswith('.awdbg') and '/console_quick' not in e['path']:
+                for s in e['steps']:
+                    self.assertNotIn((s.get('text') or '').strip().lower(), ('aw_quicksave', 'aw_quickload'),
+                                     e['path'])
+
     def test_a_save_made_first_is_a_reference_that_holds(self):
         f = Fixture(self).add('smoke/saver.awdbg', head() + ['save here1', 'load here1', 'echo back'])
         self.assertEqual(f.check(), [])
@@ -307,16 +411,87 @@ class RefusalTests(unittest.TestCase):
                               ['dbg god on', 'echo with god mode'])
         self.assertEqual(f.check(), [])
 
+    def test_a_declared_shortcut_no_step_runs(self):
+        """MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a shortcuts row says what stood in for the player, and the kind follows
+        it, so a shortcut no step runs is refused as an undeclared one is: in a script (its calls in place, its
+        handlers' macros too), and in a macro with an args row once every call of it in the library is read (its own
+        lines with any word, the rows of the macros it calls, its lines as each call runs them)."""
+        walk = ['dbg goto ref 1 walk', 'waitfor line "goto: done" timeout 60']
+        f = Fixture(self).add('smoke/walk.awdbg', head(shortcuts='waypoint, teleport', kind='teleport-assisted') + walk)
+        self.assertRefused(f.check(), 'smoke/walk.awdbg: its shortcuts row declares teleport, which no step of its '
+                                      'runs')
+        f = Fixture(self).add('smoke/walk.awdbg', head(shortcuts='waypoint, force-target', kind='forced-target') + walk)
+        self.assertRefused(f.check(), 'declares force-target, which no step')
+        f = Fixture(self).add('smoke/walk.awdbg', head(shortcuts='waypoint', kind='waypoint-assisted') + walk)
+        self.assertEqual(f.check(), [])
+        f = Fixture(self).add('smoke/walk.awdbg', head(shortcuts='waypoint, teleport', kind='teleport-assisted') +
+                              ['dbg goto ref 1 tp'] + walk[1:])
+        self.assertEqual(f.check(), [])
+        # a shortcut run by a handler's macro only is run by the script
+        f = Fixture(self).add('smoke/hgod.awdbg', head(shortcuts='god', kind='debug-intervention') + ['dbg god on'])
+        f.add('smoke/main.awdbg', head(shortcuts='god', kind='debug-intervention') + [
+            'on death call smoke/hgod', 'echo the handler turns god mode on'])
+        self.assertEqual(f.check(), [])
+        # a macro with an args row: a word decides; read at the calls in the library
+        leg = head(shortcuts='waypoint, teleport', kind='teleport-assisted', args='REF HOW') + [
+            'dbg goto ref $1 $2', 'waitfor line "goto: done" timeout 60']
+        f = Fixture(self).add('smoke/leg.awdbg', leg)
+        f.add('smoke/run.awdbg', head(shortcuts='waypoint, teleport', kind='teleport-assisted') + ['call smoke/leg 5 tp'])
+        self.assertEqual(f.check(), [])
+        f = Fixture(self).add('smoke/leg.awdbg', leg)
+        f.add('smoke/run.awdbg', head(shortcuts='waypoint', kind='waypoint-assisted') + ['call smoke/leg 5 walk'])
+        self.assertRefused(f.check(), 'smoke/leg.awdbg: its shortcuts row declares teleport, which no step')
+        self.assertRefused(Fixture(self).add('smoke/leg.awdbg', leg).check(), 'declares teleport, which no step')
+        # with no call: what its lines run whatever the words (a walk); the rows of the macros it calls
+        f = Fixture(self).add('smoke/leg.awdbg', head(shortcuts='waypoint', kind='waypoint-assisted', args='REF HOW') +
+                              leg[-2:])
+        self.assertEqual(f.check(), [])
+        f.add('smoke/outer.awdbg', head(shortcuts='waypoint', kind='waypoint-assisted', args='REF') + [
+            'call smoke/leg $1 walk'])
+        self.assertEqual(f.check(), [])
+        f.add('smoke/outer.awdbg', head(shortcuts='waypoint, god', kind='debug-intervention', args='REF') + [
+            'call smoke/leg $1 walk'])
+        self.assertRefused(f.check(), 'smoke/outer.awdbg: its shortcuts row declares god, which no step')
+
+    def test_the_teleport_words_and_the_landed_summon_are_shortcuts(self):
+        """dbg tp id ID [N] god / vanish turns god mode or vanish on at the arrival (engine/aga/src/aw_tpplaces.c); the
+        script host's summon (aw_mwscript_status summon, dbg mwscript summon) lands a summoning effect on the player with
+        no cast (aw_mwhost.c): both read as what they are (the over-declared check found the god and force-cast rows of
+        scroll_first_barrier_cast and summon_takes_attacker run by them, unread)."""
+        lib = ml.Library(ROOT)
+        for line, found in (('dbg tp id sc_firstbarrier 4 god', {'teleport', 'god'}),
+                            ('dbg tp id fargoth vanish', {'teleport', 'vanish'}),
+                            ('dbg tp id fargoth 1 god vanish use', {'teleport', 'god', 'vanish'}),
+                            ('dbg tp id goddess_statue 1', {'teleport'}), ('dbg tp id fargoth use', {'teleport'}),
+                            ('aw_mwscript_status summon 102 120', {'force-cast'}),
+                            ('dbg mwscript summon 102 30', {'force-cast'}), ('aw_mwscript_status', set()),
+                            ('dbg mwscript result topic npc', set())):
+            self.assertEqual(lib.shortcuts_in([line]), found, line)
+
+    def test_the_fight_switched_off_is_the_calm_shortcut(self):
+        """dbg combat calm ends the fights once and dbg combat off keeps every fight from starting: both calm;
+        dbg combat alone (the status) and dbg combat on bypass nothing."""
+        lib = ml.Library(ROOT)
+        for line, found in (('dbg combat calm', {'calm'}), ('dbg combat off', {'calm'}), ('dbg combat 0', {'calm'}),
+                            ('dbg combat false', {'calm'}), ('dbg combat', set()), ('dbg combat on', set()),
+                            ('dbg combat readout off', set())):
+            self.assertEqual(lib.shortcuts_in([line]), found, line)
+
     def test_the_scripted_walk_and_talk_are_shortcuts(self):
-        """dbg goto and dbg interact walk by script (waypoint), teleport with tp or auto, and interact turns to its
-        target and uses it (force-target), as a console activate of a reference does (no reach, no focus); dbg
-        autodialogue alone clicks the open window as a player does."""
+        """dbg goto and dbg interact walk by script (waypoint), teleport with tp or auto; interact's use is the player's
+        own use key on the game's own focus (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: pressed only when the frame's focus is
+        the target, refused otherwise), so it forces no target; dbg autodialogue id opens a conversation without that
+        focus (force-target), as a console activate of a reference does (no reach, no focus) and as an aim set by the
+        console does; dbg autodialogue alone clicks the open window as a player does."""
         lib = ml.Library(ROOT)
         for line, found in (('dbg goto fargoth', {'waypoint'}), ('dbg goto ref 363698 walk path', {'waypoint'}),
                             ('dbg goto ref 363698 auto path', {'waypoint', 'teleport'}),
                             ('aw_goto fargoth tp', {'waypoint', 'teleport'}),
-                            ('dbg interact ref 67647 walk', {'waypoint', 'force-target'}),
-                            ('aw_goto_use ref 32637 auto', {'waypoint', 'teleport', 'force-target'}),
+                            ('dbg interact ref 67647 walk', {'waypoint'}),
+                            ('dbg interact ref 67647 walk path', {'waypoint'}),
+                            ('aw_goto_use ref 32637 auto', {'waypoint', 'teleport'}),
+                            ('aw_aim follow fargoth', {'force-target'}), ('dbg npcs talk fargoth', {'force-target'}),
+                            ('aw_placed 2 aim', {'force-target'}),
                             ('dbg autodialogue id fargoth walk guided ring', {'waypoint', 'force-target'}),
                             ('dbg autodialogue id fargoth tp guided ring', {'waypoint', 'teleport', 'force-target'}),
                             ('dbg autodialogue guided topic:orders choice:1', set()),
@@ -331,10 +506,26 @@ class RefusalTests(unittest.TestCase):
             self.assertEqual(lib.shortcuts_in([line]), found, line)
         steps = ['dbg interact ref 67647 auto path', 'waitfor line "interact: done" timeout 60']
         f = Fixture(self).add('mechanics/tooling/walker.awdbg', head() + steps)
-        self.assertRefused(f.check(), 'force-target, teleport, waypoint, not declared')
+        self.assertRefused(f.check(), 'teleport, waypoint, not declared')
         f = Fixture(self).add('mechanics/tooling/walker.awdbg', head(
-            shortcuts='teleport, waypoint, force-target', kind='teleport-assisted') + steps)
+            shortcuts='teleport, waypoint', kind='teleport-assisted') + steps)
         self.assertEqual(f.check(), [])
+        # a walk-only entry: waypoint-assisted, played; the interact with the focus forced by an aim set first is still
+        # force-target
+        steps = ['dbg interact ref 67647 walk path', 'waitfor line "interact: done" timeout 60']
+        f = Fixture(self).add('mechanics/tooling/walker.awdbg', head(shortcuts='waypoint', kind='waypoint-assisted') +
+                              steps)
+        self.assertEqual(f.check(), [])
+        self.assertEqual(ml.kind_class('waypoint-assisted'), 'played')
+        f = Fixture(self).add('mechanics/tooling/walker.awdbg', head(shortcuts='waypoint', kind='waypoint-assisted') +
+                              ['aw_placed 2 aim'] + steps)
+        self.assertRefused(f.check(), 'its steps use force-target, not declared')
+        f = Fixture(self).add('mechanics/tooling/walker.awdbg', head(shortcuts='waypoint, force-target',
+                                                                      kind='forced-target') + ['aw_placed 2 aim'] + steps)
+        self.assertEqual(f.check(), [])
+        self.assertEqual([ml.kind_class(k) for k in ('full-gameplay', 'waypoint-assisted', 'recorded',
+                                                      'teleport-assisted', 'forced-target', 'debug-intervention')],
+                         ['played'] * 3 + ['assisted'] * 3)
 
     def test_a_strike_is_aimed_first(self):
         """GYM-RING-AIM-CENTRE-MASS-74 (aim for the centre of mass by default, pan and tilt): the attack pressed by the
@@ -344,6 +535,11 @@ class RefusalTests(unittest.TestCase):
         self.assertEqual(ml.strikes_without_aim(['aw_press attack 1']), ['aw_press attack 1'])
         self.assertEqual(ml.strikes_without_aim(['dbg aim follow off', '+attack']), ['+attack'])
         self.assertEqual(ml.strikes_without_aim(['+attack', 'dbg aim follow mudcrab']), ['+attack'])
+        # with magic readied the attack key casts the selected spell or item (a scroll read), never a strike; another
+        # stance readied after it makes the key a strike again
+        self.assertEqual(ml.strikes_without_aim(['dbg ready magic', '+attack', 'sleep 1', '-attack']), [])
+        self.assertEqual(ml.strikes_without_aim(['dbg ready magic', 'dbg ready weapon', '+attack']), ['+attack'])
+        self.assertEqual(ml.strikes_without_aim(['dbg ready magic', 'dbg ready none', '+attack']), ['+attack'])
         for aim in ('dbg aim follow mudcrab', 'aw_aim follow mudcrab', 'dbg aim actor fargoth', 'aw_aim actor',
                     'dbg fight mudcrab', 'dbg fightallhostiles once', 'dbg gym ring strike 10', 'aimed mudcrab',
                     'face 0.7 967.5 -46'):

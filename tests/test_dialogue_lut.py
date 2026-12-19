@@ -125,7 +125,9 @@ DISPOSITION_SETTINGS = {'fDispRaceMod': 5.0, 'fDispPersonalityMult': 0.5, 'fDisp
                         'fSpellMakingValueMult': 7.0, 'fEnchantmentValueMult': 1000.0,
                         'fEnchantmentChanceMult': 3.0, 'fEnchantmentConstantChanceMult': 0.5,
                         'fEnchantmentConstantDurationMult': 100.0, 'fEnchantmentMult': 0.1,
-                        'iSoulAmountForConstantEffect': 400}
+                        'iSoulAmountForConstantEffect': 400,
+                        # the haggle: the original's values (Morrowind.esm)
+                        'fDispositionMod': 1.0, 'fBargainOfferBase': 50.0, 'fBargainOfferMulti': -4.0}
 MGEF_FLAGS = 0x4 | 0x8                        # no duration, no magnitude
 PEOPLE = [   # personality, luck, reputation, speechcraft, mercantile, level, fatigue (current / maximum)
     (40, 40, 0, 5, 5, 1, 1.0), (75, 55, 20, 60, 45, 12, 0.8), (30, 50, 5, 15, 30, 3, 0.0), (100, 100, 80, 100, 100, 40, 1.0)]
@@ -507,6 +509,74 @@ def named_answers(t, row, topic):
             for text, script, links, conds in D.answers(t, row, topic)]
 
 
+class TradePriceRules(unittest.TestCase):
+    """TRANSACTIONS-AS-ORIGINAL-75 (row 1 of the audit): the barter pages' price against figures worked by hand from
+    OpenMW 0.53 mwmechanics/mechanicsmanagerimp.cpp getBarterOffer and mwgui/tradewindow.cpp updateOffer 609-641
+    ("The offered price must be capped at 75% of the base price to avoid exploits connected to buying and selling the
+    same item"), the fatigue term 1.25 of a rested person (fFatigueBase 1.25)."""
+    TABLE = {'settings': {'fFatigueBase': 1.25, 'fFatigueMult': 0.5}}
+    PLAYER = dict(personality=100, luck=100, reputation=0, speechcraft=0, mercantile=100, level=1, fatigue=1)
+    PLAIN = dict(personality=0, luck=0, reputation=0, speechcraft=0, mercantile=0, level=1, fatigue=1)
+    MERCHANT = dict(personality=0, luck=0, reputation=0, speechcraft=0, mercantile=5, level=1, fatigue=1)
+
+    def price(self, base, buying, player, npc, disposition, creature=False):
+        return D.trade_price(self.TABLE, base, buying, player, dict(npc, creature=creature), disposition)
+
+    def test_a_skilled_seller_gets_at_most_three_quarters(self):
+        # offer 100 x 0.01 x (50 + 0.5 x (212.5 - 6.25)) = 153; an NPC gives at most 75
+        self.assertEqual(D.barter_offer(self.TABLE, 100, False, self.PLAYER, self.MERCHANT, 100), 153)
+        self.assertEqual(self.price(100, False, self.PLAYER, self.MERCHANT, 100), 75)
+
+    def test_a_skilled_buyer_pays_at_least_three_quarters(self):
+        # offer 100 x 0.01 x (100 - 0.5 x 206.25) is below 1: max(1, ...) = 1; the player pays at least 75
+        self.assertEqual(D.barter_offer(self.TABLE, 100, True, self.PLAYER, self.MERCHANT, 100), 1)
+        self.assertEqual(self.price(100, True, self.PLAYER, self.MERCHANT, 100), 75)
+
+    def test_an_even_trade_is_left_alone(self):
+        self.assertEqual(self.price(100, False, self.PLAIN, self.PLAIN, 50), 50)
+        self.assertEqual(self.price(100, True, self.PLAIN, self.PLAIN, 50), 100)
+
+    def test_a_creature_trades_at_the_base_price(self):
+        # getBarterOffer returns the base price for a creature; updateOffer caps only an NPC's
+        self.assertEqual(self.price(100, False, self.PLAYER, self.MERCHANT, 100, creature=True), 100)
+        self.assertEqual(self.price(100, True, self.PLAYER, self.MERCHANT, 100, creature=True), 100)
+        # and a creature's services: its base price, whatever the persons (spells: max(1, cost x fSpellValueMult))
+        table = {'settings': dict(self.TABLE['settings'], fSpellValueMult=10.0)}
+        self.assertEqual(D.spell_price(table, 4, self.PLAYER, dict(self.MERCHANT, creature=True), 100), 40)
+
+    HAGGLE = {'settings': dict(TABLE['settings'], fDispositionMod=1.0, fBargainOfferBase=50.0, fBargainOfferMulti=-4.0)}
+
+    def haggle(self, buying, asked, offered, player, npc, disposition, roll, creature=False):
+        return D.haggle(self.HAGGLE, buying, asked, offered, player, dict(npc, creature=creature), disposition, roll)
+
+    def test_an_offer_as_good_as_the_merchants_is_taken_without_a_roll(self):
+        # haggle(): "accept if merchant offer is better than player offer", before any roll and for a creature too
+        self.assertEqual(self.haggle(True, 100, 100, self.PLAIN, self.MERCHANT, 50, 100), (D.HAGGLE_TAKEN, None))
+        self.assertEqual(self.haggle(True, 100, 120, self.PLAIN, self.MERCHANT, 0, 100), (D.HAGGLE_TAKEN, None))
+        self.assertEqual(self.haggle(False, 50, 40, self.PLAIN, self.MERCHANT, 0, 100, True), (D.HAGGLE_TAKEN, None))
+
+    def test_a_creature_refuses_every_haggle(self):
+        self.assertEqual(self.haggle(True, 100, 99, self.PLAYER, self.MERCHANT, 100, 1, True), (D.HAGGLE_CREATURE, None))
+
+    def test_the_haggle_worked_by_hand(self):
+        # a plain player buying at 90 what is asked at 100, disposition 50: d = 100 x 10 / 100 = 10, the player's term
+        # 0, the merchant's 5 x 1.25 = 6.25, int(-6.25) = -6 (towards 0, not -7): x = -4 x 10 + 50 - 6 = 4
+        self.assertEqual(self.haggle(True, 100, 90, self.PLAIN, self.MERCHANT, 50, 4), (D.HAGGLE_ACCEPTED, 4.0))
+        self.assertEqual(self.haggle(True, 100, 90, self.PLAIN, self.MERCHANT, 50, 5), (D.HAGGLE_REFUSED, 4.0))
+        # a skilled player at disposition 100: (50 + 100 + 10 + 20) x 1.25 = 225, less 6.25: 218; d 20: x = 188
+        self.assertEqual(self.haggle(True, 100, 80, self.PLAYER, self.MERCHANT, 100, 100), (D.HAGGLE_ACCEPTED, 188.0))
+        # selling at 60 what the merchant gives 50 for: d = 100 x 10 / 60 = 16 (whole percent), x = -64 + 50 - 6 = -20
+        self.assertEqual(self.haggle(False, 50, 60, self.PLAIN, self.MERCHANT, 50, 1), (D.HAGGLE_REFUSED, -20.0))
+        # an offer of nothing for a thing asked at 1: d = 100, x = -400 + 50 + 218 = -132: never
+        self.assertEqual(self.haggle(True, 1, 0, self.PLAYER, self.MERCHANT, 100, 1), (D.HAGGLE_REFUSED, -132.0))
+
+    def test_a_worthless_thing(self):
+        # getBarterOffer gives 0 for a base of 0; the hold is at least 1: buying it costs 1, selling it gives 0
+        self.assertEqual(self.price(0, True, self.PLAIN, self.PLAIN, 50), 1)
+        self.assertEqual(self.price(0, False, self.PLAIN, self.PLAIN, 50), 0)
+        self.assertEqual(self.price(0, True, self.PLAIN, self.PLAIN, 50, creature=True), 1)
+
+
 class CreatureSpeakerRows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -808,6 +878,25 @@ class NativeDialogue(unittest.TestCase):
                             got = D.barter_offer(t, base, buying, dict(zip(keys, a)), dict(zip(keys, b)), disposition)
                             lines.append('barter\t%d\t%d\t%s\t%s\t%d\t%d' % (
                                 base, buying, ','.join(map(str, a)), ','.join(map(str, b)), disposition, got))
+                            # TRANSACTIONS-AS-ORIGINAL-75: the barter pages' price (the 75 % hold of OpenMW's
+                            # updateOffer) for an NPC and a creature merchant (getBarterOffer: a creature's is the base)
+                            for creature in (0, 1):
+                                npc = dict(zip(keys, b), creature=creature)
+                                lines.append('tradeprice\t%d\t%d\t%s\t%s\t%d\t%d\t%d %d' % (
+                                    base, buying, ','.join(map(str, a)), ','.join(map(str, b)), disposition, creature,
+                                    D.barter_offer(t, base, buying, dict(zip(keys, a)), npc, disposition),
+                                    D.trade_price(t, base, buying, dict(zip(keys, a)), npc, disposition)))
+                                # the haggle over that price: offers below, at and above it, rolls low, middle, high
+                                asked = D.trade_price(t, base, buying, dict(zip(keys, a)), npc, disposition)
+                                for offered in sorted({0, asked // 2, asked * 9 // 10, asked, asked + 1,
+                                                       asked * 11 // 10 + 1, asked * 2}):
+                                    for roll in (1, 50, 100):
+                                        answer, x = D.haggle(t, buying, asked, offered, dict(zip(keys, a)), npc,
+                                                             disposition, roll)
+                                        lines.append('haggle\t%d\t%d\t%d\t%s\t%s\t%d\t%d\t%d\t%s' % (
+                                            buying, asked, offered, ','.join(map(str, a)), ','.join(map(str, b)),
+                                            disposition, creature, roll,
+                                            '%d none' % answer if x is None else '%d %g' % (answer, x)))
                     for cost in (0, 1, 7, 45):
                         got = D.spell_price(t, cost, dict(zip(keys, a)), dict(zip(keys, b)), disposition)
                         lines.append('spellprice\t%d\t%s\t%s\t%d\t%d' % (

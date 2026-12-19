@@ -1,0 +1,35 @@
+#% macro 1
+#% what: From Hassour Zainsubani in the Ald Skar Inn to Ald-ruhn's silt strider, walked: the inn's door out, then over the map border to the caravaner Navam Veran
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri62eedf6bdd interior base cell "Ald-ruhn, Ald Skar Inn" local 96.0 -60.0 -24.0 ref 40383 object in_redoran_hut_door_01
+#% place: map vf0801 exterior base cell "-3,6" region "Ashlands Region" global -17654.6 54770.1 2774.7 ref 8161 object "navam veran"
+#% expect: map vf0801; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the first half of the main quest's way from Ald-ruhn back to Balmora as the player
+# takes it (Morrowind.esm; up to v0.0.74 one teleported leg). Stage portway, two legs: the inn's door out (reference
+# 40383, in_redoran_hut_door_01, at 384 -240 -96 of the inn, to -14372 55861 2446 of cell -2,6, on map vf0877 in the
+# v0.0.75-dev2 build), walked over the inn's path grid and used with the player's use key, ending by its scene; then a
+# run (the run key) to the silt strider's caravaner Navam Veran (reference 8161, class Caravaner, at -17654.6 54770.1
+# 2774.7 of cell -3,6, map vf0801) over the map border by the game's own handoff, along the path grids of the two cells;
+# its done line names the border walked over. The ride is quests/main/seg_strider_navam_to_balmora. A leg the walk
+# cannot finish ends with its reason and is tried again, a fight on the way fought first; after its last try the run
+# stops there by name, never a teleport.
+call quests/main/seg_door_leg portway 1 2 40383 vf0877 "the Ald Skar Inn's door out to Ald-ruhn, reference 40383"
+echo ladder portway: leg 2 of 2, over the map border to Ald-ruhn's silt strider and its caravaner Navam Veran, reference 8161, cell -3,6
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 8161 run path
+waitfor line "goto: done" timeout 900
+end
+assert health > 0

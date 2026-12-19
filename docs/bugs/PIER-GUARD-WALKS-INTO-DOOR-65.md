@@ -5,12 +5,12 @@
 | Fact | Value |
 | --- | --- |
 | Status | Fixed, since 28 November 2026, in v0.0.70-dev1 |
-| Last checked | 28 November 2026, in v0.0.69, in play, the fault not seen (time not recorded) |
-| Status reason | The fix is confirmed: confirmed in play, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872), 28 November 2026. |
+| Last checked | 18 December 2026, in v0.0.75-dev1, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d), 18 December 2026. |
 | Filed | By the maintainer, on 12 November 2026, time not recorded, in v0.0.65 |
 | Closed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1; the maintainer's approval not recorded; fixed (916b21d) |
 | Reopened | &bull; 13 November 2026, time not recorded, version v0.0.66-dev1<br>&bull; 18 November 2026, time not recorded, version v0.0.67-dev2 |
-| Where | Seyda Neen dock, the opening, right after the race choice |
+| Where | Seyda Neen dock, the opening, right after the race choice; reproduced by the automated run of the macro routes/journey_opening (tests/sessions/journey_opening.txt, the step at line 122; page docs/MACROS.md) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 12 November 2026, in v0.0.65-rc2 |
@@ -41,6 +41,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.67-dev2 (916b21de, with 4386e297; gate 11561 passed on 1b67c7aa) | 2026-11-18 | tests/aga_nav_test.c, tests/aga_opening_test.c, tests/test_pier_guard_route.py, tests/test_journey_smoke.py; gate 11561 | both of the dock guard's walks follow the pier's centre line measured from the built world's collision, with no detour or side step, then the front of the office door and his post beside it; the route keeps clear of every measured post; the opening journey now checks that he reached his post and that his body never stood inside a solid |
 | shipped | the v0.0.67-dev3 build | v0.0.67-dev3 (916b21de, merged in 0ea3f2e07) | 2026-11-19 | the delivered build holds the commit | the fix for the dock guard standing inside a pier post reached a numbered build |
 | confirmed in play | the opening journey | v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) | 2026-11-28 | journey step 1: dock_done 1, dock_in_solid 0, dock_from_post at most 3; the same in all 15 opening journeys of the delivered builds from v0.0.68-dev8 to v0.0.69, with no blocked-route line in any of them | the dock guard walks his route to the player and back to his post without standing inside a pier post or walking against the office door |
+| confirmed in play | a scripted test session | v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d) | 2026-12-18 | The macro routes/journey_opening on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: after the player leaves the ship, the dock guard walks the pier toward his post (the clip a-dock-guard-walk, and its still at 6 s, both in the gallery). The console then prints, at its line 342, Dock guard reached his post. The run's own probe reads route fixed and box in solid 0: he stops at his post and walks into no door or wall. By the end of the clip he is out of view in the fog. The journey passed 50 of 50 checks. | The fix of v0.0.67-dev2 seen working in play on a current image. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -76,6 +77,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: fixed in source: a gated commit, v0.0.67-dev2 (916b21de, with 4386e297; gate 11561 passed on 1b67c7aa); tests/aga_nav_test.c, tests/aga_opening_test.c, tests/test_pier_guard_route.py, tests/test_journey_smoke.py; gate 11561: both of the dock guard's walks follow the pier's centre line measured from the built world's collision, with no detour or side step, then the front of the office door and his post beside it; the route keeps clear of every measured post ...
 - 2026-11-19: shipped: the v0.0.67-dev3 build, v0.0.67-dev3 (916b21de, merged in 0ea3f2e07); the delivered build holds the commit: the fix for the dock guard standing inside a pier post reached a numbered build
 - 2026-11-28: confirmed in play: the opening journey, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872); journey step 1: dock_done 1, dock_in_solid 0, dock_from_post at most 3; the same in all 15 opening journeys of the delivered builds from v0.0.68-dev8 to v0.0.69, with no blocked-route line in any of them: the dock guard walks his route to the player and back to his post without standing inside a pier post or walking against the office door
+- 2026-12-18: confirmed in play: a scripted test session, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d); The macro routes/journey_opening on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: after the player leaves the ship, the dock guard walks the pier toward his post (the clip a-dock-guard-walk, and its still at 6 s, both in the gallery). The console then prints, at its line 342, Dock guard reached his post. The run's own probe reads route fixed and box in solid 0: he stops at his post and walks into no door or wall. By the end of the clip he is out of view in the fog. The journey passed 50 of 50 checks.: The fix of v0.0.67-dev2 seen working in play on a current image.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -233,6 +235,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [GAENOR-ATTACKS-AT-START-67](GAENOR-ATTACKS-AT-START-67.md): Two Gaenors, one of them at level 50, attack a new player in the Temple Courtyard
 - [GETRESIST-ABILITIES-LEFT-OUT-74](GETRESIST-ABILITIES-LEFT-OUT-74.md): GetResistFire, GetResistFrost and the other resistance functions leave out an actor's always-active spells, so a Nord reads Resist Frost 0
 - [GUARD-ORDER-DEAD-SPAWNED-TARGET-72](GUARD-ORDER-DEAD-SPAWNED-TARGET-72.md): Guards who helped kill a creature brought in by the debug spawn command start a fight against its body again every second
+- [GUARD-PURSUIT-ENDS-FAR-AFTER-SEEN-PICK-75](GUARD-PURSUIT-ENDS-FAR-AFTER-SEEN-PICK-75.md): A guard marked as pursuing after a seen lockpick try sometimes walks away and never reaches the player
 - [GUARD-STUCK-FACING-WALL-70](GUARD-STUCK-FACING-WALL-70.md): A guard in Seyda Neen stands stuck facing a house wall by its door
 - [GUARD-WALK-REGRESSION-62](GUARD-WALK-REGRESSION-62.md): The guard at the start turns on the spot on his way to his post beside the door and then stands in the player's route into the Census and Excise Office
 - [GUARDS-FIGHT-EACH-OTHER-65](GUARDS-FIGHT-EACH-OTHER-65.md): Two guards who come after the player in Seyda Neen start fighting each other

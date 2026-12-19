@@ -2,42 +2,33 @@
 #% what: Back to Caius Cosades after the Urshilaku camp: his very tough assignment answered as willing but cautious, so he sends the player out to train first with 400 gold
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
 #% expect: journal A2_2_6thHouse = 1; health > 0
 #% budget: 1200
 #% last-pass: unrecorded
 #% end
-# DBG-PLAYTHROUGH-73, the main quest's rung 18 (Morrowind.esm, quest A2_2_6thHouse). Stage caiussixth: one leg from
-# the wise woman's yurt to Caius Cosades (reference 67647) in Balmora, another map: the teleport fallback, declared
-# (Nibani Maesa's lost prophecies are the thing to mention to Caius, A2_1_MeetSulMatuul 56 and 60). Stage cautious: his
+# DBG-PLAYTHROUGH-73, the main quest's rung 18 (Morrowind.esm, quest A2_2_6thHouse). Stage caiussixth, leg 2 of 2: the
+# walk over the house's path grid to Caius Cosades (reference 67647); the way there from the wise woman's yurt (out into
+# the camp, a run west over the map borders to Khuul's silt strider, the striders to Ald-ruhn and on to Balmora, Caius's
+# door) is the rung's own calls (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75; up to v0.0.74 one teleported leg).
+# Nibani Maesa's lost prophecies are the thing to mention to Caius (A2_1_MeetSulMatuul 56 and 60). Stage cautious: his
 # greeting is INFO 2618730816270503334 ("Are you here to discuss your orders"), so orders is asked by its link there;
 # orders with A2_1_MeetSulMatuul at 60 or more is INFO 4770290302917730510 (Choice 1 ready for anything, 2 willing but
 # cautious); Choice 2 under level 6 gives INFO 324762905050632661 (Journal A2_2_6thHouse 1, player->additem Gold_001
 # 400). The second button of the window is Choice 2.
-echo ladder caiussixth: leg 1 of 1, Caius Cosades in his house in Balmora, reference 67647
-dbg logtofile r18-caiussixth
-until line "goto: done: reached" tries 4
-if hostile
-dbg fightallhostiles once
-waitfor line "killed, " timeout 300
-end
-dbg goto ref 67647 auto path
-waitfor line "goto: done" timeout 600
-end
-waitfor loaded timeout 300
-dbg screenshot arrived
+call quests/main/seg_logged_walk_leg caiussixth 2 2 67647 "Caius Cosades in his house in Balmora, reference 67647" r18-caiussixth-leg2
 echo ladder cautious: Caius's very tough assignment answered as willing but cautious, 400 gold to train with first
 dbg logtofile r18-cautious
 waitfor alive "caius cosades" timeout 30
 assert map bmcaius
 assert journal A2_1_MeetSulMatuul = 60
 assert journal A2_2_6thHouse = 0
-dbg interact ref 67647 auto path
+dbg interact ref 67647 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg screenshot talk-opened

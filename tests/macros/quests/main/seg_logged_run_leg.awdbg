@@ -1,0 +1,33 @@
+#% macro 1
+#% what: One leg of a road over the open world with its own console log (stage, leg, count, the target's reference, words, log name): a fight first, then the run, over the map borders, never a teleport
+#% feature: quest-main
+#% register: none
+#% todo: MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 1900
+#% last-pass: unrecorded
+#% args: STAGE N OF REF WHAT LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_logged_run_leg STAGE N OF REF "WHAT" LOG, a leg of a played
+# road in the open world for the rungs whose every leg keeps its own console log (dbg logtofile LOG) and a still at its
+# end. The lines of quests/main/seg_run_leg: dbg goto ... run path, the run key along the path grids and straight where
+# the cells of the way have none, over the map borders by the game's own handoff (its done line names the borders
+# walked over); no auto and no tp: a leg the run cannot finish ends with its reason and is tried again, a fight on the
+# way fought first, and after its last try the run stops there by name.
+echo ladder $1: leg $2 of $3, $5
+dbg logtofile $6
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref $4 run path
+waitfor line "goto: done" timeout 1800
+end
+dbg screenshot arrived
+assert health > 0

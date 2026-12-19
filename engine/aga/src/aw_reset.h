@@ -12,7 +12,7 @@
 #ifndef AW_RESET_H
 #define AW_RESET_H
 
-#define AW_RESET_MODULES 32
+#define AW_RESET_MODULES 48   /* 31 registered in v0.0.75-dev3, room for more */
 
 typedef void (*aw_reset_fn)(int new_game);
 typedef unsigned long (*aw_reset_digest_fn)(void);

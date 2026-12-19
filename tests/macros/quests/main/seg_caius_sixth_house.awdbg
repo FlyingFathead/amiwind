@@ -2,10 +2,10 @@
 #% what: Caius Cosades asked for orders twice more: still cautious, so more freelance work first, then ready for anything, the Sixth House base near Gnaar Mok and 400 gold, and Fort Buckmoth's report
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
 #% expect: journal A2_2_6thHouse = 7; health > 0
@@ -26,7 +26,7 @@ dbg logtofile r18-freelance
 waitfor alive "caius cosades" timeout 30
 assert map bmcaius
 assert journal A2_2_6thHouse = 1
-dbg interact ref 67647 auto path
+dbg interact ref 67647 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg screenshot talk-opened
@@ -47,7 +47,7 @@ dbg logtofile r18-sixthhouse
 waitfor alive "caius cosades" timeout 30
 assert map bmcaius
 assert journal A2_2_6thHouse = 2
-dbg interact ref 67647 auto path
+dbg interact ref 67647 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg screenshot talk-opened

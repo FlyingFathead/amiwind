@@ -2,12 +2,12 @@
 #% what: The Corprusarium Bowels walked to Yagrum Bagarn, the last living Dwarf, who gives the Dwemer boots Divayth Fyr asked for
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map ri058151e676 interior base cell "Corprusarium Bowels" local 1226.7 5332.7 11990.1 ref 234438 object "yagrum bagarn"
+#% place: map ri058151e676 interior base cell "Corprusarium Bowels" local 306.7 1333.2 2997.5 ref 234438 object "yagrum bagarn"
 #% expect: journal A2_3_CorprusCure = 40; health > 0
 #% budget: 900
 #% last-pass: unrecorded
@@ -30,7 +30,7 @@ dbg logtofile r25-yagrum
 waitfor alive "yagrum bagarn" timeout 30
 assert map ri058151e676
 assert journal A2_3_CorprusCure = 25
-dbg interact ref 234438 auto path
+dbg interact ref 234438 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg screenshot talk-opened

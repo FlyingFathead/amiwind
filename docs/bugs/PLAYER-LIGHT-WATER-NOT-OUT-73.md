@@ -4,21 +4,23 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 9 December 2026, in v0.0.72 |
+| Status | Fixed, since 18 December 2026, in v0.0.75-dev2 |
 | Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.73-dev2 (6cd8f28b8, build 2026_12_10_v0.0.73-dev2_full-v0.0.73-dev2_6cd8f28), 10 December 2026; not confirmed in play yet. |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e), 13 December 2026. |
 | Filed | By a worker, on 9 December 2026 at 10:33 UTC, in v0.0.72 |
-| Closed | Not closed |
+| Closed | By the developer, on 18 December 2026 at 12:14 UTC, in v0.0.75-dev2; approved by the maintainer; fixed (11e434e, gate 17360) |
 | Where | the player swimming or under water with a torch, lantern or candle in the left hand |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 9 December 2026, in v0.0.72 |
 | Reproduction | unknown |
 | Duplicate of | no |
-| Persists in | v0.0.72 (last seen) |
+| Persists in | fixed in v0.0.73-dev2 |
 | Severity | low: a light that should be lost in water is kept; the game goes on |
 | Family | First-person hands and torch (`torch-hands`) |
 | Feature | Lights that can be carried (`carried-lights`) |
+| Fix commit | `dbb7005b` |
+| Planning item | `PLAYER-LIGHT-WATER-NOT-OUT-73` |
 | Playtest version | v0.0.72 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

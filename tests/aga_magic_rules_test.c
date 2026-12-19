@@ -157,6 +157,25 @@ int main(int argc,char **argv) {
      assert(line(&s,"ph soultrap hit 1.5 - 20 0 -") && AW_MagicCheck(&s,w,sizeof(w)));   /* no cast needed */
      assert(line(&s,"fx frost 16 destruction 1 1 1 0") && !AW_MagicCheck(&s,w,sizeof(w)));   /* the others still do */
      assert(!line(&s,"fx other 1001 mysticism 1 1 1 0"));}
+    /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: an effect's own looping rings (Levitate's three bands of
+     * e\magic_hit_Levitate.nif): one rg line, each band's width and its middle above the feet; the frames of each band */
+    {static aw_magic_table_t s;char w[64];
+     assert(AW_MagicHeader(&s,"AWMG1 250") && line(&s,"fx levitate 10 alteration 198 11 244 32") &&
+            line(&s,"ph levitate cast 1 - 6 0 -") && s.fx[0].rings.bands==0);
+     assert(!line(&s,"rg nosuch progs/awmr_10.spr 1 13.8 -3.89"));             /* no such effect */
+     assert(!line(&s,"rg levitate progs/awmr_10.spr 4 1 0 1 0 1 0 1 0"));     /* at most three bands */
+     assert(!line(&s,"rg levitate progs/awmr_10.spr 2 13.8 -3.89"));          /* a band without its numbers */
+     assert(!line(&s,"rg levitate progs/awmr_10.spr 1 0 -3.89"));             /* no width */
+     assert(!line(&s,"rg levitate ../awmr_10.spr 1 13.8 -3.89") && !line(&s,"rg levitate - 1 13.8 -3.89"));
+     assert(line(&s,"rg levitate progs/awmr_10.spr 3 14.3 -3.89 11.7 -1.79 9.26 -0.02") && s.fx[0].rings.bands==3);
+     assert(near(s.fx[0].rings.size[0],14.3f) && near(s.fx[0].rings.z[0],-3.89f) && near(s.fx[0].rings.z[2],-.02f));
+     assert(!strcmp(s.fx[0].rings.sprite,"progs/awmr_10.spr") && AW_MagicCheck(&s,w,sizeof(w)));
+     assert(!line(&s,"rg levitate progs/awmr_10.spr 1 13.8 -3.89"));          /* once per effect */
+     /* placed as addEffect places the looping model: at the root, at the actor's scale, a creature's lift too */
+     assert(near(AW_MagicRingZ(100,0,1,-3.89f),96.11f) && near(AW_MagicRingZ(100,0,1.1f,-4),95.6f));
+     assert(near(AW_MagicRingZ(100,2,2,-4),96) && near(AW_MagicRingZ(100,0,0,-4),96));
+     assert(AW_MagicRingFrame(0,0)==0 && AW_MagicRingFrame(1,0)==AW_MAGIC_FADE_FRAMES && AW_MagicRingFrame(2,3)==11);
+     assert(AW_MagicRingFrame(5,9)==AW_MAGIC_RINGS*AW_MAGIC_FADE_FRAMES-1 && AW_MagicRingFrame(-1,-1)==0);}
     if(argc>1)read_file(argv[1]);
     printf("magic rules ok\n");
     return 0;

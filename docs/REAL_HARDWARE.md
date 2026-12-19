@@ -1,6 +1,6 @@
 # Running AmiWind on real Amiga hardware
 
-_Last updated with AmiWind v0.0.74 (18 December 2026)._
+_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -263,7 +263,7 @@ These are in the engine now ([CHIM engine](chim/ENGINE.md), [memory guide](chim/
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| `-chimcache KIB` (start argument) | Extra Fast RAM for CHIM's cache, by hand: shared models and textures stay in memory across map changes instead of being read again. Taken once at start; if the memory is not there, the console says so and the standard budget is used. Given, it replaces the automatic size (`-chimcache 0`: no cache bank at all). | automatic |
+| `-chimcache KIB` (start argument) | Extra Fast RAM for CHIM's cache, by hand: an exterior's shared models and textures stay in memory across map changes instead of being read again (a room's are freed when it is left). Taken once at start; if the memory is not there, the console says so and the standard budget is used. Given, it replaces the automatic size (`-chimcache 0`: no cache bank at all). | automatic |
 | `aw_autoram` (Options > Video > Extra RAM, saved) | 1: free Fast RAM beyond the margin becomes CHIM's cache at the next start; 0: the standard memory always. | 1 |
 | `-heapmb N` (start argument) | The game heap in MiB for this start (1 to 2047), used as asked. | automatic: 11 (the built size), up to 24 with plenty of Fast RAM |
 | `chim prefetch 0` / `1` (console, not saved) | 1: read the cells ahead into spare Fast RAM and keep the world index there (only with extra RAM); 0: every read from the disk, the first method. `chim prefetch` alone prints what it did. | 1 |

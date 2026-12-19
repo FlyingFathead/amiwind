@@ -1,0 +1,63 @@
+#% macro 1
+#% what: Ten Standard Restore Health potions bought one by one on Nibani Maesa's Barter page in Urshilaku Camp, the Wise Woman's yurt, for the halls of Kogoruhn and Dagoth Ulen
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 92.3 242.1 -154.6 ref 130071 object "nibani maesa"
+#% expect: map rieaf921f000; item p_restore_health_s >= 10; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage ulenbuy of quests/main/from_kogoruhn_orders_to_kogoruhn_cup
+# (rung 35), a buy stage, played: up to v0.0.74 rung 36 gave ten Standard Restore Health potions by the console
+# (quests/main/seg_ulen_kit, give-items) for Dagoth Ulen, an ascended sleeper of level 20 who casts storms and
+# paralysis. They are bought here instead, before the road to Kogoruhn, from the merchant in the camp itself: Nibani
+# Maesa (reference 130071, the Wise Woman's yurt; her record, Morrowind.esm: trade services potions, p_restore_health_s
+# x-1, restocking, value 35). A restocking ware is never used up (engine/aga/src/aw_mwhost.c AW_MwscriptTrade), but her
+# page holds one at a time (the record's count), so the ten are ten buys of one, each waited for by its own done line
+# (a wait sees the lines of the step before it only: engine/aga/src/aw_exec.c LINE_PREV). Her page asks about 39 gold
+# each of the preset character (engine/aga/src/aw_dial.c AW_DialTradePrice at her derived disposition 40, no faction
+# term; tests/test_quest_ladder.py TokensTests holds the ten against the gold the ladder carries into this rung, about
+# 690 at the asked prices). The fights on the way drink any Restore Health potion
+# carried (engine/aga/src/aw_fight.c, picked by the health missing), so rung 36 starts with the ten less what Dagoth
+# Girer's fight drank, and checks that some are still carried. The walk to her is on the yurt's path grid; dbg barter
+# buy chooses the Barter row and the ware's row with the window's own keys and the page's trade takes the gold
+# (DBG-BARTER-BUY-BY-SCRIPT-75); Goodbye closes the window.
+echo ladder ulenbuy: ten Standard Restore Health potions bought one by one on Nibani Maesa's Barter page in the Wise Woman's yurt, reference 130071
+dbg logtofile r35-ulenbuy
+waitfor alive "nibani maesa" timeout 30
+assert map rieaf921f000
+dbg interact ref 130071 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot ulenbuy-talk
+dbg barter status
+dbg barter buy p_restore_health_s 1
+waitfor line "barter: buy: done: 1 p_restore_health_s " timeout 30
+dbg barter buy p_restore_health_s 1
+waitfor line "barter: buy: done: 1 p_restore_health_s " timeout 30
+dbg barter buy p_restore_health_s 1
+waitfor line "barter: buy: done: 1 p_restore_health_s " timeout 30
+dbg barter buy p_restore_health_s 1
+waitfor line "barter: buy: done: 1 p_restore_health_s " timeout 30
+dbg barter buy p_restore_health_s 1
+waitfor line "barter: buy: done: 1 p_restore_health_s " timeout 30
+dbg barter buy p_restore_health_s 1
+waitfor line "barter: buy: done: 1 p_restore_health_s " timeout 30
+dbg barter buy p_restore_health_s 1
+waitfor line "barter: buy: done: 1 p_restore_health_s " timeout 30
+dbg barter buy p_restore_health_s 1
+waitfor line "barter: buy: done: 1 p_restore_health_s " timeout 30
+dbg barter buy p_restore_health_s 1
+waitfor line "barter: buy: done: 1 p_restore_health_s " timeout 30
+dbg barter buy p_restore_health_s 1
+waitfor line "barter: buy: done: 1 p_restore_health_s " timeout 30
+waitfor item p_restore_health_s >= 10 timeout 10
+dbg screenshot ulenbuy-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

@@ -1,0 +1,28 @@
+#% macro 1
+#% what: Before the halls of Kogoruhn: the Restore Health potions bought from Nibani Maesa at rung 35's start read as carried, for Dagoth Ulen, an ascended sleeper of level 20 who casts storms and paralysis
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri6560f30638 interior base cell "Kogoruhn, Dome of Pollock's Eve" local 3663.6 4009.3 17329.4 ref 381682 object misc_goblet_dagoth
+#% expect: item p_restore_health_s >= 1; health > 0
+#% budget: 60
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: what the character needs for the Lower Kogoruhn Key (quests/main/from_kogoruhn_cup_to_kogoruhn_key).
+# Dagoth Ulen carries it (CREA dagoth ulen, reference 382401 in Kogoruhn, Vault of Aerode, Morrowind.esm): an ascended
+# sleeper of level 20, Fight 90, with shockball, frost storm, fire storm, paralysis and drain health among his spells,
+# beside a bonelord (level 8, Fight 100); the halls before him hold an ash ghoul and two flame atronachs. Dbg autoheal
+# drinks the Standard Restore Health potions (ALCH p_restore_health_s) the character carries. MSQ-FULL-GAMEPLAY-NO-
+# SHORTCUTS-75 (since v0.0.75): they are no longer given here by the console (give-items, up to v0.0.74); ten are bought
+# one by one on Nibani Maesa's Barter page at rung 35's start (quests/main/seg_buy_nibani_ulen, stage ulenbuy) and
+# carried over the waypoint save kogoruhn_cup (quests/main/seg_kept_kogoruhn_cup reads them back). This is only the
+# check that they are carried, part of the start stage: the fight with Dagoth Girer in rung 35 may have drunk some
+# (engine/aga/src/aw_fight.c drink: the weakest potion that covers the health missing, or the strongest), so the check
+# asks for one at least and the step's line shows the count. The barter itself is judged in rung 35.
+dbg logtofile r36-ulenkit
+assert item p_restore_health_s >= 1
+assert health > 0

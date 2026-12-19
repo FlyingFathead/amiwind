@@ -1,6 +1,6 @@
 # Resting and waiting
 
-_Last updated with AmiWind v0.0.74-dev7 (16 December 2026)._
+_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -47,7 +47,9 @@ Using a bed runs the bed's own script, which opens the window with that bed. A b
 even inside a cell where sleeping is otherwise not allowed:
 
 - an unowned bed, or your own;
-- a bed in a room you rented (the innkeeper's rent sets a game variable named on the bed for the rest of that day);
+- a bed in a room you rented (the innkeeper's rent sets a game variable named on the bed for the rest of that day;
+  the bed is yours while that variable is not 0, as in the original; since v0.0.75 the variable the game's scripts
+  set is the one read, before which a rented room's bed stayed its owner's);
 - a guild bed, when you are a member at the rank the bed asks for.
 
 A bed that belongs to someone else does not open the window: the game's line says it is not your bed. (Using it is a

@@ -1,0 +1,64 @@
+#% macro 1
+#% what: From kogoruhn_key: down through the Hall of Maki's locked door, Nabith Waterway and Charma's Breath to the Bleeding Heart, Dagoth Elam fought and the Shadow Shield taken from its tomb
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save kogoruhn_key from quests/main/from_kogoruhn_cup_to_kogoruhn_key
+#% place: map ri601a4458a7 interior base cell "Kogoruhn, Vault of Aerode" local 4096.0 2815.2 13760.0 ref 382405 object in_strong_vaultdoor00
+#% place: map ri601a4458a7 interior base cell "Kogoruhn, Vault of Aerode" local 3519.3 2048.0 13760.0 ref 382620 object in_strong_vaultdoor00
+#% place: map riccdc47555b interior base cell "Kogoruhn, Hall of Maki" local 2431.4 -1216.0 -320.0 ref 381726 object in_strong_vaultdoor00
+#% place: map riccdc47555b interior base cell "Kogoruhn, Hall of Maki" local 5856.0 -2367.0 -1087.0 ref 381722 object in_strong_vaultdoor00
+#% place: map ri8c79b24263 interior base cell "Kogoruhn, Nabith Waterway" local -5866.0 1488.0 96.0 ref 484045 object "puke water ref 512"
+#% place: map ri8c79b24263 interior base cell "Kogoruhn, Nabith Waterway" local -10111.9 1441.9 256.0 ref 382229 object door_cavern_doors10
+#% place: map ri400caaf3c5 interior base cell "Kogoruhn, Charma's Breath" local 4356.7 7788.1 12187.0 ref 381467 object door_cavern_doors10
+#% place: map ricb72f25a02 interior base cell "Kogoruhn, Bleeding Heart" local -6499.4 1278.0 -109.9 ref 381218 object "dagoth elam"
+#% place: map ricb72f25a02 interior base cell "Kogoruhn, Bleeding Heart" local -6770.7 2254.6 -74.8 ref 381233 object shadow_shield
+#% expect: map ricb72f25a02; journal A2_6_Incarnate = 10; item shadow_shield = 1; item misc_goblet_dagoth = 1; item ingred_corprus_weepings_01 = 1; health > 0
+#% budget: 6600
+#% last-pass: unrecorded
+#% saves: kogoruhn_shield
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 37 (Morrowind.esm, quest A2_6_Incarnate: Sul-Matuul's
+# Warrior's Test, its third token). It starts from the save kogoruhn_key that
+# quests/main/from_kogoruhn_cup_to_kogoruhn_key leaves in the Vault of Aerode (the harness loads it first:
+# tests/macros/README.md, "Running one"). The stages: start (seg_from_kogoruhn_key, the key, the cup and the weepings
+# read as carried, the silver war axe readied and read); down (seven legs, every one on foot, never a teleport,
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75). Two rooms' path grids are two parts that a hinged door alone joins, so the walk is
+# not taken through it (its straight stretch from the near part's end runs into the walls beside the door): there the
+# door is walked to, opened with the use key and walked through with the forward key along the doorway's middle line
+# (seg_hinged_crossing; the points in map units, the master's divided by four). Leg 1, the Vault of Aerode's door
+# 382405 between Dagoth Ulen's room and the halls by its way out (PGRD "Kogoruhn, Vault of Aerode": points 20 to 27 on
+# his side, 0 to 12 on the other), from 4248 2752 to 3840 2752; leg 2, the Vault's door back up to the Hall of Maki,
+# 382620; leg 3, the Hall of Maki's door 381726 (PGRD "Kogoruhn, Hall of Maki": 58 points from the door the player
+# arrives by, 48 below it down to the door to Nabith Waterway), from 2368 -1000 to the crossing 2368 -1536; leg 4, the
+# Hall of Maki's locked door to Nabith Waterway, 381722, lock 20, which the Lower Kogoruhn Key opens (its KNAM); leg
+# 5, along Nabith Waterway's west sewer, where its grid has no points for 1894 units (points 54 and 55, at about y
+# 1490), to the light half way along it, 484045 (seg_fought_walk_leg: the walk's straight stretch from the near part's
+# end along the stretch); leg 6, on to its door to Charma's Breath, 382229; leg 7, through Charma's Breath to its door
+# to the Bleeding Heart, 381467. Then elam (seg_dagoth_elam: the ash ghoul by the tomb walked to fighting back and
+# fought to his death); shield (seg_shadow_shield: the Shadow Shield taken from the Tomb of Dagoth Morin with the use
+# key); shieldkept (seg_kept_kogoruhn_shield: the journal, the three tokens and the key over a quicksave and its load,
+# the waypoint save kogoruhn_shield). NOT CHECKED in play: both crossings (the player's box through the doorways), and
+# the walk along the waterway's stretch with no points; where one stops, its leg fails there by name. Leg 1 assumes
+# the player stands on Dagoth Ulen's side, where rung 36's fight leaves him; from the other side the leaf turns into
+# him. Taking the shield moves no index: Sul-Matuul's Third trial asks for the three tokens (the next rung).
+# tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_kogoruhn_key
+call quests/main/seg_hinged_crossing down 1 7 382405 r37-down-leg1 1062 688 960 688
+call quests/main/seg_walked_door_leg down 2 7 382620 riccdc47555b "the Vault of Aerode's door back up to the Hall of Maki, reference 382620" r37-down-leg2
+call quests/main/seg_hinged_crossing down 3 7 381726 r37-down-leg3 592 -250 592 -384
+call quests/main/seg_walked_door_leg down 4 7 381722 ri8c79b24263 "down to the Hall of Maki's locked door to Nabith Waterway, opened with the Lower Kogoruhn Key, reference 381722" r37-down-leg4
+call quests/main/seg_fought_walk_leg down 5 7 484045 "along Nabith Waterway's west sewer to the light half way along it, reference 484045" r37-down-leg5
+call quests/main/seg_walked_door_leg down 6 7 382229 ri400caaf3c5 "on through Nabith Waterway to its door to Charma's Breath, reference 382229" r37-down-leg6
+call quests/main/seg_walked_door_leg down 7 7 381467 ricb72f25a02 "through Charma's Breath to its door to the Bleeding Heart, reference 381467" r37-down-leg7
+call quests/main/seg_dagoth_elam
+call quests/main/seg_shadow_shield
+call quests/main/seg_kept_kogoruhn_shield
+call quests/main/seg_end

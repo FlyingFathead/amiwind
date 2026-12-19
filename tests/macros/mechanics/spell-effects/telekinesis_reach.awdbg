@@ -11,7 +11,7 @@
 #% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local 561.5 -379.5 50 global -18234 -13806 200 ref 41424 object "crate_02_food"
 #% expect: loaded; map balmora; health > 0
 #% budget: 300
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev1 15b584dd6 2026-12-18 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d
 #% end
 # SEEN-IN-PLAY-SWEEP-73, the v0.0.74 release notes: Telekinesis reaches "by the effect's magnitude" (TELEKINESIS-EFFECT-73;
 # engine/aga/src/aw_activate_rules.c AW_TelekinesisReach: magnitude x 22 x 0.25 map units, the spell telekinesis's 25

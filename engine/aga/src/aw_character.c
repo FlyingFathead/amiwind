@@ -5,6 +5,11 @@
 #include "aw_tryalloc.h"
 #include "aw_ui_arrow.h"
 #include "aw_layout.h"
+#include "aw_textdef.h"
+/* PROMPT-KEYS-BOUND-75: the review's own keys back to a step; its key line names them by these codes */
+#define REVIEW_KEY_RACE 'r'
+#define REVIEW_KEY_CLASS 'c'
+#define REVIEW_KEY_BIRTH 'b'
 
 aw_character_t aw_character;
 aw_race_t aw_races[16];
@@ -864,6 +869,12 @@ static void class_window_draw(int gold,int muted)
     }
 }
 int AW_CharacterClassWindow(void){return menu==2?class_way:-1;}
+void AW_CharacterView(aw_charview_t *v)
+{
+    memset(v,0,sizeof(*v));
+    v->menu=menu;v->row=row;v->race=choice.race;v->clas=choice.clas;v->birth=choice.birth;v->female=choice.female;
+    v->confirming=confirming;v->confirm_yes=confirm_yes;v->stats_open=stats_open;v->way_row=way_row;
+}
 
 int AW_CharacterOpen(int kind){return AW_CharacterOpenQuick(kind,1);}
 int AW_CharacterOpenQuick(int kind,int confirm)
@@ -1001,8 +1012,8 @@ int AW_CharacterKey(int key)
         }
         else {change(mouse_x<100?-1:1);return 1;}
     }
-    if(menu==4 && (key=='r' || key=='c' || key=='b')){
-        review_return=1;menu=key=='r'?1:key=='c'?2:3;row=0;
+    if(menu==4 && (key==REVIEW_KEY_RACE || key==REVIEW_KEY_CLASS || key==REVIEW_KEY_BIRTH)){
+        review_return=1;menu=key==REVIEW_KEY_RACE?1:key==REVIEW_KEY_CLASS?2:3;row=0;
         mouse_visible=0;mouse_x=100;mouse_y=menu==1?48:176;
         if(menu==1)AW_HeadLoad(choice.head,choice.hair);
         if(menu==2){class_texts();choice_open(0);}   /* the class step from its choice, as the review's class (GM_Class) */
@@ -1190,7 +1201,11 @@ void AW_CharacterDraw(void)
             sprintf(line,"Health %ld  Magicka %ld  Fatigue %ld",(long)choice.maximum[0],(long)choice.maximum[1],(long)choice.maximum[2]);
             AW_UITextBox(12,136,296,11,line,gold);
         }
-        AW_UITextBox(12,152,296,11,"R: race  C: class  B: birthsign",muted);
+        {   char r[16],c[16],b[16];   /* PROMPT-KEYS-BOUND-75: the review's own keys by the codes it takes, no fixed letter */
+            sprintf(line,"%s: race  %s: class  %s: birthsign",AW_TextKeyName(REVIEW_KEY_RACE,r,sizeof(r)),
+                    AW_TextKeyName(REVIEW_KEY_CLASS,c,sizeof(c)),AW_TextKeyName(REVIEW_KEY_BIRTH,b,sizeof(b)));
+            AW_UITextBox(12,152,296,11,line,muted);
+        }
         AW_UISmallEnd();
     }
     if(AW_UIMode()==2){

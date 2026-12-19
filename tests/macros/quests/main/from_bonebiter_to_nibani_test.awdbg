@@ -2,35 +2,49 @@
 #% what: From the waypoint save bonebiter: the Bonebiter Bow brought to Sul-Matuul, Clanfriend of the Ashlanders, and Nibani Maesa's prophecies and test, kept over nibani_test
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: waypoint
 #% start: save bonebiter from quests/main/from_bonebiter_orders_to_bonebiter
-#% place: map ri784f882d6d interior base cell "Urshilaku, Juno Burial" local 4351.7 7189.8 12492.6 ref 372238 object "wraith_sul_senipul"
-#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 47.5 446.3 -191.9 ref 146607 object "sul-matuul"
-#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 92.3 242.1 -154.6 ref 130071 object "nibani maesa"
+#% place: map ri784f882d6d interior base cell "Urshilaku, Juno Burial" local 1087.9 1797.4 3123.2 ref 372238 object "wraith_sul_senipul"
+#% place: map ri784f882d6d interior base cell "Urshilaku, Juno Burial" local 1730.0 791.0 2950.5 ref 372475 object door_cavern_doors10
+#% place: map ri5e46caef95 interior base cell "Urshilaku, Laterus Burial" local 1208.0 2168.0 40.0 ref 470714 object door_cavern_doors10
+#% place: map ria024431682 interior base cell "Urshilaku, Karma Burial" local 1016.6 422.5 112.4 ref 372595 object door_cavern_doors10
+#% place: map ri387da53679 interior base cell "Urshilaku, Astral Burial" local 768.1 -465.4 3560.7 ref 371506 object ex_cave_door_01
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 11.9 111.6 -48.0 ref 146607 object "sul-matuul"
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 23.1 60.5 -38.6 ref 130071 object "nibani maesa"
 #% expect: journal A2_1_MeetSulMatuul = 60; item bk_a2_1_sevenvisions = 1; health > 0
 #% budget: 2400
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev2 e1f5daf21 2026-12-18 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf
 #% saves: nibani_test
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 17 (Morrowind.esm, quest A2_1_MeetSulMatuul, to its end
 # at 60). It starts from the save bonebiter that quests/main/from_bonebiter_orders_to_bonebiter leaves (the harness
-# loads it first: tests/macros/README.md, "Running one"). The stages: start (seg_from_bonebiter); ashkhanback and
-# clanfriend (seg_sul_matuul_clanfriend: one leg to Sul-Matuul, a declared teleport, the bow shown under initiation
-# rite, 45, Clanfriend of the Ashlanders); wisewoman, three legs walked: out of the Ashkhan's yurt by its door 130270
+# loads it first: tests/macros/README.md, "Running one"). The stages: start (seg_from_bonebiter); ashkhanback, seven
+# legs walked (four seg_walked_door_leg calls from Juno Burial down through Laterus and Karma Burial and up through
+# Astral Burial to its door out, their undead fought on the way; seg_caverns_to_camp: a run over the map borders to the
+# camp and in by the Ashkhan's yurt's door; seg_sul_matuul_clanfriend: to Sul-Matuul) and clanfriend
+# (seg_sul_matuul_clanfriend:
+# the bow shown under initiation rite, 45, Clanfriend of the Ashlanders); wisewoman, three legs walked: out of the
+# Ashkhan's yurt by its door 130270
 # (seg_urshilaku_door_out, the camp's exterior cell -4,18), across the camp to the Wise Woman's yurt and in by its door
 # 129902 (seg_walked_door_leg), and to Nibani Maesa inside; aspect, moonstar and sleepers (seg_nibani_prophecies: the
 # Nerevarine prophecies and three of their parts, 51 to 53); stranger, visions,
 # lost and test (seg_nibani_test: the two prophecies recited, 54 and 55, the lost prophecies, 56, and her test, 60,
 # with her copies of both); nibanikept (seg_kept_nibani: the journal over a quicksave and its load, the waypoint save
-# nibani_test). tools/quest_ladder.py has it in QUESTS.
+# nibani_test). MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the way is walked, up to v0.0.74 one teleported leg
+# from Juno Burial. tools/quest_ladder.py has it in QUESTS.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_bonebiter
+call quests/main/seg_walked_door_leg ashkhanback 1 7 372475 ri5e46caef95 "from the wraith's place to Juno Burial's door to Laterus Burial, reference 372475" r17-ashkhanback-leg1
+call quests/main/seg_walked_door_leg ashkhanback 2 7 470714 ria024431682 "down through Laterus Burial to its door to Karma Burial, reference 470714" r17-ashkhanback-leg2
+call quests/main/seg_walked_door_leg ashkhanback 3 7 372595 ri387da53679 "through Karma Burial to its door to Astral Burial, reference 372595" r17-ashkhanback-leg3
+call quests/main/seg_walked_door_leg ashkhanback 4 7 371506 vf0814 "up through Astral Burial to the caverns' door out, reference 371506" r17-ashkhanback-leg4
+call quests/main/seg_caverns_to_camp
 call quests/main/seg_sul_matuul_clanfriend
 call quests/main/seg_urshilaku_door_out wisewoman 1 3 130270 "the Ashkhan's yurt's door out to the camp, reference 130270" r17-wisewoman-leg1
 call quests/main/seg_walked_door_leg wisewoman 2 3 129902 rieaf921f000 "across the camp to the Wise Woman's yurt's door, reference 129902" r17-wisewoman-leg2

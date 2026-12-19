@@ -21,10 +21,8 @@
 # active. The quicksave is the waypoint save addhiranirr (slot 0 of the run's character): the three informants heard,
 # the report to Caius next.
 echo ladder addhiranirrkept: the journal over a quicksave and its load after Addhiranirr's answers, the waypoint save addhiranirr
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 assert map voi016
 assert journal A1_1_FindSpymaster = 18
@@ -36,6 +34,7 @@ assert journal A1_7HuleeyaInformant = 50
 assert journal A1_6_AddhiranirrInformant = 45
 assert item bk_a1_v_vivecinformants = 1
 assert item bk_a1_7_huleeyainformant = 1
+assert item bk_progressoftruth = 1
 dbg quest A1_6_AddhiranirrInformant
 waitfor line "stage 45 now, finished" timeout 10
 dbg quest A1_V_VivecInformants

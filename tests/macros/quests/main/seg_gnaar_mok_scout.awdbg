@@ -2,42 +2,34 @@
 #% what: To Gnaar Mok and its scout Balan in Druegh-jigger's Rest: asked about Ilunibi, the old sea cave on Khartag Point, an answer that marks the place on the map and moves no journal index
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map ri1a7d76a4ea interior base cell "Gnaar Mok, Druegh-jigger's Rest" local 4052.1 4242.9 14487.8 ref 113180 object "balan"
+#% place: map ri1a7d76a4ea interior base cell "Gnaar Mok, Druegh-jigger's Rest" local 1013.0 1060.7 3622.0 ref 113180 object "balan"
 #% expect: journal A2_2_6thHouse = 10; health > 0
 #% budget: 1200
 #% last-pass: unrecorded
 #% end
-# DBG-PLAYTHROUGH-73, the main quest's rung 20 (Morrowind.esm, quest A2_2_6thHouse holds at 10). Stage gnaarmok: one
-# leg from Buckmoth Legion Fort to Balan (reference 113180, a Scout of the Thieves Guild, no script) in Gnaar Mok,
-# Druegh-jigger's Rest, another map: the teleport fallback, declared (Raesa Pullia sends the player to ask the locals of
-# Gnaar Mok, A2_2_6thHouse 10). Stage scout: the topic Ilunibi, which her answer added. In a Gnaar Mok cell (a prefix
+# DBG-PLAYTHROUGH-73, the main quest's rung 20 (Morrowind.esm, quest A2_2_6thHouse holds at 10). Stage gnaarmok, leg 2
+# of 2: the walk over the shack's path grid to Balan (reference 113180, a Scout of the Thieves Guild, no script) in
+# Gnaar Mok, Druegh-jigger's Rest; the way there from Buckmoth Legion Fort (out of the fort, a run to Ald-ruhn's silt
+# strider, the strider to Khuul, Khuul's ship to Gnaar Mok, the shack's door) is the rung's own calls
+# (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75; up to v0.0.74 one teleported leg). Raesa Pullia sends the player to
+# ask the locals of Gnaar Mok (A2_2_6thHouse 10). Stage scout: the topic Ilunibi, which her answer added. In a Gnaar Mok
+# cell (a prefix
 # of the speaker's cell) the first answer whose tests pass is picked: INFO 224505250272879331 (Sneak 30 or more,
 # disposition 30), INFO 54083088479877367 (disposition 50) or INFO 20013219441605812658 (class Scout, disposition 30),
 # each with ShowMap "Khartag Point" and no Journal: index 20 of the quest is set by no entry or script of the three
 # masters, so the journal holds at 10, read after the talk.
-echo ladder gnaarmok: leg 1 of 1, Balan the scout in Gnaar Mok, Druegh-jigger's Rest, reference 113180
-dbg logtofile r20-gnaarmok
-until line "goto: done: reached" tries 4
-if hostile
-dbg fightallhostiles once
-waitfor line "killed, " timeout 300
-end
-dbg goto ref 113180 auto path
-waitfor line "goto: done" timeout 600
-end
-waitfor loaded timeout 300
-dbg screenshot arrived
+call quests/main/seg_logged_walk_leg gnaarmok 2 2 113180 "Balan the scout in Gnaar Mok, Druegh-jigger's Rest, reference 113180" r20-gnaarmok-leg2
 echo ladder scout: Balan asked about Ilunibi, the old sea cave on Khartag Point, the journal holding at 10
 dbg logtofile r20-scout
 waitfor alive "balan" timeout 30
 assert map ri1a7d76a4ea
 assert journal A2_2_6thHouse = 10
-dbg interact ref 113180 auto path
+dbg interact ref 113180 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg screenshot talk-opened

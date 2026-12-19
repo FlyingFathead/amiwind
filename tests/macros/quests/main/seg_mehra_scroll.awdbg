@@ -3,9 +3,9 @@
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map vpi001 interior base cell "Ministry of Truth, Holding Cells" local -680.0 -363.0 88.0 ref 294923 object "mehra milo"
 #% expect: journal A2_4_MiloGone = 20; item sc_divineintervention >= 1; health > 0
@@ -20,13 +20,16 @@
 # Hateria on the East Docks of Ebonheart, the words go fishing: Journal A2_4_MiloGone 20, moddisposition 40,
 # Player->RemoveItem sc_divineintervention 1, ShowMap Holamayan, StartScript MoveMehra, which moves her to Holamayan
 # once the player has left the cell). She is spared: nothing is fought.
+# WALKED, NEVER TELEPORTED: her reference is her one placement, in the Library of Vivec; the interact seeks a person a
+# script moved where its change row puts her (DBG-INTERACT-MOVED-ACTOR-HOME-PLACEMENT-75), here in the cell, and walks
+# to her over the cave's path grid. No auto: a walk that cannot reach her fails the stage instead of teleporting.
 echo ladder mehra: Mehra Milo in her cell given a Divine Intervention scroll for her escape
 dbg logtofile r29-mehra
 waitfor alive "mehra milo" timeout 30
 assert map vpi001
 assert journal A2_4_MiloGone = 15
 assert item sc_divineintervention >= 2
-dbg interact ref 294923 auto path
+dbg interact ref 294923 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg screenshot talk-opened

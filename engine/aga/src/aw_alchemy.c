@@ -185,11 +185,16 @@ static float fatigue_term(void){
 }
 
 /* ---- drinking and eating ---- */
+/* INVISIBILITY-NEVER-BROKEN-75: a potion drunk, an ingredient that takes and an alchemy try end the player's
+ * Invisibility (aw_cast.c break_invisibility sets it; NULL, as in a fixture: nothing ends) */
+void (*aw_alchemy_invisibility_break)(struct edict_s *actor,const char *cause);
 static int drink(const aw_inventory_item_t *it){
     aw_spell_effect_t e[AW_INV_ALCHEMY_EFFECTS];aw_mgef_t m[AW_INV_ALCHEMY_EFFECTS];int i,n=it->alchemy_count,landed;data_t *d;
     if(AW_StateGet(&aw_state,AW_ITEM,it->id)<1 || n<1 || n>AW_INV_ALCHEMY_EFFECTS || !AW_MwscriptPlayerRecord())return 0;
     for(i=0;i<n;i++){spell_effect(&it->alchemy[i],&e[i]);if(!AW_ActorMagicEffect(e[i].effect,&m[i]))memset(&m[i],0,sizeof(m[i]));}
     if(!AW_ItemAdd(&aw_state,it->id,-1))return 0;   /* used up first, as OpenMW Actor::consume */
+    /* INVISIBILITY-NEVER-BROKEN-75: the drink ends an Invisibility, the potion's own effects land after it */
+    if(aw_alchemy_invisibility_break)aw_alchemy_invisibility_break(NULL,"a potion drunk");
     landed=AW_MwscriptLand(NULL,e,m,n,AW_RANGE_SELF,AW_EFFECT_SOURCE_ITEM);
     drinks++;
     d=data_load();sound(d,S_DRINK);free(d);
@@ -210,6 +215,9 @@ static int eat(const aw_inventory_item_t *it){
     if(ok){
         aw_alchemy_effect_t x=it->alchemy[0];
         x.magnitude=magnitude;x.duration=duration;spell_effect(&x,&e);
+        /* INVISIBILITY-NEVER-BROKEN-75: an ingredient that takes ends an Invisibility (actor.cpp 86-88: only when its
+         * cast succeeds); its own effect lands after it */
+        if(aw_alchemy_invisibility_break)aw_alchemy_invisibility_break(NULL,"an ingredient eaten");
         ok=AW_MwscriptLand(NULL,&e,&m,1,AW_RANGE_SELF,AW_EFFECT_SOURCE_ITEM)>0;
         if(ok)AW_LevelupUse(SKILL_ALCHEMY,USE_INGREDIENT,1);
     }
@@ -391,6 +399,8 @@ static int brew(int count){
         update();slots_of(s);
         ready=AW_AlchemyReady(s,win->quality);
         if(ready!=AW_ALCHEMY_OK && ready!=AW_ALCHEMY_NO_EFFECTS)break;   /* the ingredients ran out */
+        /* INVISIBILITY-NEVER-BROKEN-75: a create that is ready ends an Invisibility, once (alchemy.cpp 553-556) */
+        if(!i && aw_alchemy_invisibility_break)aw_alchemy_invisibility_break(NULL,"an alchemy try");
         factor=AW_AlchemyFactor(win->skill,win->intelligence,win->luck);
         roll=AW_Roll(100);weight=AW_AlchemyWeight(s);
         if(ready==AW_ALCHEMY_NO_EFFECTS || !AW_AlchemySucceeds(factor,roll,win->nfx)){
@@ -725,7 +735,9 @@ static void consume_command(void){
                         "carried %d -> %d\n",it.name,it.id,before,after);return;}
     Con_Printf("dbg consume: %s %s (%s): carried %d -> %d; before: %s; after: %s\n",
                it.alchemy_kind==AW_ALCHEMY_POTION?"drank":"ate",it.name,it.id,before,after,was,now);
-    Con_Printf("dbg consume: OK (kind: full gameplay: the inventory window's Use, its clicks skipped)\n");
+    /* CONSUME-SHORTCUT-INCONSISTENT-75: the window's Use without the window, or what opening it asks: the consume
+     * shortcut (tools/macro_library.py), as aw_inventory use is; before, this line called it full gameplay */
+    Con_Printf("dbg consume: OK (kind: the consume shortcut: the inventory window's Use without the window)\n");
 }
 /* MADE-ITEM-NO-PICTURE-62: the picture of a made item (a made potion, an enchanted item) is its base item's: the
  * picture table is keyed by the masters' ids, aw_made_N has none */

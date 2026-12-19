@@ -1,0 +1,43 @@
+#% macro 1
+#% what: A declared debug intervention after the wraith of Sul-Senipul: five Restore Agility potions given and drunk through the inventory's Use, so the Agility its Bonebiter casts took is back
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri784f882d6d interior base cell "Urshilaku, Juno Burial" local 1087.9 1797.4 3123.2 ref 372238 object wraith_sul_senipul
+#% expect: item p_restore_agility_s = 0; health > 0
+#% budget: 60
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: what the character needs after the wraith of Sul-Senipul
+# (quests/main/from_bonebiter_orders_to_bonebiter). The wraith casts the bow it carries at the player: WEAP
+# bonebiter_bow_unique's enchantment, ENCH bonebiter_en (cast when used), is Damage Agility 20 points on target
+# (Morrowind.esm). On the v0.0.75-dev2 image it landed twice in the fight, and a damaged attribute stays down until it
+# is restored (OpenMW keeps the damage on the stat; the engine's aw_effects.c act_share alike). The ladder never
+# restored it. The character's Agility read 0 at rung 21's start, and from rung 16 on about half the blows that hit him
+# knocked him down (the knockdown rule weighs a blow against Agility). A player drinks a Restore Agility potion after
+# such a fight. So the four Standard Restore Agility potions (ALCH p_restore_agility_s: Restore Agility 10 points)
+# bought in rung 15 from Ajira's and Sharn gra-Muzgob's chests in the Balmora Guild of Mages
+# (quests/main/seg_buy_guild_agility; since v0.0.75, up to then five given here) are drunk, the 40 points two casts
+# take, each with the inventory window's own use (dbg inventory use, DBG-WINDOW-KEYS-75, since v0.0.75;
+# aw_inventory use, the consume shortcut, before it; dbg consume up to v0.0.74). A restore never lifts an attribute past its base. The Agility is printed before
+# and after (player->GetAgility; nothing waits on its value). tools/quest_ladder.py reads the stage as a debug
+# intervention.
+echo ladder restorekit: the four Restore Agility potions bought in rung 15 drunk (the inventory's Use) after the wraith's Bonebiter casts
+dbg logtofile r16-restorekit
+player->GetAgility
+assert item p_restore_agility_s >= 4
+dbg inventory use p_restore_agility_s
+waitfor line "inventory: use: done: 1 p_restore_agility_s " timeout 10
+dbg inventory use p_restore_agility_s
+waitfor line "inventory: use: done: 1 p_restore_agility_s " timeout 10
+dbg inventory use p_restore_agility_s
+waitfor line "inventory: use: done: 1 p_restore_agility_s " timeout 10
+dbg inventory use p_restore_agility_s
+waitfor line "inventory: use: done: 1 p_restore_agility_s " timeout 10
+waitfor item p_restore_agility_s = 0 timeout 10
+player->GetAgility
+assert health > 0

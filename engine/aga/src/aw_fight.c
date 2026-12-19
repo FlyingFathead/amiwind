@@ -5,9 +5,11 @@
  * The player is played through his own inputs: the commands the keys are bound to, queued before the frame's commands
  * (the executor's frame, aw_exec.c), and the view turned toward the target as the mouse turns it (the client's view
  * angles, at AW_FIGHT_TURN_RATE). Each swing, block, hit and death is the combat layer's (aw_combat.c), the body's
- * search the use key's (aw_corpse.c) and its window's own keys (aw_cstrip.c); a potion is drunk by the inventory's Use
- * (dbg consume's route, aw_alchemy.c) and a spell cast by the magic stance and the attack button (aw_cast.c). Nothing
- * here sets a health, a hit or a death.
+ * search the use key's (aw_corpse.c) and its window's own keys (aw_cstrip.c); a potion is drunk with the inventory
+ * window's own keys, as dbg inventory use drinks it (aw_winkeys.c AW_WinKeysRun: the window opened with the key the player
+ * bound to it, after its opening's checks, and the potion's row used with its use key; since v0.0.75,
+ * MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: up to then the window's Use was called without the window, dbg consume's route) and
+ * a spell cast by the magic stance and the attack button (aw_cast.c). Nothing here sets a health, a hit or a death.
  *
  * Off (the default): no frame hook, nothing allocated. On: one pass a frame over the fight slots and the player's
  * numbers; the potion list is read from the inventory only when a heal is due, and again only when the carried items
@@ -36,6 +38,7 @@
 #include "aw_interact.h"   /* the debug HUD's facing words */
 #include "aw_log.h"
 #include "aw_move.h"
+#include "aw_winkeys.h"   /* the potion drunk with the inventory window's own keys (dbg inventory use) */
 
 /* declared where they are used, not in aw_combat.h (the CHIM world stage keys that header) */
 int AW_CombatSwingClock(edict_t *e,float *seconds,float *hit,float *progress);
@@ -49,6 +52,7 @@ int AW_CombatSwingClock(edict_t *e,float *seconds,float *hit,float *progress);
 #define OPEN_TRIES 3
 #define WINDOW_PACE .4          /* seconds between two actions in the window (each one seen in a clip) */
 #define SKIPPED 8              /* fightallhostiles: targets that failed, not chosen again in the run */
+#define MET 16                 /* fightallhostiles: the enemies met, by reference, each keeping its number */
 #define IDLE_LOOK .5            /* seconds between two looks for a new hostile (fightallhostiles on) */
 #define MAP_UNITS .25f          /* original units to map units (aw_combat.c SCALE) */
 
@@ -70,14 +74,22 @@ static struct {
      * that has not come and since when; the crosshair's last pick (-1 not read) and how long it has been off the target;
      * the next trace line */
     int asked_stance,unanswered,pick;
-    double unanswered_from,trace_at;
+    double unanswered_from,trace_at,down_from;   /* down_from: the real time the player went down, 0 while he is up */
     aw_fight_line_t line;   /* FIGHTALL-ALLY-IN-LINE-STALL-74: the line to the target, its clock in real time */
     int line_by;            /* what held it last: an edict, 0 the world or nothing read, -1 the blow finding no one */
     int blow,blow_said;   /* the blow's rule this frame (0 the target, an edict, -1 no one) and the last one said */
+    /* FIGHTALL-SWINGS-THROUGH-ALLY-74: the actors near the fight that it never strikes, each one's velocity measured over
+     * at least 0.1 s of play (TRACK of them, the oldest replaced); the one last said near the blow's way; the swing
+     * whose view is turned off one, and who */
+    struct {int e;float at[2],vel[2];double t;} track[8];
+    int track_next,ally_said,turn_swing,turn_e;
     int swings;                                   /* started on this target */
     aw_fight_counts_t sum,last,target_sum,target_last;
     int heals_from,target_heals_from,enemies,kills,fails,skips;   /* autoheal's uses at the run's and the target's start */
     unsigned long skipped[SKIPPED];
+    /* FIGHTALL-ALLY-IN-LINE-STALL-74: the target's number among the enemies met (the order they were met in) and its health at
+     * the last frame (the line starts afresh when it goes down) */
+    int number,mets;unsigned long met[MET];float target_health;
     int before_count,before_kinds,looted,kinds;
 } fight;
 
@@ -189,9 +201,17 @@ static void fight_hold(int want){
     }
     fight.held=want;
 }
+/* TOOLKIT-LIVE-TEST-VIEW-73: dbg watchpace (aw_watchpace.c) sets the watchable turn rate here while it is on (degrees a
+ * second, below the mouse's); 0 (off, the default): the view turns at AW_FIGHT_TURN_RATE, as the quick mouse */
+float aw_fight_watch_rate;
+static float turn_step(void){
+    float step=AW_FIGHT_TURN_RATE*(float)host_frametime;
+    if(aw_fight_watch_rate>0 && aw_fight_watch_rate<AW_FIGHT_TURN_RATE)step=aw_fight_watch_rate*(float)host_frametime;
+    return step;
+}
 /* the view turned toward AT as the mouse turns it; what is left to turn into *YAW_LEFT and *PITCH_LEFT */
 static void face(edict_t *p,const float *at,float *yaw_left,float *pitch_left){
-    vec3_t eye;float yaw,pitch,step=AW_FIGHT_TURN_RATE*(float)host_frametime;
+    vec3_t eye;float yaw,pitch,step=turn_step();
     VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];
     yaw=AW_TpFacingYaw(eye,at);pitch=AW_TpPitch(eye,at);
     cl.viewangles[YAW]=AW_FightTurn(cl.viewangles[YAW],yaw,step);
@@ -450,6 +470,8 @@ static void target_set(edict_t *t){
     fight.unanswered=0;memset(&fight.line,0,sizeof(fight.line));fight.line_by=0;fight.pick=-1;fight.trace_at=realtime;fight.blow=fight.blow_said=0;
     memset(&fight.target_sum,0,sizeof(fight.target_sum));counts_now(&fight.target_last);fight.target_heals_from=heal.uses;
     fight.stage=ST_FIGHT;fight.stage_at=realtime;fight.reach=0;
+    fight.target_health=AW_ActorHealth(t);
+    fight.ally_said=fight.turn_swing=fight.turn_e=0;
 }
 static void finish(int end){
     char line[400],mode[80];edict_t *p=player();
@@ -474,7 +496,7 @@ static void enemy_done(int end){
     if(end==AW_FIGHT_KILLED)fight.kills++;
     else{fight.fails++;if(fight.skips<SKIPPED)fight.skipped[fight.skips++]=fight.ref;}
     if(p)mode_words(p,mode,sizeof(mode));else mode[0]=0;
-    Q_snprintf(what,sizeof(what),"fightallhostiles: enemy %d",fight.enemies);
+    Q_snprintf(what,sizeof(what),"fightallhostiles: enemy %d",fight.number);
     AW_FightResultLine(line,sizeof(line),what,fight.name,fight.ref,end,(float)(realtime-fight.target_from),
                        &fight.target_sum,-1,0,mode);
     Con_Printf("%s\n",line);
@@ -498,6 +520,17 @@ static edict_t *nearest_hostile(edict_t *p,float radius){
         nearest=d;best=e;
     }
     return best;
+}
+/* fightallhostiles takes T on: its number (FIGHTALL-ALLY-IN-LINE-STALL-74: an enemy met before keeps its number, so the
+ * summary counts each enemy once, an enemy set aside for another in its line and chosen again included), its line */
+static void enemy_take(edict_t *p,edict_t *t){
+    unsigned long ref=ref_of(t);int i;
+    for(i=0;i<fight.mets && fight.met[i]!=ref;i++){}
+    if(i<fight.mets)fight.number=i+1;
+    else{fight.number=++fight.enemies;if(fight.mets<MET)fight.met[fight.mets++]=ref;}
+    target_set(t);
+    Con_Printf("dbg fightallhostiles: enemy %d: %s (reference %lu, %s), %.0f units away\n",fight.number,fight.name,
+               fight.ref,id_of(t),gap_between(p,t));
 }
 /* npcattack's and npcloot's target: the nearest actor here of the id (or the reference), alive (WANT_DEAD 0) or dead;
  * *OTHER 1 when one is here only in the other state */
@@ -593,9 +626,78 @@ edict_t *AW_CombatBlowTarget(edict_t *p,float *gap,const char **how);
  * target held the pick: dbg fightallhostiles stood 10 s at Urven Davor with the dead Favel Gobor in the view ("crosshair
  * on entity 4, not it"), no swing, the step FAILED (Vivec, Black Shalk Cornerclub, the v0.0.74-dev9 ladder rung 10). */
 static int body_in_line(edict_t *e){return e!=fight.target && dead(e);}
+/* FIGHTALL-ALLY-IN-LINE-STALL-74: what an actor the crosshair or the blow holds is to the line (aw_fight.h
+ * AW_FightLineVerdict): the target; another living actor that fights the player, by the combat layer's own state as
+ * nearest_hostile reads it (alive, its target the player, not passive); anything else (an ally such as a follower who
+ * fights the player's enemy, a bystander, an object) */
+static int line_kind(edict_t *e){
+    int fights=0;
+    if(!e)return AW_FIGHT_HOLDS_NONE;
+    if(e==fight.target)return AW_FIGHT_HOLDS_TARGET;
+    if(AW_CombatSlotState(e,NULL)!=1)return AW_FIGHT_HOLDS_OTHER;
+    AW_CombatTargetOf(e,&fights);
+    return fights?AW_FIGHT_HOLDS_FOE:AW_FIGHT_HOLDS_OTHER;
+}
+/* FIGHTALL-ALLY-IN-LINE-STALL-74: another enemy of the player holds the line to the target, nearer than it: fightallhostiles
+ * fights it first, as the player's own blow would take it. The target is set aside, neither killed nor failed: when it
+ * is the nearest again it is chosen again, under its own number */
+static void foe_first(edict_t *p,edict_t *foe){
+    Con_Printf("dbg fightallhostiles: enemy %d: %s (reference %lu) set aside after %.1f s: %s (reference %lu), who fights "
+               "the player too, holds the line to it; fought first\n",fight.number,fight.name,fight.ref,
+               realtime-fight.target_from,name_of(foe),ref_of(foe));
+    enemy_take(p,foe);
+}
+/* FIGHTALL-SWINGS-THROUGH-ALLY-74: the time from a swing's start to its hit key, where the game decides the blow
+ * (aw_combat.c watch_punch: the punch's length times aw_combat_punch_hit) */
+static float hit_time(void){
+    float share=Cvar_VariableValue("aw_combat_punch_hit");
+    return AW_HandDuration(AW_HAND_PUNCH,.9f)*(share>0 && share<1?share:.71f);
+}
+/* FIGHTALL-SWINGS-THROUGH-ALLY-74: E's velocity in the play's time (flat), measured over at least 0.1 s; 0 when first seen */
+static void velocity_of(edict_t *e,float *vel){
+    int i,n=NUM_FOR_EDICT(e);
+    for(i=0;i<8 && fight.track[i].e!=n;i++);
+    if(i==8){
+        i=fight.track_next;fight.track_next=(fight.track_next+1)%8;
+        fight.track[i].e=n;fight.track[i].at[0]=e->v.origin[0];fight.track[i].at[1]=e->v.origin[1];
+        fight.track[i].vel[0]=fight.track[i].vel[1]=0;fight.track[i].t=sv.time;
+    }else if(sv.time-fight.track[i].t>=.1){
+        float dt=(float)(sv.time-fight.track[i].t);
+        fight.track[i].vel[0]=(e->v.origin[0]-fight.track[i].at[0])/dt;
+        fight.track[i].vel[1]=(e->v.origin[1]-fight.track[i].at[1])/dt;
+        fight.track[i].at[0]=e->v.origin[0];fight.track[i].at[1]=e->v.origin[1];fight.track[i].t=sv.time;
+    }
+    vel[0]=fight.track[i].vel[0];vel[1]=fight.track[i].vel[1];
+}
+/* FIGHTALL-SWINGS-THROUGH-ALLY-74: the nearest living actor the fight never strikes (not the player, not the target, not
+ * fighting the player: line_kind's other) that could be in the blow's way at its hit, LEFT seconds of play from now, by
+ * aw_fight_rules.c AW_FightAllyNear along the heading YAW to the target; NULL none. *AHEAD: where she will be at the
+ * hit from the player (flat), by her velocity; *GAP her gap now. */
+static edict_t *ally_near(edict_t *p,float yaw,float left,float *ahead,float *gap_out){
+    int i;edict_t *e,*best=NULL;float fw[2],to[2],vel[2],speed,gap,best_gap=0,half=p->v.maxs[0]>8?p->v.maxs[0]:7.32f,
+                                       radius,far=fight.reach+AW_FIGHT_ALLY_MARGIN+64;
+    Q_SinCosDeg(yaw,&fw[1],&fw[0]);   /* mathlib.c's FPU-safe form: the libm sin reached __ieee754_rem_pio2 (gate 18121) */
+    for(i=1;i<sv.num_edicts;i++){
+        e=EDICT_NUM(i);
+        if(e==p || e==fight.target || e->free)continue;
+        to[0]=e->v.origin[0]-p->v.origin[0];to[1]=e->v.origin[1]-p->v.origin[1];
+        if(fabs(to[0])>far || fabs(to[1])>far)continue;      /* far off: nothing more read */
+        if(!AW_ActorIsAlive(e) || line_kind(e)!=AW_FIGHT_HOLDS_OTHER)continue;
+        velocity_of(e,vel);speed=(float)sqrt(vel[0]*vel[0]+vel[1]*vel[1]);
+        radius=e->v.maxs[0]>8?e->v.maxs[0]:7.32f;
+        if(!AW_FightAllyNear(to,fw,radius,half,fight.reach,speed*(left>0?left:0)))continue;
+        gap=gap_between(p,e);
+        if(best && gap>=best_gap)continue;
+        best=e;best_gap=gap;
+        if(ahead){ahead[0]=to[0]+vel[0]*(left>0?left:0);ahead[1]=to[1]+vel[1]*(left>0?left:0);}
+    }
+    if(gap_out)*gap_out=best_gap;
+    return best;
+}
 static void fight_step(edict_t *p){
-    edict_t *t=fight.target;aw_fight_view_t v;aw_fight_move_t m;vec3_t mid;float seconds,hit,progress,gap;
-    int want=0,clock,s,looked,blocked;aw_fight_counts_t now;aw_aimpoint_t aimed;edict_t *holder;
+    edict_t *t=fight.target;aw_fight_view_t v;aw_fight_move_t m;vec3_t mid,eye;float seconds,hit,progress,gap,health=0;
+    int want=0,clock,s,looked,blocked,verdict;aw_fight_counts_t now;aw_aimpoint_t aimed;edict_t *holder,*foe,*ally;
+    float yaw0=cl.viewangles[YAW],aim_yaw,ahead[2],ally_gap;
     if(!t || t->free || ref_of(t)!=fight.ref){stop(AW_FIGHT_GONE);return;}
     counts_now(&now);
     AW_FightCountsAdd(&fight.target_sum,&fight.target_last,&now);
@@ -622,12 +724,29 @@ static void fight_step(edict_t *p){
     aim_point(t,mid,&aimed);
     memset(&v,0,sizeof(v));
     face(p,mid,&v.yaw_error,&v.pitch_error);
+    VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];aim_yaw=AW_TpFacingYaw(eye,mid);   /* the column to the target */
     v.gap=gap;v.reach=fight.reach;
     v.hands=(int)field(p,"aw_hand_state",0);v.hands_up=field(p,"aw_hand_goal",0)!=0;v.magic_ready=AW_CastReady();
     v.attack_held=(fight.held&HOLD_ATTACK)!=0;v.shield=fight.shield;v.swings=fight.swings;
     v.since_swing=(float)(realtime-fight.swing_end);v.stalled=fight.stalled;
     clock=AW_CombatSwingClock(t,&seconds,&hit,&progress);
     v.enemy_winding=clock && progress>=0 && progress<(hit>0 && hit<1?hit:.5f);
+    /* knocked down or paralysed (the combat layer's input lock): the decide waits with nothing held (aw_fight.h down),
+     * the presses toward a swing count again from nothing once he is up, and the line is not read from the floor.
+     * Before, the presses while he lay knocked down ended the foe after 2 s, "the attack button gave no swing"
+     * (fightallhostiles and npcattack alike). A wait without a break of AW_FIGHT_DOWN_LIMIT ends the run, and says so */
+    v.down=aw_combat_input_locked && aw_combat_input_locked();
+    if(!v.down)fight.down_from=0;
+    else{
+        fight.unanswered=0;
+        if(!fight.down_from)fight.down_from=realtime;
+        if(AW_FightDownTooLong((float)(realtime-fight.down_from))){
+            Con_Printf("dbg %s: the player knocked down or paralysed for %.1f s of real time without getting up (the "
+                       "fight waits up to %.0f s for him): ended\n",command_words[fight.a.command],
+                       realtime-fight.down_from,AW_FIGHT_DOWN_LIMIT);
+            fight.down_from=0;stop(AW_FIGHT_HELD_DOWN);return;
+        }
+    }
     /* the weapon stance by the stance function (DBG-READY-STANCE-73): asked when the hands rest in another stance and
      * confirmed before any strike (the decide strikes only from the hands ready with the magic down); never Hands
      * pressed while they move */
@@ -644,18 +763,28 @@ static void fight_step(edict_t *p){
      * rendered view's ray against the drawn frames, walls and brushes in front) must hold the target before a strike;
      * another live actor, a static, the world, nothing within its reach or a view in collision is no confirmation; a
      * body is looked through (body_in_line, FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74) */
-    fight.pick=-1;fight.blow=0;looked=blocked=0;holder=NULL;
-    if(v.gap<=v.reach*AW_FIGHT_IN_REACH && fabs(v.yaw_error)<=AW_FIGHT_FACE_STRIKE &&
+    fight.pick=-1;fight.blow=0;looked=blocked=0;holder=foe=ally=NULL;verdict=AW_FIGHT_LINE_CLEAR;
+    if(!v.down && v.gap<=v.reach*AW_FIGHT_IN_REACH && fabs(v.yaw_error)<=AW_FIGHT_FACE_STRIKE &&
        fabs(v.pitch_error)<=2*AW_FIGHT_FACE_STRIKE){
-        int n=0;float focal[3],blow_gap;const char *way;edict_t *blow;
+        int n=0;float focal[3],blow_gap;const char *way;edict_t *blow,*picked;
         if(AW_InspectTargetPast(&n,focal,body_in_line)>0)fight.pick=n;
         /* the blow's own rule (aw_combat.c AW_CombatBlowTarget, the one a swing's hit uses): the crosshair can hold
          * the target while the blow takes a nearer actor in the crosshair's column, an ally beside it; no swing then,
          * the aim's sidestep for a clear line, said once per actor in the way */
         blow=AW_CombatBlowTarget(p,&blow_gap,&way);
         fight.blow=blow==t?0:blow?NUM_FOR_EDICT(blow):-1;
+        /* FIGHTALL-ALLY-IN-LINE-STALL-74: the line's verdict from what each holds (aw_fight_rules.c AW_FightLineVerdict): an
+         * enemy of the player in front of the target is fought, never walked round */
+        picked=fight.pick>0 && fight.pick<sv.num_edicts?EDICT_NUM(fight.pick):NULL;
+        verdict=AW_FightLineVerdict(line_kind(picked),line_kind(blow));
+        if(verdict==AW_FIGHT_LINE_FOE)foe=line_kind(blow)==AW_FIGHT_HOLDS_FOE?blow:picked;
         if(fight.blow && fight.blow!=fight.blow_said){
-            if(blow)Con_Printf("dbg %s: no swing: the blow would find %s (entity %d) first, by %s (gap %.0f), not %s "
+            if(verdict==AW_FIGHT_LINE_FOE && blow)
+                Con_Printf("dbg %s: the blow would find %s (entity %d) first, by %s (gap %.0f), not %s (entity %d): it "
+                           "fights the player too; %s\n",command_words[fight.a.command],
+                           blow->v.netname?pr_strings+blow->v.netname:"an actor",fight.blow,way,blow_gap,fight.name,
+                           NUM_FOR_EDICT(t),fight.a.command==AW_FIGHT_CMD_ALL?"fought first":"struck on the way");
+            else if(blow)Con_Printf("dbg %s: no swing: the blow would find %s (entity %d) first, by %s (gap %.0f), not %s "
                                "(entity %d); a step aside\n",command_words[fight.a.command],
                                blow->v.netname?pr_strings+blow->v.netname:"an actor",fight.blow,way,blow_gap,fight.name,
                                NUM_FOR_EDICT(t));
@@ -676,15 +805,40 @@ static void fight_step(edict_t *p){
             }
         }
         fight.blow_said=fight.blow;
+        /* FIGHTALL-SWINGS-THROUGH-ALLY-74: no swing starts while one the fight never strikes could be in the blow's way
+         * at its hit key (her speed times the time to it, aw_fight_rules.c AW_FightAllyNear): the line held by her, the
+         * step aside and the walk round as for her in the line. Before, a swing started on the one frame whose blow read
+         * clear, and she stepped into it */
+        if(v.hands!=3 && (verdict==AW_FIGHT_LINE_CLEAR || (verdict==AW_FIGHT_LINE_FOE && fight.a.command!=AW_FIGHT_CMD_ALL)) &&
+           (ally=ally_near(p,aim_yaw,hit_time(),NULL,&ally_gap))!=NULL){
+            verdict=AW_FIGHT_LINE_BLOCKED;foe=NULL;
+            if(NUM_FOR_EDICT(ally)!=fight.ally_said){
+                fight.ally_said=NUM_FOR_EDICT(ally);
+                Con_Printf("dbg %s: no swing: %s (entity %d), whom the fight never strikes, is near the blow's way (gap "
+                           "%.0f) and could step into it before the hit; a step aside\n",command_words[fight.a.command],
+                           ally->v.netname?pr_strings+ally->v.netname:"an actor",fight.ally_said,ally_gap);
+            }
+        }
         looked=1;
-        if(fight.pick!=NUM_FOR_EDICT(t) || fight.blow){   /* not confirmed: no strike this frame */
+        if(verdict==AW_FIGHT_LINE_BLOCKED){   /* not confirmed: no strike this frame */
             blocked=1;
-            /* what holds the line: the actor the blow would take, else what the crosshair is on */
-            if(blow && blow!=t)holder=blow;
+            /* what holds the line: one the fight never strikes near the blow's way, the actor the blow would take, else
+             * what the crosshair is on */
+            if(ally)holder=ally;
+            else if(blow && blow!=t)holder=blow;
             else if(fight.pick>0 && fight.pick<sv.num_edicts && fight.pick!=NUM_FOR_EDICT(t))holder=EDICT_NUM(fight.pick);
             fight.line_by=holder?NUM_FOR_EDICT(holder):fight.blow<0?-1:0;
         }
     }
+    /* FIGHTALL-ALLY-IN-LINE-STALL-74: fightallhostiles takes the enemy in the line as its target (one that failed before in
+     * this run is struck on the way, never chosen again); dbg npcattack strikes it on the way to its own (the line clear
+     * for the swing, the blow lands on it) */
+    if(foe && fight.a.command==AW_FIGHT_CMD_ALL && !skipped(ref_of(foe))){foe_first(p,foe);return;}
+    /* FIGHTALL-ALLY-IN-LINE-STALL-74: the target hurt since the last frame (by anyone): the fight gets on, the line starts
+     * afresh (aw_fight.h AW_FightLineHurt) */
+    health=AW_ActorHealth(t);
+    if(health<fight.target_health)AW_FightLineHurt(&fight.line);
+    fight.target_health=health;
     /* FIGHTALL-ALLY-IN-LINE-STALL-74: the line's clock in real time (aw_fight.h aw_fight_line_t), which the fight's own
      * walk round the target does not restart, and that walk's first way, away from what holds the line. Before, the count
      * was the frame time, which the host caps at 0.1 s a frame, set back to 0 by every frame not turned to the aim point
@@ -708,6 +862,28 @@ static void fight_step(edict_t *p){
     if(v.hands==3 && !fight.swinging){fight.swinging=1;fight.swings++;fight.unanswered=0;}
     else if(v.hands!=3 && fight.swinging){fight.swinging=0;fight.swing_end=realtime;v.since_swing=0;}
     AW_FightDecide(&v,&m);
+    /* FIGHTALL-SWINGS-THROUGH-ALLY-74: during a swing (the decide holds the button to its hit), one the fight never
+     * strikes who comes near the blow's way after all (the time left to the hit key): the view turned off where she will
+     * be at the hit, out of the hit cone (aw_fight_rules.c AW_FightTurnOff), until the hit; the blow then finds no one
+     * rather than her. The game's hit rule, the hands and their clip are as they are */
+    if(v.hands==3){
+        float left=(float)(field(p,"aw_hand_started",-1)+hit_time()-sv.time);
+        if(left>0 && fight.turn_swing!=fight.swings && (ally=ally_near(p,aim_yaw,left,NULL,&ally_gap))!=NULL){
+            fight.turn_swing=fight.swings;fight.turn_e=NUM_FOR_EDICT(ally);
+            Con_Printf("dbg %s: %s (entity %d), whom the fight never strikes, comes near the blow's way %.2f s before its "
+                       "hit (gap %.0f): the view turned off her\n",command_words[fight.a.command],
+                       ally->v.netname?pr_strings+ally->v.netname:"an actor",fight.turn_e,left,ally_gap);
+        }
+        if(left>0 && fight.turn_swing==fight.swings && fight.turn_e>0 && fight.turn_e<sv.num_edicts &&
+           !EDICT_NUM(fight.turn_e)->free){
+            edict_t *e=EDICT_NUM(fight.turn_e);float vel[2],c=aw_combat_settings.fCombatAngleXY/90.0f,cone;
+            cone=c>=1?90:c<=0?0:AW_FightAsinDeg(c);
+            velocity_of(e,vel);
+            ahead[0]=e->v.origin[0]-p->v.origin[0]+vel[0]*left;ahead[1]=e->v.origin[1]-p->v.origin[1]+vel[1]*left;
+            cl.viewangles[YAW]=AW_FightTurn(yaw0,AW_FightTurnOff(ahead,yaw0,e->v.maxs[0]>8?e->v.maxs[0]:7.32f,cone),
+                                            turn_step());
+        }
+    }
     /* the walk that does not close in: a sidestep, then "not reached"; each walk is judged from where it began */
     if(m.phase==AW_FIGHT_PHASE_APPROACH || m.phase==AW_FIGHT_PHASE_UNSTICK){
         if(fight.phase!=AW_FIGHT_PHASE_APPROACH && fight.phase!=AW_FIGHT_PHASE_UNSTICK){fight.best_gap=gap;fight.stalled=0;}
@@ -833,12 +1009,7 @@ static void idle_step(edict_t *p){
     fight_hold(0);
     if(realtime-fight.stage_at<IDLE_LOOK)return;
     fight.stage_at=realtime;
-    if((t=nearest_hostile(p,fight.a.radius))!=NULL){
-        fight.enemies++;target_set(t);
-        Con_Printf("dbg fightallhostiles: enemy %d: %s (reference %lu, %s), %.0f units away\n",fight.enemies,fight.name,
-                   fight.ref,id_of(t),gap_between(p,t));
-        return;
-    }
+    if((t=nearest_hostile(p,fight.a.radius))!=NULL){enemy_take(p,t);return;}
     if(fight.a.mode!=AW_FIGHT_ALL_ON)finish(AW_FIGHT_DONE);
 }
 
@@ -871,15 +1042,28 @@ static unsigned long carried_mark(void){
     m=m*31+(unsigned long)(aw_character.current[1]>0?aw_character.current[1]:0);
     return m?m:1;
 }
-static int drink(float hp,float max,float line){
-    potions_t c;int k,before,after;aw_inventory_item_t it;edict_t *p;
+/* the inventory window's lines of the drink, each as autoheal's own */
+static void heal_say(void *ctx,const char *line){(void)ctx;Con_Printf("dbg autoheal: %s",line);}
+/* the potion AW_FightHealPick picks, drunk as the player drinks it (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): the inventory
+ * window opened with the key the player bound to it and the potion's row used with the window's use key, the word dbg
+ * inventory use runs (aw_winkeys.c AW_WinKeysRun), so the drink asks what the window asks (in play, the story allowing
+ * the inventory, the player's controls, alive, not a werewolf: aw_worldui.c AW_InventoryOpen) and the window's own code
+ * drinks it (inventory_action). 1 drunk; 0 not, *LATER set when the window could not be worked now (another window or
+ * the console had the keys: tried again at the next heal due, the carried items unchanged) */
+static int drink(float hp,float max,float line,int *later){
+    potions_t c;int k,before,after,r;aw_inventory_item_t it;edict_t *p;
     memset(&c,0,sizeof(c));
-    if(AW_InventoryCarried(potion_row,&c)<0 || !c.n || !aw_worldui_use)return 0;
+    if(AW_InventoryCarried(potion_row,&c)<0 || !c.n)return 0;
     k=AW_FightHealPick(c.total,c.n,max-hp);
     if(k<0 || !AW_InventoryRead(c.id[k],&it))return 0;
     before=(int)AW_StateGet(&aw_state,AW_ITEM,it.id);
-    if(aw_worldui_use(&it)!=1){
-        Con_Printf("dbg autoheal: %s (%s) cannot be used now (the window says: Cannot use this item now)\n",it.name,it.id);
+    /* the window's opening and closing let go of every held button (aw_worldui.c opened, close_panel:
+     * IN_AWClearButtons), as a player's own do: a fight's held keys are let go first, so its next step presses what it
+     * wants again (fight_hold sends only the changes) */
+    if(fight.held)fight_hold(0);
+    if((r=AW_WinKeysRun(AW_WINKEYS_USE,it.id,1,heal_say))!=AW_WINKEYS_DONE){
+        Con_Printf("dbg autoheal: %s (%s) not drunk: the inventory window's line above says why\n",it.name,it.id);
+        if(r==AW_WINKEYS_FAILED)*later=1;
         return 0;
     }
     after=(int)AW_StateGet(&aw_state,AW_ITEM,it.id);p=player();
@@ -973,7 +1157,7 @@ static void cast_step(edict_t *p){
     if(hands!=3)cast_end(p,NULL);
 }
 static void heal_frame(void){
-    edict_t *p=player();float hp,max,line;int running,falling,used=0;unsigned long mark;
+    edict_t *p=player();float hp,max,line;int running,falling,used=0,later=0;unsigned long mark;
     if(!p){heal.busy=0;return;}
     if(heal.busy){
         if(AW_PlayerDead()){heal.busy=0;return;}
@@ -989,12 +1173,13 @@ static void heal_frame(void){
     heal.tried=realtime;
     mark=carried_mark();
     if(heal.carried && heal.carried==mark)return;             /* nothing heals and nothing carried changed */
-    if((heal.how&AW_HEAL_POTION) && drink(hp,max,line))used=1;
+    if((heal.how&AW_HEAL_POTION) && drink(hp,max,line,&later))used=1;
     else if((heal.how&AW_HEAL_SPELL) && cast_start(p,hp,max))used=1;
     if(used){
         if(heal.out_said)Con_Printf("dbg autoheal: healing found again\n");
         heal.out_said=0;heal.carried=0;return;
     }
+    if(later)return;                                          /* the window not workable now: tried at the next due */
     heal.carried=mark;
     if(!heal.out_said){
         Con_Printf("dbg autoheal: health %.0f/%.0f at or below the line %.0f (%d %%): no %s left\n",hp,max,line,heal.percent,

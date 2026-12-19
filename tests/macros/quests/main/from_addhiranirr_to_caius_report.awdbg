@@ -1,32 +1,41 @@
 #% macro 1
-#% what: From the waypoint save addhiranirr: a copy of Progress of Truth given (declared), back to Caius in Balmora, the report under orders and the rank of Blades Journeyman, kept over caius_report
+#% what: From the save addhiranirr: Progress of Truth carried, Vivec's silt strider to Balmora with its fare, Caius walked to, the report and the rank of Blades Journeyman, kept over caius_report
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target, give-items
+#% shortcuts: waypoint
 #% start: save addhiranirr from quests/main/from_huleeya_to_addhiranirr
-#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" ref 294918 object "addhiranirr"
+#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" local 1652.0 232.0 100.0 ref 424780 object Velothi_Sewer_Door
+#% place: map vivec_city exterior base cell "3,-9" region "Ascadian Isles Region" local -112.3 5007.5 231.8 global 32319.0 -72129.9 927.4 ref 363340 object "adondasi sadalvel"
+#% place: map balmora exterior base cell "-2,-2" region "West Gash Region" local 1305.2 -90.3 141.2 global -15259.1 -12649.1 564.6 ref 32637 object "hlaalu_loaddoor_ 02"
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
 #% expect: journal A1_V_VivecInformants = 50; health > 0
-#% budget: 2400
+#% budget: 4800
 #% last-pass: unrecorded
 #% saves: caius_report
 #% end
-# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 12, the report on the three Vivec informants (Morrowind.esm,
-# quest A1_V_VivecInformants). It starts from the save addhiranirr that quests/main/from_huleeya_to_addhiranirr leaves
-# (the harness loads it first: tests/macros/README.md, "Running one"). The stages: start (seg_from_addhiranirr);
-# truthbook (seg_truth_book: a copy of Progress of Truth given, declared give-items: without it Caius sends the player
-# for one before he takes the report); caiusreport and report (seg_caius_vivec_report: one leg to Caius in Balmora, a
-# declared teleport, and orders: index 50, the rank of Blades Journeyman, 200 gold); reportkept (seg_kept_report: the
-# journal over a quicksave and its load, the waypoint save caius_report). tools/quest_ladder.py has it in QUESTS.
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 12, the report on the three Vivec informants
+# (Morrowind.esm, quest A1_V_VivecInformants). It starts from the save addhiranirr that
+# quests/main/from_huleeya_to_addhiranirr leaves (the harness loads it first: tests/macros/README.md, "Running one").
+# The stages: start (seg_from_addhiranirr: the copy of Progress of Truth carried, bought on Jobasha's Barter page in
+# rung 11; without it Caius sends the player for one before he takes the report); portway (seg_vivec_portway: up out of
+# the St. Olms Underworks and over the canal walkways to Vivec's silt strider, walked); striderback
+# (seg_strider_to_balmora: his Travel row and the ride to Balmora with its fare paid, the gold read before and after);
+# caiusreport and report (seg_caius_vivec_report: across Balmora to Caius's door and to Caius, walked, and orders: index
+# 50, the rank of Blades Journeyman, 200 gold); reportkept (seg_kept_report: the journal over a quicksave and its load,
+# the waypoint save caius_report). MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the way back is played, every leg
+# walked and the silt strider ridden by its own menu; up to v0.0.74 one teleported leg from Vivec stood in for it
+# (DBG-TRAVEL-RIDE-SCRIPTED-74), and the book was given by the console (seg_truth_book, no longer called).
+# tools/quest_ladder.py has it in QUESTS.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_addhiranirr
-call quests/main/seg_truth_book
+call quests/main/seg_vivec_portway
+call quests/main/seg_strider_to_balmora
 call quests/main/seg_caius_vivec_report
 call quests/main/seg_kept_report
 call quests/main/seg_end

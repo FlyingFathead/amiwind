@@ -133,6 +133,8 @@ OWN_ROUTES |= {('aw_console_help', 'help find'), ('aw_console_help', 'help index
 OWN_ROUTES |= {('aw_inventory', 'repair'), ('aw_inventory', 'condition')}
 # the inventory command's soul gem words (ENCHANTING-61): dbg soulgem, a command of its own
 OWN_ROUTES.add(('aw_inventory', 'soulgem'))
+# the window words (DBG-WINDOW-KEYS-75): aw_winkeys use / equip / select, each a command of its own
+OWN_ROUTES |= {('aw_winkeys', 'inventory use'), ('aw_winkeys', 'inventory equip'), ('aw_winkeys', 'magic select')}
 
 
 def render(text, stamp=None):

@@ -18,10 +18,8 @@
 # is the waypoint save divayth_fyr (slot 0 of the run's character): the Corprusarium and Yagrum Bagarn next.
 echo ladder fyrkept: the journal over a quicksave and its load in the Hall of Fyr, the waypoint save divayth_fyr
 dbg logtofile r24-fyrkept
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 dbg screenshot after-load
 assert map ri7f818982ea
@@ -30,8 +28,8 @@ assert journal A2_1_MeetSulMatuul = 60
 assert journal A2_2_6thHouse = 50
 assert journal A2_3_CorprusCure = 25
 assert item misc_dwrv_artifact50 = 0
-assert item p_levitation_q >= 3
-assert item gold_001 >= 1800
+assert item p_levitation_q >= 2
+assert item gold_001 >= 1113
 dbg quest A2_2_6thHouse
 waitfor line "stage 50 now, finished" timeout 10
 dbg quest A2_3_CorprusCure

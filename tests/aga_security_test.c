@@ -6,6 +6,7 @@
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 #include "aw_security.h"
 
 static int near(float a,float b){return fabsf(a-b)<1e-3f;}
@@ -138,6 +139,46 @@ int main(void){
     assert(AW_SecurityBoltReaches(0,0,1,5) && AW_SecurityBoltReaches(0,0,0,0));             /* a lock at the eye */
     assert(!AW_SecurityBoltReaches(0,10,1,NAN) && !AW_SecurityBoltReaches(NAN,10,1,300) && !AW_SecurityBoltReaches(0,NAN,1,0));
     assert(!AW_SecurityBoltReaches(0,10,1,-1));                                              /* no lock */
+    /* LOCK-TRAP-PROMPT-WORDS-75: the action line of a locked or trapped door or container, one state each (the code
+     * before had no such rule: a locked one read "Locked", a hinged door "Open: E" or "Close: E", whatever was carried
+     * or readied) */
+    {static const struct {int locked,trapped,key,tool,action;const char *line;} words[]={
+         {1,0,0,AW_LOCK_TOOL_NONE,AW_LOCK_ACT_OPEN,"E: Open"},              /* locked: the use, the status line says it */
+         {1,0,1,AW_LOCK_TOOL_NONE,AW_LOCK_ACT_UNLOCK,"E: Unlock"},          /* locked, its key carried */
+         {1,0,0,AW_LOCK_TOOL_PICK,AW_LOCK_ACT_PICK,"Mouse1: Pick lock"},    /* a lockpick readied */
+         {0,1,0,AW_LOCK_TOOL_PROBE,AW_LOCK_ACT_DISARM,"Mouse1: Disarm trap"},   /* a probe readied on a trap */
+         {0,1,0,AW_LOCK_TOOL_NONE,AW_LOCK_ACT_OPEN,"E: Open"},              /* trapped: E opens it (and springs it) */
+         {1,1,0,AW_LOCK_TOOL_NONE,AW_LOCK_ACT_OPEN,"E: Open"},              /* both */
+         {1,1,0,AW_LOCK_TOOL_PICK,AW_LOCK_ACT_PICK,"Mouse1: Pick lock"},    /* both, the pick on the lock */
+         {1,1,0,AW_LOCK_TOOL_PROBE,AW_LOCK_ACT_DISARM,"Mouse1: Disarm trap"},   /* both, the probe on the trap */
+         {1,1,1,AW_LOCK_TOOL_PICK,AW_LOCK_ACT_UNLOCK,"E: Unlock"},          /* the key wins: it takes the trap too */
+         {1,1,1,AW_LOCK_TOOL_PROBE,AW_LOCK_ACT_UNLOCK,"E: Unlock"},
+         {0,0,0,AW_LOCK_TOOL_PICK,AW_LOCK_ACT_OPEN,"E: Open"},              /* nothing for the pick to do */
+         {0,1,0,AW_LOCK_TOOL_PICK,AW_LOCK_ACT_OPEN,"E: Open"},              /* a pick on a trap: no work for it */
+         {1,0,0,AW_LOCK_TOOL_PROBE,AW_LOCK_ACT_OPEN,"E: Open"},             /* a probe on a lock: none either */
+         {0,1,1,AW_LOCK_TOOL_NONE,AW_LOCK_ACT_OPEN,"E: Open"}};             /* unlocked: nothing to unlock */
+     char line[40];int i;
+     for(i=0;i<(int)(sizeof(words)/sizeof(words[0]));i++){
+         int a=AW_SecurityLockAction(words[i].locked,words[i].trapped,words[i].key,words[i].tool);
+         if(a!=words[i].action || !AW_SecurityLockLine(a,"Open","E","Mouse1",line,sizeof(line)) || strcmp(line,words[i].line)){
+             printf("lock words %d: action %d line \"%s\", wanted %d \"%s\"\n",i,a,line,words[i].action,words[i].line);
+             return 1;
+         }
+     }
+     /* the use's own word: an open hinged door */
+     assert(AW_SecurityLockLine(AW_LOCK_ACT_OPEN,"Close","E","Mouse1",line,sizeof(line)) && !strcmp(line,"E: Close"));
+     /* the keys as bound: another use key; no key bound to either: the action's name stands in */
+     assert(AW_SecurityLockLine(AW_LOCK_ACT_UNLOCK,"Open","F","Mouse1",line,sizeof(line)) && !strcmp(line,"F: Unlock"));
+     assert(AW_SecurityLockLine(AW_LOCK_ACT_OPEN,"Open",NULL,"Mouse1",line,sizeof(line)) && !strcmp(line,"Use: Open"));
+     assert(AW_SecurityLockLine(AW_LOCK_ACT_PICK,"Open","E","",line,sizeof(line)) && !strcmp(line,"Attack: Pick lock"));
+     assert(AW_SecurityLockLine(AW_LOCK_ACT_DISARM,"Open","E",NULL,line,sizeof(line)) && !strcmp(line,"Attack: Disarm trap"));
+     /* no room, no word for the use, an unknown action: nothing written */
+     assert(!AW_SecurityLockLine(AW_LOCK_ACT_PICK,"Open","E","Mouse1",line,17) && !line[0]);
+     assert(AW_SecurityLockLine(AW_LOCK_ACT_PICK,"Open","E","Mouse1",line,18) && !strcmp(line,"Mouse1: Pick lock"));
+     assert(!AW_SecurityLockLine(AW_LOCK_ACT_OPEN,NULL,"E","Mouse1",line,sizeof(line)) && !line[0]);
+     assert(!AW_SecurityLockLine(AW_LOCK_ACT_OPEN,"","E","Mouse1",line,sizeof(line)) && !line[0]);
+     assert(!AW_SecurityLockLine(9,"Open","E","Mouse1",line,sizeof(line)) && !line[0]);
+     assert(!AW_SecurityLockLine(AW_LOCK_ACT_UNLOCK,"Open","E","Mouse1",NULL,8));}
     printf("security rules ok\n");
     return 0;
 }

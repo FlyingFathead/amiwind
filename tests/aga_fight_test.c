@@ -503,14 +503,333 @@ static void line_clock(void){
     assert(near(AW_FightLineStep(&l,11.8,0,0,-1,at,32),1.8f) && l.way==1);
     assert(near(AW_FightLineStep(&l,12.2,1,1,-1,at,32),2.2f) && l.way==1);     /* read blocked again: the same way */
     at[0]=20;assert(near(AW_FightLineStep(&l,13,0,0,0,at,32),3));              /* the target stepped 20: the same line */
-    at[0]=40;assert(AW_FightLineStep(&l,14,0,0,0,at,32)==0 && !l.on);          /* gone off past the reach: a new line */
-    assert(near(AW_FightLineStep(&l,15,1,1,-1,at,32),.001f) && l.way==-1);
-    assert(AW_FightLineStep(&l,16,1,0,0,at,32)==0 && !l.on);                   /* read clear: over */
+    /* FIGHTALL-ALLY-IN-LINE-STALL-74: gone off past the reach: a new stretch, the total kept (3 s, and the 1 s to this frame) */
+    at[0]=40;assert(AW_FightLineStep(&l,14,0,0,0,at,32)==0 && !l.on);
+    assert(near(AW_FightLineStep(&l,15,1,1,-1,at,32),4) && l.way==-1);        /* the walk not begun: the new way */
+    assert(AW_FightLineStep(&l,16,1,0,0,at,32)==0 && !l.on);                   /* read clear: no longer blocked */
+    assert(near(AW_FightLineStep(&l,20,1,1,1,at,32),5) && l.way==1);           /* blocked again: the total goes on */
+    assert(near(AW_FightLineStep(&l,21,1,1,1,at,32),6));
+    AW_FightLineHurt(&l);                                                      /* the target hurt: all afresh */
+    assert(!l.on && l.held==0 && !l.round && !l.turns);
+    assert(near(AW_FightLineStep(&l,22,1,1,-1,at,32),.001f) && l.way==-1);
+    /* the walk round once begun keeps its way and its tries into a new stretch, and takes its bearing afresh there */
+    {float f[2]={30,0},t[2]={0,0};
+     memset(&l,0,sizeof(l));
+     AW_FightLineStep(&l,0,1,1,1,t,32);
+     assert(AW_FightArcStep(&l,f,t,.1f,1)==1 && l.round==1);
+     l.way=-1;l.turns=2;l.played=5;
+     assert(AW_FightLineStep(&l,1,1,0,0,t,32)==0);                            /* clear for a frame */
+     f[0]=0;f[1]=30;                                                           /* he moved a quarter round meanwhile */
+     assert(near(AW_FightLineStep(&l,2,1,1,1,t,32),1) && l.way==-1 && l.round==2 && l.turns==2);
+     assert(AW_FightArcStep(&l,f,t,.1f,1)==-1 && l.round==1 && near(l.bearing,90) && l.walked==0 && l.turns==2 &&
+            near(l.played,5));}
     /* the way from what holds the line: facing +x, an actor at -y (on the right) is stepped from to the left */
     {float from[3]={0,0,0},to[3]={40,0,0},right[3]={20,-6,0},left[3]={20,6,0};
      assert(AW_FightLineAway(from,to,right)==-1 && AW_FightLineAway(from,to,left)==1 && AW_FightLineAway(from,to,NULL)==0);}
 }
+/* FIGHTALL-ALLY-IN-LINE-STALL-74: the line's verdict. Clear only when both the crosshair's pick and the blow's rule hold the
+ * target; an enemy of the player held by either, the other on it or on the target, is fought; an ally or a bystander,
+ * the world or no one held by either is blocked, as before (FIGHTALL-SWINGS-THROUGH-ALLY-74: an ally is never struck) */
+static void verdict(void){
+    enum {N=AW_FIGHT_HOLDS_NONE,T=AW_FIGHT_HOLDS_TARGET,F=AW_FIGHT_HOLDS_FOE,O=AW_FIGHT_HOLDS_OTHER};
+    assert(AW_FightLineVerdict(T,T)==AW_FIGHT_LINE_CLEAR);
+    assert(AW_FightLineVerdict(T,F)==AW_FIGHT_LINE_FOE);      /* the crosshair on the target, the blow takes an enemy */
+    assert(AW_FightLineVerdict(F,F)==AW_FIGHT_LINE_FOE);
+    assert(AW_FightLineVerdict(F,T)==AW_FIGHT_LINE_FOE);      /* an enemy in the crosshair, nearer: fought first */
+    assert(AW_FightLineVerdict(T,O)==AW_FIGHT_LINE_BLOCKED);  /* the ally: never struck */
+    assert(AW_FightLineVerdict(O,T)==AW_FIGHT_LINE_BLOCKED);
+    assert(AW_FightLineVerdict(O,F)==AW_FIGHT_LINE_BLOCKED);  /* the ally in the crosshair: no swing past her */
+    assert(AW_FightLineVerdict(F,O)==AW_FIGHT_LINE_BLOCKED);
+    assert(AW_FightLineVerdict(T,N)==AW_FIGHT_LINE_BLOCKED);  /* the blow finds no one */
+    assert(AW_FightLineVerdict(N,T)==AW_FIGHT_LINE_BLOCKED);  /* the crosshair on the world */
+    assert(AW_FightLineVerdict(N,F)==AW_FIGHT_LINE_BLOCKED && AW_FightLineVerdict(N,N)==AW_FIGHT_LINE_BLOCKED);
+}
+/* FIGHTALL-ALLY-IN-LINE-STALL-74, the v0.0.75-dev2 image (Vivec, Black Shalk Cornerclub, map vqi005; the check
+ * mechanics/tooling/fightall_ally_in_line, the fighter at local 127 -66 0, facing W 286, tilt 11): dbg fightallhostiles
+ * took Urven Davor; Ethys Savil, then Favel Gobor, both fighting the player, stood pressed against him in the line
+ * (the blow's gap -7) and the fight walked round them for 300 s, never striking. Here the frames of the trace (0.5 s of
+ * real time, 0.1 s of play): an enemy of the player presses into the fighter and holds the blow's line to the target
+ * every frame, the crosshair on the target. With the rule up to v0.0.75-dev2 (OLD: any actor but the target blocks)
+ * no blow is struck in 60 s and the fighter walks round; with the verdict the enemy in the line becomes the target at
+ * once (fightallhostiles' switch, aw_fight.c foe_first) and is struck within FOE_BOUND s, never a walk round. */
+#define FOE_BOUND 2.0f
+static int old_verdict(int pick,int blow){
+    return pick==AW_FIGHT_HOLDS_TARGET && blow==AW_FIGHT_HOLDS_TARGET?AW_FIGHT_LINE_CLEAR:AW_FIGHT_LINE_BLOCKED;
+}
+static float foe_fight(int old,int *rounds,int *switched){
+    aw_fight_line_t l;aw_fight_view_t v;aw_fight_move_t m;float spot[2]={40,0},struck=-1;
+    int i,target_is_foe=0,attack=0,hands=2;double swing=-1;
+    memset(&l,0,sizeof(l));*rounds=*switched=0;
+    for(i=0;i<120 && struck<0;i++){
+        double now=i*.5;float off;int pick,blow,line;
+        /* the enemy pressed against him in the line (the blow's gap -7), the crosshair on the target behind it */
+        pick=AW_FIGHT_HOLDS_TARGET;
+        blow=target_is_foe?AW_FIGHT_HOLDS_TARGET:AW_FIGHT_HOLDS_FOE;
+        line=old?old_verdict(pick,blow):AW_FightLineVerdict(pick,blow);
+        if(line==AW_FIGHT_LINE_FOE){                         /* fightallhostiles: the enemy in the line is the target */
+            assert(!target_is_foe);
+            target_is_foe=1;(*switched)++;memset(&l,0,sizeof(l));continue;
+        }
+        off=AW_FightLineStep(&l,now,1,line==AW_FIGHT_LINE_BLOCKED,1,spot,32);
+        if(off>=AW_FIGHT_STALL && !AW_FightArcStep(&l,spot,spot,.1f,0))break;
+        if(off>AW_FIGHT_OFF_TARGET)break;
+        if(swing>=0 && now-swing>=.6){if(target_is_foe)struck=(float)now;swing=-1;hands=2;}
+        base(&v);v.reach=32;v.gap=target_is_foe?-7:16;v.off_target=off;v.line_way=l.way;v.hands=hands;v.attack_held=attack;
+        AW_FightDecide(&v,&m);
+        if(m.phase==AW_FIGHT_PHASE_ROUND)(*rounds)++;
+        if(m.attack && m.phase==AW_FIGHT_PHASE_STRIKE && swing<0 && !attack){
+            assert(line==AW_FIGHT_LINE_CLEAR);             /* a swing only on a clear line */
+            swing=now;hands=3;
+        }
+        attack=m.attack;
+    }
+    return struck;
+}
+static void foe_in_line(void){
+    int rounds,switched;float at;
+    at=foe_fight(1,&rounds,&switched);
+    printf("aga_fight_test: an enemy in the line, the rule up to v0.0.75-dev2: %s, %d frames walking round\n",
+           at<0?"no blow struck in 60 s":"struck",rounds);
+    assert(at<0 && rounds>0 && !switched);
+    at=foe_fight(0,&rounds,&switched);
+    printf("aga_fight_test: an enemy in the line, the verdict: the enemy taken on and struck after %.1f s\n",at);
+    assert(at>=0 && at<=FOE_BOUND && !rounds && switched==1);
+}
+/* FIGHTALL-ALLY-IN-LINE-STALL-74, the same run's last 45 s (the fighter at local 127 -66 0, facing W 286, tilt 11): an ally in
+ * the line to the target, the walk round it getting nowhere either way (the gap 22.7 in every trace second, a wall and
+ * a table either side), the line read clear for a frame now and then (the drawn frames sway in and out of it; a swing
+ * starts there and misses) and the target stepping about. Up to v0.0.75-dev2 each clear frame and each step of the
+ * target past the reach set the line's clock and the walk's tries back to nothing: the run stood until its 300 s limit.
+ * Here frames of 0.5 s of real time (0.1 s of play): the line clear every CLEAR_EVERY-th frame, the target 40 units
+ * along every 8 s, the fighter's steps taking him nowhere, the target never hurt. The end (the walk's tries used, said
+ * with the blocked line's message) comes within FLICKER_BOUND s of real time; never a swing on a blocked frame. */
+#define CLEAR_EVERY 6
+#define FLICKER_BOUND 30.0f
+static float flicker_fight(int hurt_every,int *swings){
+    aw_fight_line_t l;aw_fight_view_t v;aw_fight_move_t m;float spot[2]={40,0},fighter[2]={70,0},ended=-1;
+    int i,held=0;
+    memset(&l,0,sizeof(l));*swings=0;
+    for(i=0;i<600;i++){
+        double now=i*.5;float off;int clear=i%CLEAR_EVERY==CLEAR_EVERY-1;
+        if(i && i%16==0)spot[0]+=40;                         /* the target steps about, past the reach */
+        fighter[0]=spot[0]+30;fighter[1]=0;                  /* nowhere round it, whichever way he steps */
+        if(hurt_every && i && i%hurt_every==0)AW_FightLineHurt(&l);   /* a blow lands on it */
+        off=AW_FightLineStep(&l,now,1,!clear,-1,spot,32);
+        if(off>=AW_FIGHT_STALL && !AW_FightArcStep(&l,fighter,spot,.1f,held)){ended=(float)now;break;}
+        if(off>AW_FIGHT_OFF_TARGET){ended=(float)now;break;}
+        base(&v);v.reach=32;v.gap=22.7f;v.off_target=off;v.line_way=l.way;
+        AW_FightDecide(&v,&m);
+        if(m.attack){assert(clear);(*swings)++;}           /* a swing only on a clear frame */
+        held=m.side!=0;
+    }
+    return ended;
+}
+static void line_flicker(void){
+    int swings;float at;
+    at=flicker_fight(0,&swings);
+    printf("aga_fight_test: a flickering line, both ways closed: the end after %.1f s, %d swings on clear frames\n",at,
+           swings);
+    assert(at>AW_FIGHT_STALL && at<=FLICKER_BOUND && swings>0);
+    /* a fight that gets on (the target hurt every 4 s) is never ended by the line, whatever its flicker */
+    at=flicker_fight(8,&swings);
+    assert(at<0);
+}
+/* The player knocked down in a fight. On the v0.0.75-dev2 image (Ilunibi, Marowak's Spine, map rif29f92c26d, local
+ * -420 757 58, facing NE 027, tilt -4) two Dreamers and an Ash Slave fought the player together; 31 of the 64 blows
+ * that hit him knocked him down. While he lay down the fight went on pressing the attack button (the hands cannot
+ * swing then), counted 36 presses without a swing in 2 s and gave the foe up, "the attack button gave no swing ...
+ * the player is knocked down or paralysed", three rounds in a row. Here frames of 0.05 s, the target in reach and
+ * turned to; the player knocked down from 1 s to 3.5 s and from 5 s to 7.5 s (a knockdown lasts some seconds); a swing
+ * takes 0.6 s and can start only while he is up. The presses are counted as aw_fight.c counts them (a press toward a
+ * swing in the strike phase, the button not held the frame before; set back by a swing, and while he is down). With
+ * DOWN not told to the decide (the rule up to v0.0.75-dev2) the foe is given up within 3 s of the first knockdown;
+ * with it the decide waits with nothing held and the fight swings again once he is up, never given up. The same glue
+ * serves dbg npcattack: on the same image it gave Dagoth Gares up after 9.0 s (Ilunibi, Soul's Rattle, map
+ * ria8bd10187b, local 1022 836 3057, facing NE 032, tilt -28), the player knocked down at 6.1 s and again at 8 s.
+ * A paralysis that lasts (down from 1 s to 100 s here) still ends the run, after AW_FIGHT_DOWN_LIMIT of it, as
+ * AW_FIGHT_HELD_DOWN with its own line; never as "no swing", and never at the 300 s limit. */
+typedef struct {float end_at,first_up_swing[2];int end,swings,held_down;} knock_run_t;
+static int knocked(double now,int lasting){
+    if(lasting)return now>=1 && now<100;
+    return (now>=1 && now<3.5) || (now>=5 && now<7.5);
+}
+static knock_run_t knock_fight(int told,int lasting){
+    aw_fight_view_t v;aw_fight_move_t m;double from=0,swing=-1,down_from=0;int i,unanswered=0,attack=0,hands=2;
+    knock_run_t r;memset(&r,0,sizeof(r));r.end_at=r.first_up_swing[0]=r.first_up_swing[1]=-1;r.end=AW_FIGHT_GOING;
+    for(i=0;i<1000;i++){                                      /* 50 s */
+        double now=i*.05;int down=knocked(now,lasting);
+        if(swing>=0 && now-swing>=.6){swing=-1;hands=2;}
+        if(down && hands==3){swing=-1;hands=2;}               /* a knockdown ends a swing */
+        base(&v);v.reach=32;v.gap=15;v.hands=hands;v.attack_held=attack;v.swings=r.swings;v.down=told && down;
+        if(!v.down)down_from=0;                               /* as aw_fight.c fight_step */
+        else{
+            unanswered=0;
+            if(!down_from)down_from=now;
+            if(AW_FightDownTooLong((float)(now-down_from))){r.end=AW_FIGHT_HELD_DOWN;r.end_at=(float)now;return r;}
+        }
+        AW_FightDecide(&v,&m);
+        if(down && (m.attack || m.forward || m.side || m.block || m.ready))r.held_down++;
+        if(m.attack && m.phase==AW_FIGHT_PHASE_STRIKE && !attack){
+            if(!down){                                        /* up: the press starts a swing */
+                int k=now>=7.5?1:now>=3.5?0:-1;
+                if(k>=0 && r.first_up_swing[k]<0)r.first_up_swing[k]=(float)now;
+                swing=now;hands=3;r.swings++;unanswered=0;
+            }else{if(!unanswered)from=now;unanswered++;}      /* down: no swing from it */
+        }
+        if(unanswered && AW_FightNoSwing(unanswered,(float)(now-from))){r.end=AW_FIGHT_NO_SWING;r.end_at=(float)now;return r;}
+        attack=m.attack;
+    }
+    return r;
+}
+static void knocked_down(void){
+    knock_run_t r;aw_fight_view_t v;aw_fight_move_t m;
+    base(&v);v.down=1;v.hands=3;v.attack_held=1;v.gap=15;
+    AW_FightDecide(&v,&m);                                    /* down mid-swing: the button let go, nothing held */
+    assert(m.phase==AW_FIGHT_PHASE_DOWN && !m.attack && !m.forward && !m.side && !m.block && !m.ready);
+    assert(!strcmp(AW_FightPhaseWord(AW_FIGHT_PHASE_DOWN),"knocked down (waiting to get up)"));
+    assert(!strcmp(AW_FightEndWords(AW_FIGHT_HELD_DOWN),"the player stayed knocked down or paralysed (the reason line above)"));
+    assert(!AW_FightEndOk(AW_FIGHT_HELD_DOWN) && !AW_FightDownTooLong(AW_FIGHT_DOWN_LIMIT-.01f) &&
+           AW_FightDownTooLong(AW_FIGHT_DOWN_LIMIT));
+    r=knock_fight(0,0);
+    printf("aga_fight_test: knocked down, the rule up to v0.0.75-dev2: the foe given up after %.2f s, %s\n",r.end_at,
+           AW_FightEndWords(r.end));
+    assert(r.end==AW_FIGHT_NO_SWING && r.end_at>=1+AW_FIGHT_NO_SWING_TIME && r.end_at<=3.5f);
+    r=knock_fight(1,0);
+    printf("aga_fight_test: knocked down twice, waiting: %s, %d swings while up, the first %.2f s and %.2f s after "
+           "getting up, %d frames with anything held while down\n",r.end==AW_FIGHT_GOING?"never given up":"given up",
+           r.swings,r.first_up_swing[0]-3.5f,r.first_up_swing[1]-7.5f,r.held_down);
+    assert(r.end==AW_FIGHT_GOING && !r.held_down && r.swings>=6);
+    assert(r.first_up_swing[0]>=3.5f && r.first_up_swing[0]<=4.5f && r.first_up_swing[1]>=7.5f && r.first_up_swing[1]<=8.5f);
+    r=knock_fight(0,1);
+    assert(r.end==AW_FIGHT_NO_SWING && r.end_at<=3.5f);       /* the old rule: the wrong reason, at once */
+    r=knock_fight(1,1);
+    printf("aga_fight_test: paralysed from 1 s on, waiting: ended after %.2f s, %s; %d frames with anything held\n",
+           r.end_at,AW_FightEndWords(r.end),r.held_down);
+    assert(r.end==AW_FIGHT_HELD_DOWN && r.end_at>=1+AW_FIGHT_DOWN_LIMIT-.06f && r.end_at<=1+AW_FIGHT_DOWN_LIMIT+.06f &&
+           !r.held_down);
+}
+/* FIGHTALL-SWINGS-THROUGH-ALLY-74: a companion who walks into the blow's way after a swing started. The game decides the
+ * blow at its hit key (aw_combat.c watch_punch -> player_strike, 0.71 of the punch, about 0.64 s after the swing's
+ * start; the hands' clip runs to its end once begun), so on the v0.0.75-dev2 image the companion Huleeya, beside the
+ * crosshair's column at a gap of 2, took a blow meant for Ethys Savil (Vivec, Black Shalk Cornerclub, map vqi005,
+ * the fighter at local 109 -92 0, facing N 340, tilt 12). Here the player stands at the origin, half width 7.32, reach
+ * 32; the target at 30 0 (gap 15.4); the view turns at the fight's rate; a swing starts only on a frame whose blow
+ * takes the target (the line's verdict), lasts 0.9 s and lands at 0.64 s. The blow is the game's (aw_combat.c
+ * blow_target): the nearest actor in the crosshair's column (in front, its side within its half width, in reach),
+ * else the nearest in the hit cone (asin(60 / 90) of the heading, in reach). The guard's speed is the companion's own,
+ * measured frame to frame, as aw_fight.c measures it. RULE 0 is the rule up to v0.0.75-dev2, 1 the guard. */
+#define SW_DT .05
+#define SW_HALF 7.32f
+#define SW_REACH 32.0f
+#define SW_SWING .9
+#define SW_HIT .64
+#define SW_CONE 41.81f
+#ifndef SW_PERIOD
+#define SW_PERIOD 2.1   /* seconds: the companion's step in and out (1.1 to 2.9 tried: the old rule struck her 1 to 28 times) */
+#endif
+enum {SW_WALKS,SW_STEPS_IN,SW_NONE,SW_BESIDE};
+static int sw_blow(float yaw,const float *target,const float *ally){
+    const float *who[2];float fw[2],best=1e9f;int i,found=0;
+    fw[0]=(float)cos(yaw/57.29578);fw[1]=(float)sin(yaw/57.29578);who[0]=target;who[1]=ally;
+    for(i=0;i<2;i++){                                         /* the crosshair's column */
+        float f=who[i][0]*fw[0]+who[i][1]*fw[1],s=who[i][0]*fw[1]-who[i][1]*fw[0];
+        float d=(float)sqrt(who[i][0]*who[i][0]+who[i][1]*who[i][1]);
+        if(f>0 && fabs(s)<=SW_HALF && d-2*SW_HALF<=SW_REACH && f<best){best=f;found=i+1;}
+    }
+    if(found)return found;
+    for(i=0;i<2;i++){                                         /* the hit cone */
+        float f=who[i][0]*fw[0]+who[i][1]*fw[1],s=who[i][0]*fw[1]-who[i][1]*fw[0];
+        float d=(float)sqrt(who[i][0]*who[i][0]+who[i][1]*who[i][1]),gap=d-2*SW_HALF;
+        if(f>0 && d>0 && fabs(s)/d<=60.0f/90 && gap<=SW_REACH && gap<best){best=gap;found=i+1;}
+    }
+    return found;
+}
+static void sw_ally_at(int kind,double now,double started,float *at){
+    if(kind==SW_NONE){at[0]=500;at[1]=500;return;}
+    if(kind==SW_BESIDE){at[0]=25;at[1]=40;return;}            /* standing, fighting the target from the side */
+    if(kind==SW_WALKS){                                       /* at the column's edge, stepping in and out (rung 10) */
+        at[0]=20;at[1]=(float)(9+4*sin(now*6.2832/SW_PERIOD));return;
+    }
+    /* still at the column's side until a swing has begun, then in at 60 a second for 1 s (after the start's look) */
+    at[0]=20;at[1]=-30;
+    if(started>=0 && now>started+.1)at[1]=(float)(-30+60*(now-started-.1<1?now-started-.1:1));
+}
+typedef struct {int swings,target,ally,turned;} sw_run_t;
+static sw_run_t sw_fight(int rule,int kind){
+    sw_run_t r;double swing=-1,first=-1;float view=0,ally[2],was[2],target[2]={30,0},fw[2]={1,0};int i,hit=0,latched=0;
+    memset(&r,0,sizeof(r));
+    sw_ally_at(kind,0,-1,was);
+    for(i=0;i<1200;i++){                                      /* 60 s */
+        double now=i*SW_DT;float speed,want=0,vel[2],ahead[2];
+        sw_ally_at(kind,now,first,ally);
+        vel[0]=(float)((ally[0]-was[0])/SW_DT);vel[1]=(float)((ally[1]-was[1])/SW_DT);was[0]=ally[0];was[1]=ally[1];
+        speed=(float)sqrt(vel[0]*vel[0]+vel[1]*vel[1]);
+        if(swing>=0){
+            double left=swing+SW_HIT-now;
+            if(rule && !hit && !latched && left>0 && AW_FightAllyNear(ally,fw,SW_HALF,SW_HALF,SW_REACH,speed*(float)left)){
+                latched=1;r.turned++;
+            }
+            if(latched && !hit){                              /* her place at the hit key */
+                ahead[0]=ally[0]+vel[0]*(float)(left>0?left:0);ahead[1]=ally[1]+vel[1]*(float)(left>0?left:0);
+                want=AW_FightTurnOff(ahead,view,SW_HALF,SW_CONE);
+            }
+        }
+        view=AW_FightTurn(view,want,AW_FIGHT_TURN_RATE*(float)SW_DT);
+        if(swing>=0 && !hit && now-swing>=SW_HIT-1e-6){
+            int who=sw_blow(view,target,ally);hit=1;
+            if(who==1)r.target++;
+            if(who==2)r.ally++;
+        }
+        if(swing>=0 && now-swing>=SW_SWING-1e-6)swing=-1;
+        if(swing<0 && fabs(AW_FightAngleError(0,view))<=AW_FIGHT_FACE_STRIKE && sw_blow(view,target,ally)==1 &&
+           (!rule || !AW_FightAllyNear(ally,fw,SW_HALF,SW_HALF,SW_REACH,speed*(float)SW_HIT))){
+            swing=now;hit=latched=0;r.swings++;
+            if(first<0)first=now;
+        }
+    }
+    return r;
+}
+static void ally_steps_in(void){
+    static const char *const kinds[4]={"a companion at the column's edge, stepping in and out of it",
+        "a companion who steps into the column after the swing began","no companion near",
+        "a companion standing beside the target"};
+    float to[2],fw[2]={1,0};int k;
+    /* the zone: in the column, beside it within the slack, too far, behind */
+    to[0]=20;to[1]=7;assert(AW_FightAllyNear(to,fw,SW_HALF,SW_HALF,SW_REACH,0));
+    to[1]=7.32f+AW_FIGHT_COLUMN_SLACK+1;assert(!AW_FightAllyNear(to,fw,SW_HALF,SW_HALF,SW_REACH,0));
+    assert(AW_FightAllyNear(to,fw,SW_HALF,SW_HALF,SW_REACH,2));
+    to[0]=80;to[1]=0;assert(!AW_FightAllyNear(to,fw,SW_HALF,SW_HALF,SW_REACH,10));
+    assert(AW_FightAllyNear(to,fw,SW_HALF,SW_HALF,SW_REACH,40));
+    to[0]=-30;to[1]=0;assert(!AW_FightAllyNear(to,fw,SW_HALF,SW_HALF,SW_REACH,10));
+    to[0]=20;to[1]=200;assert(!AW_FightAllyNear(to,fw,SW_HALF,SW_HALF,SW_REACH,1000));   /* MARGIN capped */
+    /* the turn: away from her side, out of the cone with her half width */
+    to[0]=20;to[1]=2;assert(AW_FightAngleError(AW_FightTurnOff(to,0,SW_HALF,SW_CONE),0)<-SW_CONE);
+    to[1]=-2;assert(AW_FightAngleError(AW_FightTurnOff(to,0,SW_HALF,SW_CONE),0)>SW_CONE);
+    for(k=0;k<4;k++){
+        sw_run_t old=sw_fight(0,k),now=sw_fight(1,k);
+        printf("aga_fight_test: %s: the rule up to v0.0.75-dev2 %d swings, %d on the target, the companion struck %d "
+               "times; the guard %d swings, %d on the target, the companion struck %d times, the view turned off her "
+               "%d times\n",kinds[k],old.swings,old.target,old.ally,now.swings,now.target,now.ally,now.turned);
+        assert(now.ally==0);
+        if(k==SW_WALKS || k==SW_STEPS_IN)assert(old.ally>0);
+        if(k==SW_STEPS_IN)assert(now.turned>0);
+        if(k==SW_NONE || k==SW_BESIDE)assert(old.ally==0 && now.swings>=old.swings-1 && now.swings<=old.swings+1 &&
+                                             now.target>=old.target-1 && !now.turned);
+    }
+}
+/* AW_FightAsinDeg (gate 18120: the libm asin reached instructions the 68040 does not implement) gives asin in degrees
+ * within 0.01 of the host's asin over -1..1, and the clamped ends */
+static void asin_deg(void){
+    int i;
+    for(i=-100;i<=100;i++){
+        float s=i/100.0f,want=(float)(asin(s)*57.29578),got=AW_FightAsinDeg(s);
+        assert(fabs(got-want)<0.01f);
+    }
+    assert(AW_FightAsinDeg(1.5f)==90 && AW_FightAsinDeg(-1.5f)==-90);
+}
 int main(void){
+    asin_deg();
+    verdict();foe_in_line();line_flicker();knocked_down();ally_steps_in();
     line_held();line_clock();round_rule();round_follower();
     attack_words();loot_words();all_words();heal_words();heal_pick();turning();swings();decide();counts();lines();
     aim();trace();stance();ready_words();

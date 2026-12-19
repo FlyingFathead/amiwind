@@ -1,0 +1,53 @@
+#% macro 1
+#% what: The Seyda Neen silt strider refuses the ride once taunts have brought his disposition down: Taunt again and again, then the Travel row is refused by his Service Refusal answer
+#% feature: travel
+#% register: SERVICE-REFUSAL-UNCLOTHED-60 PERSUASION-BROKEN-62
+#% todo: TRANSACTIONS-AS-ORIGINAL-75, TRAVEL-FARE-NOT-AS-ORIGINAL-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, waypoint, force-target
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" global -8604.4 -70205.1 831.3 ref 270748 object "darvame hleran"
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# The original's Service Refusal (Morrowind.esm): the catch-all answer a caravaner gets has a disposition of 20 and no
+# other condition, so a provider whose derived disposition is below 20 refuses the service (OpenMW 0.53
+# mwdialogue/dialoguemanagerimp.cpp 595, filter.cpp 218 and 737; ours aw_dial.c AW_DialPickRefusal and aw_dialwin.c
+# service_refused, audit row 20, the same). Every taunt lowers the disposition, a failed one too (aw_dial.c
+# AW_DialPersuade), so after enough of them the Travel row must be refused. Darvame Hleran, reference 270748, at global
+# -8604.4 -70205.1 831.3; the facing and tilt at him are the "dbg pos" lines of the log.
+# THE READING: the "getdisposition" lines before and after the taunts (the second below 20), then the last line of
+# the service step: "Autodialogue: done: FAILED step 1/1 service:travel: WRONG OUTCOME: service:travel refused by the
+# speaker's Service Refusal, INFO entry N" (the harness waits for it). A taunt can also make him attack (his Fight with
+# the distance and disposition terms reaching 100): the window then closes during the taunts, the "ask" step logs it,
+# and the refusal is not reached; that run says nothing about the refusal and is run again.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+boxes
+cmd dbg hud on
+cmd dbg events on dialogue
+wait 2
+mark
+cmd dbg interact ref 270748 walk
+saw 180 interact: done: dialogue opened
+cmd dbg pos
+cmd "darvame hleran"->getdisposition
+saw 5 getdisposition
+shot strider-before-taunts
+topic Persuasion
+wait 2
+ask 12 Taunt
+waitfor screen 10 dialogue
+mark
+cmd "darvame hleran"->getdisposition
+saw 5 getdisposition
+topic Back
+wait 2
+mark
+cmd dbg autodialogue guided service:travel
+saw 120 refused by the speaker's Service Refusal
+shot strider-refused

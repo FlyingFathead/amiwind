@@ -34,6 +34,8 @@ SELF_TOGGLING = {
     'aw_areasounds_cmd': ('aw_arealoop.c', 'else if(!*a)Cvar_SetValue("aw_area_sounds",area_sounds.value?0:1);'),   # SOUND-MARKERS-58
     # dbg all (DEBUG-TEXT-STREAM-SWITCH-73): bare, the other way by the overlays
     'aw_debug_displays': ('aw_hud.c', 'int on=Cmd_Argc()==1?overlays.value==0:switch_word(Cmd_Argv(1)),i;'),
+    # dbg noclip (DBG-NOCLIP-USE-PROMPT-HIDDEN-75): on/off set it, bare turns it (aw_move_rules.c AW_NoclipWanted)
+    'noclip': ('host_cmd.c', 'want = AW_NoclipWanted (Cmd_Argc () > 1 ? Cmd_Argv (1) : NULL, sv_player->v.movetype == MOVETYPE_NOCLIP);'),
 }
 # plain switches whose bare form stays something else, by an earlier decision
 EXCEPTIONS = {

@@ -2529,10 +2529,16 @@ static unsigned char opening_aware(edict_t *victim) {
 }
 static void player_shoot(edict_t *p);                   /* PLAYER-RANGED-SHOT-MISSING-70, with the shots below */
 static void shot_sound(edict_t *e,int weapon,int release);
+/* INVISIBILITY-NEVER-BROKEN-75: an attack's release ends the attacker's Invisibility (OpenMW 0.53 character.cpp 1729,
+ * any actor: a blow, a shot, a pick or probe), and a fighter's cast, magic item and potion as the player's (aw_cast.c
+ * break_invisibility sets it; NULL, as in a fixture: nothing ends). Declared here and where it is set, not in
+ * aw_combat.h (a build stage keys it). */
+void (*aw_combat_invisibility_break)(struct edict_s *actor,const char *cause);
 /* The player's punch reached its hit key: what is in reach takes it. */
 static void player_strike(edict_t *p) {
     edict_t *t,*killed=NULL;slot_t *s;aw_swing_t out;float reach=AW_CombatReach(&aw_combat_settings,&you)*SCALE,gap;
     char id[32];aw_fighter_t sheet;int attack,mapped;
+    if(aw_combat_invisibility_break)aw_combat_invisibility_break(p,"an attack");   /* INVISIBILITY-NEVER-BROKEN-75 */
     you.health=p->v.health;
     /* a bow, crossbow or thrown weapon in the right hand: the swing's hit key is the release of a shot, never a blow
      * (before v0.0.70 the console said the shot was not in this engine: PLAYER-RANGED-SHOT-MISSING-70) */
@@ -2880,6 +2886,7 @@ static int start_cast(slot_t *s,edict_t *p) {
     /* the look (hand glow, cast sound, the orb or egg) starts with the animation and leaves on the release */
     s->cast_look=AW_MagicCastLookStart(NUM_FOR_EDICT(s->e),e[0].effect,range,0);
     set_state(s,S_CAST,r>=0?G_IDLE:G_CAST);s->f.attacking=1;   /* no kit cast (a skeletal creature): its own cast group */
+    if(aw_combat_invisibility_break)aw_combat_invisibility_break(s->e,"a cast");   /* INVISIBILITY-NEVER-BROKEN-75 */
     /* the attack line only for a spell whose first effect is on Target (startAttackIfReady 677-684, canShout); before
      * v0.0.74 a Self or Touch spell had it too */
     if(e[0].range==AW_RANGE_TARGET)voice(s->e,AW_VOICE_SWING);
@@ -4005,6 +4012,7 @@ static int item_try(slot_t *s) {
     s->cast_release=r>=0 && r<3?r:CAST_FALLBACK;s->cast_end=s->cast_release+CAST_TAIL;s->cast_left=0;
     s->cast_look=AW_MagicCastLookStart(NUM_FOR_EDICT(s->e),e0->effect,range,0);
     set_state(s,S_CAST,r>=0?G_IDLE:G_CAST);s->f.attacking=1;s->casting_item=1;
+    if(aw_combat_invisibility_break)aw_combat_invisibility_break(s->e,"a magic item used");   /* INVISIBILITY-NEVER-BROKEN-75 */
     voice(s->e,AW_VOICE_SWING);
     if(readout.value){
         char id[32];
@@ -4055,6 +4063,8 @@ static int potion_drink(slot_t *s,aw_actor_t *a,int best,float top,float other) 
     aw_spell_effect_t e[AW_MADE_EFFECTS];aw_mgef_t m[AW_MADE_EFFECTS];int ne,landed;
     if(AW_ActorRemoveItem(a,s->pot[best].item,1)<1){s->potions_cached=0;return 0;}   /* gone: read again next time */
     s->pot[best].count--;s->potion_sig=record_sig(a);
+    /* INVISIBILITY-NEVER-BROKEN-75: the drink ends its Invisibility, the potion's own effects land after it */
+    if(aw_combat_invisibility_break)aw_combat_invisibility_break(s->e,"a potion drunk");
     ne=potion_effects(s,best,e,m);
     landed=aw_combat_potion_drink?aw_combat_potion_drink(s->e,e,m,ne):-1;
     potion_drinks++;
@@ -4756,6 +4766,8 @@ void AW_CombatPhysics(void) {
         if(s->state==S_SWING){
             if(!s->struck && s->state_time>=s->swing_time*s->swing_hit){   /* this swing's own clock (swing_clock) */
                 s->struck=1;b0=Sys_FloatTime();
+                /* INVISIBILITY-NEVER-BROKEN-75: the release of a fighter's blow or shot */
+                if(aw_combat_invisibility_break)aw_combat_invisibility_break(s->e,"an attack");
                 if(s->shooting){   /* the release: at its target, the player or (ACTOR-SHOTS-ONLY-AT-PLAYER-69) an actor */
                     if(s->target_num){slot_t *v=actor_target(s);if(v)shot_fire(s,v->e);}
                     else if(!you.dead && !((int)p->v.flags&FL_NOTARGET))shot_fire(s,p);

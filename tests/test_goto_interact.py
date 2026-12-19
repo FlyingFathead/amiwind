@@ -44,7 +44,8 @@ def function(text, head, end='\n}\n'):
 class Rules(unittest.TestCase):
     def test_words_reference_aim_walk_and_changes(self):
         native.NativeSourceTests().compile_run(
-            'aga_goto_test.c', [SRC / 'aw_interact_rules.c', SRC / 'aw_listbox_rules.c', SRC / 'mathlib.c'],
+            'aga_goto_test.c', [SRC / 'aw_interact_rules.c', SRC / 'aw_listbox_rules.c', SRC / 'mathlib.c',
+                                SRC / 'aw_pathfind_rules.c'],
             cflags=UBSAN)
 
 
@@ -77,8 +78,8 @@ class PlayersOwnWay(unittest.TestCase):
         wait = function(glue, 'static void tp_frame(edict_t *p){')
         self.assertIn('if(runs==ix.tp_runs || busy || AW_SceneStarting() || cls.signon!=SIGNONS){', wait)
         self.assertEqual(glue.count('ix.teleported=1;'), 1)
-        self.assertIn('return ix.teleported?"teleport-assisted":ix.route==IX_RK_GRID?"waypoint-assisted":"full gameplay";',
-                      glue)
+        self.assertIn('return ix.teleported?"teleport-assisted":ix.fly_debug?"debug-assisted (dbg levitate)":\n'
+                      '           ix.route==IX_RK_GRID || ix.grid_used?"waypoint-assisted":"full gameplay";', glue)
         # dbg tp id counts every run before anything else, and is on its way only while its arrival is wanted
         tpid = uncommented(code('aw_tpplaces.c'))
         command = function(tpid, 'static void tp_id_command(void){')
@@ -87,11 +88,54 @@ class PlayersOwnWay(unittest.TestCase):
                       '    return tpid.active && tpid.stage==TPID_GOING && want.active;\n}', tpid)
         self.assertEqual(tpid.count('tpid_runs++;'), 1)
 
+    def test_the_flight_is_his_own_levitate_the_view_and_the_forward_key(self):
+        # LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: fly moves the player only by his own Levitate: refused unless the move
+        # itself would fly him (aw_move.c levitating: a Levitate effect, levitation allowed by the scripts, not
+        # paralysed), then the view turned and tilted to the leg's point and the forward key held; the Levitate ending
+        # in the air ends the run; a flight on dbg levitate's own effect is marked, never "full gameplay"
+        glue = uncommented(code('aw_interact.c'))
+        keys = function(glue, 'static void fly_keys(edict_t *p,int is_here){')
+        self.assertIn('if(!AW_MoveLevitating(&speed,&why)){\n        fail("refused","the player is not levitating: %s;', keys)
+        self.assertIn('ix.fly_debug=AW_MoveDebugLevitate();', keys)
+        self.assertNotIn('to_teleport', keys)
+        fly = function(glue, 'static void fly_frame(edict_t *p,usercmd_t *cmd){')
+        self.assertIn('AW_InteractView(eye,to,&yaw,&pitch);\n    fly_view(pitch,yaw);\n'
+                      '    cmd->forwardmove=cl_forwardspeed.value;cmd->sidemove=0;cmd->upmove=0;\n}', fly)
+        self.assertIn('V_StopPitchDrift();cl.viewangles[0]=tilt;cl.viewangles[1]=yaw;cl.viewangles[2]=0;',
+                      function(glue, 'static void fly_view(float tilt,float yaw){'))
+        self.assertLess(fly.index('if(!AW_MoveLevitating(&ix.fly_speed,&why)){\n        fail("interrupted","the Levitate '
+                                  'ended in the air'), fly.index('cmd->forwardmove=cl_forwardspeed.value;'))
+        self.assertIn('if(AW_MoveDebugLevitate())ix.fly_debug=1;', fly)
+        self.assertIn('verdict=AW_InteractJudge(&ix.walk,distance,-1,1,realtime,AW_IX_FLY_SECONDS);', fly)
+        plan = function(glue, 'static void fly_plan_frame(edict_t *p,usercmd_t *cmd){')
+        self.assertIn('cmd->forwardmove=cmd->sidemove=cmd->upmove=0;', plan)
+        self.assertIn('if(!(n=AW_InteractFlyRoute(eye,goal,stop,ix.fly_k,legs))){', plan)
+        self.assertIn('if(!AW_InteractFlyTilt(from,legs[i])){', plan)
+        self.assertIn('if((what=box_blocker(p,from,end,&short_by))!=NULL){', plan)
+        # the route's trace is the player's own box, the people and creatures left out (they move)
+        self.assertIn('t=SV_Move(a,p->v.mins,p->v.maxs,b,MOVE_NOMONSTERS,p);',
+                      function(glue, 'static const char *box_blocker(edict_t *p,const float *from,const float *to,'
+                                     'float *short_by){'))
+        # the keys stage hands a flight to fly_keys before the walk; no Shift, no up key, no fly cheat
+        stage = function(glue, 'static void keys_frame(edict_t *p){')
+        self.assertLess(stage.index('if(ix.how==AW_IX_FLY){fly_keys(p,is_here);return;}'), stage.index('start_walk('))
+        for word in ('aw_fly', 'dbg_lev', 'AW_LevitateSet', 'aw_levitate', '+moveup', 'cmd->upmove=cl_'):
+            self.assertNotIn(word, glue, word)
+        # the move's own test: the same function the flight in aw_move.c air runs
+        move = uncommented(code('aw_move.c'))
+        own = function(move, 'int AW_MoveLevitating(float *speed,const char **why) {')
+        self.assertIn('if(levitating(p)){', own)
+        self.assertIn('*speed=AW_MoveCurrentSpeed(&settings,&in,1,0)*AW_MOVE_UNIT_SCALE;', own)
+        self.assertIn('int AW_MoveDebugLevitate(void) {return dbg_lev.on;}', move)
+        self.assertIn('if(levitating(p)){', function(move, 'static int air(float forwardmove,float sidemove,int onground) {'))
+
     def test_the_use_is_the_activate_keys_command_once_the_focus_is_it(self):
         glue = uncommented(code('aw_interact.c'))
         face = function(glue, 'static void face_frame(edict_t *p){')
+        # the use key's own command, in one place (press_use); the face presses it once the focus is the target
         self.assertEqual(glue.count('Cbuf_AddText("+aw_use\\n-aw_use\\n");'), 1)
-        use = face.index('Cbuf_AddText("+aw_use\\n-aw_use\\n");')
+        self.assertIn('static void press_use(void){Cbuf_AddText("+aw_use\\n-aw_use\\n");}', glue)
+        use = face.index('press_use();')
         # the frame's focus first: a being by the use key's own actor pick, a door and an object by the reference the
         # focus holds
         for check in ('focus=AW_SceneFocusKind();', 'actor=focus==AW_FOCUS_ACTOR?AW_ActivateActor(p,cl.viewangles):NULL;',
@@ -329,11 +373,120 @@ class OneReachAndTheDownPlayer(unittest.TestCase):
         frame = function(glue, 'static void ix_frame(usercmd_t *cmd){')
         self.assertLess(frame.index('if(down_hold(cmd))return;'), frame.index('switch(ix.stage){'))
         hold = function(glue, 'static int down_hold(usercmd_t *cmd){')
-        for check in ('if(ix.stage!=IX_WALK && ix.stage!=IX_ROUTE && ix.stage!=IX_FACE && ix.stage!=IX_ORBIT)return 0;',
+        for check in ('if(ix.stage!=IX_WALK && ix.stage!=IX_ROUTE && ix.stage!=IX_FACE && ix.stage!=IX_ORBIT && '
+                      'ix.stage!=IX_FAR &&\n       ix.stage!=IX_DOOR)return 0;',
+                      'if(ix.stage==IX_DOOR)ix.door_at=realtime;',
                       'cmd->forwardmove=cmd->sidemove=cmd->upmove=0;', 'realtime>ix.down_at+IX_DOWN_WAIT',
                       'fail("interrupted",', 'if(ix.stage==IX_FACE){ix.aim_try=0;stage(IX_FACE);return 1;}',
                       'AW_InteractWalkStart(&ix.walk,realtime);'):
             self.assertIn(check, hold, check)
+
+
+class ScriptBoxOverTheWalk(unittest.TestCase):
+    """OPENING-PLAYED-FROM-RESTART-75: on the v0.0.75-dev3 image the opening's hatch walk (map prison, Interior,
+    "Imperial Prison Ship", local 32 54 43, facing S 164, P:0) ended "interrupted" when the script CharGenCustomsDoor
+    (reference 397569) showed its tutorial box; the macro's handler pressed Ok, and nothing walked on. A script's message
+    box now holds a walking stage, its keys let go, until it is answered; the clocks move on by the time held and the
+    stage judges afresh. Every other window, the console, another scene and the player's death interrupt as before
+    (aga_goto_test.c change_checks has the rule)."""
+
+    def test_the_walk_holds_for_a_script_box_and_goes_on(self):
+        glue = uncommented(code('aw_interact.c'))
+        frame = function(glue, 'static void ix_frame(usercmd_t *cmd){')
+        self.assertLess(frame.index('if(down_hold(cmd))return;'), frame.index('if(box_hold(cmd))return;'))
+        self.assertLess(frame.index('if(box_hold(cmd))return;'), frame.index('switch(ix.stage){'))
+        hold = function(glue, 'static int box_hold(usercmd_t *cmd){')
+        for check in ('int walking=ix.stage==IX_WALK || ix.stage==IX_ROUTE || ix.stage==IX_FAR || ix.stage==IX_DOOR || '
+                      'ix.stage==IX_ORBIT;',
+                      'AW_InteractBoxHold(walking,AW_InteractScreen(AW_RemoteScreen()),!strcmp(sv.name,ix.scene),'
+                      '!AW_PlayerDead())',
+                      'cmd->forwardmove=cmd->sidemove=cmd->upmove=0;', 'realtime>ix.box_at+AW_IX_BOX_WAIT',
+                      'fail("interrupted",', 'AW_InteractHold(held);', 'AW_InteractWalkStart(&ix.walk,realtime);'):
+            self.assertIn(check, hold, check)
+        rule = function(uncommented(code('aw_interact_rules.c')), 'int AW_InteractBoxHold(')
+        self.assertIn('screen==AW_IX_SCREEN_MESSAGEBOX', rule)
+        hold_all = function(glue, 'void AW_InteractHold(double seconds){')
+        self.assertIn('&ix.box_at', hold_all)
+        self.assertIn('message box%s waited for', function(glue, 'static void route_words(char *out,int size){'))
+
+
+class HingedDoorInTheWay(unittest.TestCase):
+    """DBG-GOTO-HINGED-DOOR-NAMED-MAP-74: a hinged door that stops the walk is named, never as the map, and opened by the
+    player's own use key when his use gets through it; a locked or trapped one stops the walk by name. On v0.0.75-dev2
+    the walks in Arrille's Tradehouse (map tradehouse, Interior, "Seyda Neen, Arrille's Tradehouse", local -2 -17 112
+    facing S 176, tilt 0; the hinged door 331481, lock 40, its key key_arrile) and in the Samarys Ancestral Tomb (map
+    ri84f3427b6b, Interior, local 78 118 16 facing E 081, tilt 0; the hinged door 167475, not locked) stopped at a room's
+    door and named it the map. Natively: tests/aga_goto_test.c (the rules) and tests/aga_hinged_door_test.c way (the
+    door in the way of a move, on an entity door and on a CHIM placement)."""
+
+    def test_the_stall_asks_the_doors_own_collision_and_names_it(self):
+        glue = uncommented(code('aw_interact.c'))
+        blocker = function(glue, 'static const char *walk_blocker(edict_t *p,const float *to){')
+        door = 'if(door_in_way(p,end,&t,&w)){way_door_words(&w,door,(int)sizeof(door));return door;}'
+        self.assertIn(door, blocker)
+        self.assertLess(blocker.index(door),
+                        blocker.index('if(!e || e==sv.edicts)return "the map (a wall or a fixed shape)";'))
+        way = function(glue, 'static int door_in_way(edict_t *p,const vec3_t end,const trace_t *t,aw_hinged_way_t *w){')
+        self.assertIn('if(!AW_HingedDoorInWay(p->v.origin,p->v.mins,p->v.maxs,end,w))return 0;', way)
+        self.assertIn('return AW_InteractDoorFirst(w->fraction,t->startsolid?0:t->fraction);', way)
+
+    def test_every_stall_meets_the_door_first(self):
+        glue = uncommented(code('aw_interact.c'))
+        for head, to in (('static void route_frame(edict_t *p,usercmd_t *cmd){', 's->at'),
+                         ('static void far_frame(edict_t *p,usercmd_t *cmd){', 'at'),
+                         ('static void walk_frame(edict_t *p,usercmd_t *cmd){', 'ix.aim')):
+            body = function(glue, head)
+            check = 'if(verdict==AW_IX_STALLED && door_next(p,%s))return;' % to
+            self.assertIn(check, body, head)
+            self.assertLess(body.index(check), body.index('what=walk_blocker(p,%s);' % to), head)
+            self.assertLess(body.index(check), body.index('stall_next(p,%s,what)' % to), head)
+        nxt = function(glue, 'static int door_next(edict_t *p,const float *to){')
+        # the target itself is where the walk ends, never a door in its way
+        self.assertIn('if((unsigned long)w.reference==ix.reference || (unsigned long)w.reference==AW_InteractRefOther('
+                      'ix.reference))return 0;', nxt)
+        self.assertIn('next=AW_InteractDoorNext(w.amount,w.dir,w.passes,w.trapped,ix.door_uses);', nxt)
+        self.assertIn('if(stop && ix.how==AW_IX_AUTO)return 0;', nxt)
+        self.assertIn('fail("blocked","a %s door in the way, %ld short of the walk\'s next point: %s",', nxt)
+        self.assertIn('stage(IX_DOOR);', nxt)
+
+    def test_the_door_is_opened_by_the_players_own_use_key_once_the_focus_is_it(self):
+        glue = uncommented(code('aw_interact.c'))
+        frame = function(glue, 'static void door_frame(edict_t *p,usercmd_t *cmd){')
+        use = frame.index('press_use();')
+        for check in ('if(++ix.frames<IX_FACE_FRAMES || realtime<ix.door_at+IX_FACE_SECONDS)return;',
+                      'focus=AW_SceneFocusKind();',
+                      'if(focus==AW_FOCUS_HINGED)AW_HingedDoorAimed(&aimed,NULL,NULL,0,NULL,NULL,NULL);',
+                      'if((unsigned long)aimed!=ix.door_ref){ix.door_k++;ix.frames=0;ix.door_at=realtime;return;}'):
+            self.assertLess(frame.index(check), use, check)
+        # nothing but the keys and the view: no door turned or unlocked by the walker, no teleport, no debug command
+        for word in ('AW_HingedDoorUse', 'AW_HingedDoorActivate', 'aw_object_lock', 'to_teleport', 'Cbuf_AddText',
+                     'dbg '):
+            self.assertNotIn(word, frame, word)
+        self.assertEqual(frame.count('press_use();'), 1)
+        self.assertIn('cmd->forwardmove=-walk_speed();', frame)          # the back key while it holds against him
+        self.assertIn('stage(ix.door_from);', frame)                     # the walk back on, its stall judged afresh
+        self.assertIn('AW_InteractWalkStart(&ix.walk,realtime);', frame)
+        view = function(glue, 'static void door_view(edict_t *p){')
+        self.assertIn('AW_InteractDoorAim(ix.door_k,&turn,&tilt);', view)
+        self.assertIn('cl.viewangles[1]+=turn;cl.viewangles[0]=tilt;', view)
+
+    def test_the_stage_is_listed_dispatched_and_counted(self):
+        glue = uncommented(code('aw_interact.c'))
+        enum = re.search(r'enum \{(IX_OFF,[^}]*)\};', glue).group(1).split(',')
+        words = re.search(r'stage_words\[\]=\{(.*?)\};', glue, re.S).group(1)
+        self.assertEqual(enum[-1], 'IX_DOOR')
+        self.assertEqual(len(re.findall(r'"[^"]*"', words)), len(enum))
+        self.assertIn('case IX_DOOR:door_frame(p,cmd);break;', function(glue, 'static void ix_frame(usercmd_t *cmd){'))
+        self.assertIn('", %d door%s opened on the way"', function(glue, 'static void route_words(char *out,int size){'))
+
+    def test_the_doors_reading_changes_nothing(self):
+        door = uncommented(code('aw_hinged_door.c'))
+        way = function(door, 'int AW_HingedDoorInWay(')
+        for word in ('lock_rule(', 'lock_pass(', 'use_door(', 'AW_UISubtitle', 'aw_object_lock(', 'AW_TrapSpring',
+                     'AW_TrapDisarm', 'play(', 'pose('):
+            self.assertNotIn(word, way, word)
+        self.assertIn('if(k<2 || !clip(d,s,lo,hi,e,&tr))continue;', way)
+        self.assertIn('out->trapped=!(out->locked && out->key_carried);', way)
 
 
 class OneLineEachEnd(unittest.TestCase):
@@ -492,7 +645,9 @@ class ListedAndDocumented(unittest.TestCase):
         doc = (ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8')
         self.assertIn('- [Go to and use](#go-to-and-use)', doc)
         section = ' '.join(doc[doc.index('### Go to and use'):doc.index('## Which interface does what?')].split())
-        for words in ('`dbg goto ID [N] [walk|run|tp|auto] [path]`', '`dbg goto ref REFERENCE', '`full gameplay`',
+        for words in ('`dbg goto ID [N] [walk|run|tp|auto|fly] [path]`', '`dbg goto ref REFERENCE', '`full gameplay`',
+                      '`fly` (since v0.0.75)', 'the player is not levitating', '`debug-assisted (dbg levitate)`',
+                      'the Levitate ended in the air',
                       '`teleport-assisted`', 'waitfor line "interact: done" timeout 120', 'one test of a pointer',
                       '`noorbit`', 'orbit stand', 'crouched', 'sneak key'):
             self.assertIn(words, section, words)
@@ -502,6 +657,202 @@ class ListedAndDocumented(unittest.TestCase):
         for words in ('`notice: TEXT`', '`magic effect on the player`',
                       'interact: done: notice: You have been granted the gift of Erlendr\'s speed.'):
             self.assertIn(words, section, words)
+        # DBG-INTERACT-MOVED-ACTOR-HOME-PLACEMENT-75
+        self.assertIn('A person or creature that a script moved to another place (PositionCell', section)
+        self.assertIn('the run ends with `not reached`, whatever the way, and nothing teleports', section)
+
+
+class StoppedShortInTheUseReach(unittest.TestCase):
+    """LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: on v0.0.75-dev4 the straight walk to the Hall of Wisdom's north canton door
+    (reference 117172, map vivec_city, Exterior, cell 4,-12, local 298 -1358 160, facing SW 219, tilt 0) stopped 36
+    from the door's use box with the doorway in the line, and ended blocked four times, where a player presses the use
+    key. A walk stopped short now asks the use key's own focus from where the player stands, within the use key's own
+    reach for the target (a door's 56, as the use key reaches a door), and uses it from there when that focus is the
+    target; otherwise the stall goes on as before. Natively: tests/aga_goto_test.c stall_use_checks."""
+
+    def test_the_reach_is_the_use_keys_own(self):
+        header = code('aw_interact.h')
+        self.assertIn('#define AW_IX_DOOR_REACH 56.0f', header)
+        self.assertIn('#define AW_IX_TALK_REACH 72.0f', header)
+        # the same numbers as the use key's focus takes them
+        self.assertIn('#define USE_DOOR_REACH 56.0f', code('aw_scene.c'))
+        self.assertIn('#define USE_ACTOR_REACH 72.0f', code('aw_scene.c'))
+        self.assertIn('#define HD_REACH 56.f', code('aw_hinged_door.c'))
+        glue = uncommented(code('aw_interact.c'))
+        self.assertIn('static float use_reach(void){return AW_InteractUseReach(ix.being,ix.kind==AW_TPI_DOOR,'
+                      'AW_ActivateDistance());}', glue)
+        self.assertNotIn('IX_TALK_REACH 72', glue)
+
+    def test_a_stall_asks_the_use_keys_focus_before_going_round(self):
+        glue = uncommented(code('aw_interact.c'))
+        walk = function(glue, 'static void walk_frame(edict_t *p,usercmd_t *cmd){')
+        check = 'if(verdict==AW_IX_STALLED && stall_use(p,eye,distance,blocker?blocker:walk_blocker(p,ix.aim)))return;'
+        self.assertIn(check, walk)
+        self.assertLess(walk.index(check), walk.index('door_next(p,ix.aim)'))
+        self.assertLess(walk.index(check), walk.index('stall_next(p,ix.aim,what)'))
+        self.assertLess(walk.index(check), walk.index('fail("blocked","the straight walk stopped %ld from it'))
+        use = function(glue, 'static int stall_use(edict_t *p,const float *eye,float distance,const char *what){')
+        # beyond the reach nothing is asked; the use key's own focus from where he stands, never the walk's own line
+        self.assertLess(use.index('if(distance>reach)return 0;'), use.index('AW_SceneFocusFrom('))
+        self.assertIn('kind=AW_SceneFocusFrom(p->v.origin,angles,&r,&actor);', use)
+        self.assertIn('AW_InteractView(eye,at,&angles[1],&angles[0]);', use)
+        self.assertIn('AW_InteractAimTry(ix.lo,ix.hi,eye,k,at)', use)
+        self.assertIn('focus=(kind==AW_FOCUS_DOOR || kind==AW_FOCUS_HINGED) && is_it(r);', use)
+        self.assertIn('if(!AW_InteractStallUse(AW_IX_STALLED,distance,reach,focus))return 0;', use)
+        self.assertNotIn('line_blocker', use)
+        self.assertNotIn('press_use', use)    # the face presses the key, once the frame's own focus is it
+        self.assertIn('to_face(p,how);', use)
+        # the done line's route says so
+        route = function(glue, 'static void route_words(char *out,int size){')
+        self.assertIn('if(ix.stall_used)', route)
+        self.assertIn('", the walk stopped %ld from it (in the way: %s) within the use "', route)
+        self.assertIn('"key\'s reach %ld, its focus on it from there",(long)ix.stall_at,ix.stall_what,(long)ix.stall_reach',
+                      route)
+
+    def test_documented(self):
+        doc = ' '.join((ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8').split())
+        self.assertIn('56 for a door, as the use key reaches a door', doc)
+        self.assertIn('within the use key\'s reach R, its focus on it from there', doc)
+
+
+class PlannedToTheDoorsUseBox(unittest.TestCase):
+    """MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: on v0.0.75-dev4 the walk to the door of a yurt in Urshilaku Camp
+    (ex_ashl_door_01, reference 129902) was planned to the door's placed point, the yurt's middle: the grid route ended
+    at the point nearest it, on the far side from the flap, and the straight leg met the yurt's hide 102 from the door's
+    use box (map vf0747, Exterior, cell -4,18, local 326 44 202, facing SE 134, tilt 0); the retries from there walked
+    straight into it. A load door with its use box is planned to that box's middle, so the route ends at the grid point
+    nearest the door itself and the straight rule is judged against it. People, creatures and everything else keep
+    their placed points. Natively: tests/aga_goto_test.c plan_goal_checks."""
+
+    def test_the_plan_takes_a_load_doors_use_box(self):
+        glue = uncommented(code('aw_interact.c'))
+        plan = function(glue, 'static void plan_route(edict_t *p){')
+        rule = ('}else if(AW_InteractPlanGoal(ix.measured && ix.box_from==IX_BOX_DOOR && '
+                '!strcmp(ix.aim_scene,sv.name),goal,\n                                     ix.lo,ix.hi,door)){')
+        self.assertIn(rule, plan)
+        # a person or creature first, as before: its live place; the box only for the others
+        self.assertLess(plan.index('if(ix.being){'), plan.index(rule))
+        self.assertIn('VectorCopy(door,goal);', plan)
+        # in this scene only, before the global goal and the window are taken from it and before the plan
+        self.assertLess(plan.index(rule), plan.index('if(!ix.map[0] && AW_WorldToSource(sv.name,goal,global)){'))
+        self.assertLess(plan.index(rule), plan.index('kind=AW_PathfindPlan('))
+        far = plan[plan.index('if(ix.far){'):plan.index('}else{')]
+        self.assertNotIn('AW_InteractPlanGoal', far)
+        self.assertIn('"%s: path: planned to its use box\'s middle, %ld from its placed point: the door the use key '
+                      'takes"', plan)
+        self.assertEqual(glue.count('AW_InteractPlanGoal('), 1)
+        # the aim was measured before the plan: the keys stage asks it first
+        keys = function(glue, 'static void keys_frame(edict_t *p){')
+        self.assertLess(keys.index('if(!aim_now()){fail("missing reference","is not in this scene now");return;}'),
+                        keys.index('if(ix.path)plan_route(p);'))
+        rules = uncommented(code('aw_interact_rules.c'))
+        goal = function(rules, 'int AW_InteractPlanGoal(')
+        self.assertIn('at[0]=(lo[0]+hi[0])*.5f;at[1]=(lo[1]+hi[1])*.5f;at[2]=lo[2];', goal)
+        self.assertIn('if(!door_box || !lo || !hi || hi[0]<lo[0] || hi[1]<lo[1] || hi[2]<lo[2]){', goal)
+
+    def test_the_native_test_links_the_route_rules(self):
+        test = (ROOT / 'tests' / 'aga_goto_test.c').read_text(encoding='utf-8')
+        self.assertIn('#include "aw_pathfind.h"', test)
+        self.assertIn('    plan_goal_checks();\n', test)
+        self.assertIn("SRC / 'aw_pathfind_rules.c'", (ROOT / 'tests' / 'test_goto_interact.py').read_text(
+            encoding='utf-8'))
+
+    def test_documented(self):
+        doc = ' '.join((ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8').split())
+        self.assertIn('planned to its use box\'s middle, D from its placed point: the door the use key takes', doc)
+        npc = ' '.join((ROOT / 'docs' / 'NPC_PATHFINDING.md').read_text(encoding='utf-8').split())
+        self.assertIn('A load door is planned to by the middle of its use box', npc)
+
+
+class HingedDoorCrosshairPositions(unittest.TestCase):
+    """OPENING-PLAYED-FROM-RESTART-75: on v0.0.75-dev4 dbg interact on the census office's hall door (chargen door hall,
+    reference 172860, a hinged door with no box of its own) faced its placed point, the foot of its hinge, 62 degrees
+    down; the focus there was nothing and the use was refused (map census, Interior, cell "Seyda Neen, Census and
+    Excise Office", local 57 47 64, facing NE 024, tilt 62). The next walk met the same door in its way and the use key
+    took it at the first crosshair position, the view level. The face now tries those positions on such a door before
+    the focus is called another's, and uses it only when the focus is that door. People, creatures, load doors and
+    measured objects keep their own aim points. Natively: tests/aga_goto_test.c hinged_aim_checks."""
+
+    def test_the_face_tries_the_positions_on_a_hinged_door(self):
+        glue = uncommented(code('aw_interact.c'))
+        face = function(glue, 'static void face_frame(edict_t *p){')
+        rule = ('if(!ix.being && ix.hinge_try<AW_InteractHingedTries(ix.kind==AW_TPI_DOOR,ix.measured,hinged_target()) &&'
+                '\n           here(placed) && AW_InteractHingedAim(ix.hinge_try,eye,placed,ix.aim)){'
+                '\n            ix.hinge_try++;stage(IX_FACE);return;')
+        self.assertIn(rule, face)
+        # only while the focus is not it: after the aim points over a measured box, before the orbit and the failures
+        self.assertLess(face.index('if(focus>=0){'), face.index(rule))
+        self.assertLess(face.index('AW_InteractAimTry(ix.lo,ix.hi,eye,ix.aim_try+1,ix.aim)'), face.index(rule))
+        restore = 'if(ix.hinge_try && !ix.measured)here(ix.aim);'
+        self.assertLess(face.index(rule), face.index(restore))
+        self.assertLess(face.index(restore), face.index('if(orbit && orbit_on(p,focus,name))return;'))
+        self.assertLess(face.index(restore), face.index('fail("refused",'))
+        # the use only once the focus is that door, by its row (the same check as before)
+        self.assertIn('else if(focus==AW_FOCUS_HINGED)AW_HingedDoorAimed(&aimed,NULL,NULL,0,NULL,NULL,NULL);', face)
+        self.assertLess(face.index('if(aimed && (aimed==ix.reference || aimed==AW_InteractRefOther(ix.reference)))'
+                                   'focus=-1;'), face.index(rule))
+        # its distance stays its placed point's, in the one measure (reach_of)
+        reach = function(glue, 'static float reach_of(const float *eye){')
+        self.assertIn('return AW_TpReach(eye,!ix.being && ix.hinge_try && here(placed)?placed:ix.aim,ix.half);', reach)
+        self.assertIn('", the crosshair on the door at ":""', face)
+        self.assertIn('ix.hinge_try?hinge_words():""', face)
+        hinged = function(glue, 'static int hinged_target(void){')
+        self.assertIn('if(ix.kind!=AW_TPI_DOOR || !ix.reference)return 0;', hinged)
+        self.assertIn('AW_HingedDoorRow((unsigned)ix.reference)>=0', hinged)
+        # every face starts from its placed point and the first position again
+        to_face = function(glue, 'static void to_face(edict_t *p,const char *how){')
+        self.assertIn('if(ix.hinge_try && !ix.measured)here(ix.aim);', to_face)
+        self.assertIn('ix.aim_try=0;ix.hinge_try=0;ix.backing=0;', to_face)
+        self.assertIn('"position%s on the door tried",ix.hinge_try', function(glue, 'static const char *tried_words(void){'))
+
+    def test_the_rule(self):
+        rules = uncommented(code('aw_interact_rules.c'))
+        tries = function(rules, 'int AW_InteractHingedTries(')
+        self.assertIn('return door && !measured && hinged?AW_IX_WAYDOOR_AIMS:0;', tries)
+        aim = function(rules, 'int AW_InteractHingedAim(')
+        self.assertIn('if(!AW_InteractDoorAim(k,&turn,&tilt))return 0;', aim)
+        self.assertIn('Q_SinCosDeg(yaw+turn,&s,&c);Q_SinCosDeg(tilt,&ts,&tc);', aim)
+        # the 68040's rule: no libm trigonometry in the engine's rules
+        for name in ('sin(', 'cos(', 'tan(', 'atan2(', 'asin(', 'acos('):
+            self.assertNotIn(' ' + name, aim, name)
+            self.assertNotIn('=' + name, aim, name)
+
+    def test_documented(self):
+        doc = ' '.join((ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8').split())
+        self.assertIn('A hinged door that is the target itself and has no box of its own', doc)
+        self.assertIn('the crosshair on the door at position N of 12', doc)
+        self.assertIn('its placed point and N crosshair positions on the door tried', doc)
+
+
+class MovedByAScript(unittest.TestCase):
+    """DBG-INTERACT-MOVED-ACTOR-HOME-PLACEMENT-75: a person or creature a script moved (PositionCell; Caius Cosades'
+    orders put Mehra Milo, placed in the Library of Vivec, into the Ministry of Truth's Holding Cells) is sought where
+    its change row puts it. The rule is aga_goto_test.c moved_checks; here, the command asks it before the run starts,
+    with the row of either form of the reference and the edict of it in the scene in play, and the two ends."""
+
+    def test_the_command_asks_the_change_row_before_the_run_starts(self):
+        glue = uncommented(code('aw_interact.c'))
+        command = function(glue, 'static void command(int use){')
+        for check in ('moved=AW_ActorsMovedPlace((unsigned)ix.reference,&room) ||',
+                      '(other!=ix.reference && AW_ActorsMovedPlace((unsigned)other,&room));',
+                      'if(live_actor(e) && (edict_ref(e)==ix.reference || edict_ref(e)==other))found=e;',
+                      'switch(AW_InteractMovedTarget(ix.being,moved,room,AW_ActorsRoom(),alive)){'):
+            self.assertIn(check, command, check)
+            self.assertLess(command.index(check), command.index('stage(IX_KEYS);'), check)
+        # here: the edict where it stands is the target (its map and point; outdoors the island's), no placement
+        here = command[command.index('case AW_IX_MOVED_HERE:'):command.index('case AW_IX_MOVED_GONE:')]
+        self.assertIn('if(room){Q_snprintf(ix.map,sizeof(ix.map),"%s",sv.name);VectorCopy(found->v.origin,ix.point);}',
+                      here)
+        self.assertIn('else{ix.map[0]=0;VectorCopy(g,ix.point);}', here)
+        self.assertIn('ix.edict=NUM_FOR_EDICT(found);', here)
+        # gone or elsewhere: the run ends before any stage, so neither the walk nor the teleport starts
+        for case, reason in (('case AW_IX_MOVED_GONE:', 'fail("missing reference",'),
+                             ('case AW_IX_MOVED_AWAY:', 'fail("not reached",')):
+            end = command[command.index(case):command.index('default:break;')]
+            self.assertIn(reason, end, case)
+            self.assertIn('return;', end, case)
+        self.assertNotIn('to_teleport', command)
+        self.assertIn('#include "aw_actors.h"', code('aw_interact.c'))
 
 
 if __name__ == '__main__':

@@ -5,7 +5,7 @@
 #% todo: SEEN-IN-PLAY-SWEEP-73
 #% kind: waypoint-assisted
 #% level: A
-#% shortcuts: character-preset, teleport, waypoint, force-target
+#% shortcuts: character-preset, teleport, waypoint
 #% start: map seyda
 #% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10510.8 -71218.2 196.3 object fargoth
 #% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -12296 -70033 444 ref 113973 object ex_common_door_01

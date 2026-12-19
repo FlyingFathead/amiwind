@@ -2,25 +2,44 @@
 #% what: The main quest as segments from the census office to the Dwemer puzzle box: the opening, Hasphat's favor, the box taken in Arkngthand and the journal kept over the waypoint save puzzle_box
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset, teleport, waypoint, force-target, give-items, console-equip
+#% shortcuts: character-preset, waypoint
 #% start: map seyda
 #% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 74.9 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
 #% place: map balmora exterior base cell "-2,-2" region "West Gash Region" local 1305.2 -90.3 141.2 global -15259.1 -12649.1 564.6 ref 32637 object "hlaalu_loaddoor_ 02"
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
-#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" ref 67614 object "hasphat antabolis"
-#% place: map ri273ed45816 interior base cell "Arkngthand, Cells of Hollow Hand" ref 369136 object misc_dwrv_ark_cube00
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local 32.0 -96.0 48.0 ref 57327 object in_hlaalu_loaddoor_01
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local -351.2 -357.6 165.0 global -21884.8 -13718.5 660.0 ref 32809 object "hlaalu_loaddoor_ 02"
+#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" local 140.2 128.0 -91.8 ref 67614 object "hasphat antabolis"
+#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" local 80.0 96.0 0.0 ref 56717 object in_hlaalu_door
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local -568.0 47.0 160.1 global -22752.1 -12099.9 640.4 ref 32815 object "hlaalu_loaddoor_ 02"
+#% place: map bmrazorhole interior base cell "Balmora, The Razor Hole" local 102.4 39.4 -61.4 ref 67598 object "thorek"
+#% place: map bmrazorhole interior base cell "Balmora, The Razor Hole" local 114.7 -14.8 -29.4 ref 56466 object "iron battle axe"
+#% place: map bmrazorhole interior base cell "Balmora, The Razor Hole" local -32.0 -32.0 -32.0 ref 56457 object in_hlaalu_door
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local -350.0 -433.7 160.8 global -21879.8 -14022.9 643.3 ref 41147 object "hlaalu_loaddoor_ 02"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 122.0 -419.0 -181.8 ref 67617 object "sharn gra-muzgob"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -128.0 -96.0 -32.0 ref 41910 object in_hlaalu_loaddoor_01
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 3360.0 -15807.0 3746.0 ref 83130 object door_dwrv_double00
+#% place: map ri0affe0bf72 interior base cell "Arkngthand, Hall of Centrifuge" local -408.0 580.0 176.0 ref 369436 object door_dwrv_load00
+#% place: map ri273ed45816 interior base cell "Arkngthand, Cells of Hollow Hand" local 879.8 694.6 3681.5 ref 369136 object misc_dwrv_ark_cube00
 #% expect: journal A1_1_FindSpymaster = 18; journal A1_2_AntabolisInformant = 7; item misc_dwrv_ark_cube00 = 1; health > 0
 #% budget: 6000
 #% last-pass: v0.0.74-dev5 de107114e 2026-12-15 2026_12_15_v0.0.74-dev5_full-v0.0.74-dev5_de10711
 #% saves: puzzle_box
 #% end
 # DBG-PLAYTHROUGH-73: the chain of quests/main/opening_chain_to_hasphat (its segments called in its order, up to
-# Hasphat Antabolis's favor), then the next rung: seg_arm_axe (stage arm, a declared debug intervention: an axe and
-# Restore Health potions given, the axe equipped and readied, since the first run died bare-handed against the bandits
-# beside the box), seg_ark_box (stage ark, a road of one leg into Arkngthand, Cells of Hollow Hand; stage box, the
+# Hasphat Antabolis's favor), then the next rung. The first run died bare-handed against the bandits beside the box, so
+# the character arms first, as a player does, with the gold carried (87 from the census office and Caius's 200;
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75, up to then given by seg_arm_axe): stage shoproad, two legs walked
+# by seg_walked_door_leg (out of the Fighters Guild, into The Razor Hole, reference 32815); stage axebuy,
+# seg_buy_razor_axe (the iron battle axe off Thorek's shelf, on his Barter page); stage healroad, two legs (out of The
+# Razor Hole, reference 56457, into the Guild of Mages, reference 41147); stage healbuy, seg_buy_mages_heal (a Standard
+# Restore Health potion from Sharn gra-Muzgob's chest); then seg_arm_axe (stage arm, a declared debug intervention:
+# the axe equipped by the console, console-equip, and readied, until the inventory window's Equip has a word),
+# seg_ark_road (stage ark, the road into Arkngthand, Cells of Hollow Hand, walked from the Guild of Mages' door: legs 1 to 4, the
+# Hall of Centrifuge's bandits fought back on the way), seg_ark_box (the road's leg 5 to the box; stage box, the
 # puzzle box taken, journal A1_2_AntabolisInformant 7) and seg_kept_box (stage boxkept, the journal over a quicksave
 # and its load). That quicksave (slot 0 of the run's character) is the waypoint save puzzle_box: a run started from it
 # begins at the box with this state. tools/quest_ladder.py has the chain in QUESTS.
@@ -42,7 +61,14 @@ call quests/main/seg_caius_report
 call quests/main/seg_caius_orders
 call quests/main/seg_kept
 call quests/main/seg_hasphat_favor
+call quests/main/seg_walked_door_leg shoproad 1 2 56717 balmora "the door out of the Balmora Fighters Guild, reference 56717" r2-guild-out
+call quests/main/seg_walked_door_leg shoproad 2 2 32815 bmrazorhole "the door of The Razor Hole, reference 32815, cell -3,-2" r2-razor-in
+call quests/main/seg_buy_razor_axe
+call quests/main/seg_walked_door_leg healroad 1 2 56457 balmora "the door out of The Razor Hole, reference 56457" r2-razor-out
+call quests/main/seg_walked_door_leg healroad 2 2 41147 bmmages "the door of the Balmora Guild of Mages, reference 41147, cell -3,-2" r2-mages-in
+call quests/main/seg_buy_mages_heal
 call quests/main/seg_arm_axe
+call quests/main/seg_ark_road
 call quests/main/seg_ark_box
 call quests/main/seg_kept_box
 call quests/main/seg_end

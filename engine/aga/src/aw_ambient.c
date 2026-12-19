@@ -541,8 +541,13 @@ int32_t AW_MwscriptQuestIndex(int i);   /* aw_mwhost.c: a journal topic's index 
 static void follow_think(slot_t *s,float dt);
 static void escort_think(slot_t *s,float dt);
 /* Saved AI packages (v0.0.57, SAVEGAME-COMPLETE-57): a loaded game's travel and follow packages, waiting until their
- * actor is in the map (applied at the once-a-second scan). */
-#define SAVED_PACKAGES 64
+ * actor is in the map (applied at the once-a-second scan). SAVE-PACKAGES-LOAD-READS-64-75 (v0.0.75): as many as the
+ * saved block can hold (its one-byte count), so a load reads every package a save writes; before, a load read 64 while
+ * a save wrote every travel, follow and escort package of the 128 slots and the waiting ones, and a block of more was
+ * refused whole (none kept). The save writes the window's packages first (128 at most: they always fit), then the
+ * waiting ones; a waiting one past the limit is left out, named on the console and counted (dbg save status, dbg
+ * savecheck's packages part). */
+#define SAVED_PACKAGES 255
 typedef struct {float ref,follow_ref,hours,to[3];unsigned char travel,final,ended,idle[8];long place;} saved_pkg_t;
 static saved_pkg_t pend[SAVED_PACKAGES];static int npend;
 static void apply_saved_packages(edict_t *p);
@@ -2164,27 +2169,44 @@ int AW_AmbientTravel(edict_t *e,const float to[3]) {
 #define SAVED_PKG_BYTES_V1 26
 static unsigned char *putf32(unsigned char *p,float f){unsigned int v;memcpy(&v,&f,4);p[0]=(unsigned char)(v>>24);p[1]=(unsigned char)(v>>16);p[2]=(unsigned char)(v>>8);p[3]=(unsigned char)v;return p+4;}
 static float getf32(const unsigned char *p){unsigned int v=((unsigned int)p[0]<<24)|((unsigned int)p[1]<<16)|((unsigned int)p[2]<<8)|p[3];float f;memcpy(&f,&v,4);return f;}
+static const char *const pkg_kinds[7]={"?","travel","ended","follow","follow","escort","wander"};
+static int pkg_written,pkg_left;   /* the last save's packages: written, left out (dbg save status) */
+/* package I of the window (I < SLOTS) or of the waiting list (after them) into *K, as a save keeps it; 0 none there (an
+ * empty slot, one without a package, a waiting one its actor's slot holds now, one that cannot be found again) */
+static int package_at(int i,saved_pkg_t *k) {
+    if(i<SLOTS){
+        slot_t *s=&slots[i];
+        if(!s->e || (!s->travel && !s->scripted))return 0;
+        keep_package(s,k);
+    }else{
+        /* not applied yet: kept for the next save (a follower that went through a door is both until it arrives) */
+        int j;*k=pend[i-SLOTS];
+        for(j=0;j<SLOTS && !(slots[j].e && (slots[j].travel || slots[j].scripted) && slots[j].ref==k->ref);j++);
+        if(j<SLOTS)return 0;
+    }
+    return k->ref && !(k->travel>=3 && k->travel<=5 && !k->follow_ref);
+}
 int AW_AmbientPackagesExport(unsigned char *out,int capacity) {
     int i,n=0,pass,left=0;unsigned char *p=out+6;
     if(capacity<6)return -1;
-    /* the travel, follow and escort packages first, then the scripts' Wanders while the load still takes them (it reads
-     * at most SAVED_PACKAGES): a Wander never pushes a package out */
-    for(pass=0;pass<2;pass++)for(i=0;i<SLOTS+npend;i++){
+    /* the window's packages first (its travel, follow and escort packages, then its Wanders), then the waiting ones the
+     * same way: the window's 128 always fit; a waiting one past SAVED_PACKAGES is left out and named */
+    for(pass=0;pass<4;pass++)for(i=pass<2?0:SLOTS;i<(pass<2?SLOTS:SLOTS+npend);i++){
         saved_pkg_t k;
-        if(i<SLOTS){
-            slot_t *s=&slots[i];
-            if(!s->e || (!s->travel && !s->scripted))continue;
-            keep_package(s,&k);
-        }else{
-            /* not applied yet: kept for the next save (a follower that went through a door is both until it arrives) */
-            int j;k=pend[i-SLOTS];
-            for(j=0;j<SLOTS && !(slots[j].e && (slots[j].travel || slots[j].scripted) && slots[j].ref==k.ref);j++);
-            if(j<SLOTS)continue;
+        if(!package_at(i,&k) || (k.travel==6)!=(pass&1))continue;
+        if(n>=SAVED_PACKAGES){
+            char with[48]="";
+            left++;
+            if(k.travel>=3 && k.travel<=5){
+                if(k.follow_ref<0)snprintf(with,sizeof(with)," (%s the player)",k.travel==5?"escorting":"following");
+                else snprintf(with,sizeof(with)," (%s reference %.0f)",k.travel==5?"escorting":"following",k.follow_ref);
+            }
+            Con_Printf("Saved AI packages: the %s package of reference %.0f%s left out of the save, %s; the save keeps at "
+                       "most %d\n",pkg_kinds[k.travel<=6?k.travel:0],k.ref,with,i<SLOTS?"in the window":"waiting for its "
+                       "actor",SAVED_PACKAGES);
+            continue;
         }
-        if((k.travel==6)!=(pass==1))continue;
-        if(!k.ref || (k.travel>=3 && k.travel<=5 && !k.follow_ref))continue;
-        if(k.travel==6 && n>=SAVED_PACKAGES){left++;continue;}
-        if(p+SAVED_PKG_BYTES>out+capacity || n==255)return -1;
+        if(p+SAVED_PKG_BYTES>out+capacity)return -1;
         p=putf32(p,k.ref);*p++=k.travel;*p++=k.final;p=putf32(p,k.to[0]);p=putf32(p,k.to[1]);p=putf32(p,k.to[2]);
         p=putf32(p,k.follow_ref);p=putf32(p,k.hours);
         {unsigned long v=(unsigned long)k.place;p[0]=(unsigned char)(v>>24);p[1]=(unsigned char)(v>>16);
@@ -2193,9 +2215,43 @@ int AW_AmbientPackagesExport(unsigned char *out,int capacity) {
         memcpy(p,k.idle,8);p+=8;
         n++;
     }
-    if(left)Con_DPrintf("Ambient: %d scripts' Wanders left out of the save (at most %d packages are kept)\n",left,SAVED_PACKAGES);
+    if(left)Con_Printf("Saved AI packages: %d written, %d left out (the save keeps at most %d)\n",n,left,SAVED_PACKAGES);
+    pkg_written=n;pkg_left=left;
     memcpy(out,"AWPK",4);out[4]=4;out[5]=(unsigned char)n;
     return 6+SAVED_PKG_BYTES*n;
+}
+/* declared here and in their callers (aw_save.c, aw_savecmd.c), not in aw_ambient.h: the builder's own tools read that
+ * header, and a change there could re-key what they make */
+int AW_AmbientPackagesLast(int *left);
+int AW_AmbientPackagesHere(uint32_t **list,int *window,int *waiting);
+/* the last save's packages: written (the return), left out (*LEFT) */
+int AW_AmbientPackagesLast(int *left) {if(left)*left=pkg_left;return pkg_written;}
+static int package_order(const void *a,const void *b) {
+    const uint32_t *x=(const uint32_t *)a,*y=(const uint32_t *)b;int i;
+    for(i=0;i<3;i++)if(x[i]!=y[i])return x[i]<y[i]?-1:1;
+    return 0;
+}
+/* dbg savecheck's packages part: every package a save would keep now, the window's and the waiting ones (none left
+ * out), as (reference, kind, the followed or escorted reference) sorted; the kind 1 a travel (ended or not), 3 a follow
+ * (started or not), 5 an escort, 6 a Wander, so a travel that arrives or a follow that starts is the same package. *LIST
+ * from the heap (the caller frees it; NULL when none); *WINDOW and *WAITING how many are where; -1 no memory. */
+int AW_AmbientPackagesHere(uint32_t **list,int *window,int *waiting) {
+    int i,n=0;uint32_t *got;
+    *list=NULL;*window=*waiting=0;
+    if(!(got=(uint32_t *)AW_TryMalloc(sizeof(uint32_t)*3UL*(unsigned long)(SLOTS+SAVED_PACKAGES))))return -1;
+    for(i=0;i<SLOTS+npend;i++){
+        saved_pkg_t k;
+        if(!package_at(i,&k))continue;
+        got[3*n]=(uint32_t)k.ref;
+        got[3*n+1]=k.travel==2?1U:k.travel==4?3U:(uint32_t)k.travel;
+        got[3*n+2]=k.travel>=3 && k.travel<=5?(uint32_t)(int32_t)k.follow_ref:0U;
+        n++;
+        if(i<SLOTS)(*window)++;else (*waiting)++;
+    }
+    if(!n){free(got);return 0;}
+    qsort(got,(size_t)n,sizeof(uint32_t)*3,package_order);
+    *list=got;
+    return n;
 }
 int AW_AmbientPackagesImport(const unsigned char *data,int bytes) {
     int i,n,size;

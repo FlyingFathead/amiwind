@@ -63,6 +63,7 @@ probe bread_left player->getitemcount ingred_bread_01
 expect bread_left == 0
 
 step 4 the Alchemy window from the mortar: the use key on it in Misc
+rec a-alchemy-window
 key Tab
 key Tab
 wait 2
@@ -154,6 +155,7 @@ expect tonic_three == 3
 expect marsh_used == 0
 expect wick_used == 0
 shot a9-made-three
+recstop
 key Escape
 wait 2
 
@@ -224,6 +226,7 @@ waitfor screen 60 game
 boxes
 
 step 11 loaded in a new session: both named kinds carried with their counts, listed in Potions by their names
+rec b-alchemy-loaded
 state map
 state local
 probe tonic_loaded player->getitemcount aw_made_0
@@ -268,3 +271,4 @@ probe tonic_drunk player->getitemcount aw_made_0
 expect healed > hurt
 expect tonic_drunk == 2
 shot b3-drunk
+recstop

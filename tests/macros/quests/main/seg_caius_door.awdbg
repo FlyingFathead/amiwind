@@ -2,10 +2,10 @@
 #% what: The last leg of the road: the door of the house of Caius Cosades in Balmora used, and his house loaded
 #% feature: quest-main
 #% register: none
-#% todo: MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map balmora exterior base cell "-2,-2" region "West Gash Region" local 1305.2 -90.3 141.2 global -15259.1 -12649.1 564.6 ref 32637 object "hlaalu_loaddoor_ 02"
 #% expect: loaded; map bmcaius
@@ -23,7 +23,7 @@ if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg interact ref 32637 auto path
+dbg interact ref 32637 walk path
 waitfor line "interact: done" timeout 600
 sleep 1
 waitfor loaded timeout 300

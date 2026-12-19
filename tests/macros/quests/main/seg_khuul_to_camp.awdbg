@@ -1,0 +1,37 @@
+#% macro 1
+#% what: From Khuul east along the northern coast to the Urshilaku camp, run over the open world's map borders, and into Zabamund's yurt by its door
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vf0267 exterior base cell "-9,16" region "West Gash Region" global -65872.7 135522.3 1102.0 object "the ride's arrival at Khuul"
+#% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" global -27739.7 149349.3 796.2 ref 124319 object ex_ashl_door_02
+#% expect: map ri46df5625c0; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's rung 15 (Morrowind.esm, quest A2_1_MeetSulMatuul): stage zabamund,
+# legs 1 and 2 of 3, never a teleport (up to v0.0.74 one teleported leg from Balmora). Leg 1 runs (the run key) from
+# Khuul's silt strider (cell -9,16, map vf0267) east to the door of Zabamund's yurt (reference 124319, ex_ashl_door_02,
+# at -27739.7 149349.3 796.2 of cell -4,18, map vf0747), about 41000 units of the master, over the open world's map
+# borders by the game's own handoff (each cell of the way is a map of its own in the v0.0.75-dev2 build: vf0267,
+# vf0374, vf0481, vf0574, vf0662, vf0666, vf0747); its done line names the borders walked over. Only Khuul's cells and
+# the camp's (-5,18 and -4,18) have path grids; the cells between have none and are crossed straight toward the door.
+# The master's land under that line (LAND heights) stays above the water and rises over a ridge in cells -7,17 and
+# -6,17 to about 3000 units, with some 50-degree stretches: NOT CHECKED in play; a ridge the run cannot climb stops it
+# there by name, never a teleport. Leg 2 uses the door (to Zabamund's yurt at 12.1 336.2 -148.8, local 3.0 84.1 -37.2),
+# ending by its scene; leg 3, Zabamund himself, heads quests/main/seg_zabamund_tribute.
+echo ladder zabamund: leg 1 of 3, from Khuul east to the Urshilaku camp and Zabamund's yurt door, reference 124319, cell -4,18
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 124319 run path
+waitfor line "goto: done" timeout 2400
+end
+call quests/main/seg_door_leg zabamund 2 3 124319 ri46df5625c0 "Zabamund's yurt's door used, reference 124319"
+assert health > 0

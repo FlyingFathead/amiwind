@@ -36,6 +36,9 @@
 # drawn; it was below the frame's edge at pitch 40): whether the hand and the light are drawn, and where, is the grip
 # number's job; the stills (down, steep and in photo mode) are there to look at. It starts where
 # tests/lookbook/prelude.txt leaves the player (Hors at Seyda Neen, first person).
+# The page's clip for the gallery (a check seen in play is shown by its stills and a clip):
+# tools/engine_smoke.py records it from here to recstop, into shots/lookbook-held-light-in-hand.mp4.
+rec lookbook-held-light-in-hand
 key f
 wait 3
 # the debug torch
@@ -151,3 +154,4 @@ expect candle_gap_third <= 2.5
 expect candle_gap_first <= candle_gap_third+0.5
 cmd aw_camera first
 wait 2
+recstop

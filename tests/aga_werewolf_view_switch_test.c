@@ -105,6 +105,8 @@ void Cache_Pin(cache_user_t *c,int on){
     if(!on && blocks[i].pinned)aw_cache_pinned_bytes-=MODEL_BYTES;
     blocks[i].pinned=on!=0;
 }
+/* zone.c Cache_Pinned: model.c Mod_ClearAll frees every alias model whose block is not pinned (AREA-CHANGE-MEMORY-64) */
+int Cache_Pinned(cache_user_t *c){return c->data && blocks[block_of(c->data)].pinned;}
 
 /* ---- the four tables: the player's body and arms, the werewolf's body and arms ---- */
 static aw_skel_table_t table_1st,table_body,table_w,table_w1;

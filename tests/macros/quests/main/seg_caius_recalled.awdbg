@@ -2,10 +2,10 @@
 #% what: Back to Caius Cosades after the cure: recalled to the Imperial City, he makes the player Operative, gives gold, his clothes and ring, and his last orders: Mehra Milo and the lost prophecies
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
 #% expect: journal A2_4_MiloGone = 1; journal A2_4_MiloCaiusGone = 5; health > 0
@@ -13,8 +13,10 @@
 #% last-pass: unrecorded
 #% end
 # DBG-PLAYTHROUGH-73, the main quest's rung 27 (Morrowind.esm, quests A2_4_MiloCaiusGone and A2_4_MiloGone). Stage
-# caiusback: one leg from the Hall of Fyr at Tel Fyr to Caius Cosades (reference 67647) in Balmora, another map: the
-# teleport fallback, declared (the boat and the silt strider are the played way once travel can be ridden by a script).
+# caiusback, leg 3 of 3: the walk over the house's path grid to Caius Cosades (reference 67647); the way there from the
+# Hall of Fyr at Tel Fyr (down from Divayth Fyr's floor, out of the tower, a swim back over Zafirbel Bay to Wolverine
+# Hall, the Mages Guild's guide to Balmora, out of the guild, Caius's door) is the rung's own calls
+# (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75; up to v0.0.74 one teleported leg).
 # Stage operative: with A2_3_CorprusCure at 50 his greeting is Greeting 5 INFO 22194207702261424617 (recalled to the
 # Imperial City; it names the promotion to Operative and his final orders), so the promotion is asked by its link:
 # INFO 2114127706259639893 (A2_3_CorprusCure 50 or more: Player->AddItem Gold_001 750, Caius_pants, caius_shirt and
@@ -22,25 +24,14 @@
 # from the topic list: INFO 256041812384511341 (A2_3_CorprusCure 50 or more: Journal A2_4_MiloGone 1, PCRaiseRank to
 # Operative, rank 5 of the Blades, bk_notetoamaya enabled, Mehra Milo's disposition up 20 and she is moved to the
 # Ministry of Truth's holding cells).
-echo ladder caiusback: leg 1 of 1, Caius Cosades in his house in Balmora, reference 67647
-dbg logtofile r27-caiusback
-until line "goto: done: reached" tries 4
-if hostile
-dbg fightallhostiles once
-waitfor line "killed, " timeout 300
-end
-dbg goto ref 67647 auto path
-waitfor line "goto: done" timeout 600
-end
-waitfor loaded timeout 300
-dbg screenshot arrived
+call quests/main/seg_logged_walk_leg caiusback 3 3 67647 "Caius Cosades in his house in Balmora, reference 67647" r27-caiusback-leg3
 echo ladder operative: Caius recalled to the Imperial City, the promotion to Operative, his gold, clothes and ring
 dbg logtofile r27-operative
 waitfor alive "caius cosades" timeout 30
 assert map bmcaius
 assert journal A2_3_CorprusCure = 50
 assert journal A2_4_MiloGone = 0
-dbg interact ref 67647 auto path
+dbg interact ref 67647 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg screenshot talk-opened

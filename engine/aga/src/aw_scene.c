@@ -24,10 +24,13 @@
 #include "aw_travel.h"
 #include "aw_glut.h"
 #include "aw_clock.h"
+#include "aw_rest.h"       /* a paid ride's hours slept (AW_RestPass, TRANSACTIONS-AS-ORIGINAL-75) */
+#include "aw_dial.h"       /* the fare into the provider's gold (AW_MwscriptMerchantPaid, TRANSACTIONS-AS-ORIGINAL-75) */
 #include "aw_tryalloc.h"
 #include "aw_listbox.h"
 #include "aw_activate.h"
 #include "aw_security.h"
+#include "aw_textdef.h"     /* AW_TextUsePrompt: the prompts name the bound use key (PROMPT-KEYS-BOUND-75) */
 #include "aw_actors.h"     /* AW_CombatSlotState: a body's use box (FOCUS-NPC-OVERRIDES-ITEM-62) */
 #include "aw_actor_clip.h" /* a creature's own aim box (CREATURE-RACER-BODY-ABOVE-POSITION-69) */
 #include "aw_move.h"       /* the drawn eye while sneaking (DBG-INTERACT-PLACE-POINT-CROUCH-74) */
@@ -297,6 +300,9 @@ static cvar_t target_style={"aw_target_name_style","1",true};
  * (doors, actors, items, containers, plants, activators) only below the viewport, on the right, never a
  * box over the view; 0 = Morrowind: also the original's framed box over the view, sized from its text. */
 static cvar_t name_labels={"aw_name_labels","1",true};
+/* DBG-NOCLIP-USE-PROMPT-HIDDEN-75: dbg noclip use on|off, the use line (the aimed thing's name and its action line) in
+ * noclip; 0 by default, the debug flight's own look (no use line); not saved (AW_SceneDraw, AW_UseLineShown) */
+static cvar_t noclip_use={"aw_noclip_use","0"};
 int AW_SceneUIOption(int option,int change) {
     cvar_t *c=option==0?&target_names:option==1?&target_style:option==3?&name_labels:&label_style;int value;
     value=option==0||option==3?(c->value!=0):(int)c->value;
@@ -1595,7 +1601,9 @@ static const char *travel_names[]={"Balmora","Gnisis","Suran","Vivec","Cancel"};
 static const char *travel_message;
 /* The town table names each town's strider (travel_npc) and where it goes:
  * Seyda's Darvame Hleran to Balmora's arrival, Balmora's Selvil Sareloth
- * back to Seyda through Balmora's return point. */
+ * back to Seyda through Balmora's return point. Since v0.0.75 only for a
+ * strider with no row in the travel services' table below
+ * (BALMORA-STRIDER-TOWN-TABLE-ONLY-75, travel_town_ride). */
 /* The travel services of the game data (TRAVEL-SERVICES-CHIM-51; aw_travel.h): id1/travel.txt, read once; the rows of
  * the provider in front of the player are looked up by its record id (aw_source_id) and kept until another actor is
  * aimed at. travel_services: 1 while the open menu is such a provider's (else the town table's ride above). */
@@ -1632,22 +1640,30 @@ static int travel_by_talk(void) {
     edict_t *e=travel_target();
     return e && AW_GlutNpcOf(e)>=0;
 }
-int AW_SceneTravelOffers(edict_t *e) {
+/* BALMORA-STRIDER-TOWN-TABLE-ONLY-75: 1 when E is this town's strider of the town table (aw_town_table.h travel_npc).
+ * Which ride a caravaner offers: its own travel record first (its destinations in travel.txt, with the record's prices
+ * and hours), as every provider's in OpenMW (apps/openmw/mwgui/travelwindow.cpp: the actor's own transport list); the
+ * town table's two-town ride stays only for a strider with no row in that table (an image without travel.txt). Before
+ * v0.0.75 the town table was asked first, so Seyda Neen's and Balmora's striders never offered their own destinations. */
+static int travel_town_ride(const edict_t *e) {
     const aw_town_t *town=AW_Town(AW_TownFind(sv.name));
+    return town && town->travel_npc[0] && !strcmp(pr_strings+e->v.netname,town->travel_npc);
+}
+int AW_SceneTravelOffers(edict_t *e) {
     if(!e)return 0;
-    if(town && town->travel_npc[0] && !strcmp(pr_strings+e->v.netname,town->travel_npc))return 1;
-    return travel_service(e);
+    if(travel_service(e))return 1;   /* its own travel record first (BALMORA-STRIDER-TOWN-TABLE-ONLY-75) */
+    return travel_town_ride(e);
 }
 void AW_SceneTravelWith(edict_t *e) {travel_pending=e;}
 static edict_t *travel_target(void) {
-    edict_t *e;const aw_town_t *town=AW_Town(AW_TownFind(sv.name));
+    edict_t *e;
     if(key_dest!=key_game || AW_StoryRestricted())return NULL;
     e=travel_from?travel_from:npc_target();if(!e){travel_rows_for=NULL;return NULL;}
     /* a caravaner in a fight (or dead) offers no ride: the talk rule (aw_talk.c), for the town table's ride and the
      * travel services alike */
     if(aw_can_talk && !aw_can_talk(e))return NULL;
-    if(town && town->travel_npc[0] && !strcmp(pr_strings+e->v.netname,town->travel_npc))return e;
-    if(travel_service(e))return e;
+    if(travel_service(e))return e;   /* its own travel record first (BALMORA-STRIDER-TOWN-TABLE-ONLY-75) */
+    if(travel_town_ride(e))return e;   /* the town table's ride: a strider with no row of its own */
     return NULL;
 }
 static int travel_built(const char *map,void *ctx) {(void)ctx;return map_valid(map) && AW_SceneTargetBuilt(map);}
@@ -1655,8 +1671,8 @@ static int travel_use(void) {
     edict_t *e=travel_target();int i;float local[3],source[3],*player=NULL;
     if(!e)return 0;
     travel_town=AW_TownFind(sv.name);
-    if(travel_town>=0 && AW_Town(travel_town)->travel_npc[0] &&
-       !strcmp(pr_strings+e->v.netname,AW_Town(travel_town)->travel_npc)){
+    /* the town table's ride only for a strider with no row of its own (BALMORA-STRIDER-TOWN-TABLE-ONLY-75) */
+    if(!travel_service(e) && travel_town_ride(e)){
         travel_services=0;
         travel_return=AW_Town(travel_town)->travel_return;
         travel_count=travel_return?2:5;
@@ -1670,7 +1686,20 @@ static int travel_use(void) {
             if(left)Con_Printf("Travel: %d destination(s) not in this build left out (first: %s).\n",left,skipped);
             if(!travel_rows.count){travel_rows_for=NULL;AW_UISubtitle("","No destination of this ride is in this build.",3);return 1;}
         }
-        for(i=0;i<travel_rows.count;i++)AW_TravelCost(&travel_rows,i,player,&travel_price[i],&travel_hours[i]);
+        {   /* TRANSACTIONS-AS-ORIGINAL-75 (OpenMW travelwindow.cpp addDestination, lines 59-83): the distance's price,
+             * the fare for the followers who come along (the ones the ride's load carries: aw_mwscript_followers, as
+             * load_scene's aw_scene_followers takes them), then the provider's barter offer at the disposition of the
+             * conversation that chose Travel (aw_dialwin.c AW_DialTravelOffers: the persuasion's change for the talk
+             * in it). Before, the price was the distance's alone: companions rode free and an Admire changed nothing. */
+            edict_t *company[8];int followers=aw_mwscript_followers?aw_mwscript_followers(svs.clients[0].edict,company,8):0;
+            for(i=0;i<travel_rows.count;i++){
+                AW_TravelCost(&travel_rows,i,player,&travel_price[i],&travel_hours[i]);
+                travel_price[i]=AW_TravelFare(travel_price[i],followers);
+            }
+            if(!AW_DialTravelOffers(e,travel_price,travel_rows.count))
+                Con_Printf("Travel: no conversation chose Travel: the fares without the barter offer.\n");
+            Con_Printf("Travel: %d follower(s) along; fare of row 1: %d gold.\n",followers,travel_rows.count?travel_price[0]:0);
+        }
         travel_services=1;travel_count=travel_rows.count+1;
     }
     travel_open=1;travel_choice=0;travel_message=NULL;
@@ -1692,7 +1721,16 @@ static void travel_ride(int i) {
     copy_name(r.label,sizeof(r.label),row->label);
     if(precheck_refused(&r,"travel")){travel_open=0;key_dest=key_game;return;}
     if(!AW_ItemAdd(&aw_state,"gold_001",-travel_price[i])){travel_message="You do not have enough gold.";prechecked[0]=0;return;}
-    if(travel_hours[i]>0)AW_ClockAdvance((travel_hours[i]>720?720:travel_hours[i])*3600000);
+    if(travel_rows_for){   /* TRANSACTIONS-AS-ORIGINAL-75: the fare into the provider's gold (travelwindow.cpp 197) */
+        eval_t *id=GetEdictFieldValue((edict_t *)travel_rows_for,"aw_source_id"),*ref=GetEdictFieldValue((edict_t *)travel_rows_for,"aw_ref");
+        if(id && id->string && !AW_MwscriptMerchantPaid(pr_strings+id->string,ref?(unsigned long)ref->_float:0,travel_price[i]))
+            Con_Printf("Travel: no memory to keep the provider's gold.\n");
+    }
+    /* TRANSACTIONS-AS-ORIGINAL-75 (TRAINING-TRAVEL-HOURS-NO-REST-75): the ride's hours are slept, as OpenMW's
+     * travelwindow.cpp lines 213-214 (MechanicsManager::rest(hours, true), then the clock): health, magicka and
+     * fatigue come back and the timed effects run, hour by hour (aw_wait.c AW_RestPass, the jail's rest). Before, only
+     * the clock moved. */
+    if(travel_hours[i]>0)AW_RestPass(travel_hours[i]>720?720:travel_hours[i],1);
     travel_open=0;key_dest=key_game;region_crossing=0;door_ready=0;door_close=0;via("travel",0);load_scene(&r,0);
 }
 int AW_TravelKey(int key) {
@@ -1856,6 +1894,10 @@ int (*aw_corpse_use)(void);
 /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (aw_crime.c): 1 = refused to the player in werewolf form, the game's line shown.
  * Declared here and by its maker, not in a header a stage keys. */
 int AW_CrimeWerewolfRefuse(const char *what);
+/* INVISIBILITY-NEVER-BROKEN-75 (gamerules75): the player's activation ends his Invisibility (aw_cast.c
+ * break_invisibility sets it; NULL, as in a fixture: nothing ends). Declared here and where it is set, not in a header
+ * a stage keys. */
+void (*aw_scene_invisibility_break)(struct edict_s *actor,const char *cause);
 static int use_link(int i,int far);
 int AW_SceneUse(void) {
     int i,kind;
@@ -1865,6 +1907,16 @@ int AW_SceneUse(void) {
     /* HUD-TEXTS-OVERLAP-67: E acts on the frame's one focus, the thing the title and the action line show: a person
      * (his body, his ride, else QC's talk after this returns 0), an item or plant, a load door, a hinged door */
     kind=focus_kind();
+    /* INVISIBILITY-NEVER-BROKEN-75 (gamerules75): an activation ends the player's Invisibility, whatever it then does (a
+     * door, locked or not; a container; a person talked to, a body searched, a ride; an activator; an item or a plant;
+     * a script that takes the use; a werewolf's refusal); E with nothing aimed at does not (OpenMW 0.53
+     * activationhandlers.lua 46 removes it before every standard activation, player.cpp 188-206 only with a focus
+     * object; read, not copied) */
+    if(kind!=AW_FOCUS_NONE){
+        const char *act=kind==AW_FOCUS_ACTOR?"a person or creature activated":kind==AW_FOCUS_THING?"an object activated":
+                        "a door used";
+        if(aw_scene_invisibility_break)aw_scene_invisibility_break(NULL,act);
+    }
     if(aw_corpse_use && aw_corpse_use())return 1;    /* CORPSE-LOOT-60: a dead actor's body opens its inventory */
     if(!travel_by_talk() && travel_use())return 1;
     /* PRISON-SHIP-ITEMS-TAKEABLE-65: a plant is a container too (OpenMW 0.53 Container::activate refuses its harvest
@@ -1885,6 +1937,7 @@ int AW_SceneUse(void) {
     if(aw_scene_intercept && aw_scene_intercept(links[i].reference))return 1;
     return use_link(i,AW_UseAtRange(door_aim,USE_DOOR_REACH));   /* TELEKINESIS-EFFECT-73: at range */
 }
+static int script_use;   /* LOCK-TRAP-PROMPT-WORDS-75: the load door's use of this moment is a script's Activate */
 /* A script's Activate on a load door of this map (aw_mwhost.c): the door's own use, as if the player used it. 0 when
  * REFERENCE is no door here. The row is the one the script names, never another door of the same doorway; its state
  * is not asked, as OpenMW 0.51 does not (mwscript/miscextensions.cpp OpActivate, InterpreterContext::executeActivation:
@@ -1894,8 +1947,12 @@ int AW_SceneActivate(unsigned reference) {
     if(AW_PlayerDead() || pending || door_ready || recall_ready)return 0;
     /* the table of the frame the player stands in, not the one read last (DOOR-BANK-STREAMED-FRAME-51) */
     read_links_for(door_scene());
-    for(i=0;i<count;i++)if(links[i].reference==reference && door_in_frame(&links[i]))
+    for(i=0;i<count;i++)if(links[i].reference==reference && door_in_frame(&links[i])){
+        /* never the player's refusal at a lock (LOCK-TRAP-PROMPT-WORDS-75: aw_load_door_lock's use 3); use_link reads
+         * it once and clears it */
+        script_use=1;
         return use_link(i,0);   /* a script's Activate: at hand (TELEKINESIS-EFFECT-73) */
+    }
     return 0;
 }
 /* TELEKINESIS-EFFECT-73: the glow of a load door used at range, over its box (its point's surroundings without one) */
@@ -1910,12 +1967,15 @@ static void door_glow(const aw_scene_link_t *r) {
  * load door is aimed so): the door glows in the effect's colour for a second, its lock and trap act as at hand (a trap
  * going off at the door), and it takes no one through (OpenMW 0.53 mwclass/door.cpp 125-139, 184-192) */
 static int use_link(int i,int far) {
-    float duration;char path[40];
+    float duration;char path[40];int script=script_use;
+    script_use=0;   /* LOCK-TRAP-PROMPT-WORDS-75: this use's alone (AW_SceneActivate sets it) */
     if(far)door_glow(&links[i]);
     if(!AW_StoryDoor(links[i].reference)){AW_UISubtitle("",links[i].reference==119513?"Finish registration and leave through the courtyard.":links[i].reference==113889?"Check the barrel beside the door first.":"Ask the captain about your duties first.",4);return 1;}
     if(AW_StoryRestricted() && !strcmp(links[i].target,"census") && aw_story.stage<AW_STAGE_OFFICE){AW_UISubtitle("","Speak to the dock guard first.",4);return 1;}
     /* a locked load door (DEBUG-GOD-LOCKED-DOORS-51): the key or god mode goes through, else the LockedDoor sound */
-    if(aw_load_door_lock && aw_load_door_lock(links[i].reference,far?2:1))return 1;
+    /* LOCK-TRAP-PROMPT-WORDS-75: a script's Activate asks it as use 3 (no lockpick readied for it) */
+    if(aw_load_door_lock && (script?aw_load_door_lock(links[i].reference,3):
+                             aw_load_door_lock(links[i].reference,far?2:1)))return 1;
     if(far)return 1;   /* TELEKINESIS-EFFECT-73: no travel at range (door.cpp 184-192: a FailedAction, no sound) */
     if(!map_valid(links[i].target) || AW_SceneMapSize(links[i].target,path,sizeof(path))<0){
         /* A quick test build without interiors (aw_excluded.c): a friendly line, not a repair message. */
@@ -1963,10 +2023,25 @@ static void focus_title_draw(const char *title,int style) {
 }
 /* PLANT-PICK-DIRECT-DEFAULT-69: the aimed plant the AmiWind pick takes (aw_inventory.c), NULL none */
 const char *AW_PlacedPlantHint(int *owned);
+/* LOCK-TRAP-PROMPT-WORDS-75 (the maintainer's wording, 18 December 2026): the action line of load door REFERENCE,
+ * locked now (LOCKED 1) or not: by the lock's rules (aw_security.c AW_SecurityLockPrompt; the door's trap and its key
+ * carried from aw_door_focus, aw_hinged_door.c AW_DoorFocus bits 2 and 4): a locked one "E: Open", "E: Unlock" with
+ * its key, the attack key's "Pick lock" with a lockpick readied; a trapped one the attack key's "Disarm trap" with a
+ * probe readied; else "E: Enter". Before, a locked one read "Locked". PROMPT-KEYS-BOUND-75: the key first, the one
+ * bound to the use command (aw_textdef.c AW_TextUsePrompt); before, "Enter: E" with a fixed E. */
+static const char *load_door_line(unsigned reference,int locked) {
+    static char line[48];int flags=aw_door_focus?aw_door_focus(reference,NULL):0;const char *word=locked?"Open":"Enter";
+    if(!locked && !(flags&2))return AW_TextUsePrompt(word,line,sizeof(line))?line:word;
+    return AW_SecurityLockPrompt(locked,(flags&2)!=0,locked && (flags&4),word,line,sizeof(line))>=0?line:word;
+}
+/* PROMPT-KEYS-BOUND-75: a use prompt of WORD into the frame's buffer LINE ("E: Pick", "E: Talk": the bound use key),
+ * WORD alone when it does not fit */
+static const char *use_line(const char *word,char *line,int size){return AW_TextUsePrompt(word,line,size)?line:word;}
 void AW_SceneDraw(void) {
     /* the pick's action line, the mushrooms' and the plants' (PLANT-PICK-DIRECT-DEFAULT-69) */
-    static const char pick_action[]="E: Pick";
-    static int red=-1;int i,y,w,cw,npc=0,steal=0,ami=AW_SceneNameLabelsAmiWind(),focus_owned=0,kind;
+    static char pick_action[24],talk_action[24];
+    static int red=-1;int i,y,w,cw,npc=0,steal=0,ami=AW_SceneNameLabelsAmiWind(),focus_owned=0,kind,placed=0,k,lines,level=0;
+    const char *state[2];
     /* DOOR-TRAPS-NOT-SPRUNG-55: the door whose name is the frame's title (1 a load door, REF; 2 the hinged door the hint
      * named), for its box's lock and trap lines */
     int door_box=0,door_level=0;unsigned door_ref=0;
@@ -1979,9 +2054,13 @@ void AW_SceneDraw(void) {
      * never beside it on the same spot. */
     who=ami?AW_SceneTargetName():NULL;
     /* OPENING-REGRESSION-64: no use prompt or focus box while a script holds the player (DisablePlayerControls) */
+    /* DBG-NOCLIP-USE-PROMPT-HIDDEN-75: none in noclip either unless dbg noclip use on (AW_UseLineShown); the use there
+     * reaches containers, items and plants, as the line then shows (a door's and a person's aim is the walk's only:
+     * door_along, aimed_in, AW_NPCTargetReach) */
     if(key_dest!=key_game || pending || AW_IntroUse() || !AW_ControlAllowed(AW_CONTROL_PLAYER) || AW_PlayerDead() || !sv.active || (aw_cstrip_open_now && aw_cstrip_open_now()) ||
        svs.maxclients!=1 || !svs.clients || cls.state!=ca_connected ||
-       svs.clients[0].edict->v.movetype!=MOVETYPE_WALK){focus_title_draw(who,(int)target_style.value);return;}
+       !AW_UseLineShown(svs.clients[0].edict->v.movetype==MOVETYPE_WALK,svs.clients[0].edict->v.movetype==MOVETYPE_NOCLIP,
+                        noclip_use.value!=0)){focus_title_draw(who,(int)target_style.value);return;}
     kind=focus_kind();
     driver=travel_target();
     /* FOCUS-BOX-58: an aimed ground item or door within the activation distance gets the original's framed box.
@@ -1996,11 +2075,11 @@ void AW_SceneDraw(void) {
         /* PLANT-BOX-AIM-69: nor the container's when the plant to pick is the focus (its name is the plant's) */
         if(!driver && !npc_hint() && kind!=AW_FOCUS_DOOR && kind!=AW_FOCUS_HINGED && !focus_plant_first &&
            (AW_InventoryFocus(&focus_name,focus_weight,focus_value,sizeof(focus_weight),&focus_owned) ||
-            AW_PlacedFocus(&focus_name,focus_weight,focus_value,sizeof(focus_weight),&focus_owned)))
+            (placed=AW_PlacedFocus(&focus_name,focus_weight,focus_value,sizeof(focus_weight),&focus_owned))))
             focus_title=focus_name;
     }
     if(!driver && aw_corpse_prompt && aw_corpse_prompt(take,sizeof(take),&name)){action=take;npc=1;}   /* CORPSE-LOOT-60 */
-    else if(driver){name=pr_strings+driver->v.netname;action="E: Talk";npc=1;}
+    else if(driver){name=pr_strings+driver->v.netname;action=use_line("Talk",talk_action,sizeof(talk_action));npc=1;}
     /* STEAL-PROMPT-58: an aimed takeable item (its name is in the focus box): "E: Take", or "E: Steal" in red */
     else if(!npc_hint() && kind!=AW_FOCUS_DOOR && kind!=AW_FOCUS_HINGED && !focus_plant_first &&
             AW_ItemPrompt(take,sizeof(take),&steal)){
@@ -2013,18 +2092,19 @@ void AW_SceneDraw(void) {
     else if(!npc_hint() && kind!=AW_FOCUS_DOOR && kind!=AW_FOCUS_HINGED && !focus_plant_first &&
             (name=AW_PlacedPlantHint(&steal))!=NULL){
         if(focus_title)name=focus_title;
-        action=pick_action;npc=0;}
+        action=use_line("Pick",pick_action,sizeof(pick_action));npc=0;}
     else if(!npc_hint() && kind!=AW_FOCUS_DOOR && kind!=AW_FOCUS_HINGED && (!aw_inventory_allowed || aw_inventory_allowed()) &&
             (name=sight_plant_hint())!=NULL){
-        action=pick_action;npc=1;}
+        action=use_line("Pick",pick_action,sizeof(pick_action));npc=1;}
     else if(!AW_OpeningHint(&name,&action)){
         i=kind==AW_FOCUS_DOOR?aimed_door():-1;   /* HUD-TEXTS-OVERLAP-67: never a door behind the person shown */
         if(i>=0){
             name=links[i].label[0]?links[i].label:!strcmp(links[i].target,"seyda")?"Seyda Neen":"Imperial Prison Ship";
             action=!AW_StoryDoor(links[i].reference)?"Locked - finish duties":
                 AW_StoryRestricted() && !strcmp(links[i].target,"census") && aw_story.stage<AW_STAGE_OFFICE?"Speak to dock guard":
-                aw_load_door_lock && aw_load_door_lock(links[i].reference,0)?"Locked":
-                !map_valid(links[i].target)?(AW_ContentExcluded("interiors")?"Area unavailable":"Interior unavailable"):"Enter: E";
+                aw_load_door_lock && aw_load_door_lock(links[i].reference,0)?load_door_line(links[i].reference,1):
+                !map_valid(links[i].target)?(AW_ContentExcluded("interiors")?"Area unavailable":"Interior unavailable"):
+                load_door_line(links[i].reference,0);
             door_box=1;door_ref=links[i].reference;
         }else if(kind==AW_FOCUS_HINGED && aw_hinged_hint && aw_hinged_hint(&name,&action)){
             door_box=2;
@@ -2034,7 +2114,7 @@ void AW_SceneDraw(void) {
             /* TALK-PROMPT-RULES: the name stays; the talk option only when the actor can be talked to (aw_talk.c,
              * the same rule as E) */
             if(aw_can_talk?target && aw_can_talk(target):voice && voice->string && pr_strings[voice->string])
-                action="E: Talk";
+                action=use_line("Talk",talk_action,sizeof(talk_action));
         } }
     }
     if(!name && focus_title)name=focus_title;   /* a placed thing with no action of its own: its title still shows */
@@ -2050,9 +2130,11 @@ void AW_SceneDraw(void) {
                 /* DOOR-TRAPS-NOT-SPRUNG-55: a door's box says its lock level while it is locked and that it is trapped
                  * (OpenMW 0.53 mwclass/door.cpp getToolTipInfo 282-291), with the words of a container's box; any
                  * other title alone */
-                int lines=door_box && aw_door_focus &&
-                    AW_DoorFocusLines(aw_door_focus(door_box==1?door_ref:0,&door_level),door_level,focus_weight,focus_value,
-                                      sizeof(focus_weight));
+                /* the door's state asked first, its level then passed (FOCUS-BOX-NO-TRAPPED-WORD-75: both in one call's
+                 * arguments, the level was read before the call that sets it, 0, and a locked door's box lacked its
+                 * lock level line) */
+                int flags=door_box && aw_door_focus?aw_door_focus(door_box==1?door_ref:0,&door_level):0;
+                lines=flags && AW_DoorFocusLines(flags,door_level,focus_weight,focus_value,sizeof(focus_weight));
                 AW_UIFocusBox(shown,lines?focus_weight:NULL,lines?focus_value:NULL,0);
             }
         }
@@ -2061,12 +2143,30 @@ void AW_SceneDraw(void) {
     y=r_refdef.vrect.y+r_refdef.vrect.height;
     if((int)vid.height-y<20+AW_ConsoleCharHeight())return;
     if(!npc && *name)focus_title_draw(name,(int)label_style.value);   /* the object's title: WHO was not drawn */
-    if(!action)return;
-    sprintf(line,"(%s)",action);cw=AW_ConsoleCharWidth();w=strlen(line)*cw;
+    /* FOCUS-BOX-NO-TRAPPED-WORD-75: below the action line, in brackets, what the Morrowind style's box says of a locked
+     * or trapped container or door besides its name (OpenMW 0.53 mwclass/container.cpp getToolTipInfo 250-259, door.cpp
+     * 282-291: the lock level while locked, Trapped while trapped, no Security needed to see either), as one status
+     * line in the game's words (AW_FocusStateLine): "(Locked, level 50)", "(Trapped)", "(Locked, level 50, trapped)"
+     * (the maintainer's wording, 18 December 2026); before, a trapped one said only its action. An item's weight and
+     * value stay the box's alone. */
+    lines=0;
+    if(placed && focus_title && name==focus_title)lines=AW_PlacedFocusState(&level);
+    else if(door_box && aw_door_focus)lines=aw_door_focus(door_box==1?door_ref:0,&level);
+    k=0;
+    if(action)state[k++]=action;
+    if(lines && AW_FocusStateLine(lines,level,focus_weight,sizeof(focus_weight)))state[k++]=focus_weight;
+    if(!k)return;
+    cw=AW_ConsoleCharWidth();
     if(steal && red<0)red=AW_UIColor(220,40,40);   /* the focus box's red name (aw_ui.c AW_UIFocusBox) */
-    for(i=0;line[i];i++){
-        if(steal)AW_ConsoleCharacterRed(vid.width-w-6+i*cw,y+19,(unsigned char)line[i],red);
-        else AW_ConsoleCharacter(vid.width-w-6+i*cw,y+19,(unsigned char)line[i]);
+    for(lines=0;lines<k;lines++){
+        int at=y+19+lines*AW_ConsoleCharHeight();
+        if(lines && at+AW_ConsoleCharHeight()>(int)vid.height)break;   /* the status line when it fits below the view */
+        Q_snprintf(line,sizeof(line),"(%s)",state[lines]);w=strlen(line)*cw;
+        for(i=0;line[i];i++){
+            /* the action red when using the target is a crime (STEAL-PROMPT-58); its state lines never */
+            if(steal && state[lines]==action)AW_ConsoleCharacterRed(vid.width-w-6+i*cw,at,(unsigned char)line[i],red);
+            else AW_ConsoleCharacter(vid.width-w-6+i*cw,at,(unsigned char)line[i]);
+        }
     }
     scr_copyeverything=1;
 }
@@ -3052,8 +3152,9 @@ static void shroompicker_command(void) {
         Con_Printf("Mushroom test teleport unavailable; start unrestricted play first.\n");return;
     }
     next.yaw=spot.yaw;shroompicker_pitch=spot.pitch;shroompicker_yaw=spot.yaw;shroompicker_view=1;
-    Con_Printf("Mushroom spot %ld: %s [%s]. Aim and E: Pick.\n",(long)slot,spot.label,
-        spot.verified?"playtested":"source checked; native unverified");
+    {char pick[24];   /* PROMPT-KEYS-BOUND-75: the bound use key */
+     Con_Printf("Mushroom spot %ld: %s [%s]. Aim and %s.\n",(long)slot,spot.label,
+        spot.verified?"playtested":"source checked; native unverified",use_line("Pick",pick,sizeof(pick)));}
     Con_Printf("Standing surface checked on arrival. Picked/empty plants remain absent; dbg shroomtracker counts picks.\n");
 }
 /* dbg tp mark / dbg tp marker: the user map marker, by the same route as dbg tp X Y: the map that holds the point (a
@@ -3451,6 +3552,7 @@ void AW_SceneInit(void) {
     Cvar_RegisterVariable(&label_style);Cmd_AddCommand("aw_label_style",label_style_command);
     Cvar_RegisterVariable(&target_names);Cmd_AddCommand("aw_target_names_set",target_names_command);
     Cvar_RegisterVariable(&name_labels);Cmd_AddCommand("aw_name_labels_set",name_labels_command);
+    Cvar_RegisterVariable(&noclip_use);   /* DBG-NOCLIP-USE-PROMPT-HIDDEN-75 (default 0) */
     Cmd_AddCommand("aw_door_status",door_status);
     Cmd_AddCommand("aw_travel",travel_command);   /* dbg travel: the travel menu's own keys for a script (DBG-TRAVEL-SERVICE-75) */
     Cvar_RegisterVariable(&early_game_demo_start_1);

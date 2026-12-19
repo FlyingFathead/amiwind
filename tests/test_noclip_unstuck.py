@@ -66,7 +66,10 @@ class NoclipUnstuckNativeTests(unittest.TestCase):
             cmd = [COMPILER, '-std=gnu89', '-O1', '-g', '-Wall', '-Wno-unused-function', '-Wno-unused-variable',
                    '-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-include',
                    str(ROOT / 'tests/aga_test_files.h'), '-I' + str(tmp), '-I' + str(SRC),
-                   str(ROOT / 'tests/aga_noclip_unstuck_test.c'), '-lm', '-o', str(exe)]
+                   str(ROOT / 'tests/aga_noclip_unstuck_test.c')]
+            if (SRC / 'aw_move_rules.c').exists():    # the word of dbg noclip on / off (AW_NoclipWanted)
+                cmd.append(str(SRC / 'aw_move_rules.c'))
+            cmd += ['-lm', '-o', str(exe)]
             built = subprocess.run(cmd, capture_output=True, text=True)
             self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
             run = subprocess.run([str(exe)], cwd=tmp, capture_output=True, text=True, timeout=60)

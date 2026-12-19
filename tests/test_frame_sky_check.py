@@ -87,7 +87,9 @@ class FrameMapsWithoutSky(unittest.TestCase):
                       build_preflight.EARLY_CHECKS)
         run = self.root / 'run'
         self.maps(run / 'image' / 'boot' / 'id1' / 'maps', {'sl0001.chim': dict(frame(), _aw_sky_asset='gfx/x.lmp')})
-        problems = build_preflight.after_stage_problems('image', run, log=self.lines.append)
+        # this check's own entries (the other checks after the image step need a whole image: tools/lock_parity.py)
+        mine = [entry for entry in build_preflight.EARLY_CHECKS if entry[0] == 'frame-map-sky']
+        problems = build_preflight.after_stage_problems('image', run, log=self.lines.append, checks=mine)
         self.assertEqual(len(problems), 1)
         self.assertTrue(problems[0].startswith('frame-map-sky: 1 CHIM frame map'), problems[0])
         self.assertIn('_aw_sky_asset is "gfx/x.lmp", not "gfx/aw_shared_sky.lmp"', problems[0])

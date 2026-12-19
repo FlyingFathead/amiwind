@@ -317,7 +317,7 @@ static int clamp100(int v){return v<0?0:v>100?100:v;}
 int AW_DialBarterOffer(const aw_dial_t *d,int base,int buying,const aw_dial_person_t *player,const aw_dial_person_t *npc,
                        int disposition) {
     float a,b,c,e,f,g,pc,np,term,pf,nf;int offer;
-    if(base==0)return 0;
+    if(base==0 || npc->creature)return base;   /* a creature's price is the intended base (TRANSACTIONS-AS-ORIGINAL-75) */
     pf=AW_DialSetting(d,AW_DIAL_SET_FATIGUE_BASE)-AW_DialSetting(d,AW_DIAL_SET_FATIGUE_MULT)*(1-(player->fatigue>0?player->fatigue:0));
     nf=AW_DialSetting(d,AW_DIAL_SET_FATIGUE_BASE)-AW_DialSetting(d,AW_DIAL_SET_FATIGUE_MULT)*(1-(npc->fatigue>0?npc->fatigue:0));
     a=player->mercantile<100?player->mercantile:100;
@@ -331,6 +331,39 @@ int AW_DialBarterOffer(const aw_dial_t *d,int base,int buying,const aw_dial_pers
     term=buying?0.01f*(100-0.5f*(pc-np)):0.01f*(50-0.5f*(np-pc));
     offer=(int)((float)base*term);
     return offer>1?offer:1;
+}
+/* TRANSACTIONS-AS-ORIGINAL-75 (aw_dial.h): the barter pages' price, OpenMW 0.53 tradewindow.cpp 622-637 */
+int AW_DialTradePrice(const aw_dial_t *d,int base,int buying,const aw_dial_person_t *player,const aw_dial_person_t *npc,
+                      int disposition) {
+    float share=0.75f*(float)base;
+    int cap=(int)(share>1.0f?share:1.0f),offer=AW_DialBarterOffer(d,base,buying,player,npc,disposition);
+    if(buying)return offer>cap?offer:cap;            /* the least the player pays */
+    if(npc->creature)return offer;                   /* a creature gives its offer, uncapped */
+    return offer<cap?offer:cap;                      /* the most an NPC gives */
+}
+/* TRANSACTIONS-AS-ORIGINAL-75 (aw_dial.h): the haggle, OpenMW 0.53 tradewindow.cpp 47-117. Its signed balances
+ * (the merchant's offer below 0 when the player buys) are kept apart here as BUYING; the refusal of "the player
+ * buys and asks for gold" cannot happen, as OFFERED is never below 0. */
+int AW_DialHaggle(const aw_dial_t *d,int buying,int asked,int offered,const aw_dial_person_t *player,
+                  const aw_dial_person_t *npc,int disposition,int roll,float *chance) {
+    double a=asked,b;int share;float pf,nf,pc,np,x;
+    if(offered<0)offered=0;
+    b=offered;
+    if(buying?offered>=asked:offered<=asked)return AW_HAGGLE_TAKEN;   /* "accept if merchant offer is better" */
+    if(npc->creature)return AW_HAGGLE_CREATURE;                        /* "reject if npc is a creature" */
+    /* here a buy asks at least 1 (OFFERED below it) and a sale is offered at least 1 (above ASKED): no division by 0.
+     * OpenMW divides in 64-bit integers; a 64-bit division reaches __divdi3, whose instruction the 68060 does not
+     * implement (the engine build's FPU and CPU check, gate 18122): the same truncated share in double, exact here, as
+     * every operand is a whole number far below 2^53 and a quotient's fraction is at least 1/a away from a whole one */
+    share=(int)(buying?100.0*(a-b)/a:100.0*(b-a)/b);
+    pf=AW_DialSetting(d,AW_DIAL_SET_FATIGUE_BASE)-AW_DialSetting(d,AW_DIAL_SET_FATIGUE_MULT)*(1-(player->fatigue>0?player->fatigue:0));
+    nf=AW_DialSetting(d,AW_DIAL_SET_FATIGUE_BASE)-AW_DialSetting(d,AW_DIAL_SET_FATIGUE_MULT)*(1-(npc->fatigue>0?npc->fatigue:0));
+    pc=(AW_DialSetting(d,AW_DIAL_SET_DISPOSITION_MOD)*(float)(disposition-50)+player->mercantile+0.1f*player->luck+
+        0.2f*player->personality)*pf;
+    np=(npc->mercantile+0.1f*npc->luck+0.2f*npc->personality)*nf;
+    x=AW_DialSetting(d,AW_DIAL_SET_BARGAIN_MULTI)*(float)share+AW_DialSetting(d,AW_DIAL_SET_BARGAIN_BASE)+(float)(int)(pc-np);
+    if(chance)*chance=x;
+    return (float)roll>x?AW_HAGGLE_REFUSED:AW_HAGGLE_ACCEPTED;
 }
 /* OpenMW TrainingWindow: the NPC's three best skills (by value, ties to the earlier skill) */
 int AW_DialTrainingPicks(const float *skills,int count,int *out) {

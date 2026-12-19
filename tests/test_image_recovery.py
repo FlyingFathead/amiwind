@@ -174,7 +174,10 @@ class ImageRecoveryTests(unittest.TestCase):
                     ('npc-gallery',[sys.executable,'-c','pass','--palette',str(run/'intro-scene/id1/gfx/palette.lmp'),'--out',str(run/'npc-gallery')]),
                     ('image',[sys.executable,'-c',script,'--out',str(run/'image'),'--scene',str(run/'intro-scene'),'--world-scenery',str(run/'world-scenery'),'--music',str(run/'music')])]
         inputs={'Morrowind.esm':'original'}
-        with patch('setup_build.use_environment'), patch.object(build,'prerequisites',side_effect=prerequisites), \
+        # the lock parity check after the image (locks75) compares the built tables with the game data, which this
+        # recovery fixture has none of; its own tests are tests/test_lock_parity*.py, so it answers nothing here
+        with patch('lock_parity.after', return_value=[]), \
+             patch('setup_build.use_environment'), patch.object(build,'prerequisites',side_effect=prerequisites), \
              patch('recover_image.inspect_run',return_value={'from_run':str(old),'verified_regions':1,'input_sha256':inputs}), \
              patch.object(build,'commands',side_effect=lambda args,tools,run: commands(args,run)), \
              patch.object(build,'provenance',return_value={'compiler_jobs':1,'serial_stages':True,

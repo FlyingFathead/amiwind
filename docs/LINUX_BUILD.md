@@ -1,6 +1,6 @@
 # Build AmiWind on Linux
 
-_Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
+_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -447,8 +447,15 @@ build), in about five seconds, instead of failing that town stage after the worl
 after the image step (`tools/frame_sky_check.py`, phase `after:image`): every CHIM frame map the image step wrote must
 name the shared exterior sky in its worldspawn (`_aw_sky_mode` `exterior` and `_aw_sky_asset` `gfx/aw_shared_sky.lmp`,
 as the open-world worldspawn is written), or the build stops before it is called passed; a frame map without them would
-show black instead of the sky. A new check is a module of its own whose function takes the build's context and returns
-its problems (it never exits), plus one line in `EARLY_CHECKS`.
+show black instead of the sky. The lock parity check (`tools/lock_parity.py`) compares every door and container the
+selected masters place with the tables the build makes, one object at a time: its lock level, whether it is locked,
+its key, its trap, its owner, the faction rank its ownership asks and the global variable that frees it, by the
+original's rules (a key or a level above 0 locks; a level of 0 alone does not). It runs right after the `focus` stage
+(the containers' rows, owners and keys), right after `door-audio` (the door table and every trap row) and right after
+the image step (everything as the image ships it), or before the first stage on stored outputs; an object the tables
+lack is a difference too, and any difference stops the build. `python3 tools/lock_parity.py --data-files DIR --run RUN`
+lists every difference of a run. A new check is a module of its own whose function takes the build's context and
+returns its problems (it never exits), plus one line in `EARLY_CHECKS`.
 
 ### When a build fails
 

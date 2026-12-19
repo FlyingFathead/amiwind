@@ -5,6 +5,9 @@
 # The fault's condition first: a new game in Seyda Neen, whose dead-body list then holds the town's body (on
 # v0.0.73-dev3 and -dev4 that list was not emptied when the next map loaded, and the office's room piece, edict 3 there,
 # was dropped as the body). The count is read before the office loads: no body in the list, no check of the fault.
+# The page's clip for the gallery (a check seen in play is shown by its stills and a clip):
+# tools/engine_smoke.py records it from here to recstop, into shots/lookbook-census-office-whole.mp4.
+rec lookbook-census-office-whole
 mark
 cmd aw_debug_hors 0
 saw 30 Created Hors
@@ -32,9 +35,30 @@ cmd aw_debug_hud on
 wait 3
 still census-hole-first
 cmd aw_debug_hud off
+# The ceiling half at the same spot: the view turned up 60 degrees with the mark's own heading kept (yaw 28,
+# the composed camera-marks.txt), its own overflow window, and a still whose pitch is read back and checked.
+cmd aw_aim 28 -60
+wait 2
+overflow census-hole-up 10
+cmd aw_debug_hud on
+wait 3
+still census-hole-up-first
+expect pitch_census_office_whole_census_hole_up_first <= -45
+cmd aw_debug_hud off
 spot census-hall
 overflow census-hall 10
 cmd aw_debug_hud on
 wait 3
 still census-hall-first
 cmd aw_debug_hud off
+# The ceiling half at the same spot: the view turned up 60 degrees with the mark's own heading kept (yaw 38,
+# the composed camera-marks.txt), its own overflow window, and a still whose pitch is read back and checked.
+cmd aw_aim 38 -60
+wait 2
+overflow census-hall-up 10
+cmd aw_debug_hud on
+wait 3
+still census-hall-up-first
+expect pitch_census_office_whole_census_hall_up_first <= -45
+cmd aw_debug_hud off
+recstop

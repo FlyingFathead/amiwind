@@ -25,7 +25,7 @@ assert map bmcaius
 assert journal A2_2_6thHouse = 50
 assert journal A2_3_CorprusCure = 5
 assert item misc_dwrv_artifact50 = 1
-assert item gold_001 >= 1800
+assert item gold_001 >= 1126
 assert health > 0
 dbg levelup
 waitfor line "Level 3, level progress " timeout 10

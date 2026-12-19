@@ -2,12 +2,12 @@
 #% what: To Nibani Maesa in the wise woman's yurt as Clanfriend: the Nerevarine prophecies, then aspect and uncertain parents, the moon-and-star and the Sleepers asked of her
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 92.3 242.1 -154.6 ref 130071 object "nibani maesa"
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 23.1 60.5 -38.6 ref 130071 object "nibani maesa"
 #% expect: journal A2_1_MeetSulMatuul = 53; health > 0
 #% budget: 1200
 #% last-pass: unrecorded
@@ -37,7 +37,7 @@ dbg logtofile r17-aspect
 waitfor alive "nibani maesa" timeout 30
 assert map rieaf921f000
 assert journal A2_1_MeetSulMatuul = 45
-dbg interact ref 130071 auto path
+dbg interact ref 130071 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg screenshot talk-opened

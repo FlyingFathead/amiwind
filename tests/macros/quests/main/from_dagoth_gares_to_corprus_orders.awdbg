@@ -2,31 +2,52 @@
 #% what: From the waypoint save dagoth_gares: back to Caius in Balmora, the corprus cure orders (Traveller rank, the Dwemer artifact, 1000 gold), Tel Fyr asked, kept over corprus_orders
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: waypoint
 #% start: save dagoth_gares from quests/main/from_souls_rattle_to_dagoth_gares
 #% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 4159.3 4786.9 12223.9 ref 470765 object "dagoth gares"
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local -34.5 729.5 3126.5 ref 380679 object door_cavern_doors10
+#% place: map rie27652d0e2 interior base cell "Ilunibi, Carcass of the Saint" local 976.5 1550.5 400.0 ref 380125 object door_cavern_doors10
+#% place: map vf0322 exterior base cell "-8,3" region "Bitter Coast Region" global -58163.0 26616.5 18.8 ref 270750 object "valveli arelas"
+#% place: map vf0267 exterior base cell "-9,16" region "West Gash Region" global -65939.3 135592.0 974.9 ref 470783 object "seldus nerendus"
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
-#% expect: journal A2_3_CorprusCure = 5; item misc_dwrv_artifact50 = 1; item gold_001 >= 1800; health > 0
-#% budget: 1800
-#% last-pass: unrecorded
+#% expect: journal A2_3_CorprusCure = 5; item misc_dwrv_artifact50 = 1; item gold_001 >= 1126; health > 0
+#% budget: 12000
+#% last-pass: v0.0.75-dev2 e1f5daf21 2026-12-18 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf
 #% saves: corprus_orders
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 23 (Morrowind.esm, quest A2_3_CorprusCure to 5). It
 # starts from the save dagoth_gares that quests/main/from_souls_rattle_to_dagoth_gares leaves, where Dagoth Gares fell
 # in Ilunibi, Soul's Rattle, A2_2_6thHouse finished at 50 and the player carrying corprus (the harness loads it first:
-# tests/macros/README.md, "Running one"). The stages: start (seg_from_dagoth_gares); caiuscure, traveler and telfyr
-# (seg_caius_corprus: one leg to Caius in Balmora, a declared teleport; orders asked by the link in his greeting, two
+# tests/macros/README.md, "Running one"). The stages: start (seg_from_dagoth_gares); caveout (up through the caves of
+# Ilunibi door by door, seg_walked_door_leg, and out, then a run over the shallows to Gnaar Mok's dock); shipkhuul
+# (seg_ship_valveli_to_khuul: Valveli Arelas's ship to Khuul); khuulport (a run to Khuul's silt strider); striderald
+# (seg_ride_seldus_to_aldruhn); navamroad (to Navam Veran, walked); striderback (seg_strider_navam_to_balmora), each
+# ride with the gold read before and after; caiuscure (Caius's door, then Caius, walked), traveler and telfyr
+# (seg_caius_corprus: orders asked by the link in his greeting, two
 # Continues: promoted to Traveler, the Dwemer artifact, 1000 gold and three Levitation potions, A2_3_CorprusCure 1; Tel
 # Fyr asked by its link in that answer, 5); curekept (seg_kept_corprus_orders: the journal over a quicksave and its
-# load, the waypoint save corprus_orders). tools/quest_ladder.py has it in QUESTS.
+# load, the waypoint save corprus_orders). MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the way back is played;
+# the shallows between Khartag Point and Gnaar Mok are waded and swum, not yet seen in play; up to v0.0.74 one
+# teleported leg. tools/quest_ladder.py has it in QUESTS.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_dagoth_gares
+call quests/main/seg_walked_door_leg caveout 1 5 380679 rief86434024 "Soul's Rattle's door up to the Blackened Heart, reference 380679" r23-caveout-leg1
+call quests/main/seg_walked_door_leg caveout 2 5 379828 rif29f92c26d "through the Blackened Heart to its door to Marowak's Spine, reference 379828" r23-caveout-leg2
+call quests/main/seg_walked_door_leg caveout 3 5 380376 rie27652d0e2 "through Marowak's Spine to its door to the Carcass of the Saint, reference 380376" r23-caveout-leg3
+call quests/main/seg_walked_door_leg caveout 4 5 380125 vf0234 "through the Carcass of the Saint to Ilunibi's door out to Khartag Point, reference 380125" r23-caveout-leg4
+call quests/main/seg_logged_run_leg caveout 5 5 270750 "over the shallows to Gnaar Mok's dock and its shipmaster Valveli Arelas, reference 270750, cell -8,3" r23-caveout-leg5
+call quests/main/seg_ship_valveli_to_khuul
+call quests/main/seg_logged_run_leg khuulport 1 1 470783 "from Khuul's dock through the village to its silt strider and the caravaner Seldus Nerendus, reference 470783, cell -9,16" r23-khuulport-leg1
+call quests/main/seg_ride_seldus_to_aldruhn
+call quests/main/seg_logged_walk_leg navamroad 1 1 8161 "Ald-ruhn's silt strider port to its caravaner Navam Veran, reference 8161, cell -3,6" r23-navamroad-leg1
+call quests/main/seg_strider_navam_to_balmora
+call quests/main/seg_walked_door_leg caiuscure 1 2 32637 bmcaius "across Balmora to the door of the house of Caius Cosades, reference 32637, cell -2,-2" r23-caiuscure-leg1
 call quests/main/seg_caius_corprus
 call quests/main/seg_kept_corprus_orders
 call quests/main/seg_end

@@ -42,6 +42,12 @@ void AW_AimEye(const float at[3],float dx,float dy,float lift,float eye[3],float
     *yaw=(float)(atan2(-dy,-dx)*180/3.14159265358979);
     *pitch=(float)(atan2(lift,flat)*180/3.14159265358979);
 }
+/* DBG-CONTAINER-AIM-NO-SPOT-59, DBG-CONTAINER-AIM-STALE-ROW-75 (aw_activate.h) */
+int AW_AimLineClear(float stop,float length,float entry){
+    if(!(length>0) || !(stop>=0))return 0;
+    if(stop>=length-AW_AIM_LINE_SLACK)return 1;                    /* nothing before the point */
+    return entry>=0 && entry<length && stop>=entry-AW_AIM_LINE_SLACK;   /* stopped at the target's own box */
+}
 /* FOCUS-NPC-OVERRIDES-ITEM-62 (aw_activate.h): a person's use box from his body, not from the every-pose box */
 int AW_ActorPersonHull(const float mins[3],const float maxs[3]){
     static const float lo[3]={-AW_PERSON_HALF_X,-AW_PERSON_HALF_Y,0},hi[3]={AW_PERSON_HALF_X,AW_PERSON_HALF_Y,AW_PERSON_TOP};

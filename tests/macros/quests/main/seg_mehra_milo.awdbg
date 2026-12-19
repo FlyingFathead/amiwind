@@ -1,41 +1,47 @@
 #% macro 1
-#% what: The way to Mehra Milo in the Library of Vivec and her first greeting: she asks the player to follow her to the back of the library, walks off there and closes the talk
+#% what: The walk from Vivec's strider port through the Hall of Wisdom to Mehra Milo in the Library, and her first greeting: she asks the player to follow her to the back of the library
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map vpi011 interior base cell "Vivec, Library of Vivec" ref 294923 object "mehra milo"
+#% place: map vivec_city exterior base cell "4,-12" region "Ascadian Isles Region" local 271.8 -1387.7 167.6 global 33855.3 -97710.6 670.4 ref 117172 object ex_velothi_loaddoor_01
+#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 1264.0 1232.0 3232.0 ref 482637 object in_velothismall_ndoor_01
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -0.8 122.3 -23.6 ref 294923 object "mehra milo"
 #% expect: journal A1_10_MehraMilo = 10; health > 0
-#% budget: 1200
+#% budget: 1800
 #% last-pass: unrecorded
 #% end
 # DBG-PLAYTHROUGH-73, the main quest's rung 9 (Morrowind.esm, quest A1_10_MehraMilo): Mehra Milo (reference 294923,
-# script MehraMiloScript) stands in the Library of Vivec (map vpi011). Stage library: one leg, a fight first when
-# someone fights the player, then the walk; the library is another map, so the leg is the teleport fallback (declared:
-# the silt strider's travel menu cannot be chosen from a script yet, DBG-TRAVEL-RIDE-SCRIPTED-74). Stage milo: her
-# first greeting with A1_V_VivecInformants at 1 or more is INFO 252108991767214832 (AiTravel -6 1734 -114, Journal
-# A1_10_MehraMilo 10, Goodbye): the game picks it as the window opens, so no topic is asked; Goodbye leaves the window
-# only its Goodbye, which closes it. Once Journal 10 is set, the bounded trace of her package and her script's runs
-# starts (chim actors ambient trace, NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: 2000 lines at most each, "ai"
-# lines within 64 map units of her target and at every change of her walk); a readout only.
-echo ladder library: leg 1 of 1, Mehra Milo in the Library of Vivec, reference 294923
+# script MehraMiloScript) stands in the Library of Vivec (map vpi011). Stage library, three legs walked from Vivec's
+# silt strider port, where quests/main/seg_strider_to_vivec sets the player down (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75,
+# since v0.0.75; up to v0.0.74 one teleported leg from Balmora): over the canal walkways to the Hall of Wisdom's north
+# door (reference 117172 at 33855.3 -97710.6 670.4, cell 4,-12, to the Hall at 5247 6324 12776), the Hall's door to the
+# Library (482637 at 5056 4928 12928, to -255 506 -36), then Mehra Milo; each leg walked over the path grids (walk
+# path, never the teleport: a leg the walk cannot finish fails by name after its tries). Stage milo: her first greeting
+# with A1_V_VivecInformants at 1 or more is INFO 252108991767214832 (AiTravel -6 1734 -114, Journal A1_10_MehraMilo 10,
+# Goodbye): the game picks it as the window opens, so no topic is asked; Goodbye leaves the window only its Goodbye,
+# which closes it. Once Journal 10 is set, the bounded trace of her package and her script's runs starts (chim actors
+# ambient trace, NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: 2000 lines at most each, "ai" lines within 64 map units of her
+# target and at every change of her walk); a readout only.
+call quests/main/seg_door_leg library 1 3 117172 vpi008 "over the canal walkways to the Hall of Wisdom's north door, reference 117172, cell 4,-12"
+call quests/main/seg_door_leg library 2 3 482637 vpi011 "the Hall of Wisdom's door to the Library of Vivec, reference 482637"
+echo ladder library: leg 3 of 3, Mehra Milo in the Library of Vivec, reference 294923
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 294923 auto path
+dbg goto ref 294923 walk path
 waitfor line "goto: done" timeout 600
 end
-waitfor loaded timeout 300
 echo ladder milo: Mehra Milo's greeting, she asks the player to follow her to the back of the library
 waitfor alive "mehra milo" timeout 30
 assert map vpi011
 assert journal A1_10_MehraMilo = 0
-dbg interact ref 294923 auto path
+dbg interact ref 294923 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 waitfor journal A1_10_MehraMilo = 10 timeout 10

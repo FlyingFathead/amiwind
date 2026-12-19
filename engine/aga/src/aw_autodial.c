@@ -13,6 +13,7 @@
 #include "aw_tryalloc.h"
 #include "aw_reset.h"
 #include "aw_msgbox.h"
+#include "aw_menudelay.h"
 
 int AW_DialWindowActive(void);                                 /* aw_dialwin.c */
 void AW_WorldUIPointer(int *x,int *y);                         /* aw_worldui.c: the world windows' pointer */
@@ -26,7 +27,12 @@ static int held;               /* the left button pressed by the run and not rel
 
 /* lines a script asked for: printed with the debug text off too (console.c, DEBUG-TEXT-STREAM-SWITCH-73) */
 static void say(const char *text){if(text && text[0]){con_asked_reply++;Con_Printf("%s",text);con_asked_reply--;}}
-static void release(void){if(held){held=0;Key_Event(K_MOUSE1,false);}}
+/* DBG-MENUSPEED-75: the pointer and the button go in through dbg menudelay's queue (aw_menudelay.c): at once while the
+ * delay is off, as before; with a delay the move glides and the press rests on its target first, the run's next look
+ * waits until they have been given, and the run's clock leaves out the time they waited, so its own waits keep their
+ * length */
+static double run_clock(void){return realtime-AW_MenuDelayHeld();}
+static void release(void){if(held){held=0;AW_ScriptButton(K_MOUSE1,0,0);}}
 /* the run's end: the button never left held, the report's memory given back, the frame hook off */
 static void finish(void){
     release();
@@ -41,6 +47,7 @@ static int no_text(void *report,const char *win,const char *kind,const int rect[
 static void frame(void){
     aw_ad_seen_t s;aw_ad_act_t act;aw_screen_sink_t k;char out[AW_AD_OUT];int on;
     if(!run || !run->on || !screen){finish();return;}
+    if(AW_ScriptBusy())return;   /* its last move or click still waits for dbg menudelay */
     memset(&s,0,sizeof(s));
     s.open=AW_DialWindowActive() && AW_WorldUIActive();
     s.input=s.open && key_dest!=key_console && !AW_MsgBoxActive();
@@ -54,15 +61,15 @@ static void frame(void){
     }
     s.asked=AW_DialAsked(&s.asked_choice,&s.asked_entry,s.asked_topic,sizeof(s.asked_topic));
     s.served=AW_DialServed(s.served_name,sizeof(s.served_name),&s.served_refused,&s.served_entry);   /* DBG-TRAVEL-SERVICE-75 */
-    s.now=realtime;
+    s.now=run_clock();
     on=AW_AdFrame(run,&s,&act,out,sizeof(out));
     say(out);   /* the step's line first: the window's own lines of the click follow it */
     switch(act.kind){
     case AW_AD_ACT_TALK:   /* dbg interact's own command: the walk, the facing and the use key */
         Cbuf_AddText("aw_goto_use ");Cbuf_AddText(run->a.words);Cbuf_AddText("\n");
         break;
-    case AW_AD_ACT_MOVE:IN_AWMouseEvent(act.dx,act.dy);break;
-    case AW_AD_ACT_PRESS:held=1;Key_Event(K_MOUSE1,true);break;
+    case AW_AD_ACT_MOVE:AW_ScriptMove(act.dx,act.dy,0);break;
+    case AW_AD_ACT_PRESS:held=1;AW_ScriptButton(K_MOUSE1,1,0);break;
     case AW_AD_ACT_RELEASE:release();break;
     default:break;
     }
@@ -75,7 +82,7 @@ static void command(void){
     if(Cmd_Argc()-1>AW_AD_ARGS){Con_Printf("Autodialogue: REFUSED: at most %d words\n",AW_AD_ARGS);return;}
     if(!AW_AdArgs(argc,argv,&a,why,sizeof(why))){Con_Printf("Autodialogue: REFUSED: %s\n",why);return;}
     switch(a.mode){
-    case AW_AD_STATUS:AW_AdStatus(run,realtime,out,sizeof(out));say(out);return;
+    case AW_AD_STATUS:AW_AdStatus(run,run_clock(),out,sizeof(out));say(out);return;
     case AW_AD_REPORT:AW_AdReport(run,out,sizeof(out));say(out);return;
     case AW_AD_STOP:
         if(!run || !run->on){say("Autodialogue: no run to stop\n");return;}
@@ -100,7 +107,7 @@ static void command(void){
         return;
     }
     held=0;
-    AW_AdStart(run,&a,realtime,out,sizeof(out));
+    AW_AdStart(run,&a,run_clock(),out,sizeof(out));
     say(out);
     aw_autodial_frame=frame;   /* from the next frame on (the executor's frame, aw_exec.c) */
 }

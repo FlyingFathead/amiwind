@@ -5,7 +5,7 @@
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
 #% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map vqi007 interior base cell "Vivec, Foreign Quarter Lower Waistworks" ref 216250 object "door to Jobasha's Rare Books"
 #% place: map vqi016 interior base cell "Vivec, Jobasha's Rare Books" ref 218138 object "jobasha"

@@ -2,12 +2,14 @@
 #% what: From the waypoint save sharn_notes: Sharn's notes taken to Caius Cosades, the promotion to Blades Apprentice and his scrolls, the journal kept over the waypoint save blades_apprentice
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: waypoint
 #% start: save sharn_notes from quests/main/from_llevule_skull_to_sharn_notes
-#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 488.0 -1675.8 -727.3 ref 67617 object "sharn gra-muzgob"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 122.0 -419.0 -181.8 ref 67617 object "sharn gra-muzgob"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -128.0 -96.0 -32.0 ref 41910 object in_hlaalu_loaddoor_01
+#% place: map balmora exterior base cell "-2,-2" region "West Gash Region" local 1305.2 -90.3 141.2 global -15259.1 -12649.1 564.6 ref 32637 object "hlaalu_loaddoor_ 02"
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
 #% expect: journal A1_4_MuzgobInformant = 55; item bk_a1_4_sharnsnotes = 0; item sc_divineintervention >= 1; health > 0
 #% budget: 2400
@@ -17,7 +19,8 @@
 # DBG-PLAYTHROUGH-73: a waypoint entry. It starts from the save sharn_notes that
 # quests/main/from_llevule_skull_to_sharn_notes leaves (the harness loads it first: tests/macros/README.md, "Running
 # one") and plays the next rung of the main quest: seg_from_sharn_notes (stage start, the save's state checked after
-# the load), seg_caius_promotion (stage caiusagain, a road of one leg to Caius Cosades; promoted, the notes handed over
+# the load), seg_caius_promotion (stage caiusagain, the road walked to Caius Cosades, three legs: the guild's street
+# door, the door of his house across Balmora, Caius; never a teleport since v0.0.75; promoted, the notes handed over
 # under orders, journal A1_4_MuzgobInformant 25 and the rank of Blades Apprentice; apprentice, his scrolls under Blades
 # Apprentice, 55) and seg_kept_apprentice (stage apprenticekept, the journal over a quicksave and its load). That
 # quicksave is the waypoint save blades_apprentice. The next orders (A1_V_VivecInformants) need the character at level

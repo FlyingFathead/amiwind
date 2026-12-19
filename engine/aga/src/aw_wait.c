@@ -326,6 +326,7 @@ static void open_modal(int kind){return_dest=key_dest;modal=kind;key_dest=key_me
  * lines. levelup/rest.txt (tools/prepare_levelup.py) is read from disk when the window opens, never in play. Modal 3. */
 void (*aw_rest_bed_refused)(unsigned long reference,const char *owner);
 int (*aw_rest_bed_crime)(unsigned long reference,const char *owner,int faction);
+int AW_MwscriptGlobalNamed(const char *name,int32_t *value);   /* aw_mwhost.c: a script global by its name */
 void (*aw_rest_spawn)(const char *sleep_list);
 int AW_CombatHostiles(void);float AW_CombatPlayerFatigue(float *maximum);   /* aw_combat.c */
 static aw_rest_settings_t rest_settings;
@@ -531,9 +532,15 @@ int AW_RestOpen(unsigned long bed_reference)
     rest_bed=bed_reference!=0;
     if(rest_bed){
         if(rest_read.bed_hit){
-            int global=strcmp(rest_read.global,"-")?AW_StateGet(&aw_state,AW_GLOBAL,rest_read.global):0;
-            int rank=strcmp(rest_read.faction,"-")?AW_StandingRank(rest_read.faction):-1;
-            if(!AW_RestBedAllowed(rest_read.owner,rest_read.faction,rest_read.bed_rank,global>0,rank)){
+            /* REST-BED-RENT-GLOBAL-NOT-READ-75: the rent's global is the scripts' (the publican's answer sets
+             * rent_balmora_lucky and the rest to 1 in the script machine), read by its name, else a named value of the
+             * game state; any value but 0 frees the bed (OpenMW 0.53 isOwned: getGlobalInt non-zero). Before, only the
+             * game state was read, so a rented room's bed stayed its owner's */
+            int32_t global=0;int rank;
+            if(strcmp(rest_read.global,"-") && !AW_MwscriptGlobalNamed(rest_read.global,&global))
+                global=AW_StateGet(&aw_state,AW_GLOBAL,rest_read.global);
+            rank=strcmp(rest_read.faction,"-")?AW_StandingRank(rest_read.faction):-1;
+            if(!AW_RestBedAllowed(rest_read.owner,rest_read.faction,rest_read.bed_rank,global!=0,rank)){
                 int owner=strcmp(rest_read.owner,"-")!=0;
                 /* v0.0.62 (CRIME-59): the trespass when someone sees it, and only then the refusal (sleepInBed) */
                 if(!aw_rest_bed_crime || aw_rest_bed_crime(bed_reference,owner?rest_read.owner:rest_read.faction,!owner)){

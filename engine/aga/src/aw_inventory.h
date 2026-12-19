@@ -291,6 +291,11 @@ int AW_InventoryEquippedItem(int slot,aw_inventory_item_t *out);
 /* STEAL-WITNESSED-NO-CRIME-61: COUNT of ID (VALUE each) taken from OWNER (a faction when FACTION): an owned placed
  * item or an owned container's content; set by aw_crime.c (NULL: no crime layer) */
 extern void (*aw_inventory_theft)(const char *owner,int faction,const char *id,int count,int value);
+/* OWNED-FACTION-RANK-GLOBAL-IGNORED-67 (aw_crime.c sets it; NULL, the tools' tests: every owner holds): 1 while OWNER (a
+ * faction when FACTION) holds what it owns against the player, 0 when it is the player's to take, open or pick (OpenMW
+ * 0.53 isOwned): a member at or above RANK (the rank the placement asks, 0 any member), or GLOBAL ("" none) non-zero.
+ * Asked by the takes, the aim's red hint (an owned row in a loaded area only, no file read) and the door owners. */
+extern int (*aw_owner_holds)(const char *owner,int faction,int rank,const char *global);
 int AW_InventoryCanEquip(const aw_inventory_item_t *item);
 void AW_InventoryInit(void);
 void AW_InventoryGrantCommand(void);
@@ -372,6 +377,14 @@ int AW_PlacedAimHolds(float distance);
 /* The same for things placed in the loaded room (id1/focus.awf): items with weight and value, actors and doors with
  * their name only (empty lines). */
 int AW_PlacedFocus(const char **name,char *weight_line,char *value_line,int line_size,int *owned);
+/* FOCUS-BOX-NO-TRAPPED-WORD-75: the lock and trap of the container of AW_PlacedFocus's last answer: bit 1 locked
+ * (*LEVEL its level), bit 2 its trap armed; 0 after an item, a door, an unlocked untrapped container or a 0 answer. The
+ * AmiWind name-label style shows them below the view (aw_scene.c AW_SceneDraw). */
+int AW_PlacedFocusState(int *level);
+/* and its status line of FLAGS (bit 1 locked at LEVEL, bit 2 trapped; a door's as aw_hinged_door.c AW_DoorFocus gives
+ * them): "Locked, level 50", "Trapped", "Locked, level 50, trapped" (GMST sLocked, sTrapped; "Locked" alone for a lock
+ * of no level); 1 when LINE holds something */
+int AW_FocusStateLine(int flags,int level,char *line,int size);
 /* STEAL-PROMPT-58: "E: Take" or "E: Steal" (*steal 1) for the aimed takeable item; 0 for none. */
 int AW_ItemPrompt(char *line,int size,int *steal);
 /* CORPSE-LOOT-60 (aw_corpse.c): a dead actor in reach under the crosshair: "E: Search" in LINE and its name; E opens
@@ -534,10 +547,26 @@ void AW_ContainerCommand(void);
  * from the inventory into it, through the deltas above; what moved, 0 refused with nothing changed (*WHY a word). */
 int AW_ContainerTake(unsigned reference,const char *id,int count,int owned,const char **why);
 int AW_ContainerPut(unsigned reference,const char *id,int count,const char **why);
+/* BARTER-STOCK-OWNED-CONTAINERS-MISSING-75: what a merchant sells from the place it stands in, as the original's trade
+ * window lists it beside the merchant's own things (OpenMW 0.53 mwgui/tradewindow.cpp setPtr 208-217;
+ * mwworld/worldimp.cpp getContainersOwnedBy 2488-2522, getItemsOwnedBy 2524-2534; mwgui/containeritemmodel.cpp update
+ * 163-216 and removeItem 122-161): the contents of every container among this place's rows (the room, or the 3 x 3
+ * exterior cells) that OWNER owns by its record id (a faction's are not its own), never an organic one (the original
+ * sells nothing out of a container without capacity: the flora), and every placed item OWNER owns that is still in the
+ * world. OwnedWares: one entry per thing and the container or item it lies in (SOURCE its reference, LOOSE 1 a placed
+ * item), at most MAX into OUT; how many. OwnedTake: one ID bought out of them, the containers first and then the loose
+ * ones, as the original's model takes it (a container's on the world change list, a placed item taken from the world:
+ * both saved), never marked stolen; 1 done, 0 none there. */
+typedef struct {char id[33];int count;unsigned source;int loose;} aw_owned_ware_t;
+int AW_InventoryOwnedWares(const char *owner,aw_owned_ware_t *out,int max);
+int AW_InventoryOwnedTake(const char *owner,const char *id);
 /* The strip's hooks (aw_cstrip.c sets them; NULL: E opens nothing, the data's lock stands): open the strip on an
  * aimed, unlocked container (1 opened); the lock level now from the data's (AW_ObjectLockLevel). */
 extern int (*aw_container_open)(unsigned reference,const char *name,int owned);
 extern int (*aw_container_lock)(unsigned reference,int original);
+/* CONTAINER-KEY-ONLY-LOCK-OPENS-75: the lock level now of the container REFERENCE among this place's rows (its data's,
+ * 1 for one locked by its key alone, a script's or a pick's change); -1 when it is not among them */
+int AW_PlacedContainerLock(unsigned reference);
 /* BODY-SEARCH-NOT-ACTOR-RECORD-70 (aw_cstrip.c sets it; NULL: nothing opens): the strip on the body of the dead actor
  * REFERENCE, NAME its title, over what its actor record holds (aw_cstrip.h); 1 opened. */
 extern int (*aw_body_open)(unsigned reference,const char *name);

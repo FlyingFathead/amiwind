@@ -48,6 +48,10 @@
  *                                                           arrest, dbg npcs talk); "greeting: none, the voice line"
  *   Event: Dialogue topic (speaker: ID, reference R; topic: T; answer: INFO entry N; at AT)   a topic asked
  *   Event: Dialogue choice (speaker: ID, reference R; choice N: TEXT; answer: INFO entry N; at AT)   a Choice taken
+ *   Event: Barter offer (speaker: ID, reference R; buying: ITEM; asked N, offered M; roll K against X; accepted; at AT)
+ *                                                           an offer on a barter page (TRANSACTIONS-AS-ORIGINAL-75):
+ *                                                           "selling: ITEM" for a sale, "no roll" for an offer taken
+ *                                                           as the merchant's own or refused by a creature, "refused"
  *   Event: Attack (attacker: ID, reference R, at local X Y Z; cause: CAUSE[; placed by VERB from WHO]; at AT)   a
  *                                                           fight against the player starts (aw_combat.c
  *                                                           AW_CombatEngage, its console line's cause: a script's
@@ -105,6 +109,11 @@ extern void (*aw_event_box_pressed)(const char *who,int button,const char *label
  * record id, REFERENCE its reference, ENTRY the answer's INFO entry (-1 none) */
 extern void (*aw_event_dialogue)(int what,const char *how,const char *speaker,unsigned long reference,const char *topic,
                                  int choice,long entry);
+/* TRANSACTIONS-AS-ORIGINAL-75, the dialogue kind (aw_dialwin.c trade): an offer on a barter page: ITEM bought (BUYING
+ * 1) or sold, the merchant's price ASKED, the player's OFFERED, the haggle's ROLL against CHANCE (ROLL 0: no roll, an
+ * offer taken as the merchant's own or refused by a creature), ACCEPTED 1 or 0 */
+extern void (*aw_event_barter)(const char *speaker,unsigned long reference,const char *item,int buying,int asked,
+                               int offered,int roll,float chance,int accepted);
 /* the attack kind: aw_combat.c's (a fight against the player starts: the attacker E and its CAUSE) and aw_mwhost.c's
  * placements (an actor placed by a script's VERB, PlaceAtPC or PlaceAtMe, from WHO, or by the rest's wilderness roll:
  * its REFERENCE and record ID), so an attack names who placed its attacker */

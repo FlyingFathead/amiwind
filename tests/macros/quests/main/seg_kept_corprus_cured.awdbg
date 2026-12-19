@@ -19,10 +19,8 @@
 # (slot 0 of the run's character): back to Caius Cosades next.
 echo ladder curedkept: the journal over a quicksave and its load in the Hall of Fyr, the waypoint save corprus_cured
 dbg logtofile r26-curedkept
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 dbg screenshot after-load
 assert map ri7f818982ea
@@ -33,7 +31,7 @@ assert journal A2_3_CorprusCure = 50
 assert journal A2_3_Corprus_Vistha = 1
 assert journal A2_3_CorprusKiller = 0
 assert item dwemer_boots of flying = 0
-assert item gold_001 >= 1800
+assert item gold_001 >= 1113
 dbg quest A2_3_CorprusCure
 waitfor line "stage 50 now, finished" timeout 10
 assert health > 0

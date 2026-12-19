@@ -596,6 +596,18 @@ int AW_ActorItemCount(const aw_actor_t *a,int item){
     for(i=0;i<a->nitems;i++)if(a->items[i].item==item)n+=a->items[i].change;
     return n<0?0:n;
 }
+/* TRANSACTIONS-AS-ORIGINAL-75 (aw_actorstate.h): GOLD into A's own things */
+int AW_ActorGiveGold(aw_actor_t *a,int gold){return a && gold>0 && AW_ActorAddItem(a,GOLD_ITEM,gold);}
+/* TRANSACTIONS-AS-ORIGINAL-75 (aw_actorstate.h): ITEM's restocking entry in A's record list */
+int AW_ActorItemRestocks(const aw_actor_t *a,int item){
+    aw_actor_base_t b;int i;unsigned char e[AINV_BYTES];
+    if(!st || !a || item<0 || a->base==AW_ACTOR_NONE || !AW_ActorBase(a->base,&b))return 0;
+    for(i=0;i<b.inv_count;i++){
+        if(!fetch(st->ainv.offset+(uint32_t)(b.inv_first+i)*AINV_BYTES,e,AINV_BYTES))break;
+        if((int)U16(e)==item && (e[4]&AWI_INV_RESTOCKS))return 1;
+    }
+    return 0;
+}
 /* room for one more change in the list (*LIST, *N used of *CAPACITY entries of 4 bytes); 0 at AW_ACTOR_ITEMS (255) or
  * AW_ACTOR_CHANGES_ALL, or no memory */
 static int change_room(void **list,unsigned char n,unsigned char *capacity){
@@ -1871,6 +1883,109 @@ int AW_SoldImport(const unsigned char *p,int bytes){
         at+=7+len;
     }
     return at;
+}
+/* --- the merchants' gold (TRANSACTIONS-AS-ORIGINAL-75; aw_actorstate.h AW_GoldPool*) --- sorted by reference, allocated
+ * only once a merchant's gold first differs from its record's, carried in the saved game (AWGP) */
+typedef struct {uint32_t reference;int32_t gold,restocked;} goldpool_t;
+AW_RESIDENT_GROWS("merchants' gold (TRANSACTIONS-AS-ORIGINAL-75)",AW_GOLDPOOL_MAX,AW_GOLDPOOL_BYTES);
+typedef char aw_goldpool_entry_fits[sizeof(goldpool_t)<=AW_GOLDPOOL_BYTES?1:-1];
+static goldpool_t *pools;static int pool_count,pool_capacity;
+void AW_GoldPoolReset(void){free(pools);pools=NULL;pool_count=pool_capacity=0;}
+int AW_GoldPoolCount(void){return pool_count;}
+static int pool_from(uint32_t reference){
+    int lo=0,hi=pool_count;
+    while(lo<hi){int mid=(lo+hi)/2;if(pools[mid].reference<reference)lo=mid+1;else hi=mid;}
+    return lo;
+}
+static int pool_at(uint32_t reference){int at=pool_from(reference);return at<pool_count && pools[at].reference==reference?at:-1;}
+static void pool_drop(int i){
+    if(i<0 || i>=pool_count)return;
+    memmove(pools+i,pools+i+1,sizeof(goldpool_t)*(size_t)(pool_count-i-1));pool_count--;
+}
+#define POOL_RECORDS (-1)   /* a row's gold: the record's own (restocked; only the minute of it is kept) */
+/* a row for REFERENCE (made holding the record's gold, OPENED as its restock, when it has none); -1 no memory. A full
+ * table lets a row go: one that holds its record's gold (nothing lost but the minute of its next restock) before one
+ * that does not, the one restocked longest ago among them. */
+static int pool_row(uint32_t reference,long opened){
+    int at=pool_at(reference),i,oldest=-1;
+    if(at>=0)return at;
+    if(pool_count>=AW_GOLDPOOL_MAX){
+        for(i=0;i<pool_count;i++){
+            int own=pools[i].gold==POOL_RECORDS,best=oldest>=0 && pools[oldest].gold==POOL_RECORDS;
+            if(oldest<0 || own>best || (own==best && pools[i].restocked<pools[oldest].restocked))oldest=i;
+        }
+        pool_drop(oldest);
+    }
+    if(pool_count==pool_capacity){
+        int grow=pool_capacity?pool_capacity*2:16;goldpool_t *n;
+        if(grow>AW_GOLDPOOL_MAX)grow=AW_GOLDPOOL_MAX;
+        if(!(n=(goldpool_t *)AW_TryMalloc(sizeof(goldpool_t)*(unsigned long)grow)))return -1;
+        if(pools)memcpy(n,pools,sizeof(goldpool_t)*(size_t)pool_count);
+        free(pools);pools=n;pool_capacity=grow;
+    }
+    at=pool_from(reference);
+    memmove(pools+at+1,pools+at,sizeof(goldpool_t)*(size_t)(pool_count-at));pool_count++;
+    pools[at].reference=reference;pools[at].gold=POOL_RECORDS;pools[at].restocked=(int32_t)opened;
+    return at;
+}
+static int pool_gold(int at,int base){return at<0 || pools[at].gold==POOL_RECORDS?(base>0?base:0):pools[at].gold;}
+int AW_GoldPoolRestock(uint32_t reference,int base,long now,long delay,int keep){
+    int at=pool_at(reference);
+    if(!reference)return base>0?base:0;
+    /* no row: restocked long ago (OpenMW's first restock time is the start), so it restocks now */
+    if(at<0){if(keep)(void)pool_row(reference,now);return base>0?base:0;}
+    if(now-delay>=(long)pools[at].restocked){   /* a difference: no sum past the i32 range */
+        if(!keep){pool_drop(at);return base>0?base:0;}
+        pools[at].gold=POOL_RECORDS;pools[at].restocked=(int32_t)now;
+    }
+    return pool_gold(at,base);
+}
+int AW_GoldPool(uint32_t reference,int base){return pool_gold(reference?pool_at(reference):-1,base);}
+int AW_GoldPoolAdd(uint32_t reference,int base,int delta,long opened){
+    int at,gold;
+    if(!delta)return 1;
+    if(delta<-0x7FFFFFFF || (delta<0 && AW_GoldPool(reference,base)<-delta))return 0;   /* sBarterDialog2: it cannot pay */
+    if(!reference)return 1;   /* no reference to keep it by (a script-less stand-in): the record's gold each time */
+    if((at=pool_row(reference,opened))<0)return 0;
+    gold=pool_gold(at,base);
+    pools[at].gold=delta>0 && gold>0x7FFFFFFF-delta?0x7FFFFFFF:gold+delta;
+    return 1;
+}
+int AW_GoldPoolForget(uint32_t reference){int at=pool_at(reference);if(at<0)return 0;pool_drop(at);return 1;}
+int AW_GoldPoolExport(unsigned char *out,int capacity){
+    int i,at=6;
+    if(!pool_count)return 0;
+    if(6+AW_GOLDPOOL_BYTES*pool_count>capacity)return -1;
+    memcpy(out,"AWGP",4);out[4]=(unsigned char)(pool_count>>8);out[5]=(unsigned char)pool_count;
+    for(i=0;i<pool_count;i++,at+=AW_GOLDPOOL_BYTES){
+        const goldpool_t *g=&pools[i];
+        out[at]=(unsigned char)(g->reference>>24);out[at+1]=(unsigned char)(g->reference>>16);
+        out[at+2]=(unsigned char)(g->reference>>8);out[at+3]=(unsigned char)g->reference;
+        out[at+4]=(unsigned char)((uint32_t)g->gold>>24);out[at+5]=(unsigned char)((uint32_t)g->gold>>16);
+        out[at+6]=(unsigned char)((uint32_t)g->gold>>8);out[at+7]=(unsigned char)g->gold;
+        out[at+8]=(unsigned char)((uint32_t)g->restocked>>24);out[at+9]=(unsigned char)((uint32_t)g->restocked>>16);
+        out[at+10]=(unsigned char)((uint32_t)g->restocked>>8);out[at+11]=(unsigned char)g->restocked;
+    }
+    return at;
+}
+/* every value a row can hold is read back (SAVE-REFUSED-VALUE-RANGE-NIBANI-75): the gold -1 (the record's) ..
+ * 0x7FFFFFFF, the minute any i32; refused only a row the writer never makes (reference 0, gold below -1, out of
+ * order, past the bound) */
+int AW_GoldPoolImport(const unsigned char *p,int bytes){
+    int i,n;
+    AW_GoldPoolReset();
+    if(!p || bytes<6 || memcmp(p,"AWGP",4))return -1;
+    n=(int)U16(p+4);
+    if(n<1 || n>AW_GOLDPOOL_MAX || 6+AW_GOLDPOOL_BYTES*n>bytes)return -1;
+    if(!(pools=(goldpool_t *)AW_TryMalloc(sizeof(goldpool_t)*(unsigned long)n)))return -1;
+    pool_capacity=n;
+    for(i=0;i<n;i++){
+        const unsigned char *q=p+6+AW_GOLDPOOL_BYTES*i;goldpool_t g;
+        g.reference=u32(q);g.gold=(int32_t)u32(q+4);g.restocked=(int32_t)u32(q+8);
+        if(!g.reference || g.gold<POOL_RECORDS || (i && g.reference<=pools[i-1].reference)){AW_GoldPoolReset();return -1;}
+        pools[i]=g;pool_count=i+1;
+    }
+    return 6+AW_GOLDPOOL_BYTES*n;
 }
 /* --- Companion Share (DIALOGUE-COMPANION-SHARE-MISSING-68, v0.0.70; aw_actorstate.h) --- */
 /* the gold A carries beyond its record's barter pool (OpenMW keeps the pool apart from the inventory: npc.cpp 376,

@@ -2,19 +2,21 @@
 #% what: Back to Caius Cosades after Dagoth Gares: promoted to Traveller, sent to Divayth Fyr at Tel Fyr for the corprus cure with a Dwemer artifact, 1000 gold and potions, Tel Fyr marked on the map
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
 #% expect: journal A2_3_CorprusCure = 5; health > 0
 #% budget: 1200
 #% last-pass: unrecorded
 #% end
-# DBG-PLAYTHROUGH-73, the main quest's rung 23 (Morrowind.esm, quest A2_3_CorprusCure). Stage caiuscure: one leg from
-# Soul's Rattle to Caius Cosades (reference 67647) in Balmora, another map: the teleport fallback, declared (the walk
-# back up through the caves of Ilunibi and the road to Balmora are the played way once this rung passes). Stage
+# DBG-PLAYTHROUGH-73, the main quest's rung 23 (Morrowind.esm, quest A2_3_CorprusCure). Stage caiuscure, leg 2 of 2: the
+# walk over the house's path grid to Caius Cosades (reference 67647); the way there from Soul's Rattle (up through the
+# caves of Ilunibi and out, over the shallows to Gnaar Mok's dock, the ship to Khuul, the striders to Ald-ruhn and on to
+# Balmora, Caius's door) is the rung's own calls (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75; up to v0.0.74 one
+# teleported leg). Stage
 # traveler: his greeting is INFO 2618730816270503334 ("Are you here to discuss your orders"), so orders is asked by its
 # link there; orders with A2_2_6thHouse at 50 or more is INFO 2620214463062927750 (Dagoth Gares dead, the promotion,
 # Choice "Continue" 1), then INFO 1302330988311795704 (Divayth Fyr, Choice "Continue" 2), then INFO
@@ -23,25 +25,14 @@
 # names Tel Fyr, so stage telfyr asks that topic by its link: INFO 21305261013183016692 (A2_2_6thHouse 50 or more,
 # A2_3_CorprusCure under 50, the entry before it needing 5 or more: Journal A2_3_CorprusCure 5, ShowMap Tel Fyr and
 # Sadrith Mora).
-echo ladder caiuscure: leg 1 of 1, Caius Cosades in his house in Balmora, reference 67647
-dbg logtofile r23-caiuscure
-until line "goto: done: reached" tries 4
-if hostile
-dbg fightallhostiles once
-waitfor line "killed, " timeout 300
-end
-dbg goto ref 67647 auto path
-waitfor line "goto: done" timeout 600
-end
-waitfor loaded timeout 300
-dbg screenshot arrived
+call quests/main/seg_logged_walk_leg caiuscure 2 2 67647 "Caius Cosades in his house in Balmora, reference 67647" r23-caiuscure-leg2
 echo ladder traveler: Caius on Dagoth Gares, the promotion to Traveller and the corprus cure at Tel Fyr, with the Dwemer artifact and 1000 gold
 dbg logtofile r23-traveler
 waitfor alive "caius cosades" timeout 30
 assert map bmcaius
 assert journal A2_2_6thHouse = 50
 assert journal A2_3_CorprusCure = 0
-dbg interact ref 67647 auto path
+dbg interact ref 67647 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg screenshot talk-opened

@@ -150,6 +150,16 @@ int main(void)
                !AW_CrimeCanCommitAgainst(0,0,0,0,0,0) && !AW_CrimeCanCommitAgainst(1,0,0,0,0,1));
         assert(AW_CrimeIsMurder(1,1,1,-1) && AW_CrimeIsMurder(1,1,0,3) && !AW_CrimeIsMurder(1,1,0,-1) &&
                !AW_CrimeIsMurder(0,1,1,3) && !AW_CrimeIsMurder(1,0,1,3));
+        /* OWNED-FACTION-RANK-GLOBAL-IGNORED-67, isOwned: an NPC owner holds it always; a faction against a non-member (-1)
+         * and a member below the rank asked (0: any member; the masters ask up to 8: Telvanni jail doors, Imperial
+         * Legion crates at 6); a global variable non-zero (any sign) frees it from both. Fails on the code before: no
+         * rule (any member, whatever the rank; the global never read) */
+        assert(AW_CrimeOwnerHolds(0,0,0,-1) && AW_CrimeOwnerHolds(0,0,0,9) && AW_CrimeOwnerHolds(0,5,0,9));
+        assert(AW_CrimeOwnerHolds(1,0,0,-1) && !AW_CrimeOwnerHolds(1,0,0,0) && !AW_CrimeOwnerHolds(1,0,0,9));
+        assert(AW_CrimeOwnerHolds(1,6,0,5) && !AW_CrimeOwnerHolds(1,6,0,6) && !AW_CrimeOwnerHolds(1,6,0,7) &&
+               AW_CrimeOwnerHolds(1,8,0,-1));
+        assert(!AW_CrimeOwnerHolds(0,0,1,-1) && !AW_CrimeOwnerHolds(1,8,1,-1) && !AW_CrimeOwnerHolds(0,0,-1,-1) &&
+               !AW_CrimeOwnerHolds(1,3,7,0));
         /* jail: max(1, bounty / 100) days; Security and Sneak rise, the others fall, within 0..100 */
         assert(AW_CrimeJailDays(&s,40)==1 && AW_CrimeJailDays(&s,250)==2 && AW_CrimeJailDays(&s,1000)==10);
         assert(AW_CrimeJailSkill(19,30)==1 && AW_CrimeJailSkill(18,100)==0 && AW_CrimeJailSkill(5,30)==-1 &&

@@ -217,6 +217,8 @@ static int route_format(route_t *r,int argc,char **argv,int j,const char *args,c
     /* dbg combat melee exact|cone (PLAYER-MELEE-MISSES-LOW-CREATURE-73): the hit mode, aw_combat_cmd melee, a row of its
      * own; without its word the command got the mode alone and printed its usage */
     /* dbg help here|type|win|window (DBG-HELP-WINDOW-73): the help command's word, aw_console_help here ... */
+    /* dbg inventory use|equip and dbg magic select (DBG-WINDOW-KEYS-75): the word after the window's, aw_winkeys use ...
+     * (its rows' words "inventory use", "inventory equip", "magic select") */
     /* dbg gym cast|jump|menu|ring|run|spawn|stop (DBG-SUBWORD-ROUTE-DROPPED-62): the gym command's station word; in
      * v0.0.74-dev1 the route dropped it, so dbg gym spawn mudcrab reached the gym as aw_gym mudcrab (an unknown word) */
     if((!strcmp(r->command,"aw_camera") && !strncmp(r->words,"camera ",7)) ||
@@ -225,6 +227,7 @@ static int route_format(route_t *r,int argc,char **argv,int j,const char *args,c
        (!strcmp(r->command,"aw_combat_cmd") && !strcmp(r->words,"combat hit")) ||
        (!strcmp(r->command,"aw_combat_cmd") && !strcmp(r->words,"combat melee")) ||
        (!strcmp(r->command,"aw_gym") && !strncmp(r->words,"gym ",4)) ||
+       (!strcmp(r->command,"aw_winkeys") && strchr(r->words,' ')) ||
        (!strcmp(r->command,"aw_console_help") && !strncmp(r->words,"help ",5))){
         const char *sub=strchr(r->words,' ');
         n=(int)strlen(sub);if(used+n+2>capacity)return 0;

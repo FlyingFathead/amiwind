@@ -2,13 +2,13 @@
 #% what: One leg out of a yurt of the Urshilaku camp (stage, leg, count, the yurt's door reference, words, log name): the door walked to and used, the camp's exterior cell -4,18 reached
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map rcm4_p18 exterior base cell "-4,18" local -27305.0 149540.0 791.0 ref 130270 object "in_ashl_door_02"
-#% expect: loaded; map rcm4_p18
+#% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" global -27305.0 149540.0 791.0 ref 130270 object "in_ashl_door_02"
+#% expect: loaded; map vf0747
 #% budget: 600
 #% last-pass: unrecorded
 #% args: STAGE N OF REF WHAT LOG
@@ -16,22 +16,24 @@
 # DBG-PLAYTHROUGH-73: call quests/main/seg_urshilaku_door_out STAGE N OF REF "WHAT" LOG, a leg of a played road from
 # one yurt of the Urshilaku camp to another (quests/main/from_urshilaku_orders_to_bonebiter_orders,
 # quests/main/from_bonebiter_to_nibani_test). The yurt's door (REF, inside it) is walked to over the yurt's path grid and
-# used with the player's use key (dbg interact ... auto path); the teleport only where the walk cannot go on, which the
-# leg's verdict then refuses (the stage's walk_from). The camp's exterior is a cell of the world's regions (Morrowind.esm
-# cell -4,18; the release build's world manifest names its map rcm4_p18), so the leg ends by the door's arrival line,
-# which names the exterior and the cell ("Exterior, cell -4,18 (" in the place it reports), a second of the game's time
-# and the load awaited inside each try; then the map is checked on a step of its own, so a map name spelled otherwise
-# in the game fails there and is read off that step's line, never the walk. LOG names the leg's own console log (dbg
-# logtofile), and a still is taken outside.
+# used with the player's use key (dbg interact ... walk path). MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the
+# walk never takes the teleport; where it cannot go on, the leg fails by name after its tries. The camp's exterior is a
+# cell of the world's regions (Morrowind.esm cell -4,18; the image's world directory, world/regions.awr, gives the cell
+# four rows from vf0747, and the engine loads the first, as the yurts' door banks name it; the run of v0.0.75-dev2,
+# 2026-12-18, read the door's arrival at map vf0747), so the leg ends by its scene as seg_door_leg's does (until map,
+# INTERACT-DOOR-WINDOW-LONG-FRAME-74), a second of the game's time and the load awaited inside each try. An until's end
+# reads a line condition over its body's last step and the one before it only (aw_exec.c, line_seen): the door's
+# arrival line comes three steps before the end, so a loop on it never ended (that run: four uses, the line in each,
+# the leg failed). LOG names the leg's own console log (dbg logtofile), and a still is taken outside.
 echo ladder $1: leg $2 of $3, $5
 dbg logtofile $6
-until line "Exterior, cell -4,18 (" tries 4
-dbg interact ref $4 auto path
+until map vf0747 tries 4
+dbg interact ref $4 walk path
 waitfor line "interact: done" timeout 600
 sleep 1
 waitfor loaded timeout 300
 end
 waitfor loaded timeout 300
+waitfor map vf0747 timeout 300
 dbg screenshot arrived
-waitfor map rcm4_p18 timeout 30
 assert health > 0

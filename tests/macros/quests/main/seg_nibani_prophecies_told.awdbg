@@ -1,0 +1,39 @@
+#% macro 1
+#% what: Nibani Maesa, the wise woman of the Urshilaku, told of the lost prophecies by the link in her greeting: her word to come back when the moons have come and gone (A2_6_Incarnate 1)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 92.3 242.1 -154.6 ref 130071 object "nibani maesa"
+#% expect: journal A2_6_Incarnate = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 33 (Morrowind.esm, quest A2_6_Incarnate, The Path of the Incarnate). Stage
+# nibani: the wise woman stands in her yurt (reference 130071). Her greeting with A2_1_MeetSulMatuul at 60 is Greeting 5
+# INFO 8685108082063114644, which names the lost prophecies; its link gives DIAL "lost prophecies" INFO
+# 1756732638309928813 (A2_4_MiloGone 50 or more; the entry before it needs A2_6_Incarnate 1 or more): modDisposition 10,
+# player->modReputation 1 and Journal A2_6_Incarnate 1, her word to leave her while she consults the ancestors in her
+# dreams and to come back when the moons have come and gone. The reputation's change prints its own Event line.
+echo ladder nibani: Nibani Maesa told of the lost prophecies, and her word to come back when the moons have come and gone
+dbg logtofile r33-nibani
+waitfor alive "nibani maesa" timeout 30
+assert map rieaf921f000
+assert journal A2_4_MiloGone = 50
+dbg interact ref 130071 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided link:lost_prophecies
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_6_Incarnate = 1 timeout 10
+dbg screenshot journal-incarnate-1
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

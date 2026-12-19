@@ -2,10 +2,10 @@
 #% what: Back to Addhiranirr in the St. Olms Underworks: her greeting thanks the player for Duvianus gone, then she is asked about the Sixth House cult, the index Caius's report needs
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map voi016 interior base cell "Vivec, St. Olms Underworks" local 5907 474 162 ref 294918 object "addhiranirr"
 #% expect: journal A1_6_AddhiranirrInformant = 45; health > 0
@@ -15,8 +15,9 @@
 # DBG-PLAYTHROUGH-73, rung 11 (Morrowind.esm, quest A1_6_AddhiranirrInformant). Stage back: legs 1 and 2, the doors
 # down from the St. Olms Waistworks, are the entry's (quests/main/from_huleeya_to_addhiranirr, the road and why there);
 # leg 3 is here, a fight first when someone fights the player, then the walk to her over the Underworks' path grid
-# (from the trapdoor's arrival about 1591 units, ending 55 short of her). It goes by auto (the teleport where the walk
-# cannot go on, declared); the verdict refuses a teleported leg (walk_from 1). Stage thanks: her greeting with
+# (from the trapdoor's arrival about 1591 units, ending 55 short of her). It walks (walk path), never the teleport
+# (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75): a leg the walk cannot finish fails by name after its tries
+# (walk_from 1). Stage thanks: her greeting with
 # A1_6_AddhiranirrInformant at 15 or more is
 # INFO 231077081982824335 (Journal 30, modDisposition 20, "Duvianus Platorius"->disable): the game picks it as the
 # window opens, so no topic is asked. Stage sixth: "Sixth House cult" with the index at 30 (INFO
@@ -32,7 +33,7 @@ if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 294918 auto path
+dbg goto ref 294918 walk path
 waitfor line "goto: done" timeout 600
 end
 waitfor loaded timeout 300
@@ -40,7 +41,7 @@ echo ladder thanks: Addhiranirr's greeting thanks the player for Duvianus gone
 waitfor alive "addhiranirr" timeout 30
 assert map voi016
 assert journal A1_6_AddhiranirrInformant = 15
-dbg interact ref 294918 auto path
+dbg interact ref 294918 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 waitfor journal A1_6_AddhiranirrInformant = 30 timeout 10

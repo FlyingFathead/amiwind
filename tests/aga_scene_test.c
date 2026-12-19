@@ -10,6 +10,7 @@
 #include "aw_loaderr.h"
 #include "aw_links.h"      /* AW_SceneMapDoor: the map's door markers */
 #include "aw_activate.h"   /* AW_SceneFocusKind and its kinds */
+#include "aw_travel.h"     /* the travel services' rows and fares (BALMORA-STRIDER-TOWN-TABLE-ONLY-75) */
 aw_character_t aw_character;
 /* SCENE-LOAD-FAIL-FALLBACK-67: the check before leaving (aw_loadfail.c in the game): a map refused as too big for this
  * start's memory (balmora) or with a short file (census) */
@@ -129,31 +130,77 @@ int AW_IntroUse(void){return 0;}
 static int opening_hint;   /* INFO-BOX-TEXT-CUT-62: an activator of the opening (the identification papers) */
 int AW_OpeningHint(const char **name,const char **action){
  if(!opening_hint)return 0;
- *name="Identification papers";*action="Read: E";return 1;
+ *name="Identification papers";*action="E: Read";return 1;   /* PROMPT-KEYS-BOUND-75: key first (aw_opening.c) */
 }
 /* A placed item or container the crosshair is on (aw_inventory.c) and the box drawn over the view (aw_ui.c) */
-static int focus_kind,box_calls;static char box_name[80];
-void AW_UIFocusBox(const char *name,const char *line2,const char *line3,int owned){box_calls++;strcpy(box_name,name);}
-int AW_PlacedFocus(const char **name,char *weight_line,char *value_line,int line_size,int *owned){
- if(!focus_kind && !tk_item_aimed())return 0;   /* TELEKINESIS-EFFECT-73: the quill at range */
- *name=focus_kind!=2?"Quill Pen":"Basket";weight_line[0]=value_line[0]=0;*owned=0;return 1;
+static int focus_kind,box_calls;static char box_name[80],box_line2[48],box_line3[48];
+void AW_UIFocusBox(const char *name,const char *line2,const char *line3,int owned){
+ box_calls++;strcpy(box_name,name);strcpy(box_line2,line2?line2:"");strcpy(box_line3,line3?line3:"");
 }
+/* FOCUS-BOX-NO-TRAPPED-WORD-75: the basket's lock and trap (bit 1 locked at level 50, bit 2 trapped) in the lines
+ * aw_inventory.c's AW_PlacedFocus gives a container and its AW_PlacedFocusState (tests/aga_focus_pickup_test.c checks
+ * the real ones, and the status line's words); the quill's weight and value lines */
+static int box_state,box_flags;
+int AW_PlacedFocus(const char **name,char *weight_line,char *value_line,int line_size,int *owned){
+ box_flags=0;
+ if(!focus_kind && !tk_item_aimed())return 0;   /* TELEKINESIS-EFFECT-73: the quill at range */
+ *name=focus_kind!=2?"Quill Pen":"Basket";weight_line[0]=value_line[0]=0;*owned=0;
+ if(focus_kind==2){
+  if(box_state&1)snprintf(weight_line,line_size,"Lock Level: 50");
+  if(box_state&2)snprintf(value_line,line_size,"Trapped");
+  box_flags=box_state&3;
+ }else if(box_state&4){snprintf(weight_line,line_size,"Weight: 0.1");snprintf(value_line,line_size,"Value: 1");}
+ return 1;
+}
+int AW_PlacedFocusState(int *level){*level=box_flags&1?50:0;return box_flags;}
+int AW_FocusStateLine(int flags,int level,char *line,int size){
+ snprintf(line,size,"%s%s",flags&1?"Locked, level 50":"",flags&2?(flags&1?", trapped":"Trapped"):"");
+ assert(!(flags&1) || level==50);
+ return line[0]!=0;
+}
+/* LOCK-TRAP-PROMPT-WORDS-75: the basket's action line, locked or not, is "E: Open" with nothing readied (aw_inventory.c
+ * container_prompt; its words in tests/aga_focus_pickup_test.c) */
 int AW_ItemPrompt(char *line,int size,int *steal){
  if(!focus_kind && !tk_item_aimed())return 0;
  strcpy(line,focus_kind!=2?"E: Take":"E: Open");*steal=0;return 1;
+}
+/* LOCK-TRAP-PROMPT-WORDS-75: aw_security.c's action line of a lock (its rules in tests/aga_security_test.c, the readied
+ * tool and the keys as bound in tests/aga_security_glue_test.c): LOCK_TOOL the tool readied (1 a lockpick, 2 a probe) */
+#include "aw_security.h"
+/* PROMPT-KEYS-BOUND-75: aw_textdef.c's use prompt (checked itself in tests/aga_textdef_keys_test.c): USE_KEY the key
+ * bound to the use command now */
+static const char *use_key="E";
+int AW_TextUsePrompt(const char *word,char *out,int size){snprintf(out,size,"%s: %s",use_key,word);return 1;}
+static int lock_tool,lock_prompts;
+int AW_SecurityLockPrompt(int locked,int trapped,int key,const char *word,char *line,int size){
+ int a=locked && key?AW_LOCK_ACT_UNLOCK:locked && lock_tool==1?AW_LOCK_ACT_PICK:trapped && lock_tool==2?AW_LOCK_ACT_DISARM:
+       AW_LOCK_ACT_OPEN;
+ lock_prompts++;
+ if(a==AW_LOCK_ACT_OPEN || a==AW_LOCK_ACT_UNLOCK)snprintf(line,size,"%s: %s",use_key,a==AW_LOCK_ACT_OPEN?word:"Unlock");
+ else snprintf(line,size,"%s",a==AW_LOCK_ACT_PICK?"Mouse1: Pick lock":"Mouse1: Disarm trap");
+ return a;
+}
+/* and a door's (aw_inventory.c AW_DoorFocusLines, checked in tests/aga_focus_pickup_test.c): its flags as
+ * aw_hinged_door.c AW_DoorFocus gives them, bit 1 locked with its level, bit 2 trapped */
+int AW_DoorFocusLines(int flags,int level,char *lock_line,char *trap_line,int size){
+ lock_line[0]=trap_line[0]=0;
+ if((flags&1) && level>0)snprintf(lock_line,size,"Lock Level: %d",level);
+ if(flags&2)snprintf(trap_line,size,"Trapped");
+ return lock_line[0] || trap_line[0];
 }
 static int hinged_door;
 extern int (*aw_hinged_hint)(const char **name,const char **action);
 static int door_hint(const char **name,const char **action){
  if(!hinged_door)return 0;
- *name="Door";*action="Open: E";return 1;
+ *name="Door";*action="E: Open";return 1;   /* LOCK-TRAP-PROMPT-WORDS-75 (aw_hinged_door.c AW_HingedDoorHint) */
 }
 /* HUD-TEXTS-OVERLAP-67: the hinged door's distance along the view, weighed in the one focus a frame */
 extern float (*aw_hinged_aim)(void);
 static float door_aim_at(void){return hinged_door?30:-1;}
 int AW_ConsoleCharHeight(void){return 8;}
 int AW_ConsoleCharWidth(void){return 8;}
-void AW_ConsoleCharacter(int x,int y,int c){int n=strlen(hint);assert(n<79);hint[n]=c;hint[n+1]=0;}
+static int hint_x[80],hint_y[80];   /* where each character of HINT was drawn */
+void AW_ConsoleCharacter(int x,int y,int c){int n=strlen(hint);assert(n<79);hint_x[n]=x;hint_y[n]=y;hint[n]=c;hint[n+1]=0;}
 int AW_UIMode(void){return 2;}
 int AW_UIColor(int r,int g,int b){return (r+g+b)%256;}
 void AW_UIFill(int x,int y,int w,int h,int c){assert(x>=0 && y>=0 && x+w<=320 && y+h<=200);}
@@ -221,8 +268,24 @@ static void (*hors)(void);static int save_leaves,followers_taken,fixture_resets;
 static void (*nerevarine)(void);static int endgame_doors;
 /* DBG-TRAVEL-SERVICE-75: 'dbg travel' (aw_travel), its lines (travel_said) and the key handler it presses the menu's
  * keys through: a key down goes to the travel menu first, as keys.c Key_Event gives it */
-static void (*travel_cmd)(void);static char travel_said[512];
+static void (*travel_cmd)(void);static char travel_said[1024];
 void Key_Event(int key,qboolean down){if(down)AW_TravelKey(key);}
+#ifdef STRIDER_OWN_ROWS
+/* BALMORA-STRIDER-TOWN-TABLE-ONLY-75: the image's travel services table (travel.txt, tools/prepare_travel.py) with both
+ * town striders' own records, their destinations from the records' DODT/DNAM as the image's build resolves them; the
+ * strider is named by his record id (aw_source_id, here his name) */
+static const char strider_rows[]=
+    "AWT1|4000.000|16000.000|10\n"
+    "D|darvame hleran|0|balmora|10.000|-20.500|56.875|90.000|-21319.0|-18232.0|1178.0|15|3|Balmora\n"
+    "D|darvame hleran|0|vf0402|1.000|2.000|3.000|180.000|-86000.0|91000.0|1000.0|44|11|Gnisis\n"
+    "D|darvame hleran|0|vf1450|4.000|5.000|6.000|0.000|52000.0|-48000.0|900.0|17|4|Suran\n"
+    "D|darvame hleran|0|vf0147|7.000|8.000|9.000|270.000|32207.0|-72224.0|1006.0|11|2|Vivec\n"
+    "D|selvil sareloth|0|vf0801|12.000|-4.000|40.000|90.000|-16000.0|52000.0|2000.0|18|4|Ald-ruhn\n"
+    "D|selvil sareloth|0|seyda|-5.000|35.000|77.000|90.000|-11000.0|-71000.0|200.0|15|3|Seyda Neen\n"
+    "D|selvil sareloth|0|vf1450|4.000|5.000|6.000|0.000|52000.0|-48000.0|900.0|21|4|Suran\n"
+    "D|selvil sareloth|0|vf0147|7.000|8.000|9.000|270.000|32207.0|-72224.0|1006.0|21|4|Vivec\n";
+static eval_t source_id;
+#endif
 static void fixture_followers(edict_t *player,int leave){(void)player;if(leave>0)followers_taken++;}
 static void fixture_game_reset(int new_game){(void)new_game;fixture_resets++;AW_SceneLoadReset();}
 static int command_argc;static char *command_args[8];
@@ -410,6 +473,9 @@ int COM_FOpenFile(char *name,FILE **f){
   if(!excluded_interiors){*f=NULL;return -1;}
   *f=tmpfile();assert(*f);fputs(s,*f);rewind(*f);return strlen(s);
  }
+#ifdef STRIDER_OWN_ROWS
+ if(!strcmp(name,"travel.txt")){*f=tmpfile();assert(*f);fputs(strider_rows,*f);rewind(*f);return (int)strlen(strider_rows);}
+#endif
 
  const char *s="AWD3\nprison seyda 1 -5 35 25 5 45 35 0 0 77 90\tSeyda Neen\nprison evil;quit 2 -5 35 25 5 45 35 0 0 77 90\tInvalid\nprison seyda 3 nan 35 25 5 45 35 0 0 77 90\tInvalid\nseyda - 4 -5 35 25 5 45 35 0 0 0 90\tCensus and Excise Office\nseyda census 474482 -5 235 25 5 245 35 0 0 77 90\tOther doorway\nseyda census 113893 -5 235 25 5 245 35 12 34 77 90\tRegistration entrance\n";
  if(!strcmp(name,"seyda-regions.txt"))s="AWBR1 2 96 540 0 0 77 90 0 0 77 90\nsn000 -1024 -1024 1024 1024 -2048 -2048 2048 2048\nsn001 1024 -1024 2048 1024 128 -2048 2944 2048\n";
@@ -472,6 +538,9 @@ eval_t *GetEdictFieldValue(edict_t *p,char *name){
  if(!strcmp(name,"aw_torch"))return &torch;
  if(!strcmp(name,"aw_intro_role"))return &role;
  if(!strcmp(name,"aw_voice"))return &voice;
+#ifdef STRIDER_OWN_ROWS
+ if(!strcmp(name,"aw_source_id")){source_id.string=p->v.netname;return &source_id;}
+#endif
  return NULL;
 }
 static int recover_chim,recover_legacy,recover_primes;
@@ -778,6 +847,75 @@ int main(void){
  occluded=1;hint[0]=0;AW_SceneDraw();assert(!hint[0]);occluded=0;
  target_trace=0;travel_trace=1;target.v.netname=27;
  occluded=1;assert(!AW_SceneUse());occluded=0;
+#ifdef STRIDER_OWN_ROWS
+ /* BALMORA-STRIDER-TOWN-TABLE-ONLY-75: a strider with rows of his own in the travel services' table offers those
+  * through the travel window, with the record's prices and hours from where the player stands (AW_TravelCost), as
+  * every other caravaner does (OpenMW apps/openmw/mwgui/travelwindow.cpp); the town table's ride is only for a strider
+  * with none (the builds of this fixture without this define). Fails on the code before: the town table was asked
+  * first, so Seyda Neen's strider listed the town table's Balmora, Gnisis, Suran and Vivec (only the first going
+  * anywhere, for no fare) and Balmora's strider the one row back to Seyda Neen. */
+ {char want[160];aw_travel_t t;int k,price[AW_TRAVEL_ROWS],hours[AW_TRAVEL_ROWS];float local[3],source[3],*at=NULL;
+  static const char *const seyda_rows[]={"Balmora","Gnisis","Suran","Vivec"},*const seyda_maps[]={"balmora","vf0402","vf1450","vf0147"};
+  static const char *const balmora_rows[]={"Ald-ruhn","Seyda Neen","Suran","Vivec"},*const balmora_maps[]={"vf0801","seyda","vf1450","vf0147"};
+  assert(AW_SceneTravelOffers(&target));
+  assert(AW_SceneUse() && key_dest==key_menu);
+  drawn[0]=0;assert(AW_TravelDraw());
+  assert(strstr(drawn,"Travel: Darvame Hleran") && !strstr(drawn,"Silt Strider:") && strstr(drawn,"Cancel"));
+  VectorCopy(p.v.origin,local);if(AW_WorldToSource(sv.name,local,source))at=source;
+  assert(AW_TravelParse(strider_rows,"Darvame Hleran",&t)==4);
+  travel_run("status",NULL,NULL);
+  assert(strstr(travel_said,"travel: open: Travel: Darvame Hleran, 4 destinations, gold 87, row 1 selected\n"));
+  for(k=0;k<4;k++){
+   AW_TravelCost(&t,k,at,&price[k],&hours[k]);assert(price[k]>0);
+   sprintf(want,"%s - %dgp",seyda_rows[k],price[k]);assert(strstr(drawn,want));
+   sprintf(want,"travel: row %d: \"%s\" (map %s), %d gold, %d hour%s\n",k+1,seyda_rows[k],seyda_maps[k],price[k],hours[k],
+           hours[k]==1?"":"s");
+   assert(strstr(travel_said,want));
+  }
+  assert(strstr(travel_said,"travel: row 5: Cancel\n"));
+  /* the ride through the window: the menu's own Enter, the fare paid, the clock, the arrival */
+  queued[0]=0;travel_run("ride","balmora",NULL);
+  sprintf(want,"travel: ride: done: \"Balmora\" (map balmora), %d gold paid, %d hour%s: the arrival loads\n",price[0],
+          hours[0],hours[0]==1?"":"s");
+  assert(!strcmp(travel_said,want));
+  assert(!strcmp(queued,"map balmora\n") && key_dest==key_game);
+  assert(AW_StateGet(&aw_state,AW_ITEM,"gold_001")==87-price[0]);
+  AW_StateSet(&aw_state,AW_ITEM,"gold_001",87);
+  /* Balmora's strider: his four destinations, Ald-ruhn to the north among them, not the town table's one row back */
+  strcpy(sv.name,"balmora");AW_SceneSpawn(&p);
+  target.v.netname=27+strlen(pr_strings+27)+1;
+  occluded=1;assert(!AW_SceneUse());occluded=0;   /* another actor aimed at: his rows are looked up afresh */
+  assert(AW_SceneTravelOffers(&target));
+  assert(AW_SceneUse() && key_dest==key_menu);
+  drawn[0]=0;assert(AW_TravelDraw());
+  assert(strstr(drawn,"Travel: Selvil Sareloth") && !strstr(drawn,"Silt Strider:"));
+  VectorCopy(p.v.origin,local);at=AW_WorldToSource(sv.name,local,source)?source:NULL;
+  assert(AW_TravelParse(strider_rows,"Selvil Sareloth",&t)==4);
+  travel_run("status",NULL,NULL);
+  assert(strstr(travel_said,"travel: open: Travel: Selvil Sareloth, 4 destinations, gold 87, row 1 selected\n"));
+  for(k=0;k<4;k++){
+   AW_TravelCost(&t,k,at,&price[k],&hours[k]);assert(price[k]>0);
+   sprintf(want,"%s - %dgp",balmora_rows[k],price[k]);assert(strstr(drawn,want));
+   sprintf(want,"travel: row %d: \"%s\" (map %s), %d gold, %d hour%s\n",k+1,balmora_rows[k],balmora_maps[k],price[k],
+           hours[k],hours[k]==1?"":"s");
+   assert(strstr(travel_said,want));
+  }
+  queued[0]=0;travel_run("ride","seyda","neen");
+  sprintf(want,"travel: ride: done: \"Seyda Neen\" (map seyda), %d gold paid, %d hour%s: the arrival loads\n",price[1],
+          hours[1],hours[1]==1?"":"s");
+  assert(!strcmp(travel_said,want));
+  assert(!strcmp(queued,"map seyda\n") && AW_StateGet(&aw_state,AW_ITEM,"gold_001")==87-price[1]);
+  /* too little gold: refused in the window, nothing paid or loaded */
+  strcpy(sv.name,"balmora");AW_SceneSpawn(&p);AW_StateSet(&aw_state,AW_ITEM,"gold_001",0);
+  occluded=1;assert(!AW_SceneUse());occluded=0;
+  assert(AW_SceneUse() && key_dest==key_menu);
+  queued[0]=0;travel_run("ride","ald","ruhn");
+  assert(!strcmp(travel_said,"travel: ride: FAILED: \"Ald-ruhn\": You do not have enough gold.\n") && !queued[0]);
+  travel_run("close",NULL,NULL);assert(key_dest==key_game);
+  printf("strider: own travel rows ok\n");
+ }
+ return 0;
+#endif
  assert(AW_SceneUse() && key_dest==key_menu);
  drawn[0]=0;assert(AW_TravelDraw());assert(strstr(drawn,"Balmora") && strstr(drawn,"Gnisis") && strstr(drawn,"Suran") && strstr(drawn,"Vivec") && strstr(drawn,"Cancel"));
  /* DBG-TRAVEL-SERVICE-75: dbg travel status lists the strider's rows as the menu draws them; a ride to no row of it is
@@ -1115,6 +1253,8 @@ int main(void){
  hint[0]=object_name[0]=0;AW_SceneDraw();
  assert(!strcmp(hint,"(E: Pick)") && !strcmp(object_name,"Luminous Russula"));
  assert(!strcmp(AW_SceneTargetName(),"Luminous Russula"));
+ /* PROMPT-KEYS-BOUND-75: the use key moved to F: the pick's line names it (before, a fixed "E: Pick") */
+ use_key="F";hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(F: Pick)"));use_key="E";
  /* a plant under the Morrowind style: the box only, nothing below the view (INFO-BOX-TEXT-CUT-62) */
  labels_option->value=0;box_calls=0;hint[0]=object_name[0]=0;AW_SceneDraw();
  assert(box_calls==1 && !strcmp(box_name,"Luminous Russula") && !hint[0] && !object_name[0]);labels_option->value=1;
@@ -1122,6 +1262,7 @@ int main(void){
  /* Existing named NPC targeting wins without consuming the plant. */
  target.v.classname=1;target.v.netname=8;target_trace=1;voice.string=8;role._float=0;
  hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(E: Talk)"));assert(!AW_SceneUse());
+ use_key="F";hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(F: Talk)"));use_key="E";   /* PROMPT-KEYS-BOUND-75 */
  /* an actor under the Morrowind style: the box with the name only, no action line below the view */
  labels_option->value=0;box_calls=0;hint[0]=object_name[0]=0;AW_SceneDraw();
  assert(box_calls==1 && !strcmp(box_name,"Fargoth") && !hint[0] && !object_name[0]);labels_option->value=1;
@@ -1162,13 +1303,57 @@ int main(void){
   }
   focus_kind=0;
   hinged_door=1;box_calls=0;hint[0]=object_name[0]=0;AW_SceneDraw();     /* a door */
-  assert(!box_calls && !strcmp(object_name,"Door") && !strcmp(hint,"(Open: E)"));
+  assert(!box_calls && !strcmp(object_name,"Door") && !strcmp(hint,"(E: Open)"));
   labels_option->value=0;box_calls=0;hint[0]=object_name[0]=0;AW_SceneDraw();
   assert(box_calls==1 && !strcmp(box_name,"Door") && !hint[0] && !object_name[0]);labels_option->value=1;hinged_door=0;
   opening_hint=1;box_calls=0;hint[0]=object_name[0]=0;AW_SceneDraw();    /* an activator */
-  assert(!box_calls && !strcmp(object_name,"Identification papers") && !strcmp(hint,"(Read: E)"));
+  assert(!box_calls && !strcmp(object_name,"Identification papers") && !strcmp(hint,"(E: Read)"));
   labels_option->value=0;box_calls=0;hint[0]=object_name[0]=0;AW_SceneDraw();
   assert(box_calls==1 && !strcmp(box_name,"Identification papers") && !hint[0] && !object_name[0]);labels_option->value=1;opening_hint=0;
+  /* FOCUS-BOX-NO-TRAPPED-WORD-75: a trapped, a locked and a locked and trapped container and door. The Morrowind style's
+   * box says "Lock Level: 50" and "Trapped" (the original's tooltip, OpenMW 0.53 mwclass/container.cpp 250-259 and
+   * door.cpp 282-291); the AmiWind style says the same below the view, in brackets under the action line, as one status
+   * line, right-aligned, one console row down, when it fits. An item's weight and value stay the box's. Fails on the
+   * code before: a trapped container or door read "(E: Open)" or "(Open: E)" alone, a locked one "(Locked)" alone. */
+  {
+   static const int state[]={2,1,3};
+   static const char *want_box[][2]={{"","Trapped"},{"Lock Level: 50",""},{"Lock Level: 50","Trapped"}};
+   /* LOCK-TRAP-PROMPT-WORDS-75: the action line in the key-first words, "E: Open" with nothing readied */
+   static const char *want_container[]={"(E: Open)(Trapped)","(E: Open)(Locked, level 50)",
+                                        "(E: Open)(Locked, level 50, trapped)"};
+   static const char *want_door[]={"(E: Open)(Trapped)","(E: Open)(Locked, level 50)","(E: Open)(Locked, level 50, trapped)"};
+   int j,row,height=r_refdef.vrect.height;
+   extern int (*aw_door_focus)(unsigned reference,int *level);
+   aw_door_focus=tk_door_focus;
+   for(k=0;k<6;k++){
+    const char *want=k<3?want_container[k]:want_door[k-3];
+    if(k<3){focus_kind=2;box_state=state[k];}else{focus_kind=0;tk_flags=state[k-3];hinged_door=tk_flags&1?2:1;}
+    box_calls=0;hint[0]=object_name[0]=0;AW_SceneDraw();
+    if(strcmp(hint,want))fprintf(stderr,"%s %d: %s\n",k<3?"container":"door",state[k%3],hint),assert(0);
+    assert(!box_calls && !strcmp(object_name,k<3?"Basket":"Door"));
+    /* each line right-aligned to the view's edge (6 pixels in), the action at 19 below the view, the next a row down */
+    for(j=row=0;hint[j];j++){
+     if(j && hint[j]=='(')row++;
+     assert(hint_y[j]==152+19+row*8);
+     if(hint[j]==')')assert(hint_x[j]==320-6-8);
+    }
+    labels_option->value=0;box_calls=0;hint[0]=object_name[0]=0;AW_SceneDraw();
+    assert(box_calls==1 && !strcmp(box_name,k<3?"Basket":"Door") && !hint[0] && !object_name[0]);
+    if(strcmp(box_line2,want_box[k%3][0]) || strcmp(box_line3,want_box[k%3][1]))
+        fprintf(stderr,"box %d: %s / %s\n",k,box_line2,box_line3),assert(0);
+    labels_option->value=1;
+   }
+   /* under the view only the room for the action line (28 pixels): the action line alone */
+   r_refdef.vrect.height=200-28;hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(E: Open)"));
+   r_refdef.vrect.height=height;
+   /* an item's weight and value lines: the box's alone, nothing below its action line */
+   hinged_door=tk_flags=0;focus_kind=1;box_state=4;hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(E: Take)"));
+   labels_option->value=0;box_calls=0;AW_SceneDraw();
+   assert(box_calls==1 && !strcmp(box_line2,"Weight: 0.1") && !strcmp(box_line3,"Value: 1"));labels_option->value=1;
+   /* without a container's lines (neither locked nor trapped): its action line alone, as before */
+   focus_kind=2;box_state=0;hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(E: Open)"));
+   focus_kind=box_state=0;aw_door_focus=NULL;
+  }
   aw_hinged_hint=NULL;aw_hinged_aim=NULL;
  }
  /* One-command regression location uses checked teleport and does not reset
@@ -1399,7 +1584,7 @@ int main(void){
    assert(markers==cases[k].markers && found==(cases[k].title?1:0));
    queued[0]=0;
    if(cases[k].title){
-    assert(!strcmp(object_name,cases[k].title) && !strcmp(hint,"(Enter: E)"));
+    assert(!strcmp(object_name,cases[k].title) && !strcmp(hint,"(E: Enter)"));   /* PROMPT-KEYS-BOUND-75: key first */
     assert(AW_SceneUse() && !strcmp(queued,"map census\n"));
     strcpy(sv.name,"census");AW_SceneSpawn(&p);assert(p.v.origin[0]==cases[k].x);
    }else{
@@ -1407,6 +1592,39 @@ int main(void){
     assert(!AW_SceneUse() && !queued[0]);
    }
   }
+  /* LOCK-TRAP-PROMPT-WORDS-75 (the maintainer's wording, 18 December 2026): The Blodskaal's House (the door on) with
+   * a lock and a trap of its own (aw_door_focus: bit 1 locked at 50, 2 trapped, 4 its key carried; aw_load_door_lock
+   * refusing or not), its action line the key first and one word and the status line under it. Locked: "E: Open"; its
+   * key carried: "E: Unlock"; a lockpick readied: the attack key's "Pick lock"; trapped and unlocked: "Enter: E", or with
+   * a probe readied "Disarm trap"; a probe on a lock without a trap, a pick on a trap: the plain use. The player's use
+   * asks the lock as use 1, a script's Activate as use 3 (no lockpick readied for it, no line). Fails on the code before:
+   * a locked load door read "(Locked)" whatever was carried or readied, and a script's use was asked as the player's. */
+  {static const struct {int flags,refused,tool;const char *hint;} words[]={
+       {1,1,0,"(E: Open)(Locked, level 50)"},{5,1,0,"(E: Unlock)(Locked, level 50)"},
+       {1,1,1,"(Mouse1: Pick lock)(Locked, level 50)"},{3,1,1,"(Mouse1: Pick lock)(Locked, level 50, trapped)"},
+       {3,1,2,"(Mouse1: Disarm trap)(Locked, level 50, trapped)"},{1,1,2,"(E: Open)(Locked, level 50)"},
+       {2,0,0,"(E: Enter)(Trapped)"},{2,0,2,"(Mouse1: Disarm trap)(Trapped)"},{2,0,1,"(E: Enter)(Trapped)"},
+       {0,0,2,"(E: Enter)"}};
+   door_off_a=8398850;door_off_b=0;aw_scene_door_disabled=fixture_door_disabled;
+   AW_SceneCancelTransition();strcpy(sv.name,"seyda");memset(p.v.origin,0,sizeof(p.v.origin));p.v.view_ofs[2]=30;
+   p.v.movetype=MOVETYPE_WALK;cl.viewangles[0]=0;cl.viewangles[1]=90;cl.viewangles[2]=0;
+   aw_door_focus=tk_door_focus;aw_load_door_lock=tk_lock;
+   for(k=0;k<(int)(sizeof(words)/sizeof(words[0]));k++){
+    tk_flags=words[k].flags;tk_refused=words[k].refused;lock_tool=words[k].tool;
+    hint[0]=object_name[0]=0;AW_SceneDraw();
+    if(strcmp(hint,words[k].hint) || strcmp(object_name,"The Blodskaal's House"))
+        fprintf(stderr,"load door %d: %s %s, wanted %s\n",k,object_name,hint,words[k].hint),assert(0);
+   }
+   /* PROMPT-KEYS-BOUND-75: the use key moved to F: the door's line names F, open or locked (before, a fixed E after
+    * the action: "(Enter: E)") */
+   use_key="F";tk_flags=0;tk_refused=0;lock_tool=0;hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(F: Enter)"));
+   tk_flags=1;tk_refused=1;hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(F: Open)(Locked, level 50)"));
+   use_key="E";
+   /* the uses, the lock refusing: the player's (1) and a script's Activate (3); nothing loads */
+   tk_flags=1;tk_refused=1;lock_tool=0;tk_use=-1;queued[0]=0;assert(AW_SceneUse() && tk_use==1 && !queued[0]);
+   tk_use=-1;assert(AW_SceneActivate(8418049) && tk_use==3 && !queued[0]);
+   aw_door_focus=NULL;aw_load_door_lock=NULL;tk_flags=tk_refused=0;tk_use=-1;
+   printf("load door lock words ok\n");}
   /* a script's Activate: the door it names, switched off or not */
   door_off_a=8398850;door_off_b=0;aw_scene_door_disabled=fixture_door_disabled;
   for(k=0;k<2;k++){

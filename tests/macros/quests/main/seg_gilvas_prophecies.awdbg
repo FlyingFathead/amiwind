@@ -2,10 +2,10 @@
 #% what: Gilvas Barelo, the abbot of Holamayan, asked about the lost prophecies and its Continue: The Lost Prophecy, The Seven Curses and Kagrenac's Tools given (A2_4_MiloGone 50)
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map ri2b39324e8f interior base cell "Holamayan Monastery" local 1099.4 396.7 -610.1 ref 472806 object "gilvas barelo"
 #% expect: journal A2_4_MiloGone = 50; item bk_thelostprophecy = 1; health > 0
@@ -24,7 +24,7 @@ dbg logtofile r31-gilvas
 waitfor alive "gilvas barelo" timeout 30
 assert map ri2b39324e8f
 assert journal A2_4_MiloGone = 22
-dbg interact ref 472806 auto path
+dbg interact ref 472806 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg screenshot talk-opened

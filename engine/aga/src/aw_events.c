@@ -193,6 +193,16 @@ static void on_dialogue(int what,const char *how,const char *speaker,unsigned lo
     else line(AW_EV_DIALOGUE,"Dialogue choice (speaker: %.63s, reference %lu; choice %d: %.160s; answer: %s; at %s)",s,
               reference,choice,t,answer,at);
 }
+/* TRANSACTIONS-AS-ORIGINAL-75: an offer on a barter page and the merchant's answer */
+static void on_barter(const char *speaker,unsigned long reference,const char *item,int buying,int asked,int offered,
+                      int roll,float chance,int accepted){
+    char at[256],how[48];
+    AW_InteractPlaceWords(at,sizeof(at));
+    if(roll>0)sprintf(how,"roll %d against %g",roll,(double)chance);else strcpy(how,"no roll");
+    line(AW_EV_DIALOGUE,"Barter offer (speaker: %.63s, reference %lu; %s: %.63s; asked %d, offered %d; %s; %s; at %s)",
+         speaker && *speaker?speaker:"?",reference,buying?"buying":"selling",item?item:"?",asked,offered,how,
+         accepted?"accepted":"refused",at);
+}
 /* the last actors placed (a script's PlaceAtPC or PlaceAtMe, the rest's wilderness roll), so an attack names its
  * attacker's placer: a ring of PLACED, cleared when the feed goes on. A placement names an attacker of the same
  * reference and the same record (any case; an attacker without a record id by its reference alone): kept across New
@@ -237,6 +247,7 @@ static void bind(void){
     aw_event_box=m&AW_EV_BOX?on_box:NULL;
     aw_event_box_pressed=m&AW_EV_BOX?on_box_pressed:NULL;
     aw_event_dialogue=m&AW_EV_DIALOGUE?on_dialogue:NULL;
+    aw_event_barter=m&AW_EV_DIALOGUE?on_barter:NULL;
     aw_event_attack=m&AW_EV_ATTACK?on_attack:NULL;
     aw_event_placed=m&AW_EV_ATTACK?on_placed:NULL;
 }

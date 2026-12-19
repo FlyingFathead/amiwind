@@ -1,0 +1,47 @@
+#% macro 1
+#% what: From Ald-ruhn's silt strider to Balmora by the strider: the caravaner Navam Veran's Travel row, the gold read before and after, the fare, the hours and the arrival
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vf0801 exterior base cell "-3,6" region "Ashlands Region" global -17654.6 54770.1 2774.7 ref 8161 object "navam veran"
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" global -21320.7 -18233.1 1179.0 object "the ride's arrival at Balmora's silt strider"
+#% expect: map balmora; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the second half of the main quest's way from Ald-ruhn back to Balmora as the player
+# takes it (Morrowind.esm): the silt strider, never a teleport; quests/main/seg_aldruhn_portway walks the player to the
+# caravaner first. Stage striderback, a service step: the gold read (player->getitemcount gold_001), Navam Veran's
+# Travel row clicked in the conversation (dbg autodialogue guided service:travel), the menu's own row to Balmora ridden
+# by its keys (dbg travel ride balmora: his travel record DODT -21320.7 -18233.1 1179.0, Balmora, cell -3,-3, which the
+# Balmora town map holds: 18 gold from his own place before the barter, 4 hours), the fare taken, the clock moved by
+# the hours, the fade and the arrival; then the gold read again, lower by the fare (DBG-TRAVEL-SERVICE-75). The
+# arrival's local place and the player's facing and tilt are the run's own lines (dbg screenshot), never written here.
+echo ladder striderback: Navam Veran's silt strider to Balmora by his Travel service, the gold read before and after the ride
+waitfor alive "navam veran" timeout 30
+assert map vf0801
+player->getitemcount gold_001
+dbg interact ref 8161 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+assert screen dialogue
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: row 1: " timeout 5
+dbg screenshot travel-menu
+dbg travel ride balmora
+waitfor line "travel: ride: done: " timeout 10
+waitfor loaded timeout 300
+waitfor map balmora timeout 300
+player->getitemcount gold_001
+dbg screenshot arrived
+dbg time
+assert health > 0

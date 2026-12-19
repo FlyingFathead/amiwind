@@ -1,0 +1,47 @@
+#% macro 1
+#% what: The journal, the three tokens and the Lower Kogoruhn Key over a quicksave and its load in Kogoruhn's Bleeding Heart: A2_6_Incarnate read at 10; the waypoint save kogoruhn_shield
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ricb72f25a02 interior base cell "Kogoruhn, Bleeding Heart" local -6770.7 2254.6 -74.8 ref 381233 object shadow_shield
+#% expect: map ricb72f25a02; journal A2_6_Incarnate = 10; item shadow_shield = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: kogoruhn_shield
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 37, rung 9 of the ladder: the journal, the copies, the three tokens and the
+# key over a quicksave and its load in the Bleeding Heart. The quicksave written here is the waypoint save
+# kogoruhn_shield, from which the way back to Sul-Matuul in the Urshilaku camp starts.
+echo ladder shieldkept: the journal, the three tokens and the key over a quicksave and its load in the Bleeding Heart, the waypoint save kogoruhn_shield
+dbg logtofile r37-shieldkept
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ricb72f25a02
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 50
+assert journal A2_4_Milo_hola_go = 1
+assert journal A2_6_Incarnate = 10
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+assert item misc_goblet_dagoth = 1
+assert item ingred_corprus_weepings_01 = 1
+assert item key_kogoruhn_sewer = 1
+assert item shadow_shield = 1
+waitfor dead "dagoth elam" timeout 30
+dbg quest A2_6_Incarnate
+waitfor line "stage 10 now, active" timeout 10
+assert health > 0

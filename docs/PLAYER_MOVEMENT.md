@@ -1,6 +1,6 @@
 # Player scale, collision and camera motion
 
-_Last updated with AmiWind v0.0.73 (12 December 2026)._
+_Last updated with AmiWind v0.0.75 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -177,6 +177,13 @@ starting a New Game switches it off, with a line in the console. A script that r
 for one frame; it is put back on the next. No sound plays: the effect's sounds belong to casting a spell and to its
 hit, and the command casts nothing. `dbg levitate status` prints its magnitude and the flying speed it gives now.
 While off it costs one test a frame ([DEBUG_COST.md](performance/DEBUG_COST.md)).
+
+**A test run's flight** (v0.0.75): `dbg goto ... fly` and `dbg interact ... fly` fly a levitating player to a placed
+person, creature or object by his own Levitate, the view turned and tilted toward the way and the forward key held, as
+a player flies; they refuse to start when the move above would not fly him (no Levitate effect, levitation disabled by
+a script, or paralysed), and the run ends when the effect ends in the air. A flight on `dbg levitate`'s effect is marked
+as such in the run's last line. How it chooses its way and what it prints: [Go to and
+use](FS-UAE-DEVELOPMENT.md#go-to-and-use).
 
 **The landing's sounds** (v0.0.73). As in the original, every landing from a jump or a fall makes a sound at the
 player: DefaultLand on the ground, DefaultLandWater when his feet are in the water or he comes down into water deep

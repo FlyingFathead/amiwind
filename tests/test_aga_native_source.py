@@ -42,17 +42,25 @@ def area_fixture(id1):
     finally:
         sys.path.pop(0)
     owners_of = {0: ('arrille', 0), 1: ('fighters_guild', 1)}
+    # OWNED-FACTION-RANK-GLOBAL-IGNORED-67: the rank an owning faction asks and the global that frees a container, with
+    # whether a take is stolen from it for a member of rank 3 while rent_x is 1 and rent_y 0 ("O room ref rank global
+    # stolen"); CONTAINER-KEY-ONLY-LOCK-OPENS-75: 1002 holds level 0 and names a key (the masters' Ravel and Dralas tomb
+    # chests): locked at 1 ("X room ref lock now")
+    rules = {1001: (6, '', 1), 1011: (2, '', 0), 1010: (0, 'rent_x', 0), 1020: (0, 'rent_y', 1)}
     rooms, owners, containers, items, expect, icons = {}, {}, {}, {}, [], {}
     for r, room in enumerate((10, 11, 12)):
         rows = []
-        for c in range(2):
+        for c in range(3 if room == 10 else 2):
             ref = 1000 + 10 * r + c
             entries = [('r%d_%s' % (room, x), 1 + c + k) for k, x in enumerate('ab'[:c + 1])]
             owner = owners_of.get(c) if not (room == 12 and c == 1) else None
-            rows.append((ord('C'), int(bool(owner)), 1 | (4 if owner else 0), 10 * c, ref, ('Chest %d' % c), b''))
+            rows.append((ord('C'), int(bool(owner)), 1 | (4 if owner else 0), 10 * c if c < 2 else 0, ref,
+                         ('Chest %d' % c), b''))
             containers[ref] = (entries, 1 if c else 0)
             if owner:
-                owners[ref] = owner
+                owners[ref] = owner + rules.get(ref, (0, '', 0))[:2]
+            if ref in rules:
+                expect.append('O %d %d %d %s %d' % ((room, ref) + (rules[ref][0], rules[ref][1] or '-', rules[ref][2])))
             expect.append('C %d %d %s %d %d %s' % (room, ref, owner[0] if owner else '-', owner[1] if owner else 0,
                                                  len(entries), ' '.join('%s %d' % e for e in entries)))
             for ident, _ in entries:
@@ -96,8 +104,9 @@ def area_fixture(id1):
     # LOCKED-CONTAINERS-NEVER-OPEN-67: container 1001 (room 10) names its key, an item of room 10's own (the focus
     # stage's focus-extras.json: reference -> [trapped, key id]); 1000 has none
     extras = id1 / 'focus-extras.json'
-    extras.write_text('{"1001": [0, "r10_a"]}\n', encoding='ascii')
-    expect += ['L 10 1001 r10_a', 'L 10 1000 -']
+    extras.write_text('{"1001": [0, "r10_a"], "1002": [0, "r10_b"]}\n', encoding='ascii')
+    # X: the lock now and whether it is held by its key alone (KEY-ONLY-LOCK-PICKABLE-75: no pick opens it)
+    expect += ['L 10 1001 r10_a', 'L 10 1000 -', 'L 10 1002 r10_b', 'X 10 1000 0 0', 'X 10 1001 10 0', 'X 10 1002 1 1']
     payload, report = prepare_area_tables.build(id1, extras)
     (id1 / 'areas.awa').write_bytes(payload)
     (id1 / 'expect.txt').write_text('\n'.join(expect) + '\n', encoding='ascii')
@@ -742,15 +751,17 @@ class NativeSourceTests(unittest.TestCase):
             cflags=['-Wl,--wrap=COM_FOpenFile','-fsanitize=undefined,float-cast-overflow','-fno-sanitize-recover=all'])
 
     def test_inventory_fullscreen_events_real_equip_atomic_drop_and_exit(self):
-        # INVENTORY-ITEM-INFO-67: with the item information box (aw_iteminfo.c) and the layout helper it is laid out by
+        # INVENTORY-ITEM-INFO-67: with the item information box (aw_iteminfo.c) and the layout helper it is laid out by;
+        # DBG-WINDOW-KEYS-75: with the rules of dbg inventory use and equip (aw_winkeys_rules.c), worked over it
         self.compile_run('aga_inventory_ui_test.c', [Path(SOURCE)/'src'/n for n in
-            ('aw_worldui.c','aw_mapfog.c','aw_mapmarks.c','aw_listbox_rules.c','aw_msgbox_rules.c','aw_questbook.c','aw_jhist.c','aw_ledger.c','aw_textdef.c','aw_inventory.c','aw_harvest.c','aw_state.c','aw_save_codec.c','mathlib.c','common.c','aw_iteminfo.c')],
+            ('aw_worldui.c','aw_mapfog.c','aw_mapmarks.c','aw_listbox_rules.c','aw_msgbox_rules.c','aw_questbook.c','aw_jhist.c','aw_ledger.c','aw_textdef.c','aw_inventory.c','aw_harvest.c','aw_state.c','aw_save_codec.c','mathlib.c','common.c','aw_iteminfo.c','aw_winkeys_rules.c')],
             defines=['AW_INVENTORY_RULES_ONLY','AW_TEXTDEF_HOST_TEST'],
             cflags=['-Wl,--wrap=COM_FOpenFile','-Werror=implicit-function-declaration','-fsanitize=undefined,float-cast-overflow','-fno-sanitize-recover=all'])
 
     def test_stats_and_magic_windows_content_grouping_keys_and_live_update(self):
-        # The original's Stats window (P) and the Magic placeholder (O), aw_statswin.c.
-        self.compile_run('aga_statswin_test.c', [Path(SOURCE)/'src'/n for n in ('aw_statswin.c','aw_console_glyphs.c')],
+        # The original's Stats window (P) and the Magic placeholder (O), aw_statswin.c; DBG-WINDOW-KEYS-75: with the rules of
+        # dbg magic select (aw_winkeys_rules.c), worked over the Magic window
+        self.compile_run('aga_statswin_test.c', [Path(SOURCE)/'src'/n for n in ('aw_statswin.c','aw_console_glyphs.c','aw_winkeys_rules.c')],
             cflags=['-Wl,--wrap=AW_SmallStringColor','-Wall','-Werror=implicit-function-declaration',
                     '-fsanitize=address,undefined','-fno-sanitize-recover=all'])
 
@@ -1060,6 +1071,13 @@ class NativeSourceTests(unittest.TestCase):
         self.compile_run("aga_alias_residency_test.c", [Path(SOURCE)/"src"/n for n in SKEL_MODEL] + [Path(SOURCE)/"src/mathlib.c"],
                          cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all", "-Wl,--wrap=malloc"])
 
+    def test_pinned_blocks_leave_the_area_models_one_room(self):
+        # FIGHT-FRAMES-REOPEN-MODELS-74: the real cache (zone.c). The player's kept parts pinned between the previous
+        # area's models split the cache, and every frame read the new area's actors from their files again; a pinned
+        # block now moves to the top end (Cache_Pin, and a hunk's move of it), so each actor is read once and stays
+        self.compile_run("aga_cache_pinned_top_test.c", [],
+                         cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all"])
+
     def test_alias_staging_is_released_before_cache_allocation(self):
         self.compile_run("aga_alias_cache_test.c", [Path(SOURCE)/"src"/n for n in SKEL_MODEL] + [Path(SOURCE)/"src/mathlib.c"])
 
@@ -1198,7 +1216,9 @@ class NativeSourceTests(unittest.TestCase):
                                                     ROOT/"engine/aga/src/aw_track.c"],
                          defines=['AW_TRACKPLAY_HOST_TEST'],
                          argument_sets=[["table"], ["badtable"], ["door"], ["chim"], ["census"], ["locks"], ["kept"], ["movers"], ["turns"],
-                                        ["traps"], ["containerlocks"], ["owners"], ["adopt"], ["touch"], ["telekinesis"]],
+                                        ["way"], ["keyonly"],
+                                        ["traps"], ["containerlocks"], ["owners"], ["ownerrules"], ["adopt"],
+                                        ["touch"], ["telekinesis"]],
                          cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all"])
 
     def test_animated_objects_take_playgroup_before_the_pose_table(self):
@@ -1388,6 +1408,14 @@ class NativeSourceTests(unittest.TestCase):
     def test_strider_available_destination_and_return(self):
         self.compile_run('aga_scene_test.c', [Path(SOURCE)/'src'/n for n in
             ('aw_scene.c', 'aw_region.c', 'aw_story.c', 'aw_state.c', 'mathlib.c', 'cl_main.c', 'view.c')], ['BALMORA_AVAILABLE'])
+
+    def test_strider_offers_his_own_travel_rows(self):
+        # BALMORA-STRIDER-TOWN-TABLE-ONLY-75: Seyda Neen's and Balmora's striders with rows of their own in the travel
+        # services' table offer those through the travel window (prices, hours, the ride paid); the town table's ride
+        # is only for a strider with none (the two builds above, whose image has no travel table)
+        self.compile_run('aga_scene_test.c', [Path(SOURCE)/'src'/n for n in
+            ('aw_scene.c', 'aw_region.c', 'aw_story.c', 'aw_state.c', 'mathlib.c', 'cl_main.c', 'view.c')],
+            ['BALMORA_AVAILABLE', 'STRIDER_OWN_ROWS'])
 
     def test_scenery_above_edict_limit_and_rotated_collision(self):
         self.compile_run('aga_scenery_test.c', [Path(SOURCE)/'src/world.c', Path(SOURCE)/'src/mathlib.c'])

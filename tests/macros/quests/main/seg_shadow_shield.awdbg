@@ -1,0 +1,36 @@
+#% macro 1
+#% what: The third of Sul-Matuul's tokens taken in Kogoruhn's Bleeding Heart: the Shadow Shield from the Tomb of Dagoth Morin, with the use key
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ricb72f25a02 interior base cell "Kogoruhn, Bleeding Heart" local -6770.7 2254.6 -74.8 ref 381233 object shadow_shield
+#% expect: map ricb72f25a02; item shadow_shield = 1; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 37 (Morrowind.esm, quest A2_6_Incarnate). Sul-Matuul's Warrior's Test asks
+# for three tokens (DIAL "Third trial" INFO 31828326972765523739: misc_goblet_dagoth, shadow_shield and
+# ingred_corprus_weepings_01, one each); his own words place the third on the Tomb of Dagoth Morin in the lava tunnels
+# beneath Kogoruhn (INFO 3220269021649926963). The master places it once (ARMO shadow_shield, reference 381233, in
+# Kogoruhn, Bleeding Heart, at -6771 2255 -75, 330 units from the path grid's point 32 and raised on the tomb), with no
+# owner, and no script names it, so it is taken as any item and moves no journal index. Stage shield: walked to and
+# taken with the use key (dbg interact ... walk path: the game's own focus, the orbit round it where the first aim
+# misses), a fight on the way fought first.
+echo ladder shield: the Shadow Shield taken from the Tomb of Dagoth Morin in the Bleeding Heart, reference 381233
+dbg logtofile r37-shield
+assert map ricb72f25a02
+assert item shadow_shield = 0
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 381233 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: item taken" timeout 1
+waitfor item shadow_shield = 1 timeout 10
+dbg screenshot shield-taken
+assert health > 0

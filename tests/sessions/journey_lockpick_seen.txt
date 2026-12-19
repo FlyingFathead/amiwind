@@ -1,0 +1,139 @@
+# The lockpicking journey where a try is seen (SEEN-IN-PLAY-SWEEP-73; engine/aga/src/aw_security.c, aw_crime.c): a
+# FULL image, FS-UAE at 32 MB Fast, started with --map seyda, in the session-script language of tools/journey_smoke.py,
+# played as tests/sessions/journey_lockpick_doors.txt plays (walked, the plainest lockpick given and equipped by the
+# console, the hands raised by the player's own key, every try the player's own strike key, Security the start
+# character's own). A try at a lock someone owns is a crime of trespass when someone sees it (OpenMW 0.53
+# mwmechanics/security.cpp pickLock calls unlockAttempted; mechanicsmanagerimp.cpp commitCrime): a witness with the
+# alarm reports it, the bounty rises by iCrimeTresspass, and a guard who saw it comes to arrest the player.
+# The place: Eldafire's House door (reference 113855, ex_nord_door_01, lock 25, owned by Eldafire; global -10935 -70252
+# 394, local 82.25 357 98.5), about 500 units from the town guard's post. In the v0.0.75-dev2 run a few tries there
+# brought the guard and his arrest talk ("You violated the law"; Pay Gold, Go to Jail, Resist Arrest). Here that is
+# the subject: the tries, the report and the bounty, the guard's talk, and the player's answer Pay Gold (the guard's
+# PayFine: the fine taken from the player's gold, the bounty gone). An answer row is chosen as the player chooses it,
+# Down to light it and Enter, never by typed letters (aw_dialwin.c choice_key); Pay Gold is the first of the three.
+# The gold is given at the start (declared), so the fine is always payable. Security stays the start character's
+# own (5): at this lock the try is too complex (its chance below zero, -6.2 in the v0.0.75-dev2 run) and is still a
+# trespass, as the crime is the attempt (security.cpp calls unlockAttempted before the dice). After the fine the
+# conversation stays open, as in the original, until the player says goodbye (Escape).
+part A
+emu deterministic=1
+wait 8
+cmd developer 1
+cmd dbg all on
+cmd dbg headlamp off
+mark
+cmd aw_debug_hors 0
+saw 30 Created Hors
+wait 20
+waitfor screen 60 game
+cmd aw_camera first
+cmd aw_camera vanity off
+cmd dbg hud on
+wait 2
+
+step 1 the start: no bounty, no crime yet; two of the plainest lockpicks and 50 gold given
+rec a-step1-start
+probe start_pos dbg pos
+probe start_crime aw_placed crime
+pick bounty_start start_crime after bounty now
+pick seen_start start_crime after , seen
+expect bounty_start == 0
+cmd aw_inventory give pick_apprentice_01 2
+cmd aw_inventory give gold_001 50
+wait 2
+probe gold0 player->getitemcount gold_001
+expect gold0 >= 50
+recstop
+
+step 2 Eldafire's House door (113855, lock 25, hers): walked to; its owner read; who would see a crime there
+rec a-step2-door
+mark
+cmd dbg goto ref 113855 walk path
+saw 240 goto: done: reached
+wait 2
+aimed 113855 5
+probe w_pos dbg pos
+probe w_door dbg door security
+expect has w_door load door 113855
+expect has w_door owner eldafire
+pick w_lock w_door after ": lock
+expect w_lock == 25
+probe w_watch aw_placed crime watch eldafire
+pick w_seers w_watch before would see it
+expect w_seers > 0
+shot w01-door-focus
+recstop
+
+step 3 the tries in sight of the town guard: each is a trespass; a witness reports it, the bounty rises and the guard comes to arrest
+rec a-step3-seen
+mark
+cmd aw_inventory equip pick_apprentice_01
+saw 10 inventory equip: pick_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+probe w_sec0 dbg door security
+pick w_chance0 w_sec0 after ; chance
+pick w_w0_picks w_sec0 before picks (
+pick w_w0_picked w_sec0 after picks (
+pick w_w0_tc w_sec0 before too complex
+pick w_w0_used w_sec0 before tools used up
+pick w_w0_tres w_sec0 before trespasses
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+wait 2
+probe w_crime1 aw_placed crime
+pick w_bounty1 w_crime1 after bounty now
+pick w_seen1 w_crime1 after , seen
+probe w_sec1 dbg door security
+pick w_w1_picks w_sec1 before picks (
+pick w_w1_picked w_sec1 after picks (
+pick w_w1_tc w_sec1 before too complex
+pick w_w1_used w_sec1 before tools used up
+pick w_w1_tres w_sec1 before trespasses
+expect w_w1_picks == w_w0_picks+1
+expect w_w1_tres == w_w0_tres+1
+expect has w_crime1 Last crime: trespass
+expect w_seen1 > seen_start
+expect w_bounty1 > bounty_start
+shot w02-first-try-seen
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+waitfor screen 90 dialogue
+wait 2
+probe w_talk state screen
+probe w_crime2 aw_placed crime
+pick w_bounty2 w_crime2 after bounty now
+expect w_bounty2 >= w_bounty1
+cmd dbg hud on
+shot w03-arrest-talk
+recstop
+
+step 4 the guard's choice Pay Gold (the first of his three, lit with Down, taken with Enter): the fine taken from the player's gold, the bounty gone; then Goodbye
+rec a-step4-paid
+probe w_rows aw_dial_rows
+key Down
+wait 1
+shot w04-pay-gold-lit
+key Return
+wait 4
+boxes
+shot w05-paid
+key Escape
+waitfor screen 30 game
+probe p_crime aw_placed crime
+pick p_bounty p_crime after bounty now
+expect p_bounty == 0
+probe gold1 player->getitemcount gold_001
+expect gold1 < gold0
+shot w06-after-the-fine
+recstop

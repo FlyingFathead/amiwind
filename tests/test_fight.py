@@ -4,7 +4,7 @@
 
 One controller plays the player in a real fight through the player's own controls: the commands the keys are bound to
 and the view turned as the mouse turns it. It never sets a health, a hit or a death; a body is searched through its
-own window's keys and a potion drunk through the inventory's own Use. Its rules (aw_fight_rules.c) run natively with
+own window's keys and a potion drunk with the inventory window's own keys. Its rules (aw_fight_rules.c) run natively with
 the combat layer's movement rule; the wiring, the inputs, the reset and the catalogue are read from the sources."""
 import json
 import os
@@ -79,6 +79,13 @@ class Wiring(unittest.TestCase):
         self.assertIn('AW_EventsInit();', debug)
         self.assertLess(debug.index('AW_EventsInit();'), debug.index('AW_FightInit();'))
 
+    def test_no_libm_trigonometry_the_68040_lacks(self):
+        # FIGHT-ASIN-FPU-UNIMPL-75: the engine build's FPU reach check refused the libm asin (gate 18120) and then sin
+        # (gate 18121) in the fight code: its angles go through mathlib.c's FPU-safe forms (Q_SinCosDeg) or atan2
+        for name in ('aw_fight.c', 'aw_fight_rules.c'):
+            text = uncommented(code(name))
+            self.assertEqual(re.findall(r'(?<![A-Za-z_])(sin|cos|tan|asin|acos|atan|sinf|cosf)\(', text), [], name)
+
     def test_only_the_players_own_controls_never_a_shortcut(self):
         fight = uncommented(code('aw_fight.c'))
         # every text the controller queues: each literal in a Cbuf_AddText call, the held controls' two tables, and
@@ -110,10 +117,53 @@ class Wiring(unittest.TestCase):
         self.assertIn('AW_FIGHT_TURN_RATE*(float)host_frametime', fight)
         for key in ("AW_CStripKey('1')", "AW_CStripKey('t')", "AW_CStripKey('q')", 'AW_CStripKey(K_ESCAPE)'):
             self.assertIn(key, fight)
-        # a potion by the inventory's own Use (dbg consume's route), a spell by the magic stance and the attack button
-        self.assertIn('aw_worldui_use(&it)', function(fight, 'drink'))
+        # a potion with the inventory window's own keys (dbg inventory use's run, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75), a
+        # spell by the magic stance and the attack button
+        self.assertIn('AW_WinKeysRun(AW_WINKEYS_USE,it.id,1,heal_say)', function(fight, 'drink'))
         self.assertIn('AW_InventoryCarried(potion_row,&c)', function(fight, 'drink'))
         self.assertIn('Cbuf_AddText("+attack\\n")', function(fight, 'cast_step'))
+
+    def test_autoheal_drinks_with_the_inventory_windows_own_keys(self):
+        """MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: autoheal's potion is drunk as dbg inventory use drinks it (the window opened
+        with the key the player bound to it, after its opening's checks, and the potion's row used with its use key:
+        aw_winkeys.c AW_WinKeysRun), never by the window's Use called without the window (dbg consume's route, the
+        consume shortcut, CONSUME-SHORTCUT-INCONSISTENT-75). What is drunk and when are as before: the same pick, the
+        same due test. A window that could not be worked now is tried again at the next due; a refusal of the game's own
+        (the window kept shut, the item said no) counts as before, as nothing to drink until the carried items change.
+        The window lets go of the held keys, so a fight's held keys are let go first and pressed again by its next step."""
+        fight = uncommented(code('aw_fight.c'))
+        drink = function(fight, 'drink')
+        for call in ('aw_worldui_use', 'aw_inventory_use', 'inventory_action', 'AW_InventoryOpen'):
+            self.assertIsNone(re.search(r'\b%s\s*\(' % call, drink), call)
+        self.assertLess(drink.index('k=AW_FightHealPick(c.total,c.n,max-hp);'), drink.index('AW_WinKeysRun('))
+        self.assertLess(drink.index('if(fight.held)fight_hold(0);'), drink.index('AW_WinKeysRun('))
+        self.assertIn('if(r==AW_WINKEYS_FAILED)*later=1;', drink)
+        self.assertIn('static void heal_say(void *ctx,const char *line){(void)ctx;Con_Printf("dbg autoheal: %s",line);}',
+                      fight)
+        self.assertIn('#include "aw_winkeys.h"', code('aw_fight.c'))
+        heal = function(fight, 'heal_frame')
+        self.assertIn('drink(hp,max,line,&later)', heal)
+        self.assertLess(heal.index('if(later)return;'), heal.index('heal.carried=mark;'))
+        # the word and autoheal run the same path: the console's word reads its words and hands them to the run
+        keys = uncommented(code('aw_winkeys.c'))
+        self.assertIn('(void)AW_WinKeysRun(a.what,a.item,a.count,NULL);', function(keys, 'winkeys_command'))
+        run = keys[keys.index('int AW_WinKeysRun('):keys.index('static void winkeys_command(')]
+        for needle in ('ran=press_open(k);', 'r=AW_WinKeysInventory(&w,what,item,count);', 'w.say=out;', 'm.say=out;',
+                       'command=magic?"aw_magicmenu":"aw_inventory";'):
+            self.assertIn(needle, run)
+        self.assertIn('int AW_WinKeysRun(int what,const char *item,int count,void (*say_line)(void *ctx,const char *line));',
+                      code('aw_winkeys.h'))
+        # its lines are autoheal's own (each starts "dbg autoheal: "), so a use stage of the quest verdict never takes
+        # them for its word's done line; the checker reads dbg autoheal as no shortcut, dbg consume stays consume
+        import quest_ladder as ql
+        import macro_library as ml
+        said = 'dbg autoheal: inventory: use: done: 1 p_restore_health_s ("Standard Restore Health") with the ' \
+               'inventory window\'s own keys (row 3 of 9, All; E), carried 2 -> 1; the window said "Drank"; the ' \
+               'inventory window closed'
+        self.assertIsNone(ql.USE_DONE.match(said))
+        self.assertIsNotNone(ql.USE_DONE.match(said[len('dbg autoheal: '):]))
+        self.assertEqual(ml.line_shortcuts(['dbg autoheal 50', 'dbg autoheal 40 any', 'dbg consume p_restore_health_s']),
+                         [set(), set(), {'consume'}])
 
     def test_hostiles_by_the_combat_layers_own_state(self):
         fight = uncommented(code('aw_fight.c'))
@@ -180,11 +230,14 @@ class NoSwingsAimAndStance(unittest.TestCase):
         self.assertIn('cl.viewangles[PITCH]+=e;', function(fight, 'face'))
         # a strike only with the inspect HUD's own pick on the target (a body looked through: the test below)
         self.assertIn('AW_InspectTargetPast(&n,focal,body_in_line)', step)
-        self.assertIn('if(fight.pick!=NUM_FOR_EDICT(t) || fight.blow){', step)   # nothing read is no confirmation either
+        # nothing read is no confirmation either: the line's verdict (aga_fight_test.c verdict) is clear only with both
+        # on the target, an enemy of the player in front of it aside (test_an_enemy_in_the_line_is_fought below)
+        self.assertIn('verdict=AW_FightLineVerdict(line_kind(picked),line_kind(blow));', step)
+        self.assertIn('if(verdict==AW_FIGHT_LINE_BLOCKED){', step)
         # and the blow's own rule must take the target (an ally nearer in the crosshair's column took a blow meant
         # for its enemy): asked before the confirmation, said once per actor in the way
         self.assertLess(step.index('blow=AW_CombatBlowTarget(p,&blow_gap,&way);'),
-                        step.index('if(fight.pick!=NUM_FOR_EDICT(t) || fight.blow){'))
+                        step.index('if(verdict==AW_FIGHT_LINE_BLOCKED){'))
         self.assertIn('fight.blow=blow==t?0:blow?NUM_FOR_EDICT(blow):-1;', step)   # another actor, or no one
         self.assertIn('if(fight.blow && fight.blow!=fight.blow_said){', step)
         # FIGHTALL-SWINGS-THROUGH-ALLY-74: the place in the frame of the no-swing, in the debug log only, after the
@@ -295,6 +348,138 @@ class NoSwingsAimAndStance(unittest.TestCase):
         # the player walks round; nothing of the follower is moved or asked
         for word in ('origin[0]=', 'origin[1]=', 'SV_', 'edict'):
             self.assertNotIn(word, arc)
+
+    def test_an_enemy_in_the_line_is_fought_and_the_lines_bound_holds_through_a_flicker(self):
+        # FIGHTALL-ALLY-IN-LINE-STALL-74 (the v0.0.75-dev2 image, the check mechanics/tooling/fightall_ally_in_line; Vivec,
+        # Black Shalk Cornerclub, map vqi005, the fighter at local 127 -66 0, facing W 286, tilt 11): dbg
+        # fightallhostiles stood 300 s walking round Urven Davor while Ethys Savil, then Favel Gobor, both fighting the
+        # player, stood pressed against him in the line, never struck; and its line's end never came, set back by every
+        # clear frame and every step of the target. The rules are aga_fight_test.c's verdict, foe_in_line, line_flicker
+        # and line_clock; here the wiring
+        fight = uncommented(code('aw_fight.c'))
+        step = function(fight, 'fight_step')
+        # what each holds, by the combat layer's own state as nearest_hostile reads it: alive and fighting the player
+        kind = function(fight, 'line_kind')
+        self.assertIn('if(e==fight.target)return AW_FIGHT_HOLDS_TARGET;', kind)
+        self.assertIn('if(AW_CombatSlotState(e,NULL)!=1)return AW_FIGHT_HOLDS_OTHER;', kind)
+        self.assertIn('AW_CombatTargetOf(e,&fights);', kind)
+        self.assertIn('return fights?AW_FIGHT_HOLDS_FOE:AW_FIGHT_HOLDS_OTHER;', kind)
+        # fightallhostiles takes the enemy in the line as its target, after the line was read and before its clock;
+        # an enemy that failed before in the run is struck on the way, never chosen again
+        switch = 'if(foe && fight.a.command==AW_FIGHT_CMD_ALL && !skipped(ref_of(foe))){foe_first(p,foe);return;}'
+        self.assertIn(switch, step)
+        self.assertLess(step.index('verdict=AW_FightLineVerdict('), step.index(switch))
+        self.assertLess(step.index(switch), step.index('v.off_target=AW_FightLineStep('))
+        first = function(fight, 'foe_first')
+        self.assertIn('set aside after %.1f s: %s (reference %lu), who fights "\n               "the player too, holds the '
+                      'line to it; fought first\\n"', first)
+        self.assertIn('enemy_take(p,foe);', first)
+        # the target is set aside, neither killed nor failed: no enemy_done, no skipped entry
+        for word in ('enemy_done', 'fight.skipped', 'fight.fails'):
+            self.assertNotIn(word, first)
+        # the one line an enemy is taken on with, its number kept when met again: the summary counts each enemy once
+        take = function(fight, 'enemy_take')
+        self.assertIn('if(i<fight.mets)fight.number=i+1;', take)
+        self.assertIn('else{fight.number=++fight.enemies;if(fight.mets<MET)fight.met[fight.mets++]=ref;}', take)
+        self.assertIn('"dbg fightallhostiles: enemy %d: %s (reference %lu, %s), %.0f units away\\n",fight.number,', take)
+        self.assertEqual(fight.count('units away\\n"'), 1)    # the one enemy line (the quest ladder's ENEMY reads it)
+        self.assertIn('if((t=nearest_hostile(p,fight.a.radius))!=NULL){enemy_take(p,t);return;}',
+                      function(fight, 'idle_step'))
+        self.assertIn('"fightallhostiles: enemy %d",fight.number);', function(fight, 'enemy_done'))
+        # said once per actor in the way, the no-swing words kept for anyone else
+        self.assertIn('fights the player too; %s\\n",command_words[fight.a.command],', step)
+        self.assertIn('fight.a.command==AW_FIGHT_CMD_ALL?"fought first":"struck on the way");', step)
+        # the line starts afresh only when the target is hurt (its health down since the last frame), read before the
+        # clock's step; a clear frame and the target's steps no longer set it back (aw_fight_rules.c AW_FightLineStep)
+        hurt = 'if(health<fight.target_health)AW_FightLineHurt(&fight.line);'
+        self.assertIn(hurt, step)
+        self.assertLess(step.index(hurt), step.index('v.off_target=AW_FightLineStep('))
+        self.assertIn('health=AW_ActorHealth(t);', step)   # the actor health module's one reading
+        self.assertIn('fight.target_health=AW_ActorHealth(t);', function(fight, 'target_set'))
+        rules = uncommented(code('aw_fight_rules.c'))
+        line = function(rules, 'AW_FightLineStep')
+        self.assertNotIn('memset', line)
+        self.assertIn('if(read && !blocked){l->on=0;return 0;}', line)
+        self.assertIn('void AW_FightLineHurt(aw_fight_line_t *l){memset(l,0,sizeof(*l));}', rules)
+
+    def test_a_knocked_down_player_waits_and_is_never_given_up_for_it(self):
+        # the v0.0.75-dev2 main quest run, Ilunibi, Marowak's Spine (map rif29f92c26d, local -420 757 58, facing NE 027,
+        # tilt -4): while the player lay knocked down the fight pressed on, counted 36 presses without a swing in 2 s and
+        # gave the foe up, three rounds in a row. The rule is aga_fight_test.c knocked_down; here the wiring: the combat
+        # layer's own input lock, read before the decide, the presses set back while he is down, the line not read
+        fight = uncommented(code('aw_fight.c'))
+        step = function(fight, 'fight_step')
+        self.assertIn('v.down=aw_combat_input_locked && aw_combat_input_locked();', step)
+        # the same step serves dbg npcattack (Soul's Rattle, map ria8bd10187b, given up after 9.0 s on dev2): the wait
+        # and its bound sit in fight_step, before the decide; a lasting paralysis ends as its own end, with its line
+        self.assertIn('if(!v.down)fight.down_from=0;', step)
+        self.assertIn('fight.unanswered=0;\n        if(!fight.down_from)fight.down_from=realtime;', step)
+        self.assertIn('if(AW_FightDownTooLong((float)(realtime-fight.down_from))){', step)
+        self.assertIn('fight.down_from=0;stop(AW_FIGHT_HELD_DOWN);return;', step)
+        self.assertIn('the player knocked down or paralysed for %.1f s of real time without getting up', step)
+        self.assertLess(step.index('stop(AW_FIGHT_HELD_DOWN)'), step.index('AW_FightDecide(&v,&m);'))
+        self.assertIn('static void stop(int end){if(fight.a.command==AW_FIGHT_CMD_ALL)enemy_done(end);else finish(end);}',
+                      fight)
+        self.assertIn('if(!v.down && v.gap<=v.reach*AW_FIGHT_IN_REACH', step)
+        decide = function(uncommented(code('aw_fight_rules.c')), 'AW_FightDecide')
+        self.assertLess(decide.index('if(v->down){m->phase=AW_FIGHT_PHASE_DOWN;return;}'), decide.index('if(v->hands==3){'))
+
+    def test_no_swing_starts_and_none_lands_on_one_the_fight_never_strikes_near_the_blows_way(self):
+        # FIGHTALL-SWINGS-THROUGH-ALLY-74 on the v0.0.75-dev2 image (Vivec, Black Shalk Cornerclub, map vqi005, the fighter
+        # at local 109 -92 0, facing N 340, tilt 12): a swing started on the one frame whose blow read clear and the
+        # companion stepped into it before the hit key. The rule is aga_fight_test.c ally_steps_in; here the wiring
+        fight = uncommented(code('aw_fight.c'))
+        step = function(fight, 'fight_step')
+        near = function(fight, 'ally_near')
+        # who counts: alive, not the player, not the target, not fighting the player; her speed measured, the margin hers
+        self.assertIn('if(!AW_ActorIsAlive(e) || line_kind(e)!=AW_FIGHT_HOLDS_OTHER)continue;', near)
+        self.assertIn('if(e==p || e==fight.target || e->free)continue;', near)
+        self.assertIn('AW_FightAllyNear(to,fw,radius,half,fight.reach,speed*(left>0?left:0))', near)
+        self.assertIn('AW_HandDuration(AW_HAND_PUNCH,.9f)', function(fight, 'hit_time'))
+        self.assertIn('Cvar_VariableValue("aw_combat_punch_hit")', function(fight, 'hit_time'))
+        # (3) the start: held while she is near, the time to the hit key whole; the line held by her
+        start = 'if(v.hands!=3 && (verdict==AW_FIGHT_LINE_CLEAR || (verdict==AW_FIGHT_LINE_FOE && fight.a.command!=AW_FIGHT_CMD_ALL)) &&'
+        self.assertIn(start, step)
+        self.assertIn('(ally=ally_near(p,aim_yaw,hit_time(),NULL,&ally_gap))!=NULL){\n            verdict=AW_FIGHT_LINE_BLOCKED;foe=NULL;', step)
+        self.assertLess(step.index(start), step.index('blocked=1;'))
+        self.assertIn('if(ally)holder=ally;\n            else if(blow && blow!=t)holder=blow;', step)
+        self.assertIn('whom the fight never strikes, is near the blow\'s way (gap', step)
+        # (1) during the swing: the time left, latched once a swing, the view turned off where she will be at the hit
+        self.assertIn('float left=(float)(field(p,"aw_hand_started",-1)+hit_time()-sv.time);', step)
+        self.assertIn('fight.turn_swing=fight.swings;fight.turn_e=NUM_FOR_EDICT(ally);', step)
+        self.assertIn('cl.viewangles[YAW]=AW_FightTurn(yaw0,AW_FightTurnOff(ahead,yaw0,', step)
+        # after the decide (a swing's button is held to its hit whatever the view), after the swings' count
+        self.assertLess(step.index('AW_FightDecide(&v,&m);'), step.index('fight.turn_swing=fight.swings;'))
+        self.assertLess(step.index('if(v.hands==3 && !fight.swinging){'), step.index('fight.turn_swing=fight.swings;'))
+        self.assertIn('fight.ally_said=fight.turn_swing=fight.turn_e=0;', function(fight, 'target_set'))
+        # the game's own blow, the hands and their clip are left as they are
+        combat = code('aw_combat.c')
+        self.assertIn('punch_struck=1;player_strike(p);', combat)
+        self.assertNotIn('AW_Fight', function(uncommented(combat), 'watch_punch'))
+
+    def test_the_ally_check_fights_with_the_axe_in_hand(self):
+        # the v0.0.75-dev2 run of mechanics/tooling/fightall_ally_in_line fought bare-handed: the census office's iron
+        # dagger is carried, not equipped (as the original leaves it), the weapon stance with no weapon equipped is the
+        # fists ("fists: no weapon equipped"), and all 32 swings went at a hit chance of -1. The check arms Hors as the
+        # main quest's ladder does (quests/main/seg_arm_axe), declared, and reads the axe readied before the fight
+        macro = (ROOT / 'tests/macros/mechanics/tooling/fightall_ally_in_line.awdbg').read_text(encoding='utf-8')
+        shortcuts = re.search(r'^#% shortcuts: (.*)$', macro, re.M).group(1).split(', ')
+        for needed in ('give-items', 'console-equip', 'god', 'teleport', 'character-preset'):
+            self.assertIn(needed, shortcuts)
+        steps = [line for line in macro.splitlines() if line and not line.startswith('#')]
+        arm = ['player->additem "iron battle axe" 1', 'waitfor item "iron battle axe" = 1 timeout 10',
+               'player->equip "iron battle axe"', 'sleep 1', 'dbg ready weapon',
+               'waitfor line "): weapon Iron Battle Axe (iron battle axe)" timeout 30']
+        at = steps.index(arm[0])
+        self.assertEqual(steps[at:at + len(arm)], arm)
+        # in the room, before the thugs start and before the fight
+        self.assertLess(steps.index('assert map vqi005'), at)
+        self.assertLess(at, steps.index('"urven davor"->StartCombat player'))
+        self.assertLess(at, steps.index('dbg fightallhostiles once'))
+        # the line waited for is the stance function's own OK line with what it readied (aw_fight.c readied_words: the
+        # right hand's weapon by name and record id; with no weapon equipped it reads "fists: no weapon equipped")
+        fight = uncommented(code('aw_fight.c'))
+        self.assertIn('Con_Printf("%s: %s: OK in %.1f s (%d step%s): %s\\n",stance.who,AW_StanceWord(stance.want),', fight)
 
     def test_one_stance_function_through_the_players_own_paths(self):
         fight = uncommented(code('aw_fight.c'))

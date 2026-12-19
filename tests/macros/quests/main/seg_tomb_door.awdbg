@@ -2,10 +2,10 @@
 #% what: A leg of the tomb walk inside Andrano Ancestral Tomb: on foot to a hinged door on the route, attackers fought, the door opened facing its leaf, then the player out of its swing
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" ref 332331 object "in_velothismall_ndoor_01"
 #% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" ref 332329 object "in_velothismall_ndoor_01"
@@ -33,7 +33,10 @@
 # from the eye. The leaves, read from the door model and placed by the master: 332331 X 240..272, Y 1407..1409;
 # 332329 X 624..656, Y 1215..1217. The door is opened as the player opens it (dbg interact: "door opened"); a door
 # already open closes on the use, so the loop asks for "door opened" and uses it again then, anyone fighting the
-# player fought first.
+# player fought first. MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the use walks (dbg interact ... walk path: the
+# use key on the game's own focus, never the auto way's teleport) and turns the view to the leaf itself, as the mouse
+# does; the walk to X Y ends facing the way it came, toward the door. Up to v0.0.74 a console facing to YAW (dbg aim, a
+# forced target) came before the use; YAW stays in the call as the leaf's facing, read from the master, for the reader.
 # Then the player steps out of the leaf's swing. The leaf turns a quarter turn clockwise seen from above, into the
 # side the route comes from: it sweeps the quarter circle of radius 32 north of the doorway, from 32 west of the hinge
 # to the hinge. It stops while its next step would meet the player and turns on once he is out of the way
@@ -62,8 +65,7 @@ waitfor line "killed, " timeout 300
 end
 dbg view walk $4 $5
 waitfor line "Walk to: reached." timeout 30
-dbg aim $6 0
-dbg interact ref $2 auto path
+dbg interact ref $2 walk path
 waitfor line "interact: done" timeout 600
 end
 dbg view walk $7 $8

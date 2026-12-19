@@ -190,11 +190,11 @@ class FocusTableTests(unittest.TestCase):
         faction (CNAM); an unowned item or a thing that is no item has none. The list after the rows (AWF3)."""
         import prepare_focus as focus
         rows = {r[2]: r for r in focus.placements(self.MASTER, focus.objects_of(self.MASTER), {'test office': 7})[7]}
-        self.assertEqual(rows[11][11], ('clerk', 0))
+        self.assertEqual(rows[11][11], ('clerk', 0, 0, ''))
         self.assertIsNone(rows[10][11])
         self.assertIsNone(rows[13][11])
-        self.assertEqual(focus.owner_of({'CNAM': z('Hlaalu')}), ('hlaalu', 1))
-        self.assertEqual(focus.owner_of({'ANAM': z('Fargoth'), 'CNAM': z('Hlaalu')}), ('fargoth', 0))
+        self.assertEqual(focus.owner_of({'CNAM': z('Hlaalu')}), ('hlaalu', 1, 0, ''))
+        self.assertEqual(focus.owner_of({'ANAM': z('Fargoth'), 'CNAM': z('Hlaalu')}), ('fargoth', 0, 0, ''))
         self.assertIsNone(focus.owner_of({'ANAM': z('x' * 33)}))
         tail = focus.owner_list({20: ('fargoth', 0), 10: ('hlaalu', 1), 30: ('fargoth', 0)})
         self.assertEqual(tail[:8], b'AWO1' + struct.pack('<I', 3))
@@ -206,12 +206,42 @@ class FocusTableTests(unittest.TestCase):
         self.assertEqual(len(pool), pool_size)
         self.assertEqual(pool[entries[0][1]:].split(b'\0')[0], b'hlaalu')
         self.assertEqual(entries[0][2], 1)
+        self.assertEqual([e[3] for e in entries], [0, 0, 0])                   # no rank asked
+
+    def test_owner_rank_and_freeing_global(self):
+        """OWNED-FACTION-RANK-GLOBAL-IGNORED-67 (OpenMW 0.53 isOwned): an owning faction's rank asked of a member (INDX,
+        above 0; -1 and 0 ask membership alone) and the global variable that frees it (BNAM) go with its owner: the
+        entry's last byte the rank, flags bit 1 and the global's id after its owner's id in the pool. An NPC owner
+        asks no rank. The area tables read them back (prepare_area_tables.read_owner_rules). Fails on the code before:
+        the last byte was always 0 and no global was written."""
+        import prepare_focus as focus
+        import prepare_area_tables as pat
+        indx = lambda n: struct.pack('<i', n)
+        self.assertEqual(focus.owner_of({'CNAM': z('Imperial Legion'), 'INDX': indx(6)}), ('imperial legion', 1, 6, ''))
+        self.assertEqual(focus.owner_of({'CNAM': z('Telvanni'), 'INDX': indx(-1)}), ('telvanni', 1, 0, ''))
+        self.assertEqual(focus.owner_of({'ANAM': z('Lucky'), 'INDX': indx(3), 'BNAM': z('Rent_Balmora_Lucky')}),
+                         ('lucky', 0, 0, 'rent_balmora_lucky'))
+        with self.assertRaises(SystemExit):
+            focus.owner_of({'ANAM': z('Lucky'), 'BNAM': z('two words')})
+        owners = {10: ('imperial legion', 1, 6, ''), 20: ('lucky', 0, 0, 'rent_balmora_lucky'), 30: ('lucky', 0),
+                  40: ('hlaalu', 1, 0, 'bone')}
+        tail = focus.owner_list(owners)
+        entries = [struct.unpack_from('<IHBB', tail, 8 + 8 * i) for i in range(4)]
+        self.assertEqual([(e[2], e[3]) for e in entries], [(1, 6), (2, 0), (0, 0), (3, 0)])
+        pool = tail[8 + 8 * 4 + 4:]
+        self.assertEqual(pool[entries[1][1]:].split(b'\0')[:2], [b'lucky', b'rent_balmora_lucky'])
+        self.assertEqual(pool[entries[2][1]:].split(b'\0')[0], b'lucky')       # the plain owner is its own entry
+        self.assertNotEqual(entries[1][1], entries[2][1])
+        focus_raw = b'AWF3' + struct.pack('<I', 0) + tail + b'AWC1' + struct.pack('<II', 0, 0)
+        self.assertEqual(pat.read_owner_rules(focus_raw), {10: (6, ''), 20: (0, 'rent_balmora_lucky'), 40: (0, 'bone')})
+        self.assertEqual(pat.read_focus(focus_raw)[1],
+                         {10: ('imperial legion', 1), 20: ('lucky', 0), 30: ('lucky', 0), 40: ('hlaalu', 1)})
 
     def test_engine_reads_the_owner_list(self):
         import prepare_focus as focus
         inventory = (SRC / 'aw_inventory.c').read_text(encoding='utf-8')
         self.assertIn('"AWF3"', inventory)
-        owner = body(inventory, 'static int placed_owner(unsigned reference,char *owner,int *faction)')
+        owner = body(inventory, 'static int placed_owner(unsigned reference,char *owner,int *faction,own_rule_t *rule)')
         self.assertIn('"AWO1"', owner)
         self.assertIn('pool=focus_u32(b))<=%d' % focus.OWNER_POOL, owner)
         self.assertIn("b'AWF3'", (ROOT / 'tools/build_aga.py').read_text(encoding='utf-8'))
@@ -235,7 +265,7 @@ class FocusTableTests(unittest.TestCase):
         self.assertEqual(objects['chest_a'][0], 'C')
         self.assertEqual(objects['chest_a'][5:7], ([('test_cup', 2), ('test_dagger', 3)], 3))
         rows = {r[2]: r for r in focus.placements(master, objects, {'store': 9})[9]}
-        self.assertEqual((rows[40][0], rows[40][1], rows[40][11]), ('C', 1, ('clerk', 0)))
+        self.assertEqual((rows[40][0], rows[40][1], rows[40][11]), ('C', 1, ('clerk', 0, 0, '')))
         self.assertEqual(rows[41][1], 0)
         tail = focus.contents_list({41: rows[41][12], 40: rows[40][12]})
         self.assertEqual(tail[:8], b'AWC1' + struct.pack('<I', 2))
@@ -554,7 +584,7 @@ class PickupTests(unittest.TestCase):
         # the take itself, shared with the book reader's Take (BOOK-READER-58)
         take = body(self.inventory, 'static int take_row(focus_row_t *row)')
         self.assertIn('AW_InventoryRead(id,&item)', take)
-        self.assertIn('AW_ObjectTake(row->reference,row->owned)', take)
+        self.assertIn('AW_ObjectTake(row->reference,stolen)', take)   # stolen: owner_now (OWNED-FACTION-RANK-GLOBAL-IGNORED-67)
         self.assertIn('AW_ItemAdd(&aw_state,item.id,-1)', take)   # nothing hidden: the item is given back
 
     def test_room_items_count_only_when_drawn(self):

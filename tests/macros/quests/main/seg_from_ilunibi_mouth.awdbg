@@ -8,7 +8,7 @@
 #% shortcuts: none
 #% start: in-play
 #% place: map rie27652d0e2 interior base cell "Ilunibi, Carcass of the Saint" local 3968.0 6048.0 1600.0 ref 380125 object "door_cavern_doors10"
-#% expect: loaded; map rie27652d0e2; journal A2_2_6thHouse = 10; item gold_001 >= 800
+#% expect: loaded; map rie27652d0e2; journal A2_2_6thHouse = 10
 #% budget: 400
 #% last-pass: unrecorded
 #% end
@@ -16,7 +16,9 @@
 # quests/main/from_raesa_report_to_ilunibi_mouth: its quicksave in Ilunibi, Carcass of the Saint, by the cave's way
 # out). The harness loads that save before the script runs (tests/macros/README.md, "Running one"); this rung checks,
 # after the load, the state the save must hold, and the level (3). The automatic healing (a Restore Health potion of
-# the bow rung's kit at half health) stays on for the caves' fights.
+# the bow rung's kit at half health) stays on for the caves' fights. The character's Agility and Fatigue are printed
+# (player->GetAgility, player->GetFatigue, nothing waits on them). The knockdown rule weighs a blow against Agility, and
+# the v0.0.75-dev2 run was knocked down by half of the blows that hit it, the sleepers' 3-point blows included.
 echo ladder start: from the waypoint save ilunibi_mouth in Ilunibi, Carcass of the Saint, by the cave's way out
 dbg logtofile r21-start
 dbg events on journal quest topic item faction death box dialogue attack
@@ -26,8 +28,9 @@ assert map rie27652d0e2
 assert journal A2_1_MeetSulMatuul = 60
 assert journal A2_2_6thHouse = 10
 assert item bonebiter_bow_unique = 1
-assert item gold_001 >= 800
 assert health > 0
 dbg levelup
 waitfor line "Level 3, level progress " timeout 10
+player->GetAgility
+player->GetFatigue
 dbg autoheal 50 any

@@ -156,7 +156,7 @@ class DoorEngineCheck(unittest.TestCase):
         entry = report['entries'][0]
         self.assertTrue(entry['job'].startswith('D 10 vf0001 ') and ' W vf0000 ' in entry['job'], entry['job'])
         self.assertEqual(entry['result']['scene_after_crossing'], 'vf0001', entry)
-        self.assertEqual(entry['result']['prompt'], '(Enter: E)', entry)
+        self.assertEqual(entry['result']['prompt'], '(E: Enter)', entry)   # PROMPT-KEYS-BOUND-75: the key first
         self.assertEqual(entry['result']['name'], 'Test Tomb')
         self.assertEqual((entry['result']['use'], entry['result']['activate']), (ROOM, ROOM))
         self.assertEqual(entry['result']['back'], 'vf0001')
@@ -188,7 +188,7 @@ class DoorEngineCheck(unittest.TestCase):
         self.assertTrue(entry['job'] and entry['job'].startswith('D 20 sl0001 ') and ' W sl0000 ' in entry['job'],
                         entry)
         self.assertEqual(entry['result']['scene_after_crossing'], 'sl0001', entry)
-        self.assertEqual(entry['result']['prompt'], '(Enter: E)', entry)
+        self.assertEqual(entry['result']['prompt'], '(E: Enter)', entry)
         self.assertEqual((entry['result']['use'], entry['result']['activate']), (ROOM, ROOM))
         self.assertEqual(entry['result']['back'], 'sl0001')
         self.assertEqual((entry['usable'], entry['both_ways']), ('yes', 'yes'), entry['reasons'])

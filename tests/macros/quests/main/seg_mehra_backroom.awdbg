@@ -2,10 +2,10 @@
 #% what: Mehra Milo spoken to again at the back of the library once her walk is done, then asked about Progress of Truth and the Nerevarine cult, the index Caius's report needs
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map vpi011 interior base cell "Vivec, Library of Vivec" ref 294923 object "mehra milo"
 #% expect: journal A1_10_MehraMilo = 50; health > 0
@@ -47,7 +47,7 @@ chim actors ambient
 menumode
 getjournalindex A1_10_MehraMilo
 developer 1
-dbg interact ref 294923 auto path
+dbg interact ref 294923 walk path
 waitfor line "interact: done" timeout 300
 developer 0
 if journal A1_10_MehraMilo < 20

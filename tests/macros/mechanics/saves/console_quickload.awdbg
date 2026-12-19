@@ -1,0 +1,29 @@
+#% macro 1
+#% what: The quick load a macro waits for on any image: dbg quickload where the engine has the console's saves, else aw_quickload, each until the game says Game restored
+#% feature: saves
+#% register: none
+#% todo: DBG-SAVE-LOAD-CONSOLE-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: checkpoint
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 310
+#% last-pass: unrecorded
+#% end
+# Called as `call mechanics/saves/console_quickload` where a macro loaded with aw_quickload and waited 300 s for "Game
+# restored". This character's quicksave, loaded as the Load game window loads it (docs/FS-UAE-DEVELOPMENT.md "Saves from
+# the console"); an image without "Console saves:" in dbg save status takes aw_quickload. Both print "Game restored:
+# NAME." once the save's map is in play, so the wait stays the step right after the load (a line two steps back is not
+# seen). dbg quickload's own line ("dbg quickload: loading slot 0 (Quicksave) file ...", or why it was refused) is in the
+# log before it. Alone it loads a save it did not write (the checkpoint shortcut); a caller that quick saved first loads
+# its own.
+dbg save status
+if line "Console saves:"
+dbg quickload
+waitfor line "Game restored" timeout 300
+else
+aw_quickload
+waitfor line "Game restored" timeout 300
+end

@@ -116,9 +116,14 @@ def problems(doc, bug_ids=None):
 
 
 def register_ids():
-    data = json.loads(BUGS.read_text(encoding='utf-8'))
-    rows = data if isinstance(data, list) else data.get('bugs', [])
-    return {b['id'] for b in rows if isinstance(b, dict) and 'id' in b}
+    """Every register id: bugs.json and its frozen archives (a fixed or closed entry rotates into an archive and
+    stays a register entry; tools/bug_register.py load reads the same files)."""
+    ids = set()
+    for path in [BUGS] + sorted((BUGS.parent / 'archive').glob('*.json')):
+        data = json.loads(path.read_text(encoding='utf-8'))
+        rows = data if isinstance(data, list) else data.get('bugs', [])
+        ids |= {b['id'] for b in rows if isinstance(b, dict) and 'id' in b}
+    return ids
 
 
 def render(doc):

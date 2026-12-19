@@ -183,28 +183,68 @@ void AW_LevelupMax(const aw_levelup_rules_t *r,aw_character_t *c,float magicka_m
     for(i=0;i<6;i++)if(i!=1 && i!=4)c->maximum[2]+=c->attributes[i]+c->modifiers[i];
     for(i=0;i<3;i++)c->current[i]=c->maximum[i];
 }
-/* DBG-SET-ATTRIBUTES-73 (aw_levelup.h); the modified value as OpenMW's getModified reads it, not below 0 */
+/* MWSCRIPT-DERIVED-MAXIMA-NOT-FOLLOWED-68 (aw_levelup.h); the modified value as OpenMW's getModified reads it, not
+ * below 0 */
 static float modified_attribute(const aw_character_t *c,int i)
 {
     int v=c->attributes[i]+c->modifiers[i]-c->damage[i];
     return v<0?0.f:(float)v;
 }
-int AW_LevelupAttributeFollows(aw_character_t *c,int attribute,float magicka_mult)
+void AW_LevelupModified(const aw_character_t *c,float out[8])
 {
-    int i;float old,sum=0;
-    if(!c || attribute<0 || attribute>7)return 0;
-    if(attribute==1){
-        old=c->maximum[1];
-        c->maximum[1]=modified_attribute(c,1)*(magicka_mult>0?magicka_mult:1);
-        c->current[1]=old>0?c->current[1]/old*c->maximum[1]:0;
-        return 1;
+    int i;
+    for(i=0;i<8;i++)out[i]=c?modified_attribute(c,i):0.f;
+}
+/* the current toward VALUE as OpenMW 0.51 stat.cpp DynamicStat::setCurrent takes it with allowDecreaseBelowZero false
+ * and allowIncreaseAboveModified true (creaturestats.cpp 151 and 415): a rise is taken whole, a fall to above 0 too; a
+ * fall to 0 or below stops at 0, and a current already at 0 or below stays */
+static float follow_current(float current,float value)
+{
+    if(value>current || value>0)return value;
+    return current>0?0.f:current;
+}
+/* a maximum worked out again as VALUE, its current kept at its share of the maximum before (0 when that was not above
+ * 0: creaturestats.cpp 149 and 413) */
+static void follow(float *maximum,float *current,float value)
+{
+    float share=*maximum>0?*current / *maximum:0.f;
+    *maximum=value;
+    *current=follow_current(*current,value*share);
+}
+int AW_LevelupMaximaFollow(aw_character_t *c,const float before[8],float magicka_mult,const float extra[2])
+{
+    float now[8],sum;int moved=0;
+    if(!c || !before)return 0;
+    AW_LevelupModified(c,now);
+    if(now[1]!=before[1]){
+        follow(&c->maximum[1],&c->current[1],now[1]*(magicka_mult>0?magicka_mult:1.f)+(extra?extra[0]:0.f));
+        moved|=1;
     }
-    if(attribute!=0 && attribute!=2 && attribute!=3 && attribute!=5)return 0;
-    for(i=0;i<6;i++)if(i!=1 && i!=4)sum+=modified_attribute(c,i);
-    old=c->maximum[2];
-    c->maximum[2]=sum<0?0:sum;
-    c->current[2]=old>0?c->current[2]/old*c->maximum[2]:0;
-    return 1;
+    if(now[0]!=before[0] || now[2]!=before[2] || now[3]!=before[3] || now[5]!=before[5]){
+        sum=now[0]+now[2]+now[3]+now[5];
+        follow(&c->maximum[2],&c->current[2],(sum<0?0.f:sum)+(extra?extra[1]:0.f));
+        moved|=2;
+    }
+    return moved;
+}
+int AW_LevelupSheetStore(aw_character_t *c,const short base[8],const short mod[8],float maximum[3],float current[3],
+                         float magicka_mult,const float extra[2])
+{
+    float before[8];int i,moved;
+    if(!c || !base || !mod || !maximum || !current)return 0;
+    AW_LevelupModified(c,before);
+    for(i=0;i<8;i++){
+        int m=mod[i];
+        c->attributes[i]=base[i];
+        /* the sheet keeps its fortify (race, birthsign) and its damage apart */
+        if(m>=c->modifiers[i])c->damage[i]=0;
+        if(m>c->modifiers[i])c->modifiers[i]=(short)m;
+        else c->damage[i]=(short)(c->modifiers[i]-m);
+    }
+    for(i=0;i<3;i++){c->maximum[i]=maximum[i];c->current[i]=current[i];}
+    moved=AW_LevelupMaximaFollow(c,before,magicka_mult,extra);
+    for(i=1;i<3;i++){maximum[i]=c->maximum[i];current[i]=c->current[i];}   /* the record in step with the sheet */
+    return moved;
 }
 const char *AW_LevelupClassImage(int combat,int magic,int stealth)
 {

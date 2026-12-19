@@ -1,12 +1,21 @@
 # PICKPROBE-DRAWN-EMPTY-HAND-70: A lockpick or probe held in the hand is drawn as the empty hand and the hands play the punch
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.75-dev2 at 2026-12-18 17:09 +0200: Seen again on v0.0.75-dev2: a lockpick equipped and readied at a locked door is drawn as a bare hand while each strike is a lockpick try.
+- Reported with v0.0.75-dev2 at 2026-12-18 19:42 +0200: Seen on v0.0.75-dev2 at the gym's box: with a probe equipped and raised, the first-person view shows the tool in the fingers, and every try still swings like a fist. With a lockpick the fingers looked empty that day.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
-| Last checked | 29 November 2026, in v0.0.70-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.70-dev2 (4 releases); the last look: first noticed, 29 November 2026. |
+| Status | Open, since 29 November 2026, in v0.0.70-dev2 |
+| Last checked | 18 December 2026 17:42 UTC, in v0.0.75-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.75-dev2. |
 | Filed | By a build check, on 29 November 2026, time not recorded, in v0.0.70-dev4 |
 | Closed | Not closed |
 | Where | The player's hands in first and third person, with a lockpick or probe equipped |
@@ -25,6 +34,27 @@
 | Unknown because | the build receipt does not record source commit, engine commit, world commit |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-29 | v0.0.70-dev4 | filed | - | - | - | - | a build check | - |
+| 2026-11-29 | v0.0.70-dev2 | noticed | v0.0.70-dev3 | - | - | - | test | - |
+| 2026-12-18 17:09 +0200 | v0.0.75-dev2 | seen again | 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`) | global -11650 -70145 297; local -96 383 74; facing W 291, tilt P:0; cell -2,-9 Seyda Neen; Bitter Coast Region; from a picture's debug HUD | `ex_nord_door_01-back`, Arrille's Tradehouse (Locked), reference 113836; model `d/ex_nord_door_01`; position -121.2 394.6 83.4 | journey | Seen again on v0.0.75-dev2: a lockpick equipped and readied at a locked door is drawn as a bare hand while each strike is a lockpick try. |
+| 2026-12-18 19:42 +0200 | v0.0.75-dev2 | seen again | 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf | `gym` (interior, the base game; map file `maps/gym.bsp`) | local -36 0 16; facing E 090, tilt P:45; cell Stats gym; from a picture's debug HUD | - | session | Seen on v0.0.75-dev2 at the gym's box: with a probe equipped and raised, the first-person view shows the tool in the fingers, and every try still swings like a fist. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-29: reported in v0.0.70-dev2
+- 2026-12-18 17:09 +0200: seen again in v0.0.75-dev2: Seen again on v0.0.75-dev2: a lockpick equipped and readied at a locked door is drawn as a bare hand while each strike is a lockpick try.
+- 2026-12-18 19:42 +0200: seen again in v0.0.75-dev2: Seen on v0.0.75-dev2 at the gym's box: with a probe equipped and raised, the first-person view shows the tool in the fingers, and every try still swings like a fist.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -75,5 +105,9 @@ Family: First-person hands and torch (`torch-hands`). First-person hands, punche
 - [WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73](WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73.md): In werewolf form, switching to third person and back to first person leaves the werewolf paws undrawn
 - [WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74](WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74.md): In werewolf form, sneaking in first person with the claws put away shows no paws, while the original shows them
 - [WEREWOLF-FP-CLAWS-NOT-GREY-74](WEREWOLF-FP-CLAWS-NOT-GREY-74.md): In werewolf form the first-person claws are drawn reddish-brown, while the original's first-person texture gives them a neutral dark grey
+
+Related bugs in other categories:
+
+- [HUD-WEAPON-BOX-FIST-WITH-PICK-75](HUD-WEAPON-BOX-FIST-WITH-PICK-75.md): The HUD's weapon box shows the fist while a lockpick or probe is equipped in the right hand
 
 <!-- END GENERATED CATEGORY -->

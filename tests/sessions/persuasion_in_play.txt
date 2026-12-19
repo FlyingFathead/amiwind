@@ -47,6 +47,8 @@ cmd player->additem gold_001 1200
 wait 1
 boxes
 mark
+# a clip of its own, from the first word to the attack: the runner starts one only after a map load, and this session loads none
+rec p-persuasion-to-the-attack
 cmd dbg npcs talk fargoth
 waitfor screen 10 dialogue
 saw 10 Talk: Fargoth
@@ -88,3 +90,4 @@ saw 10 started by its conversation
 state screen
 wait 2
 shot t99-attacked
+recstop

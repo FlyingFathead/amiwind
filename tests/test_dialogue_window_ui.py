@@ -336,12 +336,16 @@ class PointerButtons(unittest.TestCase):
         command = body(code('aw_dialwin.c'), 'static void pointer_command(void){')
         left, right = self.amiga_key('IECODE_LBUTTON'), self.amiga_key('IECODE_RBUTTON')
         self.assertEqual((left, right), ('K_MOUSE1', 'K_MOUSE3'))
-        for word, key, down in (('down', left, 'true'), ('up', left, 'false'), ('rdown', right, 'true'),
-                                ('rup', right, 'false')):
-            m = re.search(r'if\(!Q_strcasecmp\(w,"%s"\)\)\{Con_Printf\("[^"]*"\);Key_Event\((K_MOUSE\d),(true|false)\);return;\}'
+        # each through pointer_button: at once while dbg menudelay is off (its line, then Key_Event, as before), else
+        # through the delay's queue, which gives it by Key_Event too (DBG-MENUSPEED-75)
+        for word, key, down in (('down', left, '1'), ('up', left, '0'), ('rdown', right, '1'), ('rup', right, '0')):
+            m = re.search(r'if\(!Q_strcasecmp\(w,"%s"\)\)\{pointer_button\((K_MOUSE\d),(1|0),AW_SI_POINTER_\w+\);return;\}'
                           % word, command)
             self.assertIsNotNone(m, word)
             self.assertEqual((m.group(1), m.group(2)), (key, down), word)
+        button = body(code('aw_dialwin.c'), 'static void pointer_button(int key,int down,int tag){')
+        self.assertIn('if(AW_ScriptNow()){pointer_done(tag);Key_Event(key,down?true:false);return;}', button)
+        self.assertIn('AW_ScriptButton(key,down,tag)', button)
         self.assertIn('rdown | rup', command)   # the usage line
 
     def test_the_inventory_menu_opens_on_the_right_button(self):

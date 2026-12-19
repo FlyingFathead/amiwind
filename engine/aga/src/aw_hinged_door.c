@@ -98,13 +98,20 @@ typedef struct {unsigned ref;unsigned short spell;} hd_trap_t;   /* spell: index
 static hd_trap_t traps[HD_TRAPS];static int trap_count,trap_spell_count,trap_pool_used;
 static unsigned short trap_spell[HD_TRAP_SPELLS];static char trap_pool[HD_TRAP_POOL];
 static unsigned long traps_sprung,traps_disarmed,traps_missed;
-/* LOCKPICK-OPEN-67: the O rows, references ascending (every locked or trapped door with an owner or an owning faction:
- * whom a pick, a probe or Open on it trespasses against), each owner id once in the pool. 256 x 8 + 2,048 = 4,096
- * bytes; the masters' own count: 99 rows, 83 owners, 1,092 bytes (tools/prepare_door_audio.py door_owners). */
+/* LOCKPICK-OPEN-67: the O rows, references ascending (every door with an owner or an owning faction, locked, trapped
+ * or neither: whom a pick, a probe or Open on it trespasses against; a script or the Lock effect locks a door the data
+ * leave open, DOOR-OWNER-OPEN-IN-DATA-NOT-CARRIED-75), each owner id once in the pool. OWNED-FACTION-RANK-GLOBAL-
+ * IGNORED-67: an R row gives an owner the faction rank it asks of a member (its rank byte) and the global variable whose
+ * non-zero value frees it (the globals table, references ascending; its name in the same pool). 256 x 8 + 2,560 + 32 x
+ * 8 = 4,864 bytes; the masters' own count: 226 rows, 1,825 bytes of owner ids, 7 ranks above 0, 14 globals, 2,076
+ * bytes with their names (tools/prepare_door_audio.py door_owners). */
 #define HD_OWNERS 256
-#define HD_OWNER_POOL 2048
-typedef struct {unsigned ref;unsigned short owner;unsigned char faction,pad;} hd_owner_t;   /* owner: pool offset */
+#define HD_OWNER_POOL 2560
+#define HD_GLOBALS 32
+typedef struct {unsigned ref;unsigned short owner;unsigned char faction,rank;} hd_owner_t;   /* owner: pool offset */
+typedef struct {unsigned ref;unsigned short name;} hd_global_t;                               /* name: pool offset */
 static hd_owner_t owners[HD_OWNERS];static int owner_count,owner_pool_used;static char owner_pool[HD_OWNER_POOL];
+static hd_global_t owner_globals[HD_GLOBALS];static int owner_global_count;
 /* dbg doorlocks on|off (the coordinator, 2026-10-27: on by default, a debug switch until lockpicks and the Open
  * spell exist; no cvar: the resident registry is full). Not saved. */
 static int door_locks=1;
@@ -128,12 +135,34 @@ static int valid_path(const char *s){
     for(i=7;i<23;i++)if(!((s[i]>='0' && s[i]<='9') || (s[i]>='a' && s[i]<='f')))return 0;
     return 1;
 }
+/* the pool offset of the owner or global id ID (LEN characters, folded alike), added when new; -1 when no room */
+static int owner_pool_id(const char *id,int len){
+    int k;
+    for(k=0;k<owner_pool_used;k+=(int)strlen(owner_pool+k)+1)
+        if((int)strlen(owner_pool+k)==len && same_folded(owner_pool+k,id,len))return k;
+    if(owner_pool_used+len+1>HD_OWNER_POOL)return -1;
+    k=owner_pool_used;memcpy(owner_pool+k,id,len);owner_pool[k+len]=0;owner_pool_used+=len+1;
+    return k;
+}
+/* the O row of REFERENCE among those read (binary search; rows ascending), NULL for none */
+static hd_owner_t *owner_row(unsigned reference){
+    int low=0,high=owner_count-1,mid;
+    while(low<=high){
+        mid=(low+high)/2;
+        if(owners[mid].ref==reference)return &owners[mid];
+        if(owners[mid].ref<reference)low=mid+1;else high=mid-1;
+    }
+    return NULL;
+}
 /* id1/hinged-doors.txt (tools/prepare_door_audio.py), read once:
  *   AWHD1
  *   W <doors/d<16 hex>.wav> <volume 0..1> <seconds>     samples, numbered in order
  *   B <open W or -1> <close W or -1> <name>             DOOR records, numbered in order
  *   D <reference> <B> <lock level 0..255> <flags>       placed doors, references ascending
  *   L <W>                                               the locked sound
+ *   K, U, M, T                                          locks and keys, the key's line, movers, traps (below)
+ *   O <reference> <0 an NPC, 1 a faction> <owner id>     a door's owner, references ascending
+ *   R <reference> <rank 0..255> <global or ->           its O row's rank asked of a member and freeing global
  * A D row that breaks a rule is left out. A bad W or B row would renumber
  * every row after it, so it drops the whole table (no doors, never wrong
  * sounds or names). */
@@ -213,19 +242,28 @@ static void load(void){
                (owner_count && ref<=owners[owner_count-1].ref))continue;
             id=line+2+n;while(*id==' ')id++;
             len=(int)strcspn(id,"\r\n");
-            if(len<=0 || len>32)continue;
-            for(k=0;k<owner_pool_used;k+=(int)strlen(owner_pool+k)+1)
-                if((int)strlen(owner_pool+k)==len && same_folded(owner_pool+k,id,len))break;
-            if(k>=owner_pool_used){
-                if(owner_pool_used+len+1>HD_OWNER_POOL)continue;
-                k=owner_pool_used;memcpy(owner_pool+k,id,len);owner_pool[k+len]=0;owner_pool_used+=len+1;
-            }
-            owners[owner_count].ref=ref;owners[owner_count].owner=(unsigned short)k;
+            if(len<=0 || len>32 || (k=owner_pool_id(id,len))<0)continue;
+            owners[owner_count].ref=ref;owners[owner_count].owner=(unsigned short)k;owners[owner_count].rank=0;
             owners[owner_count++].faction=(unsigned char)faction;
+        }else if(line[0]=='R' && line[1]==' '){
+            /* OWNED-FACTION-RANK-GLOBAL-IGNORED-67: an owner's rank and freeing global; left out when it names no O row,
+             * its rank or global is unusable, out of order or no room (the owner then asks no rank, has no global) */
+            char name[40];int rank,len,k,i;hd_owner_t *o;
+            if(Q_sscanf(line+2,"%u %d %39s %c",&ref,&rank,name,&extra)!=3 || rank<0 || rank>255 ||
+               !(o=owner_row(ref)))continue;
+            len=(int)strlen(name);
+            if(strcmp(name,"-")){
+                for(i=0;i<len;i++)if((unsigned char)name[i]<33 || (unsigned char)name[i]>126)break;
+                if(i<len || len>31 || owner_global_count>=HD_GLOBALS ||
+                   (owner_global_count && ref<=owner_globals[owner_global_count-1].ref) ||
+                   (k=owner_pool_id(name,len))<0)continue;
+                owner_globals[owner_global_count].ref=ref;owner_globals[owner_global_count++].name=(unsigned short)k;
+            }
+            o->rank=(unsigned char)rank;
         }else{bad=1;break;}
     }
     if(bad){row_count=base_count=sound_count=lock_count=key_pool_used=mover_count=0;locked_sound=-1;key_used[0]=0;
-            trap_count=trap_spell_count=trap_pool_used=0;owner_count=owner_pool_used=0;}
+            trap_count=trap_spell_count=trap_pool_used=0;owner_count=owner_pool_used=owner_global_count=0;}
     fclose(f);
 }
 int AW_HingedDoorRow(unsigned reference){
@@ -291,22 +329,33 @@ int AW_DoorLockLevel(unsigned reference,int *original){
     if(original)*original=level;
     return aw_object_lock_level?aw_object_lock_level(reference,level):level;
 }
-/* the owner of a locked or trapped door (the O rows): 1 with its id (an NPC's, or a faction's when *FACTION) */
+/* KEY-ONLY-LOCK-PICKABLE-75 (aw_security.h): the door's K row (every load door's lock and every hinged door with a
+ * key) holds level 0, locked and a key: the data's lock held by its key alone; and no script or spell has changed the
+ * lock since (aw_object_lock_level answers its ORIGINAL, -1 here, when the world change list holds no lock of it) */
+int AW_DoorKeyOnly(unsigned reference){
+    const hd_lock_t *k=lock_row(reference);
+    if(!k || !(k->flags&AW_HINGE_LOCKED) || k->lock || !k->key)return 0;
+    return !aw_object_lock_level || aw_object_lock_level(reference,-1)<0;
+}
+/* the owner a door's lock is held for against the player now (the O rows): 1 with its id (an NPC's, or a faction's when
+ * *FACTION); 0 for a door no one owns, and (OWNED-FACTION-RANK-GLOBAL-IGNORED-67, through aw_owner_holds: aw_crime.c,
+ * OpenMW 0.53 isOwned) for one its owner does not hold against the player: a member at or above the faction rank its R
+ * row asks, or its global variable non-zero (a rented room's door). aw_owner_holds NULL (the tools' tests): it holds. */
 int AW_DoorOwner(unsigned reference,char *owner,int size,int *faction){
-    int low=0,high,mid;
-    load();high=owner_count-1;
+    const hd_owner_t *o;const char *global="";int low=0,high,mid;
+    load();
     if(owner && size>0)owner[0]=0;
     if(faction)*faction=0;
-    while(low<=high){
+    if(!(o=owner_row(reference)))return 0;
+    for(high=owner_global_count-1;low<=high;){
         mid=(low+high)/2;
-        if(owners[mid].ref==reference){
-            if(owner && size>0)snprintf(owner,(size_t)size,"%s",owner_pool+owners[mid].owner);
-            if(faction)*faction=owners[mid].faction;
-            return 1;
-        }
-        if(owners[mid].ref<reference)low=mid+1;else high=mid-1;
+        if(owner_globals[mid].ref==reference){global=owner_pool+owner_globals[mid].name;break;}
+        if(owner_globals[mid].ref<reference)low=mid+1;else high=mid-1;
     }
-    return 0;
+    if(aw_owner_holds && !aw_owner_holds(owner_pool+o->owner,o->faction,o->rank,global))return 0;
+    if(owner && size>0)snprintf(owner,(size_t)size,"%s",owner_pool+o->owner);
+    if(faction)*faction=o->faction;
+    return 1;
 }
 /* ---- Traps (TRAPS-WHEN-OPENED-63; rules read in OpenMW 0.53, not copied: mwclass/door.cpp and container.cpp
  * activate, mwworld/actiontrap.cpp). A door or container whose reference names a trap spell (the T rows) casts it on
@@ -402,6 +451,17 @@ static int lock_pass(unsigned reference){
     const hd_lock_t *k=lock_row(reference);
     return lock_rule(reference,k && k->key?key_pool+k->key-1:NULL,AW_DOOR_GOD_TEXT);
 }
+/* LOCK-TRAP-PROMPT-WORDS-75: 1 while the player carries the key of door REFERENCE (its K row's), as lock_rule asks it
+ * on the use; nothing changed */
+static int key_carried(unsigned reference){
+    const hd_lock_t *k=lock_row(reference);
+    return k && k->key && AW_StateGet(&aw_state,AW_ITEM,key_pool+k->key-1)>0;
+}
+/* LOCK-TRAP-PROMPT-WORDS-75 (aw_security.h; aw_security.c sets it, NULL: the locked sound alone): the player's use
+ * refused by a door's lock, after its sound (a lockpick readied, their list, or the line that none is carried: an
+ * AmiWind adaptation); never for a script's Activate, a story lock or god mode */
+void (*aw_door_lock_refused)(unsigned reference);
+static int door_player;   /* the use of this moment is the player's use key (use(), AW_HingedDoorLoadLock) */
 /* LOCKED-CONTAINERS-NEVER-OPEN-67 (aw_inventory.c container_open through aw_lock_pass): a locked container opens for
  * the key the player carries (unlocked for good, its trap disarmed), in god mode, and with dbg doorlocks off */
 static int container_lock_pass(unsigned reference,const char *key){
@@ -410,14 +470,20 @@ static int container_lock_pass(unsigned reference,const char *key){
 /* aw_scene.c (through aw_load_door_lock): a load door's lock. USE 0: 1 when it is locked now (the prompt says
  * Locked). USE 1, the player's use: 1 = refused (the LockedDoor sound to the player), 0 = through (unlocked, the
  * key, god mode, dbg doorlocks off). USE 2 (TELEKINESIS-EFFECT-73): the player's use at range, the same, its trap going
- * off at the door. A script's Lock / Unlock counts (aw_object_lock_level). */
+ * off at the door. USE 3 (LOCK-TRAP-PROMPT-WORDS-75): a script's Activate, as 1 without the player's own refusal
+ * (aw_door_lock_refused: no lockpick readied, no line). A script's Lock / Unlock counts (aw_object_lock_level). */
 int AW_HingedDoorLoadLock(unsigned reference,int use){
     int level=AW_HingedDoorOriginalLock(reference),sprung;
     if(level<0)level=0;
     if(aw_object_lock_level)level=aw_object_lock_level(reference,level);
     if(level>0 && door_locks){
         if(!use)return 1;
-        if(!lock_pass(reference)){AW_HingedDoorLockedSound();return 1;}
+        if(!lock_pass(reference)){
+            AW_HingedDoorLockedSound();
+            /* LOCK-TRAP-PROMPT-WORDS-75: the player's use (not a script's, USE 3) */
+            if(use!=3 && aw_door_lock_refused)aw_door_lock_refused(reference);
+            return 1;
+        }
     }else if(!use)return 0;
     /* a trapped load door springs its trap instead of taking the player through (TRAPS-WHEN-OPENED-63) */
     trap_far=use==2;sprung=AW_TrapSpring(reference);trap_far=0;
@@ -572,6 +638,52 @@ static int door_lock_of(hd_door_t *d,unsigned *reference,float origin[3],char *n
     if(story_lock)*story_lock=story(d->ref,AW_HINGE_STORY_LOCK)>=0;   /* the census hall door: the opening holds it */
     return 1;
 }
+/* DBG-GOTO-HINGED-DOOR-NAMED-MAP-74 (aw_hinged_door.h): the hinged door a move of a box meets first, for the debug
+ * walker. Read only: use_door's own reading of the lock and the trap, none of its acts (no use, words, unlock or trap) */
+int AW_HingedDoorInWay(const float start[3],const float mins[3],const float maxs[3],const float end[3],
+                       aw_hinged_way_t *out){
+    hd_door_t *d,*best=NULL;trace_t tr;vec3_t s,lo,hi,e;float nearest=1,f,reach;int i,k,s_lock;const hd_lock_t *row;
+    const char *trap;edict_t *p;
+    memset(out,0,sizeof(*out));
+    if(!sv.active || !placed_count)return 0;
+    VectorCopy(start,s);VectorCopy(mins,lo);VectorCopy(maxs,hi);VectorCopy(end,e);
+    /* only the doors whose leaf can reach the move: its length (flat, at most) and the box's size */
+    reach=(float)(fabs(e[0]-s[0])+fabs(e[1]-s[1]))+hi[0]-lo[0]+hi[1]-lo[1]+1;
+    for(i=0;i<placed_count;i++){
+        d=&placed[i];
+        for(k=0;k<2 && fabs(d->origin[k]-s[k])<=d->radius+reach;k++);
+        if(k<2 || !clip(d,s,lo,hi,e,&tr))continue;
+        f=tr.startsolid || tr.allsolid?0:tr.fraction;
+        if(f<nearest){best=d;nearest=f;}
+    }
+    if(!best)return 0;
+    d=best;
+    out->reference=d->ref;VectorCopy(d->origin,out->origin);out->fraction=nearest;
+    out->amount=d->amount;out->dir=d->dir;out->held=d->held;
+    door_lock_of(d,NULL,NULL,out->name,(int)sizeof(out->name),&out->level,&out->original,&out->story_lock);
+    s_lock=story(d->ref,AW_HINGE_STORY_LOCK);
+    out->locked=locked(d);
+    row=lock_row(d->ref);
+    if(row && row->key)snprintf(out->key,sizeof(out->key),"%s",key_pool+row->key-1);
+    out->key_carried=out->key[0] && AW_StateGet(&aw_state,AW_ITEM,out->key)>0;
+    p=svs.clients?svs.clients[0].edict:NULL;
+    /* use_door's order: the story's lock holds for everyone; any other lock lets the key, god mode or vanish through */
+    out->passes=!out->locked || (s_lock<0 && (out->key_carried || (p && ((int)p->v.flags&FL_GODMODE)) || AW_Vanished(p)));
+    /* an armed trap the use springs (use_door, TRAPS-WHEN-OPENED-63); the key of a locked door disarms it first */
+    trap=AW_TrapSpell(d->ref);
+    if(trap){snprintf(out->trap,sizeof(out->trap),"%s",trap);out->trapped=!(out->locked && out->key_carried);}
+    return 1;
+}
+int AW_HingedDoorPose(unsigned reference,float *amount,int *dir,int *held){
+    int i;
+    if(!sv.active)return 0;
+    for(i=0;i<placed_count;i++){
+        if(placed[i].ref!=reference)continue;
+        *amount=placed[i].amount;*dir=placed[i].dir;*held=placed[i].held;
+        return 1;
+    }
+    return 0;
+}
 /* Object state (v0.0.51, aw_mwhost.c sets it; NULL without the scripts): 1 when a script that reads OnActivate
  * takes the use of the door REFERENCE (the original's rule); it opens on the script's Activate. */
 int (*aw_hinged_intercept)(unsigned reference);
@@ -598,7 +710,7 @@ static int use(int force){
         if(aw_door_glow)aw_door_glow(lo,hi,AW_EFFECT_TELEKINESIS,1.0f);
         trap_far=1;
     }
-    done=use_door(d,force);trap_far=0;
+    door_player=!force;done=use_door(d,force);door_player=0;trap_far=0;
     return done;
 }
 /* A script's Activate on a placed door (aw_mwhost.c): its own use, locks kept. 0 when REFERENCE is no door here. */
@@ -610,8 +722,14 @@ int AW_HingedDoorActivate(unsigned reference){
 static int use_door(hd_door_t *d,int force){
     const hd_row_t *r=&rows[d->row];const hd_base_t *b=&bases[r->base];
     /* the story's lock (the census hall door) holds for everyone; any other lock lets the key or god mode through */
-    if(!force && locked(d) && (story(d->ref,AW_HINGE_STORY_LOCK)>=0 || !lock_pass(d->ref))){
-        play(d,locked_sound);story(d->ref,AW_HINGE_STORY_REFUSED);return 1;
+    if(!force && locked(d)){
+        int held=story(d->ref,AW_HINGE_STORY_LOCK)>=0;
+        if(held || !lock_pass(d->ref)){
+            play(d,locked_sound);story(d->ref,AW_HINGE_STORY_REFUSED);
+            /* LOCK-TRAP-PROMPT-WORDS-75: the player's use on a lock a pick can work (never the story's) */
+            if(door_player && !held && aw_door_lock_refused)aw_door_lock_refused(d->ref);
+            return 1;
+        }
     }
     /* a trapped door springs its trap instead of opening (TRAPS-WHEN-OPENED-63; a script's own Activate as well) */
     if(!force && !d->dir && d->amount<=0 && AW_TrapSpring(d->ref))return 1;
@@ -627,14 +745,24 @@ int AW_HingedDoorUse(void){return use(0);}
 /* DOOR-TRAPS-NOT-SPRUNG-55: the door the last hint named (AW_DoorFocus with reference 0): its reference, whether it is
  * locked now and the lock level the box shows */
 static unsigned hint_ref;static int hint_locked,hint_level;
+/* LOCK-TRAP-PROMPT-WORDS-75 (the maintainer's wording, 18 December 2026): the key first and one word, as every other
+ * prompt: "E: Open" and "E: Close" (before, "Open: E" and "Close: E"); a locked or trapped door by the lock's rules
+ * (aw_security.c AW_SecurityLockPrompt: "E: Unlock" with its key carried, the attack key's "Pick lock" or "Disarm trap"
+ * with the tool readied), the status line under it saying what is locked or trapped (before, "Locked" alone). A lock the
+ * opening's story holds (the census hall door) reads "E: Open": no key or pick works it. */
 int AW_HingedDoorHint(const char **name,const char **action){
-    hd_door_t *d=aimed();const hd_row_t *r;
+    static char line[48];
+    hd_door_t *d=aimed();const hd_row_t *r;const char *word;int lock,trap,held;
     hint_ref=0;hint_locked=hint_level=0;
     if(!d)return 0;
     r=&rows[d->row];
     *name=bases[r->base].name[0]?bases[r->base].name:"Door";
-    *action=locked(d)?"Locked":d->dir>0 || (!d->dir && d->amount>0)?"Close: E":"Open: E";
-    hint_ref=d->ref;hint_locked=locked(d);
+    word=d->dir>0 || (!d->dir && d->amount>0)?"Close":"Open";
+    lock=locked(d);trap=AW_TrapSpell(d->ref)!=NULL;held=story(d->ref,AW_HINGE_STORY_LOCK)>=0;
+    /* the use key's name as bound (no fixed key letter in a player's text, tests/test_tutorial_texts.py) */
+    *action=AW_SecurityLockPrompt(lock && !held,trap && !held,lock && !held && key_carried(d->ref),word,line,
+                                  sizeof(line))>=0?line:word;
+    hint_ref=d->ref;hint_locked=lock;
     /* the data's own level (0 for a door locked by its key alone) or the one a script or a pick left */
     hint_level=aw_object_lock_level?aw_object_lock_level(d->ref,r->lock):r->lock;
     return 1;
@@ -645,7 +773,8 @@ int AW_HingedDoorHint(const char **name,const char **action){
  * none, as the tooltip's level 0), and that it is trapped while its trap is armed, whatever the player's Security (the
  * tooltip asks no skill). A trapped container's box said so since v0.0.70-dev2 (aw_inventory.c AW_PlacedFocus); a
  * door's box held only its name. REFERENCE: a load door's; 0 the hinged door the frame's hint named
- * (AW_HingedDoorHint). Bit 1 locked now (*LEVEL the level shown, 0 none), bit 2 trapped. Cost: the lock and trap rows'
+ * (AW_HingedDoorHint). Bit 1 locked now (*LEVEL the level shown, 0 none), bit 2 trapped, bit 4 (with bit 1) the player
+ * carries its key (LOCK-TRAP-PROMPT-WORDS-75: the load door's "E: Unlock", aw_scene.c). Cost: the lock and trap rows'
  * binary searches and one named fact, only while a door has the focus in that style; no file read. */
 int AW_DoorFocus(unsigned reference,int *level);
 int AW_DoorFocus(unsigned reference,int *level){
@@ -665,6 +794,7 @@ int AW_DoorFocus(unsigned reference,int *level){
         flags|=1;
     }
     if(AW_TrapSpell(reference))flags|=2;
+    if((flags&1) && key_carried(reference))flags|=4;   /* LOCK-TRAP-PROMPT-WORDS-75: "E: Unlock" (aw_scene.c) */
     if(level)*level=(flags&1) && shown>0?shown:0;
     return flags;
 }

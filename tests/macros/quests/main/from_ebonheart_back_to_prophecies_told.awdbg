@@ -1,0 +1,63 @@
+#% macro 1
+#% what: From ebonheart_back: the guild guide of Vivec to Ald-ruhn and the silt strider to Khuul by their Travel services, the Urshilaku camp, Nibani Maesa told of the lost prophecies (A2_6_Incarnate 1)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save ebonheart_back from quests/main/from_prophecies_to_ebonheart_back
+#% place: map vivec_city exterior base cell "2,-13" region "Ascadian Isles Region" local 4042.1 5086.9 162.7 global 20426.1 -101409.1 162.7
+#% place: map vivec_city exterior base cell "2,-12" region "Ascadian Isles Region" local -3369.2 -1000.9 124.9 global 19291.2 -96163.7 499.6 ref 478311 object flora_willow_flower_01
+#% place: map vivec_city exterior base cell "2,-11" region "Ascadian Isles Region" local -3774.4 1540.0 80.1 global 17670.5 -86000.1 320.5 ref 478266 object flora_gold_kanet_02
+#% place: map vivec_city exterior base cell "3,-10" region "Ascadian Isles Region" local 3840.0 2176.0 3451.5 global 28416.0 -79744.0 3451.5 ref 466163 object Ex_V_cantondoor_01
+#% place: map vqi008 interior base cell "Vivec, Foreign Quarter Plaza" local -823.4 491.2 322.9 ref 466268 object ex_velothi_loaddoor_01
+#% place: map vqi013 interior base cell "Vivec, Guild of Mages" local 96.9 1432.7 -478.7 ref 214969 object "flacassia fauseius"
+#% place: map ride87a1e2dc interior base cell "Ald-ruhn, Guild of Mages" local -514.1 -175.4 16.0 ref 183484 object in_redoran_hut_door_01
+#% place: map vf0801 exterior base cell "-3,6" region "Ashlands Region" local 6921.4 5618.1 2774.7 global -17654.6 54770.1 2774.7 ref 8161 object "navam veran"
+#% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" local 5775.6 4311.9 834.4 global -26992.4 151767.9 834.4 ref 129902 object ex_ashl_door_01
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 92.3 242.1 -154.6 ref 130071 object "nibani maesa"
+#% expect: map rieaf921f000; journal A2_6_Incarnate = 1; item bk_thelostprophecy = 1; health > 0
+#% budget: 8400
+#% last-pass: unrecorded
+#% saves: prophecies_told
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 33 (Morrowind.esm, quest A2_6_Incarnate 1, The Path of the
+# Incarnate: the copies of the lost prophecies brought to Nibani Maesa). It starts from the save ebonheart_back that
+# quests/main/from_prophecies_to_ebonheart_back leaves, at Ebonheart by the docks (the harness loads it first:
+# tests/macros/README.md, "Running one"). The stages: start (seg_from_ebonheart_back); canton (three legs, never a
+# teleport, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: Vivec's path grid joins neither Ebonheart nor its docks to the canton,
+# and cell 2,-12 between them has none, so the way is run in two legs to the start of Vivec's grid and walked from
+# there: leg 1 runs out of Ebonheart over its north bridge (the end of its grid) and up the slope to the willow flower
+# 478311 in the meadow of cell 2,-12, one boulder on the line, 36 degrees at the bridge's end by the master's land;
+# leg 2 runs north along the shore to the gold kanet 478266 in cell 2,-11, 950 units from the land end of the Foreign
+# Quarter's bridge, the land under the line at most 13 degrees and three boulders to go round; leg 3 walks the path
+# grid over the bridge and up to the canton top's door 466163 into the Plaza, all on map vivec_city; up to v0.0.74 one
+# teleported leg; the way is NOT CHECKED in play: a boulder or slope the run cannot pass stops it there by name);
+# plaza (the Mages Guild's door 466268, walked); guide (seg_flacassia_guide: the guild guide walked to, her Travel
+# service to the Mages Guild of Ald-ruhn, a service step and no shortcut); guildexit (the guild's door 183484 out to
+# Ald-ruhn, walked); port (seg_navam_port: run to the caravaner over the map border between the two cells' frames,
+# Ald-ruhn's path grid joined over both); strider (seg_navam_strider: walked to him, his Travel service to Khuul, a
+# service step); camp (two legs: run from Khuul east along the northern coast over the open world's map borders to the
+# Wise Woman's yurt's door 129902, as rung 15 runs to Zabamund's, then the door used; up to v0.0.74 one teleported
+# leg); nibani (seg_nibani_prophecies_told: the lost prophecies by her greeting's
+# link, A2_6_Incarnate 1); toldkept (seg_kept_prophecies_told: the journal over a quicksave and its load, the waypoint
+# save prophecies_told). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_ebonheart_back
+call quests/main/seg_logged_run_leg canton 1 3 478311 "out of Ebonheart over its north bridge and up the slope to the willow flower in the meadow, reference 478311, cell 2,-12" r33-canton-meadow
+call quests/main/seg_logged_run_leg canton 2 3 478266 "north along the shore to the gold kanet by the land end of the Foreign Quarter's bridge, reference 478266, cell 2,-11" r33-canton-shore
+call quests/main/seg_walked_door_leg canton 3 3 466163 vqi008 "over the bridge and up to the Foreign Quarter's canton top and its door to the Plaza, reference 466163" r33-canton-top
+call quests/main/seg_walked_door_leg plaza 1 1 466268 vqi013 "across the Plaza to the Mages Guild's door, reference 466268" r33-plaza
+call quests/main/seg_flacassia_guide
+call quests/main/seg_walked_door_leg guildexit 1 1 183484 vf0877 "out of the Mages Guild of Ald-ruhn by its door, reference 183484" r33-guildexit
+call quests/main/seg_navam_port
+call quests/main/seg_navam_strider
+call quests/main/seg_logged_run_leg camp 1 2 129902 "from Khuul east along the northern coast over the open world's map borders to the Wise Woman's yurt's door, reference 129902, cell -4,18" r33-camp-run
+call quests/main/seg_walked_door_leg camp 2 2 129902 rieaf921f000 "the Wise Woman's yurt's door used, reference 129902" r33-camp-door
+call quests/main/seg_nibani_prophecies_told
+call quests/main/seg_kept_prophecies_told
+call quests/main/seg_end

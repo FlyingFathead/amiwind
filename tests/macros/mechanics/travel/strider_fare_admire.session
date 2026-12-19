@@ -1,0 +1,105 @@
+#% macro 1
+#% what: The Seyda Neen silt strider's fares read before and after an Admire, then the ride to Balmora with one follower (the first rides free, as the original) and the gold before and after
+#% feature: travel
+#% register: BALMORA-STRIDER-TOWN-TABLE-ONLY-75 PERSUASION-BROKEN-62
+#% todo: TRANSACTIONS-AS-ORIGINAL-75, TRAVEL-FARE-NOT-AS-ORIGINAL-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, waypoint, force-target
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" global -8604.4 -70205.1 831.3 ref 270748 object "darvame hleran"
+#% place: exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10511 -71218 196 ref 128964 object fargoth
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" global -21226.6 -18292.2 1097.3
+#% expect: in-play
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# TRANSACTIONS-AS-ORIGINAL-75 fix b (v0.0.75, commit a7f6e85 of the trade branch): a ride's fare is the provider's
+# barter offer (OpenMW 0.53 mwgui/travelwindow.cpp 49-83, getBarterOffer) at the disposition the conversation had when
+# Travel was chosen, and the price is charged again for each follower after the first (the original: the first follower
+# rides free; OpenMW charges every follower and names it a deviation). Darvame Hleran, reference 270748 (Morrowind.esm,
+# class Caravaner, four destinations: Balmora, Vivec, Suran, Gnisis), stands at global -8604.4 -70205.1 831.3; the
+# player's facing and tilt at him are the "dbg pos" lines of the log (never guessed here).
+# THE READING (the log, not a harness check):
+# 1. "travel: row N: ... G gold" of the first menu: the fares at his disposition before (the "getdisposition" line).
+# 2. Persuasion, Admire: its answer (Admire Success or Admire Fail) and the second "getdisposition" line. After a
+#    success the second menu's fares are the barter offer at the higher disposition: each no higher than in step 1;
+#    after a fail they are the same. Either way the two menus' fares and the two dispositions go in the report.
+# 3. Fargoth follows the player (aifollow, a debug intervention: no follower is to be had this early in play). The ride
+#    to Balmora with him: the "travel: ride: done: ... G gold paid" line and the two "getitemcount gold_001" lines:
+#    before - after = G, and G is the menu's own Balmora fare (one follower: no extra, as the original). A G of twice the
+#    fare is OpenMW's deviation and a fault here.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+boxes
+cmd dbg hud on
+cmd dbg events on dialogue
+cmd player->additem gold_001 200
+wait 2
+cmd dbg pos
+# 1. the fares before
+mark
+cmd dbg interact ref 270748 walk
+saw 180 interact: done: dialogue opened
+cmd dbg pos
+cmd "darvame hleran"->getdisposition
+saw 5 getdisposition
+shot strider-before
+mark
+cmd dbg autodialogue guided service:travel
+saw 120 Autodialogue: done: OK
+waitfor screen 10 menu
+cmd dbg travel status
+saw 5 travel: row
+shot strider-menu-before
+cmd dbg travel close
+saw 5 travel: close: done
+waitfor screen 20 game
+# 2. an Admire in a new conversation, then Travel in the same conversation
+mark
+cmd dbg interact ref 270748 walk
+saw 120 interact: done: dialogue opened
+topic Persuasion
+wait 2
+topic Admire
+wait 2
+shot strider-admire
+cmd "darvame hleran"->getdisposition
+saw 5 getdisposition
+topic Back
+wait 2
+mark
+cmd dbg autodialogue guided service:travel
+saw 120 Autodialogue: done: OK
+waitfor screen 10 menu
+cmd dbg travel status
+saw 5 travel: row
+shot strider-menu-after-admire
+cmd dbg travel close
+saw 5 travel: close: done
+waitfor screen 20 game
+# 3. the ride with one follower
+cmd fargoth->aifollow player 0 0 0 0 0
+wait 2
+cmd dbg interact ref 270748 walk
+saw 120 interact: done: dialogue opened
+mark
+cmd player->getitemcount gold_001
+saw 5 getitemcount gold_001
+cmd dbg autodialogue guided service:travel
+saw 120 Autodialogue: done: OK
+waitfor screen 10 menu
+cmd dbg travel status
+saw 5 travel: row
+mark
+cmd dbg travel ride balmora
+saw 10 travel: ride: done:
+until loaded 300
+waitfor map 300 balmora
+cmd dbg pos
+mark
+cmd player->getitemcount gold_001
+saw 5 getitemcount gold_001
+shot arrived-balmora

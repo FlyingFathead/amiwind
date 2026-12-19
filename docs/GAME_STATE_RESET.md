@@ -71,6 +71,16 @@ level after start-up), then shows the start-up logo and the main menu, as at sta
 works after a failed load. The console prints `Boot:` at start-up and `Restart:` after a restart with the memory in
 use, so the two can be compared.
 
+## dbg completegamerestart
+
+`dbg completegamerestart` ends the running game as `dbg restartgame` does, then starts a new game from its very
+beginning by New Game's own path: the intro video, then every reset New Game makes and the prison ship below deck.
+`dbg completegamerestart skipintro` leaves the video out. It works in play and from the main menu, and a start-up logo
+or a debug video still playing is closed first. Its last line, printed once the ship's opening has started, is
+`dbg completegamerestart: new game started (intro skipped)` (or `(intro played)`), the line a test script waits for;
+a ship that cannot start prints `dbg completegamerestart: FAILED:` with the reason instead. A build without the ship
+opening (a partial-area build, a build that starts at the character screen) refuses it and changes nothing.
+
 ## Failed loads
 
 When a load fails (a door, a teleport, travel, a script moving the player, any map load), the player is put back

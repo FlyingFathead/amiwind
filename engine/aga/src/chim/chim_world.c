@@ -149,6 +149,7 @@ int (*aw_chim_place_origin)(unsigned pid, float *out);
 
 static int		available;			/* chim/world.cwi exists */
 static int		active;				/* the current map is a CHIM frame */
+static int		map_room;			/* the current map is a room map (AREA-CHANGE-MEMORY-64: freed in full at MapEnd) */
 static char		frame_map[MAX_QPATH];	/* its name while active (FrameMap: the shared conversion), else empty */
 static int		primed, tick_frame = -1;
 static int		map_bank = -1, cache_bank = -1;
@@ -1071,8 +1072,21 @@ static int KeepPersistent (void *data, unsigned id)
 	return ChimZone_Persistent (data);
 }
 
+static int KeepNothing (void *data, unsigned id)
+{
+	(void)data;
+	(void)id;
+	return 0;
+}
+
 static void MapEnd (void)
 {
+	/* AREA-CHANGE-MEMORY-64 (the area change rule): a room's loaded data is freed in full on leaving it; only the
+	 * exterior's models and textures stay, unlocked, as the purgeable cache the rule allows. Before, a room's models and
+	 * textures in the persistent banks (the automatic Fast RAM banks) stayed too, and a door into another room of the
+	 * same store kept the first room's in memory (a store change, town to room, already dropped them). */
+	int room_ended = map_room;
+	map_room = 0;
 	/* The cut groups live in the map's Hunk: never kept past it. */
 	ChimCuts_End ();
 	if (far_only && !keep_far)
@@ -1107,22 +1121,15 @@ static void MapEnd (void)
 		ChimZone_Free (&buffer_user);
 	}
 	chim_world.buffer = NULL;
-	/* Shared models and textures kept only where they survive the Hunk. */
-	ChimZone_EvictKind (CHIM_KIND_MODEL, KeepModel);
-	ChimZone_EvictKind (CHIM_KIND_TEXTURE, KeepPersistent);
+	/* An exterior's shared models and textures kept only where they survive the Hunk; a room's none. */
+	ChimZone_EvictKind (CHIM_KIND_MODEL, room_ended ? KeepNothing : KeepModel);
+	ChimZone_EvictKind (CHIM_KIND_TEXTURE, room_ended ? KeepNothing : KeepPersistent);
 	ChimZone_DropTransient ();
 	RoomGrowEnd ();
 	map_bank = -1;
 	active = primed = 0;
 	frame_map[0] = 0;
 	tick_frame = -1;
-}
-
-static int KeepNothing (void *data, unsigned id)
-{
-	(void)data;
-	(void)id;
-	return 0;
 }
 
 /* The stores this image carries (chim_format.h chim_store_table_t): the
@@ -1418,6 +1425,7 @@ static void MapBeginWork (const char *entities, double spike_t0)
 	/* "_chim_room" "<room>": a room map, its placements from the room record
 	 * (chim_room.c); else "_chim_frame": a frame map of the exterior world. */
 	is_room = WorldspawnKey (entities, "_chim_room", room_name, sizeof(room_name));
+	map_room = is_room;		/* what it loads goes in full at its MapEnd, a failed load's too (AREA-CHANGE-MEMORY-64) */
 	if (is_room)
 		RoomType (entities, room_name, sizeof(room_name));
 	/* An exterior frame map's fire lights, before any chunk reads its records

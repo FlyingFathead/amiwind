@@ -1,0 +1,46 @@
+#% macro 1
+#% what: A Cheap potion of Rising Force: a flight up to the fire on top of Seyda Neen's lighthouse, then toward the Balmora road's sign; the Levitate ends in the air on the way and he falls
+#% feature: spell-effects
+#% register: none
+#% todo: LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map seyda exterior base cell "-2,-10" region "Bitter Coast Region" global -12182.1 -74450.5 369.3 ref 114038 object Ex_De_Shack_Door
+#% place: map seyda exterior base cell "-2,-10" region "Bitter Coast Region" global -12390.6 -74374.9 1153.7 ref 268734 object light_logpile10
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local -40.4 1132.4 70.8 global -11425.5 -67150.6 283.3 ref 363698 object active_sign_balmora_01
+#% expect: item p_levitation_c = 0; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, check (a), the effect ending in the air and the fall. A Cheap potion of
+# Rising Force (p_levitation_c, Levitate 8 points for 15 s, given here) is drunk at the lighthouse's ground door
+# (reference 114038, reached by a walk over the path grid), and the player flies by it to the fire on the tower's top
+# (light_logpile10, reference 268734, global -12390.6 -74374.9 1153.7: 784 units up). From there he sets off at once
+# toward the sign of the road to Balmora (active_sign_balmora_01, reference 363698, global -11425.5 -67150.6 283.3),
+# about 7290 units away and 870 lower: at his fly speed (fMinFlySpeed 5 + (Speed + 8) / 100 x 295 original units a
+# second; about 250 at Speed 75) that is some 29 s, and the potion has under 11 s left, so its Levitate ends in the air
+# over the town. The flight ends with its own line ("the Levitate ended in the air ...: he falls", the goto's done line
+# failed: interrupted, as it must) and he falls with the game's gravity: the fall's damage, if any, is the game's own.
+# The stills: on top, the moment the effect ends, and on the ground; each line carries its place.
+echo levitate ends in the air: a Cheap potion, up to the lighthouse fire, then toward the Balmora road until it ends
+call smoke/hors_new_game
+dbg logtofile levitate-ends-in-air
+dbg hud on
+player->AddItem p_levitation_c 1
+waitfor item p_levitation_c = 1 timeout 10
+dbg goto ref 114038 walk
+waitfor line "goto: done: reached" timeout 300
+call quests/main/seg_levitate_to p_levitation_c 268734 lighthouse-top
+dbg goto ref 363698 fly
+waitfor line "goto: fly: route " timeout 30
+waitfor line "the Levitate ended in the air (no Levitate effect on him)" timeout 60
+dbg screenshot levitate-ended-in-air
+sleep 6
+dbg screenshot levitate-fallen
+player->GetEffect sEffectLevitate
+waitfor line "sEffectLevitate -> 0" timeout 5
+assert item p_levitation_c = 0
+assert health > 0

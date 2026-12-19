@@ -19,6 +19,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 
 #include "quakedef.h"
+#include "aw_move.h"   /* AW_NoclipWanted */
 #include "aw_links.h"
 #include "aw_anim.h"
 #include "amiwind_version.h"
@@ -157,6 +158,7 @@ qboolean noclip_anglehack;
 
 void Host_Noclip_f (void)
 {
+	int want;
 	if (cmd_source == src_command)
 	{
 		Cmd_ForwardToServer ();
@@ -166,12 +168,25 @@ void Host_Noclip_f (void)
 	if (pr_global_struct->deathmatch && !host_client->privileged)
 		return;
 
-	if (sv_player->v.movetype != MOVETYPE_NOCLIP)
+	/* DBG-NOCLIP-USE-PROMPT-HIDDEN-75: dbg noclip turns it the other way, dbg noclip on / off sets it (aw_move_rules.c
+	 * AW_NoclipWanted); up to v0.0.75-dev2 the word was not read, so every form turned it the other way */
+	want = AW_NoclipWanted (Cmd_Argc () > 1 ? Cmd_Argv (1) : NULL, sv_player->v.movetype == MOVETYPE_NOCLIP);
+	if (want < 0)
 	{
-		noclip_anglehack = true;
-		sv_player->v.movetype = MOVETYPE_NOCLIP;
+		SV_ClientPrintf ("Usage: dbg noclip [on/off]; no argument turns it the other way\n");
+		return;
+	}
+	if (want)
+	{
+		if (sv_player->v.movetype != MOVETYPE_NOCLIP)
+		{
+			noclip_anglehack = true;
+			sv_player->v.movetype = MOVETYPE_NOCLIP;
+		}
 		SV_ClientPrintf ("noclip ON\n");
 	}
+	else if (sv_player->v.movetype != MOVETYPE_NOCLIP)
+		SV_ClientPrintf ("noclip OFF\n");
 	else
 	{
         if(SV_TestEntityPosition(sv_player)) {

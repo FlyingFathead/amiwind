@@ -330,6 +330,9 @@ extern int (*aw_container_open)(unsigned reference,const char *name,int owned);
 static int trap_armed,springs,opens;
 int AW_DoorFocusLines(int flags,int level,char *lock_line,char *trap_line,int size);   /* aw_inventory.c: a door's box */
 static int trap_stand_in(unsigned reference){(void)reference;if(!trap_armed)return 0;trap_armed=0;springs++;return 1;}
+/* FOCUS-BOX-NO-TRAPPED-WORD-75: the armed trap's spell for the focus lines (aw_hinged_door.c AW_TrapSpell) */
+extern const char *(*aw_trap_armed)(unsigned reference);
+static const char *armed_stand_in(unsigned reference){(void)reference;return trap_armed?"trap_spell":NULL;}
 /* TELEKINESIS-EFFECT-73: the reach the effect adds (aw_scene.c gives it with the frame's focus in the game) and the trap
  * of a container opened at range (aw_hinged_door.c: it goes off at the container) */
 void AW_InventoryReachExtra(float extra);
@@ -340,6 +343,19 @@ static int trap_far_stand_in(unsigned reference){(void)reference;if(!trap_armed)
 extern int (*aw_lock_pass)(unsigned reference,const char *key);
 static int pass_answer,passes;static unsigned pass_ref;
 static int pass_stand_in(unsigned reference,const char *key){(void)key;passes++;pass_ref=reference;return pass_answer;}
+/* LOCK-TRAP-PROMPT-WORDS-75: the player's use the lock refused, as aw_security.c is told it */
+extern void (*aw_container_lock_refused)(unsigned reference);   /* aw_inventory.c (aw_security.h) */
+/* PROMPT-KEYS-BOUND-75: aw_textdef.c's use prompt (checked itself in tests/aga_textdef_keys_test.c): USE_KEY the key
+ * bound to the use command now; 0 when the line does not fit, as the real one */
+static const char *use_key="E";
+int AW_TextUsePrompt(const char *word,char *out,int size){
+    if(!out || size<1)return 0;
+    out[0]=0;
+    if(!word || !*word || (int)(strlen(use_key)+2+strlen(word))>=size)return 0;
+    snprintf(out,(size_t)size,"%s: %s",use_key,word);return 1;
+}
+static int refusals;static unsigned refused_ref;
+static void refused_stand_in(unsigned reference){refusals++;refused_ref=reference;}
 static int open_stand_in(unsigned reference,const char *name,int owned){(void)reference;(void)name;(void)owned;opens++;return 1;}
 /* CONTAINER-SCRIPT-ACTIVATE-67: a stand-in for the scripts' hold on an object's use (aw_mwhost.c object_intercept) */
 static int intercept_answer,intercepts;static unsigned intercept_ref;
@@ -515,6 +531,29 @@ int main(void){
       assert(AW_DoorFocusLines(2,0,lock,trap,sizeof(lock)) && !lock[0] && !strcmp(trap,"Trapped"));
       assert(AW_DoorFocusLines(1,75,lock,trap,sizeof(lock)) && !strcmp(lock,"Lock Level: 75") && !trap[0]);
       assert(!AW_DoorFocusLines(0,0,lock,trap,sizeof(lock)) && !lock[0] && !trap[0]);}
+     /* FOCUS-BOX-NO-TRAPPED-WORD-75: the AmiWind style's status line under the action line, one line in the game's
+      * words (GMST sLocked, sTrapped; the maintainer's wording of 18 December 2026); a lock of no level (its key only):
+      * "Locked"; too short a line: cut, never past it */
+     {char line[48];
+      assert(AW_FocusStateLine(1,50,line,sizeof(line)) && !strcmp(line,"Locked, level 50"));
+      assert(AW_FocusStateLine(2,0,line,sizeof(line)) && !strcmp(line,"Trapped"));
+      assert(AW_FocusStateLine(3,50,line,sizeof(line)) && !strcmp(line,"Locked, level 50, trapped"));
+      assert(AW_FocusStateLine(1,0,line,sizeof(line)) && !strcmp(line,"Locked"));
+      assert(AW_FocusStateLine(3,0,line,sizeof(line)) && !strcmp(line,"Locked, trapped"));
+      assert(!AW_FocusStateLine(0,50,line,sizeof(line)) && !line[0]);
+      assert(AW_FocusStateLine(3,100,line,12) && !strcmp(line,"Locked, lev"));
+      /* the sack, locked at 50 with its trap armed: the Morrowind style's box lines and the AmiWind style's state, both
+       * from the one row; its trap gone, the lock alone; an item (the quill below) none. Fails on the code before:
+       * AW_PlacedFocusState and AW_FocusStateLine did not exist (the AmiWind style showed neither). */
+      {int lv=-1;
+       aw_trap_armed=armed_stand_in;trap_armed=1;
+       assert(AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && !strcmp(name,"Sack"));
+       assert(!strcmp(weight,"Lock Level: 50") && !strcmp(value,"Trapped") && AW_PlacedFocusState(&lv)==3 && lv==50);
+       trap_armed=0;
+       assert(AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && !strcmp(value,"") && AW_PlacedFocusState(&lv)==1);
+       entities[1].v.v_angle[1]=30;
+       assert(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && !AW_PlacedFocusState(&lv) && !lv);
+       entities[1].v.v_angle[1]=0;aw_trap_armed=NULL;}}
      /* LOCKED-CONTAINERS-NEVER-OPEN-67: the doors' way through a lock (aw_hinged_door.c through aw_lock_pass): when
       * it lets the player through (the key carried, god mode, dbg doorlocks off) the locked container opens (its trap
       * first, as unlocked: the key has disarmed it in the engine); when it refuses, Locked as before */
@@ -522,6 +561,25 @@ int main(void){
      assert(AW_InventoryUse() && opens==1 && subtitles==2 && passes==1 && pass_ref==QUILL);
      pass_answer=1;level(1);
      assert(AW_InventoryUse() && opens==2 && subtitles==2 && passes==2);
+     /* LOCK-TRAP-PROMPT-WORDS-75 (the maintainer's wording, 18 December 2026): the sack's action line, the key first and
+      * one word: locked (its status line says so), locked and trapped, trapped alone: "E: Open" with nothing readied
+      * (no key: this fixture has no area table; "E: Unlock" and the readied tools: tests/aga_security_test.c and
+      * aga_security_glue_test.c). The player's E the lock refuses: its line and sound as before, then the lockpick's
+      * readying (aw_container_lock_refused, aw_security.c); a script's Activate refused the same: never. Fails on the
+      * code before: the line read "Locked" and no refusal went on. */
+     {char prompt[40];int steal=1;
+      pass_answer=0;level(1);
+      assert(AW_ItemPrompt(prompt,sizeof(prompt),&steal) && !strcmp(prompt,"E: Open") && !steal);
+      aw_trap_armed=armed_stand_in;trap_armed=1;
+      assert(AW_ItemPrompt(prompt,sizeof(prompt),&steal) && !strcmp(prompt,"E: Open"));
+      row[3]=0;level(1);
+      assert(AW_ItemPrompt(prompt,sizeof(prompt),&steal) && !strcmp(prompt,"E: Open"));
+      trap_armed=0;aw_trap_armed=NULL;row[3]=50;level(1);
+      aw_container_lock_refused=refused_stand_in;refusals=0;
+      {int before=subtitles;
+       assert(AW_InventoryUse() && opens==2 && refusals==1 && refused_ref==QUILL && subtitles==before+1);
+       assert(AW_ContainerActivate(QUILL) && opens==2 && refusals==1 && subtitles==before+2);}
+      aw_container_lock_refused=NULL;}
      aw_lock_pass=NULL;row[3]=0;
      /* CONTAINER-BRUSH-ROWS-67: a container drawn as a brush of its own (a compiled room's func_wall with its aw_ref:
       * the Imperial Prison Ship's, the census office's) keeps its row: aimed where the view ray meets that brush, also
@@ -597,6 +655,12 @@ int main(void){
      assert(AW_ItemPrompt(prompt,sizeof(prompt),&steal) && steal==0 && !strcmp(prompt,"E: Read"));
      focus_file[8+12+2]=1|8;level(1);
      assert(AW_ItemPrompt(prompt,sizeof(prompt),&steal) && steal==0 && !strcmp(prompt,"E: Grab"));
+     /* PROMPT-KEYS-BOUND-75: the use key moved to F: the prompt names it (before, a fixed "E: "); no room for it:
+      * no prompt, never a cut one */
+     use_key="F";
+     assert(AW_ItemPrompt(prompt,sizeof(prompt),&steal) && steal==0 && !strcmp(prompt,"F: Grab"));
+     assert(!AW_ItemPrompt(prompt,6,&steal));
+     use_key="E";
      /* BOOK-READER-58: E on a readable book opens the reader and takes nothing; the reader asks for its id and owner,
       * and its Take goes through the same take as E on an item (once) */
      {char id[33];int book_owned=-1;

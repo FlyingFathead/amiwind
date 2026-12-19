@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## Reported 3 times before the fix
 
 - Reported with v0.0.65 at 2026-11-13 (time not recorded): a guard in a fight attacks with an invisible weapon (his inventory holds an Imperial broadsword)
 - Reported with v0.0.69-dev5 at 2026-11-26 19:37 +0200: Seen again in v0.0.69-dev5: at the Seyda Neen load the item tags of two library models are refused as invalid, although the files are well formed, so those two people fight with no weapon drawn. The tag reader compares the tag with the frame count of a model whose animation table is not counted yet.
@@ -14,21 +14,23 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
+| Status | Fixed, since 18 December 2026, in v0.0.75-dev2 |
 | Last checked | 28 November 2026, in v0.0.69, in play, the fault not seen (time not recorded) |
-| Status reason | Not seen or checked since v0.0.69 (5 releases); the last look: a confirmation (confirmed in play), 28 November 2026. Its last fix step: shipped, v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c), 27 November 2026. |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872), 28 November 2026. |
 | Filed | By the developer, on 9 October 2026, time not recorded, in v0.0.33 |
-| Closed | Not closed |
+| Closed | By the developer, on 18 December 2026 at 12:14 UTC, in v0.0.75-dev2; approved by the maintainer; fixed (d70955c, gate 13380) |
 | Where | tools/prepare_area.py and mwad/npc.py outfit (shields and weapons skipped), every converted NPC |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 9 October 2026, in v0.0.33-dev |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.33-dev, v0.0.65 (last seen) |
+| Persists in | fixed in v0.0.69-dev6 |
 | Severity | medium: Fights look bare-handed: an Arena fighter swings an invisible mace and blocks with an invisible shield; rules unaffected. |
 | Family | Actors and NPCs (`actors-npc`) |
 | Feature | Weapons (`melee-ranged`) |
+| Fix commit | `7ca2e014` |
+| Planning item | `GUARD-WEAPON-INVISIBLE-65` |
 
 <!-- END GENERATED FACTS -->
 
@@ -53,6 +55,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-13 | v0.0.65 | seen again | - | - | - | - | - | a guard in a fight attacks with an invisible weapon (his inventory holds an Imperial broadsword) |
 | 2026-11-26 19:37 +0200 | v0.0.69-dev5 | seen again | - | - | - | - | - | Seen again in v0.0.69-dev5: at the Seyda Neen load the item tags of two library models are refused as invalid, although the files are well formed, so those two people fight with no weapon drawn. |
 | 2026-11-27 07:27 +0200 | v0.0.69-dev5 | seen again | - | - | - | - | - | Checked on a full build: the item tags of the two opening guards whose weapons are refused at load are well formed and name an existing weapon model, so the refusal comes from the game's loading of the tag. |
+| 2026-12-18T12:14Z | v0.0.75-dev2 | fixed | d70955c | - | - | - | the developer | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -72,7 +75,7 @@ _Last updated with AmiWind v0.0.42-dev1 (17 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Reported 3 times before the fix](#reported-3-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 9 October 2026](#status-9-october-2026)
 - [Symptom](#symptom)
@@ -328,6 +331,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [GAENOR-ATTACKS-AT-START-67](GAENOR-ATTACKS-AT-START-67.md): Two Gaenors, one of them at level 50, attack a new player in the Temple Courtyard
 - [GETRESIST-ABILITIES-LEFT-OUT-74](GETRESIST-ABILITIES-LEFT-OUT-74.md): GetResistFire, GetResistFrost and the other resistance functions leave out an actor's always-active spells, so a Nord reads Resist Frost 0
 - [GUARD-ORDER-DEAD-SPAWNED-TARGET-72](GUARD-ORDER-DEAD-SPAWNED-TARGET-72.md): Guards who helped kill a creature brought in by the debug spawn command start a fight against its body again every second
+- [GUARD-PURSUIT-ENDS-FAR-AFTER-SEEN-PICK-75](GUARD-PURSUIT-ENDS-FAR-AFTER-SEEN-PICK-75.md): A guard marked as pursuing after a seen lockpick try sometimes walks away and never reaches the player
 - [GUARD-STUCK-FACING-WALL-70](GUARD-STUCK-FACING-WALL-70.md): A guard in Seyda Neen stands stuck facing a house wall by its door
 - [GUARD-WALK-REGRESSION-62](GUARD-WALK-REGRESSION-62.md): The guard at the start turns on the spot on his way to his post beside the door and then stands in the player's route into the Census and Excise Office
 - [GUARDS-FIGHT-EACH-OTHER-65](GUARDS-FIGHT-EACH-OTHER-65.md): Two guards who come after the player in Seyda Neen start fighting each other

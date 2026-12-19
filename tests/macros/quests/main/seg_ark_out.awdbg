@@ -1,0 +1,32 @@
+#% macro 1
+#% what: The way out of Arkngthand with the puzzle box, walked: the cells' door to the Hall of Centrifuge, then the Hall's door out to the open world, the bandits fought back on the way
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri273ed45816 interior base cell "Arkngthand, Cells of Hollow Hand" local 760.0 776.0 3696.0 ref 369138 object door_dwrv_load00
+#% place: map ri0affe0bf72 interior base cell "Arkngthand, Hall of Centrifuge" local -200.7 974.1 410.0 ref 369589 object door_dwrv_load00
+#% place: map vf1025 exterior base cell "0,-2" region "Molag Amur Region" local -174.8 -788.0 967.1 facing 107
+#% expect: loaded; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: legs 1 and 2 of the road back from the Dwemer puzzle box to Hasphat Antabolis
+# (stage back of quests/main/from_puzzle_box_to_hasphat_notes; up to v0.0.74 one leg, a teleport between the maps; its
+# legs 3 to 5 head quests/main/seg_hasphat_notes: a call is at most one part of 64 steps). The places from the master
+# (Morrowind.esm): the cells' door FRMR 369138 at 3040 3104 14784 of "Arkngthand, Cells of Hollow Hand", to "Arkngthand,
+# Hall of Centrifuge" at -1632 2448 704; the Hall's door out FRMR 369589 at -802.7 3896.4 1640, to the exterior at 3397
+# -15440 3801 (cell 0,-2, Molag Amur Region); an interior's local is the master's position / 4. The Hall's path grid
+# joins its arrival to the door out (Morrowind.esm PGRD, 23 points, 7878 units). Both legs are
+# quests/main/seg_walked_door_leg: the walk over the room's path grid, stopped and the attackers fought whenever someone
+# fights the player (the bandits of the cells and the Hall, Boss Crito 369116, Idhdean Tailas 369117, Surus Velvus
+# 369378, Frink Ruuz 369379, Cristus Lync 369380, those still standing), then the door used with the use key.
+# The open world outside Arkngthand is the map vf1025, and the second leg waits for it. The build's own tables give it
+# (v0.0.75-dev2): world-doors.json and the door bank doors-ri0affe0bf72.txt lead reference 369589 to vf1025, and
+# the door audit and the world's map list hold cell 0,-2 in vf1025. The arrival's place row (the third) is the bank's:
+# its local -174.8 -788.0 967.1 and its facing 107, the bank's yaw, not a reading of the screen; the bank gives no tilt.
+call quests/main/seg_walked_door_leg back 1 5 369138 ri0affe0bf72 "the cells' door to the Hall of Centrifuge, reference 369138" back_cells
+call quests/main/seg_walked_door_leg back 2 5 369589 vf1025 "the Hall of Centrifuge's door out of Arkngthand, reference 369589" back_hall

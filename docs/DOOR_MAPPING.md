@@ -1,6 +1,6 @@
 # Original door mapping
 
-_Last updated with AmiWind v0.0.70-dev2 (29 November 2026)._
+_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -95,8 +95,11 @@ How it behaves (rules learned from OpenMW, our own code: `apps/openmw/mwclass/do
   "Locks"); the table records the keys and traps (226 doors name a key, 166 a trap, 90 of those unlocked; a trapped
   door casts its trap on the one who opens it (since v0.0.64)). The 3 doors with a script open like the others. A
   story rule can hold a door's lock in place of its lock level (`aw_hinged_story`, today only the census hall door).
-- The prompt shows the door's name (DOOR FNAM) with "Open: E", "Close: E" or "Locked"; the reach is the load
-  doors' 56 units, and an actor or object in front hides the door.
+- The prompt shows the door's name (DOOR FNAM) with "E: Open" or "E: Close" (before v0.0.75: "Open: E", "Close: E"
+  or "Locked"); a locked or trapped one reads "E: Unlock" while its key is carried, the attack key's "Pick lock" or
+  "Disarm trap" with a lockpick or probe readied, and its status line says "Locked, level 50" or "Trapped"
+  ([DIALOGUE_AND_WAIT.md](DIALOGUE_AND_WAIT.md) "Name labels"); the reach is the load doors' 56 units, and an actor
+  or object in front hides the door.
 - Doors close again when the map is loaded again; open doors are not in saves yet (the census hall door is: the
   story keeps whether it stands open).
 
@@ -140,14 +143,23 @@ locked door, load or hinged, follows the original's rule as OpenMW's `apps/openm
 - a story rule (the census hall door) is not a lock: it holds in god mode too.
 
 A locked container follows the same rule (v0.0.67): its key, named in its area record, opens it for good and
-disarms its trap; god mode opens it with "God mode used to open a locked container"; otherwise it says Locked.
+disarms its trap; god mode opens it with "God mode used to open a locked container"; otherwise it says Locked. As in
+the original, a container that names a key is locked even when its lock level is 0 (two tomb chests of the game data:
+Ravel Ancestral Tomb and Dralas Ancestral Tomb); the engine holds such a lock at level 1, as it does a door locked by
+its key alone, and its box shows no lock level. No lockpick opens a lock held by its key alone, a door's or a
+container's (the original does not try a lock of level 0; the two shrine doors of Assemanu are such doors): only its
+key or an Open spell of any strength does, and a Lock spell locks it to its own strength, which a pick can then try.
 
 A lockpick held in the right hand picks a locked door or container under the crosshair with the attack, and a Touch
 Open spell, scroll or item unlocks one of its magnitude or lower (v0.0.70, the original's rules: [GAME_FORMULAS.md](GAME_FORMULAS.md)
 "Lockpicking", [INVENTORY.md](INVENTORY.md) "Lockpicks and the Open spell"). Picking or casting Open on an owned lock
-is trespassing: the door table names the owner of every locked or trapped door, one `O <reference> <faction 0|1>
-<owner ID>` row each (99 in the game data with the expansions; a faction when 1), and a container's owner is in its
-area record. A probe held the same way disarms a trapped door or container ("Disarming a trap"); a trap that springs
+is trespassing: the door table names the owner of every owned door, locked, trapped or neither (a script or a Lock
+spell can lock a door the game data leave open), one `O <reference> <faction 0|1> <owner ID>` row each (226 in the
+game data with the expansions; a faction when 1), and a container's owner is in its area record. As in the original,
+an owning faction lets its members of the rank the placement asks pick freely, and a placement's global variable frees
+it once set (a rented room's door): the door table gives an owner that asks a rank or names a global an
+`R <reference> <rank> <global or ->` row after the O rows (7 ranks and 14 globals in the game data), and a container's
+area record carries both with its owner. A probe held the same way disarms a trapped door or container ("Disarming a trap"); a trap that springs
 plays the game's trap sound, and a key that disarms it the disarm sound. `dbg door security` shows the lock under the
 crosshair, and `dbg door pick` makes the attempt with the tool in hand.
 
@@ -207,10 +219,11 @@ plays the "Open Lock" sound. From then on it is an ordinary unlocked door.
 
 **What the player sees and hears**:
 
-- Before the papers: aiming at it within reach (56 units) shows "Door" and "Locked". The use key plays the locked
-  sound and the line "The door is locked. Show your papers to the guard."; nothing turns. The guard repeats his line.
-- After the guard's second line: "Door" and "Open: E". The use key plays the latch opening sound at the door and it
-  turns 90 degrees in one second; its collision turns with it, so the doorway is free as it opens. "Close: E" turns
+- Before the papers: aiming at it within reach (56 units) shows "Door" and "E: Open", with "Locked, level 100"
+  under it (before v0.0.75: "Locked"). The use key plays the locked sound and the line "The door is locked. Show your
+  papers to the guard."; nothing turns. The guard repeats his line. No key or lockpick works this lock.
+- After the guard's second line: "Door" and "E: Open". The use key plays the latch opening sound at the door and it
+  turns 90 degrees in one second; its collision turns with it, so the doorway is free as it opens. "E: Close" turns
   it back with the latch closing sound.
 - Standing in its swing: it turns until it would touch you and holds there, its sound stops, and the screen says
   "The door is obstructed. Step aside." once; step back and it finishes.
@@ -236,9 +249,9 @@ first a new game meets.
 
 1. **New game, at the desk without the papers: the hall door refuses; take the papers: it opens.** Start a new game
    and go up to the census office's first room. Before taking the papers, aim at the hall door (172860, beside the
-   door guard): "Door", "Locked"; press E: the locked sound and "The door is locked. Show your papers to the
-   guard."; the guard repeats his line. Take the papers from the desk, walk up to the guard: he says his second
-   line. Aim again: "Open: E"; press E: the latch opening sound, the door swings 90 degrees in about one second; walk
+   door guard): "Door", "E: Open" and "Locked, level 100"; press E: the locked sound and "The door is locked. Show
+   your papers to the guard."; the guard repeats his line. Take the papers from the desk, walk up to the guard: he says
+   his second line. Aim again: "E: Open"; press E: the latch opening sound, the door swings 90 degrees in about one second; walk
    through. Note which way it swings against the original (DOOR-HALL-SWING-DIRECTION-48). Close it with E: the latch
    closing sound.
 2. **The hall door holds against you.** Open it, stand in its swing, close it: it stops against you, its sound stops,
@@ -280,7 +293,8 @@ image step of a whole-world build, door, then entrance, then interior, and the w
   (`aw_scene.c` with the files the scene test links) compiled for the host and run over the image's door banks,
   open-world directory and maps. A region frame's door is reached by a walk over a frame border from a neighbouring
   frame (the streamed crossing of `chim crossing 1`), a town's door in its town; at the spot where the game puts a
-  player who walks out of that room, facing the door, the prompt must read `(Enter: E)`, the use key and a script's
+  player who walks out of that room, facing the door, the prompt must read `(E: Enter)` (before v0.0.75 `(Enter: E)`,
+  which the check takes from an earlier scene source too), the use key and a script's
   Activate must each load the door's room, and in the room the exit must lead back out. It takes seconds for all
   1,102 and writes `door-engine-check.md` and `door-engine-check.json`;
 - the wall in the way (the same check, region-frame doors): the CHIM world's own collision (`chim.collision`, the

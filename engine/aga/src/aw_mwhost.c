@@ -1421,20 +1421,22 @@ static aw_actor_t *player_record(void){
     a->level=(short)aw_character.level;a->kind=0;
     return a;
 }
-static void player_store(const aw_actor_t *a){
-    int i;float old_max;
+static void player_store(aw_actor_t *a){
+    int i,moved=0;float old_max,extra[2]={0,0};
     if(!a || !aw_character.valid)return;
     old_max=aw_character.maximum[0];
-    for(i=0;i<8;i++){
-        int mod=a->attr_mod[i];
-        aw_character.attributes[i]=a->attr_base[i];
-        /* the sheet keeps its fortify (race, birthsign) and its damage apart */
-        if(mod>=aw_character.modifiers[i])aw_character.damage[i]=0;
-        if(mod>aw_character.modifiers[i])aw_character.modifiers[i]=(short)mod;
-        else aw_character.damage[i]=(short)(aw_character.modifiers[i]-mod);
+    /* MWSCRIPT-DERIVED-MAXIMA-NOT-FOLLOWED-68: the attributes onto the sheet, and the magicka and fatigue maxima after
+     * them when a modified attribute moved (AW_LevelupSheetStore, as OpenMW's setAttribute: a Damage Agility of 32 takes
+     * 32 off the fatigue maximum and its Restore gives it back; a script's SetIntelligence moves the magicka maximum),
+     * the running Fortify Magicka and Fatigue still counted; the record keeps the sheet's magicka and fatigue */
+    for(i=0;i<8 && !moved;i++)moved=a->attr_base[i]+a->attr_mod[i]!=
+                                    aw_character.attributes[i]+aw_character.modifiers[i]-aw_character.damage[i];
+    if(moved){
+        extra[0]=AW_EffectsMagnitude(a->reference,AW_LEVELUP_FORTIFY_MAGICKA,AW_EFFECT_NO_ARG);
+        extra[1]=AW_EffectsMagnitude(a->reference,AW_LEVELUP_FORTIFY_FATIGUE,AW_EFFECT_NO_ARG);
     }
+    AW_LevelupSheetStore(&aw_character,a->attr_base,a->attr_mod,a->dyn_base,a->dyn_cur,AW_LevelupMagickaMult(),extra);
     for(i=0;i<27;i++)aw_character.skills[i]=(short)(a->skill_base[i]+a->skill_mod[i]);
-    for(i=0;i<3;i++){aw_character.maximum[i]=a->dyn_base[i];aw_character.current[i]=a->dyn_cur[i];}
     aw_character.level=a->level;
     /* GODMODE-LAVA-DEATH-62: every script and spell change of the player's health comes back here (SetHealth,
      * ModCurrentHealth, Damage Health, poison, the elements, a drain of the maximum): in god mode it never falls below
@@ -6562,6 +6564,24 @@ static int live_global(const char *name,float *out){
             *out=type==2?AW_MwvmGlobalFloat(g):(float)AW_MwvmGlobalInt(g);return 1;}
     return 0;
 }
+/* OWNED-FACTION-RANK-GLOBAL-IGNORED-67 (aw_crime.c owner_holds: a placement's freeing global, a rented room's): the
+ * script global NAME as an integer, as OpenMW's getGlobalInt reads it (a float global cut toward 0); 0 when the scripts
+ * are off or name no such global. The names as live_global reads them (global_names_load, once). */
+int AW_MwscriptGlobalNamed(const char *name,int32_t *value);
+int AW_MwscriptGlobalNamed(const char *name,int32_t *value){
+    int g,type=0;float f;
+    if(!name || !name[0] || !value || !AW_MwvmLoaded())return 0;
+    global_names_load();
+    for(g=0;global_names && global_offsets && g<global_count;g++)
+        if(global_offsets[g]>=0 && same_id(global_names+global_offsets[g],name)){
+            AW_MwvmGlobalName(g,&type);
+            if(type!=2){*value=AW_MwvmGlobalInt(g);return 1;}
+            f=AW_MwvmGlobalFloat(g);
+            *value=!(f>-2147483520.0f && f<2147483520.0f)?(f>0?2147483647:(int32_t)-2147483647):(int32_t)f;
+            return 1;
+        }
+    return 0;
+}
 /* The disposition's facts of a speaker (aw_dial.h aw_dial_facts_t; DIALOGUE-57): its own disposition from the actor
  * record (the scripts' SetDisposition and ModDisposition included) when the actor table has it, else BASE; same race,
  * the player's Personality, crime level, faction ranks, a disease (a common or a blight one in the player's spells,
@@ -6628,6 +6648,7 @@ int AW_MwscriptPersons(const char *record,unsigned long reference,aw_dial_person
     npc->speechcraft=AW_ActorStat(a,AWA_SKILL+25);npc->mercantile=AW_ActorStat(a,AWA_SKILL+24);
     npc->level=AW_ActorStat(a,AWA_LEVEL);npc->reputation=(float)b.reputation;npc->fatigue=AW_ActorRatio(a,AWA_FATIGUE);
     *fight=(int)AW_ActorStat(a,AWA_FIGHT);*flee=(int)AW_ActorStat(a,AWA_FLEE);
+    npc->creature=b.kind==1;   /* TRANSACTIONS-AS-ORIGINAL-75: a creature's prices are the base (getBarterOffer) */
     return 1;
 }
 /* DIALOGUE-RING-DISPOSITION-CHECK-60: the speaker's own (base) disposition now, from its actor record with the
@@ -8055,7 +8076,7 @@ static void status(void){
          * conditions say. TOPIC and NPC in quotes when they hold spaces. */
         int nth=Cmd_Argc()>4?atoi(Cmd_Argv(4)):0;
         if(Cmd_Argc()<4 || Cmd_Argc()>5 || nth<0){
-            Con_Printf("dbg mwscript result TOPIC NPC [N]: the result script of NPC's answer on TOPIC (N: its N-th answer)\n");
+            Con_Printf("dbg mwscript result TOPIC NPC [N]: the result script of NPC's answer on TOPIC (N, its N-th answer)\n");
             return;
         }
         if(!load()){Con_Printf("dbg mwscript result: the scripts are not loaded\n");return;}
@@ -9017,6 +9038,8 @@ static int actors_export(unsigned char *out,int capacity){
     ACTOR_PART(AW_SpellStoreCorprusExport(out+n+s+t,capacity-n-s-t-8),"the Corprus stages");
     /* ENCHANTING-61 (v0.0.73): the charges other actors' enchanted items have left (AWNC; none spent: no block) */
     ACTOR_PART(AW_ChargesExport(out+n+s+t,capacity-n-s-t-8),"the charges of other actors' items");
+    /* TRANSACTIONS-AS-ORIGINAL-75 (v0.0.75): the merchants' gold and their restock minutes (AWGP; none: no block) */
+    ACTOR_PART(AW_GoldPoolExport(out+n+s+t,capacity-n-s-t-8),"the merchants' gold");
     if(aw_mwscript_packages_export)   /* the actors' travel and follow packages (aw_ambient.c, SAVEGAME-COMPLETE-57) */
         ACTOR_PART(aw_mwscript_packages_export(out+n+s+t,capacity-n-s-t-8),"the actors' travel and follow packages");
     put_u32(out+n+s+t,(unsigned long)(s+t));memcpy(out+n+s+t+4,"AWTR",4);
@@ -9033,6 +9056,7 @@ static void actors_import(const unsigned char *data,int bytes){
     carried_reset();                     /* the carried items' scripts run again from their next equipping */
     AW_StandingReset();AW_CrimeActorsReset();AW_EffectsReset();AW_SoldReset();AW_MadeReset();AW_GemsReset();AW_DialReactionsReset();AW_RevealedReset();AW_MapFogReset();AW_DialHeardReset();
     AW_ChargesReset();                  /* ENCHANTING-61: every other actor's item full until the save's AWNC says (New Game too) */
+    AW_GoldPoolReset();                 /* TRANSACTIONS-AS-ORIGINAL-75: every merchant at its record's gold until AWGP says */
     if(aw_mwscript_packages_import)aw_mwscript_packages_import(NULL,0);   /* none until the save's block says */
     if(topic_bytes)memset(known_topics,0,topic_bytes);
     if(data && bytes>=8 && !memcmp(data+bytes-4,"AWTR",4)){
@@ -9150,6 +9174,15 @@ static void actors_import(const unsigned char *data,int bytes){
                         if(aw_save_migrating){AW_ChargesReset();Con_Printf("Saved charges of other actors' items left out: the save is of other game data.\n");}
                     }
                 }
+                if(rest+6<=tail && !memcmp(p+rest,"AWGP",4)){   /* the merchants' gold (v0.0.75, TRANSACTIONS-AS-ORIGINAL-75) */
+                    int k=AW_GoldPoolImport(p+rest,(int)(tail-rest));
+                    if(k<0)Con_Printf("Saved merchants' gold unreadable: every merchant has its record's gold.\n");
+                    else{
+                        rest+=(unsigned long)k;
+                        /* by reference: a save of other game data keeps none (its references are not these) */
+                        if(aw_save_migrating){AW_GoldPoolReset();Con_Printf("Saved merchants' gold left out: the save is of other game data.\n");}
+                    }
+                }
                 if(rest+6<=tail && !memcmp(p+rest,"AWPK",4) && aw_mwscript_packages_import &&
                    !aw_mwscript_packages_import(p+rest,(int)(tail-rest)))Con_Printf("Saved actor packages unreadable: none kept.\n");
             }
@@ -9228,6 +9261,7 @@ static int save_drop_actor_records(void){return AW_ActorStateReady()?AW_ActorSta
  * always-active spells' too: the respawned actor starts from the game data) */
 static int actor_forget(uint32_t reference){
     (void)AW_ChargesForget(reference);   /* ENCHANTING-61: its items come back new, their charges full */
+    (void)AW_GoldPoolForget(reference);  /* TRANSACTIONS-AS-ORIGINAL-75: and its record's gold (a new CreatureStats) */
     AW_SpellStoreForget(reference);AW_EffectsForget(reference);return AW_ActorForget(reference);
 }
 extern uint32_t (*aw_actors_ref_flags)(uint32_t key,aw_ledger_respawn_t *rule);
@@ -9636,16 +9670,33 @@ static int ware_of(const char *id,aw_dial_ware_t *w){
  * copies; OpenMW 0.53 mwgui/tradeitemmodel.cpp update 197-203 leaves out the worn stack, the original parts a worn copy
  * from the rest; before, a thing it wore one of was not offered at all) */
 int AW_MwscriptStock(const char *record,unsigned long reference,aw_dial_ware_t *out,int max){
-    aw_actor_t *a=speaker_actor(record,reference);int items[64],counts[64],equipped[64],n,i,k=0;char id[40];
-    if(!a)return 0;
-    n=AW_ActorItems(a,items,counts,equipped,64);
+    aw_actor_t *a=speaker_actor(record,reference);int *items,n,i,j,k=0;char id[40];aw_owned_ware_t *place;
+    if(!a || max<1)return 0;
+    /* BARTER-STOCK-OWNED-CONTAINERS-MISSING-75: as many of its rows as the page holds (64 before, so a bookseller's
+     * longer list was cut off: Jobasha's wares are 68 kinds); the three lists from the heap, not the 68k stack */
+    if(!(items=(int *)AW_TryMalloc(sizeof(int)*3*(size_t)max)))return 0;
+    n=AW_ActorItems(a,items,items+max,items+2*max,max);
     for(i=0;i<n && k<max;i++){
-        if(counts[i]-equipped[i]<=0 || !AW_ActorItemId(items[i],id,sizeof(id)) || !ware_of(id,&out[k]))continue;
-        out[k].count=counts[i]-equipped[i];out[k].row=items[i];k++;
+        if(items[max+i]-items[2*max+i]<=0 || !AW_ActorItemId(items[i],id,sizeof(id)) || !ware_of(id,&out[k]))continue;
+        out[k].count=items[max+i]-items[2*max+i];out[k].row=items[i];k++;
     }
+    free(items);
     for(i=0;i<AW_SoldCount() && k<max;i++){   /* what the player sold it (BARTER-SOLD-ITEM-LOST-58) */
         uint32_t ref;int count;
         if(AW_SoldAt(i,&ref,id,sizeof(id),&count) && ref==(uint32_t)reference && ware_of(id,&out[k])){out[k].count=count;out[k].row=-2;k++;}
+    }
+    /* BARTER-STOCK-OWNED-CONTAINERS-MISSING-75: then what it owns in the place it stands in (aw_inventory.c
+     * AW_InventoryOwnedWares: its containers' contents and its loose things), each stacked onto the row of the same
+     * thing it carries (OpenMW 0.53 containeritemmodel.cpp update stacks the sources' alike things; a purchase takes
+     * from its own pocket first, tradewindow.cpp 209), else a row of its own (AW_DIAL_WARE_PLACE) */
+    if((place=(aw_owned_ware_t *)AW_TryMalloc(sizeof(*place)*(size_t)max))!=NULL){
+        int m=AW_InventoryOwnedWares(record,place,max);
+        for(i=0;i<m;i++){
+            for(j=0;j<k && (out[j].row==-2 || Q_strcasecmp(out[j].id,place[i].id));j++);
+            if(j<k){out[j].count+=place[i].count;continue;}
+            if(k<max && ware_of(place[i].id,&out[k])){out[k].count=place[i].count;out[k].row=AW_DIAL_WARE_PLACE;k++;}
+        }
+        free(place);
     }
     return k;
 }
@@ -9656,9 +9707,45 @@ int AW_MwscriptPlayerWares(aw_dial_ware_t *out,int max){
         strcpy(row.id,AW_ITEM_ID(&aw_state,i));row.value=AW_ITEM_ROW(&aw_state,i)->value;
         if(v->value<=0 || !Q_strcasecmp((char *)v->id,"gold_001") || AW_InventoryEquipped(&aw_state,v->id) ||
            !ware_of(v->id,&out[k]))continue;
+        /* TRANSACTIONS-AS-ORIGINAL-75: a worn thing's value by its condition (OpenMW 0.53 mwgui/tradewindow.cpp
+         * getEffectiveValue 38-45: the value times the normalized health, for things that have one); before, a broken
+         * weapon sold for a new one's price */
+        {aw_inventory_item_t it;
+         if(AW_InventoryRead(v->id,&it) && it.health>0)out[k].value=(int)((float)out[k].value*AW_InventoryCondition(v->id));}
         out[k].count=v->value;out[k].row=-1;k++;
     }
     return k;
+}
+/* --- the merchants' gold (TRANSACTIONS-AS-ORIGINAL-75; aw_dial.h AW_MwscriptMerchant*) --- */
+/* the record's gold of RECORD (OpenMW getBaseGold: the NPC's or creature's record), 0 none */
+static int merchant_base(const char *record){
+    int row;aw_actor_base_t b;
+    if(!AW_MwscriptActors() || !record || (row=AW_ActorFind(record))<0 || !AW_ActorBase(row,&b))return 0;
+    return b.gold>0x7FFFFFFFu?0x7FFFFFFF:(int)b.gold;
+}
+/* the game minute now (days since the start and the time of day), held inside the i32 range */
+static long merchant_minute(void){
+    int year,month,day,hour,minute;long days=AW_ClockDays();
+    AW_ClockDate(&year,&month,&day,&hour,&minute);
+    if(days<0)days=0;
+    if(days>(0x7FFFFFFFL-1440L)/1440L)days=(0x7FFFFFFFL-1440L)/1440L;
+    return days*1440L+hour*60L+minute;
+}
+static long merchant_opened;   /* the minute the conversation opened (a row made in it takes it as its restock) */
+int AW_MwscriptMerchantRestock(const char *record,unsigned long reference,int barters){
+    static float hours=-1.0f;
+    /* the game's own delay (fBarterGoldResetDelay, 24 in Morrowind.esm), read once; an image without it: 24 */
+    if(hours<0.0f && (!AW_LevelupGameValue("fBarterGoldResetDelay",&hours) || !(hours>=0.0f && hours<=24.0f*365.0f)))hours=24.0f;
+    merchant_opened=merchant_minute();
+    return AW_GoldPoolRestock((uint32_t)reference,merchant_base(record),merchant_opened,(long)(hours*60.0f),barters);
+}
+int AW_MwscriptMerchantGold(const char *record,unsigned long reference){
+    return AW_GoldPool((uint32_t)reference,merchant_base(record));
+}
+int AW_MwscriptMerchantPaid(const char *record,unsigned long reference,int delta){
+    if(!AW_GoldPoolAdd((uint32_t)reference,merchant_base(record),delta,merchant_opened))return 0;
+    if(delta)AW_MwvmStateChanged();
+    return 1;
 }
 int AW_MwscriptTrade(const char *record,unsigned long reference,const aw_dial_ware_t *w,int buy,int price){
     aw_actor_t *a=speaker_actor(record,reference);int gold=AW_MwscriptPlayerGold(0);
@@ -9666,20 +9753,75 @@ int AW_MwscriptTrade(const char *record,unsigned long reference,const aw_dial_wa
     if(buy){
         if(gold<price)return 0;
         if(w->row==-2){if(!AW_SoldAdd((uint32_t)reference,w->id,-1))return 0;}
-        else if(w->row<0 || AW_ActorRemoveSpare(a,w->row,1)!=1)return 0;   /* a spare one: it sells nothing it wears */
+        /* BARTER-STOCK-OWNED-CONTAINERS-MISSING-75: a ware of the place only: out of the merchant's container, or off
+         * the shelf (aw_inventory.c AW_InventoryOwnedTake; saved), never marked stolen */
+        else if(w->row==AW_DIAL_WARE_PLACE){if(!AW_InventoryOwnedTake(record,w->id))return 0;}
+        else if(w->row<0)return 0;
+        /* TRANSACTIONS-AS-ORIGINAL-75: a restocking ware is never used up (OpenMW 0.53 mwgui/containeritemmodel.cpp
+         * removeItem 133-138: "If this is a restocking quantity, just don't remove it"); before, it ran out */
+        else if(AW_ActorItemRestocks(a,w->row)){if(AW_ActorItemCount(a,w->row)<1)return 0;}
+        /* a spare one: it sells nothing it wears; none left on its record, the same thing out of the place (its row
+         * stacks the place's: removeItem takes the sources in turn, the merchant's own first) */
+        else if(AW_ActorRemoveSpare(a,w->row,1)!=1 && !AW_InventoryOwnedTake(record,w->id))return 0;
         AW_ItemAdd(&aw_state,w->id,1);AW_MwscriptPlayerGold(-price);
+        /* the price into the merchant's gold (OpenMW tradewindow.cpp 473-474: the pool less the balance) */
+        if(!AW_MwscriptMerchantPaid(record,reference,price))Con_Printf("Barter: no memory to keep the merchant's gold.\n");
     }else{
         int row=w->row,items[64],counts[64],equipped[64],n,i;char id[40];
         if(AW_StateGet(&aw_state,AW_ITEM,w->id)<1)return 0;
+        /* out of the merchant's gold first: one that cannot pay buys nothing (tradewindow.cpp 421-424, sBarterDialog2) */
+        if(!AW_MwscriptMerchantPaid(record,reference,-price))return 0;
         if(row<0){   /* the merchant's own row for the thing when it stocks it (no file-wide search on a sale) */
             n=AW_ActorItems(a,items,counts,equipped,64);
             for(i=0;i<n;i++)if(AW_ActorItemId(items[i],id,sizeof(id)) && !Q_strcasecmp(id,(char *)w->id)){row=items[i];break;}
         }
-        if(row>=0 && !AW_ActorAddItem(a,row,1))return 0;   /* the record's change list is full (MERCHANT-ITEM-CAP-58) */
+        if(row>=0 && !AW_ActorAddItem(a,row,1)){   /* the record's change list is full (MERCHANT-ITEM-CAP-58) */
+            (void)AW_MwscriptMerchantPaid(record,reference,price);return 0;}   /* its gold back: its row is there */
         if(row<0 && !AW_SoldAdd((uint32_t)reference,w->id,1)){   /* not stocked: kept as sold to this merchant */
+            (void)AW_MwscriptMerchantPaid(record,reference,price);
             Con_Printf("Barter: no memory to keep %s at the merchant; it stays with you.\n",w->id);return 0;}
         AW_ItemAdd(&aw_state,w->id,-1);AW_MwscriptPlayerGold(price);
     }
+    AW_MwvmStateChanged();
+    return 1;
+}
+/* TRANSACTIONS-AS-ORIGINAL-75 (aw_dial.h): a thing the player stole from the merchant (its record) or from its
+ * faction, offered back to it (OpenMW 0.53 mwmechanics/mechanicsmanagerimp.cpp isItemStolenFrom 982-1002) */
+int AW_MwscriptStolenFrom(const char *record,unsigned long reference,const char *id){
+    aw_actor_t *a;aw_actor_base_t b;char faction[AW_LEDGER_STOLEN_ID+1];
+    if(!aw_ledger_on || !record || !record[0] || !id || !id[0])return 0;
+    if(AW_LedgerStolenCount(&aw_ledger,id,record,0)>0)return 1;
+    a=speaker_actor(record,reference);
+    return a && a->base!=AW_ACTOR_NONE && AW_ActorBase(a->base,&b) && b.faction!=AW_ACTOR_NONE &&
+           AW_ActorString(b.faction,faction,sizeof(faction)) && faction[0] && AW_LedgerStolenCount(&aw_ledger,id,faction,1)>0;
+}
+/* the confiscation (confiscateStolenItemToOwner 1004-1046): of COUNT, as many as were stolen from the merchant itself
+ * go from the player to it, the stolen pair down by them, and the theft of their value reported (commitCrime
+ * OT_Theft; things carried keep no faction, so the owner is the merchant). The number moved. */
+int AW_MwscriptConfiscate(const char *record,unsigned long reference,const aw_dial_ware_t *w,int count){
+    aw_actor_t *a=speaker_actor(record,reference);aw_inventory_item_t it;
+    int n=aw_ledger_on?AW_LedgerStolenCount(&aw_ledger,w->id,record,0):0,have=AW_StateGet(&aw_state,AW_ITEM,w->id),row=-1;
+    int items[64],counts[64],equipped[64],m,i;char id[40];
+    if(n>count)n=count;
+    if(n>have)n=have;
+    if(n>0 && a){
+        m=AW_ActorItems(a,items,counts,equipped,64);   /* its own row for the thing when it has one, as a sale finds it */
+        for(i=0;i<m;i++)if(AW_ActorItemId(items[i],id,sizeof(id)) && !Q_strcasecmp(id,(char *)w->id)){row=items[i];break;}
+        if(row>=0?!AW_ActorAddItem(a,row,n):!AW_SoldAdd((uint32_t)reference,w->id,n))
+            Con_Printf("Barter: no memory to give %s back to the merchant; it is taken all the same.\n",w->id);
+    }
+    if(n>0){
+        AW_ItemAdd(&aw_state,w->id,-n);AW_LedgerStolenAdd(&aw_ledger,w->id,record,0,-n);
+        AW_MwvmStateChanged();
+    }
+    /* the theft at the moment it happens, through the take paths' own hook (aw_crime.c inventory_theft) */
+    if(aw_inventory_theft)aw_inventory_theft(record,0,w->id,n>0?n:0,AW_InventoryRead(w->id,&it)?it.value:0);
+    return n>0?n:0;
+}
+/* TRANSACTIONS-AS-ORIGINAL-75 (aw_dial.h): a bribe the speaker took goes into its own gold (OpenMW 0.53
+ * mwdialogue/dialoguemanagerimp.cpp persuade 549-563); before, the player's gold went nowhere */
+int AW_MwscriptGiveSpeakerGold(const char *record,unsigned long reference,int gold){
+    if(!AW_ActorGiveGold(speaker_actor(record,reference),gold))return 0;
     AW_MwvmStateChanged();
     return 1;
 }

@@ -273,7 +273,7 @@ int AW_StoryMenuEnable(int menus){(void)menus;return 1;}
 int AW_MoonRedSet(int red){(void)red;return 1;}
 
 /* ---------------------------------------------------------------- the actors */
-#define ACTORS 96
+#define ACTORS 160   /* more than the 128 actor slots (SAVE-PACKAGES-LOAD-READS-64-75) */
 static struct {edict_t *e;uint32_t ref;char id[64];int dead;float start[3],at[3];int kind,done,moved,started,near,off;
                edict_t *target;float spawn[3],span_at[3],span_max;int span_on;} actors[ACTORS];
 static int nactors;
@@ -475,7 +475,8 @@ int AW_MwscriptQuestCount(void);
 int AW_MwscriptRunResult(const char *record,unsigned long reference,const char *text,int length);
 int AW_MwConsoleLine(const char *text);
 static float player_to[3],player_from[3],player_seconds,player_left;
-static unsigned char pkg_block[8192];static int pkg_bytes;   /* the last saved AWPK block (pkgsave / pkgload) */
+static unsigned char pkg_block[16384];static int pkg_bytes;   /* the last saved AWPK block (pkgsave / pkgload): 255
+                                                                * packages of 39 bytes and the header fit */
 static void tick(float dt){
     frame++;
     sv.time+=dt;realtime+=dt;clock_now+=dt;host_frametime=dt;host_framecount++;
@@ -516,7 +517,7 @@ extern const int bench_stub_count;
 extern const char *const bench_stub_names[];
 extern unsigned long bench_stub_hits[];
 int main(int argc,char **argv){
-    FILE *f;static char line[16384];int inited=0;
+    FILE *f;static char line[32768];int inited=0;   /* a full AWPK block as hex fits */
     setvbuf(stdout,NULL,_IOLBF,0);
     if(argc<2 || !(f=fopen(argv[1],"r"))){printf("usage: aga_routine_bench SCENARIO\n");return 2;}
     world_setup();

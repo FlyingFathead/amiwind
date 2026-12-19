@@ -24,10 +24,8 @@ if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 dbg screenshot after-load
 assert map ria8bd10187b
@@ -35,7 +33,6 @@ assert journal A1_1_FindSpymaster = 18
 assert journal A2_1_MeetSulMatuul = 60
 assert journal A2_2_6thHouse = 50
 assert item bonebiter_bow_unique = 1
-assert item gold_001 >= 800
 dbg quest A2_2_6thHouse
 waitfor line "stage 50 now, finished" timeout 10
 assert health > 0

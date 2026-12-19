@@ -162,9 +162,12 @@
    "todo": [
     "SEEN-IN-PLAY-SWEEP-73"
    ],
-   "macro": null,
-   "proof": [],
-   "why": "no entry can show it yet: the barter window's list opens only by a click on the conversation's Barter row, which no console word gives (mechanics/barter/service_offered stops at the row)"
+   "macro": "mechanics/barter/merchant_clothes_not_for_sale",
+   "proof": [
+    "waitfor line \"hasitemequipped exquisite_shirt_01 -> 1\" timeout 10",
+    "waitfor line \"row:extravagant shirt (1) - \" timeout 10",
+    "waitfor line \"row:exquisite shirt (1) - \" timeout 10"
+   ]
   },
   {
    "id": "caster-wears-bound-items",
@@ -463,9 +466,12 @@
    "todo": [
     "SEEN-IN-PLAY-SWEEP-73"
    ],
-   "macro": null,
-   "proof": [],
-   "why": "its entries gym/low_creature_standing_mudcrab and gym/low_creature_standing_kwama are written and passed in play on the main quest player job's branch; the claim names them once both branches meet"
+   "macro": "gym/low_creature_standing_mudcrab",
+   "proof": [
+    "waitfor line \"Gym: the ring, strike 6, partner \" timeout 10",
+    "waitfor line \"Gym: strike, \" timeout 300"
+   ],
+   "why": "the same check against a kwama forager is gym/low_creature_standing_kwama"
   },
   {
    "id": "werewolf-first-person",
@@ -601,12 +607,18 @@
    "todo": [
     "SEEN-IN-PLAY-SWEEP-73"
    ],
-   "macro": "mechanics/spell-effects/damage_magicka_fatigue_attribute",
+   "macro": "mechanics/tooling/console_subword_routes",
    "proof": [
-    "waitfor line \"(vori, ref \" timeout 30",
-    "waitfor line \"Selected \" timeout 5"
-   ],
-   "why": "shown for the gym and cast routes (dbg gym spawn reaches the gym as its spawn word and dbg cast spell as its spell word, each answered by its own line); the camera, cam, combat and help routes have no entry of their own yet"
+    "waitfor line \"First-person view: the original's\" timeout 5",
+    "waitfor line \"First-person arms: assembled from what is worn\" timeout 5",
+    "waitfor line \"Player body: assembled from what is worn\" timeout 5",
+    "waitfor line \"Casting on.\" timeout 5",
+    "waitfor line \"Starting spells\" timeout 5",
+    "waitfor line \"Camera fight: not running.\" timeout 5",
+    "waitfor line \"Camera pan: not running.\" timeout 5",
+    "waitfor line \"Help type \" timeout 5",
+    "waitfor line \"aw_inventory repair <repair tool id>\" timeout 5"
+   ]
   },
   {
    "id": "waitfor-survives-load",

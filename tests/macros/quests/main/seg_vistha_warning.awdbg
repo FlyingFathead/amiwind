@@ -2,10 +2,10 @@
 #% what: Vistha-Kai, Warden of the Corprusarium, met at its entrance: her greeting warns the player not to harm the inmates
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map ri725a8367a0 interior base cell "Corprusarium" local 4.0 -130.0 138.6 ref 103177 object "vistha_kai"
 #% expect: journal A2_3_Corprus_Vistha = 1; health > 0
@@ -20,7 +20,7 @@ echo ladder vistha: Vistha-Kai, Warden of the Corprusarium, warns the player not
 dbg logtofile r25-vistha
 waitfor alive "vistha_kai" timeout 30
 assert map ri725a8367a0
-dbg interact ref 103177 auto path
+dbg interact ref 103177 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg screenshot talk-opened

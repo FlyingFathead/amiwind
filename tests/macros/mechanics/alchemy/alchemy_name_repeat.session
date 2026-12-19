@@ -10,7 +10,7 @@
 #% place: map seyda exterior base region "Bitter Coast Region"
 #% expect: target
 #% budget: 900
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev1 15b584dd6 2026-12-18 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d
 #% file: tests/sessions/alchemy_name_repeat.txt
 #% end
 # A pointer: runs tests/sessions/alchemy_name_repeat.txt as it stands (its checks decide). The budget is the file's own

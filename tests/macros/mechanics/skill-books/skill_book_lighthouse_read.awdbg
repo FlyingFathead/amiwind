@@ -5,7 +5,7 @@
 #% todo: MACRO-LIBRARY-73
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset, teleport, force-target, waypoint
+#% shortcuts: character-preset, teleport, waypoint
 #% start: map seyda
 #% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
 #% place: map lighthouse interior base cell "Seyda Neen, Lighthouse" local 25 63 -24 facing 135 tilt 50 ref 483473 object bookskill_unarmored1

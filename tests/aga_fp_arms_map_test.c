@@ -131,6 +131,8 @@ void Cache_Pin(cache_user_t *c,int on){
     if(!on && blocks[i].pinned)aw_cache_pinned_bytes-=MODEL_BYTES;
     blocks[i].pinned=on!=0;
 }
+/* zone.c Cache_Pinned: model.c Mod_ClearAll frees every alias model whose block is not pinned (AREA-CHANGE-MEMORY-64) */
+int Cache_Pinned(cache_user_t *c){return c->data && blocks[block_of(c->data)].pinned;}
 static int pinned(const model_t *m){return m->cache.data && blocks[block_of(m->cache.data)].pinned;}
 
 /* ---- the animation tables: the first-person one (the arms' parts end in 1) and the body's ---- */

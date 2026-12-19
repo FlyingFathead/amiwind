@@ -3,9 +3,9 @@
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: waypoint-assisted
+#% kind: full-gameplay
 #% level: A
-#% shortcuts: waypoint
+#% shortcuts: none
 #% start: in-play
 #% place: map vivec_city exterior base cell "2,-13" region "Ascadian Isles Region" local 4042.1 5086.9 162.7 global 20426.1 -101409.1 162.7
 #% expect: map vivec_city; journal A2_4_MiloGone = 50; health > 0
@@ -18,10 +18,8 @@
 # ebonheart_back, from which the road north to Nibani Maesa starts.
 echo ladder backkept: the journal over a quicksave and its load at Ebonheart, the waypoint save ebonheart_back
 dbg logtofile r32-backkept
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 dbg screenshot after-load
 assert map vivec_city

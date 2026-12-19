@@ -1,0 +1,126 @@
+#% macro 1
+#% what: Invisibility drunk and ended by the player's own act, four times: Arrille's door used, a bottle picked up, a scroll read, his basket opened; each read off the cast list's count and last act
+#% feature: spell-effects
+#% register: INVISIBILITY-NEVER-BROKEN-75
+#% todo: INVISIBILITY-NEVER-BROKEN-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: character-preset, give-items, waypoint, force-target, force-cast, consume
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -12296 -70033 444 ref 113973 object ex_common_door_01
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" local -272 110 240 ref 331479
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331661
+#% expect: map tradehouse; item p_invisibility_e = 0; item sc_firstbarrier = 0; item misc_com_bottle_01 = 1; bounty = 0; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# INVISIBILITY-NEVER-BROKEN-75, the activation rule (gamerules75): an activation by the player ends his Invisibility
+# before the use does anything (engine/aga/src/aw_scene.c AW_SceneUse; the original, and OpenMW 0.53
+# files/data/scripts/omw/activationhandlers.lua 46, which removes it before every standard activation). Each step drinks
+# an Exclusive Invisibility potion (p_invisibility_e, 60 seconds) with the inventory's own Use (aw_inventory use), sees
+# the effect on (dbg cast spell list: " effect 39 arg -1 magnitude ...", 39 is Invisibility), then acts and reads the
+# cast list's line "Invisibility broken: N of yours (the last by ACT)"; the count moves only when an Invisibility ended.
+# 1. Arrille's Tradehouse door (reference 113973): walked to first (the walk from the start is longer than a potion's
+#    minute), the potion drunk at it, then the door used with the use key: "a door used".
+# 2. Inside, where the door brings the player (the shop's door, reference 331479), a bottle of his own dropped (no
+#    Invisibility on: nothing ends), the potion drunk, the bottle aimed at and taken with the use key: the use is an
+#    activation first, "an object activated".
+# 3. A scroll read: selected in the magic list (aw_magic select) and cast with dbg cast now, the cast button's own path
+#    (as mechanics/scrolls/scroll_first_barrier_cast): "a magic item used" (The First Barrier, Shield 5 on Self). A read
+#    scroll ended an Invisibility before this change too; the step shows the rule holds beside the new one.
+# 4. Arrille's basket (reference 331661, his; opened, nothing taken, so no crime), walked to by the path grid: "an
+#    object activated". Last, because its window stays open (a walk with a window open never gets the keys).
+# DECLARED: character-preset (the known start, smoke/hors_new_game); give-items (four potions, the scroll and the bottle:
+# Hors carries none of them, and none is the rule under test); waypoint and force-target (dbg goto and dbg interact walk
+# by the path grid and turn to the target; aw_inventory drops look and aw_placed aim turn the view onto the bottle);
+# force-cast (dbg cast now presses the cast button for the scroll; the read-out dbg cast spell list casts nothing). No
+# god mode, no teleport. The old code fails at step 1: the door's use left the Invisibility on ("broken: 0").
+# PLACES: the start (local 0 0 64, facing 0, tilt 0, the HUD's); Arrille's door (global -12296 -70033 444, from
+# mechanics/followers/follow_through_door); the shop's door inside (local -272 110 240); his basket (reference 331661, as
+# tests/sessions/container_strip_both_opens.txt names it). dbg pos prints the player's place, facing and tilt at each
+# step, and every goto and interact line names the map, the cell, the XYZ and the facing.
+call smoke/hors_new_game
+echo invisibility activation: four potions, a scroll and a bottle given (give-items: Hors carries none)
+player->additem p_invisibility_e 4
+waitfor item p_invisibility_e = 4 timeout 10
+player->additem sc_firstbarrier 1
+waitfor item sc_firstbarrier = 1 timeout 10
+player->additem misc_com_bottle_01 1
+waitfor item misc_com_bottle_01 = 1 timeout 10
+assert bounty = 0
+echo invisibility activation step 1: walked to Arrille's door, a potion drunk there, the door used
+dbg goto ref 113973 walk path
+waitfor line "goto: done: reached" timeout 300
+dbg pos
+aw_inventory use "p_invisibility_e"
+waitfor line "DIAGNOSTIC use p_invisibility_e: done" timeout 10
+dbg cast spell list
+waitfor line " effect 39 arg -1 magnitude " timeout 5
+dbg cast spell list
+waitfor line "Invisibility broken: 0 of yours" timeout 5
+dbg interact ref 113973
+waitfor line "interact: done" timeout 120
+waitfor line "interact: done: door used" timeout 1
+waitfor loaded timeout 120
+waitfor map tradehouse timeout 120
+dbg cast spell list
+waitfor line "Invisibility broken: 1 of yours (the last by a door used)" timeout 5
+dbg pos
+dbg screenshot invisibility_door_used
+echo invisibility activation step 2: by the shop's door inside, the bottle dropped, a potion drunk, the bottle taken
+dbg aim 0 0
+sleep 0.5
+aw_inventory drop "misc_com_bottle_01"
+waitfor line "DIAGNOSTIC inventory drop: misc_com_bottle_01 -1" timeout 5
+dbg cast spell list
+waitfor line "Invisibility broken: 1 of yours (the last by a door used)" timeout 5
+aw_inventory use "p_invisibility_e"
+waitfor line "DIAGNOSTIC use p_invisibility_e: done" timeout 10
+dbg cast spell list
+waitfor line " effect 39 arg -1 magnitude " timeout 5
+aw_inventory drops look 0
+waitfor line "aw_inventory drops look: " timeout 5
+sleep 0.5
+dbg pos
+aw_placed aim
+waitfor line "aw_placed aim: focus the item or plant; " timeout 2
+dbg screenshot invisibility_bottle_aimed
++aw_use
+sleep 0.2
+-aw_use
+sleep 1
+waitfor item misc_com_bottle_01 = 1 timeout 10
+dbg cast spell list
+waitfor line "Invisibility broken: 2 of yours (the last by an object activated)" timeout 5
+echo invisibility activation step 3: a potion drunk, The First Barrier read from the magic list
+dbg aim 0 0
+aw_inventory use "p_invisibility_e"
+waitfor line "DIAGNOSTIC use p_invisibility_e: done" timeout 10
+dbg cast spell list
+waitfor line " effect 39 arg -1 magnitude " timeout 5
+aw_magic select sc_firstbarrier
+sleep 0.5
+dbg cast now
+waitfor item sc_firstbarrier = 0 timeout 20
+dbg cast spell list
+waitfor line "Invisibility broken: 3 of yours (the last by a magic item used)" timeout 5
+dbg cast spell list
+waitfor line " effect 3 arg -1 magnitude 5" timeout 5
+dbg pos
+dbg screenshot invisibility_scroll_read
+echo invisibility activation step 4: a potion drunk, Arrille's basket walked to and opened
+aw_inventory use "p_invisibility_e"
+waitfor line "DIAGNOSTIC use p_invisibility_e: done" timeout 10
+dbg cast spell list
+waitfor line " effect 39 arg -1 magnitude " timeout 5
+dbg interact ref 331661 walk path
+waitfor line "interact: done" timeout 120
+waitfor line "interact: done: container opened" timeout 1
+dbg cast spell list
+waitfor line "Invisibility broken: 4 of yours (the last by an object activated)" timeout 5
+dbg pos
+dbg screenshot invisibility_basket_opened
+assert item p_invisibility_e = 0
+assert bounty = 0
+assert health > 0

@@ -73,11 +73,27 @@ class CrimeSourceTests(unittest.TestCase):
         inv = code('aw_inventory.c')
         self.assertIn('if(stolen)theft(owner,faction,item.id,1,item.value);', body('aw_inventory.c', 'static int take_row(focus_row_t *row)'))
         take = body('aw_inventory.c', 'int AW_ContainerTake(')
-        self.assertIn('if(container_owner(reference,owner,&faction))theft(owner,faction,item.id,moved,item.value);', take)
+        self.assertIn('if(owner_now(reference,owner,&faction))theft(owner,faction,item.id,moved,item.value);', take)
         self.assertIn('if(aw_inventory_theft)aw_inventory_theft(owner,faction,id,count,value);', inv)
         self.assertIn('aw_harvest_theft(AW_HarvestOwner(&harvest,i),', code('aw_harvest_runtime.c'))
         init = body('aw_crime.c', 'void AW_CrimeInit(void)')
         self.assertIn('aw_inventory_theft=inventory_theft;aw_harvest_theft=harvest_theft;', init)
+        # OWNED-FACTION-RANK-GLOBAL-IGNORED-67: the owner's rank and global decide before anything is marked stolen
+        # (itemTaken asks isAllowedToUse first): the takes ask owner_now, the strip's mark and the aim's hint row_owned,
+        # never the bare owner; the crime layer answers (aw_owner_holds) and no longer drops a member's theft itself
+        self.assertIn('aw_owner_holds=owner_holds;', init)
+        self.assertIn('return AW_CrimeOwnerHolds(faction,rank,(long)value,faction && owner?AW_StandingRank(owner):-1);',
+                      body('aw_crime.c', 'static int owner_holds('))
+        self.assertNotIn('AW_StandingRank', body('aw_crime.c', 'static void inventory_theft('))
+        self.assertIn('if(owner_now(reference,owner,&faction))AW_LedgerStolenAdd(', body('aw_inventory.c', 'int AW_ContainerChange('))
+        self.assertIn('stolen=row->owned && owner_now(row->reference,owner,&faction);',
+                      body('aw_inventory.c', 'static int take_row(focus_row_t *row)'))
+        # its definition, owner_now, and the merchant stock's owned_by (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75: which
+        # rows a merchant sells, read when the Barter page opens, never a take); every take still asks owner_now
+        self.assertEqual(len(re.findall(r'\bcontainer_owner\(', inv)), 3)
+        self.assertIn('return container_owner(reference,who,&faction,&rule)>0 && !faction && same_id_ci(who,owner);',
+                      body('aw_inventory.c', 'static int owned_by('))
+        self.assertIn('return owner_now(reference,owner,faction);', body('aw_inventory.c', 'int AW_InventoryContainerOwner('))
         self.assertIn('aw_crime_witness=crime_witness;aw_crime_attack=crime_attack;aw_crime_thief=crime_thief;',
                       body('aw_mwhost.c', 'void AW_MwscriptInit(void)'))
         self.assertIn('AW_CrimeInit();', body('aw_mwhost.c', 'void AW_MwscriptInit(void)'))

@@ -83,10 +83,16 @@ typedef struct {
                                        AW_InspectTarget) or the blow's rule held something else; 0 the line clear */
     int line_way;                   /* while it is blocked, the way the walk round the target goes (aw_fight_line_t,
                                        AW_FightArcStep): -1 left, 1 right (0: right) */
+    /* the player knocked down or paralysed (the combat layer's input lock,
+     * aw_combat_input_locked): nothing is pressed or held until he is up, and the attack presses are not counted. On the
+     * v0.0.75-dev2 image (Ilunibi, Marowak's Spine, map rif29f92c26d) the fight pressed the attack button while the
+     * player lay knocked down, counted 36 presses without a swing in 2 s and gave the foe up ("the attack button gave no
+     * swing ... the player is knocked down or paralysed"); 31 of the 64 blows that hit him there knocked him down. */
+    int down;
 } aw_fight_view_t;
 enum {AW_FIGHT_PHASE_READY,AW_FIGHT_PHASE_TURN,AW_FIGHT_PHASE_APPROACH,AW_FIGHT_PHASE_UNSTICK,AW_FIGHT_PHASE_BACK,
       AW_FIGHT_PHASE_BLOCK,AW_FIGHT_PHASE_STRIKE,AW_FIGHT_PHASE_SWING,AW_FIGHT_PHASE_WAIT,AW_FIGHT_PHASE_AIM,
-      AW_FIGHT_PHASE_ROUND,AW_FIGHT_PHASES};
+      AW_FIGHT_PHASE_ROUND,AW_FIGHT_PHASE_DOWN,AW_FIGHT_PHASES};
 typedef struct {
     signed char forward,side;       /* -1, 0, 1: +back / +forward, +moveleft / +moveright */
     unsigned char attack,block,ready,phase;   /* the attack and Block buttons held; READY: press Hands (impulse 202) */
@@ -128,32 +134,89 @@ float AW_FightAimHeight(int creature,float feet,float top,int body_known,float b
 #define AW_FIGHT_NO_SWING_PRESSES 3
 #define AW_FIGHT_NO_SWING_TIME 2.0f
 int AW_FightNoSwing(int presses,float seconds);
+/* The player knocked down or paralysed (aw_fight_view_t down): the fight waits with nothing pressed, and its presses
+ * without a swing are not counted. 1 = the wait has lasted SECONDS of real time without a break, at least
+ * AW_FIGHT_DOWN_LIMIT: the run ends, AW_FIGHT_HELD_DOWN, with a line that says how long. A knockdown lasts a few
+ * seconds; the bound is ours, long enough for a knockdown in a row and short of the 300 s limit. */
+#define AW_FIGHT_DOWN_LIMIT 30.0f
+int AW_FightDownTooLong(float seconds);
+/* FIGHTALL-SWINGS-THROUGH-ALLY-74: an actor the fight never strikes (a companion, a bystander: alive, not the target, not
+ * fighting the player) near the blow's way. The game decides the blow when it lands (the hit key, about 0.7 of the
+ * swing), so one who steps into the crosshair's column after a swing started takes it: on the v0.0.75-dev2 image the
+ * companion Huleeya, beside the column at a gap of 2, took a blow meant for Ethys Savil (Vivec, Black Shalk Cornerclub,
+ * map vqi005, the fighter at local 109 -92 0, facing N 340, tilt 12). The rule here, for the fight only (the game's
+ * hit, the hands and their clip are as they are):
+ * AW_FightAllyNear: 1 when she could be in the blow's way at its hit: TO her centre from the player's (flat), FORWARD
+ * the view's heading (flat, unit), RADIUS her half width, HALF the player's, REACH the weapon's, MARGIN how far she can
+ * move before the hit (her speed times the time to the hit key). Near = her gap (between the two bodies' sides) within
+ * REACH + MARGIN, not behind the player by more than RADIUS + MARGIN, and her side off the crosshair's column within
+ * AW_FIGHT_COLUMN_SLACK + MARGIN. A swing starts only when no such actor is near (the time to the hit key whole); during
+ * a swing, one who comes near after all (the time left) gets the view turned off her before the hit key: */
+#define AW_FIGHT_COLUMN_SLACK 8.0f
+#define AW_FIGHT_ALLY_MARGIN 64.0f  /* the most MARGIN counts: a run of about 100 units a second for the swing's 0.64 s */
+int AW_FightAllyNear(const float to[2],const float forward[2],float radius,float half,float reach,float margin);
+/* AW_FightTurnOff: the heading (degrees) that puts her outside the hit cone the blow falls back on (CONE_DEG, the
+ * game's asin(fCombatAngleXY / 90)) with her half width at her distance and 5 degrees spare, turned away from her side
+ * of the view from YAW. The blow may then find no one: a miss into the air, never the companion. */
+float AW_FightTurnOff(const float to[2],float yaw,float radius,float cone_deg);
+/* AW_FightAsinDeg: the arcsine of S in degrees (S clamped to -1..1), through atan2 and sqrt: the libm asin reaches
+ * instructions the 68040 does not implement (the engine build's FPU check). */
+float AW_FightAsinDeg(float s);
 /* The line to the target blocked: from AW_FIGHT_STALL seconds of real time the fight walks round the target
  * (AW_FightArcStep below) until the line clears; the run ends (something stays in the way) when that walk has used its
- * tries, or at AW_FIGHT_OFF_TARGET seconds of real time in all, however long the frames take */
+ * tries, or at AW_FIGHT_OFF_TARGET seconds of real time blocked in all since the target was last hurt, however long the
+ * frames take */
 #define AW_FIGHT_OFF_TARGET 60.0f
 /* FIGHTALL-ALLY-IN-LINE-STALL-74: the line to the target, kept across frames. Its clock runs in real time (the host's
  * realtime; the frame time, which the host caps at 0.1 s a frame, made a count of 10 s last 35 to 90 s at frames of
- * 0.35 to 0.9 s). It starts at the first frame the line is read blocked and runs until the line is read clear. A frame
- * in which it is not read (the walk round took the view off the aim point or the target out of the strike's share of
- * the reach) neither stops nor restarts it. It starts again only when the target itself has moved more than the reach
- * from where it stood when the clock began. Its WAY is first the one away from what is in the way; the walk round the
- * target turns it back (AW_FightArcStep). */
+ * 0.35 to 0.9 s). A stretch starts at the first frame the line is read blocked and runs until the line is read clear
+ * or the target itself has moved more than the reach from where it stood when the stretch began. A frame in which it
+ * is not read (the walk round took the view off the aim point or the target out of the strike's share of the reach)
+ * neither stops nor restarts it. Its WAY is first the one away from what is in the way; the walk round the target turns
+ * it back (AW_FightArcStep).
+ * FIGHTALL-ALLY-IN-LINE-STALL-74: the stretches add up, and the walk round keeps its way and its tries from one stretch to the
+ * next, until the target is hurt (AW_FightLineHurt): a line that clears for a frame now and then (an actor's drawn
+ * frame swaying in and out of it, a swing that misses) or a target that steps about no longer starts it all again. On
+ * the v0.0.75-dev2 image (Vivec, Black Shalk Cornerclub, map vqi005) each of those set the clock and the walk back to
+ * nothing, and a fight stood 300 s, its end never reached. */
 typedef struct {
     int on,way;                     /* blocked; the walk round's way, -1 left, 1 right */
-    double since;                   /* the real time of the first blocked read */
-    float spot[2];                  /* where the target stood then (x, y) */
-    /* the walk round the target (AW_FightArcStep): going; the times it turned back; the fighter's bearing from the
-     * target at the last step (degrees); the degrees walked round this way and the most of them so far; the seconds of
-     * play this way without getting further round, and walking round in all */
+    double since,at;                /* the real time of this stretch's first blocked read, and of its last step */
+    float held;                     /* the seconds of real time blocked in all, every stretch since the target was hurt */
+    float spot[2];                  /* where the target stood when this stretch began (x, y) */
+    /* the walk round the target (AW_FightArcStep): going (1; 2 resumed in a new stretch: its bearing taken afresh); the
+     * times it turned back; the fighter's bearing from the target at the last step (degrees); the degrees walked round
+     * this way and the most of them so far; the seconds of play this way without getting further round, and walking
+     * round in all */
     int round,turns;
     float bearing,walked,best,still,played;
 } aw_fight_line_t;
 /* One frame at NOW (seconds of real time). READ: the crosshair's pick and the blow's rule were read this frame (within
  * the strike's share of the reach, turned to the aim point); BLOCKED: one of them held something other than the target;
  * AWAY: the way that steps from what is in the way (-1, 1; 0 not known: right); TARGET: its x, y; REACH: the weapon's.
- * Returns the seconds the line has been blocked (at least .001 while it is), 0 while it is clear. */
+ * Returns, while the line is blocked, the seconds it has been blocked in all since the target was last hurt (at least
+ * .001), 0 while it is clear. */
 float AW_FightLineStep(aw_fight_line_t *l,double now,int read,int blocked,int away,const float *target,float reach);
+/* The target was hurt (its health went down since the last frame, by the player's blow or anyone's): the fight gets
+ * on, and the line's totals and the walk round's tries start again */
+void AW_FightLineHurt(aw_fight_line_t *l);
+/* FIGHTALL-ALLY-IN-LINE-STALL-74: what the crosshair's pick and the blow's rule hold, and the line's verdict. On the
+ * v0.0.75-dev2 image (Vivec, Black Shalk Cornerclub, map vqi005, the fighter at local 127 -66 0, facing W 286, tilt 11)
+ * dbg fightallhostiles stood 300 s walking round its target while another thug who fought the player, pressed against
+ * him, held the line: an enemy in the line was handled as an ally is. The player's own blow takes the nearest living
+ * actor in its reach and angle, whoever it is (OpenMW 0.53 mwmechanics/combat.cpp getHitContact); an enemy of the
+ * player in front of the target is fought, an ally or a bystander never struck. */
+enum {AW_FIGHT_HOLDS_NONE,          /* nothing: the world, no actor within the reach, not read */
+      AW_FIGHT_HOLDS_TARGET,
+      AW_FIGHT_HOLDS_FOE,           /* another living actor that fights the player (the combat layer's own state) */
+      AW_FIGHT_HOLDS_OTHER};        /* another actor: an ally, a bystander, anything else */
+enum {AW_FIGHT_LINE_CLEAR,          /* a strike may go: the blow takes the target */
+      AW_FIGHT_LINE_BLOCKED,        /* no swing; the walk round the target */
+      AW_FIGHT_LINE_FOE};           /* the blow takes an enemy of the player first: fought (dbg fightallhostiles takes it
+                                       as its target, dbg npcattack strikes it on the way to its own) */
+/* PICK, BLOW: what each holds (AW_FIGHT_HOLDS_...). Clear when both hold the target; FOE when one holds an enemy of the
+ * player and the other that enemy or the target; anything else blocked. */
+int AW_FightLineVerdict(int pick,int blow);
 /* The way that steps from what is in the way: FROM the fighter's x, y, TO the target's, IN_WAY what holds the line
  * (NULL not known: 0): -1 left when it stands to the right of the line from FROM to TO, else 1 right */
 int AW_FightLineAway(const float *from,const float *to,const float *in_way);
@@ -165,7 +228,8 @@ int AW_FightLineAway(const float *from,const float *to,const float *in_way);
  * a strike the moment it is clear. One way first (L->way, away from what is in the way); the walk turns back when a
  * way gets no further round for AW_FIGHT_ROUND_STUCK seconds of play (a wall, a table, the companion's own body) or has
  * gone AW_FIGHT_ROUND_SPAN degrees round with the line still blocked (a follower that keeps walking into the line);
- * after AW_FIGHT_ROUND_TURNS turns or AW_FIGHT_ROUND_TIME seconds of play walking round, it has used its tries.
+ * after AW_FIGHT_ROUND_TURNS turns or AW_FIGHT_ROUND_TIME seconds of play walking round, it has used its tries (since
+ * the target was last hurt: a line read clear for a moment ends a stretch, not the walk's count).
  * One step a frame while the line has been blocked AW_FIGHT_STALL: FIGHTER and TARGET their x, y; DT the frame's time
  * of play (the movement's own time: a long frame moves no further than 0.1 s); WALKING the fighter held a step to the
  * side through the frame (a frame spent swinging, turning or stepping back is not judged). Returns the way to walk now
@@ -234,7 +298,7 @@ int AW_StanceArgs(int command,int argc,char **argv,int *want,char *why,int size)
 enum {AW_FIGHT_GOING,AW_FIGHT_KILLED,AW_FIGHT_LOOTED,AW_FIGHT_DONE,AW_FIGHT_NOT_HERE,AW_FIGHT_NOT_DEAD,
       AW_FIGHT_NOT_REACHED,AW_FIGHT_FLED,AW_FIGHT_PLAYER_DIED,AW_FIGHT_LIMIT,AW_FIGHT_STOPPED,AW_FIGHT_PLACE_CHANGED,
       AW_FIGHT_NO_KEYS,AW_FIGHT_NOT_OPENED,AW_FIGHT_ITEM_NOT_ON,AW_FIGHT_GONE,AW_FIGHT_RANGED,AW_FIGHT_NO_SWING,
-      AW_FIGHT_NO_STANCE,AW_FIGHT_OFF_TARGET_END,AW_FIGHT_ENDS};
+      AW_FIGHT_NO_STANCE,AW_FIGHT_OFF_TARGET_END,AW_FIGHT_HELD_DOWN,AW_FIGHT_ENDS};
 const char *AW_FightEndWords(int end);
 int AW_FightEndOk(int end);        /* 1 for KILLED, LOOTED and DONE */
 /* a fight's numbers (the combat layer's per-encounter totals, added up across its encounters) */

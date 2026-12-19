@@ -1,0 +1,71 @@
+#% macro 1
+#% what: Levitate from a scroll and a spell: Uth's Hand of Heaven read in Seyda Neen and the flight up to the lighthouse's top; once it runs out, the spell Levitate and the flight down to its foot
+#% feature: spell-effects
+#% register: none
+#% todo: LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, set-stats, force-cast, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map seyda exterior base cell "-2,-10" region "Bitter Coast Region" global -12390.6 -74374.9 1153.7 ref 268734 object light_logpile10
+#% place: map seyda exterior base cell "-2,-10" region "Bitter Coast Region" global -12182.1 -74450.5 369.3 ref 114038 object Ex_De_Shack_Door
+#% expect: item sc_uthshandofheaven = 0; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, check (a), the scroll and the spell. The scroll: sc_uthshandofheaven (Scroll of
+# Uth's Hand of Heaven, Morrowind.esm, enchantment sc_uthshandofheaven_en: Cast Once, Levitate 50 points for 30 s on
+# self), given here, selected in the Magic window's list (aw_magic select) and read with the cast button (dbg cast now,
+# as the scroll macros do), which uses it up. By that Levitate the player flies from Seyda Neen's centre to the fire on
+# top of the lighthouse (light_logpile10, reference 268734, global -12390.6 -74374.9 1153.7), about 2900 units away and
+# 1100 up; the effect runs out on the top. The spell: Levitate (Morrowind.esm, spell "levitate": Alteration, cost 45,
+# Levitate 10 points for 30 s on self), learnt by its id and selected, then cast once as the attack button casts it,
+# without god mode, so the cast pays its magicka and rolls its chance by the game's own rules. The test character
+# (Hors, a Nord Barbarian) has about 30 points of magicka and Alteration 5, which neither pay 45 nor give a usable
+# chance, so his Alteration and his magicka are set first (set-stats, declared: SetAlteration 100, SetMagicka 100, which
+# sets the base and the current; at Alteration 100 the original's chance, 2 x skill + Willpower / 5 + Luck / 10 - cost,
+# is above 100). The magicka is read before the cast (100) and after it (55): the cast paid. By that Levitate he
+# flies down to the lighthouse's ground door (reference 114038, global -12182.1 -74450.5 369.3: 784 units down, 220
+# across, 74 degrees down, inside the 75 a straight flight may dive), and the spell runs out there on the ground. Each
+# still's line carries its place.
+echo levitate scroll and spell: Uth's Hand of Heaven up to the lighthouse fire, then the spell Levitate down to its foot
+call smoke/hors_new_game
+dbg logtofile levitate-scroll-spell
+dbg hud on
+player->AddItem sc_uthshandofheaven 1
+waitfor item sc_uthshandofheaven = 1 timeout 10
+aw_magic select sc_uthshandofheaven
+sleep 1
+dbg cast now
+waitfor item sc_uthshandofheaven = 0 timeout 20
+player->GetEffect sEffectLevitate
+waitfor line "sEffectLevitate -> 1" timeout 5
+call quests/main/seg_fly_to 268734 scroll-lighthouse-top
+sleep 30
+player->GetEffect sEffectLevitate
+waitfor line "sEffectLevitate -> 0" timeout 5
+dbg screenshot scroll-effect-ended-on-top
+player->SetAlteration 100
+player->SetMagicka 100
+player->GetAlteration
+waitfor line "getalteration -> 100" timeout 5
+dbg give spell levitate
+waitfor line "Learnt " timeout 5
+sleep 1
+dbg cast spell levitate
+waitfor line "Selected " timeout 5
+player->GetMagicka
+waitfor line "getmagicka -> 100" timeout 5
+dbg cast now
+sleep 2
+player->GetMagicka
+waitfor line "getmagicka -> 55" timeout 5
+player->GetEffect sEffectLevitate
+waitfor line "sEffectLevitate -> 1" timeout 5
+call quests/main/seg_fly_to 114038 spell-lighthouse-foot
+sleep 30
+player->GetEffect sEffectLevitate
+waitfor line "sEffectLevitate -> 0" timeout 5
+dbg screenshot spell-effect-ended-at-foot
+assert health > 0

@@ -2,10 +2,10 @@
 #% what: Vevrana Aryon on Holamayan's dock asked about the return to Vivec, answered Yes: her boat to Ebonheart is ready (A2_4_MiloGone stays at 50); her window left open for her Travel service
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" local 4675.5 4994.5 99.3 global 160323.5 -35965.5 99.3 ref 295992 object "vevrana aryon"
 #% expect: screen dialogue; journal A2_4_MiloGone = 50; health > 0
@@ -22,7 +22,7 @@ dbg logtofile r32-vevrana
 waitfor alive "vevrana aryon" timeout 30
 assert map vf2419
 assert journal A2_4_MiloGone = 50
-dbg interact ref 295992 auto path
+dbg interact ref 295992 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg screenshot talk-opened

@@ -2,12 +2,12 @@
 #% what: Into Urshilaku, Juno Burial to the wraith of Sul-Senipul, the wraith fought to its death with the player's keys and its body searched for the Bonebiter Bow
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map ri784f882d6d interior base cell "Urshilaku, Juno Burial" local 4351.7 7189.8 12492.6 ref 372238 object "wraith_sul_senipul"
+#% place: map ri784f882d6d interior base cell "Urshilaku, Juno Burial" local 1087.9 1797.4 3123.2 ref 372238 object "wraith_sul_senipul"
 #% expect: item bonebiter_bow_unique = 1; health > 0
 #% budget: 1500
 #% last-pass: unrecorded
@@ -16,23 +16,26 @@
 # Sul-Senipul (WEAP bonebiter_bow_unique) is placed nowhere in the world: the wraith of Sul-Senipul carries it (CREA
 # wraith_sul_senipul, its inventory), and the wraith stands at the end of Urshilaku, Juno Burial (reference 372238),
 # reached in the original through the caverns' door outside (reference 78500, exterior cell -3,16, into Urshilaku,
-# Astral Burial), Karma Burial and Laterus Burial. Stage juno: one leg to the wraith, another map: the teleport
-# fallback, declared (the walk through the four burials is the played way once this rung passes; the burials' undead
-# then fought on the way). Stage wraith: a fight stage (outside the ladder, played): the wraith attacks on sight (Fight
+# Astral Burial), Karma Burial and Laterus Burial. Stage juno, leg 7 of 7: the walk to the wraith over Juno Burial's
+# path grid from its door's arrival (48 of its points, 13846 units of the master); legs 1 to 6, out of the camp, over
+# the map borders to the caverns' door and through Astral, Karma and Laterus Burial with their undead fought on the way,
+# are quests/main/seg_juno_road and the rung's seg_walked_door_leg calls (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since
+# v0.0.75; up to v0.0.74 one teleported leg). Stage wraith: a fight stage (outside the ladder, played): the wraith
+# attacks on sight (Fight
 # 90), so the run waits for the fight, fights everyone who fights the player with dbg fightallhostiles (its
 # swings with the player's keys, the axe of the kit; a limit of 600 s for the wraith's 200 health) until no one does,
 # reads the wraith dead, and searches its body for the bow (dbg npcloot: walked to, opened with the use key, the bow
 # taken in its own window). Taking the bow moves no index: Sul-Matuul's initiation rite asks for it carried. The search
 # is waited for by its last line (at map ...): its first line (the body, how far, the limit) also starts with "dbg
 # npcloot: ", and on v0.0.74 a wait for that prefix ended at once, before the body opened (the run of 2026-12-18).
-echo ladder juno: leg 1 of 1, the wraith of Sul-Senipul in Urshilaku, Juno Burial, reference 372238
+echo ladder juno: leg 7 of 7, the wraith of Sul-Senipul in Urshilaku, Juno Burial, reference 372238
 dbg logtofile r16-juno
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once 2048 600
 waitfor line "killed, " timeout 700
 end
-dbg goto ref 372238 auto path
+dbg goto ref 372238 walk path
 waitfor line "goto: done" timeout 600
 end
 waitfor loaded timeout 300

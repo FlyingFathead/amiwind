@@ -3,9 +3,9 @@
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: waypoint-assisted
+#% kind: full-gameplay
 #% level: A
-#% shortcuts: waypoint
+#% shortcuts: none
 #% start: in-play
 #% place: map ri2b39324e8f interior base cell "Holamayan Monastery" local 1099.4 396.7 -610.1 ref 472806 object "gilvas barelo"
 #% expect: map ri2b39324e8f; journal A2_4_MiloGone = 50; health > 0
@@ -19,10 +19,8 @@
 # written here is the waypoint save prophecies.
 echo ladder prophkept: the journal over a quicksave and its load in Holamayan Monastery, the waypoint save prophecies
 dbg logtofile r31-prophkept
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 dbg screenshot after-load
 assert map ri2b39324e8f

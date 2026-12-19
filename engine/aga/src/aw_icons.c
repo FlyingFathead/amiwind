@@ -201,11 +201,20 @@ static int hud_original_boxes(int y,int boxes) {
     aw_inventory_item_t item;char key[72];int x;
     if((int)vid.width<140 || y<0 || y+HUD_BOX+HUD_BAR>(int)vid.height)return 1;
     if(boxes&AW_HUD_WEAPON){
-        int armed=AW_InventoryEquippedItem(AW_SLOT_RIGHT,&item) && item.category==AW_INV_WEAPON;
+        /* HUD-WEAPON-BOX-FIST-WITH-PICK-75: the right hand's item, a weapon or a lockpick or probe, as the original's
+         * box shows whatever the right hand carries (OpenMW 0.53 mechanicsmanagerimp.cpp 293-312: Slot_CarriedRight;
+         * windowmanagerimp.cpp setSelectedWeapon: the item's icon and its normalized health, a lockpick's or probe's
+         * its uses left of its uses, lockpick.hpp / probe.hpp hasItemHealth); before, a pick or probe showed the fist.
+         * A tool's bar is its copy's (the right slot's condition share: aw_security.c spends a use there) */
+        int got=AW_InventoryEquippedItem(AW_SLOT_RIGHT,&item);
+        int tool=got && (item.flags&AW_INV_TOOL) && (item.tool_kind==AW_TOOL_PICK || item.tool_kind==AW_TOOL_PROBE);
+        int armed=got && (item.category==AW_INV_WEAPON || tool);
         x=85;if(!hud_frame(x,y))return 0;
         if(armed)sprintf(key,"item:%s",item.id);else strcpy(key,"skill:26");
         if(armed || !aw_move_werewolf || !hud_were_hand(x+1,y+1))hud_icon(SLOT_WEAPON,key,x+1,y+1);
-        if(armed)hud_track(SLOT_TRACK_WEAPON,"hud:track:weapon",x+1,y+HUD_BOX+1,item.health>0?AW_InventoryCondition(item.id):1);
+        if(armed)hud_track(SLOT_TRACK_WEAPON,"hud:track:weapon",x+1,y+HUD_BOX+1,
+                           tool?AW_InventorySlotCondition(&aw_state,AW_SLOT_RIGHT):
+                           item.health>0?AW_InventoryCondition(item.id):1);
     }
     if(boxes&AW_HUD_MAGIC){
         x=107;if(!hud_frame(x,y))return 0;

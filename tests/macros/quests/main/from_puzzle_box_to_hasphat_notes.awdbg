@@ -2,29 +2,35 @@
 #% what: From the waypoint save puzzle_box: the box taken back to Hasphat Antabolis, his notes on the Sixth House for Caius, the journal kept over the waypoint save hasphat_notes
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: waypoint
 #% start: save puzzle_box from quests/main/chain_to_puzzle_box
 #% place: map ri273ed45816 interior base cell "Arkngthand, Cells of Hollow Hand" ref 369136 object misc_dwrv_ark_cube00
-#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" ref 67614 object "hasphat antabolis"
+#% place: map ri273ed45816 interior base cell "Arkngthand, Cells of Hollow Hand" local 760.0 776.0 3696.0 ref 369138 object door_dwrv_load00
+#% place: map ri0affe0bf72 interior base cell "Arkngthand, Hall of Centrifuge" local -200.7 974.1 410.0 ref 369589 object door_dwrv_load00
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local -351.2 -357.6 165.0 global -21884.8 -13718.5 660.0 ref 32809 object "hlaalu_loaddoor_ 02"
+#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" local 140.2 128.0 -91.8 ref 67614 object "hasphat antabolis"
 #% expect: journal A1_1_FindSpymaster = 18; journal A1_2_AntabolisInformant = 15; item bk_a1_2_antabolistocosades = 1; health > 0
-#% budget: 2400
+#% budget: 4200
 #% last-pass: v0.0.74-dev5 de107114e 2026-12-15 2026_12_15_v0.0.74-dev5_full-v0.0.74-dev5_de10711
 #% saves: hasphat_notes
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry. It starts from the save puzzle_box that quests/main/chain_to_puzzle_box leaves
 # (the harness loads it first: tests/macros/README.md, "Running one") and plays the next rung of the main quest:
-# seg_from_puzzle_box (stage start, the save's state checked after the load), seg_hasphat_notes (stage back, a road of
-# one leg to Hasphat Antabolis; boxgiven, the box given under favor, journal A1_2_AntabolisInformant 10; notes, his
-# notes on the Sixth House, 15) and seg_kept_notes (stage noteskept, the journal over a quicksave and its load). That
-# quicksave is the waypoint save hasphat_notes, which the next rung starts from. tools/quest_ladder.py has it in QUESTS.
+# seg_from_puzzle_box (stage start, the save's state checked after the load), seg_ark_out and seg_hasphat_notes (stage
+# back, the road to Hasphat Antabolis walked, five legs: out of the cells, out of Arkngthand, the run over the map
+# borders west to the guild's door, the door used, Hasphat; boxgiven, the box given under favor, journal
+# A1_2_AntabolisInformant 10; notes, his notes on the Sixth House, 15) and seg_kept_notes (stage noteskept, the journal
+# over a quicksave and its load). That quicksave is the waypoint save hasphat_notes, which the next rung starts from.
+# tools/quest_ladder.py has it in QUESTS.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_puzzle_box
+call quests/main/seg_ark_out
 call quests/main/seg_hasphat_notes
 call quests/main/seg_kept_notes
 call quests/main/seg_end

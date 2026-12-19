@@ -328,7 +328,9 @@ class DbgConsumeContracts(unittest.TestCase):
         self.assertLess(cmd.index('is not in the inventory; dbg give %s gives it'), cmd.index('r=aw_worldui_use(&it);'))
         self.assertLess(cmd.index('is not consumable'), cmd.index('r=aw_worldui_use(&it);'))
         self.assertIn('(it.alchemy_kind!=AW_ALCHEMY_POTION && it.alchemy_kind!=AW_ALCHEMY_INGREDIENT)', cmd)
-        self.assertIn('dbg consume: OK (kind: full gameplay', cmd)
+        # CONSUME-SHORTCUT-INCONSISTENT-75: the window's Use without the window, as aw_inventory use: the consume
+        # shortcut, never full gameplay (tests/test_barter_buy.py)
+        self.assertIn('dbg consume: OK (kind: the consume shortcut', cmd)
         catalogue = (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8')
         self.assertIn('PLAYTESTING|consume|aw_consume|', catalogue)
 

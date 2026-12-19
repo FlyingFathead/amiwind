@@ -21,6 +21,8 @@ wait 2
 boxes
 # god mode after the census: the New Game reset of dbg aw hors turns it off again (aw_debug.c godmode_reset)
 cmd dbg god on
+# a clip of the four conversations of its own: the runner starts one only after a map load, and this session loads none
+rec l-talk-window-four-kinds
 state map
 cmd dbg npcs talk fargoth
 waitfor screen 10 dialogue
@@ -59,3 +61,4 @@ shot l4-creature-creeper
 key Escape
 wait 2
 state screen
+recstop

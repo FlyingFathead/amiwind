@@ -310,6 +310,28 @@ int main(void){
         assert(AW_FocusThingBesideActor(10,1,0,40)<0);
         printf("named activators: behind a person's body him, before it the activator ok\n");
     }
+    {
+        /* DBG-CONTAINER-AIM-NO-SPOT-59, DBG-CONTAINER-AIM-STALE-ROW-75: the debug container aim's line to the target's
+         * point, with the numbers of the Pelagiad containers run on the v0.0.75-dev2 image (routes__journey_pelagiad_
+         * containers_r1, console lines 513-515 and 554-556: the use test's sight column, map units). The eye stands
+         * AW_AIM_EYE (24) from the point. A lone crate_02 (3831, step 7) stops the trace at its own face, 10.5 before its
+         * centre, where the line enters its own box: before, more than 6 short was "a wall between", so outdoors no side
+         * passed (12 of 14 aims said "no clear line from any side") and the fallback view was used. From that fallback
+         * view beside crate 3830, the line to crate 3832 (3830 to its north, 3831 stacked on it) stops 17.8 before 3832's
+         * centre, 6.2 out, at 3830's face, well before 3832's own box (entered about 13.5 out): the use went to 3830 and
+         * the take landed there. */
+        const float length=AW_AIM_EYE;
+        assert(AW_AimLineClear(length,length,-1));                 /* nothing in the way */
+        assert(AW_AimLineClear(length-5.5f,length,-1));            /* stopped within the slack of the point (as before) */
+        assert(!AW_AimLineClear(length-10.0f,length,-1));          /* no box of its own: a wall 10 before the point */
+        assert(AW_AimLineClear(length-10.5f,length,length-10.5f)); /* 3831 from its own side: its own face */
+        assert(AW_AimLineClear(length-15.0f,length,length-10.5f)); /* stopped 4.5 before its own box: within the slack */
+        assert(!AW_AimLineClear(6.2f,length,13.5f));               /* 3832 behind 3830's face: 3830 is in the way */
+        assert(!AW_AimLineClear(length-17.8f,length,-1));          /* and the rule before said the same */
+        assert(AW_AimLineClear(0,length,0));                       /* the eye inside its own box: the use test judges */
+        assert(!AW_AimLineClear(-1,length,10) && !AW_AimLineClear(10,0,5) && !AW_AimLineClear(10,length,length+1));
+        printf("container aim: a line to the target's own box is clear, one stopped at a neighbour is not ok\n");
+    }
     printf("activate rules ok\n");
     return 0;
 }

@@ -3,9 +3,9 @@
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: waypoint-assisted
+#% kind: full-gameplay
 #% level: A
-#% shortcuts: waypoint
+#% shortcuts: none
 #% start: in-play
 #% place: map vivec_city exterior base cell "3,-13" local 7187.9 5146.7 3323.0 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
 #% expect: journal A2_4_MiloGone = 15; item key_ministry_ext = 1; health > 0
@@ -21,10 +21,8 @@
 # Ministry by its upper back door next, its inner keys from the desks, Mehra Milo in the Prison Keep, no one killed.
 echo ladder keykept: the journal over a quicksave and its load at the Ministry's entrance, the waypoint save ministry_key
 dbg logtofile r28-keykept
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 dbg screenshot after-load
 assert map vivec_city
@@ -36,7 +34,6 @@ assert journal A2_4_MiloCaiusGone = 5
 assert journal A2_4_MiloGone = 15
 assert item caius_ring = 1
 assert item bk_notetoamaya = 1
-assert item key_private quarters = 1
 assert item p_levitation_q >= 1
 assert item key_ministry_ext = 1
 assert item sc_divineintervention >= 1

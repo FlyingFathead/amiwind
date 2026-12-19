@@ -1,0 +1,36 @@
+#% macro 1
+#% what: The start of an entry from the waypoint save kogoruhn_key: in the Vault of Aerode, A2_6_Incarnate 10, the cup, the weepings and the Lower Kogoruhn Key carried, the axe readied, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save kogoruhn_key from quests/main/from_kogoruhn_cup_to_kogoruhn_key
+#% place: map ri601a4458a7 interior base cell "Kogoruhn, Vault of Aerode" local 5045.9 3491.2 13699.2 ref 382401 object "dagoth ulen"
+#% expect: map ri601a4458a7; journal A2_6_Incarnate = 10; item key_kogoruhn_sewer = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 37 (Morrowind.esm). The waypoint save kogoruhn_key was written in the Vault
+# of Aerode after Dagoth Ulen was fought and the Lower Kogoruhn Key taken from his body (rung 36). The silver war axe
+# given at rung 16 (quests/main/seg_bow_kit) is still the weapon carried: it is readied and read, as the halls below
+# hold flame and frost atronachs, which resist normal weapons (their spell immune to normal weapons). The Shadow Shield
+# is not carried yet. The level is read, not asserted.
+echo ladder start: from the waypoint save kogoruhn_key in Kogoruhn's Vault of Aerode
+dbg logtofile r37-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map ri601a4458a7
+assert journal A2_6_Incarnate = 10
+assert item misc_goblet_dagoth = 1
+assert item ingred_corprus_weepings_01 = 1
+assert item key_kogoruhn_sewer = 1
+assert item shadow_shield = 0
+assert health > 0
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

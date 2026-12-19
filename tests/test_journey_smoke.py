@@ -294,7 +294,7 @@ class JourneySmoke(unittest.TestCase):
         self.assertEqual(a[probe + 1], 'cmd aw_intro_status')
         race = a.index('waitfor screen 20 game')
         self.assertLess(race, probe)
-        self.assertEqual([l for l in a[race:probe] if not l.startswith('wait ')], ['waitfor screen 20 game'],
+        self.assertEqual([l for l in a[race:probe] if not l.startswith(('wait ', 'rec '))], ['waitfor screen 20 game'],
                          'the player moves before the guard has walked')
         self.assertGreaterEqual(sum(int(l.split()[1]) for l in a[race + 1:probe] if l.startswith('wait ')), 45)
         ok, lines = js.judge(self.j, self.runs(dock_walk='SOLID'))
@@ -682,11 +682,45 @@ class JourneySmoke(unittest.TestCase):
         self.assertIn('passes now, check the register', lines[1])
         self.assertTrue(lines[-1].endswith('closed now: ENDGAME-CHAMBER-COLLAPSE-63'), lines[-1])
 
+    def test_a_guarded_check_is_judged_only_when_its_guard_holds(self):
+        text = ('step 1 crate\nprobe mid aw_placed container 3450\npick k_mid mid before kinds of item\n'
+                'probe after aw_placed container 3450\npick k_after after before kinds of item\n'
+                'probe aim aw_placed aim\n'
+                'expect when k_mid > 0 or rolled empty: k_after == k_mid-1\n'
+                'expect when k_mid > 0 or rolled empty: has aim overlay Crate E: Open\n')
+        j = js.parse(text)
+        self.assertEqual(j['expects'][0]['when']['reason'], 'rolled empty')
+        self.assertEqual(j['expects'][1]['needle'], 'overlay Crate E: Open')
+        run = lambda m, a: [('08:00:09 smoke RESULT PASS script\n',
+                             'JOURNEY STEP 1\nJOURNEY PROBE mid\nContainer 3450, Crate: %d kinds of item, lock 0\n'
+                             'JOURNEY PROBE after\nContainer 3450, Crate: %d kinds of item, lock 0\n'
+                             'JOURNEY PROBE aim\naw_placed aim: overlay Crate E: Open\n' % (m, a))]
+        ok, lines = js.judge(j, run(3, 2))
+        self.assertTrue(ok, lines)
+        self.assertEqual([l.split()[0] for l in lines[:2]], ['PASS', 'PASS'], lines)
+        self.assertEqual(lines[-1], 'JOURNEY RESULT PASS 2/2 checks, 1 steps')
+        ok, lines = js.judge(j, run(3, 3))
+        self.assertFalse(ok)
+        self.assertIn('read 3, wanted == 2', lines[0])
+        ok, lines = js.judge(j, run(0, 0))
+        self.assertTrue(ok, lines)
+        self.assertTrue(lines[0].startswith('NOT APPLICABLE step 1 (crate): when k_mid > 0 or rolled empty: '), lines)
+        self.assertTrue(lines[0].endswith(': rolled empty (k_mid > 0 read 0, wanted > 0)'), lines)
+        self.assertEqual(lines[-1], 'JOURNEY RESULT PASS 0/0 checks, 1 steps; 2 not applicable (rolled empty)')
+        # a guard with no reading is no pass
+        ok, lines = js.judge(j, [('08:00:09 smoke RESULT PASS script\n', 'JOURNEY STEP 1\n')])
+        self.assertFalse(ok)
+        self.assertIn('its guard k_mid > 0 has no reading', lines[0])
+        self.assertTrue(lines[-1].startswith('JOURNEY RESULT FAIL 2 of 2 checks failed'), lines[-1])
+
     def test_bad_journeys_are_refused(self):
         for text, why in (('pick a b after x\nprobe c x\nexpect c == 1\n', 'before it is defined'),
                           ('probe a x\npick a a after y\nexpect a == 1\n', 'twice'),
                           ('probe a x\npick b a near y\nexpect a == 1\n', 'pick NAME PROBE after|before TEXT'),
                           ('probe a x\nexpect known a == 1\n', 'expect known REGISTER-ID'),
+                          ('probe a x\nexpect when a > 0 a == 1\n', 'expect when NAME OP VALUE or REASON: CHECK'),
+                          ('probe a x\nexpect when a > 0 or empty: when a > 1 or none: a == 1\n', 'one guard'),
+                          ('probe a x\nexpect when b > 0 or empty: a == 1\n', 'before it is defined'),
                           ('probe a x\nexpect alive 12 in nolist\n', 'before it is defined'),
                           ('step 1 x\nexpect nope == 1\n', 'before it is defined'),
                           ('probe a cmd\nprobe a cmd\nexpect a == 1\n', 'twice'),

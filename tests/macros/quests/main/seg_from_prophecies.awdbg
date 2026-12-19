@@ -3,9 +3,9 @@
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: waypoint-assisted
+#% kind: full-gameplay
 #% level: A
-#% shortcuts: waypoint
+#% shortcuts: none
 #% start: save prophecies from quests/main/from_holamayan_to_prophecies
 #% place: map ri2b39324e8f interior base cell "Holamayan Monastery" local 1099.4 396.7 -610.1 ref 472806 object "gilvas barelo"
 #% expect: map ri2b39324e8f; journal A2_4_MiloGone = 50; item bk_thelostprophecy = 1; health > 0
@@ -25,7 +25,7 @@ assert journal A2_4_Milo_hola_go = 1
 assert item bk_thelostprophecy = 1
 assert item bk_thesevencurses = 1
 assert item bk_kagrenac'stools = 1
-assert item gold_001 >= 38
+assert item gold_001 >= 1219
 assert health > 0
 dbg levelup
 waitfor line ", level progress " timeout 10

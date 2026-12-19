@@ -1,0 +1,42 @@
+#% macro 1
+#% what: The journal over a quicksave and its load in the Ashkhan's yurt: every stage so far, the copies from Holamayan carried, A2_6_Incarnate read at 10; the waypoint save kogoruhn_orders
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 47.5 446.3 -191.9 ref 146607 object "sul-matuul"
+#% expect: map ridb50846d67; journal A2_6_Incarnate = 10; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: kogoruhn_orders
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 34, rung 9 of the ladder: the journal and the copies over a quicksave and
+# its load beside Sul-Matuul. The quicksave written here is the waypoint save kogoruhn_orders, from which the road to
+# Kogoruhn and its three tokens starts.
+echo ladder trialkept: the journal over a quicksave and its load in the Ashkhan's yurt, the waypoint save kogoruhn_orders
+dbg logtofile r34-trialkept
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ridb50846d67
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 50
+assert journal A2_4_Milo_hola_go = 1
+assert journal A2_6_Incarnate = 10
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+dbg quest A2_6_Incarnate
+waitfor line "stage 10 now, active" timeout 10
+assert health > 0

@@ -80,7 +80,19 @@ BUBBLE_LENGTH = 1.5
 # own texture and colour, with the effect's own textured hit model (if any) baked into it in its place on the body;
 # the table gives its width (size) and its middle above the feet (radius) for a standard character.
 EGG_EFFECT = 3
-PHASE_ORDER = tuple(p[0] for p in PHASES) + (FAIL, BUBBLE)
+# LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: the effects whose looping look is their own hit model's rings under the feet.
+# OpenMW loops a ContinuousVfx effect's hit model on its target for the effect's whole duration, attached at the
+# actor's root (spellcasting.cpp playEffects, animation.cpp addEffect); Levitate's (e\magic_hit_Levitate.nif) is three
+# additive ring bands at and below the feet (vfx_levitate02.tga 22 to 27.5 units round at -19 to -12, vfx_levitate01
+# 17 to 22.5 at -10 to -4, vfx_levitate 14 to 18 at -3 to +3). Baked into the egg's frame (from 8.5 units below the
+# feet) the lowest band was cut off and 62 % of the middle one kept, a sliver at the egg's foot. For these effects the
+# table's "rg" line carries the bands (rings_look) and the engine draws them flat under the feet for the duration; the
+# egg stays their hit's moment. Every other effect keeps the egg held for its duration.
+RING_LOOKS = frozenset({10})
+RINGS_MAX = 3                    # aw_magic.h AW_MAGIC_RINGS
+RING_PIXELS = 64                 # each band's square, seen from above
+SPR_ORIENTED = 3                 # Quake's sprite type laid in the world by the entity's angles (r_sprite.c)
+PHASE_ORDER =tuple(p[0] for p in PHASES) + (FAIL, BUBBLE)
 SOUND_FIELDS = (('cast', 'CSND'), ('bolt', 'BSND'), ('hit', 'HSND'), ('area', 'ASND'))
 # particles per phase, shared by its emitters (the bolt's: a second of trail): a 68040 budget, not the original's
 CAPS = {'hand': 20, 'cast': 40, 'bolt': 30, 'hit': 40, 'area': 56}
@@ -486,10 +498,90 @@ def fine_path(path, letter='f'):
     return path.replace('/awmx_', '/awm%s_' % letter)
 
 
-def read_sprite(raw, side=SPRITE):
-    """(frames, width, height) of a sprite sprite_bytes / bubble_bytes wrote (SIDE pixels); refuses anything else."""
-    magic, version, kind, radius, width, height, frames, beam, sync = struct.unpack_from('<4siifiiifi', raw)
-    if magic != b'IDSP' or version != 1 or kind != 2 or width != side or height != side or frames < 1:
+def ring_bands(geometry):
+    """The ring bands of a hit model of RING_LOOKS, lowest first, at most RINGS_MAX: one per textured part with
+    triangles, as {'part', 'texture', 'outer', 'inner', 'low', 'high', 'z'} in NIF units (outer and inner: the largest
+    and smallest distance of its points from the model's upright axis; z: the middle of its height)."""
+    import numpy as np
+    bands = []
+    for g in geometry:
+        v = np.asarray(g['verts'], dtype=float)
+        if not g.get('texture') or not len(v) or not len(g['tris']):
+            continue
+        r = np.hypot(v[:, 0], v[:, 1])
+        bands.append({'part': g, 'texture': g['texture'], 'outer': float(r.max()), 'inner': float(r.min()),
+                      'low': float(v[:, 2].min()), 'high': float(v[:, 2].max()),
+                      'z': float((v[:, 2].min() + v[:, 2].max()) / 2)})
+    bands.sort(key=lambda b: b['z'])
+    return bands[:RINGS_MAX]
+
+
+def ring_image(band, textures, grid=RING_PIXELS):
+    """One ring band seen from above (x across, y up the picture) by shell_image, in a square a little wider than the
+    band, so all of it is kept: (colour, strength, side, 0)."""
+    import numpy as np
+    g = band['part']
+    top = dict(g, verts=np.asarray(g['verts'], dtype=float)[:, [0, 2, 1]])
+    return shell_image([top], textures, grid=grid, frame=(2.0 * band['outer'] * 1.04, 0.0))
+
+
+def kept_share(points, frame):
+    """The share of POINTS (N x 3, NIF units) inside the square FRAME (side, centre z) the bubble is baked into, seen
+    from the front: what of a hit model's part the egg's frame keeps."""
+    import numpy as np
+    p = np.asarray(points, dtype=float)
+    side, zc = frame
+    inside = (np.abs(p[:, 0]) <= side / 2) & (np.abs(p[:, 2] - zc) <= side / 2)
+    return float(inside.mean()) if len(p) else 0.0
+
+
+def rings_bytes(images, palette, side=RING_PIXELS):
+    """One oriented Quake sprite (SPR_ORIENTED: the engine lays it flat) of every band image (ring_image), each in
+    len(FADES) frames: band B's fade F is frame B x len(FADES) + F (aw_magic_rules.c AW_MagicRingFrame). Additive
+    textures show by brightness, as the other glows (a dither carries the strength)."""
+    import numpy as np
+    from PIL import Image
+    threshold = np.array([[(BAYER[y % 4][x % 4] + 0.5) / 16 for x in range(side)] for y in range(side)])
+    frames = []
+    for colour, strength, _, _ in images:
+        rgba = np.zeros(strength.shape + (4,))
+        rgba[..., :3] = colour
+        rgba[..., 3] = strength * 255
+        small = np.asarray(Image.fromarray(rgba.astype(np.uint8), 'RGBA').resize((side, side), Image.Resampling.BOX),
+                           dtype=float)
+        w = np.clip(small[..., 3] / 255.0 * 1.4, 0, 1)
+        index = nearest(boosted(small[..., :3]), palette).reshape(side, side)
+        for s in FADES:
+            frames.append(np.where(w * s > threshold, index, 255).astype(np.uint8))
+    out = bytearray(struct.pack('<4siifiiifi', b'IDSP', 1, SPR_ORIENTED, side * 0.7072, side, side, len(frames), 0.0, 0))
+    for frame in frames:
+        out += struct.pack('<5i', 0, -side // 2, side // 2, side, side) + frame.tobytes()
+    return bytes(out)
+
+
+def rings_look(geometry, textures, palette, path):
+    """The looping look of an effect of RING_LOOKS from its hit model: (the sprite's bytes, the table's rings
+    {'sprite': PATH, 'bands': [(size, z), ...]} in map units, a report note), or None when the model has no band.
+    SIZE: the band's square's width; Z: the band's middle above the feet of a standard character."""
+    bands = [(b, ring_image(b, textures)) for b in ring_bands(geometry)]
+    bands = [(b, image) for b, image in bands if image is not None]
+    if not bands:
+        return None
+    data = rings_bytes([image for _, image in bands], palette)
+    read_sprite(data, RING_PIXELS, kind=SPR_ORIENTED)
+    table = {'sprite': path, 'bands': [(round(min(512.0, image[2] * SCALE), 2), round(b['z'] * SCALE, 2))
+                                       for b, image in bands]}
+    note = {'sprite': path, 'bands': [{'texture': b['texture'], 'outer': round(b['outer'], 2),
+                                       'inner': round(b['inner'], 2), 'low': round(b['low'], 2),
+                                       'high': round(b['high'], 2)} for b, _ in bands], 'bytes': len(data)}
+    return data, table, note
+
+
+def read_sprite(raw, side=SPRITE, kind=2):
+    """(frames, width, height) of a sprite sprite_bytes / bubble_bytes (KIND 2, facing the view) or rings_bytes (KIND
+    SPR_ORIENTED) wrote (SIDE pixels); refuses anything else."""
+    magic, version, found, radius, width, height, frames, beam, sync = struct.unpack_from('<4siifiiifi', raw)
+    if magic != b'IDSP' or version != 1 or found != kind or width != side or height != side or frames < 1:
         raise ValueError('Not a magic effect sprite')
     at = 36
     for _ in range(frames):
@@ -533,6 +625,10 @@ def table_text(bolt_speed, effects):
                                                      number(ph['size']), number(ph['radius']), ph['sound'] or '-'))
             for e in ph['emitters']:
                 lines.append(emitter_line(fx['name'], phase, e))
+        rings = fx.get('rings')
+        if rings:
+            lines.append('rg %s %s %d %s' % (fx['name'], rings['sprite'], len(rings['bands']),
+                                             ' '.join(number(x) for band in rings['bands'] for x in band)))
     return '\n'.join(lines) + '\n'
 
 
@@ -565,6 +661,20 @@ def read_table(text):
             ph['emitters'] += 1
             if ph['emitters'] > EMITTERS:
                 raise ValueError('Too many emitters: ' + line)
+        elif tok[0] == 'rg':
+            # LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: rg NAME SPRITE BANDS (SIZE Z) x BANDS (aw_magic_rules.c)
+            if len(tok) < 6 or tok[1] not in effects or 'rings' in effects[tok[1]] or not tok[3].isdigit():
+                raise ValueError('Bad rg line: ' + line)
+            bands = int(tok[3])
+            if not 1 <= bands <= RINGS_MAX or len(tok) != 4 + 2 * bands:
+                raise ValueError('Bad rg line: ' + line)
+            path = tok[2]
+            if path == '-' or len(path) >= 40 or '..' in path or path.startswith('/'):
+                raise ValueError('Bad path: ' + path)
+            values = [float(x) for x in tok[4:]]
+            if any(not 0 < s <= 512 or not -512 <= z <= 512 for s, z in zip(values[0::2], values[1::2])):
+                raise ValueError('Bad rg numbers: ' + line)
+            effects[tok[1]]['rings'] = {'sprite': path, 'bands': list(zip(values[0::2], values[1::2]))}
         else:
             raise ValueError('Unknown line: ' + line)
     if not effects or any('cast' not in fx['phases'] for fx in effects.values() if fx['mgef'] != SOUL_TRAP_MGEF):
@@ -921,6 +1031,23 @@ def prepare(data_files, id1):
                                  'hit_model': phase_models.get('hit'), 'outline': outline}
             except Exception as error:  # noqa: BLE001
                 report['refused'].append({'effect': word, 'phase': BUBBLE, 'error': str(error)})
+        # LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: the effect's own rings, looping under the feet for its duration
+        if index in RING_LOOKS and phase_models.get('hit'):
+            try:
+                geometry = []
+                mesh_parts(assets.read('meshes/' + phase_models['hit'].casefold().replace('\\', '/')), N, geometry)
+                textures = {g['texture']: texture_rgba(effective_texture(g['texture'], g['root_first'],
+                                                                         particle_texture)) for g in geometry}
+                look = rings_look(geometry, textures, palette, 'progs/awmr_%02d.spr' % index)
+                if look is not None:
+                    data_, fx['rings'], note = look
+                    (id1 / 'progs').mkdir(parents=True, exist_ok=True)
+                    (id1 / fx['rings']['sprite']).write_bytes(data_)
+                    report['sprites'][fx['rings']['sprite']] = {'texture': note['bands'][0]['texture'], 'rings': word,
+                                                                'from': phase_models['hit'], 'bytes': len(data_)}
+                    notes['rings'] = note
+            except Exception as error:  # noqa: BLE001
+                report['refused'].append({'effect': word, 'phase': 'rings', 'error': str(error)})
         fail = sound_for(phase_sound(row, FAIL, school)[0])
         if fail:
             fx['phases'][FAIL] = {'length': FAIL_LENGTH, 'sprite': None, 'size': 0, 'radius': 0, 'sound': fail,

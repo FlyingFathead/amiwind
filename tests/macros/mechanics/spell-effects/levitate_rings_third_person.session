@@ -1,0 +1,88 @@
+#% macro 1
+#% what: The Levitate rings seen on the player: a potion of Rising Force drunk in Seyda Neen, stills from behind, beside and in front, then in flight to the lighthouse's top, with a clip
+#% feature: spell-effects
+#% register: none
+#% todo: LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset give-items waypoint consume
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map seyda exterior base cell "-2,-10" region "Bitter Coast Region" global -12390.6 -74374.9 1153.7 ref 268734 object light_logpile10
+#% expect: in-play
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, check (b), the rings. The original draws Levitate on a body with its hit model
+# (Morrowind.esm magic effect 10: hit VFX_LevitateHit, e\magic_hit_Levitate.nif): three additive ring bands under the
+# feet (vfx_levitate02.tga 22.0 to 27.5 units round at 19.3 to 11.8 below the feet, vfx_levitate01.tga 17.2 to 22.5 at
+# 10.4 to 3.9 below, vfx_levitate.tga 14.4 to 17.8 at 2.8 below to 2.6 above), each 64 x 64 pixels, mean colour
+# 155 80 150, scrolled and faded over 2 s; the effect's colour is 198 11 244 and its particle texture
+# vfx_electricblue.tga. OpenMW loops that model for the effect's whole duration (ContinuousVfx). AmiWind draws the same
+# three bands lying flat under his feet for the duration, each at its own height and width (the table's rg line,
+# tools/prepare_magic.py rings_look), and the egg only for the hit's moment; the game's palette has no purple, so
+# the bands show in its nearest colours, a pale grey and white. These stills show it on the player: from behind (dbg
+# setpov 3, third person locked), from beside and in front (dbg setpov 2, the vanity camera circling him, locked), and
+# in flight (third person). Before each still the frame's own count is read (dbg cast: "Rings: 3 band(s) of levitate
+# drawn last frame", with their depth under the feet and their widths), so a still without its rings fails the step;
+# when the effect has run out the line reads "Rings: none drawn last frame". An Exclusive potion (p_levitation_e,
+# Levitate 20 points for 60 s) is given and drunk as the inventory's Use drinks it; the flight is his own (dbg goto
+# ... fly). The view lock is read back by its line and undone at the end.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+batch levringsdrink timeout 120
+dbg hud on
+player->AddItem p_levitation_e 1
+waitfor item p_levitation_e = 1 timeout 10
+aw_inventory use "p_levitation_e"
+waitfor line "DIAGNOSTIC use p_levitation_e: done" timeout 10
+player->GetEffect sEffectLevitate
+waitfor line "sEffectLevitate -> 1" timeout 5
+dbg setpov 3
+waitfor line "POV locked: " timeout 5
+sleep 1
+end
+rec levitate_rings
+batch levringsaround timeout 120
+dbg cast
+waitfor line "Rings: 3 band(s) of levitate drawn last frame" timeout 5
+dbg screenshot rings-behind
+dbg setpov 2
+waitfor line "POV locked: " timeout 5
+sleep 2
+dbg cast
+waitfor line "Rings: 3 band(s) of levitate drawn last frame" timeout 5
+dbg screenshot rings-around-1
+sleep 2
+dbg screenshot rings-around-2
+sleep 2
+dbg screenshot rings-around-3
+sleep 2
+dbg screenshot rings-around-4
+dbg setpov 3
+waitfor line "POV locked: " timeout 5
+end
+batch levringsflight timeout 420
+dbg levitate status
+waitfor line "dbg levitate: off" timeout 5
+dbg goto ref 268734 fly
+waitfor line "goto: fly: route " timeout 30
+dbg cast
+waitfor line "Rings: 3 band(s) of levitate drawn last frame" timeout 5
+dbg screenshot rings-flight-rising
+waitfor line "goto: done: reached" timeout 330
+dbg cast
+waitfor line "Rings: 3 band(s) of levitate drawn last frame" timeout 5
+dbg screenshot rings-flight-arrived
+sleep 40
+player->GetEffect sEffectLevitate
+waitfor line "sEffectLevitate -> 0" timeout 5
+dbg cast
+waitfor line "Rings: none drawn last frame" timeout 5
+dbg screenshot rings-gone
+dbg setpov off
+assert health > 0
+end
+shot levitate_rings
+recstop

@@ -144,6 +144,11 @@ int AW_CrimeCanCommitAgainst(int npc,int aggressive,int engaged,int pursuing,int
 int AW_CrimeIsMurder(int npc,int by_player,int can_commit,int crime_id){
     return npc && by_player && (can_commit || crime_id!=-1);
 }
+int AW_CrimeOwnerHolds(int faction,int rank,long global_value,int player_rank){
+    if(global_value)return 0;                      /* getGlobalInt(global) non-zero: neither owner holds it */
+    if(!faction)return 1;
+    return player_rank<0 || player_rank<rank;      /* found == end || found->second < getFactionRank() */
+}
 int AW_CrimeJailDays(const aw_crime_settings_t *s,int bounty){
     int mod=(int)s->iDaysinPrisonMod,days=mod>0?bounty/mod:1;
     return days<1?1:days;

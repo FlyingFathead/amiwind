@@ -306,5 +306,57 @@ class EngineWiring(unittest.TestCase):
         self.assertIn('| `dbg ver` | `dbg version` |', page)
 
 
+class CompleteGameRestart(unittest.TestCase):
+    """dbg completegamerestart [skipintro] (OPENING-PLAYED-FROM-RESTART-75): the running game ends as dbg restartgame
+    ends it, then New Game's own path: the intro video (none with skipintro), AW_IntroBegin with every New Game reset,
+    the prison ship; one fixed last line once the ship's opening has started. Fails on an engine without the command."""
+
+    def body(self, text, head):
+        start = text.index(head)
+        return text[start:text.index('\n}\n', start)]
+
+    def test_registered_with_catalogue_row_and_console_page(self):
+        loadfail = code('aw_loadfail.c')
+        self.assertIn('Cmd_AddCommand("aw_complete_game_restart",complete_restart_command);', loadfail)
+        catalogue = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
+        self.assertIn('PLAYTESTING|completegamerestart|aw_complete_game_restart|[skipintro] ', catalogue)
+        page = (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8')
+        self.assertIn('| `dbg completegamerestart` |', page)
+
+    def test_the_game_ends_as_restartgame_ends_it_then_new_game(self):
+        body = self.body(code('aw_loadfail.c'), 'static void complete_restart_command(void)')
+        # refused before anything is touched where the disk has no ship opening
+        self.assertLess(body.index('AW_IntroOpeningMissing()'), body.index('game_reset(0);'))
+        order = ['AW_MsgBoxClear();', 'game_reset(0);', 'CL_Disconnect();', 'Host_ShutdownServer(false);',
+                 'S_StopAllSounds(true);', 'Host_ClearMemory();', 'AW_IntroCompleteRestart(skip);']
+        at = [body.index(part) for part in order]
+        self.assertEqual(at, sorted(at), 'the restart steps run in this order: %s' % order)
+        self.assertNotIn('AW_MovieRestartLogo', body)   # no logo and no main menu: the new game follows at once
+        self.assertIn('"skipintro"', body)
+
+    def test_new_game_path_with_or_without_the_intro(self):
+        intro = code('aw_intro.c')
+        body = self.body(intro, 'void AW_IntroCompleteRestart(int skip_intro)')
+        self.assertIn('AW_MovieCancel();', body)                      # a logo or a debug video ends first
+        skip = body[body.index('if(skip_intro)'):body.index('complete_restart=2;')]
+        self.assertIn('AW_IntroBegin();', skip)
+        self.assertNotIn('AW_MovieStart', skip)
+        self.assertIn('if(!AW_MovieStart()){complete_restart=3;AW_IntroBegin();}', body)
+        # AW_IntroBegin makes every New Game reset; the intro movie's end runs AW_IntroBegin
+        self.assertIn('if(aw_game_reset)aw_game_reset(1);', self.body(intro, 'void AW_IntroBegin(void)'))
+        self.assertIn('else AW_IntroBegin();', self.body(code('aw_movie.c'), 'static void finish(const char *why)'))
+        # a menu New Game is no complete restart
+        self.assertIn('complete_restart=0;', self.body(intro, 'static void new_game(void)'))
+
+    def test_the_fixed_last_line_once_the_ship_has_started(self):
+        intro = code('aw_intro.c')
+        self.assertIn('Con_Printf("dbg completegamerestart: new game started (%s)\\n",how[k]);', intro)
+        self.assertIn('"intro skipped","intro played"', intro)
+        spawn = self.body(intro, 'void AW_IntroSpawn(void)')
+        self.assertLess(spawn.index('Ship intro started'), spawn.index('complete_restart_end(NULL);'))
+        # a failed ship start says so in the same line's place
+        self.assertEqual(spawn.count('complete_restart_end("'), 3)
+
+
 if __name__ == '__main__':
     unittest.main()

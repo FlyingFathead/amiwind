@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: none
 #% start: in-play
-#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 488.0 -1675.8 -727.3 ref 67617 object "sharn gra-muzgob"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 122.0 -419.0 -181.8 ref 67617 object "sharn gra-muzgob"
 #% expect: loaded; map bmmages; journal A1_4_MuzgobInformant = 20; item bk_a1_4_sharnsnotes = 1
 #% budget: 400
 #% last-pass: unrecorded

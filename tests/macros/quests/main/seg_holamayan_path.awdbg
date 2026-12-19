@@ -1,33 +1,37 @@
 #% macro 1
-#% what: From Holamayan's dock up to the head of the path at the monastery's portal (its door behind the shield), the teleport fallback declared: the island has no path grid
+#% what: From Holamayan's dock up to the head of the path below the shield, run: along the water to the west shore, up the slope over the map border, on to the plateau, never a teleport
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" local 3457.8 2469.7 2077.2 global 159105.8 -30298.3 2077.2 ref 185886 object ex_velothi_loaddoor_01
+#% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" global 156686.2 -35029.4 26.7 ref 185922 object flora_saltrice_01
+#% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" global 158038.4 -31560.9 1717.8 ref 288336 object flora_stoneflower_01
+#% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" global 158952.6 -31630.3 2077.7 ref 185901 object flora_kreshweed_01
 #% expect: map vf2420; health > 0
-#% budget: 900
+#% budget: 5700
 #% last-pass: unrecorded
 #% end
-# DBG-PLAYTHROUGH-73, the main quest's rung 30 (Morrowind.esm). Stage path: one leg from the dock (cell 19,-5) to the
-# portal's door (reference 185886, ex_velothi_loaddoor_01, cell 19,-4 'Holamayan', about 1900 units up), behind its
-# shield (ex_holamayan_cover_01, reference 185885, script HolamayanCover). Neither island cell has a path grid, and the
-# straight line climbs slopes of 50 to 61 degrees over a ridge, so dbg goto's auto way takes the teleport fallback,
-# declared (the stone pathway Vevrana Aryon names is the player's way up). The door's place is past the dock frame's
-# core: the arrival is in the next frame, vf2420.
-echo ladder path: leg 1 of 1, the head of the path at Holamayan's portal, reference 185886
-dbg logtofile r30-path
-until line "goto: done: reached" tries 4
-if hostile
-dbg fightallhostiles once
-waitfor line "killed, " timeout 300
-end
-dbg goto ref 185886 auto path
-waitfor line "goto: done" timeout 600
-end
-waitfor loaded timeout 300
+# DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's rung 30 (Morrowind.esm). Stage path: three
+# legs by the run key (quests/main/seg_logged_run_leg: dbg goto ... run path, over the map borders by the game's own
+# handoff, never a teleport), from Vevrana Aryon on the dock (cell 19,-5) up to the head of the path below the portal's
+# shield (ex_holamayan_cover_01, reference 185885, cell 19,-4 'Holamayan'). Neither island cell has a path grid, so
+# each leg is walked straight toward its mark. The straight line from the dock to the portal climbs slopes of 50 to 63
+# degrees (the land's heights, Morrowind.esm LAND), steeper than a player walks; the way the legs take, read from the
+# same heights and the placed rocks' models: (1) along the water west to the saltrice on the island's west shore
+# (reference 185922, flora_saltrice_01, swum the whole way, nothing in the way but the dock's own boats); (2) up the
+# west slope by the coastal stones (the stone pathway Vevrana Aryon names) to the stoneflower (reference 288336), the
+# steepest stretch about 40 degrees, over the map border into cell 19,-4 (map vf2420) on the way; (3) on to the
+# kreshweed (reference 185901) at the plateau's edge, under 21 degrees, about 600 units short of the shield, where the
+# player waits or rests until dawn (quests/main/seg_twilight_rest). The marks are flora, the only references a goto
+# targets on that slope (the rocks and standing stones are statics). Up to v0.0.74 the stage was one leg of dbg goto's
+# auto way to the portal's door, the teleport fallback declared (its need: the walk across map borders). A leg the run
+# cannot finish ends by name and is tried again (its until), never teleported. The potion of Levitation the player
+# still carries from rung 28 (p_levitation_q) is not drunk here: the slope is run.
+call quests/main/seg_logged_run_leg path 1 3 185922 "the saltrice on the island's west shore, along the water from the dock, reference 185922" r30-path-shore
+call quests/main/seg_logged_run_leg path 2 3 288336 "the stoneflower up the west slope by the coastal stones, over the map border into cell 19,-4, reference 288336" r30-path-slope
+call quests/main/seg_logged_run_leg path 3 3 185901 "the kreshweed at the plateau's edge below the portal's shield, the head of the path, reference 185901" r30-path-head
 dbg screenshot portal-shut
-assert health > 0
+assert map vf2420

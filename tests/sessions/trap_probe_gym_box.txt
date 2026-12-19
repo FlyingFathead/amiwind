@@ -1,0 +1,437 @@
+# One mechanic seen in play: a probe disarms a trap (SEEN-IN-PLAY-SWEEP-73, DOOR-TRAPS-NOT-SPRUNG-55;
+# engine/aga/src/aw_security.c probe, docs/STATS_GYM.md "The Security room"). A FULL image, FS-UAE at 32 MB Fast,
+# started with --map seyda, in the session-script language of tools/journey_smoke.py. The place is the stats gym's
+# Security box, the gym's own object (reference 16776960, above every reference of the masters; nothing about it is
+# saved), set by hand to no lock and the gym's own shock trap (dbg gym box 0 trap_shock00, a declared gym-workout
+# shortcut: the box as a workout sets it, but no workout runs, so every try is the player's own). The way there is the
+# gym's entry (dbg gym, a declared teleport); the map puts the player at the station (local -36 0 17, the box straight
+# ahead), and he turns to the box's near face (local -13 0 9, the point the station's own turn aims at, aw_gym.c
+# station). Why the gym: the trap journey at the urn of Lord Brinne (tests/sessions/journey_probe_trap_tomb.txt) stopped
+# six times on the way to the urn in the v0.0.75-dev2 runs (a ghost and a skeleton that attack on sight; the path-grid
+# walk stopped by a shut door and by the skeleton standing in the doorway), never at the trap; a probe on a trap is one
+# rule for every trapped container (OpenMW 0.53 mwmechanics/security.cpp probeTrap), and the gym's driven workout already
+# passed it (gym/security_probe in gym/tour_security: 100 tries, 4 disarmed); here it is the player's own strike key,
+# recorded. The use key that sets a trap off stays the tomb journey's check.
+# The probe is the plainest one (probe_apprentice_01, quality 0.5, 25 uses), given and equipped by the console
+# (declared), the hands raised by the player's own key (dbg ready weapon), every try the player's own strike key
+# (+attack) with the inspect overlay off (with it on, the attack key pins what is aimed). Security is set to 30 (a
+# declared set-stats shortcut): at the start character's own 5 a probe's chance is (5 + 0.2 x 30 Agility + 0.1 x 40
+# Luck) x 0.5 x the fatigue term 1.25 = 9.4 in 100 a try (4 in 100 in the gym tour's workout), so the probes could run
+# out before a disarm; at 30 it is 25 in 100 (read off dbg door security in the run of 8be932edf). The check is the
+# probe's way to a disarm, not its odds: four probes (100 uses) for 60 strikes.
+# The fight stays on (read back: "Combat on"): the strike key's work with a pick or a probe runs in the combat code's
+# frame (aw_combat.c AW_CombatPhysics; with the fight off no try is made, DBG-COMBAT-OFF-STOPS-PICK-PROBE-75, the run of
+# 8be932edf); the gym holds nobody to fight.
+# The checks read the game's state: dbg door security (the focus, its lock and trap, the tool in the right hand with its
+# uses and chance, the counts of probes, disarms and trap sounds), the health, and the use key on the box afterwards: a
+# box whose trap is gone opens (its debug token, a gym copy of a Dwemer coin, taken; no window) and nothing goes off.
+part A
+emu deterministic=1
+wait 8
+cmd developer 1
+cmd dbg all on
+cmd dbg headlamp off
+mark
+cmd aw_debug_hors 0
+saw 30 Created Hors
+wait 20
+waitfor screen 60 game
+cmd aw_camera first
+cmd aw_camera vanity off
+cmd dbg hud on
+wait 2
+
+step 1 the gym: entered with dbg gym (declared teleport); the fight on; the box set by hand to no lock and the shock trap (declared); Security 30 (declared); four of the plainest probes given
+rec a-step1-gym
+mark
+cmd dbg gym
+waitfor map 120 gym
+saw 120 Gym: in the stats gym
+wait 5
+cmd dbg all on
+cmd dbg headlamp off
+cmd dbg hud on
+probe g_arrival dbg pos
+probe c_on dbg combat
+expect has c_on Combat on
+mark
+cmd dbg gym box 0 trap_shock00
+saw 10 Gym: the box: lock 0, trap trap_shock00.
+cmd player->setsecurity 30
+wait 1
+probe sec_set player->getsecurity
+expect sec_set == 30
+probe probes_before player->getitemcount probe_apprentice_01
+cmd aw_inventory give probe_apprentice_01 4
+wait 2
+probe probes_given player->getitemcount probe_apprentice_01
+expect probes_given == probes_before+4
+probe g_health0 player->gethealth
+shot g01-gym-arrival
+recstop
+
+step 2 the box: from the station the player turns to it; its focus names the box and its trap; nothing in the right hand
+rec a-step2-box
+walkto -36 0 20
+wait 2
+face -13 0 9
+aimed 16776960 5
+probe b_pos dbg pos
+probe b_sec dbg door security
+expect has b_sec container 16776960
+expect has b_sec trapped: trap_shock00
+expect has b_sec no lockpick or probe in the right hand
+pick b_sounds0 b_sec before trap sounds
+shot g02-box-trapped
+recstop
+
+step 3 the probe in the right hand: the player's own strike key on the box until its trap is disarmed; the health unchanged
+rec a-step3-probe
+mark
+cmd aw_inventory equip probe_apprentice_01
+saw 10 inventory equip: probe_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+probe p_sec0 dbg door security
+expect has p_sec0 (probe)
+expect has p_sec0 trapped: trap_shock00
+pick p_chance0 p_sec0 after ; chance
+pick p_probes0 p_sec0 before probes (
+pick p_disarmed0 p_sec0 after probes (
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+shot g03-first-probe
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+probe p_sec6 dbg door security
+mark
+cmd aw_inventory equip probe_apprentice_01
+saw 10 inventory equip: probe_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+mark
+cmd aw_inventory equip probe_apprentice_01
+saw 10 inventory equip: probe_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+mark
+cmd aw_inventory equip probe_apprentice_01
+saw 10 inventory equip: probe_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+mark
+cmd aw_inventory equip probe_apprentice_01
+saw 10 inventory equip: probe_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+mark
+cmd aw_inventory equip probe_apprentice_01
+saw 10 inventory equip: probe_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+mark
+cmd aw_inventory equip probe_apprentice_01
+saw 10 inventory equip: probe_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+mark
+cmd aw_inventory equip probe_apprentice_01
+saw 10 inventory equip: probe_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+mark
+cmd aw_inventory equip probe_apprentice_01
+saw 10 inventory equip: probe_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+mark
+cmd aw_inventory equip probe_apprentice_01
+saw 10 inventory equip: probe_apprentice_01
+mark
+cmd dbg ready weapon
+saw 30 weapon: OK
+cmd dbg hud off
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+probe p_sec60 dbg door security
+expect lacks p_sec60 trapped:
+pick p_probes60 p_sec60 before probes (
+pick p_disarmed60 p_sec60 after probes (
+expect p_probes60 > p_probes0
+expect p_disarmed60 == p_disarmed0+1
+pick p_sounds60 p_sec60 before trap sounds
+expect p_sounds60 == b_sounds0
+probe g_health1 player->gethealth
+expect g_health1 == g_health0
+cmd dbg hud on
+shot g04-trap-disarmed
+recstop
+
+step 4 the box, its trap gone, opens to the use key: its token taken; nothing goes off; the health unchanged
+rec a-step4-open
+probe t_before player->getitemcount aw_gym_misc_dwrv_coin00
+key e
+wait 3
+probe o_screen state screen
+expect o_screen == game
+probe o_sec dbg door security
+pick o_sounds o_sec before trap sounds
+expect o_sounds == b_sounds0
+probe g_health2 player->gethealth
+expect g_health2 == g_health0
+probe t_after player->getitemcount aw_gym_misc_dwrv_coin00
+expect t_after == t_before+1
+shot g05-box-opened
+recstop

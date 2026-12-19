@@ -1,14 +1,14 @@
 #% macro 1
-#% what: A declared debug intervention before the tomb walk: six Restore Health potions and a silver war axe given, the axe equipped and readied (the ancestor ghost resists normal weapons)
+#% what: Before the tomb: the silver war axe bought in Pelagiad put on with the inventory window's own keys and readied (the ancestor ghost resists normal weapons)
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73
-#% kind: debug-intervention
+#% todo: DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
 #% level: A
-#% shortcuts: give-items, console-equip
+#% shortcuts: none
 #% start: in-play
-#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 488.0 -1675.8 -727.3 ref 67617 object "sharn gra-muzgob"
-#% expect: item p_restore_health_s >= 6; item "silver war axe" = 1; item fireblade = 1; health > 0
+#% place: map ri17582fcd43 interior base cell "Pelagiad, Mebestien Ence: Trader" local 129.5 -82.9 191.2 ref 368078 object "mebestian ence"
+#% expect: item "silver war axe" = 1; item fireblade = 1; health > 0
 #% budget: 120
 #% last-pass: unrecorded
 #% end
@@ -16,9 +16,7 @@
 # undead (Morrowind.esm, its CELL references: two skeleton archers, an ancestor ghost, two bonewalkers, three
 # skeletons) against Hors at level 1 with 55 health: on v0.0.74-dev5 the walk was attacked by the ancestor ghost and
 # the skeleton archer 441380, dbg autoheal drank the two potions carried (health 14 of 55, then 16) and the player died
-# at the first hinged door. Six Restore Health potions are given here (give-items), declared: what the walk tests is
-# the tomb walked and its undead fought, not the barter. The full-gameplay replacement: the potions bought in Balmora
-# with the gold carried, once a barter has a console word.
+# at the first hinged door. Up to v0.0.74 six Restore Health potions were given here (give-items), declared.
 # The second run (v0.0.74-dev5, r3) fought the ancestor ghost (reference 441377) with the iron battle axe that
 # quests/main/chain_to_puzzle_box equipped: every hit printed "your weapon has no effect on this target (it resists
 # normal weapons)", 120 swings dealt 0 health in 300 s, the ten potions were drunk and the player died at local
@@ -38,18 +36,23 @@
 # weight (30, 9.5 fatigue a swing) emptied the fatigue. NOT CHECKED: Hors's birthsign (the numbers above give the -10
 # the run printed).
 # So the weapon here is an axe the ghost does not resist: a silver war axe (WEAP silver war axe: a one-handed axe,
-# flags 1, chop 1-20, weight 19.2, 6.8 fatigue a swing), given (give-items) and equipped by the console (console-equip),
-# both declared; Fireblade stays carried. Two full chops take the ghost's 23 health. The full-gameplay replacement:
-# the axe bought with the gold carried and equipped by the inventory's Equip, once a barter has a console word.
-# tools/quest_ladder.py reads the stage as a debug intervention, outside the ladder.
-echo ladder tombkit: six Restore Health potions and a silver war axe given (give-items), the axe equipped (console-equip) and readied
-player->additem p_restore_health_s 6
-waitfor item p_restore_health_s >= 6 timeout 10
-player->additem "silver war axe" 1
-waitfor item "silver war axe" = 1 timeout 10
+# flags 1, chop 1-20, weight 19.2, 6.8 fatigue a swing; up to v0.0.74 given, give-items, and equipped by the console,
+# console-equip); Fireblade stays carried. Two full chops take the ghost's 23 health.
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): nothing is given here any more. The silver war axe is bought
+# before this stage on Mebestian Ence's Barter page in Pelagiad, on the road to the tomb (stage axebuy,
+# quests/main/seg_buy_silver_axe), and the Restore Health potions are the ones rung 2 bought in the Balmora Guild of
+# Mages (seg_buy_mages_heal, one Standard), if the fights since have left it: the gold carried (287) pays for
+# the two axes and that potion with a margin, not for the six this kit gave up to v0.0.74 (tools/quest_ladder.py, the
+# purchases of rungs 2 and 7). The axe is put on with the inventory window's own keys (dbg inventory equip: the
+# window opened by its key, the All tab, the axe's row, the use key, Esc; DBG-WINDOW-KEYS-75, since v0.0.75, the
+# console's equip, console-equip, up to then), and dbg ready weapon readies it with the player's own key.
+# tools/quest_ladder.py reads the stage as a use stage (how equip), played, outside the ladder.
+echo ladder tombkit: the silver war axe bought put on with the inventory window's own keys and readied
+dbg logtofile r7-tombkit
+assert item "silver war axe" >= 1
 assert item fireblade = 1
-player->equip "silver war axe"
-sleep 1
+dbg inventory equip "silver war axe"
+waitfor line "inventory: equip: done: 1 silver war axe " timeout 10
 dbg ready weapon
 waitfor line "(silver war axe)" timeout 30
 assert health > 0

@@ -7,6 +7,7 @@
 #include "aw_textdef.h"
 #include "aw_levelup.h"
 #include "aw_iteminfo.h"
+#include "aw_menudelay.h"     /* TOOLKIT-LIVE-TEST-VIEW-73: dbg reader take and close wait dbg watchpace's reading pause */
 int AW_PlayerInCombat(void);   /* aw_combat.c: a hostile fighter fights the player */
 static char text[8192],title[96];
 static unsigned short pages[512];
@@ -213,24 +214,11 @@ static int take_allowed(void){return !aw_inventory_allowed || aw_inventory_allow
  * the use key opened (a quest note read where it lies) held the scripted run: no save while it is open (aw_save.c).
  * take is the reader's own Take (E, or Steal on an owned book; the generic reader's Enter button), close its Close
  * (Esc); each refuses what the reader itself refuses and prints one line a script waits for. */
-static void reader_command(void)
+/* dbg reader take (TAKE 1) or close (0) on the open book or scroll, its done or FAILED line */
+static void reader_act(int take)
 {
-    char *word=Cmd_Argc()>1?Cmd_Argv(1):"status";
     unsigned reference=book_reference;int owned=book_owned,where_it_lies=action==BOOK_ACTION;
-    if(!Q_strcasecmp(word,"status")){
-        if(!active){Con_Printf("reader: closed\n");return;}
-        Con_Printf("reader: open: \"%s\" (%s, reference %lu), page %ld of %ld; %s\n",title,book_id,
-                   (unsigned long)reference,(long)page+1,(long)page_count,
-                   where_it_lies?(!take_allowed()?"Close only (no Take before the Inventory window)":owned?"Steal or Close":
-                           "Take or Close"):action==1?"Take or Close":action==2?"Duties or Close":
-                   action==3?"Accept or Close":"Close only");
-        return;
-    }
-    if(Q_strcasecmp(word,"take") && Q_strcasecmp(word,"close")){
-        Con_Printf("reader: usage: dbg reader [status / take / close]\n");return;
-    }
-    if(!active){Con_Printf("reader: %s: FAILED: no book or scroll is open\n",word);return;}
-    if(!Q_strcasecmp(word,"close")){
+    if(!take){
         if(where_it_lies)close_reader(0);
         else{active=0;book_free();IN_AWClearButtons();}
         Con_Printf("reader: close: done: \"%s\" (%s)\n",title,book_id);
@@ -248,9 +236,61 @@ static void reader_command(void)
     result=action;active=0;book_free();IN_AWClearButtons();
     Con_Printf("reader: take: done: \"%s\" (%s) %s\n",title,book_id,action==1?"Take":action==2?"Duties":"Accept");
 }
+/* TOOLKIT-LIVE-TEST-VIEW-73: with dbg watchpace on, a take or close waits the page's reading pause in dbg menudelay's
+ * queue (AW_ScriptRead) and runs then: 2 a take waits, 1 a close, 0 none */
+static int reader_pending;
+static void reader_read(int tag)
+{
+    int take=reader_pending==2;
+    (void)tag;
+    if(!reader_pending)return;
+    reader_pending=0;
+    if(!active){Con_Printf("reader: %s: FAILED: the book or scroll was closed during its reading pause\n",take?"take":"close");return;}
+    reader_act(take);
+}
+static void reader_command(void)
+{
+    char *word=Cmd_Argc()>1?Cmd_Argv(1):"status";
+    unsigned reference=book_reference;int owned=book_owned,where_it_lies=action==BOOK_ACTION,take,r;
+    if(!Q_strcasecmp(word,"status")){
+        if(!active){Con_Printf("reader: closed\n");return;}
+        Con_Printf("reader: open: \"%s\" (%s, reference %lu), page %ld of %ld; %s\n",title,book_id,
+                   (unsigned long)reference,(long)page+1,(long)page_count,
+                   where_it_lies?(!take_allowed()?"Close only (no Take before the Inventory window)":owned?"Steal or Close":
+                           "Take or Close"):action==1?"Take or Close":action==2?"Duties or Close":
+                   action==3?"Accept or Close":"Close only");
+        return;
+    }
+    if(Q_strcasecmp(word,"take") && Q_strcasecmp(word,"close")){
+        Con_Printf("reader: usage: dbg reader [status / take / close]\n");return;
+    }
+    if(!active){Con_Printf("reader: %s: FAILED: no book or scroll is open\n",word);return;}
+    take=Q_strcasecmp(word,"close")!=0;
+    r=AW_ScriptRead(AW_SI_READER);   /* 1 at once: dbg watchpace off (the default) or the page read */
+    if(r<0){Con_Printf("reader: %s: FAILED: the scripted input queue is full\n",word);return;}
+    if(!r){
+        reader_pending=take?2:1;AW_ScriptOnDone(AW_SI_READER,reader_read);
+        Con_Printf("reader: %s: waits for the page's reading pause (dbg watchpace)\n",word);
+        return;
+    }
+    reader_act(take);
+}
 void AW_ReaderInit(void);
 void AW_ReaderInit(void){Cmd_AddCommand("aw_reader",reader_command);}
 int AW_ReaderActive(void){return active;}
+/* TOOLKIT-LIVE-TEST-VIEW-73, dbg watchpace (aw_watchpace.c): the page shown now, its text into *OUT and its length
+ * returned; -1 and "" while none is open */
+int AW_ReaderPageText(const char **out);
+int AW_ReaderPageText(const char **out)
+{
+    const char *p,*end;
+    *out="";
+    if(!active || page<0 || page>=page_count)return -1;
+    p=body_text()+pages[page];
+    end=page+1<page_count?body_text()+pages[page+1]:p+strlen(p);
+    *out=p;
+    return (int)(end-p);
+}
 int AW_ReaderResult(void){int r=result;result=0;return r;}
 void AW_ReaderMouse(int dx,int dy)
 {
@@ -265,7 +305,9 @@ int AW_ReaderKey(int key)
     if(!active || key_dest!=key_game)return 0;
     if(action==BOOK_ACTION){
         /* a placed book: arrows and page keys turn pages, E (or Enter) takes it, Esc closes; the mouse clicks the
-         * buttons (BOOK_BUTTON_Y) or the page arrows at either side */
+         * buttons (BOOK_BUTTON_Y) or the page arrows at either side. PROMPT-KEYS-BOUND-75: the key bound to the use
+         * command takes it too (the button names that key) */
+        if(key!=K_MOUSE1 && AW_TextKeyIs(key,"+aw_use"))key='e';
         if(key==K_MOUSE1){
             if(mouse_y<BOOK_BUTTON_Y)key=mouse_x<160?K_LEFTARROW:K_RIGHTARROW;
             else if(mouse_x>=BOOK_TAKE_X && mouse_x<BOOK_TAKE_X+BOOK_BUTTON_W)key='e';
@@ -318,7 +360,9 @@ void AW_ReaderDraw(void)
         AW_UIBookBegin();AW_UITextBox(10,152,300,16,line,ink);AW_UIBookEnd();
         if(take_allowed()){     /* PRISON-SHIP-ITEMS-TAKEABLE-65: no Take before the Inventory window is allowed */
             AW_UIBox(BOOK_TAKE_X,BOOK_BUTTON_Y,BOOK_BUTTON_W,BOOK_BUTTON_H);
-            Q_snprintf(line,sizeof(line),"E: %s",book_owned?"Steal":book_take);
+            /* PROMPT-KEYS-BOUND-75: the key bound to the use command (it takes here too), never a fixed E */
+            if(!AW_TextUsePrompt(book_owned?"Steal":book_take,line,sizeof(line)))
+                Q_snprintf(line,sizeof(line),"%s",book_owned?"Steal":book_take);
             AW_UITextBox(BOOK_TAKE_X,BOOK_BUTTON_Y,BOOK_BUTTON_W,BOOK_BUTTON_H,line,
                          book_owned?AW_UIColor(220,40,40):AW_UIColor(255,255,255));
         }

@@ -16,6 +16,7 @@
 #include "aw_inventory.h"
 #include "aw_actors.h"
 #include "aw_character.h"
+#include "aw_textdef.h"
 #include "chim/chim_actor_table.h"
 
 static int lists_valid(const unsigned char *s,unsigned long bytes,unsigned items){
@@ -37,7 +38,7 @@ static edict_t *corpse_target(unsigned *reference){
 static int corpse_prompt(char *line,int size,const char **name){
     unsigned reference;edict_t *e=corpse_target(&reference);
     if(!e || !line || size<2)return 0;
-    Q_strcpy_bounded(line,"E: Search",(size_t)size);
+    if(!AW_TextUsePrompt("Search",line,size))return 0;   /* PROMPT-KEYS-BOUND-75: the bound use key first */
     if(name)*name=e->v.netname?pr_strings+e->v.netname:"";
     return 1;
 }

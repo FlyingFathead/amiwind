@@ -2176,6 +2176,41 @@ def validate_history(b, where):
     return []
 
 
+# THE PROOF IN PLAY OF A "CONFIRMED IN PLAY" STEP (PROOF-LEVELS-AUTO-TRIES-75, 18 December 2026): the claims of the macro
+# library's claims list (tests/macros/claims.json) that name an entry in their register field carry a proof level computed
+# from the tries ledger and the review and approval records (tools/macro_library.py: 0 not seen in play, 1 seen in play by
+# an automated run, 2 confirmed by a reviewer, 3 approved by the maintainer). `step --stage "confirmed in play"` is refused
+# while such a claim is at level 0 (the lowest of them counts); an entry no claim names is confirmed as before, with a note
+# that no proof level backs the step. The other confirmed stages (by the maintainer, a tester, a build, a test) are
+# unchanged.
+PROOF_STAGE = 'confirmed in play'
+PROOF_LEVEL_NAMES = ('not seen in play', 'seen in play by an automated run', 'confirmed by a reviewer',
+                     'approved by the maintainer')
+
+
+def play_proof(bug_id, lib=None):
+    """(refusal or None, note or None) of a "confirmed in play" step on BUG_ID: refused when a claim of the claims list
+    names BUG_ID and the lowest proof level of those claims is 0; with no claim naming it, no refusal and a note; LIB: a
+    tools/macro_library.py Library (the tree's when None)."""
+    import macro_library as ml
+    lib = ml.Library(ROOT) if lib is None else lib
+    claims = [c for c in (lib.claims() or {}).get('claims') or []
+              if isinstance(c, dict) and isinstance(c.get('id'), str) and bug_id in (c.get('register') or [])]
+    if not claims:
+        return None, ('note: no claim of tests/macros/claims.json names %s, so no proof level backs this step (a claim '
+                      'with its entry and a played PASS gives it one)' % bug_id)
+    levels = ml.proof_levels(lib)
+    got = [(c, ml.proof_level(lib, c, levels=levels)) for c in claims]
+    low = min(lv['level'] for _, lv in got)
+    shown = ', '.join('%s (%s: level %d)' % (c['id'], lv['entry'] or 'no entry yet', lv['level']) for c, lv in got)
+    if low < 1:
+        return ('%s: "%s" refused: the claim%s naming it %s at proof level 0, %s: %s; record a played PASS of its entry '
+                'first (tools/macro_library.py try), or write the entry of a claim that has none'
+                % (bug_id, PROOF_STAGE, '' if len(got) == 1 else 's', 'is' if len(got) == 1 else 'are',
+                   PROOF_LEVEL_NAMES[0], shown)), None
+    return None, 'proof in play of %s: level %d, %s: %s' % (bug_id, low, PROOF_LEVEL_NAMES[low], shown)
+
+
 def add_step(b, stage, who, where, when, how, why):
     """One closure step, kept in time order (a step equal to an existing one is refused)."""
     step = {'stage': stage, 'who': who, 'where': where, 'when': when, 'how': how, 'why': why}
@@ -4129,7 +4164,9 @@ def main(argv=None):
     bs.add_argument('--no-history', action='store_true', help='do not read the register\'s git history')
     st = sub.add_parser('step', help='add a closure step: how the bug was fixed, shipped or confirmed (docs/bugs/README.md '
                                      '"Closure")')
-    st.add_argument('id'); st.add_argument('--stage', required=True, choices=STAGES)
+    st.add_argument('id'); st.add_argument('--stage', required=True, choices=STAGES,
+                                           help='"confirmed in play" is refused while a claim of tests/macros/claims.json '
+                                                'that names the entry is at proof level 0')
     st.add_argument('--who', required=True, help='a role, never a name: a gated commit, the opening journey, an end-of-'
                                                  'quest session, a release build, the maintainer, a tester, a test module')
     st.add_argument('--where', required=True, help='the version first, then the commit or build: "v0.0.66-dev2 (505a6332)"')
@@ -4596,11 +4633,18 @@ def run_command(args):
             raise SystemExit('unknown ID: ' + args.id)
         try:
             if args.cmd == 'step':
+                note = None
+                if args.stage == PROOF_STAGE:
+                    refusal, note = play_proof(b['id'])
+                    if refusal:
+                        raise SystemExit(refusal)
                 add_step(b, args.stage, args.who, args.where, args.when, args.how, args.why)
                 print('%s: %s step recorded; closure stage now %s%s' % (
                     b['id'], args.stage, closure_stage(b),
                     '' if b['state'] == 'fixed' or not (closed_internally(b) and confirmed(b)) else
                     ' (shipped and confirmed: set it fixed with set %s --state fixed --fixed-in V)' % b['id']))
+                if note:
+                    print(note)
             else:
                 add_history(b, args.at, args.note, args.version)
         except ValueError as exc:

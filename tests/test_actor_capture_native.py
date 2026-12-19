@@ -11,7 +11,11 @@ resident killed on its record alone was kept alive in its row. They now ask the 
 The fixture (tests/aga_actor_capture_test.c) runs the two functions cut unchanged out of AMIWIND_RUNTIME_SOURCE's
 aw_actors.c (and, where they ask it, the script host's hurt answer from its aw_mwhost.c) over the real actor records
 and health module. Against the engine before the change (the v0.0.74-dev7 line, its tree with its own tests) the checks
-of the full, hurt and killed residents fail."""
+of the full, hurt and killed residents fail.
+
+SAVE-LOAD-ACTOR-ROWS-GROW-75: two residents carry a row a save's load made of its entry (marked as the scene's). A calm
+one's row goes at the unload, a hurt one's stays as a row of play; against the engine before v0.0.75 the calm one's row
+stays and the row count is one higher."""
 import os
 import re
 import shutil
@@ -78,7 +82,15 @@ class ActorCaptureNativeTests(unittest.TestCase):
         # never touched, and whole with a record (the old engine: a row "moved, health 0"): no row
         self.assertEqual(self.line('row untouched'), 'row untouched none', self.out)
         self.assertEqual(self.line('row full'), 'row full none', self.out)
-        self.assertEqual(self.line('rows'), 'rows 4', self.out)
+        self.assertEqual(self.line('rows'), 'rows 5', self.out)
+
+    def test_a_loads_scene_row_goes_unless_its_actor_changed(self):
+        # SAVE-LOAD-ACTOR-ROWS-GROW-75: a save holds the actors alive at it as entries, not as rows of the list; the load
+        # makes each a row marked as the scene's. At the unload a calm, whole actor's scene row goes (before v0.0.75 it
+        # stayed, unmarked, and the next save wrote it as a row: the save of 97 rows and 17 entries loaded as 114 rows);
+        # a hurt one's stays, as a row of play, its mark gone
+        self.assertEqual(self.line('row scene'), 'row scene none', self.out)
+        self.assertEqual(self.line('row scenehurt'), 'row scenehurt dead 0 fight 0 moved 1 health 30 scene 0', self.out)
 
     def test_each_row_holds_the_actors_own_state(self):
         # hurt: its record's 32 (the old engine: 0, the entity's field)

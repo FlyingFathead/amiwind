@@ -113,7 +113,10 @@ void AW_LayoutRecord(int kind,int x,int y,int w,int h,const char *label){
 /* aw_atmos with its number (DBG-SETTING-WORD-SILENT-70: a numeric setting refuses a word its help does not name); the
  * two others with no string, as before */
 static cvar_t atmos_setting={"aw_atmos","2",true};
+/* aw_noclip_use (DBG-NOCLIP-USE-PROMPT-HIDDEN-75): the use line in noclip, a 0/1 setting as the engine registers it */
+static cvar_t noclip_use_setting={"aw_noclip_use","0"};
 cvar_t *Cvar_FindVar(char *n){static cvar_t c;return !strcmp(n,"aw_atmos")?&atmos_setting:
+                              !strcmp(n,"aw_noclip_use")?&noclip_use_setting:
                               !strcmp(n,"aw_fog") || !strcmp(n,"aw_skyline_fill")?&c:NULL;}
 static float cull_value=4,switch_value;   /* switch_value: every other setting a bare switch reads (DBG-SUPERSPEED-62) */
 float Cvar_VariableValue(char *n){return !strcmp(n,"aw_cull")?cull_value:switch_value;}
@@ -638,7 +641,9 @@ static void every_entry_translates(void){
                * v0.0.74-dev1: this check expected it dropped, as the route did) */
               (!strcmp(handler,"aw_gym") && !strncmp(bar1+1,"gym ",4)) ||
               /* dbg help here / type / win / window: the help command's word (DBG-HELP-WINDOW-73) */
-              (!strcmp(handler,"aw_console_help") && !strncmp(bar1+1,"help ",5))))
+              (!strcmp(handler,"aw_console_help") && !strncmp(bar1+1,"help ",5)) ||
+              /* dbg inventory use / equip, dbg magic select: the word after the window's (DBG-WINDOW-KEYS-75) */
+              !strcmp(handler,"aw_winkeys")))
        snprintf(expect,sizeof expect,"%s%s\n",handler,sub);
    if(AW_DebugPureToggle(bar3+1) && (state=AW_DebugToggleState(bar1+1,handler))!=NULL){
        expect[strlen(expect)-1]=0;strcat(expect,!strcmp(state,handler)?" 1\n":" on\n");}
@@ -691,6 +696,13 @@ static void subword_rows_differ(void){
  assert(checked>=20);
  printf("every row with more words reaches its handler apart from its first word's row: %d\n",checked);
 }
+/* the dbg line ARGV routes to EXPECT (NULL: refused); the route is printed when it does not */
+static void route_is(int argc,char **argv,const char *expect){
+ char out[160];int r=AW_DebugTranslate(argc,argv,out,sizeof out);
+ if(expect?r!=1 || strcmp(out,expect):r!=0){
+   printf("dbg %s %s %s: %d \"%s\"\n",argv[1],argc>2?argv[2]:"",argc>3?argv[3]:"",r,r==1?out:"");assert(0);
+ }
+}
 int main(int count,char **values){
  char output[160];byte atlas[16384];int i;
  char *compass[]={"dbg","compass","true"};
@@ -705,6 +717,18 @@ int main(int count,char **values){
    assert(AW_DebugTranslate(3,menu,output,sizeof output)==1 && !strcmp(output,"aw_gym menu\n"));
    assert(AW_DebugTranslate(5,log,output,sizeof output)==1 && !strcmp(output,"aw_gym log on wolf\n"));
    ring[4]="10;quit";assert(AW_DebugTranslate(5,ring,output,sizeof output)==0);
+ }
+ { /* DBG-NOCLIP-USE-PROMPT-HIDDEN-75: dbg noclip turns noclip the other way and dbg noclip on / off set it (host_cmd.c
+    * Host_Noclip_f reads the word, AW_NoclipWanted); dbg noclip use prints the use line's setting and dbg noclip use
+    * on / off sets it (aw_noclip_use: the toggle words become 1 and 0, another word is refused) */
+   char *noclip[]={"dbg","noclip","on"},*use[]={"dbg","noclip","use","on"};
+   route_is(2,noclip,"noclip\n");
+   route_is(3,noclip,"noclip on\n");
+   noclip[2]="off";route_is(3,noclip,"noclip off\n");
+   route_is(3,use,"aw_noclip_use\n");
+   route_is(4,use,"aw_noclip_use 1\n");
+   use[3]="off";route_is(4,use,"aw_noclip_use 0\n");
+   use[3]="maybe";route_is(4,use,NULL);
  }
  { /* AUTODIALOGUE-STEP-EQUALS-REFUSED-74: a guided step's TOPIC=INFO passes the autodialogue route as typed (its docs'
     * own form); '=' stays refused everywhere else, and a separator after it is refused there too */

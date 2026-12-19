@@ -1,0 +1,37 @@
+#% macro 1
+#% what: A levitating player flies to a placed reference by his own Levitate (the view turned and tilted to the way, the forward key held), with stills as he sets off and arrived, each with its place
+#% feature: spell-effects
+#% register: none
+#% todo: LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: B
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 420
+#% last-pass: unrecorded
+#% args: REF NAME
+#% end
+# LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: call quests/main/seg_fly_to REF NAME, the flight leg of a route that only a
+# flight reaches. The player must already be levitating by the game's own means (a potion drunk, a scroll or a spell
+# cast, an enchanted item used, a blessing): dbg goto ... fly refuses at once otherwise ("goto: done: failed: refused:
+# ... the player is not levitating: WHY"), and the wait for the route below fails on that. The flight is the game's
+# own: a levitating player flies along the view at the fly speed his Speed and the effect's magnitude give him
+# (aw_move.c); the run only turns and tilts the view toward the way and holds the forward key, straight when the line
+# is open and within 65 degrees up and 75 down, else up and across by one point beside the target (aw_interact.h "the
+# flight"). No teleport, no fly cheat; the steering is scripted (waypoint), as for every dbg goto. The Levitate must be
+# the game's: dbg levitate (a debug effect) is checked off first, so the done line ends "full gameplay". The flight's
+# progress lines (every two seconds) go to the console and its log; the wait is on the done line alone, one step after
+# the still taken as he sets off, since a line condition sees the step before it and its own only (a short flight can
+# end during that still). NAME names the stills (fly-NAME-rising, fly-NAME-arrived); each dbg screenshot line carries
+# the place from the HUD (map, interior or exterior, cell, local XYZ, facing and tilt).
+echo fly: to reference $1 by the player's own Levitate
+dbg levitate status
+waitfor line "dbg levitate: off" timeout 5
+dbg goto ref $1 fly
+waitfor line "goto: fly: route " timeout 30
+dbg screenshot fly-$2-rising
+waitfor line "goto: done: reached" timeout 330
+dbg screenshot fly-$2-arrived
+assert health > 0

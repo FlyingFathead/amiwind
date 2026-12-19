@@ -10,7 +10,7 @@ every exterior entrance of the original that leads into an interior (the audit's
     door's frame (the streamed type 1 crossing, the state DOOR-BANK-STREAMED-FRAME-51 broke: 830 of 1,102 entrances
     dead after walking in), then stands where the game puts a player who walks out of that room (the room exit's
     arrival, brought within reach of the door) facing the door's use box; a town's door: the town runs;
-  - the prompt (AW_SceneDraw) must say "(Enter: E)", the use key (AW_SceneUse) and a script's Activate
+  - the prompt (AW_SceneDraw) must say "(E: Enter)" (an earlier scene source "(Enter: E)"), the use key (AW_SceneUse) and a script's Activate
     (AW_SceneActivate) must each queue the door's room;
   - the way back: in the room, at the arrival this door gives, facing the room's exit to this door: its use must
     queue the exterior the exit leads to.
@@ -49,7 +49,10 @@ EYE = 30.0          # the eye above the door's threshold (the box's floor; 32 me
 REACH = 40.0        # stand this near the use box (the engine reaches 56)
 PAST = 160.0        # the start spot: this far into the neighbouring frame, past the door frame's core
 INSIDE = 128.0      # the crossing spot: this far inside the door frame's core (past the 64-unit margin)
-PROMPT = '(Enter: E)'
+# PROMPT-KEYS-BOUND-75: the key first, the one bound to the use command (E by default); an earlier scene source
+# (--scene-source, a before count) wrote it after the action
+PROMPT = '(E: Enter)'
+PROMPTS = (PROMPT, '(Enter: E)')
 OPENING_MAPS = frozenset({'prison', 'census', 'intro_docks', 'sncourt'})   # door_audit.OPENING_MAPS
 # the scene code and what the scene fixture links with it (tests/test_aga_native_source.py compile_run)
 ENGINE_FILES = ('aw_scene.c', 'aw_region.c', 'aw_story.c', 'aw_state.c', 'mathlib.c', 'cl_main.c', 'view.c',
@@ -234,7 +237,7 @@ def judge(row, result, back_expected):
     holder, target = row['holder'], row['bank']['target']
     checks = {'crossing': 'yes' if result['scene_after_crossing'] == holder else 'no',
               'in_frame_at_door': 'yes' if result['scene_at_door'] == holder else 'no',
-              'prompt': 'yes' if result['prompt'] == PROMPT else 'no',
+              'prompt': 'yes' if result['prompt'] in PROMPTS else 'no',
               'enters': 'yes' if result['use'] == target else 'no',
               'activate': 'yes' if result['activate'] == target else 'no',
               'way_back': 'yes' if back_expected and result['back'] == back_expected else 'no'}

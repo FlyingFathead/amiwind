@@ -5,11 +5,11 @@
 | Fact | Value |
 | --- | --- |
 | Status | Fixed, since 20 November 2026, in v0.0.67 |
-| Last checked | 19 November 2026, in v0.0.67-dev3, in play, the fault not seen (time not recorded) |
-| Status reason | The fix is confirmed: confirmed by the maintainer, v0.0.67-dev3 (a375b13f), 19 November 2026. |
+| Last checked | 18 December 2026, in v0.0.75-dev1, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d), 18 December 2026. |
 | Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | By someone not recorded, on 20 November 2026, time not recorded, in v0.0.67; approved by the maintainer; fixed (6e7111d) |
-| Where | first-person view with a torch equipped (the debug torch from dbg give and another torch kind), seen looking down in the West Gash (cell -8,17): the torch stands as a long stick away from the left hand; in third person the same torch is held correctly |
+| Where | first-person view with a torch equipped (the debug torch from dbg give and another torch kind), seen looking down in the West Gash (cell -8,17): the torch stands as a long stick away from the left hand; in third person the same torch is held correctly; reproduced by the automated run of the macro mechanics/carried-lights/held_light_in_hand (tests/lookbook/held_light_in_hand.txt, the step at line 56; page docs/MACROS.md) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 18 November 2026, in v0.0.67-dev2 |
@@ -43,6 +43,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a development build | v0.0.67-dev3 (a375b13f) | 2026-11-19 | the build of a375b13f, gate 11450, delivered as v0.0.67-dev3 | the fix 6e7111d3 (the light placed on the hand bone without the forward push) is in the image |
 | confirmed in play | the look book | v0.0.67-dev3 (a375b13f) | 2026-11-19 | page HELD-LIGHT-IN-HAND (tests/lookbook), the distance read by the debug camera | the nearest vertex of the debug torch, the glass lantern and a candle is within 1.8 units of the left hand in first person and within 1.9 in third person |
 | confirmed by the maintainer | the maintainer | v0.0.67-dev3 (a375b13f) | 2026-11-19 | the look book stills of the held lights | the held lights are in the left hand in first and in third person |
+| confirmed in play | a scripted test session | v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d) | 2026-12-18 | The look book page HELD-LIGHT-IN-HAND (macro mechanics/carried-lights/held_light_in_hand) on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: in first person the torch, the lantern and the candle sit in the left hand, their gap to the hand no larger than in third person, in three views looking down. The page passed; stills and a clip in the gallery. | The fix of v0.0.67-dev3 seen working in play on the current image. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -53,6 +54,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-19: shipped: a development build, v0.0.67-dev3 (a375b13f); the build of a375b13f, gate 11450, delivered as v0.0.67-dev3: the fix 6e7111d3 (the light placed on the hand bone without the forward push) is in the image
 - 2026-11-19: confirmed in play: the look book, v0.0.67-dev3 (a375b13f); page HELD-LIGHT-IN-HAND (tests/lookbook), the distance read by the debug camera: the nearest vertex of the debug torch, the glass lantern and a candle is within 1.8 units of the left hand in first person and within 1.9 in third person
 - 2026-11-19: confirmed by the maintainer: the maintainer, v0.0.67-dev3 (a375b13f); the look book stills of the held lights: the held lights are in the left hand in first and in third person
+- 2026-12-18: confirmed in play: a scripted test session, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d); The look book page HELD-LIGHT-IN-HAND (macro mechanics/carried-lights/held_light_in_hand) on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: in first person the torch, the lantern and the candle sit in the left hand, their gap to the hand no larger than in third person, in three views looking down. The page passed; stills and a clip in the gallery.: The fix of v0.0.67-dev3 seen working in play on the current image.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -209,6 +211,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [GAENOR-ATTACKS-AT-START-67](GAENOR-ATTACKS-AT-START-67.md): Two Gaenors, one of them at level 50, attack a new player in the Temple Courtyard
 - [GETRESIST-ABILITIES-LEFT-OUT-74](GETRESIST-ABILITIES-LEFT-OUT-74.md): GetResistFire, GetResistFrost and the other resistance functions leave out an actor's always-active spells, so a Nord reads Resist Frost 0
 - [GUARD-ORDER-DEAD-SPAWNED-TARGET-72](GUARD-ORDER-DEAD-SPAWNED-TARGET-72.md): Guards who helped kill a creature brought in by the debug spawn command start a fight against its body again every second
+- [GUARD-PURSUIT-ENDS-FAR-AFTER-SEEN-PICK-75](GUARD-PURSUIT-ENDS-FAR-AFTER-SEEN-PICK-75.md): A guard marked as pursuing after a seen lockpick try sometimes walks away and never reaches the player
 - [GUARD-STUCK-FACING-WALL-70](GUARD-STUCK-FACING-WALL-70.md): A guard in Seyda Neen stands stuck facing a house wall by its door
 - [GUARD-WALK-REGRESSION-62](GUARD-WALK-REGRESSION-62.md): The guard at the start turns on the spot on his way to his post beside the door and then stands in the player's route into the Census and Excise Office
 - [GUARDS-FIGHT-EACH-OTHER-65](GUARDS-FIGHT-EACH-OTHER-65.md): Two guards who come after the player in Seyda Neen start fighting each other

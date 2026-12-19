@@ -5,7 +5,7 @@
 #% todo: ACTOR-HEALTH-STATES-74, RESIDENT-DEATH-TEST-HEALTH-74
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset, teleport, god, give-items, console-equip, force-target
+#% shortcuts: character-preset, teleport, god, give-items, console-equip
 #% start: map seyda
 #% place: map draren interior base cell "Seyda Neen, Draren Thiralas' House" ref 129176 object "draren thiralas"
 #% expect: loaded; map draren; health > 0
@@ -70,8 +70,7 @@ call mechanics/melee-ranged/actor_health_read 129176 second-start
 sleep 3
 call mechanics/melee-ranged/actor_health_read 129176 second-end
 echo actor health step 6: the quicksave, the waypoint save actor_health_part1
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
+call mechanics/saves/console_quicksave
 call mechanics/melee-ranged/actor_health_read 129176 saved
 "draren thiralas"->gethealth
 dbg actorstate trace off

@@ -1,0 +1,47 @@
+#% macro 1
+#% what: Main quest rung 0 as a run: a new game played from its start to the census office's door as Hors (Nord, Barbarian, the Steed), kept over the waypoint save seyda_released
+#% feature: quest-main
+#% register: none
+#% todo: OPENING-PLAYED-FROM-RESTART-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: map seyda
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 74.9 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
+#% expect: map seyda; journal A1_1_FindSpymaster = 1; item bk_a1_1_caiuspackage = 1; health > 0
+#% budget: 3000
+#% last-pass: unrecorded
+#% saves: seyda_released
+#% end
+# OPENING-PLAYED-FROM-RESTART-75: rung 0 of the main quest, played from a new game's very start with the game's own
+# windows and keys, in four segments whose words are the character: seg_restart_ship NAME, seg_restart_pier RACE,
+# seg_restart_register CLASS SIGN (a race, class or birthsign by its id or its name, '_' for a space), then
+# seg_restart_release. This run plays Hors, a Nord Barbarian under the Steed (charioteer); another character is the same
+# segments with other words (Ilvi, Dark_Elf, Battlemage, The_Lady). Wherever the run starts, dbg completegamerestart
+# ends that game first. Nothing is given, set or teleported; the declared shortcuts are the walks' ways (aw_view walk,
+# dbg interact ... walk path). A script's message box (the opening's tutorial boxes) is answered with its Ok button.
+# Stage kept: the journal and the items over a quicksave and its load outside the census office; that quicksave is
+# the waypoint save seyda_released, a start the main quest's next rung can take instead of a preset character. The
+# stages are in tools/quest_ladder.py under this entry.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/seg_box_ok
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_restart_ship Hors
+call quests/main/seg_restart_pier Nord
+call quests/main/seg_restart_register Barbarian charioteer
+call quests/main/seg_restart_release
+echo ladder kept: the journal and the orders over a quicksave and its load outside the census office, the waypoint save seyda_released
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+assert map seyda
+assert journal A1_1_FindSpymaster = 1
+assert item bk_a1_1_caiuspackage = 1
+assert item bk_a1_1_directionscaiuscosades = 1
+assert item ring_keley = 1
+assert item chargen statssheet = 0
+dbg quest A1_1_FindSpymaster
+waitfor line "stage 1 now, active" timeout 10
+assert health > 0
+echo ladder end: rung 0 played from a new game's very start

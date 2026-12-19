@@ -29,6 +29,8 @@ void (*aw_event_box)(const char *who,const char *text,const char *const *buttons
 void (*aw_event_box_pressed)(const char *who,int button,const char *label,int count);
 void (*aw_event_dialogue)(int what,const char *how,const char *speaker,unsigned long reference,const char *topic,
                           int choice,long entry);
+void (*aw_event_barter)(const char *speaker,unsigned long reference,const char *item,int buying,int asked,int offered,
+                        int roll,float chance,int accepted);
 void (*aw_event_attack)(struct edict_s *e,const char *cause);
 void (*aw_event_placed)(unsigned long reference,const char *id,const char *who,const char *verb);
 
@@ -84,7 +86,8 @@ static void command(const char *line){
     events();
 }
 static int bound_kinds(void){
-    return (aw_event_box!=NULL)+(aw_event_box_pressed!=NULL)+(aw_event_dialogue!=NULL)+(aw_event_attack!=NULL)+
+    return (aw_event_box!=NULL)+(aw_event_box_pressed!=NULL)+(aw_event_dialogue!=NULL)+(aw_event_barter!=NULL)+
+           (aw_event_attack!=NULL)+
            (aw_event_placed!=NULL)+(aw_event_journal!=NULL)+(aw_event_journal_notice!=NULL)+(aw_event_topic!=NULL)+
            (aw_item_count_changed!=NULL)+(aw_standing_changed!=NULL)+(aw_actor_spell_changed!=NULL)+
            (aw_actor_died!=NULL)+(aw_mwvm_global_changed!=NULL);
@@ -99,7 +102,7 @@ int main(void){
     /* the three new kinds by their words, any case; no other kind bound with them */
     command("aw_events on box DIALOGUE attack");
     assert(aw_event_box && aw_event_box_pressed && aw_event_dialogue && aw_event_attack && aw_event_placed);
-    assert(bound_kinds()==5 && aw_events_mask==(AW_EV_BOX|AW_EV_DIALOGUE|AW_EV_ATTACK));
+    assert(bound_kinds()==6 && aw_event_barter && aw_events_mask==(AW_EV_BOX|AW_EV_DIALOGUE|AW_EV_ATTACK));
     assert(strstr(con_log,"Events: on: box 0 dialogue 0 attack 0 (lines printed per kind since on)"));
     /* a box with buttons: who raised it, every button, the place, the whole text on one line */
     con_clear();aw_event_box("global script ex_dream","Wake up?\nThe dream fades.",yes_no,2);
@@ -135,6 +138,16 @@ int main(void){
     con_clear();aw_event_dialogue(2,NULL,"caius cosades",57329,"I am ready.",2,4251);
     SAID("Event: Dialogue choice (speaker: caius cosades, reference 57329; choice 2: I am ready.; answer: INFO entry 4251;"
          " at " AT ")\n");
+    /* TRANSACTIONS-AS-ORIGINAL-75: an offer on a barter page, the haggle's roll and its answer; one taken without */
+    con_clear();aw_event_barter("arrille",21452,"iron dagger",1,30,25,17,22.0f,1);
+    SAID("Event: Barter offer (speaker: arrille, reference 21452; buying: iron dagger; asked 30, offered 25; roll 17 "
+         "against 22; accepted; at " AT ")\n");
+    con_clear();aw_event_barter("arrille",21452,"netch leather boots",0,9,9,0,0.0f,1);
+    SAID("Event: Barter offer (speaker: arrille, reference 21452; selling: netch leather boots; asked 9, offered 9; no "
+         "roll; accepted; at " AT ")\n");
+    con_clear();aw_event_barter("arrille",21452,"iron dagger",1,30,12,88,-14.0f,0);
+    SAID("Event: Barter offer (speaker: arrille, reference 21452; buying: iron dagger; asked 30, offered 12; roll 88 "
+         "against -14; refused; at " AT ")\n");
     /* an attack: the attacker by its record and reference, its point, the cause; an attacker a script placed names
      * its placer, one the wilderness roll placed the roll */
     ghost.v.origin[0]=100;ghost.v.origin[1]=-200;ghost.v.origin[2]=8;source_id.string=1;reference._float=9001;
@@ -159,7 +172,7 @@ int main(void){
     source_id.string=15;
     /* the counts per kind */
     con_clear();command("aw_events status");
-    assert(strstr(con_log,"Events: on: box 4 dialogue 4 attack 4 "));
+    assert(strstr(con_log,"Events: on: box 4 dialogue 7 attack 4 "));   /* the dialogue's 4 and the 3 barter offers */
     /* on again starts over: the placements forgotten, so the same reference names no placer */
     command("aw_events on attack");assert(bound_kinds()==2 && aw_event_attack && aw_event_placed && !aw_event_box);
     con_clear();aw_event_attack(&ghost,NULL);
@@ -171,7 +184,7 @@ int main(void){
     con_clear();command("aw_events on boxes");
     assert(strstr(con_log,"Events: no kind 'boxes'.") && bound_kinds()==2);
     /* every kind: the new ones among them; off: every hook NULL again */
-    command("aw_events on");assert(bound_kinds()==13 && aw_events_mask==AW_EV_ALL);
+    command("aw_events on");assert(bound_kinds()==14 && aw_events_mask==AW_EV_ALL);
     command("aw_events off");assert(bound_kinds()==0 && !aw_events_mask);
     /* a hook unbound is never called by its callers (they test it); nothing printed while off */
     con_clear();command("aw_events status");assert(strstr(con_log,"Events: off"));

@@ -1,0 +1,82 @@
+#% macro 1
+#% what: Main quest rung 0, the release: the yard and Fargoth's ring in its barrel, Sellus Gravius's orders and package, then out of the census office's door into Seyda Neen
+#% feature: quest-main
+#% register: none
+#% todo: OPENING-PLAYED-FROM-RESTART-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" ref 172851
+#% place: map census interior base cell "Seyda Neen, Census and Excise Office" ref 172858 object "chargen captain"
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 74.9 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
+#% expect: map seyda; journal A1_1_FindSpymaster = 1; item bk_a1_1_caiuspackage = 1; item ring_keley = 1; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# OPENING-PLAYED-FROM-RESTART-75, rung 0's last segment. Stage yard (a road of one leg): the back room's door to the
+# courtyard (a door arrival in Seyda Neen's map: the map is seyda, drawn with the courtyard's own frame model,
+# maps/sncourt, which the map condition does not read). Stage ring: Fargoth's ring (the Engraved Ring of Healing, ring_keley) taken by the courtyard barrel's own
+# use. Stage captain (a road of one leg): the captain's door back in. Stage duties: Sellus Gravius in his window, asked
+# Morrowind (his greeting takes the papers and names it), then his duties: A1_1_FindSpymaster 1, the package for Caius
+# Cosades and the directions. Stage release (a road of one leg): the census office's door into Seyda Neen. Not seen in
+# play yet: the use outcome dbg interact reads at the barrel (the ring is read in the inventory after it). Each door
+# leg ends by its scene (until map MAP, each try's done line, a second and the load inside it: quests/main/
+# seg_door_leg's form), never on the done line alone, which a failed walk prints too.
+echo ladder yard: leg 1 of 1, out of the back room into the courtyard
+until map seyda tries 3
+dbg interact ref 119665 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map seyda timeout 300
+echo ladder ring: Fargoth's ring, the Engraved Ring of Healing, taken from the courtyard barrel
+assert map seyda
+assert item ring_keley = 0
+dbg interact ref 172851 walk path
+waitfor line "interact: done" timeout 300
+waitfor item ring_keley = 1 timeout 10
+echo ladder captain: leg 1 of 1, the captain's door back into the census office
+until map census tries 3
+dbg interact ref 113889 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map census timeout 300
+echo ladder duties: Sellus Gravius: the papers taken, Morrowind, then his duties: the orders and the package
+waitfor alive "chargen captain" timeout 30
+assert map census
+dbg interact ref 172858 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided topic:morrowind
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided topic:duties
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor screen game timeout 30
+waitfor journal A1_1_FindSpymaster = 1 timeout 30
+assert item bk_a1_1_caiuspackage = 1
+assert item bk_a1_1_directionscaiuscosades = 1
+dbg screenshot r0-orders
+echo ladder release: leg 1 of 1, out of the census office's door into Seyda Neen, released
+until map seyda tries 3
+dbg interact ref 119659 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map seyda timeout 300
+assert map seyda
+assert journal A1_1_FindSpymaster = 1
+assert item bk_a1_1_caiuspackage = 1
+assert health > 0
+dbg screenshot r0-released

@@ -231,11 +231,13 @@ class HingedDoorTable(unittest.TestCase):
                     ref(55, 'load_door', ('DODT', struct.pack('<6f', 0, 0, 0, 0, 0, 0)), ('TNAM', z('x'))))
         self.assertEqual([n for n, _ in trap_catalogue(raw)], [40, 55, 90])
 
-    def test_locked_or_trapped_doors_owners_are_the_o_rows(self):
-        # LOCKPICK-OPEN-67: a locked (level or key) or trapped door with an owner (ANAM, faction 0) or else an owning
-        # faction (CNAM, faction 1) is an O row: whom a pick, a probe or Open on it trespasses against; an unlocked
-        # owned door, a deleted one and a container are not; the engine's bounds are the tool's
-        from prepare_door_audio import HINGED_OWNERS, HINGED_OWNER_POOL, door_owners
+    def test_every_owned_doors_owner_is_an_o_row(self):
+        # LOCKPICK-OPEN-67, DOOR-OWNER-OPEN-IN-DATA-NOT-CARRIED-75: every door with an owner (ANAM, faction 0; not the
+        # player) or else an owning faction (CNAM, faction 1) is an O row, locked (level or key), trapped OR NEITHER: a
+        # script's Lock or the Lock effect locks a door the data leave open, and picking it is the same trespass (OpenMW
+        # 0.53 unlockAttempted); a deleted door, a container and an unowned door are not. Fails on the code before: 304
+        # (owned, neither locked nor trapped, the masters' 121) had no O row
+        from prepare_door_audio import HINGED_OWNERS, HINGED_OWNER_POOL, HINGED_OWNER_GLOBALS, door_owners
         raw = master() + record('CONT', sub('NAME', z('chest')) + sub('MODL', z('c\\x.nif')))
         raw += cell('Balmora',
                     ref(301, 'in_door', ('FLTV', struct.pack('<i', 30)), ('ANAM', z('Nine-Toes'))),
@@ -245,15 +247,75 @@ class HingedDoorTable(unittest.TestCase):
                     ref(304, 'in_door', ('ANAM', z('Unlocked Owner'))),
                     ref(305, 'in_door', ('FLTV', struct.pack('<i', 30)), ('ANAM', z('gone')), ('DELE', struct.pack('<i', 0))),
                     ref(306, 'chest', ('FLTV', struct.pack('<i', 30)), ('ANAM', z('a chest owner'))),
-                    ref(307, 'in_door', ('FLTV', struct.pack('<i', 30))))
+                    ref(307, 'in_door', ('FLTV', struct.pack('<i', 30))),
+                    ref(308, 'load_door', ('DODT', struct.pack('<6f', 0, 0, 0, 0, 0, 0)), ('CNAM', z('Hlaalu'))),
+                    ref(309, 'in_door', ('ANAM', z('player')), ('CNAM', z('Redoran'))),
+                    ref(310, 'in_door', ('ANAM', z('Player'))))
         owners = door_owners(raw)
-        self.assertEqual(owners, [(301, 0, 'nine-toes'), (302, 1, 'thieves guild'), (303, 0, 'nine-toes')])
+        self.assertEqual(owners, [(301, 0, 'nine-toes', 0, ''), (302, 1, 'thieves guild', 0, ''),
+                                  (303, 0, 'nine-toes', 0, ''), (304, 0, 'unlocked owner', 0, ''),
+                                  (308, 1, 'hlaalu', 0, ''), (309, 1, 'redoran', 0, '')])
         bases, rows, sounds = hinged_catalogue(raw)
         lines = hinged_text(bases, rows, sounds, lambda s: (sample_name(s), 1), owners=reversed(owners)).splitlines()
-        self.assertEqual(lines[-3:], ['O 301 0 nine-toes', 'O 302 1 thieves guild', 'O 303 0 nine-toes'])
+        self.assertEqual(lines[-6:], ['O 301 0 nine-toes', 'O 302 1 thieves guild', 'O 303 0 nine-toes',
+                                      'O 304 0 unlocked owner', 'O 308 1 hlaalu', 'O 309 1 redoran'])
+        # a caller's (reference, faction, owner) rows alone still write (no R row)
+        lines = hinged_text(bases, rows, sounds, lambda s: (sample_name(s), 1), owners=[(5, 0, 'a')]).splitlines()
+        self.assertEqual(lines[-1], 'O 5 0 a')
         source = (ROOT / 'engine/aga/src/aw_hinged_door.c').read_text(encoding='utf-8')
         defines = dict(re.findall(r'#define (HD_\w+) (\d+)', source))
-        self.assertEqual((int(defines['HD_OWNERS']), int(defines['HD_OWNER_POOL'])), (HINGED_OWNERS, HINGED_OWNER_POOL))
+        self.assertEqual((int(defines['HD_OWNERS']), int(defines['HD_OWNER_POOL']), int(defines['HD_GLOBALS'])),
+                         (HINGED_OWNERS, HINGED_OWNER_POOL, HINGED_OWNER_GLOBALS))
+        # the masters' 226 owned doors with their 2,076 bytes of ids fit the engine's table
+        self.assertGreaterEqual(HINGED_OWNERS, 226)
+        self.assertGreaterEqual(HINGED_OWNER_POOL, 2076)
+
+    def test_an_owners_rank_and_freeing_global_are_its_r_row(self):
+        # OWNED-FACTION-RANK-GLOBAL-IGNORED-67 (OpenMW 0.53 isOwned): an owning faction's rank asked of a member (INDX
+        # above 0; -1 and 0 ask membership alone; an NPC owner none) and the global variable that frees the door once
+        # non-zero (BNAM: a rented room's door) are an R row after the O rows, only for an owner that has either. Fails
+        # on the code before: neither was written, so any member picked a rank-guarded door and a rented room's door
+        # stayed a trespass
+        from prepare_door_audio import door_owners
+        indx = lambda n: ('INDX', struct.pack('<i', n))
+        raw = master() + cell('Tel Vos',
+                              ref(401, 'in_door', ('FLTV', struct.pack('<i', 60)), ('CNAM', z('Telvanni')), indx(8)),
+                              ref(402, 'in_door', ('CNAM', z('Telvanni')), indx(-1)),
+                              ref(403, 'in_door', ('ANAM', z('Lucky')), indx(3), ('BNAM', z('Rent_Balmora_Lucky')),
+                                  ('FLTV', struct.pack('<i', 30))),
+                              ref(404, 'load_door', ('DODT', struct.pack('<6f', 0, 0, 0, 0, 0, 0)),
+                                  ('CNAM', z('Imperial Legion')), indx(1), ('BNAM', z('legion_pass'))))
+        owners = door_owners(raw)
+        self.assertEqual(owners, [(401, 1, 'telvanni', 8, ''), (402, 1, 'telvanni', 0, ''),
+                                  (403, 0, 'lucky', 0, 'rent_balmora_lucky'), (404, 1, 'imperial legion', 1, 'legion_pass')])
+        bases, rows, sounds = hinged_catalogue(raw)
+        lines = hinged_text(bases, rows, sounds, lambda s: (sample_name(s), 1), owners=owners).splitlines()
+        self.assertEqual(lines[-7:], ['O 401 1 telvanni', 'O 402 1 telvanni', 'O 403 0 lucky', 'O 404 1 imperial legion',
+                                      'R 401 8 -', 'R 403 0 rent_balmora_lucky', 'R 404 1 legion_pass'])
+        with self.assertRaises(ValueError):          # a global the R row cannot carry as one word
+            door_owners(master() + cell('X', ref(1, 'in_door', ('ANAM', z('a')), ('BNAM', z('two words')))))
+        # the engine reads the R row into the O row's rank and its globals table (aw_hinged_door.c load)
+        source = (ROOT / 'engine/aga/src/aw_hinged_door.c').read_text(encoding='utf-8')
+        self.assertIn("}else if(line[0]=='R' && line[1]==' '){", source)
+        self.assertIn('if(aw_owner_holds && !aw_owner_holds(owner_pool+o->owner,o->faction,o->rank,global))return 0;',
+                      source)
+
+    def test_the_owner_table_at_its_bounds(self):
+        # the engine's bounds are the tool's: 256 owned doors fit, a 257th stops the build; so do 32 globals and a 33rd,
+        # and the pool's bytes
+        from prepare_door_audio import HINGED_OWNERS, HINGED_OWNER_GLOBALS, door_owners
+        refs = [ref(1000 + i, 'in_door', ('ANAM', z('o%02d' % (i % 50)))) for i in range(HINGED_OWNERS)]
+        self.assertEqual(len(door_owners(master() + cell('Full', *refs))), HINGED_OWNERS)
+        with self.assertRaises(ValueError):
+            door_owners(master() + cell('Over', *refs, ref(5000, 'in_door', ('ANAM', z('one more')))))
+        refs = [ref(2000 + i, 'in_door', ('ANAM', z('a')), ('BNAM', z('g%02d' % i))) for i in range(HINGED_OWNER_GLOBALS)]
+        self.assertEqual(len(door_owners(master() + cell('Globals', *refs))), HINGED_OWNER_GLOBALS)
+        with self.assertRaises(ValueError):
+            door_owners(master() + cell('Over', *refs, ref(3000, 'in_door', ('ANAM', z('a')), ('BNAM', z('g99')))))
+        refs = [ref(4000 + i, 'in_door', ('ANAM', z('%032d' % i))) for i in range(78)]   # 78 x 33 = 2,574 bytes
+        with self.assertRaises(ValueError):
+            door_owners(master() + cell('Pool', *refs))
+        self.assertEqual(len(door_owners(master() + cell('Pool', *refs[:77]))), 77)        # 2,541 bytes
 
     def test_a_missing_authored_sound_stops_the_build(self):
         raw = door('d', 'Door', 'Nowhere') + cell('Room', ref(1, 'd'))

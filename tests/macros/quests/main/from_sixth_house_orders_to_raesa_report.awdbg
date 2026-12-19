@@ -2,29 +2,39 @@
 #% what: From the waypoint save sixth_house_orders: to Raesa Pullia at Fort Buckmoth, the patrol's report, the cave called Ilunibi near Gnaar Mok and Dagoth Gares, kept over raesa_report
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: waypoint
 #% start: save sixth_house_orders from quests/main/from_nibani_test_to_sixth_house_orders
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
-#% place: map rib1fd0c30b5 interior base cell "Buckmoth Legion Fort, Interior" local 1.3 503.9 -121.0 ref 352879 object "raesa pullia"
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" local -186.7 -1501.0 274.3 global -21226.6 -18292.2 1097.3 ref 270749 object "selvil sareloth"
+#% place: map vf0876 exterior base cell "-2,5" region "Ashlands Region" global -13688.1 43070.4 2693.1 ref 86260 object ex_imp_loaddoor_03
+#% place: map rib1fd0c30b5 interior base cell "Buckmoth Legion Fort, Interior" local 0.3 126.0 -30.2 ref 352879 object "raesa pullia"
 #% expect: journal A2_2_6thHouse = 10; health > 0
 #% budget: 1800
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev2 e1f5daf21 2026-12-18 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf
 #% saves: raesa_report
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 19 (Morrowind.esm, quest A2_2_6thHouse, to 10). It starts
 # from the save sixth_house_orders that quests/main/from_nibani_test_to_sixth_house_orders leaves (the harness loads it
-# first: tests/macros/README.md, "Running one"). The stages: start (seg_from_sixth_house_orders); buckmoth and raesa
-# (seg_raesa_report: one leg to Raesa Pullia in Buckmoth Legion Fort, a declared teleport, and the Sixth House base
+# first: tests/macros/README.md, "Running one"). The stages: start (seg_from_sixth_house_orders); portroad (Caius's
+# door, seg_walked_door_leg, then across Balmora to the silt strider, walked); strider (seg_ride_selvil_to_aldruhn: the
+# ride to Ald-ruhn, the gold read before and after); buckmoth (a run from the strider port over the map borders to the
+# gate of Buckmoth Legion Fort, the gate, then Raesa Pullia, walked) and raesa (seg_raesa_report: the Sixth House base
 # asked by the link in her greeting with its Continue, 10); raesakept (seg_kept_raesa: the journal over a quicksave and
-# its load, the waypoint save raesa_report). tools/quest_ladder.py has it in QUESTS.
+# its load, the waypoint save raesa_report). MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the way is played; up to
+# v0.0.74 one teleported leg. tools/quest_ladder.py has it in QUESTS.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_sixth_house_orders
+call quests/main/seg_walked_door_leg portroad 1 2 57327 balmora "the door out of the house of Caius Cosades, reference 57327" r19-portroad-leg1
+call quests/main/seg_logged_walk_leg portroad 2 2 270749 "across Balmora to the silt strider's caravaner Selvil Sareloth, reference 270749, cell -3,-3" r19-portroad-leg2
+call quests/main/seg_ride_selvil_to_aldruhn
+call quests/main/seg_logged_run_leg buckmoth 1 3 86260 "south-east over the map borders to the gate of Buckmoth Legion Fort, reference 86260, cell -2,5" r19-buckmoth-leg1
+call quests/main/seg_walked_door_leg buckmoth 2 3 86260 rib1fd0c30b5 "the gate of Buckmoth Legion Fort used, reference 86260" r19-buckmoth-leg2
 call quests/main/seg_raesa_report
 call quests/main/seg_kept_raesa
 call quests/main/seg_end

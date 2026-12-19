@@ -1,0 +1,19 @@
+#% macro 1
+#% what: Lockpicking the tradehouse back door in Seyda Neen (lock 70): refused; at Security 30 every try too complex and the pick used up; at Security 70 picked open and walked through
+#% feature: locked-doors
+#% register: DOOR-LOAD-LOCKS-MISSING-51
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset set-stats give-items console-equip waypoint force-target
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" cell "Seyda Neen" local 0 0 64 facing 0 tilt 0
+#% place: map seyda exterior base region "Bitter Coast Region" cell "Seyda Neen" global -11749 -70102 334 local -121.25 394.5 83.5 ref 113836 object ex_nord_door_01-back
+#% expect: target
+#% budget: 1047
+#% last-pass: v0.0.75-dev4 c8975d1cd 2026-12-19 2026_12_19_v0.0.75-dev4_full-v0.0.75-dev4_c8975d1
+#% file: tests/sessions/journey_lockpick_doors.txt
+#% end
+# A pointer: runs tests/sessions/journey_lockpick_doors.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time. force-target is the library's class of the aimed check after
+# each walk: small turns around the view as it is until the use key's focus names the target, never a forced pick.

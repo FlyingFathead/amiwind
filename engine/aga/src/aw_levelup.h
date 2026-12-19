@@ -90,13 +90,33 @@ int AW_LevelupApply(const aw_levelup_rules_t *r,aw_character_t *c,const int *pic
  * the race's and the birthsign's magicka bonus), fatigue Strength + Willpower + Agility + Endurance, the modifiers
  * counted), then restored. */
 #define AW_LEVEL_MAX 83
-/* DBG-SET-ATTRIBUTES-73 (pure; OpenMW 0.51 mwmechanics/creaturestats.cpp setAttribute 131-155 and recalculateMagicka
- * 397-417, read, not copied): what follows a change of ATTRIBUTE (0..7) on the sheet C. Intelligence: the magicka maximum
+/* MWSCRIPT-DERIVED-MAXIMA-NOT-FOLLOWED-68 (pure; OpenMW 0.51 mwmechanics/creaturestats.cpp setAttribute 131-155 and
+ * recalculateMagicka 397-417, read, not copied): the magicka and fatigue maxima follow the modified attributes
+ * (base + fortify - damage, not below 0: AW_LevelupModified), whoever changed them: a Damage, Drain, Fortify or Restore
+ * Attribute, a script's Set or Mod, a level-up, dbg setattr. Before, only dbg setattr worked them out: a Damage Agility
+ * of 32 left the fatigue maximum where it was, and so did its Restore.
+ * MaximaFollow: BEFORE the modified attributes before the change. When Intelligence's moved, the magicka maximum is
  * MAGICKA_MULT (fPCbaseMagickaMult 1 + 0.1 x the race's and the birthsign's Fortify Maximum Magicka, as the character
- * builder counts it) x the modified Intelligence; Strength, Willpower, Agility or Endurance: the fatigue maximum their
- * modified sum, not below 0; the current kept at its share of the old maximum (0 when that was 0). The health maximum
- * and the other attributes change nothing (setAttribute touches no health). 1 when a maximum was worked out. */
-int AW_LevelupAttributeFollows(aw_character_t *c,int attribute,float magicka_mult);
+ * builder counts it: AW_LevelupMagickaMult) x the modified Intelligence + EXTRA[0]; when Strength's, Willpower's,
+ * Agility's or Endurance's moved, the fatigue maximum is their sum + EXTRA[1]. EXTRA (NULL for none): what the running
+ * Fortify Magicka and Fortify Fatigue add to the maximum here (aw_effects.c act moves the maximum and the current by a
+ * Fortify; OpenMW's moves the current), so a fortify running across the change still counts, and its end takes off
+ * what it gave. Each current is kept at its share of the maximum before (0 when that was not above 0) and set as
+ * OpenMW's DynamicStat::setCurrent sets it there: a fall stops at 0, a current already at 0 or below stays. The health
+ * maximum is never touched (setAttribute moves no health). Returns 1 magicka moved | 2 fatigue moved.
+ * SheetStore: the player's record (BASE the attributes, MOD fortify - damage, MAXIMUM and CURRENT health, magicka and
+ * fatigue) onto the sheet C, its fortify and damage kept apart, then MaximaFollow against the sheet as it was; the
+ * record's magicka and fatigue are written back from the sheet, so the record and the fight sheet made from it agree.
+ * Returns MaximaFollow's mask. */
+void AW_LevelupModified(const aw_character_t *c,float out[8]);
+int AW_LevelupMaximaFollow(aw_character_t *c,const float before[8],float magicka_mult,const float extra[2]);
+int AW_LevelupSheetStore(aw_character_t *c,const short base[8],const short mod[8],float maximum[3],float current[3],
+                         float magicka_mult,const float extra[2]);
+/* the player's MAGICKA_MULT for the above (aw_levelup.c, the race and birthsign tables) */
+float AW_LevelupMagickaMult(void);
+/* the magic effects whose magnitude is EXTRA (the game's effect numbers, OpenMW's MGEF indexes; aw_effects.c 79-83) */
+#define AW_LEVELUP_FORTIFY_MAGICKA 81
+#define AW_LEVELUP_FORTIFY_FATIGUE 82
 int AW_LevelupSetLevel(const aw_levelup_rules_t *r,aw_character_t *c,int level);
 void AW_LevelupRestore(aw_character_t *c);
 void AW_LevelupMax(const aw_levelup_rules_t *r,aw_character_t *c,float magicka_mult);

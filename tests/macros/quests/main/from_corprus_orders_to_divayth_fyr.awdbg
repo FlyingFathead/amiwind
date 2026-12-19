@@ -2,32 +2,51 @@
 #% what: From the waypoint save corprus_orders: to Divayth Fyr at Tel Fyr, the Dwemer artifact given, his corprus talk and the cure he offers for Yagrum Bagarn's boots, kept over divayth_fyr
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: waypoint
 #% start: save corprus_orders from quests/main/from_dagoth_gares_to_corprus_orders
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
-#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 4133.9 4895.7 14842.7 ref 370589 object "divayth fyr"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -157.0 -270.0 -188.4 ref 67615 object "masalinie merian"
+#% place: map ri1fde52a8fa interior base cell "Sadrith Mora, Wolverine Hall" local 608.0 1024.0 3440.0 ref 361222 object in_impsmall_loaddoor_01
+#% place: map vf2244 exterior base cell "15,1" region "Azura's Coast Region" global 124387.8 15688.7 491.7 ref 102895 object ex_t_door_01
+#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 1033.5 1223.9 3710.7 ref 370589 object "divayth fyr"
 #% expect: journal A2_3_CorprusCure = 25; item misc_dwrv_artifact50 = 0; health > 0
-#% budget: 1800
-#% last-pass: unrecorded
+#% budget: 9000
+#% last-pass: v0.0.75-dev2 e1f5daf21 2026-12-18 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf
 #% saves: divayth_fyr
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 24 (Morrowind.esm, quest A2_3_CorprusCure 15, 20 and
 # 25). It starts from the save corprus_orders that quests/main/from_dagoth_gares_to_corprus_orders leaves, in Caius
 # Cosades's house with the Dwemer artifact (the harness loads it first: tests/macros/README.md, "Running one"). The
-# stages: start (seg_from_corprus_orders); fyrroad, gift, corprus and offer (seg_divayth_fyr: one leg to Divayth Fyr
-# in the Hall of Fyr, a declared teleport; his greeting's offer answered by giving him the artifact, 15; corprus
+# stages: start (seg_from_corprus_orders); guildroad (Caius's door, the Mages Guild's street door and the guild guide,
+# walked); guide (seg_guide_masalinie_to_sadrith_mora: her Travel row to the guild hall of Wolverine Hall in Sadrith
+# Mora, the gold read before and after); fyrroad (out of the guild and Wolverine Hall by their doors, a run and a swim
+# over Zafirbel Bay to Tel Fyr's door, the Onyx Hall's door to the Hall of Fyr, then a Levitation potion of Caius's and
+# the flight up to Divayth Fyr's floor, seg_divayth_fyr), gift, corprus and offer (seg_divayth_fyr: his greeting's offer
+# answered by giving him the artifact, 15; corprus
 # disease asked from the topic list, 20, the Nerevarine prophecies explained and its Continue, 25); fyrkept
 # (seg_kept_divayth_fyr: the journal over a quicksave and its load, the waypoint save divayth_fyr). The inmates of the
 # Corprusarium are next: none of them is harmed (Divayth Fyr's greetings for a killed inmate lower his disposition
-# below what his potion needs). tools/quest_ladder.py has it in QUESTS.
+# below what his potion needs). MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the way is played; no dry land joins
+# Sadrith Mora to Tel Fyr's island (the master's LAND heights: some 19000 of the 27000 units of the straight line under
+# the water line), so the run swims there: NOT CHECKED in play; up to v0.0.74 one teleported leg. tools/quest_ladder.py
+# has it in QUESTS.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_corprus_orders
+call quests/main/seg_walked_door_leg guildroad 1 3 57327 balmora "the door out of the house of Caius Cosades, reference 57327" r24-guildroad-leg1
+call quests/main/seg_walked_door_leg guildroad 2 3 41147 bmmages "across Balmora to the Mages Guild's street door, reference 41147, cell -3,-2" r24-guildroad-leg2
+call quests/main/seg_logged_walk_leg guildroad 3 3 67615 "the guild guide Masalinie Merian in the Balmora guild hall, reference 67615" r24-guildroad-leg3
+call quests/main/seg_guide_masalinie_to_sadrith_mora
+call quests/main/seg_walked_door_leg fyrroad 1 6 369092 ri1fde52a8fa "the Mages Guild's door out to Wolverine Hall, reference 369092" r24-fyrroad-leg1
+call quests/main/seg_walked_door_leg fyrroad 2 6 361222 vf2380 "down through Wolverine Hall to its ground door out, reference 361222" r24-fyrroad-leg2
+call quests/main/seg_logged_run_leg fyrroad 3 6 102895 "south-west over Zafirbel Bay to the door of Tel Fyr, reference 102895, cell 15,1" r24-fyrroad-leg3
+call quests/main/seg_walked_door_leg fyrroad 4 6 102895 rie868f5df61 "Tel Fyr's door used, into the Onyx Hall, reference 102895" r24-fyrroad-leg4
+call quests/main/seg_walked_door_leg fyrroad 5 6 370835 ri7f818982ea "the Onyx Hall's door up to the Hall of Fyr, reference 370835" r24-fyrroad-leg5
 call quests/main/seg_divayth_fyr
 call quests/main/seg_kept_divayth_fyr
 call quests/main/seg_end

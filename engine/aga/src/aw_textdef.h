@@ -66,6 +66,17 @@ const char *AW_TextDefineBoundKey(int action);
 /* OPENING-TUTORIAL-KEYS-65: the key bound to a console COMMAND ("aw_stats", "+attack") as a player reads it, NULL none;
  * and the init that routes every message box through the tutorial table (aw_tutorial.h). */
 const char *AW_TextBoundKeyForCommand(const char *command);
+/* PROMPT-KEYS-BOUND-75 (every action prompt names its key as it is bound; tests/test_tutorial_texts.py refuses a
+ * fixed key letter in a player's text): KEYNUM's name as the controls menu writes it (aw_menu.c key_label: "E",
+ * "Mouse1", "Ctrl", "Tab", the arrows "Up"...), into NAME (SIZE bytes, at most 15 characters), NAME ("" for none);
+ * the first key bound to COMMAND so named, NULL when none is bound; and a use prompt, the key first: the key bound to
+ * the use command (+aw_use) and WORD, "E: Take" ("Use: Take" with none bound), 1 written, 0 for no word or no room.
+ * A fixture without this file gets tests/aga_hook_stubs.c's: the default keys (E, Mouse1, I, P, M, J). */
+const char *AW_TextKeyName(int keynum, char *name, int size);
+const char *AW_TextKeyLabel(const char *command, char *name, int size);
+int AW_TextUsePrompt(const char *word, char *out, int size);
+/* 1 when key KEYNUM is bound to COMMAND (a window that names the bound key takes it too) */
+int AW_TextKeyIs(int keynum, const char *command);
 void AW_TextDefineInit(void);
 /* aw_mwhost.c: the longest global name at TEXT (global_prefix above) and a global's type (0 short, 1 long, 2 float,
  * -1 none), from the compiled scripts' file. */

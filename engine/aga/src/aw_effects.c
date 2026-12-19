@@ -331,6 +331,17 @@ int AW_EffectsEnd(aw_actor_t *a,uint32_t owner,int number){
     }
     return n;
 }
+/* INVISIBILITY-NEVER-BROKEN-75 (aw_effects.h): as AW_EffectsEnd, a script's base modifier kept */
+int AW_EffectsBreak(aw_actor_t *a,uint32_t owner,int number){
+    int i,n=0;
+    for(i=0;i<AW_EFFECTS_MAX;i++){
+        effect_t *e=&fx[i];
+        if(!e->used || e->owner!=owner || e->effect!=number || e->source==AW_EFFECT_SOURCE_SCRIPT)continue;
+        if(a && a->reference==owner && !(e->flags&FL_PER_SECOND) && (e->flags&FL_STAT))act_entry(a,e,e->magnitude,-1);
+        e->used=0;n++;
+    }
+    return n;
+}
 unsigned long AW_EffectsGeneration(void){return generation;}
 static void info_of(const effect_t *e,aw_effect_info_t *out){
     out->owner=e->owner;out->effect=e->effect;out->arg=e->arg==AW_EFFECT_NO_ARG?-1:e->arg;

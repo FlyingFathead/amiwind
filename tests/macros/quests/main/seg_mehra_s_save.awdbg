@@ -16,6 +16,5 @@
 # The save the cold run of the same point loads (its run keeps the saves folder; the coordinator keeps a copy and its
 # checksum). Made in the Library of Vivec with Mehra Milo spawned.
 call quests/main/seg_mehra_capture $1-before-save
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
+call mechanics/saves/console_quicksave
 call quests/main/seg_mehra_capture $1-after-save

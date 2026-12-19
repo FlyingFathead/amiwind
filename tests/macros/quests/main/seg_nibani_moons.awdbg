@@ -1,0 +1,52 @@
+#% macro 1
+#% what: Two days waited out in the Wise Woman's yurt by the rest window's own Wait, Nibani Maesa's own script read seeing each new day, until the moons have come and gone
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 92.3 242.1 -154.6 ref 130071 object "nibani maesa"
+#% expect: map rieaf921f000; journal A2_6_Incarnate = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 34 (Morrowind.esm). Stage moons: Nibani Maesa's judgement waits for the moons
+# to come and go. Her own script, NibaniMaesa (on reference 130071), adds one to its local localdaysPassed each time it
+# finds the game's Day changed (its local currentDay, local 0, holds the Day it last saw); her greeting gives the
+# judgement (Greeting 5, INFO 25219207011684929080) from 2, and turns the player away below it (INFO
+# 93897174226030559). The global NibaniWaitOneDay, which would set A2_6_Incarnate 3, is started by nothing in the
+# masters. The yurt forbids sleep (CELL DATA flags 0x5), so the rest window offers only Wait: dbg wait 24 is the
+# window's own Wait of a day, twice, each crossing one midnight; the hours pass over frames, so her script runs in them.
+# dbg mwscript call getlocal 130071 reads her script's local 0 before the waits and after each: the day she last saw,
+# which must change after each (tools/quest_ladder.py hours_days).
+echo ladder moons: two days waited out in the Wise Woman's yurt by the rest window's own Wait, Nibani Maesa's script seeing each
+dbg logtofile r34-moons
+assert map rieaf921f000
+assert journal A2_6_Incarnate = 1
+dbg time
+dbg mwscript call getlocal 130071
+waitfor line "dbg mwscript call getlocal: " timeout 10
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg wait 24
+waitfor line "dbg wait: " timeout 120
+sleep 2
+dbg mwscript call getlocal 130071
+waitfor line "dbg mwscript call getlocal: " timeout 10
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg wait 24
+waitfor line "dbg wait: " timeout 120
+sleep 2
+dbg mwscript call getlocal 130071
+waitfor line "dbg mwscript call getlocal: " timeout 10
+dbg time
+dbg screenshot moons-passed
+assert journal A2_6_Incarnate = 1
+assert health > 0

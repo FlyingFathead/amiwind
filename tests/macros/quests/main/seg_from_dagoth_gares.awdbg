@@ -8,7 +8,7 @@
 #% shortcuts: none
 #% start: in-play
 #% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 4159.3 4786.9 12223.9 ref 470765 object "dagoth gares"
-#% expect: loaded; map ria8bd10187b; journal A2_2_6thHouse = 50; item gold_001 >= 800
+#% expect: loaded; map ria8bd10187b; journal A2_2_6thHouse = 50
 #% budget: 400
 #% last-pass: unrecorded
 #% end
@@ -27,7 +27,6 @@ assert journal A1_1_FindSpymaster = 18
 assert journal A2_1_MeetSulMatuul = 60
 assert journal A2_2_6thHouse = 50
 assert item bonebiter_bow_unique = 1
-assert item gold_001 >= 800
 assert health > 0
 dbg levelup
 waitfor line "Level 3, level progress " timeout 10

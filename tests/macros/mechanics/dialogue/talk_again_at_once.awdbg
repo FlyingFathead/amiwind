@@ -5,7 +5,7 @@
 #% todo: SEEN-IN-PLAY-SWEEP-73
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset, teleport, waypoint, force-target
+#% shortcuts: character-preset, teleport, waypoint
 #% start: map seyda
 #% place: exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10511 -71218 196 ref 128964 object fargoth
 #% expect: in-play

@@ -25,7 +25,7 @@ assert map bmcaius
 assert journal A2_1_MeetSulMatuul = 60
 assert journal A2_2_6thHouse = 7
 assert item bonebiter_bow_unique = 1
-assert item gold_001 >= 800
+assert item gold_001 >= 846
 assert health > 0
 dbg levelup
 waitfor line "Level 3, level progress " timeout 10

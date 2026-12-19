@@ -1,0 +1,21 @@
+#% macro 1
+#% what: The trapped urn in Samarys Ancestral Tomb, past two wooden doors the use key opens: the use key sets its trap off on the player and the urn stays shut; the next use opens it
+#% feature: door-traps
+#% register: DOOR-TRAPS-NOT-SPRUNG-55
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset teleport set-stats calm waypoint force-target
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" cell "Seyda Neen" local 0 0 64 facing 0 tilt 0
+#% place: map ri84f3427b6b interior base cell "Samarys Ancestral Tomb" local -388 246 16 facing 93 tilt 0
+#% place: map ri84f3427b6b interior base cell "Samarys Ancestral Tomb" local 70 122 16 facing 81 tilt 0
+#% place: map ri84f3427b6b interior base cell "Samarys Ancestral Tomb" local 309 119 26 ref 385668 object urn_ash_brinne00_unique
+#% expect: target
+#% budget: 876
+#% last-pass: v0.0.75-dev4 c8975d1cd 2026-12-19 2026_12_19_v0.0.75-dev4_full-v0.0.75-dev4_c8975d1
+#% file: tests/sessions/journey_probe_trap_tomb.txt
+#% end
+# A pointer: runs tests/sessions/journey_probe_trap_tomb.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time. force-target is the library's class of the aimed check after
+# each walk: small turns around the view as it is until the use key's focus names the target, never a forced pick.

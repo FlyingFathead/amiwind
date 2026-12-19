@@ -1,35 +1,37 @@
 #% macro 1
-#% what: One leg through a load door into guarded rooms (stage, leg, count, door reference, the map behind it, words, log name): an Invisibility potion drunk at the door, then its use, never a fight
+#% what: One leg through a load door into guarded rooms (stage, leg, count, door reference, the map behind it, words, log name): the door used, an Invisibility potion drunk behind it, never a fight
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: anywhere
 #% expect: loaded; health > 0
 #% budget: 900
 #% last-pass: unrecorded
-#% args: STAGE N OF REF MAP WHAT LOG
+#% args: STAGE N OF REF MAP WHAT LOG POTION
 #% end
 # DBG-PLAYTHROUGH-73: call quests/main/seg_unseen_door_leg STAGE N OF REF MAP "WHAT" LOG, a leg of a road into rooms whose
-# guards attack on sight and are spared (the Ministry of Truth: quests/main/from_ministry_key_to_milo_freed). An
-# Exclusive Invisibility potion (p_invisibility_e, 60 seconds) is drunk as the inventory's Use drinks it (aw_inventory
-# use, docs/ALCHEMY.md), then the door is used with the player's use key (dbg interact ... auto path), so the player
-# arrives unseen: an actor never starts a fight with a target hidden by Invisibility (engine/aga/src/aw_combat.c,
-# OpenMW actorutil.cpp isTargetMagicallyHidden). The potion is drunk at the door, not on arrival, so no guard sees the
-# player in the moment between the load and the drink. The leg ends by its scene as quests/main/seg_spared_door_leg's
-# does (until map, a second of the game's time and the load awaited inside each try); LOG names the leg's own console
-# log (dbg logtofile), and a still is taken after the drink and in the room behind the door.
+# guards attack on sight and are spared (the Ministry of Truth: quests/main/from_ministry_key_to_milo_freed). The door
+# is used with the player's use key (dbg interact ... walk path); behind it an Exclusive Invisibility potion
+# (p_invisibility_e, 60 seconds) is drunk at once with the inventory window's own use (dbg inventory use since v0.0.75; aw_inventory use, the
+# consume shortcut, before it),
+# so the player walks on unseen: an actor never starts a fight with a target hidden by Invisibility
+# (engine/aga/src/aw_combat.c, OpenMW actorutil.cpp isTargetMagicallyHidden). Since v0.0.75 (INVISIBILITY-NEVER-BROKEN-75)
+# the door's use ends an Invisibility as the original's does (aw_scene.c AW_SceneUse; OpenMW 0.53 activationhandlers.lua
+# 46), so a potion drunk at the door no longer carries the player into the room behind it; before, it was drunk at the
+# door. The leg ends by its scene as quests/main/seg_spared_door_leg's does (until map, a second of the game's time and
+# the load awaited inside each try); LOG names the leg's own console log (dbg logtofile), and a still is taken on
+# arrival and after the drink.
+# POTION (since v0.0.75): the Invisibility potion drunk after the door, the record id of the one carried (rung 29: the
+# Exclusive from Nalcarya of White Haven's shelf at the back door, the Standard from her chest at the Prison Keep).
 echo ladder $1: leg $2 of $3, $6
 dbg logtofile $7
-assert item p_invisibility_e >= 1
-aw_inventory use "p_invisibility_e"
-waitfor line "DIAGNOSTIC use p_invisibility_e: done" timeout 10
-dbg screenshot unseen
+assert item $8 >= 1
 until map $5 tries 4
-dbg interact ref $4 auto path
+dbg interact ref $4 walk path
 waitfor line "interact: done" timeout 600
 sleep 1
 waitfor loaded timeout 300
@@ -37,4 +39,7 @@ end
 waitfor loaded timeout 300
 waitfor map $5 timeout 300
 dbg screenshot arrived
+dbg inventory use $8
+waitfor line "inventory: use: done: 1 $8 " timeout 10
+dbg screenshot unseen
 assert health > 0

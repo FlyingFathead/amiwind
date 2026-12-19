@@ -85,6 +85,9 @@ long AW_RouteGraphBytes(int points,int links);
 void AW_RouteGraphInit(aw_pf_graph_t *g,void *block,int points,int links);
 /* GRIDS (COUNT) and the seams (PAIRS, N, both ways) into G: 1, or 0 when they do not fit its sizes */
 int AW_RouteGraphBuild(aw_pf_graph_t *g,const aw_pf_grid_t *grids,int count,const unsigned short (*pairs)[2],int n);
+/* DBG-GOTO-SEYDA-GRID-LINK-SOUTH-75: the link from point A to point B of G left out of its searches, that way only (the
+ * link from B to A stays): it is turned back on A, which a search never takes; the number left out (0: no such link) */
+int AW_RouteGraphDropLink(aw_pf_graph_t *g,int a,int b);
 
 /* ---- the route ---- */
 enum {AW_PF_ROUTE_NONE,AW_PF_ROUTE_STRAIGHT,AW_PF_ROUTE_GRID};
@@ -109,6 +112,7 @@ typedef struct {
     int count;                   /* points in the route */
     int seams;                   /* seams on it */
     float length;                /* its length, start point to end point */
+    int no_grid;                 /* AW_PathfindPlan: 1 outdoors when none of the cells it reads has a path grid */
 } aw_pf_plan_t;
 /* The plan from START (the player's feet) to GOAL with START_POINT the grid point chosen for him (-1: the nearest):
  * the route's points into ROUTE (at most MAX). The kind; AW_PF_ROUTE_NONE when G has no usable point. */
@@ -144,12 +148,67 @@ typedef struct {float at[3],vel[2],half,half_z;int hostile,dead;} aw_pf_actor_t;
  * then (0, 1)). */
 int AW_RouteAvoid(const float self[3],const float fwd[2],float speed,float half,float half_z,float limit,
                  const aw_pf_actor_t *o,int n,float move[2]);
+/* DBG-GOTO-AVOIDS-DISABLED-ACTOR-75: 1 when a person or creature is one the look ahead counts: drawn (its model,
+ * MODELINDEX, not 0). A script's Disable keeps the actor's edict with no model and no collision (aw_mwhost.c
+ * object_hide, ledger_hide): nothing stands where it stood, and the walk goes straight on, as a player's does. A body
+ * keeps its model and is passed as before. */
+int AW_RouteActorDrawn(float modelindex);
 /* the way round a blocked link, tried once (OpenMW obstacle.cpp's evasion): forward and to the side for
  * AW_PF_EVADE_SECONDS; the side RIGHT_OPEN / LEFT_OPEN says is free (right when both or neither): +1 right, -1 left */
 #define AW_PF_EVADE_SECONDS 1.0
 int AW_RouteEvadeSide(int right_open,int left_open);
+/* INTERACT-WALK-BLOCKED-BY-WANDERER-75: a person or creature that is not fighting stands in the way, on BEING_SIDE of it
+ * (+1 right, -1 left); RIGHT_OPEN and LEFT_OPEN say whether the player's box moves AW_PF_SIDE_LOOK that way through
+ * the fixed shapes alone (the one in the way left out, as a player sees the room round it). The side to go round it:
+ * away from it when that side is open, else round its far side when that one is, else AW_RouteEvadeSide's */
+int AW_RouteEvadeSideRound(int right_open,int left_open,int being_side);
+/* What a stalled stretch of a path run does next. BEING: the one in the way is a person or creature that is not
+ * fighting (a wanderer's package moves it about its own spot, and the player waits for it as a player does: in OpenMW
+ * a standing person gives way to no one by default, its setting "NPCs avoid collisions" being off); WAITS: the waits
+ * at this point so far; ROUNDS: the times gone round at this point. AW_PF_STALL_ROUND: once round (first, and again
+ * after each wait); AW_PF_STALL_WAIT: a step back (the back key for AW_PF_WAIT_BACK_SECONDS) and the keys let go until
+ * it is off the way (AW_RouteInTheWay) or AW_PF_WAIT_SECONDS pass, AW_PF_WAITS times a point at most;
+ * AW_PF_STALL_STOP: blocked, by name. The map in the way has the one round and the stop. */
+#define AW_PF_WAITS 3
+#define AW_PF_WAIT_SECONDS 8.0
+#define AW_PF_WAIT_BACK_SECONDS 0.5
+enum {AW_PF_STALL_ROUND,AW_PF_STALL_WAIT,AW_PF_STALL_STOP};
+int AW_RouteStallNext(int being,int waits,int rounds);
+/* 1 while one standing at AT (flat) is in the way from SELF to TO (flat): not behind SELF and not past TO by CLEAR or
+ * more, and nearer the line between them than CLEAR (the two half widths and AW_PF_GAP) */
+int AW_RouteInTheWay(const float self[2],const float to[2],const float at[2],float clear);
+/* 1 when a wait for the one in the way is over: it is off the way (AW_RouteInTheWay) or has moved AW_PF_WAIT_MOVED from
+ * FROM, where it stood when the wait began (a wanderer's spot can lie on the way itself: the walk tries again, its
+ * steps aside and once round, each time it moved) */
+#define AW_PF_WAIT_MOVED 8.0f
+int AW_RouteWaitOver(const float self[2],const float to[2],const float at[2],const float from[2],float clear);
+/* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: the plan after a blocked link was left out (DETOUR) no longer reaches the grid
+ * point nearest the target (NEAREST_NOW 0) while the plan before it did (NEAREST_BEFORE 1): the only way on is the
+ * left-out link, and the run ends blocked by what is in it, by name, as when no route is left at all. A walk on from
+ * the nearest point the detour reaches, straight toward the target, meets the map instead and ends far from the reason:
+ * on the v0.0.75-dev3 image the walk to Mehra Milo's door (reference 482765, on the Hall of Wisdom's upper floor) left
+ * out the corridor's link from the room's point 3 to its point 4, where Delmene Helas stood (map vpi008, Interior,
+ * "Vivec, Hall of Wisdom", local 1324 747 3184, facing N 357, P:0), walked its one-point plan, went straight into the
+ * wall below the gallery and ended "blocked ... the map" at local 1296 685 3184, facing W 270, P:0. 1 blocked */
+int AW_RouteDetourBlocked(int detour,int nearest_before,int nearest_now);
 /* the words of a route kind */
 const char *AW_RouteKindName(int kind);
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: one window of a long exterior way. FROM (the player) and GOAL (the target) in the
+ * original's global units: OUT is GOAL itself when its cell lies fewer than AW_PF_CELLS_SIDE cells from FROM's on both
+ * axes (0); else (1) the point on the line from FROM to GOAL where it leaves the AW_PF_CELLS_SIDE x AW_PF_CELLS_SIDE
+ * cells that start at FROM's cell and go toward GOAL (the last unit inside the last of them), its height taken along
+ * the line. The walk plans to that point, walks, and plans the next window from where it got to (another map, once
+ * the engine's handoff at the map border has loaded it). */
+int AW_RouteWindowGoal(const float from[3],const float goal[3],float out[3]);
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the exterior cells an outdoor route reads, from the player's CX,CY to the
+ * target's GX,GY (the rectangle between them, both corners in): each cell's row with a path grid into ROWS, each cell
+ * without one into GAP (*GAPS of them); ROWS and GAP hold AW_PF_GRIDS (the AW_PF_CELLS_SIDE x AW_PF_CELLS_SIDE cells of
+ * a window). The rows read; -1 when the rectangle is wider or taller than AW_PF_CELLS_SIDE cells. A cell without a
+ * grid, the player's and the target's included, is passed over: the route runs over the grids of the others, never
+ * through it by a guess (the original leaves most of its wild cells without a grid, the road cells -1,-9, 0,-9 and
+ * -2,-3 between Seyda Neen and Balmora among them); 0 rows: no grid route at all. */
+int AW_RouteCellRows(FILE *f,const aw_pg_file_t *t,long cx,long cy,long gx,long gy,aw_pg_row_t rows[AW_PF_GRIDS],
+                     short gap[AW_PF_GRIDS][2],int *gaps);
 
 /* ---- the engine's half (aw_pathfind.c; only a running dbg goto ... path or dbg interact ... path calls it) ---- */
 #define AW_PF_NEAR_MAX 16        /* the people and creatures near the walker looked at, at most */
@@ -158,19 +217,42 @@ typedef struct {float at[3];short cell[2];unsigned short point;unsigned char ext
 struct edict_s;
 /* The route from FEET (the player's) to GOAL (the target's place, the scene's units; GOAL_GLOBAL the same in the
  * original's global units outdoors, NULL in a room) over the scene's path grids: the kind; its points are kept
- * (AW_PathfindStep) for a grid route; WHY the reason a route is refused ("no route: ..."), ABOUT the grids used. */
-int AW_PathfindPlan(const float feet[3],const float goal[3],const float goal_global[3],aw_pf_plan_t *plan,
-                    char *why,int size,char *about,int about_size);
+ * (AW_PathfindStep) for a grid route; WHY the reason a route is refused ("no route: ..."), ABOUT the grids used.
+ * GOAL may be a way point toward a target further on (on another map, or past the 4 x 4 cells: AW_RouteWindowGoal).
+ * MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: outdoors a cell without a grid, the player's and the target's included, is passed
+ * over like a cell between them: the route runs over the grids of the cells that have one (the original's open world
+ * leaves most of its wild cells without one), never through a gridless cell by a guess; when none of them has one,
+ * PLAN's no_grid is 1 and the route is none (the caller walks straight). A room without a grid refuses the route. */
+int AW_PathfindPlan(const float feet[3],const float goal[3],const float goal_global[3],aw_pf_plan_t *plan,char *why,
+                    int size,char *about,int about_size);
 int AW_PathfindSteps(void);
 const aw_pf_step_t *AW_PathfindStep(int k);
 void AW_PathfindStepName(int k,char *out,int size);   /* "cell -3,-2 point 152", "the room's point 12" */
 void AW_PathfindFree(void);                           /* the run's end, New Game */
+/* DBG-GOTO-SEYDA-GRID-LINK-SOUTH-75: a link of the route still blocked after the walk went round it once (a wall the
+ * grid's straight line between its two points crosses, met from that side only: going south in Seyda Neen, cell -2,-9
+ * point 34 to point 24, at
+ * map seyda, Exterior, cell -2,-9 (Bitter Coast Region / Seyda Neen), local -44 99 64, global -11441 -71280 258,
+ * facing S 159, tilt 0;
+ * the same link walked north passes). AW_PathfindLeaveOut: the link from route point K-1 to K is left out, that way
+ * only, of every later plan of the run, and the next plan starts at point K-1, as a player takes another way from the
+ * last place he stood on it: 1, or 0 when K is not a link of the route, it is already left out or AW_PF_LEFT_OUT_MAX
+ * are. AW_PathfindLeaveOutClear: none left out (a run's start and end); AW_PathfindLeftOut: how many are */
+#define AW_PF_LEFT_OUT_MAX 8
+int AW_PathfindLeaveOut(int k);
+void AW_PathfindLeaveOutClear(void);
+int AW_PathfindLeftOut(void);
 /* the walker P going to TO, GOAL_DISTANCE from its destination: its movement MOVE turned round the first person or
  * creature it would meet (not SKIP, the target's edict; never a hostile one); that one's edict and WHO its id, -1
  * none */
 int AW_PathfindAvoid(struct edict_s *p,const float to[3],float goal_distance,int skip,float move[2],char *who,int size);
-/* 1 when the player's box can move AW_PF_SIDE_LOOK to the SIDE (+1 right, -1 left) of the way to TO */
-int AW_PathfindSideOpen(struct edict_s *p,const float to[3],int side);
+/* 1 when the player's box can move AW_PF_SIDE_LOOK to the SIDE (+1 right, -1 left) of the way to TO; PAST (an edict
+ * number, 0 none): the one in the way, met first on that side, is looked past (the walls and fixed shapes decide) */
+int AW_PathfindSideOpen(struct edict_s *p,const float to[3],int side,int past);
+/* INTERACT-WALK-BLOCKED-BY-WANDERER-75: the person or creature the player's box meets right ahead on the way to TO (the
+ * walk's stall: 24 units on), when it is not SKIP (the target's edict), not a body and not fighting the player: its
+ * edict number and *SIDE (+1 right, -1 left of the way); 0 none */
+int AW_PathfindBeingAhead(struct edict_s *p,const float to[3],int skip,int *side);
 /* 1 when the player's box goes straight to the ground point TO (the past-the-first-point rule's test) */
 int AW_PathfindLineClear(struct edict_s *p,const float to[3]);
 

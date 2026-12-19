@@ -29,6 +29,7 @@ assert journal A1_7HuleeyaInformant = 50
 assert journal A1_6_AddhiranirrInformant = 45
 assert item bk_a1_v_vivecinformants = 1
 assert item bk_a1_7_huleeyainformant = 1
+assert item bk_progressoftruth = 1
 assert health > 0
 dbg levelup
 waitfor line "Level 3, level progress " timeout 10

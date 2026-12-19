@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 54 times; something has to be done
+## PERSISTING: reported 57 times; something has to be done
 
 - Reported with v0.0.54 at 2026-10-27 18:21 +0200: Seen first in v0.0.54 (not registered then): the tests of gates 4250 and 4252 failed with "Cannot allocate memory" in the gate's compiler wrapper while several gates, builds and an emulator session ran.
 - Reported with v0.0.66-dev10 at 2026-11-16 (time not recorded): Seen again under load: a pregate run failed every check with "Cannot allocate memory" while a long build check ran.
@@ -58,6 +58,9 @@
 - Reported with v0.0.73-dev8 at 2026-12-13 08:27 +0200: Seen again during a delivery's register step while a build ran beside it: a file read in the shell container failed once with an out-of-memory error and passed on the retry.
 - Reported with v0.0.74-dev3 at 2026-12-15 04:44 +0200: Seen again: a register write inside the shell container failed once with an out-of-memory error while most of the memory was free but fragmented, and worked when run again.
 - Reported with v0.0.74-dev6 at 2026-12-16 01:01 +0200: The kit validation's mirror clone of the repository failed once with an out-of-memory error while reading the object folder, with ample memory free; the kit is being made again.
+- Reported with v0.0.75-dev2 at 2026-12-18 13:59 +0200: Seen again during a busy period: a register read failed once with a memory allocation error and a page sync failed once with an invalid argument error; both passed on a retry a minute later with plenty of memory free.
+- Reported with v0.0.75-dev3 at 2026-12-18 15:37 +0200: A read or write of a page in a working copy failed once with an invalid argument error from the build container while the machine was under heavy load; a retry passed.
+- Reported with v0.0.75-dev3 at 2026-12-18 21:07 +0200: Seen again on the third development snapshot's line: rewriting a generated page in the shared folder failed with an invalid-argument error four to five times in a row before it succeeded.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -66,8 +69,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 16 November 2026, in v0.0.66-dev10 |
-| Last checked | 15 December 2026 23:01 UTC, in v0.0.74-dev6, a report |
-| Status reason | Seen within the last 3 releases: last seen 16 December 2026, in v0.0.74-dev6. |
+| Last checked | 18 December 2026 19:07 UTC, in v0.0.75-dev3, a report |
+| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.75-dev3. |
 | Filed | By the developer, on 16 November 2026, time not recorded, in v0.0.66-dev11 |
 | Closed | Not closed |
 | Where | the development container: file reads of the register tool, the pregate and the native tests |
@@ -152,6 +155,9 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-13 08:27 +0200 | v0.0.73-dev8 | seen again | - | - | - | - | - | Seen again during a delivery's register step while a build ran beside it: a file read in the shell container failed once with an out-of-memory error and passed on the retry. |
 | 2026-12-15 04:44 +0200 | v0.0.74-dev3 | seen again | - | - | - | - | developer | Seen again: a register write inside the shell container failed once with an out-of-memory error while most of the memory was free but fragmented, and worked when run again. |
 | 2026-12-16 01:01 +0200 | v0.0.74-dev6 | seen again | - | - | - | - | - | The kit validation's mirror clone of the repository failed once with an out-of-memory error while reading the object folder, with ample memory free; the kit is being made again. |
+| 2026-12-18 13:59 +0200 | v0.0.75-dev2 | seen again | - | - | - | - | - | Seen again during a busy period: a register read failed once with a memory allocation error and a page sync failed once with an invalid argument error; both passed on a retry a minute later with plenty of memory free. |
+| 2026-12-18 15:37 +0200 | v0.0.75-dev3 | seen again | - | - | - | - | - | A read or write of a page in a working copy failed once with an invalid argument error from the build container while the machine was under heavy load; a retry passed. |
+| 2026-12-18 21:07 +0200 | v0.0.75-dev3 | seen again | - | - | - | - | - | Seen again on the third development snapshot's line: rewriting a generated page in the shared folder failed with an invalid-argument error four to five times in a row before it succeeded. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -211,6 +217,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-13 08:27 +0200: seen again in v0.0.73-dev8: Seen again during a delivery's register step while a build ran beside it: a file read in the shell container failed once with an out-of-memory error and passed on the retry.
 - 2026-12-15 04:44 +0200: seen again in v0.0.74-dev3: Seen again: a register write inside the shell container failed once with an out-of-memory error while most of the memory was free but fragmented, and worked when run again.
 - 2026-12-16 01:01 +0200: seen again in v0.0.74-dev6: The kit validation's mirror clone of the repository failed once with an out-of-memory error while reading the object folder, with ample memory free; the kit is being made again.
+- 2026-12-18 13:59 +0200: seen again in v0.0.75-dev2: Seen again during a busy period: a register read failed once with a memory allocation error and a page sync failed once with an invalid argument error; both passed on a retry a minute later with plenty of memory free.
+- 2026-12-18 15:37 +0200: seen again in v0.0.75-dev3: A read or write of a page in a working copy failed once with an invalid argument error from the build container while the machine was under heavy load; a retry passed.
+- 2026-12-18 21:07 +0200: seen again in v0.0.75-dev3: Seen again on the third development snapshot's line: rewriting a generated page in the shared folder failed with an invalid-argument error four to five times in a row before it succeeded.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -219,7 +228,7 @@ _Last updated with AmiWind v0.0.66-dev11 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 54 times; something has to be done](#persisting-reported-54-times-something-has-to-be-done)
+- [PERSISTING: reported 57 times; something has to be done](#persisting-reported-57-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 16 November 2026](#status-16-november-2026)
 - [Symptom](#symptom)
@@ -455,6 +464,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [SESSION-STALL-CENSUS-QUICKSTART-58](SESSION-STALL-CENSUS-QUICKSTART-58.md): On the v0.0.58-dev6 image a session that quick-starts into the Census and Excise Office at 135 172 64 stalls before its first still: the runner reports game stalled with the game clock frozen at 23.23 s
 - [SESSION-STALL-EMPTY-STATE-READ-67](SESSION-STALL-EMPTY-STATE-READ-67.md): A scripted test session ends as a game stall when one read of the game's state comes back empty, although the game runs on
 - [SESSION-WAIT-FRACTION-KILLS-RUN-74](SESSION-WAIT-FRACTION-KILLS-RUN-74.md): The emulator session runner accepts a fractional wait, then stops at it mid-run and still reports success
+- [SESSION-WAITFOR-SCREEN-STALE-STATE-75](SESSION-WAITFOR-SCREEN-STALE-STATE-75.md): A scripted session's wait for the game screen can pass on a state written before its last key press
 - [SESSION-WAYPOINT-SAVE-LOST-NO-SAVES-OUT-74](SESSION-WAYPOINT-SAVE-LOST-NO-SAVES-OUT-74.md): A scripted emulator session that writes a waypoint save can end without keeping it
 - [SMOKE-DELIVERY-OLD-COPY-58](SMOKE-DELIVERY-OLD-COPY-58.md): The playtest delivery ran an old copy of the boot smoke: the v0.0.58 release smoke failed four times on a working image
 - [SMOKE-END-CONSOLE-TOGGLE-OUTSIDE-PLAY-64](SMOKE-END-CONSOLE-TOGGLE-OUTSIDE-PLAY-64.md): A scripted session whose last step closes the console is judged as ended outside play while the game is in play

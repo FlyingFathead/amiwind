@@ -1,0 +1,71 @@
+#% macro 1
+#% what: Restore Health potions bought from the two healers of the Ald-ruhn Temple on their Barter pages, Folvys Andalor and Lloros Sarano, for the caves of Ilunibi
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri0459bdc228 interior base cell "Ald-ruhn, Temple" local 1038.9 956.6 3750.2 ref 259847 object "folvys andalor"
+#% place: map ri0459bdc228 interior base cell "Ald-ruhn, Temple" local 1153.6 864.0 3686.6 ref 259849 object "lloros sarano"
+#% expect: map ri0459bdc228; item p_restore_health_c >= 10; item p_restore_health_b >= 5; item p_restore_health_s >= 5; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stages healbuy and priestbuy of
+# quests/main/from_raesa_report_to_ilunibi_mouth (rung 20), buy stages, played: the healing for the caves of Ilunibi
+# (rung 21), bought where the road passes the Ald-ruhn Temple on its way from Buckmoth Legion Fort to the silt strider
+# (up to v0.0.74 rung 21 had thirty Standard Restore Health given). What the masters say (Morrowind.esm): Folvys Andalor
+# (reference 259847, trade services potions) carries p_restore_health_c x5 in her own record and owns a chest by her
+# (chest_01_v_potion_h_04, reference 335088) holding p_restore_health_s x-5, p_restore_health_q x-2 and
+# p_restore_health_e x-2, which her Barter page offers since it takes a merchant's owned containers
+# (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75); Lloros Sarano (reference 259849) carries p_restore_health_c x-5 and
+# p_restore_health_b x-5. Bought: five Cheap and five Bargain from him, five Cheap, five Standard and two Quality from
+# her (Restore Health 2, 1, 10 and 20 points for 5 s: about 575 points of healing, 549 gold at the asked prices). Her
+# two Exclusive (40 points for 5 s, value 175) are left on her page since v0.0.75: at the asked prices after the twelve
+# trades before them (185 and 184) the main quest's gold ledger does not reach them (its purse falls to 126 before rung
+# 23's reward). Nothing is given before the caves (quests/main/seg_ilunibi_kit only reads what is carried), so rung 21
+# has these 575 points, where v0.0.74's thirty Standard gave 1500.
+# The walks are on the temple's path grid (98 points); dbg barter buy chooses the
+# Barter row and the ware's row with the window's own keys and the page's trade takes the gold
+# (DBG-BARTER-BUY-BY-SCRIPT-75); Goodbye closes each window.
+echo ladder healbuy: Restore Health bought on Folvys Andalor's Barter page in the Ald-ruhn Temple, reference 259847
+dbg logtofile r20-healbuy
+waitfor alive "folvys andalor" timeout 30
+assert map ri0459bdc228
+dbg interact ref 259847 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot healbuy-talk
+dbg barter status
+dbg barter buy p_restore_health_c 5
+waitfor line "barter: buy: done: 5 p_restore_health_c " timeout 30
+dbg barter buy p_restore_health_s 5
+waitfor line "barter: buy: done: 5 p_restore_health_s " timeout 30
+dbg barter buy p_restore_health_q 2
+waitfor line "barter: buy: done: 2 p_restore_health_q " timeout 30
+waitfor item p_restore_health_c >= 5 timeout 10
+waitfor item p_restore_health_s >= 5 timeout 10
+dbg screenshot healbuy-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+echo ladder priestbuy: Cheap and Bargain Restore Health bought on Lloros Sarano's Barter page in the Ald-ruhn Temple, reference 259849
+dbg logtofile r20-priestbuy
+waitfor alive "lloros sarano" timeout 30
+assert map ri0459bdc228
+dbg interact ref 259849 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot priestbuy-talk
+dbg barter status
+dbg barter buy p_restore_health_c 5
+waitfor line "barter: buy: done: 5 p_restore_health_c " timeout 30
+dbg barter buy p_restore_health_b 5
+waitfor line "barter: buy: done: 5 p_restore_health_b " timeout 30
+waitfor item p_restore_health_c >= 10 timeout 10
+waitfor item p_restore_health_b >= 5 timeout 10
+dbg screenshot priestbuy-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

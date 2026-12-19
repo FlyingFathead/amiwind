@@ -3,9 +3,9 @@
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: waypoint-assisted
+#% kind: full-gameplay
 #% level: A
-#% shortcuts: waypoint
+#% shortcuts: none
 #% start: in-play
 #% place: map ri2b39324e8f interior base cell "Holamayan Monastery" local 21.0 -605.0 -423.0
 #% expect: map ri2b39324e8f; journal A2_4_MiloGone = 22; journal A2_4_Milo_hola_go = 1; health > 0
@@ -21,10 +21,8 @@
 # prophecies.
 echo ladder holakept: the journal over a quicksave and its load in Holamayan Monastery, the waypoint save holamayan
 dbg logtofile r30-holakept
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 dbg screenshot after-load
 assert map ri2b39324e8f

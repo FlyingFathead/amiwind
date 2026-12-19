@@ -231,7 +231,9 @@
    ],
    "stills": [
     {"name": "census-hole-first", "what": "the maintainer's spot over the hole in the floor, with the debug HUD", "regions": [], "reference": false},
-    {"name": "census-hall-first", "what": "leaving the clerk's room, the spot of the sighting on v0.0.73-dev4, with the debug HUD", "regions": [], "reference": false}
+    {"name": "census-hall-first", "what": "leaving the clerk's room, the spot of the sighting on v0.0.73-dev4, with the debug HUD", "regions": [], "reference": false},
+    {"name": "census-hole-up-first", "what": "the maintainer's spot over the hole, the view turned up at the ceiling (the mark's heading, pitch -60), with the debug HUD", "regions": [], "reference": false},
+    {"name": "census-hall-up-first", "what": "leaving the clerk's room, the spot of the sighting on v0.0.73-dev4, the view turned up at the ceiling (the mark's heading, pitch -60), with the debug HUD", "regions": [], "reference": false}
    ]
   },
   {

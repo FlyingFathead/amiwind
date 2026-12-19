@@ -14,15 +14,13 @@
 #% end
 # MACRO-LIBRARY-73: the kept rung of tests/macros/quests/main/opening_seyda_to_caius.awdbg, its lines as they stand there.
 echo ladder kept: the quest's state over a quicksave and its load
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 assert map bmcaius
 assert journal A1_1_FindSpymaster = 18
 assert journal A1_2_AntabolisInformant = 1
 assert item bk_a1_1_caiuspackage = 0
-assert item gold_001 >= 200
+assert item gold_001 >= 287
 waitfor alive "caius cosades" timeout 30
 assert health > 0

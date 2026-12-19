@@ -14,21 +14,21 @@
  },
  "totals": {
   "commands": {
-   "count": 347,
-   "hunk_bytes": 11104
+   "count": 365,
+   "hunk_bytes": 11680
   },
   "cvars": {
-   "count": 440,
-   "static_bytes": 10560,
-   "zone_bytes": 14376
+   "count": 443,
+   "static_bytes": 10632,
+   "zone_bytes": 14472
   },
   "tables": {
    "count": 1,
    "bytes": 1440
   },
   "growing": {
-   "count": 45,
-   "worst_bytes": 14355552
+   "count": 46,
+   "worst_bytes": 14367840
   }
  },
  "reasons": [
@@ -140,7 +140,9 @@
   "2026-12-03: WORLD-OBJECT-STATE-NOT-SAVED-59 (its part that was left, SAVE-STATE-FIXED-CAPS-66): an object a script moved, turned or scaled keeps its pitch, roll and scale beside its row's place on the world change list, a pose of 16 bytes per object, growing by 16 to a guard of 1,024 (16,384 bytes declared; about 50 of the game's scripts move objects, each the same few); nothing is held until a script moves one",
   "2026-12-07: FENCE-LIST-FULL-ROOM-FACES-SOLID-72 (WORLD-OBJECT-PARITY-SWEEP-72): the see-through faces a CHIM room lists in a frame grow from the heap past the 384 of before, doubling on demand to a guard of 6,144 faces of 8 bytes (49,152 bytes declared); outdoors the list stays the fixed 384; the room's list is released when the room goes, before the next one loads; nothing is held outdoors or in a room that lists 384 or fewer. Before, a busy room's faces past the 384th were drawn solid, their see-through parts black (452 of the 1,326 rooms can list more)",
   "2026-12-11: ENCHANTING-61 (an NPC's or a creature's enchanted weapon spends its charge as the player's does and keeps what is left, saved with the game): the partly spent charges of other actors' items grow from the heap by doubling from 8 to a guard of 256 entries of 16 bytes (4,096 bytes declared); nothing is held until such an item is used, and an entry goes when its item is full again. They replace a fixed table of 16 kept for the session only (196 bytes of static memory in aw_cast.o), whose 17th entry gave the oldest its whole charge back. Raised on the worker branch v0.0.73-enchant3; the maintainer approves it at merge.",
-  "2026-12-12: the v0.0.73-dev6 line merged into the enchanting branch (ENCHANTING-61), the totals re-counted from the merged engine with tools/resident_registry.py: under the caps, no raise, the command aw_gym (STATS-GYM-73, 32 hunk bytes) and the saved console variable aw_menu_click_sound (UI-CLICK-SOUND-TOGGLE-73, 24 structure bytes, 32 zone bytes), which the dev6 line added under the caps without recording them here; the static name tables and the growing allocations are those of the line above (one table of 1,440 bytes; 45 growing allocations, 14,355,552 bytes declared, the ENCHANTING-61 entry of 4,096 bytes included)"
+  "2026-12-12: the v0.0.73-dev6 line merged into the enchanting branch (ENCHANTING-61), the totals re-counted from the merged engine with tools/resident_registry.py: under the caps, no raise, the command aw_gym (STATS-GYM-73, 32 hunk bytes) and the saved console variable aw_menu_click_sound (UI-CLICK-SOUND-TOGGLE-73, 24 structure bytes, 32 zone bytes), which the dev6 line added under the caps without recording them here; the static name tables and the growing allocations are those of the line above (one table of 1,440 bytes; 45 growing allocations, 14,355,552 bytes declared, the ENCHANTING-61 entry of 4,096 bytes included)",
+  "2026-12-18: approved by the maintainer 2026-12-18 (A-20261218-098): one growing table for the merchants' gold pools (TRANSACTIONS-AS-ORIGINAL-75), AW_GOLDPOOL_MAX 1024 rows x 12 bytes = 12,288 bytes at worst, sized from the three masters (686 placed providers or actors with record gold); nothing until a merchant's gold first differs from its record's; a full table lets the row restocked longest ago go, so neither a trade nor a save is refused; growing count 45 -> 46",
+  "2026-12-18: with the line above, the totals re-counted from the v0.0.75-dev3 engine with tools/resident_registry.py: under the caps, no raise, the 18 console commands (576 hunk bytes) and 3 console variables (72 structure bytes, 96 zone bytes) that the v0.0.73 and v0.0.74 lines added under the caps without recording them here, now in the entries list"
  ],
  "entries": {
   "commands": [
@@ -199,11 +201,14 @@
    "amiwind_show_debug",
    "aw",
    "aw_24hrcycle",
+   "aw_actorstate",
    "aw_aim",
    "aw_animkit_cmd",
    "aw_areasounds_cmd",
    "aw_arenapit",
    "aw_atmos_status",
+   "aw_autodialogue",
+   "aw_autoheal",
    "aw_batch",
    "aw_bench",
    "aw_blockers",
@@ -251,14 +256,19 @@
    "aw_dialogue_method",
    "aw_dimensions",
    "aw_door_status",
+   "aw_drawlist",
    "aw_effects_status",
    "aw_events",
    "aw_exteriorluma_set",
    "aw_eyeheight",
+   "aw_facetrack",
+   "aw_fightallhostiles",
    "aw_fog_distance",
    "aw_fpu_status",
    "aw_gallery_migrate",
    "aw_godmode",
+   "aw_goto",
+   "aw_goto_use",
    "aw_guardtorch",
    "aw_gym",
    "aw_halloween",
@@ -281,6 +291,7 @@
    "aw_label_style",
    "aw_lamp_status",
    "aw_levelup",
+   "aw_levitate",
    "aw_light_hue_set",
    "aw_light_probe",
    "aw_lightgallery",
@@ -288,6 +299,7 @@
    "aw_load_fail",
    "aw_loadtrace_cmd",
    "aw_logs_live_set",
+   "aw_logtofile",
    "aw_luma_status",
    "aw_magic",
    "aw_magicfx",
@@ -314,7 +326,9 @@
    "aw_nightsky_mode_set",
    "aw_npc_floors",
    "aw_npc_lod_status",
+   "aw_npcattack",
    "aw_npclod",
+   "aw_npcloot",
    "aw_npcs",
    "aw_palette_set_status",
    "aw_photomode",
@@ -332,6 +346,10 @@
    "aw_quickload",
    "aw_quicksave",
    "aw_race",
+   "aw_reader",
+   "aw_ready",
+   "aw_readycombat",
+   "aw_readymagic",
    "aw_recorder",
    "aw_recover",
    "aw_remote_asked",
@@ -342,6 +360,7 @@
    "aw_scene",
    "aw_scene_menu",
    "aw_screen",
+   "aw_screenshot",
    "aw_seed",
    "aw_sensitivity",
    "aw_set_time",
@@ -377,6 +396,7 @@
    "aw_tp_id",
    "aw_tp_id_report",
    "aw_tpscene",
+   "aw_travel",
    "aw_ui_ink",
    "aw_ui_palette",
    "aw_ui_preview",
@@ -546,6 +566,7 @@
    "aw_combat_best_attack",
    "aw_combat_block",
    "aw_combat_dice",
+   "aw_combat_melee",
    "aw_combat_miss",
    "aw_combat_music",
    "aw_combat_punch_hit",
@@ -591,6 +612,7 @@
    "aw_emissive",
    "aw_ent_count_exceed_soft_fail",
    "aw_exteriorluma",
+   "aw_facetrack_hint",
    "aw_fence_twosided",
    "aw_fog",
    "aw_fog_distance_interior",
@@ -771,6 +793,7 @@
    "aw_weather_flash",
    "aw_weather_look",
    "aw_weather_sounds",
+   "aw_werewolf_overlay",
    "aw_world_bounds",
    "bgmbuffer",
    "bgmvolume",
@@ -961,6 +984,7 @@
    "journal topic speakers",
    "loaded models past 256 (ENGINE-MODEL-TABLE-58)",
    "made spells (Spellmaking)",
+   "merchants' gold (TRANSACTIONS-AS-ORIGINAL-75)",
    "placed items (WORLD-OBJECT-PLACEMENT-59)",
    "places revealed by ShowMap",
    "places' container refill times (CELL-CHANGES-59 slice 7)",

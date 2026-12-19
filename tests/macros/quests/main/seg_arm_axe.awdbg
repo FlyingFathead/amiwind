@@ -1,14 +1,14 @@
 #% macro 1
-#% what: A declared debug intervention before Arkngthand: an iron battle axe and four Restore Health potions given, the axe equipped and readied, so Hors fights with the Barbarian's Axe skill
+#% what: Before Arkngthand: the iron battle axe bought in The Razor Hole put on with the inventory window's own keys and readied, so Hors fights with the Barbarian's Axe skill
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73
-#% kind: debug-intervention
+#% todo: DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
 #% level: A
-#% shortcuts: give-items, console-equip
+#% shortcuts: none
 #% start: in-play
-#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" ref 67614 object "hasphat antabolis"
-#% expect: item "iron battle axe" = 1; item p_restore_health_s >= 4; health > 0
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 122.0 -419.0 -181.8 ref 67617 object "sharn gra-muzgob"
+#% expect: item "iron battle axe" = 1; item p_restore_health_s >= 1; health > 0
 #% budget: 120
 #% last-pass: unrecorded
 #% end
@@ -17,17 +17,18 @@
 # Idhdean Tailas (reference 369117, level 3). The first run of the rung (v0.0.74-dev5) died there: Hors had the census
 # office's iron dagger carried, not equipped (as the original game leaves it), fought bare-handed at a chance of 5 and
 # took 43 damage in 27 s with no Restore Health potion for dbg autoheal. Hors is a Nord Barbarian: Axe is a major skill
-# with the race's bonus, so an axe is the weapon this character fights with. Given here (give-items) and equipped by
-# the console (console-equip), both declared: the quest's mechanics under test are the box, its script and the journal,
-# not the barter. The full-gameplay replacement: the axe and the potions bought in Balmora with the 200 gold of Caius's
-# first orders. tools/quest_ladder.py reads the stage as a debug intervention, outside the ladder.
-echo ladder arm: an iron battle axe and four Restore Health potions given, the axe equipped and readied
-player->additem "iron battle axe" 1
-waitfor item "iron battle axe" = 1 timeout 10
-player->additem p_restore_health_s 4
-waitfor item p_restore_health_s >= 4 timeout 10
-player->equip "iron battle axe"
-sleep 1
+# with the race's bonus, so an axe is the weapon this character fights with.
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the axe and the potions are bought before this stage (stages
+# axebuy and healbuy: seg_buy_razor_axe, seg_buy_mages_heal; up to v0.0.74 both were given here, give-items). What is
+# left is the equip, with the inventory window's own keys (dbg inventory equip: the window opened by its key, the
+# All tab, the axe's row, the use key, Esc; DBG-WINDOW-KEYS-75, since v0.0.75, the console's equip,
+# console-equip, up to then); dbg ready weapon then readies it with the player's own key. tools/quest_ladder.py
+# reads the stage as a use stage (how equip), played, outside the ladder.
+echo ladder arm: the iron battle axe bought put on with the inventory window's own keys and readied
+dbg logtofile r2-arm
+assert item "iron battle axe" >= 1
+dbg inventory equip "iron battle axe"
+waitfor line "inventory: equip: done: 1 iron battle axe " timeout 10
 dbg ready weapon
 waitfor line "weapon: OK" timeout 30
 assert health > 0

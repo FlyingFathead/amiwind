@@ -1,6 +1,6 @@
 # Magic effects
 
-_Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
+_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -19,6 +19,7 @@ _Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
   - [Starting spells (v0.0.61)](#starting-spells-v0061)
   - [Always-active spells (v0.0.70)](#always-active-spells-v0070)
   - [Mark and Recall (v0.0.73)](#mark-and-recall-v0073)
+  - [What ends Invisibility (v0.0.75)](#what-ends-invisibility-v0075)
 - [Every effect](#every-effect)
 
 <!-- contents end -->
@@ -52,8 +53,9 @@ them, what the effects do and how enchanted items work, which are on by default 
   character a spell lands on, from the feet to just above the head (see "Shell shapes" below), worn with the
   effect's own texture, with the effect's own hit model (levitation's rings, the lightning, the restoration stars)
   drawn into it in its place on the body. On the character a spell lands on it follows them and, for the effects
-  whose record keeps their hit visual for the whole duration (shields, levitation, light ...), stays for that
-  duration (`dbg cast NAME dur SECONDS`; 8 seconds by default), as in OpenMW. Seen from the player's own eyes it
+  whose record keeps their hit visual for the whole duration (shields, light ...), stays for that
+  duration (`dbg cast NAME dur SECONDS`; 8 seconds by default), as in OpenMW. Levitation shows its own rings under
+  the feet for its duration instead (v0.0.75, "Levitation's rings" below). Seen from the player's own eyes it
   is a faint tint of the effect's colour over the view (`dbg cast view veil` brings back the earlier veil, a sprite
   before the eye); `dbg cast orb 0|1|2|3` picks the type to compare: 0 the first prototype (the cast glow), 1 the
   bubble, 2 the bubble with small sprites swirling on its radius (the default), 3 the swirling sprites only.
@@ -136,6 +138,25 @@ veil was a shell sprite just before the eye: its coarse dots grew into a grid of
 went on drawing after a switch to third person. That veil is kept as a choice: `dbg cast view veil`, back with
 `dbg cast view tint`, saved. Whether the player's own shell shows as first person or third person is now decided
 every frame.
+
+**Levitation's rings (v0.0.75).** For Levitate the original's looping look is not a shell. Its hit model
+(`e\magic_hit_Levitate.nif`) is three additive ring bands at and below the feet, and the original loops it for the
+whole duration of the effect. The three bands are:
+
+- 22 to 27.5 units round, from 19.3 to 11.8 units below the feet;
+- 17.2 to 22.5 units round, from 10.4 to 3.9 units below the feet;
+- 14.4 to 17.8 units round, from 2.8 below the feet to 2.6 above them.
+
+Baked into the egg's square, which starts 8.5 units below the feet, the lowest band was cut off and only 62 % of the
+middle one was kept: a sliver at the egg's foot. From v0.0.75 the image step bakes each band from above, whole, into
+one sprite. The table's `rg` line gives each band's width and height. The engine draws the bands lying flat under the
+character's feet for the effect's duration, at the actor's scale as OpenMW places a looping model. Each band faces the
+eye from above or below. The egg shows only for the hit's moment, and in first person there is no tint. Every other
+effect keeps its egg held for its duration.
+
+`dbg cast` reports what the last frame drew, for example "Rings: 3 band(s) of levitate drawn last frame". The game's
+palette has no purple, so the bands' purple shows in the palette's nearest colours, a pale grey and white. The cost is
+one sprite of 49 KB in the image and up to three sprites a frame while the effect lasts.
 
 ## How it is made
 
@@ -375,7 +396,10 @@ kinds a player can know and cast; abilities, blights, diseases and curses are no
 most 255 changes and the Magic window lists 32 rows, so `all` shows those limits (PLAYER-SPELL-CAP-58).
 - **Constant Effect**: a worn item's effects are active while it is worn and end when it comes off (each magnitude
   rolled once when it is put on): a ring of Fortify Agility 30 takes Agility from 30 to 60 on and back to 30 off. They
-  are kept in saved games and set again from what is worn after a load. The worn Constant Effect items of non-player
+  are kept in saved games and set again from what is worn after a load, each at the magnitude the save holds (a
+  ranged magnitude is not rolled again by the load; since v0.0.75); an effect of a worn item that its wearer's own act
+  ended (Invisibility) stays off through the save and the load until the item is put on again. A ring moved to the
+  other hand counts as put on again. The worn Constant Effect items of non-player
   characters are not applied yet, and the item table holds the base game's items only (Tribunal and Bloodmoon items
   are not in it).
 - **Charge**: the player's items keep their charge in saved games and recharge over time
@@ -544,6 +568,32 @@ code), written independently:
 since the start (docs/CAMERA_MARKS.md; the debug marks of `dbg mark` and `dbg recall` are a separate tool with no
 counterpart in the game). `dbg cast spell mark` selects a known spell by its record id.
 
+### What ends Invisibility (v0.0.75)
+
+Invisibility lasts its duration while its bearer only moves, and ends on the bearer's own act, as in the original
+game (by OpenMW 0.53's rules, written independently):
+
+- every use of something in the world with the use key, before the use does anything: a door, a container, a person
+  or creature (so starting a conversation ends it; what is said in the open conversation window does not), an object,
+  an item taken, a plant;
+- a cast: its start, also a cast refused for too little magicka (a power already used today is no cast);
+- an attack: a blow, a shot, a pick or probe used on a lock;
+- an item used: a magic item or a scroll, a potion drunk, an ingredient eaten that takes;
+- an item picked up from the world (before the take, so a witness sees who stole it) or dropped on the ground;
+- an alchemy, repair or recharge try;
+- a constant effect item put on.
+
+The effects the act brings land after it: a potion of Invisibility drunk while invisible ends the old one and lands
+its own. A worn item's constant Invisibility ends as well and stays off, through a save and its load, until that item
+is taken off and put on again; with two sources (a worn ring and a potion), an act ends both and only the one put on
+again or drunk again comes back. A script's own setting (`SetInvisible`) is not a spell on the actor and stays. Other
+characters follow the same rule for their casts, attacks, magic items and potions. Before v0.0.75 Invisibility ended
+only when its time ran out; in the first v0.0.75 builds a door, a container or a person used kept it, and a loaded
+game put a worn item's broken Invisibility back on.
+`dbg cast spell list` counts the Invisibility the player's own acts ended and names the last act; it lists each worn
+item's effect held off (`worn slot S ITEM: effect 39 off until it is put on again`) and, after a load, how many worn
+magnitudes came from the save and how many broken effects were left off.
+
 ## Every effect
 
 One row for each of the game's 143 magic effects (the base game's, Tribunal's and Bloodmoon's), so that the count of
@@ -591,7 +641,7 @@ numbers it read from it, and `tools/magic_parity.py write --data-files DIR` read
 | 7 | Burden (`Burden`) | Alteration, 1 | aw_cast.c `AW_CastFrame`; aw_combat.c `fighter_load` | actor.cpp `getEncumbrance`; spellpriority.cpp `rateEffect` | spell 18, scroll 2, used 2, strike 2, potion 5, ingredient 5 | none | no | in the engine, not checked in play |
 | 8 | Feather (`Feather`) | Alteration, 1 | aw_cast.c `AW_CastFrame`; aw_combat.c `fighter_load` | actor.cpp `getEncumbrance`; spellpriority.cpp `rateEffect` | spell 5, scroll 1, used 3, strike 1, constant 3, potion 4, ingredient 4 | none | no | in the engine, not checked in play |
 | 9 | Jump (`Jump`) | Alteration, 3 | aw_fall.c `landed`; aw_move.c `AW_MovePlayerInputs`, `player_fall` | npc.cpp `getJump`; character.cpp `getFallDamage`; spellpriority.cpp `rateEffect`; 1 more | spell 2, scroll 1, used 1, potion 5 | aga_jump_test.c, test_aga_native_source.py | no | in the engine, not checked in play |
-| 10 | Levitate (`Levitate`) | Alteration, 3 | aw_move.c `AW_MovePlayerInputs`, `levitating`, `levitation_forbidden`, `player_fall` | creature.cpp `getMaxSpeed`; npc.cpp `getMaxSpeed`; aicombataction.cpp `canFight`; 4 more | spell 6, scroll 4, used 7, potion 5, ingredient 4 | test_aga_native_source.py, test_mwscript.py | v0.0.72-dev7 (2026-12-07, by hand): a cast of Levitate (10 for 30 s) in Seyda Neen: the player rose about 540 units looking up, flew about 590 units along the view in 3 s, held the height with no input (the same height read 4 s apart), sank looking down, and fell when it ended, from about 315 units with no damage; magicka 45 a cast | partial: 2 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Stop the Moon Blessings (shrine_stopmoon_sp), batch spells-partner-4 try 24 in v0.0.74-dev6 (2026-12-16): never on the partner after the cast |
+| 10 | Levitate (`Levitate`) | Alteration, 3 | aw_interact.c `levitate_words`; aw_move.c `AW_MoveLevitating`, `AW_MovePlayerInputs`, `levitating`, `levitation_forbidden`, `player_fall` | creature.cpp `getMaxSpeed`; npc.cpp `getMaxSpeed`; aicombataction.cpp `canFight`; 4 more | spell 6, scroll 4, used 7, potion 5, ingredient 4 | test_aga_native_source.py, test_mwscript.py | v0.0.72-dev7 (2026-12-07, by hand): a cast of Levitate (10 for 30 s) in Seyda Neen: the player rose about 540 units looking up, flew about 590 units along the view in 3 s, held the height with no input (the same height read 4 s apart), sank looking down, and fell when it ended, from about 315 units with no damage; magicka 45 a cast | partial: 2 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Stop the Moon Blessings (shrine_stopmoon_sp), batch spells-partner-4 try 24 in v0.0.74-dev6 (2026-12-16): never on the partner after the cast |
 | 11 | SlowFall (`SlowFall`) | Alteration, 3 | aw_fall.c `step`; aw_move.c `AW_MovePlayerInputs`, `player_fall`, `walk_fall` | spellpriority.cpp `rateEffect`; physicssystem.cpp `prepareSimulation`; worldimp.cpp `isSlowFalling` | spell 1, scroll 1, used 2, potion 3 | none | no | in the engine, not checked in play |
 | 12 | Lock (`Lock`) | Alteration, 2 | aw_security.c `lock_effect_in`, `lock_effects` | spelleffects.cpp `applyMagicEffect`; spellpriority.cpp `rateEffect` | spell 2, scroll 1, used 2 | none | no | in the engine, not checked in play |
 | 13 | Open (`Open`) | Alteration, 6 | aw_security.c `lock_effect_in`, `lock_effects` | spelleffects.cpp `applyMagicEffect`; spellpriority.cpp `rateEffect` | spell 5, power 1, scroll 2, used 2 | none | no | in the engine, not checked in play |

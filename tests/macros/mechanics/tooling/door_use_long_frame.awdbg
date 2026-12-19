@@ -5,7 +5,7 @@
 #% todo: SEEN-IN-PLAY-SWEEP-73
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset, teleport, waypoint, force-target
+#% shortcuts: character-preset, teleport, waypoint
 #% start: map seyda
 #% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" local 0 -128 -64 ref 217865 object in_velothismall_ndoor_01
 #% place: map vqi007 interior base cell "Vivec, Foreign Quarter Lower Waistworks" local 5632 4096 13536

@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 11 December 2026, in v0.0.73-dev3 |
-| Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540), 11 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 18 December 2026, in v0.0.75-dev2 |
+| Last checked | 18 December 2026, in v0.0.75-dev1, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d), 18 December 2026. |
 | Filed | By the developer, on 11 December 2026 at 14:27 UTC, in v0.0.73-dev4 |
-| Closed | Not closed |
+| Closed | By the developer, on 18 December 2026 at 12:14 UTC, in v0.0.75-dev2; approved by the maintainer; fixed (11e434e, gate 17911) |
 | Where | Imperial Prison Ship (the opening), the upper deck, right after the stairs; reproduced by the automated run of the macro mechanics/interiors/prison_ship_upper_deck_whole (tests/lookbook/prison_ship_upper_deck_whole.txt, the step at line 13; page docs/MACROS.md) |
 | Map | `prison` (interior, the base game; map file `maps/prison.bsp`) |
 | Coordinates | local -39 310 43; facing S 159, tilt P:4; cell Imperial Prison Ship (interior 471); unavailable; from a picture's debug HUD |
@@ -16,10 +16,12 @@
 | First noticed | 11 December 2026, in v0.0.73-dev3 |
 | Reproduction | unknown |
 | Duplicate of | no |
-| Persists in | v0.0.73-dev3 (last seen) |
+| Persists in | fixed in v0.0.73-dev5 |
 | Severity | high: the first room of a new game is drawn without its floors and walls, so the player sees objects floating in black |
 | Family | Rendering cost and visibility (`render-performance`) |
 | Feature | Interiors (`interiors`) |
+| Fix commit | `ff35b6c36` |
+| Planning item | `PRISON-SHIP-UPPER-DECK-WORLD-GONE-73` |
 | Regression guard | look book [PRISON-SHIP-UPPER-DECK-WHOLE](../lookbook/PRISON-SHIP-UPPER-DECK-WHOLE.md) ([regression markers](../LOOKBOOK.md#regression-markers)) |
 | Playtest version | v0.0.73-dev3 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
@@ -41,6 +43,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | the v0.0.73-dev5 snapshot build | v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540) | 2026-12-11 23:48 +0200 | the delivered build's commit 492b54042 holds the fix commits ff35b6c36, 81e6f3fd5 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 | confirmed by a test | an emulated session at the reported spots | v0.0.73-dev5 (492b54042) | 2026-12-12 | a scripted session on the v0.0.73-dev5 image placed the camera at the two reported spots of the Imperial Prison Ship from the entry's place rows: local -39 310 43 facing S 160 tilt 2, and local 14 269 44 facing S 167 tilt 12, each also turned west; the upper deck, its walls, tables and the people on it are drawn, and the engine reported no surface or edge overflow | the deck was reported missing at these spots in v0.0.73-dev3; the fix is in v0.0.73-dev5, and the maintainer's own play is still to confirm it |
 | confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | A session put the camera at the reported spot on the prison ship's upper deck, taken from the entry's own place, and looked ahead, around, up and down: the ship's plank walls, the doorway to the deck below and the floor were all drawn. | The upper deck of the prison ship is drawn whole again, its floors and walls as well as the people and objects. |
+| confirmed in play | a scripted test session | v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d) | 2026-12-18 | The look book page `prison-ship-upper-deck-whole` (macro mechanics/interiors/prison_ship_upper_deck_whole) on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: at both reported spots of the Imperial Prison Ship's upper deck its floors and walls are drawn, and the overflow windows at both show no frame short of surfaces or edges. The page passed; stills and a clip in the gallery. | The fix of v0.0.73-dev5 seen working in play on the current image. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -49,6 +52,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-11 | v0.0.73-dev3 | noticed | v0.0.73-dev3 | `prison` (interior, the base game; map file `maps/prison.bsp`) | local -39 310 43; facing S 159, tilt P:4; cell Imperial Prison Ship (interior 471); unavailable; from a picture's debug HUD | `unavailable`, an unnamed func_wall, reference 391417; entity entity 31 / collision pick; model `*29`; position 2.5 110.9 58.0 | maintainer | - |
 | 2026-12-11T14:27Z | v0.0.73-dev4 | filed | - | - | - | - | the developer | - |
 | 2026-12-11 17:22 +0200 | v0.0.73-dev4 | seen again | 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7 | `prison` (interior, the base game; map file `maps/prison.bsp`) | local -18 345 43; facing S 173, tilt P:0; cell Imperial Prison Ship (interior 471); unavailable; from a picture's debug HUD | `unavailable`, an unnamed func_wall, reference 391417; entity entity 31 / collision pick; model `*29` | maintainer | Seen again in v0.0.73-dev4 at the top of the stairs: the decorations drawn, the walls and floor not. |
+| 2026-12-18T12:14Z | v0.0.75-dev2 | fixed | 11e434e | - | - | - | the developer | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -58,6 +62,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-11 23:48 +0200: shipped: the v0.0.73-dev5 snapshot build, v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540); the delivered build's commit 492b54042 holds the fix commits ff35b6c36, 81e6f3fd5 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-12: confirmed by a test: an emulated session at the reported spots, v0.0.73-dev5 (492b54042); a scripted session on the v0.0.73-dev5 image placed the camera at the two reported spots of the Imperial Prison Ship from the entry's place rows: local -39 310 43 facing S 160 tilt 2, and local 14 269 44 facing S 167 tilt 12, each also turned west; the upper deck, its walls, tables and the people on it are drawn, and the engine reported no surface or edge overflow: the deck was reported missing at these spots in v0.0.73-dev3; the fix is in v0.0.73-dev5, and the maintainer's own play is still to confirm it
 - 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); A session put the camera at the reported spot on the prison ship's upper deck, taken from the entry's own place, and looked ahead, around, up and down: the ship's plank walls, the doorway to the deck below and the floor were all drawn.: The upper deck of the prison ship is drawn whole again, its floors and walls as well as the people and objects.
+- 2026-12-18: confirmed in play: a scripted test session, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d); The look book page `prison-ship-upper-deck-whole` (macro mechanics/interiors/prison_ship_upper_deck_whole) on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: at both reported spots of the Imperial Prison Ship's upper deck its floors and walls are drawn, and the overflow windows at both show no frame short of surfaces or edges. The page passed; stills and a clip in the gallery.: The fix of v0.0.73-dev5 seen working in play on the current image.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -116,5 +121,9 @@ Family: Rendering cost and visibility (`render-performance`). Read the visibilit
 - [TREE-SPRITE-DEPTH-23](TREE-SPRITE-DEPTH-23.md): A tree sprite was cut off against the background: a signed depth compared as unsigned
 - [VISUAL-EVERYWHERE-ROOMS-67](VISUAL-EVERYWHERE-ROOMS-67.md): The per-model replacements of the everywhere visual recipe reach the outdoor frames only, so rooms draw the heavy original models
 - [WALK-FIX-TOWN-FRAME-SPIKES-69](WALK-FIX-TOWN-FRAME-SPIKES-69.md): Three towns show a much longer worst frame after the change that lets residents walk where the ground is not loaded
+
+Related bugs in other categories:
+
+- [REGISTER-CONFIRMED-NEVER-CLOSED-75](REGISTER-CONFIRMED-NEVER-CLOSED-75.md): Register entries stay open after their fix is confirmed in play: the confirmation step does not move the entry's state, and nothing reports the mismatch
 
 <!-- END GENERATED CATEGORY -->

@@ -1,0 +1,52 @@
+#% macro 1
+#% what: Called with a carried Constant Effect item, its effect number and argument: worn, on through a quicksave and its load at the magnitude the save holds, taken off and put on again, on
+#% feature: spell-effects
+#% register: INVISIBILITY-NEVER-BROKEN-75
+#% todo: INVISIBILITY-NEVER-BROKEN-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: console-equip, force-cast
+#% start: in-play
+#% place: anywhere
+#% expect: health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% args: ITEM EFFECT ARG
+#% end
+# INVISIBILITY-NEVER-BROKEN-75, the constant effects (gamerules75): call mechanics/spell-effects/seg_worn_effect_kept
+# ITEM EFFECT ARG, ITEM a carried item with a Constant Effect enchantment, EFFECT one of its effects by the original's
+# number and ARG its attribute or skill (-1 none), as dbg cast spell list prints them (" effect EFFECT arg ARG magnitude
+# M worn (slot S)"). A load lands every worn item's effects again from what is worn, each at the magnitude the save
+# holds (engine/aga/src/aw_cast.c worn_frame; OpenMW 0.53 activespells.cpp keeps the equipment spell with its
+# magnitudes in the save, 684-699): the cast list's line "Worn items after a load: N magnitudes kept from the save"
+# says the load used the saved figures. The item is put on and taken off with the inventory's console words (declared
+# console-equip); dbg cast spell list is a read-out the checker counts as force-cast. The native guard
+# (tests/test_worn_constant_effects.py) checks every effect the game leans on and each magnitude through the load; this
+# checks it in play for the item given.
+assert item $1 >= 1
+aw_inventory equip "$1"
+waitfor line "DIAGNOSTIC inventory equip: $1." timeout 10
+sleep 1
+dbg cast spell list
+waitfor line " effect $2 arg $3 magnitude " timeout 5
+dbg pos
+dbg screenshot worn_effect_on
+call mechanics/saves/console_quicksave
+sleep 4
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+sleep 1
+dbg cast spell list
+waitfor line " effect $2 arg $3 magnitude " timeout 5
+dbg cast spell list
+waitfor line " magnitudes kept from the save" timeout 5
+dbg screenshot worn_effect_after_load
+aw_inventory unequip "$1"
+waitfor line "DIAGNOSTIC inventory unequip: $1." timeout 10
+sleep 1
+aw_inventory equip "$1"
+waitfor line "DIAGNOSTIC inventory equip: $1." timeout 10
+sleep 1
+dbg cast spell list
+waitfor line " effect $2 arg $3 magnitude " timeout 5
+assert health > 0

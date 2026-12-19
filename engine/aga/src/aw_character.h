@@ -65,6 +65,12 @@ int AW_CharacterActive(void);
  * step is not open. The engine glue the step calls (NULL: none): the officer reads a question aloud and stops (aw_intro.c),
  * the generated class's picture (aw_levelup.c; ID NULL frees it). */
 int AW_CharacterClassWindow(void);
+/* OPENING-PLAYED-FROM-RESTART-75: what the open character window shows, for dbg charactermenu (aw_charmenu.c), which
+ * works the windows with their own keys: the window (0 none, 1 race, 2 class, 3 birthsign, 4 review), its row, the
+ * race, class and sign rows chosen in it so far, the "Really choose" box and its Yes lit, the race's stats box, and the
+ * class choice's row (0 the questions, 1 the class list, 2 the own class, 3 Back). Read only. */
+typedef struct {int menu,row,race,clas,birth,female,confirming,confirm_yes,stats_open,way_row;} aw_charview_t;
+void AW_CharacterView(aw_charview_t *v);
 extern int (*aw_chargen_voice)(const char *stem);
 extern void (*aw_chargen_voice_stop)(void);
 extern int (*aw_chargen_class_art)(const char *id,int x,int y);

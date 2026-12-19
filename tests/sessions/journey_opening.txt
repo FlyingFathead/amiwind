@@ -106,6 +106,7 @@ key Return
 wait 2
 key Return
 waitfor screen 20 game
+rec a-dock-guard-walk
 # PIER-GUARD-POST-STUCK-67: the player stays on the plank where the dock guard met him while the guard says his line and
 # walks the pier's centre line to his post beside the census office door (about 25 s of game time from here); then
 # his walk's own check from aw_intro_status: he is done at the post, his box never stood inside a solid (a pier post)
@@ -119,6 +120,7 @@ expect dock_done == 1
 expect dock_from_post <= 3
 expect dock_in_solid == 0
 expect has dock_walk route fixed
+recstop
 # DOCK-GREETING-OUT-OF-REACH-67: from the plank down the pier's centre line, between the post pairs (19 units of room
 # either side of the line), to its middle piece at T 200 (552.5 -332.0); the earlier timed walk to 470 -420 led off the
 # line to the south, and beside the plank there is no floor past 18 units from the line
@@ -266,6 +268,7 @@ shot a4-dagger-taken
 # and the walk ends only within 12 (aw_debug.c walkto_move), so it ended or timed out by tenths of a unit. 148 195 keeps
 # the player's centre north of the edge (it stands at y 189 and more there); the walk ends about 136 192, beside the
 # spot the crab meat was aimed from when it passed (136 189).
+rec a-crab-walk
 walkto 148 195 20
 boxes
 probe crab_before player->getitemcount ingred_crab_meat_01
@@ -280,6 +283,7 @@ probe plate_ledger aw_placed ledger
 expect crab_after == 1
 expect lacks plate_ledger misc_imp_silverware_plate_01
 shot a4b-crab-taken
+recstop
 
 step 3 out to the courtyard and back in: the taken item stays taken
 walkto 185 218 30

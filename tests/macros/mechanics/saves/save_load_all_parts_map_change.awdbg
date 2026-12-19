@@ -1,0 +1,42 @@
+#% macro 1
+#% what: A manual save, a change of map, then the save loaded from the console: dbg savecheck names the place as changed before the load and finds every part equal after it
+#% feature: saves
+#% register: none
+#% todo: DBG-SAVE-LOAD-CONSOLE-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport
+#% start: map seyda
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 1200
+#% last-pass: v0.0.75-dev4 c8975d1cd 2026-12-19 2026_12_19_v0.0.75-dev4_full-v0.0.75-dev4_c8975d1
+#% end
+# DBG-SAVE-LOAD-CONSOLE-75: dbg savecheck across a map change (engine/aga/src/aw_savecmd.c; docs/FS-UAE-DEVELOPMENT.md
+# "Saves from the console"). The save is made at the New Game start (map seyda, exterior, base game, Bitter Coast
+# Region, cell -2,-9, local 0 0 64, facing 0, tilt 0). Then the player is put in Draren Thiralas' house (map draren,
+# Interior, cell "Seyda Neen, Draren Thiralas' House"; the teleport of mechanics/melee-ranged/actor_health_part1), where
+# dbg savecheck must name the place as different from the save (the control: the check sees a change). dbg loadgame 1
+# then loads the save across that map change, back to map seyda, and every part must be equal to the save's own: the
+# place, the bars, the character, the inventory, the journal, the globals, the world's changed objects and actors (the
+# list the save keeps for every place, the one left included), the levelled creature points of the place, the spells,
+# the effects and the standing. Fails on an image without the commands at step 1. Not yet run in play.
+call smoke/hors_new_game
+waitfor loaded timeout 300
+echo save load map change step 1: a manual save at the start, every part marked
+dbg savegame
+waitfor line "dbg savegame: saved slot 1 (Manual 1) file saves/p" timeout 120
+echo save load map change step 2: into Draren Thiralas' house, where the check names the place
+dbg tp "Seyda Neen, Draren Thiralas' House"
+waitfor loaded timeout 300
+assert map draren
+dbg savecheck
+waitfor line "differ from the save of slot 1 (Manual 1): place" timeout 30
+echo save load map change step 3: the save loaded across the map change, every part compared
+dbg loadgame 1
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+assert map seyda
+dbg savecheck
+waitfor line "all 14 parts equal to the save of slot 1 (Manual 1)" timeout 30
+assert health > 0

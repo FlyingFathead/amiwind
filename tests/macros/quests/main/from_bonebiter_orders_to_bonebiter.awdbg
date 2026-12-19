@@ -2,31 +2,54 @@
 #% what: From the waypoint save bonebiter_orders: into the Urshilaku burial caverns, the wraith of Sul-Senipul fought and the Bonebiter Bow taken from its body, kept over bonebiter
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target, give-items, console-equip
+#% shortcuts: waypoint
 #% start: save bonebiter_orders from quests/main/from_urshilaku_orders_to_bonebiter_orders
-#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 47.5 446.3 -191.9 ref 146607 object "sul-matuul"
-#% place: map ri784f882d6d interior base cell "Urshilaku, Juno Burial" local 4351.7 7189.8 12492.6 ref 372238 object "wraith_sul_senipul"
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 11.9 111.6 -48.0 ref 146607 object "sul-matuul"
+#% place: map vf0814 exterior base cell "-3,16" region "Ashlands Region" global -21641.4 136255.1 863.7 ref 78500 object ex_cave_door_01
+#% place: map ri387da53679 interior base cell "Urshilaku, Astral Burial" local 773.2 1598.3 3200.2 ref 371495 object door_cavern_doors10
+#% place: map ria024431682 interior base cell "Urshilaku, Karma Burial" local -105.5 -762.5 47.0 ref 372616 object door_cavern_doors10
+#% place: map ri5e46caef95 interior base cell "Urshilaku, Laterus Burial" local 1270.9 2006.4 464.4 ref 470537 object door_cavern_doors10
+#% place: map ri784f882d6d interior base cell "Urshilaku, Juno Burial" local 1087.9 1797.4 3123.2 ref 372238 object "wraith_sul_senipul"
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 23.1 60.5 -38.6 ref 130071 object "nibani maesa"
 #% expect: item bonebiter_bow_unique = 1; health > 0
 #% budget: 2400
-#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
+#% last-pass: v0.0.75-dev2 e1f5daf21 2026-12-18 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf
 #% saves: bonebiter
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 16 (Morrowind.esm, quest A2_1_MeetSulMatuul at 42: the
 # Bonebiter Bow). It starts from the save bonebiter_orders that quests/main/from_urshilaku_orders_to_bonebiter_orders
 # leaves (the harness loads it first: tests/macros/README.md, "Running one"). The stages: start
-# (seg_from_bonebiter_orders); bowkit (seg_bow_kit: a silver war axe and ten Restore Health potions, a declared
-# intervention); juno and wraith (seg_bonebiter: one leg into Juno Burial, a declared teleport; the wraith fought, read
-# dead and its body searched for the bow); bowkept (seg_kept_bonebiter: the state over a quicksave and its load, the
-# waypoint save bonebiter). tools/quest_ladder.py has it in QUESTS.
+# (seg_from_bonebiter_orders); healroad, two legs walked (out of the Ashkhan's yurt and across the camp into the Wise
+# Woman's yurt); bowkit (seg_buy_nibani_heal, a buy stage, played since v0.0.75: three Cheap and one Standard Restore
+# Health bought on Nibani Maesa's Barter page, all she has, and the silver war axe that rung 7's kit gave readied,
+# equipped since then; up to v0.0.74 an axe and ten potions given and the axe equipped by the console); juno, seven legs
+# walked (seg_juno_road: out of the Wise Woman's yurt, a run over the map borders to the caverns' door, and in; three
+# seg_walked_door_leg calls through Astral, Karma and Laterus Burial, their undead fought on the way; seg_bonebiter: to
+# the wraith) and wraith (seg_bonebiter: the wraith fought, read dead and its body searched for the bow); restorekit
+# (seg_restore_agility: the four Restore Agility potions bought in rung 15 in the Balmora Guild of Mages drunk through
+# the inventory's Use, aw_inventory use, the consume shortcut until the window's own drink has a word: the wraith casts
+# the bow's Damage Agility at the player, and a damaged attribute stays down until it is restored); bowkept
+# (seg_kept_bonebiter: the state over a quicksave and its load, the waypoint save bonebiter).
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the way is walked, up to v0.0.74 one teleported leg into Juno
+# Burial; the drinks stay declared (consume, named on the INTERVENED result). Astral and Karma Burial's path grids are
+# in parts: the walk goes over a grid as far as it joins and straight from there, and a try that stops short starts
+# again from where it stopped. NOT CHECKED in play. tools/quest_ladder.py has it in QUESTS.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_bonebiter_orders
-call quests/main/seg_bow_kit
+call quests/main/seg_urshilaku_door_out healroad 1 2 130270 "the Ashkhan's yurt's door out to the camp, reference 130270" r16-healroad-leg1
+call quests/main/seg_walked_door_leg healroad 2 2 129902 rieaf921f000 "across the camp to the Wise Woman's yurt's door, reference 129902" r16-healroad-leg2
+call quests/main/seg_buy_nibani_heal
+call quests/main/seg_juno_road
+call quests/main/seg_walked_door_leg juno 4 7 371495 ria024431682 "through Astral Burial to its door to Karma Burial, reference 371495" r16-juno-leg4
+call quests/main/seg_walked_door_leg juno 5 7 372616 ri5e46caef95 "through Karma Burial to its door to Laterus Burial, reference 372616" r16-juno-leg5
+call quests/main/seg_walked_door_leg juno 6 7 470537 ri784f882d6d "up through Laterus Burial to its door to Juno Burial, reference 470537" r16-juno-leg6
 call quests/main/seg_bonebiter
+call quests/main/seg_restore_agility
 call quests/main/seg_kept_bonebiter
 call quests/main/seg_end

@@ -435,6 +435,15 @@ EARLY_CHECKS = [
     # every CHIM frame map the image step writes names the shared exterior sky, as open_world_worldspawn writes it
     # (tools/frame_sky_check.py): the frame maps exist only from the image step on
     ('frame-map-sky', AFTER + 'image', 'frame_sky_check:frame_map_sky_after'),
+    # every door's and container's lock level, key, trap and owner (with the faction rank its ownership asks and the
+    # global variable that frees it) in the selected masters against the tables, one object at a time; an object the
+    # tables lack counts too, and any difference stops the build, with no warning mode (tools/lock_parity.py,
+    # LOCKS-TRAPS-VS-MASTERS-CHECK-75): the containers right after the focus stage, the door table and every trap row
+    # right after door-audio, everything as the image ships it right after the image step; stored ones first
+    ('lock-parity', 'stored', 'lock_parity:stored'),
+    ('lock-parity', AFTER + 'focus', 'lock_parity:after'),
+    ('lock-parity', AFTER + 'door-audio', 'lock_parity:after'),
+    ('lock-parity', AFTER + 'image', 'lock_parity:after'),
 ]
 
 

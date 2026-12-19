@@ -2,10 +2,10 @@
 #% what: Caius Cosades's orders after the report: an Ashlander informant, Hassour Zainsubani in Ald'ruhn, and 100 gold for a gift
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
 #% expect: journal A1_11_ZainsubaniInformant = 1; health > 0
@@ -28,7 +28,7 @@ echo ladder zainsubani: Caius Cosades's orders after the report, Hassour Zainsub
 waitfor alive "caius cosades" timeout 30
 assert map bmcaius
 assert journal A1_V_VivecInformants = 50
-dbg interact ref 67647 auto path
+dbg interact ref 67647 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg autodialogue guided link:orders

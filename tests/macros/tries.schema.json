@@ -41,7 +41,7 @@
     "place": {"type": "string", "description": "As the run printed it (map, Interior or Exterior, the cell, local and global X Y Z, facing and tilt): the last place line before the failure, or the run's last."},
     "stills": {"type": "array", "items": {"$ref": "#/$defs/name"}},
     "clips": {"type": "array", "items": {"$ref": "#/$defs/name"}},
-    "console": {"$ref": "#/$defs/sha", "description": "The SHA-256 of the console log the try was read from."},
+    "console": {"$ref": "#/$defs/sha", "description": "The SHA-256 of the console log the try was read from; for a journey or a look book page, of the console logs of the sessions it was read from, one after the other in order."},
     "seal": {"$ref": "#/$defs/sha", "description": "The SHA-256 of the row's other fields."}
    }
   },

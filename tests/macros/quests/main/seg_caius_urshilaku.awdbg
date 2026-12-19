@@ -2,20 +2,23 @@
 #% what: Back to Caius Cosades with Hassour Zainsubani's notes: the truth about the Emperor's plan, a promotion, 200 gold, the decoded package, and the orders for the Urshilaku camp
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
+#% place: map balmora exterior base cell "-2,-2" region "West Gash Region" local 1305.2 -90.3 141.2 global -15259.1 -12649.1 564.6 ref 32637 object "hlaalu_loaddoor_ 02"
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
 #% expect: journal A2_1_MeetSulMatuul = 1; item bk_a1_1_packagedecoded = 1; health > 0
 #% budget: 1200
 #% last-pass: unrecorded
 #% end
 # DBG-PLAYTHROUGH-73, the main quest's rung 14 (Morrowind.esm, quests A1_11_ZainsubaniInformant and
-# A2_1_MeetSulMatuul). Stage caiusurshilaku: one leg from Ald'ruhn to Caius Cosades (reference 67647) in Balmora, the
-# teleport fallback (declared: the silt strider's travel menu cannot be chosen from a script yet,
-# DBG-TRAVEL-RIDE-SCRIPTED-74). Stage urshilaku: his first matching answer to orders with A1_11_ZainsubaniInformant at
+# A2_1_MeetSulMatuul). Stage caiusurshilaku, two legs walked from where Ald-ruhn's silt strider sets the player down in
+# Balmora (quests/main/seg_strider_navam_to_balmora; MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75: up to v0.0.74 one
+# teleported leg from Ald'ruhn): across Balmora to the door of Caius's house (reference 32637, cell -2,-2) and in, then
+# Caius Cosades (reference 67647); walk path, never the teleport: a leg the walk cannot finish fails by name after its
+# tries. Stage urshilaku: his first matching answer to orders with A1_11_ZainsubaniInformant at
 # 50 or more is INFO 328115204363039 (Choice "Continue" 1; the entries before it need Nibani Maesa or Sul-Matuul dead,
 # or a choice made); Continue gives INFO 202712574298283049 (Choice "Continue" 2), then INFO 331214954264130237
 # (Choice "Continue" 3), then INFO 25246150001870514559 (PCRaiseRank, Journal A2_1_MeetSulMatuul 1, player->additem
@@ -25,21 +28,21 @@
 # click, four frames a click. A link needs no scroll and works the same on an image with that fix or without it.
 # So orders is asked by its link in Caius's greeting
 # (INFO 2618730816270503334, "Are you here to discuss your orders"), the text drawn when the window opens.
-echo ladder caiusurshilaku: leg 1 of 1, Caius Cosades in his house in Balmora, reference 67647
+call quests/main/seg_door_leg caiusurshilaku 1 2 32637 bmcaius "across Balmora to the door of the house of Caius Cosades, reference 32637, cell -2,-2"
+echo ladder caiusurshilaku: leg 2 of 2, Caius Cosades in his house in Balmora, reference 67647
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 67647 auto path
+dbg goto ref 67647 walk path
 waitfor line "goto: done" timeout 600
 end
-waitfor loaded timeout 300
 echo ladder urshilaku: Hassour Zainsubani's notes reported to Caius, the Emperor's plan told, a promotion and the Urshilaku orders
 waitfor alive "caius cosades" timeout 30
 assert map bmcaius
 assert journal A1_11_ZainsubaniInformant = 50
-dbg interact ref 67647 auto path
+dbg interact ref 67647 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg autodialogue guided link:orders

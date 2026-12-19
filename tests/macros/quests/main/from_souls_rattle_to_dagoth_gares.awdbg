@@ -11,7 +11,7 @@
 #% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 4159.3 4786.9 12223.9 ref 470765 object "dagoth gares"
 #% expect: map ria8bd10187b; journal A2_2_6thHouse = 50; health > 0
 #% budget: 3600
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev2 e1f5daf21 2026-12-18 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf
 #% saves: dagoth_gares
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 22 (Morrowind.esm, quest A2_2_6thHouse from 10 to 50, its

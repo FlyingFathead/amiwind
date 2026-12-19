@@ -5,7 +5,7 @@
 #% todo: MACRO-LIBRARY-73
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset, teleport, force-target
+#% shortcuts: character-preset, teleport
 #% start: map seyda
 #% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
 #% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local -40.4 1132.4 70.8 global -11425.5 -67150.6 283.3 ref 363698 object active_sign_balmora_01

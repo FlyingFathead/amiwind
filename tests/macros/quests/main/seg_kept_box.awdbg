@@ -20,10 +20,8 @@
 # Not checked from a macro yet: the journal book's own quest list (its Quests page needs a click the screen report
 # has no target for yet) and its dated pages (aw_journal opens the book, which only a key closes again).
 echo ladder boxkept: the journal over a quicksave and its load at the puzzle box, the waypoint save puzzle_box
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 assert map ri273ed45816
 assert journal A1_1_FindSpymaster = 18

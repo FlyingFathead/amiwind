@@ -82,17 +82,48 @@ int AW_SecurityRepaired(int now,int amount,int max);
 int AW_SecurityRepairPercent(float chance);
 int AW_SecurityRepairMost(const aw_security_settings_t *s,float quality,float chance);
 int AW_SecurityFatiguePercent(float current,float maximum);
+/* LOCK-TRAP-PROMPT-WORDS-75 (the maintainer's wording of 18 December 2026): the action line of a door or container
+ * that is locked or trapped puts the key first and one word, as every other prompt does. The KEY the player carries
+ * wins: its use unlocks the lock and takes the trap with it (OpenMW 0.53 mwclass/door.cpp and container.cpp activate,
+ * the game's sKeyUsed line), so it reads "E: Unlock". Then a TOOL readied where it has work: a lockpick on a locked one
+ * reads the attack key's "Pick lock", a probe on a trapped one its "Disarm trap". Else the plain use: "E: Open" (the
+ * caller's own word for it: "Close" for an open hinged door), with the status line under it saying what is locked or
+ * trapped (aw_inventory.c AW_FocusStateLine). The keys are named as bound (tests/test_tutorial_texts.py: no new fixed
+ * key letter in a player's text). Pure. */
+enum {AW_LOCK_TOOL_NONE,AW_LOCK_TOOL_PICK,AW_LOCK_TOOL_PROBE};
+enum {AW_LOCK_ACT_OPEN,AW_LOCK_ACT_UNLOCK,AW_LOCK_ACT_PICK,AW_LOCK_ACT_DISARM};
+int AW_SecurityLockAction(int locked,int trapped,int key,int tool);
+/* the line of ACTION into LINE (SIZE bytes): USE (the use key's name, "Use" when NULL or empty) + ": " + WORD (the
+ * use's own word: "Open", "Close") or ": Unlock"; ATTACK (the attack key's name, "Attack" when NULL or empty) +
+ * ": Pick lock" or ": Disarm trap"; 1 written, 0 for an unknown action, no word for the use, or no room (LINE empty) */
+int AW_SecurityLockLine(int action,const char *word,const char *use,const char *attack,char *line,int size);
 
 /* ---- the engine (aw_security.c) ---- */
 void AW_SecurityInit(void);           /* AW_HingedDoorInit calls it */
 /* the console words (aw_hinged_door's command: dbg door security / pick): FIRST the argument of the word */
 void AW_SecurityCommand(int first);
+/* LOCK-TRAP-PROMPT-WORDS-75: the action line of the aimed door or container (aw_inventory.c container_prompt,
+ * aw_hinged_door.c AW_HingedDoorHint, aw_scene.c's load door) by the rules above, WORD the use's own word ("Open",
+ * "Close"), with the tool readied now (a lockpick or probe in the right hand with the hands up for it, not magic: what
+ * the attack key works with, aw_combat.c player_strike) and the use and attack keys' names as the controls menu writes
+ * them ("E", "Mouse1"); the action (AW_LOCK_ACT_*), -1 when nothing was written. A fixture without this file gets
+ * tests/aga_hook_stubs.c's: the same rules with no tool readied and the use key E. */
+int AW_SecurityLockPrompt(int locked,int trapped,int key,const char *word,char *line,int size);
+/* LOCK-TRAP-PROMPT-WORDS-75: the player's use refused by a lock (no key, no god mode; aw_inventory.c container_open,
+ * aw_hinged_door.c use_door and AW_HingedDoorLoadLock: their files define them, AW_SecurityInit sets them; NULL:
+ * nothing more than the locked sound). With a lockpick readied already: nothing (the attack key picks). Else, an
+ * AmiWind adaptation: one lockpick kind carried is readied (equipped in the right hand, the hands up), several kinds
+ * open a short list to choose from, the best quality first; none carried shows "You don't have a lockpick." (AmiWind's
+ * words: the original has no line for it). Readying from the inventory, the original's way, stays. */
+extern void (*aw_container_lock_refused)(unsigned reference);
+extern void (*aw_door_lock_refused)(unsigned reference);
 
 /* What the other parts give it (their files define them; declared here, not in their headers, which the CHIM world's
  * stage keys read). */
 /* aw_hinged_door.c: the hinged door of this frame's focus (its reference, its hinge, its name, its lock now and the
  * data's, 1 when the opening's story holds its lock); a door's lock now and the data's (a hinged door's D row, a load
- * door's K row); a locked or trapped door's owner (the O rows: an NPC, or a faction when *FACTION) */
+ * door's K row); a door's owner who holds it against the player now (the O rows: an NPC, or a faction when *FACTION;
+ * none while a member at or above the rank its R row asks, or its global non-zero: aw_inventory.h aw_owner_holds) */
 int AW_HingedDoorAimed(unsigned *reference,float origin[3],char *name,int size,int *level,int *original,int *story);
 /* aw_hinged_door.c defines it, AW_SecurityInit sets it (NULL: silent): a trap sprung on the one who opened REFERENCE
  * (SPRUNG 1) or disarmed by its key (0) */
@@ -106,6 +137,12 @@ int AW_SceneLoadDoorBox(unsigned reference,float lo[3],float hi[3]);
 /* aw_inventory.c: the aimed container and its owner */
 int AW_InventoryAimedContainer(unsigned *reference,float origin[3],char *name,int size,int *level,int *original,int *owned);
 int AW_InventoryContainerOwner(unsigned reference,char *owner,int *faction);
+/* KEY-ONLY-LOCK-PICKABLE-75 (aw_hinged_door.c, aw_inventory.c): 1 when the lock in force on the door or container
+ * REFERENCE is the data's lock held by its key alone (lock level 0 with a key; the engine holds it at level 1), no
+ * script's or spell's lock change on it since: no pick opens it, its key or an Open spell of any magnitude does
+ * (OpenMW 0.53 security.cpp pickLock 32-35, spelleffects.cpp 1302-1304) */
+int AW_DoorKeyOnly(unsigned reference);
+int AW_ContainerKeyOnly(unsigned reference);
 /* OPEN-SPELL-TARGET-BOLT-LOCKS-70: the same three asked along the line of the view within REACH (a Target spell's
  * bolt flies along it from the eye: the whole of its flight), each by its own ray test as the crosshair's, *DISTANCE
  * where the line meets it (map units from the eye); 0 when none of that kind is in the line */

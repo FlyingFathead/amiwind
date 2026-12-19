@@ -333,7 +333,7 @@ class TryTests(unittest.TestCase):
         ml.record_try(lab.lib(), SIDE, lab.explore_run(), 'v0.0.74-dev5', 'de10711')
         lib = lab.lib()
         pages = ml.render_pages(lib, 'v0.0.74-dev6')
-        self.assertEqual(sorted(pages), [ml.INDEX, 'docs/macros/README.md', ml.FEATURES_PAGE,
+        self.assertEqual(sorted(pages), [ml.INDEX, 'docs/macros/README.md', ml.CLAIMS_PAGE, ml.FEATURES_PAGE,
                                          'docs/macros/quest-main.md', 'docs/macros/quest-side-vvardenfell.md'])
         side = pages['docs/macros/quest-side-vvardenfell.md']
         self.assertIn('_Generated from `tests/macros/tries.json` with AmiWind v0.0.74-dev6._', side)
@@ -356,7 +356,7 @@ class TryTests(unittest.TestCase):
         self.assertIn('`shots/script-quests-main-opening_seyda_to_caius-fail.png`', main)
         self.assertIn(CAIUS.replace('|', '\\|'), main)
         index = pages[ml.INDEX]
-        self.assertIn('| Last try | Last pass |', index)
+        self.assertIn('| Proof in play | Last try |', index)
         self.assertIn('FAILED v0.0.74-dev3 (2026-12-15)', index)
         self.assertIn('- [Side quests of Vvardenfell](macros/quest-side-vvardenfell.md) (`quest-side-vvardenfell`)',
                       index)
@@ -446,6 +446,188 @@ class TryTests(unittest.TestCase):
         names = ['v0.0.75-dev1', 'v0.0.74', 'v0.0.74-rc1', 'v0.0.74-dev10', 'v0.0.74-dev3', 'v0.0.73']
         self.assertEqual(sorted(names, key=ml.version_key),
                          ['v0.0.73', 'v0.0.74-dev3', 'v0.0.74-dev10', 'v0.0.74-rc1', 'v0.0.74', 'v0.0.75-dev1'])
+
+
+# A journey of two parts and a look book page, in the session language of tools/journey_smoke.py (PROOF-LEVELS-AUTO-
+# TRIES-75): their run folders as the library's plan leaves them, each session's lines in the forms the harness writes
+# (the JOURNEY STEP and PROBE markers echoed to the console, the smoke RESULT line in steps.log).
+JOURNEY = ['part A', 'wait 1', 'step 1 the hold: the crate shows no overlay', 'probe one aw_placed aim',
+           'expect has one overlay none', 'shot s1-crate', 'step 2 the street: the crate gives its item',
+           'probe two aw_placed container 41429', 'expect has two 1 kinds of item', 'part B', 'wait 1',
+           'step 3 the loaded game: the crate stays empty', 'probe three aw_placed container 41429',
+           'expect has three 0 kinds of item']
+PAGE = 'HELD-LIGHT-IN-HAND'                 # a page of tests/lookbook/pages.json
+BUILD1 = '2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d'
+HOLD = 'map prison, Interior, cell "Imperial Prison Ship", local 53 272 47, facing E 083 P:27'
+
+
+LAB_JOURNEY = 'tests/sessions/journey_lab.txt'
+
+
+class LabLibrary(ml.Library):
+    """The library with the lab's own journey file read where the tree would hold it (LAB_JOURNEY)."""
+    files = {}
+
+    def target_text(self, e):
+        f = e['header'].get('file')
+        if f in self.files:
+            return Path(self.files[f]).read_text(encoding='utf-8')
+        return super().target_text(e)
+
+
+class PartsLab(Lab):
+    """The Lab with a journey entry (its journey file in the lab) and a look book page's entry."""
+
+    def __init__(self, case):
+        super().__init__(case)
+        self.journey = self.dir / 'journey_lab.txt'
+        self.journey.write_text('\n'.join(JOURNEY) + '\n', encoding='utf-8')
+        self.add('routes/journey_lab.session', head(feature='containers', file=LAB_JOURNEY,
+                                                    what='A journey of two parts, a test copy'))
+        self.add('mechanics/carried-lights/held_light_lab.session',
+                 head(feature='carried-lights', file='tests/lookbook/held_light_in_hand.txt', page=PAGE,
+                      what='A look book page, a test copy'))
+
+    def lib(self):
+        lib = LabLibrary(ROOT, library=self.base)
+        lib.files = {LAB_JOURNEY: self.journey}
+        return lib
+
+    def session(self, folder, console, result, stamp, shots=(), clips=()):
+        (folder / 'logs').mkdir(parents=True)
+        (folder / 'shots').mkdir()
+        (folder / 'logs' / 'console.log').write_text('\n'.join(console) + '\n', encoding='utf-8')
+        (folder / 'logs' / 'steps.log').write_text('\n'.join(result) + '\n', encoding='utf-8')
+        (folder / 'SESSION-REPORT.json').write_text(json.dumps({'image': 'ws8/build/%s/image' % BUILD1,
+                                                                'stamp_end': stamp}), encoding='utf-8')
+        for name in shots:
+            (folder / 'shots' / name).write_bytes(b'\x89PNG\r\n\x1a\n')
+        for name in clips:
+            (folder / 'shots' / name).write_bytes(b'\x00\x00\x00\x18ftypmp42')
+
+    def journey_run(self, folder, a=None, b=None, source=None):
+        """A journey run: A and B as (console, steps.log lines, shots, clips); None leaves the part not run."""
+        js, _ = ml._judges()
+        r = self.dir / 'runs' / folder
+        js.write_scripts(source or self.journey, r / 'scripts')
+        for name, part, stamp in (('A', a, '2026-12-18 09:10 +0200 / 2026-12-18 07:10 UTC'),
+                                  ('B', b, '2026-12-18 09:20 +0200 / 2026-12-18 07:20 UTC')):
+            if part is not None:
+                self.session(r / name, part[0], part[1], stamp, *part[2:])
+        return r
+
+    def page_run(self, folder, answer, shots=('lb-final.png',), clips=('lookbook.mp4',)):
+        js, _ = ml._judges()
+        r = self.dir / 'runs' / folder
+        (r / 'scripts').mkdir(parents=True)
+        meta = {'journey': js.parse('\n'.join(['part A', 'wait 1', 'step 1 the page', 'probe lb1 aw_placed aim',
+                                               'expect has lb1 overlay none']) + '\n'),
+                'pages': {'1': PAGE}, 'stills': {}, 'marks': {}, 'overflow': {}}
+        (r / 'scripts' / 'lookbook.json').write_text(json.dumps(meta), encoding='utf-8')
+        self.session(r / 'run', ['JOURNEY STEP 1 ', HOLD, 'JOURNEY PROBE lb1', answer],
+                     ['07:40:00 smoke RESULT PASS script, 90 s'], '2026-12-18 09:40 +0200 / 2026-12-18 07:40 UTC',
+                     shots, clips)
+        return r
+
+
+def part_a(two='Container 41429, Crate: 1 kinds of item, lock 0'):
+    return (['JOURNEY STEP 1 ', HOLD, 'JOURNEY PROBE one', 'aw_placed aim: overlay none', 'JOURNEY STEP 2 ',
+             'JOURNEY PROBE two', two], ['07:10:00 smoke RESULT PASS script, 60 s'], ('s1-crate.png', 'final.png'),
+            ('journey-a.mp4',))
+
+
+def part_b(three='Container 41429, Crate: 0 kinds of item, lock 0'):
+    return (['JOURNEY STEP 3 ', 'JOURNEY PROBE three', three], ['07:20:00 smoke RESULT PASS script, 40 s'],
+            ('final.png',))
+
+
+class PartsTryTests(unittest.TestCase):
+    """A journey's and a look book page's try (tools/macro_library.py parts_try), judged again from the folder."""
+
+    def setUp(self):
+        self.lab = PartsLab(self)
+
+    def test_a_journey_that_passes_is_one_try_of_all_its_parts(self):
+        lab = self.lab
+        run = lab.journey_run('journey_pass', part_a(), part_b())
+        report = ml.record_try(lab.lib(), 'routes/journey_lab', run, 'v0.0.75-dev1', '15b584dd6')
+        self.assertTrue(report[0].startswith('TRY 1: routes/journey_lab PASS in v0.0.75-dev1 (2026-12-18, run '
+                                             'journey_pass)'), report)
+        self.assertIn('  last-pass: v0.0.75-dev1 15b584dd6 2026-12-18 %s' % BUILD1, report)
+        r = ml.ledger(lab.lib())[0][0]
+        self.assertEqual((r['result'], r['failure'], r['build'], r['date'], r['time']),
+                         ('PASS', None, BUILD1, '2026-12-18', '07:20'))
+        self.assertEqual(r['stills'], ['A/shots/final.png', 'A/shots/s1-crate.png', 'B/shots/final.png'])
+        self.assertEqual(r['clips'], ['A/shots/journey-a.mp4'])
+        both = (run / 'A' / 'logs' / 'console.log').read_bytes() + (run / 'B' / 'logs' / 'console.log').read_bytes()
+        self.assertEqual(r['console'], ml.hashlib.sha256(both).hexdigest())
+        self.assertEqual(r['place'], HOLD)
+        self.assertNotIn(str(lab.dir), json.dumps(r))
+
+    def test_a_failed_check_is_the_journeys_failure_at_its_step(self):
+        lab = self.lab
+        run = lab.journey_run('journey_check', part_a(), part_b('Container 41429, Crate: 1 kinds of item, lock 0'))
+        r = ml.read_try(lab.lib(), 'routes/journey_lab', run, 'v0.0.75-dev1', '15b584dd6')
+        f = r['failure']
+        self.assertEqual((r['result'], f['kind'], f['step']), ('FAILED', 'harness', '3/3'))
+        self.assertTrue(f['text'].startswith('step 3 (the loaded game: the crate stays empty): has three 0 kinds of '
+                                             'item'), f['text'])
+        self.assertEqual(f['origin'], '%s:%d' % (LAB_JOURNEY, JOURNEY.index(
+            'step 3 the loaded game: the crate stays empty') + 1))
+        self.assertTrue(f['line'].startswith('JOURNEY RESULT FAIL 1 of 3 checks failed (steps 3)'), f['line'])
+        self.assertEqual(f['still'], 'B/shots/final.png')
+
+    def test_a_stopped_part_is_its_stop_with_the_still_of_it(self):
+        lab = self.lab
+        a = part_a()
+        stopped = (a[0][:4], ['07:05:00 cmd echo JOURNEY STEP 1', '07:06:00 smoke RESULT FAIL aimed 42: no focus row '
+                                                                    'of it'], ('aimed-missing-42.png', 'final.png'))
+        run = lab.journey_run('journey_stop', stopped, None)
+        r = ml.read_try(lab.lib(), 'routes/journey_lab', run, 'v0.0.75-dev1', '15b584dd6')
+        f = r['failure']
+        self.assertEqual((f['kind'], f['step'], f['still']), ('failed', '1/3', 'A/shots/aimed-missing-42.png'))
+        self.assertEqual(f['text'], 'part A stopped in step 1: FAIL aimed 42: no focus row of it')
+        self.assertIn('parts not run: B', f['line'])
+        self.assertEqual(r['place'], HOLD)
+
+    def test_a_journey_try_refuses(self):
+        lab = self.lab
+        other = lab.dir / 'another_journey.txt'
+        other.write_text('\n'.join(JOURNEY) + '\n', encoding='utf-8')
+        for run, args, words in (
+                (lab.journey_run('other', part_a(), part_b(), source=other), ('v0.0.75-dev1', '15b584dd6'),
+                 'ran the journey another_journey.txt, not journey_lab.txt'),
+                (lab.journey_run('none', None, None), ('v0.0.75-dev1', '15b584dd6'), 'has no console log in any part'),
+                (lab.journey_run('dev2', part_a(), part_b()), ('v0.0.75-dev2', '15b584dd6'), 'do not agree'),
+                (lab.dir / 'runs' / 'empty', ('v0.0.75-dev1', '15b584dd6'), 'is not a run folder')):
+            with self.assertRaises(ml.MacroError) as err:
+                ml.read_try(lab.lib(), 'routes/journey_lab', run, *args)
+            self.assertIn(words, str(err.exception))
+        bare = lab.dir / 'runs' / 'bare'
+        (bare / 'A' / 'logs').mkdir(parents=True)
+        with self.assertRaises(ml.MacroError) as err:
+            ml.read_try(lab.lib(), 'routes/journey_lab', bare, 'v0.0.75-dev1', '15b584dd6')
+        self.assertIn('holds no journey', str(err.exception))
+
+    def test_a_look_book_page_is_judged_again_from_its_session(self):
+        lab = self.lab
+        name = 'mechanics/carried-lights/held_light_lab'
+        ok = ml.record_try(lab.lib(), name, lab.page_run('page_pass', 'aw_placed aim: overlay none'),
+                           'v0.0.75-dev1', '15b584dd6')
+        self.assertTrue(ok[0].startswith('TRY 1: %s PASS in v0.0.75-dev1' % name), ok)
+        r = ml.ledger(lab.lib())[0][0]
+        self.assertEqual((r['stills'], r['clips'], r['place']), (['run/shots/lb-final.png'],
+                                                                 ['run/shots/lookbook.mp4'], HOLD))
+        bad = ml.read_try(lab.lib(), name, lab.page_run('page_fail', 'aw_placed aim: overlay Lantern E: Take'),
+                          'v0.0.75-dev1', '15b584dd6')
+        f = bad['failure']
+        self.assertEqual((bad['result'], f['kind'], f['step']), ('FAILED', 'harness', '1/1'))
+        self.assertTrue(f['text'].startswith('step 1 (the page): has lb1 overlay none'), f['text'])
+        self.assertTrue(f['line'].startswith('FAIL %s: ' % PAGE), f['line'])
+        with self.assertRaises(ml.MacroError) as err:
+            ml.read_try(lab.lib(), name, lab.journey_run('not_a_book', part_a(), part_b()), 'v0.0.75-dev1',
+                        '15b584dd6')
+        self.assertIn('holds no session of the look book page %s' % PAGE, str(err.exception))
 
 
 class RealLedgerTests(unittest.TestCase):

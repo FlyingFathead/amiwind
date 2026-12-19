@@ -2,15 +2,16 @@
 #% what: The rung after Caius's orders: to Sharn gra-Muzgob in the Balmora Mages Guild, her errand (Llevule Andrano's skull) and her directions to Andrano Ancestral Tomb with Fireblade
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: waypoint, teleport, force-target
+#% shortcuts: waypoint
 #% start: in-play
-#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
-#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 488.0 -1675.8 -727.3 ref 67617 object "sharn gra-muzgob"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local 32.0 -96.0 48.0 ref 57327 object in_hlaalu_loaddoor_01
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local -350.0 -433.7 160.8 global -21879.8 -14022.9 643.3 ref 41147 object "hlaalu_loaddoor_ 02"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 122.0 -419.0 -181.8 ref 67617 object "sharn gra-muzgob"
 #% expect: journal A1_4_MuzgobInformant = 12; item fireblade = 1; health > 0
-#% budget: 1200
+#% budget: 2400
 #% last-pass: unrecorded
 #% end
 # DBG-PLAYTHROUGH-73, the main quest's next rung (Morrowind.esm, quest A1_4_MuzgobInformant): at index 1 Sharn
@@ -18,24 +19,56 @@
 # under errand at index 1 or more, INFO 288918185757411443 (Journal A1_4_MuzgobInformant 10, addtopic necromancers;
 # the entries before it need index 10 or 15); under Andrano Ancestral Tomb (a topic her errand's text names), INFO
 # 1091431135261045346 (player->additem "fireblade" 1, sc_taldamsscorcher 2, sc_vitality 2, Journal 12; the entry
-# before it needs 12). Three stages: mages, one leg from Caius's house to Sharn (dbg goto, as the other legs); errand,
-# the conversation with the checks before it (alive, on map bmmages, the journal at 1); tomb, the next topic in the
-# same window, then goodbye. tools/quest_ladder.py judges them.
-echo ladder mages: leg 1 of 1, Sharn gra-Muzgob in the Balmora Mages Guild, reference 67617
+# before it needs 12). Three stages: mages, the road from Caius's house to Sharn; errand, the conversation with the
+# checks before it (alive, on map bmmages, the journal at 1); tomb, the next topic in the same window, then goodbye.
+# tools/quest_ladder.py judges them.
+# The road is walked, three legs and no teleport (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75): leg 1 uses the door
+# out of Caius's house (FRMR 57327, to the exterior at -15263 -12790 541, cell -2,-2); leg 2 walks across Balmora to the
+# Mages Guild's street door (FRMR 41147 at -21879.8 -14022.9 643.3, cell -3,-2, to the guild at -506 -239 -128) and uses
+# it; leg 3 walks down the guild's path grid to Sharn (Morrowind.esm PGRD, 14 points, 3496 units; she stands at 488
+# -1676 -727). Each door leg ends by its scene (INTERACT-DOOR-WINDOW-LONG-FRAME-74). A leg the walk cannot finish ends
+# with its reason and is tried again, a fight on the way fought first, up to four tries; after its last try the run
+# stops there, never a teleport.
+echo ladder mages: leg 1 of 3, the door out of the house of Caius Cosades, reference 57327
+until map balmora tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 57327 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map balmora timeout 300
+echo ladder mages: leg 2 of 3, the street door of the Balmora Mages Guild, reference 41147, cell -3,-2
+until map bmmages tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 41147 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map bmmages timeout 300
+echo ladder mages: leg 3 of 3, Sharn gra-Muzgob in the Balmora Mages Guild, reference 67617
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
-dbg goto ref 67617 auto path
+dbg goto ref 67617 walk path
 waitfor line "goto: done" timeout 600
 end
-waitfor loaded timeout 300
 echo ladder errand: Sharn gra-Muzgob's errand, the skull of Llevule Andrano
 waitfor alive "sharn gra-muzgob" timeout 30
 assert map bmmages
 assert journal A1_4_MuzgobInformant = 1
-dbg interact ref 67617 auto path
+dbg interact ref 67617 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg autodialogue guided topic:errand

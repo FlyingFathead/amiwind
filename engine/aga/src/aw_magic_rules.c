@@ -155,6 +155,18 @@ int AW_MagicLine(aw_magic_table_t *t,const char *line,char *why,int why_size) {
         for(k=0;k<3*AW_MAGIC_RAMP;k++)e->ramp[k/3][k%3]=(unsigned char)v[16+k];
         ph->emitters++;return 1;
     }
+    if(!strcmp(tok[0],"rg")){   /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: rg NAME SPRITE BANDS (SIZE Z) x BANDS */
+        aw_magic_rings_t *r;int bands;
+        if(n<6 || (i=AW_MagicFind(t,tok[1]))<0){reason(why,why_size,"rg: unknown effect");return 0;}
+        r=&t->fx[i].rings;
+        if(r->bands){reason(why,why_size,"rg: repeated rings");return 0;}
+        if(!whole(tok[3],1,AW_MAGIC_RINGS,&bands) || n!=4+2*bands){reason(why,why_size,"rg: 1 to 3 bands, each its size and height");return 0;}
+        if(!numbers(tok,4,2*bands,v)){reason(why,why_size,"rg: bad numbers");return 0;}
+        for(k=0;k<bands;k++)if(!(v[2*k]>0) || v[2*k]>512 || v[2*k+1]<-512 || v[2*k+1]>512){reason(why,why_size,"rg: numbers out of range");return 0;}
+        if(!strcmp(tok[2],"-") || !path(r->sprite,tok[2])){reason(why,why_size,"rg: bad path");return 0;}
+        for(k=0;k<bands;k++){r->size[k]=v[2*k];r->z[k]=v[2*k+1];}
+        r->bands=bands;return 1;
+    }
     reason(why,why_size,"unknown line");return 0;
 }
 int AW_MagicCheck(const aw_magic_table_t *t,char *why,int why_size) {
@@ -224,6 +236,15 @@ int AW_MagicStartDue(int started,float t1) {return !started && t1>=0;}
 float AW_MagicCastRelease(float age) {return age>0?age:0;}
 int AW_MagicInSync(int anim_frame,int sound_frame,int shell_frame) {
     return anim_frame && anim_frame==sound_frame && sound_frame==shell_frame;
+}
+/* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75 (aw_magic.h) */
+float AW_MagicRingZ(float feet,float lift,float scale,float z) {return feet+(z+lift)*(scale>0?scale:1);}
+int AW_MagicRingFrame(int band,int fade) {
+    if(band<0)band=0;
+    if(band>=AW_MAGIC_RINGS)band=AW_MAGIC_RINGS-1;
+    if(fade<0)fade=0;
+    if(fade>=AW_MAGIC_FADE_FRAMES)fade=AW_MAGIC_FADE_FRAMES-1;
+    return band*AW_MAGIC_FADE_FRAMES+fade;
 }
 /* POISON-HIT-VISUAL-69 (aw_magic.h) */
 int AW_MagicHitCovered(int kind,int slot_fx,int landed,int slot_target,int fx,int target) {

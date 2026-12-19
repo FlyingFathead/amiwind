@@ -1,0 +1,77 @@
+#% macro 1
+#% what: From kogoruhn_orders: ten Restore Health potions bought from Nibani Maesa, into Kogoruhn's Dome of Pollock's Eve, Dagoth Girer fought, two tokens taken (the House Dagoth cup, corprus weepings)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save kogoruhn_orders from quests/main/from_prophecies_told_to_kogoruhn_orders
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local -16.3 357.0 -90.2 ref 130270 object in_ashl_door_02
+#% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" local 419.9 54.0 208.6 global -26992.4 151767.9 834.4 ref 129902 object ex_ashl_door_01
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 92.3 242.1 -154.6 ref 130071 object "nibani maesa"
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local -32.0 32.0 0.0 ref 130027 object in_ashl_door_01
+#% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" local 979.9 -789.7 178.8 global -24752.3 148393.1 1227.1 ref 129977 object tramaroot_02
+#% place: map vf0822 exterior base cell "-3,18" region "Ashlands Region" local 163.1 -846.6 112.3 global -19827.6 148165.5 961.4 ref 297142 object flora_rm_scathecraw_01
+#% place: map vf0894 exterior base cell "-2,17" region "Ashlands Region" local 431.5 455.6 -179.1 global -10561.9 145182.4 819.5 ref 297031 object tramaroot_01
+#% place: map vf0978 exterior base cell "-1,17" region "Ashlands Region" local 47.4 -949.8 -124.1 global -3906.5 139560.7 1039.6 ref 296791 object flora_rm_scathecraw_01
+#% place: map vf0977 exterior base cell "-1,16" region "Ashlands Region" local 696.8 428.4 -123.3 global -1309.0 136881.8 1042.7 ref 296836 object tramaroot_05
+#% place: map vf0977 exterior base cell "-1,16" region "Ashlands Region" local 543.6 22.6 -82.0 global -1921.5 135258.3 1208.0 ref 296823 object flora_rm_scathecraw_01
+#% place: map vf1051 exterior base cell "0,15" region "Ashlands Region" local 378.4 153.5 -39.9 global 5609.5 127590.1 1376.6 ref 296718 object flora_rm_scathecraw_02
+#% place: map vf1050 exterior base cell "0,14" region "Ashlands Region" local 518.5 255.5 -144.0 global 6170.0 119806.0 1472.0 ref 129310 object in_strong_vaultdoor00
+#% place: map ri6560f30638 interior base cell "Kogoruhn, Dome of Pollock's Eve" local 4318.0 4445.0 17257.0 ref 381676 object "dagoth girer"
+#% place: map ri6560f30638 interior base cell "Kogoruhn, Dome of Pollock's Eve" local 3663.6 4009.3 17329.4 ref 381682 object misc_goblet_dagoth
+#% expect: map ri6560f30638; journal A2_6_Incarnate = 10; item misc_goblet_dagoth = 1; item ingred_corprus_weepings_01 = 1; item p_restore_health_s >= 1; health > 0
+#% budget: 7800
+#% last-pass: unrecorded
+#% saves: kogoruhn_cup
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 35 (Morrowind.esm, quest A2_6_Incarnate: Sul-Matuul's
+# Warrior's Test, the first two of its three tokens). It starts from the save kogoruhn_orders that
+# quests/main/from_prophecies_told_to_kogoruhn_orders leaves, beside Sul-Matuul (the harness loads it first:
+# tests/macros/README.md, "Running one"). The stages: start (seg_from_kogoruhn_orders); campout (out of the Ashkhan's
+# yurt by its door into the camp and across it to the Wise Woman's yurt, both legs walked); ulenbuy (seg_buy_nibani_ulen,
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75: ten Standard Restore Health potions bought one by one on Nibani
+# Maesa's Barter page for the next rung's Dagoth Ulen, with the gold the ladder carries; up to v0.0.74 rung 36 gave them
+# by the console); kogoruhn (ten legs, never a teleport, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: out of her yurt and from the
+# camp to the ruins of Kogoruhn, cell 0,14, and in by the door of the Dome of Pollock's Eve. The wilderness
+# between has no path grid, and the line straight from the camp to the door crosses a ridge 3221 units high in cell
+# -2,16, 46 degrees up and 65 down by the master's land, so the way is run in eight legs over the open world's map borders to plants and roots picked from the
+# master's land heights and the shapes standing on each line (route3: the build's collision rule, models on the land
+# raised 24 to 110 units), at most 35 degrees up or down on each: leg 1 the Wise Woman's yurt's door out (130027); leg 2
+# from her door over the camp's path grid to its east side and
+# on to a root by the camp's edge (129977, cell -4,18); leg 3 east down the slope to a scathecraw (297142, -3,18); leg 4
+# south-east past a strider's shell to a root (297031, -2,17); leg 5 on to a scathecraw (296791, -1,17); legs 6 and 7
+# round a rock to a root and a scathecraw (296836, 296823, -1,16), clear of cell 0,17, whose path grid would draw the
+# route; leg 8 south-east to a scathecraw north of the ruins (296718, 0,15, map vf1051); leg 9 over the ridge north of
+# the ruins, 35 degrees up and down, into cell 0,14, where the run plans again over the ruins' path grid from its north
+# end (point 40) to the door 129310; leg 10 the door used. The lines cross a few rocks the run goes round; NOT CHECKED in
+# play: a rock or slope the run cannot pass stops it there by name, after the leg's tries. Up to v0.0.74 one teleported
+# leg (seg_assisted_door_leg), the ruins' creatures fought on the way); girer (seg_dagoth_girer: the ash ghoul inside
+# walked to and fought to his death, the
+# whole fight in that stage); cup and weepings (seg_kogoruhn_tokens: each taken with the use key); cupkept (seg_kept_kogoruhn_cup: the
+# journal, the tokens and the potions over a quicksave and its load, the waypoint save kogoruhn_cup). The third token, the Shadow
+# Shield, lies deep in the ruins (Bleeding Heart, behind the Lower Kogoruhn Key that Dagoth Ulen carries): the next
+# rung. tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_kogoruhn_orders
+call quests/main/seg_urshilaku_door_out campout 1 2 130270 "the Ashkhan's yurt's door out to the camp, reference 130270" r35-campout-leg1
+call quests/main/seg_walked_door_leg campout 2 2 129902 rieaf921f000 "across the camp to the Wise Woman's yurt's door, reference 129902" r35-campout-leg2
+call quests/main/seg_buy_nibani_ulen
+call quests/main/seg_urshilaku_door_out kogoruhn 1 10 130027 "the Wise Woman's yurt's door out to the camp, reference 130027" r35-kogoruhn-leg1
+call quests/main/seg_logged_run_leg kogoruhn 2 10 129977 "over the camp's path grid to a root by its east edge, reference 129977, cell -4,18" r35-kogoruhn-leg2
+call quests/main/seg_logged_run_leg kogoruhn 3 10 297142 "east down the slope to a scathecraw, reference 297142, cell -3,18" r35-kogoruhn-leg3
+call quests/main/seg_logged_run_leg kogoruhn 4 10 297031 "south-east past a strider's shell to a root, reference 297031, cell -2,17" r35-kogoruhn-leg4
+call quests/main/seg_logged_run_leg kogoruhn 5 10 296791 "south-east to a scathecraw, reference 296791, cell -1,17" r35-kogoruhn-leg5
+call quests/main/seg_logged_run_leg kogoruhn 6 10 296836 "round a rock to a root, reference 296836, cell -1,16" r35-kogoruhn-leg6
+call quests/main/seg_logged_run_leg kogoruhn 7 10 296823 "on to a scathecraw, reference 296823, cell -1,16" r35-kogoruhn-leg7
+call quests/main/seg_logged_run_leg kogoruhn 8 10 296718 "south-east to a scathecraw north of the ruins of Kogoruhn, reference 296718, cell 0,15" r35-kogoruhn-leg8
+call quests/main/seg_logged_run_leg kogoruhn 9 10 129310 "over the ridge into the ruins and over their path grid to the door of the Dome of Pollock's Eve, reference 129310, cell 0,14" r35-kogoruhn-leg9
+call quests/main/seg_walked_door_leg kogoruhn 10 10 129310 ri6560f30638 "the door of the Dome of Pollock's Eve used, reference 129310" r35-kogoruhn-door
+call quests/main/seg_dagoth_girer
+call quests/main/seg_kogoruhn_tokens
+call quests/main/seg_kept_kogoruhn_cup
+call quests/main/seg_end

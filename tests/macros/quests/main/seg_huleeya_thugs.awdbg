@@ -1,8 +1,8 @@
 #% macro 1
-#% what: The thugs' attack as Huleeya follows the player (her answer starts their fight), fought until no one fights the player, then all three read dead
+#% what: The thugs' attack as Huleeya follows the player (her answer starts their fight), fought until no one fights the player, then all three read dead and their gear taken from their bodies
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
 #% kind: full-gameplay
 #% level: A
 #% shortcuts: none
@@ -10,7 +10,7 @@
 #% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217852 object "urven davor"
 #% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217853 object "ethys savil"
 #% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217854 object "favel gobor"
-#% expect: health > 0
+#% expect: item netch_leather_boiled_cuirass >= 1; item netch_leather_boots >= 2; item common_pants_02 >= 2; health > 0
 #% budget: 1300
 #% last-pass: unrecorded
 #% end
@@ -26,6 +26,12 @@
 # watch, since the fighter then steps aside instead of closer, until the 10 s off-target end. With developer 1 the
 # debug log follows each with a "no swing at:" line in that frame: the fighter's map, local XYZ and facing, the
 # target's local XYZ and the one in the way's. dbg pos after each fight gives the player's place at its end.
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): then their gear is taken from their bodies (dbg npcloot: walked
+# to, opened with the use key, each named stack taken with the container's own keys; at most four named a time, so
+# Urven Davor's and Favel Gobor's bodies are opened twice), for the sale to Ra'Virr in Balmora on rung 15 (stage
+# gearsale of quests/main/from_urshilaku_orders_to_bonebiter_orders), whose gold pays rungs 16 and 18. Their NPC_
+# records carry no gold. Their throwing knives and stars stay on the bodies: the fight may have spent some, so their
+# count is not known before the run.
 echo ladder thugs: the three thugs who attack as Huleeya follows the player, fought (the fight path, a declared stage)
 waitfor hostile timeout 30
 dbg fightallhostiles once
@@ -40,4 +46,23 @@ end
 waitfor dead "urven davor" timeout 30
 waitfor dead "ethys savil" timeout 30
 waitfor dead "favel gobor" timeout 30
+dbg npcloot 217852 "steel shortsword" netch_leather_boiled_cuirass netch_leather_greaves netch_leather_boots
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor line "dbg npcloot: OK" timeout 1
+dbg npcloot 217852 "cloth bracer left" "cloth bracer right"
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor line "dbg npcloot: OK" timeout 1
+dbg npcloot 217853 "steel tanto" common_shirt_02_h common_shoes_02 common_pants_02
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor line "dbg npcloot: OK" timeout 1
+dbg npcloot 217854 "steel dagger" netch_leather_cuirass netch_leather_boots common_shirt_02_hh
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor line "dbg npcloot: OK" timeout 1
+dbg npcloot 217854 common_pants_02
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor line "dbg npcloot: OK" timeout 1
+dbg screenshot thugs-looted
+assert item netch_leather_boiled_cuirass >= 1
+assert item netch_leather_boots >= 2
+assert item common_pants_02 >= 2
 assert health > 0

@@ -4,21 +4,23 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 11 December 2026, in v0.0.73-dev3 |
+| Status | Fixed, since 18 December 2026, in v0.0.75-dev2 |
 | Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026; not confirmed in play yet. |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e), 13 December 2026. |
 | Filed | By a worker, on 11 December 2026 at 03:39 UTC, in v0.0.73-dev3 |
-| Closed | Not closed |
+| Closed | By the developer, on 18 December 2026 at 12:14 UTC, in v0.0.75-dev2; approved by the maintainer; fixed (11e434e, gate 17781) |
 | Where | the debug console with the terminal line editor on (aw_console_mode 1, the default): the help window (dbg help win) and the paged command list |
 | Map | `balmora` (exterior, the base game; map file `maps/balmora-chim.chim`) |
 | Coordinates | global -21319 -18232 1214; local -210 -1486 303; facing E 090, tilt P:0; cell Balmora; from a session report |
 | First noticed | 11 December 2026, in v0.0.73-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.73-dev3 (last seen) |
+| Persists in | fixed in v0.0.73-dev4 |
 | Severity | medium: the help window cannot be scrolled past its first screen and a long listing cannot be paged or stopped from the keyboard |
 | Family | Console, keyboard and mouse input (`console-input`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
+| Fix commit | `909ef313` |
+| Planning item | `DBG-HELP-WINDOW-73` |
 | Playtest version | v0.0.73-helpwin gate 17780 engine |
 | From commit | source e03c44b, engine e03c44b, CHIM world 6cd8f28 |
 | CHIM engine version | CHIM unknown, engine e03c44b, world format unknown |

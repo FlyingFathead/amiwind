@@ -5,7 +5,7 @@
 #% todo: SEEN-IN-PLAY-SWEEP-73
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset, teleport, god
+#% shortcuts: character-preset, teleport, god, give-items, console-equip
 #% start: map seyda
 #% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217856 object huleeya
 #% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217852 object "urven davor"
@@ -27,10 +27,19 @@
 # the trace), turns back when a way gets no further round or the line stays blocked for 150 degrees, and strikes the
 # moment the line is clear; its tries used (3 turns, 15 s of play) or 60 s of real time blocked, the foe ends with
 # "the line ... stayed blocked ...; the walk round it went ...".
+# On the v0.0.75-dev2 image (the fighter at local 127 -66 0, facing W 286, tilt 11) the fight stood 300 s walking
+# round Urven Davor while Ethys Savil, then Favel Gobor, both fighting the player, stood pressed against him in the
+# line: an enemy in the line was handled as an ally is, and the line's end was set back by every clear frame and every
+# step of the target. Since then an enemy of the player in the line is taken on first ("enemy N: NAME (reference R)
+# set aside after S s: NAME (reference R), who fights the player too, holds the line to it; fought first"), and the
+# line's stretches add up until the target is hurt. That run also fought bare-handed (32 swings, every one at a hit
+# chance of -1): the census office's iron dagger is carried, not equipped, as the original game leaves it. The main
+# quest's ladder arms Hors with an iron battle axe before this fight (quests/main/seg_arm_axe: Axe is a major skill of
+# the Nord Barbarian); this check does the same, declared (give-items, console-equip), and reads the axe readied.
 # The scene without the dialogue (as quests/main/seg_huleeya_thugs fights it after Huleeya's answer):
 # 1. Huleeya is given the original's AIFollow on the player, as her answer gives it, and the three thugs StartCombat
 #    on the player, as the answer's ModFight 40 and StartCombat do. God mode: the fight is the command's, not the
-#    character's strength.
+#    character's strength; the iron battle axe in hand, as the main quest's ladder fights it.
 # 2. dbg fightallhostiles once fights each foe until none fights the player; its summary line ("N enemies, K killed,
 #    0 failed: ...") counts no foe failed (on the old code a foe behind her ended "the crosshair never came onto it",
 #    a failed foe, or the fight stood). Every "no swing:" line in the log is a frame the blow would have taken someone
@@ -48,6 +57,12 @@ dbg combat readout on
 dbg tp "Vivec, Black Shalk Cornerclub"
 waitfor loaded timeout 300
 assert map vqi005
+player->additem "iron battle axe" 1
+waitfor item "iron battle axe" = 1 timeout 10
+player->equip "iron battle axe"
+sleep 1
+dbg ready weapon
+waitfor line "): weapon Iron Battle Axe (iron battle axe)" timeout 30
 waitfor alive "huleeya" timeout 30
 huleeya->AIFollow player 0 0 0 0
 sleep 3

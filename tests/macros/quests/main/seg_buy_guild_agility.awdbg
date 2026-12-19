@@ -1,0 +1,54 @@
+#% macro 1
+#% what: Four Restore Agility potions bought in the Balmora Guild of Mages from Ajira's and Sharn gra-Muzgob's chests, for the Damage Agility of the Bonebiter Bow's wraith
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75, BARTER-STOCK-OWNED-CONTAINERS-MISSING-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -131.0 -186.6 -187.4 ref 67618 object "ajira"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 122.0 -419.0 -181.8 ref 67617 object "sharn gra-muzgob"
+#% expect: map bmmages; item p_restore_agility_s >= 4; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stages ajirabuy and sharnbuy of
+# quests/main/from_urshilaku_orders_to_bonebiter_orders (rung 15), buy stages, played: the Restore Agility rung 16
+# drinks after the wraith of Sul-Senipul casts the Bonebiter Bow's Damage Agility 20 at the player, twice in the
+# v0.0.75-dev2 run (up to then five potions given in rung 16). What the masters say (Morrowind.esm): no merchant
+# carries Restore Agility in its own record; in the Balmora Guild of Mages, on rung 15's way from Caius's house to the
+# silt strider, Ajira (reference 67618, trade services potions) owns a chest holding p_restore_agility_s x1
+# (chest_01_v_potion_al_02, reference 332053) and Sharn gra-Muzgob (reference 67617, trade services potions) one holding
+# x-3 (chest_01_v_potion_h_03, reference 332054): four Standard Restore Agility (Restore Agility 10 points, value 35),
+# the 40 points two casts take. Their Barter pages offer them since a page takes a merchant's owned containers
+# (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75). The walks are on the guild's path grid; dbg barter buy chooses the Barter
+# row and the ware's row with the window's own keys and the page's trade takes the gold (DBG-BARTER-BUY-BY-SCRIPT-75);
+# Goodbye closes each window.
+echo ladder ajirabuy: a Restore Agility potion bought on Ajira's Barter page, from her chest, reference 67618
+dbg logtofile r15-ajirabuy
+waitfor alive "ajira" timeout 30
+assert map bmmages
+dbg interact ref 67618 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg barter status
+dbg barter buy p_restore_agility_s 1
+waitfor line "barter: buy: done: 1 p_restore_agility_s " timeout 30
+waitfor item p_restore_agility_s >= 1 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+echo ladder sharnbuy: three Restore Agility potions bought on Sharn gra-Muzgob's Barter page, from her chest, reference 67617
+dbg logtofile r15-sharnbuy
+waitfor alive "sharn gra-muzgob" timeout 30
+assert map bmmages
+dbg interact ref 67617 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg barter status
+dbg barter buy p_restore_agility_s 3
+waitfor line "barter: buy: done: 3 p_restore_agility_s " timeout 30
+waitfor item p_restore_agility_s >= 4 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

@@ -1,0 +1,18 @@
+#% macro 1
+#% what: Pelagiad's outdoor containers by reference: the reported view read again, then each crate and barrel of the town's cell aimed at by its box, its E: Open line, opened, a stack taken
+#% feature: containers
+#% register: OUTDOOR-CONTAINER-AIM-66
+#% todo: CONTAINER-WINDOW-59
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset force-target noclip set-stats teleport
+#% start: map seyda
+#% place: exterior base region "Ascadian Isles Region" cell "Pelagiad" global 4825 -56591 1747 local 182 -835 436 facing 310 tilt 40
+#% place: exterior base region "Ascadian Isles Region" cell "Pelagiad" global 4754 -56531 1704 local 164.5 -820.75 426 ref 3450 object crate_01_random_pos
+#% expect: target
+#% budget: 886
+#% last-pass: unrecorded
+#% file: tests/sessions/journey_pelagiad_containers.txt
+#% end
+# A pointer: runs tests/sessions/journey_pelagiad_containers.txt as it stands (its checks decide). The budget is the file's
+# own wait limits times 1.5 plus two minutes, not a measured run time.

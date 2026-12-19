@@ -276,7 +276,7 @@ int main(int argc,char **argv) {
             got=AW_DialRankRequirement(&d,f[1],atoi(f[2]),attributes,skills,atoi(f[5]),read_mem,&file);
             if(got!=atoi(f[6])){fprintf(stderr,"rankreq %s %s rep %s: %d, want %s\n",f[1],f[2],f[5],got,f[6]);return 1;}
         }else if(!strcmp(f[0],"persuade")){      /* persuade KIND PLAYER(7) NPC(7) DISP ROLL FIGHT FLEE "success temp perm fight flee" */
-            aw_dial_person_t who[2];aw_dial_persuasion_t r;char got[64];int w;
+            aw_dial_person_t who[2]={{0}};aw_dial_persuasion_t r;char got[64];int w;
             assert(n==9);
             for(w=0;w<2;w++){float v[7];
                 assert(sscanf(f[2+w],"%f,%f,%f,%f,%f,%f,%f",&v[0],&v[1],&v[2],&v[3],&v[4],&v[5],&v[6])==7);
@@ -287,7 +287,7 @@ int main(int argc,char **argv) {
             if(strcmp(got,f[8])){fprintf(stderr,"persuade %s %s %s disp %s roll %s: %s, want %s\n",f[1],f[2],f[3],f[4],f[5],got,f[8]);return 1;}
         }else if(!strcmp(f[0],"barter") || !strcmp(f[0],"trainprice") || !strcmp(f[0],"spellprice")){
             /* barter BASE BUYING PLAYER(7) NPC(7) DISP WANT; trainprice SKILL PLAYER(7) NPC(7) DISP WANT */
-            aw_dial_person_t who[2];int w,got,o=!strcmp(f[0],"barter")?1:0;
+            aw_dial_person_t who[2]={{0}};int w,got,o=!strcmp(f[0],"barter")?1:0;
             assert(n==(o?7:6));
             for(w=0;w<2;w++){float v[7];
                 assert(sscanf(f[2+o+w],"%f,%f,%f,%f,%f,%f,%f",&v[0],&v[1],&v[2],&v[3],&v[4],&v[5],&v[6])==7);
@@ -297,8 +297,33 @@ int main(int argc,char **argv) {
                   f[0][0]=='s'?AW_DialSpellPrice(&d,atoi(f[1]),&who[0],&who[1],atoi(f[4])):
                   AW_DialTrainingPrice(&d,atoi(f[1]),&who[0],&who[1],atoi(f[4]));
             if(got!=atoi(f[n-1])){fprintf(stderr,"%s %s %s %s: %d, want %s\n",f[0],f[1],f[2+o],f[3+o],got,f[n-1]);return 1;}
+        }else if(!strcmp(f[0],"tradeprice")){    /* tradeprice BASE BUYING PLAYER(7) NPC(7) DISP CREATURE "offer price" */
+            aw_dial_person_t who[2]={{0}};int w;char got[32];
+            assert(n==8);
+            for(w=0;w<2;w++){float v[7];
+                assert(sscanf(f[3+w],"%f,%f,%f,%f,%f,%f,%f",&v[0],&v[1],&v[2],&v[3],&v[4],&v[5],&v[6])==7);
+                who[w].personality=v[0];who[w].luck=v[1];who[w].reputation=v[2];who[w].speechcraft=v[3];
+                who[w].mercantile=v[4];who[w].level=v[5];who[w].fatigue=v[6];}
+            who[1].creature=atoi(f[6]);
+            sprintf(got,"%d %d",AW_DialBarterOffer(&d,atoi(f[1]),atoi(f[2]),&who[0],&who[1],atoi(f[5])),
+                    AW_DialTradePrice(&d,atoi(f[1]),atoi(f[2]),&who[0],&who[1],atoi(f[5])));
+            if(strcmp(got,f[7])){fprintf(stderr,"tradeprice %s %s %s %s disp %s creature %s: %s, want %s\n",f[1],f[2],f[3],f[4],
+                                         f[5],f[6],got,f[7]);return 1;}
+        }else if(!strcmp(f[0],"haggle")){   /* haggle BUYING ASKED OFFERED PLAYER(7) NPC(7) DISP CREATURE ROLL "answer x" */
+            aw_dial_person_t who[2]={{0}};int w,answer;float x=0;char got[48];
+            assert(n==10);
+            for(w=0;w<2;w++){float v[7];
+                assert(sscanf(f[4+w],"%f,%f,%f,%f,%f,%f,%f",&v[0],&v[1],&v[2],&v[3],&v[4],&v[5],&v[6])==7);
+                who[w].personality=v[0];who[w].luck=v[1];who[w].reputation=v[2];who[w].speechcraft=v[3];
+                who[w].mercantile=v[4];who[w].level=v[5];who[w].fatigue=v[6];}
+            who[1].creature=atoi(f[7]);
+            answer=AW_DialHaggle(&d,atoi(f[1]),atoi(f[2]),atoi(f[3]),&who[0],&who[1],atoi(f[6]),atoi(f[8]),&x);
+            if(answer==AW_HAGGLE_ACCEPTED || answer==AW_HAGGLE_REFUSED)sprintf(got,"%d %g",answer,(double)x);
+            else sprintf(got,"%d none",answer);
+            if(strcmp(got,f[9])){fprintf(stderr,"haggle %s %s %s %s %s disp %s creature %s roll %s: %s, want %s\n",f[1],f[2],
+                                         f[3],f[4],f[5],f[6],f[7],f[8],got,f[9]);return 1;}
         }else if(!strcmp(f[0],"repairprice")){   /* repairprice VALUE MAX DURABILITY PLAYER(7) NPC(7) DISP WANT */
-            aw_dial_person_t who[2];int w,got;
+            aw_dial_person_t who[2]={{0}};int w,got;
             assert(n==8);
             for(w=0;w<2;w++){float v[7];
                 assert(sscanf(f[4+w],"%f,%f,%f,%f,%f,%f,%f",&v[0],&v[1],&v[2],&v[3],&v[4],&v[5],&v[6])==7);
@@ -310,7 +335,7 @@ int main(int argc,char **argv) {
             assert(n==5);
             if(AW_DialNextCastStyle(atoi(f[1]),atoi(f[2]),atoi(f[3]),&d)!=atoi(f[4])){fprintf(stderr,"caststyle %s %s %s\n",f[1],f[2],f[3]);return 1;}
         }else if(!strcmp(f[0],"enchant")){       /* enchant EFFECTS CONSTANT PLAYER NPC DISP "cast price chance points*100" */
-            aw_dial_effect_t e[8];aw_dial_person_t who[2];int m=0,w,c=atoi(f[2]);char got[64];const char *s=f[1];
+            aw_dial_effect_t e[8];aw_dial_person_t who[2]={{0}};int m=0,w,c=atoi(f[2]);char got[64];const char *s=f[1];
             assert(n==7);
             while(strcmp(s,"-") && *s && m<8){
                 int used=0;
@@ -326,7 +351,7 @@ int main(int argc,char **argv) {
                     AW_DialEnchantChance(&d,e,m,c,80,60,50,0.8f),(int)(AW_DialEnchantPoints(&d,e,m,c,1)*100));
             if(strcmp(got,f[6])){fprintf(stderr,"enchant %s const %s disp %s: %s, want %s\n",f[1],f[2],f[5],got,f[6]);return 1;}
         }else if(!strcmp(f[0],"spellmaking")){   /* spellmaking EFFECTS(b,f,lo,hi,dur,area,range;..|-) PLAYER NPC DISP "cost price" */
-            aw_dial_effect_t e[8];aw_dial_person_t who[2];int m=0,w;char got[32];const char *s=f[1];
+            aw_dial_effect_t e[8];aw_dial_person_t who[2]={{0}};int m=0,w;char got[32];const char *s=f[1];
             assert(n==6);
             while(strcmp(s,"-") && *s && m<8){
                 int used=0;

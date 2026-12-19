@@ -2,12 +2,13 @@
 #% what: From the waypoint save zainsubani: back to Caius in Balmora with Hassour Zainsubani's notes, the Emperor's plan told, a promotion and the orders for the Urshilaku camp, kept over urshilaku_orders
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: waypoint
 #% start: save zainsubani from quests/main/from_caius_report_to_zainsubani
-#% place: map ri62eedf6bdd interior base cell "Ald-ruhn, Ald Skar Inn" local 752.0 -1505.4 -226.9 ref 294909 object "hassour zainsubani"
+#% place: map ri62eedf6bdd interior base cell "Ald-ruhn, Ald Skar Inn" local 188.0 -376.4 -56.7 ref 294909 object "hassour zainsubani"
+#% place: map vf0801 exterior base cell "-3,6" region "Ashlands Region" global -17654.6 54770.1 2774.7 ref 8161 object "navam veran"
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
 #% expect: journal A2_1_MeetSulMatuul = 1; item bk_a1_1_packagedecoded = 1; health > 0
 #% budget: 2400
@@ -17,15 +18,21 @@
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 14, the end of the informants and the start of the
 # Nerevarine's road (Morrowind.esm, quests A1_11_ZainsubaniInformant and A2_1_MeetSulMatuul). It starts from the save
 # zainsubani that quests/main/from_caius_report_to_zainsubani leaves (the harness loads it first:
-# tests/macros/README.md, "Running one"). The stages: start (seg_from_zainsubani); caiusurshilaku and urshilaku
-# (seg_caius_urshilaku: one leg to Caius in Balmora, a declared teleport, and orders with its three Continue choices:
+# tests/macros/README.md, "Running one"). The stages: start (seg_from_zainsubani); portway (seg_aldruhn_portway: out of
+# the Ald Skar Inn and over the map border to Ald-ruhn's silt strider, walked); striderback
+# (seg_strider_navam_to_balmora: Navam Veran's Travel row and the ride to Balmora with its fare paid, the gold read
+# before and after); caiusurshilaku and urshilaku (seg_caius_urshilaku: across Balmora to Caius, walked, and orders with
+# its three Continue choices:
 # A2_1_MeetSulMatuul 1, a promotion, 200 gold and the decoded package); urshilakukept (seg_kept_urshilaku: the journal
-# over a quicksave and its load, the waypoint save urshilaku_orders). tools/quest_ladder.py has it in QUESTS.
+# over a quicksave and its load, the waypoint save urshilaku_orders). MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75):
+# the way is played, up to v0.0.74 one teleported leg from Ald'ruhn. tools/quest_ladder.py has it in QUESTS.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_zainsubani
+call quests/main/seg_aldruhn_portway
+call quests/main/seg_strider_navam_to_balmora
 call quests/main/seg_caius_urshilaku
 call quests/main/seg_kept_urshilaku
 call quests/main/seg_end

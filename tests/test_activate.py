@@ -421,13 +421,46 @@ class ActivateSourceTests(unittest.TestCase):
         self.assertIn('AW_AimEye(at,dx,dy,lifts[l],eye,&yaw,&pitch);', aim)
         self.assertNotIn('*40', aim)
         self.assertNotIn('+8', aim)
-        self.assertIn('VectorCopy(p->v.angles,p->v.v_angle);', aim)
-        self.assertLess(aim.index('VectorCopy(p->v.angles,p->v.v_angle);'), aim.index('got=placed_target();'))
-        self.assertIn('if(got==(int)(row-focus_rows))', aim)
-        self.assertLess(aim.index('if(got==(int)(row-focus_rows))'), aim.index('"Aimed at %s (%s %u): aw_view'))
+        view = body('aw_inventory.c', 'static void aim_view(edict_t *p,const vec3_t spot,float yaw,float pitch){')
+        self.assertIn('VectorCopy(p->v.angles,p->v.v_angle);', view)
+        self.assertLess(aim.index('aim_view(p,spot,yaw,pitch);'), aim.index('got=placed_target();'))
+        # DBG-CONTAINER-AIM-STALE-ROW-75: the taken row is compared by kind and reference, never by index (the use test
+        # rebuilds the rows); the report names the target kept from before the move
+        taken = 'if(got>=0 && focus_rows[got].kind==want_kind && focus_rows[got].reference==want_ref)'
+        self.assertIn(taken, aim)
+        self.assertNotIn('row-focus_rows', aim)
+        self.assertLess(aim.rindex(taken), aim.index('"Aimed at %s (%s %u): aw_view'))
         self.assertIn('from this view the use goes to row %d (%c %u %s), not to %s %u', aim)
         self.assertIn('from this view the use takes nothing', aim)
         self.assertIn('#define AW_AIM_EYE 24.0f', code('aw_activate.h'))
+
+    def test_the_container_aim_takes_a_stand_the_use_test_takes_the_target_from(self):
+        # DBG-CONTAINER-AIM-NO-SPOT-59, DBG-CONTAINER-AIM-STALE-ROW-75 (the Pelagiad containers run of v0.0.75-dev2):
+        # a side counted only when the trace to the point stopped at most 6 units before it, but a crate's own collision
+        # stops it about 10 before its centre, so outdoors no side passed (12 of 14 aims) and the fallback view on the
+        # player's side put crate 3830 in front of crate 3832: the use and the take went to 3830. Now the line may end
+        # at the target's own box (AW_AimLineClear, tested natively above) and each such stand is judged by the use
+        # test itself before it is taken; the player's side is read from where he stood before the search moved him.
+        command = body('aw_inventory.c', 'void AW_ContainerCommand(void){')
+        aim = command[command.index('if(!strcmp(a,"aim")){'):command.index('if((!strcmp(a,"take")')]
+        search = aim[aim.index('for(fit=1;fit>=0 && !found;fit--){'):aim.index('if(!found){')]
+        self.assertNotIn('(1-tr.fraction)*AW_AIM_EYE>6', aim)
+        self.assertIn('entry=own?own_box_entry(own,shift,eye,dir):-1;', search)
+        self.assertIn('if(!AW_AimLineClear(tr.fraction*dist,dist,entry))continue;', search)
+        self.assertLess(search.index('AW_AimLineClear'), search.index('got=placed_target();'))
+        self.assertIn('found=1+fit;', search[search.index('got=placed_target();'):])
+        self.assertIn('own=focus_row_ref(want_kind,want_ref);', search)
+        self.assertIn('dx=from[0]-at[0];dy=from[1]-at[1];', search)
+        self.assertNotIn('p->v.origin[0]-at[0]', aim)
+        self.assertLess(aim.index('VectorCopy(p->v.origin,from);'), aim.index('for(fit=1;fit>=0 && !found;fit--){'))
+        entry = body('aw_inventory.c', 'static float own_box_entry(const focus_row_t *row,const vec3_t shift,const vec3_t eye,'
+                                       'const vec3_t dir){')
+        self.assertIn('return focus_board_ray(focus_board_axis[b],at,eye,dir);', entry)
+        self.assertIn('aw_room_ray(row->reference,eye,dir)', entry)
+        rule = body('aw_activate_rules.c', 'int AW_AimLineClear(float stop,float length,float entry){')
+        self.assertIn('if(stop>=length-AW_AIM_LINE_SLACK)return 1;', rule)
+        self.assertIn('stop>=entry-AW_AIM_LINE_SLACK', rule)
+        self.assertIn('#define AW_AIM_LINE_SLACK 6.0f', code('aw_activate.h'))
 
 
 if __name__ == '__main__':

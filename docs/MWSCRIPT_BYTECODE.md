@@ -1,6 +1,6 @@
 # MWScript compiled by the builder
 
-_Last updated with AmiWind v0.0.74-dev9 (17 December 2026)._
+_Last updated with AmiWind v0.0.75-dev3 (19 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -893,7 +893,10 @@ room's number; the target and the cell). On the ambient tables (aw_ambient.c `AW
 - the packages are kept in saved games (the AWPK block, version 4 since v0.0.74: 39 bytes a package, the place, the
   kind of a package that ended and a script's AIWander with its centre added; a version 1 to 3 block still loads, a
   package that ended in a version 1 or 2 block reading as a finished travel); a follow that had started goes on at
-  once after the load, as OpenMW keeps the follow's active state in its saved games (v0.0.74);
+  once after the load, as OpenMW keeps the follow's active state in its saved games (v0.0.74). A save keeps up to
+  255 packages, the actors' in the window first, and a load reads them all (v0.0.75; before, a load read 64 and
+  refused a block of more, and a save left the scripts' AIWanders past 64 out); a waiting package past 255 is left
+  out and named on the console ([the save's headroom](SAVEGAME_PLAN.md));
 - a script's AIWander is centred where the actor stands when it starts (OpenMW aiwander.cpp mInitialActorPosition),
   never back at its spawn (v0.0.74; docs/NPC_PATHFINDING.md);
 - a follow or escort that ended reads as itself with its done (GetCurrentAIPackage 3 or 2, GetAIPackageDone 1)

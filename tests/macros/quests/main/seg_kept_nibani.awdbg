@@ -19,10 +19,8 @@
 # nibani_test (slot 0 of the run's character): the report to Caius next.
 echo ladder nibanikept: the journal over a quicksave and its load after Nibani Maesa's test, the waypoint save nibani_test
 dbg logtofile r17-nibanikept
-aw_quicksave
-waitfor line "Saved Quicksave" timeout 120
-aw_quickload
-waitfor line "Game restored" timeout 300
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
 waitfor loaded timeout 300
 dbg screenshot after-load
 assert map rieaf921f000

@@ -1,0 +1,47 @@
+#% macro 1
+#% what: From kogoruhn_cup: out of the Dome of Pollock's Eve, through Kogoruhn's Halls of Phisto and Maki to the Vault of Aerode, Dagoth Ulen fought and the Lower Kogoruhn Key taken from his body
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save kogoruhn_cup from quests/main/from_kogoruhn_orders_to_kogoruhn_cup
+#% place: map ri6560f30638 interior base cell "Kogoruhn, Dome of Pollock's Eve" local 4151.0 3510.8 17320.1 ref 381677 object in_strong_vaultdoor00
+#% place: map vf1050 exterior base cell "0,14" region "Ashlands Region" local 3448.0 5312.0 1472.0 global 3448.0 120000.0 1472.0 ref 129312 object in_strong_vaultdoor00
+#% place: map rid1c6111857 interior base cell "Kogoruhn, Hall of Phisto" local 1084.7 -224.2 -543.1 ref 381989 object in_strong_vaultdoor00
+#% place: map riccdc47555b interior base cell "Kogoruhn, Hall of Maki" local 2431.2 1216.0 -320.0 ref 381972 object in_strong_vaultdoor00
+#% place: map ri601a4458a7 interior base cell "Kogoruhn, Vault of Aerode" local 5045.9 3491.2 13699.2 ref 382401 object "dagoth ulen"
+#% expect: map ri601a4458a7; journal A2_6_Incarnate = 10; item key_kogoruhn_sewer = 1; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% saves: kogoruhn_key
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 36 (Morrowind.esm, quest A2_6_Incarnate: Sul-Matuul's
+# Warrior's Test, the way to its third token). It starts from the save kogoruhn_cup that
+# quests/main/from_kogoruhn_orders_to_kogoruhn_cup leaves in the Dome of Pollock's Eve (the harness loads it first:
+# tests/macros/README.md, "Running one"). The stages: start (seg_from_kogoruhn_cup, the silver war axe readied and read,
+# and seg_ulen_kit, the Standard Restore Health potions for Dagoth Ulen read as carried: since v0.0.75 they are bought
+# from Nibani Maesa at rung 35's start, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75; up to v0.0.74 ten were given here by the
+# console, a declared intervention); ruins (out of the Dome of Pollock's Eve by its door,
+# walked, then across the ruins to the door of the Hall of Phisto, in the same cell 0,14 over its path grid:
+# walked, never a teleport (seg_fought_door_leg; MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75), its creatures fought on the
+# way); halls (through the Hall of Phisto, where the ash ghoul Dagoth Delnus
+# stands, to the Hall of Maki, and through it, past two flame atronachs, to the Vault of Aerode: both walked over the
+# rooms' path grids, fighting back); ulen (seg_dagoth_ulen: the ascended sleeper fought to his death and his body
+# searched for the Lower Kogoruhn Key); keykept (seg_kept_kogoruhn_key: the journal, the tokens and the key over a
+# quicksave and its load, the waypoint save kogoruhn_key). The Shadow Shield, the third token, lies behind the Hall of
+# Maki's locked door to Nabith Waterway, which the key opens: the next rung. tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_kogoruhn_cup
+call quests/main/seg_ulen_kit
+call quests/main/seg_walked_door_leg ruins 1 2 381677 vf1050 "the Dome of Pollock's Eve's door out to the ruins of Kogoruhn, reference 381677" r36-ruins-leg1
+call quests/main/seg_fought_door_leg ruins 2 2 129312 rid1c6111857 "across the ruins to the door of the Hall of Phisto, reference 129312" r36-ruins-leg2
+call quests/main/seg_walked_door_leg halls 1 2 381989 riccdc47555b "through the Hall of Phisto to its door down to the Hall of Maki, reference 381989" r36-halls-leg1
+call quests/main/seg_walked_door_leg halls 2 2 381972 ri601a4458a7 "through the Hall of Maki to its door to the Vault of Aerode, reference 381972" r36-halls-leg2
+call quests/main/seg_dagoth_ulen
+call quests/main/seg_kept_kogoruhn_key
+call quests/main/seg_end

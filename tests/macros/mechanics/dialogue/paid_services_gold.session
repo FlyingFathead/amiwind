@@ -1,0 +1,117 @@
+#% macro 1
+#% what: The gold of a bribe, a training session and a spell bought in Seyda Neen: the player's gold before and after each against the price shown, and the bribed person's own gold up by the bribe
+#% feature: dialogue
+#% register: PERSUASION-BROKEN-62 BARTER-TRADE-WINDOW-MISSING-67
+#% todo: TRANSACTIONS-AS-ORIGINAL-75
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset, give-items, teleport, force-target, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10511 -71218 196 ref 128964 object fargoth
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331474 object "raflod the braggart"
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331473 object arrille
+#% expect: in-play
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# TRANSACTIONS-AS-ORIGINAL-75 (commits 8ae2dd3, 8ed4e53 and a7f6e85 of the trade branch): a successful bribe moves its
+# gold from the player into the person's own things (OpenMW 0.53 mwdialogue/dialoguemanagerimp.cpp persuade 549-563);
+# training is priced iTrainingMod x the skill's base value through the barter offer and its price goes to the
+# trainer's gold (mwgui/trainingwindow.cpp 118-121, 163-228), its two hours waited; a spell is priced max(1, cost x
+# fSpellValueMult) through the barter offer (mwgui/spellbuyingwindow.cpp 56-59, 193). Fargoth, reference 128964;
+# Raflod the Braggart, reference 331474 (a trainer), and Arrille, reference 331473 (spells, among them Hearth Heal),
+# both in Arrille's Tradehouse. The facings and tilts are the "dbg pos" lines of the log.
+# THE READING:
+# 1. The bribe: "getitemcount gold_001" of the player and of Fargoth before and after Bribe 10 Gold. After Bribe
+#    Success the player has 10 less and Fargoth 10 more; after Bribe Fail neither moves.
+# 2. The training: the training page's rows with their prices (the dbg screen lines), the row trained (the first,
+#    Home and Enter) and the player's gold before and after: before - after = that row's price.
+# 3. The spell: the spells page's Hearth Heal row with its price (dbg screen) and the gold before and after: the same
+#    difference. A repair is not in this run: it needs a worn weapon or armour piece, which a new character does not
+#    have (mechanics/repair/repair_meldor_offered checks the row only).
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+boxes
+cmd dbg hud on
+cmd dbg events on dialogue
+cmd player->additem gold_001 2000
+wait 2
+cmd dbg pos
+# 1. the bribe
+mark
+cmd fargoth->getitemcount gold_001
+saw 5 getitemcount gold_001
+mark
+cmd player->getitemcount gold_001
+saw 5 getitemcount gold_001
+cmd dbg npcs talk fargoth
+waitfor screen 10 dialogue
+saw 10 Talk: Fargoth
+topic Persuasion
+wait 2
+topic Bribe 10 Gold
+wait 2
+shot fargoth-bribe-10
+topic Back
+wait 2
+mark
+cmd dbg autodialogue guided goodbye
+saw 60 Autodialogue: done: OK
+waitfor screen 20 game
+mark
+cmd fargoth->getitemcount gold_001
+saw 5 getitemcount gold_001
+mark
+cmd player->getitemcount gold_001
+saw 5 getitemcount gold_001
+# 2. the training
+mark
+cmd dbg tp id "raflod the braggart"
+saw 180 dbg tp id: facing
+until loaded 120
+cmd dbg pos
+mark
+cmd dbg interact ref 331474
+saw 60 interact: done: dialogue opened
+mark
+cmd player->getitemcount gold_001
+saw 5 getitemcount gold_001
+topic Training
+wait 2
+mark
+cmd dbg screen
+saw 5 aw-screen
+shot raflod-training-page
+key Home
+key Return
+wait 8
+mark
+cmd player->getitemcount gold_001
+saw 5 getitemcount gold_001
+shot raflod-trained
+key Escape
+wait 2
+key Escape
+waitfor screen 20 game
+# 3. the spell
+mark
+cmd dbg interact ref 331473
+saw 60 interact: done: dialogue opened
+cmd dbg pos
+mark
+cmd player->getitemcount gold_001
+saw 5 getitemcount gold_001
+topic Spells
+wait 2
+mark
+cmd dbg screen
+saw 5 Hearth Heal
+shot arrille-spells-page
+topic HearthHeal
+wait 2
+mark
+cmd player->getitemcount gold_001
+saw 5 getitemcount gold_001
+shot arrille-spell-bought

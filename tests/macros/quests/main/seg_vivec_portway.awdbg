@@ -1,0 +1,38 @@
+#% macro 1
+#% what: From the St. Olms Underworks of Vivec to the silt strider port, walked: up through the Canalworks and the Waistworks, out on the waist walkway and over the canal walkways to the caravaner
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" local 1652.0 232.0 100.0 ref 424780 object Velothi_Sewer_Door
+#% place: map voi008 interior base cell "Vivec, St. Olms Canalworks" local 735.8 -53.0 64.0 ref 203509 object in_velothismall_ndoor_01
+#% place: map voi024 interior base cell "Vivec, St. Olms Waistworks" local 120.0 224.0 -32.0 ref 216486 object in_velothismall_ndoor_01
+#% place: map vivec_city exterior base cell "3,-9" region "Ascadian Isles Region" local -112.3 5007.5 231.8 global 32319.0 -72129.9 927.4 ref 363340 object "adondasi sadalvel"
+#% expect: map vivec_city; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the first half of the main quest's way from Vivec back to Balmora as the player
+# takes it (Morrowind.esm). Stage portway, four legs walked (walk path, never the teleport: a leg the walk cannot finish
+# fails by name after its tries): the Underworks' door overhead (reference 424780, to the St. Olms Canalworks at 2672
+# 192 -160), the Canalworks' door up to the Waistworks (203509, to 1811 -512 -302), the Waistworks' north door out to
+# the St. Olms waist walkway (216486, to 36543 -91790 1879, cell 4,-12), then over the canal walkways and past the
+# Foreign Quarter to the silt strider's caravaner Adondasi Sadalvel (reference 363340, class Caravaner, at 32319.0
+# -72129.9 927.4, cell 3,-9). The ride is quests/main/seg_strider_to_balmora. The player's facing and tilt at each
+# place are the run's own lines (the done lines), never written here.
+call quests/main/seg_door_leg portway 1 4 424780 voi008 "the Underworks' door overhead, under the trapdoor to the Canalworks, reference 424780"
+call quests/main/seg_door_leg portway 2 4 203509 voi024 "the Canalworks' door up to the St. Olms Waistworks, reference 203509"
+call quests/main/seg_door_leg portway 3 4 216486 vivec_city "the Waistworks' north door out to the St. Olms waist walkway of cell 4,-12, reference 216486"
+echo ladder portway: leg 4 of 4, over the canal walkways to Vivec's silt strider port and its caravaner Adondasi Sadalvel, reference 363340, cell 3,-9
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 363340 walk path
+waitfor line "goto: done" timeout 900
+end
+assert health > 0

@@ -1525,7 +1525,7 @@ MECH_FACETS = ('trap', 'lock', 'key', 'owner', 'rank', 'global', 'script')
 HINGED, REST, MWSCRIPT, AREAS = 'hinged-doors.txt', 'levelup/rest.txt', 'mwscript.awm', 'areas.awa'
 # the engine's bounds of its door table (engine/aga/src/aw_hinged_door.c HD_*: load() leaves a row past one out)
 HD = {'D': 2048, 'K': 512, 'M': 128, 'T': 768, 'O': 256, 'bases': 256, 'sounds': 64, 'key_pool': 6144,
-      'trap_spells': 128, 'trap_pool': 3072, 'owner_pool': 2048}
+      'trap_spells': 128, 'trap_pool': 3072, 'owner_pool': 2560, 'globals': 32}
 # a verdict that is no gap begins with one of these
 CARRIED, NO_MATTER, NOT_BUILT, INERT = 'carried', 'matters to nothing', 'not in the build', 'inert'
 LEFT_OUT = "not carried: the engine's loader leaves its %s row out (out of order, out of range or past a bound of the " \
@@ -1542,10 +1542,12 @@ def hinged_table(text):
     """The image's door table (id1/hinged-doors.txt, tools/prepare_door_audio.py) as the engine's loader keeps it
     (engine/aga/src/aw_hinged_door.c load(): a row out of order, out of range or past a bound of HD is left out; a bad W
     or B row, or a row of no known kind, empties the whole table): {'D': {stable id: lock}, 'K': {stable id: (lock,
-    key)}, 'T': {stable id: spell}, 'O': {stable id: (faction, owner)}, 'left_out': {row kind: {stable id}}, 'rows':
-    {row kind: rows read}, 'read': False when the table is not AWHD1 or the loader empties it}. Ids folded."""
+    key)}, 'T': {stable id: spell}, 'O': {stable id: (faction, owner)}, 'R': {stable id: (rank, global)} (an O row's
+    rank asked of a member and its freeing global: OWNED-FACTION-RANK-GLOBAL-IGNORED-67), 'left_out': {row kind:
+    {stable id}}, 'rows': {row kind: rows read}, 'read': False when the table is not AWHD1 or the loader empties it}.
+    Ids folded."""
     from room_item_census import stable_of_merged
-    out = {'D': {}, 'K': {}, 'T': {}, 'O': {}, 'left_out': {}, 'rows': Counter(), 'read': False}
+    out = {'D': {}, 'K': {}, 'T': {}, 'O': {}, 'R': {}, 'left_out': {}, 'rows': Counter(), 'read': False}
     lines = text.splitlines()
     if not lines or lines[0] != 'AWHD1':
         return out
@@ -1561,8 +1563,8 @@ def hinged_table(text):
         return kind not in last or ref > last[kind]
     for line in lines[1:]:
         kind, rest = line[:1], line[2:]
-        if line[1:2] != ' ' or kind not in 'WBDLKUMTO':
-            return dict(out, D={}, K={}, T={}, O={}, read=False)
+        if line[1:2] != ' ' or kind not in 'WBDLKUMTOR':
+            return dict(out, D={}, K={}, T={}, O={}, R={}, read=False)
         out['rows'][kind] += 1
         if kind == 'W':
             parts = rest.split()
@@ -1637,6 +1639,26 @@ def hinged_table(text):
                 pools['owner'] += len(owner) + 1
             last['O'] = ref
             out['O'][stable_of_merged(ref)] = (faction, owner.casefold())
+        elif kind == 'R':
+            parts = rest.split()
+            if len(parts) != 3 or not parts[0].isdigit() or not re.fullmatch(r'-?\d+', parts[1]):
+                continue
+            ref, rank, glob = int(parts[0]), int(parts[1]), parts[2]
+            if not 0 <= rank <= 255 or stable_of_merged(ref) not in out['O'] or len(glob) > 39:
+                left('R', ref)
+                continue
+            if glob != '-':
+                new = glob.casefold() not in owners
+                if len(glob) > 31 or any(not 33 <= ord(c) < 127 for c in glob) or pools['globals'] >= HD['globals'] \
+                        or not ordered('R', ref) or (new and pools['owner'] + len(glob) + 1 > HD['owner_pool']):
+                    left('R', ref)
+                    continue
+                if new:
+                    owners.add(glob.casefold())
+                    pools['owner'] += len(glob) + 1
+                pools['globals'] += 1
+                last['R'] = ref
+            out['R'][stable_of_merged(ref)] = (rank, '' if glob == '-' else glob.casefold())
     out['read'] = True
     return out
 
@@ -1686,8 +1708,8 @@ def script_table(raw):
 def run_mechanics(run):
     """The run side of the mechanics: the tables of RUN's image that carry a placed reference's trap, lock, key, owner
     and script to the engine, each None when the image has none: 'doors' (hinged_table), 'areas' ({'containers':
-    {stable id: (flags, lock, key slot)}, 'owned': {stable id: (owner, faction)}}: id1/areas.awa), 'beds' (rest_beds),
-    'scripts' (script_table)."""
+    {stable id: (flags, lock, key slot)}, 'owned': {stable id: (owner, faction)}, 'rules': {stable id: (rank,
+    global)}}: id1/areas.awa), 'beds' (rest_beds), 'scripts' (script_table)."""
     import container_census as cc
     import room_item_census as ric
     from room_item_census import stable_of_merged
@@ -1703,8 +1725,10 @@ def run_mechanics(run):
         for area in owners.values():
             for reference, (owner, faction) in area.items():
                 owned[stable_of_merged(reference)] = (owner.casefold(), faction)
+        rules = {stable_of_merged(r): (rank, glob.casefold()) for r, (rank, glob) in ric.read_area_rules(raw).items()}
         out['areas'] = {'containers': {stable_of_merged(r): (flags, lock, key)
-                                       for r, (_kept, flags, lock, key) in conts.items()}, 'owned': owned}
+                                       for r, (_kept, flags, lock, key) in conts.items()}, 'owned': owned,
+                        'rules': rules}
     if (id1 / REST).is_file():
         out['beds'] = rest_beds((id1 / REST).read_text(encoding='cp1252', errors='replace'))
     if (id1 / MWSCRIPT).is_file():
@@ -1817,10 +1841,13 @@ def mechanic_verdict(facet, p, m, tables, item, bed, guarded, owner, faction):
                         'not carried: its area owned row names another owner')
             if facet == 'owner':
                 return 'carried: its area owned row'
-            return ('not carried: the area owned rows hold no rank, so any member of the faction takes it freely'
-                    if facet == 'rank' else
-                    'not carried: the area owned rows hold no global variable, so it stays owned once the variable '
-                    'frees it')
+            # OWNED-FACTION-RANK-GLOBAL-IGNORED-67: the owned row's rank and global (tools/prepare_area_tables.py)
+            rank, glob = (areas or {}).get('rules', {}).get(ref, (0, ''))
+            if facet == 'rank':
+                return "carried: its area owned row's rank" if rank == min(255, m['rank']) else \
+                    'not carried: its area owned row holds another rank'
+            return "carried: its area owned row's global" if glob == m['global'] else \
+                'not carried: its area owned row names another global variable'
         if bed:
             row = (beds or {}).get(ref)
             if row is None:
@@ -1834,8 +1861,8 @@ def mechanic_verdict(facet, p, m, tables, item, bed, guarded, owner, faction):
             return 'carried: its bed row' if glob == m['global'] else \
                 'not carried: its bed row names another global variable'
         if tag == 'DOOR':
-            if not guarded:
-                return '%s: a door neither locked nor trapped (only picking or probing it is a crime)' % NO_MATTER
+            # DOOR-OWNER-OPEN-IN-DATA-NOT-CARRIED-75: every owned door's owner counts, locked, trapped or neither (a
+            # script's Lock or the Lock effect locks it in play; picking it then is the trespass)
             if not doors or not doors['read']:
                 return 'not carried: the image has no door table the engine reads'
             row = doors['O'].get(ref)
@@ -1846,10 +1873,16 @@ def mechanic_verdict(facet, p, m, tables, item, bed, guarded, owner, faction):
                 return 'not carried: its owner row names another owner'
             if facet == 'owner':
                 return 'carried: its owner row'
-            return ('not carried: the door table\'s owner rows hold no rank, so any member of the faction may pick it'
-                    if facet == 'rank' else
-                    'not carried: the door table\'s owner rows hold no global variable, so picking it stays a crime '
-                    'once the variable frees it')
+            # OWNED-FACTION-RANK-GLOBAL-IGNORED-67: its R row (the rank asked of a member, the freeing global)
+            rule = doors.get('R', {}).get(ref)
+            if rule is None:
+                return LEFT_OUT % 'rank' if ref in doors['left_out'].get('R', ()) else \
+                    'not carried: no rank row in the door table'
+            if facet == 'rank':
+                return 'carried: its rank row' if rule[0] == min(255, m['rank']) else \
+                    'not carried: its rank row holds another rank'
+            return 'carried: its rank row' if rule[1] == m['global'] else \
+                'not carried: its rank row names another global variable'
         return '%s: a %s (the original makes a crime only of taking an item, opening a container, picking a lock ' \
                'and sleeping in a bed)' % (NO_MATTER, 'non-bed activator' if tag == 'ACTI' else p['kind'])
     # the script

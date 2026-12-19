@@ -13,7 +13,7 @@
 #% place: map ri81a77a6289 cell "Seyda Neen, Census and Excise Office" interior base ref 454283 object ingred_crab_meat_01
 #% expect: target
 #% budget: 6180
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev1 15b584dd6 2026-12-18 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d
 #% file: tests/sessions/journey_opening.txt
 #% end
 # A pointer: runs tests/sessions/journey_opening.txt as it stands (its checks decide). The budget is the file's own wait limits

@@ -27,6 +27,7 @@
 #include "aw_iteminfo.h"
 #include "aw_layout.h"
 #include "aw_detect.h"
+#include "aw_winkeys.h"     /* the window's side of dbg inventory use and equip (DBG-WINDOW-KEYS-75) */
 #include <stdint.h>
 #include <ctype.h>
 static void mm_close_all(void);   /* the map markers' boxes and menu (MAP-MULTI-MARKERS-66) */
@@ -62,6 +63,7 @@ static const char *const marker_keys[3]={"amiwind:map:marker:x","amiwind:map:mar
 #define INV_CONTROLS_Y 176
 #define INV_CLOSE_X 132
 #define INV_CLOSE_W 44
+#define INV_SORT_KEY 'o'      /* the window's own sort key; the line names it by this code (PROMPT-KEYS-BOUND-75) */
 #define INV_PREVIEW_X 7
 /* the picture starts under the burden bar (ENCUMBRANCE-INCOMPLETE-61: OpenMW openmw_inventory_window.layout puts the
  * EncumbranceBar above the Avatar) */
@@ -313,6 +315,46 @@ static int menu_allowed(int menu){
     if(menu==AW_MENU_MAGIC && werewolf_now())return 0;
     return allowed_in_play() && (!AW_StoryRestricted() || (AW_StoryMenus()&menu));
 }
+/* DBG-WINDOW-KEYS-75 (aw_winkeys.h): what the last ask of the inventory, and of a window the opening's scripts can switch
+ * on (the Stats and Magic windows), met: the asks counted, and the first of the opening's checks that kept it shut, in
+ * the order the opening asks them (NULL when it opened). dbg inventory use and dbg magic select name it when the
+ * window's own key opened nothing. One count and one pointer each, written per ask (an event), nothing a frame. */
+static unsigned long inventory_asks,menu_asks;static const char *inventory_shut,*menu_shut;
+static const char *play_shut(void){
+    if(modal)return "another window is open";
+    if(key_dest!=key_game)return "the console or a menu has the keys";
+    if(AW_ReaderActive())return "a book or scroll is open";
+    if(AW_CharacterActive())return "the character screen is open";
+    if(AW_GalleryActive())return "the gallery is open";
+    return "no game is in play";
+}
+/* the inventory's checks other than the health (AW_InventoryOpen below asks the health between the controls and the
+ * werewolf form): the first that fails, NULL when none does (a refusal then is the health's) */
+static const char *inventory_shut_check(void){
+    if(!allowed_in_play())return play_shut();
+    if(!AW_StoryInventoryAllowed())return "the story keeps the inventory shut";
+    if(!AW_ControlAllowed(AW_CONTROL_PLAYER))return "the player's controls are off";
+    if(werewolf_now())return "the player is a werewolf (the inventory stays shut)";
+    return NULL;
+}
+/* menu_allowed's checks in its order: the first that fails, NULL when none does */
+static const char *menu_shut_check(int menu){
+    if(menu==AW_MENU_MAGIC && werewolf_now())return "the player is a werewolf (the Magic window stays shut)";
+    if(!allowed_in_play())return play_shut();
+    if(AW_StoryRestricted() && !(AW_StoryMenus()&menu))return "the story keeps this window shut";
+    return NULL;
+}
+unsigned long AW_InventoryOpenAsks(void){return inventory_asks;}
+/* NULL while the inventory is open; else the last ask's reason (read only after an ask: before any it is the health's) */
+const char *AW_InventoryShutReason(void){
+    if(modal==3 && inventory)return NULL;
+    return inventory_shut?inventory_shut:"the player is dead (health at or below 0)";
+}
+unsigned long AW_WorldUIMenuAsks(void){return menu_asks;}
+const char *AW_WorldUIMenuShutReason(void){
+    if(modal==4)return NULL;
+    return menu_shut?menu_shut:"the window could not be made";
+}
 static void opened(int kind){
     strncpy(opened_scene,sv.name,sizeof(opened_scene)-1);opened_scene[sizeof(opened_scene)-1]=0;
     modal=kind;key_dest=key_menu;IN_AWClearButtons();
@@ -336,17 +378,19 @@ int AW_WorldUIOpenDialoguePanel(void (*draw)(void),int (*key)(int key,int mouse_
 }
 /* the same for a window a script can switch on in the opening (MENU: AW_MENU_STATS, AW_MENU_MAGIC) */
 int AW_WorldUIOpenMenuPanel(void (*draw)(void),int (*key)(int key,int mouse_x,int mouse_y),void (*closed)(void),int menu){
+    menu_asks++;menu_shut=menu_shut_check(menu);   /* DBG-WINDOW-KEYS-75: the reason a refusal below gives */
     if(!draw || !key || !menu_allowed(menu))return 0;
     panel_draw=draw;panel_key=key;panel_closed=closed;opened(4);return 1;
 }
 void AW_InventoryOpen(void){
     int i;
+    inventory_asks++;inventory_shut=inventory_shut_check();   /* DBG-WINDOW-KEYS-75: the reason a refusal below gives */
     /* the inventory opens during the registration from the papers on, as in the original (aw_story.c
      * AW_StoryInventoryAllowed, CHARGEN-INVENTORY-LOCKED-60); the map and journal keep the released-game rule */
     if(!allowed_in_play() || !AW_StoryInventoryAllowed() || !AW_ControlAllowed(AW_CONTROL_PLAYER) ||
        svs.clients[0].edict->v.health<=0 || werewolf_now())return;
     inventory=(inventory_panel_t *)AW_TryCalloc(1,sizeof(*inventory));
-    if(!inventory){Con_Printf("Inventory: not enough memory.\n");return;}
+    if(!inventory){inventory_shut="not enough memory for the window";Con_Printf("Inventory: not enough memory.\n");return;}
     for(i=0;i<INV_VISIBLE;i++)inventory->icon_row[i]=-1;
     inventory->click_row=-1;   /* INVENTORY-DOUBLECLICK-62: no click yet */
     inventory->held_row=-1;    /* INVENTORY-ROW-NO-HOVER-73: no button held */
@@ -638,6 +682,14 @@ static void inventory_info_close(void){AW_ItemInfoClose(inventory->info);invento
  * eating (OpenMW defaultgmsts.cpp: sUse only; mwgui/inventorywindow.cpp useItem shows nothing); a drop still says its
  * result in the line above the key line. */
 static void inventory_text(int x,int y,int width,int height,const char *value,int color);
+/* PROMPT-KEYS-BOUND-75: a window's close words, "<the key bound to COMMAND>/Esc close" as the controls menu names the
+ * key ("I/Esc close"; "Esc close" with none bound), into OUT; the window takes that key too (AW_TextKeyIs) */
+static const char *close_words(const char *command,char *out,int size){
+    char key[16];
+    if(AW_TextKeyLabel(command,key,sizeof(key)))Q_snprintf(out,(size_t)size,"%s/Esc close",key);
+    else Q_snprintf(out,(size_t)size,"Esc close");
+    return out;
+}
 static int inventory_consumable(const aw_inventory_item_t *item){
     /* a potion or an ingredient (an apparatus and, REPAIR-WITH-TOOLS-70, a repair tool open their window instead) */
     return inventory_usable(item) && (item->alchemy_kind==AW_ALCHEMY_POTION || item->alchemy_kind==AW_ALCHEMY_INGREDIENT);
@@ -996,7 +1048,7 @@ static void inventory_key(int key){
         inventory_sound("Menu Click");
         inventory->category=(inventory->category+1)%8;inventory->selected=inventory->top=0;inventory_filter();
     }
-    if(key=='o'){inventory->sort=(inventory->sort+1)%3;inventory_filter();}
+    if(key==INV_SORT_KEY){inventory->sort=(inventory->sort+1)%3;inventory_filter();}
     /* INVENTORY-EQUIP-HINTS-67: the use key does the item's one action (Equip, Unequip, Use, a scroll's cast, Read), the
      * double-click's call (INVENTORY-USE-NO-RESULT-NOTICE-72) */
     if(win_key(aw_key_inv_use.string,key)){inventory_use_selected();return;}
@@ -1066,6 +1118,60 @@ static void inventory_key(int key){
     inventory->selected=minmax(inventory->selected,0,inventory->count?inventory->count-1:0);
     if(inventory->selected<inventory->top)inventory->top=inventory->selected;
     if(inventory->selected>=inventory->top+INV_VISIBLE)inventory->top=inventory->selected-INV_VISIBLE+1;
+}
+/* DBG-WINDOW-KEYS-75 (aw_winkeys.h): the open window as dbg inventory use and equip read it between the keys they press
+ * (aw_winkeys.c presses them through Key_Event, the tests through AW_WorldUIKey); nothing here changes the window.
+ * DEBUG COSTS NOTHING BY DEFAULT: read only while such a word runs. */
+int AW_InventoryWindowRows(void){return modal==3 && inventory?inventory->count:-1;}
+/* row R's record id and name: the list's own key (its name kept to 23 characters for the sort; a name that long is read
+ * whole from its record, as the row's drawing reads it) */
+int AW_InventoryWindowRow(int r,char *id,int idsize,char *name,int namesize){
+    const inv_key_t *k;const aw_inventory_item_t *it;
+    if(modal!=3 || !inventory || r<0 || r>=inventory->count)return 0;
+    k=&inventory->keys[inventory->rows[r]];
+    if(id && idsize>0)Q_strcpy_bounded(id,AW_ITEM_ID(&aw_state,k->state_row),idsize);
+    if(name && namesize>0){
+        Q_strcpy_bounded(name,k->name,namesize);
+        if(strlen(k->name)>=sizeof(k->name)-1 && (it=inventory_item(r,NULL))!=NULL && it->name[0])
+            Q_strcpy_bounded(name,it->name,namesize);
+    }
+    return 1;
+}
+int AW_InventoryWindowSelected(void){return modal==3 && inventory?inventory->selected:-1;}
+int AW_InventoryWindowCategory(void){return modal==3 && inventory?inventory->category:-1;}
+/* the selected row's action, as the use key does it (inventory_use_selected: inventory_primary) */
+int AW_InventoryWindowKind(void){
+    aw_inventory_item_t *it;
+    if(modal!=3 || !inventory || !(it=inventory_selected()))return AW_WINKEYS_KIND_NONE;
+    switch(inventory_primary(it)){
+    case 1:return AW_InventoryEquipped(&aw_state,it->id)>0?AW_WINKEYS_KIND_WORN:AW_WINKEYS_KIND_EQUIP;
+    case 3:return inventory_consumable(it)?AW_WINKEYS_KIND_CONSUME:AW_WINKEYS_KIND_USE;
+    case 4:return AW_WINKEYS_KIND_READ;
+    case 5:return AW_WINKEYS_KIND_CAST;
+    }
+    return AW_WINKEYS_KIND_NONE;
+}
+/* a box over the list that answers the keys first (inventory_key: the count box, the information box, the item menu) */
+const char *AW_InventoryWindowBox(void){
+    if(modal!=3 || !inventory)return NULL;
+    return count_box.open?"count box":inventory->info?"information box":inventory->context?"item menu":NULL;
+}
+/* the notice box's line while it is shown ("Drank <name>", "Equipped <name>", a refusal's line), "" none */
+const char *AW_InventoryWindowNotice(void){
+    if(modal!=3 || !inventory || !inventory->notice[0] || Sys_FloatTime()>=inventory->notice_until)return "";
+    return inventory->notice;
+}
+/* the use key: aw_key_inv_use's first key (the key number win_key matches it with) and its name as the footer gives it
+ * ("E"); 0 when the list names none */
+int AW_InventoryWindowUseKey(char *name,int size){
+    char first[24];const char *p=aw_key_inv_use.string;int n,k;
+    while(p && *p==' ')p++;
+    for(n=0;p && p[n] && p[n]!=' ' && n<(int)sizeof(first)-1;n++)first[n]=p[n];
+    first[n]=0;
+    if(name && size>0)name[0]=0;
+    if(!n)return 0;
+    for(k=1;k<256;k++)if(win_key(first,k)){if(name && size>0)win_key_words(first,name,size);return k;}
+    return 0;
 }
 /* aw_icons.c: the original 16 x 16 inventory icon (UI-ICONS-INVENTORY-42); 0 = draw the old way. */
 int (*aw_inventory_row_icon)(int slot,const char *id,int equipped,int x,int y);
@@ -1289,7 +1395,10 @@ static void inventory_draw(void){
             inventory_text(x+1,20+row*12,width-2,11,inventory_categories[i],gold);x+=width;
         }
     }
-    sprintf(line,"Sort: %s (O)",inventory->sort==1?"Value":inventory->sort==2?"Weight":"Name");
+    {   char o[16];   /* PROMPT-KEYS-BOUND-75: the window's own sort key by its key code, never a fixed letter */
+        Q_snprintf(line,sizeof(line),"Sort: %s (%s)",inventory->sort==1?"Value":inventory->sort==2?"Weight":"Name",
+                   AW_TextKeyName(INV_SORT_KEY,o,sizeof(o)));
+    }
     inventory_text(132,44,180,10,line,muted);
     if(!inventory->count)inventory_text(134,73,174,38,"No carried items in this category.",muted);
     for(i=0;i<INV_VISIBLE && (row=inventory->top+i)<inventory->count;i++){
@@ -1331,7 +1440,7 @@ static void inventory_draw(void){
     }
     /* Frame bottom pixels are 192..195: all footer glyphs finish by188. */
     AW_UIFill(132,INV_CONTROLS_Y-2,180,1,muted);
-    inventory_text(INV_CLOSE_X,INV_CONTROLS_Y,INV_CLOSE_W,5,"I/Esc close",gold);
+    inventory_text(INV_CLOSE_X,INV_CONTROLS_Y,INV_CLOSE_W,5,close_words("aw_inventory",line,sizeof(line)),gold);
     inventory_text(192,INV_CONTROLS_Y,120,5,"Tab category",gold);
     inventory_keyline(item,gold);
     /* INVENTORY-DOUBLECLICK-62: the count box over the list, else the short notice of what an action did
@@ -2566,10 +2675,12 @@ int AW_WorldUIKey(int key,int down){
     /* a panel that must be finished (the level-up box, LEVEL-UP-58: the original's box has no cancel) takes Esc itself */
     if(key==K_ESCAPE && modal==4 && aw_worldui_panel_holds_escape){if(!panel_key(key,mouse_x,mouse_y))close_panel();return 1;}
     /* INVENTORY-DOUBLECLICK-62: Esc (or I) in the consumable's box is its Cancel, the window stays */
-    if(modal==3 && inventory && count_box.open && (key==K_ESCAPE || key=='i' || key=='I')){count_box_close();return 1;}
+    if(modal==3 && inventory && count_box.open && (key==K_ESCAPE || key=='i' || key=='I' || AW_TextKeyIs(key,"aw_inventory"))){count_box_close();return 1;}
     /* INVENTORY-ITEM-INFO-67: Esc (or I) in the information box is its OK: back to the window */
-    if(modal==3 && inventory && inventory->info && (key==K_ESCAPE || key=='i' || key=='I')){inventory_info_close();return 1;}
-    if(key==K_ESCAPE || (modal==1 && (key=='m' || key=='M' || map_own_key(key))) || (modal==2 && (key=='j' || key=='J')) || (modal==3 && (key=='i' || key=='I'))){close_panel();return 1;}
+    if(modal==3 && inventory && inventory->info && (key==K_ESCAPE || key=='i' || key=='I' || AW_TextKeyIs(key,"aw_inventory"))){inventory_info_close();return 1;}
+    /* PROMPT-KEYS-BOUND-75: the key bound to the window's command closes it too (its close line names that key) */
+    if(key==K_ESCAPE || (modal==1 && (key=='m' || key=='M' || map_own_key(key))) || (modal==2 && (key=='j' || key=='J')) ||
+       (modal==3 && (key=='i' || key=='I' || AW_TextKeyIs(key,"aw_inventory")))){close_panel();return 1;}
     /* INVENTORY-ROW-NO-HOVER-73: the row the button goes down on, before the click acts (it may scroll or read the list) */
     if(modal==3){
         if(key==K_MOUSE1 && inventory){inventory->held_row=inventory_hover(NULL);}
@@ -3126,8 +3237,10 @@ static void map_draw(void){
         }else if(teleport_message)text(8,176,teleport_message,315);
         text(8,188,"R-drag/arrows pan +/- zoom Esc close",240);
     }else{
-        if(in_game){text(77,5,"IN-GAME MAP PROTOTYPE",LOCALBTN_WORLD_X-2);
-            text(8,188,"Pan/zoom  P player  M/Esc close",315);}
+        if(in_game){char keys[48],close[24];text(77,5,"IN-GAME MAP PROTOTYPE",LOCALBTN_WORLD_X-2);
+            /* PROMPT-KEYS-BOUND-75: the key bound to the map's command, never a fixed letter */
+            Q_snprintf(keys,sizeof(keys),"Pan/zoom  P player  %s",close_words("aw_worldmap",close,sizeof(close)));
+            text(8,188,keys,315);}
         else{text(77,5,"DEBUG MAP",315);text(116,5,line,315);}
         map_mode_button(4,62,"DEBUG",!in_game,map_debug_enabled());
         map_mode_button(250,66,"IN-GAME",in_game,1);
@@ -3137,7 +3250,9 @@ static void map_draw(void){
         }
         if(!in_game){
             width=AW_ConsoleCharWidth();
-            text(8,188,width<=4?"Home fit M/Esc close":"P/G/Home",88);
+            {char keys[40],close[24];   /* PROMPT-KEYS-BOUND-75: the map's bound key */
+             Q_snprintf(keys,sizeof(keys),"Home fit %s",close_words("aw_worldmap",close,sizeof(close)));
+             text(8,188,width<=4?keys:"P/G/Home",88);}
             /* The player's original CELL determines the region, never map pan or
              * the pointer. Interiors have no exterior coordinate fix. */
             source[0]=player_x;source[1]=player_y;source[2]=player_z;
@@ -3333,7 +3448,9 @@ void AW_InventoryScreen(const aw_screen_sink_t *k){
                   row==inventory->selected,NULL);
     }
     inv_screen_rect(r,INV_CLOSE_X,INV_CONTROLS_Y,INV_CLOSE_W,8);
-    k->target(k->report,"inventory","button","button","close",r,"I/Esc close",NULL,1,inv_screen_on(r),0,"Esc");
+    {char close[24];   /* the words as drawn (PROMPT-KEYS-BOUND-75) */
+     k->target(k->report,"inventory","button","button","close",r,close_words("aw_inventory",close,sizeof(close)),NULL,1,
+               inv_screen_on(r),0,"Esc");}
 }
 /* its change mark for the push: what moves the window's texts or targets (never the pointer alone) */
 unsigned long AW_InventoryScreenMark(void){

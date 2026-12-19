@@ -4,7 +4,7 @@
 #% register: CENSUS-FLOOR-CEILING-NOT-DRAWN-73
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset teleport
+#% shortcuts: character-preset teleport force-target
 #% start: map seyda
 #% place: map census cell "Seyda Neen, Census and Excise Office" interior base local 51 193 64
 #% expect: target

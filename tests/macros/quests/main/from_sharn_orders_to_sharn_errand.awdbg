@@ -2,25 +2,28 @@
 #% what: From the waypoint save sharn_orders: to Sharn gra-Muzgob, her errand and her directions to Andrano Ancestral Tomb, the journal kept over the waypoint save sharn_errand
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
-#% kind: teleport-assisted
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: teleport, waypoint, force-target
+#% shortcuts: waypoint
 #% start: save sharn_orders from quests/main/from_hasphat_notes_to_sharn_orders
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
-#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 488.0 -1675.8 -727.3 ref 67617 object "sharn gra-muzgob"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local 32.0 -96.0 48.0 ref 57327 object in_hlaalu_loaddoor_01
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local -350.0 -433.7 160.8 global -21879.8 -14022.9 643.3 ref 41147 object "hlaalu_loaddoor_ 02"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 122.0 -419.0 -181.8 ref 67617 object "sharn gra-muzgob"
 #% expect: journal A1_4_MuzgobInformant = 12; item fireblade = 1; health > 0
-#% budget: 2400
+#% budget: 3600
 #% last-pass: v0.0.74-dev5 de107114e 2026-12-15 2026_12_15_v0.0.74-dev5_full-v0.0.74-dev5_de10711
 #% saves: sharn_errand
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry. It starts from the save sharn_orders that
 # quests/main/from_hasphat_notes_to_sharn_orders leaves (the harness loads it first: tests/macros/README.md, "Running
 # one") and plays the next rung of the main quest: seg_from_sharn_orders (stage start, the save's state checked after
-# the load), seg_sharn_errand (stage mages, a road of one leg to Sharn gra-Muzgob; errand, her errand, journal
-# A1_4_MuzgobInformant 10; tomb, her directions to Andrano Ancestral Tomb and Fireblade, 12) and seg_kept_errand (stage
-# errandkept, the journal over a quicksave and its load). That quicksave is the waypoint save sharn_errand, which the
-# next rung (the tomb) starts from. tools/quest_ladder.py has it in QUESTS.
+# the load), seg_sharn_errand (stage mages, the road to Sharn gra-Muzgob walked, three legs: the door out of Caius's
+# house, the Mages Guild's street door, Sharn; errand, her errand, journal A1_4_MuzgobInformant 10; tomb, her directions
+# to Andrano Ancestral Tomb and Fireblade, 12) and seg_kept_errand (stage errandkept, the journal over a quicksave and
+# its load). That quicksave is the waypoint save sharn_errand, which the next rung (the tomb) starts from.
+# tools/quest_ladder.py has it in QUESTS.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox

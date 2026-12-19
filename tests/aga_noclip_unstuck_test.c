@@ -10,6 +10,7 @@
  * before the fix it still held the spot before the flight, so the player was thrown back by the town start. Now noclip
  * going off keeps the spot it goes off at, and the check lifts the box clear where it stands. */
 #include "quakedef.h"
+#include "aw_move.h"
 #include <assert.h>
 
 server_t sv;edict_t *sv_player;client_t *host_client;globalvars_t *pr_global_struct;cmd_source_t cmd_source;
@@ -17,6 +18,9 @@ qboolean noclip_anglehack;vec3_t vec3_origin;
 static client_t client;static globalvars_t globals;static edict_t player;
 static int noclip_on,noclip_off,noclip_refused,links;
 void Cmd_ForwardToServer(void){assert(0);}
+/* typed bare, as the journey types it: no word, so each call turns noclip the other way (aw_move_rules.c) */
+int Cmd_Argc(void){return 1;}
+char *Cmd_Argv(int arg){(void)arg;return "";}
 void SV_ClientPrintf(char *fmt,...){
     if(!strcmp(fmt,"noclip ON\n"))noclip_on++;
     else if(!strcmp(fmt,"noclip OFF\n"))noclip_off++;

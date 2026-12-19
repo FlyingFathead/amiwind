@@ -106,15 +106,57 @@ class WiringTests(unittest.TestCase):
         scene = (SRC / 'aw_scene.c').read_text(encoding='utf-8')
         self.assertIn('COM_FOpenFile("travel.txt",&f)', scene)
         self.assertIn('GetEdictFieldValue((edict_t *)e,"aw_source_id")', scene)
-        # the old two-town ride stays (DON'T DELETE ANY METHOD), checked first
-        target = scene[scene.index('static edict_t *travel_target(void)'):scene.index('static int travel_use(void)')]
-        self.assertLess(target.index('town->travel_npc'), target.index('travel_service(e)'))
+        # the old two-town ride stays (DON'T DELETE ANY METHOD), but a caravaner's own travel record comes first: the
+        # town table's ride only for a strider with no row of his own (BALMORA-STRIDER-TOWN-TABLE-ONLY-75; before it
+        # the town table was asked first and Seyda Neen's and Balmora's striders never offered their own destinations)
+        self.assertIn('static int travel_town_ride(const edict_t *e) {', scene)
+        self.assertIn('town->travel_npc', scene[scene.index('static int travel_town_ride('):])
+        target = scene[scene.index('static edict_t *travel_target(void) {'):scene.index('static int travel_use(void)')]
+        self.assertLess(target.index('travel_service(e)'), target.index('travel_town_ride(e)'))
+        offers = scene[scene.index('int AW_SceneTravelOffers(edict_t *e) {'):scene.index('void AW_SceneTravelWith(')]
+        self.assertLess(offers.index('travel_service(e)'), offers.index('travel_town_ride(e)'))
+        use = scene[scene.index('static int travel_use(void)'):scene.index('static void travel_ride(int i)')]
+        self.assertIn('if(!travel_service(e) && travel_town_ride(e)){', use)
         ride = scene[scene.index('static void travel_ride(int i)'):scene.index('int AW_TravelKey(int key)')]
         # paid only when the ride can start: the map and the Fast RAM check first, then the gold, then the clock
         self.assertLess(ride.index('AW_SceneEntryRefuse'), ride.index('AW_ItemAdd(&aw_state,"gold_001",-travel_price[i])'))
-        self.assertLess(ride.index('AW_ItemAdd'), ride.index('AW_ClockAdvance'))
+        self.assertLess(ride.index('AW_ItemAdd'), ride.index('AW_RestPass'))
         self.assertIn('load_scene(&r,0);', ride)
         self.assertIn('travel_rows_for=NULL;', scene[scene.index('static void load_scene('):])
+
+    def test_the_fare_is_the_originals(self):
+        # TRANSACTIONS-AS-ORIGINAL-75 (TRAVEL-FARE-NOT-AS-ORIGINAL-75, TRAVEL-MENU-AFTER-CONVERSATION-75,
+        # TRAINING-TRAVEL-HOURS-NO-REST-75; OpenMW apps/openmw/mwgui/travelwindow.cpp lines 59-83 and 213-214): the
+        # distance's price, then the followers who come along (the first rides free: AW_TravelFare, tests/aga_travel_test.c),
+        # then the provider's barter offer at the disposition the conversation had when Travel was chosen; the ride's
+        # hours slept. Before: the distance's price alone, the clock moved alone, and the conversation's change lost.
+        scene = (SRC / 'aw_scene.c').read_text(encoding='utf-8')
+        use = scene[scene.index('static int travel_use(void)'):scene.index('static void travel_ride(int i)')]
+        cost, fare = use.index('AW_TravelCost(&travel_rows,i,player'), use.index('AW_TravelFare(travel_price[i],followers)')
+        offer = use.index('AW_DialTravelOffers(e,travel_price,travel_rows.count)')
+        self.assertLess(cost, fare)
+        self.assertLess(fare, offer)
+        self.assertIn('aw_mwscript_followers(svs.clients[0].edict,company,8)', use)
+        ride = scene[scene.index('static void travel_ride(int i)'):scene.index('int AW_TravelKey(int key)')]
+        self.assertIn('AW_RestPass(travel_hours[i]>720?720:travel_hours[i],1);', ride)
+        self.assertNotIn('AW_ClockAdvance', ride)
+        dial = (SRC / 'aw_dialwin.c').read_text(encoding='utf-8')
+        # the offer's figures are kept at the Travel answer, before the window closes (the goodbye puts the talk's
+        # change away), and used once by that provider's menu
+        answer = dial[dial.index('if(list[r]==CODE_TRAVEL){'):]
+        answer = answer[:answer.index('return;')]
+        self.assertIn('if(!no){travel_offer_keep();travel_after=1;}', answer)
+        keep = dial[dial.index('static void travel_offer_keep(void){'):dial.index('int AW_DialTravelOffers(')]
+        self.assertIn('travel_offer.disposition=disposition;travel_offer.with=speaker;', keep)
+        offers = dial[dial.index('int AW_DialTravelOffers('):]
+        offers = offers[:offers.index('\n}\n')]
+        self.assertIn('AW_DialBarterOffer(&table,fares[i],1,&travel_offer.player,&travel_offer.npc,', offers)
+        self.assertIn('if(!e || e!=travel_offer.with)', offers)
+        self.assertEqual(offers.count('memset(&travel_offer,0,sizeof(travel_offer));'), 2)
+        # the training's two hours waited, not the clock alone (trainingwindow.cpp lines 222-223)
+        train = dial[dial.index('static void train(int k){'):dial.index('static void travel_offer_keep(void){')]
+        self.assertIn('AW_RestPass(2,0);', train)
+        self.assertNotIn('AW_ClockAdvance', train)
 
     def test_built_into_the_engine_and_the_image(self):
         make = (ROOT / 'engine' / 'aga' / 'Makefile').read_text(encoding='utf-8')

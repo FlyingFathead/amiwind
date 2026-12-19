@@ -41,6 +41,7 @@
 #include "aw_gym.h"          /* dbg gym, the stats gym (STATS-GYM-73); after the alchemy's init (the item picture hook) */
 #include "aw_glut.h"
 #include "aw_dial.h"
+#include "aw_winkeys.h"        /* dbg inventory use / equip, dbg magic select (DBG-WINDOW-KEYS-75) */
 #include "aw_ambient.h"
 #include "aw_move.h"
 #include "aw_magic.h"
@@ -113,14 +114,17 @@ static void tcl(void) { if(player())Cbuf_AddText("noclip\n"); }
 static void unstuck(void) { AW_Unstuck(player()); }
 /* Camera-only diagnostic: preserve ordinary walking and collision. aw_aim actor [NAME] / follow [NAME] / follow off turn
  * the view to an actor once or keep it there (aw_aimat.c, PARADE-CAMERA-FACES-FIGHTER-69). */
+extern void (*aw_watchpace_turned)(const float *from);   /* aw_aimat.c: dbg watchpace on, else NULL */
 static void aim(void) {
-    edict_t *p=player();float yaw,pitch;if(!p)return;
+    edict_t *p=player();float yaw,pitch,before[3];if(!p)return;
     if(AW_AimAtCommand())return;
     if(Cmd_Argc()!=3){Con_Printf("Usage: aw_aim yaw pitch | actor [NAME] | follow [NAME] | follow off\n");return;}
     yaw=Q_atof(Cmd_Argv(1));pitch=Q_atof(Cmd_Argv(2));
     if(!(yaw>=0 && yaw<360 && pitch>=-70 && pitch<=80))return;
+    VectorCopy(cl.viewangles,before);
     V_StopPitchDrift();cl.viewangles[0]=pitch;cl.viewangles[1]=yaw;
     p->v.angles[0]=pitch;p->v.angles[1]=yaw;p->v.angles[2]=0;p->v.fixangle=1;
+    if(aw_watchpace_turned)aw_watchpace_turned(before);   /* dbg watchpace: it turns there at a player's rate */
 }
 static void help(void) {Cbuf_InsertText("debug help\n");}
 static void recover(void) {
@@ -454,6 +458,7 @@ void AW_DebugInit(void) {
     {extern void AW_ExecInit(void);AW_ExecInit();}   /* dbg batch, aw_batch: the step executor (CONSOLE-HOST-CHANNEL-FAST-73) */
     {extern void AW_ScriptInit(void);AW_ScriptInit();}   /* dbgscript, dbg script: steps on the executor (DBG-SCRIPT-LOADFILE-73) */
     AW_ShotLogInit();   /* dbg screenshot, dbg logtofile (MACRO-SHOT-AND-DONE-NOTIFY-74, DBG-LOGTOFILE-SEGMENTS-74) */
+    {extern void AW_SaveCmdInit(void);AW_SaveCmdInit();}   /* dbg quicksave, quickload, savegame, loadgame (DBG-SAVE-LOAD-CONSOLE-75) */
     {extern void AW_ReaderInit(void);AW_ReaderInit();}   /* dbg reader: the reader's Take and Close (DBGSCRIPT-READER-CLOSE-TAKE-75) */
     Cvar_RegisterVariable(&aw_census_type);aw_intro_census_legacy=AW_CensusLegacy;   /* CENSUS-INTRO-SCRIPTS-62 */
     Cmd_AddCommand("aw_census_type_set",AW_CensusTypeCommand);       /* census type amiwind|legacy|original */
@@ -462,8 +467,11 @@ void AW_DebugInit(void) {
     aw_inventory_allowed=AW_StoryInventoryAllowed;   /* no take, no container until EnableInventoryMenu (PRISON-SHIP-ITEMS-TAKEABLE-65) */
     aw_object_labels=AW_StoryObjectLabels;           /* no name or action line on placed objects before the papers */
     AW_NpcPartsInit();     /* aw_npc_tables_areas (NPC-RECIPES-PER-AREA-59) */
-    AW_CamInit();AW_DbgMarkInit();AW_InputDebugInit();AW_BoundsInit();AW_ActorClipInit();AW_DoorAudioInit();AW_HingedDoorInit();aw_hinged_story=AW_OpeningHingedStory;AW_TalkInit();AW_MwscriptInit();AW_CompanionInit();AW_CombatInit();AW_AmbientInit();AW_MoveInit();AW_ActorsInit();AW_ViewInit();AW_LavaInit();AW_BreathInit();AW_MagicInit();AW_AnimInit();AW_GlutInit();AW_DialWindowInit();AW_AnimKitInit();AW_CorpseRestInit();AW_HalloweenInit();AW_DemoWindInit();AW_WaitInit();AW_LevelupInit();AW_ConsoleInit();AW_SceneInit();AW_TpPlacesInit();AW_LoadFailInit();AW_CensusInit();AW_UIInit();AW_IconsInit();AW_IntroInit();AW_SaveInit();AW_RecorderInit();
+    AW_CamInit();AW_DbgMarkInit();AW_InputDebugInit();AW_BoundsInit();AW_ActorClipInit();AW_DoorAudioInit();AW_HingedDoorInit();aw_hinged_story=AW_OpeningHingedStory;AW_TalkInit();AW_MwscriptInit();AW_CompanionInit();AW_CombatInit();AW_AmbientInit();AW_MoveInit();AW_ActorsInit();AW_ViewInit();AW_LavaInit();AW_BreathInit();AW_MagicInit();AW_AnimInit();AW_GlutInit();AW_DialWindowInit();AW_WinKeysInit();AW_AnimKitInit();AW_CorpseRestInit();AW_HalloweenInit();AW_DemoWindInit();AW_WaitInit();AW_LevelupInit();AW_ConsoleInit();AW_SceneInit();AW_TpPlacesInit();AW_LoadFailInit();AW_CensusInit();AW_UIInit();AW_IconsInit();AW_IntroInit();AW_SaveInit();AW_RecorderInit();
     AW_FaceTrackInit();   /* dbg facetrack (DBG-FACETRACK-73): after dbg vanish, whose load hook it chains */
+    {void AW_MenuDelayInit(void);AW_MenuDelayInit();}   /* dbg menudelay (DBG-MENUSPEED-75): after them, it chains the load hook */
+    {void AW_CharMenuInit(void);AW_CharMenuInit();}   /* dbg charactermenu (OPENING-PLAYED-FROM-RESTART-75): keys through dbg menudelay */
+    {void AW_WatchPaceInit(void);AW_WatchPaceInit();}   /* dbg watchpace (TOOLKIT-LIVE-TEST-VIEW-73): after dbg menudelay, it chains the load hook */
     aw_save_entry_refuse=AW_SceneSaveEntryRefuse;   /* a save in a 32 MB place on less Fast RAM (CHIM-32MB-SAVE-ENTRY-48) */
     /* a bad sprite (r_sprite.c) names the CHIM streamed static it belongs to (SPRITE-BAD-TYPE-THREADED-56) */
     {extern const char *(*aw_sprite_describe)(const entity_t *,char *,int);

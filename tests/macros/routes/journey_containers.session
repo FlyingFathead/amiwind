@@ -11,7 +11,7 @@
 #% place: map seyda exterior base
 #% expect: target
 #% budget: 1320
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev2 e1f5daf21 2026-12-18 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf
 #% file: tests/sessions/journey_containers.txt
 #% end
 # A pointer: runs tests/sessions/journey_containers.txt as it stands (its checks decide). The budget is the file's own wait limits

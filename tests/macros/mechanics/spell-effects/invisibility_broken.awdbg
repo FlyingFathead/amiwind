@@ -1,0 +1,102 @@
+#% macro 1
+#% what: Invisibility holds while the player walks and ends on the player's own act: a cast, a drop, a pick-up and a potion drunk, each read off the cast list's count and last act
+#% feature: spell-effects
+#% register: INVISIBILITY-NEVER-BROKEN-75
+#% todo: INVISIBILITY-NEVER-BROKEN-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, god, give-items, force-cast, consume, force-target
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# INVISIBILITY-NEVER-BROKEN-75. Before v0.0.75 the player's Invisibility ended only on its clock: a cast, an attack, an
+# item used, a pick-up or a drop left it on. Since then an act of the player's own ends it (engine/aga/src/aw_cast.c
+# break_invisibility, the pool's rule aw_effects.c AW_EffectsBreak: every entry but a script's SetInvisible), as in the
+# original and OpenMW 0.53 (worldimp.cpp breakInvisibility and its callers); a potion's own Invisibility lands after the
+# drink ended the old one. `dbg cast spell list` prints the player's active effects (" effect 39 arg -1 magnitude ...",
+# 39 is Invisibility) and the line "Invisibility broken: N of yours (the last by ACT), M of other actors'".
+# The old code fails at step 1: its list has no "Invisibility broken" line (and at step 3 the effect is still on).
+# Since the follow-up (gamerules75) the use key on the bottle of step 5 ends it as the activation it is, before the
+# pick-up (aw_scene.c AW_SceneUse; OpenMW 0.53 activationhandlers.lua 46), so its last act reads "an object activated".
+# The place: the New Game start in Seyda Neen (smoke/hors_new_game, local 0 0 64, facing 0, tilt 0); the walk of step 2
+# is one second forward; the bottle of step 4 lies on the ground 24 map units ahead (aw_inventory.c
+# AW_InventoryDropHere), and step 5 turns the view onto it with `aw_inventory drops look 0`, which prints its distance
+# (`dbg pos` prints the place, facing and tilt after each step). The spell always succeeds in god mode (OpenMW's
+# godmode too: the roll is not what is tested); the attack and the other acts are covered by
+# tests/test_invisibility_break.py.
+call smoke/hors_new_game
+dbg god on
+player->additem misc_com_bottle_01 1
+player->additem p_invisibility_s 1
+dbg give spell invisibility
+sleep 1
+dbg cast spell invisibility
+waitfor line "Selected " timeout 5
+echo invisibility step 1: the spell cast, the effect on, nothing broken yet
+dbg cast now
+sleep 2
+dbg cast spell list
+waitfor line " effect 39 arg -1 magnitude " timeout 5
+dbg cast spell list
+waitfor line "Invisibility broken: 0 of yours" timeout 5
+dbg pos
+echo invisibility step 2: a walk keeps it
++forward
+sleep 1
+-forward
+sleep 0.5
+dbg cast spell list
+waitfor line " effect 39 arg -1 magnitude " timeout 5
+dbg cast spell list
+waitfor line "Invisibility broken: 0 of yours" timeout 5
+dbg pos
+echo invisibility step 3: a cast ends it, and the new cast lands it again
+dbg cast now
+sleep 2
+dbg cast spell list
+waitfor line "Invisibility broken: 1 of yours (the last by a cast)" timeout 5
+dbg cast spell list
+waitfor line " effect 39 arg -1 magnitude " timeout 5
+echo invisibility step 4: a drop ends it
+dbg aim 0 0
+sleep 0.5
+aw_inventory drop "misc_com_bottle_01"
+waitfor line "DIAGNOSTIC inventory drop: misc_com_bottle_01 -1" timeout 5
+dbg cast spell list
+waitfor line "Invisibility broken: 2 of yours (the last by an item dropped)" timeout 5
+dbg pos
+echo invisibility step 5: cast again, then the pick-up of the bottle ends it
+dbg cast now
+sleep 2
+dbg cast spell list
+waitfor line "Invisibility broken: 3 of yours (the last by a cast)" timeout 5
+aw_inventory drops look 0
+waitfor line "aw_inventory drops look: " timeout 5
+sleep 0.5
+dbg pos
+aw_placed aim
+waitfor line "aw_placed aim: focus the item or plant; " timeout 2
+dbg screenshot invisibility_bottle_aimed
++aw_use
+sleep 0.2
+-aw_use
+sleep 1
+dbg cast spell list
+waitfor line "Invisibility broken: 4 of yours (the last by an object activated)" timeout 5
+echo invisibility step 6: cast again, then a potion of Invisibility drunk ends it and lands its own
+dbg aim 0 0
+dbg cast now
+sleep 2
+dbg cast spell list
+waitfor line "Invisibility broken: 5 of yours (the last by a cast)" timeout 5
+dbg consume p_invisibility_s
+waitfor line "dbg consume: OK" timeout 5
+dbg cast spell list
+waitfor line "Invisibility broken: 6 of yours (the last by a potion drunk)" timeout 5
+dbg cast spell list
+waitfor line " effect 39 arg -1 magnitude " timeout 5
+dbg pos
+assert health > 0
