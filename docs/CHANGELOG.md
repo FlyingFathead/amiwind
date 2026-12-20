@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.75-dev6 (19 December 2026)._
+_Last updated with AmiWind v0.0.75-dev7 (19 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.75-dev7: seventh snapshot of v0.0.75, 19 December 2026](#v0075-dev7-seventh-snapshot-of-v0075-19-december-2026)
 - [v0.0.75-dev6: sixth snapshot of v0.0.75, 19 December 2026](#v0075-dev6-sixth-snapshot-of-v0075-19-december-2026)
 - [v0.0.75-dev5: fifth snapshot of v0.0.75, 19 December 2026](#v0075-dev5-fifth-snapshot-of-v0075-19-december-2026)
 - [v0.0.75-dev4: fourth snapshot of v0.0.75, 19 December 2026](#v0075-dev4-fourth-snapshot-of-v0075-19-december-2026)
@@ -285,6 +286,23 @@ _Last updated with AmiWind v0.0.75-dev6 (19 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.75-dev7: seventh snapshot of v0.0.75, 19 December 2026
+
+The seventh development snapshot of v0.0.75 ([release notes](releases/notes/RELEASE-v0.0.75-dev7.md)). Emulator presets:
+`AmiWind-v0.0.75-dev7-FS-UAE.fs-uae` and `AmiWind-v0.0.75-dev7-WinUAE.uae`, both with 32 MB of Fast RAM. A small snapshot
+with one change, to the builder; there is no change to the game, and the changes of v0.0.75-dev6 stand.
+
+**New**
+
+- The build says which Python it runs on and which builder environment it looked for. With no builder environment at
+  `--tools-dir` it says so at its start and names the Python it runs on (and says when `AMIWIND_PYTHON` sets it); the
+  dependency stop names the builder environment next to the Python: none at the path, in use, or present but not in use
+  ([LINUX_BUILD.md](LINUX_BUILD.md#the-first-build-the-dependency-check)). Tested and gated; not seen in a build yet.
+
+**Known**
+
+- The Known list of [v0.0.75-dev6](releases/notes/RELEASE-v0.0.75-dev6.md#known-in-this-build) stands unchanged.
 
 ## v0.0.75-dev6: sixth snapshot of v0.0.75, 19 December 2026
 

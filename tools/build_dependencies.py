@@ -269,6 +269,22 @@ def command_line(options, system=None):
     return ('./build.sh ' + shlex.join(list(options))).rstrip()
 
 
+def environment_line(venv, prefix=None):
+    """Which builder environment the build looked for and whether this Python is it: a stop on the system Python
+    while the tools' environment lies elsewhere must say so (BUILD-PREFLIGHT-BEFORE-AUTOINSTALL-PYFFI-75)."""
+    venv = Path(venv)
+    if not (venv / 'pyvenv.cfg').is_file():
+        return ('Builder environment: none at %s, so the packages were looked for in the Python above '
+                '(--tools-dir names another tools folder)' % venv)
+    try:
+        inside = Path(prefix or sys.prefix).resolve() == venv.resolve()
+    except OSError:
+        inside = False
+    if inside:
+        return 'Builder environment: %s (in use)' % venv
+    return 'Builder environment: %s exists but is not in use (AMIWIND_PYTHON set, or started outside it)' % venv
+
+
 def block(missing, args, argv, notes=(), setup_note=None, python=None, system=None):
     """The one message of a dependency stop: what is missing, what needs it, and how to install it (the builder's own
     --autoinstall first, then the commands by hand)."""
@@ -279,7 +295,8 @@ def block(missing, args, argv, notes=(), setup_note=None, python=None, system=No
     programs = [row for row in missing if row.kind == 'program']
     windows = (system or platform.system()) == 'Windows'
     lines = [RULE, 'BUILD DEPENDENCIES MISSING: the build stopped before its first step; nothing was built.',
-             'Python: %s (%s)' % (python, '.'.join(str(part) for part in sys.version_info[:3]))]
+             'Python: %s (%s)' % (python, '.'.join(str(part) for part in sys.version_info[:3])),
+             environment_line(venv)]
     if packages:
         lines += ['', 'Python packages:']
         lines += ['  - %s (import %s): %s; needed for %s' % (

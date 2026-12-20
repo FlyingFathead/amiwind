@@ -23,9 +23,15 @@ def use_environment(args, argv, force=False):
     """Use a previously created environment without shell activation."""
     venv = ensure_external(args.tools_dir / 'venv', 'Python environment')
     python = venv_python(venv)
+    here = '%s (Python %s)' % (sys.executable, '.'.join(str(part) for part in sys.version_info[:3]))
     if not (venv/'pyvenv.cfg').is_file() or not python.is_file():
+        # never silent: a build on the system Python without the tools' packages was a tester's PyFFI stop
+        # (BUILD-PREFLIGHT-BEFORE-AUTOINSTALL-PYFFI-75)
+        print(f'No builder Python environment at {venv}: running on {here}; '
+              '--tools-dir names another tools folder', flush=True)
         return
     if os.environ.get('AMIWIND_PYTHON') and not force:
+        print(f'AMIWIND_PYTHON is set: running on {here}, not the builder environment {venv}', flush=True)
         return
     # Keep the venv path, not the interpreter symlink target, for exec.
     os.environ['PATH'] = str(python.parent) + os.pathsep + os.environ.get('PATH', '')

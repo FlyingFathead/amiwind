@@ -372,5 +372,31 @@ class EarlyCheckTests(unittest.TestCase):
         self.assertNotIn('the check itself failed', problems[0])
 
 
+class EnvironmentLineTests(unittest.TestCase):
+    """A build on the system Python while the tools' environment is elsewhere says so (a tester's PyFFI stop:
+    /usr/bin/python3 ran the build, the packages were in a builder environment it never looked at)."""
+
+    def test_no_environment_at_the_tools_folder_is_named(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            line = build_dependencies.environment_line(Path(tmp) / 'venv')
+        self.assertIn('Builder environment: none at', line)
+        self.assertIn('--tools-dir', line)
+
+    def test_the_environment_in_use_is_named(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            venv = Path(tmp) / 'venv'
+            venv.mkdir()
+            (venv / 'pyvenv.cfg').write_text('home = /usr/bin\n', encoding='utf-8')
+            self.assertIn('(in use)', build_dependencies.environment_line(venv, prefix=venv))
+            self.assertIn('exists but is not in use', build_dependencies.environment_line(venv, prefix=Path(tmp)))
+
+    def test_the_stop_block_names_the_environment_it_looked_for(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            args = type('Args', (), {'tools_dir': Path(tmp) / 'amiwind-tools'})()
+            row = build_dependencies.Missing('package', 'PyFFI==2.2.3', 'reading the models', 'not installed', None)
+            text = build_dependencies.block([row], args, ['--autoinstall'], python='/usr/bin/python3', system='Linux')
+        self.assertIn('Builder environment: none at', text)
+
+
 if __name__ == '__main__':
     unittest.main()

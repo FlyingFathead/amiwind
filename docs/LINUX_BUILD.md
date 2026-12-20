@@ -1,6 +1,6 @@
 # Build AmiWind on Linux
 
-_Last updated with AmiWind v0.0.75-dev5 (19 December 2026)._
+_Last updated with AmiWind v0.0.75-dev7 (19 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -307,6 +307,13 @@ To install what is missing:
 - Or install them by hand with the commands the block lists, or as in
   [Manual or partial setup](#manual-or-partial-setup) below, and run the same
   command again.
+
+The build also says which Python it runs on and which builder environment it looked for. When there is no
+builder environment at the tools folder (`--tools-dir`, by default `../amiwind-tools/` next to the source
+checkout), the build says so at its start and names the Python it runs on, and the block above names the
+builder environment next to the Python: none at the path, in use, or present but not in use (`AMIWIND_PYTHON`
+set, or the build started outside it). If packages are installed in the tools' environment but the build runs on
+the system Python, keep the tools folder next to the source checkout or name it with `--tools-dir`.
 
 A build without a terminal (a script, CI) and without `--autoinstall` never asks
 and never installs: it stops with the block. What the setup cannot install (FS-UAE,
