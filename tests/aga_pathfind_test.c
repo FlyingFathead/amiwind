@@ -477,6 +477,79 @@ static void detour_checks(void){
     assert(AW_RouteDetourBlocked(1,0,0)==0);   /* the plan before never reached it either: as before */
     free(b);
 }
+/* INTERACT-WALK-BLOCKED-BY-WANDERER-75: the Hall of Wisdom's grid round its corridor (the master's points 2, 3, 4, 5,
+ * 10, 11, 12, 13, 18, 19 and 38 in the room's units, numbered 0 to 10 here, their links among them): the corridor
+ * floor 2-3-4-38 and 4-5, the ramp 10-11 and the gallery 11-12-13, 12-18-19, 64 above the floor. On v0.0.75-dev8 the
+ * walk to the north door stood south of the gallery, behind Delmene Helas and the corridor's wall, at local 1297 782
+ * (map vpi008, Interior, facing S 162, P:0): its plans started three times at point 3, the nearest, and ended blocked
+ * with none of the route walked. With point 3 no start from here, the next plan starts at point 4, north on the same
+ * floor: not at 12, 11, 18 or 13 on the gallery (nearer, but steeper than the walk takes), nor at 10 on the ramp when
+ * the box does not go straight there. */
+static const short w_xyz[11][3]={{1312,562,3168},{1312,737,3168},{1315,882,3168},{1208,880,3168},{1224,815,3206},
+                                 {1286,815,3232},{1312,798,3232},{1307,840,3232},{1312,739,3232},{1311,681,3232},
+                                 {1311,1010,3168}};
+static const unsigned char w_counts[11]={1,2,3,1,1,3,3,2,2,1,1};
+static const unsigned short w_to[]={1, 0,2, 1,3,10, 2, 5, 4,6,7, 5,8,7, 5,6, 6,9, 8, 2};
+static int not_clear[11];
+static int clear_unless(const float point[3],void *ctx){
+    const aw_pf_graph_t *g=(const aw_pf_graph_t *)ctx;int i;
+    for(i=0;i<g->points;i++)if(g->at[i]==point)return !not_clear[i];
+    assert(0);
+    return 0;
+}
+static void start_checks(void){
+    aw_pf_grid_t w;aw_pf_graph_t g;void *b;unsigned short route[16];aw_pf_plan_t plan;float at[3],goal[3];
+    int skip[8],n,i;
+    w.exterior=0;w.cx=0;w.cy=0;w.points=11;w.links=20;w.xyz=w_xyz;w.counts=w_counts;w.to=w_to;
+    b=malloc((size_t)AW_RouteGraphBytes(11,20));assert(b);
+    AW_RouteGraphInit(&g,b,11,20);
+    assert(AW_RouteGraphBuild(&g,&w,1,NULL,0) && g.points==11 && g.links==20);
+    at[0]=1297;at[1]=782;at[2]=3168;                       /* the player's feet where the walks ended */
+    goal[0]=1311;goal[1]=1030;goal[2]=3168;                /* toward the north door, past point 38 */
+    /* today's plan starts at the nearest point, 3, south behind the wall: the route goes back through it */
+    assert(AW_RouteNearest(&g,at,&n,1)==1 && n==1);
+    assert(AW_RoutePlan(&g,at,-1,goal,route,16,&plan)==AW_PF_ROUTE_GRID);
+    assert(plan.start==1 && plan.count==3 && route[0]==1 && route[1]==2 && route[2]==10);
+    /* point 3 no start: the nearest the walk climbs to straight is 10 on the ramp (38 up over 80); 12, 11, 18 and 13
+     * on the gallery, nearer, rise 64 over 22 to 59: steeper than the walkable 46.4 degrees */
+    skip[0]=1;
+    assert(AW_RouteStartAfter(&g,at,skip,1,NULL,NULL)==4);
+    /* the box does not go straight to 10 (the ramp's side): point 4, north on the floor */
+    memset(not_clear,0,sizeof(not_clear));not_clear[4]=1;
+    assert(AW_RouteStartAfter(&g,at,skip,1,clear_unless,&g)==2);
+    assert(AW_RoutePlan(&g,at,2,goal,route,16,&plan)==AW_PF_ROUTE_GRID);
+    assert(plan.start==2 && plan.count==2 && route[0]==2 && route[1]==10 && plan.end_nearest);
+    /* 10 found blocked too: 4 without asking the box */
+    skip[1]=4;
+    assert(AW_RouteStartAfter(&g,at,skip,2,NULL,NULL)==2);
+    /* none clear: the nearest the slope allows, as before the box was asked */
+    for(i=0;i<11;i++)not_clear[i]=1;
+    assert(AW_RouteStartAfter(&g,at,skip,1,clear_unless,&g)==4);
+    /* every point he climbs to straight found blocked: none (the gallery is left) */
+    skip[2]=2;skip[3]=3;skip[4]=9;skip[5]=0;skip[6]=10;
+    assert(AW_RouteStartAfter(&g,at,skip,7,NULL,NULL)==-1);
+    /* an unusable point is never the start */
+    g.ok[2]=0;
+    assert(AW_RouteStartAfter(&g,at,skip,2,NULL,NULL)==9);
+    g.ok[2]=1;
+    /* the slope's edge: a point 10 flat away rises at most 10 x 0.7238 / 0.69 = 10.49 */
+    {
+        aw_pf_grid_t e;aw_pf_graph_t h;void *c;static const short e_xyz[2][3]={{10,0,10},{0,10,11}};
+        static const unsigned char e_counts[2]={0,0};static const unsigned short e_to[1]={0};
+        e.exterior=0;e.cx=0;e.cy=0;e.points=2;e.links=0;e.xyz=e_xyz;e.counts=e_counts;e.to=e_to;
+        c=malloc((size_t)AW_RouteGraphBytes(2,1));assert(c);
+        AW_RouteGraphInit(&h,c,2,1);
+        assert(AW_RouteGraphBuild(&h,&e,1,NULL,0));
+        at[0]=0;at[1]=0;at[2]=0;
+        assert(AW_RouteStartAfter(&h,at,NULL,0,NULL,NULL)==0);   /* 45 degrees: walked */
+        at[2]=-0.5f;
+        assert(AW_RouteStartAfter(&h,at,NULL,0,NULL,NULL)==-1);  /* 10.5 over 10 and 11.5 over 10: neither */
+        at[2]=0.5f;
+        assert(AW_RouteStartAfter(&h,at,NULL,0,NULL,NULL)==0);   /* 9.5 over 10 walked, 10.5 over 10 not */
+        free(c);
+    }
+    free(b);
+}
 int main(int argc,char **argv){
     if(argc==3)return agree(argv[1],argv[2]);
     grids[0].map="";grids[0].cx=0;grids[0].cy=0;grids[0].points=7;grids[0].xyz=a_xyz;grids[0].counts=a_counts;
@@ -496,6 +569,7 @@ int main(int argc,char **argv){
     cell_rows_checks();
     window_checks();
     detour_checks();
+    start_checks();
     free(block);
     puts("aga_pathfind_test: ok");
     return 0;

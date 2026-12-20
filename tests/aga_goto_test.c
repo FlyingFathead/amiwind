@@ -87,6 +87,21 @@ static void words_checks(void){
     assert(parse("ac_shrine_stopmoon 1 fly",&a) && a.copy==1 && a.how==AW_IX_FLY);
     assert(!parse("ref 295994 fly path",&a) && !parse("ref 295994 path fly",&a) && !parse("fargoth fly walk",&a) &&
            !parse("fargoth tp fly",&a) && !parse("fargoth fly fly",&a) && !parse("fly",&a));
+    /* point X Y Z (GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75): a place, no object, its numbers as the debug HUD and the master
+     * write them (a sign, at most 7 digits, at most 3 after the point); walk or run, path; never tp, auto, fly or noorbit
+     * (a point is walked to). Up to v0.0.75-dev8 the words were read as the record id "point -6300 -69250 600" */
+    assert(parse("point -6300 -69250 600",&a) && a.point && !a.id[0] && !a.reference && !a.copy && a.how==AW_IX_WALK &&
+           !a.path && near(a.at[0],-6300,0) && near(a.at[1],-69250,0) && near(a.at[2],600,0));
+    assert(parse("POINT -3624.5 -69280.25 578.125 run path",&a) && a.point && a.how==AW_IX_RUN && a.path &&
+           near(a.at[0],-3624.5f,.001f) && near(a.at[1],-69280.25f,.01f) && near(a.at[2],578.125f,.001f));
+    assert(parse("point +12 0 -0.5 path walk",&a) && a.point && a.path && near(a.at[0],12,0) && near(a.at[1],0,0) &&
+           near(a.at[2],-.5f,1e-6f));
+    assert(parse("fargoth",&a) && !a.point);
+    assert(!parse("point",&a) && !parse("point 1 2",&a) && !parse("point 1 2 x",&a) && !parse("point 1 - 2",&a) &&
+           !parse("point . 0 0",&a) && !parse("point 1 2 3 4",&a) && !parse("point 12345678 0 0",&a) &&
+           !parse("point 1.2345 0 0",&a) && !parse("point 1e3 0 0",&a));
+    assert(!parse("point 1 2 3 tp",&a) && !parse("point 1 2 3 auto",&a) && !parse("point 1 2 3 fly",&a) &&
+           !parse("point 1 2 3 noorbit",&a) && !parse("point 1 2 3 path auto",&a) && !parse("point 1 2 3 run run",&a));
 }
 
 /* ---- the reference ---- */
@@ -1335,6 +1350,60 @@ static void door_front_checks(void){
     }
 }
 
+/* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75, the v0.0.75-dev8 run of quests/main/from_caius_recalled_to_ministry_key: from
+ * the canton stall (local 298 -1358 160, stall_use_checks) the walk to the door's front (local 271.8 -1350.0,
+ * door_front_checks) printed "at the door's front" at local 296 -1354, 25 from it after 2 units, and the walk on
+ * stopped at the entrance's east side again, four tries alike. front_frame judged it by the route points' reach
+ * (aw_pathfind.h AW_RoutePointReach: 1.2 times the player's half width 7.32 plus two frames of the walk), which at the
+ * forward key's 200 a second and 20 frames a second is 28.8: the whole way. The front is reached only in front of the
+ * door's face or within AW_IX_FRONT_REACH of it (aw_interact.h AW_InteractFrontReached); from the first place on the
+ * way that counts, to the front itself, the use key's focus is the door, within its reach, and the player's box clear
+ * of the entrance's sides. */
+static void front_reached_checks(void){
+    float lo[3],hi[3],centre[3],axis[3][3],from[3]={298,-1358,160},front[3],p[3],eye[3],aim[3],at,step;
+    int k,i,first=-1;
+    for(k=0;k<3;k++){lo[k]=canton_lo[k];hi[k]=canton_hi[k];}
+    AW_BoxFromBounds(lo,hi,centre,axis);
+    assert(AW_InteractDoorFront(lo,hi,from,front));
+    /* the old judge: the route points' reach covers the 25 the dev8 walk still stood from its front */
+    p[0]=296;p[1]=-1354;p[2]=160;
+    assert(AW_RoutePointReach(7.32f,200,.05f)>(float)sqrt((front[0]-p[0])*(front[0]-p[0])+(front[1]-p[1])*(front[1]-p[1])));
+    /* the rule: neither the stall nor where dev8 said it was there */
+    assert(!AW_InteractFrontReached(lo,hi,from,front) && !AW_InteractFrontReached(lo,hi,p,front));
+    assert(AW_IX_FRONT_REACH==AW_PF_REACH_MIN);
+    /* the way from the stall to the front, a hundredth at a time: the first place that counts is in front of the face
+     * (along it within its half width 15.79 less 4 of its middle line 271.82), and from it on the door is used */
+    for(i=0;i<=100;i++){
+        step=i/100.f;
+        for(k=0;k<3;k++)p[k]=from[k]+(front[k]-from[k])*step;
+        if(!AW_InteractFrontReached(lo,hi,p,front)){assert(first<0);continue;}
+        if(first<0)first=i;
+        assert(fabs(p[0]-271.82f)<=15.79f-AW_IX_FRONT_INSET+.01f);
+        for(k=0;k<3;k++)eye[k]=p[k];
+        eye[2]=176.4f;
+        at=AW_BoxAim(eye,centre,(const float (*)[3])axis,aim);
+        assert(canton_line(eye,aim,NULL)==NULL);
+        assert(at<=AW_IX_DOOR_REACH && AW_InteractStallUse(AW_IX_STALLED,at,AW_IX_DOOR_REACH,1));
+    }
+    assert(first>40 && first<100);   /* past the middle of the way, before its end */
+    assert(AW_InteractFrontReached(lo,hi,front,front));
+    /* within AW_IX_FRONT_REACH of the front: there, in front of the face or not (a face only 2 wide: in front within
+     * 1 of its middle line; the front 7 off that line is 7 from it); 9 off: not */
+    {
+        float nlo[3]={0,-5,0},nhi[3]={1,5,48},nfrom[3]={30,20,0},nat[3],off[3];
+        assert(AW_InteractDoorFront(nlo,nhi,nfrom,nat) && near(nat[1],0,.01f));
+        off[0]=nat[0];off[1]=nat[1]+7;off[2]=nat[2];
+        assert(AW_InteractDoorFront(nlo,nhi,off,p));             /* not in front of its face */
+        assert(AW_InteractFrontReached(nlo,nhi,off,nat));        /* but on its front */
+        off[1]=nat[1]+9;
+        assert(!AW_InteractFrontReached(nlo,nhi,off,nat));
+        off[1]=nat[1]+.5f;off[0]=nat[0]+30;
+        assert(AW_InteractFrontReached(nlo,nhi,off,nat));        /* 30 out, but in front of it */
+    }
+    /* nothing to judge: on to the door */
+    assert(AW_InteractFrontReached(NULL,hi,from,front) && AW_InteractFrontReached(lo,hi,from,NULL));
+}
+
 /* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75, the v0.0.75-dev5 runs of quests/main/opening_restart_to_seyda: dbg interact to
  * the census office yard barrel (chargen barrel fatigue, reference 172851, placed at local 120.74 -45.78 46.34; no box
  * of its own in the focus list, so aimed at that point with 12 allowed short of it) stopped 32 from it after 193 units
@@ -1498,8 +1567,37 @@ static void hinged_aim_checks(void){
     assert(near(flat,AW_IX_HINGED_NEAR,.01f) && near(at[2],over[2],.01f));
 }
 
+/* GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75: the walk to a point (dbg goto point X Y Z) judged as a route point is reached:
+ * there within a route point's reach on the level (the player's half width 7.32, the forward key's 200 a second, 20
+ * frames a second: 28.78; at least AW_PF_REACH_MIN), on beyond it; a short walk stalls and runs too long as the
+ * straight walk does; outdoors (LONG_WALK) only a stall ends it */
+static void point_checks(void){
+    aw_ix_walk_t w;double t;float reach=AW_RoutePointReach(7.32f,200,.05f),d;
+    assert(near(reach,28.78f,.01f) && near(AW_RoutePointReach(0,0,0),AW_PF_REACH_MIN,.001f));
+    AW_InteractWalkStart(&w,0);
+    assert(AW_InteractPointJudge(&w,reach+1,reach,0,0)==AW_IX_GOING);
+    assert(AW_InteractPointJudge(&w,reach,reach,0,.1)==AW_IX_ARRIVED);
+    AW_InteractWalkStart(&w,0);
+    assert(AW_InteractPointJudge(&w,AW_PF_REACH_MIN,AW_RoutePointReach(0,0,0),1,0)==AW_IX_ARRIVED);
+    assert(AW_InteractPointJudge(&w,AW_PF_REACH_MIN+.5f,AW_RoutePointReach(0,0,0),1,0)==AW_IX_GOING);
+    /* no nearer: stalled after AW_IX_STALL_SECONDS, short walk or long */
+    AW_InteractWalkStart(&w,0);
+    assert(AW_InteractPointJudge(&w,462,reach,0,0)==AW_IX_GOING);
+    assert(AW_InteractPointJudge(&w,462,reach,0,AW_IX_STALL_SECONDS)==AW_IX_STALLED);
+    AW_InteractWalkStart(&w,0);
+    assert(AW_InteractPointJudge(&w,462,reach,1,0)==AW_IX_GOING);
+    assert(AW_InteractPointJudge(&w,462,reach,1,AW_IX_STALL_SECONDS)==AW_IX_STALLED);
+    /* still getting nearer past AW_IX_WALK_SECONDS: too long in a room or on the same map, on outdoors */
+    AW_InteractWalkStart(&w,0);
+    for(t=0,d=100000;t<AW_IX_WALK_SECONDS;t+=.5,d-=100)assert(AW_InteractPointJudge(&w,d,reach,0,t)==AW_IX_GOING);
+    assert(AW_InteractPointJudge(&w,d,reach,0,t)==AW_IX_TOO_LONG);
+    AW_InteractWalkStart(&w,0);
+    for(t=0,d=100000;t<=AW_IX_WALK_SECONDS+60;t+=.5,d-=100)assert(AW_InteractPointJudge(&w,d,reach,1,t)==AW_IX_GOING);
+}
+
 int main(void){
     words_checks();
+    point_checks();
     reference_checks();
     moved_checks();
     facing_checks();
@@ -1516,6 +1614,7 @@ int main(void){
     door_reach_checks();
     stall_use_checks();
     door_front_checks();
+    front_reached_checks();
     line_blocks_checks();
     plan_goal_checks();
     hinged_aim_checks();

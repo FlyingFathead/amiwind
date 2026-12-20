@@ -1,0 +1,136 @@
+#% macro 1
+#% what: Qorwynn attacks on sight; a Calm Humanoid scroll ends his fight, the talk opens and a training session in Enchant is bought; once the Calm has run out he attacks again
+#% feature: training
+#% register: none
+#% todo: DISPOSITION-MAGIC-IN-PLAY-75, TRANSACTIONS-AS-ORIGINAL-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, teleport, god, force-target, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map ri695b1f4224 interior base cell "Indoranyon" ref 114400 object qorwynn
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# THE HUD AROUND A CAST: with dbg hud on the attack key is the HUD's inspect click (the v0.0.75-dev7 dispmagic_r2 run: "Inspect snapshot (fixed at click)" and no cast), so it is off from the aim to the cast's end
+# DISPOSITION-MAGIC-IN-PLAY-75 (the maintainer's example of 20 December 2026: a trainer who attacks on sight, calmed,
+# talks and trains). QORWYNN, reference 114400 (Morrowind.esm: a High Elf Sorcerer, level 25, Fight 90, Hello 30, his
+# own disposition 50, Mercantile 8, Luck 40, Personality 62; services Training and Enchanting; placed in Indoranyon,
+# the room map ri695b1f4224 of the builder's room table, at 2503.2 3979.7 -254.8, local 626 995 -64), the only master
+# trainer of Enchant (UESP Morrowind:Qorwynn: hostile on sight, Calm Humanoid or Chameleon to talk and train; at
+# disposition 100 he stays calm). The other people there, four Worshippers (Fight 90) about 4000 units off and Erundil
+# (Fight 30) about 1100 off, take no part.
+# THE RULES: on sight the original attacks when Fight + int(iFightDistanceBase 20 - fFightDistanceMultiplier 0.005 x
+# distance + (50 - derived disposition) x fFightDispMult 0.2) reaches 100 (OpenMW 0.53 combat.cpp getFightDistanceBias
+# and getFightDispositionBias; engine/aga/src/aw_combat.c AW_CombatAggro). His derived disposition toward the preset
+# character (Personality 30, another race) is 50 + 0.5 x (30 - 50) = 40, so at about 40 units the rating is 90 +
+# int(22 - 0.2) = 111: he attacks. Calm Humanoid stops his fight while it lasts and lowers his Fight by its magnitude
+# (spelleffects.cpp 595-605, activespells.cpp 357-363; aw_mwhost.c npc_effects_tick); when it ends his Fight is 90
+# again and the same rating makes him attack (disposition 40, not 100). The Calm: the Scroll of Tevil's Peace
+# (sc_tevilspeace: Cast Once, Calm Humanoid and Calm Creature 20 to 50 points on Touch for 20 s), two given: each
+# selected in the Magic window with its own keys, the magic readied and cast with the attack key (no chance roll for an
+# item) while aw_aim follow holds the view on his centre of mass; the second only makes sure a touch reaches him if he
+# stepped back from the first.
+# THE TRAINING (OpenMW 0.53 mwgui/trainingwindow.cpp): his three best skills, Enchant 100, Destruction 78 and
+# Alteration 72 (before Conjuration 72, the earlier skill), each at iTrainingMod 10 x the player's base skill through
+# the barter offer at the conversation's disposition 40: the preset's Enchant, Destruction and Alteration are 5 each,
+# 50 gold through max(1, int(50 x 0.01 x (100 - 0.5 x (pcTerm - npcTerm)))) with pcTerm = (40 - 50 + 5 + 4 + 6) x 1.25
+# = 6.25 and npcTerm = (8 + 4 + 10) x 1.25 = 27.5: 55 gold each row. The first row, Enchant, is trained: the gold 55
+# less (287 -> 232: 87 from the start, 200 given), Enchant 5 -> 6, two hours waited, the conversation closed.
+# DECLARED: character-preset (the known start), give-items (the scrolls and the gold), teleport and god (dbg tp id
+# qorwynn god: Indoranyon from Seyda Neen, and the level 1 character kept alive while a level 25 sorcerer fights him;
+# neither is the rule under test, and god mode does not hide the player from his aggression), force-target (the arrival
+# faces him; aw_aim follow holds the view on him for the touch), waypoint (dbg interact's walk by the path grid).
+# THE READING (the log, combat readout on by default): 1. "Combat: Qorwynn attacks on sight (Fight 90, rating R at D)",
+# R = 90 + int(22 - 0.005 x D). 2. "Used Scroll of Tevil's Peace", "geteffect sEffectCalmHumanoid -> 1" on him and
+# "Combat: Qorwynn is calmed (Fight 90, the Calm's change -M): its fight ends". 3. the talk opened, the bar 40/100, the
+# training page's three rows at 55 (dbg screen), the gold and Enchant before and after. 4. after the Calm (20 s; and
+# the two hours of the training): "sEffectCalmHumanoid -> 0" and "Combat: Qorwynn attacks on sight" again.
+# PLACES: every dbg pos, interact and tp line names the map, the room, the XYZ, the facing and the tilt.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+boxes
+cmd dbg hud on
+cmd dbg events on dialogue
+cmd player->additem gold_001 200
+cmd player->additem sc_tevilspeace 2
+wait 2
+# 1. hostile on sight
+mark
+cmd dbg tp id qorwynn god
+saw 180 dbg tp id: facing
+until loaded 120
+cmd dbg pos
+saw 30 Qorwynn attacks on sight
+shot qorwynn-attacks
+mark
+cmd player->getenchant
+saw 5 getenchant -> 5
+# 2. the Calm, cast as the player casts it
+mark
+cmd dbg magic select sc_tevilspeace
+saw 30 magic: select: done
+mark
+cmd dbg ready magic
+saw 30 dbg ready: magic: OK
+cmd dbg hud off
+mark
+cmd aw_aim follow qorwynn
+saw 10 aw_aim follow: Qorwynn
+wait 1
+mark
+cmd +attack
+saw 10 Used Scroll of Tevil
+cmd -attack
+wait 2
+cmd +attack
+wait 2
+cmd -attack
+saw 20 Qorwynn is calmed
+cmd aw_aim follow off
+cmd dbg hud on
+mark
+cmd qorwynn->GetEffect sEffectCalmHumanoid
+saw 5 sEffectCalmHumanoid -> 1
+mark
+cmd dbg ready none
+saw 30 dbg ready: none: OK
+cmd dbg pos
+shot qorwynn-calmed
+# 3. the talk and the training
+mark
+cmd dbg interact ref 114400 walk path
+saw 60 interact: done: dialogue opened
+mark
+cmd dbg screen
+saw 5 "text":"40/100"
+mark
+cmd player->getitemcount gold_001
+saw 5 getitemcount gold_001 -> 287
+topic Training
+wait 2
+mark
+cmd dbg screen
+saw 5 Enchant - 55gp
+shot qorwynn-training-page
+key Home
+key Return
+wait 8
+waitfor screen 30 game
+mark
+cmd player->getitemcount gold_001
+saw 5 getitemcount gold_001 -> 232
+mark
+cmd player->getenchant
+saw 5 getenchant -> 6
+shot qorwynn-trained
+# 4. the Calm run out: the fight back
+mark
+wait 25
+cmd qorwynn->GetEffect sEffectCalmHumanoid
+saw 5 sEffectCalmHumanoid -> 0
+saw 60 Qorwynn attacks on sight
+cmd dbg pos
+shot qorwynn-attacks-again

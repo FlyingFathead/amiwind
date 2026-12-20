@@ -1,0 +1,42 @@
+#% macro 1
+#% what: The start of an entry from the named save ald_daedroth_safe outside Ald Daedroth: the shrine made safe read, the Shadow Shield carried and its charge read, the axe readied
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf1997 exterior base cell "11,20" region "Azura's Coast Region" local -15.5 104.2 281.8 global 94146.2 168353.0 1127.0 ref 160497 object "drores arvel"
+#% expect: map vf1997; journal B2_AhemmusaSafe = 35; item shadow_shield = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the start stage of quests/main/from_ald_daedroth_safe_to_ahemmusa_nerevarine, from
+# the named save file ald_daedroth_safe that quests/main/from_potion_bought_to_ald_daedroth_safe leaves outside Ald
+# Daedroth beside the Ordinator Drores Arvel (the session loads the file by its name first). It reads what that save
+# holds: the place, the shrine made safe (B2_AhemmusaSafe 35), the Shadow Shield and the Quality Levitation kept, no
+# bounty; the Shadow Shield selected in the Magic window and its charge read (the Magic list's report: rung 51's four
+# uses of 26 leave 21 of 125, short of the two uses the Inner Shrine needs, which the yurt's waits give back); then the
+# axe readied, the level read and the automatic healing set, as at every start.
+echo ladder start: from the named save ald_daedroth_safe outside Ald Daedroth
+dbg logtofile r52-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map vf1997
+assert journal B2_AhemmusaSafe = 35
+assert journal B2_AhemmusaWalk = 0
+assert item shadow_shield = 1
+assert item p_levitation_q = 1
+assert bounty = 0
+assert health > 0
+dbg magic select shadow_shield
+waitfor line "magic: select: done: shadow_shield " timeout 10
+aw_magicfx spell list
+waitfor line "Selected item: Shadow Shield, charge " timeout 5
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

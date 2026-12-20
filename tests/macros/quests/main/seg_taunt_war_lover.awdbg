@@ -1,0 +1,48 @@
+#% macro 1
+#% what: A war-loving Erabenimsun taunted on the game's own Persuasion window until he attacks (stage, reference, record id, room, log name, words): up to three conversations of up to 99 taunts each
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% args: STAGE REF ID MAP LOG WHAT
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 58: call quests/main/seg_taunt_war_lover STAGE REF ID MAP LOG "WHAT". The
+# coordinator's decision of 2026-12-20: Ranabi, Ashu-Ahhe and Ahaz are made to attack by the Persuasion window's Taunt
+# row, never a debug Fight, a forced target or an attack of the player's own on an NPC that has not attacked (a crime).
+# What the engine does (engine/aga/src/aw_dialwin.c persuade, aw_dial.c AW_DialPersuade, the original's rules): a taunt
+# that succeeds lowers the speaker's disposition and raises its Fight by at least 10; after every try the speaker's
+# Fight with the disposition's bias is read (AW_MwscriptSpeakerAggro), and at 100 it attacks: the window closes and
+# its attack names its conversation as the cause. tools/dialogue_lut.py persuade, the same rules, run 100,000 times for
+# the preset character against a Fight 30 gulakhan from disposition 49: about 85 % attack within 99 taunts (half
+# within about 52), about 99 % within three conversations; Ahaz (Fight 50) about 98 % within one. So the loop opens up
+# to three conversations of up to 99 taunts; a speaker that never attacks fails the stage by name with its numbers
+# (tools/quest_ladder.py stage_taunt), never retried behind the run's back. A conversation the taunts end without an
+# attack (the try limit) is closed by its goodbye before the next.
+echo ladder $1: $6 taunted on the Persuasion window until he attacks, reference $2
+dbg logtofile $5
+waitfor alive "$3" timeout 30
+assert map $4
+until hostile tries 3
+dbg interact ref $2 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot taunt-opened
+dbg autodialogue guided persuade:taunt max 99
+waitfor line "Autodialogue: done" timeout 1200
+waitfor line "Autodialogue: done: OK" timeout 1
+if screen dialogue
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor screen game timeout 30
+end
+end
+waitfor hostile timeout 30
+dbg screenshot taunted
+assert health > 0

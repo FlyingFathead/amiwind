@@ -107,6 +107,30 @@ int AW_IconLoadItem(aw_icon_t *slot,const char *id){
     strcpy(slot->key,want);
     return slot->ok;
 }
+int AW_IconHoldsItem(const aw_icon_t *slot,const char *id){
+    char want[64];
+    if(!slot || !id || !*id || strlen(id)>58)return 0;
+    sprintf(want,"item*%s",id);
+    return !strcmp(slot->key,want);
+}
+/* BARTER-SELL-PAGE-HIDES-WORN-KIND-75: a worn thing's picture as the inventory marks it, "inv:<id>:equip" (the equipped
+ * backdrop), else the item's own (AW_IconLoadItem); the slot remembers it as the worn one */
+int AW_IconLoadItemWorn(aw_icon_t *slot,const char *id){
+    char want[64],key[64];
+    if(!slot || !id || !*id || strlen(id)>53){if(slot){slot->key[0]=0;slot->ok=0;}return 0;}
+    sprintf(want,"worn*%s",id);
+    if(!strcmp(slot->key,want))return slot->ok;
+    sprintf(key,"inv:%s:equip",id);slot->key[0]=0;
+    if(!AW_IconLoad(slot,key)){slot->key[0]=0;(void)AW_IconLoadItem(slot,id);}
+    strcpy(slot->key,want);
+    return slot->ok;
+}
+int AW_IconHoldsItemWorn(const aw_icon_t *slot,const char *id){
+    char want[64];
+    if(!slot || !id || !*id || strlen(id)>53)return 0;
+    sprintf(want,"worn*%s",id);
+    return !strcmp(slot->key,want);
+}
 /* ITEM-ICONS-MISSING-62: where a W x H picture sits in a slot of SLOT_W x SLOT_H: the largest whole-number scale that
  * fits (nearest neighbour, so a 16 x 16 inventory picture fills a 34 x 34 cell at 2x and a 32 x 32 one at 1x), centred
  * with the same margin on both sides (a spare odd pixel goes to the bottom right). Returns the scale (0: it does not

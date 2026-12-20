@@ -1,0 +1,77 @@
+#% macro 1
+#% what: One leg through a hinged door with foes behind it (stage, leg, count, door, log name, a point before it, a point past it): walked to, opened, walked through, each walk fighting back
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% args: STAGE N OF REF LOG BX BY TX TY
+#% end
+# DBG-PLAYTHROUGH-73: call quests/main/seg_fought_crossing STAGE N OF REF LOG BX BY TX TY, a leg of a played road
+# through a hinged door whose room beyond holds creatures or people that attack on sight (Nerano Ancestral Tomb:
+# quests/main/from_zainab_task_to_zainab_bride_asked). The door is crossed as quests/main/seg_hinged_crossing crosses
+# one: walked to over the path grid, opened with the use key (a door already open closes on the use, so it is used
+# again then), and walked through with the forward key (dbg view walk, ordinary input; it stops within 12 units) to BX
+# BY, on the doorway's middle line on the player's side and out of the leaf's swing, then on to TX TY past it. A hinged
+# door turns a quarter turn clockwise seen from above (engine/aga/src/aw_hinged_door.c AW_HingedDoorTick, as OpenMW's
+# World::rotateDoor), and its leaf stops while its next step would meet the player's box (7.32 by 7.12 map units each
+# side of him, engine/aga/qc/world.qc PutClientInServer), so BX BY lies where his box clears the quarter circle the leaf
+# sweeps, and the leaf turns on while he waits there. What differs from seg_hinged_crossing: the foes behind the door
+# come at the player once it opens, and a forward walk answers no one (one that meets a foe in the doorway stops short
+# of its point). So every walk fights back: the walk to the door as seg_walked_door_leg's (every 3 s, while someone
+# fights the player, the walk stopped, the attackers fought, the walk started again), and each forward walk in tries
+# (anyone fighting the player fought first, then the walk, then eight seconds), until its line says the point is
+# reached. Each fight is followed by the player's health read from the console (player->gethealth), so a fight that is
+# being lost is seen by its numbers before the run's death handler stops it. X and Y are map units: the master's
+# placement divided by four (a room not moved toward the origin: tools/town_interiors.py room_offsets). LOG names the
+# leg's own console log (dbg logtofile), and a still is taken past the door.
+echo ladder $1: leg $2 of $3, through the hinged door on the way, reference $4, its foes fought
+dbg logtofile $5
+dbg goto ref $4 walk path
+until line ": nothing runs" tries 99
+sleep 3
+if hostile
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+player->gethealth
+dbg goto ref $4 walk path
+end
+dbg goto status
+end
+until line "interact: done: door opened" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+player->gethealth
+end
+dbg interact ref $4 walk path
+waitfor line "interact: done" timeout 300
+end
+until line "Walk to: reached." tries 6
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+player->gethealth
+end
+dbg view walk $6 $7
+sleep 8
+end
+sleep 2
+until line "Walk to: reached." tries 6
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+player->gethealth
+end
+dbg view walk $8 $9
+sleep 8
+end
+dbg screenshot past-door
+assert health > 0

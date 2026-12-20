@@ -1,5 +1,5 @@
 #% macro 1
-#% what: A merchant's own clothes are not for sale: Milie Hastien, the Balmora clothier, wears her exquisite outfit and her Barter page offers only her stock; a spare of her worn shirt is offered, one
+#% what: A merchant's own clothes are not for sale: Milie Hastien, the Balmora clothier, wears her exquisite shirt and her Barter window never offers it; a spare of her worn shirt is offered, one
 #% feature: barter
 #% register: MWSCRIPT-ADDITEM-NO-EQUIP-68
 #% todo: SEEN-IN-PLAY-SWEEP-73
@@ -16,15 +16,23 @@
 # copies it wears (engine/aga/src/aw_mwhost.c AW_MwscriptStock; OpenMW 0.53 mwgui/tradeitemmodel.cpp leaves the worn
 # stack out). Why Milie Hastien (reference 67645, Morrowind.esm): a clothier (services: clothing only) whose record
 # holds one each of the exquisite ring, skirt, belt, shirt and shoes, which she wears, and a stock of extravagant belts,
-# shirts and pants (restocking, one each) and two levelled lists of expensive clothes; none of her stock is exquisite,
-# so no row of her Barter page may start "Exquisite". Her wares are listed in her record's order with the worn ones
-# among the first ten, so they would be among the drawn rows (14 under the Sell row).
+# shirts and pants (restocking, one each) and two levelled lists of expensive clothes. Her window also offers what lies
+# in her shop for sale, as the original's does (OpenMW 0.53 mwgui/tradewindow.cpp startTrade: the containers and the
+# placed things she owns): the UESP page of her shop names a small chest of expensive, extravagant and exquisite
+# jewellery and select pieces on show, and its exquisite clothing list names an amulet, a belt, a ring, a robe, a shirt,
+# shoes and a skirt there. So exquisite things ARE for sale here (the v0.0.75-dev9 window listed an Exquisite Amulet,
+# Ring, Robe and Skirt), and the check is the worn shirt itself, by its record id: exquisite_shirt_01, of which she
+# carries one and wears it (GetItemCount 1, HasItemEquipped 1), is never a ware line of her grid.
 # The Barter row is clicked as a player clicks it (dbg autodialogue's service step, DBG-TRAVEL-SERVICE-75, in
-# v0.0.75-dev2 and later). Each look at the page is one screen report (dbg screen; docs/DEBUG_SCREEN_REPORT.md: a
-# service page's rows are targets "row:LABEL", the label "NAME (COUNT) - PRICEgp"); a report's lines belong to the
-# dbg screen step, so the line check comes right after it.
+# v0.0.75-dev2 and later). Each look at the window is dbg barter status (BARTER-UI-ICONS-62: since v0.0.75-dev8 the
+# Barter window of its own, two grids of pictures; status lists every thing of the merchant's grid, "barter: ware N:
+# ID "NAME" (COUNT), PRICE gold", where the screen report has only the twelve cells in view). A line check sees the
+# lines of the step just before it only (docs/FS-UAE-DEVELOPMENT.md, waitfor line), so each check has a status of its
+# own right before it: the v0.0.75-dev9 run looked for "Extravagant Shirt" two steps after the status that listed it and
+# timed out. The window is closed by its Cancel (dbg barter close) before Goodbye.
 # Then one more exquisite shirt is given to her (the console's AddItem on her, a debug intervention): she keeps wearing
-# hers, so the page offers one, the spare, and never the one she wears.
+# hers (and her skirt: AddItem equips nothing, MWSCRIPT-ADDITEM-NO-EQUIP-68), so the window offers one, the spare, and
+# never the one she wears.
 call smoke/hors_new_game
 dbg tp id "milie hastien" 1
 waitfor line "dbg tp id: facing" timeout 180
@@ -43,16 +51,18 @@ waitfor line "interact: done: dialogue opened" timeout 1
 dbg autodialogue guided service:barter
 waitfor line "Autodialogue: done" timeout 60
 waitfor line "Autodialogue: done: OK" timeout 1
-dbg screen
-waitfor line "row:sell" timeout 10
-dbg screen
-waitfor line "row:extravagant shirt (1) - " timeout 10
-dbg screen
-if line "row:exquisite "
-echo merchant clothes: a row of the Barter page offers an exquisite piece, which she only wears
+dbg barter status
+waitfor line "barter: open: Buy: Milie Hastien" timeout 10
+dbg barter status
+waitfor line extravagant_shirt_01 "Extravagant Shirt" timeout 10
+dbg barter status
+if line exquisite_shirt_01
+echo merchant clothes: the Barter window offers the exquisite shirt she wears
 assert map worn_clothes_offered_for_sale
 end
 dbg screenshot clothes_her_stock
+dbg barter close
+waitfor line "barter: close: done" timeout 30
 dbg autodialogue guided goodbye
 waitfor line "Autodialogue: done" timeout 60
 waitfor line "Autodialogue: done: OK" timeout 1
@@ -63,20 +73,19 @@ waitfor line "additem exquisite_shirt_01 -> " timeout 10
 waitfor line "hasitemequipped exquisite_shirt_01 -> 1" timeout 10
 "milie hastien"->GetItemCount exquisite_shirt_01
 waitfor line "getitemcount exquisite_shirt_01 -> 2" timeout 10
+"milie hastien"->HasItemEquipped exquisite_skirt_01
+waitfor line "hasitemequipped exquisite_skirt_01 -> 1" timeout 10
 dbg interact ref 67645
 waitfor line "interact: done" timeout 60
 waitfor line "interact: done: dialogue opened" timeout 1
 dbg autodialogue guided service:barter
 waitfor line "Autodialogue: done" timeout 60
 waitfor line "Autodialogue: done: OK" timeout 1
-dbg screen
-waitfor line "row:exquisite shirt (1) - " timeout 10
-dbg screen
-if line "row:exquisite skirt ("
-echo merchant clothes: the exquisite skirt she wears is offered after the shirt was given
-assert map worn_clothes_offered_for_sale
-end
+dbg barter status
+waitfor line exquisite_shirt_01 "Exquisite Shirt" (1), timeout 10
 dbg screenshot clothes_spare_shirt
+dbg barter close
+waitfor line "barter: close: done" timeout 30
 dbg autodialogue guided goodbye
 waitfor line "Autodialogue: done" timeout 60
 waitfor line "Autodialogue: done: OK" timeout 1

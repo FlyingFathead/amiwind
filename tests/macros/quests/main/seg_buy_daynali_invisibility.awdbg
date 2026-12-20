@@ -1,0 +1,40 @@
+#% macro 1
+#% what: A Standard Potion of Invisibility bought on Daynali Dren's Barter page in Tel Mora's Lower Tower, from her chest, the margin for Ald Daedroth
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75, BARTER-STOCK-OWNED-CONTAINERS-MISSING-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri6a1acf7353 interior base cell "Tel Mora, Lower Tower" local 37.0 6.7 33.9 ref 361697 object "daynali dren"
+#% place: map ri6a1acf7353 interior base cell "Tel Mora, Lower Tower" local 20.0 -11.8 36.0 ref 361829 object chest_01_v_daynali
+#% expect: map ri6a1acf7353; item p_invisibility_s >= 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage potionbuy of quests/main/from_sinnammu_asked_to_potion_bought
+# (rung 50), a buy stage, played in a second conversation after the sale. The coordinator's decision of 2026-12-19: the
+# Shadow Shield's charge gives four uses of its Invisibility on the way to Hlireni at Ald Daedroth and back, and a
+# Standard Potion of Invisibility (ALCH p_invisibility_s, value 35, Invisibility for 30 s) is the main margin for the
+# use its charge does not cover. Daynali Dren keeps it in her chest chest_01_v_daynali (reference 361829, beside her in
+# the Lower Tower, hers), which her Barter page offers beside what she carries, as the original's trade window does
+# (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75: the engine's owned wares, not yet seen in play; a page without the potion
+# fails this stage for its done line). dbg barter buy chooses the Barter row and the ware's row with the window's own
+# keys, and the page's trade takes its price (DBG-BARTER-BUY-BY-SCRIPT-75); Goodbye closes the window.
+echo ladder potionbuy: a Standard Potion of Invisibility bought on Daynali Dren's Barter page, reference 361697
+dbg logtofile r50-potionbuy
+waitfor alive "daynali dren" timeout 30
+assert map ri6a1acf7353
+dbg interact ref 361697 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot potionbuy-talk
+dbg barter status
+dbg barter buy p_invisibility_s 1
+waitfor line "barter: buy: done: 1 p_invisibility_s " timeout 30
+waitfor item p_invisibility_s >= 1 timeout 10
+dbg screenshot potionbuy-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

@@ -1,0 +1,47 @@
+#% macro 1
+#% what: The Bonebiter Bow and the two Scrolls of Vitality, which no later rung or quest reads, sold to Heifnir in Dagon Fel on his Barter page, before the second ship
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-SELL-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri079498a32e interior base cell "Dagon Fel, Heifnir: Trader" local 29.0 -76.6 -29.1 ref 213222 object "heifnir"
+#% expect: map ri079498a32e; item bonebiter_bow_unique = 0; item sc_vitality = 0; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage sale of quests/main/from_urshilaku_nerevarine_to_sinnammu_asked
+# (rung 49), a sell stage, played: the first ship takes most of the gold the ladder carries out of rung 48, so the sale
+# comes before the second (the coordinator's choice of 2026-12-19: the fares go through the haggle, so a thin purse
+# before a ride is no margin), and the healing for Ald Daedroth's fights (rung 50) is bought from this purse. What the
+# masters say (Morrowind.esm): Heifnir (reference 213222, Dagon Fel, Heifnir: Trader, a Nord, Trader Service, Barter
+# flags 0x369f: weapons and books among them) holds 700 gold. Sold, the cheaper first, since each accepted trade raises
+# his disposition by one for the rest of the conversation (iBarterSuccessDisposition, engine/aga/src/aw_dialwin.c
+# barter_disposition): the Bonebiter Bow of Sul-Senipul (WEAP bonebiter_bow_unique, value 105), taken from the wraith
+# in rung 16, which only Sul-Matuul's initiation rite reads (A2_1_MeetSulMatuul 40, long past), and the two Scrolls of
+# Vitality (BOOK sc_vitality, value 112) Sharn gra-Muzgob gives for her errands, which no filter or script of the three
+# masters names. Neither is read by a later rung of the ladder. The House Dagoth cup stays: Sul-Matuul's third trial
+# names it. The gold check after the sale is the purse the gold ledger carries there (tests/test_quest_ladder.py
+# GoldLedgerTests). dbg barter sell chooses the Barter row, the Buy page's Sell row and the thing's row with the window's
+# own keys, and the page's trade pays its offer (DBG-BARTER-SELL-BY-SCRIPT-75); each sale waits for its done line;
+# Goodbye closes the window.
+echo ladder sale: the Bonebiter Bow and the two Scrolls of Vitality sold on Heifnir's Barter page, reference 213222
+dbg logtofile r49-sale
+waitfor alive "heifnir" timeout 30
+assert map ri079498a32e
+dbg interact ref 213222 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot sale-talk
+dbg barter status
+dbg barter sell bonebiter_bow_unique 1
+waitfor line "barter: sell: done: 1 bonebiter_bow_unique " timeout 30
+dbg barter sell sc_vitality 2
+waitfor line "barter: sell: done: 2 sc_vitality " timeout 30
+waitfor item gold_001 >= 155 timeout 10
+dbg screenshot sale-sold
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

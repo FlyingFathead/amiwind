@@ -1,0 +1,48 @@
+#% macro 1
+#% what: The start of an entry from the named save dratha_vote on Tel Mora's dock: Dratha's vote read, Aryon not yet asked, the scroll and both Levitation potions carried, the purse read, a weapon readied
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf2141 exterior base cell "13,14" region "Azura's Coast Region" local -880.6 -410.4 47.9 global 107069.7 117142.4 191.7 ref 408177 object "tonas telvani"
+#% expect: map vf2141; journal B7_DrathaHort = 60; journal B7_AryonHort = 0; item p_levitation_q = 1; item p_levitation_e = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the start stage of quests/main/from_dratha_vote_to_aryon_vote (rung 61, the second
+# of the Telvanni Hortator), from the named save file dratha_vote that
+# quests/main/from_erabenimsun_nerevarine_to_dratha_vote (rung 60) leaves on Tel Mora's dock beside the shipmaster
+# Tonas Telvani (the session loads the file by its name first). It reads what that save holds: the place, Mistress
+# Dratha's vote (B7_DrathaHort 60), Master Aryon not yet asked (B7_AryonHort 0), her Golden Saint scroll, the War Axe of
+# Airan-Ammu, the two Levitation potions the flights up to Aryon's pod and down from it drink (the Quality one of rung
+# 28, the Exclusive one bought in rung 60), no Brown Book yet, no bounty; then the player's own gold from the console
+# (QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75: the run's log carries the true purse beside the ledger's figure, which counts
+# Dratha's bribes as the model's runs, where the game's rolls decide them), a weapon readied (whichever the save has in
+# hand: the line read is the stance's own, not a weapon's name), the level read and the automatic healing set, as at
+# every start.
+echo ladder start: from the named save dratha_vote on Tel Mora's dock
+dbg logtofile r61-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map vf2141
+assert journal B7_DrathaHort = 60
+assert journal B7_AryonHort = 0
+assert journal B7_TelvanniBook = 0
+assert item sc_summongoldensaint = 1
+assert item war_axe_airan_ammu = 1
+assert item p_levitation_q = 1
+assert item p_levitation_e = 1
+assert item bk_brownbook426 = 0
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries the purse rung 60 leaves at the rung's start, Dratha's bribes counted as the model's runs
+player->getitemcount gold_001
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

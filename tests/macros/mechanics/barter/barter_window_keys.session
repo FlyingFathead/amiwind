@@ -1,0 +1,165 @@
+#% macro 1
+#% what: The Barter window by its keys: Arrille's window, its five tabs, the info box, a dagger put into the offer, two gold over his offer refused, his offer taken, Escape to the topics, Escape out
+#% feature: barter
+#% register: BARTER-TRADE-WINDOW-MISSING-67, BARTER-ESCAPE-CLOSES-WHOLE-TALK-75
+#% todo: BARTER-UI-ICONS-62, BARTER-ESCAPE-CLOSES-WHOLE-TALK-75
+#% kind: teleport-assisted
+#% level: B
+#% shortcuts: character-preset, teleport, force-target, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331473 object arrille
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# BARTER-UI-ICONS-62 (docs/BARTER_WINDOW.md): since v0.0.75-dev8 the Barter topic opens the trade window as the original
+# and OpenMW 0.53 draw it (mwgui/tradewindow.cpp, sortfilteritemmodel.cpp): the title "Barter: Arrille", the merchant's
+# and the player's things as pictures in two grids, the tabs All, Weapons, Apparel, Magic and Misc (Tab steps through
+# them in that order), the info box of the thing under the pointer or the keys, the offer box (= one gold more, - one
+# less, the digits type it, M Max Sale), O Offer, Esc Cancel. Every step below is a key the player presses; the console
+# only reads (dbg barter status, dbg screen). Hors (dbg aw hors 0) carries one weapon Arrille buys, an iron dagger
+# (reference row "Iron Dagger (1)" of the v0.0.75-dev7 sell page), so the player's Weapons tab holds that one thing.
+# THE READING: the screen report's window "Barter: Arrille", its tab and button targets and "SELLER GOLD"; each Tab's
+# status line names the tab ("the Weapons tab" ...); the info box's lines ("kind":"info", its "Price:" line, the
+# dagger's caption); the dagger in the offer "(1 in it)"; the first Offer's event line "refused" (two gold over the
+# merchant's offer N: OpenMW's haggle d = 100 x 2 / N, x = -4 x d + 50 + the parties' terms, far below a roll of 1)
+# with the window still open on the Sell grid; the second (his own offer) "no roll; accepted" and the topics again;
+# then BARTER-ESCAPE-CLOSES-WHOLE-TALK-75: Escape in the window leaves the conversation on its topics, a second
+# Escape ends it. Arrille, reference 331473; the facing and tilt are the "dbg pos" line of the log.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+boxes
+cmd dbg hud on
+cmd dbg events on dialogue
+wait 2
+mark
+cmd dbg tp id arrille
+saw 180 dbg tp id: facing
+until loaded 120
+cmd dbg pos
+mark
+cmd dbg interact ref 331473
+saw 60 interact: done: dialogue opened
+# 1. the Barter topic: the window, on its All tab, the keys in the merchant's grid
+topic Barter
+wait 2
+mark
+cmd dbg screen
+saw 5 Barter: Arrille
+saw 5 SELLER GOLD
+saw 5 "id":"tab:all"
+saw 5 "id":"tab:misc"
+saw 5 "id":"button:max sale"
+saw 5 "id":"field:offer"
+shot barter-window-opened
+mark
+cmd dbg barter status
+saw 10 barter: open: Buy: Arrille
+saw 10 the All tab
+# the keys' thing: Right and Left again, back on the merchant's first thing, its info box drawn under it in his grid
+# (BARTER-TABS-HIDE-PLAYER-ITEMS-75: before, over the other grid's top row)
+key Right
+key Left
+wait 1
+mark
+cmd dbg screen
+saw 5 "kind":"info"
+saw 5 "text":"Price:
+shot barter-window-info-box
+# 2. Tab through the tabs in the original's order, each named by the status line
+key Tab
+wait 1
+mark
+cmd dbg barter status
+saw 10 the Weapons tab
+shot barter-tab-weapons
+key Tab
+wait 1
+mark
+cmd dbg barter status
+saw 10 the Apparel tab
+shot barter-tab-apparel
+key Tab
+wait 1
+mark
+cmd dbg barter status
+saw 10 the Magic tab
+shot barter-tab-magic
+key Tab
+wait 1
+mark
+cmd dbg barter status
+saw 10 the Misc tab
+shot barter-tab-misc
+key Tab
+key Tab
+wait 1
+mark
+cmd dbg barter status
+saw 10 the Weapons tab
+# 3. Right across the merchant's four columns into the player's grid: Hors's iron dagger, its info box
+key Right
+key Right
+key Right
+key Right
+wait 1
+mark
+cmd dbg barter status
+saw 10 barter: open: Sell: Arrille
+saw 10 "Iron Dagger" (1)
+mark
+cmd dbg screen
+saw 5 "text":"Iron Dagger"
+shot barter-dagger-info-box
+# 4. Enter: the dagger into the offer (one: no count box); = three times and - once: two gold over his offer
+key Return
+wait 1
+mark
+cmd dbg barter status
+saw 10 (1 in it)
+key equal
+key equal
+key equal
+key minus
+wait 1
+shot barter-offer-two-over
+# 5. Offer: refused by the haggle (his line sNotifyMessage9 over the window), the window stays on the Sell grid
+mark
+key o
+saw 10 Event: Barter offer
+saw 10 refused; at
+wait 1
+shot barter-offer-refused
+mark
+cmd dbg barter status
+saw 10 barter: open: Sell: Arrille
+saw 10 (1 in it)
+# 6. - twice: his own offer; Offer: no roll, taken; the window closes to the topics
+key minus
+key minus
+mark
+key o
+saw 10 Event: Barter offer
+saw 10 no roll; accepted
+wait 2
+mark
+cmd dbg barter status
+saw 10 shows its topics; it offers Barter
+shot barter-sold-topics
+# 7. BARTER-ESCAPE-CLOSES-WHOLE-TALK-75: Escape in the window, the topics again; a second Escape ends the talk
+topic Barter
+wait 2
+mark
+cmd dbg barter status
+saw 10 barter: open: Buy: Arrille
+key Escape
+wait 1
+mark
+cmd dbg barter status
+saw 10 shows its topics; it offers Barter
+shot barter-escape-topics
+key Escape
+waitfor screen 20 game
+shot barter-escape-game

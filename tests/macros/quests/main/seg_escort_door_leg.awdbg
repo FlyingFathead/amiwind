@@ -1,0 +1,50 @@
+#% macro 1
+#% what: One walked leg of an escort through a load door with its own log (stage, leg, count, door, the map behind it, words, log): the walk, the follower near, the door used, the follower read there
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 2400
+#% last-pass: unrecorded
+#% args: STAGE N OF REF MAP WHAT LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 52: call quests/main/seg_escort_door_leg STAGE N OF REF MAP "WHAT" LOG, a leg of
+# Sinnammu Mirpal's escort through a load door. The walk to the door (walk path: never a teleport, and slow enough for
+# her to keep up, FOLLOWER-FALLS-BEHIND-ON-WALK-74), a fight first when someone fights the player; then six seconds for
+# her to come near and her distance read before the door, which takes followers within 800 units along
+# (engine/aga/src/aw_ambient.c AW_AmbientFollowersOf: "comes along", or "left behind" farther); the door used by the
+# player's own use, its map waited for, and her reads where she arrived (quests/main/seg_sinnammu_read). The ladder
+# fails the escort on a "left behind", a death or her absence from the scene (tools/quest_ladder.py escort).
+echo ladder $1: leg $2 of $3, $6
+dbg logtofile $7
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref $4 walk path
+waitfor line "goto: done" timeout 1800
+end
+sleep 6
+"sinnammu mirpal"->getdistance player
+until map $5 tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref $4 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map $5 timeout 300
+sleep 4
+call quests/main/seg_sinnammu_read
+dbg screenshot arrived
+assert health > 0

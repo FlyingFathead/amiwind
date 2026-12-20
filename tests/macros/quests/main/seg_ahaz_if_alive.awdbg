@@ -1,0 +1,26 @@
+#% macro 1
+#% what: The gulakhan Ahaz, if he is still alive after Ulath-Pal's fight (he did not join it), taunted on the Persuasion window until he attacks, then fought to his death
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri82372b4643 interior base cell "Erabenimsun Camp, Ashkhan's Yurt" local -28.0 124.7 -63.3 ref 130780 object ahaz
+#% expect: health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 58 (the coordinator's decision of 2026-12-20: Ahaz is counted if he joins
+# Ulath-Pal's fight; otherwise taunted after). Ahaz (NPC ahaz, reference 130780; a Dark Elf Champion, level 12, health
+# 119, Fight 50, flee 0) and Ulath-Pal follow each other (AI_F), which is all the master says of his joining; the
+# game's own fight decides it. Read by the executor's alive condition (the dead count of his record): only while he
+# lives, his taunt (quests/main/seg_taunt_war_lover, stage ahaz) and his fight (quests/main/seg_fight_war_lover, stage
+# ahazfight), two blocks so that each stays within one of the executor's parts of 64 steps.
+if alive "ahaz"
+call quests/main/seg_taunt_war_lover ahaz 130780 ahaz ri82372b4643 r58-ahaz "the gulakhan Ahaz, alive after Ulath-Pal's fight,"
+end
+if alive "ahaz"
+call quests/main/seg_fight_war_lover ahazfight 130780 ahaz ri82372b4643 r58-ahazfight "the gulakhan Ahaz fought to his death in the Ashkhan's yurt"
+end

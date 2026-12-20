@@ -1,0 +1,52 @@
+#% macro 1
+#% what: The journals and the tokens over the named save aryon_vote and its load on Vos' dock: Aryon's vote (B7_AryonHort 55), the Brown Book (B7_TelvanniBook 1), both Levitation potions drunk, the purse read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf2052 exterior base cell "12,13" region "Azura's Coast Region" local -407.3 899.5 34.2 global 100770.7 114190.0 136.9 ref 262176 object "sedyni veran"
+#% expect: map vf2052; journal B7_AryonHort = 55; journal B7_TelvanniBook = 1; item bk_brownbook426 = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: aryon_vote
+#% end
+# The journals and tokens of the rungs before are read again after the save's load: Aryon's vote (B7_AryonHort read back
+# at 55, active, by dbg quest: the 40 of his advice on Gothren dated below it), the Brown Book of House Telvanni he gives
+# (B7_TelvanniBook 1), Dratha's vote (B7_DrathaHort 60) and her Golden Saint scroll, the Erabenimsun Nerevarine
+# (B4_KillWarLovers 55), the War Axe of Airan-Ammu, and no Levitation left (the Quality one drunk for the flight up to
+# Aryon's pod, the Exclusive one for the flight down). The purse is read from the console before the save
+# (QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75: the true gold beside the ledger's). The save is the named file
+# saves/files/aryon_vote.aws (mechanics/saves/console_named_save), which rung 62's session loads by its name, on Vos'
+# dock beside the shipmaster Sedyni Veran, whose boat goes to Sadrith Mora.
+echo ladder aryonkept: the journals and the tokens over the named save aryon_vote and its load on Vos' dock
+dbg logtofile r61-aryonkept
+echo the gold ledger carries the purse at the rung's end, Tonas Telvani's fare counted
+player->getitemcount gold_001
+call mechanics/saves/console_named_save aryon_vote
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map vf2052
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal B4_KillWarLovers = 55
+assert journal B7_DrathaHort = 60
+assert journal B7_AryonHort = 55
+assert journal B7_TelvanniBook = 1
+assert item caius_ring = 1
+assert item moon_and_star = 1
+assert item war_axe_airan_ammu = 1
+assert item sc_summongoldensaint = 1
+assert item bk_brownbook426 = 1
+assert item p_levitation_q = 0
+assert item p_levitation_e = 0
+assert bounty = 0
+dbg quest B7_AryonHort
+waitfor line "(B7_AryonHort): stage 55 now, active" timeout 10
+dbg quest B7_TelvanniBook
+waitfor line "(B7_TelvanniBook): stage 1 now, active" timeout 10
+assert health > 0

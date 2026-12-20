@@ -1,0 +1,40 @@
+#% macro 1
+#% what: The Madstone of the Ahemmusa, which no later quest reads, sold to Elegnan in Tel Mora on her Barter page once her gold covers her offer
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-SELL-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map riee84ccd8d6 interior base cell "Tel Mora, Elegnan: Clothier" local -14.7 -11.5 33.4 ref 361387 object elegnan
+#% expect: map riee84ccd8d6; item madstone = 0; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage madstone of quests/main/from_ahemmusa_nerevarine_to_zainab_task
+# (rung 53), a sell stage, played in Elegnan's second conversation. The Madstone of the Ahemmusa (CLOT madstone, value
+# 2000), Sinnammu Mirpal's gift of rung 52, is read by no INFO condition or script of the three masters (only her
+# AddItem names it: the reading of 2026-12-20). Elegnan buys clothing; her own 300 gold cannot pay her offer
+# for it (the Barter page refuses an offer the merchant cannot pay: engine/aga/src/aw_barter_rules.c AW_BarterSell,
+# sBarterDialog2), and the price of the three wares bought from her in the first conversation is in her gold now, which
+# covers it. After the sale the purse is read from the console beside the gold ledger's figure, and its check is the
+# floor the rung's last purchases need (GOLD_FLOORS); Goodbye closes the window.
+echo ladder madstone: the Madstone of the Ahemmusa sold on Elegnan's Barter page, reference 361387
+dbg logtofile r53-madstone
+waitfor alive "elegnan" timeout 30
+assert map riee84ccd8d6
+dbg interact ref 361387 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot madstone-talk
+dbg barter status
+dbg barter sell madstone 1
+waitfor line "barter: sell: done: 1 madstone " timeout 30
+echo the gold ledger carries 949 gold here, and the second shoes and the boat back, the rung's last purchases, take 94
+player->getitemcount gold_001
+waitfor item gold_001 >= 94 timeout 10
+dbg screenshot madstone-sold
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

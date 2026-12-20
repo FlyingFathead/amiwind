@@ -1,0 +1,75 @@
+#% macro 1
+#% what: The war lovers' spare weapons and armour and the unused Fireblade, Wedding Gift and Intervention scrolls sold to Vasesius Viciulus in Molag Mar on his Barter page, the purse read before and after
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-SELL-BY-SCRIPT-75, BARTER-SELL-PAGE-HIDES-WORN-KIND-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ridd05bf74e4 interior base cell "Molag Mar, Vasesius Viciulus: Trader" local 1072.7 961.3 4047.8 ref 248440 object "vasesius viciulus"
+#% expect: map ridd05bf74e4; item "wind of ahaz" = 0; item racerbeak = 0; item bonemold_shield = 0; item bonemold_boots = 1; item sc_divineintervention = 0; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage spares of quests/main/from_erabenimsun_nerevarine_to_dratha_vote
+# (rung 60), a sell stage, played. The coordinator's decisions of 2026-12-20: the Telvanni rungs' boats, potions, bribes
+# and scrolls cost more than the purse rung 59 leaves (90 gold), so what the player carries and no later rung uses is
+# sold at the first traders on the way, before the first boat, within each trader's gold. What the masters say
+# (Morrowind.esm, the reading of 2026-12-20): no INFO condition and no script of the three masters reads any of these;
+# from the war lovers' bodies, Ashu-Ahhe's Chitin War Axe (WEAP, value 19), Ranabi's Bonedancer and Boneweave Gauntlets
+# (ARMO, value 130 each) and Racerbeak (WEAP, value 260), Ulath-Pal's Bonemold Shield (ARMO bonemold_shield, value 170)
+# and one pair of Bonemold Boots (ARMO bonemold_boots, value 100), Ahaz's Wind of Ahaz (WEAP, value 380); and what the
+# run has no use for, which only an AddItem names: Sharn gra-Muzgob's Fireblade (WEAP, value 25), Ashkhan Kaushad's
+# Wedding Gift (CLOT exquisite_shirt_01_wedding, value 120) and the Scrolls of Almsivi and Divine Intervention (BOOK,
+# value 63 each: the run uses no Intervention). Kept: the War Axe of Airan-Ammu (a one-handed axe, WEAP type 7, so a
+# shield is worn with it), the Bonemold Cuirass, the other Bonemold Boots and Ashu-Ahhe's Bonemold Tower Shield for the
+# Gothren rung. Vasesius Viciulus (reference 248440, Molag Mar, Vasesius Viciulus: Trader, an Imperial Trader Service of
+# no faction, Barter flags for weapons, armour, clothing, books, miscellaneous and magic items) holds 1000 gold, which
+# covers all of it; sold the cheapest first, since each accepted trade raises his disposition by one for the rest of the
+# conversation (iBarterSuccessDisposition, engine/aga/src/aw_dialwin.c barter_disposition). The Sell page lists no thing
+# of which a copy is worn (BARTER-SELL-PAGE-HIDES-WORN-KIND-75), so the spare boots sell only while neither pair is
+# worn: rung 59 leaves the loot carried. The purse is read from the console before the conversation and after the sales;
+# the next income is the Mountain Spirit's sale, with nothing bought between, so no gold check here
+# (tests/test_quest_ladder.py GOLD_FLOORS, gold_floor). dbg barter sell chooses the Barter row, the Buy page's Sell row and
+# the thing's row with the window's own keys, and the page's trade pays its offer, which the merchant's gold must cover
+# (DBG-BARTER-SELL-BY-SCRIPT-75); Goodbye closes the window.
+echo ladder spares: the spare weapons and armour, the Fireblade, the Wedding Gift and the Intervention scrolls sold on Vasesius Viciulus's Barter page, reference 248440
+dbg logtofile r60-spares
+waitfor alive "vasesius viciulus" timeout 30
+assert map ridd05bf74e4
+dbg ready none
+player->getitemcount gold_001
+dbg interact ref 248440 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot spares-talk
+dbg barter status
+dbg barter sell "chitin war axe" 1
+waitfor line "barter: sell: done: 1 chitin war axe " timeout 30
+dbg barter sell fireblade 1
+waitfor line "barter: sell: done: 1 fireblade " timeout 30
+dbg barter sell sc_almsiviintervention 1
+waitfor line "barter: sell: done: 1 sc_almsiviintervention " timeout 30
+dbg barter sell sc_divineintervention 2
+waitfor line "barter: sell: done: 2 sc_divineintervention " timeout 30
+dbg barter sell bonemold_boots 1
+waitfor line "barter: sell: done: 1 bonemold_boots " timeout 30
+dbg barter sell exquisite_shirt_01_wedding 1
+waitfor line "barter: sell: done: 1 exquisite_shirt_01_wedding " timeout 30
+dbg barter sell "bonedancer gauntlet" 1
+waitfor line "barter: sell: done: 1 bonedancer gauntlet " timeout 30
+dbg barter sell "boneweave gauntlet" 1
+waitfor line "barter: sell: done: 1 boneweave gauntlet " timeout 30
+dbg barter sell bonemold_shield 1
+waitfor line "barter: sell: done: 1 bonemold_shield " timeout 30
+dbg barter sell racerbeak 1
+waitfor line "barter: sell: done: 1 racerbeak " timeout 30
+dbg barter sell "wind of ahaz" 1
+waitfor line "barter: sell: done: 1 wind of ahaz " timeout 30
+echo the gold ledger carries rung 59's purse and the twelve things sold here, and the Mountain Spirit's sale comes next
+player->getitemcount gold_001
+dbg screenshot spares-sold
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

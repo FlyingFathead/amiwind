@@ -160,6 +160,13 @@ int AW_LevelupGameText(const char *key,char *out,int size);
  * levelup/settings.txt (tools/prepare_levelup.py GAME_VALUES), read from disk on each call (callers keep it); 1 with
  * *VALUE set, 0 when the image does not have it (an image built before it: the caller's own default). */
 int AW_LevelupGameValue(const char *name,float *value);
+/* BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75: several of both in ONE read of levelup/settings.txt, for a window that needs
+ * them (the Barter window at its open: never at a key or a trade, where each read above opened and scanned the file,
+ * about two seconds of one frame on the target machine in the dev7 run). TEXT_KEYS[i] fills TEXTS + i x TEXT_SIZE ("" when
+ * the image has none), VALUE_NAMES[i] fills VALUES[i] and FOUND[i] (1 read, 0 not there: VALUES[i] untouched). The
+ * number found of both; -1 when the file is not there (nothing written). */
+int AW_LevelupGameRead(const char *const *text_keys,int ntexts,char *texts,int text_size,
+                       const char *const *value_names,int nvalues,float *values,unsigned char *found);
 /* A rest ended normally: the box opens when the level-up is due. Returns 1 when it opened. */
 int AW_LevelupRested(void);
 int AW_LevelupBoxActive(void);

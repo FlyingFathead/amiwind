@@ -48,62 +48,74 @@ def glue():
 class WiringTests(unittest.TestCase):
     def test_the_word_reaches_the_sale(self):
         part = glue()
-        self.assertIn('else if(a.what==AW_BARTER_SELL)(void)AW_BarterSell(&w,a.item,a.count);', part)
+        self.assertIn('else if(a.what==AW_BARTER_SELL)(void)AW_BarterSell(&w,a.item,a.count,a.offer,a.max);', part)
         self.assertIn('w.left_out=bw_left_out;w.stolen=bw_stolen;', part)
         header = code('aw_barter.h')
-        self.assertIn('int AW_BarterSell(const aw_barter_window_t *w,const char *item,int count);', header)
+        self.assertIn('int AW_BarterSell(const aw_barter_window_t *w,const char *item,int count,int offer,int max);', header)
         self.assertIn('AW_BARTER_SELL}', header)
         rules = code('aw_barter_rules.c')
-        self.assertIn('int AW_BarterSell(const aw_barter_window_t *w,const char *item,int count){', rules)
-        # the words the console takes: three at most, the sell form among them
-        self.assertIn('at most three words: buy ITEM [COUNT], sell ITEM [COUNT], status or close', part)
+        self.assertIn('int AW_BarterSell(const aw_barter_window_t *w,const char *item,int count,int offer,int max){', rules)
+        # the words the console takes: five at most (BARTER-UI-ICONS-62: the offer N or max), the sell form among them
+        self.assertIn('at most five words: buy ITEM [COUNT] [offer N], sell ITEM [COUNT] [offer N | max], "\n'
+                      '                    "status or close', part)
 
     def test_the_sale_is_the_pages_own_by_its_keys(self):
         part = glue()
         # the same keys as a purchase, the way a real key goes; nothing around them moves gold or items, takes a thing
-        # back, takes a worn thing off or opens a page
-        self.assertIn('Key_Event(codes[which],true);Key_Event(codes[which],false);', part)
-        for call in ('trade(', 'AW_MwscriptTrade(', 'AW_ItemAdd(', 'AW_InventoryGive(', 'barter_open(', 'paid(',
-                     'AW_MwscriptMerchantPaid(', 'AW_MwscriptConfiscate(', 'AW_InventoryUnequip(', 'AW_InventoryEquip(',
-                     'AW_StateSet(', 'AW_ListBoxKey(', 'key('):
+        # back, takes a worn thing off or opens a window (BARTER-UI-ICONS-62: the Barter window's keys)
+        self.assertIn('Key_Event(code,true);Key_Event(code,false);', part)
+        for call in ('bw_offer(', 'bw_take(', 'bw_put(', 'AW_MwscriptTrade(', 'AW_ItemAdd(', 'AW_InventoryGive(', 'bw_open(',
+                     'paid(', 'AW_MwscriptMerchantPaid(', 'AW_MwscriptConfiscate(', 'AW_InventoryUnequip(',
+                     'AW_InventoryEquip(', 'AW_StateSet(', 'AW_ListBoxKey(', 'key('):
             self.assertNotRegex(part, r'(?<![A-Za-z_])' + re.escape(call), call)
-        sell = body(code('aw_barter_rules.c'), 'int AW_BarterSell(const aw_barter_window_t *w,const char *item,int count){')
-        # the window's one member that changes anything is press (every other only reads: aw_barter.h); the sale is Enter
-        # on the thing's row
-        self.assertIn('w->press(w->ctx,AW_BARTER_KEY_ENTER);', sell)
-        # a sale is counted only when the page paid what it offered: the thing out, the gold in, the merchant's out
-        self.assertIn('c2==c-1 && g2-g==(long)ware.offered && m-m2==(long)ware.offered', sell)
-        # whether the thing is stolen is read before Enter: the page takes such a thing back and ends the conversation
-        self.assertLess(sell.index('w->stolen(w->ctx,ware.id)'), sell.index('w->press(w->ctx,AW_BARTER_KEY_ENTER);'))
+        rules = code('aw_barter_rules.c')
+        self.assertIn('int AW_BarterSell(const aw_barter_window_t *w,const char *item,int count,int offer,int max){\n'
+                      '    return trade_word(w,1,item,count,offer,max);}', rules)
+        sell = body(rules, 'static int trade_word(const aw_barter_window_t *w,int selling,const char *item,int count,int offer,'
+                           'int max){')
+        # the window's one member that changes anything is press (every other only reads: aw_barter.h); the sale is the
+        # thing's cell, Enter (and the count box), then the window's Offer
+        self.assertIn('w->press(w->ctx,AW_BARTER_KEY_ENTER);', body(rules, 'static int put_in_offer('))
+        self.assertIn('w->press(w->ctx,AW_BARTER_KEY_OFFER);', sell)
+        # a sale is counted only when the window paid what it offered: the things out, the gold in, the merchant's out
+        self.assertIn('selling?c2==c0-count && g2-g0==total && m0-m2==total', sell)
+        # whether the thing is stolen is read before the Offer: the window takes such a thing back and ends the talk
+        self.assertLess(sell.index('w->stolen(w->ctx,first.id)'), sell.index('w->press(w->ctx,AW_BARTER_KEY_OFFER);'))
 
     def test_the_sell_page_trade_keeps_the_originals_order_and_sound(self):
-        trade = body(code('aw_dialwin.c'), 'static void trade(int k){')
-        order = ['mode==5 && AW_MwscriptMerchantGold(speaker_record,speaker_reference)<price',   # sBarterDialog2
-                 'mode==5 && AW_MwscriptStolenFrom(speaker_record,speaker_reference,wares[k].id)',   # sNotifyMessage49
-                 'answer=AW_DialHaggle(',                                                            # the haggle
-                 'AW_MwscriptTrade(speaker_record,speaker_reference,&wares[k],buying,price)',        # the gold moved
-                 'aw_worldui_sound("Item Gold Up")']                                                 # its sound
+        trade = body(code('aw_dialwin.c'), 'static void bw_offer(void){')
+        order = ['AW_MwscriptMerchantGold(speaker_record,speaker_reference)<balance',             # sBarterDialog2
+                 'AW_MwscriptStolenFrom(speaker_record,speaker_reference,it->id)',                 # sNotifyMessage49
+                 'answer=AW_DialHaggleBalance(',                                                    # the haggle
+                 'AW_MwscriptTrade(speaker_record,speaker_reference,&ware,s==AW_BW_MERCHANT,0)',   # the things moved
+                 'AW_MwscriptMerchantPaid(speaker_record,speaker_reference,-balance)',              # the gold moved
+                 'aw_worldui_sound("Item Gold Up")']                                                # its sound
         at = [trade.index(s) for s in order]
         self.assertEqual(at, sorted(at))
-        self.assertIn('barter_say("sBarterDialog2","I cannot afford this transaction.")', trade)
-        self.assertIn('AW_LevelupGameText("sNotifyMessage49"', trade)
+        self.assertIn('"I cannot afford this transaction."', code('aw_dialwin.c'))
+        self.assertIn('bw_tell(bw_word(BWT_MERCHANT_CANNOT))', trade)
+        self.assertIn('const char *form=bw_word(BWT_MINE)', trade)
 
     def test_why_the_page_leaves_a_thing_out_is_read_as_the_page_decides(self):
         left = body(code('aw_dialwin.c'), 'static int bw_left_out(void *ctx,const char *item,aw_barter_ware_t *w){')
-        # the original's order: summoned (sBarterDialog9), a kind not bought (sBarterDialog4); then the page's own: worn
-        order = ['AW_InventoryBoundLine(id)', 'trades(it.category,it.enchantment[0]!=0)', 'AW_InventoryEquipped(&aw_state,id)']
+        # the original's order: summoned (sBarterDialog9), a kind not bought (sBarterDialog4); then the page's own
+        order = ['AW_InventoryBoundLine(id)', 'trades(it.category,it.enchantment[0]!=0)']
         at = [left.index(s) for s in order]
         self.assertEqual(at, sorted(at))
         self.assertIn('return AW_BARTER_OUT_SUMMONED;', left)
         self.assertIn('return AW_BARTER_OUT_NOT_BOUGHT;', left)
-        self.assertIn('return AW_BARTER_OUT_EQUIPPED;', left)
-        # those are the page's own filters: the Sell page (barter_open, page 5) and the player's wares it lists
-        page = body(code('aw_dialwin.c'), 'static void barter_open(int page){')
-        for rule in ('trades(wares[i].category,wares[i].enchanted)', 'AW_WERE_ROBE_ID(wares[i].id)',
-                     'AW_InventoryBoundLine(wares[i].id)'):
+        # BARTER-SELL-PAGE-HIDES-WORN-KIND-75: a worn copy is a cell of the page (OpenMW 0.53 tradeitemmodel.cpp 197-203
+        # hides only the merchant's worn things), so it is no reason any more
+        self.assertNotIn('AW_InventoryEquipped', left)
+        self.assertNotIn('AW_BARTER_OUT_EQUIPPED', code('aw_barter.h'))
+        # those are the window's own filters: the player's grid (bw_fill, BARTER-UI-ICONS-62) and the wares it lists
+        page = body(code('aw_dialwin.c'), 'static int bw_fill(int side,')
+        for rule in ('trades(tmp[i].category,tmp[i].enchanted)', 'AW_WERE_ROBE_ID(tmp[i].id)',
+                     'AW_InventoryBoundLine(tmp[i].id)'):
             self.assertIn(rule, page)
         wares = body(code('aw_mwhost.c'), 'int AW_MwscriptPlayerWares(aw_dial_ware_t *out,int max){')
-        self.assertIn('AW_InventoryEquipped(&aw_state,v->id)', wares)
+        self.assertNotIn('AW_InventoryEquipped(&aw_state,v->id)', wares)
+        self.assertIn('worn=AW_InventoryWornCopies(&aw_state,v->id,&wear,&stack);', wares)
         self.assertIn('"gold_001"', wares)
         self.assertIn('!Q_strcasecmp((char *)id,"gold_001") || AW_WERE_ROBE_ID(id)', left)
         stolen = body(code('aw_dialwin.c'), 'static int bw_stolen(void *ctx,const char *id){')
@@ -114,27 +126,27 @@ class WiringTests(unittest.TestCase):
         for kind, line in (('summoned', 'sBarterDialog9'), ('not bought here', 'sBarterDialog4'),
                            ('merchant cannot pay', 'sBarterDialog2'), ('stolen goods', 'sNotifyMessage49')):
             self.assertRegex(rules, re.escape(kind) + r':[^"]*"[^;]*' + re.escape(line), kind)
-        # the worn refusal says it is the page's, not the original's (the original takes a worn thing off)
-        self.assertRegex(rules, r'"equipped: %s \\"%s\\" is worn \(%d carried\), and the Sell page offers no thing of which a '
-                                r'"\s*"copy is worn: take it off first"')
+        # BARTER-SELL-PAGE-HIDES-WORN-KIND-75: the window's own worn refusal went with the worn cell (the original takes a
+        # worn thing off as it is offered)
+        self.assertNotIn('"equipped: ', rules)
 
     def test_the_catalogue_row_the_help_and_the_page(self):
         import console_commands_doc as doc
         rows = [r for r in doc.entries(doc.CATALOGUE.read_text(encoding='utf-8')) if r[1] == 'barter']
         self.assertEqual(len(rows), 1)
         help_text = rows[0][3]
-        for word in ('sell ITEM [COUNT]', 'buy ITEM [COUNT]', 'the Buy or Sell page', 'Service Refusal', 'done:',
-                     'REFUSED:', 'FAILED:'):
+        for word in ('sell ITEM [COUNT]', 'buy ITEM [COUNT]', "the merchant's or player's grid", 'Service Refusal',
+                     'done:', 'REFUSED:', 'FAILED:'):
             self.assertIn(word, help_text)
         page = (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8')
-        self.assertIn('[status / buy ITEM [COUNT] / sell ITEM [COUNT] / close]', page)
+        self.assertIn('[status / buy ITEM [COUNT] [offer N] / sell ITEM [COUNT] [offer N or max] / close]', page)
 
     def test_the_lines_scripts_wait_for_are_documented(self):
         dev = (ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8')
         self.assertIn('### Selling by script', dev)
         self.assertIn('  - [Selling by script](#selling-by-script)', dev)
         for line in ('dbg barter sell ', 'barter: sell: done: ', 'barter: sell: REFUSED: merchant cannot pay: ',
-                     'barter: sell: REFUSED: equipped: ', 'barter: sell: REFUSED: not bought here: ',
+                     'barter: sell: REFUSED: not bought here: ',
                      'barter: sell: REFUSED: stolen goods: ', 'BARTER-SELL-PAGE-HIDES-WORN-KIND-75'):
             self.assertIn(line, dev)
         cost = (ROOT / 'docs' / 'performance' / 'DEBUG_COST.md').read_text(encoding='utf-8')
@@ -168,7 +180,8 @@ class WiringTests(unittest.TestCase):
                  if f.startswith('barter: sell: ') and not f.startswith(generic)]
         framed = [re.compile('^' + pattern(f) + '$') for f in formats if f.startswith(generic)]
         parts = [re.compile(pattern(f)) for f in formats if not f.startswith('barter: sell: ')]
-        self.assertTrue(whole and framed and len(parts) >= 7)
+        # six kinds' own words (the "equipped" kind went with BARTER-SELL-PAGE-HIDES-WORN-KIND-75)
+        self.assertTrue(whole and framed and len(parts) >= 6)
         for line in lines:
             ok = any(p.match(line) for p in whole) or (any(p.match(line) for p in framed) and
                                                        any(p.search(line) for p in parts))

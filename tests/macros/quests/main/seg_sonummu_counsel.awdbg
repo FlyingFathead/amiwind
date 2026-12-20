@@ -1,0 +1,38 @@
+#% macro 1
+#% what: Sonummu Zabamat, the Zainab wise woman, asked for her counsel after Kaushad's scoff: his weakness for outlander clothes, the topic exquisite shoes (B3_ZainabBride 3)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rid89c31069c interior base cell "Zainab Camp, Wise Woman's Yurt" local 33.8 151.8 -85.9 ref 192882 object "sonummu zabamat"
+#% expect: map rid89c31069c; journal B3_ZainabBride = 3; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage counsel of quests/main/from_ahemmusa_nerevarine_to_zainab_task (rung 53). What
+# the masters say (Morrowind.esm): DIAL "Counsel", speaker sonummu zabamat (reference 192882, Zainab Camp, Wise Woman's
+# Yurt): INFO 287577552860613661 (B3_ZainabBride 1 to 4: addtopic "exquisite shoes", Journal B3_ZainabBride 3); the
+# INFOs before it need 22 or 50. Her greeting (INFO 18927327222771928392 at first, then 1072625743373428914) asks
+# whether the player seeks her services or her counsel. Goodbye closes the window.
+echo ladder counsel: Sonummu Zabamat asked for her counsel: Kaushad's weakness for exquisite shoes, B3_ZainabBride 3
+dbg logtofile r53-counsel
+waitfor alive "sonummu zabamat" timeout 30
+assert map rid89c31069c
+assert journal B3_ZainabBride = 1
+dbg interact ref 192882 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:counsel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B3_ZainabBride = 3 timeout 10
+dbg screenshot journal-zainabbride-3
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

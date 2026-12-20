@@ -1,0 +1,50 @@
+#% macro 1
+#% what: Falura Llervu in her opened slave pod: her own name asked, its Continue, then the presents given: the exquisite shirt, skirt, shoes and the musk (B3_ZainabBride 45)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vf2251 exterior base cell "15,5" region "Azura's Coast Region" local -688.2 742.1 207.0 global 124223.2 48024.4 827.9 ref 192881 object "falura llervu"
+#% expect: map vf2251; journal B3_ZainabBride = 45; item exquisite_shirt_01 = 0; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage presents of quests/main/from_zainab_bride_asked_to_falura_presents (rung 55).
+# What the master says (Morrowind.esm): Falura Llervu (reference 192881, a Dark Elf Slave, script FaluraScript) stands
+# in the slave pod behind door 404059, outdoors in Tel Aruhn at 124223.2 48024.4 827.9. DIAL "Falura Llervu" (Savile
+# Imayn's AddTopic), B3_ZainabBride 40 to 44: INFO 1035178293192931630 (Choice "Continue" 1), its row; choice 1: INFO
+# 9703141368216906, whose words name "some presents". DIAL "some presents", 40 to 44 with Potion_T_Bug_musk_01 and the
+# exquisite shirt, skirt and shoes carried: INFO 605882651780015993 (player->removeitem each of the four, Journal
+# B3_ZainabBride 45). Her topic "travel together" stays for rung 56. Goodbye closes the window.
+echo ladder presents: Falura Llervu asked her name and given the exquisite clothes and the musk, B3_ZainabBride 45
+dbg logtofile r55-presents
+waitfor alive "falura llervu" timeout 30
+assert map vf2251
+assert journal B3_ZainabBride = 40
+dbg interact ref 192881 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:falura_llervu
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided topic:some_presents
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B3_ZainabBride = 45 timeout 10
+dbg screenshot journal-zainabbride-45
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert item exquisite_shirt_01 = 0
+assert item exquisite_skirt_01 = 0
+assert item exquisite_shoes_01 = 0
+assert item potion_t_bug_musk_01 = 0
+assert health > 0

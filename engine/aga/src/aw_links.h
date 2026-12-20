@@ -55,9 +55,14 @@ int AW_SceneryCount(void);
 int AW_TerrainFloor(edict_t *e,int player);
 void AW_WalkPlayer(edict_t *p);
 /* WATER-WALKING-NOT-ON-SURFACE-68: the player's Water Walking magnitude (aw_move.c sets it; NULL = none) and how often
- * the water's surface held him / could not (no open surface over him, no room to get there) */
+ * the water's surface held him / could not (no open surface over him, no room to get there).
+ * ACTOR-WATER-WALKING-NOT-APPLIED-75: the same hook answers for any actor's edict (an actor's step, AW_ActorStep) */
 extern float (*aw_walk_water_walking)(edict_t *p);
 void AW_WaterWalkCounts(unsigned long *lifts,unsigned long *refused);
+/* ACTOR-WATER-WALKING-NOT-APPLIED-75 (slice 1b): a path search's cell on water: 1 when actor E with Water Walking would
+ * stand on the water's surface at X Y with its origin within SPAN of Z, *FLOOR_Z its origin's height there (the
+ * follow's and the fight's floods, aw_companion.c and aw_combat.c, declare it themselves) */
+int AW_WalkWaterCell(edict_t *e,float x,float y,float z,float span,float *floor_z);
 /* WATER-WALKING-DEEP-CAST-NOT-REFUSED-68: 1 when Water Walking may land on E now (dry feet, or under water no deeper
  * than fSwimHeightScale + 1 heights and with room up to the surface), 0 when the original refuses the cast */
 int AW_WaterWalkCastable(edict_t *e);

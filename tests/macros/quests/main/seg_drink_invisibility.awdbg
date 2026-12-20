@@ -1,0 +1,30 @@
+#% macro 1
+#% what: The Standard Potion of Invisibility drunk with the inventory window's own keys at the Outer Shrine of Ald Daedroth, out of every foe's reach
+#% feature: quest-main
+#% register: none
+#% todo: MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri5ec1615488 interior base cell "Ald Daedroth, Outer Shrine" local -46.0 166.0 64.0 ref 298738 object ex_dae_door_load_oval
+#% expect: map ri5ec1615488; item p_invisibility_s = 0; health > 0
+#% budget: 60
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the potion stage of quests/main/from_potion_bought_to_ald_daedroth_safe, at the
+# Outer Shrine's arrival from the island (local -43 95 92, the door 160479's destination, beside the door 298738 out):
+# the Standard Potion of Invisibility bought from Daynali Dren in rung 50 (ALCH p_invisibility_s, Invisibility 30 s) is
+# drunk with the inventory window's own keys (dbg inventory use; engine/aga/src/aw_worldui.c inventory_action). Oisig
+# (3075 units off) and Sloomalah (3487) are beyond their reach of 2400 here (Fight 90, their disposition 40 toward the
+# player), so nothing engages before it; its 30 seconds carry the run down the hall to the Inner Shrine's door 298740
+# (about 5480 units). The window freezes the world while it is open (aw_ui.c AW_ModalWorldFrozen).
+echo ladder potion: the Standard Potion of Invisibility drunk at the Outer Shrine's arrival
+dbg logtofile r51-potion
+assert map ri5ec1615488
+assert item p_invisibility_s = 1
+dbg inventory use p_invisibility_s
+waitfor line "inventory: use: done: 1 p_invisibility_s " timeout 30
+assert item p_invisibility_s = 0
+dbg screenshot potion
+assert health > 0

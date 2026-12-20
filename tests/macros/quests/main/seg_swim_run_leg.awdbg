@@ -1,0 +1,36 @@
+#% macro 1
+#% what: One leg of a road over open water with its own console log (stage, leg, count, the target's reference, words, log name): the run and swim straight on, each fish that attacks fought, ten tries
+#% feature: quest-main
+#% register: none
+#% todo: MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 4000
+#% last-pass: unrecorded
+#% args: STAGE N OF REF WHAT LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_swim_run_leg STAGE N OF REF "WHAT" LOG, a leg of a played road
+# that crosses open water (quests/main/from_potion_bought_to_ald_daedroth_safe: from the Ahemmusa camp's shore to Ald
+# Daedroth's island). The lines of quests/main/seg_logged_run_leg (dbg goto ... run path: over the water no cell has a
+# path grid, so the run goes straight toward the target with the player's own forward key and swims where the land
+# ends, engine/aga/src/aw_interact.c; over the map borders by the game's own handoff), with ten tries instead of four:
+# the levelled water lists along the way (Morrowind.esm LEVC h2o_all_lev-2 and its kin, nine in reach of the straight
+# line from the camp to the island) give a slaughterfish or a small slaughterfish each three times in four (Fight 100),
+# and each one that attacks ends the run's try; it is fought before the next try (dbg fightallhostiles, as every leg
+# fights). A leg the run cannot finish in ten tries stops there by name, never a teleport.
+echo ladder $1: leg $2 of $3, $5
+dbg logtofile $6
+until line "goto: done: reached" tries 10
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref $4 run path
+waitfor line "goto: done" timeout 1800
+end
+dbg screenshot arrived
+assert health > 0

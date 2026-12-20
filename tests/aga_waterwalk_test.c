@@ -4,8 +4,11 @@
  * surface holds the player as ground holds him: he lands on it from a fall, stands, walks and jumps on it, steps off a
  * quay onto it, and is lifted onto it from under the water when the way up is clear (OpenMW 0.51 mwphysics/
  * physicssystem.cpp 656-665, actor.cpp 147-155 and 325-335, mtphysics.cpp 177-182). Without it (no hook, magnitude 0,
- * the effect gone) he swims as before. A roof over him or a slab beside him keeps him swimming; lava never counts; an
- * actor's trial step is never held. The world is axis-aligned solids extruded along y; the water is every point below
+ * the effect gone) he swims as before. A roof over him or a slab beside him keeps him swimming; lava never counts.
+ * ACTOR-WATER-WALKING-NOT-APPLIED-75 (v0.0.75): every actor's step (AW_ActorStep) keeps the same rule with its own
+ * magnitude (an ability counts): off a shore or a quay onto the surface, on over the open sea, a stair up onto the land
+ * again, lifted from under the water at a step's start; without the effect it wades on the bottom as before; never off a
+ * cliff. The world is axis-aligned solids extruded along y; the water is every point below
  * the surface height W (not 0, so no assumed sea level), as hull 0 answers it (a point on the plane is open air). */
 #include "quakedef.h"
 #include "aw_links.h"
@@ -112,6 +115,136 @@ static int on_surface(void)
 }
 static void frames(int n, float vx) { int i; for (i = 0; i < n; i++) { p.v.velocity[0] = vx; AW_WalkPlayer(&p); } }
 
+/* ---- ACTOR-WATER-WALKING-NOT-APPLIED-75: the actors' steps (AW_ActorStep) ---- */
+static edict_t a;
+static float actor_magnitude;   /* the actor's own; the hook answers per edict, as aw_move.c's (the combat layer's) */
+static float each(edict_t *e) { asked++; return e == &a ? actor_magnitude : magnitude; }
+/* (this world's trace takes every box as centred on its origin, so the actor's box is the player's shape; the rule reads
+ * the feet as origin + mins z, whatever the box) */
+static void actor(float x, float feet_z)
+{
+    memset(&a, 0, sizeof a);
+    a.v.movetype = MOVETYPE_STEP;
+    a.v.mins[0] = -7.32f; a.v.mins[1] = -7.12f; a.v.mins[2] = -FOOT;
+    a.v.maxs[0] = 7.32f;  a.v.maxs[1] = 7.12f;  a.v.maxs[2] = FOOT;
+    a.v.origin[0] = x; a.v.origin[2] = feet_z + FOOT;
+    a.v.flags = FL_ONGROUND;
+}
+static float afeet(void) { return a.v.origin[2] - FOOT; }
+static int actor_on_surface(void)
+{
+    return afeet() >= W - .001f && afeet() <= W + EPS + .001f && ((int)a.v.flags & FL_ONGROUND) && a.v.waterlevel == 0;
+}
+static int step(float dx) { vec3_t move; move[0] = dx; move[1] = move[2] = 0; return AW_ActorStep(&a, move, host_frametime); }
+static void shore(float height)                   /* land up to x 0, its top HEIGHT over the water; the sea bed beyond */
+{
+    nsolids = 1;
+    quad(-400, W - 400, 0, W + height);
+}
+static void actor_section(void)
+{
+    unsigned long before, lifts, steps, calls;
+    int i, held;
+    aw_walk_water_walking = each; magnitude = 0;   /* the player has none: the actor's own magnitude is the one read */
+
+    /* A shelving shore: land 4 over the water to x 0, then a beach 2, 8 and 14 under the surface, then the open sea
+     * (its bed 300 down). Without the effect the actor wades down the beach on the bottom and is refused where the
+     * bottom drops away, as before. */
+    shore(4);
+    quad(0, W - 400, 40, W - 2); quad(40, W - 400, 80, W - 8); quad(80, W - 400, 120, W - 14);
+    actor_magnitude = 0;
+    actor(-20, W + 4);
+    for (i = 0, held = 0; i < 60; i++) held += step(4);
+    assert(held < 60 && a.v.origin[0] > 120 && a.v.origin[0] < 132 && fabs(afeet() - (W - 14)) < .1f);
+
+    /* Her ability (Sinnammu Mirpal's "water walking (unique)", magnitude 1): off the shore onto the surface, on over
+     * the beach and the open sea at the surface, every step held, the magnitude asked at most once a step. */
+    actor_magnitude = 1;
+    actor(-20, W + 4);
+    AW_WaterWalkCounts(&lifts, NULL);
+    before = asked;
+    for (i = 0, steps = 0; i < 80; i++) {
+        assert(step(4));
+        if (a.v.origin[0] > 8) { assert(actor_on_surface()); steps++; }
+    }
+    assert(fabs(a.v.origin[0] - 300) < .01f && actor_on_surface() && steps >= 70);
+    calls = asked - before;
+    assert(calls <= 80);
+    AW_WaterWalkCounts(&before, NULL); assert(before == lifts);   /* the player's own counts untouched */
+    printf("an actor walked 320 units off the shore and over the sea at the surface in 80 steps, %lu asks of the "
+           "magnitude\n", calls);
+
+    /* And back: on the surface to the shore, a stair's step up onto the land, on over it. */
+    for (i = 0, held = 0; i < 34; i++) held += step(-10);
+    assert(held == 34 && fabs(a.v.origin[0] + 40) < .01f && fabs(afeet() - (W + 4)) < .1f);
+
+    /* Under the water when the step comes (the effect landed on a swimmer, or it walked the bottom): magnitude 0 = it
+     * swims and the step finds no ground: refused, put back; with the effect it is lifted onto the surface at the step's
+     * start (OpenMW's InitPosition) and the step holds there. */
+    nsolids = 1;
+    actor_magnitude = 0;
+    actor(200, W - 60);
+    assert(!step(4) && fabs(a.v.origin[0] - 200) < .01f && fabs(afeet() - (W - 60)) < .01f);
+    actor_magnitude = 1;
+    assert(step(4) && actor_on_surface() && fabs(a.v.origin[0] - 204) < .01f);
+
+    /* A roof under the surface over it: no way up (canMoveToWaterSurface), nothing to stand on: refused, put back. */
+    quad(170, W - 40, 230, W - 30);
+    actor(200, W - 120);
+    assert(!step(4) && fabs(afeet() - (W - 120)) < .01f && fabs(a.v.origin[0] - 200) < .01f);
+    nsolids = 1;
+
+    /* A quay 4 over the water: off its edge onto the surface; a cliff 30 over it: never off it (a ledge higher than a
+     * stair, as every step). */
+    shore(4);
+    actor(-20, W + 4);
+    for (i = 0; i < 10; i++) assert(step(4));
+    assert(a.v.origin[0] > 15 && actor_on_surface());
+    shore(30);
+    actor(-20, W + 30);
+    for (i = 0, held = 0; i < 10; i++) held += step(4);
+    assert(held < 10 && a.v.origin[0] < 12 && fabs(afeet() - (W + 30)) < .1f);
+
+    /* Slice 1b, a path search's cell (aw_walk.c AW_WalkWaterCell; the follow's and the fight's floods, aw_companion.c
+     * standing and aw_combat.c cell): over the open sea the surface is a floor for the actor with the effect at a cell
+     * whose height is within the step (9) of standing on it; not for one without it; not out of the step's reach; not
+     * where its box does not fit standing on it (a deck just over the water); a dry cell costs one point test, no ask. */
+    {
+        float z = 0;
+        nsolids = 1;
+        actor(200, W);
+        actor_magnitude = 1;
+        assert(AW_WalkWaterCell(&a, 200, 0, W + FOOT, 9, &z) && fabs(z - (W + FOOT)) < EPS + .001f);
+        assert(AW_WalkWaterCell(&a, 200, 0, W + FOOT + 8, 9, &z) && AW_WalkWaterCell(&a, 200, 0, W + FOOT - 8, 9, &z));
+        assert(!AW_WalkWaterCell(&a, 200, 0, W + FOOT + 20, 9, &z) && !AW_WalkWaterCell(&a, 200, 0, W + FOOT - 20, 9, &z));
+        actor_magnitude = 0;
+        assert(!AW_WalkWaterCell(&a, 200, 0, W + FOOT, 9, &z));
+        actor_magnitude = 1;
+        quad(170, W + 2, 230, W + 10);                   /* a deck 2 over the water: the box does not fit under it */
+        assert(!AW_WalkWaterCell(&a, 200, 0, W + FOOT, 9, &z) && AW_WalkWaterCell(&a, 300, 0, W + FOOT, 9, &z));
+        nsolids = 1;
+        quad(-400, W - 400, 0, W + 4);                   /* dry land */
+        before = asked; calls = contents_calls;
+        assert(!AW_WalkWaterCell(&a, -100, 0, W + 4 + FOOT, 9, &z));
+        assert(contents_calls - calls == 1 && asked == before);
+        nsolids = 1;
+    }
+
+    /* The cost on dry land: three point tests a step (two at its start, one at its end), no box trace, no ask. */
+    nsolids = 1;
+    quad(-400, W - 400, 400, W + 4);
+    actor(-100, W + 4);
+    aw_walk_water_walking = NULL;
+    calls = contents_calls; assert(step(4)); calls = contents_calls - calls;
+    aw_walk_water_walking = each;
+    before = asked; steps = contents_calls; assert(step(4)); steps = contents_calls - steps;
+    assert(asked == before && steps <= calls + 3);
+    printf("an actor's step on dry land: %lu point tests (%lu without the rule)\n", steps, calls);
+
+    nsolids = 1;
+    aw_walk_water_walking = hook;
+}
+
 int main(void)
 {
     unsigned long lifts, refused, before;
@@ -209,13 +342,10 @@ int main(void)
     assert(feet() < W - 50);
     lava_x0 = lava_x1 = 1e9f;
 
-    /* An actor's trial step (AW_ActorStep) is never held: the hook is not asked. */
-    {
-        vec3_t move = {2, 0, 0};
-        player(0, W - 60); p.v.movetype = MOVETYPE_STEP;
-        before = asked; AW_ActorStep(&p, move, host_frametime);
-        assert(asked == before && feet() < W - 50);
-    }
+    /* ACTOR-WATER-WALKING-NOT-APPLIED-75: every actor's step (AW_ActorStep) keeps the same rule (OpenMW 0.53
+     * physicssystem.cpp 643-665 for every active mobile actor; actor.cpp 147-155; mtphysics.cpp 177-182; 325-334).
+     * Until v0.0.75 the step never asked the effect, so the surface held the player alone. */
+    actor_section();
 
     /* WATER-WALKING-DEEP-CAST-NOT-REFUSED-68: may a Water Walking cast land (aw_walk.c AW_WaterWalkCastable; OpenMW
      * 0.53 worldimp.cpp 2153-2171)? The body is 2 x FOOT = 33.25 high, so the depth limit is (fSwimHeightScale 0.9 + 1)
@@ -241,6 +371,7 @@ int main(void)
     puts("water walking cast: lands with dry feet and within 1.9 heights under the water, refused deeper, under a roof "
          "and with no room up");
     puts("water walking: lands on the surface, stands, walks, runs and jumps on it, steps off a quay onto it, is lifted "
-         "from under it, swims again when the effect ends; a roof or a slab keeps him swimming; lava and actors never");
+         "from under it, swims again when the effect ends; a roof or a slab keeps him swimming; lava never; every actor "
+         "with the effect walks on it the same way, one without it wades as before");
     return 0;
 }

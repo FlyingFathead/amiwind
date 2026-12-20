@@ -1,0 +1,50 @@
+#% macro 1
+#% what: The Mages Guild guide of Sadrith Mora to Vivec: Iniel's Travel row, the gold read before and after, the fare and the arrival in the Guild of Mages of Vivec
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rib0a7ba650e interior base cell "Sadrith Mora, Wolverine Hall: Mage's Guild" local -17.5 108.6 16.5 ref 385404 object "iniel"
+#% place: map vqi013 interior base cell "Vivec, Guild of Mages" local 0.9 347.8 -96.5 object "the guide's arrival in the Guild of Mages of Vivec"
+#% expect: map vqi013; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% args: LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's way from Sadrith Mora to Vivec as the player takes it
+# (Morrowind.esm): the Mages Guild's guides, never a teleport. Stage guidevivec of
+# quests/main/from_zainab_nerevarine_to_erabenimsun_task (rung 57), with its console log (LOG: r57-guidevivec), a
+# service step (the form of quests/main/seg_guide_iniel_to_balmora): the gold read (player->getitemcount gold_001), the
+# guild guide Iniel's Travel row (reference 385404, class Guild Guide, in the guild hall of Wolverine Hall at -70.1
+# 434.5 66.0) clicked in the conversation (dbg autodialogue guided service:travel), the menu's own row to the Guild of
+# Mages of Vivec ridden by its keys (dbg travel ride, the row named by its destination: her travel record DODT 3.5
+# 1391.3 -385.9 in Vivec, Guild of Mages, 10 gold from her own place before the barter, no hours), the fare taken, the
+# fade and the arrival; then the gold read again, lower by the fare (DBG-TRAVEL-SERVICE-75).
+echo ladder guidevivec: Iniel, the guild guide, and her Travel service to the Guild of Mages of Vivec, the gold read before and after
+dbg logtofile $1
+waitfor alive "iniel" timeout 30
+assert map rib0a7ba650e
+player->getitemcount gold_001
+dbg interact ref 385404 walk path
+waitfor line "interact: done" timeout 600
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+assert screen dialogue
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: row 1: " timeout 5
+dbg screenshot travel-menu
+dbg travel ride vivec guild of mages
+waitfor line "travel: ride: done: " timeout 10
+waitfor loaded timeout 300
+waitfor map vqi013 timeout 300
+player->getitemcount gold_001
+dbg screenshot arrived
+dbg time
+assert health > 0

@@ -58,7 +58,8 @@
         "kind": {"enum": ["map", "save", "title", "in-play"], "description": "map: the harness starts on that map, in play (tools/engine_smoke.py --map); save: a save another entry leaves (its saves row), loaded first; title: the title menu, the game from its beginning; in-play: wherever the player stands (a macro called from the console)."},
         "map": {"type": "string", "pattern": "^[a-z0-9_][a-z0-9_-]{0,63}$"},
         "save": {"$ref": "#/$defs/word"},
-        "from": {"type": "string", "pattern": "^[a-z]+(/[A-Za-z0-9_-]+)+$"}
+        "from": {"type": "string", "pattern": "^[a-z]+(/[A-Za-z0-9_-]+)+$"},
+        "file": {"const": true, "description": "save file NAME from ENTRY: the save is the named file saves/files/NAME.aws ENTRY writes (dbg savegame file NAME), loaded by its name (dbg loadgame file NAME); without it, the character's quicksave."}
       }
     },
     "last_pass": {

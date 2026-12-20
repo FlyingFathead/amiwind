@@ -1,0 +1,42 @@
+#% macro 1
+#% what: The start of an entry from the named save zainab_bride_asked in the Zainab Wise Woman's yurt: her counsel read, the bride's clothes and the Teeth carried, the purse read, the axe readied
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rid89c31069c interior base cell "Zainab Camp, Wise Woman's Yurt" local 33.8 151.8 -85.9 ref 192882 object "sonummu zabamat"
+#% expect: map rid89c31069c; journal B3_ZainabBride = 25; item teeth = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the start stage of quests/main/from_zainab_bride_asked_to_falura_presents, from the
+# named save file zainab_bride_asked that quests/main/from_zainab_task_to_zainab_bride_asked leaves in the Wise Woman's
+# yurt beside Sonummu Zabamat (the session loads the file by its name first). It reads what that save holds: the place,
+# her counsel (B3_ZainabBride 25: the slave market in Tel Aruhn), the bride's exquisite shirt, skirt and shoes, the
+# Teeth this rung sells, no bounty. Then a read from the console, never a check: the player's own gold beside the
+# ledger's figure (rung 51's bribes and rung 54's cure, bought only with the Berne blood caught, make the purse differ).
+# The axe readied, the level and the health read and the automatic healing set, as at every start.
+echo ladder start: from the named save zainab_bride_asked in the Wise Woman's yurt
+dbg logtofile r55-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map rid89c31069c
+assert journal B3_ZainabBride = 25
+assert item exquisite_shirt_01 = 1
+assert item exquisite_skirt_01 = 1
+assert item exquisite_shoes_01 = 1
+assert item teeth = 1
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries 834 gold at the rung's start, rung 51's bribes counted as the model's 50 and rung 54's cure as bought
+player->getitemcount gold_001
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+player->gethealth
+dbg autoheal 50 any

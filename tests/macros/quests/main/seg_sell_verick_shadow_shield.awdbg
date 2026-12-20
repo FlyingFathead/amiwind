@@ -1,0 +1,52 @@
+#% macro 1
+#% what: The Shadow Shield sold to the trader Verick Gemain in his Caldera shop on his Barter page, the purse read before and after, its check the floor the rung's next costs need
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-SELL-BY-SCRIPT-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri5d677181e5 interior base cell "Caldera, Verick Gemain: Trader" local 16.2 104.5 27.9 ref 278269 object "verick gemain"
+#% expect: map ri5d677181e5; item shadow_shield = 0; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage shieldsale of quests/main/from_aryon_vote_to_telvanni_kit
+# (rung 62), a sell stage, played (the coordinator's decision of 2026-12-20: the Shadow Shield is carried and never worn,
+# since the run fights with a two-handed axe, and a player short of gold sells it; sold before Folms Mirel's scrolls, at
+# the first armour buyer whose gold covers its offer). What the masters say (Morrowind.esm): the Shadow Shield (ARMO
+# shadow_shield, a shield, value 2400, enchanted shadow_shield_en, its Invisibility cast when used) is the one of
+# Kogoruhn (rung 37); only Sul-Matuul's third trial reads it (INFO 31828326972765523739, A2_6_Incarnate 10, behind his
+# answer at 50, which every Telvanni rung meets), and no script of the three masters names it (the reading of
+# 2026-12-20). Its Invisibility, cast by rungs 51 and 52 (seg_cast_shadow_shield), is not available after rung 62: a
+# later rung that needs Invisibility buys a potion or a scroll. Verick Gemain (reference 278269, Caldera, Verick Gemain:
+# Trader, a Breton Trader Service of no faction, Barter flags with armour) holds 1100 gold, the nearest armour buyer to
+# the Guild of Mages whose gold covers his offer: Irgola the pawnbroker, nearer, holds 500, and the page refuses an offer
+# the merchant cannot pay (sBarterDialog2). The purse is read from the console before the conversation and after the
+# sale beside the gold ledger's words, and the check after it is the floor the rung's costs after it need, up to its
+# end: Folms Mirel's scrolls, the three Levitations and the three guides' rides (tests/test_quest_ladder.py
+# GOLD_FLOORS, gold_floor). dbg barter sell chooses the Barter row, the Buy page's Sell row and the thing's row with the
+# window's own keys, and the page's trade pays its offer (DBG-BARTER-SELL-BY-SCRIPT-75); Goodbye closes the window.
+echo ladder shieldsale: the Shadow Shield sold on Verick Gemain's Barter page, reference 278269
+dbg logtofile r62-shieldsale
+waitfor alive "verick gemain" timeout 30
+assert map ri5d677181e5
+assert item shadow_shield = 1
+dbg ready none
+player->getitemcount gold_001
+dbg interact ref 278269 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot shieldsale-talk
+dbg barter status
+dbg barter sell shadow_shield 1
+waitfor line "barter: sell: done: 1 shadow_shield " timeout 30
+echo the gold ledger carries the purse after Iniel's ride and the Shadow Shield's sale, and Folms Mirel's scrolls, the three Levitations and the three rides after it take 1109
+player->getitemcount gold_001
+waitfor item gold_001 >= 1109 timeout 10
+dbg screenshot shieldsale-sold
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert item shadow_shield = 0
+assert health > 0

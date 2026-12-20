@@ -24,6 +24,10 @@
 # speaker's Service Refusal, INFO entry N" (the harness waits for it). A taunt can also make him attack (his Fight with
 # the distance and disposition terms reaching 100): the window then closes during the taunts, the "ask" step logs it,
 # and the refusal is not reached; that run says nothing about the refusal and is run again.
+# THE APPROACH (DISPOSITION-MAGIC-IN-PLAY-75, the v0.0.75-dev7 trade_r1 run): the straight walk ("dbg interact ref
+# 270748 walk") stopped 423 units short of her against the strider's platform (Seyda Neen, exterior cell -2,-9, local
+# 319 171 51, facing NE 060, tilt 0) and the run failed there; the walk by the path grid ("walk path") goes round it as
+# mechanics/travel/striders_own_rows does (16 grid points, no teleport), so the run reaches the taunts.
 cmd dbg aw hors 0
 wait 5
 until loaded 180
@@ -32,7 +36,7 @@ cmd dbg hud on
 cmd dbg events on dialogue
 wait 2
 mark
-cmd dbg interact ref 270748 walk
+cmd dbg interact ref 270748 walk path
 saw 180 interact: done: dialogue opened
 cmd dbg pos
 cmd "darvame hleran"->getdisposition
@@ -51,3 +55,10 @@ mark
 cmd dbg autodialogue guided service:travel
 saw 120 refused by the speaker's Service Refusal
 shot strider-refused
+# the conversation left by its Goodbye, so the run ends in play (its expect row): the v0.0.75-dev7 dispmagic_r1 run
+# reached the refusal (her disposition 50 -> 10 after twelve taunts, one of them a success; "refused by the speaker's
+# Service Refusal, INFO entry 23479") and then ended in the conversation, which the harness judges outside play
+mark
+cmd dbg autodialogue guided goodbye
+saw 60 Autodialogue: done: OK
+waitfor screen 20 game

@@ -1,0 +1,35 @@
+#% macro 1
+#% what: Ashu-Ahhe's bonemold greaves and Gah-Julan pauldrons put on with the inventory window's own keys, the axe readied again; the rest of the war leaders' gear carried unworn
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-WINDOW-KEYS-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rie8ae506883 interior base cell "Erabenimsun Camp, Ashu-Ahhe's Yurt" local 31.1 156.1 -64.4 ref 130717 object ashu-ahhe
+#% expect: item bonemold_greaves >= 1; health > 0
+#% budget: 120
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 58, before the Ashkhan's yurt (the coordinator's decisions of 2026-12-20: the
+# bonemold medium pieces the Barbarian uses worn; what rung 60 sells at Molag Mar stays unworn, since the Sell page
+# lists no thing of which a copy is worn: the Mountain Spirit, the gauntlets, both pairs of bonemold boots, the shields).
+# dbg inventory equip opens the inventory window with its own key and puts the thing on with the window's equip key
+# (engine/aga/src/aw_winkeys_rules.c); the axe stays the weapon in hand (readied again after). The pieces (Morrowind.esm,
+# medium armour): bonemold_greaves armour 15, bonemold_gah-julan_pauldron_l and _r armour 17.
+echo ladder gear: Ashu-Ahhe's bonemold greaves and Gah-Julan pauldrons put on with the inventory window's own keys
+dbg logtofile r58-gear
+assert item bonemold_greaves >= 1
+assert item bonemold_gah-julan_pauldron_l >= 1
+assert item bonemold_gah-julan_pauldron_r >= 1
+dbg inventory equip bonemold_greaves
+waitfor line "inventory: equip: done: 1 bonemold_greaves " timeout 10
+dbg inventory equip bonemold_gah-julan_pauldron_l
+waitfor line "inventory: equip: done: 1 bonemold_gah-julan_pauldron_l " timeout 10
+dbg inventory equip bonemold_gah-julan_pauldron_r
+waitfor line "inventory: equip: done: 1 bonemold_gah-julan_pauldron_r " timeout 10
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg screenshot gear-worn
+assert health > 0

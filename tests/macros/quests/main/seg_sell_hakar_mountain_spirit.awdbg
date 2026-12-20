@@ -1,0 +1,49 @@
+#% macro 1
+#% what: Ashu-Ahhe's Mountain Spirit sold to the smith Hakar the Candle in Molag Mar's Redoran Stronghold on his Barter page, the purse read before and after, its check the floor the rung's next costs need
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-SELL-BY-SCRIPT-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri0eabfb9ab6 interior base cell "Molag Mar, Redoran Stronghold" local 922.4 1018.3 3807.9 ref 248395 object "hakar the candle"
+#% expect: map ri0eabfb9ab6; item "mountain spirit" = 0; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage cuirass of quests/main/from_erabenimsun_nerevarine_to_dratha_vote
+# (rung 60), a sell stage, played (the coordinator's decisions of 2026-12-20: the war lovers' loot no later rung keeps
+# is sold before the first boat, split over the traders by their gold). What the masters say (Morrowind.esm): the
+# Mountain Spirit (ARMO "mountain spirit", a cuirass, value 3600, enchanted protector_en) is Ashu-Ahhe's, and no INFO
+# condition or result and no script of the three masters names it (the reading of 2026-12-20). Hakar the Candle
+# (reference 248395, Molag Mar, Redoran Stronghold, a Nord Smith of no faction, Barter flags for weapons, armour and
+# repair items: an enchanted cuirass is armour, engine/aga/src/aw_dialwin.c trades) holds 1300 gold. He is the one trader
+# on the way whose gold covers its offer: Vasesius Viciulus (1000 gold) and Saetring (1200) in Molag Mar and Galen Berer
+# (900) in Tel Branora would offer more than they hold, and the page refuses an offer the merchant cannot pay
+# (sBarterDialog2). The purse is read from the console before the conversation and after the sale beside the gold
+# ledger's words, and the check after it is the floor the rung's costs after it need, up to its end: the three boats,
+# Daynali Dren's two Rising Force Potions and Dratha's bribes (the coordinator, 2026-12-20: the game's rolls decide the
+# bribes, so a check fails only where the purse cannot pay what the rung buys next; tests/test_quest_ladder.py
+# GOLD_FLOORS, gold_floor). dbg barter sell chooses the Barter row, the Buy page's Sell row and the thing's row with the
+# window's own keys, and the page's trade pays its offer (DBG-BARTER-SELL-BY-SCRIPT-75); Goodbye closes the window.
+echo ladder cuirass: the Mountain Spirit sold on Hakar the Candle's Barter page, reference 248395
+dbg logtofile r60-cuirass
+waitfor alive "hakar the candle" timeout 30
+assert map ri0eabfb9ab6
+dbg ready none
+player->getitemcount gold_001
+dbg interact ref 248395 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot cuirass-talk
+dbg barter status
+dbg barter sell "mountain spirit" 1
+waitfor line "barter: sell: done: 1 mountain spirit " timeout 30
+echo the gold ledger carries rung 59's purse and the thirteen things sold in Molag Mar, and the boats, the potions and Dratha's bribes, the rung's next costs, take 623
+player->getitemcount gold_001
+waitfor item gold_001 >= 623 timeout 10
+dbg screenshot cuirass-sold
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

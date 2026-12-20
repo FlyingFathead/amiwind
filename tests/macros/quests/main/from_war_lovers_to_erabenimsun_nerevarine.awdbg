@@ -1,0 +1,61 @@
+#% macro 1
+#% what: From the named save war_lovers_dead: Manirai told, Han-Ammu bribed to disposition 90 and given the tokens, made ashkhan and the Nerevarine named, the Seizing of the Erabenimsun given
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file war_lovers_dead from quests/main/from_erabenimsun_task_to_war_lovers_dead
+#% place: map ri82372b4643 interior base cell "Erabenimsun Camp, Ashkhan's Yurt" local -0.7 113.1 -38.9 ref 130719 object in_ashl_door_02
+#% place: map vf2099 exterior base cell "13,-1" region "Molag Mar Region" local -104.1 24.0 168.2 global 110175.5 -3999.9 672.9 ref 123910 object ex_ashl_door_01
+#% place: map rifc8a9ce4a6 interior base cell "Erabenimsun Camp, Wise Woman's Yurt" local -26.2 105.6 -81.9 ref 130640 object manirai
+#% place: map rifc8a9ce4a6 interior base cell "Erabenimsun Camp, Wise Woman's Yurt" local 4.0 112.0 -40.0 ref 130584 object in_ashl_door_01
+#% place: map vf2099 exterior base cell "13,-1" region "Molag Mar Region" local -272.5 407.4 159.3 global 109501.9 -2466.4 637.2 ref 123908 object ex_ashl_door_02
+#% place: map ri17b3b4b439 interior base cell "Erabenimsun Camp, Han-Ammu's Yurt" local -26.2 149.1 -63.1 ref 130822 object han-ammu
+#% place: map ri17b3b4b439 interior base cell "Erabenimsun Camp, Han-Ammu's Yurt" local 6.5 117.7 -35.7 ref 130786 object in_ashl_door_02
+#% expect: map rifc8a9ce4a6; journal B4_KillWarLovers = 55; journal B4_WarAxe = 5; item seizing = 1; item war_axe_airan_ammu = 1; item robe_of_erur_dan = 0; item heart_of_fire = 0; bounty = 0; health > 0
+#% budget: 6000
+#% last-pass: unrecorded
+#% saves: erabenimsun_nerevarine
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 59 (Morrowind.esm, the Erabenimsun Nerevarine, B4_KillWarLovers 5 to 55; the
+# coordinator's decisions of 2026-12-20: Manirai told first, Han-Ammu bribed to 90 with the weapon put away, then the
+# tokens in the order his dialogue takes them, the naming, the Seizing, the save; the gold in and out reported per
+# stage). The entry's name leaves out the start save's "_dead" to stay within the executor's 57 characters
+# (tools/macro_library.py NAME_MAX); the saves are war_lovers_dead and erabenimsun_nerevarine. The stages: start
+# (seg_from_war_lovers_dead: the save's place in the Ashkhan's yurt, B4_KillWarLovers 5, the four read dead, the three
+# tokens carried, the purse, the load and the Strength read, the axe readied, the automatic healing set); maniroad (the
+# Ashkhan's yurt's door out, 130719, used; Manirai's yurt's door, 123910, reached on foot and used); manirai
+# (seg_manirai_war_lovers_dead: her "Nerevarine prophecies", B4_KillWarLovers 10); hanroad (Manirai's door out,
+# 130584; Han-Ammu's yurt's door, 123908); hanammu (seg_han_ammu_persuaded: the weapon put away, Bribe 10 on the
+# Persuasion window until his disposition reads 90, his "Nerevarine prophecies"; seg_han_ammu_ashkhan, in the same
+# conversation: the robe given, the amulet given, the axe shown and kept, B4_KillWarLovers 43, then "name you
+# Nerevarine", 50 and one reputation); backroad (Han-Ammu's door out, 130786;
+# Manirai's door, 123910); seizing (seg_manirai_seizing: "Seizing of the Erabenimsun", 55, the token given);
+# nerevarinekept (seg_kept_erabenimsun_nerevarine: the journals, the Seizing and what rung 60 sells counted unworn, the
+# load held to Strength x 5, the purse, the named save erabenimsun_nerevarine in Manirai's yurt, which rung 60's
+# session loads by its name). THE GOLD: 160 in (rung 58 moved none); Han-Ammu's bribes the only gold out, 10 for each
+# success. From his derived disposition 49 (44 with a weapon drawn, so it is put away), Bribe 10 alone reaches 90 with
+# the 160 in 89.1 % of the persuasion formula's runs (a median of 70 gold and 12 tries; p90 130 gold and 26 tries; 160
+# at most), the model's run paying 70 and leaving 90. A RUN WHOSE PURSE EMPTIES FIRST FAILS BY NAME at that stage
+# ("purse empty at disposition N after K bribes"), about one run in nine: no hidden retry, no gold given; the ladder
+# plays the rung again from the save war_lovers_dead, as a player reloads. NOT CHECKED in play: the bribes' rolls, the
+# reputation read's form, the load at the save.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_war_lovers_dead
+call quests/main/seg_walked_door_leg maniroad 1 2 130719 vf2099 "the Ashkhan's yurt's door out to the camp, reference 130719" r59-maniroad-leg1
+call quests/main/seg_walked_door_leg maniroad 2 2 123910 rifc8a9ce4a6 "across the camp to Manirai's yurt's door, reference 123910" r59-maniroad-leg2
+call quests/main/seg_manirai_war_lovers_dead
+call quests/main/seg_walked_door_leg hanroad 1 2 130584 vf2099 "Manirai's yurt's door out to the camp, reference 130584" r59-hanroad-leg1
+call quests/main/seg_walked_door_leg hanroad 2 2 123908 ri17b3b4b439 "across the camp to Han-Ammu's yurt's door, reference 123908" r59-hanroad-leg2
+call quests/main/seg_han_ammu_persuaded
+call quests/main/seg_han_ammu_ashkhan
+call quests/main/seg_walked_door_leg backroad 1 2 130786 vf2099 "Han-Ammu's yurt's door out to the camp, reference 130786" r59-backroad-leg1
+call quests/main/seg_walked_door_leg backroad 2 2 123910 rifc8a9ce4a6 "across the camp to Manirai's yurt's door, reference 123910" r59-backroad-leg2
+call quests/main/seg_manirai_seizing
+call quests/main/seg_kept_erabenimsun_nerevarine
+call quests/main/seg_end

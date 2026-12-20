@@ -1,0 +1,84 @@
+#% macro 1
+#% what: From the named save zainab_bride_asked: back to Vos, the boat to Tel Aruhn, up through its Underground, Savile Imayn asked, the Teeth sold, the musk bought, Falura bought and given her presents
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file zainab_bride_asked from quests/main/from_zainab_task_to_zainab_bride_asked
+#% place: map rid89c31069c interior base cell "Zainab Camp, Wise Woman's Yurt" local -5.0 145.4 -47.4 ref 131428 object in_ashl_door_01
+#% place: map vf1854 exterior base cell "10,12" region "Grazelands Region" local -417.0 -593.8 227.9 global 84347.8 100024.7 911.8 ref 105992 object flora_wickwheat_04
+#% place: map vf1982 exterior base cell "11,14" region "Grazelands Region" local -527.2 -419.0 444.3 global 92099.4 117108.1 1777.1 ref 384449 object active_sign_Vos_01
+#% place: map vf2052 exterior base cell "12,13" region "Azura's Coast Region" local -407.3 899.5 34.2 global 100770.7 114190.0 136.9 ref 262176 object "sedyni veran"
+#% place: map vf2251 exterior base cell "15,5" region "Azura's Coast Region" local -918.0 -973.0 45.1 global 123303.9 41163.9 180.4 object "the voyage's arrival at Tel Aruhn"
+#% place: map vf2251 exterior base cell "15,5" region "Azura's Coast Region" local -954.6 81.7 236.1 global 123157.5 45382.7 944.5 ref 162634 object ex_t_door_stone_large
+#% place: map ric013e2b9c4 interior base cell "Tel Aruhn, Underground" local 279.0 -840.0 35.0 ref 176994 object in_t_l_door_01
+#% place: map vf2251 exterior base cell "15,5" region "Azura's Coast Region" local -753.0 760.2 185.7 global 123964.1 48096.7 742.9 ref 175647 object "savile imayn"
+#% place: map vf2251 exterior base cell "15,5" region "Azura's Coast Region" local -491.9 267.5 430.8 global 125008.3 46126.0 1723.1 ref 162631 object ex_t_door_02
+#% place: map ria85b7afa0d interior base cell "Tel Aruhn, Maren Uvaren: Enchanter" local -0.9 7.6 33.9 ref 176759 object "maren uvaren"
+#% place: map ria85b7afa0d interior base cell "Tel Aruhn, Maren Uvaren: Enchanter" local 86.0 0.0 32.0 ref 176762 object in_t_housepod_door_exit
+#% place: map vf2251 exterior base cell "15,5" region "Azura's Coast Region" local -188.3 700.3 260.6 global 126222.8 47857.2 1042.4 ref 162565 object ex_t_door_02
+#% place: map rid5517fabec interior base cell "Tel Aruhn, Bildren Areleth: Apothecary" local -25.2 -41.4 33.3 ref 176700 object "bildren areleth"
+#% place: map rid5517fabec interior base cell "Tel Aruhn, Bildren Areleth: Apothecary" local 86.0 0.0 32.0 ref 176713 object in_t_housepod_door_exit
+#% place: map vf2251 exterior base cell "15,5" region "Azura's Coast Region" local -685.4 750.1 259.4 global 124234.4 48056.6 1037.7 ref 404059 object ex_t_door_slavepod_01
+#% place: map vf2251 exterior base cell "15,5" region "Azura's Coast Region" local -688.2 742.1 207.0 global 124223.2 48024.4 827.9 ref 192881 object "falura llervu"
+#% expect: map vf2251; journal B3_ZainabBride = 45; item teeth = 0; item key_savilecagekey = 1; bounty = 0; health > 0
+#% budget: 7200
+#% last-pass: unrecorded
+#% saves: falura_presents
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 55 (Morrowind.esm, the Zainab Nerevarine, B3_ZainabBride; the coordinator's
+# decisions of 2026-12-20: the Teeth sold to Maren Uvaren by Max Sale, the musk from Bildren Areleth, Falura Llervu
+# bought for 1200, every gold check a floor with the ledger's figure echoed beside the console's purse). The stages:
+# start (seg_from_zainab_bride_asked: the save's place, counsel, clothes and Teeth read, the purse read from the
+# console, the axe readied, the automatic healing set); dock (four legs, never a teleport: out of the Wise Woman's yurt,
+# 131428; the run back the way rung 53 came, by the wickwheat 105992 and Vos' signpost 384449, to the shipmaster Sedyni
+# Veran, 262176); boataruhn (seg_boat_sedyni_to_tel_aruhn: her Travel row to Tel Aruhn, 19 gold before the barter, 4
+# hours, map vf2251); under (two legs: the dock's path grid, PGRD "Tel Aruhn" part one, 23 points up to 736, is not
+# joined to the village's, 60 points from 622, and the land straight up between them climbs at up to 61 degrees, so the
+# way up is the village's own Underground: its stone door above the dock's path, 162634, used, then its path grid,
+# joined from the south door's arrival to the north door, 176994, used, which sets the player down beside the slave
+# market, map vf2251 local -806.3 781.4 247.7); clothes and coached (seg_savile_special: Savile Imayn's "something
+# special", named in her greeting, at 25: 30, the clothes asked; again with the exquisite shirt, skirt and shoes
+# carried: 35, the Telvanni Bug Musk asked); maren (one leg up the village's grid, part two, to Maren Uvaren's door,
+# 162631, used); teeth (seg_sell_maren_teeth: the Teeth, value 2400, sold by Max Sale at her 750 gold: dbg barter sell
+# teeth 1 max, worker barterui75's word, not on this base until the coordinator merges it); bildren (two legs: her door
+# out, 176762, and across the village to Bildren Areleth's door, 162565, used); musk (seg_buy_bildren_musk: the musk,
+# value 100, on her Barter page); savile (one leg: her door out, 176713, which sets the player down on the grid's part
+# two above the market); bought (seg_savile_bought: "something special" with the musk and 1200 carried, the first row,
+# "I'll buy her for 1200 drakes.": the key, the topic "Falura Llervu", the 1200 paid, 40); cage (one leg,
+# seg_key_door_leg: the slave pod's hinged door, 404059, lock 60, opened by the use key with the key carried, "Savile's
+# Slavepod Key used to open lock"); presents (seg_falura_presents: her topic "Falura Llervu", its Continue, then "some
+# presents": the shirt, skirt, shoes and musk given, 45); faluragift (seg_kept_falura_presents: the journals and tokens
+# over the named save falura_presents, which rung 56's session loads by its name). NOT CHECKED in play: the run back of
+# about 17000 units, the walk from the dock's path's end (grid point 72, 122913 45272 736) up to the stone door at 944
+# (268 units, the master's stair, its collision unread), the Underground's crossing past the slaves and the two
+# warriors of the pens (Fight 30), Max Sale on this base, the pod door's reach (its model 300 wide and 322 tall about
+# its origin at 1037.7; the ground below at about 710) and Falura's (she stands at 827.9 behind it, 34 units from its
+# hinge). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_zainab_bride_asked
+call quests/main/seg_walked_door_leg dock 1 4 131428 vf1738 "the Wise Woman's yurt's door out to the camp, reference 131428" r55-dock-leg1
+call quests/main/seg_logged_run_leg dock 2 4 105992 "north-east over the map borders to the wickwheat in the Grazelands, reference 105992, cell 10,12" r55-dock-leg2
+call quests/main/seg_logged_run_leg dock 3 4 384449 "on over the map borders to Vos' signpost on the road, reference 384449, cell 11,14" r55-dock-leg3
+call quests/main/seg_logged_run_leg dock 4 4 262176 "down through Vos to its dock and the shipmaster Sedyni Veran, reference 262176, cell 12,13" r55-dock-leg4
+call quests/main/seg_boat_sedyni_to_tel_aruhn r55-boataruhn
+call quests/main/seg_walked_door_leg under 1 2 162634 ric013e2b9c4 "from Tel Aruhn's dock up its path to the Underground's stone door, used, reference 162634" r55-under-leg1
+call quests/main/seg_walked_door_leg under 2 2 176994 vf2251 "through the Underground past the slave pens to its north door, used, reference 176994" r55-under-leg2
+call quests/main/seg_savile_special clothes 25 30 r55-clothes
+call quests/main/seg_savile_special coached 30 35 r55-coached
+call quests/main/seg_walked_door_leg maren 1 1 162631 ria85b7afa0d "up through the village to Maren Uvaren's door, used, reference 162631" r55-maren-leg1
+call quests/main/seg_sell_maren_teeth
+call quests/main/seg_walked_door_leg bildren 1 2 176762 vf2251 "Maren Uvaren's door out to the village, reference 176762" r55-bildren-leg1
+call quests/main/seg_walked_door_leg bildren 2 2 162565 rid5517fabec "down across the village to Bildren Areleth's door, used, reference 162565" r55-bildren-leg2
+call quests/main/seg_buy_bildren_musk
+call quests/main/seg_walked_door_leg savile 1 1 176713 vf2251 "Bildren Areleth's door out to the village, reference 176713" r55-savile-leg1
+call quests/main/seg_savile_bought
+call quests/main/seg_key_door_leg cage 1 1 404059 key_savilecagekey "the slave pod's door beside Savile Imayn, opened with her key, reference 404059" r55-cage-leg1
+call quests/main/seg_falura_presents
+call quests/main/seg_kept_falura_presents
+call quests/main/seg_end

@@ -1,0 +1,64 @@
+#% macro 1
+#% what: From the named save sinnammu_asked: a run to Vos, boats to Tel Mora and back, spare potions and weepings sold to Daynali Dren and her Invisibility potion bought, the margin for Ald Daedroth
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file sinnammu_asked from quests/main/from_urshilaku_nerevarine_to_sinnammu_asked
+#% place: map rife80fd9764 interior base cell "Ahemmusa Camp, Wise Woman's Yurt" local -5.1 145.7 -47.3 ref 130977 object in_ashl_door_01
+#% place: map vf1982 exterior base cell "11,14" region "Grazelands Region" local -527.2 -419.0 444.3 global 92099.4 117108.1 1777.1 ref 384449 object active_sign_Vos_01
+#% place: map vf2052 exterior base cell "12,13" region "Azura's Coast Region" local -407.3 899.5 34.2 global 100770.7 114190.0 136.9 ref 262176 object "sedyni veran"
+#% place: map vf2141 exterior base cell "13,14" region "Azura's Coast Region" local -575.1 169.6 185.0 global 108291.7 119462.2 740.1 ref 162885 object ex_t_door_01
+#% place: map ri6a1acf7353 interior base cell "Tel Mora, Lower Tower" local 37.0 6.7 33.9 ref 361697 object "daynali dren"
+#% place: map ri6a1acf7353 interior base cell "Tel Mora, Lower Tower" local -104.6 -5.3 19.5 ref 361825 object in_t_l_door_01
+#% place: map vf2141 exterior base cell "13,14" region "Azura's Coast Region" local -880.6 -410.4 47.9 global 107069.7 117142.4 191.7 ref 408177 object "tonas telvani"
+#% expect: map vf2052; journal B2_AhemmusaSafe = 5; item p_invisibility_s >= 1; item gold_001 >= 155; bounty = 0; health > 0
+#% budget: 7200
+#% last-pass: unrecorded
+#% saves: potion_bought
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's rung 50 (Morrowind.esm): the margin for Ald Daedroth bought,
+# between Sinnammu Mirpal's price (B2_AhemmusaSafe 5) and the shrine. It starts from the named save file sinnammu_asked
+# that quests/main/from_urshilaku_nerevarine_to_sinnammu_asked leaves beside Sinnammu Mirpal in the Wise Woman's yurt
+# (the session loads it by its name first: tests/macros/README.md, "Running one"). The coordinator's decisions of
+# 2026-12-19: Hlireni, the witch whose plea calls off the shrine's worshippers, is talked to first; the Shadow Shield's
+# Invisibility (four uses on its charge) takes the player past the shrine's foes to her, and a Standard Potion of
+# Invisibility is the main margin for a use its charge does not cover; the purse is kept at the bribes' odds for her by
+# a sale of loot the ladder already carries, at a trader on the way. Tel Mora's alchemist Daynali Dren is that trader:
+# she buys potions and ingredients, holds 3999 gold and keeps a Standard Potion of Invisibility in her chest, and Tel
+# Mora is a boat ride across the strait from Vos, the town nearest the camp. The stages: start
+# (seg_from_sinnammu_asked); dock (three legs: the yurt's door out to the camp, then a run south over the map borders to
+# Vos' signpost on the road, reference 384449 in cell 11,14, the way rung 49 came, and down through Vos to its dock and
+# the shipmaster Sedyni Veran, reference 262176 in cell 12,13; the straight way from the camp crosses the bay, the
+# signpost's keeps to the land); boatmora (seg_boat_sedyni_to_tel_mora); tower (one leg: on foot from Tel Mora's dock up
+# to the Lower Tower's door, used, reference 162885); sale (seg_sell_daynali_spares: the four Standard Restore Agility
+# of rung 15 and the Corprus weepings of rung 23, which no later rung and no quest of the masters reads, sold);
+# potionbuy (seg_buy_daynali_invisibility: the potion bought from her chest in a second conversation); towerout (two
+# legs: the Lower Tower's door out, reference 361825, and a run back down to the dock and the shipmaster Tonas Telvani,
+# reference 408177); boatvos (seg_boat_tonas_to_vos, rung 49's boat); potionkept (seg_kept_potion_bought: the journals
+# and the tokens over the named save file potion_bought, dbg savegame file and dbg loadgame file, which rung 51's
+# session loads by its name). The gold: the two fares (1 gold each before the barter) and the potion are paid from the
+# sale, and the rung leaves Vos with more gold than it came with (tests/test_quest_ladder.py PotionTests, the ledger's
+# own figures). NOT CHECKED in play: the run from the camp south to Vos' signpost and dock (rung 49 ran it the other
+# way), the walk up Tel Mora from its dock to the Lower Tower's door and back, the boats' arrival maps (vf2141 and
+# vf2052: the frames the build's world manifest gives those cells), and the potion on her page out of her chest
+# (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_sinnammu_asked
+call quests/main/seg_walked_door_leg dock 1 3 130977 vf1990 "the Wise Woman's yurt's door out to the camp, reference 130977" r50-dock-leg1
+call quests/main/seg_logged_run_leg dock 2 3 384449 "south from the camp over the map borders to Vos' signpost on the road, reference 384449, cell 11,14" r50-dock-leg2
+call quests/main/seg_logged_run_leg dock 3 3 262176 "down through Vos to its dock and the shipmaster Sedyni Veran, reference 262176, cell 12,13" r50-dock-leg3
+call quests/main/seg_boat_sedyni_to_tel_mora r50-boatmora
+call quests/main/seg_walked_door_leg tower 1 1 162885 ri6a1acf7353 "from the dock up through Tel Mora to the Lower Tower's door, used, reference 162885" r50-tower-leg1
+call quests/main/seg_sell_daynali_spares
+call quests/main/seg_buy_daynali_invisibility
+call quests/main/seg_walked_door_leg towerout 1 2 361825 vf2141 "the Lower Tower's door out to Tel Mora, reference 361825" r50-towerout-leg1
+call quests/main/seg_logged_run_leg towerout 2 2 408177 "back down through Tel Mora to the dock and the shipmaster Tonas Telvani, reference 408177" r50-towerout-leg2
+call quests/main/seg_boat_tonas_to_vos r50-boatvos
+call quests/main/seg_kept_potion_bought
+call quests/main/seg_end

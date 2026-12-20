@@ -452,6 +452,7 @@ int AW_AmbientTravelRecordLine(char *out,int size,const aw_ambient_travel_record
 #include "aw_crime.h"
 #include "aw_actorstate.h"
 #include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
+#include "aw_rest.h"          /* REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75: the rest's enemies rule (AW_RestEnemyNear) */
 #include "aw_inventory.h"   /* AW_ActivateDistance, AW_PlacedDoors (WANDER-DOOR-RULE-66) */
 #include "aw_hinged_door.h" /* AW_HingedDoorShut (WANDER-DOOR-RULE-66) */
 int AW_AreaPlaceKeys(unsigned long *keys,int max,unsigned long *generation);   /* aw_inventory.c */
@@ -1177,6 +1178,85 @@ static void aggro(slot_t *s) {
     got=AW_CombatAggro(s->e,&sheet,NULL,disposition,NULL,NULL);
     if(got>0){st.aggro_engaged++;if(s->state==S_WALK)stop_walk(s);}
     else if(got<0 && !AW_CombatAiLoaded())s->fight=-1;
+}
+
+/* ---- REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75 (aw_ambient.h AW_AmbientEnemiesNearby; the rule is aw_rest.h
+ * AW_RestEnemyNear, OpenMW 0.53 actors.cpp getEnemiesNearby and combat.cpp isAggressive): the slots' actors read as the
+ * rest or wait window opens or a bed is used. Before v0.0.75 only a fight with the player refused (aw_combat.c
+ * AW_PlayerInCombat, WAIT-DURING-COMBAT-36, kept as it is beside this): an aggressive actor that had not engaged yet (no
+ * line of sight, too far for its engage check's rating, the player invisible) let him rest. Per actor: the distance
+ * between the origins in game units (as GetDistance and the engage check read it), its Fight now (the live record's, a
+ * script's SetFight in it, with its Frenzy and Calm), a person's disposition toward the player (its kept facts, the
+ * crime's change in it: getDerivedDisposition) or 50, the aggro distance (the plane one for a flier or one swimming that
+ * can swim), the werewolf's add for a person. The record is read only for an actor whose Fight can reach 100 at all
+ * (its kind's flags: a pure water creature, a flier, a swimmer); nothing per frame. ---- */
+extern int (*aw_combat_ai_effects)(struct edict_s *e,int mod[2]);   /* aw_combat.c (a hook kept out of aw_combat.h) */
+/* S follows the player P (number PN) with an AiFollow, or follows one who does (actors.cpp getActorsFollowing: the
+ * packages that follow the target through doors, AiFollow only; an escort is not one) */
+static int follows_player(const slot_t *s,int pn) {
+    int depth,n;
+    for(depth=0;depth<4 && s;depth++){
+        if(s->travel!=3 && s->travel!=4)return 0;
+        if(s->follow_num==pn)return 1;
+        n=s->follow_num;
+        s=n>0 && n<MAX_EDICTS && slot_of[n] && slots[slot_of[n]-1].e?&slots[slot_of[n]-1]:NULL;
+    }
+    return 0;
+}
+static int rest_actor(slot_t *s,edict_t *p,aw_rest_actor_t *a) {
+    edict_t *e=s->e;vec3_t d,q;float dist,aggro_d;int npc=!(s->flags&AW_AMBIENT_CREATURE),fight,now,mod[2],fx=0,were,
+    disposition=50,row,flier,swimmer;aw_actor_base_t b;
+    memset(a,0,sizeof(*a));a->rating=-1;
+    VectorSubtract(e->v.origin,p->v.origin,d);
+    dist=(float)Length(d)/AW_MOVE_UNIT_SCALE;a->distance=dist;
+    if(dist>AW_REST_ENEMY_RANGE)return 0;
+    a->dead=(unsigned char)AW_ActorIsDead(e);      /* the one reading (aw_actorhealth.c): a fight's body included */
+    if(a->dead || !AW_CombatAiLoaded())return 0;
+    a->follower=(unsigned char)follows_player(s,NUM_FOR_EDICT(p));
+    if(!s->fight)aggro_facts(s);                   /* not read yet (the engage check switched off): read now */
+    if(s->fight<0)return 0;                        /* no sheet: never aggressive */
+    fight=s->fight;
+    if(aw_ambient_fight_now && (now=aw_ambient_fight_now(e))>=0)fight=now;
+    if(aw_combat_ai_effects && (fx=aw_combat_ai_effects(e,mod))!=0)fight=AW_CombatAiSetting(fight,mod[0],1);
+    were=npc?AW_CombatWerewolfFightAdd(1):0;
+    /* its best rating (at distance 0, disposition 0) under 100: never aggressive here, nothing more read */
+    if(fight+aw_combat_ai.iFightDistanceBase+(npc?50.0f*aw_combat_ai.fFightDispMult:0)+were<100){
+        a->rating=AW_CombatFightRating(&aw_combat_ai,fight,npc?0:50,0)+were;return 0;}
+    a->passive=(unsigned char)((fx&AW_AI_FX_CALM) || AW_ActorStationary(e));
+    flier=(s->flags&AW_AMBIENT_FLYER)!=0;swimmer=npc;
+    if(AW_ActorStateReady() && (row=AW_ActorFind(source_id(e)))!=AW_ACTOR_NONE && row>=0 && AW_ActorBase(row,&b) && b.kind==1){
+        a->pure_water=(unsigned char)((b.flags&AWR_SWIMS) && !(b.flags&(AWR_WALKS|AWR_FLIES|AWR_BIPEDAL)));
+        flier=(b.flags&AWR_FLIES)!=0;swimmer=(b.flags&(AWR_SWIMS|AWR_BIPEDAL))!=0;
+    }
+    VectorCopy(e->v.origin,q);q[2]+=e->v.mins[2]+.9f*(e->v.maxs[2]-e->v.mins[2]);   /* isSwimming: fSwimHeightScale */
+    aggro_d=flier || (swimmer && AW_AmbientInWater(q))?(float)sqrt(d[0]*d[0]+d[1]*d[1])/AW_MOVE_UNIT_SCALE:dist;
+    if(npc){
+        if(!s->disp.ready)AW_DialNpcPrepare(e,&s->disp);
+        disposition=AW_DialNpcDisposition(e,&s->disp)+AW_CrimeDispositionOf((unsigned long)s->ref);
+    }
+    a->rating=AW_CombatFightRating(&aw_combat_ai,fight,disposition,aggro_d)+were;
+    return 1;
+}
+int AW_AmbientEnemiesNearby(edict_t *p,char *first,int size) {
+    int i,n=0;float best=1e30f;aw_rest_actor_t a;
+    if(first && size>0)first[0]=0;
+    if(!p || slots_world!=sv.worldmodel)return 0;
+    for(i=0;i<SLOTS;i++){
+        slot_t *s=&slots[i];
+        if(!s->e || s->e->free || s->ref!=field(s->e,"aw_ref",0) || s->e==p)continue;
+        /* out of the world: a script's Disable, a story's hiding (OpenMW: not in the scene, not an actor in range) */
+        if((s->ref>=1 && s->ref<=16777215.0f && AW_ObjectDisabled((unsigned int)s->ref)) || field(s->e,"aw_story_hidden",0))continue;
+        rest_actor(s,p,&a);
+        if(!AW_RestEnemyNear(&a))continue;
+        n++;
+        if(first && size>0 && a.distance<best){
+            best=a.distance;
+            snprintf(first,(size_t)size,"%s (reference %lu, Fight term %d at %.0f units)",
+                     s->e->v.netname?pr_strings+s->e->v.netname:source_id(s->e),(unsigned long)s->ref,a.rating,
+                     (double)a.distance);
+        }
+    }
+    return n;
 }
 
 /* ---- GUARD-STUCK-FACING-WALL-70: where a Wander walk starts (rules from OpenMW 0.51 aiwander.cpp

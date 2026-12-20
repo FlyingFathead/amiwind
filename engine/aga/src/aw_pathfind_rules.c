@@ -362,6 +362,32 @@ int AW_RouteStallNext(int being,int waits,int rounds){
 }
 /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75 (aw_pathfind.h) */
 int AW_RouteDetourBlocked(int detour,int nearest_before,int nearest_now){return detour && nearest_before && !nearest_now;}
+static int skipped(int i,const int *skip,int skips){
+    int k;
+    for(k=0;k<skips;k++)if(skip[k]==i)return 1;
+    return 0;
+}
+/* the walk climbs from AT to P straight: the rise over the flat distance no steeper than the ground it walks
+ * (h^2 z^2 <= flat^2 (1 - z^2), z the steepest ground's normal) */
+static int climbable(const float at[3],const float p[3]){
+    float x=p[0]-at[0],y=p[1]-at[1],h=p[2]-at[2],z=AW_PF_WALKABLE_Z;
+    return h*h*z*z<=(x*x+y*y)*(1-z*z);
+}
+int AW_RouteStartAfter(const aw_pf_graph_t *g,const float at[3],const int *skip,int skips,
+                       int (*clear)(const float point[3],void *ctx),void *ctx){
+    int near_[AW_PF_START_TRIES],n=0,i,j;float best[AW_PF_START_TRIES],d;
+    for(i=0;i<g->points;i++){
+        if(!g->ok[i] || skipped(i,skip,skips) || !climbable(at,g->at[i]))continue;
+        d=dist2(g->at[i],at);
+        if(n==AW_PF_START_TRIES && d>=best[n-1])continue;
+        j=n<AW_PF_START_TRIES?n++:n-1;
+        while(j>0 && best[j-1]>d){best[j]=best[j-1];near_[j]=near_[j-1];j--;}   /* equals stay before: the lower number */
+        best[j]=d;near_[j]=i;
+    }
+    if(!n)return -1;
+    for(i=0;clear && i<n;i++)if(clear(g->at[near_[i]],ctx))return near_[i];
+    return near_[0];
+}
 int AW_RouteInTheWay(const float self[2],const float to[2],const float at[2],float clear){
     float d[2],r[2],len,along,side;
     d[0]=to[0]-self[0];d[1]=to[1]-self[1];

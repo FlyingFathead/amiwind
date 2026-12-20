@@ -1,0 +1,162 @@
+#% macro 1
+#% what: An Exclusive Fortify Personality potion drunk before talking to Arrille: the disposition, a scroll's Buy price and his offer for a diamond, read before, under the potion and after it ends
+#% feature: barter
+#% register: DISPOSITION-PRICES-BASE-PERSONALITY-75
+#% todo: DISPOSITION-MAGIC-IN-PLAY-75, TRANSACTIONS-AS-ORIGINAL-75
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset, give-items, teleport, force-target, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331473 object arrille
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DISPOSITION-MAGIC-IN-PLAY-75, DISPOSITION-PRICES-BASE-PERSONALITY-75: the player's Personality as the original reads
+# it in a person's disposition and in every price is its MODIFIED value (OpenMW 0.53 mechanicsmanagerimp.cpp
+# getDerivedDisposition 491-494 and getBarterOffer 578-583, getModified(); UESP Morrowind:Hints, Cheap Training: a
+# Fortify Personality before the talk lowers the prices). The potion: Exclusive Fortify Personality
+# (p_fortify_personality_e, Morrowind.esm: Fortify Attribute Personality 20 points for 60 s on Self, value 175), drunk
+# through the inventory window with its own keys (dbg inventory use), next to Arrille, before the conversation; the
+# player's Personality read by the console (getpersonality) at each step.
+# THE CHARACTER: the preset (dbg aw hors): Personality 30 (50 with the potion), Luck 40, Mercantile 5, rested. ARRILLE,
+# reference 331473 (Morrowind.esm: a High Elf, Trader Service, Mercantile 20, Luck 40, Personality 83, disposition 50),
+# at local -64 -65 34; dbg tp id leaves the player facing him from the customer's side (the facing and tilt are the
+# "dbg tp id" and "dbg pos" lines). The prices: the merchant's grid's Scroll of The Argent Glow (sc_argentglow, value
+# 431) and the player's grid's Diamond (ingred_diamond_01, value 250, given), each by its ware line of dbg barter status,
+# the keys taken across into the player's grid by four Right presses, as mechanics/barter/charm_merchant_price reads them.
+# THE EXPECTED NUMBERS (tools/dialogue_lut.py derived_disposition and trade_price, the engine's rule): before and after,
+# Personality 30: the bar 40/100 (50 + 0.5 x (30 - 50)), Argent Glow 509, Diamond 79. Under the potion, Personality 50:
+# the bar 50/100, and the price terms take Personality / 5 = 10 (held at 10) for 6: pcTerm = (50 - 50 + 5 + 4 + 10) x
+# 1.25 = 23.75 against Arrille's 42.5: Argent Glow 471, Diamond 101. An image without the fix of
+# DISPOSITION-PRICES-BASE-PERSONALITY-75 shows 40, 509 and 79 under the potion as well: the base Personality was read.
+# EACH NUMBER IS ASSERTED (a step that waits for the exact line): getpersonality 30, 50, 30; the bar 40/100, 50/100,
+# 40/100; Argent Glow 509, 471, 509 (raw 509.12, 471.41); Diamond 79, 101, 79 (raw 79.69, 101.56). The v0.0.75-dev7
+# dispmagic_r1 run (without the fix) read getpersonality 50 under the potion and 40/100, 509 and 79 all the same: that
+# image now fails at the bar's step under the potion, as a check of DISPOSITION-PRICES-BASE-PERSONALITY-75 must. The
+# window is left by its Cancel (dbg barter close), then Goodbye, as mechanics/barter/merchant_gold_runs_out leaves it.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+boxes
+cmd dbg hud on
+cmd dbg events on dialogue
+cmd player->additem ingred_diamond_01 1
+cmd player->additem p_fortify_personality_e 1
+wait 2
+mark
+cmd dbg tp id arrille
+saw 180 dbg tp id: facing
+until loaded 120
+cmd dbg pos
+# 1. before
+mark
+cmd player->getpersonality
+saw 5 getpersonality -> 30
+mark
+cmd dbg interact ref 331473
+saw 60 interact: done: dialogue opened
+mark
+cmd dbg screen
+saw 5 "text":"40/100"
+shot arrille-before
+topic Barter
+wait 2
+mark
+cmd dbg barter status
+saw 10 barter: open: Buy: Arrille
+saw 10 sc_argentglow "Scroll of The Argent Glow" (2), 509 gold
+shot arrille-buy-before
+key Right
+key Right
+key Right
+key Right
+wait 1
+mark
+cmd dbg barter status
+saw 10 barter: open: Sell: Arrille
+saw 10 ingred_diamond_01 "Diamond" (1), 79 gold
+shot arrille-sell-before
+mark
+cmd dbg barter close
+saw 30 barter: close: done
+mark
+cmd dbg autodialogue guided goodbye
+saw 60 Autodialogue: done: OK
+waitfor screen 20 game
+# 2. the potion drunk through the inventory window, then the same readings
+mark
+cmd dbg inventory use p_fortify_personality_e
+saw 30 inventory: use: done:
+waitfor screen 20 game
+mark
+cmd player->getpersonality
+saw 5 getpersonality -> 50
+mark
+cmd dbg interact ref 331473
+saw 60 interact: done: dialogue opened
+mark
+cmd dbg screen
+saw 5 "text":"50/100"
+shot arrille-fortified
+topic Barter
+wait 2
+mark
+cmd dbg barter status
+saw 10 barter: open: Buy: Arrille
+saw 10 sc_argentglow "Scroll of The Argent Glow" (2), 471 gold
+shot arrille-buy-fortified
+key Right
+key Right
+key Right
+key Right
+wait 1
+mark
+cmd dbg barter status
+saw 10 barter: open: Sell: Arrille
+saw 10 ingred_diamond_01 "Diamond" (1), 101 gold
+shot arrille-sell-fortified
+mark
+cmd dbg barter close
+saw 30 barter: close: done
+mark
+cmd dbg autodialogue guided goodbye
+saw 60 Autodialogue: done: OK
+waitfor screen 20 game
+# 3. after the potion has run out (60 s of play)
+wait 90
+mark
+cmd player->getpersonality
+saw 5 getpersonality -> 30
+mark
+cmd dbg interact ref 331473
+saw 60 interact: done: dialogue opened
+mark
+cmd dbg screen
+saw 5 "text":"40/100"
+shot arrille-after
+topic Barter
+wait 2
+mark
+cmd dbg barter status
+saw 10 barter: open: Buy: Arrille
+saw 10 sc_argentglow "Scroll of The Argent Glow" (2), 509 gold
+shot arrille-buy-after
+key Right
+key Right
+key Right
+key Right
+wait 1
+mark
+cmd dbg barter status
+saw 10 barter: open: Sell: Arrille
+saw 10 ingred_diamond_01 "Diamond" (1), 79 gold
+shot arrille-sell-after
+mark
+cmd dbg barter close
+saw 30 barter: close: done
+mark
+cmd dbg autodialogue guided goodbye
+saw 60 Autodialogue: done: OK
+waitfor screen 20 game

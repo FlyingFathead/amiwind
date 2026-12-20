@@ -84,8 +84,9 @@ class DialogueHoverGold(unittest.TestCase):
                       'AW_DIAL_GOLD_PRESSED};', src)
         pal = body(src, 'static byte *dialogue_palette(void){')
         # none while no conversation shows, nor under the Enchanting window: its item and effect icons use the ink
-        # entries (240 and 253 are in 85 and 220 icons of the v0.0.73 image)
-        self.assertIn('if(!active || ew_on())return NULL;', pal)
+        # entries (240 and 253 are in 85 and 220 icons of the v0.0.73 image); nor under the Barter window and its item
+        # pictures (BARTER-UI-ICONS-62)
+        self.assertIn('if(!active || ew_on() || bw_on())return NULL;', pal)
         self.assertIn('return AW_UIInkPalette(dial_golds,AW_DIAL_INKS);', pal)
         init = body(src, 'void AW_DialWindowInit(void){')
         self.assertIn('aw_dialogue_palette=dialogue_palette;', init)

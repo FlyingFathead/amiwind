@@ -452,9 +452,23 @@ class RefusalTests(unittest.TestCase):
             self.assertEqual(texts[at + 3:at + 5], ['else', old], name)
             self.assertEqual(texts[at + 5], 'waitfor line "%s" timeout %s' % (line, texts[at + 5].split()[-1]), name)
             self.assertEqual(texts[at + 6], 'end', name)
+        # the named save's: dbg savegame file and dbg loadgame file of the same name, each waited for by its line, and
+        # the old image's quick save and load in its else branch, each waited for (its own steps: a rung's kept segment
+        # stays within the executor's 64 steps a call)
+        e = lib.get('mechanics/saves/console_named_save')
+        self.assertEqual(e['errors'], [])
+        self.assertEqual(e['header']['args'], ['NAME'])
+        texts = [s['text'] for s in e['steps'] if s.get('text')]
+        self.assertEqual(texts, ['dbg save status', 'if line "Console saves:"', 'dbg savegame file $1',
+                                 'waitfor line "dbg savegame: saved file saves/files/$1.aws" timeout 120',
+                                 'dbg loadgame file $1', 'waitfor line "Game restored" timeout 300', 'else',
+                                 'aw_quicksave', 'waitfor line "Saved Quicksave" timeout 120', 'aw_quickload',
+                                 'waitfor line "Game restored" timeout 300', 'end'])
         # no macro of the library saves or loads with a bare aw_quicksave or aw_quickload any more: the wrappers
+        wrappers = {'mechanics/saves/console_quicksave', 'mechanics/saves/console_quickload',
+                    'mechanics/saves/console_named_save'}
         for e in lib.entries.values():
-            if e['path'].endswith('.awdbg') and '/console_quick' not in e['path']:
+            if e['path'].endswith('.awdbg') and e['name'] not in wrappers:
                 for s in e['steps']:
                     self.assertNotIn((s.get('text') or '').strip().lower(), ('aw_quicksave', 'aw_quickload'),
                                      e['path'])
@@ -1194,6 +1208,90 @@ class SaveStartTests(unittest.TestCase):
         self.fix.add('smoke/orphan.awdbg', head(start='save elsewhere from smoke/leaves') + ['echo x'])
         self.assertTrue(any('smoke/orphan.awdbg: start save elsewhere from smoke/leaves' in e
                             for e in self.fix.check()))
+
+
+class NamedSaveStartTests(unittest.TestCase):
+    """A named waypoint save: ENTRY writes saves/files/NAME.aws (dbg savegame file NAME, by call
+    mechanics/saves/console_named_save NAME), its saves row names exactly the files it writes, and an entry with
+    start: save file NAME from ENTRY has the session load that file by its name. The form decides: the quicksave form
+    never loads a file that is there, the file form never the quicksave or a file of another name."""
+
+    saves = SaveStartTests.saves
+
+    def setUp(self):
+        SaveStartTests.setUp(self)
+        # the library's own macro
+        self.fix.add('mechanics/saves/console_named_save.awdbg',
+                     (ROOT / 'tests/macros/mechanics/saves/console_named_save.awdbg').read_text(encoding='utf-8')
+                     .splitlines())
+        self.fix.add('smoke/leavesfile.awdbg', head(saves='kept_here', start='map seyda', kind='debug-intervention',
+                                                    shortcuts='character-preset')
+                     + ['dbg aw hors 0', 'call mechanics/saves/console_named_save kept_here'])
+        self.fix.add('smoke/fromfile.awdbg', head(start='save file kept_here from smoke/leavesfile')
+                     + ['echo from the file'])
+        self.lib = ml.Library(ROOT, library=self.fix.dir)
+        self.assertEqual(self.fix.check(), [])
+
+    def test_the_file_form_is_read_and_its_name_is_the_games(self):
+        self.assertEqual(ml.parse_start('save file sinnammu_asked from quests/main/x'),
+                         {'kind': 'save', 'save': 'sinnammu_asked', 'from': 'quests/main/x', 'file': True})
+        self.assertEqual(ml.parse_start('save sinnammu_asked from quests/main/x'),
+                         {'kind': 'save', 'save': 'sinnammu_asked', 'from': 'quests/main/x'})
+        for bad in ('Sinnammu', 'a.b', 'x' * 25, 'a/b'):
+            with self.assertRaises(ml.MacroError) as caught:
+                ml.parse_start('save file %s from quests/main/x' % bad)
+            self.assertIn('1 to 24 of a-z 0-9 - _', str(caught.exception))
+        self.assertEqual(ml.parse_start('save file %s from e' % ('x' * 24))['save'], 'x' * 24)
+
+    def test_the_file_waypoint_loads_its_named_file_by_name(self):
+        d = self.saves(('p5c144bf4', ['m00a.aws']), ('files', ['kept_here.aws', 'other.aws']))
+        text, start = self.lib.session_text('smoke/fromfile', saves=d)
+        self.assertIsNone(start)
+        lines = text.split('\n')
+        at = [lines.index(l) for l in ('until loaded 180', 'mark', 'cmd dbg loadgame file kept_here',
+                                       'saw 300 Game restored', 'until loaded 300', 'script smoke/fromfile timeout 60')]
+        self.assertEqual(at, sorted(at))
+        self.assertNotIn('aw_quickload', text)
+        self.assertIn('the named file saves/files/kept_here.aws', text)
+        words = set(re.findall(r'^\s+([a-z]+)(?:\\ \*)?\)', RunPathTests.probe_loop(), re.M))
+        for line in lines[at[0]:]:
+            if line and not line.startswith('#'):
+                self.assertIn(line.split(' ')[0], words, line)
+        # the plan hands the kept saves on as for the quicksave form
+        argv = self.lib.plan('smoke/fromfile')[0]['commands'][0]['argv']
+        self.assertEqual(argv[argv.index('--saves-in') + 1], '{saves}')
+        self.assertIn('--saves-out', self.lib.plan('smoke/leavesfile')[0]['commands'][0]['argv'])
+
+    def test_the_form_decides_which_save_is_loaded(self):
+        # the file form: its own file or nothing (not the quicksave, not a file of another name)
+        for folders in ((('p5c144bf4', ['m00a.aws']),), (('p5c144bf4', ['m00a.aws']), ('files', ['other.aws']))):
+            with self.assertRaises(ml.MacroError) as caught:
+                self.lib.session_text('smoke/fromfile', saves=self.saves(*folders))
+            self.assertIn('holds no files/kept_here.aws', str(caught.exception))
+        # the quicksave form: the quicksave, whatever file lies beside it
+        text, _ = self.lib.session_text('smoke/waypoint',
+                                        saves=self.saves(('p5c144bf4', ['m00a.aws']), ('files', ['here.aws'])))
+        self.assertIn('cmd aw_quickload p5c144bf4 0', text)
+        self.assertNotIn('loadgame file', text)
+
+    def test_the_saves_row_is_the_named_files_written(self):
+        self.assertEqual(self.lib.files_written(self.lib.get('smoke/leavesfile')), {'kept_here'})
+        self.assertEqual(self.lib.files_written(self.lib.get('smoke/leaves')), set())
+        self.fix.add('smoke/rowother.awdbg', head(saves='two', start='map seyda', kind='debug-intervention',
+                                                  shortcuts='character-preset')
+                     + ['dbg aw hors 0', 'call mechanics/saves/console_named_save one'])
+        self.fix.add('smoke/rowmore.awdbg', head(saves='one, two', start='map seyda', kind='debug-intervention',
+                                                 shortcuts='character-preset')
+                     + ['dbg aw hors 0', 'call mechanics/saves/console_named_save one'])
+        # a file start whose ENTRY leaves only its quicksave
+        self.fix.add('smoke/fromquick.awdbg', head(start='save file here from smoke/leaves') + ['echo x'])
+        errors = self.fix.check()
+        self.assertTrue(any('smoke/rowother.awdbg: its saves row (two) is not the named save files its steps write '
+                            '(dbg savegame file one)' in e for e in errors), errors)
+        self.assertTrue(any('smoke/rowmore.awdbg: its saves row (one, two)' in e for e in errors), errors)
+        self.assertTrue(any('smoke/fromquick.awdbg: start save file here from smoke/leaves: smoke/leaves names it in '
+                            'its saves row but writes no named file of it' in e for e in errors), errors)
+        self.assertFalse([e for e in errors if 'leavesfile' in e or 'fromfile.awdbg' in e], errors)
 
 
 FLAP_PLACE ='map bmmeldor cell "Balmora, Meldor: Armorer" interior base local 38 73 17 ref 41661 object Active_De_Bar_Door'

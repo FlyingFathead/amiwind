@@ -41,7 +41,7 @@ call quests/main/seg_from_corprus_orders
 call quests/main/seg_walked_door_leg guildroad 1 3 57327 balmora "the door out of the house of Caius Cosades, reference 57327" r24-guildroad-leg1
 call quests/main/seg_walked_door_leg guildroad 2 3 41147 bmmages "across Balmora to the Mages Guild's street door, reference 41147, cell -3,-2" r24-guildroad-leg2
 call quests/main/seg_logged_walk_leg guildroad 3 3 67615 "the guild guide Masalinie Merian in the Balmora guild hall, reference 67615" r24-guildroad-leg3
-call quests/main/seg_guide_masalinie_to_sadrith_mora
+call quests/main/seg_guide_masalinie_to_sadrith_mora r24-guide
 call quests/main/seg_walked_door_leg fyrroad 1 6 369092 ri1fde52a8fa "the Mages Guild's door out to Wolverine Hall, reference 369092" r24-fyrroad-leg1
 call quests/main/seg_walked_door_leg fyrroad 2 6 361222 vf2380 "down through Wolverine Hall to its ground door out, reference 361222" r24-fyrroad-leg2
 call quests/main/seg_logged_run_leg fyrroad 3 6 102895 "south-west over Zafirbel Bay to the door of Tel Fyr, reference 102895, cell 15,1" r24-fyrroad-leg3

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.35 (date not recorded) |
-| Last checked | 8 October 2026, in v0.0.32-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.32-dev1 (42 releases); the last look: first noticed, 8 October 2026. |
+| Status | Open, since 8 October 2026, in v0.0.32-dev1 |
+| Last checked | 20 December 2026 10:43 UTC, in v0.0.75-dev9, a report |
+| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75-dev9. |
 | Filed | By the developer, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
 | Where | Convex collision proxies (tools/mesh_geometry.py, collision_parts) |
@@ -29,10 +29,19 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-08 | v0.0.32-dev1 | filed | - | - | - | - | the developer | - |
+| 2026-10-08 | v0.0.32-dev1 | noticed | v0.0.32-dev1 | - | - | - | developer | - |
+| 2026-12-20 12:43 +0200 | v0.0.75-dev9 | seen again | 2026_12_20_v0.0.75-dev9_full-v0.0.75-dev9_750b692 | - | - | - | developer | Also at Tel Aruhn: where the spiral ramp passes under the great arch (cell 15,5), the collision built from the arch authored collision stands 30 to 55 units above that authored surface, a ledge higher than a step on the way up the ramp ... |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-08: reported in v0.0.32-dev1
 - 2026-10-08: Vivec Arena residents: VIVEC-ARENA-ACTORS-32: cause found and fixed in source (branch v0.0.32-arena-actors).
+- 2026-12-20 12:43 +0200: seen again in v0.0.75-dev9: Also at Tel Aruhn: where the spiral ramp passes under the great arch (cell 15,5), the collision built from the arch authored collision stands 30 to 55 units above that authored surface, a ledge higher than a step on the way up the ramp ...
 
 <!-- END GENERATED TIMELINE -->
 

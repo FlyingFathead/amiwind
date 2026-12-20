@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.75-dev7 (19 December 2026)._
+_Last updated with AmiWind v0.0.75-dev10 (20 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -67,20 +67,27 @@ Raspberry Pi 4B the prison ship, the docks and the towns run slower than in v0.0
 
 ## Current development version
 
-The development line is **v0.0.75-dev7**, the seventh snapshot of v0.0.75, made after the v0.0.74 release
-([its notes](docs/releases/notes/RELEASE-v0.0.75-dev7.md); earlier snapshots:
+The development line is **v0.0.75-dev10**, the tenth snapshot of v0.0.75, made after the v0.0.74 release
+([its notes](docs/releases/notes/RELEASE-v0.0.75-dev10.md); earlier snapshots:
+[v0.0.75-dev9](docs/releases/notes/RELEASE-v0.0.75-dev9.md),
+[v0.0.75-dev8](docs/releases/notes/RELEASE-v0.0.75-dev8.md),
+[v0.0.75-dev7](docs/releases/notes/RELEASE-v0.0.75-dev7.md),
 [v0.0.75-dev6](docs/releases/notes/RELEASE-v0.0.75-dev6.md),
 [v0.0.75-dev5](docs/releases/notes/RELEASE-v0.0.75-dev5.md),
 [v0.0.75-dev4](docs/releases/notes/RELEASE-v0.0.75-dev4.md),
 [v0.0.75-dev3](docs/releases/notes/RELEASE-v0.0.75-dev3.md),
 [v0.0.75-dev2](docs/releases/notes/RELEASE-v0.0.75-dev2.md) and
-[v0.0.75-dev1](docs/releases/notes/RELEASE-v0.0.75-dev1.md)). It is a small snapshot with one change, to the builder: a
-build now says which Python it runs on and which builder environment it looked for, so a build started on the wrong
-Python is no longer silent about it. A build also checks every dependency before it reads the game files, and stops
-with one block that names what is missing and how to install it (since v0.0.75-dev6). The game itself has no new
-change in this snapshot; the changes of the earlier snapshots stand. The change of the snapshot itself is made and
-tested, not yet seen in a build. Its emulator presets are `AmiWind-v0.0.75-dev7-FS-UAE.fs-uae` and
-`AmiWind-v0.0.75-dev7-WinUAE.uae`, both with 32 MB of Fast RAM.
+[v0.0.75-dev1](docs/releases/notes/RELEASE-v0.0.75-dev1.md)). Trading has a window of its own, as in the original game:
+the merchant's wares and the player's as item pictures, tabs for each kind, an information box beside the item pointed at
+and an offer box where the player names a price and the merchant accepts or refuses it. Water Walking holds every person
+and creature on the water, a rest is refused while an aggressive actor is near, Personality and Luck count at their
+modified values in how people treat the player, and a person's disposition and own reputation are read and changed by
+scripts as in the original. Seen in play by automated runs on the v0.0.75-dev9 image: the Barter window by its keys, a
+merchant's gold running out and coming back, silt strider fares under a Charm and an Admire and the ride refused to a
+taunting player, the gold of a bribe, a training session and a bought spell, and persuasion kept through a save. The
+main quest's automated playthrough has rungs written up to 62, the first Telvanni votes; they are checked by the tests
+and not yet run on an image. Its emulator presets are `AmiWind-v0.0.75-dev10-FS-UAE.fs-uae` and
+`AmiWind-v0.0.75-dev10-WinUAE.uae`, both with 32 MB of Fast RAM.
 
 ## Earlier releases
 
@@ -116,7 +123,7 @@ scripted sessions; the rest is still to be seen in play ([the roadmap](docs/ROAD
 - **Bloodmoon, Solstheim.** 150 of its 150 outdoor cells of land and sea and 101 of its 101 rooms are built; one open sea joins it to Vvardenfell, so you can take the boat from Khuul or swim across, its quest and underwater entrances can be used, and its werewolves, its weathers and its ice are in.
 - **Play.** Character creation through the opening; the inventory, the journal and the map; saving and loading, with what you change staying changed; combat and casting by the original's rules, with bows, crossbows and thrown weapons shot by you and by the people and a difficulty setting; keys, lockpicks, probes, traps and repair tools; skill books; talking, persuasion, the services and a companion's share; crime with witnesses, guards, fines and jail; alchemy; containers and bodies to search and to rest where they fall; people who react to a werewolf; plants picked; torches and lanterns that burn out after their time and go out in water, also in the hands of the people who carry them; weather with its storms and sounds, music and travel by silt strider, boat, gondola and guild guide; levelling and resting as in the original ([game features](docs/GAME_FEATURES.md)).
 - **Dialogue, the journal and the quests.** The clickable topic words in conversation, lit under the pointer in the original's colours; the journal with dated entries and the quest book, its indexes kept by the dialogue and the scripts so that quests progress, the entry of the ending each quest reaches, quests moving under the finished ones (success and failure alike), a restart entry that reopens a quest, and dates read as in the original; the topic pages of the journal carry working links.
-- **The game's scripts.** Of Morrowind's 528 scripts that do something, 520 run whole and 8 more are carried out by AmiWind's own code, which does every step of the script; Tribunal's 236 of 236 and Bloodmoon's 310 of 310 run whole. Of the 259 functions they call, 167 have the original's whole effect so far and 88 a part of it ([the MWScript tracker](docs/MWSCRIPT_FEATURES.md)).
+- **The game's scripts.** Of Morrowind's 528 scripts that do something, 520 run whole and 8 more are carried out by AmiWind's own code, which does every step of the script; Tribunal's 236 of 236 and Bloodmoon's 310 of 310 run whole. Of the 259 functions they call, 169 have the original's whole effect so far and 86 a part of it ([the MWScript tracker](docs/MWSCRIPT_FEATURES.md)).
 
 **Beyond the original.** In 5 features AmiWind already does more than the original game:
 
@@ -162,7 +169,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.75**, in development as the snapshot v0.0.75-dev7; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.75**, in development as the snapshot v0.0.75-dev10; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind
@@ -209,9 +216,9 @@ never started over:** do not delete the build folder, run the same command again
 finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
-The emulator presets of the current development version, v0.0.75-dev7, are
-[`AmiWind-v0.0.75-dev7-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.75-dev7-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.75-dev7-WinUAE.uae`](resources/emulators/AmiWind-v0.0.75-dev7-WinUAE.uae); those of the newest release are
+The emulator presets of the current development version, v0.0.75-dev10, are
+[`AmiWind-v0.0.75-dev10-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.75-dev10-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.75-dev10-WinUAE.uae`](resources/emulators/AmiWind-v0.0.75-dev10-WinUAE.uae); those of the newest release are
 [`AmiWind-v0.0.74-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.74-FS-UAE.fs-uae) and
 [`AmiWind-v0.0.74-WinUAE.uae`](resources/emulators/AmiWind-v0.0.74-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything

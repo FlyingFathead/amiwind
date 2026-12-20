@@ -1,0 +1,45 @@
+#% macro 1
+#% what: The Ordinator Drores Arvel outside Ald Daedroth asked who he is by his greeting's link, and told the player is there to loot the shrine: the Ordinators leave the player alone
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vf1997 exterior base cell "11,20" region "Azura's Coast Region" local -15.5 104.3 281.8 global 94146.2 168353.0 1127.0 ref 160497 object "drores arvel"
+#% expect: map vf1997; journal B2_AhemmusaSafe = 35; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the drores stage of quests/main/from_potion_bought_to_ald_daedroth_safe, outside the
+# shrine's door after the way out. Drores Arvel (reference 160497, an Ordinator of the Temple, Fight 30) stands about 700
+# units from the door 160479. His first greeting (Morrowind.esm INFO 25981793133192201, "Who are you, outlander?") links
+# the topic; its answer at A2_6_Incarnate 50 or more (INFO 835328303897027160) offers three choices, and the second,
+# "No, I'm here to loot this shrine." (INFO 510148053121427911), sets B2_AhemmusaSafe 35, SetDisposition 50 and SetFight
+# 50, and starts fightStopOrdinators (every Ordinator of Ald Daedroth stops fighting, Brelda Quintella too). The first
+# and third choices set Fight 100 on him: the stage reads the journal at 35 after its choice. RISK, NOT YET SEEN IN
+# PLAY: his script fightDroresArvel starts his fight with Fore Paw once and with Fieryra within 400 units; while he
+# fights, the use may open no conversation (the interact's done line then says so).
+echo ladder drores: the Ordinator Drores Arvel told the player is there to loot the shrine
+dbg logtofile r51-drores
+waitfor alive "drores arvel" timeout 30
+assert map vf1997
+assert journal B2_AhemmusaSafe = 20
+dbg interact ref 160497 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided link:who_are_you
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:2
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B2_AhemmusaSafe = 35 timeout 10
+dbg screenshot journal-ahemmusasafe-35
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

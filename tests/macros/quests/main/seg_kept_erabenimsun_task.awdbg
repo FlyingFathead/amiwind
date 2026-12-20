@@ -1,0 +1,75 @@
+#% macro 1
+#% what: The journals and the tokens over the named save erabenimsun_task and its load in Manirai's yurt in the Erabenimsun camp: the war-loving Erabenimsun to be killed (B4_KillWarLovers 5)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rifc8a9ce4a6 interior base cell "Erabenimsun Camp, Wise Woman's Yurt" local -26.2 105.6 -81.9 ref 130640 object manirai
+#% expect: map rifc8a9ce4a6; journal B4_KillWarLovers = 5; item thong = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: erabenimsun_task
+#% end
+# The journals and tokens of the rungs before are read again after the save's load: Manirai's task (B4_KillWarLovers
+# read back at 5, active, by dbg quest), the Zainab Thong and the wedding shirt, the cage's key, the Shadow Shield, the
+# Moon-and-Star and the Quality Levitation kept. The purse is read from the console before the save, beside the
+# ledger's figure. The save is the named file saves/files/erabenimsun_task.aws (mechanics/saves/console_named_save),
+# which rung 58's session loads by its name, in the Wise Woman's yurt beside Manirai. The Zainab Nerevarine (60) is
+# read at this rung's start; the reads here fill the executor's part of 64 steps to its last (aw_script.c fill_part:
+# the dbg quest and its wait in one part), so no read is added here without one taken out.
+echo ladder taskkept: the journals and the tokens over the named save erabenimsun_task and its load in Manirai's yurt
+dbg logtofile r57-taskkept
+echo the gold ledger carries 160 gold at the rung's end, Sedyni Veran's, Iniel's and Adondasi Sadalvel's fares paid
+player->getitemcount gold_001
+call mechanics/saves/console_named_save erabenimsun_task
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map rifc8a9ce4a6
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 50
+assert journal A2_4_Milo_hola_go = 1
+assert journal A2_6_Incarnate = 66
+assert journal HR_RescueSarethi = 100
+assert journal B5_SarethiHort = 50
+assert journal B5_RamoranHort = 50
+assert journal B5_LlethriHort = 50
+assert journal B5_MorvaynHort = 50
+assert journal B5_ArobarHort = 50
+assert journal B5_VenimHort = 50
+assert journal B5_RedoranHort = 70
+assert journal B8_MeetVivec = 1
+assert journal B6_BeroHort = 50
+assert journal B1_UnifyUrshilaku = 50
+assert journal B2b_Dutadalk = 1
+assert journal B2_AhemmusaWalk = 10
+assert journal B2_AhemmusaKill = 0
+assert journal B3_ZainabKill = 0
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+assert item key_kogoruhn_sewer = 1
+assert item shadow_shield = 1
+assert item malipu_ataman's_belt = 1
+assert item moon_and_star = 1
+assert item key_venimmanor = 1
+assert item bk_saryoni_note = 1
+assert item bk_nerevarinenotice = 1
+assert item p_levitation_q = 1
+assert item key_savilecagekey = 1
+assert item thong = 1
+assert item exquisite_shirt_01_wedding = 1
+assert item teeth = 0
+assert bounty = 0
+dbg quest B4_KillWarLovers
+waitfor line "(B4_KillWarLovers): stage 5 now, active" timeout 10
+assert health > 0

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 19 December 2026, in v0.0.75-dev6 |
 | Last checked | 19 December 2026, in v0.0.75-dev6, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 19 December 2026, in v0.0.75-dev6. |
+| Status reason | The fix shipped in v0.0.75-dev6 (d02ec1eb5, build 2026_12_19_v0.0.75-dev6_full-v0.0.75-dev6_d02ec1e), 19 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 19 December 2026 at 16:58 UTC, in v0.0.75-dev5 |
 | Closed | Not closed |
 | Where | the builder's engine check for the 68060 (tools/check_fpu_unimplemented.py, --cpu 68060) |
@@ -26,6 +26,25 @@
 | Platform or emulator | not in game (a fault of the builder's check on the linked engine, found at the gate; no play session) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.75-dev6 (d02ec1eb) | 2026-12-19 | gate 18132 | The engine instruction check reads each jump table only to its real end, so code after a table is no longer taken for cases; the v0.0.75-dev6 engine passes the 68060 and 68040 checks in its gate. |
+| shipped | the v0.0.75-dev6 snapshot build | v0.0.75-dev6 (d02ec1eb5, build 2026_12_19_v0.0.75-dev6_full-v0.0.75-dev6_d02ec1e) | 2026-12-19 22:56 +0200 | the delivered build's commit d02ec1eb5 holds the fix commit d02ec1eb (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-19: reported in v0.0.75-dev6
+- 2026-12-19: fixed in source: a gated commit, v0.0.75-dev6 (d02ec1eb); gate 18132: The engine instruction check reads each jump table only to its real end, so code after a table is no longer taken for cases; the v0.0.75-dev6 engine passes the 68060 and 68040 checks in its gate.
+- 2026-12-19 22:56 +0200: shipped: the v0.0.75-dev6 snapshot build, v0.0.75-dev6 (d02ec1eb5, build 2026_12_19_v0.0.75-dev6_full-v0.0.75-dev6_d02ec1e); the delivered build's commit d02ec1eb5 holds the fix commit d02ec1eb (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

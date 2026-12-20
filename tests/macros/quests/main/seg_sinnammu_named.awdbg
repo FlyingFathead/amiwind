@@ -1,0 +1,33 @@
+#% macro 1
+#% what: Sinnammu Mirpal, by the great statue in her window, asked by her greeting's link name you Nerevarine: she names the player Nerevarine of the Ahemmusa (B2_AhemmusaSafe 50), the Madstone given
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ria71ff976f3 interior base cell "Ald Daedroth, Inner Shrine" local 1103.5 884.3 12.5 ref 470830 object active_dae_sheogorath_ad
+#% expect: journal B2_AhemmusaSafe = 50; item madstone = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 52: her greeting at 40 in Ald Daedroth (INFO 15251280073006721077) offers the
+# naming by its link; DIAL "name you Nerevarine", B2_AhemmusaSafe 40 or more: INFO 212441521742418353 (Journal
+# B2_AhemmusaSafe 50, AiWander, AddItem "Madstone" 1, ModReputation 1, ModDisposition 10, StartScript MoveSinnammu, which
+# takes her home to her yurt when the player leaves the cell). The window her ForceGreeting opened is used as it is.
+echo ladder named: Sinnammu Mirpal asked by the statue to name the player Nerevarine of the Ahemmusa, the Madstone given
+dbg logtofile r52-named
+assert screen dialogue
+dbg autodialogue guided link:name_you_nerevarine
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B2_AhemmusaSafe = 50 timeout 10
+waitfor item madstone = 1 timeout 10
+dbg screenshot named
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert map ria71ff976f3
+assert health > 0

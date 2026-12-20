@@ -1,0 +1,43 @@
+#% macro 1
+#% what: Eight hours waited in the Ahemmusa Wise Woman's yurt by the rest window's own Wait, then the Shadow Shield's charge read: the two uses of 26 the Inner Shrine needs
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rife80fd9764 interior base cell "Ahemmusa Camp, Wise Woman's Yurt" local -32.5 195.1 -87.2 ref 131035 object "sinnammu mirpal"
+#% expect: map rife80fd9764; journal B2_AhemmusaSafe = 35; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 52 (the coordinator's decision G1 of 2026-12-19): the Shadow Shield's charge
+# comes back over game time as the original's does (GMST fMagicItemRechargePerSecond 0.05; a wait hour is 3600 over the
+# timescale 30 game seconds, 6 charge: engine/aga/src/aw_wait.c), so eight hours waited in Sinnammu Mirpal's yurt (its
+# cell forbids sleep: the window offers Wait) give 48 over the 21 rung 51 leaves, the 52 of the two uses the Inner Shrine
+# needs (at its arrival, the golden saint in reach, and after her naming by the statue). dbg wait is the rest window's
+# own Wait with its clicks skipped (full gameplay). The charge is read after the waits, before the walk with her starts:
+# a charge under 52 fails this stage, never the Inner Shrine. RISK, NOT YET SEEN IN PLAY: the charge's return during the
+# hours a wait passes.
+echo ladder yurtwait: eight hours waited in the Wise Woman's yurt by the rest window's own Wait, the Shadow Shield's charge read after
+dbg logtofile r52-yurtwait
+assert map rife80fd9764
+assert journal B2_AhemmusaSafe = 35
+dbg time
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg wait 8
+waitfor line "dbg wait: " timeout 300
+sleep 1
+dbg time
+dbg magic select shadow_shield
+waitfor line "magic: select: done: shadow_shield " timeout 10
+aw_magicfx spell list
+waitfor line "Selected item: Shadow Shield, charge " timeout 5
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+assert journal B2_AhemmusaSafe = 35
+assert health > 0

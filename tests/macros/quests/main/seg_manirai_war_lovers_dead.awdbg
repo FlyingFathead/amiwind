@@ -1,0 +1,38 @@
+#% macro 1
+#% what: Manirai asked about the Nerevarine prophecies again with the four war leaders dead: Han-Ammu to be persuaded to become ashkhan (B4_KillWarLovers 10)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rifc8a9ce4a6 interior base cell "Erabenimsun Camp, Wise Woman's Yurt" local -26.2 105.6 -81.9 ref 130640 object manirai
+#% expect: map rifc8a9ce4a6; journal B4_KillWarLovers = 10; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage manirai of quests/main/from_war_lovers_to_erabenimsun_nerevarine (rung
+# 59). What the master says (Morrowind.esm): DIAL "Nerevarine prophecies", speaker manirai (reference 130640), her rows
+# in order: B4_KillWarLovers 505 or more (never), 50 or more, then INFO 2183088992902716713: B4_KillWarLovers 5 or more
+# and Ulath-Pal, Ashu-Ahhe, Ahaz and Ranabi dead: Journal B4_KillWarLovers 10 (with the war leaders gone, Han-Ammu is to
+# be persuaded to become the ashkhan; he may be difficult to persuade). Goodbye closes the window.
+echo ladder manirai: Manirai asked about the Nerevarine prophecies with the war leaders dead: Han-Ammu to be persuaded, B4_KillWarLovers 10
+dbg logtofile r59-manirai
+waitfor alive "manirai" timeout 30
+assert map rifc8a9ce4a6
+assert journal B4_KillWarLovers = 5
+dbg interact ref 130640 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:nerevarine_prophecies
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B4_KillWarLovers = 10 timeout 10
+dbg screenshot journal-killwarlovers-10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

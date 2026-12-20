@@ -1,0 +1,39 @@
+#% macro 1
+#% what: Ashkhan Kaushad asked about his Telvanni bride again: his whispered thanks and his wedding gift, an exquisite shirt (B3_ZainabBride 60)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rif6a788e7a2 interior base cell "Zainab Camp, Ashkhan's Yurt" local -2.0 144.2 -62.5 ref 146608 object kaushad
+#% expect: map rif6a788e7a2; journal B3_ZainabBride = 60; item exquisite_shirt_01_wedding = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage gift of quests/main/from_falura_presents_to_zainab_nerevarine (rung 56). What
+# the master says (Morrowind.esm): DIAL "Telvanni bride", speaker kaushad (reference 146608), B3_ZainabBride 55 or
+# more: INFO 23585283422667725 (Journal B3_ZainabBride 60, player->additem "Exquisite_Shirt_01_Wedding" 1); the INFO
+# before it needs 60. The quest's last index: no index of B3_ZainabBride is marked finished in the master, so dbg quest
+# reads it active at 60. Goodbye closes the window.
+echo ladder gift: Ashkhan Kaushad asked about his Telvanni bride again: his wedding gift given, B3_ZainabBride 60
+dbg logtofile r56-gift
+waitfor alive "kaushad" timeout 30
+assert map rif6a788e7a2
+assert journal B3_ZainabBride = 55
+dbg interact ref 146608 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:telvanni_bride
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B3_ZainabBride = 60 timeout 10
+dbg screenshot journal-zainabbride-60
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert item exquisite_shirt_01_wedding = 1
+assert health > 0

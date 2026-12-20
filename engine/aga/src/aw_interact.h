@@ -4,6 +4,13 @@
  *   dbg goto <record id> [N] [walk|run|tp|auto|fly] [path] [noorbit]   dbg goto ref <reference> [walk|run|tp|auto|fly] ...
  *   dbg interact <record id> [N] [walk|run|tp|auto|fly] [path] [noorbit] dbg interact ref <reference> [walk|...|fly] ...
  *   dbg goto stop | status                            (dbg interact stop | status: the same)
+ *   dbg goto point X Y Z [walk|run] [path]            (GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75: a place, no object)
+ * point: a place on the way, as a player picks a point along a road where the original's cells have no path grid (most
+ * of the wild cells between Seyda Neen and Balmora): outdoors X Y Z in the original's global units (the debug HUD's
+ * "global"), in a room in its own units (the HUD's "local"). Walked to by the same keys and stages as a target, over the
+ * path grid with path and over the map borders outdoors; there when the player stands within a route point's reach of it
+ * on the level (aw_pathfind.h AW_RoutePointReach, as a route point is reached), never faced, never used. Never a
+ * teleport: tp, auto and fly are refused with it, and dbg interact refuses a point (nothing to use).
  * fly (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75): a levitating player flies there by his own Levitate movement, the view
  * tilted and turned to the way and the forward key held (aw_move.c air: the flight goes along the view at the effect's
  * fly speed), straight when that line is open and within the view's tilt, else up and across by one point beside it
@@ -60,11 +67,18 @@ typedef struct {
     int how;                   /* AW_IX_* */
     int path;                  /* path: the way over the path grids (aw_pathfind.h; DBG-PATHFIND-73) */
     int noorbit;               /* noorbit: no orbit round an object the face could not focus (a test's switch) */
+    /* point X Y Z (GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75): a place on the way, no object: walked to and there within a
+     * route point's reach; outdoors the original's global units (the debug HUD's "global"), in a room the room's own
+     * (its "local") */
+    int point;
+    float at[3];
 } aw_ix_args_t;
-/* The words after the command into OUT: [ref NUMBER | ID WORDS [N]] [walk|run|tp|auto|fly] [path] [noorbit], or stop,
- * or status (the way, path and noorbit in any order). A quoted id is one word. 1 when they parse; 0 not (no target, ref
- * without its number, a copy with a reference, a second number, a word after them that is no way of getting there, a
- * way, path or noorbit twice, path with tp: a teleport walks no route; path with fly: the path grid is on the ground). */
+/* The words after the command into OUT: [ref NUMBER | point X Y Z | ID WORDS [N]] [walk|run|tp|auto|fly] [path]
+ * [noorbit], or stop, or status (the way, path and noorbit in any order). A quoted id is one word. 1 when they parse; 0
+ * not (no target, ref without its number, a copy with a reference, a second number, a word after them that is no way of
+ * getting there, a way, path or noorbit twice, path with tp: a teleport walks no route; path with fly: the path grid is
+ * on the ground; a point without its three numbers (a sign, at most 7 digits, at most 3 after a point), or with tp,
+ * auto, fly or noorbit: a point is walked to, never teleported to, flown to or orbited). */
 int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out);
 const char *AW_InteractHowName(int how);
 /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 (aw_interact.c, engine only): where the player stands, as the debug HUD and the
@@ -158,6 +172,12 @@ float AW_InteractFlyLegReach(float speed,float frame);
  * bounds it). Past AW_IX_WALK_SECONDS it is STALLED when its last gain is AW_IX_STALL_SECONDS old, else it goes on with
  * its clock started again. */
 int AW_InteractLongWalkJudge(aw_ix_walk_t *w,float distance,float stop,int clear,double now);
+/* GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75: the walk to a point (dbg goto point X Y Z) a frame. FLAT: the player's distance to
+ * it on the level; REACH: a route point's reach at his speed now (aw_pathfind.h AW_RoutePointReach, at least
+ * AW_PF_REACH_MIN): ARRIVED within it, nothing else to judge (no line, no stand, no face: a point is no object).
+ * LONG_WALK (outdoors, the point in the open world: the way can take minutes): AW_InteractLongWalkJudge, only a stall
+ * ends it; else AW_InteractWalkJudge. */
+int AW_InteractPointJudge(aw_ix_walk_t *w,float flat,float reach,int long_walk,double now);
 
 /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the way to a target that is not in the scene in play. HOW: the run's way
  * (AW_IX_WALK ...); EXTERIOR: the target is placed in the open world; OUTDOORS: the player stands in it. FAR_WALK: walked
@@ -252,6 +272,18 @@ int AW_InteractLineBlocks(float short_by,float allow,int own);
 #define AW_IX_FRONT_MIN 24.0f
 #define AW_IX_FRONT_MAX 40.0f
 int AW_InteractDoorFront(const float lo[3],const float hi[3],const float from[3],float at[3]);
+/* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: the walk to a load door's front (AW_InteractDoorFront's AT) is there when FROM
+ * (the player's feet) stands in front of the face of the use box LO..HI (along it within its half width less
+ * AW_IX_FRONT_INSET of its middle line: where AW_InteractDoorFront finds him in front already), or on the level within
+ * AW_IX_FRONT_REACH of AT: 1. Else 0, and the walk goes on (a stall still ends it, aw_interact.c front_frame). Never
+ * the route points' reach (aw_pathfind.h AW_RoutePointReach, 1.2 times the player's half width plus two frames of the
+ * walk), which at the game's frame rate is as far as the front stands from a stall beside the door: on the
+ * v0.0.75-dev8 image the walk to the Hall of Wisdom's north canton door (reference 117172) counted as arrived 25 from
+ * its front after 2 units, never lined up with the doorway, and ended blocked four times at
+ * map vivec_city, Exterior, cell 4,-12 (Ascadian Isles Region / Vivec, St. Olms), local 298 -1358 160, global 33963 -97592 643, facing SW 219, tilt 0
+ * (the run that went in that day was pushed in front of it by side steps round a passer-by, at local 287 -1352) */
+#define AW_IX_FRONT_REACH 8.0f   /* aw_pathfind.h AW_PF_REACH_MIN: a route point stood on */
+int AW_InteractFrontReached(const float lo[3],const float hi[3],const float from[3],const float at[3]);
 /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: where a path run's plan over the path grid goes for its target. A load door
  * measured by its door bank row's use box (DOOR_BOX 1: the box the use key tests for it, its corners LO and HI) is
  * planned to that box's middle, set at its bottom: the door the player walks to and uses, the route ending at the grid

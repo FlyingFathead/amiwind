@@ -1,6 +1,6 @@
 # What every being can have: the actor records
 
-_Last updated with AmiWind v0.0.73-dev4 (11 December 2026)._
+_Last updated with AmiWind v0.0.75-dev8 (20 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -439,7 +439,7 @@ OpenMW save file keeps the value.
 | Base disposition | whole number | N | yes | Per actor (base only). Saved with the actor |
 | Disposition changes during a conversation (persuasion, bribes) | | N | yes (folded into the base) | Kept for the conversation by the dialogue layer; not on the record |
 | Crime disposition modifier | whole number | N | yes | Not yet |
-| Reputation | whole number | P N | yes | Player: the standing block, saved. People: the table's value, not changed |
+| Reputation | whole number | P N | yes | Player: the standing block, saved. People: the table's value until a script's ModReputation or SetReputation changes that person's (0 to 255), then kept by its reference on the world change list and saved (v0.0.75); GetReputation and the persuasion read it, the dialogue's speaker Reputation condition still reads the table's |
 | Bounty (crime level), current crime id, paid crime id | whole numbers | P | yes | Bounty in the standing block, saved. A theft seen by a witness is reported and raises it (v0.0.61-dev3); the other crimes: not yet |
 | Faction ranks, expelled marks and faction reputation | per faction | P N | yes | Player: the standing block, saved. People: the table's faction and rank only |
 | Werewolf state, werewolf kills, the saved attribute and skill values to restore | flag, number, lists | P N | yes | Not yet |

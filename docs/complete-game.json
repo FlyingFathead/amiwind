@@ -248,6 +248,7 @@
    "evidence": "docs/chim/CELL_TRACKER.md (1,390 of 1,390 cells converted and audited); tests/aga_chim_world_test.c, tests/test_world_survey.py.",
    "missing": "Distant buildings and the Ashlands horizon pop or break up against the sky, bridges and star trees pop into view piece by piece, and the distant bridges between the Vivec cantons are not drawn. Seams and gaps remain: a pale gap where a dock meets the ground, jagged inland shores, shoreline objects with open sections and a wedge of pavement in Suran. Some sprite trees float or grow striped pillars, roads look blocky, the terrain's lighting is nearly uniform, and a placement a script switches off outdoors stays drawn and solid. The streamed world still costs more than it should: visibility culls little in Balmora, large models collide through long chains of pieces, and only one world store streams at a time.",
    "bugs": [
+    "BAKE-TELARUHN-ARCH-FLOOR-ABOVE-RAMP-75",
     "BMODEL-EDGES-OUT-SEYDA-72",
     "CHIM-BRIDGE-POP-PIECES-44",
     "CHIM-CROSSING-SYNC-LOAD-43",
@@ -499,8 +500,6 @@
    "evidence": "tests/aga_travel_test.c, tests/test_travel.py.",
    "missing": "The destination list takes no pointer and shows no hover highlight, and the status bars stay drawn under the list.",
    "bugs": [
-    "BALMORA-STRIDER-TOWN-TABLE-ONLY-75",
-    "TRAVEL-FARE-NOT-AS-ORIGINAL-75",
     "TRAVEL-MENU-AFTER-CONVERSATION-75",
     "TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73"
    ],
@@ -605,6 +604,7 @@
    "missing": "Breath and drowning are checked by tests but not yet seen to work in play: an Argonian's Water Breathing failed the v0.0.63-dev3 check and was fixed in v0.0.63-dev4. Since v0.0.68 scripts raise and lower a room's water (SetWaterLevel, ModWaterLevel; the level is saved), checked by tests but not yet seen in play; rooms whose water lies under every placement have their water surface too; since v0.0.68 people drown as well in rooms with water (seen in play since v0.0.68-dev2: the flood of Old Mournhold's Temple Sewers West drowns the Black Dart gang), a person knocked out with the feet in water starts drowning at once and a drowning person makes the original's drowning sound (checked by tests, not yet seen in play), but people do not yet swim up for air and do not yet drown in the water outdoors. The water gives no ripples under a swimmer or walker.",
    "bugs": [
     "ACTOR-FIGHT-IN-WATER-LAND-GROUPS-69",
+    "ACTOR-WATER-WALKING-NOT-APPLIED-75",
     "CENSUS-LAVA-ROUTE-MISSED-72",
     "CHIM-LAVA-TERRAIN-SPIKES-38",
     "GODSREACH-CANAL-NO-WATER-67",
@@ -824,8 +824,10 @@
    "bugs": [
     "ACTOR-CONTACT-NEW-BODY-62",
     "AMBIENT-TRAVEL-STUCK-REPORTS-DONE-74",
+    "AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75",
     "BALMORA-PEOPLE-FLOATING-65",
     "CLIP-CAPTION-WALKING-WHILE-IDLE-73",
+    "COMBAT-ABOVE-BELOW-FLEE-SAME-FLOOR-75",
     "DEAD-BODY-NO-SLOT-READS-ALIVE-74",
     "DOCK-GUARD-WALK-HELD-AT-PIECE-JOINT-68",
     "FOCUS-EYE-INSIDE-ACTOR-BOX-68",
@@ -1257,6 +1259,7 @@
     "REST-CUT-NO-CREATURE-67",
     "REST-CUT-TOO-OFTEN-67",
     "REST-ENEMIES-MESSAGE-WORDING-72",
+    "REST-HOURS-NPC-EFFECTS-NOT-RUN-75",
     "REST-OWNED-BED-ALWAYS-REFUSED-62",
     "WAIT-FEET-IN-WATER-36"
    ],
@@ -1357,6 +1360,7 @@
     "COMBAT-FLEE-RULE-PARTIAL-66",
     "COMBAT-HIT-RECOVERY-33",
     "COMBAT-KNOCKDOWN-AFTER-ARMOUR-69",
+    "COMBAT-MISS-SIDESTEP-OFF-LEDGE-75",
     "COMBAT-MUSIC-AIR-SWING-35",
     "COMBAT-MUSIC-NEVER-ENDS-65",
     "COMBAT-MUSIC-PLAYGROUND-SILENT-69",
@@ -1821,10 +1825,15 @@
    "missing": "The original's trade window: an offer the player changes, a running total of both sides, the merchant's gold limit and restocking, haggling; the goods are not shown as item icons; a merchant keeps only 12 item changes.",
    "bugs": [
     "BARTER-ESCAPE-CLOSES-WHOLE-TALK-75",
+    "BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75",
+    "BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75",
     "BARTER-PRICE-WEAR-CAP-CREATURE-75",
+    "BARTER-SELECTED-CELL-NO-ICON-75",
     "BARTER-SELL-PAGE-HIDES-WORN-KIND-75",
     "BARTER-STOCK-OWNED-CONTAINERS-MISSING-75",
+    "BARTER-TABS-HIDE-PLAYER-ITEMS-75",
     "BARTER-TRADE-WINDOW-MISSING-67",
+    "DISPOSITION-PRICES-BASE-PERSONALITY-75",
     "MERCHANT-ITEM-CAP-58",
     "MERCHANT-RESTOCK-WARES-RUN-OUT-75",
     "STOLEN-GOODS-SOLD-BACK-TO-OWNER-75"
@@ -1889,6 +1898,7 @@
     "DIALOGUE-COMPANION-SHARE-MISSING-68",
     "DIALOGUE-CONDITIONS-PARTIAL-67",
     "DIALOGUE-CREATURE-SPEAKERS-66",
+    "DIALOGUE-CRIME-DISPOSITION-KEPT-75",
     "DIALOGUE-DISPOSITION-CHARM-ZERO-67",
     "DIALOGUE-EXHAUSTED-TOPICS-NOT-SEEN-67",
     "DIALOGUE-FEATURES-ADDONS-ROW-STALE-72",
@@ -1899,6 +1909,7 @@
     "DIALOGUE-LINK-CHOICE-COLOURS-74",
     "DIALOGUE-LINKS-62",
     "DIALOGUE-OPENMW-AB-MISSING-67",
+    "DIALOGUE-PC-ATTRIBUTE-CONDITIONS-BASE-75",
     "DIALOGUE-TEXT-DEFINES-PARTIAL-67",
     "DIALOGUE-TEXT-LINKS-57",
     "DIALOGUE-WEREWOLF-CONDITIONS-UNANSWERED-69",
@@ -1994,7 +2005,8 @@
    "missing": "Not yet walked through in game (the stats page's factions, ranks, next rank's needs, reputation and bounty are new in v0.0.64-dev3).",
    "bugs": [
     "FACTION-EXPEL-MESSAGE-64",
-    "FACTION-STATS-PAGE-64"
+    "FACTION-STATS-PAGE-64",
+    "NPC-FACTION-REPUTATION-NOT-DERIVED-75"
    ],
    "measured": {},
    "todo": {
@@ -2527,12 +2539,12 @@
     "tracker": "mwscript",
     "ref": "effects"
    },
-   "evidence": "167 of the 259 functions the scripts call have the original's whole effect, 88 a part of it, 4 none yet; 8 seen in play (docs/MWSCRIPT_FEATURES.md, Effect in play)",
-   "missing": "88 functions with a part of their effect and 4 with none; most are read from the source, not yet seen in play.",
+   "evidence": "169 of the 259 functions the scripts call have the original's whole effect, 86 a part of it, 4 none yet; 8 seen in play (docs/MWSCRIPT_FEATURES.md, Effect in play)",
+   "missing": "86 functions with a part of their effect and 4 with none; most are read from the source, not yet seen in play.",
    "bugs": [],
    "measured": {
-    "full": 167,
-    "part": 88,
+    "full": 169,
+    "part": 86,
     "none": 4,
     "functions": 259,
     "in_play": 8

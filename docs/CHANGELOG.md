@@ -1,10 +1,13 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.75-dev7 (19 December 2026)._
+_Last updated with AmiWind v0.0.75-dev10 (20 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.75-dev10: tenth snapshot of v0.0.75, 20 December 2026](#v0075-dev10-tenth-snapshot-of-v0075-20-december-2026)
+- [v0.0.75-dev9: ninth snapshot of v0.0.75, 20 December 2026](#v0075-dev9-ninth-snapshot-of-v0075-20-december-2026)
+- [v0.0.75-dev8: eighth snapshot of v0.0.75, 20 December 2026](#v0075-dev8-eighth-snapshot-of-v0075-20-december-2026)
 - [v0.0.75-dev7: seventh snapshot of v0.0.75, 19 December 2026](#v0075-dev7-seventh-snapshot-of-v0075-19-december-2026)
 - [v0.0.75-dev6: sixth snapshot of v0.0.75, 19 December 2026](#v0075-dev6-sixth-snapshot-of-v0075-19-december-2026)
 - [v0.0.75-dev5: fifth snapshot of v0.0.75, 19 December 2026](#v0075-dev5-fifth-snapshot-of-v0075-19-december-2026)
@@ -286,6 +289,88 @@ _Last updated with AmiWind v0.0.75-dev7 (19 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.75-dev10: tenth snapshot of v0.0.75, 20 December 2026
+
+The tenth development snapshot of v0.0.75 ([release notes](releases/notes/RELEASE-v0.0.75-dev10.md)). Emulator presets:
+`AmiWind-v0.0.75-dev10-FS-UAE.fs-uae` and `AmiWind-v0.0.75-dev10-WinUAE.uae`, both with 32 MB of Fast RAM. The changes of
+v0.0.75-dev9 stand. The changes below are tested and gated; none is seen in play yet.
+
+**New**
+
+- The Barter window keeps the chosen item's picture inside an outline, and the information box opens beside the item it
+  describes instead of over the other side's top row
+  ([BARTER-SELECTED-CELL-NO-ICON-75](bugs/BARTER-SELECTED-CELL-NO-ICON-75.md),
+  [BARTER-TABS-HIDE-PLAYER-ITEMS-75](bugs/BARTER-TABS-HIDE-PLAYER-ITEMS-75.md)).
+- The main quest's automated playthrough has rungs written up to 62: the Zainab and Erabenimsun Nerevarine and the
+  Telvanni votes of Mistress Dratha and Master Aryon. Written and checked by the tests; not yet run on an image.
+- The automated walk goes to a place with no object (`dbg goto point`), starts a route again from another grid point when
+  its first link is blocked, and walks points planned ahead of time over cells with no path grid, ramps and decks included
+  ([GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75](bugs/GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75.md)).
+- The bug register: the entries filed since v0.0.75-dev9, with steps, sightings and the pages drawn again.
+
+**Seen in play on the v0.0.75-dev9 image**
+
+- The Barter window by its keys, a merchant's gold running out and coming back, sales to Ra'Virr, silt strider fares under
+  a Charm and an Admire, the ride refused to a taunting player, each strider's own destinations, the gold of paid
+  services, persuasion and a persuaded disposition kept through a save, and the end lines of a rest and a wait.
+
+**Known**
+
+- The Known list of [v0.0.75-dev9](releases/notes/RELEASE-v0.0.75-dev9.md#known-in-this-build) stands; one entry is added
+  ([COMBAT-ABOVE-BELOW-FLEE-SAME-FLOOR-75](bugs/COMBAT-ABOVE-BELOW-FLEE-SAME-FLOOR-75.md)).
+
+## v0.0.75-dev9: ninth snapshot of v0.0.75, 20 December 2026
+
+The ninth development snapshot of v0.0.75 ([release notes](releases/notes/RELEASE-v0.0.75-dev9.md)). Emulator presets:
+`AmiWind-v0.0.75-dev9-FS-UAE.fs-uae` and `AmiWind-v0.0.75-dev9-WinUAE.uae`, both with 32 MB of Fast RAM. The changes of
+v0.0.75-dev8 stand. The changes below are tested and gated; none is seen in play yet.
+
+**New**
+
+- Trading has a window of its own, as in the original: the merchant's wares and the player's as item pictures, tabs for
+  each kind, an information box on pointing at an item and an offer box with the original's haggle; Escape closes the
+  window only ([the Barter window](BARTER_WINDOW.md)).
+- Water Walking holds every person and creature on the water, and a rest is refused while an aggressive actor is near, as
+  in the original
+  ([ACTOR-WATER-WALKING-NOT-APPLIED-75](bugs/ACTOR-WATER-WALKING-NOT-APPLIED-75.md),
+  [REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75](bugs/REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75.md)).
+- Personality and Luck count at their modified values (a Charm, a Fortify, a Drain) in disposition, prices, the haggle and
+  the dialogue conditions on the player's attributes
+  ([DISPOSITION-PRICES-BASE-PERSONALITY-75](bugs/DISPOSITION-PRICES-BASE-PERSONALITY-75.md)).
+- A script's or the console's GetDisposition on a person returns the disposition the conversation shows, and a person's
+  own reputation is kept, saved and changed by SetReputation and ModReputation; the speaker's Reputation condition in
+  dialogue is still decided from the record.
+- The main quest's automated playthrough reaches rung 53, the Zainab Nerevarine begun; the gold ledger counts bribes and a
+  check of gold is a floor. Written and checked by the tests; the ladder's run on the v0.0.75-dev8 image stopped early
+  (the opening's tutorial boxes in a row, a door in Vivec), and both are being fixed.
+- The bug register: the entries filed since v0.0.75-dev8, with steps, sightings and the pages drawn again.
+
+**Known**
+
+- The Known list of [v0.0.75-dev8](releases/notes/RELEASE-v0.0.75-dev8.md#known-in-this-build) stands.
+
+## v0.0.75-dev8: eighth snapshot of v0.0.75, 20 December 2026
+
+The eighth development snapshot of v0.0.75 ([release notes](releases/notes/RELEASE-v0.0.75-dev8.md)). Emulator presets:
+`AmiWind-v0.0.75-dev8-FS-UAE.fs-uae` and `AmiWind-v0.0.75-dev8-WinUAE.uae`, both with 32 MB of Fast RAM. There is no change
+to the game, and the changes of v0.0.75-dev7 stand. The changes below are tested and gated; none is seen in play yet.
+
+**New**
+
+- The main quest's automated playthrough reaches rung 52, the Ahemmusa Nerevarine (rungs 49 to 52): Sinnammu Mirpal asked
+  at the Ahemmusa Camp, an Invisibility potion bought in Tel Mora, Ald Daedroth's shrine made safe, and her escort over
+  the water to the Inner Shrine. The quest ladder judges an escort leg by leg, a wait stage can require a magic item's
+  charge, and a rung can start from a named save file. Written and checked by the tests, not run on an image yet; the
+  water legs fail by name until other actors walk on water
+  ([ACTOR-WATER-WALKING-NOT-APPLIED-75](bugs/ACTOR-WATER-WALKING-NOT-APPLIED-75.md)).
+- The bug register: the shipped steps of the v0.0.75-dev6 and v0.0.75-dev7 deliveries and the entries filed since,
+  including [REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75](bugs/REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75.md).
+
+**Known**
+
+- The Known list of [v0.0.75-dev7](releases/notes/RELEASE-v0.0.75-dev7.md#known-in-this-build) stands, with the two entries
+  above added.
 
 ## v0.0.75-dev7: seventh snapshot of v0.0.75, 19 December 2026
 

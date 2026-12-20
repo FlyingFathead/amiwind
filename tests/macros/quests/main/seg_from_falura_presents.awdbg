@@ -1,0 +1,40 @@
+#% macro 1
+#% what: The start of an entry from the named save falura_presents beside Falura Llervu's opened slave pod in Tel Aruhn: her presents read given, the key carried, the purse read, the axe readied
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf2251 exterior base cell "15,5" region "Azura's Coast Region" local -688.2 742.1 207.0 global 124223.2 48024.4 827.9 ref 192881 object "falura llervu"
+#% expect: map vf2251; journal B3_ZainabBride = 45; item key_savilecagekey = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the start stage of quests/main/from_falura_presents_to_zainab_nerevarine, from the
+# named save file falura_presents that quests/main/from_zainab_bride_asked_to_falura_presents leaves outdoors in Tel
+# Aruhn beside the opened slave pod (the session loads the file by its name first). It reads what that save holds: the
+# place, her presents given (B3_ZainabBride 45), the cage's key, no bounty, and Falura Llervu alive in the scene. Then a
+# read from the console, never a check: the player's own gold beside the ledger's figure (rung 51's bribes and rung
+# 54's cure, bought only with the Berne blood caught, make the purse differ). The axe readied, the level and the health
+# read and the automatic healing set, as at every start.
+echo ladder start: from the named save falura_presents beside Falura Llervu's opened slave pod in Tel Aruhn
+dbg logtofile r56-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map vf2251
+assert journal B3_ZainabBride = 45
+assert item key_savilecagekey = 1
+assert bounty = 0
+assert health > 0
+waitfor alive "falura llervu" timeout 30
+echo the gold ledger carries 244 gold at the rung's start, rung 51's bribes counted as the model's 50 and rung 54's cure as bought
+player->getitemcount gold_001
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+player->gethealth
+dbg autoheal 50 any

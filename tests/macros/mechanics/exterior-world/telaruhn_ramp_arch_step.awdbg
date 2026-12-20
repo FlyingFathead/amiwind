@@ -1,0 +1,42 @@
+#% macro 1
+#% what: Tel Aruhn's spiral ramp walked from the town's path grid point 51 to point 53 through its great arch, the debug HUD on, a still before and where the walk ends
+#% feature: exterior-world
+#% register: COLLISION-CONVEX-LOSS-32
+#% todo: COLLISION-CONVEX-LOSS-32
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset, teleport, god, waypoint
+#% start: map seyda
+#% place: map vf2251 exterior base cell "15,5" global 125292 46156 1553 ref 162519 object "ex_t_spiralramp"
+#% place: map vf2251 exterior base cell "15,5" global 125410 46526 1690 ref 162509 object "ex_t_gateway_great"
+#% expect: loaded; map vf2251; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# COLLISION-CONVEX-LOSS-32, seen at Tel Aruhn: on the collision built for v0.0.75-dev9 the great arch of Tel Aruhn's spiral
+# ramp (ex_t_gateway_great, reference 162509, placed at 125395.4 46546.6 1809.4) holds a floor 55 units above the ramp
+# (ex_t_spiralramp, reference 162519) where the ramp passes under it: along global x 125376 the player's box rests at
+# 1679 on the ramp at y 46488 and at 1734 on the arch at y 46492, while on the two models' own collision (their root
+# RootCollisionNodes, placed by their references) it rests at 1679 and then rises to 1689 by y 46512. A step is 34
+# units. The town's path grid runs up the ramp through the arch: point 51 at 125292 46156 1553, point 53 at 125410
+# 46526 1690. This entry puts the player on the ramp at point 51 (dbg tp X Y Z: the first walkable surface at or below
+# Z), turns the debug HUD on so each still carries the place, the facing and the tilt, and walks to point 53 on the
+# path grid (dbg goto point ... walk path); the walk's done line names how it ended, and the still after it shows where.
+echo telaruhn ramp: from the path grid's point 51 on the spiral ramp, reference 162519, to point 53 under the great arch, reference 162509
+call smoke/hors_new_game
+dbg god on
+dbg tp 125292 46156 1600
+waitfor loaded timeout 120
+waitfor map vf2251 timeout 30
+sleep 1
+dbg logtofile telaruhn-ramp
+dbg hud on
+dbg pos
+dbg screenshot telaruhn-ramp-point51
+dbg goto point 125410 46526 1690 walk path
+waitfor line "goto: done" timeout 120
+sleep 1
+dbg pos
+dbg screenshot telaruhn-ramp-walk-ended
+assert map vf2251
+assert health > 0

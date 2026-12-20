@@ -1,0 +1,46 @@
+#% macro 1
+#% what: Ashkhan Kaushad told of Calvario's death on his Nerevarine: the gift he names, a high-born Telvanni bride (B3_ZainabBride 22, its entry 20 dated too)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rif6a788e7a2 interior base cell "Zainab Camp, Ashkhan's Yurt" local -2.0 144.2 -62.5 ref 146608 object kaushad
+#% expect: map rif6a788e7a2; journal B3_ZainabBride = 22; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage bride of quests/main/from_zainab_task_to_zainab_bride_asked (rung 54). What
+# the master says (Morrowind.esm): DIAL "Nerevarine", speaker kaushad (reference 146608), B3_ZainabBride 5 or more and
+# Dead calvario 1: INFO 22466138011353127518 (Choice "Continue" 3); its row (choice:N is the row, from 1): INFO
+# 3117512738144743548, Choice 3 (Journal B3_ZainabBride 22, Journal B3_ZainabBride 20, "falura llervu"->enable: the
+# slave Falura Llervu enabled in Tel Aruhn for rung 55). The second Journal is the lower index: its entry is dated and
+# its notice shown, and the kept index stays 22 (engine/aga/src/aw_mwhost.c host_journal_set, aw_jhist.c
+# AW_JHistJournal; OpenMW's quest.cpp the same), so both Event lines come and the wait is for 22. Without Calvario
+# dead, INFO 3002118323309994622 (his reproach) answers instead, no index moves and the stage fails for its journal.
+# Goodbye closes the window.
+echo ladder bride: Ashkhan Kaushad told of Calvario's death: the gift he names, a high-born Telvanni bride: B3_ZainabBride 22
+dbg logtofile r54-bride
+waitfor alive "kaushad" timeout 30
+assert map rif6a788e7a2
+assert journal B3_ZainabBride = 5
+dbg interact ref 146608 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:nerevarine
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot kaushad-continue
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B3_ZainabBride = 22 timeout 10
+dbg screenshot journal-zainabbride-22
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

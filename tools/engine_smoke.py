@@ -1936,12 +1936,13 @@ def main(argv=None):
                          'files go into the remote folder\'s awdbg/ and run as the console runs them); its start map '
                          'is the first map unless --map is given')
     ap.add_argument('--saves-in', type=Path, metavar='DIR',
-                    help='a run\'s saves (a folder per character, p and eight hex digits, as --saves-out keeps them) '
-                         'written into the play copy\'s id1/saves before the boot; with --macro an entry that starts '
-                         'from a save loads its character\'s quicksave from them (tools/macro_library.py session)')
+                    help='a run\'s saves (a folder per character, p and eight hex digits, and the named save files '
+                         'in files/, as --saves-out keeps them) written into the play copy\'s id1/saves before the '
+                         'boot; with --macro an entry that starts from a save loads its character\'s quicksave, or '
+                         'the named file its start row names, from them (tools/macro_library.py session)')
     ap.add_argument('--saves-out', action='store_true',
-                    help='the play copy\'s id1/saves read into OUT/saves after the run (the saves another run starts '
-                         'from: a macro entry\'s saves row)')
+                    help='the play copy\'s id1/saves read into OUT/saves after the run, its files/ of named saves '
+                         'included (the saves another run starts from: a macro entry\'s saves row)')
     ap.add_argument('--sweep', choices=('report', 'fail', 'off'), default='report',
                     help='dbg sweep on the first map (ENTITY-SWEEP-AB): report (default) logs its SWEEP RESULT line, fail '
                          'fails the smoke on a FAIL result, off skips it')
@@ -2096,11 +2097,15 @@ def main(argv=None):
     put_autoexec = ("printf 'aw_remote 1\\n{trace_line}' > /tmp/autoexec.cfg".format(trace_line=trace_line)
                     if autoexec is None else 'cp /t/autoexec.cfg /tmp/autoexec.cfg')
     # --saves-in: each character's folder (p and eight hex digits) into the play copy's id1/saves (made when the
-    # image has none yet); --saves-out reads id1/saves back into OUT/saves before the play copy goes
+    # image has none yet), and the named save files (saves/files, dbg savegame file NAME: engine/aga/src/aw_saveslot.h
+    # AW_SAVE_FILE_FOLDER) when the run kept any; --saves-out reads the whole id1/saves back into OUT/saves before the
+    # play copy goes, its files folder with it
     put_saves = ('$X $D open part=DH0 + makedir id1/saves 2>/dev/null || true\n'
                  'for P in /si/p*; do [ -d "$P" ] || continue; N=$(basename "$P"); '
                  '$X $D open part=DH0 + delete "id1/saves/$N" 2>/dev/null || true; '
                  '$X $D open part=DH0 + write "$P" "id1/saves/$N"; echo "saves-in=$N"; done\n'
+                 'if [ -d /si/files ]; then $X $D open part=DH0 + delete id1/saves/files 2>/dev/null || true; '
+                 '$X $D open part=DH0 + write /si/files id1/saves/files; echo "saves-in=files"; fi\n'
                  if args.saves_in is not None else '')
     saves_mount = ['-v', f'{args.saves_in.as_posix()}:/si:ro'] if args.saves_in is not None else []
     take_saves = (f'rm -rf /out/saves; {XDF} /vol/{args.scratch.strip("/")}/play-boot.hdf open part=DH0 + read '

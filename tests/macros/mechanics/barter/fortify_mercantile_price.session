@@ -1,0 +1,182 @@
+#% macro 1
+#% what: The spell Fortify Mercantile Skill cast before talking to Arrille: a scroll's Buy price and his offer for a diamond, read before, under the spell and after it ends
+#% feature: barter
+#% register: none
+#% todo: DISPOSITION-MAGIC-IN-PLAY-75, TRANSACTIONS-AS-ORIGINAL-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, set-stats, teleport, force-target, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331473 object arrille
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# THE HUD AROUND A CAST: with dbg hud on the attack key is the HUD's inspect click (the v0.0.75-dev7 dispmagic_r2 run: "Inspect snapshot (fixed at click)" and no cast), so it is off from the aim to the cast's end
+# DISPOSITION-MAGIC-IN-PLAY-75: the player's Mercantile in the prices is its modified value (OpenMW 0.53
+# mechanicsmanagerimp.cpp getBarterOffer 578: getSkill, the fortified value). No potion of Fortify Mercantile exists in
+# Morrowind.esm, Tribunal.esm or Bloodmoon.esm (their ALCH records, read 2026-12-20); the spell is the original's own
+# way: "fortify mercantile skill" (Morrowind.esm SPEL: Restoration, Fortify Skill Mercantile 10 points for 60 s on Self,
+# cost 30), learnt (dbg give spell), selected in the Magic window with its own keys, readied and cast with the attack
+# key. DECLARED: the preset's Restoration 5 and 30 magicka give it no usable chance (the original's 2 x skill +
+# Willpower / 5 + Luck / 10 - cost), so SetRestoration 100 and SetMagicka 100 come first (set-stats): neither is in a
+# price. The player's Mercantile is read by the console (getmercantile) at each step. The spell is a Self cast; the
+# session harness takes no attack key without an aim first (GYM-RING-AIM-CENTRE-MASS-74), so aw_aim follow holds the
+# view on Arrille for it (force-target, declared), which a Self cast does not read.
+# EACH NUMBER IS ASSERTED (a step that waits for the exact line): getmercantile 5, 15, 5; the bar 40/100 each time;
+# Argent Glow 509, 482, 509 (raw 509.12, 482.18); Diamond 79, 95, 79 (raw 79.69, 95.31).
+# THE CHARACTER: the preset (dbg aw hors): Mercantile 5 (15 under the spell), Luck 40, Personality 30, rested. ARRILLE,
+# reference 331473 (a High Elf, Trader Service, Mercantile 20, Luck 40, Personality 83, disposition 50), at local -64
+# -65 34; dbg tp id leaves the player facing him from the customer's side (facing and tilt: the "dbg tp id" and "dbg
+# pos" lines). The prices: the merchant's grid's Scroll of The Argent Glow (sc_argentglow, value 431) and the player's
+# grid's Diamond (ingred_diamond_01, value 250, given), each by its ware line of dbg barter status, the keys taken across
+# into the player's grid by four Right presses, as mechanics/barter/charm_merchant_price reads them.
+# THE EXPECTED NUMBERS (tools/dialogue_lut.py trade_price, the engine's rule): before and after, Mercantile 5: the bar
+# 40/100, Argent Glow 509, Diamond 79. Under the spell, Mercantile 15: the bar 40/100 (Mercantile is no term of the
+# disposition), pcTerm = (40 - 50 + 15 + 4 + 6) x 1.25 = 18.75 against Arrille's 42.5: Argent Glow 482, Diamond 95.
+# THE READING: getmercantile 5, 15, 5; the bar and the two ware lines at each step. The window is left by its Cancel
+# (dbg barter close), then Goodbye.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+boxes
+cmd dbg hud on
+cmd dbg events on dialogue
+cmd player->additem ingred_diamond_01 1
+cmd player->SetRestoration 100
+cmd player->SetMagicka 100
+mark
+cmd dbg give spell "fortify mercantile skill"
+saw 10 Learnt
+wait 2
+mark
+cmd dbg tp id arrille
+saw 180 dbg tp id: facing
+until loaded 120
+cmd dbg pos
+# 1. before
+mark
+cmd player->getmercantile
+saw 5 getmercantile -> 5
+mark
+cmd dbg interact ref 331473
+saw 60 interact: done: dialogue opened
+mark
+cmd dbg screen
+saw 5 "text":"40/100"
+shot arrille-before
+topic Barter
+wait 2
+mark
+cmd dbg barter status
+saw 10 barter: open: Buy: Arrille
+saw 10 sc_argentglow "Scroll of The Argent Glow" (2), 509 gold
+shot arrille-buy-before
+key Right
+key Right
+key Right
+key Right
+wait 1
+mark
+cmd dbg barter status
+saw 10 barter: open: Sell: Arrille
+saw 10 ingred_diamond_01 "Diamond" (1), 79 gold
+shot arrille-sell-before
+mark
+cmd dbg barter close
+saw 30 barter: close: done
+mark
+cmd dbg autodialogue guided goodbye
+saw 60 Autodialogue: done: OK
+waitfor screen 20 game
+# 2. the spell, cast as the player casts it, then the same readings
+mark
+cmd dbg magic select "fortify mercantile skill"
+saw 30 magic: select: done
+mark
+cmd dbg ready magic
+saw 30 dbg ready: magic: OK
+cmd dbg hud off
+mark
+cmd aw_aim follow arrille
+saw 10 aw_aim follow: Arrille
+wait 1
+cmd +attack
+wait 3
+cmd -attack
+cmd aw_aim follow off
+cmd dbg hud on
+mark
+cmd dbg ready none
+saw 30 dbg ready: none: OK
+mark
+cmd player->getmercantile
+saw 5 getmercantile -> 15
+mark
+cmd dbg interact ref 331473
+saw 60 interact: done: dialogue opened
+mark
+cmd dbg screen
+saw 5 "text":"40/100"
+shot arrille-fortified
+topic Barter
+wait 2
+mark
+cmd dbg barter status
+saw 10 barter: open: Buy: Arrille
+saw 10 sc_argentglow "Scroll of The Argent Glow" (2), 482 gold
+shot arrille-buy-fortified
+key Right
+key Right
+key Right
+key Right
+wait 1
+mark
+cmd dbg barter status
+saw 10 barter: open: Sell: Arrille
+saw 10 ingred_diamond_01 "Diamond" (1), 95 gold
+shot arrille-sell-fortified
+mark
+cmd dbg barter close
+saw 30 barter: close: done
+mark
+cmd dbg autodialogue guided goodbye
+saw 60 Autodialogue: done: OK
+waitfor screen 20 game
+# 3. after the spell has run out (60 s of play)
+wait 90
+mark
+cmd player->getmercantile
+saw 5 getmercantile -> 5
+mark
+cmd dbg interact ref 331473
+saw 60 interact: done: dialogue opened
+mark
+cmd dbg screen
+saw 5 "text":"40/100"
+shot arrille-after
+topic Barter
+wait 2
+mark
+cmd dbg barter status
+saw 10 barter: open: Buy: Arrille
+saw 10 sc_argentglow "Scroll of The Argent Glow" (2), 509 gold
+shot arrille-buy-after
+key Right
+key Right
+key Right
+key Right
+wait 1
+mark
+cmd dbg barter status
+saw 10 barter: open: Sell: Arrille
+saw 10 ingred_diamond_01 "Diamond" (1), 79 gold
+shot arrille-sell-after
+mark
+cmd dbg barter close
+saw 30 barter: close: done
+mark
+cmd dbg autodialogue guided goodbye
+saw 60 Autodialogue: done: OK
+waitfor screen 20 game

@@ -1,0 +1,75 @@
+#% macro 1
+#% what: The journals and the tokens over the named save zainab_bride_asked and its load in the Zainab Wise Woman's yurt: the slave market named (B3_ZainabBride 25), the bride's clothes carried
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rid89c31069c interior base cell "Zainab Camp, Wise Woman's Yurt" local 33.8 151.8 -85.9 ref 192882 object "sonummu zabamat"
+#% expect: map rid89c31069c; journal B3_ZainabBride = 25; item exquisite_shoes_01 = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: zainab_bride_asked
+#% end
+# The journals and tokens of the rungs before are read again after the save's load: Sonummu Zabamat's counsel (B3_ZainabBride
+# read back at 25, active, by dbg quest), the bride's exquisite shirt, skirt and shoes carried for rung 55, the Teeth it
+# sells, the Shadow Shield, the Moon-and-Star and the Quality Levitation kept. Calvario's death is read in its own stage
+# (calvario: waitfor dead) and by Kaushad's answer, which needs it (bride). The purse is read from the console before the
+# save, beside the ledger's figure. The save is the named file saves/files/zainab_bride_asked.aws
+# (mechanics/saves/console_named_save), which rung 55's session loads by its name, in the Wise Woman's yurt beside
+# Sonummu Zabamat.
+echo ladder bridekept: the journals and the tokens over the named save zainab_bride_asked and its load in the Wise Woman's yurt
+dbg logtofile r54-bridekept
+echo the gold ledger carries 834 gold at the rung's end, the cure for the Berne blood counted as bought
+player->getitemcount gold_001
+call mechanics/saves/console_named_save zainab_bride_asked
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map rid89c31069c
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 50
+assert journal A2_4_Milo_hola_go = 1
+assert journal A2_6_Incarnate = 66
+assert journal HR_RescueSarethi = 100
+assert journal B5_SarethiHort = 50
+assert journal B5_RamoranHort = 50
+assert journal B5_LlethriHort = 50
+assert journal B5_MorvaynHort = 50
+assert journal B5_ArobarHort = 50
+assert journal B5_VenimHort = 50
+assert journal B5_RedoranHort = 70
+assert journal B8_MeetVivec = 1
+assert journal B6_BeroHort = 50
+assert journal B1_UnifyUrshilaku = 50
+assert journal B2b_Dutadalk = 1
+assert journal B2_AhemmusaWalk = 10
+assert journal B2_AhemmusaKill = 0
+assert journal B3_ZainabKill = 0
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+assert item key_kogoruhn_sewer = 1
+assert item shadow_shield = 1
+assert item malipu_ataman's_belt = 1
+assert item moon_and_star = 1
+assert item key_venimmanor = 1
+assert item bk_saryoni_note = 1
+assert item bk_nerevarinenotice = 1
+assert item teeth = 1
+assert item p_levitation_q = 1
+assert item exquisite_shirt_01 = 1
+assert item exquisite_skirt_01 = 1
+assert item exquisite_shoes_01 = 1
+assert bounty = 0
+dbg quest B3_ZainabBride
+waitfor line "(B3_ZainabBride): stage 25 now, active" timeout 10
+assert health > 0

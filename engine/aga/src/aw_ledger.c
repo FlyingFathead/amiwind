@@ -497,6 +497,15 @@ int AW_LedgerFactSet(aw_ledger_t *l,const char *id,int32_t value){
     memset(x,0,sizeof(*x));strcpy(x->id,f);x->value=value;l->fact_count++;
     return 1;
 }
+int AW_LedgerFactDrop(aw_ledger_t *l,const char *id){
+    char f[AW_LEDGER_FACT_ID+1];int at;
+    if(!fact_id(f,id))return 0;
+    at=fact_from(l,f);
+    if(at>=l->fact_count || strcmp(l->fact[at].id,f))return 0;
+    memmove(&l->fact[at],&l->fact[at+1],(size_t)(l->fact_count-at-1)*sizeof(l->fact[0]));
+    l->fact_count--;
+    return 1;
+}
 
 /* --- slice 5: the scripts' locals and the running global scripts (aw_ledger.h) --- */
 static int local_ok(int global,uint32_t key,uint32_t script,int hint,int slot){

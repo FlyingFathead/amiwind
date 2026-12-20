@@ -1,6 +1,6 @@
 # Player scale, collision and camera motion
 
-_Last updated with AmiWind v0.0.75 (18 December 2026)._
+_Last updated with AmiWind v0.0.75-dev8 (20 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -107,7 +107,7 @@ Every factor of the OpenMW rules, and where it comes from in AmiWind:
 | Slowfall | the falling speed, no fall height | v0.0.62 | the factor 1 - magnitude x 0.005 once each 1/60 s of falling, inside the player's fall steps since v0.0.72 |
 | Acrobatics, Jump, fatigue | fall damage on landing (fFallDamageDistanceMin, fFallDistanceBase/Mult, fFallAcroBase/Mult) | v0.0.62 | [MWSCRIPT_BYTECODE.md "Held actors and falls"](MWSCRIPT_BYTECODE.md#held-actors-and-falls); no knockdown yet |
 | Water Breathing | no breath used under water | v0.0.63 | [Breath and drowning](#breath-and-drowning) |
-| Water Walking | the water's surface is ground: stand, walk, run, jump and land on it; no swimming and no breath used while on it | v0.0.68 | [Water Walking](#water-walking) |
+| Water Walking | the water's surface is ground: stand, walk, run, jump and land on it; no swimming and no breath used while on it; every other person and creature with the effect walks on it too (v0.0.75) | v0.0.68 | [Water Walking](#water-walking) |
 | Storm wind | outdoors in an ash storm, a blight storm or a blizzard every move, the player's and every actor's, x (1 + fStromWalkMult x the cosine between the wind and the move): x 0.75 straight into the wind, x 1.25 with it, x 1 across it (fStromWalkMult 0.25 in Morrowind.esm); the ash and blight wind blows away from Red Mountain, the blizzard's north | v0.0.70 | OpenMW 0.53 `mwphysics/movementsolver.cpp`; the setting from the image's `gfx/hud-settings.txt`, Morrowind.esm's value when it is missing; superspeed keeps the old movement untouched |
 | Werewolf | run x fWereWolfRunMult (1.3 with Bloodmoon) with the claws put away; nothing carried weighs | v0.0.69 (the multiplier since v0.0.63, then also with the claws readied; the load since v0.0.69) | OpenMW npc.cpp getMaxSpeed (the draw state Nothing) and getEncumbrance; the player in werewolf form is drawn as the werewolf, see the [release notes](releases/notes/RELEASE-v0.0.68.md#the-werewolf) |
 
@@ -236,11 +236,14 @@ written independently in `engine/aga/src/aw_walk.c`):
 | When it ends | nothing holds him: he drops into the water and swims as before |
 | Lava | walked on already ([LAVA.md](LAVA.md)); Water Walking does not change it |
 | Swimming | unchanged |
+| Other people and creatures (v0.0.75) | the same rule holds every person and creature with a Water Walking magnitude over 0, its own (a spell, a potion, an ability such as Sinnammu Mirpal's, who walks over the sea behind the player to Ald Daedroth in the main quest): its steps go off a shore or a low quay onto the water, on over the open sea at the surface, and back up onto the land by a stair's height; under the water at a step's start it is lifted onto the surface when the way up is clear; never off a ledge higher than a stair. Without the effect it wades on the bottom as before. Before v0.0.75 only the player was held ([ACTOR-WATER-WALKING-NOT-APPLIED-75](bugs/ACTOR-WATER-WALKING-NOT-APPLIED-75.md)) |
 
 The surface is read from the level's own water (the height where the water above the feet ends), never an assumed sea
 level. While the player stands on it the walk tests about ten points and sweeps the box once a frame; the effect is
-asked only while his feet are in the water. `tests/aga_waterwalk_test.c` drives the engine's own walk over a synthetic
-sea, and the cast check at every depth. The check runs once for each Water Walking effect that lands (a spell, a potion,
+asked only while his feet are in the water. A person's or creature's step on dry land costs three point tests more
+than before and no box trace; the effect is asked at most once a step, only where there is water at its feet or just
+under them. `tests/aga_waterwalk_test.c` drives the engine's own walk over a synthetic
+sea, an actor's steps off a shore, over the sea and back, and the cast check at every depth. The check runs once for each Water Walking effect that lands (a spell, a potion,
 a scroll, an enchanted item), on the player and on the people and creatures it lands on, never per frame. Not done yet:
 the original also takes the effect off a creature that only swims while it swims; no creature here is marked as one.
 

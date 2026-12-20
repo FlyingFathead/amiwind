@@ -14,6 +14,7 @@
 #include <time.h>
 #include "aw_dial.h"
 
+static int haggles;   /* BARTER-UI-ICONS-62: the grid's haggles checked over a whole offer too */
 static unsigned char *slurp(const char *path,long *size) {
     FILE *f=fopen(path,"rb");unsigned char *d;
     assert(f);fseek(f,0,SEEK_END);*size=ftell(f);fseek(f,0,SEEK_SET);
@@ -322,6 +323,18 @@ int main(int argc,char **argv) {
             else sprintf(got,"%d none",answer);
             if(strcmp(got,f[9])){fprintf(stderr,"haggle %s %s %s %s %s disp %s creature %s roll %s: %s, want %s\n",f[1],f[2],
                                          f[3],f[4],f[5],f[6],f[7],f[8],got,f[9]);return 1;}
+            {   /* BARTER-UI-ICONS-62: the Barter window's haggle over a whole offer, in the trade window's signed numbers
+                 * (the merchant's offer and the player's below 0 when the player buys), gives a one-thing offer exactly
+                 * the verdict and the x of the single offer above, at every point of the grid */
+                int buying=atoi(f[1]),asked=atoi(f[2]),offered=atoi(f[3]);float xb=0;char gotb[48];
+                answer=AW_DialHaggleBalance(&d,buying?-asked:asked,buying?-offered:offered,&who[0],&who[1],atoi(f[6]),
+                                            atoi(f[8]),&xb);
+                if(answer==AW_HAGGLE_ACCEPTED || answer==AW_HAGGLE_REFUSED)sprintf(gotb,"%d %g",answer,(double)xb);
+                else sprintf(gotb,"%d none",answer);
+                if(strcmp(gotb,f[9])){fprintf(stderr,"haggle over the offer %s %s %s disp %s creature %s roll %s: %s, want %s\n",
+                                              f[1],f[2],f[3],f[6],f[7],f[8],gotb,f[9]);return 1;}
+                haggles++;
+            }
         }else if(!strcmp(f[0],"repairprice")){   /* repairprice VALUE MAX DURABILITY PLAYER(7) NPC(7) DISP WANT */
             aw_dial_person_t who[2]={{0}};int w,got;
             assert(n==8);
@@ -427,6 +440,20 @@ int main(int argc,char **argv) {
     }
     fclose(x);
     assert(AW_DialTopicKind(&d,-1)==-1 && AW_DialTopicName(&d,(int)d.topics,NULL)==-1);
+    {   /* BARTER-UI-ICONS-62: the whole offer's own cases (OpenMW 0.53 tradewindow.cpp haggle 50-97): a balance no worse
+         * for the merchant than his own offer is taken with no roll, whatever its sign (a sale offered for nothing, a
+         * purchase overpaid); a creature refuses any other; a purchase that asks for gold is refused whatever the roll */
+        aw_dial_person_t p={0},m={0},c={0};float xb=-1;
+        p.personality=40;p.luck=40;p.mercantile=30;p.fatigue=1;m=p;m.mercantile=60;c=m;c.creature=1;
+        assert(AW_DialHaggleBalance(&d,50,-10,&p,&m,50,100,&xb)==AW_HAGGLE_TAKEN && xb==-1);
+        assert(AW_DialHaggleBalance(&d,-50,-60,&p,&m,50,100,NULL)==AW_HAGGLE_TAKEN);
+        assert(AW_DialHaggleBalance(&d,0,0,&p,&c,50,100,NULL)==AW_HAGGLE_TAKEN);
+        assert(AW_DialHaggleBalance(&d,-50,-40,&p,&c,50,1,NULL)==AW_HAGGLE_CREATURE);
+        assert(AW_DialHaggleBalance(&d,-50,5,&p,&m,100,1,NULL)==AW_HAGGLE_REFUSED);
+        assert(AW_DialHaggleBalance(&d,-50,0,&p,&m,100,1,&xb)==AW_DialHaggle(&d,1,50,0,&p,&m,100,1,NULL));
+        assert(AW_DialHaggleBalance(&d,10,20,&p,&m,50,1,NULL)==AW_DialHaggle(&d,0,10,20,&p,&m,50,1,NULL));
+    }
+    if(haggles)printf("%d haggles also over the whole offer\n",haggles);   /* the grid's haggle lines, each checked twice */
     printf("%d checks, %ld reads\n",checks,file.reads);
     free(data);free(voices);
     return 0;

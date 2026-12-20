@@ -79,6 +79,9 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [AW-20260928-09](AW-20260928-09.md): Papers unreadable
 - [AW-20260928-13](AW-20260928-13.md): New Game confirmation defaults to Cancel
 - [AW25-03](AW25-03.md): Map marker reported stale; HUD lacked global/local positions
+- [BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75](BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75.md): The Barter window leaves the player's things the merchant does not buy out of the player's grid instead of listing them and refusing them when chosen
+- [BARTER-SELECTED-CELL-NO-ICON-75](BARTER-SELECTED-CELL-NO-ICON-75.md): The Barter window draws the selected item's cell as an empty frame without its icon
+- [BARTER-TABS-HIDE-PLAYER-ITEMS-75](BARTER-TABS-HIDE-PLAYER-ITEMS-75.md): The Barter window's Magic and Misc tabs show nothing on the player's side, and the merchant's scrolls appear under Misc
 - [BARTER-TRADE-WINDOW-MISSING-67](BARTER-TRADE-WINDOW-MISSING-67.md): Missing: the original trade window: an offer the player changes, a running total of both sides, the merchant gold limit and restocking, haggling
 - [BLANK-PAPER-READ-60](BLANK-PAPER-READ-60.md): A blank sheet of paper offers Read although it has no text
 - [BOOK-DAEDRIC-FACE-DRAWN-LATIN-73](BOOK-DAEDRIC-FACE-DRAWN-LATIN-73.md): Text marked for the Daedric font in 137 books and scrolls (the incantation line of most magic scrolls and two letters) is drawn in the ordinary book font

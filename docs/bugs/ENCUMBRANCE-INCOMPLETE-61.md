@@ -172,6 +172,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [ACTOR-STATS-FAR-FALLBACK-61](ACTOR-STATS-FAR-FALLBACK-61.md): A being outside the loaded areas still reads its stats from the island-wide actor table
 - [ACTOR-STATS-SCATTERED-61](ACTOR-STATS-SCATTERED-61.md): Actor stats are kept in five separate copies, each covering only some beings and some stats
 - [ACTOR-THROWN-WEAPON-KEEPS-CONDITION-74](ACTOR-THROWN-WEAPON-KEEPS-CONDITION-74.md): An actor's thrown weapon keeps the record's condition on its fight sheet, so its shots wear it and its damage falls
+- [ACTOR-WATER-WALKING-NOT-APPLIED-75](ACTOR-WATER-WALKING-NOT-APPLIED-75.md): Water Walking holds only the player on the water: an NPC or creature with the effect walks into the sea
 - ACTORS-TOWN-ROOM-RETURN-59 (no report page): A town resident killed before entering a room is alive again on the way back out
 - [ADDSOULGEM-FIRST-GEM-73](ADDSOULGEM-FIRST-GEM-73.md): The first AddSoulGem of a game adds the soul but no gem to the inventory
 - [ALCHEMY-MISSING-61](ALCHEMY-MISSING-61.md): Alchemy is missing: no alchemy window, potions cannot be drunk and ingredients cannot be eaten
@@ -229,6 +230,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [COMBAT-HIT-CHANCE-EFFECTS-62](COMBAT-HIT-CHANCE-EFFECTS-62.md): The melee hit chance leaves out Fortify Attack, Blind, Sanctuary, Chameleon and Invisibility, and the player's attributes are counted without their Fortify and Damage
 - [COMBAT-HIT-CONTACT-CONE-62](COMBAT-HIT-CONTACT-CONE-62.md): The player's melee swing strikes only the actor exactly under the crosshair, not the nearest one in the original's hit cone, so flyers and small creatures are hard to reach
 - [COMBAT-HIT-RECOVERY-33](COMBAT-HIT-RECOVERY-33.md): Fatigue hits did not stagger, and knockdowns lasted half a second too long
+- [COMBAT-MISS-SIDESTEP-OFF-LEDGE-75](COMBAT-MISS-SIDESTEP-OFF-LEDGE-75.md): A missed blow's sidestep carries the player off a ledge into the water below, after which the fighter above flees as if he stood straight below it
 - [COMBAT-NO-AGGRO-SHOWN-51](COMBAT-NO-AGGRO-SHOWN-51.md): Punching a worshipper shows no hostility when the first blow lands
 - [COMBAT-NO-CONDITION-33](COMBAT-NO-CONDITION-33.md): Weapon and shield condition were ignored in combat
 - [COMBAT-NODICE-READOUT-40](COMBAT-NODICE-READOUT-40.md): No-dice combat readout labels living targets already down
@@ -279,14 +281,17 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [DIALOGUE-COMPANION-SHARE-MISSING-68](DIALOGUE-COMPANION-SHARE-MISSING-68.md): Missing: the talk window has no Companion Share entry for a companion, and there is no share window
 - [DIALOGUE-CONDITIONS-PARTIAL-67](DIALOGUE-CONDITIONS-PARTIAL-67.md): Incomplete: the dialogue conditions PcVampire, PcCorprus and PcClothingModifier read their start value, and RankRequirement is not checked in game
 - [DIALOGUE-CREATURE-SPEAKERS-66](DIALOGUE-CREATURE-SPEAKERS-66.md): Creatures that speak have no rows in the dialogue table, so their lines cannot be said: Almalexia, Vivec, ghosts, a draugr and rieklings among them
+- [DIALOGUE-CRIME-DISPOSITION-KEPT-75](DIALOGUE-CRIME-DISPOSITION-KEPT-75.md): Persuading a person who witnessed an unpaid crime makes the crime's temporary disposition change part of that person's own disposition
 - [DIALOGUE-DISPOSITION-CHARM-ZERO-67](DIALOGUE-DISPOSITION-CHARM-ZERO-67.md): Incomplete: a Charm effect adds nothing to an NPC disposition in a conversation: it is read as 0
 - DIALOGUE-GLOBAL-NAMES-CLASH-59 (no report page): Dialogue conditions on a global could read the wrong global name table
 - [DIALOGUE-KNOWN-TOPICS-NOT-CHECKED-67](DIALOGUE-KNOWN-TOPICS-NOT-CHECKED-67.md): Incomplete: the topics a talk teaches (an answer, AddTopic) are not checked in a built game: learned, saved, loaded and listed again
+- [DIALOGUE-PC-ATTRIBUTE-CONDITIONS-BASE-75](DIALOGUE-PC-ATTRIBUTE-CONDITIONS-BASE-75.md): Dialogue answers that test the player's attributes compare the base value, so a Fortify or Drain Attribute does not change which answer is given
 - [DIALOGUE-RANK-WITHOUT-FACTION-67](DIALOGUE-RANK-WITHOUT-FACTION-67.md): An answer that asks for a faction rank without naming a faction is given to people without a faction: every one of them answers Background with the faction members' line
 - [DIALOGUE-RING-DISPOSITION-CHECK-60](DIALOGUE-RING-DISPOSITION-CHECK-60.md): Disposition after handing Fargoth his ring needs checking against the original
 - [DIALOGUE-TEXT-DEFINES-PARTIAL-67](DIALOGUE-TEXT-DEFINES-PARTIAL-67.md): Incomplete: the text defines %PCCrimeLevel, %PCClothingModifier and the global-variable defines are not filled in an answer
 - [DIALOGUE-TOPIC-WHO-60](DIALOGUE-TOPIC-WHO-60.md): Shargam gro-Shagdub answers "Who?" about Ralen Hlaalo right after naming him in his rumors
 - [DIALOGUE-WEREWOLF-CONDITIONS-UNANSWERED-69](DIALOGUE-WEREWOLF-CONDITIONS-UNANSWERED-69.md): Dialogue lines whose conditions ask whether someone is a werewolf, or how many people the player killed as a werewolf, are not judged by those conditions
+- [DISPOSITION-PRICES-BASE-PERSONALITY-75](DISPOSITION-PRICES-BASE-PERSONALITY-75.md): A Fortify Personality or Fortify Luck on the player changes neither disposition, prices nor persuasion: their base values are used
 - [DISTRICT-NEW-FIGHT-ATTACKERS-ON-SAME-MAP-RELOAD-67](DISTRICT-NEW-FIGHT-ATTACKERS-ON-SAME-MAP-RELOAD-67.md): After a teleport inside Plaza Brindisi Dorom the guards and high ordinators attack the player together with the fabricants
 - [DISTRICT-PLACED-THINGS-NO-ROW-67](DISTRICT-PLACED-THINGS-NO-ROW-67.md): In Mournhold's districts no container, item, activator or door sign can be aimed at: their rows are keyed as a room's, and the game outdoors asks for the cells around the player
 - [DOCK-GREETING-OUT-OF-REACH-67](DOCK-GREETING-OUT-OF-REACH-67.md): Since v0.0.67 the dock guard waits at the plank out of the greeting's reach of where the opening walk stops, and the race menu does not open
@@ -441,6 +446,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [NEWGAME-OPENING-UNRESTRICTED-64](NEWGAME-OPENING-UNRESTRICTED-64.md): After New Game the opening runs as a free game: the dock guard stays idle on the pier, the race menu never opens, the pier and the census office hold nothing
 - [NEWGAME-STATE-RESET-62](NEWGAME-STATE-RESET-62.md): A New Game started from the menu after playing leaves the fireplace of the Census and Excise Office unlit
 - [NIGHT-EYE-DETECT-NO-EFFECT-71](NIGHT-EYE-DETECT-NO-EFFECT-71.md): Night Eye and the Detect effects have no effect: the view does not brighten and the map shows nothing detected, also for the werewolf's own vision
+- [NPC-FACTION-REPUTATION-NOT-DERIVED-75](NPC-FACTION-REPUTATION-NOT-DERIVED-75.md): A faction member's reputation is the stored value instead of the one worked out from the faction rank
 - [NPC-GEAR-CONDITION-NOT-KEPT-73](NPC-GEAR-CONDITION-NOT-KEPT-73.md): Other characters' worn armour pieces never lose condition when struck, and their weapon and shield are back at full condition every time they are loaded for a fight
 - [OBJECT-ENABLE-NOT-DRAWN-65](OBJECT-ENABLE-NOT-DRAWN-65.md): Objects switched back on by a script stay invisible: the release papers in the census office can be read but are not drawn on the table
 - [ONPCEQUIP-NOT-RESET-OFF-SLOT-70](ONPCEQUIP-NOT-RESET-OFF-SLOT-70.md): A worn item's script still reads it as worn after another item takes its slot or it is dropped: only the Unequip action told it
@@ -502,6 +508,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [REST-CENSUS-NO-CELL-ID-61](REST-CENSUS-NO-CELL-ID-61.md): The rest window offers Rest in the Census and Excise Office, a cell the game marks as no sleeping
 - [REST-CUT-NO-CREATURE-67](REST-CUT-NO-CREATURE-67.md): A wilderness rest that is cut short brings no creature and no message
 - [REST-CUT-TOO-OFTEN-67](REST-CUT-TOO-OFTEN-67.md): Wilderness rests are cut short by a creature far more often than the original's one in four
+- [REST-HOURS-NPC-EFFECTS-NOT-RUN-75](REST-HOURS-NPC-EFFECTS-NOT-RUN-75.md): The hours of a training (and of a rest, wait, ride or jail stay) run only the player's timed effects: a summoner's 60-second summon still fights after a training's two hours
 - [REST-OWNED-BED-ALWAYS-REFUSED-62](REST-OWNED-BED-ALWAYS-REFUSED-62.md): Someone else's bed was always refused; in the original sleeping in it is a crime only when someone sees it
 - [ROOM-AIM-ROWS-OUTDOORS-AFTER-COURTYARD-68](ROOM-AIM-ROWS-OUTDOORS-AFTER-COURTYARD-68.md): After a visit to the courtyard, the Census and Excise Office's back room answers the use key with the town's outdoor rows, so its items have no focus row
 - [ROOM-CONTAINER-AXIS-BOX-TAKES-AIM-75](ROOM-CONTAINER-AXIS-BOX-TAKES-AIM-75.md): In a room, a turned container stacked on another takes the use key and the overlay while the crosshair is on the side of the container below it

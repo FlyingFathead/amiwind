@@ -1,0 +1,56 @@
+#% macro 1
+#% what: The start of an entry from the named save aryon_vote on Vos' dock: Aryon's vote and the Brown Book read, the Mouths not yet asked, the purse checked against the rung's costs, a weapon readied
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf2052 exterior base cell "12,13" region "Azura's Coast Region" local -407.3 899.5 34.2 global 100770.7 114190.0 136.9 ref 262176 object "sedyni veran"
+#% expect: map vf2052; journal B7_AryonHort = 55; journal B7_GothrenHort = 0; journal B7_NelothHort = 0; journal B7_TheranaHort = 0; item bk_brownbook426 = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the start stage of quests/main/from_aryon_vote_to_telvanni_kit (rung 62, the third
+# of the Telvanni Hortator), from the named save file aryon_vote that quests/main/from_dratha_vote_to_aryon_vote (rung
+# 61) leaves on Vos' dock beside the shipmaster Sedyni Veran (the session loads the file by its name first). It reads
+# what that save holds: the place, Master Aryon's vote (B7_AryonHort 55) and the Brown Book of House Telvanni he gave
+# (B7_TelvanniBook 1), Mistress Dratha's vote (B7_DrathaHort 60) and her Golden Saint scroll, the War Axe of Airan-Ammu,
+# the three Mouths of the councilors still to win not yet asked (B7_GothrenHort, B7_NelothHort and B7_TheranaHort 0), no
+# Levitation and no Lockjaw scroll yet (this rung buys them), the Shadow Shield of rung 37 (this rung sells it in
+# Caldera), no bounty; then the player's own gold from the console (QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75: the run's log
+# carries the true purse beside the ledger's figure, which counts Dratha's bribes as the model's runs, where the game's
+# rolls decide them) and one check of it: the purse must hold what the rung's fares and purchases take up to its one
+# income, the Shadow Shield's sale to Verick Gemain (the ledger's floor, tests/test_quest_ladder.py gold_floor: Sedyni
+# Veran's boat, Anis Seloth's Levitation and Iniel's ride); a smaller purse stops the run here, on the dock, never at a
+# page it cannot pay, and the sale's own check stands before the rest. Then a weapon readied, the level read and the
+# automatic healing set, as at every start.
+echo ladder start: from the named save aryon_vote on Vos' dock
+dbg logtofile r62-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map vf2052
+assert journal B7_AryonHort = 55
+assert journal B7_TelvanniBook = 1
+assert journal B7_DrathaHort = 60
+assert journal B7_GothrenHort = 0
+assert journal B7_NelothHort = 0
+assert journal B7_TheranaHort = 0
+assert item bk_brownbook426 = 1
+assert item sc_summongoldensaint = 1
+assert item war_axe_airan_ammu = 1
+assert item shadow_shield = 1
+assert item p_levitation_s = 0
+assert item sc_nerusislockjaw = 0
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries the purse rung 61 leaves, Dratha's bribes counted as the model's runs, and the rung's fares and purchases up to the Shadow Shield's sale take 78
+player->getitemcount gold_001
+waitfor item gold_001 >= 78 timeout 10
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

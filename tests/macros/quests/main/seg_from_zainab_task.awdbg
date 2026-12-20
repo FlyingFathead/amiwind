@@ -1,0 +1,44 @@
+#% macro 1
+#% what: The start of an entry from the named save zainab_task in Kaushad's yurt: his task read, the bride's clothes and the Teeth carried, the purse and the potions read, the axe readied
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rif6a788e7a2 interior base cell "Zainab Camp, Ashkhan's Yurt" local -2.0 144.2 -62.5 ref 146608 object kaushad
+#% expect: map rif6a788e7a2; journal B3_ZainabBride = 5; item exquisite_shoes_01 = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the start stage of quests/main/from_zainab_task_to_zainab_bride_asked, from the
+# named save file zainab_task that quests/main/from_ahemmusa_nerevarine_to_zainab_task leaves in the Ashkhan's yurt
+# beside Kaushad (the session loads the file by its name first). It reads what that save holds: the place, Kaushad's
+# task (B3_ZainabBride 5: the vampire Calvario in Nerano Ancestral Tomb), the bride's exquisite shirt, skirt and shoes,
+# the Teeth that rung 55 sells, no bounty. Then two reads from the console, never checks: the player's own gold beside
+# the ledger's figure (the ledger counts rung 51's bribes as the model's; the game's rolls decide them), and the
+# Standard Restore Health potions the ladder bought in rung 35 (what the fights since then left, for the automatic
+# healing in the tomb). The axe readied, the level and the health read and the automatic healing set, as at every start.
+echo ladder start: from the named save zainab_task in Kaushad's yurt
+dbg logtofile r54-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map rif6a788e7a2
+assert journal B3_ZainabBride = 5
+assert item exquisite_shirt_01 = 1
+assert item exquisite_skirt_01 = 1
+assert item exquisite_shoes_01 = 1
+assert item teeth = 1
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries 855 gold at the rung's start, rung 51's bribes counted as the model's 50
+player->getitemcount gold_001
+player->getitemcount p_restore_health_s
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+player->gethealth
+dbg autoheal 50 any

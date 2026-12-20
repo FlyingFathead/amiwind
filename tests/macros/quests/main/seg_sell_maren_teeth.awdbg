@@ -1,0 +1,42 @@
+#% macro 1
+#% what: The Teeth of the Urshilaku, which no later quest reads, sold to Maren Uvaren in Tel Aruhn on her Barter page by Max Sale, the offer set to her 750 gold
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-SELL-BY-SCRIPT-75, BARTER-UI-ICONS-62
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ria85b7afa0d interior base cell "Tel Aruhn, Maren Uvaren: Enchanter" local -0.9 7.6 33.9 ref 176759 object "maren uvaren"
+#% expect: map ria85b7afa0d; item teeth = 0; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage teeth of quests/main/from_zainab_bride_asked_to_falura_presents
+# (rung 55), a sell stage, played. The coordinator's decisions of 2026-12-20: the bride costs 1200 and the musk, so the
+# ladder sells the Teeth of the Urshilaku (CLOT teeth, value 2400, Sul-Matuul's gift of rung 46; only his AddItem names
+# it: the reading of 2026-12-20) to Maren Uvaren (reference 176759, Tel Aruhn, Maren Uvaren: Enchanter, a Dark Elf of no
+# faction, Enchanter Service, Barter flags 0x1140f with clothing). Her own 750 gold is less than her offer, and the
+# Barter page refuses an offer the merchant cannot pay (sBarterDialog2), so the sale is the original's Max Sale, the
+# offer set to her gold: dbg barter sell teeth 1 max, worker barterui75's word (branch v0.0.75-barterui, not on this
+# base until the coordinator merges it; the base's page refuses the fourth word). After the sale the purse is read from
+# the console beside the gold ledger's figure, and its check is the floor the rung's next purchases need, the musk and
+# Savile Imayn's 1200 (GOLD_FLOORS); Goodbye closes the window.
+echo ladder teeth: the Teeth of the Urshilaku sold by Max Sale on Maren Uvaren's Barter page, reference 176759
+dbg logtofile r55-teeth
+waitfor alive "maren uvaren" timeout 30
+assert map ria85b7afa0d
+dbg interact ref 176759 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot teeth-talk
+dbg barter status
+dbg barter sell teeth 1 max
+waitfor line "barter: sell: done: 1 teeth " timeout 30
+echo the gold ledger carries 1560 gold here, and the musk and Savile Imayn's price, the rung's next purchases, take 1316
+player->getitemcount gold_001
+waitfor item gold_001 >= 1316 timeout 10
+dbg screenshot teeth-sold
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

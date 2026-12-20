@@ -662,12 +662,12 @@
    "checked": {}
   },
   "getdisposition": {
-   "effect": "part",
-   "missing": "It reads the person's own base disposition, without the race, faction, reputation, personality and temporary changes the original adds, and without the limit to 0 to 100.",
+   "effect": "full",
+   "missing": "",
    "register": [
     "MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68"
    ],
-   "basis": "source",
+   "basis": "test",
    "in_play": [],
    "checked": {}
   },
@@ -1455,12 +1455,12 @@
    }
   },
   "modreputation": {
-   "effect": "part",
-   "missing": "Only the player's reputation changes: on a person (the speaker of a conversation, or the script's own object when no one is named) nothing happens.",
+   "effect": "full",
+   "missing": "",
    "register": [
     "MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68"
    ],
-   "basis": "source",
+   "basis": "test",
    "in_play": [],
    "checked": {}
   },

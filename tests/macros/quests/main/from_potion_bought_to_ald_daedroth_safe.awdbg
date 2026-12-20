@@ -1,0 +1,77 @@
+#% macro 1
+#% what: From the named save potion_bought: on foot and swimming to Ald Daedroth, the shrine passed unseen by a potion and the Shadow Shield, Hlireni Indavel bribed and persuaded, the Ordinators told
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file potion_bought from quests/main/from_sinnammu_asked_to_potion_bought
+#% place: map vf2052 exterior base cell "12,13" region "Azura's Coast Region" local -434.1 861.3 63.9 global 100663.6 114037.3 255.5 object "the voyage's arrival at Vos"
+#% place: map vf1982 exterior base cell "11,14" region "Grazelands Region" local -527.2 -419.0 444.3 global 92099.4 117108.1 1777.1 ref 384449 object active_sign_Vos_01
+#% place: map vf1990 exterior base cell "11,16" region "Azura's Coast Region" local -62.3 25.2 249.2 global 93958.6 135269.0 997.1 ref 124019 object ex_ashl_door_01
+#% place: map vf1994 exterior base cell "11,17" region "Azura's Coast Region" local -196.7 -338.3 48.5 global 93421.3 142006.9 193.9 ref 434551 object flora_kreshweed_02
+#% place: map vf1997 exterior base cell "11,20" region "Azura's Coast Region" local -42.6 -737.9 217.8 global 94037.7 164984.4 871.3 ref 279033 object flora_kreshweed_01
+#% place: map vf1997 exterior base cell "11,20" region "Azura's Coast Region" local 86.1 -41.2 290.9 global 94552.5 167771.1 1163.8 ref 160479 object ex_dae_door_load_oval
+#% place: map ri5ec1615488 interior base cell "Ald Daedroth, Outer Shrine" local 80.0 -1270.0 -64.0 ref 298740 object ex_dae_door_load_oval
+#% place: map ria71ff976f3 interior base cell "Ald Daedroth, Inner Shrine" local 1114.0 1470.0 -8.0 ref 298977 object ex_dae_door_load_oval
+#% place: map ri7d107762a3 interior base cell "Ald Daedroth, Antechamber" local -51.1 -534.1 248.3 ref 299042 object "hlireni indavel"
+#% place: map ri7d107762a3 interior base cell "Ald Daedroth, Antechamber" local 6.0 -78.0 -10.0 ref 299046 object ex_dae_door_load_oval
+#% place: map ria71ff976f3 interior base cell "Ald Daedroth, Inner Shrine" local 1110.0 546.0 -10.0 ref 298976 object ex_dae_door_load_oval
+#% place: map ri5ec1615488 interior base cell "Ald Daedroth, Outer Shrine" local -46.0 166.0 64.0 ref 298738 object ex_dae_door_load_oval
+#% place: map vf1997 exterior base cell "11,20" region "Azura's Coast Region" local -15.5 104.2 281.8 global 94146.2 168353.0 1127.0 ref 160497 object "drores arvel"
+#% expect: map vf1997; journal B2_AhemmusaSafe = 35; item p_invisibility_s = 0; bounty = 0; health > 0
+#% budget: 7200
+#% last-pass: unrecorded
+#% saves: ald_daedroth_safe
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's rung 51 (Morrowind.esm): Ald Daedroth made safe for the Ahemmusa
+# (B2_AhemmusaSafe 20, then 35). It starts from the named save file potion_bought that
+# quests/main/from_sinnammu_asked_to_potion_bought leaves on Vos' dock (the session loads it by its name first). The
+# coordinator's decisions of 2026-12-19: Hlireni Indavel, the witch whose plea calls off the shrine's worshippers, is
+# talked to first, reached unseen; the Ordinators are talked to outside, after her (Drores Arvel's choice 2 is in the
+# game data); no rest (the macro language cannot gate one on the actors' distances: it waits for
+# REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75, the rest window's own refusal); after each Shadow Shield cast the axe goes back
+# in hand by the inventory window's equip (MAGIC-SELECT-ITEM-NOT-EQUIPPED-75: the stage holds before and after that
+# fix). The stages: start (seg_from_potion_bought, the shield's charge read full); north (five legs: a run from the dock
+# up to Vos' signpost on the road, reference 384449, the way rung 50 came, and on north to the Wise Woman's yurt's door
+# in the Ahemmusa camp, reference 124019, not used; then over the water by seg_swim_run_leg, the run swimming straight
+# where no cell has a path grid and the slaughterfish fought as they come, to the kreshweed on the first island,
+# reference 434551 in cell 11,17, and on to the kreshweed on Ald Daedroth's island, reference 279033 in cell 11,20; then
+# up to the shrine's door, reference 160479, used); potion (seg_drink_invisibility, at the Outer Shrine's arrival, out
+# of every foe's reach); outer (one leg run down the hall to the Inner Shrine's door, reference 298740); innercast,
+# antecast, anteoutcast and innerbackcast (seg_cast_shadow_shield: the shield's four uses, at each arrival with a foe in
+# reach, and after the talk); inner (the run to the Antechamber's door, reference 298977); hlireni (seg_hlireni_safe:
+# bribed on the Persuasion window to disposition 90, then the Player of the Game and her first choice, 20); anteout,
+# innerback and outerback (the runs back through the doors 299046, 298976 and 298738, the last one visible: her
+# followers stand down); drores (seg_drores_safe: who he is, and the second choice, 35); safekept
+# (seg_kept_ald_daedroth_safe: the named save file ald_daedroth_safe, which rung 52's session loads by its name). The
+# gold: the bribes only, paid from rung 50's purse; what they took is read from the run's own try lines
+# (tools/quest_ladder.py persuasions). NOT CHECKED in play: the swim legs (the run's straight walk over the water and
+# the fish), every leg's time against the Invisibility's 20 or 30 seconds, the arrivals' foes before each cast,
+# Hlireni's topic after the Persuasion page, and Drores Arvel's own fights (fightDroresArvel). tools/quest_ladder.py
+# has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_potion_bought
+call quests/main/seg_logged_run_leg north 1 5 384449 "up from Vos' dock to its signpost on the road north, reference 384449, cell 11,14" r51-north-leg1
+call quests/main/seg_logged_run_leg north 2 5 124019 "north over the map borders to the Wise Woman's yurt's door in the Ahemmusa camp, reference 124019, not used" r51-north-leg2
+call quests/main/seg_swim_run_leg north 3 5 434551 "over the water to the kreshweed on the first island, reference 434551, cell 11,17" r51-north-leg3
+call quests/main/seg_swim_run_leg north 4 5 279033 "over the water to the kreshweed on Ald Daedroth's island, reference 279033, cell 11,20" r51-north-leg4
+call quests/main/seg_walked_door_leg north 5 5 160479 ri5ec1615488 "up to the shrine's door, used, reference 160479" r51-north-leg5
+call quests/main/seg_drink_invisibility
+call quests/main/seg_run_door_leg outer 1 1 298740 ria71ff976f3 "down the Outer Shrine's hall to the Inner Shrine's door, used, reference 298740" r51-outer-leg1
+call quests/main/seg_cast_shadow_shield innercast ria71ff976f3 "the Shadow Shield cast at the Inner Shrine's arrival (use 1 of 4)" r51-innercast
+call quests/main/seg_run_door_leg inner 1 1 298977 ri7d107762a3 "across the Inner Shrine to the Antechamber's door, used, reference 298977" r51-inner-leg1
+call quests/main/seg_cast_shadow_shield antecast ri7d107762a3 "the Shadow Shield cast at the Antechamber's arrival (use 2 of 4)" r51-antecast
+call quests/main/seg_hlireni_safe
+call quests/main/seg_cast_shadow_shield anteoutcast ri7d107762a3 "the Shadow Shield cast after the talk (use 3 of 4)" r51-anteoutcast
+call quests/main/seg_run_door_leg anteout 1 1 299046 ria71ff976f3 "back to the Antechamber's door to the Inner Shrine, used, reference 299046" r51-anteout-leg1
+call quests/main/seg_cast_shadow_shield innerbackcast ria71ff976f3 "the Shadow Shield cast at the Inner Shrine from the Antechamber (use 4 of 4)" r51-innerbackcast
+call quests/main/seg_run_door_leg innerback 1 1 298976 ri5ec1615488 "back across the Inner Shrine to its door to the Outer Shrine, used, reference 298976" r51-innerback-leg1
+call quests/main/seg_run_door_leg outerback 1 1 298738 vf1997 "back up the Outer Shrine to its door out to the island, used, reference 298738" r51-outerback-leg1
+call quests/main/seg_drores_safe
+call quests/main/seg_kept_ald_daedroth_safe
+call quests/main/seg_end

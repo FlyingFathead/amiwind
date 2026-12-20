@@ -1570,12 +1570,20 @@ class NativeSourceTests(unittest.TestCase):
         # WATER-WALKING-NOT-ON-SURFACE-68: the real walk (aw_walk.c, sv_phys.c) over a synthetic sea. With a Water
         # Walking magnitude the surface holds the player as ground (OpenMW 0.51 physicssystem.cpp setCanWaterWalk,
         # mtphysics.cpp's lift onto the surface); without it he swims as before. aw_move.c gives the magnitude.
+        # ACTOR-WATER-WALKING-NOT-APPLIED-75: every actor's step (AW_ActorStep) the same, with its own magnitude
+        # (OpenMW 0.53 physicssystem.cpp 643-665 for every active mobile actor): off a shore onto the water, over the
+        # open sea, back up onto the land, lifted from under it; without the effect it wades as before.
         self.compile_run('aga_waterwalk_test.c', [ROOT/'engine/aga/src/aw_walk.c', ROOT/'engine/aga/src/sv_phys.c',
                                                   Path(SOURCE)/'src/mathlib.c'],
                          cflags=['-fsanitize=undefined', '-fno-sanitize-recover=all'])
         move = (ROOT/'engine/aga/src/aw_move.c').read_text(encoding='utf-8')
         self.assertIn('aw_walk_water_walking=water_walking;', move)
         self.assertIn('aw_combat_effect_magnitude(p,AW_EFFECT_WATER_WALKING)', move)
+        # the hook answers per edict: an actor never reads the player's magnitude through the fallback
+        self.assertIn('if(p && sv_player && p!=sv_player)return 0;', move)
+        # the combat layer's hook (any edict: its effects and its always-active spells) is the one the game sets
+        self.assertIn('#define AW_COMBAT_EFFECT_MAGNITUDE 1',
+                      (ROOT/'engine/aga/src/aw_combat.h').read_text(encoding='utf-8'))
 
     def test_overlapping_bodies_walk_apart(self):
         # DOOR-ARRIVAL-INSIDE-ACTOR-66: the player arrived inside the Seyda Neen guard and could not move. world.c's

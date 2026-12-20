@@ -7,6 +7,28 @@
  "generator": "tools/place_refs.py --data-files DIR --write",
  "refs": [
   {
+   "ref": 8206,
+   "cell": "Ald-ruhn, Guild of Mages",
+   "position": [
+    2629.2,
+    -699.8,
+    -381.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 8207,
+   "cell": "Ald-ruhn, Guild of Mages",
+   "position": [
+    1597.1,
+    -513.9,
+    -628.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 13964,
    "cell": "Ald-ruhn, Codus Callonus: Bookseller",
    "position": [
@@ -337,6 +359,28 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 77657,
+   "cell": "Sadrith Mora, Anis Seloth: Alchemist",
+   "position": [
+    352.0,
+    0.0,
+    128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 77710,
+   "cell": "Sadrith Mora, Anis Seloth: Alchemist",
+   "position": [
+    9.8,
+    160.9,
+    138.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 79211,
    "cell": "Ald-ruhn, Ramoran Manor",
    "position": [
@@ -612,6 +656,193 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 130584,
+   "cell": "Erabenimsun Camp, Wise Woman's Yurt",
+   "position": [
+    16.0,
+    448.0,
+    -160.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 130640,
+   "cell": "Erabenimsun Camp, Wise Woman's Yurt",
+   "position": [
+    -104.8,
+    422.3,
+    -327.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 130643,
+   "cell": "Erabenimsun Camp, Ranabi's Yurt",
+   "position": [
+    94.6,
+    -30.1,
+    -18.3
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 130678,
+   "cell": "Erabenimsun Camp, Ranabi's Yurt",
+   "position": [
+    -34.5,
+    92.9,
+    -125.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 130681,
+   "cell": "Erabenimsun Camp, Ashu-Ahhe's Yurt",
+   "position": [
+    25.8,
+    485.7,
+    -148.8
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 130717,
+   "cell": "Erabenimsun Camp, Ashu-Ahhe's Yurt",
+   "position": [
+    124.3,
+    624.2,
+    -257.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 130719,
+   "cell": "Erabenimsun Camp, Ashkhan's Yurt",
+   "position": [
+    -2.7,
+    452.5,
+    -155.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 130778,
+   "cell": "Erabenimsun Camp, Ashkhan's Yurt",
+   "position": [
+    112.9,
+    549.3,
+    -267.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 130780,
+   "cell": "Erabenimsun Camp, Ashkhan's Yurt",
+   "position": [
+    -112.1,
+    498.7,
+    -253.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 130786,
+   "cell": "Erabenimsun Camp, Han-Ammu's Yurt",
+   "position": [
+    25.8,
+    470.7,
+    -142.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 130822,
+   "cell": "Erabenimsun Camp, Han-Ammu's Yurt",
+   "position": [
+    -104.7,
+    596.2,
+    -252.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 130977,
+   "cell": "Ahemmusa Camp, Wise Woman's Yurt",
+   "position": [
+    -20.3,
+    582.6,
+    -189.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 131035,
+   "cell": "Ahemmusa Camp, Wise Woman's Yurt",
+   "position": [
+    -129.8,
+    780.5,
+    -348.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 131177,
+   "cell": "Ahemmusa Camp, Dutadalk's Yurt",
+   "position": [
+    24.9,
+    468.4,
+    -144.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 131213,
+   "cell": "Ahemmusa Camp, Dutadalk's Yurt",
+   "position": [
+    -108.7,
+    588.6,
+    -253.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 131428,
+   "cell": "Zainab Camp, Wise Woman's Yurt",
+   "position": [
+    -20.1,
+    581.7,
+    -189.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 131564,
+   "cell": "Zainab Camp, Ashkhan's Yurt",
+   "position": [
+    -2.7,
+    452.5,
+    -155.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 131815,
    "cell": "Ald-ruhn, Redoran Council Hall",
    "position": [
@@ -689,12 +920,144 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 146608,
+   "cell": "Zainab Camp, Ashkhan's Yurt",
+   "position": [
+    -8.1,
+    576.9,
+    -249.8
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 150680,
+   "cell": "Caldera, Guild of Mages",
+   "position": [
+    1056.0,
+    816.0,
+    256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 150842,
+   "cell": "Caldera, Verick Gemain: Trader",
+   "position": [
+    -248.0,
+    400.0,
+    208.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 160501,
    "cell": "Corprusarium",
    "position": [
     0.0,
     1892.0,
     250.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 172765,
+   "cell": "Nerano Ancestral Tomb",
+   "position": [
+    -2724.0,
+    3040.0,
+    -576.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 175836,
+   "cell": "Caldera, Guild of Mages",
+   "position": [
+    725.2,
+    289.2,
+    158.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 175839,
+   "cell": "Caldera, Guild of Mages",
+   "position": [
+    816.9,
+    749.8,
+    412.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 176700,
+   "cell": "Tel Aruhn, Bildren Areleth: Apothecary",
+   "position": [
+    -100.7,
+    -165.4,
+    133.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 176713,
+   "cell": "Tel Aruhn, Bildren Areleth: Apothecary",
+   "position": [
+    344.0,
+    0.0,
+    128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 176759,
+   "cell": "Tel Aruhn, Maren Uvaren: Enchanter",
+   "position": [
+    -3.5,
+    30.5,
+    135.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 176762,
+   "cell": "Tel Aruhn, Maren Uvaren: Enchanter",
+   "position": [
+    344.0,
+    0.0,
+    128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 176977,
+   "cell": "Tel Aruhn, Underground",
+   "position": [
+    -92.0,
+    288.0,
+    140.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 176994,
+   "cell": "Tel Aruhn, Underground",
+   "position": [
+    1116.0,
+    -3360.0,
+    140.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -744,6 +1107,28 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 189384,
+   "cell": "Sadrith Mora, Telvanni Council House",
+   "position": [
+    -64.0,
+    -504.0,
+    362.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 192882,
+   "cell": "Zainab Camp, Wise Woman's Yurt",
+   "position": [
+    135.2,
+    607.1,
+    -343.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 203509,
    "cell": "Vivec, St. Olms Canalworks",
    "position": [
@@ -755,12 +1140,45 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 213222,
+   "cell": "Dagon Fel, Heifnir: Trader",
+   "position": [
+    116.0,
+    -306.4,
+    -116.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 213224,
+   "cell": "Dagon Fel, Heifnir: Trader",
+   "position": [
+    -216.7,
+    -158.7,
+    3.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 214969,
    "cell": "Vivec, Guild of Mages",
    "position": [
     96.9,
     1432.7,
     -478.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 215079,
+   "cell": "Vivec, Guild of Mages",
+   "position": [
+    64.0,
+    320.0,
+    -256.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -909,6 +1327,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 234063,
+   "cell": "Molag Mar, Redoran Stronghold",
+   "position": [
+    4224.0,
+    3456.0,
+    15232.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 234438,
    "cell": "Corprusarium Bowels",
    "position": [
@@ -937,6 +1366,50 @@
     7128.8,
     600.6,
     -500.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 248395,
+   "cell": "Molag Mar, Redoran Stronghold",
+   "position": [
+    3689.4,
+    4073.2,
+    15231.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 248440,
+   "cell": "Molag Mar, Vasesius Viciulus: Trader",
+   "position": [
+    4290.9,
+    3845.2,
+    16191.3
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 248441,
+   "cell": "Molag Mar, Vasesius Viciulus: Trader",
+   "position": [
+    3904.0,
+    4416.0,
+    16192.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 248897,
+   "cell": "Sadrith Mora, Telvanni Council House, Entry",
+   "position": [
+    3950.6,
+    3900.6,
+    1201.5
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -1074,12 +1547,56 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 262131,
+   "cell": "Sadrith Mora, Telvanni Council House, Entry",
+   "position": [
+    3886.0,
+    4665.9,
+    1127.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 270603,
    "cell": "Ald-ruhn, Venim Manor Private Quarters",
    "position": [
     448.0,
     -2304.0,
     128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 278269,
+   "cell": "Caldera, Verick Gemain: Trader",
+   "position": [
+    64.7,
+    418.1,
+    111.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 281344,
+   "cell": "Tel Vos, Aryon's Chambers",
+   "position": [
+    3905.5,
+    2935.4,
+    15752.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 281441,
+   "cell": "Tel Vos, Aryon's Chambers",
+   "position": [
+    3048.3,
+    1887.6,
+    15422.7
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -1162,12 +1679,100 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 298738,
+   "cell": "Ald Daedroth, Outer Shrine",
+   "position": [
+    -184.0,
+    664.0,
+    256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 298740,
+   "cell": "Ald Daedroth, Outer Shrine",
+   "position": [
+    320.0,
+    -5080.0,
+    -256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 298976,
+   "cell": "Ald Daedroth, Inner Shrine",
+   "position": [
+    4440.0,
+    2184.0,
+    -40.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 298977,
+   "cell": "Ald Daedroth, Inner Shrine",
+   "position": [
+    4456.0,
+    5880.0,
+    -32.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 299042,
+   "cell": "Ald Daedroth, Antechamber",
+   "position": [
+    -204.2,
+    -2136.5,
+    993.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 299046,
+   "cell": "Ald Daedroth, Antechamber",
+   "position": [
+    24.0,
+    -312.0,
+    -40.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 307992,
    "cell": "Ald-ruhn, Arobar Manor Bedrooms",
    "position": [
     24.3,
     682.4,
     -102.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 312390,
+   "cell": "Tel Vos, Southern Tower",
+   "position": [
+    5308.4,
+    5377.7,
+    14880.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 312392,
+   "cell": "Tel Vos, Southern Tower",
+   "position": [
+    5372.1,
+    5819.4,
+    13855.6
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -1217,6 +1822,105 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 332053,
+   "cell": "Balmora, Guild of Mages",
+   "position": [
+    -444.3,
+    -718.8,
+    -747.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 333442,
+   "cell": "Ald-ruhn, Guild of Mages",
+   "position": [
+    1440.0,
+    -612.0,
+    -616.8
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 333452,
+   "cell": "Caldera, Guild of Mages",
+   "position": [
+    500.6,
+    716.2,
+    160.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 338683,
+   "cell": "Sadrith Mora, Anis Seloth: Alchemist",
+   "position": [
+    -91.9,
+    165.3,
+    146.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 345590,
+   "cell": "Molag Mar, Waistworks",
+   "position": [
+    2432.0,
+    -704.0,
+    -960.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 345703,
+   "cell": "Molag Mar, Waistworks",
+   "position": [
+    1408.0,
+    192.0,
+    -960.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 349283,
+   "cell": "Nerano Ancestral Tomb",
+   "position": [
+    -2528.0,
+    2100.0,
+    -832.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 349284,
+   "cell": "Nerano Ancestral Tomb",
+   "position": [
+    -2204.0,
+    1120.0,
+    -832.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 349360,
+   "cell": "Nerano Ancestral Tomb",
+   "position": [
+    -2528.0,
+    1572.0,
+    -832.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 352879,
    "cell": "Buckmoth Legion Fort, Interior",
    "position": [
@@ -1234,6 +1938,182 @@
     2432.0,
     4096.0,
     13760.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 361234,
+   "cell": "Sadrith Mora, Wolverine Hall",
+   "position": [
+    2560.0,
+    3968.0,
+    14528.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 361240,
+   "cell": "Tel Mora, Berwen: Trader",
+   "position": [
+    -23.9,
+    -73.2,
+    123.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 361241,
+   "cell": "Tel Mora, Berwen: Trader",
+   "position": [
+    -358.3,
+    -66.6,
+    125.8
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 361387,
+   "cell": "Tel Mora, Elegnan: Clothier",
+   "position": [
+    -58.9,
+    -45.9,
+    133.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 361417,
+   "cell": "Tel Mora, Elegnan: Clothier",
+   "position": [
+    147.1,
+    166.4,
+    457.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 361419,
+   "cell": "Tel Mora, Elegnan: Clothier",
+   "position": [
+    340.7,
+    0.1,
+    130.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 361697,
+   "cell": "Tel Mora, Lower Tower",
+   "position": [
+    148.2,
+    26.9,
+    135.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 361700,
+   "cell": "Tel Mora, Lower Tower",
+   "position": [
+    -216.0,
+    81.9,
+    640.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 361734,
+   "cell": "Tel Mora, Lower Tower",
+   "position": [
+    -26.8,
+    -330.4,
+    180.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 361738,
+   "cell": "Tel Mora, Lower Tower",
+   "position": [
+    119.8,
+    -100.7,
+    162.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 361740,
+   "cell": "Tel Mora, Lower Tower",
+   "position": [
+    19.1,
+    -70.0,
+    157.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 361825,
+   "cell": "Tel Mora, Lower Tower",
+   "position": [
+    -418.4,
+    -21.2,
+    77.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 361826,
+   "cell": "Tel Mora, Lower Tower",
+   "position": [
+    732.0,
+    613.3,
+    651.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 361829,
+   "cell": "Tel Mora, Lower Tower",
+   "position": [
+    80.0,
+    -47.2,
+    144.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 362289,
+   "cell": "Tel Mora, Upper Tower",
+   "position": [
+    -236.0,
+    -145.0,
+    985.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 362361,
+   "cell": "Tel Mora, Upper Tower",
+   "position": [
+    -811.6,
+    148.6,
+    42.6
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -1756,6 +2636,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 408181,
+   "cell": "Nerano Ancestral Tomb",
+   "position": [
+    -1216.0,
+    1196.3,
+    -681.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 417626,
    "cell": "Ald-ruhn, Venim Manor Right Wing",
    "position": [
@@ -1800,6 +2691,39 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 428191,
+   "cell": "Sadrith Mora, Telvanni Council House",
+   "position": [
+    7.7,
+    447.8,
+    360.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 428192,
+   "cell": "Sadrith Mora, Telvanni Council House",
+   "position": [
+    309.7,
+    316.1,
+    354.8
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 428194,
+   "cell": "Sadrith Mora, Telvanni Council House",
+   "position": [
+    -463.9,
+    -4.2,
+    353.3
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 466190,
    "cell": "Vivec, Arena Pit",
    "position": [
@@ -1828,6 +2752,17 @@
     -823.4,
     491.2,
     322.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 466322,
+   "cell": "Vivec, Foreign Quarter Plaza",
+   "position": [
+    -1605.6,
+    128.0,
+    414.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -1899,12 +2834,34 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 470784,
+   "cell": "Caldera, Guild of Mages",
+   "position": [
+    431.0,
+    227.7,
+    400.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 470785,
    "cell": "Vivec, Milo's Quarters",
    "position": [
     -13.6,
     258.3,
     -28.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 470830,
+   "cell": "Ald Daedroth, Inner Shrine",
+   "position": [
+    4414.0,
+    3537.0,
+    50.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -1927,6 +2884,17 @@
     -64.2,
     -772.7,
     -512.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 479599,
+   "cell": "Sadrith Mora, Wolverine Hall: Imperial Shrine",
+   "position": [
+    -320.0,
+    -224.0,
+    32.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"

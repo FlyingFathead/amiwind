@@ -1,0 +1,43 @@
+#% macro 1
+#% what: Ashkhan Ulath-Pal asked about the Nerevarine prophecies in his yurt: his answer sets his Fight to 100 and his disposition to 0, and he attacks as the talk ends
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri82372b4643 interior base cell "Erabenimsun Camp, Ashkhan's Yurt" local 28.2 137.3 -66.9 ref 130778 object ulath-pal
+#% expect: map ri82372b4643; journal B4_KillWarLovers = 5; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage ulathpal of quests/main/from_erabenimsun_task_to_war_lovers_dead (rung 58;
+# the coordinator's decision of 2026-12-20: the Ashkhan's yurt last, Ulath-Pal by his own answer). What the master
+# says (Morrowind.esm): DIAL "Nerevarine prophecies", speaker ulath-pal (reference 130778, the Ashkhan's Yurt of the
+# Erabenimsun camp; a Dark Elf Champion, level 15, health 139, Fight 50), B4_KillWarLovers 1 or more: INFO
+# 21398285731128014568 ("Very well. This problem has an easy solution."; SetFight 100, SetDisposition 0), no journal
+# index. The answer's SetFight takes effect when the talk ends (engine/aga/src/aw_dialwin.c closed: the speaker's Fight
+# with the disposition read by AW_MwscriptSpeakerAggro, OpenMW's actors.cpp rule), so he attacks at the goodbye. His
+# gulakhan Ahaz (reference 130780) follows him (AI_F) and he follows Ahaz: whether Ahaz joins the fight is the game's.
+echo ladder ulathpal: Ashkhan Ulath-Pal asked about the Nerevarine prophecies, his answer sets his Fight to 100: he attacks as the talk ends
+dbg logtofile r58-ulathpal
+waitfor alive "ulath-pal" timeout 30
+assert map ri82372b4643
+assert journal B4_KillWarLovers = 5
+dbg interact ref 130778 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:nerevarine_prophecies
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot nerevarine-prophecies
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert journal B4_KillWarLovers = 5
+waitfor hostile timeout 30
+dbg screenshot ulath-pal-attacks
+assert health > 0

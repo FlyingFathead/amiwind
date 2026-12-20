@@ -1,0 +1,42 @@
+#% macro 1
+#% what: A Standard Rising Force Potion bought on Ernand Thierry's Barter page in the Guild of Mages of Caldera, from his chest, the weapon put away first
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75, BARTER-STOCK-OWNED-CONTAINERS-MISSING-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri57c6758922 interior base cell "Caldera, Guild of Mages" local 181.3 72.3 39.6 ref 175836 object "ernand thierry"
+#% place: map ri57c6758922 interior base cell "Caldera, Guild of Mages" local 125.1 179.1 40.0 ref 333452 object chest_01_v_potion_al_03
+#% expect: map ri57c6758922; item p_levitation_s >= 2; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the ernandbuy stage of quests/main/from_aryon_vote_to_telvanni_kit (rung 62; the
+# coordinator's potion plan of 2026-12-20). Ernand Thierry (reference 175836, a Breton of the Mages Guild, Alchemist
+# Service, trade services potions, 300 gold) sells from his chest chest_01_v_potion_al_03 (reference 333452, his) one
+# ALCH p_levitation_s (Standard Rising Force Potion, value 35); the second the rung carries (Anis Seloth's the first).
+# The original's trade window offers a merchant's owned containers (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75): where the
+# build's page does not, the buy's done line never comes and the run stops here by name. The weapon is put away first,
+# the gold read before and after.
+echo ladder ernandbuy: a Standard Rising Force Potion bought on Ernand Thierry's Barter page, reference 175836
+dbg logtofile r62-ernandbuy
+waitfor alive "ernand thierry" timeout 30
+assert map ri57c6758922
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount gold_001
+dbg interact ref 175836 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot ernandbuy-talk
+dbg barter status
+dbg barter buy p_levitation_s 1
+waitfor line "barter: buy: done: 1 p_levitation_s " timeout 30
+waitfor item p_levitation_s >= 2 timeout 10
+dbg screenshot ernandbuy-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+player->getitemcount gold_001
+assert health > 0

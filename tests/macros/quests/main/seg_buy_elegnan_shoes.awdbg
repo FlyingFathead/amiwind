@@ -1,0 +1,38 @@
+#% macro 1
+#% what: The second pair of exquisite shoes, for the bride, bought on Elegnan's Barter page in Tel Mora, from her closet
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75, BARTER-STOCK-OWNED-CONTAINERS-MISSING-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map riee84ccd8d6 interior base cell "Tel Mora, Elegnan: Clothier" local -14.7 -11.5 33.4 ref 361387 object elegnan
+#% place: map riee84ccd8d6 interior base cell "Tel Mora, Elegnan: Clothier" local 36.8 41.6 114.3 ref 361417 object de_p_closet_02_elegnan
+#% expect: map riee84ccd8d6; item exquisite_shoes_01 >= 2; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage shoesbuy of quests/main/from_ahemmusa_nerevarine_to_zainab_task
+# (rung 53), a buy stage, played in Elegnan's third conversation: the second pair of exquisite shoes (exquisite_shoes_01,
+# value 80), the pair the bride is given in rung 55, after the first went to Kaushad. Her record carried one pair, which
+# the first conversation bought; this one is in her closet de_p_closet_02_elegnan (reference 361417, beside her, hers),
+# which her Barter page offers beside what she carries, as the original's trade window does
+# (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75: the engine's owned wares; a page without the pair fails this stage for its
+# done line). Goodbye closes the window.
+echo ladder shoesbuy: the second pair of exquisite shoes bought on Elegnan's Barter page, reference 361387
+dbg logtofile r53-shoesbuy
+waitfor alive "elegnan" timeout 30
+assert map riee84ccd8d6
+dbg interact ref 361387 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot shoesbuy-talk
+dbg barter status
+dbg barter buy exquisite_shoes_01 1
+waitfor line "barter: buy: done: 1 exquisite_shoes_01 " timeout 30
+waitfor item exquisite_shoes_01 >= 2 timeout 10
+dbg screenshot shoesbuy-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

@@ -55,7 +55,14 @@ TEXTS = ('sNotifyMessage39', 'sLevelUpMsg', 'sLevelUpMenu1', 'sLevelUpMenu2', 's
          'sNotifyMessage13', 'sNotifyMessage14', 'sNotifyMessage15', 'sInventoryMessage4', 'sMagicCorprusWorsens',
          'sCompanionShare', 'sProfitValue', 'sCompanionWarningMessage', 'sCompanionWarningButtonOne',
          'sCompanionWarningButtonTwo', 'sLevitateDisabled', 'sInventoryMessage1', 'sTeleportDisabled',
-         'sBarterDialog1', 'sBarterDialog2', 'sSellerGold', 'sOffer', 'sNotifyMessage9')
+         'sBarterDialog1', 'sBarterDialog2', 'sSellerGold', 'sOffer', 'sNotifyMessage9',
+         'sAllTab', 'sWeaponTab', 'sApparelTab', 'sMagicTab', 'sMiscTab', 'sTotalCost', 'sTotalSold', 'sYourGold',
+         'sBarterDialog8', 'sCancel', 'sMaxSale', 'sInventory', 'sBarterDialog11', 'sNotifyMessage49')
+# BARTER-UI-ICONS-62: the Barter window's words (aw_dialwin.c bw_open, read in one pass of this file when it opens;
+# BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75): the tabs (sAllTab ... sMiscTab), the total's word (sTotalCost while the
+# player pays, sTotalSold while he is paid), Your Gold, Offer (sBarterDialog8), Cancel, Max Sale, the player's grid
+# (sInventory), the refusal of an empty offer (sBarterDialog11) and of a thing stolen from the merchant (sNotifyMessage49);
+# OpenMW 0.53 files/data/mygui/openmw_trade_window.layout and mwgui/tradewindow.cpp use the same settings.
 # sBarterDialog1, sBarterDialog2 and sSellerGold: a trade the player cannot pay for, one the merchant cannot pay for,
 # and the merchant's gold beside the wares (aw_dialwin.c; OpenMW 0.53 mwgui/tradewindow.cpp 412-424 and the trade
 # window's seller gold line; TRANSACTIONS-AS-ORIGINAL-75); sOffer and sNotifyMessage9: the offer's word on the barter

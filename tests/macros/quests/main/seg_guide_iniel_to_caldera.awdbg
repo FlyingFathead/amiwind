@@ -1,0 +1,49 @@
+#% macro 1
+#% what: The Mages Guild guide of Sadrith Mora to Caldera: Iniel's Travel row, the gold read before and after, the fare and the arrival in the Guild of Mages of Caldera
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rib0a7ba650e interior base cell "Sadrith Mora, Wolverine Hall: Mage's Guild" local -17.5 108.6 16.5 ref 385404 object "iniel"
+#% place: map ri57c6758922 interior base cell "Caldera, Guild of Mages" local 131.4 83.7 122.5 object "the guide's arrival in the Guild of Mages of Caldera"
+#% expect: map ri57c6758922; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% args: LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the guild guides' loop of rung 62 (the coordinator's decision of 2026-12-20, the
+# Telvanni kit bought where it is sold): stage guidecaldera of quests/main/from_aryon_vote_to_telvanni_kit, with its
+# console log (LOG: r62-guidecaldera), a service step (the form of quests/main/seg_guide_iniel_to_vivec): the gold read
+# (player->getitemcount gold_001), the guild guide Iniel's Travel row (reference 385404, in the guild hall of Wolverine
+# Hall) clicked in the conversation (dbg autodialogue guided service:travel), the menu's own row to the Guild of Mages
+# of Caldera ridden by its keys (dbg travel ride, the row named by its destination: her travel record's fourth DODT
+# 525.7 334.8 490.1 in Caldera, Guild of Mages, 10 gold from her own place before the barter, no hours), the fare
+# taken, the fade and the arrival; then the gold read again, lower by the fare (DBG-TRAVEL-SERVICE-75).
+echo ladder guidecaldera: Iniel, the guild guide, and her Travel service to the Guild of Mages of Caldera, the gold read before and after
+dbg logtofile $1
+waitfor alive "iniel" timeout 30
+assert map rib0a7ba650e
+player->getitemcount gold_001
+dbg interact ref 385404 walk path
+waitfor line "interact: done" timeout 600
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+assert screen dialogue
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: row 1: " timeout 5
+dbg screenshot travel-menu
+dbg travel ride caldera guild of mages
+waitfor line "travel: ride: done: " timeout 10
+waitfor loaded timeout 300
+waitfor map ri57c6758922 timeout 300
+player->getitemcount gold_001
+dbg screenshot arrived
+dbg time
+assert health > 0

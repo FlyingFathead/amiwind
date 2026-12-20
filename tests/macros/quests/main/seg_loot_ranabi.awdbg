@@ -1,0 +1,33 @@
+#% macro 1
+#% what: Ranabi's body searched in his yurt: the Robe of Erur-Dan, the Bonedancer and Boneweave Gauntlets, his Restore Health potions and his Racerbeak taken
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri782c68d910 interior base cell "Erabenimsun Camp, Ranabi's Yurt" local -8.6 23.2 -31.4 ref 130678 object ranabi
+#% expect: item robe_of_erur_dan >= 1; item "bonedancer gauntlet" >= 1; item "boneweave gauntlet" >= 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 58, after quests/main/seg_fight_war_lover in Ranabi's yurt (the coordinator's
+# decisions of 2026-12-20: the robe, the gauntlets and the potions taken; his weapon kept to sell). His record (NPC
+# ranabi, Morrowind.esm): racerbeak, bitter_hand, ember hand, robe_of_erur_dan (value 1080, weight 4: Han-Ammu's gift in
+# rung 59), common_shirt_01_e, common_pants_01_e, bonedancer gauntlet and boneweave gauntlet (light, value 130, weight 1
+# each: carried unworn to the Sell page), chitin boots, netch_leather_pauldron_right and _left, chitin cuirass,
+# p_restore_health_c x2 (weight 1 each); no gold. dbg npcloot opens the body with the use key and takes each named
+# stack with the container window's own keys (at most four a time); the rest stays on the body.
+dbg npcloot 130678 robe_of_erur_dan "bonedancer gauntlet" "boneweave gauntlet" p_restore_health_c
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor line "dbg npcloot: OK" timeout 1
+dbg npcloot 130678 racerbeak
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor line "dbg npcloot: OK" timeout 1
+dbg screenshot ranabi-looted
+assert item robe_of_erur_dan >= 1
+assert item "bonedancer gauntlet" >= 1
+assert item "boneweave gauntlet" >= 1
+assert item racerbeak >= 1
+assert health > 0

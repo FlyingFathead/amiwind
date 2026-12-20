@@ -1,0 +1,45 @@
+#% macro 1
+#% what: An exquisite shirt, an exquisite skirt and a pair of exquisite shoes bought on Elegnan's Barter page in Tel Mora, the first of her three conversations
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map riee84ccd8d6 interior base cell "Tel Mora, Elegnan: Clothier" local -14.7 -11.5 33.4 ref 361387 object elegnan
+#% expect: map riee84ccd8d6; item exquisite_shirt_01 >= 1; item exquisite_skirt_01 >= 1; item exquisite_shoes_01 >= 1; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage wardrobe of quests/main/from_ahemmusa_nerevarine_to_zainab_task
+# (rung 53), a buy stage, played. What the masters say (Morrowind.esm): Savile Imayn's INFO 2835389051537227090 asks for
+# an exquisite shirt, an exquisite skirt and exquisite shoes (exquisite_shirt_01, exquisite_skirt_01,
+# exquisite_shoes_01: other ids, such as Rasha's shirts, are not taken), and Sonummu Zabamat's counsel (INFO
+# 287577552860613661) for a pair of shoes for her chief. Elegnan (reference 361387, Tel Mora, Elegnan: Clothier, a Wood
+# Elf, Clothier, Barter flags 0x4: clothing) carries one of each, and her closet de_p_closet_02_elegnan (reference
+# 361417, hers) one of each more, which her page offers beside them. She holds 300 gold: this conversation buys the
+# shirt, the skirt and one pair (the shoes Kaushad is given), so that her gold then covers her offer for the Madstone
+# (the next stage, quests/main/seg_sell_elegnan_madstone); the bride's pair comes after it
+# (quests/main/seg_buy_elegnan_shoes). dbg barter buy chooses the Barter row and the ware's row with the window's own
+# keys, and the page's trade takes its price (DBG-BARTER-BUY-BY-SCRIPT-75); Goodbye closes the window.
+echo ladder wardrobe: an exquisite shirt, an exquisite skirt and a pair of exquisite shoes bought on Elegnan's Barter page, reference 361387
+dbg logtofile r53-wardrobe
+waitfor alive "elegnan" timeout 30
+assert map riee84ccd8d6
+dbg interact ref 361387 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot wardrobe-talk
+dbg barter status
+dbg barter buy exquisite_shirt_01 1
+waitfor line "barter: buy: done: 1 exquisite_shirt_01 " timeout 30
+dbg barter buy exquisite_skirt_01 1
+waitfor line "barter: buy: done: 1 exquisite_skirt_01 " timeout 30
+dbg barter buy exquisite_shoes_01 1
+waitfor line "barter: buy: done: 1 exquisite_shoes_01 " timeout 30
+waitfor item exquisite_shoes_01 >= 1 timeout 10
+dbg screenshot wardrobe-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

@@ -974,6 +974,10 @@ class NativeDialogue(unittest.TestCase):
                                  str(Path(self.tmp.name) / G.NAME), str(path)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('%d checks' % len(lines), result.stdout)
+        # BARTER-UI-ICONS-62: every haggle line above was also asked of the Barter window's haggle over a whole offer
+        # (aw_dial.c AW_DialHaggleBalance, the trade window's signed numbers): a one-thing offer gives the same verdict
+        self.assertIn('%d haggles also over the whole offer' % sum(l.startswith('haggle\t') for l in lines),
+                      result.stdout)
 
     def test_choice_branches_follow_every_filter(self):
         # DIALOGUE-CHOICES-62: a roadside robber's demand in the original's shape (Choice "pay" 1 "refuse" 2; the pay

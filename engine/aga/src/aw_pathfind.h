@@ -191,6 +191,22 @@ int AW_RouteWaitOver(const float self[2],const float to[2],const float at[2],con
  * "Vivec, Hall of Wisdom", local 1324 747 3184, facing N 357, P:0), walked its one-point plan, went straight into the
  * wall below the gallery and ended "blocked ... the map" at local 1296 685 3184, facing W 270, P:0. 1 blocked */
 int AW_RouteDetourBlocked(int detour,int nearest_before,int nearest_now);
+/* INTERACT-WALK-BLOCKED-BY-WANDERER-75: the start of a plan after the first link of the route (from the player's place
+ * to its first point) stayed blocked once gone round, which AW_PathfindLeaveOut cannot leave out (no grid point stands
+ * behind it). The usable point nearest AT (his feet, 3D; equal: the lower number) that is not one of SKIP (the first
+ * points found blocked from here, SKIPS of them), that he climbs to straight: its rise or fall from AT no steeper than
+ * the walk takes (AW_PF_WALKABLE_Z: a gallery or a stair above the floor he stands on is not walked to straight), and
+ * to which CLEAR(POINT, CTX) says his box goes straight (CLEAR NULL: every one; the AW_PF_START_TRIES nearest are
+ * asked, nearest first); when none is clear, the nearest the slope allows; -1 none. On the v0.0.75-dev8 image the walk from the Hall of Wisdom's corridor to its north door
+ * (reference 482647) started three times at the room's point 3, south behind Delmene Helas and the corridor's wall,
+ * and ended blocked with none of its points walked (map vpi008, Interior, "Vivec, Hall of Wisdom", local 1297 782 3184,
+ * facing S 162, P:0); the run's next plan starts at point 4, north on the same floor (the nearer 12, 11, 18 and 13
+ * are on the gallery 64 above, 10 on its ramp). */
+#define AW_PF_WALKABLE_Z 0.69f   /* quakedef.h AW_WALKABLE_Z, the steepest ground walked (test_pathfind_route.py: equal) */
+#define AW_PF_NO_START_MAX 4
+#define AW_PF_START_TRIES 8
+int AW_RouteStartAfter(const aw_pf_graph_t *g,const float at[3],const int *skip,int skips,
+                       int (*clear)(const float point[3],void *ctx),void *ctx);
 /* the words of a route kind */
 const char *AW_RouteKindName(int kind);
 /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: one window of a long exterior way. FROM (the player) and GOAL (the target) in the
@@ -242,6 +258,11 @@ void AW_PathfindFree(void);                           /* the run's end, New Game
 int AW_PathfindLeaveOut(int k);
 void AW_PathfindLeaveOutClear(void);
 int AW_PathfindLeftOut(void);
+/* INTERACT-WALK-BLOCKED-BY-WANDERER-75: the first link of the route (from the player's place to point 0) still blocked
+ * after the walk went round it once: point 0 is no start from here for every later plan of the run, which starts at
+ * the nearest other point he walks to (AW_RouteStartAfter): 1, or 0 when there is no route, the point is already one
+ * or AW_PF_NO_START_MAX are. AW_PathfindLeaveOutClear clears them too. */
+int AW_PathfindLeaveOutStart(void);
 /* the walker P going to TO, GOAL_DISTANCE from its destination: its movement MOVE turned round the first person or
  * creature it would meet (not SKIP, the target's edict; never a hostile one); that one's edict and WHO its id, -1
  * none */

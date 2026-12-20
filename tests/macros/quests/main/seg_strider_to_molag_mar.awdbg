@@ -1,0 +1,52 @@
+#% macro 1
+#% what: From Vivec's silt strider port to Molag Mar by the strider: the caravaner's Travel row, the gold read before and after, the fare, the hours and the arrival at Molag Mar's strider
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vivec_city exterior base cell "3,-9" region "Ascadian Isles Region" local -112.3 5007.5 231.8 global 32319.0 -72129.9 927.4 ref 363340 object "adondasi sadalvel"
+#% place: map vf2010 exterior base cell "12,-8" region "Molag Mar Region" local 262.1 759.8 387.0 global 103448.5 -58400.9 1547.9 object "the ride's arrival at Molag Mar's silt strider"
+#% expect: map vf2010; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% args: LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's way from Vivec to Molag Mar as the player takes it
+# (Morrowind.esm): the silt strider, never a teleport. Stage stridermolag of
+# quests/main/from_zainab_nerevarine_to_erabenimsun_task (rung 57), with its console log (LOG: r57-stridermolag), a
+# service step (the form of quests/main/seg_strider_to_balmora): the gold read (player->getitemcount gold_001), Adondasi
+# Sadalvel's Travel row clicked in the conversation (dbg autodialogue guided service:travel), the menu's own row to
+# Molag Mar ridden by its keys (dbg travel ride molag mar: his travel record DODT 103448.5 -58400.9 1547.9, Molag Mar,
+# cell 12,-8, on the open world's map vf2010: 18 gold from his own place before the barter, the 3D way of about 72,400
+# units over fTravelMult 4000, and 4 hours, the flat way over fTravelTimeMult 16000), the fare taken, the clock moved by
+# the hours, the fade and the arrival beside Molag Mar's caravaner Dilami Androm (reference 273857); then the gold read
+# again, lower by the fare (DBG-TRAVEL-SERVICE-75). The player's facing and tilt are the run's own lines (dbg
+# screenshot), never written here.
+echo ladder stridermolag: Adondasi Sadalvel's silt strider to Molag Mar by his Travel service, the gold read before and after the ride
+dbg logtofile $1
+waitfor alive "adondasi sadalvel" timeout 30
+assert map vivec_city
+player->getitemcount gold_001
+dbg interact ref 363340 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+assert screen dialogue
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: row 1: " timeout 5
+dbg screenshot travel-menu
+dbg travel ride molag mar
+waitfor line "travel: ride: done: " timeout 10
+waitfor loaded timeout 300
+waitfor map vf2010 timeout 300
+player->getitemcount gold_001
+dbg screenshot arrived
+dbg time
+assert health > 0

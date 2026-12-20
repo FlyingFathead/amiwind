@@ -31,7 +31,52 @@ class LevelupNativeTests(unittest.TestCase):
         native.NativeSourceTests().compile_run('aga_levelup_rules_test.c', [SRC / 'aw_levelup_rules.c'], cflags=UBSAN)
 
     def test_rest_rules_restoration_until_healed_interruption_refusals_and_beds(self):
-        native.NativeSourceTests().compile_run('aga_rest_rules_test.c', [SRC / 'aw_rest_rules.c'], cflags=UBSAN)
+        # REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75: the enemies near with the real Fight rating (aw_combat_rules.c)
+        native.NativeSourceTests().compile_run('aga_rest_rules_test.c', [SRC / 'aw_rest_rules.c',
+                                                                         SRC / 'aw_combat_rules.c'], cflags=UBSAN)
+
+
+class RestEnemiesNearbySourceTests(unittest.TestCase):
+    """REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75: the rest window, the wait and a bed refuse with an aggressive actor near as
+    the original does (OpenMW 0.53 worldimp.cpp canRest, mechanicsmanagerimp.cpp sleepInBed, actors.cpp
+    getEnemiesNearby, combat.cpp isAggressive), not only while someone fights the player; the fight check stays beside
+    it (WAIT-DURING-COMBAT-36). The rule itself: aga_rest_rules_test.c above."""
+
+    def test_the_refusal_asks_the_slots_beside_the_fight(self):
+        wait = code('aw_wait.c')
+        self.assertIn('AW_PlayerInCombat() || AW_CombatHostiles()>0 || AW_AmbientEnemiesNearby(p,enemy,sizeof(enemy))>0',
+                      wait)
+        self.assertIn('rest_text("sNotifyMessage2","You can\'t rest here enemies are nearby."', wait)
+        # the console names who on its own line; dbg rest's REFUSED reason stays the window's line
+        self.assertIn('if(refusal&AW_REST_ENEMIES)Con_Printf("Rest refused: enemies near: %s\\n",enemy[0]?enemy:'
+                      '"a fight with the player");\n        return rest_refuse(line);', wait)
+        # the old wait-only window (an image without the rest rules) refuses the same way
+        opened = wait[wait.index('static void wait_open(void)'):]
+        opened = opened[:opened.index('\n}\n')]
+        self.assertIn('if(AW_PlayerInCombat()){enemies_notice();return;}', opened)
+        self.assertIn('AW_AmbientEnemiesNearby(svs.clients[0].edict,NULL,0)>0){enemies_notice();return;}', opened)
+
+    def test_each_actor_is_read_as_the_original_reads_it(self):
+        amb = code('aw_ambient.c')
+        start = amb.index('static int rest_actor(slot_t *s,edict_t *p,aw_rest_actor_t *a)')
+        body = amb[start:amb.index('\n}\n', amb.index('int AW_AmbientEnemiesNearby(edict_t *p,char *first,int size)'))]
+        for needle in ('dist=(float)Length(d)/AW_MOVE_UNIT_SCALE;',            # game units, as GetDistance
+                       'if(dist>AW_REST_ENEMY_RANGE)return 0;',
+                       'a->dead=(unsigned char)AW_ActorIsDead(e);',          # the one death reading
+                       'a->follower=(unsigned char)follows_player(s,NUM_FOR_EDICT(p));',
+                       'fight=AW_CombatAiSetting(fight,mod[0],1);',           # Frenzy and Calm in the Fight
+                       '(fx&AW_AI_FX_CALM) || AW_ActorStationary(e)',         # isAggressionCapable
+                       '(b.flags&AWR_SWIMS) && !(b.flags&(AWR_WALKS|AWR_FLIES|AWR_BIPEDAL))',   # isPureWaterCreature
+                       'AW_DialNpcDisposition(e,&s->disp)+AW_CrimeDispositionOf((unsigned long)s->ref)',
+                       'a->rating=AW_CombatFightRating(&aw_combat_ai,fight,disposition,aggro_d)+were;',
+                       'if(!AW_RestEnemyNear(&a))continue;'):
+            self.assertIn(needle, body, needle)
+        # an escort is no follower here (getActorsFollowing: AiFollow only)
+        follows = amb[amb.index('static int follows_player('):start]
+        self.assertIn('if(s->travel!=3 && s->travel!=4)return 0;', follows)
+        self.assertNotIn('travel==5', follows)
+        # the range is OpenMW's actors processing range
+        self.assertIn('#define AW_REST_ENEMY_RANGE 7168.0f', (SRC / 'aw_rest.h').read_text(encoding='utf-8'))
 
     def test_skill_books_raise_once_from_every_reading_route(self):
         # SKILL-BOOKS-MISSING-62: the real reader and levelling on the image's files: a placed book read where it lies
@@ -239,10 +284,12 @@ class LevelupSourceContractTests(unittest.TestCase):
         # Mercantile_Success once per haggle won by the roll, after the trade, scaled by the share haggled (the
         # player's offer against the merchant's price; TRANSACTIONS-AS-ORIGINAL-75: an offer taken as the merchant's
         # own draws no skill use, OpenMW 0.53 tradewindow.cpp haggle returns before it)
-        trade = code('aw_dialwin.c').split('static void trade(int k){')[1].split('\n}')[0]
+        # (BARTER-UI-ICONS-62: the Barter window's Offer over the whole offer, the merchant's offer MO against the
+        # player's BALANCE, both below 0 while the player pays)
+        trade = code('aw_dialwin.c').split('static void bw_offer(void){')[1].split('\n}')[0]
         self.assertEqual(trade.count('AW_LevelupUse('), 1)
-        use = trade.index('AW_LevelupUse(AW_LU_MERCANTILE,AW_USE_MERCANTILE_SUCCESS,'
-                          'AW_LevelupMercantileScale(buying,price,ware_price[k]));')
+        use = trade.index('AW_LevelupUse(AW_LU_MERCANTILE,AW_USE_MERCANTILE_SUCCESS,')
+        self.assertIn('AW_LevelupMercantileScale(mo<0,balance<0?-balance:balance,mo<0?-mo:mo));', trade)
         self.assertLess(trade.index('AW_MwscriptTrade('), use)
         self.assertLess(trade.index('if(answer==AW_HAGGLE_ACCEPTED)'), use)
 

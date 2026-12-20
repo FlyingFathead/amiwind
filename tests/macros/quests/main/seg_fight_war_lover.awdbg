@@ -1,0 +1,55 @@
+#% macro 1
+#% what: A war-loving Erabenimsun who attacks fought to his death in his yurt by the automatic fight (stage, reference, record id, room, log name, words)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-FIGHTALLHOSTILES-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% args: STAGE REF ID MAP LOG WHAT
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 58: call quests/main/seg_fight_war_lover STAGE REF ID MAP LOG "WHAT", the
+# form of quests/main/seg_calvario (rung 54). The war leader attacks (his taunt, or Ulath-Pal's answer); the automatic
+# fight (dbg fightallhostiles once: the player's own attack key and weapon) fights every enemy in reach, a summoned
+# minion or a gulakhan who joins him included, with the automatic healing at 50 and the ladder's own potions. Should
+# he stand off (he flees at 30), the walk to him fights on as quests/main/seg_walked_door_leg's does; then he is read
+# dead. His death runs his script WarLoverKill (OnDeath: Journal B4_WarLoverKill 1).
+echo ladder $1: $6, reference $2
+dbg logtofile $5
+assert map $4
+if hostile
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+player->gethealth
+end
+if alive "$3"
+dbg goto ref $2 walk path
+until line ": nothing runs" tries 99
+sleep 3
+if hostile
+dbg goto stop
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+player->gethealth
+dbg goto ref $2 walk path
+end
+dbg goto status
+end
+end
+dbg pos
+sleep 3
+if hostile
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+player->gethealth
+dbg pos
+end
+waitfor dead "$3" timeout 30
+dbg screenshot dead
+player->gethealth
+assert health > 0

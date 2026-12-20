@@ -1,0 +1,147 @@
+#% macro 1
+#% what: From the named save erabenimsun_nerevarine: the road to Molag Mar, spare loot sold there, three boats to Tel Mora, Levitation bought, the flight up, Dratha bribed and her vote, the way down
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75, LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, BARTER-STOCK-OWNED-CONTAINERS-MISSING-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file erabenimsun_nerevarine from quests/main/from_war_lovers_to_erabenimsun_nerevarine
+#% place: map rifc8a9ce4a6 interior base cell "Erabenimsun Camp, Wise Woman's Yurt" local 4.0 112.0 -40.0 ref 130584 object in_ashl_door_01
+#% place: map vf2095 exterior base cell "13,-2" region "Molag Amur Region" local -826.2 44.4 434.9 global 107287.0 -12110.4 1739.6 ref 389066 object terrain_rock_ma_5a
+#% place: map vf2091 exterior base cell "13,-3" region "Molag Amur Region" local -550.0 598.6 201.4 global 108392.1 -18085.7 805.6 ref 389125 object terrain_rock_ma_55
+#% place: map vf2090 exterior base cell "13,-4" region "Molag Amur Region" local -254.8 715.1 409.4 global 109572.9 -25811.5 1637.8 ref 389203 object terrain_rock_ma_54
+#% place: map vf2089 exterior base cell "13,-5" region "Molag Amur Region" local -441.2 562.5 137.5 global 108827.0 -34614.2 549.9 ref 385984 object terrain_rock_ma_5a
+#% place: map vf2089 exterior base cell "13,-5" region "Molag Amur Region" local -312.0 -205.7 271.7 global 109343.8 -37686.9 1086.8 ref 385995 object flora_ashtree_05
+#% place: map vf2085 exterior base cell "13,-6" region "Molag Amur Region" local -68.7 -6.8 725.8 global 110317.1 -45083.1 2903.0 ref 392667 object flora_ashtree_04
+#% place: map vf2081 exterior base cell "13,-7" region "Molag Amur Region" local -470.4 -77.7 606.4 global 108710.4 -53558.9 2425.6 ref 392798 object terrain_rock_ma_54
+#% place: map vf2010 exterior base cell "12,-8" region "Molag Amur Region" local 264.7 731.1 363.0 global 103458.6 -58515.4 1452.1 ref 273857 object "dilami androm"
+#% place: map vf2080 exterior base cell "13,-8" region "Molag Amur Region" local -606.4 63.6 471.5 global 108166.3 -61185.6 1885.8 ref 186202 object ex_velothi_loaddoor_01
+#% place: map rida181732ba interior base cell "Molag Mar, Waistworks" local 352.0 48.0 -240.0 ref 345703 object in_velothismall_ndoor_01
+#% place: map ridd05bf74e4 interior base cell "Molag Mar, Vasesius Viciulus: Trader" local 1072.7 961.3 4047.8 ref 248440 object "vasesius viciulus"
+#% place: map ridd05bf74e4 interior base cell "Molag Mar, Vasesius Viciulus: Trader" local 976.0 1104.0 4048.0 ref 248441 object in_velothismall_ndoor_01
+#% place: map rida181732ba interior base cell "Molag Mar, Waistworks" local 608.0 -176.0 -240.0 ref 345590 object in_velothismall_ndoor_01
+#% place: map vf2080 exterior base cell "13,-8" region "Molag Amur Region" local 389.4 -267.6 535.7 global 112149.6 -62510.3 2143.0 ref 186213 object ex_velothi_loaddoor_01
+#% place: map ri0eabfb9ab6 interior base cell "Molag Mar, Redoran Stronghold" local 922.4 1018.3 3807.9 ref 248395 object "hakar the candle"
+#% place: map ri0eabfb9ab6 interior base cell "Molag Mar, Redoran Stronghold" local 1056.0 864.0 3808.0 ref 234063 object in_velothismall_ndoor_01
+#% place: map vf2080 exterior base cell "13,-8" region "Molag Amur Region" local 813.2 8.5 146.4 global 113844.7 -61405.8 585.6 ref 273856 object "rindral dralor"
+#% place: map vf2154 exterior base cell "14,-13" region "Azura's Coast Region" local 114.7 72.9 14.4 global 119242.7 -102108.4 57.5 ref 470780 object "nireli farys"
+#% place: map vf2332 exterior base cell "17,4" region "Azura's Coast Region" local -309.9 625.4 69.6 global 142120.3 39365.6 278.5 ref 262172 object "gals arethi"
+#% place: map vf2141 exterior base cell "13,14" region "Azura's Coast Region" local -575.1 169.6 185.0 global 108291.7 119462.2 740.1 ref 162885 object ex_t_door_01
+#% place: map ri6a1acf7353 interior base cell "Tel Mora, Lower Tower" local 37.0 6.7 33.9 ref 361697 object "daynali dren"
+#% place: map ri6a1acf7353 interior base cell "Tel Mora, Lower Tower" local -6.7 -82.6 45.2 ref 361734 object de_p_desk_01_gavin
+#% place: map ri6a1acf7353 interior base cell "Tel Mora, Lower Tower" local -54.0 20.5 160.0 ref 361700 object gelduin
+#% place: map ri6a1acf7353 interior base cell "Tel Mora, Lower Tower" local 183.0 153.3 162.8 ref 361826 object in_t_housepod_door_exit
+#% place: map vf2141 exterior base cell "13,14" region "Azura's Coast Region" local -767.9 70.0 480.5 global 107520.3 119064.0 1921.9 ref 162881 object ex_t_door_01
+#% place: map ri97a699639e interior base cell "Tel Mora, Upper Tower" local -59.0 -36.3 246.3 ref 362289 object dratha
+#% place: map ri97a699639e interior base cell "Tel Mora, Upper Tower" local -202.9 37.2 10.7 ref 362361 object in_t_l_door_01
+#% place: map vf2141 exterior base cell "13,14" region "Azura's Coast Region" local -573.0 -116.3 396.9 global 108299.9 118318.9 1587.7 ref 162888 object ex_t_door_01
+#% place: map ri6a1acf7353 interior base cell "Tel Mora, Lower Tower" local 4.8 -17.5 39.4 ref 361740 object Com_Sack_02_Ingred
+#% place: map ri6a1acf7353 interior base cell "Tel Mora, Lower Tower" local -104.6 -5.3 19.5 ref 361825 object in_t_l_door_01
+#% place: map vf2141 exterior base cell "13,14" region "Azura's Coast Region" local -880.6 -410.4 47.9 global 107069.7 117142.4 191.7 ref 408177 object "tonas telvani"
+#% expect: map vf2141; journal B7_DrathaHort = 60; item sc_summongoldensaint = 1; item p_levitation_e = 1; bounty = 0; health > 0
+#% budget: 9000
+#% last-pass: unrecorded
+#% saves: dratha_vote
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 60 (Morrowind.esm, the Telvanni Hortator, B7_DrathaHort; the coordinator's
+# decisions of 2026-12-20): the first of the seven Telvanni rungs (Dratha, Aryon, the Mouths, Gothren, Neloth, Therana
+# and the naming). The masters hold the Hortator of House Telvanni as the councilors' votes (B7_AryonHort, B7_DrathaHort,
+# B7_NelothHort, B7_TheranaHort, B7_GothrenHort, the hortatorvotes the naming reads). Dratha first (the coordinator's D1): she hears
+# a man's story only at disposition 80, so she is bribed on her Persuasion window (Bribe 100 Gold, the gold ledger counts
+# the model's three successes, BRIBES_PAID; the game's rolls decide), and her answer gives her vote (B7_DrathaHort 60) and
+# a Scroll of Summon Golden Saint, which the Gothren rung reads on arrival. The way, the original's, picked by what the
+# player can do: out of Manirai's yurt and south over the Molag Amur on foot to Molag Mar (the one road both Telvanni
+# and Erabenimsun workers use: eight straight runs between placed things on the ground); in Molag Mar the war lovers'
+# loot that no later rung keeps sold before the first boat (the coordinator's decisions of 2026-12-20: the Telvanni
+# rungs' boats, potions, bribes and scrolls cost more than the purse rung 59 leaves; the Robe of Erur-Dan and the Heart of
+# Fire go to Han-Ammu in rung 59, as the original's dialogue gives them): to the trader Vasesius Viciulus (1000 gold)
+# Ashu-Ahhe's Chitin War Axe, Ranabi's two gauntlets and Racerbeak, Ulath-Pal's Bonemold Shield, Ahaz's Wind of Ahaz and
+# the spare Bonemold Boots, with what the run has no use for (the Fireblade, the Wedding Gift and the Intervention
+# scrolls); Ashu-Ahhe's Mountain Spirit to the smith Hakar the Candle (1300 gold, the one trader on the way whose gold
+# covers its offer); the War Axe of Airan-Ammu, the Bonemold Cuirass, Boots and Tower Shield kept; then the run down to
+# Rindral Dralor's boat; three boats (the coordinator's approval: Rindral Dralor to Tel Branora, the shipmaster Nireli
+# Farys to Sadrith Mora, the shipmaster Gals Arethi to Tel Mora; each fare counted in the ledger); in Tel Mora the
+# Lower Tower's door, a Standard and an Exclusive Rising Force Potion bought from Daynali Dren (from her chest and her
+# crate: BARTER-STOCK-OWNED-CONTAINERS-MISSING-75), the Standard one drunk under the tower's open middle and the
+# player's own flight up through it to the upper floor (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: dbg goto ... fly, the
+# view tilted and the forward key held, never a teleport), out by the upper door onto the walk between the towers, in
+# by the Upper Tower's door, up its ramps to her. The way down (D3: a drop only where it costs under a tenth of the
+# health): out of her tower onto the walk, in by the Lower Tower's upper door, over its upper floor to its open middle
+# and a straight walk off its edge down to the floor below (512 units: fFallDamageDistanceMin 400, so about 4 to 7
+# health with the preset character's Acrobatics), out by the ground door and down to the dock and the shipmaster Tonas
+# Telvani, whose boat goes to Vos (rung 61). The stages: start (seg_from_erabenimsun_nerevarine: the purse read from the
+# console); port (ten legs: the yurt's door, eight runs over cells 13,-1 to 13,-7 to the strider Dilami Androm in 12,-8,
+# then over Molag Mar's foot and up the canton to the Waistworks' west door, used); shop (one leg: through the
+# Waistworks to Vasesius Viciulus's door, used); spares (seg_sell_vasesius_spares); smithy (three legs: his door out, the
+# Waistworks' south-east door out, the Redoran Stronghold's door on the canton, used); cuirass
+# (seg_sell_hakar_mountain_spirit: the purse's check after it the floor the rung's costs after it need); dock (two legs:
+# the Stronghold's door out, the run down to the shore and Rindral Dralor); boatbranora, boatsadrith and boatmora (the
+# boats); tower (the Lower Tower's
+# door, as rung 50's); levbuy (seg_buy_daynali_levitation); ascent (three legs: the walk to the desk south of the
+# open middle, the flight to Gelduin on the upper floor, the walk to the upper door and out); upper (two legs: along the
+# walk to the Upper Tower's door, up to Dratha); dratha (seg_dratha_vote); down (six legs: her tower's door out, the
+# Lower Tower's upper door, the walk to Gelduin, the drop, the ground door out, the run to Tonas); votekept
+# (seg_kept_dratha_vote: the named save file dratha_vote, which rung 61's session loads by its name). NOT CHECKED in
+# play: the rocks and statics on the eight runs over the Molag Amur (cells 13,-1 to 13,-7 have no path grid, so each is
+# a straight run; the land's slope and the lava read from LAND), the walks over Molag Mar's canton and through its
+# Waistworks (the path grids of cell 13,-8, the Waistworks, the trader's shop and the Stronghold each hold their spots
+# in one part, cell 12,-8's joins 13,-8's at the border), the Sell pages' offers (the model's prices), the walks on the docks of Tel Branora and Sadrith Mora,
+# Daynali Dren's chest and crate wares on her page, the flight up the Lower Tower's shaft (256 units wide and deep; the
+# flight keeps within 65 degrees up and goes round by one point beside the target when the straight line is held: a
+# route through the shaft is seen only in play), the drop off the upper floor's edge (no rail in the master's pieces:
+# in_t_s_room_* round the middle), and the bribes' rolls.
+# tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_erabenimsun_nerevarine
+call quests/main/seg_walked_door_leg port 1 10 130584 vf2099 "the Wise Woman's yurt's door out to the Erabenimsun camp, reference 130584" r60-port-leg1
+call quests/main/seg_logged_run_leg port 2 10 389066 "south over the Molag Amur to the rock 389066, cell 13,-2" r60-port-leg2
+call quests/main/seg_logged_run_leg port 3 10 389125 "on south to the rock 389125, cell 13,-3" r60-port-leg3
+call quests/main/seg_logged_run_leg port 4 10 389203 "on south to the rock 389203, cell 13,-4" r60-port-leg4
+call quests/main/seg_logged_run_leg port 5 10 385984 "on south to the rock 385984, cell 13,-5" r60-port-leg5
+call quests/main/seg_logged_run_leg port 6 10 385995 "on south to the ash tree 385995, cell 13,-5" r60-port-leg6
+call quests/main/seg_logged_run_leg port 7 10 392667 "on south to the ash tree 392667, cell 13,-6" r60-port-leg7
+call quests/main/seg_logged_run_leg port 8 10 392798 "on south to the rock 392798, cell 13,-7" r60-port-leg8
+call quests/main/seg_logged_run_leg port 9 10 273857 "on south-west over the map borders to the caravaner Dilami Androm by Molag Mar, reference 273857, cell 12,-8" r60-port-leg9
+call quests/main/seg_walked_door_leg port 10 10 186202 rida181732ba "east over Molag Mar's foot and up the canton to the Waistworks' west door, used, reference 186202" r60-port-leg10
+call quests/main/seg_walked_door_leg shop 1 1 345703 ridd05bf74e4 "through the Waistworks to Vasesius Viciulus's door, used, reference 345703" r60-shop-leg1
+call quests/main/seg_sell_vasesius_spares
+call quests/main/seg_walked_door_leg smithy 1 3 248441 rida181732ba "Vasesius Viciulus's door out to the Waistworks, reference 248441" r60-smithy-leg1
+call quests/main/seg_walked_door_leg smithy 2 3 345590 vf2080 "through the Waistworks to its south-east door out onto the canton, reference 345590" r60-smithy-leg2
+call quests/main/seg_walked_door_leg smithy 3 3 186213 ri0eabfb9ab6 "over the canton to the Redoran Stronghold's door, used, reference 186213" r60-smithy-leg3
+call quests/main/seg_sell_hakar_mountain_spirit
+call quests/main/seg_walked_door_leg dock 1 2 234063 vf2080 "the Redoran Stronghold's door out onto the canton, reference 234063" r60-dock-leg1
+call quests/main/seg_logged_run_leg dock 2 2 273856 "down from the canton to Molag Mar's shore and Rindral Dralor's boat, reference 273856, cell 13,-8" r60-dock-leg2
+call quests/main/seg_boat_rindral_to_tel_branora r60-boatbranora
+call quests/main/seg_boat_nireli_to_sadrith_mora r60-boatsadrith
+call quests/main/seg_boat_gals_to_tel_mora r60-boatmora
+call quests/main/seg_walked_door_leg tower 1 1 162885 ri6a1acf7353 "from the dock up through Tel Mora to the Lower Tower's door, used, reference 162885" r60-tower-leg1
+call quests/main/seg_buy_daynali_levitation
+call quests/main/seg_fought_walk_leg ascent 1 3 361734 "from Daynali Dren over the Lower Tower's floor to the desk south of its open middle, reference 361734" r60-ascent-leg1
+echo ladder ascent: leg 2 of 3, the Standard Rising Force Potion drunk and the flight up through the open middle to Gelduin on the upper floor, reference 361700
+dbg logtofile r60-ascent-leg2
+call quests/main/seg_levitate_to p_levitation_s 361700 gelduin
+assert map ri6a1acf7353
+call quests/main/seg_walked_door_leg ascent 3 3 361826 vf2141 "over the upper floor to its door out onto the walk between the towers, reference 361826" r60-ascent-leg3
+call quests/main/seg_walked_door_leg upper 1 2 162881 ri97a699639e "along the walk between the towers to the Upper Tower's door, used, reference 162881" r60-upper-leg1
+call quests/main/seg_fought_walk_leg upper 2 2 362289 "up the Upper Tower to Mistress Dratha, reference 362289" r60-upper-leg2
+call quests/main/seg_dratha_vote
+call quests/main/seg_walked_door_leg down 1 6 362361 vf2141 "Dratha's tower's door out onto the walk between the towers, reference 362361" r60-down-leg1
+call quests/main/seg_walked_door_leg down 2 6 162888 ri6a1acf7353 "along the walk to the Lower Tower's upper door, used, reference 162888" r60-down-leg2
+call quests/main/seg_fought_walk_leg down 3 6 361700 "over the Lower Tower's upper floor to Gelduin by its open middle, reference 361700" r60-down-leg3
+echo ladder down: leg 4 of 6, a straight walk off the upper floor's edge down through the open middle to the sack on the floor below, reference 361740
+dbg logtofile r60-down-leg4
+until line "goto: done: reached" tries 2
+dbg goto ref 361740 walk
+waitfor line "goto: done" timeout 120
+end
+dbg screenshot dropped
+assert map ri6a1acf7353
+assert health > 0
+call quests/main/seg_walked_door_leg down 5 6 361825 vf2141 "the Lower Tower's ground door out to Tel Mora, reference 361825" r60-down-leg5
+call quests/main/seg_logged_run_leg down 6 6 408177 "down through Tel Mora to the dock and the shipmaster Tonas Telvani, reference 408177" r60-down-leg6
+call quests/main/seg_kept_dratha_vote
+call quests/main/seg_end

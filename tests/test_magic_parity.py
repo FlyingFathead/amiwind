@@ -1442,8 +1442,8 @@ class BoundItemTests(unittest.TestCase):
         self.assertIn('AW_UISubtitle(strip->title,bound,3);', act)
         self.assertLess(act.index('AW_InventoryBoundLine(e->id)'), act.index('share_move(e->id,how?e->count:1,1,&why)'))
         # the merchant's page of the player's wares leaves it out; the merchant's own stock is not asked
-        sell = c_body((src / 'aw_dialwin.c').read_text(encoding='utf-8'), 'static void barter_open(')
-        self.assertIn('if(page!=4 && AW_InventoryBoundLine(wares[i].id))continue;', sell)
+        sell = c_body((src / 'aw_dialwin.c').read_text(encoding='utf-8'), 'static int bw_fill(')
+        self.assertIn('if(side==AW_BW_PLAYER && AW_InventoryBoundLine(tmp[i].id))continue;', sell)
         # the inventory window's drop says the original's line, not the plain refusal
         drop = c_body((src / 'aw_worldui.c').read_text(encoding='utf-8'), 'static void inventory_action(')
         self.assertIn('if(!ok && (bound=AW_InventoryBoundLine(item->id))!=NULL)', drop)

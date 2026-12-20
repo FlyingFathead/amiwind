@@ -31,6 +31,10 @@ static struct {int num;float at[2];double t;} seen[SEEN_MAX];
 static struct {unsigned char exterior;short acx,acy,bcx,bcy;unsigned short a,b;} left_out[AW_PF_LEFT_OUT_MAX];
 static int left_out_count;
 static struct {unsigned char set,exterior;short cx,cy;unsigned short point;} start_at;
+/* INTERACT-WALK-BLOCKED-BY-WANDERER-75: the routes' first points found blocked from the player's place (no start for
+ * the run's next plans: AW_RouteStartAfter), kept and cleared as the left-out links are */
+static struct {unsigned char exterior;short cx,cy;unsigned short point;} no_start[AW_PF_NO_START_MAX];
+static int no_start_count;
 
 static void words(char *out,int size,const char *fmt,...){
     va_list ap;
@@ -43,7 +47,7 @@ void AW_PathfindFree(void){
     memset(seen,0,sizeof(seen));
 }
 int AW_PathfindSteps(void){return step_count;}
-void AW_PathfindLeaveOutClear(void){left_out_count=0;memset(&start_at,0,sizeof(start_at));}
+void AW_PathfindLeaveOutClear(void){left_out_count=0;memset(&start_at,0,sizeof(start_at));no_start_count=0;}
 int AW_PathfindLeftOut(void){return left_out_count;}
 int AW_PathfindLeaveOut(int k){
     const aw_pf_step_t *a=AW_PathfindStep(k-1),*b=AW_PathfindStep(k);int i;
@@ -59,6 +63,19 @@ int AW_PathfindLeaveOut(int k){
     start_at.set=1;start_at.exterior=a->exterior;start_at.cx=a->cell[0];start_at.cy=a->cell[1];start_at.point=a->point;
     return 1;
 }
+int AW_PathfindLeaveOutStart(void){
+    const aw_pf_step_t *a=AW_PathfindStep(0);int i;
+    if(!a || no_start_count>=AW_PF_NO_START_MAX)return 0;
+    for(i=0;i<no_start_count;i++)
+        if(no_start[i].exterior==a->exterior && no_start[i].point==a->point && no_start[i].cx==a->cell[0] &&
+           no_start[i].cy==a->cell[1])return 0;
+    no_start[no_start_count].exterior=a->exterior;no_start[no_start_count].cx=a->cell[0];
+    no_start[no_start_count].cy=a->cell[1];no_start[no_start_count].point=a->point;
+    no_start_count++;
+    return 1;
+}
+/* the player's box goes straight to the ground point POINT (AW_RouteStartAfter's CLEAR; CTX the player) */
+static int start_clear(const float point[3],void *ctx){return AW_PathfindLineClear((edict_t *)ctx,point);}
 /* the graph's number of the point POINT of the grid of cell CX,CY (-1 none) */
 static int graph_point(const aw_pf_graph_t *g,const aw_pf_grid_t *grid,int cx,int cy,int point){
     int k;
@@ -114,7 +131,8 @@ static int room_rows(FILE *f,const aw_pg_file_t *t,const char *map,const char *c
 int AW_PathfindPlan(const float feet[3],const float goal[3],const float goal_global[3],aw_pf_plan_t *plan,char *why,
                     int size,char *about,int about_size){
     FILE *f=NULL;long file_size,cx=0,cy=0,bytes;aw_pg_file_t t;rows_t rows;aw_pf_grid_t grid[AW_PF_GRIDS];
-    int k,j,points=0,links=0,seams=0,exterior,kind,usable=0,start=-1,dropped=0;unsigned char *raw=NULL,*at;
+    int k,j,points=0,links=0,seams=0,exterior,kind,usable=0,start=-1,dropped=0,skips=0;unsigned char *raw=NULL,*at;
+    int skip[AW_PF_NO_START_MAX];
     void *block=NULL;
     unsigned short (*pairs)[2];unsigned short *route;aw_pf_graph_t g;char cell[64],skipped[96];const char *region;
     struct {unsigned char set,exterior;short cx,cy;unsigned short point;} start_from;
@@ -202,6 +220,22 @@ int AW_PathfindPlan(const float feet[3],const float goal[3],const float goal_glo
     }
     if(start_from.set && start_from.exterior==(unsigned char)exterior)
         start=graph_point(&g,grid,start_from.cx,start_from.cy,start_from.point);
+    /* INTERACT-WALK-BLOCKED-BY-WANDERER-75: a first point found blocked from the player's place is no start: the
+     * nearest other one he walks to straight */
+    for(k=0;start<0 && k<no_start_count;k++)if(no_start[k].exterior==(unsigned char)exterior){
+        int s=graph_point(&g,grid,no_start[k].cx,no_start[k].cy,no_start[k].point);
+        if(s>=0)skip[skips++]=s;
+    }
+    if(skips){
+        edict_t *p=sv.active && svs.maxclients==1 && svs.clients?svs.clients[0].edict:NULL;
+        start=AW_RouteStartAfter(&g,feet,skip,skips,p?start_clear:NULL,p);
+        if(start<0){
+            free(raw);free(block);
+            words(why,size,"no other grid point is walked to straight from the player's place (%d found blocked from "
+                  "here)",skips);
+            return AW_PF_ROUTE_NONE;
+        }
+    }
     kind=AW_RoutePlan(&g,feet,start,goal,route,points,plan);
     if(exterior)words(about,about_size,"%d cell%s from %ld,%ld to %ld,%ld (%d seam%s between them)%s%s%s",rows.count,
                       rows.count==1?"":"s",cx,cy,cell_of(goal_global[0]),cell_of(goal_global[1]),seams,seams==1?"":"s",
@@ -209,8 +243,13 @@ int AW_PathfindPlan(const float feet[3],const float goal[3],const float goal_glo
     else words(about,about_size,"the room's path grid (%d points)",g.points);
     if(dropped){
         k=(int)strlen(about);
-        words(about+k,about_size-k,"; %d blocked link%s left out%s",dropped,dropped==1?"":"s",start>=0?
+        words(about+k,about_size-k,"; %d blocked link%s left out%s",dropped,dropped==1?"":"s",start>=0 && !skips?
               ", from the last link's first point":"");
+    }
+    if(skips){
+        k=(int)strlen(about);
+        words(about+k,about_size-k,"; %d first point%s found blocked from the player's place not the start",skips,
+              skips==1?"":"s");
     }
     if(kind==AW_PF_ROUTE_GRID &&
        (steps=(aw_pf_step_t *)AW_TryMalloc((unsigned long)sizeof(aw_pf_step_t)*(unsigned long)plan->count))!=NULL){

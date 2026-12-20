@@ -293,6 +293,7 @@ static void night_gallery(void){gallery_command(1);}
 extern char *keybindings[256];
 extern int scr_copyeverything;
 int AW_PlayerInCombat(void);   /* aw_combat.c */
+int AW_AmbientEnemiesNearby(edict_t *p,char *first,int size);   /* aw_ambient.c (aw_ambient.h): REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75 */
 /* The refusal while enemies fight the player: the game's own text (sNotifyMessage2, written to view/settings.txt
  * by the builder), read from disk only when it is shown; an AmiWind line when the image has none. */
 static void enemies_notice(void) {
@@ -497,7 +498,7 @@ static int rest_refuse(const char *why){snprintf(rest_refused,sizeof(rest_refuse
 /* T or a bed: the refusals, then the window in rest or wait mode. BED_REFERENCE: the bed used (0 for T). */
 int AW_RestOpen(unsigned long bed_reference)
 {
-    edict_t *p;int refusal;long cx,cy;static char id[64];char line[200];const char *region;aw_rest_body_t b;
+    edict_t *p;int refusal;long cx,cy;static char id[64];char line[200],enemy[160];const char *region;aw_rest_body_t b;
     rest_refused[0]=0;
     if(modal || gallery_active)return rest_refuse("another window is open");
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict) || cls.state!=ca_connected ||
@@ -517,8 +518,12 @@ int AW_RestOpen(unsigned long bed_reference)
     rest_read.region=rest_read.kind==1?region:NULL;rest_read.bed=bed_reference;
     rest_read.sign=aw_character.birth>=0 && aw_character.birth<aw_birth_count?aw_births[aw_character.birth].id:"";
     rest_data=rest_load();
+    /* the enemies: a fight with the player (WAIT-DURING-COMBAT-36, as it was) or, since v0.0.75, any actor near who is
+     * aggressive toward him by the original's rule (REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75, aw_ambient.c
+     * AW_AmbientEnemiesNearby): the same refusal and line for T, the wait and a bed (canRest, sleepInBed) */
+    enemy[0]=0;
     refusal=AW_RestRefusal(p->v.waterlevel>=1,((int)p->v.flags&FL_ONGROUND)!=0,p->v.movetype!=MOVETYPE_WALK,
-        AW_PlayerInCombat() || AW_CombatHostiles()>0,bed_reference!=0);
+        AW_PlayerInCombat() || AW_CombatHostiles()>0 || AW_AmbientEnemiesNearby(p,enemy,sizeof(enemy))>0,bed_reference!=0);
     if(refusal){
         line[0]=0;
         if(refusal&(AW_REST_WATER|AW_REST_AIR))rest_text("sNotifyMessage1","You can only rest on solid ground.",line,sizeof(line));
@@ -527,7 +532,11 @@ int AW_RestOpen(unsigned long bed_reference)
             if(line[0])strncat(line," ",sizeof(line)-strlen(line)-1);
             strncat(line,more,sizeof(line)-strlen(line)-1);
         }
-        AW_UISubtitle("",line,5);return rest_refuse(line);
+        AW_UISubtitle("",line,5);
+        /* the console names who, on its own line (a session's log reads it beside dbg rest's REFUSED line, which keeps
+         * the window's line as it was): the nearest aggressive actor, else the fight */
+        if(refusal&AW_REST_ENEMIES)Con_Printf("Rest refused: enemies near: %s\n",enemy[0]?enemy:"a fight with the player");
+        return rest_refuse(line);
     }
     rest_bed=bed_reference!=0;
     if(rest_bed){
@@ -841,6 +850,8 @@ static void wait_open(void) {
     /* the rest and wait rules when the image has their data (REST-WAIT-59); else the earlier wait-only window below */
     {FILE *f=NULL;int have=COM_FOpenFile("levelup/rest.txt",&f)>=0 && f;if(f)fclose(f);if(have){AW_RestOpen(0);return;}}
     if(AW_PlayerInCombat()){enemies_notice();return;}   /* WAIT-DURING-COMBAT-36: no waiting in a fight */
+    /* REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75: nor with an aggressive actor near (an image without the rest rules) */
+    if(svs.clients && svs.clients[0].edict && AW_AmbientEnemiesNearby(svs.clients[0].edict,NULL,0)>0){enemies_notice();return;}
     if(!allowed()){AW_UISubtitle("","Wait after registration, on dry ground, when no one is speaking.",5);return;}
     if(!AW_ClockEnsure()){Con_Printf("Clock state unavailable.\n");return;}
     if(daynight_hold){AW_UISubtitle("","Time is held at 12:00 (dbg daynight on).",4);return;}

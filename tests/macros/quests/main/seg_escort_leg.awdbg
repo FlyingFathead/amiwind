@@ -1,0 +1,52 @@
+#% macro 1
+#% what: One walked leg of an escort over the open world and its water with its own log (stage, leg, count, target, map, words, log): the follower's height and distance read every ten seconds on the way
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, ACTOR-WATER-WALKING-NOT-APPLIED-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 4000
+#% last-pass: unrecorded
+#% args: STAGE N OF REF MAP WHAT LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 52: call quests/main/seg_escort_leg STAGE N OF REF MAP "WHAT" LOG, a leg of
+# Sinnammu Mirpal's escort over the open world, across the water from the Ahemmusa camp to Ald Daedroth's island. The
+# walk (walk path: never a teleport; over the map borders by the game's own handoff, engine/aga/src/aw_interact.c, which
+# takes her along within 800 units; the player swims where the land ends) is watched every ten seconds until it ends
+# (dbg goto status: "nothing runs"), each look reading her height ("getpos Z -> N", the original's units: her feet, the
+# sea's surface at 0) and her distance; a fish that attacks is fought and the walk taken up again. Then the walk is
+# taken up until it reaches the target (ten tries, a fight first), her reads where it ended. The ladder fails the escort
+# when she is under water (more than a step under the surface: she walks the sea bed, ACTOR-WATER-WALKING-NOT-APPLIED-75),
+# left behind at a border, out of the scene or dead (tools/quest_ladder.py escort), never a rerun.
+echo ladder $1: leg $2 of $3, $6
+dbg logtofile $7
+dbg goto ref $4 walk path
+until line ": nothing runs" tries 99
+sleep 10
+if hostile
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg goto ref $4 walk path
+end
+"sinnammu mirpal"->getpos z
+"sinnammu mirpal"->getdistance player
+dbg goto status
+end
+until line "goto: done: reached" tries 10
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref $4 walk path
+waitfor line "goto: done" timeout 1800
+end
+sleep 6
+assert map $5
+call quests/main/seg_sinnammu_read
+dbg screenshot arrived
+assert health > 0

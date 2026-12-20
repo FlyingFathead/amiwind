@@ -1,0 +1,53 @@
+#% macro 1
+#% what: Hlireni Indavel bribed on the Persuasion window up to disposition 90, then asked about the Player of the Game and her first choice: the Ahemmusa's plight pleaded, her followers told to stand down
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri7d107762a3 interior base cell "Ald Daedroth, Antechamber" local -51.1 -534.1 248.3 ref 299042 object "hlireni indavel"
+#% expect: map ri7d107762a3; journal B2_AhemmusaSafe = 20; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the hlireni stage of quests/main/from_potion_bought_to_ald_daedroth_safe, right after
+# the Shadow Shield's cast at the Antechamber's arrival. The walk up to Hlireni Indavel (reference 299042, Fight 30: she
+# never attacks) is run while the shield's Invisibility lasts; the use that opens her window ends it, and the world
+# stands while the window is open (aw_ui.c AW_ModalWorldFrozen). Her first greeting names the Player of the Game (the
+# topic linked in its text). Her answer to choice 1 needs disposition 90 (Morrowind.esm INFO 4866123242387511643;
+# Speechcraft 50 is the other way, INFO 164810425806411822, out of reach), so she is bribed first on the game's own
+# Persuasion window: dbg autodialogue guided persuade:bribe10 until 90 max 99 clicks Bribe 10 Gold until her
+# disposition reads 90 or more, at most 99 times (each success pays her 10 of the player's gold, a failure nothing;
+# engine/aga/src/aw_autodial_rules.c persuade_find and persuade_released, aw_dialwin.c persuade), then the page's Back.
+# From 155 gold the goal is reached in 93.6 % of runs (tests/test_quest_ladder.py, the coordinator's line of 87 %).
+# Then the topic, its first choice (B2_AhemmusaSafe 20; SetFight 10 and startScript fightStopWitches: every witch and
+# warlock of the shrine stops fighting and keeps Fight 10), and goodbye. NOT CHECKED: that the greeting's link puts the
+# topic in her list (the topic step asks it from the list after the Persuasion page).
+echo ladder hlireni: Hlireni Indavel bribed to disposition 90, then the Ahemmusa's plight pleaded
+dbg logtofile r51-hlireni
+waitfor alive "hlireni indavel" timeout 30
+assert map ri7d107762a3
+assert journal B2_AhemmusaSafe = 5
+dbg interact ref 299042 run path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided persuade:bribe10 until 90 max 99
+waitfor line "Autodialogue: done" timeout 600
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot persuaded
+dbg autodialogue guided topic:player_of_the_game
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B2_AhemmusaSafe = 20 timeout 10
+dbg screenshot journal-ahemmusasafe-20
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

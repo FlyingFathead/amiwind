@@ -1,0 +1,54 @@
+#% macro 1
+#% what: After Calvario's fight, the player's diseases read; only with one caught, a Cure Common Disease bought from Sonummu Zabamat and drunk, and the disease read gone
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rid89c31069c interior base cell "Zainab Camp, Wise Woman's Yurt" local 33.8 151.8 -85.9 ref 192882 object "sonummu zabamat"
+#% expect: map rid89c31069c; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, after stage telaruhn of quests/main/from_zainab_task_to_zainab_bride_asked (rung 54;
+# the coordinator, 2026-12-20). Calvario is a Berne vampire: his script Vampire_Berne gives him the spell "vampire blood
+# berne" (Morrowind.esm SPEL, "Porphyric Hemophilia", type 3: a common disease), and a blow of his that lands passes it
+# on at the master's fDiseaseXferChance (2.5 in 100 a blow, less the player's resistance: engine/aga/src/aw_mwhost.c
+# disease_contact, COMBAT-BLOW-PASSES-NO-DISEASE-69, as OpenMW's diseaseContact; the player sees the notice
+# sMagicContractDisease, a timed notice with no buttons). Untreated it turns into vampirism after three days, which a
+# common-disease cure removes before then, and which would break the rest of the ladder. So, beside Sonummu Zabamat
+# after her counsel (her page carries p_cure_common_s, restocking), the console reads the player's diseases
+# (player->getspell on the Berne blood, then GetCommonDisease, aw_mwhost.c console_function: 1 with any common
+# disease); only with one, stage curebuy buys a Potion of Cure Common Disease on her Barter page and stage cure drinks
+# it with the inventory window's own keys, and the disease is read gone. Without one both stages are passed over, and
+# the verdict names them as not needed (tools/quest_ladder.py, spec 'when'); the gold ledger counts the potion as paid
+# either way (the floor of the worst case).
+player->getspell "vampire blood berne"
+player->getcommondisease
+if line "getcommondisease -> 1"
+echo ladder curebuy: a Potion of Cure Common Disease bought on Sonummu Zabamat's Barter page, reference 192882
+dbg logtofile r54-curebuy
+waitfor alive "sonummu zabamat" timeout 30
+assert map rid89c31069c
+dbg interact ref 192882 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot curebuy-talk
+dbg barter status
+dbg barter buy p_cure_common_s 1
+waitfor line "barter: buy: done: 1 p_cure_common_s " timeout 30
+waitfor item p_cure_common_s >= 1 timeout 10
+dbg screenshot curebuy-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+echo ladder cure: the Potion of Cure Common Disease drunk, the disease read gone
+dbg logtofile r54-cure
+dbg inventory use p_cure_common_s
+waitfor line "inventory: use: done: 1 p_cure_common_s " timeout 30
+player->getcommondisease
+waitfor line "getcommondisease -> 0" timeout 10
+dbg screenshot cured
+end
+assert health > 0

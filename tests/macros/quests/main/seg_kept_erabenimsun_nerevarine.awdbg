@@ -1,0 +1,69 @@
+#% macro 1
+#% what: The Erabenimsun Nerevarine read, the Seizing carried, what rung 60 sells counted unworn, the load and the Strength, the purse, the named save erabenimsun_nerevarine
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rifc8a9ce4a6 interior base cell "Erabenimsun Camp, Wise Woman's Yurt" local -26.2 105.6 -81.9 ref 130640 object manirai
+#% expect: map rifc8a9ce4a6; journal B4_KillWarLovers = 55; journal B7_DrathaHort = 0; item seizing = 1; item war_axe_airan_ammu = 1; item bonemold_boots = 2; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: erabenimsun_nerevarine
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 59's end. The journals read (B4_KillWarLovers 55, the three tokens' own
+# journals; Mistress Dratha not yet asked, B7_DrathaHort 0); the Seizing carried, the robe and the amulet given; what
+# rung 60 sells or keeps counted, each as that rung's start asserts it (the coordinator's list of 2026-12-20, carried
+# and never put on: the War Axe of Airan-Ammu, the Mountain Spirit, the two gauntlets, the bonemold shield and tower
+# shield, both pairs of bonemold boots, the Chitin War Axe, the Racerbeak, the Wind of Ahaz, the Fireblade, the Wedding
+# Gift, the Scroll of Almsivi Intervention and two of Divine Intervention, the Quality Levitation; no Golden Saint scroll
+# yet); the bonemold cuirass (worn); the Shadow Shield, the Moon-and-Star and the Thong kept for the later rungs. Then
+# the load (dbg inventory kinds) and the Strength (player->getstrength) read, which the verdict holds to Strength x 5;
+# the purse read beside the ledger's figure (Han-Ammu's bribes counted as the model's run: seven of 10 gold, where the
+# game's rolls decide); the named save erabenimsun_nerevarine (mechanics/saves/console_named_save), which rung 60's
+# session loads by its name. The Erabenimsun Nerevarine is read back finished at 55 (the add-ons' QSTF).
+echo ladder nerevarinekept: the Nerevarine and the kit read, the load, the purse and the named save erabenimsun_nerevarine in Manirai's yurt
+dbg logtofile r59-nerevarinekept
+assert map rifc8a9ce4a6
+assert journal B4_KillWarLovers = 55
+assert journal B4_Robe = 1
+assert journal B4_HeartFire = 1
+assert journal B4_WarAxe = 5
+assert journal B7_DrathaHort = 0
+assert item seizing = 1
+assert item robe_of_erur_dan = 0
+assert item heart_of_fire = 0
+assert item war_axe_airan_ammu = 1
+assert item "mountain spirit" = 1
+assert item "bonedancer gauntlet" = 1
+assert item "boneweave gauntlet" = 1
+assert item bonemold_shield = 1
+assert item bonemold_towershield = 1
+assert item bonemold_boots = 2
+assert item "chitin war axe" = 1
+assert item racerbeak = 1
+assert item "wind of ahaz" = 1
+assert item fireblade = 1
+assert item exquisite_shirt_01_wedding = 1
+assert item sc_almsiviintervention = 1
+assert item sc_divineintervention = 2
+assert item p_levitation_q = 1
+assert item sc_summongoldensaint = 0
+assert item bonemold_cuirass = 1
+assert item shadow_shield = 1
+assert item moon_and_star = 1
+assert item thong = 1
+assert bounty = 0
+dbg inventory kinds
+player->getstrength
+echo the gold ledger carries 90 gold at the rung's end: 160 less Han-Ammu's bribes as the model's run counts them (7 of 10 gold), the game's rolls decide
+player->getitemcount gold_001
+call mechanics/saves/console_named_save erabenimsun_nerevarine
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map rifc8a9ce4a6
+dbg quest B4_KillWarLovers
+waitfor line "(B4_KillWarLovers): stage 55 now, finished" timeout 10
+assert health > 0

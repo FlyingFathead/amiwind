@@ -1,0 +1,65 @@
+#% macro 1
+#% what: In Nerano Ancestral Tomb past its last hinged door, the vampire Calvario walked to fighting back and fought to his death with the player's keys, the health read after each fight
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri8f655b76e0 interior base cell "Nerano Ancestral Tomb" local -304.0 299.1 -170.4 ref 408181 object calvario
+#% expect: map ri8f655b76e0; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage calvario of quests/main/from_zainab_task_to_zainab_bride_asked (rung 54), a
+# fight stage after the crossing of the tomb's last hinged door 349284 (quests/main/seg_fought_crossing, called by the
+# rung in this stage: once that door opens, the corridor runs straight east to Calvario's platform, so he and the
+# ancestor ghost on the way may come at the player during the crossing, and their fight belongs to this stage). What
+# the master says (Morrowind.esm): NPC calvario (reference 408181, Nerano Ancestral Tomb, -1216 1196 -682), an Imperial
+# Acrobat of Clan Berne, level 14, health 142, Fight 90 (he attacks on sight), no weapon, no armour and no spells in
+# his record; his script Vampire_Berne gives him on its first run the vampire's abilities (Vampire Attributes, Skills,
+# Immunities and Sun Damage, Vampire Touch, the Berne specials and the Berne blood) and on his death AddItem
+# ingred_vampire_dust_01 to his own body. His Berne blood (Porphyric Hemophilia, a common disease) may pass to the
+# player on his blows; it is read after the counsel, beside Sonummu Zabamat, and cured there if caught
+# (quests/main/seg_zainab_cure). A fight already running is fought first;
+# while he lives, he is walked to over the room's path grid (point 11 on his platform, up the stairs from point 6),
+# fighting back as quests/main/seg_walked_door_leg does, every fight by dbg fightallhostiles with the player's own keys
+# and the automatic healing the start set (dbg autoheal 50 any: the Restore Health potions the ladder bought), the
+# player's health read after each fight (player->gethealth); anyone still fighting is fought again, and he is read
+# dead. A fight that is lost ends the run by its death handler, with the health read before it. His death moves no
+# index: Kaushad's Nerevarine reads it (Dead calvario 1). The large chest beside him (reference 410209, trapped) is left.
+echo ladder calvario: the vampire Calvario walked to and fought to his death in Nerano Ancestral Tomb, reference 408181
+dbg logtofile r54-calvario
+assert map ri8f655b76e0
+if hostile
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+player->gethealth
+end
+if alive "calvario"
+dbg goto ref 408181 walk path
+until line ": nothing runs" tries 99
+sleep 3
+if hostile
+dbg goto stop
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+player->gethealth
+dbg goto ref 408181 walk path
+end
+dbg goto status
+end
+end
+dbg pos
+sleep 3
+if hostile
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+player->gethealth
+dbg pos
+end
+waitfor dead "calvario" timeout 30
+dbg screenshot dead
+player->gethealth
+assert health > 0

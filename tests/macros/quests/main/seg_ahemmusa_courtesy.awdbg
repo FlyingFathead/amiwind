@@ -1,0 +1,40 @@
+#% macro 1
+#% what: The gulakhan Dutadalk asked on the Nerevarine in his yurt in the Ahemmusa camp: the courtesy Sinnammu Mirpal asks first, B2b_Dutadalk 1
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri362bcc8b89 interior base cell "Ahemmusa Camp, Dutadalk's Yurt" local -27.2 147.2 -63.3 ref 131213 object "dutadalk"
+#% expect: map ri362bcc8b89; journal B2b_Dutadalk = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage courtesy of quests/main/from_urshilaku_nerevarine_to_sinnammu_asked (rung 49).
+# What the master says (Morrowind.esm): the wise woman Sinnammu Mirpal will not speak of the Nerevarine until a gulakhan
+# of the Ahemmusa has been shown courtesy (her Greeting 5 INFO 2903516999280220553 and her Nerevarine INFO
+# 1667186542506425804: B2a_Kausi, B2b_Dutadalk and B2c_Yenammu all below 1); the camp's Ashlanders send the player to
+# the gulakhans' yurts (INFO 72021838794715128). Dutadalk (reference 131213, class Hunter, in his yurt with Yenammu)
+# answers the Nerevarine with A2_6_Incarnate at 50 or more: INFO 2535824416190717409, Journal B2b_Dutadalk 1; his text
+# names the safe place Sinnammu Mirpal will ask for. His greeting at A2_6_Incarnate 50 or more sets nothing.
+echo ladder courtesy: the gulakhan Dutadalk asked on the Nerevarine, the courtesy first: B2b_Dutadalk 1
+dbg logtofile r49-courtesy
+waitfor alive "dutadalk" timeout 30
+assert map ri362bcc8b89
+assert journal B2b_Dutadalk = 0
+dbg interact ref 131213 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:nerevarine
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B2b_Dutadalk = 1 timeout 10
+dbg screenshot journal-dutadalk-1
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

@@ -674,8 +674,10 @@ class StoppedShortInTheUseReach(unittest.TestCase):
     172851, map seyda, Exterior, cell -2,-9, local 104 -47 57, facing E 083, tilt 0) stopped 32 from it, the barrel's
     own collision box called "func_wall" in the way and the barrel never in the scene's focus (the opening's own). A
     declined stall now says why; the focus is asked in the use key's own order (the opening's object first); a line
-    ending in the target's own box is clear; beside a load door the walk goes to its front first. Natively:
-    tests/aga_goto_test.c stall_use_checks, door_front_checks, line_blocks_checks."""
+    ending in the target's own box is clear; beside a load door the walk goes to its front first. On v0.0.75-dev8 that
+    front walk counted as arrived 25 short of the front (the route points' reach), so the player was never lined up with
+    the doorway (the same place, four tries): the front is now reached only in front of the door's face or within 8 of
+    it. Natively: tests/aga_goto_test.c stall_use_checks, door_front_checks, front_reached_checks, line_blocks_checks."""
 
     def test_the_reach_is_the_use_keys_own(self):
         header = code('aw_interact.h')
@@ -800,6 +802,16 @@ class StoppedShortInTheUseReach(unittest.TestCase):
         self.assertIn('face_way(p,ix.front_at);', frame)
         self.assertIn('cmd->forwardmove=walk_speed();cmd->sidemove=0;cmd->upmove=0;', frame)
         self.assertIn('ix.front=IX_FRONT_DONE;', frame)
+        # there only in front of the door's face or on its front, never by a route point's reach: on v0.0.75-dev8 that
+        # reach (two frames of the walk) counted the front reached 25 short of it, where the walk began
+        self.assertIn('feet_of(p,feet);', frame)
+        self.assertIn('verdict=AW_InteractWalkJudge(&ix.walk,distance,AW_InteractFrontReached(ix.lo,ix.hi,feet,'
+                      'ix.front_at)?distance:-1,1,', frame)
+        self.assertNotIn('AW_RoutePointReach', frame)
+        self.assertIn('#define AW_IX_FRONT_REACH 8.0f', code('aw_interact.h'))
+        self.assertIn('int AW_InteractFrontReached(const float lo[3],const float hi[3],const float from[3],'
+                      'const float at[3]);', code('aw_interact.h'))
+        self.assertIn('return !AW_InteractDoorFront(lo,hi,from,spot);', code('aw_interact_rules.c'))
         for word in ('to_teleport', 'Cbuf_AddText', 'v.origin[0]=', 'v.origin[1]='):
             self.assertNotIn(word, frame, word)
         self.assertIn('if(ix.front)Q_snprintf(', function(glue, 'static void route_words(char *out,int size){'))
@@ -998,6 +1010,73 @@ class DoorIntoItsOwnMap(unittest.TestCase):
         self.assertIn('if(!b || !n || n->loading)return 0;', rules)
         self.assertIn('if(n->scene!=b->scene || n->loaded)bits|=AW_IX_DOOR_USED;', rules)
         self.assertIn('int loading,loaded;', code('aw_interact.h'))
+
+
+class PointOnTheWay(unittest.TestCase):
+    """GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75: dbg goto point X Y Z, a place on the way with no object. On v0.0.75-dev8 the
+    walk to the Balmora signpost east of Seyda Neen (reference 363600) went straight through cell -1,-9, which has no
+    path grid, into the rocks north of the road (map seyda, Exterior, cell -1,-9, local 1909 599 144, global -3624 -69280
+    578, facing E 110, tilt 0), four times; the road bends south round them, and a macro walks it by its points. The
+    words and the verdict: aga_goto_test.c words_checks and point_checks. Here, the glue: the point is a row of its own
+    in the one start, walked by the WALK stage's spot_frame and there within a route point's reach, never faced, used or
+    teleported to."""
+
+    def test_one_start_a_row_with_no_object(self):
+        glue = uncommented(code('aw_interact.c'))
+        command = function(glue, 'static void command(int use){')
+        refuse = 'if(a.point && use){say("interact: a point has nothing to use;'
+        # refused before a run that goes on is interrupted
+        self.assertLess(command.index(refuse), command.index('if(ix.stage)fail("interrupted","a new dbg'))
+        self.assertLess(command.index('if(a.point){point_row(&a,&row);count=1;}'),
+                        command.index('else if(!find_row(use,&a,p,&row,&count))return;'))
+        self.assertLess(command.index('else if(!find_row('), command.index('memset(&ix,0,sizeof(ix));'))
+        self.assertLess(command.index('ix.spot=a.point;'), command.index('stage(IX_KEYS);'))
+        row = function(glue, 'static void point_row(const aw_ix_args_t *a,aw_tp_place_t *row){')
+        self.assertIn('memset(row,0,sizeof(*row));', row)
+        self.assertIn('row->kind=-1;', row)
+        self.assertIn('if(!outdoors())Q_snprintf(row->map,sizeof(row->map),"%s",sv.name);', row)
+        # the id table is read only for a record id or a reference
+        self.assertIn('size=COM_FOpenFile((char *)ids_path,&f);',
+                      function(glue, 'static int find_row(int use,aw_ix_args_t *a,edict_t *p,aw_tp_place_t *row,'
+                                     'long *count){'))
+        self.assertNotIn('COM_FOpenFile', command)
+
+    def test_walked_and_reached_as_a_route_point(self):
+        glue = uncommented(code('aw_interact.c'))
+        keys = function(glue, 'static void keys_frame(edict_t *p){')
+        self.assertIn('if(is_here && !ix.being && !ix.spot && (AW_ObjectDisabled(', keys)
+        self.assertLess(keys.index('if(!aim_now())'), keys.index('if(ix.spot){start_walk(p);if(ix.path)plan_route(p);return;}'))
+        self.assertLess(keys.index('if(ix.spot){start_walk(p);'), keys.index('stand=stand_now(p);'))
+        walk = function(glue, 'static void walk_frame(edict_t *p,usercmd_t *cmd){')
+        self.assertLess(walk.index('track(p);'), walk.index('if(ix.spot){spot_frame(p,cmd);return;}'))
+        self.assertLess(walk.index('if(ix.spot){spot_frame(p,cmd);return;}'), walk.index('line_blocker('))
+        spot = function(glue, 'static void spot_frame(edict_t *p,usercmd_t *cmd){')
+        self.assertIn('reach=AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime);', spot)
+        self.assertIn('verdict=AW_InteractPointJudge(&ix.walk,distance,reach,ix.cross,realtime);', spot)
+        self.assertIn('finish("reached",how);', spot)
+        self.assertIn('if(verdict==AW_IX_STALLED && door_next(p,ix.aim))return;', spot)
+        self.assertIn('if(verdict==AW_IX_STALLED && stall_next(p,ix.aim,what))return;', spot)
+        self.assertIn('cmd->forwardmove=walk_speed();cmd->sidemove=0;cmd->upmove=0;', spot)
+        for never in ('to_teleport', 'to_face', 'stall_use', 'press_use', 'front_next', 'AW_IX_AUTO'):
+            self.assertNotIn(never, spot, never)
+        rules = function(uncommented(code('aw_interact_rules.c')), 'int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out){')
+        self.assertIn('return !(out->point && (out->how==AW_IX_TP || out->how==AW_IX_AUTO || out->how==AW_IX_FLY || '
+                      'out->noorbit));', rules)
+
+    def test_listed_and_documented(self):
+        catalogue = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
+        row = [l for l in catalogue.splitlines() if '|goto|aw_goto|' in l][0]
+        self.assertIn('/ point X Y Z,', row)
+        self.assertIn('point (walked)', row)
+        self.assertIn('dbg goto point X Y Z [walk|run] [path]: a place, no object',
+                      function(uncommented(code('aw_interact.c')), 'static void usage(int use){'))
+        doc = (ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8')
+        section = ' '.join(doc[doc.index('### Go to and use'):doc.index('## Which interface does what?')].split())
+        for words in ('`dbg goto point X Y Z [walk|run] [path]` (since v0.0.75)', "the debug HUD's `global`",
+                      'within a route point\'s reach of it on the level', '`dbg interact` refuses a point',
+                      'always a real walk, never a teleport', '`goto: done: reached: point X Y Z'):
+            self.assertIn(words, section, words)
+        self.assertIn('dbg goto point X Y Z [walk|run] [path]', code('aw_interact.h'))
 
 
 if __name__ == '__main__':

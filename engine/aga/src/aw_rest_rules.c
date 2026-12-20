@@ -73,6 +73,13 @@ int AW_RestRefusal(int in_water,int on_ground,int flying,int enemies,int bed)
     if(enemies)r|=AW_REST_ENEMIES;
     return r;
 }
+/* REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75 (aw_rest.h): actors.cpp getEnemiesNearby's test of one neighbour */
+int AW_RestEnemyNear(const aw_rest_actor_t *a)
+{
+    if(!a || a->dead || a->pure_water || !(a->distance<=AW_REST_ENEMY_RANGE))return 0;
+    if(a->fighting)return 1;                      /* in combat with the player: a follower too */
+    return !a->follower && !a->passive && a->rating>=100;
+}
 static int none(const char *s){return !s || !*s || (s[0]=='-' && !s[1]);}
 int AW_RestBedAllowed(const char *owner,const char *faction,int rank,int global_value,int player_rank)
 {

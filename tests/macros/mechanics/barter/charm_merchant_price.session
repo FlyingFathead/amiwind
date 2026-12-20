@@ -1,0 +1,192 @@
+#% macro 1
+#% what: Charm on Arrille: his disposition, the Buy price of his scrib jerky and his offer for a carried Almsivi Intervention scroll, read before a Charming Touch, under it and after it ends
+#% feature: barter
+#% register: DIALOGUE-DISPOSITION-CHARM-ZERO-67 BARTER-PRICE-WEAR-CAP-CREATURE-75
+#% todo: DISPOSITION-MAGIC-IN-PLAY-75, TRANSACTIONS-AS-ORIGINAL-75
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset, give-items, god, teleport, force-target, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331473 object arrille
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# THE HUD AROUND A CAST: with dbg hud on the attack key is the HUD's inspect click (the v0.0.75-dev7 dispmagic_r2 run: "Inspect snapshot (fixed at click)" and no cast), so it is off from the aim to the cast's end
+# DISPOSITION-MAGIC-IN-PLAY-75: a Charm on a merchant raises his disposition toward the player while it lasts (UESP
+# Morrowind:Spell Effects; OpenMW 0.53 mechanicsmanagerimp.cpp getDerivedDisposition 552-556), and the barter pages
+# price at that disposition (getBarterOffer 563-590 through mwgui/tradewindow.cpp updateOffer 609-641: a buy at least
+# 75 percent of the value, a sale at most 75 percent; engine/aga/src/aw_dial.c AW_DialTradePrice).
+# THE CHARM: the original's spell Charming Touch (Morrowind.esm SPEL "charming touch": Illusion, Charm 30 points on
+# Touch for 30 s, cost 225), learnt, selected in the Magic window with its own keys, the magic readied and cast with the
+# attack key at Arrille while aw_aim follow holds the view on his centre of mass; dbg tp id leaves the player facing
+# him from the customer's side of the counter (36.5 from the eye; the facing and tilt are the "dbg tp id" and "dbg pos"
+# lines). God mode makes the cast free and sure (DECLARED; the preset cannot pay 225 or reach a chance; it is in no
+# price or disposition term). A fixed magnitude, so the prices below are the run's to meet.
+# THE CHARACTER: the preset (dbg aw hors): Personality 30, Luck 40, Mercantile 5, rested. ARRILLE, reference 331473
+# (Morrowind.esm: a High Elf, Trader Service, level 15, Mercantile 20, Luck 40, Personality 83, Willpower 54, his own
+# disposition 50, no faction; the High Elves' ability Weakness to Magicka 50), at local -64 -65 34 behind his counter.
+# THE CHARM'S MAGNITUDE ON HIM: Charm is resisted by Resist Magicka less Weakness to Magicka (OpenMW
+# getEffectResistanceAttribute; engine/aga/src/aw_cast_rules.c AW_CastResistEffects): -50, so 30 x 1.5 = 45, less a
+# resistance roll's share (his (Willpower 54 + Luck / 10) x 1.25 x 50 / 100 = 36.25; a roll of 0-100 at or under it
+# resists roll / 36.25 percent, under 1): the derived disposition 40 + 45 = 85, or 84 after such a roll.
+# THE PRICES READ (chosen to price the same at 84 and 85, and away from a rounding edge): the merchant's grid's Scrib
+# Jerky (ingred_scrib_jerky_01, value 5, a restocking ware of his record) and the player's grid's Scroll of Almsivi
+# Intervention (sc_almsiviintervention, value 63, given), each by its ware line of dbg barter status ("barter: ware N:
+# ID "NAME" (COUNT), PRICE gold", the price for one). BARTER-UI-ICONS-62: since v0.0.75-dev8 the Barter topic opens the
+# window of two grids, the keys on the merchant's first thing; status lists the grid the keys are in, so four Right
+# presses take them across his first row into the player's grid (as mechanics/barter/barter_window_keys crosses). The
+# v0.0.75-dev9 run waited for the old page's text row "Scrib Jerky (5) - 5gp", which the window has no more.
+# THE EXPECTED NUMBERS (tools/dialogue_lut.py derived_disposition and trade_price; each asserted by a step below): the
+# bar 40/100 (50 + 0.5 x (30 - 50)) before and after; the jerky max(int(0.75 x 5) = 3, int(5 x 0.01 x (100 - 0.5 x
+# (pcTerm - npcTerm)))), pcTerm = (D - 50 + 5 + 4 + 6) x 1.25, npcTerm = (20 + 4 + 10) x 1.25 = 42.5 (Personality / 5
+# held at 10): 5 before and after (raw 5.91), 4 under the Charm (raw 4.53 at 84, 4.50 at 85); the scroll's sale min(47,
+# int(63 x 0.01 x (50 - 0.5 x (npcTerm - pcTerm)))): 20 before and after (raw 20.08), 37 under the Charm (raw 37.41 at
+# 84, 37.80 at 85). A Charm that did nothing leaves 5 and 20 and fails the step that asserts 4.
+# THE WINDOW AND THE CONVERSATION LEFT BY THEIR OWN BUTTONS: the window's Cancel (dbg barter close: its Esc, back to the
+# topics) and then Goodbye (dbg autodialogue guided goodbye), as mechanics/barter/merchant_gold_runs_out leaves them.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+boxes
+cmd dbg hud on
+cmd dbg events on dialogue
+cmd player->additem sc_almsiviintervention 1
+mark
+cmd dbg god on
+saw 5 godmode ON
+mark
+cmd dbg give spell "charming touch"
+saw 10 Learnt
+wait 2
+mark
+cmd dbg tp id arrille
+saw 180 dbg tp id: facing
+until loaded 120
+cmd dbg pos
+# 1. the disposition and the prices before
+mark
+cmd dbg interact ref 331473
+saw 60 interact: done: dialogue opened
+mark
+cmd dbg screen
+saw 5 "text":"40/100"
+shot arrille-before
+topic Barter
+wait 2
+mark
+cmd dbg barter status
+saw 10 barter: open: Buy: Arrille
+saw 10 ingred_scrib_jerky_01 "Scrib Jerky" (5), 5 gold
+shot arrille-buy-before
+key Right
+key Right
+key Right
+key Right
+wait 1
+mark
+cmd dbg barter status
+saw 10 barter: open: Sell: Arrille
+saw 10 sc_almsiviintervention "Scroll of Almsivi Intervention" (1), 20 gold
+shot arrille-sell-before
+mark
+cmd dbg barter close
+saw 30 barter: close: done
+mark
+cmd dbg autodialogue guided goodbye
+saw 60 Autodialogue: done: OK
+waitfor screen 20 game
+# 2. the Charm, cast as the player casts it, then the same readings under it
+cmd dbg pos
+mark
+cmd dbg magic select "charming touch"
+saw 30 magic: select: done
+mark
+cmd dbg ready magic
+saw 30 dbg ready: magic: OK
+cmd dbg hud off
+mark
+cmd aw_aim follow arrille
+saw 10 aw_aim follow: Arrille
+wait 1
+cmd +attack
+wait 2
+cmd -attack
+wait 1
+cmd aw_aim follow off
+cmd dbg hud on
+mark
+cmd arrille->GetEffect sEffectCharm
+saw 5 sEffectCharm -> 1
+mark
+cmd dbg ready none
+saw 30 dbg ready: none: OK
+mark
+cmd dbg interact ref 331473
+saw 60 interact: done: dialogue opened
+mark
+cmd dbg screen
+saw 5 /100"
+shot arrille-charmed
+topic Barter
+wait 2
+mark
+cmd dbg barter status
+saw 10 barter: open: Buy: Arrille
+saw 10 ingred_scrib_jerky_01 "Scrib Jerky" (5), 4 gold
+shot arrille-buy-charmed
+key Right
+key Right
+key Right
+key Right
+wait 1
+mark
+cmd dbg barter status
+saw 10 barter: open: Sell: Arrille
+saw 10 sc_almsiviintervention "Scroll of Almsivi Intervention" (1), 37 gold
+shot arrille-sell-charmed
+mark
+cmd dbg barter close
+saw 30 barter: close: done
+mark
+cmd dbg autodialogue guided goodbye
+saw 60 Autodialogue: done: OK
+waitfor screen 20 game
+# 3. after the Charm has run out (30 s of play)
+wait 60
+mark
+cmd arrille->GetEffect sEffectCharm
+saw 5 sEffectCharm -> 0
+mark
+cmd dbg interact ref 331473
+saw 60 interact: done: dialogue opened
+mark
+cmd dbg screen
+saw 5 "text":"40/100"
+shot arrille-after
+topic Barter
+wait 2
+mark
+cmd dbg barter status
+saw 10 barter: open: Buy: Arrille
+saw 10 ingred_scrib_jerky_01 "Scrib Jerky" (5), 5 gold
+shot arrille-buy-after
+key Right
+key Right
+key Right
+key Right
+wait 1
+mark
+cmd dbg barter status
+saw 10 barter: open: Sell: Arrille
+saw 10 sc_almsiviintervention "Scroll of Almsivi Intervention" (1), 20 gold
+shot arrille-sell-after
+mark
+cmd dbg barter close
+saw 30 barter: close: done
+mark
+cmd dbg autodialogue guided goodbye
+saw 60 Autodialogue: done: OK
+waitfor screen 20 game
+cmd dbg god off

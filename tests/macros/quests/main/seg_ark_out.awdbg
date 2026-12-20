@@ -16,7 +16,8 @@
 #% end
 # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: legs 1 and 2 of the road back from the Dwemer puzzle box to Hasphat Antabolis
 # (stage back of quests/main/from_puzzle_box_to_hasphat_notes; up to v0.0.74 one leg, a teleport between the maps; its
-# legs 3 to 5 head quests/main/seg_hasphat_notes: a call is at most one part of 64 steps). The places from the master
+# leg 3 is that rung's own lines and legs 4 and 5 head quests/main/seg_hasphat_notes: a call is at most one part of 64
+# steps). The places from the master
 # (Morrowind.esm): the cells' door FRMR 369138 at 3040 3104 14784 of "Arkngthand, Cells of Hollow Hand", to "Arkngthand,
 # Hall of Centrifuge" at -1632 2448 704; the Hall's door out FRMR 369589 at -802.7 3896.4 1640, to the exterior at 3397
 # -15440 3801 (cell 0,-2, Molag Amur Region); an interior's local is the master's position / 4. The Hall's path grid

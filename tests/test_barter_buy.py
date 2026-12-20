@@ -65,12 +65,17 @@ class WiringTests(unittest.TestCase):
 
     def test_the_window_is_worked_by_its_keys_only(self):
         part = glue()
-        # the keys go the way a real key goes: keys.c, the world windows' route, the window's own key()
-        self.assertIn('Key_Event(codes[which],true);Key_Event(codes[which],false);', part)
-        self.assertIn('static const int codes[]={0,K_HOME,K_DOWNARROW,K_ENTER,K_TAB};', part)
-        # nothing that moves gold or items, opens a page or chooses a row is called around them
-        for call in ('trade(', 'AW_MwscriptTrade(', 'AW_ItemAdd(', 'AW_InventoryGive(', 'barter_open(', 'ask(',
-                     'AW_MwscriptMerchantPaid(', 'paid(', 'AW_ListBoxKey(', 'AW_ListBoxClick(', 'key('):
+        # the keys go the way a real key goes: keys.c, the world windows' route, the window's own key() (BARTER-UI-ICONS-62:
+        # the Barter window's own keys: its arrows, End, Esc, O for Offer and the count box's digits)
+        self.assertIn('Key_Event(code,true);Key_Event(code,false);', part)
+        self.assertIn("static const int codes[]={0,K_HOME,K_DOWNARROW,K_ENTER,K_TAB,K_RIGHTARROW,K_LEFTARROW,K_END,K_ESCAPE,'o',"
+                      "'m'};", part)
+        self.assertIn("if(which>=AW_BARTER_KEY_DIGIT && which<=AW_BARTER_KEY_LAST)code='0'+(which-AW_BARTER_KEY_DIGIT);",
+                      part)
+        # nothing that moves gold or items, opens a window or chooses a thing is called around them
+        for call in ('bw_offer(', 'bw_take(', 'bw_put(', 'bw_open(', 'AW_MwscriptTrade(', 'AW_ItemAdd(', 'AW_InventoryGive(',
+                     'ask(', 'AW_MwscriptMerchantPaid(', 'paid(', 'AW_ListBoxKey(', 'AW_ListBoxClick(', 'key(',
+                     'AW_BarterWinKey('):
             self.assertNotRegex(part, r'(?<![A-Za-z_])' + re.escape(call), call)
         # the player's gold is only read (a delta of 0)
         self.assertEqual(re.findall(r'AW_MwscriptPlayerGold\(([^)]*)\)', part), ['0'])
@@ -79,12 +84,17 @@ class WiringTests(unittest.TestCase):
         self.assertIn('if(choice_count)return "a Choice is open in the conversation', part)
         self.assertIn('if(AW_MsgBoxActive())return', part)
 
-    def test_the_price_read_is_the_one_enter_offers(self):
+    def test_the_price_read_is_the_windows(self):
+        # BARTER-UI-ICONS-62: a thing's price is the window's own for one, the offer the window's balance (its Offer
+        # haggles exactly that), and the rows are the grid's cells in the window's order
         part = glue()
-        self.assertIn('w->asked=ware_price[k];w->offered=offer_row==k?offer_amount:ware_price[k];', part)
+        self.assertIn('w->count=it->count;w->asked=it->price;w->in_offer=it->offered;', part)
+        self.assertIn('static long bw_balance(void *ctx){(void)ctx;return bw_on()?(long)bview->balance:0L;}', part)
+        self.assertIn('it=&bitem[s][bwin->shown[s][k]];', part)
+        self.assertIn('static int bw_columns(void *ctx){(void)ctx;return bw_on()?AW_BW_COLUMNS:1;}', part)
         trade = code('aw_dialwin.c')
-        trade = trade[trade.index('static void trade(int k){'):]
-        self.assertIn('price=offer_row==k?offer_amount:ware_price[k];', trade[:trade.index('\n}')])
+        trade = trade[trade.index('static void bw_offer(void){'):]
+        self.assertIn('mo=bview->merchant_offer;balance=bview->balance;', trade[:trade.index('\n}')])
 
     def test_the_catalogue_row_and_the_help(self):
         import console_commands_doc as doc

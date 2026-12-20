@@ -30,6 +30,11 @@
 # 3. The spell: the spells page's Hearth Heal row with its price (dbg screen) and the gold before and after: the same
 #    difference. A repair is not in this run: it needs a worn weapon or armour piece, which a new character does not
 #    have (mechanics/repair/repair_meldor_offered checks the row only).
+# THE APPROACH TO ARRILLE (DISPOSITION-MAGIC-IN-PLAY-75, the v0.0.75-dev7 trade_r1 run): from Raflod's side of the room
+# the walk to Arrille (who stands behind his counter, local -64 -65 34) stopped 71 units short against the counter
+# (tradehouse, local -88 -64 112, facing E 094, tilt 0) and the run failed there. dbg tp id arrille first leaves the
+# player on the customer's side facing him (local -24 -65 48, facing W 270, 36.5 from the eye), as
+# mechanics/barter/barter_haggle_offer reaches him; the teleport is declared in the header already.
 cmd dbg aw hors 0
 wait 5
 until loaded 180
@@ -97,6 +102,11 @@ key Escape
 waitfor screen 20 game
 # 3. the spell
 mark
+cmd dbg tp id arrille
+saw 60 dbg tp id: facing
+until loaded 60
+cmd dbg pos
+mark
 cmd dbg interact ref 331473
 saw 60 interact: done: dialogue opened
 cmd dbg pos
@@ -115,3 +125,10 @@ mark
 cmd player->getitemcount gold_001
 saw 5 getitemcount gold_001
 shot arrille-spell-bought
+# the conversation left by its Goodbye, so the run ends in play (its expect row): the v0.0.75-dev7 dispmagic_r1 run
+# read every price right (the bribe failed and moved nothing, the training 480 = Hors's Medium Armor 45 x 10 through the
+# offer at Raflod's disposition 45, the spell 153) and then ended in the conversation ("outside play")
+mark
+cmd dbg autodialogue guided goodbye
+saw 60 Autodialogue: done: OK
+waitfor screen 20 game

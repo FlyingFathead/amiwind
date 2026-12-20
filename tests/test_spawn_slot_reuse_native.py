@@ -52,6 +52,10 @@ def slot_slice():
            function(host, 'static hidden_t *hidden_find(uint32_t ref,int create){'),
            function(host, 'static aw_ledger_row_t *ledger_row(uint32_t ref){'),
            function(host, 'static int actor_forget(uint32_t reference){')]
+    if 'static void reputation_forget(uint32_t key){' in host:   # a person's reputation (MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68)
+        out += [line(host, 'static int disposition_key_ok(uint32_t ref){'),
+                line(host, 'static void reputation_fact(uint32_t reference,char id[32]){'),
+                function(host, 'static void reputation_forget(uint32_t key){')]
     if 'static void key_forget(uint32_t key){' in host:
         out.append(function(host, 'static void key_forget(uint32_t key){'))
     out.append(function(host, 'static int spawn_slot(void){'))

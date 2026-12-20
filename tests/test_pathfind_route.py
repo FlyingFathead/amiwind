@@ -274,8 +274,8 @@ class BlockedLinkLeftOut(unittest.TestCase):
         self.assertLess(route.index(check), route.index('stop_run_key();'))
         self.assertLess(route.index(check), route.index('to_teleport();'))
         detour = function(glue, 'static int detour(edict_t *p,const char *what){')
-        for line in ('if(!ix.leg || ix.detours>=IX_DETOURS_MAX)return 0;',
-                     'if(!AW_PathfindLeaveOut(ix.leg))return 0;',
+        for line in ('if(ix.detours>=IX_DETOURS_MAX)return 0;',
+                     'if(!(ix.leg?AW_PathfindLeaveOut(ix.leg):AW_PathfindLeaveOutStart()))return 0;',
                      'ix.detour=1;',
                      'plan_route(p);'):
             self.assertIn(line, detour, line)
@@ -332,6 +332,50 @@ class BlockedLinkLeftOut(unittest.TestCase):
         # the search never takes a point back to itself (the done point is skipped)
         self.assertIn('if(!g->ok[v] || g->slot[v]==AW_PF_NONE-1)continue;',
                       function(rules, 'int AW_RouteSearch(aw_pf_graph_t *g,int start){'))
+
+
+class FirstLinkBlocked(unittest.TestCase):
+    """INTERACT-WALK-BLOCKED-BY-WANDERER-75: the first link of a route, from the player's place to its first point, has
+    no grid point behind it to leave it out from, so a stall there ended the run blocked with none of the route walked.
+    On v0.0.75-dev8 the walk to the Hall of Wisdom's north door (reference 482647) started three times at the room's
+    point 3, south behind Delmene Helas and the corridor's wall (map vpi008, Interior, local 1297 782 3184, facing S 162,
+    P:0). Now that point is no start from here, and the run's next plan starts at the nearest other point he walks to
+    straight (point 4, north on the same floor). Natively: aga_pathfind_test.c start_checks, on the master's points and
+    links there."""
+
+    def test_the_first_link_blocked_starts_at_another_point(self):
+        glue = uncommented(code('aw_interact.c'))
+        detour = function(glue, 'static int detour(edict_t *p,const char *what){')
+        self.assertNotIn('if(!ix.leg', detour)
+        self.assertIn('else Q_snprintf(from,sizeof(from),"the player\'s place");', detour)
+        leave = detour.index('if(!(ix.leg?AW_PathfindLeaveOut(ix.leg):AW_PathfindLeaveOutStart()))return 0;')
+        self.assertLess(leave, detour.index('ix.detours++;'))
+        self.assertLess(detour.index('ix.detours++;'), detour.index('plan_route(p);'))
+        self.assertIn('"(%s no start from here); at %s"', detour)
+        engine = uncommented(code('aw_pathfind.c'))
+        self.assertIn('no_start_count=0;}', function(engine, 'void AW_PathfindLeaveOutClear(void){', end='}\n'))
+        start = function(engine, 'int AW_PathfindLeaveOutStart(void){')
+        self.assertIn('const aw_pf_step_t *a=AW_PathfindStep(0);', start)
+        self.assertIn('if(!a || no_start_count>=AW_PF_NO_START_MAX)return 0;', start)
+        self.assertIn('return 1;', start)
+        self.assertIn('static int start_clear(const float point[3],void *ctx){return AW_PathfindLineClear((edict_t *)ctx,'
+                      'point);}', engine)
+        plan = function(engine, 'int AW_PathfindPlan(')
+        after = plan.index('start=AW_RouteStartAfter(&g,feet,skip,skips,p?start_clear:NULL,p);')
+        self.assertLess(plan.index('start=graph_point(&g,grid,start_from.cx,start_from.cy,start_from.point);'), after)
+        self.assertLess(after, plan.index('kind=AW_RoutePlan(&g,feet,start,goal,route,points,plan);'))
+        self.assertIn('for(k=0;start<0 && k<no_start_count;k++)', plan)
+        self.assertIn('"no other grid point is walked to straight from the player\'s place (%d found blocked from "\n'
+                      '                  "here)"', plan)
+        # the rule: the nearest point not found blocked that the walk climbs to straight, the box asked
+        rules = uncommented(code('aw_pathfind_rules.c'))
+        rule = function(rules, 'int AW_RouteStartAfter(')
+        self.assertIn('if(!g->ok[i] || skipped(i,skip,skips) || !climbable(at,g->at[i]))continue;', rule)
+        self.assertIn('for(i=0;clear && i<n;i++)if(clear(g->at[near_[i]],ctx))return near_[i];', rule)
+        self.assertIn('return h*h*z*z<=(x*x+y*y)*(1-z*z);', function(rules, 'static int climbable('))
+        # the slope is the walk's own: quakedef.h's walkable ground
+        walkable = re.search(r'#define AW_WALKABLE_Z ([0-9.]+)f', code('quakedef.h')).group(1)
+        self.assertIn('#define AW_PF_WALKABLE_Z %sf' % walkable, code('aw_pathfind.h'))
 
 
 class OneLineEachEnd(unittest.TestCase):
@@ -452,12 +496,15 @@ class CostsNothingWhileOff(unittest.TestCase):
         # no command, no setting, no hook of its own; memory only while a path run plans and walks
         for word in ('Cmd_AddCommand', 'Cvar_RegisterVariable', 'AW_ResetRegister', 'Hunk_', 'Z_Malloc'):
             self.assertNotIn(word, engine, word)
-        # the only arrays of its own: the table's name, the look ahead's last places of 8 people and the links a run
-        # left out (8, DBG-GOTO-SEYDA-GRID-LINK-SOUTH-75)
+        # the only arrays of its own: the table's name, the look ahead's last places of 8 people, the links a run
+        # left out (8, DBG-GOTO-SEYDA-GRID-LINK-SOUTH-75) and the first points it found blocked from the player's place
+        # (4, INTERACT-WALK-BLOCKED-BY-WANDERER-75): 8 bytes each
         self.assertEqual(re.findall(r'^static [^(\n]*\[', engine, flags=re.M),
                          ['static const char grids_path[', 'static struct {int num;float at[2];double t;} seen[',
-                          'static struct {unsigned char exterior;short acx,acy,bcx,bcy;unsigned short a,b;} left_out['])
+                          'static struct {unsigned char exterior;short acx,acy,bcx,bcy;unsigned short a,b;} left_out[',
+                          'static struct {unsigned char exterior;short cx,cy;unsigned short point;} no_start['])
         self.assertIn('#define AW_PF_LEFT_OUT_MAX 8', code('aw_pathfind.h'))
+        self.assertIn('#define AW_PF_NO_START_MAX 4\n', code('aw_pathfind.h'))
         self.assertIn('#define SEEN_MAX 8 ', engine)
         rules = uncommented(code('aw_pathfind_rules.c'))
         self.assertNotRegex(rules, r'\b(malloc|calloc|realloc|AW_TryMalloc)\(')   # the caller's memory only

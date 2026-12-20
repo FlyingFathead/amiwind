@@ -1,6 +1,6 @@
 # Resting and waiting
 
-_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
+_Last updated with AmiWind v0.0.75-dev8 (20 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -60,7 +60,14 @@ uneven, but not in water or with enemies near.
 
 - On water or in it, in the air (jumping, falling, levitating, flying): the game's line that you can only rest on
   solid ground. A bed lifts the air rule, not the water rule.
-- With enemies near: the game's line that you cannot rest with enemies nearby. Both lines can show together.
+- With enemies near: the game's line that you cannot rest with enemies nearby. Both lines can show together. An enemy
+  is anyone fighting you, and since v0.0.75 also anyone within 7,168 units who would attack you by the original's
+  rule, whether or not they have seen you: a person or creature (not a follower of yours, not one that only swims, not
+  one that cannot move or is calmed) whose Fight + 20 - 0.005 x the distance + 0.2 x (50 - their disposition), the
+  sum after the Fight rounded toward zero, reaches 100 (a creature's disposition counts as 50; a flier's or a
+  swimmer's distance is measured level; a werewolf's form adds 100 for a person). So a Fight 90 creature keeps you from
+  resting within 2,000 units, a Fight 85 one within 1,000, a Fight 100 one within 4,199, behind a wall or while you
+  are invisible too. The same rule holds for waiting and for a bed.
 - Before your character is registered at the Census Office: nothing opens.
 - In a cell where sleeping is illegal, among them the Census and Excise Office itself (since v0.0.61-dev3): the
   game's line, and the window offers Wait only.
@@ -220,8 +227,10 @@ Not in yet:
 - the creature that interrupts a rest is not kept when you leave its area or load a save (the original keeps it);
 - seen in play on an image of this release: the creature of a cut rest (on the v0.0.67-dev3 image a cut rest placed
   none, [REST-CUT-NO-CREATURE-67](bugs/REST-CUT-NO-CREATURE-67.md), open until then);
-- the enemy check counts actors already fighting you; actors within the active area that would attack on sight but
-  have not engaged yet are not counted until the aggression rule runs for every actor;
+- the enemy check counts the actors the world keeps near you (every one with a wander package, and every one whose
+  Fight could make it attack); an actor that has neither and whose Fight a script raises later is not counted until
+  the place is entered again (since v0.0.75 the original's wider rule is in: before, only an actor already fighting you counted,
+  [REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75](bugs/REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75.md));
 - NPCs do not yet walk on through the passed hours (they continue from where they stood);
 - the trespass crime for a stranger's bed.
 

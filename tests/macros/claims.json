@@ -165,8 +165,8 @@
    "macro": "mechanics/barter/merchant_clothes_not_for_sale",
    "proof": [
     "waitfor line \"hasitemequipped exquisite_shirt_01 -> 1\" timeout 10",
-    "waitfor line \"row:extravagant shirt (1) - \" timeout 10",
-    "waitfor line \"row:exquisite shirt (1) - \" timeout 10"
+    "waitfor line extravagant_shirt_01 \"Extravagant Shirt\" timeout 10",
+    "waitfor line exquisite_shirt_01 \"Exquisite Shirt\" (1), timeout 10"
    ]
   },
   {

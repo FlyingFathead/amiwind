@@ -41,6 +41,23 @@ static int number_word(const char *w,int digits,unsigned long *n){
     }
     *n=v;return 1;
 }
+/* GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75: a point's coordinate as the debug HUD and the master write it: an optional sign,
+ * at most 7 digits, an optional fraction of at most 3 (no libm: atof reaches the same instructions as atan2) */
+static int coord_word(const char *w,float *v){
+    int i=0,digits=0,frac=0,neg=0;double x=0,scale=1;
+    if(!w)return 0;
+    if(w[i]=='-' || w[i]=='+')neg=w[i++]=='-';
+    for(;w[i]>='0' && w[i]<='9';i++){
+        if(++digits>7)return 0;
+        x=x*10+(w[i]-'0');
+    }
+    if(w[i]=='.')for(i++;w[i]>='0' && w[i]<='9';i++){
+        if(++frac>3)return 0;
+        scale/=10;x+=(w[i]-'0')*scale;
+    }
+    if(w[i] || !digits)return 0;
+    *v=(float)(neg?-x:x);return 1;
+}
 int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out){
     int i=0,used=0,h,way;unsigned long n;
     if(!out)return 0;
@@ -50,7 +67,12 @@ int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out){
     if(argc==1 && same_word(argv[0],"stop")){out->verb=AW_IX_STOP;return 1;}
     if(argc==1 && same_word(argv[0],"status")){out->verb=AW_IX_STATUS;return 1;}
     out->verb=AW_IX_GO;
-    if(same_word(argv[0],"ref")){
+    if(same_word(argv[0],"point")){
+        /* GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75: a place, X Y Z, no object */
+        if(argc<4 || !coord_word(argv[1],&out->at[0]) || !coord_word(argv[2],&out->at[1]) ||
+           !coord_word(argv[3],&out->at[2]))return 0;
+        out->point=1;i=4;
+    }else if(same_word(argv[0],"ref")){
         /* a stable reference: master index x 2^20 + number, or the merged master's x 2^22 form: under 2^32 */
         if(argc<2 || !number_word(argv[1],10,&n) || !n || n>0xFFFFFFFFul)return 0;
         out->reference=n;i=2;
@@ -85,7 +107,9 @@ int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out){
         out->how=h;way=1;
     }
     /* a teleport walks no route; a flight is in the air, the path grid on the ground (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75) */
-    return !(out->path && (out->how==AW_IX_TP || out->how==AW_IX_FLY));
+    if(out->path && (out->how==AW_IX_TP || out->how==AW_IX_FLY))return 0;
+    /* a point is walked to: never a teleport (tp, auto's fallback), a flight or an orbit (GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75) */
+    return !(out->point && (out->how==AW_IX_TP || out->how==AW_IX_AUTO || out->how==AW_IX_FLY || out->noorbit));
 }
 
 /* ---- the reference ---- */
@@ -168,6 +192,10 @@ int AW_InteractJudge(aw_ix_walk_t *w,float distance,float stop,int clear,double 
 }
 int AW_InteractWalkJudge(aw_ix_walk_t *w,float distance,float stop,int clear,double now){
     return AW_InteractJudge(w,distance,stop,clear,now,AW_IX_WALK_SECONDS);
+}
+/* GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75 (aw_interact.h) */
+int AW_InteractPointJudge(aw_ix_walk_t *w,float flat,float reach,int long_walk,double now){
+    return long_walk?AW_InteractLongWalkJudge(w,flat,reach,1,now):AW_InteractWalkJudge(w,flat,reach,1,now);
 }
 
 /* ---- the flight (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, aw_interact.h) ---- */
@@ -286,6 +314,13 @@ int AW_InteractDoorFront(const float lo[3],const float hi[3],const float from[3]
     if(out>AW_IX_FRONT_MAX)out=AW_IX_FRONT_MAX;
     at[a]=mid[a];at[n]=mid[n]+side*out;at[2]=from[2];
     return 1;
+}
+int AW_InteractFrontReached(const float lo[3],const float hi[3],const float from[3],const float at[3]){
+    float spot[3],x,y;
+    if(!lo || !hi || !from || !at)return 1;   /* nothing to walk to: on to the door */
+    x=at[0]-from[0];y=at[1]-from[1];
+    if(x*x+y*y<=AW_IX_FRONT_REACH*AW_IX_FRONT_REACH)return 1;
+    return !AW_InteractDoorFront(lo,hi,from,spot);   /* in front of the face (or it has none): there */
 }
 /* LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74 (aw_interact.h) */
 static const char *const aim_try_names[AW_IX_AIM_TRIES]={"middle","side facing the eye","near corner","other near side",

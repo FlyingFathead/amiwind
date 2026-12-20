@@ -1,12 +1,21 @@
 # INTERACT-WALK-BLOCKED-BY-WANDERER-75: The walk to a door stops for good behind a person who wanders on the path grid's link, both sides shut
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.75-dev8 at 2026-12-20 09:26 +0200: On the walk to a door in the Hall of Wisdom in Vivec, the stretch from where the player stood to the first point of the path grid stayed blocked by a person and a wall on every try; a blocked first stretch is never planned round (only a stretch between two grid points is), so each try planned the same first stretch.
+- Reported with v0.0.75-dev9 at 2026-12-20 11:54 +0200: Seen again on the next development snapshot: the automated walk out of the Hall of Wisdom to its south door stops on the same link.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 18 December 2026, in v0.0.75-dev2 |
-| Last checked | 18 December 2026, in v0.0.75-dev2, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.75-dev2. |
+| Last checked | 20 December 2026 09:54 UTC, in v0.0.75-dev9, a report |
+| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75-dev9. |
 | Filed | By a worker, on 18 December 2026 at 13:05 UTC, in v0.0.75-dev2 |
 | Closed | Not closed |
 | Where | Vivec, Hall of Wisdom (map vpi008, Interior, base game), local 1303 776 3184, facing S 168, tilt 0: the walk from Mehra Milo's door to the Hall's south door into the Temple canton, held behind Delmene Helas between the room's path grid points 4 and 3; reproduced by the automated run of the macro quests/main/from_caius_recalled_to_ministry_key (tests/macros/quests/main/from_caius_recalled_to_ministry_key.awdbg, the step at line 46; page docs/macros/quest-main.md); macro quests/main/seg_door_out (tests/macros/quests/main/seg_door_out.awdbg, the step at line 30; page docs/macros/quest-main.md) |
@@ -27,7 +36,44 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-18 | v0.0.75-dev2 | noticed | v0.0.75-dev2 | `vpi008` (interior, the base game) | local 1303 776 3184; facing S 168, tilt P:0; cell Vivec, Hall of Wisdom; from a session report | - | test | - |
+| 2026-12-18T13:05Z | v0.0.75-dev2 | filed | - | - | - | - | a worker | - |
+| 2026-12-20 09:26 +0200 | v0.0.75-dev8 | seen again | v0.0.75-dev8 | `vpi008` (interior, the base game) | global 5188 3128 12736; local 1297 782 3184; facing S 162, tilt P:0; cell Vivec, Hall of Wisdom; from a session report | - | session | On the walk to a door in the Hall of Wisdom in Vivec, the stretch from where the player stood to the first point of the path grid stayed blocked by a person and a wall on every try; a blocked first stretch is never planned round (only a ... |
+| 2026-12-20 11:54 +0200 | v0.0.75-dev9 | seen again | - | - | - | - | - | Seen again on the next development snapshot: the automated walk out of the Hall of Wisdom to its south door stops on the same link. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-18: reported in v0.0.75-dev2
+- 2026-12-20 09:26 +0200: seen again in v0.0.75-dev8: On the walk to a door in the Hall of Wisdom in Vivec, the stretch from where the player stood to the first point of the path grid stayed blocked by a person and a wall on every try; a blocked first stretch is never planned round (only a ...
+- 2026-12-20 11:54 +0200: seen again in v0.0.75-dev9: Seen again on the next development snapshot: the automated walk out of the Hall of Wisdom to its south door stops on the same link.
+
+<!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75](GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75.md) (open): The automated run to a target in cells without a path grid goes straight over a rocky hillside and gets stuck between two rocks, and a script has no way to send it along the road. Why: both are walks of dbg goto that stop short on the way: this one straight into rocks where a cell has no path grid, that one behind a person on a grid route
 
 ## Bugs in the same category
 
@@ -107,6 +153,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [GAME-RECORDER-MISSING-61](GAME-RECORDER-MISSING-61.md): Requested: a gameplay recorder that records a play session and plays it back in another game instance
 - [GAME-RECORDER-WORLD-CLOCK-73](GAME-RECORDER-WORLD-CLOCK-73.md): Recorder playback times the actors' animation by the wall clock instead of the recorded frames
 - [GODMODE-LOST-ON-MAP-CHANGE-64](GODMODE-LOST-ON-MAP-CHANGE-64.md): God mode switched on before a teleport, a door or a load is off again after the map change
+- [GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75](GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75.md): The automated run to a target in cells without a path grid goes straight over a rocky hillside and gets stuck between two rocks, and a script has no way to send it along the road
 - [GYM-PICK-COPY-SWITCH-UNCHECKED-74](GYM-PICK-COPY-SWITCH-UNCHECKED-74.md): In the stats gym's lock workout, the pick try after a probe turn or a broken pick uses a different copy that is already partly used, so the reference check cannot confirm one use spent per try
 - [GYM-RING-AIM-CENTRE-MASS-74](GYM-RING-AIM-CENTRE-MASS-74.md): The stats gym's ring leaves the view level instead of aiming at the partner, so a small creature below the view is not under the crosshair
 - [GYM-RING-DEAD-PARTNER-74](GYM-RING-DEAD-PARTNER-74.md): The stats gym's next station does not start when the station before ended on its count with a kill
@@ -154,5 +201,10 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - TP-PICKER-OPEN-FRAME-COST-57 (no report page): The dbg tp list box redraws the whole paused world every frame: 100 ms a frame open against 16 ms closed
 - TP-PLACES-NO-DOOR-SEA-57 (no report page): Settlement list: Fields of Kummu arrives in the water (a place without a door used its cell middle)
 - [USE-KEY-DEAD-IN-NOCLIP-68](USE-KEY-DEAD-IN-NOCLIP-68.md): With collision off (noclip), the use key does nothing on scripted objects such as levers and cranks; the original lets the player use them
+- [WALK-ROUTE-FRAME-LOOKUP-NEAREST-25-75](WALK-ROUTE-FRAME-LOOKUP-NEAREST-25-75.md): The offline walk planner stops on cells west of Vivec, saying no frame of the build holds them, while the build does hold them
+
+Related bugs in other categories:
+
+- [AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75](AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75.md): A person with a wander distance but no path grid point within it never moves from her spot, and holds a narrow corridor for good
 
 <!-- END GENERATED CATEGORY -->

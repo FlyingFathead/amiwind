@@ -91,6 +91,9 @@ static aw_actor_t *actor_of(int instance,int target,edict_t **edict){
 }
 static int ai_effects_of(const aw_actor_t *a,int mod[2]){(void)a;mod[0]=mod[1]=0;return 0;}
 static void disposition_keep(aw_actor_t *a){(void)a;}
+/* GetDisposition's derived value (aw_mwhost.c disposition_derived, MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68; its own
+ * test is tests/test_person_standing_native.py): the record's own here, no read of this fixture asks it */
+static int disposition_derived(const aw_actor_t *a){return a?(int)AW_ActorStat(a,AWA_DISPOSITION):0;}
 static void script_death(aw_actor_t *a,edict_t *e,int was_dead,float before){(void)a;(void)e;(void)was_dead;(void)before;}
 static void player_store(const aw_actor_t *a){(void)a;}
 int AW_CombatAiSetting(int base,int mod,int capped){(void)capped;return base+mod;}

@@ -68,6 +68,24 @@ class CompanionSourceContractTests(unittest.TestCase):
         makefile = (ROOT / 'engine' / 'aga' / 'Makefile').read_text(encoding='utf-8')
         self.assertIn('aw_npcpath.c aw_companion.c', makefile)
 
+    def test_the_floods_cells_hold_a_water_walker_on_the_surface(self):
+        # ACTOR-WATER-WALKING-NOT-APPLIED-75 (slice 1b): the follow's flood (aw_companion.c standing, also its
+        # placement) and the fight's (aw_combat.c cell) count the water's surface as a floor for an actor with Water
+        # Walking where it lies over the ground, as its step does (aw_walk.c AW_WalkWaterCell, tested natively in
+        # tests/aga_waterwalk_test.c); the fixtures without aw_walk.c get tests/aga_hook_stubs.c's "none"
+        for name, head in (('aw_companion.c', 'static int standing(edict_t *e,float x,float y,float z,int *floor_z,'
+                                              'float *exact) {'),
+                           ('aw_combat.c', 'static int cell(void *context,int x,int y,int z,int *floor_z) {')):
+            with self.subTest(name=name):
+                text = code(name)
+                body = text[text.index(head):]
+                body = body[:body.index('\n}\n')]
+                self.assertIn('AW_WalkWaterCell(e,', body)
+                self.assertIn('(!ground || water>tr.endpos[2])', body)
+                self.assertLess(body.index('AW_WalkWaterCell(e,'), body.index('if(!ground)return 0;'))
+        self.assertIn('WEAK int AW_WalkWaterCell(edict_t *e,float x,float y,float z,float span,float *floor_z)',
+                      (ROOT / 'tests' / 'aga_hook_stubs.c').read_text(encoding='utf-8'))
+
     def test_actor_steps_leave_the_chim_ring_to_the_player(self):
         # CHIM-ACTOR-RING-33: an actor stepping first in a frame centred the ring on itself.
         walk = code('aw_walk.c')

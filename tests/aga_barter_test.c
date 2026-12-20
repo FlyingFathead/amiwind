@@ -1,16 +1,16 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * aw_barter_rules.c alone (DBG-BARTER-BUY-BY-SCRIPT-75): dbg barter over a stand-in for the conversation's window that
- * keeps the window's own rules (aw_dialwin.c: the Barter row with its Service Refusal, the Buy page's rows, the
- * trade at the price Enter offers, refused when the gold is short or the haggle refuses, the Back row). The word works
- * it only by its keys: every change below comes from a key the stand-in was given. Checked: a purchase at the page's
- * price takes the gold and gives the item, COUNT times; the refusals by kind (not enough gold, not sold here, no
- * Barter, the Service Refusal, an offer refused) with nothing moved; the page closed after; a window that does not do
- * what its keys ask fails the word, and a trade that takes another sum fails it too.
- * The sale (DBG-BARTER-SELL-BY-SCRIPT-75), the same page's Sell side with the player's things: from the topics through
- * the Barter row and the Buy page's Sell row; a sale at the price the page offers moves the thing, the gold to the
- * player and out of the merchant's gold, COUNT times; the refusals by kind (not carried, more than carried, summoned,
- * not bought here, worn, the merchant's gold short, an offer refused) with nothing moved and the page closed after; a
- * thing stolen from the merchant taken back and the conversation ended; a sale that pays another sum fails the word. */
+ * aw_barter_rules.c alone (DBG-BARTER-BUY-BY-SCRIPT-75, DBG-BARTER-SELL-BY-SCRIPT-75, BARTER-UI-ICONS-62): dbg barter
+ * over a stand-in for the conversation and its Barter window that keeps the window's own rules (aw_dialwin.c and
+ * aw_barterwin.c: the Barter row with its Service Refusal, the window's two grids of four columns with their tabs, the
+ * arrows across them, Enter into the offer with the count box for a stack, Offer with its checks and the haggle, the
+ * window closed on an accepted offer, Esc back to the topics). The word works it only by its keys: every change below
+ * comes from a key the stand-in was given. Checked: a purchase of COUNT at the window's price takes the gold and gives
+ * the things in one offer; the refusals by kind (not enough gold, not sold here, fewer there than asked, no Barter, the
+ * Service Refusal) with nothing moved and the window closed after; a sale of the player's things moves them, the gold to
+ * the player and out of the merchant's gold; its refusals (not carried, summoned, not bought here, worn, the merchant's
+ * gold short) and a thing stolen from the merchant taken back with the conversation ended; a window opened on another
+ * tab is brought to All; an offer already holding things is not touched; a window that does not do what its keys ask
+ * fails the word, and an offer that takes another sum fails it too. */
 #include <stdio.h>
 #include <string.h>
 #include "aw_barter.h"
@@ -18,69 +18,98 @@
 static int failures;
 #define CHECK(c) do{if(!(c)){printf("FAIL %s:%d %s\n",__FILE__,__LINE__,#c);failures++;}}while(0)
 
-#define WARES 4
+#define WARES 6
 #define TOPICS 3
-typedef struct {const char *id,*name;int count,price,offer,restocks;} fake_ware_t;
+#define COLS 4
+enum {PAGE_NONE,PAGE_TOPICS,PAGE_WINDOW};
+typedef struct {const char *id,*name;int count,price,tab,in_offer,worn;} fake_ware_t;
 typedef struct {
-    int page,text_keys,has_barter,refuse,selection,lazy_down,cheat;
+    int page,side,text_keys,has_barter,refuse,lazy_down,lazy_count,cheat,haggle_refuses,tab,count_box,typed,fresh;
+    int bal_set,bal_typing,lazy_offer,dead_offer;long bal;   /* the offer as typed or Max Sale set it (bal_set) */
+    int box_side,box_k;
     const char *blocked;
+    int topic_sel,sel[2];
     long gold,merchant,carried[WARES];
-    fake_ware_t ware[WARES];int wares;
-    fake_ware_t mine[WARES];int mines,out[WARES],stolen[WARES],full;   /* the player's things: COUNT is what is carried;
-                                                    OUT why the Sell page leaves one out (0: listed); FULL: no sale moves */
+    fake_ware_t ware[2][WARES];int wares[2];int out[WARES],stolen[WARES];   /* [1]: the player's things (COUNT carried) */
     unsigned long served;int served_refused;long served_entry;
     int keys[512],nkeys;
     char said[32][AW_BARTER_LINE];int nsaid;
 } fake_t;
 
-/* the rows of the page the stand-in shows: topics: Persuasion, Barter (when offered), the divider, three topics; Buy:
- * the switch row, the wares on offer (count above 0), Back; Sell: the switch row, the player's things it lists (carried
- * and not left out), Back */
-static int rows_of(const fake_t *f,int *kind,int *ware){
+/* the topic list: Persuasion, Barter (when offered), the divider, three topics */
+static int topic_rows(const fake_t *f,int *kind){
     int n=0,k;
-    if(f->page==AW_BARTER_PAGE_TOPICS){
-        kind[n]=AW_BARTER_ROW_OTHER;ware[n++]=-1;
-        if(f->has_barter){kind[n]=AW_BARTER_ROW_SERVICE;ware[n++]=-1;}
-        kind[n]=-2;ware[n++]=-1;   /* the divider: the Down arrow steps over it */
-        for(k=0;k<TOPICS;k++){kind[n]=AW_BARTER_ROW_OTHER;ware[n++]=-1;}
-        return n;
-    }
-    if(f->page!=AW_BARTER_PAGE_BUY && f->page!=AW_BARTER_PAGE_SELL)return 0;
-    kind[n]=AW_BARTER_ROW_SWITCH;ware[n++]=-1;
-    if(f->page==AW_BARTER_PAGE_SELL){
-        for(k=0;k<f->mines;k++)if(f->mine[k].count>0 && !f->out[k]){kind[n]=AW_BARTER_ROW_WARE;ware[n++]=k;}
-    }
-    else for(k=0;k<f->wares;k++)if(f->ware[k].count>0){kind[n]=AW_BARTER_ROW_WARE;ware[n++]=k;}
-    kind[n]=AW_BARTER_ROW_BACK;ware[n++]=-1;
+    kind[n++]=AW_BARTER_ROW_OTHER;
+    if(f->has_barter)kind[n++]=AW_BARTER_ROW_SERVICE;
+    kind[n++]=-2;
+    for(k=0;k<TOPICS;k++)kind[n++]=AW_BARTER_ROW_OTHER;
     return n;
 }
-static int f_page(void *ctx){return ((fake_t *)ctx)->page;}
+/* a grid's things in view: the tab's, with a count above 0 (the player's: not left out) */
+static int shown(const fake_t *f,int side,int *k){
+    int n=0,i;
+    for(i=0;i<f->wares[side];i++){
+        const fake_ware_t *x=&f->ware[side][i];
+        if(x->count<1 || (side==1 && f->out[i]) || (f->tab && x->tab!=f->tab))continue;
+        k[n++]=i;
+    }
+    return n;
+}
+static int f_page(void *ctx){
+    fake_t *f=(fake_t *)ctx;
+    return f->page==PAGE_NONE?AW_BARTER_PAGE_NONE:f->page==PAGE_TOPICS?AW_BARTER_PAGE_TOPICS:
+           f->side?AW_BARTER_PAGE_SELL:AW_BARTER_PAGE_BUY;
+}
 static const char *f_blocked(void *ctx){return ((fake_t *)ctx)->blocked;}
-static int f_rows(void *ctx){int kind[16],ware[16];return rows_of((fake_t *)ctx,kind,ware);}
+static int f_rows(void *ctx){
+    fake_t *f=(fake_t *)ctx;int kind[16],k[WARES];
+    return f->page==PAGE_WINDOW?shown(f,f->side,k):f->page==PAGE_TOPICS?topic_rows(f,kind):0;
+}
 static int f_row(void *ctx,int r,int *ware){
-    int kind[16],wr[16],n=rows_of((fake_t *)ctx,kind,wr);
+    fake_t *f=(fake_t *)ctx;int kind[16],n;
+    if(f->page==PAGE_WINDOW){if(r<0 || r>=f_rows(ctx))return AW_BARTER_ROW_OTHER;if(ware)*ware=r;return AW_BARTER_ROW_WARE;}
+    n=topic_rows(f,kind);
     if(r<0 || r>=n)return AW_BARTER_ROW_OTHER;
-    if(kind[r]==AW_BARTER_ROW_WARE && ware)*ware=wr[r];
     return kind[r]<0?AW_BARTER_ROW_OTHER:kind[r];
 }
 static int f_place(void *ctx,int r){return r>=0 && r<f_rows(ctx)?r:-1;}
-static int f_selected(void *ctx){return ((fake_t *)ctx)->selection;}
-static int f_text_keys(void *ctx){return ((fake_t *)ctx)->text_keys;}
-static int f_ware(void *ctx,int k,aw_barter_ware_t *w){
+static int f_selected(void *ctx){fake_t *f=(fake_t *)ctx;return f->page==PAGE_WINDOW?f->sel[f->side]:f->topic_sel;}
+static int f_columns(void *ctx){return ((fake_t *)ctx)->page==PAGE_WINDOW?COLS:1;}
+static int f_text_keys(void *ctx){fake_t *f=(fake_t *)ctx;return f->page==PAGE_TOPICS && f->text_keys;}
+static int f_tab(void *ctx){fake_t *f=(fake_t *)ctx;return f->page==PAGE_WINDOW?f->tab:-1;}
+static int f_count_box(void *ctx){return ((fake_t *)ctx)->count_box;}
+static fake_ware_t *at(fake_t *f,int side,int place){
+    int k[WARES],n=shown(f,side,k);
+    return place>=0 && place<n?&f->ware[side][k[place]]:NULL;
+}
+static int f_ware(void *ctx,int place,aw_barter_ware_t *w){
     fake_t *f=(fake_t *)ctx;const fake_ware_t *x;
-    if(k<0 || k>=(f->page==AW_BARTER_PAGE_SELL?f->mines:f->wares))return 0;
-    x=f->page==AW_BARTER_PAGE_SELL?&f->mine[k]:&f->ware[k];
-    memset(w,0,sizeof(*w));
-    strcpy(w->id,x->id);strcpy(w->name,x->name);
-    w->count=x->count;w->asked=x->price;w->offered=x->offer>0?x->offer:x->price;
+    if(f->page!=PAGE_WINDOW || !(x=at(f,f->side,place)))return 0;
+    memset(w,0,sizeof(*w));strcpy(w->id,x->id);strcpy(w->name,x->name);
+    w->count=x->count;w->asked=x->price;w->in_offer=x->in_offer;w->worn=x->worn;
     return 1;
 }
+static int f_in_offer(void *ctx){
+    fake_t *f=(fake_t *)ctx;int s,i,n=0;
+    for(s=0;s<2;s++)for(i=0;i<f->wares[s];i++)n+=f->ware[s][i].in_offer;
+    return n;
+}
+static long merchant_offer(const fake_t *f){   /* below 0 the player pays it */
+    int i;long b=0;
+    for(i=0;i<f->wares[0];i++)b-=(long)f->ware[0][i].in_offer*f->ware[0][i].price;
+    for(i=0;i<f->wares[1];i++)b+=(long)f->ware[1][i].in_offer*f->ware[1][i].price;
+    return b;
+}
+static long f_balance(void *ctx){   /* the offer: the merchant's own, or as typed or Max Sale set it */
+    fake_t *f=(fake_t *)ctx;
+    return f->bal_set?f->bal:merchant_offer(f);
+}
 static long f_gold(void *ctx){return ((fake_t *)ctx)->gold;}
-static long f_carried(void *ctx,const char *id){
-    fake_t *f=(fake_t *)ctx;int k;
-    for(k=0;k<f->wares;k++)if(!strcmp(f->ware[k].id,id))return f->carried[k];
-    for(k=0;k<f->mines;k++)if(!strcmp(f->mine[k].id,id))return f->mine[k].count;
-    return 0;
+static long f_carried(void *ctx,const char *id){   /* the player's own and what he bought of the merchant's */
+    fake_t *f=(fake_t *)ctx;int k;long n=0;
+    for(k=0;k<f->wares[0];k++)if(!strcmp(f->ware[0][k].id,id))n+=f->carried[k];
+    for(k=0;k<f->wares[1];k++)if(!strcmp(f->ware[1][k].id,id))n+=f->ware[1][k].count;
+    return n;
 }
 static int same_text(const char *a,const char *b){
     for(;*a && *b;a++,b++){
@@ -89,22 +118,18 @@ static int same_text(const char *a,const char *b){
     }
     return !*a && !*b;
 }
-/* the player's thing ITEM (its id without case, else its name): its index, -1 not carried */
-static int f_mine(const fake_t *f,const char *item){
-    int k;
-    for(k=0;k<f->mines;k++)if(f->mine[k].count>0 && same_text(f->mine[k].id,item))return k;
-    for(k=0;k<f->mines;k++)if(f->mine[k].count>0 && same_text(f->mine[k].name,item))return k;
-    return -1;
-}
 static int f_left_out(void *ctx,const char *item,aw_barter_ware_t *w){
-    fake_t *f=(fake_t *)ctx;int k=f_mine(f,item);
-    if(k<0)return AW_BARTER_OUT_NOT_CARRIED;
-    strcpy(w->id,f->mine[k].id);strcpy(w->name,f->mine[k].name);w->count=f->mine[k].count;
-    return f->out[k]?f->out[k]:AW_BARTER_OUT_OTHER;
+    fake_t *f=(fake_t *)ctx;int k;
+    for(k=0;k<f->wares[1];k++)
+        if(f->ware[1][k].count>0 && (same_text(f->ware[1][k].id,item) || same_text(f->ware[1][k].name,item))){
+            strcpy(w->id,f->ware[1][k].id);strcpy(w->name,f->ware[1][k].name);w->count=f->ware[1][k].count;
+            return f->out[k]?f->out[k]:AW_BARTER_OUT_OTHER;
+        }
+    return AW_BARTER_OUT_NOT_CARRIED;
 }
 static int f_stolen(void *ctx,const char *id){
     fake_t *f=(fake_t *)ctx;int k;
-    for(k=0;k<f->mines;k++)if(!strcmp(f->mine[k].id,id))return f->stolen[k]>0;
+    for(k=0;k<f->wares[1];k++)if(!strcmp(f->ware[1][k].id,id))return f->stolen[k]>0;
     return 0;
 }
 static long f_merchant(void *ctx){return ((fake_t *)ctx)->merchant;}
@@ -115,338 +140,333 @@ static unsigned long f_served(void *ctx,int *refused,long *entry){
     return f->served;
 }
 static const char *f_speaker(void *ctx,unsigned long *reference){(void)ctx;*reference=12345;return "Jobasha";}
-/* the window's own answer to a key (aw_dialwin.c key, ask, barter_open, trade) */
+static int f_disposition(void *ctx){(void)ctx;return 40;}
+static void drop_offer(fake_t *f){int s,i;for(s=0;s<2;s++)for(i=0;i<f->wares[s];i++)f->ware[s][i].in_offer=0;}
+/* the window's Offer (aw_dialwin.c bw_offer): its checks, the haggle, everything moved, the window closed */
+static void offer(fake_t *f){
+    long b=f_balance(f);int s,i;
+    if(!f_in_offer(f) || f->dead_offer)return;
+    if(b<0 && f->gold<-b)return;                     /* sBarterDialog1 */
+    if(b>0 && f->merchant<b)return;                  /* sBarterDialog2 */
+    for(i=0;i<f->wares[1];i++)if(f->ware[1][i].in_offer && f->stolen[i]){   /* sNotifyMessage49: back to its owner */
+        f->ware[1][i].count-=f->ware[1][i].in_offer;drop_offer(f);f->page=PAGE_NONE;return;}
+    /* the haggle: an offer no worse for the merchant than his own is taken; another as the stand-in's roll says */
+    if(b>merchant_offer(f) && f->haggle_refuses)return;   /* sNotifyMessage9 */
+    f->bal_set=0;
+    for(s=0;s<2;s++)for(i=0;i<f->wares[s];i++){
+        fake_ware_t *x=&f->ware[s][i];
+        if(!x->in_offer)continue;
+        if(s==0){f->carried[i]+=x->in_offer;x->count-=x->in_offer;}
+        else x->count-=x->in_offer;
+    }
+    f->gold+=b+(f->cheat?-1:0);f->merchant-=b;
+    drop_offer(f);f->page=PAGE_TOPICS;f->topic_sel=-1;
+}
+static void put(fake_t *f,int side,fake_ware_t *x,int n){
+    int left=x->count-x->in_offer;
+    (void)side;
+    if(n>left)n=left;
+    if(n>0)x->in_offer+=n;
+    f->bal_set=f->bal_typing=0;   /* the offer is the merchant's again, the next digit types over it */
+}
+/* the window's own answer to a key (aw_dialwin.c key and ask, aw_barterwin.c AW_BarterWinKey, the count box) */
 static void f_press(void *ctx,int key){
-    fake_t *f=(fake_t *)ctx;int kind[16],ware[16],n=rows_of(f,kind,ware),k,price;
+    fake_t *f=(fake_t *)ctx;int kind[16],k[WARES],n,s;fake_ware_t *x;
     if(f->nkeys<512)f->keys[f->nkeys++]=key;
-    if(key==AW_BARTER_KEY_TAB){f->text_keys=0;return;}
-    if(f->text_keys)return;   /* the arrows and Enter work in the text */
-    if(key==AW_BARTER_KEY_HOME){f->selection=n?0:-1;return;}
-    if(key==AW_BARTER_KEY_DOWN){
-        if(f->lazy_down)return;
-        if(f->selection<n-1)f->selection++;
-        if(f->selection>=0 && kind[f->selection]==-2 && f->selection<n-1)f->selection++;   /* step_over */
+    if(f->count_box){   /* the count box holds the keys: digits (the first replaces), Enter its OK, Esc its Cancel */
+        if(key>=AW_BARTER_KEY_DIGIT && key<=AW_BARTER_KEY_LAST){
+            if(f->lazy_count)return;
+            f->typed=f->fresh?key-AW_BARTER_KEY_DIGIT:f->typed*10+key-AW_BARTER_KEY_DIGIT;f->fresh=0;return;}
+        if(key==AW_BARTER_KEY_ENTER){f->count_box=0;put(f,f->box_side,&f->ware[f->box_side][f->box_k],f->typed<1?1:f->typed);}
+        if(key==AW_BARTER_KEY_ESCAPE)f->count_box=0;
         return;
     }
-    if(key!=AW_BARTER_KEY_ENTER || f->selection<0 || f->selection>=n)return;
-    switch(kind[f->selection]){
-    case AW_BARTER_ROW_SERVICE:
-        f->served++;f->served_refused=f->refuse;f->served_entry=f->refuse?42:-1;
-        if(!f->refuse){f->page=AW_BARTER_PAGE_BUY;f->selection=-1;}
-        return;
-    case AW_BARTER_ROW_SWITCH:f->page=f->page==AW_BARTER_PAGE_BUY?AW_BARTER_PAGE_SELL:AW_BARTER_PAGE_BUY;f->selection=-1;return;
-    case AW_BARTER_ROW_BACK:f->page=AW_BARTER_PAGE_TOPICS;f->selection=-1;return;
-    case AW_BARTER_ROW_WARE:
-        if(f->page==AW_BARTER_PAGE_SELL){   /* trade, page 5 */
-            k=ware[f->selection];
-            price=f->mine[k].offer>0?f->mine[k].offer:f->mine[k].price;
-            if(f->merchant<price)return;              /* sBarterDialog2, nothing moved */
-            if(f->stolen[k]){                         /* sNotifyMessage49: taken back, the conversation over */
-                f->mine[k].count-=f->stolen[k]<f->mine[k].count?f->stolen[k]:f->mine[k].count;
-                f->page=AW_BARTER_PAGE_NONE;f->selection=-1;
-                return;
-            }
-            if(price>f->mine[k].price)return;         /* the haggle refuses it here (sNotifyMessage9) */
-            if(f->full)return;                        /* the merchant's stock full: nothing moved */
-            f->merchant-=price;f->gold+=price+(f->cheat?1:0);f->mine[k].count--;
-            f->mine[k].price+=1;                      /* the disposition up by one: the next offer one gold more */
+    if(f->page==PAGE_TOPICS){
+        n=topic_rows(f,kind);
+        if(key==AW_BARTER_KEY_TAB){f->text_keys=0;return;}
+        if(f->text_keys)return;
+        if(key==AW_BARTER_KEY_HOME){f->topic_sel=0;return;}
+        if(key==AW_BARTER_KEY_DOWN){
+            if(f->lazy_down)return;
+            if(f->topic_sel<n-1)f->topic_sel++;
+            if(kind[f->topic_sel]==-2 && f->topic_sel<n-1)f->topic_sel++;
             return;
         }
-        if(f->page!=AW_BARTER_PAGE_BUY)return;
-        k=ware[f->selection];
-        price=f->ware[k].offer>0?f->ware[k].offer:f->ware[k].price;
-        if(f->gold<price)return;                       /* sBarterDialog1, nothing moved */
-        if(price<f->ware[k].price)return;              /* the haggle refuses it here (sNotifyMessage9) */
-        f->gold-=price+(f->cheat?1:0);f->merchant+=price;f->carried[k]+=1;
-        if(!f->ware[k].restocks)f->ware[k].count--;
-        f->ware[k].price-=f->ware[k].price>30?1:0;      /* the disposition up by one: the next offer one gold less */
+        if(key==AW_BARTER_KEY_ENTER && f->topic_sel>=0 && f->topic_sel<n && kind[f->topic_sel]==AW_BARTER_ROW_SERVICE){
+            f->served++;f->served_refused=f->refuse;f->served_entry=f->refuse?42:-1;
+            if(!f->refuse){f->page=PAGE_WINDOW;f->side=0;f->sel[0]=f->sel[1]=0;f->tab=0;}
+        }
         return;
-    default:return;
+    }
+    if(f->page!=PAGE_WINDOW)return;
+    s=f->side;n=shown(f,s,k);
+    if(key>=AW_BARTER_KEY_DIGIT && key<=AW_BARTER_KEY_LAST){   /* the offer typed: the first digit over the shown amount */
+        long sign=f_balance(f)<0 || (f_balance(f)==0 && merchant_offer(f)<0)?-1:1,amount=f_balance(f);
+        if(f->lazy_offer)return;
+        if(amount<0)amount=-amount;
+        amount=f->bal_typing?amount*10+(key-AW_BARTER_KEY_DIGIT):key-AW_BARTER_KEY_DIGIT;
+        f->bal=sign*amount;f->bal_set=1;f->bal_typing=1;
+        return;
+    }
+    switch(key){
+    case AW_BARTER_KEY_MAX:f->bal=f->merchant;f->bal_set=1;f->bal_typing=0;return;
+    case AW_BARTER_KEY_ESCAPE:drop_offer(f);f->bal_set=f->bal_typing=0;f->page=PAGE_TOPICS;f->topic_sel=-1;return;
+    case AW_BARTER_KEY_TAB:f->tab=(f->tab+1)%5;f->sel[0]=f->sel[1]=0;return;
+    case AW_BARTER_KEY_HOME:f->sel[s]=0;return;
+    case AW_BARTER_KEY_END:f->sel[s]=n?n-1:0;return;
+    case AW_BARTER_KEY_DOWN:
+        if(f->lazy_down)return;
+        if((n+COLS-1)/COLS>f->sel[s]/COLS+1)f->sel[s]=f->sel[s]+COLS<n?f->sel[s]+COLS:n-1;
+        return;
+    case AW_BARTER_KEY_RIGHT:
+        if(s==0 && (!n || f->sel[0]%COLS==COLS-1 || f->sel[0]>=n-1)){f->side=1;f->sel[1]=0;return;}
+        if(f->sel[s]<n-1 && f->sel[s]%COLS<COLS-1)f->sel[s]++;
+        return;
+    case AW_BARTER_KEY_LEFT:
+        if(n && f->sel[s]%COLS>0)f->sel[s]--;
+        else if(s==1){f->side=0;f->sel[0]=0;}
+        return;
+    case AW_BARTER_KEY_ENTER:
+        if(!(x=at(f,s,f->sel[s])))return;
+        if(x->in_offer){x->in_offer=0;f->bal_set=f->bal_typing=0;return;}
+        if(x->count>1){f->count_box=1;f->typed=1;f->fresh=1;f->box_side=s;f->box_k=(int)(x-f->ware[s]);return;}
+        put(f,s,x,1);return;
+    case AW_BARTER_KEY_OFFER:offer(f);return;
     }
 }
 static void f_say(void *ctx,const char *line){
     fake_t *f=(fake_t *)ctx;
     if(f->nsaid<32){strncpy(f->said[f->nsaid],line,AW_BARTER_LINE-1);f->said[f->nsaid][AW_BARTER_LINE-1]=0;f->nsaid++;}
 }
-static aw_barter_window_t window(fake_t *f){
-    aw_barter_window_t w;
-    memset(&w,0,sizeof(w));
-    w.ctx=f;w.page=f_page;w.blocked=f_blocked;w.rows=f_rows;w.row=f_row;w.place=f_place;w.selected=f_selected;
-    w.text_keys=f_text_keys;w.ware=f_ware;w.gold=f_gold;w.carried=f_carried;w.merchant_gold=f_merchant;
-    w.served=f_served;w.speaker=f_speaker;w.press=f_press;w.say=f_say;w.left_out=f_left_out;w.stolen=f_stolen;
-    return w;
-}
-/* the player's things: two guides to Balmora (25 gold each on the page), two iron daggers (one worn: the page lists
- * none), a diamond (Jobasha buys no ingredient), a bound dagger (summoned) */
-static void things(fake_t *f){
-    f->mine[0].id="bk_guide_to_balmora";f->mine[0].name="Guide to Balmora";f->mine[0].count=2;f->mine[0].price=25;
-    f->mine[1].id="iron dagger";f->mine[1].name="Iron Dagger";f->mine[1].count=2;f->mine[1].price=6;
-    f->out[1]=AW_BARTER_OUT_EQUIPPED;
-    f->mine[2].id="ingred_diamond_01";f->mine[2].name="Diamond";f->mine[2].count=1;f->mine[2].price=187;
-    f->out[2]=AW_BARTER_OUT_NOT_BOUGHT;
-    f->mine[3].id="bound_dagger";f->mine[3].name="Bound Dagger";f->mine[3].count=1;f->mine[3].price=0;
-    f->out[3]=AW_BARTER_OUT_SUMMONED;
-    f->mines=4;
-}
-/* Jobasha's topics with Barter offered, 300 gold carried; on his page the Progress of Truth (one copy, 60 gold) and a
- * restocking scroll paper (5 gold) */
-static void setup(fake_t *f){
-    memset(f,0,sizeof(*f));
-    f->page=AW_BARTER_PAGE_TOPICS;f->has_barter=1;f->selection=-1;f->gold=300;f->merchant=1000;
-    f->ware[0].id="BK_ProgressOfTruth";f->ware[0].name="Progress of Truth";f->ware[0].count=1;f->ware[0].price=60;
-    f->ware[1].id="sc_paper plain";f->ware[1].name="Paper";f->ware[1].count=5;f->ware[1].price=5;f->ware[1].restocks=1;
-    f->ware[2].id="bk_words_of_the_wind";f->ware[2].name="Words of the Wind";f->ware[2].count=3;f->ware[2].price=40;
-    f->wares=3;
-}
-static const char *last(const fake_t *f){return f->nsaid?f->said[f->nsaid-1]:"";}
-static int pressed_only_keys(const fake_t *f){
+static int said(const fake_t *f,const char *text){
     int i;
-    for(i=0;i<f->nkeys;i++)if(f->keys[i]<AW_BARTER_KEY_HOME || f->keys[i]>AW_BARTER_KEY_TAB)return 0;
-    return 1;
+    for(i=0;i<f->nsaid;i++)if(strstr(f->said[i],text))return 1;
+    return 0;
 }
+static void setup(fake_t *f,aw_barter_window_t *w){
+    memset(f,0,sizeof(*f));
+    f->page=PAGE_TOPICS;f->text_keys=1;f->has_barter=1;f->topic_sel=-1;f->gold=100;f->merchant=500;
+    f->ware[0][0]=(fake_ware_t){"bk_progressoftruth","The Progress of Truth",1,25,4,0};
+    f->ware[0][1]=(fake_ware_t){"ingred_scrib_jerky_01","Scrib Jerky",5,5,3,0};
+    f->ware[0][2]=(fake_ware_t){"p_restore_health_s","Potion of Restore Health",9,12,3,0};
+    f->ware[0][3]=(fake_ware_t){"iron dagger","Iron Dagger",1,15,1,0};
+    f->ware[0][4]=(fake_ware_t){"common_shirt_01","Common Shirt",2,4,2,0};
+    f->ware[0][5]=(fake_ware_t){"misc_com_bucket_01","Bucket",1,1,4,0};
+    f->wares[0]=6;
+    f->ware[1][0]=(fake_ware_t){"iron dagger","Iron Dagger",2,8,1,0};
+    f->ware[1][1]=(fake_ware_t){"common_shoes_01","Common Shoes",1,3,2,0};
+    f->ware[1][2]=(fake_ware_t){"silver_ring","Silver Ring",1,30,2,0};
+    f->wares[1]=3;
+    memset(w,0,sizeof(*w));
+    w->ctx=f;w->page=f_page;w->blocked=f_blocked;w->rows=f_rows;w->row=f_row;w->place=f_place;w->selected=f_selected;
+    w->columns=f_columns;w->text_keys=f_text_keys;w->tab=f_tab;w->count_box=f_count_box;w->ware=f_ware;
+    w->in_offer=f_in_offer;w->balance=f_balance;w->gold=f_gold;w->carried=f_carried;w->merchant_gold=f_merchant;
+    w->served=f_served;w->speaker=f_speaker;w->press=f_press;w->say=f_say;w->left_out=f_left_out;w->stolen=f_stolen;
+    w->disposition=f_disposition;
+}
+static int pressed(const fake_t *f,int key){int i,n=0;for(i=0;i<f->nkeys;i++)n+=f->keys[i]==key;return n;}
 
 int main(void){
     fake_t f;aw_barter_window_t w;aw_barter_args_t a;char why[200];int r;
-    char *buy2[]={"buy","bk_progressoftruth","2"},*buy0[]={"buy","x","0"},*buy101[]={"buy","x","101"},*bare[]={"buy"};
-    char *status[]={"status"},*closew[]={"close"},*other[]={"trade","x"},*one[]={"BUY","Progress of Truth"};
-    char *sell2[]={"sell","iron dagger","2"},*sell1[]={"SELL","Guide to Balmora"},*sellbare[]={"sell"};
-    char *sell0[]={"sell","x","0"};
-
-    /* the words */
-    CHECK(AW_BarterArgs(3,buy2,&a,why,sizeof why) && a.what==AW_BARTER_BUY && !strcmp(a.item,"bk_progressoftruth") &&
-          a.count==2);
-    CHECK(AW_BarterArgs(2,one,&a,why,sizeof why) && a.what==AW_BARTER_BUY && a.count==1);
-    CHECK(!AW_BarterArgs(3,buy0,&a,why,sizeof why) && strstr(why,"the count is 1 to 100"));
-    CHECK(!AW_BarterArgs(3,buy101,&a,why,sizeof why));
-    CHECK(!AW_BarterArgs(1,bare,&a,why,sizeof why) && strstr(why,"expected the ware's record id"));
-    CHECK(AW_BarterArgs(1,status,&a,why,sizeof why) && a.what==AW_BARTER_STATUS);
-    CHECK(AW_BarterArgs(0,status,&a,why,sizeof why) && a.what==AW_BARTER_STATUS);
-    CHECK(AW_BarterArgs(1,closew,&a,why,sizeof why) && a.what==AW_BARTER_CLOSE);
-    CHECK(!AW_BarterArgs(2,other,&a,why,sizeof why) &&
-          strstr(why,"trade: expected buy ITEM [COUNT], sell ITEM [COUNT], status or close"));
-    /* DBG-BARTER-SELL-BY-SCRIPT-75: sell ITEM [COUNT] */
-    CHECK(AW_BarterArgs(3,sell2,&a,why,sizeof why) && a.what==AW_BARTER_SELL && !strcmp(a.item,"iron dagger") &&
-          a.count==2);
-    CHECK(AW_BarterArgs(2,sell1,&a,why,sizeof why) && a.what==AW_BARTER_SELL && a.count==1);
-    CHECK(!AW_BarterArgs(1,sellbare,&a,why,sizeof why) && strstr(why,"sell: expected the carried thing's record id"));
-    CHECK(!AW_BarterArgs(3,sell0,&a,why,sizeof why) && strstr(why,"sell x: the count is 1 to 100"));
-
-    /* a purchase from the topics: the Barter row by its keys, the ware's row, Enter at the page's price, then Back */
-    setup(&f);w=window(&f);
-    r=AW_BarterBuy(&w,"bk_progressoftruth",1);
+    {   /* the words */
+        char *buy2[]={"buy","bk_progressoftruth","2"},*one[]={"buy","x"},*buy0[]={"buy","x","0"},*buy101[]={"buy","x","101"};
+        char *bare[]={"buy"},*status[]={"status"},*closew[]={"close"},*other[]={"trade","x"},*sell2[]={"sell","iron dagger","2"};
+        char *sell1[]={"sell","x"},*sellbare[]={"sell"},*sell0[]={"sell","x","0"};
+        CHECK(AW_BarterArgs(3,buy2,&a,why,sizeof why) && a.what==AW_BARTER_BUY && !strcmp(a.item,"bk_progressoftruth") &&
+              a.count==2);
+        CHECK(AW_BarterArgs(2,one,&a,why,sizeof why) && a.what==AW_BARTER_BUY && a.count==1);
+        CHECK(!AW_BarterArgs(3,buy0,&a,why,sizeof why) && strstr(why,"the count is 1 to 100"));
+        CHECK(!AW_BarterArgs(3,buy101,&a,why,sizeof why));
+        CHECK(!AW_BarterArgs(1,bare,&a,why,sizeof why) && strstr(why,"expected the ware's record id"));
+        CHECK(AW_BarterArgs(1,status,&a,why,sizeof why) && a.what==AW_BARTER_STATUS);
+        CHECK(AW_BarterArgs(0,status,&a,why,sizeof why) && a.what==AW_BARTER_STATUS);
+        CHECK(AW_BarterArgs(1,closew,&a,why,sizeof why) && a.what==AW_BARTER_CLOSE);
+        CHECK(!AW_BarterArgs(2,other,&a,why,sizeof why) &&
+              strstr(why,"trade: expected buy ITEM [COUNT], sell ITEM [COUNT], status or close"));
+        CHECK(AW_BarterArgs(3,sell2,&a,why,sizeof why) && a.what==AW_BARTER_SELL && !strcmp(a.item,"iron dagger") &&
+              a.count==2);
+        CHECK(AW_BarterArgs(2,sell1,&a,why,sizeof why) && a.what==AW_BARTER_SELL && a.count==1);
+        CHECK(!AW_BarterArgs(1,sellbare,&a,why,sizeof why) && strstr(why,"sell: expected the carried thing's record id"));
+        CHECK(!AW_BarterArgs(3,sell0,&a,why,sizeof why) && strstr(why,"sell x: the count is 1 to 100"));
+    }
+    /* a purchase of three: the Barter row, the cell (a row down, a cell right: the fifth thing is row 1 of the grid),
+     * the count box's 3 and its Enter, Offer; the window closes itself on the accepted offer */
+    setup(&f,&w);f.ware[0][4].count=4;
+    r=AW_BarterBuy(&w,"Common Shirt",3,-1);
     CHECK(r==AW_BARTER_DONE);
-    CHECK(f.gold==240 && f.carried[0]==1 && f.merchant==1060 && f.ware[0].count==0 && f.served==1);
-    CHECK(f.page==AW_BARTER_PAGE_TOPICS);   /* the page closed after: the conversation's topics again */
-    CHECK(pressed_only_keys(&f));
-    CHECK(!strcmp(f.said[0],"barter: buy: 1 of 1: bk_progressoftruth \"Progress of Truth\" for 60 gold (the page asks 60), "
-                  "gold 300 -> 240, carried 0 -> 1\n"));
-    CHECK(!strcmp(last(&f),"barter: buy: done: 1 bk_progressoftruth (\"Progress of Truth\") from Jobasha (reference 12345) "
-                  "for 60 gold (each 60), gold 300 -> 240, carried 0 -> 1, the merchant's gold 1000 -> 1060; the Barter "
-                  "page closed\n"));
-
-    /* COUNT: three, each at the page's price as it is offered then (the disposition moves it), the gold taken */
-    setup(&f);w=window(&f);
-    r=AW_BarterBuy(&w,"bk_words_of_the_wind",3);
-    CHECK(r==AW_BARTER_DONE && f.carried[2]==3 && f.gold==300-40-39-38 && f.merchant==1000+40+39+38 && f.ware[2].count==0);
-    CHECK(strstr(last(&f),"barter: buy: done: 3 bk_words_of_the_wind (\"Words of the Wind\") from Jobasha (reference 12345) "
-                 "for 117 gold (the first 40, the last 38), gold 300 -> 183, carried 0 -> 3") == last(&f));
-    CHECK(f.nsaid==4 && strstr(f.said[2],"barter: buy: 3 of 3: bk_words_of_the_wind") == f.said[2]);
-
-    /* by the ware's name; a restocking ware is never used up */
-    setup(&f);w=window(&f);
-    CHECK(AW_BarterBuy(&w,"paper",4)==AW_BARTER_DONE && f.carried[1]==4 && f.gold==280 && f.ware[1].count==5);
-
-    /* the gold short: the page's own refusal, nothing moved, the page closed */
-    setup(&f);f.gold=50;w=window(&f);
-    r=AW_BarterBuy(&w,"bk_progressoftruth",1);
-    CHECK(r==AW_BARTER_REFUSED && f.gold==50 && f.carried[0]==0 && f.merchant==1000 && f.page==AW_BARTER_PAGE_TOPICS);
-    CHECK(!strcmp(last(&f),"barter: buy: REFUSED: not enough gold: bk_progressoftruth \"Progress of Truth\" costs 60 gold, "
-                  "the player has 50 (the page's own refusal); 0 of 1 bought for 0 gold, gold 50 -> 50, carried 0 -> 0; the "
-                  "Barter page closed\n"));
-    /* short after two: the two kept, the third refused */
-    setup(&f);f.gold=100;w=window(&f);
-    CHECK(AW_BarterBuy(&w,"bk_words_of_the_wind",3)==AW_BARTER_REFUSED && f.carried[2]==2 && f.gold==21);
-    CHECK(strstr(last(&f),"REFUSED: not enough gold: bk_words_of_the_wind \"Words of the Wind\" costs 38 gold, the player "
-                 "has 21") && strstr(last(&f),"; 2 of 3 bought for 79 gold, gold 100 -> 21, carried 0 -> 2;"));
-
-    /* not on his page; sold out after the one copy */
-    setup(&f);w=window(&f);
-    CHECK(AW_BarterBuy(&w,"misc_skooma",1)==AW_BARTER_REFUSED && f.page==AW_BARTER_PAGE_TOPICS && f.gold==300);
-    CHECK(!strcmp(last(&f),"barter: buy: REFUSED: not sold here: Jobasha (reference 12345) offers no misc_skooma on its "
-                  "Barter page; the Barter page closed\n"));
-    setup(&f);w=window(&f);
-    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",2)==AW_BARTER_REFUSED && f.carried[0]==1 && f.gold==240);
-    CHECK(strstr(last(&f),"REFUSED: not sold here: Jobasha (reference 12345) offers no more bk_progressoftruth; 1 of 2 "
-                 "bought for 60 gold"));
-
-    /* no Barter row; the speaker's Service Refusal (its INFO entry), the page never open */
-    setup(&f);f.has_barter=0;w=window(&f);
-    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1)==AW_BARTER_REFUSED && f.nkeys==0);
-    CHECK(!strcmp(last(&f),"barter: buy: REFUSED: no barter: Jobasha (reference 12345) offers no Barter\n"));
-    setup(&f);f.refuse=1;w=window(&f);
-    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1)==AW_BARTER_REFUSED && f.page==AW_BARTER_PAGE_TOPICS && f.gold==300);
-    CHECK(strstr(last(&f),"REFUSED: service refusal: Jobasha (reference 12345) refused its Barter with its Service Refusal "
-                 "(INFO entry 42)"));
-
-    /* an offer under the page's price standing on the row: the haggle's refusal */
-    setup(&f);f.ware[0].offer=30;w=window(&f);
-    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1)==AW_BARTER_REFUSED && f.carried[0]==0 && f.gold==300);
-    CHECK(strstr(last(&f),"REFUSED: offer refused: 30 gold offered for bk_progressoftruth \"Progress of Truth\", the page "
-                 "asks 60 (the haggle's own refusal)"));
-
-    /* already on the Buy page (dbg autodialogue guided service:barter before it), or on the Sell page */
-    setup(&f);f.page=AW_BARTER_PAGE_BUY;w=window(&f);
-    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1)==AW_BARTER_DONE && f.served==0 && f.carried[0]==1);
-    setup(&f);f.page=AW_BARTER_PAGE_SELL;w=window(&f);
-    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1)==AW_BARTER_DONE && f.carried[0]==1 && f.page==AW_BARTER_PAGE_TOPICS);
-
-    /* the keys in the conversation's text: Tab first, then the list's keys */
-    setup(&f);f.text_keys=1;w=window(&f);
-    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1)==AW_BARTER_DONE && f.keys[0]==AW_BARTER_KEY_TAB);
-
+    CHECK(said(&f,"barter: buy: offer: 3 common_shirt_01 \"Common Shirt\" for 12 gold (the window asks 12), gold 100 -> 88, "
+               "carried 0 -> 3\n"));
+    CHECK(said(&f,"barter: buy: done: 3 common_shirt_01 (\"Common Shirt\") from Jobasha (reference 12345) for 12 gold (each "
+               "4), gold 100 -> 88, carried 0 -> 3, the merchant's gold 500 -> 512; the Barter page closed\n"));
+    CHECK(f.page==PAGE_TOPICS && pressed(&f,AW_BARTER_KEY_TAB)==1 && pressed(&f,AW_BARTER_KEY_OFFER)==1);
+    CHECK(pressed(&f,AW_BARTER_KEY_DOWN)>=1 && pressed(&f,AW_BARTER_KEY_DIGIT+3)==1 && !pressed(&f,AW_BARTER_KEY_ESCAPE));
+    /* one of one: no count box, Enter puts it in */
+    setup(&f,&w);
+    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1,-1)==AW_BARTER_DONE && f.carried[0]==1 && f.gold==75);
+    CHECK(said(&f,"barter: buy: done: 1 bk_progressoftruth (\"The Progress of Truth\") from Jobasha (reference 12345) for 25 "
+               "gold (each 25), gold 100 -> 75, carried 0 -> 1, the merchant's gold 500 -> 525; the Barter page closed\n"));
+    CHECK(!pressed(&f,AW_BARTER_KEY_DIGIT+1));
+    /* the refusals of a purchase, nothing moved, the window closed by its Cancel */
+    setup(&f,&w);f.gold=20;
+    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1,-1)==AW_BARTER_REFUSED && f.gold==20 && f.carried[0]==0);
+    CHECK(said(&f,"barter: buy: REFUSED: not enough gold: 1 bk_progressoftruth \"The Progress of Truth\" cost 25 gold, the "
+               "player has 20 (the window's own refusal); 0 of 1 bought"));
+    CHECK(f.page==PAGE_TOPICS && pressed(&f,AW_BARTER_KEY_ESCAPE)==1 && !f_in_offer(&f));
+    setup(&f,&w);
+    CHECK(AW_BarterBuy(&w,"silt strider",1,-1)==AW_BARTER_REFUSED && f.page==PAGE_TOPICS);
+    CHECK(said(&f,"barter: buy: REFUSED: not sold here: Jobasha (reference 12345) offers no silt strider in the Barter window; "
+               "the Barter page closed\n"));
+    setup(&f,&w);
+    CHECK(AW_BarterBuy(&w,"ingred_scrib_jerky_01",9,-1)==AW_BARTER_REFUSED && f.carried[1]==0 && f.page==PAGE_TOPICS);
+    CHECK(said(&f,"barter: buy: REFUSED: not sold here: 9 ingred_scrib_jerky_01 \"Scrib Jerky\" asked, Jobasha (reference "
+               "12345) offers 5; the Barter page closed\n"));
+    setup(&f,&w);f.has_barter=0;
+    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1,-1)==AW_BARTER_REFUSED);
+    CHECK(said(&f,"barter: buy: REFUSED: no barter: Jobasha (reference 12345) offers no Barter\n"));
+    setup(&f,&w);f.refuse=1;
+    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1,-1)==AW_BARTER_REFUSED && f.page==PAGE_TOPICS);
+    CHECK(said(&f,"barter: buy: REFUSED: service refusal: Jobasha (reference 12345) refused its Barter with its Service "
+               "Refusal (INFO entry 42)\n"));
+    /* a window on another tab is brought round to All first; a window already open stays the word's */
+    setup(&f,&w);f.page=PAGE_WINDOW;f.tab=3;
+    CHECK(AW_BarterBuy(&w,"Iron Dagger",1,-1)==AW_BARTER_DONE && f.carried[3]==1 && pressed(&f,AW_BARTER_KEY_TAB)==2);
     /* the window does not do what its keys ask: the word fails and says why; nothing is bought around it */
-    setup(&f);f.lazy_down=1;w=window(&f);
-    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1)==AW_BARTER_FAILED && f.carried[0]==0 && f.gold==300);
-    CHECK(strstr(last(&f),"barter: buy: FAILED: the Barter row: the Down arrow did not move the selection"));
-    setup(&f);f.cheat=1;w=window(&f);
-    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1)==AW_BARTER_FAILED);
-    CHECK(strstr(last(&f),"FAILED: Enter on bk_progressoftruth's row moved the gold 300 -> 239 and the count carried 0 -> 1 "
-                 "(one for 60 gold was asked for)"));
-    setup(&f);f.blocked="a Choice is open in the conversation";w=window(&f);
-    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1)==AW_BARTER_FAILED && f.nkeys==0);
-    CHECK(!strcmp(last(&f),"barter: buy: FAILED: a Choice is open in the conversation\n"));
-    setup(&f);f.page=AW_BARTER_PAGE_NONE;w=window(&f);
-    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1)==AW_BARTER_FAILED && strstr(last(&f),"no conversation open"));
-    setup(&f);f.page=AW_BARTER_PAGE_OTHER;w=window(&f);
-    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1)==AW_BARTER_FAILED && f.nkeys==0);
-
-    /* status and close */
-    setup(&f);w=window(&f);
+    setup(&f,&w);f.lazy_down=1;
+    CHECK(AW_BarterBuy(&w,"Common Shirt",1,-1)==AW_BARTER_FAILED && f.carried[4]==0);
+    CHECK(said(&f,"barter: buy: FAILED: the Barter row: the Down arrow did not move the selection"));
+    setup(&f,&w);f.page=PAGE_WINDOW;f.lazy_down=1;f.ware[0][4].count=2;
+    CHECK(AW_BarterBuy(&w,"Common Shirt",1,-1)==AW_BARTER_FAILED);
+    CHECK(said(&f,"barter: buy: FAILED: common_shirt_01's cell: the Down arrow did not move the selection"));
+    setup(&f,&w);f.lazy_count=1;
+    CHECK(AW_BarterBuy(&w,"ingred_scrib_jerky_01",2,-1)==AW_BARTER_FAILED && f.carried[1]==0);
+    CHECK(said(&f,"barter: buy: FAILED: ingred_scrib_jerky_01's cell: Enter put 1 of it into the offer, not 2\n"));
+    setup(&f,&w);f.cheat=1;
+    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1,-1)==AW_BARTER_FAILED);
+    CHECK(said(&f,"barter: buy: FAILED: Offer closed the Barter window and moved the gold 100 -> 74"));
+    setup(&f,&w);f.dead_offer=1;   /* an Offer that does nothing at all and says nothing the purses explain */
+    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1,-1)==AW_BARTER_FAILED && f.page==PAGE_WINDOW);
+    CHECK(said(&f,"barter: buy: FAILED: Offer traded nothing for 25 gold"));
+    /* BARTER-UI-ICONS-62 slice 3: the offer typed into the window (its digits), Max Sale; the haggle decides */
+    setup(&f,&w);f.haggle_refuses=1;   /* an offer under his price, refused by the haggle: nothing moves */
+    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1,20)==AW_BARTER_REFUSED && f.gold==100 && f.carried[0]==0 &&
+          f.page==PAGE_TOPICS);
+    CHECK(said(&f,"barter: buy: REFUSED: offer refused: 20 gold offered for 1 bk_progressoftruth \"The Progress of Truth\", "
+               "the window asks 25 (the haggle's own refusal, sNotifyMessage9); 0 of 1 bought for 0 gold, gold 100 -> 100, "
+               "carried 0 -> 0; the Barter page closed\n"));
+    CHECK(pressed(&f,AW_BARTER_KEY_DIGIT+2)==1 && pressed(&f,AW_BARTER_KEY_DIGIT+0)==1);
+    setup(&f,&w);   /* the same offer accepted: the done line names it */
+    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1,20)==AW_BARTER_DONE && f.gold==80 && f.carried[0]==1 && f.merchant==520);
+    CHECK(said(&f,"barter: buy: offer: 1 bk_progressoftruth \"The Progress of Truth\" for 20 gold (the window asks 25), gold "
+               "100 -> 80, carried 0 -> 1\n"));
+    CHECK(said(&f,"barter: buy: done: 1 bk_progressoftruth (\"The Progress of Truth\") from Jobasha (reference 12345) for 20 "
+               "gold (offered 20, the window asked 25), gold 100 -> 80, carried 0 -> 1, the merchant's gold 500 -> 520; the "
+               "Barter page closed\n"));
+    setup(&f,&w);f.lazy_offer=1;   /* the offer did not take the digits: the word fails, nothing offered */
+    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1,20)==AW_BARTER_FAILED && f.carried[0]==0 && !pressed(&f,AW_BARTER_KEY_OFFER));
+    CHECK(said(&f,"barter: buy: FAILED: the window's offer: typing 20 into the offer left it at 25\n"));
+    /* a sale to a merchant who holds less than the thing's price: Max Sale asks his gold, no worse for him, taken
+     * (rung 55: Maren Uvaren holding 750 against an offer of 765) */
+    setup(&f,&w);f.merchant=20;
+    CHECK(AW_BarterSell(&w,"silver_ring",1,-1,1)==AW_BARTER_DONE && f.ware[1][2].count==0 && f.gold==120 && f.merchant==0);
+    CHECK(said(&f,"barter: sell: done: 1 silver_ring (\"Silver Ring\") to Jobasha (reference 12345) for 20 gold (offered 20, "
+               "the window asked 30), gold 100 -> 120, carried 1 -> 0, the merchant's gold 20 -> 0; the Barter page closed\n"));
+    CHECK(pressed(&f,AW_BARTER_KEY_MAX)==1);
+    setup(&f,&w);f.merchant=20;   /* the same sale at his price: he cannot pay */
+    CHECK(AW_BarterSell(&w,"silver_ring",1,-1,0)==AW_BARTER_REFUSED && f.ware[1][2].count==1);
+    setup(&f,&w);f.haggle_refuses=1;   /* asking more than he offers, refused */
+    CHECK(AW_BarterSell(&w,"silver_ring",1,40,0)==AW_BARTER_REFUSED && f.ware[1][2].count==1 && f.gold==100);
+    CHECK(said(&f,"barter: sell: REFUSED: offer refused: 40 gold offered for 1 silver_ring \"Silver Ring\", the window offers "
+               "30 (the haggle's own refusal, sNotifyMessage9); 0 of 1 sold for 0 gold"));
+    setup(&f,&w);   /* asking more, taken by the haggle: the gold the player asked */
+    CHECK(AW_BarterSell(&w,"silver_ring",1,40,0)==AW_BARTER_DONE && f.gold==140 && f.merchant==460);
+    {   /* the words */
+        char *o1[]={"buy","x","2","offer","15"},*o2[]={"sell","x","max"},*o3[]={"sell","x","3","max"},*o4[]={"buy","x","max"};
+        char *o5[]={"sell","x","offer"},*o6[]={"buy","x","offer","12a"},*o7[]={"buy","x","offer","0"};
+        char *o8[]={"buy","x","2","offer","1","more"};
+        CHECK(AW_BarterArgs(5,o1,&a,why,sizeof why) && a.count==2 && a.offer==15 && !a.max);
+        CHECK(AW_BarterArgs(3,o2,&a,why,sizeof why) && a.what==AW_BARTER_SELL && a.count==1 && a.max && a.offer==-1);
+        CHECK(AW_BarterArgs(4,o3,&a,why,sizeof why) && a.count==3 && a.max);
+        CHECK(!AW_BarterArgs(3,o4,&a,why,sizeof why) && strstr(why,"buy: expected ITEM [COUNT] [offer N]"));
+        CHECK(!AW_BarterArgs(3,o5,&a,why,sizeof why) && strstr(why,"sell: expected ITEM [COUNT] [offer N | max]"));
+        CHECK(!AW_BarterArgs(4,o6,&a,why,sizeof why) && strstr(why,"the offer is 0 to 9999999 gold, not 12a"));
+        CHECK(AW_BarterArgs(4,o7,&a,why,sizeof why) && a.offer==0);
+        CHECK(!AW_BarterArgs(6,o8,&a,why,sizeof why));
+        CHECK(AW_BarterArgs(2,o1,&a,why,sizeof why) && a.offer==-1 && !a.max);
+    }
+    setup(&f,&w);f.page=PAGE_WINDOW;f.ware[0][5].in_offer=1;
+    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1,-1)==AW_BARTER_FAILED && f.ware[0][5].in_offer==1);
+    CHECK(said(&f,"barter: buy: FAILED: the window's offer already holds things"));
+    setup(&f,&w);f.blocked="a Choice is open";
+    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1,-1)==AW_BARTER_FAILED && said(&f,"barter: buy: FAILED: a Choice is open\n"));
+    setup(&f,&w);f.page=PAGE_NONE;
+    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1,-1)==AW_BARTER_FAILED && said(&f,"barter: buy: FAILED: no conversation open"));
+    /* a sale: the Barter row, the player's grid (End, Right), the thing's cell, the count, Offer */
+    setup(&f,&w);
+    CHECK(AW_BarterSell(&w,"iron dagger",2,-1,0)==AW_BARTER_DONE && f.ware[1][0].count==0 && f.gold==116 && f.merchant==484);
+    CHECK(said(&f,"barter: sell: offer: 2 iron dagger \"Iron Dagger\" for 16 gold (the window offers 16), gold 100 -> 116, "
+               "carried 2 -> 0, the merchant's gold 500 -> 484\n"));
+    CHECK(said(&f,"barter: sell: done: 2 iron dagger (\"Iron Dagger\") to Jobasha (reference 12345) for 16 gold (each 8), gold "
+               "100 -> 116, carried 2 -> 0, the merchant's gold 500 -> 484; the Barter page closed\n"));
+    CHECK(pressed(&f,AW_BARTER_KEY_END)==1 && pressed(&f,AW_BARTER_KEY_RIGHT)>=1);
+    /* back from the player's grid to the merchant's: Home and Left */
+    setup(&f,&w);f.page=PAGE_WINDOW;f.side=1;
+    CHECK(AW_BarterBuy(&w,"bk_progressoftruth",1,-1)==AW_BARTER_DONE && pressed(&f,AW_BARTER_KEY_LEFT)==1);
+    /* the sale's refusals */
+    setup(&f,&w);
+    CHECK(AW_BarterSell(&w,"glass armor",1,-1,0)==AW_BARTER_REFUSED && f.page==PAGE_TOPICS);
+    CHECK(said(&f,"barter: sell: REFUSED: not carried: the player carries no glass armor; the Barter page closed\n"));
+    setup(&f,&w);
+    CHECK(AW_BarterSell(&w,"common_shoes_01",2,-1,0)==AW_BARTER_REFUSED);
+    CHECK(said(&f,"barter: sell: REFUSED: not carried: 2 common_shoes_01 \"Common Shoes\" asked, the player carries 1; the "
+               "Barter page closed\n"));
+    /* BARTER-SELL-PAGE-HIDES-WORN-KIND-75: a worn thing is no refusal any more: its cell is sold as any other (the window
+     * takes it off as it is offered, aw_dialwin.c bw_put), and the status names a worn cell */
+    setup(&f,&w);f.ware[1][2].worn=1;
+    CHECK(AW_BarterSell(&w,"Silver Ring",1,-1,0)==AW_BARTER_DONE && said(&f,"barter: sell: done: 1 silver_ring"));
+    setup(&f,&w);f.page=PAGE_WINDOW;f.side=1;f.ware[1][2].worn=1;f.ware[1][0].worn=-1;
     AW_BarterStatus(&w);
-    CHECK(!strcmp(last(&f),"barter: closed: the conversation with Jobasha (reference 12345) shows its topics; it offers "
-                  "Barter\n"));
-    setup(&f);f.page=AW_BARTER_PAGE_BUY;w=window(&f);
+    CHECK(said(&f,"\"Silver Ring\" (1), ") && said(&f," gold, worn\n") && said(&f," gold, taken off"));
+    setup(&f,&w);f.out[2]=AW_BARTER_OUT_SUMMONED;
+    CHECK(AW_BarterSell(&w,"silver_ring",1,-1,0)==AW_BARTER_REFUSED && said(&f,"barter: sell: REFUSED: summoned: silver_ring"));
+    setup(&f,&w);f.out[2]=AW_BARTER_OUT_NOT_BOUGHT;
+    CHECK(AW_BarterSell(&w,"silver_ring",1,-1,0)==AW_BARTER_REFUSED &&
+          said(&f,"barter: sell: REFUSED: not bought here: Jobasha (reference 12345) does not buy silver_ring"));
+    setup(&f,&w);f.merchant=20;
+    CHECK(AW_BarterSell(&w,"silver_ring",1,-1,0)==AW_BARTER_REFUSED && f.ware[1][2].count==1 && f.page==PAGE_TOPICS);
+    CHECK(said(&f,"barter: sell: REFUSED: merchant cannot pay: 1 silver_ring \"Silver Ring\" sell for 30 gold, Jobasha "
+               "(reference 12345) has 20 (the window's own refusal, sBarterDialog2); 0 of 1 sold"));
+    setup(&f,&w);f.stolen[2]=1;
+    CHECK(AW_BarterSell(&w,"silver_ring",1,-1,0)==AW_BARTER_REFUSED && f.page==PAGE_NONE && f.gold==100);
+    CHECK(said(&f,"barter: sell: REFUSED: stolen goods: silver_ring \"Silver Ring\" offered to Jobasha (reference 12345), "
+               "from whom or whose faction it was stolen: 1 taken back"));
+    /* close and status */
+    setup(&f,&w);
+    CHECK(AW_BarterClose(&w)==AW_BARTER_FAILED && said(&f,"barter: close: FAILED: the conversation shows no Barter window"));
+    setup(&f,&w);f.page=PAGE_WINDOW;f.ware[0][1].in_offer=2;
     AW_BarterStatus(&w);
-    CHECK(f.nsaid==4 && !strcmp(f.said[0],"barter: open: Buy: Jobasha (reference 12345), 3 wares, gold 300, the merchant's "
-                                "gold 1000, no row selected\n"));
-    CHECK(!strcmp(f.said[1],"barter: ware 1: bk_progressoftruth \"Progress of Truth\" (1), 60 gold\n"));
-    CHECK(AW_BarterClose(&w)==AW_BARTER_DONE && f.page==AW_BARTER_PAGE_TOPICS);
-    CHECK(!strcmp(last(&f),"barter: close: done: the conversation's topics again\n"));
-    CHECK(AW_BarterClose(&w)==AW_BARTER_FAILED && strstr(last(&f),"shows no Barter page"));
-
-    /* DBG-BARTER-SELL-BY-SCRIPT-75: a sale from the topics: the Barter row, the Buy page's Sell row, the thing's row,
-     * Enter at the price the page offers, then Back */
-    setup(&f);things(&f);w=window(&f);
-    r=AW_BarterSell(&w,"bk_guide_to_balmora",1);
-    CHECK(r==AW_BARTER_DONE);
-    CHECK(f.gold==325 && f.mine[0].count==1 && f.merchant==975 && f.served==1 && f.page==AW_BARTER_PAGE_TOPICS);
-    CHECK(pressed_only_keys(&f));
-    CHECK(f.nsaid==2 && !strcmp(f.said[0],"barter: sell: 1 of 1: bk_guide_to_balmora \"Guide to Balmora\" for 25 gold (the "
-                                "page offers 25), gold 300 -> 325, carried 2 -> 1, the merchant's gold 1000 -> 975\n"));
-    CHECK(!strcmp(last(&f),"barter: sell: done: 1 bk_guide_to_balmora (\"Guide to Balmora\") to Jobasha (reference 12345) "
-                  "for 25 gold (each 25), gold 300 -> 325, carried 2 -> 1, the merchant's gold 1000 -> 975; the Barter page "
-                  "closed\n"));
-    /* COUNT: both, each at the price offered then (the disposition moves it); by the thing's name */
-    setup(&f);things(&f);w=window(&f);
-    CHECK(AW_BarterSell(&w,"guide to balmora",2)==AW_BARTER_DONE && f.mine[0].count==0 && f.gold==351 && f.merchant==949);
-    CHECK(!strcmp(last(&f),"barter: sell: done: 2 bk_guide_to_balmora (\"Guide to Balmora\") to Jobasha (reference 12345) "
-                  "for 51 gold (the first 25, the last 26), gold 300 -> 351, carried 2 -> 0, the merchant's gold 1000 -> "
-                  "949; the Barter page closed\n"));
-    /* from the Buy page (its Sell row) or the Sell page itself: no Barter row asked again */
-    setup(&f);things(&f);f.page=AW_BARTER_PAGE_BUY;w=window(&f);
-    CHECK(AW_BarterSell(&w,"bk_guide_to_balmora",1)==AW_BARTER_DONE && f.served==0 && f.mine[0].count==1);
-    setup(&f);things(&f);f.page=AW_BARTER_PAGE_SELL;w=window(&f);
-    CHECK(AW_BarterSell(&w,"bk_guide_to_balmora",1)==AW_BARTER_DONE && f.served==0 && f.page==AW_BARTER_PAGE_TOPICS);
-
-    /* more than carried: refused before any sale, nothing moved, the page closed */
-    setup(&f);things(&f);w=window(&f);
-    CHECK(AW_BarterSell(&w,"bk_guide_to_balmora",3)==AW_BARTER_REFUSED && f.mine[0].count==2 && f.gold==300 &&
-          f.merchant==1000 && f.page==AW_BARTER_PAGE_TOPICS);
-    CHECK(!strcmp(last(&f),"barter: sell: REFUSED: not carried: 3 bk_guide_to_balmora \"Guide to Balmora\" asked, the "
-                  "player carries 2; the Barter page closed\n"));
-    /* the page lists no such thing: why, by kind, the page closed */
-    setup(&f);things(&f);w=window(&f);
-    CHECK(AW_BarterSell(&w,"misc_skooma",1)==AW_BARTER_REFUSED && f.page==AW_BARTER_PAGE_TOPICS);
-    CHECK(!strcmp(last(&f),"barter: sell: REFUSED: not carried: the player carries no misc_skooma; the Barter page "
-                  "closed\n"));
-    setup(&f);things(&f);w=window(&f);
-    CHECK(AW_BarterSell(&w,"iron dagger",1)==AW_BARTER_REFUSED && f.mine[1].count==2 && f.gold==300);
-    CHECK(!strcmp(last(&f),"barter: sell: REFUSED: equipped: iron dagger \"Iron Dagger\" is worn (2 carried), and the Sell "
-                  "page offers no thing of which a copy is worn: take it off first; the Barter page closed\n"));
-    setup(&f);things(&f);w=window(&f);
-    CHECK(AW_BarterSell(&w,"Diamond",1)==AW_BARTER_REFUSED && f.mine[2].count==1);
-    CHECK(!strcmp(last(&f),"barter: sell: REFUSED: not bought here: Jobasha (reference 12345) does not buy "
-                  "ingred_diamond_01 \"Diamond\": its Barter flags leave that kind out (the original's sBarterDialog4); the "
-                  "Barter page closed\n"));
-    setup(&f);things(&f);w=window(&f);
-    CHECK(AW_BarterSell(&w,"bound_dagger",1)==AW_BARTER_REFUSED && f.mine[3].count==1);
-    CHECK(!strcmp(last(&f),"barter: sell: REFUSED: summoned: bound_dagger \"Bound Dagger\" is a summoned thing, never sold "
-                  "(the original's sBarterDialog9); the Barter page closed\n"));
-    setup(&f);things(&f);f.out[0]=AW_BARTER_OUT_OTHER;w=window(&f);
-    CHECK(AW_BarterSell(&w,"bk_guide_to_balmora",1)==AW_BARTER_REFUSED &&
-          !strcmp(last(&f),"barter: sell: REFUSED: not offered: the Sell page shows no bk_guide_to_balmora (2 carried); the "
-                  "Barter page closed\n"));
-
-    /* the merchant's gold short: the page's own refusal, nothing moved; short after one: the one kept */
-    setup(&f);things(&f);f.merchant=10;w=window(&f);
-    CHECK(AW_BarterSell(&w,"bk_guide_to_balmora",1)==AW_BARTER_REFUSED && f.mine[0].count==2 && f.gold==300 &&
-          f.merchant==10 && f.page==AW_BARTER_PAGE_TOPICS);
-    CHECK(!strcmp(last(&f),"barter: sell: REFUSED: merchant cannot pay: bk_guide_to_balmora \"Guide to Balmora\" sells for "
-                  "25 gold, Jobasha (reference 12345) has 10 (the page's own refusal, sBarterDialog2); 0 of 1 sold for 0 "
-                  "gold, gold 300 -> 300, carried 2 -> 2, the merchant's gold 10 -> 10; the Barter page closed\n"));
-    setup(&f);things(&f);f.merchant=30;w=window(&f);
-    CHECK(AW_BarterSell(&w,"bk_guide_to_balmora",2)==AW_BARTER_REFUSED && f.mine[0].count==1 && f.gold==325 &&
-          f.merchant==5);
-    CHECK(strstr(last(&f),"REFUSED: merchant cannot pay: bk_guide_to_balmora \"Guide to Balmora\" sells for 26 gold, "
-                 "Jobasha (reference 12345) has 5") &&
-          strstr(last(&f),"; 1 of 2 sold for 25 gold, gold 300 -> 325, carried 2 -> 1, the merchant's gold 30 -> 5;"));
-    /* an offer above the page's price standing on the row: the haggle's refusal */
-    setup(&f);things(&f);f.mine[0].offer=40;w=window(&f);
-    CHECK(AW_BarterSell(&w,"bk_guide_to_balmora",1)==AW_BARTER_REFUSED && f.mine[0].count==2 && f.gold==300);
-    CHECK(strstr(last(&f),"REFUSED: offer refused: 40 gold asked for bk_guide_to_balmora \"Guide to Balmora\", the page "
-                 "offers 25 (the haggle's own refusal); 0 of 1 sold"));
-    /* stolen from the merchant: taken back, the conversation ended (nothing left to close) */
-    setup(&f);things(&f);f.stolen[0]=2;w=window(&f);
-    CHECK(AW_BarterSell(&w,"bk_guide_to_balmora",1)==AW_BARTER_REFUSED && f.mine[0].count==0 && f.gold==300 &&
-          f.merchant==1000 && f.page==AW_BARTER_PAGE_NONE);
-    CHECK(!strcmp(last(&f),"barter: sell: REFUSED: stolen goods: bk_guide_to_balmora \"Guide to Balmora\" offered to "
-                  "Jobasha (reference 12345), from whom or whose faction it was stolen: 2 taken back (the original's "
-                  "sNotifyMessage49 and the theft), the conversation ended; 0 of 1 sold for 0 gold, gold 300 -> 300, "
-                  "carried 2 -> 0\n"));
-
-    /* no Barter row; the Service Refusal */
-    setup(&f);things(&f);f.has_barter=0;w=window(&f);
-    CHECK(AW_BarterSell(&w,"bk_guide_to_balmora",1)==AW_BARTER_REFUSED && f.nkeys==0);
-    CHECK(!strcmp(last(&f),"barter: sell: REFUSED: no barter: Jobasha (reference 12345) offers no Barter\n"));
-    setup(&f);things(&f);f.refuse=1;w=window(&f);
-    CHECK(AW_BarterSell(&w,"bk_guide_to_balmora",1)==AW_BARTER_REFUSED && f.mine[0].count==2);
-    CHECK(strstr(last(&f),"barter: sell: REFUSED: service refusal: Jobasha (reference 12345) refused its Barter"));
-
-    /* the window does not do what its keys ask, or a sale pays another sum: the word fails */
-    setup(&f);things(&f);f.cheat=1;w=window(&f);
-    CHECK(AW_BarterSell(&w,"bk_guide_to_balmora",1)==AW_BARTER_FAILED);
-    CHECK(!strcmp(last(&f),"barter: sell: FAILED: Enter on bk_guide_to_balmora's row moved the gold 300 -> 326, the count "
-                  "carried 2 -> 1 and the merchant's gold 1000 -> 975 (one for 25 gold was offered)\n"));
-    setup(&f);things(&f);f.full=1;w=window(&f);
-    CHECK(AW_BarterSell(&w,"bk_guide_to_balmora",1)==AW_BARTER_FAILED && f.mine[0].count==2);
-    CHECK(!strcmp(last(&f),"barter: sell: FAILED: Enter on bk_guide_to_balmora's row sold nothing for 25 gold (the merchant "
-                  "has 1000 gold, the page offers 25): the conversation's own line says why\n"));
-    setup(&f);things(&f);f.lazy_down=1;w=window(&f);
-    CHECK(AW_BarterSell(&w,"bk_guide_to_balmora",1)==AW_BARTER_FAILED && f.mine[0].count==2);
-    CHECK(strstr(last(&f),"barter: sell: FAILED: the Barter row: the Down arrow did not move the selection"));
-    setup(&f);things(&f);f.blocked="a Choice is open in the conversation";w=window(&f);
-    CHECK(AW_BarterSell(&w,"bk_guide_to_balmora",1)==AW_BARTER_FAILED && f.nkeys==0);
-    setup(&f);things(&f);f.page=AW_BARTER_PAGE_NONE;w=window(&f);
-    CHECK(AW_BarterSell(&w,"bk_guide_to_balmora",1)==AW_BARTER_FAILED && strstr(last(&f),"barter: sell: FAILED: no "
-                                                                               "conversation open"));
-    /* the status of the Sell page: only what it lists */
-    setup(&f);things(&f);f.page=AW_BARTER_PAGE_SELL;w=window(&f);
-    AW_BarterStatus(&w);
-    CHECK(f.nsaid==2 && !strcmp(f.said[0],"barter: open: Sell: Jobasha (reference 12345), 1 ware, gold 300, the merchant's "
-                                "gold 1000, no row selected\n"));
-    CHECK(!strcmp(f.said[1],"barter: ware 1: bk_guide_to_balmora \"Guide to Balmora\" (2), 25 gold\n"));
-
-    if(failures)return 1;
-    printf("barter rules: ok\n");
+    CHECK(said(&f,"barter: open: Buy: Jobasha (reference 12345), 6 wares, gold 100, the merchant's gold 500, the offer -10 (2 "
+               "in it), disposition 40, the All tab\n"));
+    CHECK(said(&f,"barter: ware 1: ingred_scrib_jerky_01 \"Scrib Jerky\" (5), 5 gold, 2 in the offer, \n") ||
+          said(&f,"barter: ware 1: ingred_scrib_jerky_01 \"Scrib Jerky\" (5), 5 gold, 2 in the offer\n"));
+    CHECK(said(&f,"barter: ware 0: bk_progressoftruth \"The Progress of Truth\" (1), 25 gold, selected\n"));
+    {   /* the status names the window's tab, and lists that tab's wares only (a macro reads a Tab press off it) */
+        fake_t g;aw_barter_window_t v;
+        setup(&g,&v);g.page=PAGE_WINDOW;g.tab=2;
+        AW_BarterStatus(&v);
+        CHECK(said(&g,"barter: open: Buy: Jobasha (reference 12345), 1 ware, gold 100, the merchant's gold 500, the offer 0 (0 "
+                   "in it), disposition 40, the Apparel tab\n"));
+        CHECK(said(&g,"barter: ware 0: common_shirt_01 \"Common Shirt\" (2), 4 gold, selected\n"));
+        v.tab=NULL;g.nsaid=0;AW_BarterStatus(&v);   /* a window that gives no tab: none named */
+        CHECK(said(&g,"the offer 0 (0 in it), disposition 40\n"));
+    }
+    CHECK(AW_BarterClose(&w)==AW_BARTER_DONE && f.page==PAGE_TOPICS && !f_in_offer(&f));
+    CHECK(said(&f,"barter: close: done: the conversation's topics again\n"));
+    setup(&f,&w);AW_BarterStatus(&w);
+    CHECK(said(&f,"barter: closed: the conversation with Jobasha (reference 12345) shows its topics; it offers Barter; "
+               "disposition 40\n"));
+    w.disposition=NULL;AW_BarterStatus(&w);   /* a window that gives none */
+    CHECK(said(&f,"it offers Barter; disposition -1\n"));
+    if(failures){printf("aga_barter_test: %d failure(s)\n",failures);return 1;}
+    printf("aga_barter_test: ok\n");
     return 0;
 }

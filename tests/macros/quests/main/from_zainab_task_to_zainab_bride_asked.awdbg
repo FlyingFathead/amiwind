@@ -1,0 +1,92 @@
+#% macro 1
+#% what: From the named save zainab_task: a run to Nerano Ancestral Tomb, its doors and undead fought through, the vampire Calvario killed, Kaushad told for the bride he names, his wise woman's counsel
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file zainab_task from quests/main/from_ahemmusa_nerevarine_to_zainab_task
+#% place: map rif6a788e7a2 interior base cell "Zainab Camp, Ashkhan's Yurt" local -2.0 144.2 -62.5 ref 146608 object kaushad
+#% place: map rif6a788e7a2 interior base cell "Zainab Camp, Ashkhan's Yurt" local -0.7 113.1 -38.9 ref 131564 object in_ashl_door_02
+#% place: map vf1758 exterior base cell "9,12" region "Grazelands Region" local -907.3 -386.7 261.4 global 74194.6 100853.1 1045.5 ref 107274 object flora_wickwheat_01
+#% place: map vf1622 exterior base cell "8,14" region "Grazelands Region" local 755.5 -323.9 218.2 global 72653.9 117488.4 872.8 ref 466149 object ex_velothi_loaddoor_01
+#% place: map ri8f655b76e0 interior base cell "Nerano Ancestral Tomb" local -632.0 525.0 -208.0 ref 349283 object in_velothismall_ndoor_01
+#% place: map ri8f655b76e0 interior base cell "Nerano Ancestral Tomb" local -632.0 393.0 -208.0 ref 349360 object in_velothismall_ndoor_01
+#% place: map ri8f655b76e0 interior base cell "Nerano Ancestral Tomb" local -551.0 280.0 -208.0 ref 349284 object in_velothismall_ndoor_01
+#% place: map ri8f655b76e0 interior base cell "Nerano Ancestral Tomb" local -304.0 299.1 -170.4 ref 408181 object calvario
+#% place: map ri8f655b76e0 interior base cell "Nerano Ancestral Tomb" local -681.0 760.0 -144.0 ref 172765 object in_velothismall_ndoor_01
+#% place: map vf1738 exterior base cell "9,10" region "Grazelands Region" local -314.4 -639.4 220.2 global 76566.4 83458.5 880.9 ref 124156 object ex_ashl_door_02
+#% place: map vf1738 exterior base cell "9,10" region "Grazelands Region" local 195.3 -294.5 229.2 global 78605.3 84838.2 916.6 ref 124204 object ex_ashl_door_01
+#% place: map rid89c31069c interior base cell "Zainab Camp, Wise Woman's Yurt" local 33.8 151.8 -85.9 ref 192882 object "sonummu zabamat"
+#% expect: map rid89c31069c; journal B3_ZainabBride = 25; item exquisite_shoes_01 = 1; bounty = 0; health > 0
+#% budget: 7200
+#% last-pass: unrecorded
+#% saves: zainab_bride_asked
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 54 (Morrowind.esm, the Zainab Nerevarine, B3_ZainabBride; the coordinator's
+# decisions of 2026-12-20: Calvario by the automatic fight, the ladder's own potions, a fight that fails by name). Kaushad's
+# task is the vampire Calvario in Nerano Ancestral Tomb, north of the camp in the Grazelands (his own words, topic
+# "Nerano Ancestral Tomb": west to the mountains, north along them, a hill in the middle of the Grazelands). The stages:
+# start (seg_from_zainab_task: the save's task, clothes and Teeth read, the purse and the Restore Health potions read
+# from the console, the axe readied, the automatic healing set); tomb (six legs, every one on foot or by the run key,
+# never a teleport: out of the Ashkhan's yurt, 131564; a run north over the map borders to the wickwheat 107274, cell
+# 9,12, and on to the tomb's door, 466149, cell 8,14, its straight ways over no water; the door used; then two of the
+# tomb's three hinged doors on its path grid's route down, in_velothismall_ndoor_01, closed as the master places them,
+# seg_fought_crossing: walked to, opened with the use key, walked through with the forward key, every walk fighting back,
+# the undead behind each door coming once it opens: the greater bonewalker 472794 in the room between the two, the
+# skeleton warrior 472796 and the skeleton champion 472795 beyond the second); calvario (a fight stage: the third hinged
+# door 349284, which opens on the corridor to his platform, crossed the same way, then seg_calvario: the ancestor ghost
+# 472797 and Calvario himself fought, Calvario walked to over the grid while he lives and read dead); back (five legs:
+# the open doors walked back through over the grid to the tomb's door out, 172765, fighting back, the run back south
+# by the wickwheat to the Ashkhan's yurt's door, used, and the walk to Kaushad); bride (seg_kaushad_bride: his
+# Nerevarine with Calvario dead, its Continue: B3_ZainabBride 22 and its lower entry 20, Falura Llervu enabled in Tel
+# Aruhn); wisewoman (three legs across the camp to Sonummu Zabamat); telaruhn (seg_sonummu_telaruhn: her counsel at
+# 22, the slave market in Tel Aruhn: 25); then seg_zainab_cure (the coordinator, 2026-12-20): the player's diseases
+# read by the console, and only with one (Calvario's Berne blood, Porphyric Hemophilia, passes on his blows at 2.5 in
+# 100 a blow, and turns into vampirism after three days), curebuy (a Potion of Cure Common Disease bought on Sonummu
+# Zabamat's page) and cure (drunk with the inventory window's own keys, the disease read gone); without one the verdict
+# names both as not needed; bridekept (seg_kept_zainab_bride_asked: the journals and tokens over the
+# named save zainab_bride_asked, which rung 55's session loads by its name). The leaves read from the door model
+# (in_velothismall_ndoor_01: 128 long from the hinge, 8.7 thick, the model's -Y; placed by the master's yaw, so a yaw of
+# 90 runs it west and 180 north) and the player's box (7.32 by 7.12 map units each side): 349283's hinge at map -632
+# 525 and 349360's at -632 393, each leaf west across a north-south passage, each swinging north into the side the
+# route comes from, so the point before each is on the doorway's middle line (x -648) 48 north of the hinge
+# (573 = path point 5, and 441), the point past it the next grid point (4 at 510, 2 at 366); 349284's hinge at -551
+# 280, its leaf north across the corridor to Calvario, swinging east, away from the route, so the point before it is
+# 19 west of the hinge on the corridor's middle line (-570 296) and the point past it grid point 10 (-488 295). Open,
+# each leaf lies along the doorway's side, clear of the grid line by at least 6 units, so the way back walks through
+# them. NOT CHECKED in play: the run of about 17000 units each way over the Grazelands, the three crossings (the
+# player's box through the doorways, the undead met in them), the fight against Calvario at the level the ladder
+# arrives with (the automatic fight; the coordinator sends the player's level and health read from rung 52's save),
+# whether his blows pass the Berne blood in play (the engine's disease_contact rolls it on every blow that lands;
+# untouched by a fight of about twenty blows is the likelier outcome, so a run without it proves nothing either way),
+# the cure's purchase and drink, and the walk back through the open doors. The smugglers' bodies
+# by the route (Danders 410168, 5 gold; Ursine 410169, 10 gold) are passed and not searched: the ledger needs no more.
+# tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_zainab_task
+call quests/main/seg_walked_door_leg tomb 1 6 131564 vf1738 "the Ashkhan's yurt's door out to the camp, reference 131564" r54-tomb-leg1
+call quests/main/seg_logged_run_leg tomb 2 6 107274 "north over the map borders to the wickwheat in the Grazelands, reference 107274, cell 9,12" r54-tomb-leg2
+call quests/main/seg_logged_run_leg tomb 3 6 466149 "on north over the map borders to Nerano Ancestral Tomb's door, reference 466149, cell 8,14, not used" r54-tomb-leg3
+call quests/main/seg_walked_door_leg tomb 4 6 466149 ri8f655b76e0 "Nerano Ancestral Tomb's door used, reference 466149" r54-tomb-leg4
+call quests/main/seg_fought_crossing tomb 5 6 349283 r54-tomb-leg5 -648 573 -648 510
+call quests/main/seg_fought_crossing tomb 6 6 349360 r54-tomb-leg6 -648 441 -650 366
+call quests/main/seg_fought_crossing calvario 1 1 349284 r54-calvario-door -570 296 -488 295
+call quests/main/seg_calvario
+call quests/main/seg_walked_door_leg back 1 5 172765 vf1622 "back west through the open doors and up the stairs to the tomb's door out, reference 172765" r54-back-leg1
+call quests/main/seg_logged_run_leg back 2 5 107274 "south over the map borders back to the wickwheat in the Grazelands, reference 107274, cell 9,12" r54-back-leg2
+call quests/main/seg_logged_run_leg back 3 5 124156 "on south to the Zainab camp and the Ashkhan's yurt's door, reference 124156, cell 9,10, not used" r54-back-leg3
+call quests/main/seg_walked_door_leg back 4 5 124156 rif6a788e7a2 "the Ashkhan's yurt's door used, reference 124156" r54-back-leg4
+call quests/main/seg_fought_walk_leg back 5 5 146608 "Ashkhan Kaushad in his yurt, reference 146608" r54-back-leg5
+call quests/main/seg_kaushad_bride
+call quests/main/seg_walked_door_leg wisewoman 1 3 131564 vf1738 "the Ashkhan's yurt's door out to the camp, reference 131564" r54-wisewoman-leg1
+call quests/main/seg_walked_door_leg wisewoman 2 3 124204 rid89c31069c "across the camp to the Wise Woman's yurt, its door used, reference 124204" r54-wisewoman-leg2
+call quests/main/seg_fought_walk_leg wisewoman 3 3 192882 "Sonummu Zabamat in the Wise Woman's yurt, reference 192882" r54-wisewoman-leg3
+call quests/main/seg_sonummu_telaruhn
+call quests/main/seg_zainab_cure
+call quests/main/seg_kept_zainab_bride_asked
+call quests/main/seg_end

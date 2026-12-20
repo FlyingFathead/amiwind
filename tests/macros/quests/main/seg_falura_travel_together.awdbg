@@ -1,0 +1,44 @@
+#% macro 1
+#% what: Falura Llervu asked by her topic travel together beside her opened pod, the first answer chosen: she follows the player to the Ashkhan's yurt of the Zainab camp
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vf2251 exterior base cell "15,5" region "Azura's Coast Region" local -688.2 742.1 207.0 global 124223.2 48024.4 827.9 ref 192881 object "falura llervu"
+#% expect: map vf2251; journal B3_ZainabBride = 45; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage falura of quests/main/from_falura_presents_to_zainab_nerevarine (rung 56).
+# What the master says (Morrowind.esm): DIAL "travel together" (named by her answer to "some presents" in rung 55),
+# speaker falura llervu, B3_ZainabBride 45 to 46 and her local followNow 0: INFO 13254119051640113484 ("Are you ready
+# now for me to accompany you to Zainab camp?", Choice "Yes, please accompany me to Zainab camp." 5, "No, you should
+# wait here for now." 6). Its first row (choice:N is the row, from 1): INFO 1985028150171727364, AiFollowCell Player
+# "Zainab Camp, Ashkhan's Yurt" 0 -33 366 -252 0 and Goodbye (the window closes by itself); no journal index (it stays
+# 45 until her script's arrival in the yurt). Her follow is read after the window closes (GetCurrentAIPackage 3 is a
+# follow; her FaluraScript then sets followNow 1).
+echo ladder falura: Falura Llervu asked to travel together to the Zainab camp, the first answer chosen: she follows
+dbg logtofile r56-falura
+waitfor alive "falura llervu" timeout 30
+assert map vf2251
+assert journal B3_ZainabBride = 45
+dbg interact ref 192881 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:travel_together
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot travel-together
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert journal B3_ZainabBride = 45
+"falura llervu"->getcurrentaipackage
+waitfor line "getcurrentaipackage -> 3" timeout 5
+dbg screenshot falura-follows
+assert health > 0

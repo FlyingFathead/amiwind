@@ -1,0 +1,55 @@
+#% macro 1
+#% what: Tel Aruhn's boat to Vos with Falura Llervu along: the shipmaster Daynas Darys' Travel row, the gold read before and after, the fare, the hours, the arrival and she read there
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vf2251 exterior base cell "15,4" region "Azura's Coast Region" local -948.6 -1067.2 19.3 global 123181.6 40787.1 77.3 ref 404164 object "daynas darys"
+#% place: map vf2052 exterior base cell "12,13" region "Azura's Coast Region" local -434.2 861.6 63.5 global 100663.2 114038.5 254.1 object "the voyage's arrival at Vos"
+#% expect: map vf2052; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% args: LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's way from Tel Aruhn to Vos with Falura Llervu as the player takes it
+# (Morrowind.esm): the boat, never a teleport. Stage boatvos of quests/main/from_falura_presents_to_zainab_nerevarine
+# (rung 56), with its console log (LOG: r56-boatvos), a service step: the gold read, the shipmaster Daynas Darys' Travel
+# row (reference 404164, class Shipmaster, on Tel Aruhn's dock at 123181.6 40787.1 77.3 of cell 15,4) clicked in the
+# conversation, the menu's own row to Vos ridden by its keys (dbg travel ride vos: his travel record's first
+# destination, DODT 100663.2 114038.5 254.1, Vos, cell 12,13, on the open world's map vf2052: 19 gold from his dock
+# before the barter, the 3D way of about 76,600 units over fTravelMult 4000, and 4 hours, the flat way over
+# fTravelTimeMult 16000), the fare taken, the arrival; then the gold read again, lower by the fare, and she read where
+# the boat set them down. The menu's open counts the followers who come along (engine/aga/src/aw_scene.c travel_use:
+# "Travel: N follower(s) along; fare of row 1: N gold.") and the first rides free (aw_travel_rules.c AW_TravelFare: the
+# price again for each follower after the first), so the fare is the row's own; the ride's load takes her along as a
+# door does (aw_scene.c load_scene, aw_mwhost.c followers).
+echo ladder boatvos: Daynas Darys' boat from Tel Aruhn to Vos by his Travel service with Falura Llervu along, the gold read before and after the voyage
+dbg logtofile $1
+waitfor alive "daynas darys" timeout 30
+assert map vf2251
+player->getitemcount gold_001
+dbg interact ref 404164 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+assert screen dialogue
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: row 1: " timeout 5
+dbg screenshot travel-menu
+dbg travel ride vos
+waitfor line "travel: ride: done: " timeout 10
+waitfor loaded timeout 300
+waitfor map vf2052 timeout 300
+player->getitemcount gold_001
+sleep 4
+call quests/main/seg_falura_read
+dbg screenshot arrived
+dbg time
+assert health > 0

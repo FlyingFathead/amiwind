@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """A trade closed on the Barter page sounds as the original's: "Item Gold Up" once the offer is accepted and the gold has
 moved, a purchase and a sale alike (DIALOGUE-SERVICE-SOUNDS-SILENT-73; OpenMW 0.53 apps/openmw/mwgui/tradewindow.cpp
-onOfferButtonClicked 479, after the transfer at 467-475). The page's trade (engine/aga/src/aw_dialwin.c trade) asks it
+onOfferButtonClicked 479, after the transfer at 467-475). The Barter window's Offer (engine/aga/src/aw_dialwin.c bw_offer,
+BARTER-UI-ICONS-62; before it the page's trade) asks it
 through the inventory window's sound player (aw_worldui_sound: the record's own sound, aw_mwhost.c ui_sound) right after
 the trade has moved the item and the gold; a refused offer, a purse too short and the stolen goods taken back stay
 silent, as OpenMW's. The sound table (config/sound-parity.json, docs/SOUND_PARITY.md) gives the trade a route of its own
@@ -27,11 +28,12 @@ CALL = 'if(aw_worldui_sound)(void)aw_worldui_sound("Item Gold Up");'
 
 class TradeSoundTests(unittest.TestCase):
     def test_the_trade_asks_the_sound_once_the_gold_has_moved(self):
-        trade = body((SRC / 'aw_dialwin.c').read_text(encoding='utf-8'), 'static void trade(int k){')
-        i = trade.index('if(AW_MwscriptTrade(speaker_record,speaker_reference,&wares[k],buying,price)){')
-        accepted = trade[i:].split('\n')
-        # its comment, then the call, first of the accepted trade's steps
-        self.assertEqual(accepted[4].strip(), CALL)
+        # BARTER-UI-ICONS-62: the Barter window's Offer (bw_offer): the things moved, then the gold, then the sound
+        trade = body((SRC / 'aw_dialwin.c').read_text(encoding='utf-8'), 'static void bw_offer(void){')
+        i = trade.index('AW_MwscriptMerchantPaid(speaker_record,speaker_reference,-balance)')
+        self.assertLess(trade.index('AW_MwscriptTrade('), i)
+        self.assertLess(i, trade.index(CALL))
+        self.assertLess(trade.index(CALL), trade.index('barter_disposition(1);'))
         self.assertEqual(trade.count(CALL), 1)
         self.assertNotIn('Item Gold Up', trade[:i])   # a refusal before the trade is silent
 

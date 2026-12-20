@@ -78,7 +78,10 @@ thing put on with the inventory window's own keys, DBG-WINDOW-KEYS-75: dbg inven
 the window with its key and press its use key, the window's own action doing the rest) is outside the ladder too, and
 played: its evidence is the word's done line for each use the stage names, the count carried down by the count used
 or the thing worn; a pass names it ("items used played: ..."). dbg consume and aw_inventory use (the consume
-shortcut) and aw_inventory equip stay interventions. An hours stage (time
+shortcut) and aw_inventory equip stay interventions. A buy or use stage may be one the macro plays only on a need it
+reads first (spec 'when': a disease read after a fight, its cure bought and drunk only then): a run that never reads
+the need passes the stage over and a pass names it ("not needed: ..."); a need read and the stage not played fails
+there. An hours stage (time
 passed by the rest window's own rules to the hour a quest waits for, such as Holamayan's portal at dawn) is outside
 the ladder too, and played: its evidence is every rest the window's own (or every wait, where the window offers only
 Wait), the last ending at the hour named, the clock reaching the time after it and read there, and the journal
@@ -188,6 +191,30 @@ ROOMS = {
     'llether vari': 'Ald-ruhn, Llether Vari: Enchanter',
     'olms plaza': 'Vivec, St. Olms Plaza',
     'haunted manor': 'Vivec, St. Olms Haunted Manor',
+    'heifnir': 'Dagon Fel, Heifnir: Trader',
+    'dutadalk': "Ahemmusa Camp, Dutadalk's Yurt",
+    'sinnammu': "Ahemmusa Camp, Wise Woman's Yurt",
+    'daynali': 'Tel Mora, Lower Tower',
+    'outer shrine': 'Ald Daedroth, Outer Shrine',
+    'inner shrine': 'Ald Daedroth, Inner Shrine',
+    'antechamber': 'Ald Daedroth, Antechamber',
+    'berwen': 'Tel Mora, Berwen: Trader',
+    'elegnan': 'Tel Mora, Elegnan: Clothier',
+    'kaushad': "Zainab Camp, Ashkhan's Yurt",
+    'sonummu': "Zainab Camp, Wise Woman's Yurt",
+    'nerano': 'Nerano Ancestral Tomb',
+    'aruhn underground': 'Tel Aruhn, Underground',
+    'maren': 'Tel Aruhn, Maren Uvaren: Enchanter',
+    'bildren': 'Tel Aruhn, Bildren Areleth: Apothecary',
+    'manirai': "Erabenimsun Camp, Wise Woman's Yurt",
+    'dratha': 'Tel Mora, Upper Tower',
+    'vasesius': 'Molag Mar, Vasesius Viciulus: Trader',
+    'hakar': 'Molag Mar, Redoran Stronghold',
+    'aryon': "Tel Vos, Aryon's Chambers",
+    'council': 'Sadrith Mora, Telvanni Council House',
+    'anis': 'Sadrith Mora, Anis Seloth: Alchemist',
+    'caldera mages': 'Caldera, Guild of Mages',
+    'verick': 'Caldera, Verick Gemain: Trader',
 }
 _ROOM_TABLES = {}
 
@@ -358,8 +385,9 @@ QUESTS['quests/main/opening_chain_to_hasphat'] = {
 # The chain one rung further (DBG-PLAYTHROUGH-73): the road into Arkngthand, Cells of Hollow Hand, the puzzle box taken
 # there (a take stage: an item whose script moves the quest when it is used) and the journal kept over a quicksave,
 # whose save is the waypoint puzzle_box. The road is walked, every leg (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75,
-# quests/main/seg_ark_road): out of the Guild of Mages (where the potions are bought), over the map borders to
-# Arkngthand's door, the door used, through the Hall of Centrifuge to the cells (its bandits fought back), the box.
+# quests/main/seg_ark_road): out of the Guild of Mages (where the potions are bought), over the map borders to the
+# crank of Arkngthand's gate, the gate opened with it and the door behind it used, through the Hall of Centrifuge to
+# the cells (its bandits fought back), the box.
 _HASPHAT = QUESTS['quests/main/opening_chain_to_hasphat']['stages']
 QUESTS['quests/main/chain_to_puzzle_box'] = {
     'title': 'the main quest as segments from the census office to the Dwemer puzzle box: the opening, Hasphat '
@@ -3001,6 +3029,1319 @@ QUESTS['quests/main/from_bero_vote_to_urshilaku_nerevarine'] = {
         _HASPHAT[-1]),
 }
 
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 49: the Ahemmusa Nerevarine begun. No silt strider goes to the Ahemmusa camp on
+# Azura's Coast; the player's way is the ships along the north coast (Khuul to Dagon Fel, Dagon Fel to Tel Mora), the boat
+# over the strait to Vos and a run north (the coordinator's choice of 2026-12-19). The two spare things are sold in Dagon
+# Fel, before the second ship (the coordinator's decision of the same day: the fares go through the haggle, so the purse
+# the first ship leaves is no margin for the second). The boats' arrival maps are the frames the build's world manifest
+# gives those cells (not yet seen in a run).
+QUESTS['quests/main/from_urshilaku_nerevarine_to_sinnammu_asked'] = {
+    'title': 'the main quest from the waypoint save urshilaku_nerevarine: a run to Khuul\'s dock, paid boats to Dagon Fel, '
+             'Tel Mora and Vos with two spare things sold in Dagon Fel, a run to the Ahemmusa camp, a gulakhan\'s '
+             'courtesy (B2b_Dutadalk 1), and Sinnammu Mirpal\'s price for the Ahemmusa Nerevarine (B2_AhemmusaSafe 5)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['ashkhan']), 'the save\'s place, the Ashkhan\'s yurt'),
+                   (r'^assert journal A2_6_Incarnate = 66$', 'the journal A2_6_Incarnate at 66'),
+                   (r'^assert journal B1_UnifyUrshilaku = 50$', 'Sul-Matuul\'s naming, B1_UnifyUrshilaku at 50'),
+                   (r'^assert journal B2_AhemmusaSafe = 0$', 'the Ahemmusa not yet asked'),
+                   (r'^assert journal B2b_Dutadalk = 0$', 'no gulakhan\'s courtesy shown yet'),
+                   (r'^assert item moon_and_star = 1$', 'the Moon-and-Star carried'),
+                   (r'^assert item bonebiter_bow_unique = 1$', 'the Bonebiter Bow carried, to be sold'),
+                   (r'^assert item sc_vitality = 2$', 'the two Scrolls of Vitality carried, to be sold'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the waypoint save urshilaku_nerevarine of quests/main/from_bero_vote_to_urshilaku_nerevarine: '
+                   'B1_UnifyUrshilaku 50, A2_6_Incarnate 66, the Teeth and the Moon-and-Star carried, beside Sul-Matuul '
+                   'in the Ashkhan\'s yurt'},
+        {'id': 'yurtout', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'shipdagon', 'kind': 'travel', 'speaker': 'talmeni drethan', 'from_map': 'vf0271', 'row': 'Dagon Fel',
+         'map': 'vf1539', 'hours': 8, 'gold': True,
+         'master': 'NPC talmeni drethan (reference 470782, cell -9,17), class Shipmaster, AI travel record DODT 62679.2 '
+                   '184288.9 185.8: Dagon Fel, cell 7,22, on the open world\'s map vf1539 (the frame the build\'s world '
+                   'manifest gives that cell); 34 gold before the barter, 8 hours'},
+        {'id': 'shop', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'sale', 'kind': 'sell', 'speaker': 'heifnir', 'from_map': MAPS['heifnir'],
+         'wares': (('bonebiter_bow_unique', 1), ('sc_vitality', 2)),
+         'master': 'NPC heifnir (reference 213222, Dagon Fel, Heifnir: Trader), a Nord, class Trader Service, Barter '
+                   'flags 0x369f (weapons, armour, clothing, books, ingredients, lights, repair items, miscellaneous, '
+                   'magic items, potions), 700 gold; sold: the Bonebiter Bow of Sul-Senipul (WEAP bonebiter_bow_unique, '
+                   'value 105; only Sul-Matuul\'s initiation rite reads it, at A2_1_MeetSulMatuul 40) and the two '
+                   'Scrolls of Vitality (BOOK sc_vitality, value 112; no filter or script of the three masters names '
+                   'them); no later rung reads either. The House Dagoth cup is kept (Sul-Matuul\'s third trial names it)'},
+        {'id': 'shopout', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'shipmora', 'kind': 'travel', 'speaker': 'haema farseer', 'from_map': 'vf1539', 'row': 'Tel Mora',
+         'map': 'vf2141', 'hours': 5, 'gold': True,
+         'master': 'NPC haema farseer (reference 262179, cell 7,22), class Shipmaster, AI travel record DODT 106921.4 '
+                   '117169.1 263.4: Tel Mora, cell 13,14, on the open world\'s map vf2141 (the frame the build\'s world '
+                   'manifest gives that cell); 20 gold before the barter, 5 hours'},
+        {'id': 'boatvos', 'kind': 'travel', 'speaker': 'tonas telvani', 'from_map': 'vf2141', 'row': 'Vos',
+         'map': 'vf2052', 'hours': 0, 'gold': True,
+         'master': 'NPC tonas telvani (reference 408177, cell 13,14), class Shipmaster, AI travel record DODT 100663.6 '
+                   '114037.3 255.5: Vos, cell 12,13, on the open world\'s map vf2052 (the frame the build\'s world '
+                   'manifest gives that cell); 1 gold before the barter, 0 hours'},
+        {'id': 'camp', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        {'id': 'courtesy', 'kind': 'talk', 'speaker': 'dutadalk', 'map': MAPS['dutadalk'], 'approach': True,
+         'steps': (('topic:nerevarine', 'nerevarine'),),
+         'effects': (),
+         'journal': ('B2b_Dutadalk', 1),
+         'master': 'DIAL "Nerevarine", speaker dutadalk, A2_6_Incarnate 50 or more: INFO 2535824416190717409 (Journal '
+                   'B2b_Dutadalk 1; its text names the safe place); Sinnammu Mirpal\'s greeting and Nerevarine INFO '
+                   '2903516999280220553 and 1667186542506425804 refuse while B2a_Kausi, B2b_Dutadalk and B2c_Yenammu '
+                   'are all below 1'},
+        {'id': 'wisewoman', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'safeplace', 'kind': 'talk', 'speaker': 'sinnammu mirpal', 'map': MAPS['sinnammu'], 'approach': True,
+         'steps': (('topic:nerevarine', 'nerevarine'), ('choice:2', 'nerevarine'), ('topic:safe_place', 'safe place')),
+         'effects': (),
+         'journal': ('B2_AhemmusaSafe', 1),
+         'master': 'DIAL "Nerevarine", speaker sinnammu mirpal, A2_6_Incarnate 50 or more: INFO 2942412401152945332 '
+                   '(Choice "Who is the ashkhan of the Ahemmusa?" 1, "I want the Ahemmusa to name me Nerevarine." 2); '
+                   'the INFO before it needs no gulakhan\'s courtesy. Choice 2: INFO 183689411791916645 (no journal; its '
+                   'text names the safe place). DIAL "safe place": INFO 2506946612893128418 (Journal B2_AhemmusaSafe 1); '
+                   'the INFO before it needs 40'},
+        {'id': 'makesafe', 'kind': 'talk', 'speaker': 'sinnammu mirpal',
+         'steps': (('topic:make_it_safe', 'make it safe'),), 'effects': (),
+         'journal': ('B2_AhemmusaSafe', 5),
+         'master': 'DIAL "make it safe", speaker sinnammu mirpal, A2_6_Incarnate 50 or more: INFO 361921234262745713 '
+                   '(Journal B2_AhemmusaSafe 5); the INFOs before it need 5 or 40'},
+        # the first rung kept as a named save file (mechanics/saves/console_named_save; engine/aga/src/aw_savecmd.c
+        # save_file and load_file, their lines by aw_savecmd_rules.c AW_SaveCmdLine): the file the next rung's session
+        # loads by its name; an image without the console's saves writes none, and the stage fails for its line
+        {'id': 'sinnammukept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/sinnammu_asked\.aws;',
+                    'the named save file written (the waypoint save sinnammu_asked)'),
+                   (r'^dbg loadgame: loading file saves/files/sinnammu_asked\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B2_AhemmusaSafe\): stage 5 now, active;', 'B2_AhemmusaSafe read back active at 5'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 50: the margin for Ald Daedroth bought (the coordinator's decisions of
+# 2026-12-19: Hlireni, the witch who calls off the shrine's worshippers, is talked to first; the Shadow Shield's four
+# uses of Invisibility take the player past the shrine's foes to her, and a Standard Potion of Invisibility is the margin
+# for the uses the shield's charge does not cover; the purse is kept at the bribes' odds by a sale of loot the ladder
+# carries, at the same alchemist). Tel Mora's alchemist Daynali Dren is a boat ride across the strait from Vos, the town
+# nearest the Ahemmusa camp: the four Standard Restore Agility of rung 15 (no filter or script of the masters names
+# them) and the Corprus weepings of rung 23 (only Sul-Matuul's third trial reads them, at A2_6_Incarnate 10, long
+# past) are sold on her page, the potion bought on it in a second conversation, and the boats both ways are paid. The
+# rung leaves Vos with more gold than it came with (the bribes' odds, tests/test_quest_ladder.py PotionTests). The
+# boats' arrival maps are the frames the build's world manifest gives those cells (not yet seen in a run).
+QUESTS['quests/main/from_sinnammu_asked_to_potion_bought'] = {
+    'title': 'the main quest from the named save sinnammu_asked: a run from the Ahemmusa camp to Vos, Sedyni Veran\'s '
+             'boat to Tel Mora, the Restore Agility potions and the Corprus weepings sold to Daynali Dren and a Standard '
+             'Potion of Invisibility bought from her, Tonas Telvani\'s boat back to Vos',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['sinnammu']), 'the save\'s place, the Wise Woman\'s yurt'),
+                   (r'^assert journal B2_AhemmusaSafe = 5$', 'Sinnammu Mirpal\'s price asked, B2_AhemmusaSafe at 5'),
+                   (r'^assert journal B2b_Dutadalk = 1$', 'the gulakhan\'s courtesy, B2b_Dutadalk at 1'),
+                   (r'^assert item p_restore_agility_s = 4$', 'the four Restore Agility potions carried, to be sold'),
+                   (r'^assert item ingred_corprus_weepings_01 = 1$', 'the Corprus weepings carried, to be sold'),
+                   (r'^assert item p_invisibility_s = 0$', 'no Standard Potion of Invisibility carried yet'),
+                   (r'^assert item shadow_shield = 1$', 'the Shadow Shield carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file sinnammu_asked of quests/main/from_urshilaku_nerevarine_to_sinnammu_asked: '
+                   'B2_AhemmusaSafe 5, B2b_Dutadalk 1, beside Sinnammu Mirpal in the Wise Woman\'s yurt'},
+        {'id': 'dock', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'boatmora', 'kind': 'travel', 'speaker': 'sedyni veran', 'from_map': 'vf2052', 'row': 'Tel Mora',
+         'map': 'vf2141', 'hours': 0, 'gold': True,
+         'master': 'NPC sedyni veran (reference 262176, cell 12,13), class Shipmaster, AI travel record DODT 106924.6 '
+                   '117169.3 263.7: Tel Mora, cell 13,14, on the open world\'s map vf2141 (the frame the build\'s world '
+                   'manifest gives that cell); 1 gold before the barter, 0 hours'},
+        {'id': 'tower', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'sale', 'kind': 'sell', 'speaker': 'daynali dren', 'from_map': MAPS['daynali'],
+         'wares': (('p_restore_agility_s', 4), ('ingred_corprus_weepings_01', 1)),
+         'master': 'NPC daynali dren (reference 361697, Tel Mora, Lower Tower), a Dark Elf of House Telvanni, class '
+                   'Alchemist Service, Barter flags 0x2110 (potions, apparatus, ingredients), 3999 gold; sold: the four '
+                   'Standard Restore Agility (ALCH p_restore_agility_s, value 35; no filter or script of the masters '
+                   'names them) and the Corprus weepings (INGR ingred_corprus_weepings_01, value 50; only INFO '
+                   '"Third trial" of Sul-Matuul reads it, at A2_6_Incarnate 10); no later rung reads either'},
+        {'id': 'potionbuy', 'kind': 'buy', 'speaker': 'daynali dren', 'from_map': MAPS['daynali'],
+         'wares': (('p_invisibility_s', 1),),
+         'master': 'NPC daynali dren (reference 361697, Tel Mora, Lower Tower), trade services potions; ALCH '
+                   'p_invisibility_s (value 35, Invisibility 30 s) in her chest chest_01_v_daynali, reference 361829, '
+                   'hers'},
+        {'id': 'towerout', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'boatvos', 'kind': 'travel', 'speaker': 'tonas telvani', 'from_map': 'vf2141', 'row': 'Vos',
+         'map': 'vf2052', 'hours': 0, 'gold': True,
+         'master': 'NPC tonas telvani (reference 408177, cell 13,14), class Shipmaster, AI travel record DODT 100663.6 '
+                   '114037.3 255.5: Vos, cell 12,13, on the open world\'s map vf2052 (the frame the build\'s world '
+                   'manifest gives that cell); 1 gold before the barter, 0 hours'},
+        # kept as the named save file potion_bought (mechanics/saves/console_named_save), which rung 51's session loads
+        {'id': 'potionkept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/potion_bought\.aws;',
+                    'the named save file written (the waypoint save potion_bought)'),
+                   (r'^dbg loadgame: loading file saves/files/potion_bought\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B2_AhemmusaSafe\): stage 5 now, active;', 'B2_AhemmusaSafe read back active at 5'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 51: Ald Daedroth made safe (the coordinator's decisions of 2026-12-19). From
+# Vos north past the Ahemmusa camp and over the water to Ald Daedroth's island on foot and swimming (the levelled
+# slaughterfish fought as every leg fights), into the Daedric shrine unseen: the Standard Potion of Invisibility for the
+# Outer Shrine's long hall (its arrival is beyond every foe's reach), the Shadow Shield's four uses for the Inner Shrine,
+# the Antechamber and the way back (every door used ends Invisibility, so each arrival with a foe in reach casts again;
+# the axe is put back in hand after each cast, MAGIC-SELECT-ITEM-NOT-EQUIPPED-75). Hlireni Indavel is bribed on the
+# Persuasion window up to disposition 90 and pleads the Ahemmusa's case (her choice 1: B2_AhemmusaSafe 20, her
+# followers told to stand down, fightStopWitches), and outside the door the Ordinator Drores Arvel is told the player
+# is there to loot the shrine (his choice 2: 35, fightStopOrdinators). No rest: the macro language cannot gate one on
+# the actors' distances, so it waits for REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75 (the rest window's own refusal).
+QUESTS['quests/main/from_potion_bought_to_ald_daedroth_safe'] = {
+    'title': 'the main quest from the named save potion_bought: on foot and swimming from Vos to Ald Daedroth, the '
+             'Daedric shrine passed unseen by a potion and the Shadow Shield, Hlireni Indavel bribed and persuaded to '
+             'call off her worshippers, and the Ordinator Drores Arvel told to leave the player alone',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map vf2052$', 'the save\'s place, Vos\' dock'),
+                   (r'^assert journal B2_AhemmusaSafe = 5$', 'Sinnammu Mirpal\'s price asked, B2_AhemmusaSafe at 5'),
+                   (r'^assert item p_invisibility_s = 1$', 'the Standard Potion of Invisibility carried'),
+                   (r'^assert item shadow_shield = 1$', 'the Shadow Shield carried'),
+                   (r'^waitfor line "Selected item: Shadow Shield, charge 125\.0 of 125" timeout [0-9.]+$',
+                    'the Shadow Shield\'s charge read full'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file potion_bought of quests/main/from_sinnammu_asked_to_potion_bought: '
+                   'B2_AhemmusaSafe 5, the Standard Potion of Invisibility bought, on Vos\' dock; ARMO shadow_shield, '
+                   'ENCH shadow_shield_en: Cast When Used, Invisibility 20 s and Restore Fatigue 5, cost 25, charge 125'},
+        {'id': 'north', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        {'id': 'potion', 'kind': 'use', 'item': 'p_invisibility_s',
+         'master': 'ALCH p_invisibility_s, Invisibility 30 s; drunk at the Outer Shrine\'s arrival (local -43 95 92), '
+                   'where Oisig (3075 units) and Sloomalah (3487) are beyond their reach of 2400 (Fight 90, the '
+                   'disposition term of their 40 toward the player)'},
+        {'id': 'outer', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'innercast', 'kind': 'cast', 'item': 'shadow_shield', 'name': 'Shadow Shield', 'map': MAPS['inner shrine'],
+         'rearm': 'silver war axe',
+         'master': 'the Inner Shrine\'s arrival (local 1110 628 12): Eigma 625 units off (Fight 90, reach 2200), the golden '
+                   'saint 298973 1874 (Fight 90, reach 2000); ENCH shadow_shield_en, cost 26 at Enchant 5 '
+                   '(aw_cast_rules.c AW_CastItemCost)'},
+        {'id': 'inner', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'antecast', 'kind': 'cast', 'item': 'shadow_shield', 'name': 'Shadow Shield', 'map': MAPS['antechamber'],
+         'rearm': 'silver war axe',
+         'master': 'the Antechamber\'s arrival (local 8 0 24): the golden saint 299040 759 units off, Je Tee 1633, Kar '
+                   'Alber 1640, Kardryn 1824, Brelda Quintella 2192 (all Fight 90)'},
+        {'id': 'hlireni', 'kind': 'talk', 'speaker': 'hlireni indavel', 'map': MAPS['antechamber'], 'approach': True,
+         'steps': (('persuade:bribe10', (90, 99)), ('topic:player_of_the_game', 'player of the game'),
+                   ('choice:1', 'player of the game')),
+         'effects': (), 'journal': ('B2_AhemmusaSafe', 20),
+         'master': 'DIAL "Player of the Game", speaker hlireni indavel (reference 299042), B2_AhemmusaSafe 1 or more: '
+                   'INFO 5931163601306119252 (Choice "Plead the pitiful case of the Ahemmusa." 1, "Offer to spare her '
+                   'life ..." 2, "Challenge her to a duel." 3); choice 1 at disposition 90: INFO 4866123242387511643 '
+                   '(Journal B2_AhemmusaSafe 20, SetFight 10, startScript fightStopWitches); below 90 and Speechcraft '
+                   'under 50: INFO 27337209731899230408 (no journal)'},
+        {'id': 'anteoutcast', 'kind': 'cast', 'item': 'shadow_shield', 'name': 'Shadow Shield',
+         'map': MAPS['antechamber'], 'rearm': 'silver war axe',
+         'master': 'after the talk: the golden saint 299040 1880 units from Hlireni Indavel (reach 2000); the witches '
+                   'calmed by fightStopWitches'},
+        {'id': 'anteout', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'innerbackcast', 'kind': 'cast', 'item': 'shadow_shield', 'name': 'Shadow Shield',
+         'map': MAPS['inner shrine'], 'rearm': 'silver war axe',
+         'master': 'the Inner Shrine from the Antechamber (local 1112 1392 16): the golden saint 298973 1185 units off'},
+        {'id': 'innerback', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'outerback', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'drores', 'kind': 'talk', 'speaker': 'drores arvel', 'map': 'vf1997', 'approach': True,
+         'steps': (('link:who_are_you', 'who are you'), ('choice:2', 'who are you')),
+         'effects': (), 'journal': ('B2_AhemmusaSafe', 35),
+         'master': 'NPC drores arvel (reference 160497, cell 11,20, Fight 30), Greeting 1 INFO 25981793133192201 ("Who '
+                   'are you, outlander? ..."); DIAL "who are you", A2_6_Incarnate 50 or more: INFO 835328303897027160 '
+                   '(Choice "Yes, I\'m here to worship." 1, "No, I\'m here to loot this shrine." 2, "I am the '
+                   'Nerevarine ..." 3); choice 2: INFO 510148053121427911 (SetDisposition 50, SetFight 50, Journal '
+                   'B2_AhemmusaSafe 35, startScript fightStopOrdinators)'},
+        # kept as the named save file ald_daedroth_safe, which rung 52's session loads by its name
+        {'id': 'safekept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/ald_daedroth_safe\.aws;',
+                    'the named save file written (the waypoint save ald_daedroth_safe)'),
+                   (r'^dbg loadgame: loading file saves/files/ald_daedroth_safe\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B2_AhemmusaSafe\): stage 35 now, active;', 'B2_AhemmusaSafe read back active at 35'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 52: the Ahemmusa Nerevarine (the coordinator's decisions of 2026-12-19: the
+# game's way as it is, W1, and the shield's charge by the game's own Wait in her yurt, G1). From the named save
+# ald_daedroth_safe back over the water to the Ahemmusa camp, eight hours waited in the Wise Woman's yurt (the yurt
+# forbids sleep) for the Shadow Shield's charge to come back to the two uses the Inner Shrine needs, Sinnammu Mirpal asked
+# to accompany the player (her first answer: B2_AhemmusaWalk 10, her AiFollowCell to the Inner Shrine), the walk with her
+# out of the yurt, over the water (she water-walks by her record's ability) and through the shrine's doors, the shield
+# cast at the Inner Shrine's arrival (the golden saint in reach), the walk to the great statue where her script sets 40
+# and greets the player, her naming (50, the Madstone), the shield again and the way out. The escort is judged leg by
+# leg (Verdict.escort): left behind, out of the scene, dead or under water fails it with the fault named, never a rerun.
+# Not seen in play: whether the engine applies her Water Walking (ACTOR-WATER-WALKING-NOT-APPLIED-75 says it does not:
+# the run then fails on the first water leg by that name).
+SINNAMMU_FOLLOWER = {'id': 'sinnammu mirpal', 'ref': 131035, 'dies': ('B2_AhemmusaKill', 'B8_Failed_Nerevarine')}
+QUESTS['quests/main/from_ald_daedroth_safe_to_ahemmusa_nerevarine'] = {
+    'title': 'the main quest from the named save ald_daedroth_safe: back over the water to the Ahemmusa camp, the '
+             'Shadow Shield\'s charge waited back in the Wise Woman\'s yurt, Sinnammu Mirpal escorted on foot and over the '
+             'water to the great statue in Ald Daedroth\'s Inner Shrine, where she names the player Nerevarine of the '
+             'Ahemmusa',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map vf1997$', 'the save\'s place, outside Ald Daedroth by Drores Arvel'),
+                   (r'^assert journal B2_AhemmusaSafe = 35$', 'Ald Daedroth made safe, B2_AhemmusaSafe at 35'),
+                   (r'^assert item shadow_shield = 1$', 'the Shadow Shield carried'),
+                   (r'^waitfor line "Selected item: Shadow Shield, charge " timeout [0-9.]+$',
+                    'the Shadow Shield\'s charge read (21 of 125 after rung 51\'s four uses)'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file ald_daedroth_safe of quests/main/from_potion_bought_to_ald_daedroth_safe: '
+                   'B2_AhemmusaSafe 35, outside Ald Daedroth; ENCH shadow_shield_en: charge 125, cost 26 a use at the '
+                   'player\'s Enchant'},
+        {'id': 'south', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        {'id': 'yurtwait', 'kind': 'hours', 'by': 'wait', 'hours': 8, 'charge': ('Shadow Shield', 52),
+         'map': MAPS['sinnammu'], 'holds': ('B2_AhemmusaSafe', 35),
+         'place': 'Ahemmusa Camp, Wise Woman\'s Yurt: its cell forbids sleep (DATA flags 0x05), the window offers Wait',
+         'master': 'GMST fMagicItemRechargePerSecond 0.05; a wait hour is 3600 over the timescale 30 game seconds, 6 '
+                   'charge (engine/aga/src/aw_wait.c); two uses of 26 need 52, eight hours give 48 over the 21 left'},
+        {'id': 'sinnammu', 'kind': 'talk', 'speaker': 'sinnammu mirpal', 'map': MAPS['sinnammu'], 'approach': True,
+         'steps': (('topic:accompany_you', 'accompany you'), ('choice:1', 'accompany you')),
+         'effects': (), 'journal': ('B2_AhemmusaWalk', 10),
+         'master': 'DIAL "accompany you", speaker sinnammu mirpal, B2_AhemmusaSafe 35 or more: INFO 22911232913039718394 '
+                   '(Choice 1 and 2); choice 1: INFO 2682512249265228814 (Journal B2_AhemmusaWalk 10, AiFollowCell '
+                   'Player "Ald Daedroth, Inner Shrine" 0 4471 3620 -22, Goodbye); her topic "cross the water" '
+                   '(B2_AhemmusaSafe 15) is not asked'},
+        {'id': 'out', 'kind': 'road', 'legs': 1, 'walk_from': 1, 'follower': SINNAMMU_FOLLOWER},
+        {'id': 'north', 'kind': 'road', 'legs': 3, 'walk_from': 1, 'follower': dict(SINNAMMU_FOLLOWER, water=(1, 2))},
+        {'id': 'outer', 'kind': 'road', 'legs': 1, 'walk_from': 1, 'follower': SINNAMMU_FOLLOWER},
+        {'id': 'innercast', 'kind': 'cast', 'item': 'shadow_shield', 'name': 'Shadow Shield', 'map': MAPS['inner shrine'],
+         'rearm': 'silver war axe',
+         'master': 'the Inner Shrine\'s arrival (local 1110 628 12): the golden saint 298973 1874 units off (Fight 90, '
+                   'reach 2000); Eigma calmed by fightStopWitches'},
+        {'id': 'statue', 'kind': 'escorted', 'map': MAPS['inner shrine'], 'follower': SINNAMMU_FOLLOWER,
+         'target': 470830, 'journal': ('B2_AhemmusaSafe', 40),
+         'place': 'the great statue active_dae_sheogorath_ad (reference 470830, 4414 3537 50)',
+         'master': 'mirpalFollow: while her follow runs (GetCurrentAIPackage 3), at its end (GetAIPackageDone) or with '
+                   'the player in the Inner Shrine and her within 400 of active_dae_sheogorath_ad: Journal '
+                   'B2_AhemmusaSafe 40, ModReputation 1, Say "Thank you.", ForceGreeting, AiWander; her greeting then '
+                   'INFO 15251280073006721077 (40 or more, in Ald Daedroth)'},
+        {'id': 'named', 'kind': 'talk', 'speaker': 'sinnammu mirpal',
+         'steps': (('link:name_you_nerevarine', 'name you nerevarine'),),
+         'effects': ((r'^Event: Item added \(id: madstone, count 1\b', 'the Madstone given: AddItem "Madstone" 1'),),
+         'journal': ('B2_AhemmusaSafe', 50),
+         'master': 'DIAL "name you Nerevarine", speaker sinnammu mirpal, B2_AhemmusaSafe 40 or more: INFO '
+                   '212441521742418353 (Journal B2_AhemmusaSafe 50, AiWander, AddItem "Madstone" 1, ModReputation 1, '
+                   'ModDisposition 10, StartScript MoveSinnammu)'},
+        {'id': 'innerbackcast', 'kind': 'cast', 'item': 'shadow_shield', 'name': 'Shadow Shield',
+         'map': MAPS['inner shrine'], 'rearm': 'silver war axe',
+         'master': 'after the naming, by the statue: the golden saint 298973 about 850 units off (reach 2000)'},
+        {'id': 'innerback', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'outerback', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        # kept as the named save file ahemmusa_nerevarine, which the next rung's session loads by its name
+        {'id': 'nerevarinekept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/ahemmusa_nerevarine\.aws;',
+                    'the named save file written (the waypoint save ahemmusa_nerevarine)'),
+                   (r'^dbg loadgame: loading file saves/files/ahemmusa_nerevarine\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B2_AhemmusaSafe\): stage 50 now, ', 'B2_AhemmusaSafe read back at 50'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 53: the Zainab Nerevarine begun (Morrowind.esm B3_ZainabBride; the coordinator's
+# decisions of 2026-12-20). The masters hold one way for it: Ashkhan Kaushad names the player only for a high-born
+# Telvanni bride, bought as a slave in Tel Aruhn; killing him or his wise woman fails the Nerevarine (kaushadNoLore,
+# sonummuNoLore: B3_ZainabKill 1, B8_Failed_Nerevarine 1), and his greetings for indexes 10, 14 and 15 belong to a
+# ritual challenge no INFO or script sets (cut). His topic "Nerevarine" asks disposition 70 (INFO 67666712799429931);
+# below it he scoffs (INFO 1402518176807520906, B3_ZainabBride 1), his wise woman Sonummu Zabamat's counsel names his
+# weakness (INFO 287577552860613661, 3, the topic "exquisite shoes"), and the shoes given (INFO 8014268033164926233, 4)
+# raise his disposition by 40 with no roll: the original's own hint, the coordinator's pick (K2a). Then his task (5:
+# the vampire Calvario). The whole quest costs about 1830 gold at the asked prices (the shoes, the bride's shirt, skirt
+# and shoes, the Telvanni Bug Musk, the slave's 1200 and the boats); the ledger carries 105 here. So rung 53 sells, in
+# Tel Mora, what no INFO condition or script of the three masters reads after Sul-Matuul's third trial (the reading
+# of 2026-12-20 over the INFO conditions, results and scripts of Morrowind.esm, Tribunal.esm and
+# Bloodmoon.esm): the House Dagoth cup, the Ring of the Hortator, the four Scrolls of Ondusi's Unhinging left from rung
+# 47 and Progress of Truth (its one condition, Caius's orders, needs it absent, long past) to the trader Berwen, and the
+# Madstone of the Ahemmusa to the clothier Elegnan once her own gold covers it (the Barter page refuses an offer the
+# merchant cannot pay: engine/aga/src/aw_barter_rules.c AW_BarterSell, and dbg barter sell has no lower offer); the
+# Teeth of the Urshilaku wait for rung 55 (Maren Uvaren in Tel Aruhn, the page's own maximum sale). Elegnan's wares are
+# bought in two conversations around that sale (three first, so her gold covers the Madstone, then the second shoes),
+# and the plan holds for any total rung 51's bribes took (the ledger counts the model's 50; the game's rolls decide).
+# Kaushad's first pair of shoes is given here; the shirt, the skirt and the second pair are the bride's (rung 55).
+QUESTS['quests/main/from_ahemmusa_nerevarine_to_zainab_task'] = {
+    'title': 'the main quest from the named save ahemmusa_nerevarine: back over the water to Vos, the boat to Tel Mora, '
+             'the tokens no later quest reads sold and the bride\'s clothes bought, the boat back, a run to the Zainab '
+             'camp, Ashkhan Kaushad\'s scoff, his wise woman\'s counsel, the exquisite shoes given and his task asked '
+             '(B3_ZainabBride 5)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map vf1997$', 'the save\'s place, outside Ald Daedroth'),
+                   (r'^assert journal B2_AhemmusaSafe = 50$', 'the Ahemmusa Nerevarine, B2_AhemmusaSafe at 50'),
+                   (r'^assert journal B3_ZainabBride = 0$', 'the Zainab not yet asked'),
+                   (r'^assert item madstone = 1$', 'the Madstone carried, to be sold'),
+                   (r'^assert item teeth = 1$', 'the Teeth carried (sold in rung 55)'),
+                   (r'^assert item misc_goblet_dagoth = 1$', 'the House Dagoth cup carried, to be sold'),
+                   (r'^assert item hortatorring = 1$', 'the Ring of the Hortator carried, to be sold'),
+                   (r'^assert item sc_ondusisunhinging = 4$', 'the four Scrolls of Ondusi\'s Unhinging carried, to be '
+                                                              'sold'),
+                   (r'^assert item bk_progressoftruth = 1$', 'Progress of Truth carried, to be sold'),
+                   (r'^assert item exquisite_shoes_01 = 0$', 'no exquisite shoes carried yet'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file ahemmusa_nerevarine of quests/main/from_ald_daedroth_safe_to_ahemmusa_nerevarine: '
+                   'B2_AhemmusaSafe 50, the Madstone given, outside Ald Daedroth'},
+        {'id': 'dock', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        {'id': 'boatmora', 'kind': 'travel', 'speaker': 'sedyni veran', 'from_map': 'vf2052', 'row': 'Tel Mora',
+         'map': 'vf2141', 'hours': 0, 'gold': True,
+         'master': 'NPC sedyni veran (reference 262176, cell 12,13), class Shipmaster, AI travel record DODT 106924.6 '
+                   '117169.3 263.7: Tel Mora, cell 13,14, on the open world\'s map vf2141 (the frame the build\'s world '
+                   'manifest gives that cell); 1 gold before the barter, 0 hours'},
+        {'id': 'shop', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'sale', 'kind': 'sell', 'speaker': 'berwen', 'from_map': MAPS['berwen'],
+         'wares': (('sc_ondusisunhinging', 4), ('bk_progressoftruth', 1), ('misc_goblet_dagoth', 1),
+                   ('hortatorring', 1)),
+         'master': 'NPC berwen (reference 361240, Tel Mora, Berwen: Trader), a Wood Elf of no faction, class Trader '
+                   'Service, Barter flags for every kind but spells, 600 gold; sold, the cheaper first: the four Scrolls '
+                   'of Ondusi\'s Unhinging (BOOK sc_ondusisunhinging, value 73; no INFO condition or script of the '
+                   'masters reads it), Progress of Truth (BOOK bk_progressoftruth, value 150; INFO 1629619842882527404, '
+                   'Caius\'s orders, needs it absent), the House Dagoth cup (MISC misc_goblet_dagoth, value 500; INFO '
+                   '31828326972765523739, Sul-Matuul\'s third trial, A2_6_Incarnate 10, long past) and the Ring of the '
+                   'Hortator (CLOT hortatorring, value 658; only INFO 644392992292611115\'s AddItem names it)'},
+        {'id': 'clothier', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'wardrobe', 'kind': 'buy', 'speaker': 'elegnan', 'from_map': MAPS['elegnan'],
+         'wares': (('exquisite_shirt_01', 1), ('exquisite_skirt_01', 1), ('exquisite_shoes_01', 1)),
+         'master': 'NPC elegnan (reference 361387, Tel Mora, Elegnan: Clothier), a Wood Elf, class Clothier, Barter flags '
+                   '0x4 (clothing), 300 gold; her record carries one exquisite_shirt_01 (value 120), exquisite_skirt_01 '
+                   '(120) and exquisite_shoes_01 (80), and her closet de_p_closet_02_elegnan (reference 361417, hers) one '
+                   'of each more; Savile Imayn\'s INFO 2835389051537227090 asks for the three, and Sonummu Zabamat\'s '
+                   'counsel for a pair of shoes'},
+        {'id': 'madstone', 'kind': 'sell', 'speaker': 'elegnan', 'from_map': MAPS['elegnan'],
+         'wares': (('madstone', 1),),
+         'master': 'NPC elegnan (reference 361387): CLOT madstone (Madstone of the Ahemmusa, value 2000; only INFO '
+                   '212441521742418353\'s AddItem names it), sold once her gold, 300 and the three wares\' price, covers '
+                   'her offer'},
+        {'id': 'shoesbuy', 'kind': 'buy', 'speaker': 'elegnan', 'from_map': MAPS['elegnan'],
+         'wares': (('exquisite_shoes_01', 1),),
+         'master': 'NPC elegnan (reference 361387): the second pair of exquisite_shoes_01 (value 80), from her closet, '
+                   'for the bride'},
+        {'id': 'clothierout', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'boatvos', 'kind': 'travel', 'speaker': 'tonas telvani', 'from_map': 'vf2141', 'row': 'Vos',
+         'map': 'vf2052', 'hours': 0, 'gold': True,
+         'master': 'NPC tonas telvani (reference 408177, cell 13,14), class Shipmaster, AI travel record DODT 100663.6 '
+                   '114037.3 255.5: Vos, cell 12,13, on the open world\'s map vf2052 (the frame the build\'s world '
+                   'manifest gives that cell); 1 gold before the barter, 0 hours'},
+        {'id': 'camp', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        {'id': 'scoff', 'kind': 'talk', 'speaker': 'kaushad', 'map': MAPS['kaushad'], 'approach': True,
+         'steps': (('topic:nerevarine', 'nerevarine'),),
+         'effects': (),
+         'journal': ('B3_ZainabBride', 1),
+         'master': 'DIAL "Nerevarine", speaker kaushad, A2_6_Incarnate 50 or more, below disposition 70: INFO '
+                   '1402518176807520906 (Journal B3_ZainabBride 1); INFO 67666712799429931 before it needs disposition '
+                   '70 (his record\'s 50: 49 toward the preset character, test_quest_ladder trade_terms)'},
+        {'id': 'wisewoman', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'counsel', 'kind': 'talk', 'speaker': 'sonummu zabamat', 'map': MAPS['sonummu'], 'approach': True,
+         'steps': (('topic:counsel', 'counsel'),),
+         'effects': ((r'^Event: Topic added \(id: exquisite shoes\)', 'the topic "exquisite shoes" added: addtopic '
+                                                                      '"exquisite shoes"'),),
+         'journal': ('B3_ZainabBride', 3),
+         'master': 'DIAL "Counsel", speaker sonummu zabamat, B3_ZainabBride 1 to 4: INFO 287577552860613661 (addtopic '
+                   '"exquisite shoes", Journal B3_ZainabBride 3); the INFOs before it need 22 or 50'},
+        {'id': 'ashkhan', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'shoes', 'kind': 'talk', 'speaker': 'kaushad', 'map': MAPS['kaushad'], 'approach': True,
+         'steps': (('topic:exquisite_shoes', 'exquisite shoes'),),
+         'effects': ((r'^Event: Item removed \(id: exquisite_shoes_01, count 1\b', 'the exquisite shoes given: '
+                                                                                   'player->removeitem exquisite_shoes_01 '
+                                                                                   '1'),),
+         'journal': ('B3_ZainabBride', 4),
+         'master': 'DIAL "exquisite shoes", speaker kaushad, A2_6_Incarnate 50 or more, exquisite_shoes_01 carried: INFO '
+                   '8014268033164926233 (player->removeitem exquisite_shoes_01 1, Journal B3_ZainabBride 4, '
+                   'ModDisposition 40); the INFO before it needs 4'},
+        {'id': 'task', 'kind': 'talk', 'speaker': 'kaushad',
+         'steps': (('topic:nerevarine', 'nerevarine'), ('choice:2', 'nerevarine'), ('choice:1', 'nerevarine')),
+         'effects': (),
+         'journal': ('B3_ZainabBride', 5),
+         'master': 'DIAL "Nerevarine", speaker kaushad, disposition 70 or more: INFO 67666712799429931 (Choice "Politely '
+                   'steer the conversation away from the topic" 1, "Tell your story, show your proofs, and ask to be '
+                   'named Nerevarine." 2); choice 2: INFO 196463234774831796 (Choice "Ask Kaushad to set you a task." 5, '
+                   '"Persuade Kaushad that you are the one." 6), its first row; choice 5: INFO 92132424381704403 '
+                   '(Journal B3_ZainabBride 5: the vampire Calvario in Nerano Ancestral Tomb)'},
+        # kept as the named save file zainab_task, which rung 54's session loads by its name
+        {'id': 'taskkept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/zainab_task\.aws;',
+                    'the named save file written (the waypoint save zainab_task)'),
+                   (r'^dbg loadgame: loading file saves/files/zainab_task\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B3_ZainabBride\): stage 5 now, active;', 'B3_ZainabBride read back active at 5'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 54: Kaushad's task done (Morrowind.esm B3_ZainabBride; the coordinator's
+# decisions of 2026-12-20: Calvario by the automatic fight with autoheal and the ladder's own potions, a fight that
+# fails by name). A run north over the Grazelands to Nerano Ancestral Tomb, its path grid's route down through three
+# hinged doors (in_velothismall_ndoor_01, closed as placed), each crossed as a player crosses it with the undead
+# behind it fought (seg_fought_crossing); the vampire Calvario fought to his death in his own stage, which begins at
+# the third door (once it opens the corridor runs straight to his platform, so he may come at the player while it is
+# crossed); back through the open doors, the run south, Kaushad's Nerevarine with Calvario dead: the gift he names,
+# a high-born Telvanni bride (B3_ZainabBride 22, and in the same answer the lower 20, whose entry is dated while the
+# kept index stays 22: aw_mwhost.c host_journal_set), Falura Llervu enabled in Tel Aruhn; then Sonummu Zabamat's
+# counsel at 22: the slave market in Tel Aruhn (25). No gold moves: the smugglers' bodies by the route are not
+# searched (the ledger needs no more).
+_CALVARIO = {408181: 'calvario'}
+# the console's read of the player's common diseases (aw_mwhost.c console_function getcommondisease: 1 with any)
+ZAINAB_DISEASE = (r'^getcommondisease -> [1-9]', 'a common disease read after Calvario\'s fight')
+QUESTS['quests/main/from_zainab_task_to_zainab_bride_asked'] = {
+    'title': 'the main quest from the named save zainab_task: a run to Nerano Ancestral Tomb, its hinged doors and '
+             'undead fought through, the vampire Calvario killed, Kaushad told and the bride he names asked '
+             '(B3_ZainabBride 22), his wise woman\'s counsel: the slave market in Tel Aruhn (25)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['kaushad']), 'the save\'s place, Kaushad\'s yurt'),
+                   (r'^assert journal B3_ZainabBride = 5$', 'Kaushad\'s task, B3_ZainabBride at 5'),
+                   (r'^assert item exquisite_shirt_01 = 1$', 'the bride\'s exquisite shirt carried'),
+                   (r'^assert item exquisite_skirt_01 = 1$', 'the bride\'s exquisite skirt carried'),
+                   (r'^assert item exquisite_shoes_01 = 1$', 'the bride\'s exquisite shoes carried'),
+                   (r'^assert item teeth = 1$', 'the Teeth carried (sold in rung 55)'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^player->getitemcount p_restore_health_s$', 'the Restore Health potions read from the console '
+                                                                  '(what the fights since rung 35 left)'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read'),
+                   (r'^player->gethealth$', 'the player\'s health read')),
+         'master': 'the named save file zainab_task of quests/main/from_ahemmusa_nerevarine_to_zainab_task: '
+                   'B3_ZainabBride 5, the bride\'s clothes carried, in Kaushad\'s yurt'},
+        {'id': 'tomb', 'kind': 'road', 'legs': 6, 'walk_from': 1},
+        {'id': 'calvario', 'kind': 'fight', 'foes': _CALVARIO,
+         'what': 'the vampire Calvario in Nerano Ancestral Tomb, past its third hinged door, who attacks on sight, '
+                 'walked to fighting back and fought in this stage',
+         'master': 'NPC calvario (reference 408181, Nerano Ancestral Tomb, -1216 1196 -682), an Imperial Acrobat of Clan '
+                   'Berne, level 14, health 142, Fight 90, no weapon, armour or spells in his record; script '
+                   'Vampire_Berne (the vampire\'s abilities added on its first run, AddItem ingred_vampire_dust_01 on '
+                   'his death); his death moves no index: Kaushad\'s INFO 22466138011353127518 reads it (Dead calvario '
+                   '1)'},
+        {'id': 'back', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        {'id': 'bride', 'kind': 'talk', 'speaker': 'kaushad', 'map': MAPS['kaushad'], 'approach': True,
+         'steps': (('topic:nerevarine', 'nerevarine'), ('choice:1', 'nerevarine')),
+         'effects': (also_sets('B3_ZainabBride', 20),),
+         'journal': ('B3_ZainabBride', 22),
+         'master': 'DIAL "Nerevarine", speaker kaushad, B3_ZainabBride 5 or more and Dead calvario 1: INFO '
+                   '22466138011353127518 (Choice "Continue" 3), its row; choice 3: INFO 3117512738144743548 (Journal '
+                   'B3_ZainabBride 22, Journal B3_ZainabBride 20, "falura llervu"->enable); 20 below the kept 22: its '
+                   'entry dated and its notice shown, the index kept at 22 (engine/aga/src/aw_mwhost.c '
+                   'host_journal_set)'},
+        {'id': 'wisewoman', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'telaruhn', 'kind': 'talk', 'speaker': 'sonummu zabamat', 'map': MAPS['sonummu'], 'approach': True,
+         'steps': (('topic:counsel', 'counsel'),),
+         'effects': (),
+         'journal': ('B3_ZainabBride', 25),
+         'master': 'DIAL "Counsel", speaker sonummu zabamat, B3_ZainabBride 22 or more: INFO 1821411532332019224 (Journal '
+                   'B3_ZainabBride 25, ShowMap "tel aruhn"); the INFO before it needs 50'},
+        # only with a common disease read after Calvario's fight (the coordinator, 2026-12-20): his Berne blood
+        # ("Porphyric Hemophilia", a common disease) passes on his blows; cured before it turns into vampirism
+        {'id': 'curebuy', 'kind': 'buy', 'speaker': 'sonummu zabamat', 'from_map': MAPS['sonummu'],
+         'wares': (('p_cure_common_s', 1),), 'when': ZAINAB_DISEASE,
+         'master': 'NPC sonummu zabamat (reference 192882), class Wise Woman Service, Barter flags for potions, 200 gold; '
+                   'her record carries p_cure_common_s x-1 (restocking; value 20); SPEL vampire blood berne "Porphyric '
+                   'Hemophilia", type 3 (a common disease), which Calvario\'s script Vampire_Berne gives him'},
+        {'id': 'cure', 'kind': 'use', 'item': 'p_cure_common_s', 'when': ZAINAB_DISEASE,
+         'master': 'ALCH p_cure_common_s (Potion of Cure Common Disease, value 20): Cure Common Disease, which removes '
+                   'every type 3 spell the player has, Porphyric Hemophilia among them, before it turns into vampirism'},
+        # kept as the named save file zainab_bride_asked, which rung 55's session loads by its name
+        {'id': 'bridekept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/zainab_bride_asked\.aws;',
+                    'the named save file written (the waypoint save zainab_bride_asked)'),
+                   (r'^dbg loadgame: loading file saves/files/zainab_bride_asked\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B3_ZainabBride\): stage 25 now, active;', 'B3_ZainabBride read back active at 25'))},
+        _HASPHAT[-1]),
+}
+
+QUESTS['quests/main/from_zainab_bride_asked_to_falura_presents'] = {
+    'title': 'the main quest from the named save zainab_bride_asked: the run back to Vos, the boat to Tel Aruhn, up '
+             'through its Underground to the slave market, Savile Imayn asked (B3_ZainabBride 30, 35), the Teeth sold '
+             'and the Telvanni Bug Musk bought, Falura Llervu bought for 1200 (40), her cage opened with the key and '
+             'her presents given (45)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['sonummu']), 'the save\'s place, the Wise Woman\'s yurt'),
+                   (r'^assert journal B3_ZainabBride = 25$', 'Sonummu Zabamat\'s counsel, B3_ZainabBride at 25'),
+                   (r'^assert item exquisite_shirt_01 = 1$', 'the bride\'s exquisite shirt carried'),
+                   (r'^assert item exquisite_skirt_01 = 1$', 'the bride\'s exquisite skirt carried'),
+                   (r'^assert item exquisite_shoes_01 = 1$', 'the bride\'s exquisite shoes carried'),
+                   (r'^assert item teeth = 1$', 'the Teeth carried (sold here)'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read'),
+                   (r'^player->gethealth$', 'the player\'s health read')),
+         'master': 'the named save file zainab_bride_asked of quests/main/from_zainab_task_to_zainab_bride_asked: '
+                   'B3_ZainabBride 25, the bride\'s clothes and the Teeth carried, in the Wise Woman\'s yurt'},
+        {'id': 'dock', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        {'id': 'boataruhn', 'kind': 'travel', 'speaker': 'sedyni veran', 'from_map': 'vf2052', 'row': 'Tel Aruhn',
+         'map': 'vf2251', 'hours': 4, 'gold': True,
+         'master': 'NPC sedyni veran (reference 262176, cell 12,13), class Shipmaster, AI travel record DODT 123303.9 '
+                   '41163.9 180.4: Tel Aruhn, cell 15,5, on the open world\'s map vf2251 (the frame the build\'s world '
+                   'manifest gives that cell); 19 gold before the barter (the 3D way from her dock, about 76,400 '
+                   'units, over fTravelMult 4000), 4 hours (the flat way over fTravelTimeMult 16000)'},
+        # the dock's path grid (PGRD "Tel Aruhn", 23 points, up to 736) is not joined to the village's (60 points,
+        # from 622), and the land between them climbs at up to 61 degrees: the village's own way up is its Underground,
+        # from the stone door above the dock's path (reference 162634) through to its door out (176994), which sets the
+        # player down beside the slave market, at the outer door 175650
+        {'id': 'under', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'clothes', 'kind': 'talk', 'speaker': 'savile imayn', 'map': 'vf2251', 'approach': True,
+         'steps': (('topic:something_special', 'something special'),),
+         'effects': (),
+         'journal': ('B3_ZainabBride', 30),
+         'master': 'DIAL "something special" (her greeting, INFO 899813931117748491, names it), speaker savile imayn '
+                   '(reference 175647, outdoors in Tel Aruhn, cell 15,5), B3_ZainabBride 25 or more: INFO '
+                   '17711726492724879 (Journal B3_ZainabBride 30: the exquisite shirt, skirt and shoes asked)'},
+        {'id': 'coached', 'kind': 'talk', 'speaker': 'savile imayn', 'map': 'vf2251', 'approach': True,
+         'steps': (('topic:something_special', 'something special'),),
+         'effects': (),
+         'journal': ('B3_ZainabBride', 35),
+         'master': 'DIAL "something special", speaker savile imayn, B3_ZainabBride 30 or more and the exquisite shirt, '
+                   'skirt and shoes carried: INFO 2835389051537227090 (Journal B3_ZainabBride 35: the Telvanni Bug Musk '
+                   'asked, from Bildren Areleth in Tel Aruhn)'},
+        {'id': 'maren', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        # the original's Max Sale (the coordinator's decision of 2026-12-20): the offer set to the merchant's gold
+        {'id': 'teeth', 'kind': 'sell', 'speaker': 'maren uvaren', 'from_map': MAPS['maren'], 'max': True,
+         'wares': (('teeth', 1),),
+         'master': 'NPC maren uvaren (reference 176759, Tel Aruhn, Maren Uvaren: Enchanter), a Dark Elf of no faction, '
+                   'class Enchanter Service, Barter flags 0x1140f (clothing among them), 750 gold; CLOT teeth (Teeth of '
+                   'the Urshilaku, value 2400; only INFO 31000125462503519757\'s AddItem names it: the reading of '
+                   '2026-12-20), sold by Max Sale at her 750 (dbg barter sell ITEM 1 max)'},
+        {'id': 'bildren', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'musk', 'kind': 'buy', 'speaker': 'bildren areleth', 'from_map': MAPS['bildren'],
+         'wares': (('potion_t_bug_musk_01', 1),),
+         'master': 'NPC bildren areleth (reference 176700, Tel Aruhn, Bildren Areleth: Apothecary), a Dark Elf of no '
+                   'faction, class Apothecary Service, Barter flags 0x2110 (potions among them), 325 gold; her record '
+                   'carries Potion_T_Bug_musk_01 x-1 (restocking; ALCH, Telvanni Bug Musk, value 100), the perfume '
+                   'Savile Imayn names'},
+        {'id': 'savile', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'bought', 'kind': 'talk', 'speaker': 'savile imayn', 'map': 'vf2251', 'approach': True,
+         'steps': (('topic:something_special', 'something special'), ('choice:1', 'something special')),
+         'effects': ((r'^Event: Item added \(id: key_savilecagekey, count 1\b',
+                      'the cage\'s key given: player->AddItem "Key_SavileCageKey" 1'),
+                     (r'^Event: Item removed \(id: gold_001, count 1200\b',
+                      'her price paid: player->removeitem "gold_001" 1200')),
+         'journal': ('B3_ZainabBride', 40),
+         'master': 'DIAL "something special", speaker savile imayn, B3_ZainabBride 35 or more, the musk and 1200 gold '
+                   'carried: INFO 2820723446314879775 (or 726713543322634580 at her disposition 60 or more; Choice "I\'ll '
+                   'buy her for 1200 drakes." 2 first in both), its first row; choice 2: INFO 3109297432254624828 '
+                   '(player->AddItem "Key_SavileCageKey" 1, AddTopic "Falura Llervu", player->removeitem "gold_001" '
+                   '1200, Journal B3_ZainabBride 40)'},
+        {'id': 'cage', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'presents', 'kind': 'talk', 'speaker': 'falura llervu', 'map': 'vf2251', 'approach': True,
+         'steps': (('topic:falura_llervu', 'falura llervu'), ('choice:1', 'falura llervu'),
+                   ('topic:some_presents', 'some presents')),
+         'effects': ((r'^Event: Item removed \(id: exquisite_shirt_01, count 1\b', 'the exquisite shirt given'),
+                     (r'^Event: Item removed \(id: exquisite_skirt_01, count 1\b', 'the exquisite skirt given'),
+                     (r'^Event: Item removed \(id: exquisite_shoes_01, count 1\b', 'the exquisite shoes given'),
+                     (r'^Event: Item removed \(id: potion_t_bug_musk_01, count 1\b', 'the Telvanni Bug Musk given')),
+         'journal': ('B3_ZainabBride', 45),
+         'master': 'DIAL "Falura Llervu" (added by Savile Imayn\'s answer), speaker falura llervu (reference 192881, '
+                   'in the slave pod behind door 404059, outdoors in Tel Aruhn), B3_ZainabBride 40 to 44: INFO '
+                   '1035178293192931630 (Choice "Continue" 1), its row; choice 1: INFO 9703141368216906 (names "some '
+                   'presents"); DIAL "some presents", 40 to 44 with the musk and the three clothes carried: INFO '
+                   '605882651780015993 (the four removed, Journal B3_ZainabBride 45)'},
+        # kept as the named save file falura_presents, which rung 56's session loads by its name
+        {'id': 'faluragift', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/falura_presents\.aws;',
+                    'the named save file written (the waypoint save falura_presents)'),
+                   (r'^dbg loadgame: loading file saves/files/falura_presents\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B3_ZainabBride\): stage 45 now, active;', 'B3_ZainabBride read back active at 45'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 56 (the coordinator's brief of 2026-12-20): Falura Llervu escorted from Tel
+# Aruhn to the Zainab camp and presented to Ashkhan Kaushad. From the named save falura_presents beside her opened slave
+# pod: her "travel together" and its first row (her AiFollowCell to the Ashkhan's yurt), the walk with her down through
+# the Underground (its outer door by the slave market, 175650, and its door out above the dock's path, 176977) to the
+# shipmaster Daynas Darys, his boat to Vos (she rides with the player: the first follower pays no fare,
+# engine/aga/src/aw_travel_rules.c AW_TravelFare), the walk over the Grazelands to the Ashkhan's yurt by rung 53's
+# waypoints, her script's arrival there (47 and her greeting), Kaushad's Telvanni bride (50: the Zainab Thong, the
+# naming), her bridegroom (55) and his wedding gift (60). The escort is judged leg by leg and at the ride
+# (Verdict.escort): left behind, out of the scene or dead fails it with the fault named, never a rerun. The trapped
+# large chest in his yurt (reference 410209) is left alone.
+FALURA_FOLLOWER = {'id': 'falura llervu', 'ref': 192881, 'dies': ()}
+QUESTS['quests/main/from_falura_presents_to_zainab_nerevarine'] = {
+    'title': 'the main quest from the named save falura_presents: Falura Llervu escorted from Tel Aruhn by its '
+             'Underground and Daynas Darys\' boat to Vos, then on foot to the Zainab camp, where her script greets the '
+             'player in the Ashkhan\'s yurt (B3_ZainabBride 47), Kaushad names the player Zainab Nerevarine with the '
+             'Zainab Thong (50), her bridegroom asked (55) and his wedding gift given (60)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map vf2251$', 'the save\'s place, beside the slave pod in Tel Aruhn'),
+                   (r'^assert journal B3_ZainabBride = 45$', 'her presents given, B3_ZainabBride at 45'),
+                   (r'^assert item key_savilecagekey = 1$', 'the cage\'s key carried (kept, never sold)'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read'),
+                   (r'^player->gethealth$', 'the player\'s health read'),
+                   (r'^waitfor alive "falura llervu" timeout [0-9.]+$', 'Falura Llervu alive in the scene')),
+         'master': 'the named save file falura_presents of quests/main/from_zainab_bride_asked_to_falura_presents: '
+                   'B3_ZainabBride 45, her pod opened, beside her in Tel Aruhn'},
+        {'id': 'falura', 'kind': 'talk', 'speaker': 'falura llervu', 'map': 'vf2251', 'approach': True,
+         'steps': (('topic:travel_together', 'travel together'), ('choice:1', 'travel together')),
+         'effects': (), 'journal': None, 'holds': ('B3_ZainabBride', 45),
+         'master': 'DIAL "travel together", speaker falura llervu, B3_ZainabBride 45 to 46 and her local followNow 0: '
+                   'INFO 13254119051640113484 (Choice "Yes, please accompany me to Zainab camp." 5, "No, you should '
+                   'wait here for now." 6), its first row; choice 5: INFO 1985028150171727364 (AiFollowCell Player '
+                   '"Zainab Camp, Ashkhan\'s Yurt" 0 -33 366 -252 0, Goodbye), no journal index'},
+        # down through the Underground the way rung 55 came up (the dock's path grid is not joined to the village's),
+        # then the dock's path to the shipmaster; she follows on every leg
+        {'id': 'down', 'kind': 'road', 'legs': 3, 'walk_from': 1, 'follower': FALURA_FOLLOWER},
+        {'id': 'boatvos', 'kind': 'travel', 'speaker': 'daynas darys', 'from_map': 'vf2251', 'row': 'Vos',
+         'map': 'vf2052', 'hours': 4, 'gold': True, 'follower': FALURA_FOLLOWER,
+         'master': 'NPC Daynas Darys (reference 404164, cell 15,4), class Shipmaster, AI travel record DODT 100663.2 '
+                   '114038.5 254.1: Vos, cell 12,13, on the open world\'s map vf2052 (the frame the build\'s world '
+                   'manifest gives that cell); 19 gold before the barter (the 3D way from his dock, about 76,600 units, '
+                   'over fTravelMult 4000), 4 hours (the flat way over fTravelTimeMult 16000); one follower along, who '
+                   'rides free as in the original (aw_travel_rules.c AW_TravelFare)'},
+        {'id': 'camp', 'kind': 'road', 'legs': 3, 'walk_from': 1, 'follower': FALURA_FOLLOWER},
+        {'id': 'arrival', 'kind': 'arrive', 'from_map': 'vf1738', 'map': MAPS['kaushad'], 'follower': 'falura llervu',
+         'journal': ('B3_ZainabBride', 47),
+         'master': 'FaluraScript: while her follow runs (GetCurrentAiPackage 3), at its end (GetAIPackageDone) or with '
+                   'the player in "Zainab Camp, Ashkhan\'s Yurt" (GetPCCell): AiWander 128, Journal B3_ZainabBride 47, '
+                   'Say "Thank you.", ForceGreeting; her greeting then INFO 316948654723513950 (Greeting 1, '
+                   'B3_ZainabBride 47: names "my bridegroom")'},
+        {'id': 'thong', 'kind': 'talk', 'speaker': 'kaushad', 'map': MAPS['kaushad'], 'approach': True,
+         'steps': (('topic:telvanni_bride', 'telvanni bride'),),
+         'effects': ((r'^Event: Item added \(id: thong, count 1\b', 'the Zainab Thong given: Player->additem "Thong" 1'),),
+         'journal': ('B3_ZainabBride', 50),
+         'master': 'DIAL "Telvanni bride", speaker kaushad (reference 146608), B3_ZainabBride 47 or more: INFO '
+                   '1772430844181427661 (Journal B3_ZainabBride 50, ModDisposition 20, Player->ModReputation 1, '
+                   'Player->additem "Thong" 1: named Zainab Nerevarine)'},
+        {'id': 'bridegroom', 'kind': 'talk', 'speaker': 'falura llervu', 'map': MAPS['kaushad'], 'approach': True,
+         'steps': (('topic:my_bridegroom', 'my bridegroom'),),
+         'effects': (),
+         'journal': ('B3_ZainabBride', 55),
+         'master': 'DIAL "my bridegroom" (named by her greeting at 47), speaker falura llervu, B3_ZainabBride 50 or '
+                   'more: INFO 2348257701119331466 (Journal B3_ZainabBride 55)'},
+        {'id': 'gift', 'kind': 'talk', 'speaker': 'kaushad', 'map': MAPS['kaushad'], 'approach': True,
+         'steps': (('topic:telvanni_bride', 'telvanni bride'),),
+         'effects': ((r'^Event: Item added \(id: exquisite_shirt_01_wedding, count 1\b',
+                      'his wedding gift given: player->additem "Exquisite_Shirt_01_Wedding" 1'),),
+         'journal': ('B3_ZainabBride', 60),
+         'master': 'DIAL "Telvanni bride", speaker kaushad, B3_ZainabBride 55 or more: INFO 23585283422667725 '
+                   '(Journal B3_ZainabBride 60, player->additem "Exquisite_Shirt_01_Wedding" 1); the INFO before it '
+                   'needs 60'},
+        # kept as the named save file zainab_nerevarine, which rung 57's session loads by its name
+        {'id': 'nerevarinekept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/zainab_nerevarine\.aws;',
+                    'the named save file written (the waypoint save zainab_nerevarine)'),
+                   (r'^dbg loadgame: loading file saves/files/zainab_nerevarine\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B3_ZainabBride\): stage 60 now, active;', 'B3_ZainabBride read back active at 60'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 57 (the coordinator's brief of 2026-12-20, the first of the Erabenimsun's three
+# rungs): from the named save zainab_nerevarine in Kaushad's yurt to Manirai, the Erabenimsun's wise woman, by paid
+# travel. The run back to Vos (rung 55's legs, from the Ashkhan's yurt), Sedyni Veran's boat to Sadrith Mora, the walk
+# from its dock up through the town to Wolverine Hall over the land, never over the strait (the coordinator's route of
+# 2026-12-20, read on the path grids by the Telvanni worker: the town's grid and the fort's grounds joined over two map
+# borders by short steps off the grid), in by the Imperial Shrine's outer door and its door into the hall, up to
+# its Mages Guild and the guide Iniel to the Guild of Mages of Vivec (10 gold, against about 46 for Gals Arethi's boat to
+# Ebonheart), out by the Foreign Quarter Plaza and the canton's west door, down the canton's outer ramps over the path
+# grid to Adondasi Sadalvel, his silt strider to Molag Mar, then north over the Molag Mar region to the Erabenimsun camp
+# by the waypoints of the Telvanni worker's road from the camp to Molag Mar, reversed (no water under any of its legs;
+# no lava statics within 750 units of one; the region's leveled creature lists beside them hold blighted kagouti,
+# shalk, cliff racers and others up to the player's level, and a skeleton stands at a tomb's entrance by the fifth),
+# Manirai's "Nerevarine prophecies" and its Continue (B4_KillWarLovers 5). Kept as the named save erabenimsun_task in
+# her yurt, which rung 58's session loads by its name.
+QUESTS['quests/main/from_zainab_nerevarine_to_erabenimsun_task'] = {
+    'title': 'the main quest from the named save zainab_nerevarine: by paid travel to the Erabenimsun camp (Sedyni '
+             'Veran\'s boat to Sadrith Mora, the guild guide Iniel to the Guild of Mages of Vivec, Adondasi Sadalvel\'s '
+             'silt strider to Molag Mar, on foot north to the camp) and Manirai\'s answer to the Nerevarine prophecies: '
+             'the war-loving Erabenimsun to be killed first (B4_KillWarLovers 5)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['kaushad']), 'the save\'s place, the Ashkhan\'s yurt of the Zainab'),
+                   (r'^assert journal B3_ZainabBride = 60$', 'the Zainab Nerevarine, B3_ZainabBride at 60'),
+                   (r'^assert item thong = 1$', 'the Zainab Thong carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read'),
+                   (r'^player->gethealth$', 'the player\'s health read')),
+         'master': 'the named save file zainab_nerevarine of quests/main/from_falura_presents_to_zainab_nerevarine: '
+                   'B3_ZainabBride 60, the Zainab Thong carried, in the Ashkhan\'s yurt of the Zainab'},
+        {'id': 'dock', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        {'id': 'boatsadrith', 'kind': 'travel', 'speaker': 'sedyni veran', 'from_map': 'vf2052', 'row': 'Sadrith Mora',
+         'map': 'vf2332', 'hours': 5, 'gold': True,
+         'master': 'NPC sedyni veran (reference 262176, cell 12,13), class Shipmaster, AI travel record DODT 141877.0 '
+                   '38613.1 325.0: Sadrith Mora, cell 17,4, on the open world\'s map vf2332 (the frame the build\'s world '
+                   'manifest gives that cell); 21 gold before the barter (the 3D way from her dock, about 86,000 units, '
+                   'over fTravelMult 4000), 5 hours (the flat way over fTravelTimeMult 16000)'},
+        # the walk over the land to Wolverine Hall (the coordinator's route of 2026-12-20): the town's grid part 1 (the
+        # dock) to Hleras Gidren's House's door (13359, cell 18,4, a waypoint), on into the fort's grounds (cell 18,3)
+        # to the Imperial Shrine's outer door (47976), its door into the hall (479599) and up to the Mages Guild's door
+        # (361234); never the swim over the strait (about 3,300 units of water, a slaughterfish beside its line)
+        {'id': 'hall', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        {'id': 'guideroad', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'guidevivec', 'kind': 'travel', 'speaker': 'iniel', 'from_map': 'rib0a7ba650e',
+         'row': 'Vivec, Guild of Mages', 'map': MAPS['vivec mages'], 'hours': 0, 'gold': True,
+         'master': 'NPC iniel (reference 385404, Sadrith Mora, Wolverine Hall: Mage\'s Guild), class Guild Guide, its '
+                   'travel record DODT 3.5 1391.3 -385.9 in Vivec, Guild of Mages; 10 gold before the barter, 0 hours'},
+        {'id': 'port', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'stridermolag', 'kind': 'travel', 'speaker': 'adondasi sadalvel', 'from_map': 'vivec_city',
+         'row': 'Molag Mar', 'map': 'vf2010', 'hours': 4, 'gold': True,
+         'master': 'NPC adondasi sadalvel (reference 363340, cell 3,-9), class Caravaner, AI travel record DODT 103448.5 '
+                   '-58400.9 1547.9: Molag Mar, cell 12,-8, on the open world\'s map vf2010 (the frame the build\'s world '
+                   'manifest gives that cell); 18 gold before the barter (the 3D way from his place, about 72,400 units, '
+                   'over fTravelMult 4000), 4 hours (the flat way over fTravelTimeMult 16000)'},
+        {'id': 'camp', 'kind': 'road', 'legs': 9, 'walk_from': 1},
+        {'id': 'task', 'kind': 'talk', 'speaker': 'manirai', 'map': MAPS['manirai'], 'approach': True,
+         'steps': (('topic:nerevarine_prophecies', 'nerevarine prophecies'), ('choice:1', 'nerevarine prophecies')),
+         'effects': (),
+         'journal': ('B4_KillWarLovers', 5),
+         'master': 'DIAL "Nerevarine prophecies", speaker manirai (reference 130640, Erabenimsun Camp, Wise Woman\'s '
+                   'Yurt), A2_6_Incarnate 50 or more: INFO 1995418581643631720 (Choice "Continue" 1), its row; choice 1: '
+                   'INFO 7363218522289716027 (Journal B4_KillWarLovers 5: Ulath-Pal and his gulakhans Ahaz, Ranabi and '
+                   'Ashu-Ahhe to be killed first)'},
+        # kept as the named save file erabenimsun_task, which rung 58's session loads by its name
+        {'id': 'taskkept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/erabenimsun_task\.aws;',
+                    'the named save file written (the waypoint save erabenimsun_task)'),
+                   (r'^dbg loadgame: loading file saves/files/erabenimsun_task\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B4_KillWarLovers\): stage 5 now, active;', 'B4_KillWarLovers read back active at 5'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 58: Manirai's task done (Morrowind.esm B4_KillWarLovers; the coordinator's
+# decisions of 2026-12-20). The four war-loving Erabenimsun killed in their yurts of the camp: Ranabi and Ashu-Ahhe
+# taunted on the Persuasion window until each attacks (a taunt stage: the Taunt row's tries by the game's rules, the
+# attack its conversation causes), Ulath-Pal by his own answer to the Nerevarine prophecies (SetFight 100, SetDisposition
+# 0: he attacks as the talk ends), Ahaz with him or, alive after, taunted; each fought by the automatic fight; their
+# gear taken from their bodies, the bonemold pieces the Barbarian uses worn, what rung 60 sells carried unworn. No gold
+# moves. Kept as the named save war_lovers_dead in the Ashkhan's yurt, which rung 59's session loads by its name.
+# an attack its conversation causes (aw_events.c on_attack; the cause aw_combat.c AW_CombatAggro gives the aggression
+# AW_MwscriptSpeakerAggro reads after a persuasion's try or as a talk ends): the speaker by record id and reference
+TAUNT_ATTACK = r'^Event: Attack \(attacker: %s, reference %d, .*; cause: its conversation \(Fight '
+ERABENIMSUN_YURTS = {'ranabi': 'ri782c68d910', 'ashu-ahhe': 'rie8ae506883', 'ashkhan': 'ri82372b4643',
+                     'han-ammu': 'ri17b3b4b439'}
+# a war leader's death runs his script WarLoverKill (OnDeath: Journal B4_WarLoverKill 1); Ahaz's need: alive after
+# Ulath-Pal's fight (the executor's if on his dead count, its step line)
+WAR_LOVER_KILL = (r'^Event: Journal updated \(id: B4_WarLoverKill, index 1\)', 'his script WarLoverKill: B4_WarLoverKill 1')
+AHAZ_ALIVE = (r' completed in [0-9.]+ s: if alive "ahaz" \(true, then', 'Ahaz alive after Ulath-Pal\'s fight')
+# what rung 60 sells or keeps (msqtelvanni75's start, the coordinator's list of 2026-12-20): carried, never put on in
+# the run, since the Sell page lists no thing of which a copy is worn (BARTER-SELL-PAGE-HIDES-WORN-KIND-75)
+WAR_LOVERS_UNWORN = ('chitin war axe', 'fireblade', 'bonemold_boots', 'exquisite_shirt_01_wedding', 'bonedancer gauntlet',
+                     'boneweave gauntlet', 'bonemold_shield', 'bonemold_towershield', 'racerbeak', 'wind of ahaz',
+                     'mountain spirit')
+# the unsold pieces carried from the war leaders' bodies, heaviest first (record id, weight; Morrowind.esm), named when
+# the load is over Strength x 5
+WAR_LOVERS_LOAD = (('mountain spirit', 24), ('bonemold_boots', 16), ('war_axe_airan_ammu', 14.4),
+                   ('bonemold_towershield', 13), ('chitin war axe', 12), ('wind of ahaz', 12), ('bonemold_shield', 10),
+                   ('racerbeak', 4), ('robe_of_erur_dan', 3), ('heart_of_fire', 1))
+
+
+def war_lover_taunt(sid, who, ref, room, title):
+    """The taunt stage of a war leader (rung 58)."""
+    return {'id': sid, 'kind': 'taunt', 'speaker': who, 'ref': ref, 'map': room,
+            'master': 'NPC %s (reference %d, %s), Fight %d, disposition 50; the Taunt row of the Persuasion window '
+                      '(aw_dial.c AW_DialPersuade: a success lowers the disposition and raises the Fight by at least '
+                      '10), AW_MwscriptSpeakerAggro after each try: the attack at 100' % (
+                          who, ref, title, 50 if who == 'ahaz' else 30)}
+
+
+def war_lover_fight(sid, who, ref, loot, what, master):
+    """The fight stage of a war leader (rung 58): LOOT the lines of his body searched."""
+    return {'id': sid, 'kind': 'fight', 'foes': {ref: who}, 'what': what, 'master': master,
+            'lines': ((r'^dbg npcloot: OK: .*\(reference %d\) looted ' % ref, '%s\'s body searched (dbg npcloot)' % who),)
+            + tuple((r'^Event: Item added \(id: %s, count \d+\b' % re.escape(i), '%s taken' % i) for i in loot)}
+
+
+QUESTS['quests/main/from_erabenimsun_task_to_war_lovers_dead'] = {
+    'title': 'the main quest from the named save erabenimsun_task: the four war-loving Erabenimsun killed in their yurts '
+             '(Ranabi, Ashu-Ahhe and Ahaz taunted on the Persuasion window until they attack, Ulath-Pal by his own '
+             'answer), their gear taken (B4_WarLoverKill 1)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['manirai']), 'the save\'s place, Manirai\'s yurt'),
+                   (r'^assert journal B4_KillWarLovers = 5$', 'Manirai\'s task, B4_KillWarLovers at 5'),
+                   (r'^assert item shadow_shield = 1$', 'the Shadow Shield carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^player->getitemcount p_restore_health_s$', 'the Restore Health potions read from the console'),
+                   (r'^dbg inventory kinds$', 'the load carried read (dbg inventory kinds)'),
+                   (r'^player->getstrength$', 'the Strength read (the capacity Strength x 5)'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read'),
+                   (r'^player->gethealth$', 'the player\'s health read')),
+         'master': 'the named save file erabenimsun_task of quests/main/from_zainab_nerevarine_to_erabenimsun_task: '
+                   'B4_KillWarLovers 5, in Manirai\'s yurt'},
+        {'id': 'ranabiroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        war_lover_taunt('ranabi', 'ranabi', 130678, ERABENIMSUN_YURTS['ranabi'], 'Erabenimsun Camp, Ranabi\'s Yurt'),
+        war_lover_fight('ranabifight', 'ranabi', 130678, ('robe_of_erur_dan', 'bonedancer gauntlet', 'boneweave gauntlet',
+                                                          'racerbeak'),
+                        'the gulakhan Ranabi, who attacks after his taunt, fought in his yurt, his body searched',
+                        'NPC ranabi (reference 130678, Erabenimsun Camp, Ranabi\'s Yurt), a Dark Elf Hunter, level 10, '
+                        'health 94, Fight 30, flee 30, Summon Skeletal Minion; script WarLoverKill (OnDeath: Journal '
+                        'B4_WarLoverKill 1); his inventory: robe_of_erur_dan, bonedancer gauntlet, boneweave gauntlet, '
+                        'racerbeak, p_restore_health_c x2 and others, no gold'),
+        {'id': 'ashuroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        war_lover_taunt('ashuahhe', 'ashu-ahhe', 130717, ERABENIMSUN_YURTS['ashu-ahhe'],
+                        'Erabenimsun Camp, Ashu-Ahhe\'s Yurt'),
+        war_lover_fight('ashufight', 'ashu-ahhe', 130717, ('mountain spirit', 'bonemold_greaves', 'bonemold_boots',
+                                                           'bonemold_towershield', 'bonemold_gah-julan_pauldron_r',
+                                                           'bonemold_gah-julan_pauldron_l', 'chitin war axe'),
+                        'the gulakhan Ashu-Ahhe, who attacks after his taunt, fought in his yurt, his body searched',
+                        'NPC ashu-ahhe (reference 130717, Erabenimsun Camp, Ashu-Ahhe\'s Yurt), a Dark Elf Champion, '
+                        'level 15, health 153, Fight 30, flee 30; script WarLoverKill; his inventory: Mountain Spirit, '
+                        'bonemold_greaves, bonemold_boots, bonemold_towershield, the Gah-Julan pauldrons, chitin war axe, '
+                        'p_restore_health_c x2 and clothes, no gold'),
+        {'id': 'gear', 'kind': 'use',
+         'uses': (('equip', 'bonemold_greaves', 1), ('equip', 'bonemold_gah-julan_pauldron_l', 1),
+                  ('equip', 'bonemold_gah-julan_pauldron_r', 1)),
+         'master': 'ARMO bonemold_greaves (medium, armour 15), bonemold_gah-julan_pauldron_l and _r (medium, armour 17)'},
+        {'id': 'ashkhanroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'ulathpal', 'kind': 'talk', 'speaker': 'ulath-pal', 'map': ERABENIMSUN_YURTS['ashkhan'], 'approach': True,
+         'steps': (('topic:nerevarine_prophecies', 'nerevarine prophecies'),),
+         'effects': ((TAUNT_ATTACK % ('ulath-pal', 130778), 'Ulath-Pal attacks as the talk ends (his answer\'s SetFight '
+                                                            '100)'),),
+         'journal': None, 'holds': ('B4_KillWarLovers', 5),
+         'master': 'DIAL "Nerevarine prophecies", speaker ulath-pal (reference 130778, Erabenimsun Camp, Ashkhan\'s Yurt), '
+                   'B4_KillWarLovers 1 or more: INFO 21398285731128014568 (SetFight 100, SetDisposition 0), no journal '
+                   'index; the Fight takes effect as the talk ends (aw_dialwin.c closed)'},
+        war_lover_fight('warlovers', 'ulath-pal', 130778, ('war_axe_airan_ammu', 'bonemold_cuirass', 'bonemold_shield',
+                                                           'bonemold_bracer_right', 'bonemold_bracer_left'),
+                        'Ashkhan Ulath-Pal, who attacks after his answer, fought in his yurt with Ahaz if he joins, his '
+                        'body searched',
+                        'NPC ulath-pal (reference 130778, Erabenimsun Camp, Ashkhan\'s Yurt), a Dark Elf Champion, level '
+                        '15, health 139, Fight 50, flee 0, Heavy Burden on touch and resistances; script WarLoverKill; '
+                        'his inventory: war_axe_airan_ammu, bonemold_cuirass, bonemold_shield, bonemold_boots, the '
+                        'bonemold bracers and clothes, no gold; AI follow ahaz'),
+        dict(war_lover_taunt('ahaz', 'ahaz', 130780, ERABENIMSUN_YURTS['ashkhan'], 'Erabenimsun Camp, Ashkhan\'s Yurt'),
+             when=AHAZ_ALIVE),
+        {'id': 'ahazfight', 'kind': 'fight', 'foes': {130780: 'ahaz'}, 'when': AHAZ_ALIVE,
+         'what': 'the gulakhan Ahaz, alive after Ulath-Pal\'s fight, taunted and fought in the Ashkhan\'s yurt',
+         'master': 'NPC ahaz (reference 130780, Erabenimsun Camp, Ashkhan\'s Yurt), a Dark Elf Champion, level 12, health '
+                   '119, Fight 50, flee 0, healing, shock shield and calming spells; script WarLoverKill; AI follow '
+                   'ulath-pal'},
+        {'id': 'armour', 'kind': 'use',
+         'uses': (('equip', 'bonemold_cuirass', 1), ('equip', 'bonemold_bracer_left', 1),
+                  ('equip', 'bonemold_bracer_right', 1)),
+         'master': 'ARMO bonemold_cuirass (medium, armour 16), bonemold_bracer_left and _right (medium, armour 15)'},
+        # kept as the named save file war_lovers_dead, which rung 59's session loads by its name
+        {'id': 'warkept', 'kind': 'kept', 'load': WAR_LOVERS_LOAD, 'unworn': WAR_LOVERS_UNWORN,
+         'lines': ((r'^dbg npcloot: OK: .*\(reference 130780\) looted ', 'Ahaz\'s body searched (dbg npcloot)'),
+                   (r'^Event: Item added \(id: heart_of_fire, count 1\b', 'the Heart of Fire taken'),
+                   (r'^dbg savegame: saved file saves/files/war_lovers_dead\.aws;',
+                    'the named save file written (the waypoint save war_lovers_dead)'),
+                   (r'^dbg loadgame: loading file saves/files/war_lovers_dead\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B4_KillWarLovers\): stage 5 now, active;', 'B4_KillWarLovers read back active at 5'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 59: the Erabenimsun Nerevarine (Morrowind.esm B4_KillWarLovers 10 to 55; the
+# coordinator's decisions of 2026-12-20). Manirai told the war leaders are dead (10); Han-Ammu, with the weapon put
+# away, bribed on the Persuasion window to disposition 90, then given the robe and the amulet and shown the axe as his
+# dialogue asks (the axe's choice at 90 gives it back: B4_WarAxe 5, 43), made ashkhan and asked to name the Nerevarine
+# (50, ModReputation 1); Manirai's Seizing of the Erabenimsun (55). The purse pays the bribes: a run whose purse empties
+# before 90 fails by name, never retried behind the run's back (the ladder plays the rung again from its save, as a
+# player reloads). Kept as the named save erabenimsun_nerevarine in Manirai's yurt, which rung 60 loads by its name.
+# the unsold pieces carried at the save, heaviest first: rung 58's, less the robe and the amulet given to Han-Ammu
+NEREVARINE_LOAD = tuple(p for p in WAR_LOVERS_LOAD if p[0] not in ('robe_of_erur_dan', 'heart_of_fire'))
+QUESTS['quests/main/from_war_lovers_to_erabenimsun_nerevarine'] = {
+    'title': 'the main quest from the named save war_lovers_dead: Manirai told, Han-Ammu bribed to disposition 90 and '
+             'given the tokens, made ashkhan and the Nerevarine named, the Seizing of the Erabenimsun given '
+             '(B4_KillWarLovers 55)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(ERABENIMSUN_YURTS['ashkhan']), 'the save\'s place, the Ashkhan\'s yurt'),
+                   (r'^assert journal B4_KillWarLovers = 5$', 'Manirai\'s task, B4_KillWarLovers at 5'),
+                   (r'^assert journal B4_WarLoverKill = 1$', 'a war leader killed, B4_WarLoverKill 1'),
+                   (r'^waitfor dead "ulath-pal" timeout [0-9.]+$', 'Ulath-Pal dead'),
+                   (r'^assert item robe_of_erur_dan = 1$', 'the Robe of Erur-Dan carried'),
+                   (r'^assert item heart_of_fire = 1$', 'Sanit-Kil\'s Heart of Fire carried'),
+                   (r'^assert item war_axe_airan_ammu = 1$', 'the War Axe of Airan-Ammu carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure; it pays Han-Ammu\'s bribes)'),
+                   (r'^player->getitemcount p_restore_health_s$', 'the Restore Health potions read from the console'),
+                   (r'^dbg inventory kinds$', 'the load carried read (dbg inventory kinds)'),
+                   (r'^player->getstrength$', 'the Strength read (the capacity Strength x 5)'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read'),
+                   (r'^player->gethealth$', 'the player\'s health read')),
+         'master': 'the named save file war_lovers_dead of quests/main/from_erabenimsun_task_to_war_lovers_dead: '
+                   'B4_KillWarLovers 5, the four war leaders dead, in the Ashkhan\'s yurt'},
+        {'id': 'maniroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'manirai', 'kind': 'talk', 'speaker': 'manirai', 'map': MAPS['manirai'], 'approach': True,
+         'steps': (('topic:nerevarine_prophecies', 'nerevarine prophecies'),),
+         'effects': (),
+         'journal': ('B4_KillWarLovers', 10),
+         'master': 'DIAL "Nerevarine prophecies", speaker manirai (reference 130640, Erabenimsun Camp, Wise Woman\'s '
+                   'Yurt), B4_KillWarLovers 5 or more and Ulath-Pal, Ashu-Ahhe, Ahaz and Ranabi dead: INFO '
+                   '2183088992902716713 (Journal B4_KillWarLovers 10: Han-Ammu to be persuaded to become ashkhan)'},
+        {'id': 'hanroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'hanammu', 'kind': 'talk', 'speaker': 'han-ammu', 'map': ERABENIMSUN_YURTS['han-ammu'], 'approach': True,
+         'steps': (('persuade:bribe10', (90, 99)), ('topic:nerevarine_prophecies', 'nerevarine prophecies'),
+                   ('topic:want_to_be_ashkhan', 'want to be ashkhan'), ('choice:1', 'want to be ashkhan'),
+                   ('topic:want_to_be_ashkhan', 'want to be ashkhan'), ('choice:1', 'want to be ashkhan'),
+                   ('topic:want_to_be_ashkhan', 'want to be ashkhan'), ('choice:1', 'want to be ashkhan'),
+                   ('topic:name_you_nerevarine', 'name you nerevarine')),
+         'effects': ((r'^Event: Item removed \(id: robe_of_erur_dan, count 1\b', 'the Robe of Erur-Dan given'),
+                     (r'^Event: Journal updated \(id: B4_Robe, index 1\)', 'B4_Robe 1 (the robe given)'),
+                     (r'^Event: Item removed \(id: heart_of_fire, count 1\b', 'Sanit-Kil\'s Heart of Fire given'),
+                     (r'^Event: Journal updated \(id: B4_HeartFire, index 1\)', 'B4_HeartFire 1 (the amulet given)'),
+                     (r'^Event: Journal updated \(id: B4_WarAxe, index 5\)', 'B4_WarAxe 5 (the axe kept, at 90)'),
+                     (r'^Event: Journal updated \(id: B4_KillWarLovers, index 43\)', 'B4_KillWarLovers 43 (ashkhan)')),
+         'journal': ('B4_KillWarLovers', 50),
+         'master': 'NPC han-ammu (reference 130822, Erabenimsun Camp, Han-Ammu\'s Yurt), a Dark Elf Herder of level 11, '
+                   'disposition 50 (49 derived toward the preset character, 44 with a weapon drawn); DIAL "Nerevarine '
+                   'prophecies", the four dead: INFO 305152001295328041 (its text names "want to be ashkhan"); DIAL "want '
+                   'to be ashkhan": the robe INFO 1279427268303017224 (Choice "Give ..." 1, "Show ..." 2), choice 1: INFO '
+                   '4632179002099111463 (removeitem Robe_of_Erur_Dan, Journal B4_Robe 1); the amulet INFO '
+                   '2537823050999732108, choice 1: INFO 1212214332573233 (removeitem Heart_of_Fire, B4_HeartFire 1); the '
+                   'axe INFO 150123392780630940, choice 1 at disposition 90 with B4_Robe and B4_HeartFire 1: INFO '
+                   '285243702299527239 (Journal B4_WarAxe 5, B4_KillWarLovers 43, modDisposition 10; the axe kept); '
+                   'DIAL "name you Nerevarine", B4_KillWarLovers 35 or more: INFO 2540886782558121314 (Journal '
+                   'B4_KillWarLovers 50, Player->ModReputation 1)'},
+        {'id': 'backroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'seizing', 'kind': 'talk', 'speaker': 'manirai', 'map': MAPS['manirai'], 'approach': True,
+         'steps': (('topic:seizing_of_the_erabenimsun', 'seizing of the erabenimsun'),),
+         'effects': ((r'^Event: Item added \(id: seizing, count 1\b', 'the Seizing of the Erabenimsun given'),),
+         'journal': ('B4_KillWarLovers', 55),
+         'master': 'DIAL "Seizing of the Erabenimsun", speaker manirai (reference 130640), B4_KillWarLovers 50 or more: '
+                   'INFO 2090914198831011425 (Journal B4_KillWarLovers 55, player->additem "Seizing" 1, modDisposition '
+                   '10); CLOT Seizing, "The Seizing of the Erabenimsun", value 1000, weight 1'},
+        # kept as the named save file erabenimsun_nerevarine, which rung 60's session loads by its name
+        {'id': 'nerevarinekept', 'kind': 'kept', 'load': NEREVARINE_LOAD, 'unworn': WAR_LOVERS_UNWORN,
+         'lines': ((r'^dbg savegame: saved file saves/files/erabenimsun_nerevarine\.aws;',
+                    'the named save file written (the waypoint save erabenimsun_nerevarine)'),
+                   (r'^dbg loadgame: loading file saves/files/erabenimsun_nerevarine\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B4_KillWarLovers\): stage 55 now, finished;', 'B4_KillWarLovers read back finished at 55 '
+                                                                          '(the add-ons\' QSTF)'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 60, the first of the Telvanni Hortator's seven (the coordinator's decisions of
+# 2026-12-20): from the named save rung 59 leaves in the Erabenimsun camp, the road to Molag Mar, the war lovers' loot
+# that no later rung keeps sold there (the coordinator's decision of 2026-12-20: the Telvanni rungs cost more than the
+# purse rung 59 leaves), three boats to Tel Mora, the Levitation bought, the flight up the Lower Tower, Mistress Dratha
+# bribed and her vote, the way down
+QUESTS['quests/main/from_erabenimsun_nerevarine_to_dratha_vote'] = {
+    'title': 'the main quest from the named save erabenimsun_nerevarine: the road south over the Molag Amur to Molag Mar, '
+             'the war lovers\' spare weapons, gauntlets, shield and boots and the unused scrolls and gift sold to '
+             'Vasesius Viciulus and the Mountain Spirit to Hakar the Candle, the boats to Tel Branora, Sadrith Mora and Tel Mora, two Rising Force Potions bought '
+             'from Daynali Dren, the flight up the Lower Tower, Mistress Dratha bribed to 80 and her vote '
+             '(B7_DrathaHort 60) with the Golden Saint scroll, the drop and the way down to Tel Mora\'s dock',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map rifc8a9ce4a6$', 'the save\'s place, the Wise Woman\'s yurt of the Erabenimsun camp'),
+                   (r'^assert journal B4_KillWarLovers = 55$', 'the Erabenimsun Nerevarine, B4_KillWarLovers at 55'),
+                   (r'^assert journal B7_DrathaHort = 0$', 'Mistress Dratha not yet asked'),
+                   (r'^assert item war_axe_airan_ammu = 1$', 'the War Axe of Airan-Ammu carried'),
+                   (r'^assert item "mountain spirit" = 1$', 'Ashu-Ahhe\'s Mountain Spirit carried (sold at Molag Mar)'),
+                   (r'^assert item "bonedancer gauntlet" = 1$', 'Ranabi\'s Bonedancer Gauntlet carried (sold)'),
+                   (r'^assert item "boneweave gauntlet" = 1$', 'Ranabi\'s Boneweave Gauntlet carried (sold)'),
+                   (r'^assert item bonemold_shield = 1$', 'Ulath-Pal\'s Bonemold Shield carried (sold)'),
+                   (r'^assert item bonemold_towershield = 1$', 'Ashu-Ahhe\'s Bonemold Tower Shield carried (kept)'),
+                   (r'^assert item bonemold_boots = 2$', 'both pairs of Bonemold Boots carried (the spare sold)'),
+                   (r'^assert item "chitin war axe" = 1$', 'Ashu-Ahhe\'s Chitin War Axe carried (sold)'),
+                   (r'^assert item racerbeak = 1$', 'Ranabi\'s Racerbeak carried (sold)'),
+                   (r'^assert item "wind of ahaz" = 1$', 'Ahaz\'s Wind of Ahaz carried (sold)'),
+                   (r'^assert item fireblade = 1$', 'Sharn gra-Muzgob\'s Fireblade carried (sold)'),
+                   (r'^assert item exquisite_shirt_01_wedding = 1$', 'Ashkhan Kaushad\'s Wedding Gift carried (sold)'),
+                   (r'^assert item sc_almsiviintervention = 1$', 'the Scroll of Almsivi Intervention carried (sold)'),
+                   (r'^assert item sc_divineintervention = 2$', 'the two Scrolls of Divine Intervention carried '
+                                                                 '(sold)'),
+                   (r'^assert item p_levitation_q = 1$', 'the Quality Levitation of rung 28 still carried'),
+                   (r'^assert item sc_summongoldensaint = 0$', 'no Golden Saint scroll yet'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^waitfor line "dbg ready: weapon: OK" timeout [0-9.]+$', 'a weapon readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file erabenimsun_nerevarine of '
+                   'quests/main/from_war_lovers_to_erabenimsun_nerevarine: B4_KillWarLovers 55, in the Wise Woman\'s '
+                   'yurt of the Erabenimsun camp beside Manirai'},
+        {'id': 'port', 'kind': 'road', 'legs': 10, 'walk_from': 1},
+        {'id': 'shop', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'spares', 'kind': 'sell', 'speaker': 'vasesius viciulus', 'from_map': MAPS['vasesius'],
+         'wares': (('chitin war axe', 1), ('fireblade', 1), ('sc_almsiviintervention', 1), ('sc_divineintervention', 2),
+                   ('bonemold_boots', 1), ('exquisite_shirt_01_wedding', 1), ('bonedancer gauntlet', 1),
+                   ('boneweave gauntlet', 1), ('bonemold_shield', 1), ('racerbeak', 1), ('wind of ahaz', 1)),
+         'master': 'NPC vasesius viciulus (reference 248440, Molag Mar, Vasesius Viciulus: Trader), an Imperial of no '
+                   'faction, class Trader Service, Barter flags for weapons, armour, clothing, books, miscellaneous and '
+                   'magic items, 1000 gold; sold, the cheapest first: Ashu-Ahhe\'s WEAP "chitin war axe" (value 19), '
+                   'WEAP fireblade '
+                   '(value 25, only Sharn gra-Muzgob\'s AddItem names it), BOOK sc_almsiviintervention and '
+                   'sc_divineintervention (value 63 each; the run uses no Intervention), the Bonemold Boots (ARMO '
+                   'bonemold_boots, value 100) of Ulath-Pal, the other pair kept, CLOT exquisite_shirt_01_wedding '
+                   '(Ashkhan\'s Wedding Gift, value 120, only Ashkhan Kaushad\'s AddItem names it), Ranabi\'s Bonedancer '
+                   'Gauntlet and Boneweave Gauntlet (ARMO, value 130 each), Ulath-Pal\'s Bonemold Shield (ARMO '
+                   'bonemold_shield, value 170), Ranabi\'s Racerbeak (WEAP, value 260) and Ahaz\'s Wind of Ahaz (WEAP, '
+                   'value 380); the Bonemold Cuirass and Tower Shield kept; no INFO condition and no script of the three '
+                   'masters reads any of them'},
+        {'id': 'smithy', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'cuirass', 'kind': 'sell', 'speaker': 'hakar the candle', 'from_map': MAPS['hakar'],
+         'wares': (('mountain spirit', 1),),
+         'master': 'NPC hakar the candle (reference 248395, Molag Mar, Redoran Stronghold), a Nord of no faction, class '
+                   'Smith, Barter flags for weapons, armour and repair items, 1300 gold; sold: Ashu-Ahhe\'s Mountain '
+                   'Spirit (ARMO "mountain spirit", a cuirass, value 3600, enchanted protector_en), which no INFO '
+                   'condition or result and no script of the three masters names'},
+        {'id': 'dock', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'boatbranora', 'kind': 'travel', 'speaker': 'rindral dralor', 'from_map': 'vf2080', 'row': 'Tel Branora',
+         'map': 'vf2154', 'hours': 2, 'gold': True,
+         'master': 'NPC rindral dralor (reference 273856, cell 13,-8), a Dark Elf Rogue with the Travel service, AI travel '
+                   'record DODT 119153.2 -102118.3 155.0: Tel Branora, cell 14,-13, on the open world\'s map vf2154 (the '
+                   'frame the build\'s world manifest gives that cell); 10 gold before the barter, 2 hours'},
+        {'id': 'boatsadrith', 'kind': 'travel', 'speaker': 'nireli farys', 'from_map': 'vf2154', 'row': 'Sadrith Mora',
+         'map': 'vf2332', 'hours': 8, 'gold': True,
+         'master': 'NPC nireli farys (reference 470780, cell 14,-13), class Shipmaster, AI travel record DODT 141880.2 '
+                   '38646.4 315.3: Sadrith Mora, cell 17,4, on the open world\'s map vf2332; 35 gold before the barter, '
+                   '8 hours'},
+        {'id': 'boatmora', 'kind': 'travel', 'speaker': 'gals arethi', 'from_map': 'vf2332', 'row': 'Tel Mora',
+         'map': 'vf2141', 'hours': 5, 'gold': True,
+         'master': 'NPC gals arethi (reference 262172, cell 17,4), class Shipmaster, AI travel record DODT 106927.9 '
+                   '117172.4 262.8: Tel Mora, cell 13,14, on the open world\'s map vf2141; 21 gold before the barter, '
+                   '5 hours'},
+        {'id': 'tower', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'levbuy', 'kind': 'buy', 'speaker': 'daynali dren', 'from_map': MAPS['daynali'],
+         'wares': (('p_levitation_s', 1), ('p_levitation_e', 1)),
+         'master': 'NPC daynali dren (reference 361697, Tel Mora, Lower Tower), trade services potions; her chest '
+                   'chest_01_v_daynali (reference 361829, hers) holds one ALCH p_levitation_s (Standard Rising Force '
+                   'Potion, value 35, Levitate 10 for 30 s) and her crate crate_01_tmtower (reference 361738, hers) one '
+                   'ALCH p_levitation_e (Exclusive Rising Force Potion, value 175, Levitate 20 for 60 s); the original\'s '
+                   'trade window offers a merchant\'s owned containers (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75)'},
+        {'id': 'ascent', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'upper', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'dratha', 'kind': 'talk', 'speaker': 'dratha', 'map': MAPS['dratha'], 'approach': True,
+         'steps': (('persuade:bribe100', (80, 25)), ('topic:telvanni_hortator', 'telvanni hortator'),
+                   ('choice:1', 'telvanni hortator'), ('choice:1', 'telvanni hortator')),
+         'effects': (also_sets('B7_DrathaHort', 30),
+                     (r'^Event: Item added \(id: sc_summongoldensaint, count 1\b', 'the Golden Saint scroll given: '
+                                                                                   'Player->AddItem '
+                                                                                   '"sc_summongoldensaint" 1')),
+         'journal': ('B7_DrathaHort', 60),
+         'master': 'DIAL "Telvanni Hortator", speaker dratha (reference 362289, Tel Mora, Upper Tower), A2_6_Incarnate 50 '
+                   'or more, the player not of her sex, disposition 80: INFO 3612301291764127765 (Choice "Hurl yourself '
+                   'at her feet and plead for a hearing." 1, "Strike a manly pose and wink invitingly." 2, "Leave before '
+                   'something terrible happens." 3); choice 1: INFO 15647131411600330980 (Journal B7_DrathaHort 30, '
+                   'Choice "Continue with your story." 4); choice 4: INFO 220831367616332370 (Journal B7_DrathaHort 60, '
+                   'Player->AddItem "sc_summongoldensaint" 1); below 80 INFO 2021531528475916507 or '
+                   '2479317830234164674 (Journal B7_DrathaHort 30, Goodbye)'},
+        {'id': 'down', 'kind': 'road', 'legs': 6, 'walk_from': 1},
+        # kept as the named save file dratha_vote, which rung 61's session loads by its name
+        {'id': 'votekept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/dratha_vote\.aws;',
+                    'the named save file written (the waypoint save dratha_vote)'),
+                   (r'^dbg loadgame: loading file saves/files/dratha_vote\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B7_DrathaHort\): stage 60 now, active;', 'B7_DrathaHort read back active at 60'))},
+        _HASPHAT[-1]),
+}
+QUESTS['quests/main/from_dratha_vote_to_aryon_vote'] = {
+    'title': 'the main quest from the named save dratha_vote: Tonas Telvani\'s boat to Vos, the road into Tel Vos and '
+             'up its Southern Tower, the flight up to Master Aryon\'s pod, his vote (B7_AryonHort 55), the Brown Book of '
+             'House Telvanni and his advice on Archmagister Gothren (40), the flight down and the way to Vos\' dock',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map vf2141$', 'the save\'s place, Tel Mora\'s dock beside the shipmaster Tonas Telvani'),
+                   (r'^assert journal B7_DrathaHort = 60$', 'Mistress Dratha\'s vote, B7_DrathaHort at 60'),
+                   (r'^assert journal B7_AryonHort = 0$', 'Master Aryon not yet asked'),
+                   (r'^assert item sc_summongoldensaint = 1$', 'Dratha\'s Golden Saint scroll carried'),
+                   (r'^assert item p_levitation_q = 1$', 'the Quality Levitation of rung 28 still carried'),
+                   (r'^assert item p_levitation_e = 1$', 'the Exclusive Levitation of rung 60 carried'),
+                   (r'^assert item bk_brownbook426 = 0$', 'no Brown Book yet'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^waitfor line "dbg ready: weapon: OK" timeout [0-9.]+$', 'a weapon readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file dratha_vote of quests/main/from_erabenimsun_nerevarine_to_dratha_vote: '
+                   'B7_DrathaHort 60, on Tel Mora\'s dock beside the shipmaster Tonas Telvani'},
+        {'id': 'boatvos', 'kind': 'travel', 'speaker': 'tonas telvani', 'from_map': 'vf2141', 'row': 'Vos',
+         'map': 'vf2052', 'hours': 0, 'gold': True,
+         'master': 'NPC tonas telvani (reference 408177, cell 13,14), class Shipmaster, AI travel record DODT 100663.6 '
+                   '114037.3 255.5: Vos, cell 12,13, on the open world\'s map vf2052 (the frame the build\'s world '
+                   'manifest gives that cell); 1 gold before the barter, 0 hours'},
+        {'id': 'telvos', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'ascent', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'aryon', 'kind': 'talk', 'speaker': 'aryon', 'map': MAPS['aryon'], 'approach': True,
+         'steps': (('topic:telvanni_hortator', 'telvanni hortator'), ('choice:2', 'telvanni hortator'),
+                   ('topic:telvanni_councilors', 'telvanni councilors'),
+                   ('topic:archmagister_gothren', 'archmagister gothren')),
+         'effects': ((r'^Event: Item added \(id: bk_brownbook426, count 1\b', 'the Brown Book of House Telvanni given: '
+                                                                              'Player->AddItem "bk_BrownBook426" 1'),
+                     also_sets('B7_TelvanniBook', 1), also_sets('B7_AryonHort', 40)),
+         'journal': ('B7_AryonHort', 55),
+         'master': 'DIAL "Telvanni Hortator", speaker aryon (reference 281344, Tel Vos, Aryon\'s Chambers), '
+                   'A2_6_Incarnate 50 or more: INFO 1912932156604710196 (StartScript CountTelvanniHortator; Choice "Ask '
+                   'how a Hortator is chosen." 1, "Tell your story and ask to be confirmed as Hortator." 2); choice 2, '
+                   'the player of his sex: INFO 2555103552142726969 (Journal B7_AryonHort 55); DIAL "Telvanni '
+                   'councilors", speaker aryon: INFO 2531875621888917458 (Player->AddItem "bk_BrownBook426" 1, Journal '
+                   'B7_TelvanniBook 1, ShowMap "Tel Aruhn", "Tel Vos", "Tel Mora", "Tel Branora"); DIAL "Archmagister '
+                   'Gothren", speaker aryon, Dead gothren 0, B7_AryonHort 50 or more: INFO 10018164562358527356 '
+                   '(Journal B7_AryonHort 40: the entry dated, the journal kept at 55)'},
+        {'id': 'down', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        # kept as the named save file aryon_vote, which rung 62's session loads by its name
+        {'id': 'aryonkept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/aryon_vote\.aws;',
+                    'the named save file written (the waypoint save aryon_vote)'),
+                   (r'^dbg loadgame: loading file saves/files/aryon_vote\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B7_AryonHort\): stage 55 now, active;', 'B7_AryonHort read back active at 55'),
+                   (r'(?i)\(B7_TelvanniBook\): stage 1 now, active;', 'B7_TelvanniBook read back active at 1'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 62, the third of the Telvanni Hortator's seven (the coordinator's decisions of
+# 2026-12-20, C: the Mouths and the guide trip): Sedyni Veran's boat to Sadrith Mora, the three Mouths of the councilors
+# whose votes are still to win asked in the Council House (Gothren's, Neloth's and Therana's; Dratha's and Aryon's
+# votes are had, so their Mouths are not asked), the Standard Levitation bought from Anis Seloth, then the Mages Guild's
+# guides round Caldera (Folms Mirel's three Scrolls of Nerusi's Lockjaw and a second Golden Saint scroll, Ernand
+# Thierry's Levitation), Ald-ruhn (Anarenen's) and Balmora (Ajira's) and back to Wolverine Hall, every fare and price
+# from the purse; kept as the named save telvanni_kit in the guild hall of Wolverine Hall
+QUESTS['quests/main/from_aryon_vote_to_telvanni_kit'] = {
+    'title': 'the main quest from the named save aryon_vote: Sedyni Veran\'s boat to Sadrith Mora, the Mouths of '
+             'Archmagister Gothren, Master Neloth and Mistress Therana in the Telvanni Council House (B7_GothrenHort, '
+             'B7_NelothHort and B7_TheranaHort 5), a Standard Rising Force Potion from Anis Seloth, the guild guides to '
+             'Caldera (the Shadow Shield sold to Verick Gemain, three Scrolls of Nerusi\'s Lockjaw and a Golden Saint '
+             'scroll from Folms Mirel, a Levitation from Ernand Thierry), Ald-ruhn (Anarenen\'s Levitation), Balmora '
+             '(Ajira\'s) and back to Wolverine Hall',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map vf2052$', 'the save\'s place, Vos\' dock beside the shipmaster Sedyni Veran'),
+                   (r'^assert journal B7_AryonHort = 55$', 'Master Aryon\'s vote, B7_AryonHort at 55'),
+                   (r'^assert journal B7_GothrenHort = 0$', 'Archmagister Gothren\'s Mouth not yet asked'),
+                   (r'^assert journal B7_NelothHort = 0$', 'Master Neloth\'s Mouth not yet asked'),
+                   (r'^assert journal B7_TheranaHort = 0$', 'Mistress Therana\'s Mouth not yet asked'),
+                   (r'^assert item bk_brownbook426 = 1$', 'the Brown Book of House Telvanni carried'),
+                   (r'^assert item sc_summongoldensaint = 1$', 'Dratha\'s Golden Saint scroll carried'),
+                   (r'^assert item shadow_shield = 1$', 'the Shadow Shield carried (sold in Caldera)'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^waitfor item gold_001 >= \d+ timeout [0-9.]+$', 'the purse holds what the rung\'s fares and '
+                                                                       'purchases take up to its income, the Shadow '
+                                                                       'Shield\'s sale (its floor)'),
+                   (r'^waitfor line "dbg ready: weapon: OK" timeout [0-9.]+$', 'a weapon readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file aryon_vote of quests/main/from_dratha_vote_to_aryon_vote: B7_AryonHort 55, '
+                   'B7_TelvanniBook 1, on Vos\' dock beside the shipmaster Sedyni Veran'},
+        {'id': 'boatsadrith', 'kind': 'travel', 'speaker': 'sedyni veran', 'from_map': 'vf2052', 'row': 'Sadrith Mora',
+         'map': 'vf2332', 'hours': 5, 'gold': True,
+         'master': 'NPC sedyni veran (reference 262176, cell 12,13), class Shipmaster, AI travel record DODT 141877.0 '
+                   '38613.1 325.0: Sadrith Mora, cell 17,4, on the open world\'s map vf2332 (the frame the build\'s world '
+                   'manifest gives that cell); 21 gold before the barter, 5 hours'},
+        # the run from the dock up through the town over the map border to the Council House's door (8894, cell 17,5),
+        # the door into its Entry and the Entry's door into the council hall (262131)
+        {'id': 'council', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'ryon', 'kind': 'talk', 'speaker': 'mallam ryon', 'map': MAPS['council'], 'approach': True,
+         'steps': (('topic:telvanni_hortator', 'telvanni hortator'), ('choice:2', 'telvanni hortator')),
+         'effects': (),
+         'journal': ('B7_GothrenHort', 5),
+         'master': 'DIAL "Telvanni Hortator", speaker mallam ryon (reference 428191, Sadrith Mora, Telvanni Council '
+                   'House), A2_6_Incarnate 50 or more: INFO 1074817505277035869 (Choice "Ask how a Hortator is chosen." '
+                   '1, "Tell your story and ask to be confirmed as Hortator." 2); choice 2: INFO 743926520324527445 '
+                   '(Journal B7_GothrenHort 5: to speak to Gothren in Tel Aruhn)'},
+        {'id': 'uvulas', 'kind': 'talk', 'speaker': 'arara uvulas', 'map': MAPS['council'], 'approach': True,
+         'steps': (('topic:telvanni_hortator', 'telvanni hortator'), ('choice:2', 'telvanni hortator')),
+         'effects': (),
+         'journal': ('B7_NelothHort', 5),
+         'master': 'DIAL "Telvanni Hortator", speaker arara uvulas (reference 428192, Sadrith Mora, Telvanni Council '
+                   'House), A2_6_Incarnate 50 or more: INFO 135263543293503920 (the same two choices); choice 2: INFO '
+                   '21394151721965716727 (Journal B7_NelothHort 5: to speak to Neloth in Tel Naga)'},
+        {'id': 'ulessen', 'kind': 'talk', 'speaker': 'felisa ulessen', 'map': MAPS['council'], 'approach': True,
+         'steps': (('topic:telvanni_hortator', 'telvanni hortator'), ('choice:2', 'telvanni hortator')),
+         'effects': (),
+         'journal': ('B7_TheranaHort', 5),
+         'master': 'DIAL "Telvanni Hortator", speaker felisa ulessen (reference 428194, Sadrith Mora, Telvanni Council '
+                   'House), A2_6_Incarnate 50 or more: INFO 28168268663275422540 (the same two choices); choice 2: INFO '
+                   '15053129331103027548 (Journal B7_TheranaHort 5: to speak to Therana in Tel Branora)'},
+        # the hall's door out (189384) and the Entry's (248897), the run over the map border to Anis Seloth's door
+        # (8827, cell 18,4) and the door into her shop
+        {'id': 'anisroad', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        {'id': 'anisbuy', 'kind': 'buy', 'speaker': 'anis seloth', 'from_map': MAPS['anis'],
+         'wares': (('p_levitation_s', 1),),
+         'master': 'NPC anis seloth (reference 77710, Sadrith Mora, Anis Seloth: Alchemist), a Dark Elf of House '
+                   'Telvanni, class Alchemist Service, trade services potions, 800 gold; her chest chest_01_v_potion_al_04 '
+                   '(reference 338683, hers, lock 75) holds one ALCH p_levitation_s (Standard Rising Force Potion, value '
+                   '35, Levitate 10 for 30 s); the original\'s trade window offers a merchant\'s owned containers '
+                   '(BARTER-STOCK-OWNED-CONTAINERS-MISSING-75)'},
+        # her door out (77657), the town's grid to Hleras Gidren's House's door (13359), on into Wolverine Hall's
+        # grounds (cell 18,3) to the Imperial Shrine's outer door (47976), its door into the hall (479599) and up to the
+        # Mages Guild's door (361234): rung 57's way from Hleras Gidren's door
+        {'id': 'hall', 'kind': 'road', 'legs': 6, 'walk_from': 1},
+        {'id': 'guideroad', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'guidecaldera', 'kind': 'travel', 'speaker': 'iniel', 'from_map': 'rib0a7ba650e',
+         'row': 'Caldera, Guild of Mages', 'map': MAPS['caldera mages'], 'hours': 0, 'gold': True,
+         'master': 'NPC iniel (reference 385404, Sadrith Mora, Wolverine Hall: Mage\'s Guild), class Guild Guide, its '
+                   'travel record DODT 525.7 334.8 490.1 in Caldera, Guild of Mages; 10 gold before the barter, 0 hours'},
+        # the guild hall's door out to Caldera (150680), the run east through the town to Verick Gemain's door (132723,
+        # cell -2,2) and that door into his shop
+        {'id': 'shieldroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'shieldsale', 'kind': 'sell', 'speaker': 'verick gemain', 'from_map': MAPS['verick'],
+         'wares': (('shadow_shield', 1),),
+         'master': 'NPC verick gemain (reference 278269, Caldera, Verick Gemain: Trader), a Breton of no faction, class '
+                   'Trader Service, Barter flags for weapons, armour, clothing, books, ingredients, lights, repair items, '
+                   'miscellaneous and magic items and potions, 1100 gold; sold: the Shadow Shield of rung 37 (ARMO '
+                   'shadow_shield, a shield, value 2400, enchanted shadow_shield_en, its Invisibility cast when used), '
+                   'which only Sul-Matuul\'s third trial reads (INFO 31828326972765523739, A2_6_Incarnate 10, behind '
+                   'his answer at 50) and no script of the three masters names; the nearest armour buyer to the guild '
+                   'whose gold covers his offer (Irgola\'s 500 does not); its Invisibility is not available after rung '
+                   '62'},
+        # his door out (150842), the run back west to the Guild of Mages' door (140783) and that door into its hall
+        {'id': 'guildroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'folmsbuy', 'kind': 'buy', 'speaker': 'folms mirel', 'from_map': MAPS['caldera mages'],
+         'wares': (('sc_nerusislockjaw', 3), ('sc_summongoldensaint', 1)),
+         'master': 'NPC folms mirel (reference 175839, Caldera, Guild of Mages), a Dark Elf of the Mages Guild, class '
+                   'Enchanter Service, Barter flags with books, 1050 gold; his record carries BOOK sc_nerusislockjaw '
+                   '(Scroll of Nerusi\'s Lockjaw, value 112) x-5 and sc_summongoldensaint (Scroll of Summon Golden Saint, '
+                   'value 520) x-1, restocking entries'},
+        {'id': 'ernandbuy', 'kind': 'buy', 'speaker': 'ernand thierry', 'from_map': MAPS['caldera mages'],
+         'wares': (('p_levitation_s', 1),),
+         'master': 'NPC ernand thierry (reference 175836, Caldera, Guild of Mages), a Breton of the Mages Guild, class '
+                   'Alchemist Service, trade services potions, 300 gold; his chest chest_01_v_potion_al_03 (reference '
+                   '333452, his) holds one ALCH p_levitation_s (value 35); the original\'s trade window offers a '
+                   'merchant\'s owned containers (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75)'},
+        {'id': 'guidealdruhn', 'kind': 'travel', 'speaker': 'emelia duronia', 'from_map': MAPS['caldera mages'],
+         'row': 'Ald-ruhn, Guild of Mages', 'map': MAPS['aldruhn mages'], 'hours': 0, 'gold': True,
+         'master': 'NPC emelia duronia (reference 470784, Caldera, Guild of Mages), class Guild Guide, her travel record '
+                   'DODT 2594.2 -509.7 -267.6 in Ald-ruhn, Guild of Mages; 10 gold before the barter, 0 hours'},
+        {'id': 'anarenenbuy', 'kind': 'buy', 'speaker': 'anarenen', 'from_map': MAPS['aldruhn mages'],
+         'wares': (('p_levitation_s', 1),),
+         'master': 'NPC anarenen (reference 8207, Ald-ruhn, Guild of Mages), a High Elf of the Mages Guild, class '
+                   'Alchemist Service, trade services potions, 400 gold; his chest chest_01_v_potion_al_02 (reference '
+                   '333442, his) holds one ALCH p_levitation_s (value 35); the original\'s trade window offers a '
+                   'merchant\'s owned containers (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75)'},
+        {'id': 'guidebalmora', 'kind': 'travel', 'speaker': 'erranil', 'from_map': MAPS['aldruhn mages'],
+         'row': 'Balmora, Guild of Mages', 'map': MAPS['mages'], 'hours': 0, 'gold': True,
+         'master': 'NPC erranil (reference 8206, Ald-ruhn, Guild of Mages), class Guild Guide, her travel record DODT '
+                   '-755.9 -1002.7 -644.6 in Balmora, Guild of Mages; 10 gold before the barter, 0 hours'},
+        {'id': 'ajirabuy', 'kind': 'buy', 'speaker': 'ajira', 'from_map': MAPS['mages'],
+         'wares': (('p_levitation_s', 1),),
+         'master': 'NPC ajira (reference 67618, Balmora, Guild of Mages), a Khajiit of the Mages Guild, class Alchemist '
+                   'Service, trade services potions, 800 gold; her chest chest_01_v_potion_al_02 (reference 332053, '
+                   'hers) holds one ALCH p_levitation_s (value 35); the original\'s trade window offers a merchant\'s '
+                   'owned containers (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75)'},
+        {'id': 'guide', 'kind': 'travel', 'speaker': 'masalinie merian', 'from_map': MAPS['mages'],
+         'row': "Sadrith Mora, Wolverine Hall: Mage's Guild", 'map': 'rib0a7ba650e', 'hours': 0, 'gold': True,
+         'master': 'NPC masalinie merian (reference 67615, Balmora, Guild of Mages), class Guild Guide, her travel record '
+                   'DODT -30.3 212.1 158.2 in Sadrith Mora, Wolverine Hall: Mage\'s Guild; 10 gold before the barter, 0 '
+                   'hours'},
+        # kept as the named save file telvanni_kit, which rung 63's session loads by its name
+        {'id': 'kitkept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/telvanni_kit\.aws;',
+                    'the named save file written (the waypoint save telvanni_kit)'),
+                   (r'^dbg loadgame: loading file saves/files/telvanni_kit\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B7_GothrenHort\): stage 5 now, active;', 'B7_GothrenHort read back active at 5'),
+                   (r'(?i)\(B7_NelothHort\): stage 5 now, active;', 'B7_NelothHort read back active at 5'),
+                   (r'(?i)\(B7_TheranaHort\): stage 5 now, active;', 'B7_TheranaHort read back active at 5'))},
+        _HASPHAT[-1]),
+}
+
 # THE CHART (DBG-PLAYTHROUGH-73, SLEEPERS-AWAKE-IN-PLAY-74): every quest of the main quest's chart as a row, so
 # that what the ladder covers is measured, never remembered. A row holds the journals the master writes for that
 # quest with their indexes (read from Morrowind.esm on v0.0.74-dev7, 3d5e8615b: 104 journals, 366 indexes; Tribunal
@@ -3181,7 +4522,11 @@ CHART = (
          ('B2b_Dutadalk', (1,)),
          ('B2c_Yenammu', (1,)),
      ),
-     'rungs': (),
+     # rung 50 sets no journal: the margin for Ald Daedroth bought on the way; rung 51 sets 20 and 35, rung 52 the walk's
+     # 10, then 40 and 50
+     'rungs': ('quests/main/from_sinnammu_asked_to_potion_bought',
+               'quests/main/from_potion_bought_to_ald_daedroth_safe',
+               'quests/main/from_ald_daedroth_safe_to_ahemmusa_nerevarine'),
      },
     {'id': 'zainab', 'part': 'nerevarines', 'title': 'Zainab Nerevarine',
      'reference': ('Morrowind:Zainab Nerevarine', 3475222), 'order': 'after the Urshilaku, any order',
@@ -3189,7 +4534,13 @@ CHART = (
          ('B3_ZainabBride', (1, 3, 4, 5, 20, 22, 25, 30, 35, 40, 45, 47, 50, 55, 60)),
          ('B3_ZainabKill', (1,)),
      ),
-     'rungs': (),
+     # rung 53 sets 1, 3, 4 and 5 (the scoff, the counsel, the shoes, the task); rung 54 22, 20 and 25 (Calvario
+     # killed, the bride named, the slave market); rung 55 30, 35, 40 and 45 (Savile Imayn's asks, Falura bought,
+     # her presents); rung 56 47, 50, 55 and 60 (her escort's arrival, the naming, her bridegroom, the gift)
+     'rungs': ('quests/main/from_ahemmusa_nerevarine_to_zainab_task',
+               'quests/main/from_zainab_task_to_zainab_bride_asked',
+               'quests/main/from_zainab_bride_asked_to_falura_presents',
+               'quests/main/from_falura_presents_to_zainab_nerevarine'),
      },
     {'id': 'erabenimsun', 'part': 'nerevarines', 'title': 'Erabenimsun Nerevarine',
      'reference': ('Morrowind:Erabenimsun Nerevarine', 3616561), 'order': 'after the Urshilaku, any order',
@@ -3201,7 +4552,11 @@ CHART = (
          ('B4_WarAxe', (1, 5)),
          ('B4_WarLoverKill', (1,)),
      ),
-     'rungs': (),
+     # rung 57 sets 5 (Manirai's task); rung 58 B4_WarLoverKill 1 (the war leaders' script WarLoverKill on death);
+     # rung 59 10 to 55 (Han-Ammu made ashkhan, the Seizing given)
+     'rungs': ('quests/main/from_zainab_nerevarine_to_erabenimsun_task',
+               'quests/main/from_erabenimsun_task_to_war_lovers_dead',
+               'quests/main/from_war_lovers_to_erabenimsun_nerevarine'),
      },
     {'id': 'bypass', 'part': 'skip', 'title': 'The fourth and fifth trials bypassed',
      'reference': ('Morrowind:The Path of the Incarnate', 3556843), 'order': 'instead of the fourth and fifth trials',
@@ -3393,6 +4748,28 @@ AD_RESULTS = r'(?P<kind>TARGET NOT FOUND|HOVER FAILED|WRONG SELECTION|WRONG OUTC
 AD_FAIL_STEP = re.compile(r'^Autodialogue: done: FAILED step \d+/\d+ (?P<step>.+?): ' + AD_RESULTS + ': ')
 AD_FAIL = re.compile(r'^Autodialogue: done: FAILED: ' + AD_RESULTS + ': ')
 AD_REFUSED = re.compile(r'^Autodialogue: REFUSED: (?P<why>.*)$')
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a persuasion step of automatic dialogue on the game's own Persuasion window
+# (dbg autodialogue guided persuade:ACTION until N max M; engine/aga/src/aw_autodial_rules.c persuade_done and
+# persuade_released): the step's OK line when its tries end (the disposition from and to, the tries), and each try's line
+# (the row clicked, success or failure, the disposition before and after, a bribe's gold before and after, whether the
+# speaker attacks)
+AD_PERSUADED = re.compile(r'^Autodialogue step \d+/\d+ (?P<step>persuade:\S+): OK: (?P<why>.+?), disposition (?P<frm>-?\d+) '
+                          r'to (?P<to>-?\d+) in (?P<tries>\d+) tr(?:y|ies), (?P<after>.+), generation \d+$')
+# the load carried (aw_inventory.c, dbg inventory kinds) and the player's Strength (aw_mwconsole.c "%s -> %g")
+LOAD_READ = re.compile(r'^DIAGNOSTIC item table: \d+ kinds carried, .*; load (?P<load>-?[0-9.]+)$')
+STRENGTH_READ = re.compile(r'^getstrength -> (?P<n>[0-9.]+)$')
+AD_NO_GOLD = re.compile(r'^Autodialogue step \d+/\d+ (?P<step>persuade:\S+): stopped after (?P<tries>\d+) tr(?:y|ies): no '
+                        r'gold for another bribe of (?P<cost>\d+) \(the player has (?P<gold>-?\d+)\), disposition '
+                        r'(?P<frm>-?\d+) to (?P<to>-?\d+)$')
+AD_TRY =re.compile(r'^Autodialogue step \d+/\d+ (?P<step>persuade:\S+): try (?P<k>\d+)/(?P<most>\d+): (?P<row>.+?): '
+                    r'(?P<result>success|failure), disposition (?P<before>-?\d+) to (?P<after>-?\d+)(?:, gold (?P<g0>-?\d+) to '
+                    r'(?P<g1>-?\d+), theirs (?:-?\d+ to -?\d+|not known))?(?P<attacks>, the speaker attacks)?$')
+# the gold a bribe row pays when it succeeds (aw_dialwin.c bribe_gold: the window takes it only on success)
+BRIBE = {'persuade:bribe10': 10, 'persuade:bribe100': 100, 'persuade:bribe1000': 1000}
+# the inventory window's equip of a thing already worn (engine/aga/src/aw_winkeys_rules.c: its action is Unequip, so
+# the key is not pressed): the thing is in hand already
+ALREADY_WORN = re.compile(r'^inventory: equip: REFUSED: already worn: (?P<id>.+?) \("(?P<name>[^"]*)"\) is worn \(its '
+                          r'action is Unequip\); the inventory window closed$')
 # a step of dbg charactermenu ended (engine/aga/src/aw_charmenu_rules.c AW_CmLine): "charactermenu: STEP [WORD]: done
 # (...)" or "...: FAILED: why"
 CM_LINE = re.compile(r'^charactermenu: (?P<step>name|ok|race|class|sign|review)(?: (?P<word>[^:]+))?: '
@@ -3403,6 +4780,24 @@ NOTICE = re.compile(r'^Event: Journal notice \(text: (?P<text>.*), (?P<shown>sho
 ENEMY = re.compile(r'^dbg fightallhostiles: enemy \d+: (?P<name>.+?) \(reference (?P<ref>\d+), (?P<kind>[^)]*)\), ')
 # dbg events death (aw_events.c on_death): an actor's death, by its record id and placed reference
 DIED = re.compile(r'^Event: Death \(id: (?P<id>.+?), reference (?P<ref>\d+)\)')
+# an escort's follower (rung 52 on, the follower spec of a road or escorted stage): what the engine says of it at each
+# door and map border (engine/aga/src/aw_ambient.c AW_AmbientFollowersOf: comes along, left behind farther than 200
+# units, 800 of the original's, not taken; its distance in the engine's units), and what the console reads of it
+# (engine/aga/src/aw_mwconsole.c and aw_mwhost.c: "gethealth -> N", "getdistance -> N" in the original's units,
+# "getcurrentaipackage -> N", "getpos Z -> N" in the original's units, the sea's surface at 0 outdoors; a reference not
+# in the player's scene: "NAME: no such reference here: WHO", an actor: "no such actor here")
+FOLLOWER = re.compile(r'^Followers: (?P<id>.+?) \(ref (?P<ref>\d+)\)(?:, (?P<dist>[0-9.]+) units away)?: (?P<what>.+)$')
+CON_READ = re.compile(r'^(?P<fn>gethealth|getdistance|getcurrentaipackage|getpos Z) -> (?P<v>-?[0-9.]+(?:e[-+]?\d+)?)$')
+CON_GONE = re.compile(r'^(?P<fn>[a-z]+): no such (?:reference|actor) here(?:: (?P<who>.+?))?\.?$')
+BORDER = re.compile(r'^(?:goto|interact): map border: (?P<a>\S+) to (?P<b>\S+) by the engine\'s handoff')
+# a follower under water: its feet (an actor's origin, the person box 0 .. 33.25) more than a step under the sea's
+# surface, 0 outdoors: an actor's step is 8.75 of the engine's units, 35 of the original's (engine/aga/src/aw_walk.c
+# AW_ActorStep); one that water-walks stands on the surface
+WATER_STEP = 35
+# the Magic list's report of the selected magic item (engine/aga/src/aw_cast.c spell_command): its charge
+CHARGE = re.compile(r'^Selected item: (?P<name>.+), charge (?P<c>[0-9.]+) of (?P<m>\d+)$')
+# a rest's or wait's after line: the hours it passed of those asked (engine/aga/src/aw_wait.c debug_report)
+HOURS_GOT = re.compile(r'; (?P<got>\d+) of (?P<asked>\d+) hours? passed; ')
 # the end of the player's own fight with one (engine/aga/src/aw_fight_rules.c AW_FightResultLine): OK or FAILED, who,
 # its reference and how it ended (killed, looted, stopped at the limit, ...)
 SLAIN = re.compile(r'^dbg npcattack: (?P<ok>OK|FAILED): (?P<name>.*?) \(reference (?P<ref>\d+)\) (?P<end>.+?) after '
@@ -3479,6 +4874,9 @@ TRAVEL_ROW = re.compile(r'^travel: row (?P<row>\d+): "(?P<label>[^"]*)" \(map (?
 TRAVEL_DONE = re.compile(r'^travel: ride: done: "(?P<label>[^"]*)" \(map (?P<map>[^)]*)\), (?P<paid>\d+) gold paid, '
                          r'(?P<hours>\d+) hours?: the arrival loads$')
 TRAVEL_FAILED = re.compile(r'^travel: \S+: FAILED: ')
+# the travel menu's open (engine/aga/src/aw_scene.c travel_use): the followers who come along and the first row's fare
+# for them all (aw_travel_rules.c AW_TravelFare: the first follower rides free, each after it pays the price again)
+TRAVEL_ALONG = re.compile(r'^Travel: (?P<n>\d+) follower\(s\) along; fare of row 1: (?P<fare>\d+) gold\.$')
 # the player's gold read by the console (player->getitemcount gold_001, engine/aga/src/aw_mwhost.c console_item)
 GOLD_READ = re.compile(r'^getitemcount gold_001 -> (?P<gold>-?\d+)$', re.I)
 # the town table's menu (a silt strider's old fixed list, BALMORA-STRIDER-TOWN-TABLE-ONLY-75): its rows and its ride, no
@@ -3739,8 +5137,14 @@ class Verdict:
         self.rides = []        # (stage, destination, gold paid): the rides by a speaker's Travel service (travel stages)
         self.purchases = []    # (stage, what was bought, speaker, gold paid): the purchases on a Barter page (buy stages)
         self.sales = []        # (stage, what was sold, speaker, gold received): the sales on a Barter page (sell stages)
+        self.persuasions = []  # (stage, step, disposition from, to, tries, bribe gold): the Persuasion window's tries
+        self.taunts = []       # (stage, speaker, conversations, tries, successes, disposition from, to): taunt stages
+        self.loads = []        # (stage, load, Strength): the load read against Strength x 5 (kept stages, spec 'load')
+        self.rearmed = []      # (stage, the weapon): the weapon put back in hand after a magic item's cast (cast stages)
         self.uses = []         # (stage, what was used or put on): by the inventory window's own keys (use stages)
+        self.unneeded = []     # (stage, the need it waits for): stages played only on a need the run never read
         self.hours = []        # (stage, rests or waits, rest or wait, the hour the last ended at, the clock reached)
+        self.escorts = []      # (stage, follower, legs, crossings, lowest health, farthest at a leg's end, deepest, a ride)
         self.intervened = []   # (stage, rung, shortcut, fault): rungs held only by a declared intervention
         self.windows = []      # (stage, the choices): the character windows played (chargen stages)
 
@@ -3812,6 +5216,8 @@ class Verdict:
         failure = self.run['failure']
         for spec in self.quest['stages']:
             st = stages.get(spec['id'])
+            if st is None and spec.get('when') and self.unneeded_here(spec):
+                continue       # a stage played only on a need its run never read (spec 'when'): passed over, named
             if st is None:     # a stage the run never reached: the stage where it stopped (judged) says why
                 if failure is None and self.run['done'] is not None:
                     self.no(None, spec['id'], 'the stage never started (no completed "echo ladder %s:" step)'
@@ -3834,6 +5240,22 @@ class Verdict:
         if self.fail is None:
             self.bypasses()
         return self
+
+    def unneeded_here(self, spec):
+        """A stage outside the ladder that the macro plays only on a need it reads first (spec 'when': (a pattern of
+        the line that shows the need, its words), such as a disease read after a fight, its cure bought and drunk only
+        then): True, and the stage named among those not needed, when the run never started it, no line of the run
+        shows the need, and the run went on past it (a later stage started); a need read and the stage not started
+        stays a failure (the caller's 'the stage never started')."""
+        rx, words = spec['when']
+        if any(re.search(rx, t) for s in self.run['stages'] for t in texts(s)):
+            return False
+        order = [s['id'] for s in self.quest['stages']]
+        later = order[order.index(spec['id']) + 1:]
+        if not any(s.id in later for s in self.run['stages']):
+            return False
+        self.unneeded.append((spec['id'], words))
+        return True
 
     def interrupted(self, step):
         """The event whose handler stopped STEP, if one did."""
@@ -3878,6 +5300,12 @@ class Verdict:
                               'fights': sum(1 for s in steps if s.text.startswith('dbg fightallhostiles')
                                             and s.state != 'skipped')})
         if failed is not None:
+            # an escort's follower dead, left behind or out of the scene: the escort fails there, named first
+            for n, what, lines, steps in st.legs if spec.get('follower') else ():
+                fault = self.escort_faults(spec['follower'], n, [t for _, t in lines])
+                if fault:
+                    return self.no(2, st.id, 'leg %d of %d: step failed: %s%s; %s' % (
+                        n, spec['legs'], failed.shown(), self.interrupted(failed), fault))
             leg = st.legs[-1] if st.legs else None
             dones = ix_lines([t for _, t in leg[2]]) if leg else []
             return self.no(2, st.id, '%sstep failed: %s%s; the last done line: %s' % (
@@ -3922,6 +5350,13 @@ class Verdict:
             if killed:
                 return self.no(2, st.id, 'killed on the road where they are spared: %s' % ', '.join(
                     '%s (reference %s)' % (m.group('id'), m.group('ref')) for m in killed))
+        # an escort (spec 'follower'): the follower judged on every leg (escort)
+        if spec.get('follower'):
+            fault = self.escort(spec, st.id, [
+                (n, [t for _, t in lines], (lg['outcome'] == 'door used') + sum(1 for _, t in lines if BORDER.match(t)))
+                for (n, what, lines, steps), lg in zip(st.legs, mine)])
+            if fault:
+                return self.no(2, st.id, fault)
         kinds = {}
         for lg in mine:
             kinds[lg['kind']] = kinds.get(lg['kind'], 0) + 1
@@ -3938,6 +5373,151 @@ class Verdict:
             '; no fight, none of the place\'s %d spared actors dead' % len(spared) if spared else '', ''.join(
             '; leg %d: the door used, seen by the scene after its use said nothing happened (%s)' % (
                 lg['leg'], lg['scene']) for lg in seen)))
+
+    @staticmethod
+    def escort_faults(f, n, lines):
+        """What ends an escort as the run stands, on leg N's LINES (spec 'follower' F: its record id 'id', reference
+        'ref', 'dies' the journals its death sets): its death (dbg events death of its reference, or such a journal),
+        left behind or not taken at a door or a map border, out of the player's scene (the console's "no such reference
+        here" for it); '' when none. Never a rerun: the coordinator's rule of 2026-12-19."""
+        who, dies = f['id'].casefold(), {q.casefold() for q in f.get('dies', ())}
+        for t in lines:
+            m = DIED.match(t)
+            if m and int(m.group('ref')) == f['ref']:
+                return '%s died on leg %d: %s; the escort fails as the run stands, never a rerun' % (f['id'], n, t)
+            m = JOURNAL.match(t)
+            if m and m.group('quest').casefold() in dies:
+                return '%s died on leg %d (the journal its death sets): %s; the escort fails as the run stands, never ' \
+                       'a rerun' % (f['id'], n, t)
+            m = FOLLOWER.match(t)
+            if m and int(m.group('ref')) == f['ref'] and m.group('what').startswith(('left behind', 'not taken')):
+                return '%s did not come along on leg %d: %s' % (f['id'], n, t)
+            m = CON_GONE.match(t)
+            if m and (m.group('who') or '').casefold() == who:
+                return '%s not in the player\'s scene on leg %d (left behind): %s' % (f['id'], n, t)
+        return ''
+
+    def escort(self, spec, sid, legs, ride=False):
+        """MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 52 (the coordinator's decision of 2026-12-19: the game's way as it
+        is, the escort failed with the fault named if the follower arrives under water or is left behind): the
+        follower spec 'follower' judged on each of LEGS ([(n, lines, doors and map borders crossed)]): no fault of
+        escort_faults; a "comes along" line for each door used and each map border walked over; its reads at the leg's
+        end (the last of each in the leg): health above 0, its AI package a follow (3), its distance from the player;
+        on a leg that crosses open water (spec 'water': the leg numbers) its height read on the way, never more than
+        WATER_STEP under the sea's surface (under water it walks the sea bed: ACTOR-WATER-WALKING-NOT-APPLIED-75, its
+        Water Walking, an ability of its record, not applied to an actor). '' when it held (recorded among the
+        escorts; RIDE: a travel stage's ride, rung 56), else why the escort failed."""
+        f = spec['follower']
+        far, low, deep, crossed = 0.0, None, None, 0
+        for n, lines, crossings in legs:
+            fault = self.escort_faults(f, n, lines)
+            if fault:
+                return fault
+            came = sum(1 for m in (FOLLOWER.match(t) for t in lines)
+                       if m and int(m.group('ref')) == f['ref'] and m.group('what').startswith('comes along'))
+            if came < crossings:
+                return 'leg %d: %d door%s or map border%s crossed, %s came along %d time%s' % (
+                    n, crossings, '' if crossings == 1 else 's', '' if crossings == 1 else 's', f['id'], came,
+                    '' if came == 1 else 's')
+            reads = {}
+            for m in (CON_READ.match(t) for t in lines):
+                if m:
+                    reads.setdefault(m.group('fn'), []).append(float(m.group('v')))
+            missing = [fn for fn in ('gethealth', 'getcurrentaipackage', 'getdistance') if fn not in reads]
+            if missing:
+                return 'leg %d: no read of %s at its end (%s)' % (n, f['id'], ', '.join(missing))
+            health, package, dist = reads['gethealth'][-1], reads['getcurrentaipackage'][-1], reads['getdistance'][-1]
+            if health <= 0:
+                return '%s died on leg %d: gethealth -> %g; the escort fails as the run stands, never a rerun' % (
+                    f['id'], n, health)
+            if package != 3:
+                return 'leg %d: %s no longer follows the player: getcurrentaipackage -> %g (3 is a follow)' % (
+                    n, f['id'], package)
+            if n in f.get('water', ()):
+                zs = reads.get('getpos Z')
+                if not zs:
+                    return 'leg %d crosses open water: no getpos Z read of %s on the way (unmeasured is unverified)' % (
+                        n, f['id'])
+                if min(zs) < -WATER_STEP:
+                    return 'leg %d: %s under water, its feet at %g, more than a step (%d) under the sea\'s surface (0): ' \
+                           'ACTOR-WATER-WALKING-NOT-APPLIED-75 (its Water Walking, an ability of its record, not applied ' \
+                           'to an actor: it walks the sea bed)' % (n, f['id'], min(zs), WATER_STEP)
+                deep = min(zs) if deep is None else min(deep, min(zs))
+            far, crossed = max(far, dist), crossed + crossings
+            low = health if low is None else min(low, health)
+        self.escorts.append((sid, f['id'], len(legs), crossed, low, far, deep, ride))
+        return ''
+
+    def stage_escorted(self, spec, st, failed):
+        """An escort's end (rung 52: Sinnammu Mirpal brought to the great statue in Ald Daedroth's Inner Shrine): in the
+        room the escort came to, the walk toward a place there with the follower (spec 'target', a reference), where the
+        follower's own script ends the escort, sets the journal and opens its window by ForceGreeting. Rung 1 the room
+        (spec 'map' asserted); 2 the follower read before the walk (escort: alive, following, in the scene; no fault of
+        escort_faults in the whole stage) and the walk begun on foot (a goto start line; a done line that teleported is
+        an INTERVENTION; the window may open before the walk's done line); 6 the follower's script run: the journal
+        index spec 'journal' set after the walk began (its script sets it only in that room near that place, or at its
+        follow's end, so the follower walked there with the player); 7 and 8 the journal and its notice; 3 the window its
+        ForceGreeting opened (a completed waitfor screen dialogue after the journal line; none with spec 'window'
+        False). Where a step failed, it decides the rung, after the rungs before it in that order."""
+        f = spec['follower']
+        rung, why = self.classify_escorted(spec, st, failed) if failed is not None else (None, '')
+        if rung == 1:
+            return self.no(1, st.id, why)
+        where = completed(st, 'assert map ' + spec['map'])
+        if not where:
+            return self.no(1, st.id, 'no completed assert map %s (the room the escort ends in)' % spec['map'])
+        self.yes(1, st.id, where[-1].shown())
+        fault = self.escort_faults(f, 1, texts(st))
+        if fault:
+            return self.no(2, st.id, '%s%s' % (why + '; ' if why else '', fault))
+        began = [(no, t) for no, t in st.lines if t.startswith('goto: start: ')]
+        if rung == 2 or not began:
+            return self.no(2, st.id, why or 'no goto start line (the walk toward reference %d)' % spec['target'])
+        held = self.escort(spec, st.id, [(1, [t for no, t in st.lines if no < began[0][0]], 0)])
+        if held:
+            return self.no(2, st.id, held)
+        walked = ix_lines([t for no, t in st.lines if no > began[0][0]], 'goto')
+        self.approach(spec, st, walked[-1] if walked else None, '%s read before the walk: %s; %s; %s' % (
+            f['id'], ', '.join(t for t in texts(st) if CON_READ.match(t)), began[0][1],
+            walked[-1][6] if walked else 'no goto done line before the window'))
+        if rung == 6:
+            return self.no(6, st.id, why)
+        quest, index = spec['journal']
+        hit = [(no, t) for no, t in st.lines if no > began[0][0] and JOURNAL.match(t)
+               and JOURNAL.match(t).group('quest').casefold() == quest.casefold()
+               and int(JOURNAL.match(t).group('index')) == index]
+        if not hit:
+            return self.no(6, st.id, 'no %s index %d after the walk began (%s\'s script sets it only near %s, or at '
+                                     'its follow\'s end)' % (quest, index, f['id'], spec['place']))
+        self.yes(6, st.id, '%s, set after the walk began by %s\'s script (the master: %s)' % (
+            hit[0][1], f['id'], spec['master']))
+        if self.journal_rungs(spec, st, rung if rung in (7, 8) else None):
+            return
+        if spec.get('window') is False:
+            return
+        if rung == 3:
+            return self.no(3, st.id, why)
+        window = [s for s in completed(st, 'waitfor screen dialogue') if s.no > hit[0][0]]
+        if not window:
+            return self.no(3, st.id, 'no completed waitfor screen dialogue after %s' % hit[0][1])
+        self.yes(3, st.id, '%s (the window %s\'s ForceGreeting opened; the game picks the greeting)' % (
+            window[-1].shown(), f['id']))
+
+    def classify_escorted(self, spec, st, failed):
+        """The rung of an escort's end stage's failing step, and why."""
+        why = 'step failed: %s%s' % (failed.shown(), self.interrupted(failed))
+        t = failed.text
+        before = [x for no, x in st.lines if no <= failed.no]
+        if t.startswith('assert map'):
+            return 1, why
+        if t.startswith(('waitfor journal', 'assert journal')):
+            walked = ix_lines(before, 'goto')
+            return 6, why + '; %s\'s script did not set it (did %s come near %s with the player?)%s' % (
+                spec['follower']['id'], spec['follower']['id'], spec['place'],
+                '; the walk: %s' % walked[-1][6] if walked else '; no goto done line')
+        if t.startswith('waitfor screen'):
+            return 3, why + '; no window from the follower\'s ForceGreeting'
+        return 2, why
 
     def stage_talk(self, spec, st, failed):
         """A conversation's stage: rungs 1 to 3 (when the stage walks up to the speaker) and 4 to 8. Where a step
@@ -3974,13 +5554,28 @@ class Verdict:
             if not opened:
                 return self.no(3, st.id, 'no "Autodialogue: conversation open" line')
             self.yes(3, st.id, opened[0])
-        steps = [(step_id(sid), topic) for sid, topic in spec['steps']]
+        # a persuasion step (persuade:ACTION, its row (until, most)) prints no topic's OK line: judged apart, at rung 4
+        persuade = [(step_id(sid), goal) for sid, goal in spec['steps'] if sid.startswith('persuade:')]
+        steps = [(step_id(sid), topic) for sid, topic in spec['steps'] if not sid.startswith('persuade:')]
         if rung is None or rung > 4:
+            # the persuasion first: its steps come before the topics they open (Hlireni Indavel's answer needs 90)
+            problem, persuaded = self.persuaded(st, persuade)
+            if problem:
+                return self.no(4, st.id, problem)
             topics = [(i, sid) for i, (sid, _) in enumerate(steps) if not sid.startswith('choice:')]
+            # the steps that ran: an OK line each, or a FAILED line (a persuasion's apart); where a later rung's step
+            # failed, a topic after it never ran, and its rung is that step's (rung 59's axe given away below 90 fails
+            # on its journal, never on the naming after it)
+            ran = len(oks) + sum(1 for t in lines if t.startswith('Autodialogue: done: FAILED')
+                                 and not re.match(r'^Autodialogue: done: FAILED step \d+/\d+ persuade:', t))
+            offered = []
             for i, sid in topics:
+                if i >= len(oks) and rung is not None and i >= ran:
+                    break
                 if i >= len(oks) or oks[i].group('step') != sid:
                     return self.no(4, st.id, 'no OK line for %s' % sid)
-            self.yes(4, st.id, ', '.join(sid for _, sid in topics))
+                offered.append(sid)
+            self.yes(4, st.id, ', '.join(offered) + ('; %s' % persuaded if persuaded else ''))
         if rung is None or rung > 5:
             for i, (sid, topic) in enumerate(steps):
                 if i >= len(oks):
@@ -4008,6 +5603,60 @@ class Verdict:
             return
         if rung is not None:
             self.no(rung, st.id, why)
+
+    def persuaded(self, st, persuade):
+        """The persuasion steps of a talk (spec 'steps' rows ('persuade:ACTION', (until, most))), played on the game's
+        own Persuasion window (dbg autodialogue guided persuade:ACTION until N max M; MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75):
+        each step's OK line with its goal reached (the disposition at or above until), as many try lines as it counts and
+        no more than most, none that made the speaker attack, and a bribe's gold held: each success took the row's gold
+        from the player's own and each failure none (aw_dialwin.c persuade pays only on success). (problem, words):
+        problem None when they hold, each step then recorded (self.persuasions: stage, step, disposition from and to,
+        tries, the gold the bribes took)."""
+        lines = texts(st)
+        words = []
+        for sid, (until, most) in persuade:
+            oks = [m for m in (AD_PERSUADED.match(t) for t in lines) if m and m.group('step') == sid]
+            # the purse emptied before the goal (the window greys the bribe row; the coordinator, 2026-12-20: named, never
+            # retried behind the run's back: the ladder plays the rung again from its save, as a player reloads)
+            empty = [m for m in (AD_NO_GOLD.match(t) for t in lines) if m and m.group('step') == sid]
+            if not oks and empty and sid in BRIBE:
+                tries = [m for m in (AD_TRY.match(t) for t in lines) if m and m.group('step') == sid]
+                won = sum(1 for m in tries if m.group('result') == 'success')
+                m = empty[-1]
+                return '%s: purse empty at disposition %s after %d bribes (%d tries, the goal %d not reached; the ' \
+                       'player has %s gold, a bribe takes %s): %s' % (sid, m.group('to'), won, len(tries), until,
+                                                                     m.group('gold'), m.group('cost'), m.group(0)), ''
+            if not oks:
+                failed = [t for t in lines if AD_FAIL_STEP.match(t) and AD_FAIL_STEP.match(t).group('step') == sid]
+                return 'no OK line for %s (its tries on the Persuasion window)%s' % (
+                    sid, ': %s' % failed[-1] if failed else ''), ''
+            ok = oks[-1]
+            if not ok.group('why').startswith('the goal reached') or int(ok.group('to')) < until:
+                return '%s: the goal %d not reached: %s' % (sid, until, ok.group(0)), ''
+            tries = [m for m in (AD_TRY.match(t) for t in lines) if m and m.group('step') == sid]
+            if len(tries) != int(ok.group('tries')) or len(tries) > most:
+                return '%s: %d try lines for the %s tries its OK line counts (most %d)' % (
+                    sid, len(tries), ok.group('tries'), most), ''
+            attacked = [m for m in tries if m.group('attacks')]
+            if attacked:
+                return '%s: the speaker attacks: %s' % (sid, attacked[0].group(0)), ''
+            paid = 0
+            for m in tries:
+                if sid not in BRIBE:
+                    continue
+                if m.group('g0') is None:
+                    return '%s: a bribe\'s try without its gold: %s' % (sid, m.group(0)), ''
+                took = int(m.group('g0')) - int(m.group('g1'))
+                if took != (BRIBE[sid] if m.group('result') == 'success' else 0):
+                    return '%s: the bribe\'s gold does not hold (%d taken on a %s): %s' % (
+                        sid, took, m.group('result'), m.group(0)), ''
+                paid += took
+            won = sum(1 for m in tries if m.group('result') == 'success')
+            self.persuasions.append((st.id, sid, int(ok.group('frm')), int(ok.group('to')), len(tries), paid))
+            words.append('%s: disposition %s to %s in %d tries, %d succeeded%s (the Persuasion window, the goal %d)' % (
+                sid, ok.group('frm'), ok.group('to'), len(tries), won,
+                ', %d gold of bribes paid' % paid if sid in BRIBE else '', until))
+        return None, '; '.join(words)
 
     def greeted_rungs(self, spec, st, rung, why):
         """Rungs 1 to 3 of a conversation the speaker opens by its own script's ForceGreeting when the player comes
@@ -4370,8 +6019,38 @@ class Verdict:
         missing = [what for rx, what in spec['lines'] if not any(re.search(rx, t) for t in texts(st))]
         if missing:
             return self.no(9, st.id, 'no line for %s' % ', '.join(missing))
+        if spec.get('load') and not self.load_held(spec, st):
+            return
+        # spec 'unworn': what a later rung sells, never put on in the run (the Sell page lists no thing of which a copy
+        # is worn): an equip done line naming one fails the save
+        unworn = {i.casefold() for i in spec.get('unworn', ())}
+        worn = [m.group(0) for s in self.run['stages'] for m in (USE_DONE.match(t) for t in texts(s))
+                if m and m.group('how') == 'equip' and m.group('id').casefold() in unworn]
+        if worn:
+            return self.no(9, st.id, 'put on in the run, though a later rung sells it unworn: %s' % worn[0])
         checks = [s for s in st.steps if s.text.startswith(('assert ', 'waitfor alive'))]
         self.yes(9, st.id, '; '.join(s.shown() for s in checks))
+
+    def load_held(self, spec, st):
+        """The load carried at the save against the original's capacity, Strength x 5 (fEncumbranceStrMult 5; the
+        coordinator's decision of 2026-12-20: the loot kept within it, a load over it fails by name): the last load line
+        of dbg inventory kinds (aw_inventory.c: the items' weights, AW_ItemsBurden) and the last read of the player's
+        Strength (player->getstrength) in the stage. Spec 'load': the unsold pieces the rung carries, (record id,
+        weight), heaviest first, named when the load is over. True when it holds (recorded), else the failure."""
+        loads = [m for m in (LOAD_READ.match(t) for t in texts(st)) if m]
+        strengths = [m for m in (STRENGTH_READ.match(t) for t in texts(st)) if m]
+        if not loads or not strengths:
+            self.no(9, st.id, 'no line for %s' % ' and '.join(w for w, ok in (
+                ('the load read (dbg inventory kinds: "DIAGNOSTIC item table: ...; load N")', loads),
+                ('the Strength read (player->getstrength: "getstrength -> N")', strengths)) if not ok))
+            return False
+        load, strength = float(loads[-1].group('load')), int(float(strengths[-1].group('n')))
+        if load > 5 * strength:
+            self.no(9, st.id, 'the load %.2f over the capacity %d (Strength %d x 5); the heaviest unsold pieces carried: '
+                              '%s' % (load, 5 * strength, strength, ', '.join('%s (%g)' % p for p in spec['load'])))
+            return False
+        self.loads.append((st.id, load, strength))
+        return True
 
     def stage_end(self, spec, st, failed):
         if failed is not None:
@@ -4516,6 +6195,53 @@ class Verdict:
             ', '.join('%s (reference %d)' % (spec['foes'][r], r) for r in met), len(spec['foes']),
             ''.join('; %s' % what for _, what in spec.get('lines', ())), spec['master']))
 
+    def stage_taunt(self, spec, st, failed):
+        """A speaker taunted into a fight on the game's own Persuasion window (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung
+        58: the war-loving Erabenimsun, the coordinator's decision of 2026-12-20: the Taunt row, never a debug Fight or
+        attack): outside the ladder like a fight stage, played. dbg autodialogue guided persuade:taunt max M, in up to
+        as many conversations as the macro's loop allows (aw_dialwin.c persuade: each try's outcome by the game's rules,
+        then the speaker's Fight with the disposition read by AW_MwscriptSpeakerAggro, which makes it attack at 100).
+        Its evidence (spec 'speaker' the record id, 'ref' its reference, 'map' the room): the place (a completed assert
+        map), the taunt's try lines (none past the most a conversation allows), each conversation's OK line, the
+        speaker's attack with its conversation as the cause (aw_events.c on_attack) after a try, and a completed waitfor
+        hostile. A speaker that never attacks fails the stage by name with the numbers: the conversations, the tries,
+        how many succeeded and the disposition from the first try to the last."""
+        lines = texts(st)
+        sid, who = 'persuade:taunt', spec['speaker']
+        tries = [(no, m) for no, m in ((no, AD_TRY.match(t)) for no, t in st.lines) if m and m.group('step') == sid]
+        talks = completed(st, 'dbg autodialogue guided ' + sid)
+        won = sum(1 for _, m in tries if m.group('result') == 'success')
+        numbers = '%d conversation%s, %d tries, %d succeeded%s' % (
+            len(talks), '' if len(talks) == 1 else 's', len(tries), won,
+            ', disposition %s to %s' % (tries[0][1].group('before'), tries[-1][1].group('after')) if tries else '')
+        # the attack after the taunt began (the game prints it as the try's click is taken, before the try's line, or
+        # as the talk ends): an attack line after the stage's first guided start of the step
+        attack = re.compile(TAUNT_ATTACK % (re.escape(who), spec['ref']), re.I)
+        began = [no for no, t in st.lines if t.startswith('Autodialogue: guided, ') and sid in t.split(': ', 2)[-1].split()]
+        attacked = [no for no, t in st.lines if attack.search(t) and began and no > began[0]]
+        if failed is not None:
+            return self.no(None, st.id, '%s never attacked: %s; step failed: %s%s' % (
+                who, numbers, failed.shown(), self.interrupted(failed)) if not attacked else
+                'step failed: %s%s (%s attacked after %s)' % (failed.shown(), self.interrupted(failed), who, numbers))
+        if not completed(st, 'assert map ' + spec['map']):
+            return self.no(None, st.id, 'no completed assert map %s (the room of the taunt)' % spec['map'])
+        if not tries:
+            return self.no(None, st.id, 'no try line of %s on the Persuasion window' % sid)
+        over = [m for _, m in tries if int(m.group('k')) > int(m.group('most'))]
+        if over:
+            return self.no(None, st.id, 'a try past the most a conversation allows: %s' % over[0].group(0))
+        oks = [m for m in (AD_PERSUADED.match(t) for t in lines) if m and m.group('step') == sid]
+        if len(oks) < len(talks):
+            return self.no(None, st.id, '%d OK lines of %s for its %d conversations' % (len(oks), sid, len(talks)))
+        if not attacked:
+            return self.no(None, st.id, '%s never attacked: %s' % (who, numbers))
+        if not completed(st, 'waitfor hostile'):
+            return self.no(None, st.id, 'no completed waitfor hostile after %s\'s attack' % who)
+        self.taunts.append((st.id, who, len(talks), len(tries), won, int(tries[0][1].group('before')),
+                            int(tries[-1][1].group('after'))))
+        self.yes(None, st.id, 'a taunt played on the Persuasion window, outside the ladder: %s; %s attacks: %s (the '
+                              'master: %s)' % (numbers, who, dict(st.lines)[attacked[0]], spec['master']))
+
     def stage_cast(self, spec, st, failed):
         """A magic item the player uses between the rungs (a scroll read as the original reads it: selected as the
         Magic window's Magic Items select it, aw_magic select, then cast as the cast button casts it with magic ready,
@@ -4549,6 +6275,21 @@ class Verdict:
         # DBG-WINDOW-KEYS-75: selected with the Magic window's own keys (dbg magic select), named with the cast; the
         # console's selection (aw_magic select) leaves no such line
         chosen = [m for m in (SELECT_DONE.match(t) for t in said) if m and m.group('id') == spec['item'].lower()]
+        # MAGIC-SELECT-ITEM-NOT-EQUIPPED-75: with spec 'rearm' (a weapon's record id) the weapon is put back in hand
+        # after the cast with the inventory window's equip key: its done line (worn 0 -> 1: the item's selection had put
+        # it away, as the original's does) or the window's own "already worn" (the selection left it in hand), after
+        # the use line, so the stage holds the same way before and after that fault is fixed
+        if spec.get('rearm'):
+            weapon = spec['rearm'].casefold()
+            back = [t for no, t in st.lines if no > used[-1][0] and (
+                (USE_DONE.match(t) and USE_DONE.match(t).group('how') == 'equip' and
+                 USE_DONE.match(t).group('id').casefold() == weapon and USE_DONE.match(t).group('c1') == '1') or
+                (ALREADY_WORN.match(t) and ALREADY_WORN.match(t).group('id').casefold() == weapon))]
+            if not back:
+                return self.no(None, st.id, 'after the cast, no equip line for %s (its done line or "already worn")'
+                               % spec['rearm'])
+            self.rearmed.append((st.id, spec['rearm']))
+            there += '; %s' % back[0]
         self.casts.append((st.id, spec['item']))
         self.yes(None, st.id, 'a magic item cast, outside the ladder: %s%s; %s%s%s (the master: %s)' % (
             '%s; ' % chosen[-1].group(0) if chosen else '', used[-1][1].group(0), where[-1].shown(),
@@ -4570,9 +6311,17 @@ class Verdict:
         the place (a completed waitfor alive of spec 'speaker' and assert map spec 'from_map'), and the window the use
         opened (the last interact done line: dialogue opened). Spec 'gold' (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): the
         player's gold read before the ride and after the arrival (player->getitemcount gold_001), lower by exactly the
-        fare paid."""
+        fare paid. Spec 'follower' (rung 56, an escort's ride): no fault of escort_faults in the stage, the menu's open
+        counting the follower along (TRAVEL_ALONG: one or more), and the escort judged as one crossing of two "comes
+        along" lines (the menu's and the ride's load), the follower read after the arrival; recorded among the
+        escorts."""
         lines = texts(st)
         if failed is not None:
+            if spec.get('follower'):
+                fault = self.escort_faults(spec['follower'], 1, lines)
+                if fault:
+                    return self.no(None, st.id, 'step failed: %s%s; %s' % (failed.shown(), self.interrupted(failed),
+                                                                        fault))
             seen = [t for t in lines if TRAVEL_FAILED.match(t) or AD_FAIL_STEP.match(t) or AD_FAIL.match(t)]
             return self.no(None, st.id, 'step failed: %s%s%s' % (failed.shown(), self.interrupted(failed),
                                                                  '; %s' % seen[-1] if seen else ''))
@@ -4642,9 +6391,29 @@ class Verdict:
                                             'the %s gold paid' % (before[-1], after[0], before[-1] - after[0],
                                                                   m.group('paid')))
             gold = '; the gold %d before the ride, %d after the arrival' % (before[-1], after[0])
-        detail = 'a ride by %s\'s Travel service, outside the ladder: %s%s; %s; %s; %s; %s%s (the master: %s)' % (
+        along = ''
+        if spec.get('follower'):
+            # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 56: an escort's ride. The menu's open counts the followers who come
+            # along (aw_scene.c travel_use: AW_AmbientFollowersOf's "comes along" and the "Travel: N follower(s) along"
+            # line), the ride's load takes them as a door does (its own "comes along"), and the follower is read after
+            # the arrival (escort: alive, following, its distance; the reads before it not counted). Left behind, out
+            # of the scene or dead fails the ride by the fault, never a rerun.
+            f = spec['follower']
+            fault = self.escort_faults(f, 1, lines)
+            if fault:
+                return self.no(None, st.id, fault)
+            counted = [a for a in (TRAVEL_ALONG.match(t) for t in lines) if a]
+            if not counted or int(counted[-1].group('n')) < 1:
+                return self.no(None, st.id, 'the travel menu opened with no follower along (%s): %s did not come' % (
+                    counted[-1].group(0) if counted else 'no "Travel: N follower(s) along" line', f['id']))
+            fault = self.escort(spec, st.id, [(1, [t for n, t in st.lines if n <= arrived[-1].no and not CON_READ.match(t)]
+                                               + [t for n, t in st.lines if n > arrived[-1].no], 2)], ride=True)
+            if fault:
+                return self.no(None, st.id, fault)
+            along = '; %s along: %s' % (f['id'], counted[-1].group(0))
+        detail = 'a ride by %s\'s Travel service, outside the ladder: %s%s; %s; %s; %s; %s%s%s (the master: %s)' % (
             spec['speaker'], approach, where[-1].shown(), chosen[-1].group(0), row[-1].group(0), m.group(0),
-            arrived[-1].shown(), gold, spec['master'])
+            arrived[-1].shown(), gold, along, spec['master'])
         if not int(m.group('paid')):
             # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a ride is played with its fare paid from the player's gold; a row with no
             # fare takes the player there for nothing, as a teleport does
@@ -4867,6 +6636,8 @@ class Verdict:
             return self.no(None, st.id, 'a %s not by the rest window\'s own code: %s' % (verb, other[0]))
         if spec.get('days'):
             return self.hours_days(spec, st, afters, verb)
+        if spec.get('charge'):
+            return self.hours_charge(spec, st, afters, verb)
         now = REST_NOW.search(afters[-1][1])
         if not now or '%s %s.m.' % (now.group('hour'), now.group('half')) != spec['until']:
             return self.no(None, st.id, 'the last %s did not end at %s: %s' % (verb, spec['until'], afters[-1][1]))
@@ -4951,6 +6722,41 @@ class Verdict:
                  % (verb, len(afters), verb, '' if len(afters) == 1 else 's', starts[0][1].group('date'),
                     now.group('date'), last - first, script, ref, ' -> '.join(m.group('value') for _, m in seen),
                     held[-1].shown(), spec['place'], spec['master']))
+
+    def hours_charge(self, spec, st, afters, verb):
+        """An hours stage of spec 'hours' N and spec 'charge' (NAME, LEAST): hours passed for a magic item's charge to
+        come back (the game's own return over game time, fMagicItemRechargePerSecond 0.05, engine/aga/src/aw_wait.c),
+        no clock and no script waited for. Its evidence, after stage_hours' (the place, every wait the window's own):
+        the hours the after lines say passed ("H of A hours passed") summing to N or more; the item's charge read after
+        the last (the Magic list's report, "Selected item: NAME, charge C of M") at LEAST or more, what the rung's casts
+        after it need (read before the room that needs them); the journal held (spec 'holds', after the last)."""
+        got = sum(int(m.group('got')) for m in (HOURS_GOT.search(t) for _, t in afters) if m)
+        if got < spec['hours']:
+            return self.no(None, st.id, 'the %ss passed %d hour%s, not %d' % (verb, got, '' if got == 1 else 's',
+                                                                            spec['hours']))
+        name, least = spec['charge']
+        read = [(no, m) for no, m in ((no, CHARGE.match(t)) for no, t in st.lines)
+                if m and no > afters[-1][0] and m.group('name') == name]
+        if not read:
+            return self.no(None, st.id, 'no charge read of %s after the last %s (the Magic list\'s "Selected item: %s, '
+                                        'charge ...")' % (name, verb, name))
+        charge = float(read[-1][1].group('c'))
+        if charge < least:
+            return self.no(None, st.id, 'the charge of %s read %s after the %ss, under the %d the rung\'s casts need: %s'
+                           % (name, read[-1][1].group('c'), verb, least, read[-1][1].group(0)))
+        quest, index = spec['holds']
+        moved = [t for t in texts(st) if JOURNAL.match(t) and JOURNAL.match(t).group('quest').casefold() ==
+                 quest.casefold()]
+        if moved:
+            return self.no(None, st.id, 'the hours moved the journal: %s' % moved[0])
+        held = [s for s in completed(st, 'assert journal %s = %d' % (quest, index)) if s.no > afters[-1][0]]
+        if not held:
+            return self.no(None, st.id, 'no completed assert journal %s = %d after the last %s' % (quest, index, verb))
+        self.hours.append((st.id, len(afters), verb, '%d hours' % got, None))
+        self.yes(None, st.id, 'hours passed by %ss, outside the ladder: %d %s%s by the rest window\'s own code, %d hours; '
+                              '%s, the %d the rung\'s casts need; %s (%s; the master: %s)' % (
+                                  verb, len(afters), verb, '' if len(afters) == 1 else 's', got, read[-1][1].group(0),
+                                  least, held[-1].shown(), spec['place'], spec['master']))
 
     @staticmethod
     def hours_seen(st):
@@ -5211,6 +7017,14 @@ class Verdict:
             if self.windows else '') + (
             '; services used: %s' % ', '.join('%s (Travel to %s, %d gold)' % r for r in self.rides)
             if self.rides else '') + (
+            '; persuasions played: %s' % ', '.join('%s (%s: disposition %d to %d in %d tries, %d gold)' % p
+                                                    for p in self.persuasions) if self.persuasions else '') + (
+            '; taunts played: %s' % ', '.join(
+                '%s (%s: %d conversation%s, %d tries, %d succeeded, disposition %d to %d, then attacked)' % (
+                    s, who, n, '' if n == 1 else 's', tries, won, a, b) for s, who, n, tries, won, a, b in self.taunts)
+            if self.taunts else '') + (
+            '; load carried: %s' % ', '.join('%s (%.2f of %d, Strength %d x 5)' % (s, load, 5 * strength, strength)
+                                             for s, load, strength in self.loads) if self.loads else '') + (
             '; purchases played: %s' % ', '.join('%s (%s from %s for %d gold)' % p for p in self.purchases)
             if self.purchases else '') + (
             '; sales played: %s' % ', '.join('%s (%s to %s for %d gold)' % p for p in self.sales)
@@ -5219,7 +7033,16 @@ class Verdict:
             '; hours passed by %s: %s' % (' and '.join(sorted({v + 's' for _, _, v, _, _ in self.hours}, reverse=True)),
                                           ', '.join('%s (%d %ss to %s, the clock to %s)' % h if h[4] else
                                                     '%s (%d %ss over %s)' % h[:4] for h in self.hours))
-            if self.hours else '')
+            if self.hours else '') + (
+            '; escorts played: %s' % ', '.join(
+                '%s (%s: the ride, came along at the travel menu and its load, health %g, %g units off after the '
+                'arrival)' % (s, who, low, far) if ride else
+                '%s (%s: %d leg%s, came along at %d door%s and map border%s, health at least %g, at most %g units off '
+                'at a leg\'s end%s)' % (s, who, n, '' if n == 1 else 's', c, '' if c == 1 else 's', '' if c == 1 else 's',
+                                        low, far, '' if deep is None else ', its feet never under %g on the water' % deep)
+                for s, who, n, c, low, far, deep, ride in self.escorts) if self.escorts else '') + (
+            '; not needed: %s' % ', '.join('%s (only on %s, not read)' % u for u in self.unneeded)
+            if self.unneeded else '')
         if self.intervened:
             held = {}
             for stage, rung, shortcut, fault in self.intervened:
@@ -5283,8 +7106,18 @@ class Verdict:
                 'rides': [{'stage': s, 'destination': d, 'paid': p} for s, d, p in self.rides],
                 'purchases': [{'stage': s, 'bought': b, 'from': w, 'paid': p} for s, b, w, p in self.purchases],
                 'sales': [{'stage': s, 'sold': b, 'to': w, 'received': p} for s, b, w, p in self.sales],
+                'persuasions': [{'stage': s, 'step': k, 'from': a, 'to': b, 'tries': n, 'paid': p}
+                                for s, k, a, b, n, p in self.persuasions],
+                'taunts': [{'stage': s, 'speaker': who, 'conversations': n, 'tries': t, 'succeeded': w, 'from': a,
+                            'to': b} for s, who, n, t, w, a, b in self.taunts],
+                'loads': [{'stage': s, 'load': load, 'strength': strength, 'capacity': 5 * strength}
+                          for s, load, strength in self.loads],
+                'rearmed': [{'stage': s, 'weapon': w} for s, w in self.rearmed],
                 'uses': [{'stage': s, 'used': u} for s, u in self.uses],
-                'hours': [{'stage': s, 'by': v, 'count': n, 'until': u, 'clock': c} for s, n, v, u, c in self.hours]}
+                'hours': [{'stage': s, 'by': v, 'count': n, 'until': u, 'clock': c} for s, n, v, u, c in self.hours],
+                'escorts': [dict({'stage': s, 'follower': who, 'legs': n, 'crossings': c, 'lowest_health': low,
+                                  'farthest': far, 'deepest': deep}, **({'ride': True} if ride else {}))
+                            for s, who, n, c, low, far, deep, ride in self.escorts]}
 
 
 def verdict(lines, quest=None):

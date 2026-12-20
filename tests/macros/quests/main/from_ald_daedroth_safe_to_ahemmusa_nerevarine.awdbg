@@ -1,0 +1,62 @@
+#% macro 1
+#% what: From the named save ald_daedroth_safe: back to the Ahemmusa camp, the shield's charge waited back, Sinnammu Mirpal escorted over the water to Ald Daedroth's statue, where she names the Nerevarine
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, ACTOR-WATER-WALKING-NOT-APPLIED-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file ald_daedroth_safe from quests/main/from_potion_bought_to_ald_daedroth_safe
+#% place: map vf1997 exterior base cell "11,20" region "Azura's Coast Region" local -15.5 104.2 281.8 global 94146.2 168353.0 1127.0 ref 160497 object "drores arvel"
+#% place: map vf1997 exterior base cell "11,20" region "Azura's Coast Region" local -42.6 -737.9 217.8 global 94037.7 164984.4 871.3 ref 279033 object flora_kreshweed_01
+#% place: map vf1994 exterior base cell "11,17" region "Azura's Coast Region" local -196.7 -338.3 48.5 global 93421.3 142006.9 193.9 ref 434551 object flora_kreshweed_02
+#% place: map vf1990 exterior base cell "11,16" region "Azura's Coast Region" local -62.3 25.2 249.2 global 93958.6 135269.0 997.1 ref 124019 object ex_ashl_door_01
+#% place: map rife80fd9764 interior base cell "Ahemmusa Camp, Wise Woman's Yurt" local -32.5 195.1 -87.2 ref 131035 object "sinnammu mirpal"
+#% place: map rife80fd9764 interior base cell "Ahemmusa Camp, Wise Woman's Yurt" local -5.1 145.7 -47.3 ref 130977 object in_ashl_door_01
+#% place: map vf1997 exterior base cell "11,20" region "Azura's Coast Region" local 86.1 -41.2 290.9 global 94552.5 167771.1 1163.8 ref 160479 object ex_dae_door_load_oval
+#% place: map ri5ec1615488 interior base cell "Ald Daedroth, Outer Shrine" local 80.0 -1270.0 -64.0 ref 298740 object ex_dae_door_load_oval
+#% place: map ria71ff976f3 interior base cell "Ald Daedroth, Inner Shrine" local 1103.5 884.3 12.5 ref 470830 object active_dae_sheogorath_ad
+#% place: map ria71ff976f3 interior base cell "Ald Daedroth, Inner Shrine" local 1110.0 546.0 -10.0 ref 298976 object ex_dae_door_load_oval
+#% place: map ri5ec1615488 interior base cell "Ald Daedroth, Outer Shrine" local -46.0 166.0 64.0 ref 298738 object ex_dae_door_load_oval
+#% expect: map vf1997; journal B2_AhemmusaSafe = 50; journal B2_AhemmusaWalk = 10; item madstone = 1; bounty = 0; health > 0
+#% budget: 9000
+#% last-pass: unrecorded
+#% saves: ahemmusa_nerevarine
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 52 (the coordinator's decisions of 2026-12-19, W1 and G1): the Ahemmusa
+# Nerevarine played as a player plays it, the game's way as it is. From the named save ald_daedroth_safe outside Ald
+# Daedroth, back over the water to the Ahemmusa camp (the run and the swim of rung 51 the other way, each fish fought),
+# into Sinnammu Mirpal's yurt, eight hours waited there by the window's own Wait so the Shadow Shield's charge comes back
+# to its two uses (read before the walk with her starts), her topic accompany you and its first answer (she follows:
+# B2_AhemmusaWalk 10), then the walk with her: out of the yurt, over the water to Ald Daedroth's island (she
+# water-walks by her record's ability; her height read every ten seconds), through the shrine's door and down the Outer
+# Shrine (its witches calmed by rung 51), the Inner Shrine's door, the shield cast at its arrival (the golden saint in
+# reach), the walk to the great statue where her script sets 40 and greets the player, her naming (50, the Madstone),
+# the shield again and the way out by the doors of rung 51. Every leg with her reads her health, distance and follow;
+# the ladder fails the escort, the fault named, when she is left behind, out of the scene, dead or under water
+# (ACTOR-WATER-WALKING-NOT-APPLIED-75: the engine walks an actor on the sea bed), never a rerun. Kept as the named save
+# file ahemmusa_nerevarine. No teleport, given item, set journal, set disposition or forced target.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_ald_daedroth_safe
+call quests/main/seg_logged_run_leg south 1 4 279033 "down to the kreshweed on Ald Daedroth's island's south shore, reference 279033, cell 11,20" r52-south-leg1
+call quests/main/seg_swim_run_leg south 2 4 434551 "back over the water to the kreshweed on the first island, reference 434551, cell 11,17" r52-south-leg2
+call quests/main/seg_swim_run_leg south 3 4 124019 "over the water to the Ahemmusa camp and up to the Wise Woman's yurt's door, reference 124019, cell 11,16" r52-south-leg3
+call quests/main/seg_walked_door_leg south 4 4 124019 rife80fd9764 "into the Wise Woman's yurt by its door, reference 124019" r52-south-leg4
+call quests/main/seg_yurt_wait_charge
+call quests/main/seg_sinnammu_follow
+call quests/main/seg_escort_door_leg out 1 1 130977 vf1990 "out of the yurt by its door with Sinnammu Mirpal, reference 130977" r52-out-leg1
+call quests/main/seg_escort_leg north 1 3 434551 vf1994 "over the water with her to the kreshweed on the first island, reference 434551, cell 11,17" r52-north-leg1
+call quests/main/seg_escort_leg north 2 3 279033 vf1997 "over the water with her to the kreshweed on Ald Daedroth's island, reference 279033, cell 11,20" r52-north-leg2
+call quests/main/seg_escort_door_leg north 3 3 160479 ri5ec1615488 "up to the shrine's door with her, used, reference 160479" r52-north-leg3
+call quests/main/seg_escort_door_in outer 1 1 298740 ria71ff976f3 "down the Outer Shrine's hall with her to the Inner Shrine's door, used, reference 298740" r52-outer-leg1
+call quests/main/seg_cast_shadow_shield innercast ria71ff976f3 "the Shadow Shield cast at the Inner Shrine's arrival (use 1 of 2)" r52-innercast
+call quests/main/seg_sinnammu_statue
+call quests/main/seg_sinnammu_named
+call quests/main/seg_cast_shadow_shield innerbackcast ria71ff976f3 "the Shadow Shield cast by the statue after the naming (use 2 of 2)" r52-innerbackcast
+call quests/main/seg_run_door_leg innerback 1 1 298976 ri5ec1615488 "back across the Inner Shrine to its door to the Outer Shrine, used, reference 298976" r52-innerback-leg1
+call quests/main/seg_run_door_leg outerback 1 1 298738 vf1997 "back up the Outer Shrine to its door out to the island, used, reference 298738" r52-outerback-leg1
+call quests/main/seg_kept_ahemmusa_nerevarine
+call quests/main/seg_end

@@ -1,0 +1,72 @@
+#% macro 1
+#% what: The four war leaders read dead, Ahaz's body searched (the Heart of Fire, the Wind of Ahaz), the loot and the kit read, the load and the Strength, the named save war_lovers_dead
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri82372b4643 interior base cell "Erabenimsun Camp, Ashkhan's Yurt" local -28.0 124.7 -63.3 ref 130780 object ahaz
+#% expect: map ri82372b4643; journal B4_KillWarLovers = 5; journal B4_WarLoverKill = 1; item heart_of_fire = 1; item war_axe_airan_ammu = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: war_lovers_dead
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 58's end. The four read dead (the executor's dead condition: their records'
+# dead counts), the first death's script read (WarLoverKill: Journal B4_WarLoverKill 1), Ahaz's body searched: the Heart
+# of Fire (Han-Ammu's gift in rung 59; value 600, weight 1) and the Wind of Ahaz (value 380, weight 12, carried unworn
+# to rung 60's sales); his bonemold bracers and boots stay on his body (the coordinator's decision: duplicates of
+# Ulath-Pal's, which rung 60's list does not ask for). The loot and the kit rung 60 asks for, counted (the
+# coordinator's list of 2026-12-20: carried and unworn: the Chitin War Axe, the Fireblade, the two scrolls of Divine
+# Intervention and the one of Almsivi Intervention, both pairs of bonemold boots, the Wedding Gift, the two gauntlets,
+# the bonemold shield, the Racerbeak, the Wind of Ahaz, the Mountain Spirit; the tower shield and the bonemold
+# cuirass, which is worn). Then the load (dbg inventory
+# kinds) and the Strength (player->getstrength) read, which the verdict holds to Strength x 5; the purse read beside the
+# ledger's figure (no gold moves: none of the four carries any); the named save war_lovers_dead
+# (mechanics/saves/console_named_save), which rung 59's session loads by its name.
+echo ladder warkept: the four war leaders dead, Ahaz's body searched, the loot read and the named save war_lovers_dead in the Ashkhan's yurt
+dbg logtofile r58-warkept
+waitfor dead "ranabi" timeout 30
+waitfor dead "ashu-ahhe" timeout 30
+waitfor dead "ulath-pal" timeout 30
+waitfor dead "ahaz" timeout 30
+dbg npcloot 130780 heart_of_fire "wind of ahaz"
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor line "dbg npcloot: OK" timeout 1
+dbg screenshot ahaz-looted
+assert journal B4_KillWarLovers = 5
+assert journal B4_WarLoverKill = 1
+assert item war_axe_airan_ammu = 1
+assert item robe_of_erur_dan = 1
+assert item heart_of_fire = 1
+assert item "mountain spirit" = 1
+assert item "bonedancer gauntlet" = 1
+assert item "boneweave gauntlet" = 1
+assert item bonemold_cuirass = 1
+assert item bonemold_shield = 1
+assert item bonemold_towershield = 1
+assert item bonemold_boots = 2
+assert item "chitin war axe" = 1
+assert item racerbeak = 1
+assert item "wind of ahaz" = 1
+assert item fireblade = 1
+assert item exquisite_shirt_01_wedding = 1
+assert item sc_almsiviintervention = 1
+assert item sc_divineintervention = 2
+assert item shadow_shield = 1
+assert item moon_and_star = 1
+assert item p_levitation_q = 1
+assert item thong = 1
+assert bounty = 0
+dbg inventory kinds
+player->getstrength
+echo the gold ledger carries 160 gold at the rung's end, no gold moved (none of the four carries any)
+player->getitemcount gold_001
+call mechanics/saves/console_named_save war_lovers_dead
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri82372b4643
+dbg quest B4_KillWarLovers
+waitfor line "(B4_KillWarLovers): stage 5 now, active" timeout 10
+assert health > 0

@@ -1,0 +1,81 @@
+#% macro 1
+#% what: From urshilaku_nerevarine: boats to Dagon Fel, Tel Mora and Vos, a sale in Dagon Fel, a run to the Ahemmusa camp, a gulakhan's courtesy and Sinnammu Mirpal's price for the name
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save urshilaku_nerevarine from quests/main/from_bero_vote_to_urshilaku_nerevarine
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local -4.1 89.2 -22.5 ref 130270 object in_ashl_door_02
+#% place: map vf0271 exterior base cell "-9,17" region "West Gash Region" local 17.7 -305.6 23.5 global -69561.2 142137.6 94.0 ref 470782 object "talmeni drethan"
+#% place: map vf1539 exterior base cell "7,22" region "Sheogorad Region" local 223.2 -32.4 21.5 global 62333.0 184190.2 85.9 ref 262179 object "haema farseer"
+#% place: map vf1539 exterior base cell "7,22" region "Sheogorad Region" local -231.4 -930.6 171.0 global 60514.5 180597.7 683.8 ref 196528 object ex_nord_door_01
+#% place: map ri079498a32e interior base cell "Dagon Fel, Heifnir: Trader" local 29.0 -76.6 -29.1 ref 213222 object "heifnir"
+#% place: map ri079498a32e interior base cell "Dagon Fel, Heifnir: Trader" local -54.2 -39.7 0.9 ref 213224 object ex_nord_door_01
+#% place: map vf2141 exterior base cell "13,14" region "Azura's Coast Region" local -880.6 -410.4 47.9 global 107069.7 117142.4 191.7 ref 408177 object "tonas telvani"
+#% place: map vf1982 exterior base cell "11,14" region "Grazelands Region" local -527.2 -419.0 444.3 global 92099.4 117108.1 1777.1 ref 384449 object active_sign_Vos_01
+#% place: map vf1990 exterior base cell "11,16" region "Azura's Coast Region" local 264.0 201.2 263.2 global 95264.1 135972.6 1052.8 ref 124013 object ex_ashl_door_02
+#% place: map ri362bcc8b89 interior base cell "Ahemmusa Camp, Dutadalk's Yurt" local -27.2 147.2 -63.3 ref 131213 object "dutadalk"
+#% place: map ri362bcc8b89 interior base cell "Ahemmusa Camp, Dutadalk's Yurt" local 6.2 117.1 -36.1 ref 131177 object in_ashl_door_02
+#% place: map vf1990 exterior base cell "11,16" region "Azura's Coast Region" local -62.3 25.2 249.3 global 93958.6 135269.0 997.1 ref 124019 object ex_ashl_door_01
+#% place: map rife80fd9764 interior base cell "Ahemmusa Camp, Wise Woman's Yurt" local -32.5 195.1 -87.2 ref 131035 object "sinnammu mirpal"
+#% expect: map rife80fd9764; journal B2_AhemmusaSafe = 5; journal B2b_Dutadalk = 1; item gold_001 >= 129; bounty = 0; health > 0
+#% budget: 9000
+#% last-pass: unrecorded
+#% saves: sinnammu_asked
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 49 (Morrowind.esm): the Ahemmusa Nerevarine begun, the second of the four
+# tribes. It starts from the save urshilaku_nerevarine that quests/main/from_bero_vote_to_urshilaku_nerevarine leaves
+# beside Sul-Matuul in the Ashkhan's yurt (the harness loads it first: tests/macros/README.md, "Running one"). The way,
+# as a player takes it (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the coordinator's choice of 2026-12-19): the Ahemmusa camp
+# lies on Azura's Coast, at the far side of the island from the Urshilaku, and no silt strider goes there; Khuul's ship
+# goes to Dagon Fel, Dagon Fel's to Tel Mora, and Tel Mora's to Vos, the town nearest the camp, from where it is a run
+# north over the Grazelands' edge. The stages: start (seg_from_urshilaku_nerevarine); yurtout (two legs: the Ashkhan's
+# yurt's door out to the camp, then a run west over the open world's map borders to Khuul's dock and the shipmaster
+# Talmeni Drethan, rung 20's dock); shipdagon (seg_ship_talmeni_to_dagon_fel); shop (one leg: on foot from Dagon Fel's
+# dock up through the town to Heifnir's door, used); sale (seg_sell_heifnir_spares: the Bonebiter Bow and the two Scrolls
+# of Vitality sold, which no later rung and no quest of the masters reads, before the second ship, so its fare is paid
+# from more than the first leaves, and the gold for Ald Daedroth's healing is in the purse; the House Dagoth cup is
+# kept); shopout (two legs: Heifnir's door out, and a run back down to the dock and the shipmaster Haema Farseer);
+# shipmora (seg_ship_haema_to_tel_mora); boatvos (seg_boat_tonas_to_vos: Tonas Telvani stands beside the ship's
+# landing); camp (four legs: a run from Vos' dock up through the town to its signpost, the road's
+# own mark, reference 384449 in cell 11,14, then north over the map borders to Dutadalk's yurt in the Ahemmusa camp, cell
+# 11,16, its door used, and Dutadalk walked to; the straight way from the dock crosses the bay, the signpost's keeps to the
+# land); courtesy (seg_ahemmusa_courtesy: Sinnammu Mirpal speaks of the Nerevarine only after a gulakhan's courtesy,
+# B2a_Kausi, B2b_Dutadalk or B2c_Yenammu at 1 or more; Dutadalk's answer on the Nerevarine sets B2b_Dutadalk 1);
+# wisewoman (three legs: Dutadalk's yurt's door out, across the camp to the Wise Woman's yurt and in by its door,
+# Sinnammu Mirpal walked to); safeplace and makesafe (seg_sinnammu_asked: her Nerevarine row and its second choice, then
+# the safe place, B2_AhemmusaSafe 1, and to make it safe, 5); sinnammukept (seg_kept_sinnammu_asked: the journals over
+# the named save file sinnammu_asked, dbg savegame file and dbg loadgame file, which rung 50's session loads by its
+# name). RISK: a named file's load by a session before any game is in play (from the main menu) is not yet seen in
+# play; if the run fails there, it is a finding for the image run. NOT CHECKED in play: the run from the Urshilaku camp to
+# Khuul's dock, the walk up Dagon Fel to Heifnir's door and back, the run up from Vos' dock to its signpost, the run north
+# from it to the camp, the boats' arrival maps (vf1539, vf2141 and vf2052: the frames the build's world manifest gives
+# those cells), and that the dialogue adds the topics a text names (safe place in Dutadalk's answer, make it safe in
+# Sinnammu's). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_urshilaku_nerevarine
+call quests/main/seg_urshilaku_door_out yurtout 1 2 130270 "the Ashkhan's yurt's door out to the camp, reference 130270" r49-yurtout-leg1
+call quests/main/seg_logged_run_leg yurtout 2 2 470782 "west over the map borders to Khuul's dock and its shipmaster Talmeni Drethan, reference 470782, cell -9,17" r49-yurtout-leg2
+call quests/main/seg_ship_talmeni_to_dagon_fel
+call quests/main/seg_walked_door_leg shop 1 1 196528 ri079498a32e "from the dock up through Dagon Fel to Heifnir's door, used, reference 196528" r49-shop-leg1
+call quests/main/seg_sell_heifnir_spares
+call quests/main/seg_walked_door_leg shopout 1 2 213224 vf1539 "Heifnir's door out to Dagon Fel, reference 213224" r49-shopout-leg1
+call quests/main/seg_logged_run_leg shopout 2 2 262179 "back down through Dagon Fel to the dock and its shipmaster Haema Farseer, reference 262179" r49-shopout-leg2
+call quests/main/seg_ship_haema_to_tel_mora
+call quests/main/seg_boat_tonas_to_vos r49-boatvos
+call quests/main/seg_logged_run_leg camp 1 4 384449 "from Vos' dock up through the town to its signpost, reference 384449, cell 11,14" r49-camp-leg1
+call quests/main/seg_logged_run_leg camp 2 4 124013 "north from Vos' signpost over the map borders to Dutadalk's yurt's door in the Ahemmusa camp, reference 124013, cell 11,16" r49-camp-leg2
+call quests/main/seg_walked_door_leg camp 3 4 124013 ri362bcc8b89 "Dutadalk's yurt's door used, reference 124013" r49-camp-leg3
+call quests/main/seg_fought_walk_leg camp 4 4 131213 "the gulakhan Dutadalk in his yurt, reference 131213" r49-camp-leg4
+call quests/main/seg_ahemmusa_courtesy
+call quests/main/seg_walked_door_leg wisewoman 1 3 131177 vf1990 "Dutadalk's yurt's door out to the camp, reference 131177" r49-wisewoman-leg1
+call quests/main/seg_walked_door_leg wisewoman 2 3 124019 rife80fd9764 "across the camp to the Wise Woman's yurt, its door used, reference 124019" r49-wisewoman-leg2
+call quests/main/seg_fought_walk_leg wisewoman 3 3 131035 "Sinnammu Mirpal in the Wise Woman's yurt, reference 131035" r49-wisewoman-leg3
+call quests/main/seg_sinnammu_asked
+call quests/main/seg_kept_sinnammu_asked
+call quests/main/seg_end

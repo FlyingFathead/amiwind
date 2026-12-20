@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.75-dev6 (19 December 2026)._
+_Last updated with AmiWind v0.0.75-dev8 (20 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -564,6 +564,36 @@ player does, for a test script or a quest macro: `dbg goto` and `dbg interact`. 
   tp id ID` lists them); without N, the one in the scene in play nearest the player, and none there ends the run.
 - `dbg goto ref REFERENCE [walk|run|tp|auto|fly] [path]`: the placed reference itself, by the number the debug HUD shows
   as its source reference.
+- `dbg goto point X Y Z [walk|run] [path]` (since v0.0.75): a place on the way, no object, as a player picks a point
+  along a road. Outdoors X Y Z are the original's global units (the debug HUD's `global`), in a room the room's own
+  (its `local`); the numbers as the HUD or the master writes them (a sign, at most 7 digits, at most 3 after the
+  point). The walk is the one to a target (the forward key, `path` over the path grid, over the map borders
+  outdoors), and the point is reached when the player stands within a route point's reach of it on the level (1.2
+  times his half width plus two frames of his step, at least 8 units): `goto: done: reached: point X Y Z (walked N
+  units in S s; D from it on the level, within a route point's reach R)`. A point is never faced and never used:
+  `tp`, `auto`, `fly` and `noorbit` are refused with it and `dbg interact` refuses a point, so a run to a point is
+  always a real walk, never a teleport. A stall is met as on the way to a target: a hinged door opened, with `path`
+  once round and a wait for a person or creature in the way, then `blocked` and what is in the way. A macro walks a
+  road by its points where the original's cells have no path grid: up to v0.0.75-dev8 the straight walk from Seyda
+  Neen to the Balmora signpost east of it (cell -1,-9, no path grid) went into the rocks north of the road and ended
+  `blocked`, where the road bends south round them.
+  The points are planned offline, not in the game (the game spends no memory on a navigator for a debug walk):
+  `tools/walk_route.py --data-files DIR --world BUILD/chim-world --from-ref REF --to-ref REF --macro`, run where the
+  game's data and a build are, walks a lattice of 32 units over the build's standing hull (the collision the engine
+  traces the player's box through: each chunk's terrain and every placed model's hull, as the builder made them),
+  each place stood on no steeper than the walk takes (46.4 degrees), a stair and a bridge or a dock walked, the water
+  itself swum only with `--swim` and only when no dry way exists (as little as it can, and every swim named on the
+  screen and as a comment line in the macro: its length in the water and the creatures the master places within
+  2048 units of it), each step at most the step height or the walkable slope, the box clear between, the path grids
+  where a cell has them, and keeps the points where the way turns (a straightened stretch no steeper than 40 degrees,
+  unless the way it replaces is). It prints the macro's `#% place:` and `seg_road_point` lines;
+  `--compare X Y ...` judges a hand-written way by the same measures (on v0.0.75-dev8 the first hand-written points
+  of that leg crossed a railing and a rock). Its box is the stretch and `--margin` round it (1024 units): a way round
+  a hill or out of a walled town may need a wider one. A floor above the ground (a ramp round a tower, a deck or a
+  balcony over the land, with the ground still walked under it) is walked with `--levels`, or when an end is given
+  with its height (`--from X Y Z`, `--to X Y Z`): each lattice column then holds every floor found by dropping the
+  box from high over the land, a step leads between floors of neighbouring columns by the same rule, a floor's edge
+  counts as a wall, and the ends are taken at the floors nearest their heights.
 - `dbg interact ...`: the same words, then the use.
 - `noorbit`, after the target among those words: no orbit round an object (below), for a test of one spot.
 - `dbg goto stop` and `dbg goto status` (and the same with `interact`).
@@ -1088,28 +1118,38 @@ a flag, an entry and the last service's name for the service step.
 
 ### Buying by script
 
-Since v0.0.75 a script buys from a merchant the way a player does: in the open conversation the Barter row is chosen,
-then the ware's row on the Barter page, then the page's Back row. Every choice is a key of the window pressed as the
-keyboard gives it (the arrows to the row, each press checked, then Enter), so the purchase is the page's own: the
-speaker's Service Refusal is asked before the page opens, the price is the one the page asks (the original's barter
-offer from disposition and Mercantile, the haggle at that price), the gold goes from the player into the merchant's
-purse and the item comes out of the merchant's stock. Nothing is given and no gold is set: the word reads what each
-press did (the player's gold, the count carried, the merchant's gold, before and after) and says so.
+Since v0.0.75 a script buys from a merchant the way a player does, and since v0.0.75-dev8 through the Barter window
+(docs/BARTER_WINDOW.md): in the open conversation the Barter row is chosen, then the thing's cell on the merchant's
+grid, the count into the offer (the count box answered when he has more than one), then the window's Offer. Every
+choice is a key of the window pressed as the keyboard gives it (the arrows to the row or cell, each press checked, then
+Enter, the count's digits, O), so the purchase is the window's own: the speaker's Service Refusal is asked before the
+window opens, the price is the one the window asks (the original's barter offer from disposition and Mercantile for
+the COUNT together, the haggle at that price), the gold goes from the player into the merchant's purse and the things
+come out of the merchant's stock; the window closes itself on the accepted offer, as the original's. Nothing is given
+and no gold is set: the word reads what the presses did (the player's gold, the count carried, the merchant's gold,
+before and after) and says so.
 
-- `dbg barter buy ITEM [COUNT]`, with the merchant's conversation open (its topics, or its Barter page after `dbg
-  autodialogue guided service:barter`): ITEM is the ware's record id (any case) or its name, COUNT 1 to 100 (1 by
-  default), one ware a press as the page sells them; each price is the page's at that press (an accepted trade moves
-  the disposition, and with it the next price). The page is closed after the purchases and after a refusal on it.
-- `dbg barter` (or `dbg barter status`) names the page, the speaker, both purses and the wares with their prices, or
-  says what the conversation shows instead: `barter: open: Buy: Jobasha (reference R), 12 wares, gold 300, the
-  merchant's gold 1000, no row selected`, `barter: ware 3: bk_progressoftruth "Progress of Truth" (1), 60 gold`.
-- `dbg barter close` chooses the page's Back row: the conversation's topics again.
+- `dbg barter buy ITEM [COUNT]`, with the merchant's conversation open (its topics, or its Barter window after `dbg
+  autodialogue guided service:barter`): ITEM is the thing's record id (any case) or its name, COUNT 1 to 100 (1 by
+  default), all of them in one offer at the window's price for them together. More than the merchant has is refused
+  before anything moves. The window is closed after a refusal in it (its Cancel).
+- `dbg barter buy ITEM COUNT offer N` types N into the window's offer before its Offer (its digits, as a player types
+  them; the window's own + and - and the typed amount are the original's offer box). The haggle decides as it does for
+  a player: an offer under the window's price may be refused (offer refused, the game's line sNotifyMessage9, the
+  merchant's disposition one down), an accepted one costs N, and the done line names the offer made: `(offered N, the
+  window asked A)` in place of `(each P)`.
+- `dbg barter` (or `dbg barter status`) names the grid the keys are in, the speaker, both purses, the offer, the
+  conversation's disposition (the one the haggle uses), the window's tab and the things that tab shows with their
+  prices, or says what the conversation shows instead: `barter: open: Buy: Jobasha (reference R), 12 wares, gold 300,
+  the merchant's gold 1000, the offer 0 (0 in it), disposition 40, the All tab`, `barter: ware 3: bk_progressoftruth
+  "Progress of Truth" (1), 60 gold`.
+- `dbg barter close` is the window's Cancel (Esc): the conversation's topics again, the offer dropped.
 
-Each purchase prints its line, and the word ends with one line a script waits for: `done:`, `REFUSED:` (the game's own
+The offer prints its line, and the word ends with one line a script waits for: `done:`, `REFUSED:` (the game's own
 refusal, by kind: no barter, service refusal, not sold here, not enough gold, offer refused) or `FAILED:` (the window
-could not be worked: no conversation, a Choice open, the console or a box over it, a key that did not move the
-selection, a press that did something else). The record id in the lines is in lower case. The merchant's gold limits
-a sale only, as in the original, so a purchase has no such refusal.
+could not be worked: no conversation, a Choice open, the console, a count box or a box over it, a key that did not move
+the selection, a press that did something else, an offer already holding things). The record id in the lines is in lower
+case. The merchant's gold limits a sale only, as in the original, so a purchase has no such refusal.
 
 ```
 dbg interact ref R walk
@@ -1121,10 +1161,12 @@ waitfor line "Autodialogue: done: OK" timeout 60
 ```
 
 ```
-barter: buy: 1 of 1: bk_progressoftruth "Progress of Truth" for 60 gold (the page asks 60), gold 300 -> 240, carried 0 -> 1
+barter: buy: offer: 1 bk_progressoftruth "Progress of Truth" for 60 gold (the window asks 60), gold 300 -> 240, carried 0 -> 1
 barter: buy: done: 1 bk_progressoftruth ("Progress of Truth") from Jobasha (reference R) for 60 gold (each 60), gold 300 -> 240, carried 0 -> 1, the merchant's gold 1000 -> 1060; the Barter page closed
-barter: buy: REFUSED: not enough gold: bk_progressoftruth "Progress of Truth" costs 60 gold, the player has 50 (the page's own refusal); 0 of 1 bought for 0 gold, gold 50 -> 50, carried 0 -> 0; the Barter page closed
-barter: buy: REFUSED: not sold here: Jobasha (reference R) offers no misc_skooma on its Barter page; the Barter page closed
+barter: buy: REFUSED: not enough gold: 1 bk_progressoftruth "Progress of Truth" cost 60 gold, the player has 50 (the window's own refusal); 0 of 1 bought for 0 gold, gold 50 -> 50, carried 0 -> 0; the Barter page closed
+barter: buy: done: 1 ingred_scrib_jerky_01 ("Scrib Jerky") from Arrille (reference R) for 4 gold (offered 4, the window asked 5), gold 300 -> 296, carried 0 -> 1, the merchant's gold 800 -> 804; the Barter page closed
+barter: buy: REFUSED: offer refused: 1 gold offered for 1 ingred_scrib_jerky_01 "Scrib Jerky", the window asks 5 (the haggle's own refusal, sNotifyMessage9); 0 of 1 bought for 0 gold, gold 300 -> 300, carried 0 -> 0; the Barter page closed
+barter: buy: REFUSED: not sold here: Jobasha (reference R) offers no misc_skooma in the Barter window; the Barter page closed
 barter: buy: REFUSED: service refusal: Jobasha (reference R) refused its Barter with its Service Refusal (INFO entry 42)
 barter: buy: FAILED: the console or another window is over the conversation (it takes no key)
 ```
@@ -1138,31 +1180,44 @@ It costs nothing while it is not typed: no frame work, no memory; a word's state
 
 ### Selling by script
 
-Since v0.0.75 a script sells to a merchant the way a player does: in the open conversation the Barter row is chosen,
-then the Buy page's Sell row, then the row of the player's thing on the Sell page, then the page's Back row. Every
-choice is a key of the window as in a purchase, so the sale is the page's own: the speaker's Service Refusal is asked
-before the page opens, the price is the one the page offers (the original's barter offer from disposition and
-Mercantile, the item's condition counted, the haggle at that price), the merchant must have that much gold, a thing
-stolen from the merchant or its faction is taken back instead, and the gold goes from the merchant's purse to the
-player with the trade's own sound. Nothing is taken or given around the page: the word reads what each press did (the
-player's gold, the count carried, the merchant's gold, before and after) and says so.
+Since v0.0.75 a script sells to a merchant the way a player does, and since v0.0.75-dev8 through the Barter window: in
+the open conversation the Barter row is chosen, then the player's grid (End and Right from the merchant's), the cell of
+the player's thing, the count into the offer, then Offer. Every choice is a key of the window as in a purchase, so the
+sale is the window's own: the speaker's Service Refusal is asked before the window opens, the price is the one the
+window offers (the original's barter offer from disposition and Mercantile, the item's condition counted, the haggle at
+that price), the merchant must have that much gold, a thing stolen from the merchant or its faction is taken back
+instead, and the gold goes from the merchant's purse to the player with the trade's own sound. Nothing is taken or given
+around the window: the word reads what the presses did (the player's gold, the count carried, the merchant's gold,
+before and after) and says so.
 
-- `dbg barter sell ITEM [COUNT]`, with the merchant's conversation open (its topics, or either Barter page): ITEM is
-  the record id of a carried thing (any case) or its name, COUNT 1 to 100 (1 by default), one a press as the page
-  takes them; each price is the page's at that press (an accepted trade moves the disposition, and with it the next
-  offer). A count above what is carried is refused before anything is sold. The page is closed after the sales and
-  after a refusal on it.
-- `dbg barter` (or `dbg barter status`) on the Sell page names the things it lists with the price offered for each.
+- `dbg barter sell ITEM [COUNT]`, with the merchant's conversation open (its topics, or its Barter window): ITEM is the
+  record id of a carried thing (any case) or its name, COUNT 1 to 100 (1 by default), all of them in one offer at the
+  window's price for them together. A count above what is carried is refused before anything is sold. The window is
+  closed after a refusal in it.
+- `dbg barter sell ITEM COUNT offer N` types N into the offer, `dbg barter sell ITEM COUNT max` presses the window's
+  Max Sale (the merchant's gold asked), before Offer. A merchant who holds less than the things' price can still buy
+  them for all he has: Max Sale asks no more than his gold, an offer no worse for him than his own is taken without a
+  roll. Asking more than the window offers may be refused by the haggle (offer refused). The done line names the offer
+  made, as a purchase's.
+- `dbg barter` (or `dbg barter status`) with the keys on the player's grid names the things it shows with the price
+  offered for each.
 
 The word ends with one line a script waits for: `done:`, `REFUSED:` or `FAILED:` (as a purchase's). The refusals, by
-kind: no barter, service refusal; not carried (none carried, or fewer than COUNT); and, when the Sell page does not
-list the thing, why: summoned (the game's line sBarterDialog9), not bought here (the merchant's Barter flags leave its
-kind out: sBarterDialog4), equipped (the Sell page offers no thing of which a copy is worn; the original takes a worn
-thing off as it is offered, and the page differs there: BARTER-SELL-PAGE-HIDES-WORN-KIND-75), not offered (another
-reason: gold, the werewolf robe, a full page); then the page's own at a press: merchant cannot pay (sBarterDialog2),
-offer refused (an offer above the page's price standing on the row, refused by the haggle), stolen goods (the
-merchant's line sNotifyMessage49 naming the thing, the thing taken back, the theft reported and the conversation ended,
-so nothing is left to close).
+kind: no barter, service refusal; not carried (none carried, or fewer than COUNT); and, when the player's grid does not
+show the thing, why: summoned (the game's line sBarterDialog9), not bought here (the merchant's Barter flags leave its
+kind out: sBarterDialog4), not offered (another reason: gold, the werewolf robe, a full grid); then the window's own at
+the Offer: merchant cannot pay (sBarterDialog2),
+offer refused (an offer N above the window's price, refused by the haggle), stolen goods (the merchant's line
+sNotifyMessage49 naming the thing, the thing taken back, the theft reported and the conversation ended, so nothing is
+left to close).
+
+Worn things are sold too (BARTER-SELL-PAGE-HIDES-WORN-KIND-75), as the original lists them: a kind
+with copies worn shows them as a cell of their own, first in the player's grid, with the inventory's worn picture, and
+its other copies as their own cell. The word takes the first cell of ITEM, so the worn one; the window takes a worn copy
+off as it is offered (an arrow stack in its slot only when all of it is offered), and that copy, with its own
+condition, is the one sold. A COUNT above that cell's is refused as not carried, the line naming what the cell holds.
+`dbg barter status` marks such a cell `worn`, or `taken off` once all of it was taken off. The window's earlier
+"equipped" refusal is gone with it.
 
 ```
 dbg interact ref R walk
@@ -1174,12 +1229,14 @@ waitfor line "Autodialogue: done: OK" timeout 60
 ```
 
 ```
-barter: sell: 1 of 2: ingred_diamond_01 "Diamond" for 187 gold (the page offers 187), gold 300 -> 487, carried 2 -> 1, the merchant's gold 600 -> 413
-barter: sell: done: 2 ingred_diamond_01 ("Diamond") to Ra'Virr (reference R) for 375 gold (the first 187, the last 188), gold 300 -> 675, carried 2 -> 0, the merchant's gold 600 -> 225; the Barter page closed
-barter: sell: REFUSED: merchant cannot pay: ingred_diamond_01 "Diamond" sells for 188 gold, Ra'Virr (reference R) has 40 (the page's own refusal, sBarterDialog2); 1 of 2 sold for 187 gold, gold 300 -> 487, carried 2 -> 1, the merchant's gold 227 -> 40; the Barter page closed
-barter: sell: REFUSED: equipped: iron dagger "Iron Dagger" is worn (2 carried), and the Sell page offers no thing of which a copy is worn: take it off first; the Barter page closed
+barter: sell: offer: 2 ingred_diamond_01 "Diamond" for 375 gold (the window offers 375), gold 300 -> 675, carried 2 -> 0, the merchant's gold 600 -> 225
+barter: sell: done: 2 ingred_diamond_01 ("Diamond") to Ra'Virr (reference R) for 375 gold (375 for 2), gold 300 -> 675, carried 2 -> 0, the merchant's gold 600 -> 225; the Barter page closed
+barter: sell: done: 3 ingred_diamond_01 ("Diamond") to Ra'Virr (reference R) for 225 gold (offered 225, the window asked 562), gold 300 -> 525, carried 3 -> 0, the merchant's gold 225 -> 0; the Barter page closed
+barter: sell: REFUSED: offer refused: 400 gold offered for 2 ingred_diamond_01 "Diamond", the window offers 375 (the haggle's own refusal, sNotifyMessage9); 0 of 2 sold for 0 gold, gold 300 -> 300, carried 2 -> 2, the merchant's gold 600 -> 600; the Barter page closed
+barter: sell: REFUSED: merchant cannot pay: 2 ingred_diamond_01 "Diamond" sell for 375 gold, Ra'Virr (reference R) has 40 (the window's own refusal, sBarterDialog2); 0 of 2 sold for 0 gold, gold 300 -> 300, carried 2 -> 2, the merchant's gold 40 -> 40; the Barter page closed
+barter: sell: REFUSED: not carried: 2 iron dagger "Iron Dagger" asked, the player carries 2, its first cell holds 1 (worn copies are a cell of their own); the Barter page closed
 barter: sell: REFUSED: not bought here: Jobasha (reference R) does not buy ingred_diamond_01 "Diamond": its Barter flags leave that kind out (the original's sBarterDialog4); the Barter page closed
-barter: sell: REFUSED: stolen goods: bk_guide_to_balmora "Guide to Balmora" offered to Jobasha (reference R), from whom or whose faction it was stolen: 2 taken back (the original's sNotifyMessage49 and the theft), the conversation ended; 0 of 1 sold for 0 gold, gold 300 -> 300, carried 2 -> 0
+barter: sell: REFUSED: stolen goods: bk_guide_to_balmora "Guide to Balmora" offered to Jobasha (reference R), from whom or whose faction it was stolen: 2 taken back (the original's sNotifyMessage49 and the theft), the conversation ended; 0 of 2 sold for 0 gold, gold 300 -> 300, carried 2 -> 0
 ```
 
 The lines above are a pattern (R the merchant's placed reference; the prices and purses an example's, not read from

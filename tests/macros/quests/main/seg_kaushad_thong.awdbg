@@ -1,0 +1,39 @@
+#% macro 1
+#% what: Ashkhan Kaushad given his Telvanni bride in his yurt: the player named Zainab Nerevarine and given the Zainab Thong (B3_ZainabBride 50)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rif6a788e7a2 interior base cell "Zainab Camp, Ashkhan's Yurt" local -2.0 144.2 -62.5 ref 146608 object kaushad
+#% expect: map rif6a788e7a2; journal B3_ZainabBride = 50; item thong = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage thong of quests/main/from_falura_presents_to_zainab_nerevarine (rung 56). What
+# the master says (Morrowind.esm): DIAL "Telvanni bride" (named by his greeting at 22, "Have you returned with my
+# Telvanni bride?"), speaker kaushad (reference 146608), B3_ZainabBride 47 or more: INFO 1772430844181427661 (Journal
+# B3_ZainabBride 50, ModDisposition 20, Player->ModReputation 1, Player->additem "Thong" 1: named Zainab Nerevarine,
+# War Leader of the Zainab). The INFOs before it need 50, 55 and 60. Goodbye closes the window.
+echo ladder thong: Ashkhan Kaushad given his Telvanni bride: the player named Zainab Nerevarine, the Zainab Thong given, B3_ZainabBride 50
+dbg logtofile r56-thong
+waitfor alive "kaushad" timeout 30
+assert map rif6a788e7a2
+assert journal B3_ZainabBride = 47
+dbg interact ref 146608 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:telvanni_bride
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B3_ZainabBride = 50 timeout 10
+dbg screenshot journal-zainabbride-50
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert item thong = 1
+assert health > 0

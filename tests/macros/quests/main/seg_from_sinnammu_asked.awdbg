@@ -1,0 +1,40 @@
+#% macro 1
+#% what: The start of an entry from the named save sinnammu_asked in the Ahemmusa Wise Woman's yurt: Sinnammu Mirpal's price read, the things to sell carried, no Invisibility potion yet, the axe readied
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: map rife80fd9764; journal B2_AhemmusaSafe = 5; journal B2b_Dutadalk = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the start stage of quests/main/from_sinnammu_asked_to_potion_bought, from the named
+# save file sinnammu_asked that quests/main/from_urshilaku_nerevarine_to_sinnammu_asked leaves beside Sinnammu Mirpal in
+# the Wise Woman's yurt (the session loads the file by its name first). It reads what that save holds: the place,
+# Sinnammu Mirpal's price asked (B2_AhemmusaSafe 5) after Dutadalk's courtesy (B2b_Dutadalk 1), the two things the rung
+# sells in Tel Mora (the four Standard Restore Agility of rung 15 and the Corprus weepings of rung 23), no Standard
+# Potion of Invisibility yet, the Shadow Shield of rung 37, no bounty; then the axe readied, the level read and the
+# automatic healing set, as at every start of the ladder.
+echo ladder start: from the named save sinnammu_asked in the Wise Woman's yurt
+dbg logtofile r50-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map rife80fd9764
+assert journal B2_AhemmusaSafe = 5
+assert journal B2b_Dutadalk = 1
+assert item p_restore_agility_s = 4
+assert item ingred_corprus_weepings_01 = 1
+assert item p_invisibility_s = 0
+assert item shadow_shield = 1
+assert bounty = 0
+assert health > 0
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

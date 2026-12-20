@@ -531,9 +531,16 @@ class EngineSmokeTests(unittest.TestCase):
             self.assertIn('%s:/si:ro' % saves.resolve().as_posix(), prep)
             self.assertIn('$X $D open part=DH0 + write "$P" "id1/saves/$N"', prep[-1])
             self.assertLess(prep[-1].index('id1/saves/$N'), prep[-1].index('read AmiWind /tmp/back'))
+            # the named save files (dbg savegame file NAME: saves/files) go in too, when the kept saves hold any
+            self.assertIn('if [ -d /si/files ]; then', prep[-1])
+            self.assertIn('$X $D open part=DH0 + write /si/files id1/saves/files', prep[-1])
+            self.assertLess(prep[-1].index('write /si/files id1/saves/files'), prep[-1].index('read AmiWind /tmp/back'))
             self.assertIn('%s:/out' % Path(tmp, 'o').resolve(), clean)
             script = next(a for a in clean if 'rm -rf /vol/workspaces/s' in str(a))
             self.assertLess(script.index('read id1/saves /out/saves'), script.index('rm -rf /vol/workspaces/s'))
+            # and come back out: the whole id1/saves is read, its files folder with it (no narrower read)
+            self.assertNotIn('read id1/saves/p', script)
+            self.assertNotIn('read id1/saves/files', script)
             # without the switches, neither
             calls.clear()
             with unittest.mock.patch.object(engine_smoke, 'docker', side_effect=fake):

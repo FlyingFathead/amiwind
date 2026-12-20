@@ -1,0 +1,46 @@
+#% macro 1
+#% what: One walked leg of an escort to a load door whose room needs a cast at once (stage, leg, count, door, map, words, log): the walk, the follower read by the door, the door used
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 2400
+#% last-pass: unrecorded
+#% args: STAGE N OF REF MAP WHAT LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 52: call quests/main/seg_escort_door_in STAGE N OF REF MAP "WHAT" LOG, the leg
+# of Sinnammu Mirpal's escort to the Inner Shrine's door: the room behind it has a foe in reach of its arrival (the golden
+# saint), so the Shadow Shield is cast the moment it has loaded (the next stage) and she is read by the door before it
+# is used (quests/main/seg_sinnammu_read), never after; the stage after the cast reads her again. Otherwise as
+# quests/main/seg_escort_door_leg: the walk, a fight first, the door used by the player's own use, its map waited for.
+echo ladder $1: leg $2 of $3, $6
+dbg logtofile $7
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref $4 walk path
+waitfor line "goto: done" timeout 1800
+end
+sleep 6
+call quests/main/seg_sinnammu_read
+until map $5 tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref $4 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map $5 timeout 300
+dbg screenshot arrived
+assert health > 0

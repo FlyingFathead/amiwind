@@ -1,0 +1,35 @@
+#% macro 1
+#% what: Ashu-Ahhe's body searched in his yurt: the Mountain Spirit, the bonemold greaves, boots and Gah-Julan pauldrons, the tower shield, his Restore Health potions and his Chitin War Axe taken
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rie8ae506883 interior base cell "Erabenimsun Camp, Ashu-Ahhe's Yurt" local 31.1 156.1 -64.4 ref 130717 object ashu-ahhe
+#% expect: item "mountain spirit" >= 1; item bonemold_greaves >= 1; item bonemold_boots >= 1; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 58, after quests/main/seg_fight_war_lover in Ashu-Ahhe's yurt (the
+# coordinator's decisions of 2026-12-20: the Mountain Spirit and his bonemold pieces taken). His record (NPC
+# ashu-ahhe, Morrowind.esm): chitin war axe (value 19, weight 12), common_shirt_01_e, common_pants_01_e,
+# bonemold_towershield (value 250, weight 13), bonemold_boots (100, 16), bonemold_greaves (220, 13.4),
+# bonemold_gah-julan_pauldron_r and _l (140, 8 each), Mountain Spirit (a medium cuirass, armour 17, value 3600, weight
+# 24), p_restore_health_c x2; no gold. Taken in two searches of four stacks each (at most four a time); the clothes stay.
+dbg npcloot 130717 "mountain spirit" bonemold_greaves bonemold_boots bonemold_towershield
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor line "dbg npcloot: OK" timeout 1
+dbg npcloot 130717 bonemold_gah-julan_pauldron_r bonemold_gah-julan_pauldron_l p_restore_health_c "chitin war axe"
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor line "dbg npcloot: OK" timeout 1
+dbg screenshot ashu-ahhe-looted
+assert item "mountain spirit" >= 1
+assert item bonemold_greaves >= 1
+assert item bonemold_boots >= 1
+assert item bonemold_towershield >= 1
+assert item bonemold_gah-julan_pauldron_r >= 1
+assert item bonemold_gah-julan_pauldron_l >= 1
+assert item "chitin war axe" >= 1
+assert health > 0

@@ -365,6 +365,17 @@ int AW_DialHaggle(const aw_dial_t *d,int buying,int asked,int offered,const aw_d
     if(chance)*chance=x;
     return (float)roll>x?AW_HAGGLE_REFUSED:AW_HAGGLE_ACCEPTED;
 }
+/* BARTER-UI-ICONS-62 (aw_dial.h): the haggle over the whole offer, OpenMW 0.53 tradewindow.cpp 47-97 in its signed
+ * numbers */
+int AW_DialHaggleBalance(const aw_dial_t *d,int merchant_offer,int balance,const aw_dial_person_t *player,
+                         const aw_dial_person_t *npc,int disposition,int roll,float *chance){
+    int buying=merchant_offer<0;
+    if(balance<=merchant_offer)return AW_HAGGLE_TAKEN;   /* "accept if merchant offer is better than player offer" */
+    if(npc->creature)return AW_HAGGLE_CREATURE;           /* "reject if npc is a creature" */
+    if(buying && balance>0)return AW_HAGGLE_REFUSED;      /* "or if player tries to buy things and get money" */
+    return AW_DialHaggle(d,buying,buying?-merchant_offer:merchant_offer,buying?-balance:balance,player,npc,disposition,
+                         roll,chance);
+}
 /* OpenMW TrainingWindow: the NPC's three best skills (by value, ties to the earlier skill) */
 int AW_DialTrainingPicks(const float *skills,int count,int *out) {
     int n=0,i,k,j;

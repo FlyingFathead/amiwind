@@ -174,6 +174,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [AMBIENT-TRAVEL-STUCK-REPORTS-DONE-74](AMBIENT-TRAVEL-STUCK-REPORTS-DONE-74.md): A walk ordered by a script counts as finished when the walker is stuck on the way, wherever it stands, so a script waiting for the arrival can go on too early
 - [AMBIENT-UNSTUCK-FLOOD-61](AMBIENT-UNSTUCK-FLOOD-61.md): Walking residents in Seyda Neen keep falling back to the stuck-movement retry
 - [AMBIENT-WALK-STUCK-COLLISION-54](AMBIENT-WALK-STUCK-COLLISION-54.md): Eight of 15 resident walks in the Seyda Neen MiniWind ended stuck: the step trace against the CHIM frame collision blocks most routes
+- [AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75](AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75.md): A person with a wander distance but no path grid point within it never moves from her spot, and holds a narrow corridor for good
 - [ANIMKIT-ACTOR-ABI-SITES-35](ANIMKIT-ACTOR-ABI-SITES-35.md): With the animation kit on, the image step stopped late, one tool at a time, on actor models with more than the previous 8 or 21 frames (guard torch companions last)
 - [ANIMKIT-COVERAGE-35](ANIMKIT-COVERAGE-35.md): NPCs that move or fight have no walk, run or attack animation: Fargoth and other Seyda Neen villagers glitch toward the player
 - [ANIMKIT-GROUND-CHECK-LAYOUT-35](ANIMKIT-GROUND-CHECK-LAYOUT-35.md): With the animation kit on, every image step stopped: the actor ground check refused resident models with more than 8 frames
@@ -199,6 +200,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - CHARGEN-BIRTHSIGN-REVIEW-58 (no report page): Character creation on the v0.0.58-dev5 image: the birthsign step jumps to the confirm box, the review sheet shows an empty name, and Questions is not greyed out without Morrowind.ini
 - [CHIM-ACTOR-GROUNDING-POLICY-36](CHIM-ACTOR-GROUNDING-POLICY-36.md): A CHIM area outside the shipped towns stops at its chim-town stage: the NPC grounding policy lists only the shipped towns' NPCs, and the check runs 40 minutes into the build
 - [CHIM-ACTOR-TABLE-BEFORE-FRAME-MAPS-48](CHIM-ACTOR-TABLE-BEFORE-FRAME-MAPS-48.md): The CHIM actor table was written before any frame map existed, so even town residents in it carry no frame-map position (built_rows_used 0)
+- [COMBAT-ABOVE-BELOW-FLEE-SAME-FLOOR-75](COMBAT-ABOVE-BELOW-FLEE-SAME-FLOOR-75.md): Qorwynn in Indoranyon flees for a minute as if the player stood straight above or below him, while both are on one floor
 - [COMBAT-ACTOR-EFFECTS-NOT-IN-BLOWS-69](COMBAT-ACTOR-EFFECTS-NOT-IN-BLOWS-69.md): An actor's Fortify and Damage effects on attributes and skills, and its Shield effect, do not count in the blows it deals and takes
 - [COMBAT-ACTOR-VS-ACTOR-62](COMBAT-ACTOR-VS-ACTOR-62.md): A dialogue answer that sets two characters against each other does nothing: only fights with the player are carried out
 - [COMBAT-ARMOUR-NEVER-WEARS-69](COMBAT-ARMOUR-NEVER-WEARS-69.md): Armour never wears in a fight, and the wear of an actor's weapon and shield is forgotten when the fight ends

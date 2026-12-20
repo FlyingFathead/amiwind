@@ -1,0 +1,52 @@
+#% macro 1
+#% what: The start of an entry from the named save war_lovers_dead in the Ashkhan's yurt: the four war leaders read dead, Han-Ammu's three tokens carried, the purse and the load read, the axe readied
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri82372b4643 interior base cell "Erabenimsun Camp, Ashkhan's Yurt" local -0.7 113.1 -38.9 ref 130719 object in_ashl_door_02
+#% expect: map ri82372b4643; journal B4_KillWarLovers = 5; journal B4_WarLoverKill = 1; item robe_of_erur_dan = 1; item heart_of_fire = 1; item war_axe_airan_ammu = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the start stage of quests/main/from_war_lovers_to_erabenimsun_nerevarine,
+# from the named save file war_lovers_dead that quests/main/from_erabenimsun_task_to_war_lovers_dead leaves in the
+# Ashkhan's yurt of the Erabenimsun camp (the session loads the file by its name first). It reads what that save holds:
+# the place, Manirai's task (B4_KillWarLovers 5), the first death's script (B4_WarLoverKill 1), the four war leaders
+# dead (their records' dead counts, which Manirai's and Han-Ammu's answers ask), the three tokens for Han-Ammu (the Robe
+# of Erur-Dan, Sanit-Kil's Heart of Fire, the War Axe of Airan-Ammu), the Shadow Shield, no bounty. Then reads from
+# the console, never checks: the player's own gold beside the ledger's figure (it pays Han-Ammu's bribes), the Restore
+# Health potions, the load carried and the Strength. The axe readied, the level and the health read and the automatic
+# healing set, as at every start.
+echo ladder start: from the named save war_lovers_dead in the Ashkhan's yurt in the Erabenimsun camp
+dbg logtofile r59-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map ri82372b4643
+assert journal B4_KillWarLovers = 5
+assert journal B4_WarLoverKill = 1
+waitfor dead "ranabi" timeout 30
+waitfor dead "ashu-ahhe" timeout 30
+waitfor dead "ulath-pal" timeout 30
+waitfor dead "ahaz" timeout 30
+assert item robe_of_erur_dan = 1
+assert item heart_of_fire = 1
+assert item war_axe_airan_ammu = 1
+assert item shadow_shield = 1
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries 160 gold at the rung's start, none moved in rung 58
+player->getitemcount gold_001
+player->getitemcount p_restore_health_s
+dbg inventory kinds
+player->getstrength
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+player->gethealth
+dbg autoheal 50 any

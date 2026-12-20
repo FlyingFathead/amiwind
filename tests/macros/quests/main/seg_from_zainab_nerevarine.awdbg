@@ -1,0 +1,39 @@
+#% macro 1
+#% what: The start of an entry from the named save zainab_nerevarine in Kaushad's yurt in the Zainab camp: the Zainab Nerevarine read, the Thong carried, the purse read, the axe readied
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rif6a788e7a2 interior base cell "Zainab Camp, Ashkhan's Yurt" local -2.0 144.2 -62.5 ref 146608 object kaushad
+#% expect: map rif6a788e7a2; journal B3_ZainabBride = 60; item thong = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the start stage of quests/main/from_zainab_nerevarine_to_erabenimsun_task, from the
+# named save file zainab_nerevarine that quests/main/from_falura_presents_to_zainab_nerevarine leaves in the Ashkhan's
+# yurt of the Zainab camp beside Kaushad and his bride (the session loads the file by its name first). It reads what
+# that save holds: the place, the Zainab Nerevarine (B3_ZainabBride 60), the Zainab Thong carried, no bounty. Then a
+# read from the console, never a check: the player's own gold beside the ledger's figure (rung 51's bribes and rung
+# 54's cure, bought only with the Berne blood caught, make the purse differ). The axe readied, the level and the health
+# read and the automatic healing set, as at every start.
+echo ladder start: from the named save zainab_nerevarine in Kaushad's yurt in the Zainab camp
+dbg logtofile r57-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map rif6a788e7a2
+assert journal B3_ZainabBride = 60
+assert item thong = 1
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries 220 gold at the rung's start, rung 51's bribes counted as the model's 50 and rung 54's cure as bought
+player->getitemcount gold_001
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+player->gethealth
+dbg autoheal 50 any

@@ -1,0 +1,73 @@
+#% macro 1
+#% what: From the named save erabenimsun_task: the four war-loving Erabenimsun killed in their yurts (taunted into a fight, Ulath-Pal by his own answer), their gear taken, the bonemold pieces worn
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, DBG-FIGHTALLHOSTILES-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file erabenimsun_task from quests/main/from_zainab_nerevarine_to_erabenimsun_task
+#% place: map rifc8a9ce4a6 interior base cell "Erabenimsun Camp, Wise Woman's Yurt" local 4.0 112.0 -40.0 ref 130584 object in_ashl_door_01
+#% place: map vf2099 exterior base cell "13,-1" region "Molag Mar Region" local -370.8 153.9 159.1 global 109108.8 -3480.3 636.4 ref 123962 object ex_ashl_door_02
+#% place: map ri782c68d910 interior base cell "Erabenimsun Camp, Ranabi's Yurt" local -8.6 23.2 -31.4 ref 130678 object ranabi
+#% place: map ri782c68d910 interior base cell "Erabenimsun Camp, Ranabi's Yurt" local 23.7 -7.5 -4.6 ref 130643 object in_ashl_door_02
+#% place: map vf2099 exterior base cell "13,-1" region "Molag Mar Region" local -459.0 259.4 159.1 global 108756.0 -3058.3 636.4 ref 123904 object ex_ashl_door_02
+#% place: map rie8ae506883 interior base cell "Erabenimsun Camp, Ashu-Ahhe's Yurt" local 31.1 156.1 -64.4 ref 130717 object ashu-ahhe
+#% place: map rie8ae506883 interior base cell "Erabenimsun Camp, Ashu-Ahhe's Yurt" local 6.5 121.4 -37.2 ref 130681 object in_ashl_door_02
+#% place: map vf2099 exterior base cell "13,-1" region "Molag Mar Region" local -408.4 386.6 159.1 global 108958.4 -2549.6 636.4 ref 123900 object ex_ashl_door_02
+#% place: map ri82372b4643 interior base cell "Erabenimsun Camp, Ashkhan's Yurt" local 28.2 137.3 -66.9 ref 130778 object ulath-pal
+#% place: map ri82372b4643 interior base cell "Erabenimsun Camp, Ashkhan's Yurt" local -28.0 124.7 -63.3 ref 130780 object ahaz
+#% expect: map ri82372b4643; journal B4_KillWarLovers = 5; journal B4_WarLoverKill = 1; item war_axe_airan_ammu = 1; item heart_of_fire = 1; item robe_of_erur_dan = 1; bounty = 0; health > 0
+#% budget: 12000
+#% last-pass: unrecorded
+#% saves: war_lovers_dead
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 58 (Morrowind.esm, the Erabenimsun Nerevarine, B4_KillWarLovers 5: Ulath-Pal
+# and his gulakhans Ahaz, Ranabi and Ashu-Ahhe to be killed first; the coordinator's decisions of 2026-12-20: the Taunt
+# row of the Persuasion window for Ranabi, Ashu-Ahhe and Ahaz, never a debug Fight, a forced target or an attack of the
+# player's own on someone who has not attacked; Ranabi first, then Ashu-Ahhe, their pieces worn, the Ashkhan's yurt
+# last, Ulath-Pal by his own answer; the automatic healing at 50 and the potions; every leader's gear taken). The
+# stages: start (seg_from_erabenimsun_task: the save's place in Manirai's yurt, B4_KillWarLovers 5, the kit, the purse,
+# the load and the Strength read, the axe readied, the automatic healing set); ranabiroad (Manirai's yurt's door out,
+# 130584, used; Ranabi's yurt's door, 123962, reached on foot and used); ranabi (seg_taunt_war_lover: taunted until he
+# attacks); ranabifight (seg_fight_war_lover, then seg_loot_ranabi: the Robe of Erur-Dan, the Bonedancer and Boneweave
+# Gauntlets, the potions, the Racerbeak); ashuroad (Ranabi's door out, 130643; Ashu-Ahhe's yurt's door, 123904);
+# ashuahhe (taunted); ashufight (fought; seg_loot_ashu_ahhe: the Mountain Spirit, the bonemold greaves, boots, Gah-Julan
+# pauldrons and tower shield, the potions, the Chitin War Axe); gear (seg_war_lovers_gear: the greaves and the
+# pauldrons put on with the inventory window's own keys); ashkhanroad (Ashu-Ahhe's door out, 130681; the Ashkhan's
+# yurt's door, 123900); ulathpal (seg_ulath_pal_prophecies: his "Nerevarine prophecies", SetFight 100 and SetDisposition
+# 0, he attacks as the talk ends); warlovers (fought, with Ahaz if he joins; seg_loot_ulath_pal: the War Axe of
+# Airan-Ammu and his bonemold cuirass, shield, boots and bracers); ahaz and ahazfight (seg_ahaz_if_alive: only if Ahaz
+# still lives, taunted, then fought); armour (seg_war_lovers_armour: the cuirass and the bracers put on); warkept
+# (seg_kept_war_lovers_dead: the four read dead, Ahaz's Heart of Fire and Wind of Ahaz taken, the loot and the kit read,
+# the load held to Strength x 5, the named save war_lovers_dead, which rung 59's session loads by its name). No gold
+# moves (none of the four carries any). What the fights face (the master's records): Ranabi, a Hunter of level 10 with
+# 94 health and a summoned skeletal minion; Ashu-Ahhe, a Champion of level 15 with 153 health; Ulath-Pal, a Champion of
+# level 15 with 139 health, his resistances and Heavy Burden on touch, and Ahaz, a Champion of level 12 with 119 health,
+# healing, shock shield and calming spells, possibly together. NOT CHECKED in play: the taunts' tries (the model's
+# figures above), the fights at the character's level, whether Ahaz joins Ulath-Pal, the load at the save.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_erabenimsun_task
+call quests/main/seg_walked_door_leg ranabiroad 1 2 130584 vf2099 "Manirai's yurt's door out to the camp, reference 130584" r58-ranabiroad-leg1
+call quests/main/seg_walked_door_leg ranabiroad 2 2 123962 ri782c68d910 "across the camp to Ranabi's yurt's door, reference 123962" r58-ranabiroad-leg2
+call quests/main/seg_taunt_war_lover ranabi 130678 ranabi ri782c68d910 r58-ranabi "the gulakhan Ranabi"
+call quests/main/seg_fight_war_lover ranabifight 130678 ranabi ri782c68d910 r58-ranabifight "the gulakhan Ranabi fought to his death in his yurt"
+call quests/main/seg_loot_ranabi
+call quests/main/seg_walked_door_leg ashuroad 1 2 130643 vf2099 "Ranabi's yurt's door out to the camp, reference 130643" r58-ashuroad-leg1
+call quests/main/seg_walked_door_leg ashuroad 2 2 123904 rie8ae506883 "across the camp to Ashu-Ahhe's yurt's door, reference 123904" r58-ashuroad-leg2
+call quests/main/seg_taunt_war_lover ashuahhe 130717 ashu-ahhe rie8ae506883 r58-ashuahhe "the gulakhan Ashu-Ahhe"
+call quests/main/seg_fight_war_lover ashufight 130717 ashu-ahhe rie8ae506883 r58-ashufight "the gulakhan Ashu-Ahhe fought to his death in his yurt"
+call quests/main/seg_loot_ashu_ahhe
+call quests/main/seg_war_lovers_gear
+call quests/main/seg_walked_door_leg ashkhanroad 1 2 130681 vf2099 "Ashu-Ahhe's yurt's door out to the camp, reference 130681" r58-ashkhanroad-leg1
+call quests/main/seg_walked_door_leg ashkhanroad 2 2 123900 ri82372b4643 "across the camp to the Ashkhan's yurt's door, reference 123900" r58-ashkhanroad-leg2
+call quests/main/seg_ulath_pal_prophecies
+call quests/main/seg_fight_war_lover warlovers 130778 ulath-pal ri82372b4643 r58-warlovers "Ashkhan Ulath-Pal fought to his death in his yurt, with Ahaz if he joins"
+call quests/main/seg_loot_ulath_pal
+call quests/main/seg_ahaz_if_alive
+call quests/main/seg_war_lovers_armour
+call quests/main/seg_kept_war_lovers_dead
+call quests/main/seg_end

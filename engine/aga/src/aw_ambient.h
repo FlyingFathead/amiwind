@@ -390,6 +390,12 @@ int AW_AmbientFlags (struct edict_s *e);
 int AW_ActorStationary (struct edict_s *e);
 /* 1 when P is water for a swimmer: liquid contents, or outdoors below the sea level (z 0). */
 int AW_AmbientInWater (const float p[3]);
+/* REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75: how many actors of the slots keep the player P from resting now by the
+ * original's rule (aw_rest.h AW_RestEnemyNear: aggressive toward him within 7168 game units, not his follower, not a
+ * pure water creature; a fight with him is aw_combat.c's own check beside it); FIRST (SIZE bytes, NULL for none) names
+ * the nearest: its name, reference, Fight term and distance. Asked when the rest or wait window opens or a bed is used,
+ * never in play. */
+int AW_AmbientEnemiesNearby (struct edict_s *p, char *first, int size);
 /* AW_ActorStep's failure diagnostics (aw_walk.c), filled only while aw_actor_step_diag is set ("chim actors ambient
  * steplog on"): the refusing test, the position the walk move reached, and that position's support trace as
  * fraction, plane normal x y z, startsolid. */

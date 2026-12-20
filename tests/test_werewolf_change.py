@@ -166,7 +166,8 @@ class WerewolfWiring(unittest.TestCase):
         self.assertIn('if(menu==AW_MENU_MAGIC && werewolf_now())return 0;', ui)
         self.assertIn('aw_worldui_werewolf=were_form;', code('aw_mwhost.c'))
         self.assertIn('if(AW_WERE_ROBE_ID(id))continue;', code('aw_cstrip.c'))
-        self.assertIn('if(AW_WERE_ROBE_ID(wares[i].id))continue;', code('aw_dialwin.c'))
+        # the Barter window's grids (bw_fill, BARTER-UI-ICONS-62) leave the robe out, as the old Sell page did
+        self.assertIn('if(AW_WERE_ROBE_ID(tmp[i].id))continue;', body(code('aw_dialwin.c'), 'static int bw_fill('))
 
     def test_the_draw_follows_the_robe_slot(self):
         view = code('aw_view.c')

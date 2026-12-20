@@ -310,6 +310,58 @@ int AW_InventorySlotSetCondition(aw_state_t *s,int slot,float value){
     if(value>=1)AW_ItemUnmark(s,index,AW_ITEM_CONDITION);else AW_ItemMark(s,index,AW_ITEM_CONDITION,value);
     return 1;
 }
+/* BARTER-SELL-PAGE-HIDES-WORN-KIND-75: the player's worn copies as the original's trade lists them, an equipped stack
+ * apart (OpenMW 0.53 mwgui/inventoryitemmodel.cpp update: Type_Equipped), taken off as one is offered
+ * (inventorywindow.cpp sellItem 430-432, ensureSelectedItemUnequipped 383-414: unequipItemQuantity) and that very copy
+ * sold. Pure (a state pointer). Declared where they are used (aw_mwhost.c, aw_dialwin.c), not in aw_inventory.h (stages
+ * key it):
+ *   AW_InventoryWornCopies: the copies of ID worn now (the ammunition slot's whole stack: *STACK 1; any other slot one
+ *     copy), never more than carried; *CONDITION the first worn copy's (1 when none)
+ *   AW_InventoryTakeOffOne: one worn copy taken off (the last slot holding it emptied); *SERIAL that copy's instance
+ *     when it is still one (0: a plain copy again); 1 done, 0 none worn
+ *   AW_InventoryRemoveCopy: one copy out of the inventory, SERIAL's own while it is still an instance nothing names,
+ *     else a plain one as AW_ItemAdd takes them; 1 done */
+int AW_InventoryWornCopies(const aw_state_t *s,const char *id,float *condition,int *stack);
+int AW_InventoryTakeOffOne(aw_state_t *s,const char *id,uint32_t *serial);
+int AW_InventoryRemoveCopy(aw_state_t *s,const char *id,uint32_t serial);
+int AW_InventoryWornCopies(const aw_state_t *s,const char *id,float *condition,int *stack){
+    int i,n=0,first=-1;int32_t carried;
+    if(condition)*condition=1;
+    if(stack)*stack=0;
+    if(!s || !inv_id(id,64) || (carried=AW_StateGet(s,AW_ITEM,id))<1)return 0;
+    for(i=0;i<AW_INVENTORY_SLOTS;i++)if(!strcmp(s->inventory.equipped[i],id)){
+        if(first<0)first=i;
+        /* the ammunition slot holds the whole stack (getEquipmentSlots: the Ammo class stacked) */
+        if(i==AW_SLOT_AMMUNITION){if(stack)*stack=1;n=carried;break;}
+        n++;
+    }
+    if(first>=0 && condition)*condition=AW_InventorySlotCondition(s,first);
+    return n>carried?(int)carried:n;
+}
+int AW_InventoryTakeOffOne(aw_state_t *s,const char *id,uint32_t *serial){
+    int i;uint32_t worn;
+    if(serial)*serial=0;
+    if(!s || !inv_id(id,64))return 0;
+    for(i=AW_INVENTORY_SLOTS-1;i>=0 && strcmp(s->inventory.equipped[i],id);i--);
+    if(i<0)return 0;
+    worn=s->inventory.equipped_serial[i];
+    slot_clear(s,i);   /* its script told (OnPCEquip 0), its constant effects off, as every taking off */
+    /* still an instance of its own after the sweep: its state differs from the plain copies' (a worn blade) */
+    if(serial && worn && AW_ItemInstFind(s,worn)>=0)*serial=worn;
+    return 1;
+}
+int AW_InventoryRemoveCopy(aw_state_t *s,const char *id,uint32_t serial){
+    int k,index;
+    if(!s || !inv_id(id,64) || AW_StateGet(s,AW_ITEM,id)<1)return 0;
+    index=AW_ItemIndex(s,id);
+    /* SERIAL's copy made a plain one first (its own condition and charge with it), so the plain copy AW_ItemAdd takes
+     * first is that copy; never a copy something still names (worn, the selected magic item) */
+    if(serial && (k=AW_ItemInstFind(s,serial))>=0 && AW_ItemInst(s,k)->row==index && !AW_ItemInstNamed(s,serial)){
+        if(AW_ItemInst(s,k)->count>1)s->items.inst[k].count--;
+        else AW_ItemInstRemove(s,k);
+    }
+    return AW_ItemAdd(s,id,-1);
+}
 /* ARMOUR-PIECE-NO-WEAR-73: the copy worn in SLOT, of HEALTH points at its best (its record's), loses POINTS of its
  * condition (below 0: all of it), never below 0 (OpenMW 0.53 data/scripts/omw/mechanics/globalcontroller.lua
  * onModifyItemCondition 25-33: min(health, max(0, condition + amount))); at 0 it is taken off (the 'Unequip' there) and

@@ -10,6 +10,71 @@
 #% place: map ri273ed45816 interior base cell "Arkngthand, Cells of Hollow Hand" ref 369136 object misc_dwrv_ark_cube00
 #% place: map ri273ed45816 interior base cell "Arkngthand, Cells of Hollow Hand" local 760.0 776.0 3696.0 ref 369138 object door_dwrv_load00
 #% place: map ri0affe0bf72 interior base cell "Arkngthand, Hall of Centrifuge" local -200.7 974.1 410.0 ref 369589 object door_dwrv_load00
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 2032 -14032 2997
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 1360 -13296 2463
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 1360 -12912 2234
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 1072 -12912 2041
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 1072 -12816 1988
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 1008 -12816 1945
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 1008 -12784 1928
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 432 -12816 1556
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 368 -12880 1502
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 336 -12848 1466
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 240 -12944 1385
+#% place: exterior base cell "0,-2" region "Molag Amur Region" global 208 -12912 1349
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -528 -13648 980
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -528 -13840 996
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -1424 -15632 1175
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -1520 -15728 1232
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -1584 -15792 1294
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -1680 -15696 1390
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -1712 -15664 1422
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -1744 -15696 1453
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -1808 -15632 1516
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -2032 -15824 1724
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -2928 -15824 2192
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -3056 -15920 2243
+#% place: exterior base cell "-1,-2" region "West Gash Region" global -6128 -15632 1820
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -10096 -16624 827
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -10672 -17072 907
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -10864 -17104 940
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -10896 -17136 980
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -10960 -17200 1001
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11024 -17200 1020
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11056 -17136 1063
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11024 -17040 1091
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11056 -17008 1113
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11056 -16976 1136
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11088 -16976 1155
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11088 -16912 1198
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11120 -16880 1231
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11120 -16848 1245
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11216 -16816 1316
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11248 -16816 1330
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11248 -16848 1342
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -12208 -16848 1735
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -13360 -16880 1763
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15472 -16368 981
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -16848 -16368 295
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -17328 -15824 168
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -17360 -15792 168
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -17680 -15728 168
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -17712 -15760 168
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -17904 -15792 168
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -17936 -15824 168
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -18064 -15824 168
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -18160 -15792 168
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -18320 -15632 168
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -18800 -15024 221
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -20848 -14928 227
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -21776 -14928 461
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -21808 -14960 430
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -22000 -14960 475
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -22352 -14448 510
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -22384 -13936 504
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -22320 -13744 504
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -22288 -13712 504
+#% place: exterior base cell "-3,-2" region "West Gash Region" global -22096 -13712 504
 #% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local -351.2 -357.6 165.0 global -21884.8 -13718.5 660.0 ref 32809 object "hlaalu_loaddoor_ 02"
 #% place: map bmfighters interior base cell "Balmora, Guild of Fighters" local 140.2 128.0 -91.8 ref 67614 object "hasphat antabolis"
 #% expect: journal A1_1_FindSpymaster = 18; journal A1_2_AntabolisInformant = 15; item bk_a1_2_antabolistocosades = 1; health > 0
@@ -19,9 +84,10 @@
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry. It starts from the save puzzle_box that quests/main/chain_to_puzzle_box leaves
 # (the harness loads it first: tests/macros/README.md, "Running one") and plays the next rung of the main quest:
-# seg_from_puzzle_box (stage start, the save's state checked after the load), seg_ark_out and seg_hasphat_notes (stage
-# back, the road to Hasphat Antabolis walked, five legs: out of the cells, out of Arkngthand, the run over the map
-# borders west to the guild's door, the door used, Hasphat; boxgiven, the box given under favor, journal
+# seg_from_puzzle_box (stage start, the save's state checked after the load), seg_ark_out, the leg below and
+# seg_hasphat_notes (stage back, the road to Hasphat Antabolis walked, five legs: out of the cells, out of Arkngthand,
+# the run over the map borders west to the guild's door by its planned points, the door used, Hasphat; boxgiven, the
+# box given under favor, journal
 # A1_2_AntabolisInformant 10; notes, his notes on the Sixth House, 15) and seg_kept_notes (stage noteskept, the journal
 # over a quicksave and its load). That quicksave is the waypoint save hasphat_notes, which the next rung starts from.
 # tools/quest_ladder.py has it in QUESTS.
@@ -31,6 +97,84 @@ on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_puzzle_box
 call quests/main/seg_ark_out
+# GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75 (since v0.0.75): the road back's leg 3 written out, from Arkngthand's door west to
+# the Balmora Fighters Guild's door: the points tools/walk_route.py planned offline on the build's standing hull (the
+# cells between have no path grid, and the straight run meets the hills; quests/main/seg_road_point, a real walk, no
+# teleport), then the run to the door; more than one call of the executor's 64 steps, so not in a segment
+echo ladder back: leg 3 of 5, the door of the Balmora Fighters Guild, reference 32809, cell -3,-2, over the map borders west of Arkngthand
+call quests/main/seg_road_point 2032 -14032 2997
+call quests/main/seg_road_point 1360 -13296 2463
+call quests/main/seg_road_point 1360 -12912 2234
+call quests/main/seg_road_point 1072 -12912 2041
+call quests/main/seg_road_point 1072 -12816 1988
+call quests/main/seg_road_point 1008 -12816 1945
+call quests/main/seg_road_point 1008 -12784 1928
+call quests/main/seg_road_point 432 -12816 1556
+call quests/main/seg_road_point 368 -12880 1502
+call quests/main/seg_road_point 336 -12848 1466
+call quests/main/seg_road_point 240 -12944 1385
+call quests/main/seg_road_point 208 -12912 1349
+call quests/main/seg_road_point -528 -13648 980
+call quests/main/seg_road_point -528 -13840 996
+call quests/main/seg_road_point -1424 -15632 1175
+call quests/main/seg_road_point -1520 -15728 1232
+call quests/main/seg_road_point -1584 -15792 1294
+call quests/main/seg_road_point -1680 -15696 1390
+call quests/main/seg_road_point -1712 -15664 1422
+call quests/main/seg_road_point -1744 -15696 1453
+call quests/main/seg_road_point -1808 -15632 1516
+call quests/main/seg_road_point -2032 -15824 1724
+call quests/main/seg_road_point -2928 -15824 2192
+call quests/main/seg_road_point -3056 -15920 2243
+call quests/main/seg_road_point -6128 -15632 1820
+call quests/main/seg_road_point -10096 -16624 827
+call quests/main/seg_road_point -10672 -17072 907
+call quests/main/seg_road_point -10864 -17104 940
+call quests/main/seg_road_point -10896 -17136 980
+call quests/main/seg_road_point -10960 -17200 1001
+call quests/main/seg_road_point -11024 -17200 1020
+call quests/main/seg_road_point -11056 -17136 1063
+call quests/main/seg_road_point -11024 -17040 1091
+call quests/main/seg_road_point -11056 -17008 1113
+call quests/main/seg_road_point -11056 -16976 1136
+call quests/main/seg_road_point -11088 -16976 1155
+call quests/main/seg_road_point -11088 -16912 1198
+call quests/main/seg_road_point -11120 -16880 1231
+call quests/main/seg_road_point -11120 -16848 1245
+call quests/main/seg_road_point -11216 -16816 1316
+call quests/main/seg_road_point -11248 -16816 1330
+call quests/main/seg_road_point -11248 -16848 1342
+call quests/main/seg_road_point -12208 -16848 1735
+call quests/main/seg_road_point -13360 -16880 1763
+call quests/main/seg_road_point -15472 -16368 981
+call quests/main/seg_road_point -16848 -16368 295
+call quests/main/seg_road_point -17328 -15824 168
+call quests/main/seg_road_point -17360 -15792 168
+call quests/main/seg_road_point -17680 -15728 168
+call quests/main/seg_road_point -17712 -15760 168
+call quests/main/seg_road_point -17904 -15792 168
+call quests/main/seg_road_point -17936 -15824 168
+call quests/main/seg_road_point -18064 -15824 168
+call quests/main/seg_road_point -18160 -15792 168
+call quests/main/seg_road_point -18320 -15632 168
+call quests/main/seg_road_point -18800 -15024 221
+call quests/main/seg_road_point -20848 -14928 227
+call quests/main/seg_road_point -21776 -14928 461
+call quests/main/seg_road_point -21808 -14960 430
+call quests/main/seg_road_point -22000 -14960 475
+call quests/main/seg_road_point -22352 -14448 510
+call quests/main/seg_road_point -22384 -13936 504
+call quests/main/seg_road_point -22320 -13744 504
+call quests/main/seg_road_point -22288 -13712 504
+call quests/main/seg_road_point -22096 -13712 504
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 32809 run path
+waitfor line "goto: done" timeout 900
+end
 call quests/main/seg_hasphat_notes
 call quests/main/seg_kept_notes
 call quests/main/seg_end

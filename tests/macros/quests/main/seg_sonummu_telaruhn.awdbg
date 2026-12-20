@@ -1,0 +1,37 @@
+#% macro 1
+#% what: Sonummu Zabamat asked for her counsel on Kaushad's bride: no Telvanni lady would wed him, so a pretty slave from the market in Tel Aruhn (B3_ZainabBride 25)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rid89c31069c interior base cell "Zainab Camp, Wise Woman's Yurt" local 33.8 151.8 -85.9 ref 192882 object "sonummu zabamat"
+#% expect: map rid89c31069c; journal B3_ZainabBride = 25; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage telaruhn of quests/main/from_zainab_task_to_zainab_bride_asked (rung 54). What
+# the master says (Morrowind.esm): DIAL "Counsel", speaker sonummu zabamat (reference 192882), B3_ZainabBride 22 or more:
+# INFO 1821411532332019224 (Journal B3_ZainabBride 25, ShowMap "tel aruhn": Tel Aruhn marked on the map), the first of
+# her Counsel rows whose condition holds at 22 (the one before it needs 50). Goodbye closes the window.
+echo ladder telaruhn: Sonummu Zabamat asked for her counsel on the bride: the slave market in Tel Aruhn, B3_ZainabBride 25
+dbg logtofile r54-telaruhn
+waitfor alive "sonummu zabamat" timeout 30
+assert map rid89c31069c
+assert journal B3_ZainabBride = 22
+dbg interact ref 192882 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:counsel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B3_ZainabBride = 25 timeout 10
+dbg screenshot journal-zainabbride-25
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

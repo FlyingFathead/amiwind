@@ -1,0 +1,73 @@
+#% macro 1
+#% what: The journals and the tokens over the named save potion_bought and its load on Vos' dock: Sinnammu Mirpal's price still to pay, the Invisibility potion bought, the things sold gone
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf2052 exterior base cell "12,13" region "Azura's Coast Region" local -434.1 861.3 63.9 global 100663.6 114037.3 255.5 object "the voyage's arrival at Vos"
+#% expect: map vf2052; journal B2_AhemmusaSafe = 5; item p_invisibility_s = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: potion_bought
+#% end
+# The journals and tokens of the rungs before are read again after the save's load: Sinnammu Mirpal's price
+# (B2_AhemmusaSafe read back at 5, active, by dbg quest: the executor sends a macro call in one part of 64 steps, so the
+# index is read there and not asserted twice), the Standard Potion of Invisibility bought, the four Restore Agility and
+# the Corprus weepings sold gone, the Shadow Shield and the Quality Levitation kept for Ald Daedroth. The save is the
+# named file saves/files/potion_bought.aws (mechanics/saves/console_named_save: dbg savegame file, then dbg loadgame
+# file of the same name), which the next rung's session loads by its name (its start row "save file potion_bought from
+# ..."); an image without the console's saves writes no such file, and this stage then fails for want of the named
+# file's line. RISK, NOT YET SEEN IN PLAY: the named file written and loaded here on the open world's map.
+echo ladder potionkept: the journals and the tokens over the named save potion_bought and its load on Vos' dock
+dbg logtofile r50-potionkept
+call mechanics/saves/console_named_save potion_bought
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map vf2052
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 50
+assert journal A2_4_Milo_hola_go = 1
+assert journal A2_6_Incarnate = 66
+assert journal HR_RescueSarethi = 100
+assert journal B5_SarethiHort = 50
+assert journal B5_RamoranHort = 50
+assert journal B5_LlethriHort = 50
+assert journal B5_MorvaynHort = 50
+assert journal B5_ArobarHort = 50
+assert journal B5_VenimHort = 50
+assert journal B5_RedoranHort = 70
+assert journal B8_MeetVivec = 1
+assert journal B6_BeroHort = 50
+assert journal B1_UnifyUrshilaku = 50
+assert journal B2b_Dutadalk = 1
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+assert item misc_goblet_dagoth = 1
+assert item key_kogoruhn_sewer = 1
+assert item shadow_shield = 1
+assert item malipu_ataman's_belt = 1
+assert item moon_and_star = 1
+assert item key_venimmanor = 1
+assert item hortatorring = 1
+assert item bk_saryoni_note = 1
+assert item bk_nerevarinenotice = 1
+assert item teeth = 1
+assert item p_levitation_q = 1
+assert item p_invisibility_s = 1
+assert item p_restore_agility_s = 0
+assert item ingred_corprus_weepings_01 = 0
+assert bounty = 0
+dbg quest B2_AhemmusaSafe
+waitfor line "(B2_AhemmusaSafe): stage 5 now, active" timeout 10
+assert health > 0

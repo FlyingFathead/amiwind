@@ -301,6 +301,14 @@ int AW_DialTradePrice(const aw_dial_t *d,int base,int buying,const aw_dial_perso
 enum {AW_HAGGLE_CREATURE=-1,AW_HAGGLE_REFUSED=0,AW_HAGGLE_ACCEPTED=1,AW_HAGGLE_TAKEN=2};
 int AW_DialHaggle(const aw_dial_t *d,int buying,int asked,int offered,const aw_dial_person_t *player,
                   const aw_dial_person_t *npc,int disposition,int roll,float *chance);
+/* BARTER-UI-ICONS-62: the same haggle over the Barter window's whole offer, in the trade window's own signed numbers
+ * (OpenMW 0.53 tradewindow.cpp haggle(player, merchant, mCurrentBalance, mCurrentMerchantOffer)): MERCHANT_OFFER the
+ * merchant's offer for everything in the offer, BALANCE the player's, both below 0 when the player pays. A balance no
+ * worse for the merchant (BALANCE <= MERCHANT_OFFER) is taken without a roll; a creature refuses any other; a player who
+ * buys and asks for gold (MERCHANT_OFFER < 0 < BALANCE) is refused whatever the roll; else AW_DialHaggle on the amounts,
+ * BUYING when the merchant's offer is below 0. One thing in the offer gives exactly AW_DialHaggle's verdict for it. */
+int AW_DialHaggleBalance(const aw_dial_t *d,int merchant_offer,int balance,const aw_dial_person_t *player,
+                         const aw_dial_person_t *npc,int disposition,int roll,float *chance);
 /* the NPC's three best skills of SKILLS[COUNT] into OUT (ties: the earlier skill); the count */
 int AW_DialTrainingPicks(const float *skills,int count,int *out);
 /* OpenMW SpellBuyingWindow: max(1, cost x fSpellValueMult), then the offer */
@@ -396,7 +404,10 @@ int AW_MwscriptSpellsForSale(const char *record,unsigned long reference,int *out
 int AW_MwscriptBuySpell(int spell);
 /* Barter (the plain pages; OpenMW's full window is its own tracker row): a ware of the merchant's stock or the
  * player's inventory, its name, value, inventory category, whether enchanted and how many */
-typedef struct {char id[40],name[48];int value,category,enchanted,count,row;} aw_dial_ware_t;
+typedef struct {char id[40],name[48];int value,category,enchanted,count,row,worn;unsigned long serial;} aw_dial_ware_t;
+/* WORN (BARTER-SELL-PAGE-HIDES-WORN-KIND-75): of the player's wares, 1 the copies of the kind worn now (one a slot), 2 a
+ * worn stack (the ammunition slot's), 0 the others; SERIAL the player's copy a sale takes (AW_InventoryRemoveCopy: a
+ * worn copy taken off as it was offered), 0 a plain one */
 /* ROW: the merchant's item row (0 and up), -1 the player's, -2 sold to it (BARTER-SOLD-ITEM-LOST-58), or
  * AW_DIAL_WARE_PLACE: a thing it owns in the place only, in a container or on a shelf (BARTER-STOCK-OWNED-CONTAINERS-
  * MISSING-75, aw_inventory.h AW_InventoryOwnedWares) */
@@ -467,6 +478,10 @@ int AW_MwscriptSpeakerAggro(struct edict_s *e,int disposition);
 typedef struct {signed char ready;signed char same_race;short base;int actor_row;char faction[32];} aw_dial_npc_cache_t;
 void AW_DialNpcPrepare(struct edict_s *e,aw_dial_npc_cache_t *cache);   /* when the NPC's slot is made; reads */
 int AW_DialNpcDisposition(struct edict_s *e,const aw_dial_npc_cache_t *cache);  /* the engage tick; reads nothing */
+/* GetDisposition (aw_mwhost.c disposition_derived, MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68): the derived
+ * disposition of FACTS by the dialogue table's game settings and faction reactions, held to 0 .. 100; OWN (held the
+ * same way) when the build has no dialogue table */
+int AW_DialWindowDerived(const aw_dial_facts_t *facts,int own);
 /* the player's side and the NPC's current disposition into F (aw_mwhost.c); the race and faction are the caller's */
 void AW_MwscriptDispositionNow(int actor_row,unsigned long reference,int base,aw_dial_facts_t *f);
 /* the NPC's row in the actor file (a binary search on disk: once, with the cache), -1 none */

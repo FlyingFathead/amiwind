@@ -90,6 +90,28 @@ int AW_LevelupGameValue(const char *name,float *value)
         if(Q_sscanf(line,"gmst %63s %f",key,&v)==2 && !Q_strcasecmp(key,(char *)name)){*value=v;found=1;}
     fclose(f);return found;
 }
+/* BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75 (aw_levelup.h): the lines of game_text and AW_LevelupGameValue, many at once */
+int AW_LevelupGameRead(const char *const *text_keys,int ntexts,char *texts,int text_size,
+                       const char *const *value_names,int nvalues,float *values,unsigned char *found)
+{
+    FILE *f=NULL;char line[400],key[64];float v;int i,got=0;size_t n;
+    for(i=0;i<ntexts;i++)texts[i*text_size]=0;
+    for(i=0;i<nvalues;i++)found[i]=0;
+    if(COM_FOpenFile("levelup/settings.txt",&f)<0 || !f)return -1;
+    while(read_line(f,line,sizeof(line))){
+        const char *rest=!strncmp(line,"text ",5)?line+5:!strncmp(line,"level ",6)?line:NULL;
+        if(rest){
+            for(i=0;i<ntexts;i++){
+                n=strlen(text_keys[i]);
+                if(texts[i*text_size] || strncmp(rest,text_keys[i],n) || rest[n]!=' ')continue;
+                strncpy(texts+i*text_size,rest+n+1,(size_t)text_size-1);texts[i*text_size+text_size-1]=0;got++;break;
+            }
+        }else if(nvalues && Q_sscanf(line,"gmst %63s %f",key,&v)==2){
+            for(i=0;i<nvalues;i++)if(!found[i] && !Q_strcasecmp(key,(char *)value_names[i])){values[i]=v;found[i]=1;got++;break;}
+        }
+    }
+    fclose(f);return got;
+}
 static void raised_message(int sk,int due,int book)
 {
     char form[160],line[320],rest[160];int i=0,o=0,fields=0;

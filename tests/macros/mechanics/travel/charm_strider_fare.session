@@ -1,0 +1,210 @@
+#% macro 1
+#% what: Charm on the Seyda Neen silt strider: her disposition and fares before a Charming Touch, under it and after it ends, then the ride to Balmora bought under a second one, the gold read
+#% feature: travel
+#% register: TRAVEL-FARE-NOT-AS-ORIGINAL-75 DIALOGUE-DISPOSITION-CHARM-ZERO-67
+#% todo: DISPOSITION-MAGIC-IN-PLAY-75, TRANSACTIONS-AS-ORIGINAL-75, TRAVEL-FARE-NOT-AS-ORIGINAL-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, god, force-target, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" global -8604.4 -70205.1 831.3 ref 270748 object "darvame hleran"
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" global -21226.6 -18292.2 1097.3
+#% expect: in-play
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# THE HUD AROUND A CAST: with dbg hud on the attack key is the HUD's inspect click (the v0.0.75-dev7 dispmagic_r2 run: "Inspect snapshot (fixed at click)" and no cast), so it is off from the aim to the cast's end
+# DISPOSITION-MAGIC-IN-PLAY-75 (the maintainer's ask of 20 December 2026: a scripted run that does something to a
+# person's disposition). Charm (effect 44) raises the target's disposition toward the caster by its magnitude while it
+# lasts and never becomes the person's own (UESP Morrowind:Spell Effects; OpenMW 0.53 mechanicsmanagerimp.cpp
+# getDerivedDisposition 552-556 adds it last; engine/aga/src/aw_mwhost.c disposition_charm, aw_dial.c
+# AW_DialDisposition). A ride's fare is the provider's barter offer at the conversation's derived disposition (OpenMW
+# 0.53 mwgui/travelwindow.cpp 49-83, getBarterOffer 563-590; aw_dialwin.c AW_DialTravelOffers).
+# THE CHARM: the original's spell Charming Touch (Morrowind.esm SPEL "charming touch": Illusion, Charm 30 points on
+# Touch for 30 s, cost 225), learnt (dbg give spell), selected in the Magic window with its own keys, the magic readied
+# and cast with the attack key while aw_aim follow holds the view on her (a Touch takes what the view faces). The
+# preset character can neither pay 225 magicka nor reach a chance at it, so god mode is on (dbg god: the cast free and
+# sure, OpenMW's godmode; DECLARED, it is in no price or disposition term). A fixed magnitude, so the numbers below are
+# the run's to meet; the scrolls of the masters roll theirs (0-24, 0-48), which no fixed check can hold.
+# THE CHARACTER: the preset (dbg aw hors: a Nord Barbarian, birthsign The Steed): Personality 30, Luck 40, Mercantile
+# 5, rested. DARVAME HLERAN, reference 270748 (Morrowind.esm: a Dark Elf Caravaner, autocalculated at level 0: the
+# engine's stats by tools/prepare_combat.py autocalc, Mercantile 29, Luck 40, Personality 38, Willpower 29; her own
+# disposition 50; no faction, no Resist or Weakness to Magicka), stands at global -8604.4 -70205.1 831.3; the player's
+# facing and tilt at her are the "dbg pos" and "interact:" lines of the log. From her side the fares' bases are 13, 10,
+# 16 and 44 gold (Balmora, Vivec, Suran, Gnisis: distance / fTravelMult 4000).
+# THE EXPECTED NUMBERS (OpenMW's formulas with the same inputs the engine reads; tools/dialogue_lut.py
+# derived_disposition and barter_offer, single precision; each asserted by a step below):
+# - the derived disposition: 50 + fDispPersonalityMult 0.5 x (Personality 30 - fDispPersonalityBase 50) = 40 (the bar
+#   40/100) before and after; under the Charm 40 + 30, less the target's resistance roll (OpenMW getEffectResistance:
+#   her (Willpower 29 + Luck / 10) x 1.25 x 50 / 100 = 20.6; a roll of 0-100 at or under it resists roll / 20.6 percent,
+#   under 1), so the bar reads 70 or 69.
+# - a fare: max(1, int(base x 0.01 x (100 - 0.5 x (pcTerm - npcTerm)))), pcTerm = (D - 50 + 5 + 4 + 6) x 1.25,
+#   npcTerm = (29 + 4 + 7.6) x 1.25 = 50.75: before and after 15, 12, 19, 53 (raw 15.89, 12.23, 19.56, 53.79, as the
+#   v0.0.75-dev7 runs showed); under the Charm, at 69 and at 70 alike, 13, 10, 16, 45 (raw 13.54/13.46, 10.41/10.35,
+#   16.66/16.56, 45.82/45.54).
+# - the ride under the second Charm: 13 gold, the gold 287 -> 274 (87 from the start, 200 given).
+# A Charm that did nothing leaves 15, 12, 19, 53 under it and fails the step that asserts 13.
+# THE APPROACH: "dbg interact ref 270748 walk path" walks the path grid to her (the straight walk stops 423 units short
+# against the platform, v0.0.75-dev7 trade_r1: local 319 171 51, facing NE 060); mechanics/travel/striders_own_rows
+# reaches her by the same grid route.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+boxes
+cmd dbg hud on
+cmd dbg events on dialogue
+cmd player->additem gold_001 200
+mark
+cmd dbg god on
+saw 5 godmode ON
+mark
+cmd dbg give spell "charming touch"
+saw 10 Learnt
+wait 2
+cmd dbg pos
+# 1. the disposition and the fares before
+mark
+cmd dbg interact ref 270748 walk path
+saw 180 interact: done: dialogue opened
+cmd dbg pos
+mark
+cmd dbg screen
+saw 5 "text":"40/100"
+shot strider-before
+mark
+cmd dbg autodialogue guided service:travel
+saw 120 Autodialogue: done: OK
+waitfor screen 10 menu
+mark
+cmd dbg travel status
+saw 5 travel: row 1: "Balmora" (map balmora), 15 gold
+saw 5 travel: row 2: "Vivec" (map vivec_city), 12 gold
+saw 5 travel: row 3: "Suran" (map vf1450), 19 gold
+saw 5 travel: row 4: "Gnisis" (map vf0133), 53 gold
+shot strider-menu-before
+cmd dbg travel close
+saw 5 travel: close: done
+waitfor screen 20 game
+# 2. the Charm, cast as the player casts it, then the same readings under it
+mark
+cmd dbg goto ref 270748 walk path
+saw 60 goto: done: reached
+cmd dbg pos
+mark
+cmd dbg magic select "charming touch"
+saw 30 magic: select: done
+mark
+cmd dbg ready magic
+saw 30 dbg ready: magic: OK
+cmd dbg hud off
+mark
+cmd aw_aim follow darvame hleran
+saw 10 aw_aim follow: Darvame Hleran
+wait 1
+cmd +attack
+wait 2
+cmd -attack
+wait 1
+cmd aw_aim follow off
+cmd dbg hud on
+mark
+cmd "darvame hleran"->GetEffect sEffectCharm
+saw 5 sEffectCharm -> 1
+mark
+cmd dbg ready none
+saw 30 dbg ready: none: OK
+mark
+cmd dbg interact ref 270748 walk path
+saw 60 interact: done: dialogue opened
+mark
+cmd dbg screen
+saw 5 /100"
+shot strider-charmed
+mark
+cmd dbg autodialogue guided service:travel
+saw 120 Autodialogue: done: OK
+waitfor screen 10 menu
+mark
+cmd dbg travel status
+saw 5 travel: row 1: "Balmora" (map balmora), 13 gold
+saw 5 travel: row 2: "Vivec" (map vivec_city), 10 gold
+saw 5 travel: row 3: "Suran" (map vf1450), 16 gold
+saw 5 travel: row 4: "Gnisis" (map vf0133), 45 gold
+shot strider-menu-charmed
+cmd dbg travel close
+saw 5 travel: close: done
+waitfor screen 20 game
+# 3. after the Charm has run out (30 s of play; the game stands still while a window is open)
+wait 60
+mark
+cmd "darvame hleran"->GetEffect sEffectCharm
+saw 5 sEffectCharm -> 0
+mark
+cmd dbg interact ref 270748 walk path
+saw 60 interact: done: dialogue opened
+mark
+cmd dbg screen
+saw 5 "text":"40/100"
+shot strider-after
+mark
+cmd dbg autodialogue guided service:travel
+saw 120 Autodialogue: done: OK
+waitfor screen 10 menu
+mark
+cmd dbg travel status
+saw 5 travel: row 1: "Balmora" (map balmora), 15 gold
+saw 5 travel: row 4: "Gnisis" (map vf0133), 53 gold
+shot strider-menu-after
+cmd dbg travel close
+saw 5 travel: close: done
+waitfor screen 20 game
+# 4. the second Charm and the ride bought under it
+mark
+cmd dbg goto ref 270748 walk path
+saw 60 goto: done: reached
+mark
+cmd dbg ready magic
+saw 30 dbg ready: magic: OK
+cmd dbg hud off
+mark
+cmd aw_aim follow darvame hleran
+saw 10 aw_aim follow: Darvame Hleran
+wait 1
+cmd +attack
+wait 2
+cmd -attack
+wait 1
+cmd aw_aim follow off
+cmd dbg hud on
+mark
+cmd "darvame hleran"->GetEffect sEffectCharm
+saw 5 sEffectCharm -> 1
+mark
+cmd dbg ready none
+saw 30 dbg ready: none: OK
+mark
+cmd dbg interact ref 270748 walk path
+saw 60 interact: done: dialogue opened
+mark
+cmd player->getitemcount gold_001
+saw 5 getitemcount gold_001 -> 287
+mark
+cmd dbg autodialogue guided service:travel
+saw 120 Autodialogue: done: OK
+waitfor screen 10 menu
+mark
+cmd dbg travel status
+saw 5 travel: row 1: "Balmora" (map balmora), 13 gold
+shot strider-menu-ride
+mark
+cmd dbg travel ride balmora
+saw 10 travel: ride: done: "Balmora" (map balmora), 13 gold paid
+until loaded 300
+waitfor map 300 balmora
+cmd dbg pos
+mark
+cmd player->getitemcount gold_001
+saw 5 getitemcount gold_001 -> 274
+shot arrived-balmora
+cmd dbg god off

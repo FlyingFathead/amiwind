@@ -1,0 +1,53 @@
+#% macro 1
+#% what: Molag Mar's boat to Tel Branora: Rindral Dralor's Travel row, the weapon put away first, the gold read before and after, the fare, the hours and the arrival
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vf2080 exterior base cell "13,-8" region "Molag Amur Region" local 813.2 8.5 146.4 global 113844.7 -61405.8 585.6 ref 273856 object "rindral dralor"
+#% place: map vf2154 exterior base cell "14,-13" region "Azura's Coast Region" local 92.3 70.4 38.8 global 119153.2 -102118.3 155.0 object "the voyage's arrival at Tel Branora"
+#% expect: map vf2154; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% args: LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's way from Molag Mar toward Tel Mora as the player takes it
+# (Morrowind.esm; the coordinator's decision of 2026-12-20: the boats, nine rides in the Telvanni rungs, every fare
+# counted): stage boatbranora of quests/main/from_erabenimsun_nerevarine_to_dratha_vote (rung 60), with its console log
+# (LOG: r60-boatbranora), a service step. Rindral Dralor (reference 273856, a Dark Elf Rogue of no faction with the
+# Travel service, on Molag Mar's shore at 113844.7 -61405.8 585.6 of cell 13,-8, map vf2080) is asked with the weapon
+# put away (a drawn weapon lowers the disposition the fare is priced at by 5, fDispWeaponDrawn: aw_mwhost.c
+# disposition_weapon_drawn), the gold read, his Travel row clicked in the conversation, the menu's own row to Tel
+# Branora ridden by its keys (dbg travel ride tel branora: his travel record's third destination, DODT 119153.2
+# -102118.3 155.0, Tel Branora, cell 14,-13, on the open world's map vf2154: 10 gold from his own place before the
+# barter, 2 hours), the fare taken, the arrival; then the gold read again, lower by the fare (DBG-TRAVEL-SERVICE-75).
+echo ladder boatbranora: Rindral Dralor's boat from Molag Mar to Tel Branora by his Travel service, the gold read before and after the voyage
+dbg logtofile $1
+waitfor alive "rindral dralor" timeout 30
+assert map vf2080
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount gold_001
+dbg interact ref 273856 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+assert screen dialogue
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: row 1: " timeout 5
+dbg screenshot travel-menu
+dbg travel ride tel branora
+waitfor line "travel: ride: done: " timeout 10
+waitfor loaded timeout 300
+waitfor map vf2154 timeout 300
+player->getitemcount gold_001
+dbg screenshot arrived
+dbg time
+assert health > 0

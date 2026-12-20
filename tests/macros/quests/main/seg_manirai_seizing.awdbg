@@ -1,0 +1,40 @@
+#% macro 1
+#% what: Manirai asked about the Seizing of the Erabenimsun: the tribe's enchanted token given to its Nerevarine (B4_KillWarLovers 55)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rifc8a9ce4a6 interior base cell "Erabenimsun Camp, Wise Woman's Yurt" local -26.2 105.6 -81.9 ref 130640 object manirai
+#% expect: map rifc8a9ce4a6; journal B4_KillWarLovers = 55; item seizing = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage seizing of quests/main/from_war_lovers_to_erabenimsun_nerevarine (rung
+# 59). What the master says (Morrowind.esm): DIAL "Seizing of the Erabenimsun" (named in Han-Ammu's answer that names
+# the Nerevarine), speaker manirai (reference 130640): B4_KillWarLovers 55 or more first (INFO 146942566425513340, no
+# result), then INFO 2090914198831011425, B4_KillWarLovers 50 or more: Journal B4_KillWarLovers 55, player->additem
+# "Seizing" 1, modDisposition 10 (CLOT Seizing, "The Seizing of the Erabenimsun", value 1000, weight 1). Goodbye closes
+# the window.
+echo ladder seizing: Manirai asked about the Seizing of the Erabenimsun: the token given, B4_KillWarLovers 55
+dbg logtofile r59-seizing
+waitfor alive "manirai" timeout 30
+assert map rifc8a9ce4a6
+assert journal B4_KillWarLovers = 50
+dbg interact ref 130640 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:seizing_of_the_erabenimsun
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B4_KillWarLovers = 55 timeout 10
+dbg screenshot journal-killwarlovers-55
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert item seizing = 1
+assert health > 0

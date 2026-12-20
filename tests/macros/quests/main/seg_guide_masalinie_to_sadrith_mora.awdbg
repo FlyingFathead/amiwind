@@ -12,9 +12,11 @@
 #% expect: map rib0a7ba650e; health > 0
 #% budget: 600
 #% last-pass: unrecorded
+#% args: LOG
 #% end
 # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's way from Balmora to Sadrith Mora as the player takes it
-# (Morrowind.esm): the Mages Guild's guides, never a teleport. Stage guide, a service step (the form of rung 33's
+# (Morrowind.esm): the Mages Guild's guides, never a teleport. Stage guide of rung 24 (LOG: r24-guide) and of rung 62,
+# the guild guides' loop's last ride (LOG: r62-guide), with its console log; a service step (the form of rung 33's
 # quests/main/seg_flacassia_guide): the gold read (player->getitemcount gold_001), the guild guide Masalinie Merian's
 # Travel row (reference 67615, class Guild Guide, in the Balmora guild hall at -627.9 -1079.8 -753.8) clicked in the
 # conversation (dbg autodialogue guided service:travel), the menu's own row to the guild hall of Wolverine Hall in
@@ -23,7 +25,7 @@
 # guild's transport is instant), the fare taken, the fade and the arrival; then the gold read again, lower by the fare
 # (DBG-TRAVEL-SERVICE-75).
 echo ladder guide: Masalinie Merian, the guild guide, and her Travel service to the Mages Guild of Sadrith Mora, the gold read before and after
-dbg logtofile r24-guide
+dbg logtofile $1
 waitfor alive "masalinie merian" timeout 30
 assert map bmmages
 player->getitemcount gold_001

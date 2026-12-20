@@ -1,0 +1,37 @@
+#% macro 1
+#% what: A named save and its load (NAME): dbg savegame file NAME and its saved line, then dbg loadgame file NAME and Game restored; an image without console saves quick saves and loads
+#% feature: saves
+#% register: none
+#% todo: DBG-SAVE-LOAD-CONSOLE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 430
+#% last-pass: unrecorded
+#% args: NAME
+#% end
+# Called as `call mechanics/saves/console_named_save NAME` where a rung keeps its state over a save and its load. The
+# game's own save goes into the named file saves/files/NAME.aws (dbg savegame file NAME: engine/aga/src/aw_savecmd.c
+# save_file; a name is 1 to 24 of a-z 0-9 - _), the file the next rung's session loads by that name (its start row
+# "save file NAME from ENTRY": tools/macro_library.py session; the saves folder carried by tools/engine_smoke.py
+# --saves-out and --saves-in). The same file is loaded here (dbg loadgame file NAME), so the run goes on from what the
+# save holds. The saved line names the file; "Game restored: NAME." comes once the save's map is in play, so its wait
+# is the step right after the load. An image without the console's saves (no "Console saves:" in dbg save status)
+# writes no named file: it quick saves and loads as the two wrappers do there (mechanics/saves/console_quicksave,
+# console_quickload: their own steps here, not their calls, so a rung's kept segment stays within the executor's 64
+# steps a call), and the next rung's session then refuses to start, as it finds no files/NAME.aws. Not yet run in play.
+dbg save status
+if line "Console saves:"
+dbg savegame file $1
+waitfor line "dbg savegame: saved file saves/files/$1.aws" timeout 120
+dbg loadgame file $1
+waitfor line "Game restored" timeout 300
+else
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+end

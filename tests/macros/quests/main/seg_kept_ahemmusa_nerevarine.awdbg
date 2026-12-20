@@ -1,0 +1,71 @@
+#% macro 1
+#% what: The journals and the tokens over the named save ahemmusa_nerevarine and its load outside Ald Daedroth: the player named Nerevarine of the Ahemmusa (B2_AhemmusaSafe 50), the Madstone kept
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf1997 exterior base cell "11,20" region "Azura's Coast Region" local 30.0 -21.0 319.0 global 94329.0 167851.8 1277.2 object "the Outer Shrine's door's arrival outside Ald Daedroth"
+#% expect: map vf1997; journal B2_AhemmusaSafe = 50; item madstone = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: ahemmusa_nerevarine
+#% end
+# The journals and tokens of the rungs before are read again after the save's load: the player named Nerevarine of the
+# Ahemmusa (B2_AhemmusaSafe read back at 50 by dbg quest), the walk with Sinnammu Mirpal (B2_AhemmusaWalk 10), the
+# Madstone she gave, the Shadow Shield and the Quality Levitation kept. The save is the named file
+# saves/files/ahemmusa_nerevarine.aws (mechanics/saves/console_named_save), which the next rung's session loads by its
+# name (its start row "save file ahemmusa_nerevarine from ..."), outside the shrine where its door lets the player out.
+echo ladder nerevarinekept: the journals and the tokens over the named save ahemmusa_nerevarine and its load outside Ald Daedroth
+dbg logtofile r52-nerevarinekept
+call mechanics/saves/console_named_save ahemmusa_nerevarine
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map vf1997
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 50
+assert journal A2_4_Milo_hola_go = 1
+assert journal A2_6_Incarnate = 66
+assert journal HR_RescueSarethi = 100
+assert journal B5_SarethiHort = 50
+assert journal B5_RamoranHort = 50
+assert journal B5_LlethriHort = 50
+assert journal B5_MorvaynHort = 50
+assert journal B5_ArobarHort = 50
+assert journal B5_VenimHort = 50
+assert journal B5_RedoranHort = 70
+assert journal B8_MeetVivec = 1
+assert journal B6_BeroHort = 50
+assert journal B1_UnifyUrshilaku = 50
+assert journal B2b_Dutadalk = 1
+assert journal B2_AhemmusaWalk = 10
+assert journal B2_AhemmusaKill = 0
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+assert item misc_goblet_dagoth = 1
+assert item key_kogoruhn_sewer = 1
+assert item shadow_shield = 1
+assert item malipu_ataman's_belt = 1
+assert item moon_and_star = 1
+assert item key_venimmanor = 1
+assert item hortatorring = 1
+assert item bk_saryoni_note = 1
+assert item bk_nerevarinenotice = 1
+assert item teeth = 1
+assert item madstone = 1
+assert item p_levitation_q = 1
+assert item p_invisibility_s = 0
+assert bounty = 0
+dbg quest B2_AhemmusaSafe
+waitfor line "(B2_AhemmusaSafe): stage 50 now, " timeout 10
+assert health > 0

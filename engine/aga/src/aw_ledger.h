@@ -322,6 +322,8 @@ void AW_LedgerValueDrop(aw_ledger_t *l,int table,uint32_t key);
 void AW_LedgerValueClear(aw_ledger_t *l,int table);
 int AW_LedgerFact(const aw_ledger_t *l,const char *id,int32_t *out);
 int AW_LedgerFactSet(aw_ledger_t *l,const char *id,int32_t value);
+/* a named fact dropped (1 one was kept): the data's start again (MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68) */
+int AW_LedgerFactDrop(aw_ledger_t *l,const char *id);
 /* Slice 5: a local value set (VALUE 0 drops it: the start; 1 kept or dropped, 0 a bad key, script or slot, memory or
  * AW_LEDGER_LOCALS_MAX, refused counted); one read (1 kept, *OUT its value); a global script's running state set
  * (1 kept, 0 refused counted); emptied. GLOBAL 1: KEY must be SCRIPT. */

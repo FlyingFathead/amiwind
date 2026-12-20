@@ -1,0 +1,34 @@
+#% macro 1
+#% what: Ulath-Pal's body searched in the Ashkhan's yurt: the War Axe of Airan-Ammu, the bonemold cuirass, shield, boots and bracers taken
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri82372b4643 interior base cell "Erabenimsun Camp, Ashkhan's Yurt" local 28.2 137.3 -66.9 ref 130778 object ulath-pal
+#% expect: item war_axe_airan_ammu >= 1; item bonemold_cuirass >= 1; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 58, after quests/main/seg_fight_war_lover in the Ashkhan's yurt (the
+# coordinator's decisions of 2026-12-20: his bonemold pieces and the War Axe taken; the axe goes to Han-Ammu in rung 59
+# and comes back at disposition 90). His record (NPC ulath-pal, Morrowind.esm): war_axe_airan_ammu (value 14500, weight
+# 14.4), expensive_shirt_01_e, expensive_pants_01_e, bonemold_bracer_right and _left (value 50, weight 4 each),
+# bonemold_shield (170, 10), bonemold_boots (100, 16), bonemold_cuirass (350, 24); no gold. Two searches (at most four
+# stacks a time); the clothes stay.
+dbg npcloot 130778 war_axe_airan_ammu bonemold_cuirass bonemold_shield bonemold_boots
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor line "dbg npcloot: OK" timeout 1
+dbg npcloot 130778 bonemold_bracer_right bonemold_bracer_left
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor line "dbg npcloot: OK" timeout 1
+dbg screenshot ulath-pal-looted
+assert item war_axe_airan_ammu >= 1
+assert item bonemold_cuirass >= 1
+assert item bonemold_shield >= 1
+assert item bonemold_boots >= 2
+assert item bonemold_bracer_right >= 1
+assert item bonemold_bracer_left >= 1
+assert health > 0

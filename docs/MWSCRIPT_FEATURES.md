@@ -1,6 +1,6 @@
 # MWScript features
 
-_Last updated with AmiWind v0.0.75-dev7 (19 December 2026)._
+_Last updated with AmiWind v0.0.75-dev10 (20 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -68,9 +68,9 @@ Dialogue answers that start or change a fight (StartCombat, SetFight, ModFight):
 | the speaker attacks (StartCombat): found by the answer's reference | 124 |
 | a fight between two actors: both are set against each other (since v0.0.63) | 5 |
 
-Measured on 19 December 2026 from the three masters (Morrowind, Tribunal, Bloodmoon) with the builder's own compiler (tools/mwscript), 11,171 placed scripted references, 11,542 bindings in the compiled file, 4 start scripts. The states are worked out again from the interpreter's function table (tools/mwscript/functions.py) whenever the page is rendered, so a function carried out later moves its scripts without a new measurement.
+Measured on 20 December 2026 from the three masters (Morrowind, Tribunal, Bloodmoon) with the builder's own compiler (tools/mwscript), 11,171 placed scripted references, 11,542 bindings in the compiled file, 4 start scripts. The states are worked out again from the interpreter's function table (tools/mwscript/functions.py) whenever the page is rendered, so a function carried out later moves its scripts without a new measurement.
 
-The image measured: build v0.0.75-dev6. Its scripts stage bound the own placements of Tribunal, Bloodmoon; the image carries 5 outdoor districts, 1,321 rooms of the interior store and 593 add-on exterior cells, and 2,447 of the 2,447 add-on bindings in the file sit in those cells (Tribunal 1,227, Bloodmoon 1,220). A script placed only in add-on cells outside them is "only in an add-on world".
+The image measured: build v0.0.75-dev9. Its scripts stage bound the own placements of Tribunal, Bloodmoon; the image carries 5 outdoor districts, 1,321 rooms of the interior store and 593 add-on exterior cells, and 2,447 of the 2,447 add-on bindings in the file sit in those cells (Tribunal 1,227, Bloodmoon 1,220). A script placed only in add-on cells outside them is "only in an add-on world".
 
 ## Why the others do not run
 
@@ -323,7 +323,7 @@ Every function the game's scripts call. Scripts: the script records that call it
 | playsound3d | audio | yes | full | 14 | 15 | 0 | 0 | 0 | 0 | 0 |
 | position | position | host | in part | 14 | 23 | 0 | 0 | 0 | 0 | 0 |
 | getstandingpc | world | host | in part | 13 | 13 | 12 | 0 | 0 | 0 | 0 |
-| modreputation | dialogue | host | in part | 12 | 15 | 0 | 0 | 0 | 175 | 0 |
+| modreputation | dialogue | host | full | 12 | 15 | 0 | 0 | 0 | 175 | 0 |
 | getpcsleep | stats | host | full | 11 | 13 | 11 | 0 | 0 | 0 | 0 |
 | getdetected | ai | host | in part | 10 | 13 | 10 | 0 | 0 | 0 | 0 |
 | playbink | ui | host | full | 10 | 50 | 0 | 0 | 0 | 0 | 0 |
@@ -447,7 +447,7 @@ Every function the game's scripts call. Scripts: the script records that call it
 | getchameleon | spells | host | full | 1 | 1 | 1 | 0 | 0 | 0 | 0 |
 | getcollidingactor | world | host | in part | 1 | 1 | 1 | 0 | 0 | 0 | 0 |
 | getcurrentweather | sky | host | full | 1 | 4 | 1 | 0 | 0 | 0 | 0 |
-| getdisposition | dialogue | yes | in part | 1 | 1 | 1 | 0 | 0 | 0 | 0 |
+| getdisposition | dialogue | yes | full | 1 | 1 | 1 | 0 | 0 | 0 | 0 |
 | getendurance | stats | yes | full | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | getflee | ai | yes | full | 1 | 1 | 1 | 0 | 0 | 0 | 0 |
 | getintelligence | stats | yes | full | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
@@ -518,7 +518,7 @@ Every function the game's scripts call. Scripts: the script records that call it
 
 ### Effect in play
 
-Carried out says that a call is executed; Effect in play says whether what the engine then does is what the original game does. Of the 259 functions the game's scripts call, 167 have the original's effect in full, 88 in part and 4 have none yet (the call is accepted and nothing of its effect happens). How each class is known: 242 read from the source against the original's rules, 14 kept by a test, 3 checked in play. A class read from the source is not yet proven in play. Seen in play: what of a function's effect a play session has shown, with its build and date; 8 functions have such a note, and a note covers only what it says, not the whole function. The rows were last checked against the source and the register for AmiWind v0.0.70-dev4 (29 November 2026).
+Carried out says that a call is executed; Effect in play says whether what the engine then does is what the original game does. Of the 259 functions the game's scripts call, 169 have the original's effect in full, 86 in part and 4 have none yet (the call is accepted and nothing of its effect happens). How each class is known: 240 read from the source against the original's rules, 16 kept by a test, 3 checked in play. A class read from the source is not yet proven in play. Seen in play: what of a function's effect a play session has shown, with its build and date; 8 functions have such a note, and a note covers only what it says, not the whole function. The rows were last checked against the source and the register for AmiWind v0.0.70-dev4 (29 November 2026).
 
 | Function | Effect | Scripts | Dialogue | What is missing | Known from | Seen in play | Register |
 | --- | --- | ---: | ---: | --- | --- | --- | --- |
@@ -542,7 +542,6 @@ Carried out says that a call is executed; Effect in play says whether what the e
 | getangle | in part | 15 | 0 | On the player the angle about z reads 90 degrees off the view. Outdoor scenery without its own entity reads the angle it stands at when it is the script's own object or a scripted mover (as a placement of a room always does); another such object a script names reads 0, and so does an object in another place than the player's. | source | not yet | GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67, MWSCRIPT-ROTATE-NO-ENTITY-59 |
 | position | in part | 14 | 0 | The rotation argument is not applied to anyone. The player is always moved to the outdoor point, also when he is inside a room (the original moves him within that room). Another object moves only within the map it is in now. Scenery drawn without its own entity is not moved. A moved object with its own entity keeps its place over map loads and saved games (fixed in source, not yet seen in play). | source | not yet | WORLD-OBJECT-STATE-NOT-SAVED-59, MWSCRIPT-POSITION-ROOM-ROTATION-68, MWSCRIPT-ROTATE-NO-ENTITY-59 |
 | getstandingpc | in part | 13 | 0 | Outdoor scenery without its own entity is asked by its own collision under the player's feet only when it is the script's own object or a scripted mover (a placement of a room always is: a pressure plate, a trapped rug, a plague rock); another such object a script names reads 0. | source | not yet | MWSCRIPT-ROTATE-NO-ENTITY-59 |
-| modreputation | in part | 12 | 175 | Only the player's reputation changes: on a person (the speaker of a conversation, or the script's own object when no one is named) nothing happens. | source | not yet | MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68 |
 | getdetected | in part | 10 | 0 | When the observer is not a person (a creature or an object), only people nearby are asked whether they notice the actor; creatures nearby, the observer itself included, are not. | source | not yet | MWSCRIPT-SMALL-DIFFERENCES-68 |
 | resurrect | in part | 10 | 0 | Only an NPC or creature loaded in the player's map is brought back; one elsewhere, or the player, is not. A living one is reset to its game data too, where the original leaves it alone. In a room the one brought back does not stand up where it fell: it is gone until the room is entered again, then stands where the game data puts it. | source | not yet | MWSCRIPT-RESURRECT-LOADED-ONLY-68 |
 | setpos | in part | 8 | 0 | Outdoor scenery without an entity moves only when it is the script's own object or a scripted mover (a placement of a room always). A changed place of an object with its own entity is kept over map loads and saved games (fixed in source, not yet seen in play). | source | not yet | MWSCRIPT-ROTATE-NO-ENTITY-59, WORLD-OBJECT-STATE-NOT-SAVED-59, SETPOS-MOVER-NO-ENTITY-68 |
@@ -592,7 +591,6 @@ Carried out says that a call is executed; Effect in play says whether what the e
 | face | in part | 1 | 0 | The actor turns to the point at once instead of turning there at its turning speed. | source | not yet | MWSCRIPT-AIWANDER-NOT-SAVED-68 |
 | forcerun | in part | 1 | 0 | A person or creature given it does not run: the flag is kept, saved and read back, but its walks keep their walking speed, on its wander and travel walks as when it follows or escorts. | source | not yet | MWSCRIPT-FORCED-STANCE-ACTORS-68 |
 | getcollidingactor | in part | 1 | 0 | Outdoor scenery without its own entity is asked by its own collision only when it is the script's own object or a scripted mover (a placement of a room always is); another such object a script names reads 0. | source | not yet | MWSCRIPT-ROTATE-NO-ENTITY-59 |
-| getdisposition | in part | 1 | 0 | It reads the person's own base disposition, without the race, faction, reputation, personality and temporary changes the original adds, and without the limit to 0 to 100. | source | not yet | MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68 |
 | getstandingactor | in part | 1 | 0 | Outdoor scenery without its own entity is asked by its own collision only when it is the script's own object or a scripted mover (a placement of a room always is); another such object a script names reads 0. | source | not yet | MWSCRIPT-ROTATE-NO-ENTITY-59 |
 | getweapontype | in part | 1 | 0 | Lockpicks and probes cannot be held yet, and any held item that is not a weapon reads -1 where the original reads -2 for a lockpick and -3 for a probe. A person reads the weapon of its game data rather than the one it holds now. | source | not yet | MWSCRIPT-SMALL-DIFFERENCES-68, INVENTORY-EQUIP-KINDS-NOT-YET-67 |
 | modathletics | in part | 1 | 0 | On an NPC or creature the change does not reach its movement in a fight, which keeps the game data's Athletics. | source | not yet | MWSCRIPT-NPC-STATS-SKIP-FIGHT-68 |

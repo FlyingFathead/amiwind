@@ -1,0 +1,46 @@
+#% macro 1
+#% what: The four Standard Restore Agility and the Corprus weepings, which no later rung or quest reads, sold to Daynali Dren in Tel Mora's Lower Tower on her Barter page
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-SELL-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri6a1acf7353 interior base cell "Tel Mora, Lower Tower" local 37.0 6.7 33.9 ref 361697 object "daynali dren"
+#% expect: map ri6a1acf7353; item p_restore_agility_s = 0; item ingred_corprus_weepings_01 = 0; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage sale of quests/main/from_sinnammu_asked_to_potion_bought
+# (rung 50), a sell stage, played: the coordinator's decision of 2026-12-19 keeps the purse at the bribes' odds for
+# Hlireni at Ald Daedroth after the potion and the two boats, by a sale of loot the ladder already carries, at a trader on
+# the way. What the masters say (Morrowind.esm): Daynali Dren (reference 361697, Tel Mora, Lower Tower, a Dark Elf of
+# House Telvanni, Alchemist Service, Barter flags 0x2110: potions, apparatus and ingredients) holds 3999 gold. Sold, the
+# cheaper first, since each accepted trade raises her disposition by one for the rest of the conversation
+# (iBarterSuccessDisposition, engine/aga/src/aw_dialwin.c barter_disposition): the four Standard Restore Agility (ALCH
+# p_restore_agility_s, value 35) bought for Sharn gra-Muzgob's errand in rung 15, which no filter or script of the
+# masters names, and the Corprus weepings (INGR ingred_corprus_weepings_01, value 50) of rung 23, which only
+# Sul-Matuul's third trial reads (A2_6_Incarnate 10, long past). Neither is read by a later rung of the ladder. The
+# gold check after the sale is the purse the gold ledger carries there (tests/test_quest_ladder.py GoldLedgerTests).
+# dbg barter sell chooses the Barter row, the Buy page's Sell row and the thing's row with the window's own keys, and
+# the page's trade pays its offer (DBG-BARTER-SELL-BY-SCRIPT-75); each sale waits for its done line; Goodbye closes
+# the window.
+echo ladder sale: the four Restore Agility potions and the Corprus weepings sold on Daynali Dren's Barter page, reference 361697
+dbg logtofile r50-sale
+waitfor alive "daynali dren" timeout 30
+assert map ri6a1acf7353
+dbg interact ref 361697 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot sale-talk
+dbg barter status
+dbg barter sell p_restore_agility_s 4
+waitfor line "barter: sell: done: 4 p_restore_agility_s " timeout 30
+dbg barter sell ingred_corprus_weepings_01 1
+waitfor line "barter: sell: done: 1 ingred_corprus_weepings_01 " timeout 30
+waitfor item gold_001 >= 196 timeout 10
+dbg screenshot sale-sold
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

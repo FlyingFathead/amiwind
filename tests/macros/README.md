@@ -1,6 +1,6 @@
 # The macro library
 
-_Last updated with AmiWind v0.0.75-dev3 (19 December 2026)._
+_Last updated with AmiWind v0.0.75-dev8 (20 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -80,7 +80,7 @@ Every file starts with the header: its first line is `#% macro 1`, then one `#% 
 | `recording` | a recorded macro's recording, `NAME.awr` beside it (the `recorded` kind only, and always there) |
 | `level` | the evidence level it can reach: `A`, `B` or `C` (below) |
 | `shortcuts` | every debug shortcut its steps take, or `none` (below) |
-| `start` | `map ID` (the harness starts on that map), `save NAME from ENTRY` (a save another entry leaves), `title` (the title menu) or `in-play` (wherever the player stands) |
+| `start` | `map ID` (the harness starts on that map), `save NAME from ENTRY` (a save another entry leaves: its character's quicksave), `save file NAME from ENTRY` (the named save file `saves/files/NAME.aws` another entry leaves), `title` (the title menu) or `in-play` (wherever the player stands) |
 | `place` | where it acts, one line each: `map ID`, `cell "NAME"`, `region "NAME"`, `interior` or `exterior`, `base`, `tribunal` or `bloodmoon`, `local X Y Z`, `global X Y Z`, `facing DEG`, `tilt DEG`, `ref N`, `object ID`; or `anywhere`. The map ID is the name the build ships the place under: a room's is the builder's own name for it (`tools/mwscript/rooms.py`, the name the image's `cell-numbers.json` lists; a room a town lists keeps the town's name, `vpi011` for the Library of Vivec), never the batch name `config/room-batches.json` gives it; `tests/test_quest_macro_maps.py` checks every quest macro's. The local XYZ is in the game's own units, as its HUD and console print them: an interior row's is its reference's position in the master, less its room's recentre, divided by 4 (Arrille, placed at -257.1 -261.0 135.1 in his tradehouse, prints at -64 -65 34); a person a script moves into the row's room with PositionCell takes that position. [place-refs.json](place-refs.json), written by `tools/place_refs.py --data-files DIR --write` from the masters, holds the reference of every interior row with a ref and a local, and `tests/test_macro_library.py` holds every such row to it; a new row's reference goes in with the same command |
 | `expect` | `target` (a pointer's or a stack's own checks decide), `in-play`, or conditions separated by `;` that the harness asserts after the run (`loaded; health > 0`) |
 | `budget` | the time budget in seconds: the harness's limit for the run |
@@ -153,7 +153,17 @@ added to the player's and taken from the merchant's and the count carried down b
 it ("sales played: ..."); gold given instead stays an intervention. A shortcut a rung still needs stays declared in its header and
 its verdict says INTERVENED. The main quest's shared road segments (`seg_spared_door_leg`, `seg_walked_door_leg`,
 `seg_urshilaku_door_out`, `seg_walk_to_door`) walk with `walk path` and never teleport: where the walk does not get
-there, the leg fails by name. A leg that still needs the teleport keeps `auto path` in a road stage whose `needs`
+there, the leg fails by name. Where a cell of the way has no path grid and the straight line to a leg's target meets
+rocks or a slope the road goes round, the leg runs the road's own points first with `seg_road_point X Y Z` (`dbg goto
+point X Y Z run path`, since v0.0.75: a place with no object, reached within a route point's reach, a real walk with no
+teleport and no forced position), as rung 1's legs 2, 6 and 7 do (east of Seyda Neen, and north of Pelagiad past Fort
+Moonmoth) and the road from Balmora to Arkngthand and back. The points are computed, never guessed:
+`tools/walk_route.py` plans them on the standing hull of a build's world (the collision the engine traces the
+player's box through) from the master's land, the path grids where they
+exist and the walk's slope and step limits, and prints the lines for the macro (`--macro`; `--compare` judges a
+hand-written way by the same measures; `--swim` only where no dry way exists, each swim named with its length and the
+creatures near it; `--levels`, or an end with its height, for the floors above the ground: a ramp round a tower, a
+deck or a balcony over the land). A leg that still needs the teleport keeps `auto path` in a road stage whose `needs`
 names the capability (`seg_assisted_door_leg`, or the leg written out in its rung).
 
 The main quest's gold is one ledger over the whole ladder (since v0.0.75, `tests/test_quest_ladder.py`
@@ -167,11 +177,25 @@ goodbye gives the old one back), so ten potions in one go cost a little less tha
 never set back to nothing: where it runs short, the shortfall is a named gap with the ledger's own size, to be covered
 by gold the run earns on its road (a counted sale of loot it picked up), never by gold given. Every gold check in the
 main quest's macros (`assert item gold_001 >= N`, or a wait for it) and every gold row of the verdict's start states
-holds the purse the ledger carries at that stage, never a typed figure; a model run's purchase and sale lines are
+holds the purse the ledger carries at that stage (from rung 53 on, the floor its next purchases need, below), never a
+typed figure; a model run's purchase and sale lines are
 checked against the same prices. There is no gap at the asked prices: rung 15 sells the thugs' gear of rung 10, the
-iron battle axe and two unread scrolls to Ra'Virr for 162 gold; the purse is lowest after rung 12's ride back to Caius,
-at 20, before his 200, and from the sale on after rung 18's two rides back to Caius, at 46, before his orders' 800;
-rung 20 leaves Folvys Andalor's two Exclusive Restore Health on her page.
+iron battle axe and two unread scrolls to Ra'Virr for 162 gold, and rung 49 the Bonebiter Bow and the two Scrolls of
+Vitality to Heifnir in Dagon Fel for 121 gold, before its second ship, and rung 50 the four Standard Restore Agility
+and the Corprus weepings to Daynali Dren in Tel Mora for 68 gold, which pays her Standard Potion of Invisibility and
+both boats and leaves the rung with more gold than it came with, for the bribes at Ald Daedroth, and rung 53 the four
+Scrolls of Ondusi's Unhinging, Progress of Truth, the House Dagoth cup and the Ring of the Hortator to Berwen in Tel
+Mora for 554 gold and the Madstone to Elegnan there for 662 gold, once the price of three of her wares is in her own
+gold (the Barter page refuses an offer the merchant cannot pay, and the ledger refuses such a sale by name), which pay
+the Zainab bride's clothes and the shoes for her chief. The bribes a persuasion pays are counted too: each success takes
+the row's gold, and the ledger counts the model's run's successes (rung 51's five Bribe 10 for Hlireni Indavel, 50
+gold) where in play the game's rolls decide them, so the rungs that spend read the player's own gold from the console
+at their start and end, beside the ledger's figure, and from rung 53 on each gold check asks only what the rung's next
+purchases cost up to its next sale (a floor), with the ledger's figure echoed beside the console's real purse, so it
+fails only where the purse cannot pay what comes next; the purse is lowest after rung 12's ride back
+to Caius, at 20, before his 200; from the sale on it is lowest after rung 49's first ship, at 34, before its sale, and
+up to rung 48 after rung 18's two rides back to Caius, at 46, before his orders' 800; rung 20 leaves Folvys Andalor's
+two Exclusive Restore Health on her page.
 
 ## Running one
 
@@ -188,6 +212,14 @@ rung 20 leaves Folvys Andalor's two Exclusive Restore Health on her page.
   whose folder has the highest number, as the Load game menu picks one (`aw_quickload pXXXXXXXX 0`, then `Game
   restored` and the load awaited) before the script runs. `macro_library.py session NAME --saves DIR` writes that
   session. A run of ENTRY that wrote no quicksave leaves no waypoint: the session refuses it.
+- From a named waypoint save: an entry with `start: save file NAME from ENTRY` runs on the same kept saves, and the
+  session loads the file `saves/files/NAME.aws` by its name (`dbg loadgame file NAME`, then `Game restored` and the
+  load awaited) before the script runs; `--saves-in` writes the kept `files` folder into the play copy with the
+  character folders. The form decides: the quicksave form never loads a file that happens to be there, and the file
+  form never loads the quicksave. ENTRY writes the file with `call mechanics/saves/console_named_save NAME` (the save,
+  its line, the load of the same file and `Game restored`; an image without the console's saves quick saves and loads
+  instead, and leaves no file), and its `saves` row names exactly the files it writes; a start whose ENTRY writes no
+  such file is a broken save reference. The session's load of a named file has not yet been seen in play.
 
 After every run, passed or not: `python3 tools/macro_library.py try NAME RUN --version V --commit SHA` records the
 try from the run folder (below, "Tries and outcomes"); after a pass it also writes the entry's last-pass row, and it
@@ -365,9 +397,11 @@ plays its steps against a model of the game's lines: two characters pass, and a 
 and a run cut off on the ship fail at their stage.
 
 `quests/main/chain_to_puzzle_box` is that chain one rung further: the road into Arkngthand, Cells of Hollow Hand
-(stage `ark`, five legs, all walked: `seg_ark_road` out of the guild, the run over the map borders to Arkngthand's
-door in cell 0,-2, the door used, the Hall of Centrifuge crossed by `seg_walked_door_leg` with its bandits fought back;
-then `seg_ark_box`, the walk to the box, the bandits there fought when they fight the player), and the Dwemer puzzle
+(stage `ark`, five legs, all walked: out of the guild, then over the map borders by the points `tools/walk_route.py`
+planned to the crank of Arkngthand's gate in cell 0,-2, both in the macro's own lines; `seg_ark_road`, the gate opened
+with that crank and the door behind it used in one loop, so that a try which finds the gate shut turns the crank
+again, then the Hall of Centrifuge crossed by `seg_walked_door_leg` with its bandits fought back; then `seg_ark_box`,
+the walk to the box, the bandits there fought when they fight the player), and the Dwemer puzzle
 box used with the player's use key (stage `box`, a take stage: its script sets `A1_2_AntabolisInformant` to 7 and the
 box is carried); `seg_kept_box` then checks the journal over a quicksave and its load (stage `boxkept`): every stage set
 so far, the items, and each quest's status as `dbg quest ID` reads it (`stage N now, finished` or `active`). A take
@@ -402,7 +436,8 @@ yet.
 `puzzle_box` (start `save puzzle_box from quests/main/chain_to_puzzle_box`), checks after the load what that save holds
 (stage `start`), takes the box back to Hasphat Antabolis (stage `back`, five legs, all walked: `seg_ark_out` out of
 the cells and out of Arkngthand, each door reached over the room's path grid with the bandits fought back on the way;
-then the run over the map borders west to the guild's door in cell -3,-2, the door used, and Hasphat on the guild's
+then the run over the map borders west to the guild's door in cell -3,-2 by the points `tools/walk_route.py` planned,
+in the entry's own lines, the door used, and Hasphat on the guild's
 lower floor; the open world outside Arkngthand is the map `vf1025`, cell 0,-2, as the build's door tables name
 it), gives it under favor (stage
 `boxgiven`, journal 10, the box taken) and asks him about the Sixth House (stage `notes`, journal 15, his notes for
@@ -492,7 +527,11 @@ three in all, each with a timed notice and no box) is fought on the next try, an
 dreams, each once, a single Ok button) is pressed by the chain's handler, `on messagebox call
 quests/main/seg_box_ok`, while the rest's wait waits: the box's height follows its text, so the pointer goes down the
 screen's middle column in steps smaller than a button, `dbg screen` after each, and the button is pressed at the step
-where the report shows the Ok button under the pointer (`"hover":true`). A run that reaches the cap fails at the loop's
+where the report shows the Ok button under the pointer (`"hover":true`). Since v0.0.75 the handler is one loop that
+ends only when the game screen is back: a script may show its next box as the last one closes (Fargoth's ring in
+the opening shows two), each is answered the same way, a second after each press lets the next box open, and the
+column is walked round from its bottom back to its top, since each new box puts the pointer in the screen's middle;
+nothing is moved or pressed once the box is gone, and a box that never closes runs the loop out of its 99 tries. A run that reaches the cap fails at the loop's
 end, and the verdict names the rests and what woke them. Then Caius's orders at level 3 (stage `informants`:
 A1_V_VivecInformants 1, 200 gold and his note naming three informants in Vivec) and the journal over the waypoint save
 `vivec_informants` (stage `informantskept`, the level read back too). Nothing in the rung stands in for the player:
@@ -1075,6 +1114,27 @@ it, for the Urshilaku Nerevarine and the need (stage `need`, 5), the curse of Da
 (`gods`, 15), the Moon-and-Star (`sign`, 20) and the duty (`duty`, 25), and for the Urshilaku Nerevarine again: he
 names the player and gives the Teeth (stage `named`, 50). The journals and the Teeth over the waypoint save `urshilaku_nerevarine`; the quest reads back finished.
 
+`quests/main/from_urshilaku_nerevarine_to_sinnammu_asked` is rung 49, the Ahemmusa Nerevarine begun, from the save
+`urshilaku_nerevarine`: Sul-Matuul's naming read, the Ahemmusa not yet asked (stage `start`). No silt strider goes to the
+Ahemmusa camp on Azura's Coast, so the way is by sea along the north coast. Out of the Ashkhan's yurt and a run west over
+the map borders to Khuul's dock (stage `yurtout`, 2 legs). Talmeni Drethan's ship to Dagon Fel, the gold read before
+and after (stage `shipdagon`). Up through Dagon Fel to Heifnir's shop, its door used (stage `shop`), and on his Barter
+page the Bonebiter Bow and the two Scrolls of Vitality sold, which no later rung and no quest of the masters reads, before
+the second ship, whose fare is haggled like any price; the House Dagoth cup is kept, as Sul-Matuul's third trial names
+it (stage `sale`, the gold check after it is the gold ledger's). Out by his door and a run back down to the dock (stage
+`shopout`, 2 legs), Haema Farseer's ship to Tel Mora and Tonas Telvani's boat over the strait to Vos, the gold read
+before and after each (stages `shipmora` and `boatvos`), and a run up from Vos' dock to its signpost on the road north, then north over the map
+borders to the Ahemmusa camp, the way round the bay rather than through it, to the gulakhan Dutadalk's yurt (stage
+`camp`, 4 legs). Sinnammu Mirpal will not speak of the Nerevarine until a gulakhan has been shown courtesy: Dutadalk is
+asked on the Nerevarine (stage `courtesy`, B2b_Dutadalk 1). Across the camp to the Wise Woman's yurt (stage
+`wisewoman`, 3 legs); Sinnammu Mirpal is asked on the Nerevarine, its second row and the safe place (stage `safeplace`,
+B2_AhemmusaSafe 1), and to make it safe (stage `makesafe`, 5). The journals and the tokens over the waypoint save
+`sinnammu_asked`, the first rung kept as a named save file (`mechanics/saves/console_named_save`: `saves/files/
+sinnammu_asked.aws` written and loaded by its name, which the next rung's session loads with `start: save file
+sinnammu_asked from ...`); the quest reads back active. On an image without the console's saves no file is written,
+and the stage fails for want of the named file's line. Not yet seen in play: the named file written and loaded here,
+and its load by a session before any game is in play.
+
 The rungs from 16 on keep their own record in the game folder ("Shots and console logs" in
 [FS-UAE-DEVELOPMENT.md](../../docs/FS-UAE-DEVELOPMENT.md)): `dbg logtofile rNN-STAGE` opens a console log at each road
 leg, start, kit, fight, conversation and kept stage (a talk stage that goes on in an open conversation keeps its log),
@@ -1090,7 +1150,9 @@ together, `journal-sarethihort-50` after Athyn Sarethi's vote, `journal-ramoranh
 through, `journal-venimhort-30` after Bolvyn Venim's challenge, `journal-venimhort-50` after his duel, `journal-redoranhort-70` after Athyn Sarethi names the player Hortator, `scrollbuy-talk` and `scrollbuy-bought` before
 and after a purchase, `unlocked` after a lock opened by scrolls, `hlaalu-hortator` and `journal-berohort-50` after Dram
 Bero's answer and his vote, `counsel` after Sul-Matuul's counsel, `journal-unifyurshilaku-1` to
-`journal-unifyurshilaku-50` after each of his answers that moves his quest. The harness
+`journal-unifyurshilaku-50` after each of his answers that moves his quest, `sale-talk` and `sale-sold` before and after
+the sale in Dagon Fel, `journal-dutadalk-1` after Dutadalk's answer, `sinnammu-price` after Sinnammu Mirpal's answer on
+the name, `journal-ahemmusasafe-1` and `journal-ahemmusasafe-5` after her answers that move her quest. The harness
 brings them out as the run's `game-logs/` and `game-shots/`.
 
 ## Tries and outcomes

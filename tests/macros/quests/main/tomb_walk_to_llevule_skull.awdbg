@@ -21,6 +21,59 @@
 #% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 3282.8 1084.2 184.3 global 1867.1 -67343.4 737.3 ref 341492 object active_sign_balmora_02
 #% place: map seyda exterior base cell "-1,-9" region "Bitter Coast Region" local 2591.6 1342.0 176.3 global -897.6 -66312.1 705.4 ref 148757 object ex_velothi_loaddoor_01
 #% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 640.0 1100.3 3315.5 ref 376620 object misc_skull_llevule
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -7024 -19120 855
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -7024 -19280 837
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -5072 -21552 1079
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -5008 -22128 1014
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -4112 -23312 732
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -4080 -23536 725
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -4048 -23760 723
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5840 -25904 478
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5680 -25968 553
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5616 -25936 566
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5392 -26064 616
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5008 -26384 866
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -4912 -26480 905
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -4848 -26640 950
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -4880 -26672 977
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -4848 -26704 1007
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -4944 -26800 1088
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -4880 -26864 1147
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5136 -27120 1364
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5104 -27152 1396
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5136 -27184 1427
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5104 -27216 1459
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5136 -27248 1490
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5104 -27280 1522
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5136 -27312 1553
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5104 -27344 1585
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5136 -27376 1616
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5104 -27408 1648
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5136 -27440 1679
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5104 -27472 1711
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5136 -27504 1742
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5104 -27536 1774
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5136 -27568 1805
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5104 -27600 1837
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5296 -28720 2040
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5360 -30000 1672
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5360 -30672 1354
+#% place: exterior base cell "-1,-4" region "Ascadian Isles Region" global -5328 -31792 896
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -5296 -32976 548
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -5584 -33296 563
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -5680 -33520 515
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -5808 -33968 512
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -5840 -34000 518
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -5904 -35408 689
+#% place: exterior base cell "-1,-5" region "Ascadian Isles Region" global -6576 -39440 279
+#% place: exterior base cell "-1,-6" region "Ascadian Isles Region" global -6576 -42032 360
+#% place: exterior base cell "-1,-6" region "Ascadian Isles Region" global -6128 -42736 406
+#% place: exterior base cell "-1,-6" region "Ascadian Isles Region" global -6032 -42832 421
+#% place: exterior base cell "-1,-6" region "Ascadian Isles Region" global -5648 -46896 387
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -5520 -50672 1098
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -5328 -51664 991
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -5296 -51728 992
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -4816 -52304 873
 #% expect: journal A1_4_MuzgobInformant = 12; item misc_skull_llevule = 1; health > 0
 #% budget: 6000
 #% last-pass: unrecorded
@@ -39,7 +92,10 @@
 # cell -3,-2, the player at master -22066.807 -14040.234 621.364, facing 270), across Balmora to Caius Cosades' house
 # door, reference 32637 (leg 2: the way rung 6 came, the other way), then the signposts of rung 1's road the other way,
 # by the run key over the map borders (legs 3 to 7, seg_run_leg: the Balmora signposts 323901, 363253, 341563, 363568
-# and 6130, the last west of Pelagiad). There the character buys the silver war axe, as a player does, with the gold
+# and 6130, the last west of Pelagiad; GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75, since v0.0.75: legs 5 and 6, over the hills
+# of cells -1,-4 to -1,-6 that have no path grid, written out with the points tools/walk_route.py planned on the
+# build's standing hull, as rung 1's legs 7 and 6 are the other way; the points are more than one call of the
+# executor's 64 steps). There the character buys the silver war axe, as a player does, with the gold
 # carried (since v0.0.75): stage shoproad (the run east to the street door of Mebestien Ence: Trader in Pelagiad,
 # reference 3376, cell 0,-7, and the door used), stage axebuy (seg_buy_silver_axe: the axe from his chest on his
 # Barter page), stage tombkit (seg_tomb_kit, a declared debug intervention: the axe equipped by the console,
@@ -67,8 +123,79 @@ call quests/main/seg_walked_door_leg tombway 1 7 41910 balmora "the Mages Guild'
 call quests/main/seg_run_leg tombway 2 7 32637 "Caius Cosades' house door across Balmora, reference 32637, cell -2,-2"
 call quests/main/seg_run_leg tombway 3 7 323901 "the Balmora signpost east of Balmora, reference 323901, cell -2,-3"
 call quests/main/seg_run_leg tombway 4 7 363253 "the Balmora signpost of Fort Moonmoth, reference 363253, cell -1,-3"
-call quests/main/seg_run_leg tombway 5 7 341563 "the Balmora signpost south of Fort Moonmoth, reference 341563, cell -1,-4"
-call quests/main/seg_run_leg tombway 6 7 363568 "the Balmora signpost north-west of Pelagiad, reference 363568, cell -1,-7"
+echo ladder tombway: leg 5 of 7, the Balmora signpost south of Fort Moonmoth, reference 341563, cell -1,-4
+call quests/main/seg_road_point -7024 -19120 855
+call quests/main/seg_road_point -7024 -19280 837
+call quests/main/seg_road_point -5072 -21552 1079
+call quests/main/seg_road_point -5008 -22128 1014
+call quests/main/seg_road_point -4112 -23312 732
+call quests/main/seg_road_point -4080 -23536 725
+call quests/main/seg_road_point -4048 -23760 723
+call quests/main/seg_road_point -5840 -25904 478
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 341563 run path
+waitfor line "goto: done" timeout 900
+end
+waitfor loaded timeout 300
+echo ladder tombway: leg 6 of 7, the Balmora signpost north-west of Pelagiad, reference 363568, cell -1,-7
+call quests/main/seg_road_point -5680 -25968 553
+call quests/main/seg_road_point -5616 -25936 566
+call quests/main/seg_road_point -5392 -26064 616
+call quests/main/seg_road_point -5008 -26384 866
+call quests/main/seg_road_point -4912 -26480 905
+call quests/main/seg_road_point -4848 -26640 950
+call quests/main/seg_road_point -4880 -26672 977
+call quests/main/seg_road_point -4848 -26704 1007
+call quests/main/seg_road_point -4944 -26800 1088
+call quests/main/seg_road_point -4880 -26864 1147
+call quests/main/seg_road_point -5136 -27120 1364
+call quests/main/seg_road_point -5104 -27152 1396
+call quests/main/seg_road_point -5136 -27184 1427
+call quests/main/seg_road_point -5104 -27216 1459
+call quests/main/seg_road_point -5136 -27248 1490
+call quests/main/seg_road_point -5104 -27280 1522
+call quests/main/seg_road_point -5136 -27312 1553
+call quests/main/seg_road_point -5104 -27344 1585
+call quests/main/seg_road_point -5136 -27376 1616
+call quests/main/seg_road_point -5104 -27408 1648
+call quests/main/seg_road_point -5136 -27440 1679
+call quests/main/seg_road_point -5104 -27472 1711
+call quests/main/seg_road_point -5136 -27504 1742
+call quests/main/seg_road_point -5104 -27536 1774
+call quests/main/seg_road_point -5136 -27568 1805
+call quests/main/seg_road_point -5104 -27600 1837
+call quests/main/seg_road_point -5296 -28720 2040
+call quests/main/seg_road_point -5360 -30000 1672
+call quests/main/seg_road_point -5360 -30672 1354
+call quests/main/seg_road_point -5328 -31792 896
+call quests/main/seg_road_point -5296 -32976 548
+call quests/main/seg_road_point -5584 -33296 563
+call quests/main/seg_road_point -5680 -33520 515
+call quests/main/seg_road_point -5808 -33968 512
+call quests/main/seg_road_point -5840 -34000 518
+call quests/main/seg_road_point -5904 -35408 689
+call quests/main/seg_road_point -6576 -39440 279
+call quests/main/seg_road_point -6576 -42032 360
+call quests/main/seg_road_point -6128 -42736 406
+call quests/main/seg_road_point -6032 -42832 421
+call quests/main/seg_road_point -5648 -46896 387
+call quests/main/seg_road_point -5520 -50672 1098
+call quests/main/seg_road_point -5328 -51664 991
+call quests/main/seg_road_point -5296 -51728 992
+call quests/main/seg_road_point -4816 -52304 873
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 363568 run path
+waitfor line "goto: done" timeout 900
+end
+waitfor loaded timeout 300
 call quests/main/seg_run_leg tombway 7 7 6130 "the Balmora signpost west of Pelagiad, reference 6130, cell -1,-7"
 call quests/main/seg_run_leg shoproad 1 2 3376 "the street door of Mebestien Ence: Trader in Pelagiad, reference 3376, cell 0,-7"
 call quests/main/seg_door_leg shoproad 2 2 3376 ri17582fcd43 "into Mebestien Ence: Trader through its door, reference 3376"

@@ -18,6 +18,8 @@ waitfor alive "caius cosades" timeout 30
 assert map bmcaius
 assert journal A1_1_FindSpymaster = 1
 assert item bk_a1_1_caiuspackage = 1
+# the road's end alive (the opening's line since v0.0.75, where it also moves the executor's cut off the report's talk)
+assert health > 0
 dbg interact ref 67647 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1

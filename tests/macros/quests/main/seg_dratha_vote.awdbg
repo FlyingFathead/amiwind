@@ -1,0 +1,67 @@
+#% macro 1
+#% what: Mistress Dratha bribed on the Persuasion window up to disposition 80, then asked about the Telvanni Hortator: the plea at her feet, the story told, her vote and the Golden Saint scroll
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri97a699639e interior base cell "Tel Mora, Upper Tower" local -59.0 -36.3 246.3 ref 362289 object dratha
+#% expect: map ri97a699639e; journal B7_DrathaHort = 60; item sc_summongoldensaint = 1; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the dratha stage of quests/main/from_erabenimsun_nerevarine_to_dratha_vote (rung 60;
+# the coordinator's decision of 2026-12-20: Dratha first, by bribes on her Persuasion window to 80, for her vote and the
+# Golden Saint scroll that the Gothren rung reads on arrival). Mistress Dratha (reference 362289, Tel Mora's councilor,
+# a Dark Elf of House Telvanni, level 31) hears a man's story only at disposition 80: the topic "Telvanni Hortator" at
+# 80 or more, A2_6_Incarnate 50 or more and the player not of her sex gives INFO 3612301291764127765 (Choice "Hurl
+# yourself at her feet and plead for a hearing." 1, "Strike a manly pose and wink invitingly." 2, "Leave before
+# something terrible happens." 3); below 80 she will not listen (Journal B7_DrathaHort 30 and Goodbye). Her record's 50
+# is 37 toward the preset character (test_quest_ladder trade_terms: the Personality and her House's reaction to the
+# player's factions), so she is bribed first on the game's own Persuasion window with the weapon put away (a drawn weapon
+# costs 5 more, fDispWeaponDrawn): dbg autodialogue guided persuade:bribe100 until 80 max 25 clicks Bribe 100 Gold until
+# her disposition reads 80 or more, at most 25 times (each success pays her 100 of the player's gold, a failure nothing;
+# engine/aga/src/aw_autodial_rules.c persuade_find, aw_dialwin.c persuade), then the page's Back; the persuasion
+# formula's runs for her from 37: a success 88 % of the time, about 13 a success, a median of 4 tries and 300 gold, p90
+# 400. Then the topic, its first choice (INFO 15647131411600330980: Journal B7_DrathaHort 30, Choice "Continue with your
+# story." 4, the one row listed: choice:1), that row (INFO 220831367616332370: Journal B7_DrathaHort 60, Player->AddItem
+# "sc_summongoldensaint" 1), and goodbye. NOT CHECKED in play: the bribes' rolls, the gold they took (the console's purse
+# is read before and after), and that the topic is in her list after the Persuasion page.
+echo ladder dratha: Mistress Dratha bribed to disposition 80, then her vote asked at her feet
+dbg logtofile r60-dratha
+waitfor alive "dratha" timeout 30
+assert map ri97a699639e
+assert journal B7_DrathaHort = 0
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount gold_001
+dbg interact ref 362289 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided persuade:bribe100 until 80 max 25
+waitfor line "Autodialogue: done" timeout 600
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot persuaded
+player->getitemcount gold_001
+dbg autodialogue guided topic:telvanni_hortator
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B7_DrathaHort = 30 timeout 10
+dbg screenshot journal-drathahort-30
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B7_DrathaHort = 60 timeout 10
+dbg screenshot journal-drathahort-60
+waitfor item sc_summongoldensaint >= 1 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

@@ -208,6 +208,8 @@ static struct {
     int front;
     float front_at[3];
     int own_edict;
+    /* GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75: the target is a point (dbg goto point X Y Z), no object: no reference, no face */
+    int spot;
 } ix;
 enum {IX_FRONT_NONE,IX_FRONT_WALK,IX_FRONT_DONE};
 
@@ -1091,18 +1093,31 @@ static void last_leg(edict_t *p){
  * from cell -2,-9 point 34 to point 24 in Seyda Neen stopped at
  * map seyda, Exterior, cell -2,-9 (Bitter Coast Region / Seyda Neen), local -44 99 64, global -11441 -71280 258,
  * facing S 159, tilt 0;
- * the grid's other way, by point 35, goes round it */
+ * the grid's other way, by point 35, goes round it.
+ * INTERACT-WALK-BLOCKED-BY-WANDERER-75: the first link, from the player's place to the route's first point, has no grid
+ * point behind it to plan from: that point is no start from here, and the route again starts at the nearest other one
+ * he walks to straight (aw_pathfind.h AW_RouteStartAfter). On v0.0.75-dev8 the walk to the Hall of Wisdom's north door
+ * started three times at the room's point 3, south behind Delmene Helas, and ended blocked with none of its points
+ * walked (map vpi008, Interior, local 1297 782 3184, facing S 162, P:0) */
+/* Guard, INTERACT-WALK-BLOCKED-BY-WANDERER-75: the first link (leg 0) is detoured too since 275d2e992; held by
+ * tests/test_pathfind_route.py::FirstLinkBlocked.test_the_first_link_blocked_starts_at_another_point and
+ * tests/aga_pathfind_test.c start_checks; a change here keeps both passing (no walk through a blocked first link had
+ * passed before it: the detour of 2ce53d763 left leg 0 out) */
 static int detour(edict_t *p,const char *what){
     char from[48],to[48],place[256];
-    if(!ix.leg || ix.detours>=IX_DETOURS_MAX)return 0;
-    AW_PathfindStepName(ix.leg-1,from,sizeof(from));AW_PathfindStepName(ix.leg,to,sizeof(to));
-    if(!AW_PathfindLeaveOut(ix.leg))return 0;
+    if(ix.detours>=IX_DETOURS_MAX)return 0;
+    if(ix.leg)AW_PathfindStepName(ix.leg-1,from,sizeof(from));
+    else Q_snprintf(from,sizeof(from),"the player's place");
+    AW_PathfindStepName(ix.leg,to,sizeof(to));
+    if(!(ix.leg?AW_PathfindLeaveOut(ix.leg):AW_PathfindLeaveOutStart()))return 0;
     ix.detours++;
     Q_snprintf(ix.detour_words,sizeof(ix.detour_words),"the link from %s to %s is blocked, in the way: %s",from,to,
                what);
     place_words(p,place,sizeof(place));
-    say("%s: %s, after going round once: the route again without it (that way only), from %s; at %s",verb(),
-        ix.detour_words,from,place);
+    if(ix.leg)say("%s: %s, after going round once: the route again without it (that way only), from %s; at %s",verb(),
+                  ix.detour_words,from,place);
+    else say("%s: %s, after going round once: the route again from the nearest other grid point he walks to straight "
+             "(%s no start from here); at %s",verb(),ix.detour_words,to,place);
     AW_InteractWalkStart(&ix.walk,realtime);ix.retried=0;ix.evade_until=0;ix.avoiding=0;ix.waits=0;ix.wait_until=0;
     ix.detour=1;
     plan_route(p);
@@ -1514,8 +1529,8 @@ static void keys_frame(edict_t *p){
         if(realtime<ix.stage_at+IX_JOIN_WAIT)return;   /* the scene's actors join after its load, a few a tick */
         fail("missing reference","is not alive in this scene now (dead, disabled or not placed)");return;
     }
-    if(is_here && !ix.being && (AW_ObjectDisabled((unsigned)ix.reference) ||
-                                AW_ObjectDisabled((unsigned)AW_InteractRefOther(ix.reference)))){
+    if(is_here && !ix.being && !ix.spot && (AW_ObjectDisabled((unsigned)ix.reference) ||
+                                            AW_ObjectDisabled((unsigned)AW_InteractRefOther(ix.reference)))){
         fail("missing reference","is taken or disabled now");return;
     }
     if(ix.how==AW_IX_TP){to_teleport();return;}
@@ -1534,6 +1549,8 @@ static void keys_frame(edict_t *p){
     }
     ix.far=0;
     if(!aim_now()){fail("missing reference","is not in this scene now");return;}
+    /* GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75: a point has no place to use it from: the walk (spot_frame judges it) */
+    if(ix.spot){start_walk(p);if(ix.path)plan_route(p);return;}
     /* INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74: already in reach with a clear line and the view within its tilt: no walk
      * (the walk went on to the target's own place: onto a bench to the book under it, over the bar's flap); no place
      * on this level: named (a path run first walks its route: the grid may climb to it) */
@@ -1671,12 +1688,15 @@ static int front_next(edict_t *p,const char *what){
     AW_InteractWalkStart(&ix.walk,realtime);ix.evade_until=0;ix.avoiding=0;
     return 1;
 }
-/* FRONT (a part of the WALK stage): the forward key and the view toward the door's front (front_next), judged as a
- * route point is (aw_pathfind.h AW_RoutePointReach); there, or no nearer for a second and a half, the walk to the door
- * goes on from where he stands, its stall's count started again */
+/* FRONT (a part of the WALK stage): the forward key and the view toward the door's front (front_next), there only in
+ * front of the door's face or on its front (aw_interact.h AW_InteractFrontReached; never a route point's reach, as wide
+ * as the step itself at the game's frame rate: INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75, v0.0.75-dev8); there, or no nearer
+ * for a second and a half, the walk to the door goes on from where he stands, its stall's count started again */
 static void front_frame(edict_t *p,usercmd_t *cmd){
-    float distance=flat_to(p,ix.front_at),reach=AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime);
-    int verdict=AW_InteractWalkJudge(&ix.walk,distance,reach,1,realtime);char place[256];
+    float distance=flat_to(p,ix.front_at),feet[3];int verdict;char place[256];
+    feet_of(p,feet);
+    verdict=AW_InteractWalkJudge(&ix.walk,distance,AW_InteractFrontReached(ix.lo,ix.hi,feet,ix.front_at)?distance:-1,1,
+                                 realtime);
     if(verdict!=AW_IX_GOING){
         ix.front=IX_FRONT_DONE;
         place_words(p,place,sizeof(place));
@@ -1689,6 +1709,45 @@ static void front_frame(edict_t *p,usercmd_t *cmd){
     face_way(p,ix.front_at);
     cmd->forwardmove=walk_speed();cmd->sidemove=0;cmd->upmove=0;
 }
+/* GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75 (a part of the WALK stage): the walk to a point (dbg goto point X Y Z), straight or
+ * after its grid route: the forward key and the view toward it, level; there within a route point's reach of it on the
+ * level (aw_interact.h AW_InteractPointJudge), and the run ends reached, no face and no use. A stall: a hinged door in
+ * the way opened, a path run round it and a wait for a person or creature, then blocked by name. Never a teleport.
+ * On v0.0.75-dev8 the walk from Seyda Neen to the Balmora signpost east of it (reference 363600) went straight through
+ * cell -1,-9, which has no path grid, into the rocks north of the road and stopped 462 from it, four times, at
+ * map seyda, Exterior, cell -1,-9 (Bitter Coast Region), local 1909 599 144, global -3624 -69280 578, facing E 110, tilt 0;
+ * the road itself bends south round them: a macro walks it by its points */
+static void spot_frame(edict_t *p,usercmd_t *cmd){
+    float distance=flat_to(p,ix.aim),reach=AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime);
+    int verdict;const char *what;char place[256],how[160];
+    if(waiting(p,ix.aim,cmd))return;
+    if(going_round(p,ix.aim,cmd))return;
+    verdict=AW_InteractPointJudge(&ix.walk,distance,reach,ix.cross,realtime);
+    if(verdict==AW_IX_ARRIVED){
+        stop_run_key();
+        Q_snprintf(how,sizeof(how),"(walked %ld units in %ld s; %ld from it on the level, within a route point's reach %ld)",
+                   (long)ix.walked,(long)(realtime-ix.walk_began),(long)distance,(long)reach);
+        finish("reached",how);
+        return;
+    }
+    if(verdict!=AW_IX_GOING){
+        if(verdict==AW_IX_STALLED && door_next(p,ix.aim))return;   /* a hinged door in the way */
+        what=walk_blocker(p,ix.aim);
+        if(verdict==AW_IX_STALLED && stall_next(p,ix.aim,what))return;   /* a path run: round it, a wait */
+        stop_run_key();
+        place_words(p,place,sizeof(place));
+        say("%s: walk stopped %ld from %s after %ld units in %ld s: %s, in the way: %s; at %s",verb(),(long)distance,
+            ix.label,(long)ix.walked,(long)(realtime-ix.walk_began),verdict==AW_IX_TOO_LONG?"too long":
+            "no nearer for a second and a half",what,place);
+        if(verdict==AW_IX_TOO_LONG)fail("not reached","%ld from it after %ld s of walking",(long)distance,
+                                       (long)AW_IX_WALK_SECONDS);
+        else fail("blocked","the walk to the point stopped %ld from it, in the way: %s",(long)distance,what);
+        return;
+    }
+    face_way(p,ix.aim);
+    cmd->forwardmove=walk_speed();cmd->sidemove=0;cmd->upmove=0;
+    if(ix.path)steer(p,ix.aim,distance,cmd);   /* a path run: aside for a person or creature in the way */
+}
 /* WALK: the forward key held and the view turned to it, judged each frame */
 static void walk_frame(edict_t *p,usercmd_t *cmd){
     float eye[3],distance,short_by=0;int verdict,stand;const char *blocker;char place[256];
@@ -1700,6 +1759,7 @@ static void walk_frame(edict_t *p,usercmd_t *cmd){
     }
     if(!aim_now()){fail("missing reference","left the scene or died during the walk");return;}
     track(p);
+    if(ix.spot){spot_frame(p,cmd);return;}   /* a point: there within a route point's reach (spot_frame) */
     if(ix.front==IX_FRONT_WALK){front_frame(p,cmd);return;}   /* to a load door's front first (front_next) */
     if(waiting(p,ix.aim,cmd))return;
     if(going_round(p,ix.aim,cmd))return;
@@ -2337,11 +2397,13 @@ static void not_found(int use,const char *fmt,...){
 static void usage(int use){
     say("Usage: dbg %s <record id> [N] [walk|run|tp|auto|fly] [path] [noorbit] | ref <reference> [walk|run|tp|auto|fly] "
         "[path] [noorbit] | stop | status (fly: a levitating player's own flight, no path)",use?"interact":"goto");
+    if(!use)say("       dbg goto point X Y Z [walk|run] [path]: a place, no object (outdoors the original's global units, "
+                "the debug HUD's global; in a room its local), walked to, never a teleport");
 }
 static void status(void){
     if(!ix.stage){say("%s: nothing runs",verb());return;}
     say("%s: %s, %s (%s, reference %lu), %ld s since it started (%s%s%s)",verb(),stage_words[ix.stage],ix.label,
-        kind_word(ix.kind),ix.reference,(long)(realtime-ix.started),AW_InteractHowName(ix.how),ix.path?", path":"",
+        ix.spot?"a point":kind_word(ix.kind),ix.reference,(long)(realtime-ix.started),AW_InteractHowName(ix.how),ix.path?", path":"",
         ix.noorbit?", noorbit":"");
     if(ix.stage==IX_ROUTE)say("%s: route point %d of %d, %d side step%s, %d time%s round",verb(),ix.leg+1,ix.legs,
                               ix.sidesteps,ix.sidesteps==1?"":"s",ix.retries,ix.retries==1?"":"s");
@@ -2353,8 +2415,51 @@ static void status(void){
                               ix.orb_tries==1?"":"s",(long)(realtime-ix.orb_began),(long)AW_IX_ORBIT_SECONDS);
     if(ix.stage==IX_FLY){edict_t *p=player();if(p)fly_say(p,"status");}
 }
+/* the placement the words name in the id table (dbg tp id's), its row into ROW and the id's placements into *COUNT; A's
+ * copy set to the one found. 0, said, when there is none */
+static int find_row(int use,aw_ix_args_t *a,edict_t *p,aw_tp_place_t *row,long *count){
+    char named[AW_TP_ID];FILE *f=NULL;long size,base,first=-1,n;int k;
+    size=COM_FOpenFile((char *)ids_path,&f);
+    if(size<AW_TPI_HEADER || !f){if(f)fclose(f);not_found(use,"%s is not on this disk",ids_path);return 0;}
+    base=ftell(f);
+    if(a->reference){
+        n=AW_InteractRefFind(f,base,size,a->reference,named,&first,count);
+        if(n<0 && AW_InteractRefOther(a->reference)!=a->reference)
+            n=AW_InteractRefFind(f,base,size,AW_InteractRefOther(a->reference),named,&first,count);
+        if(n<0){fclose(f);not_found(use,"reference %lu is no placement of %s",a->reference,ids_path);return 0;}
+        a->copy=n-first+1;
+    }else{
+        first=AW_TpIdsFind(f,base,size,a->id,count,named);
+        if(first<0){fclose(f);not_found(use,"no placed %s",a->id);return 0;}
+        if(a->copy>*count){fclose(f);not_found(use,"%s has %ld placements, not %ld",named,*count,a->copy);return 0;}
+        if(!a->copy && *count>1){
+            float from[3];VectorCopy(p->v.origin,from);
+            if(!(a->copy=pick_here(f,base,size,first,*count,named,from))){
+                fclose(f);
+                not_found(use,"%s has %ld placements, none in the scene in play; give N (dbg tp id %s lists them)",named,
+                          *count,named);
+                return 0;
+            }
+        }
+        if(!a->copy)a->copy=1;
+    }
+    k=AW_TpIdsPlace(f,base,size,first+a->copy-1,named,row);
+    fclose(f);
+    if(!k){not_found(use,"%s is unreadable",ids_path);return 0;}
+    return 1;
+}
+/* GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75: dbg goto point X Y Z as a row of its own: no id, no reference, no kind (ix.spot).
+ * Outdoors (the player in the open world) X Y Z are the original's global units, as dbg goto keeps a target placed
+ * outdoors (the debug HUD's "global"); in a room the room's own (the HUD's "local"), its map the scene in play. Then
+ * the stages of a walk: KEYS, over the path grid with path, over the map borders outdoors, the WALK stage's spot_frame */
+static void point_row(const aw_ix_args_t *a,aw_tp_place_t *row){
+    memset(row,0,sizeof(*row));
+    row->kind=-1;row->layer=-1;
+    row->x=(long)a->at[0];row->y=(long)a->at[1];row->z=(long)a->at[2];
+    if(!outdoors())Q_snprintf(row->map,sizeof(row->map),"%s",sv.name);
+}
 static void command(int use){
-    char *words[16],named[AW_TP_ID];FILE *f=NULL;long size,base,first=-1,count=0,n;int k;aw_ix_args_t a;
+    char *words[16];long count=0;int k;aw_ix_args_t a;
     aw_tp_place_t row;edict_t *p=player();
     for(k=0;k+1<Cmd_Argc() && k<16;k++)words[k]=Cmd_Argv(k+1);
     if(!AW_InteractArgs(k,words,&a)){usage(use);return;}
@@ -2364,35 +2469,11 @@ static void command(int use){
         else say("%s: nothing runs",use?"interact":"goto");
         return;
     }
+    if(a.point && use){say("interact: a point has nothing to use; dbg goto point X Y Z walks to it");return;}
     if(!p){say("%s: start a game first",use?"interact":"goto");return;}
     if(ix.stage)fail("interrupted","a new dbg %s took its place",use?"interact":"goto");
-    size=COM_FOpenFile((char *)ids_path,&f);
-    if(size<AW_TPI_HEADER || !f){if(f)fclose(f);not_found(use,"%s is not on this disk",ids_path);return;}
-    base=ftell(f);
-    if(a.reference){
-        n=AW_InteractRefFind(f,base,size,a.reference,named,&first,&count);
-        if(n<0 && AW_InteractRefOther(a.reference)!=a.reference)
-            n=AW_InteractRefFind(f,base,size,AW_InteractRefOther(a.reference),named,&first,&count);
-        if(n<0){fclose(f);not_found(use,"reference %lu is no placement of %s",a.reference,ids_path);return;}
-        a.copy=n-first+1;
-    }else{
-        first=AW_TpIdsFind(f,base,size,a.id,&count,named);
-        if(first<0){fclose(f);not_found(use,"no placed %s",a.id);return;}
-        if(a.copy>count){fclose(f);not_found(use,"%s has %ld placements, not %ld",named,count,a.copy);return;}
-        if(!a.copy && count>1){
-            float from[3];VectorCopy(p->v.origin,from);
-            if(!(a.copy=pick_here(f,base,size,first,count,named,from))){
-                fclose(f);
-                not_found(use,"%s has %ld placements, none in the scene in play; give N (dbg tp id %s lists them)",named,
-                          count,named);
-                return;
-            }
-        }
-        if(!a.copy)a.copy=1;
-    }
-    k=AW_TpIdsPlace(f,base,size,first+a.copy-1,named,&row);
-    fclose(f);
-    if(!k){not_found(use,"%s is unreadable",ids_path);return;}
+    if(a.point){point_row(&a,&row);count=1;}
+    else if(!find_row(use,&a,p,&row,&count))return;
     memset(&ix,0,sizeof(ix));
     AW_PathfindLeaveOutClear();
     ix.use=use;ix.how=a.how;ix.kind=row.kind;ix.layer=row.layer;ix.reference=row.reference;ix.path=a.path;
@@ -2401,10 +2482,16 @@ static void command(int use){
     ix.copy=a.copy;ix.copies=count;ix.disposition=-1;
     memcpy(ix.id,row.id,sizeof(ix.id));memcpy(ix.map,row.map,sizeof(ix.map));
     ix.point[0]=(float)row.x;ix.point[1]=(float)row.y;ix.point[2]=(float)row.z;
-    if(count>1)Q_snprintf(ix.label,sizeof(ix.label),"%s (%ld of %ld)",row.id,ix.copy,count);
+    ix.spot=a.point;
+    if(ix.spot)VectorCopy(a.at,ix.point);   /* its numbers as given, fractions kept */
+    if(ix.spot)Q_snprintf(ix.label,sizeof(ix.label),"point %ld %ld %ld",row.x,row.y,row.z);
+    else if(count>1)Q_snprintf(ix.label,sizeof(ix.label),"%s (%ld of %ld)",row.id,ix.copy,count);
     else Q_snprintf(ix.label,sizeof(ix.label),"%s",row.id);
     ix.started=realtime;
-    if(ix.map[0])say("%s: start: %s %s, reference %lu, %s, map %s (Interior) at %ld %ld %ld; by %s",verb(),
+    if(ix.spot)say("%s: start: %s, %s%s%s; by %s",verb(),ix.label,ix.map[0]?"map ":"Exterior, global units",ix.map,
+                   ix.map[0]?" (Interior, its local units)":"",ix.path?ix.how==AW_IX_RUN?"run over the path grid":
+                   "walk over the path grid":AW_InteractHowName(ix.how));
+    else if(ix.map[0])say("%s: start: %s %s, reference %lu, %s, map %s (Interior) at %ld %ld %ld; by %s",verb(),
                      kind_word(ix.kind),ix.label,ix.reference,layer_word(ix.layer),ix.map,row.x,row.y,row.z,
                      ix.path?ix.how==AW_IX_RUN?"run over the path grid":ix.how==AW_IX_AUTO?
                      "auto, over the path grid":"walk over the path grid":AW_InteractHowName(ix.how));

@@ -1,0 +1,62 @@
+#% macro 1
+#% what: The start of an entry from the named save erabenimsun_nerevarine in Manirai's yurt: the Nerevarine read, Dratha not asked, the axe, the war lovers' armour and the Levitation carried, a weapon readied
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rifc8a9ce4a6 interior base cell "Erabenimsun Camp, Wise Woman's Yurt" local -26.2 105.6 -81.9 ref 130640 object manirai
+#% expect: map rifc8a9ce4a6; journal B4_KillWarLovers = 55; journal B7_DrathaHort = 0; item war_axe_airan_ammu = 1; item "mountain spirit" = 1; item bonemold_boots = 2; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the start stage of quests/main/from_erabenimsun_nerevarine_to_dratha_vote (rung 60,
+# the first of the Telvanni Hortator), from the named save file erabenimsun_nerevarine that
+# quests/main/from_war_lovers_to_erabenimsun_nerevarine (rung 59) leaves in the Wise Woman's yurt of the Erabenimsun
+# camp beside Manirai (the session loads the file by its name first). It reads what that save holds: the place, the
+# Erabenimsun Nerevarine (B4_KillWarLovers 55), Mistress Dratha not yet asked (B7_DrathaHort 0), the War Axe of
+# Airan-Ammu Ulath-Pal carried, what this rung sells or keeps carried (Ashu-Ahhe's Mountain Spirit, Chitin War Axe and
+# Bonemold Tower Shield, Ranabi's Bonedancer and Boneweave Gauntlets and Racerbeak, Ulath-Pal's Bonemold Shield, Ahaz's
+# Wind of Ahaz, both pairs of Bonemold Boots, the Fireblade, the Wedding Gift, the Scroll of Almsivi Intervention and two
+# of Divine Intervention; rung 59 leaves them unworn, since the Sell page lists no thing of which a copy is worn,
+# BARTER-SELL-PAGE-HIDES-WORN-KIND-75), the Quality Levitation of rung 28 still carried, no Golden Saint scroll yet, no
+# bounty;
+# then the player's own gold from the console (QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75: the run's log carries the true purse
+# beside the ledger's figure, which counts the bribes of the rungs before it as the model's runs, where the game's rolls
+# decide them), a weapon readied (whichever the save has in hand: the line read is the stance's own, not a weapon's
+# name), the level read and the automatic healing set, as at every start.
+echo ladder start: from the named save erabenimsun_nerevarine in the Wise Woman's yurt of the Erabenimsun camp
+dbg logtofile r60-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map rifc8a9ce4a6
+assert journal B4_KillWarLovers = 55
+assert journal B7_DrathaHort = 0
+assert item war_axe_airan_ammu = 1
+assert item "mountain spirit" = 1
+assert item "bonedancer gauntlet" = 1
+assert item "boneweave gauntlet" = 1
+assert item bonemold_shield = 1
+assert item bonemold_towershield = 1
+assert item bonemold_boots = 2
+assert item "chitin war axe" = 1
+assert item racerbeak = 1
+assert item "wind of ahaz" = 1
+assert item fireblade = 1
+assert item exquisite_shirt_01_wedding = 1
+assert item sc_almsiviintervention = 1
+assert item sc_divineintervention = 2
+assert item p_levitation_q = 1
+assert item sc_summongoldensaint = 0
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries the purse rung 59 leaves at the rung's start, its bribes counted as the model's runs
+player->getitemcount gold_001
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

@@ -672,15 +672,36 @@ def parse_list(value):
     return [] if value.strip() == 'none' else [w for w in re.split(r'[\s,]+', value.strip()) if w]
 
 
+# A named save file (dbg savegame file NAME, dbg loadgame file NAME): saves/files/NAME.aws of the game folder, its name
+# 1 to 24 of a-z 0-9 - _ (engine/aga/src/aw_saveslot.h AW_SAVE_FILE_FOLDER and AW_SAVE_FILE_NAME_MAX; aw_savecmd.c
+# file_names refuses any other)
+SAVE_FILE_NAME = re.compile(r'[a-z0-9_-]{1,24}')
+SAVEGAME_FILE_LINE = re.compile(r'^dbg savegame +file +([^\s"]+)\s*$', re.I)
+
+
+def named_save_files(lines):
+    """The names (lower case) of the named save files console LINES write (dbg savegame file NAME)."""
+    return {m.group(1).lower() for m in (SAVEGAME_FILE_LINE.match(line.strip()) for line in lines) if m}
+
+
 def parse_start(value):
+    """A start row: map ID; save NAME from ENTRY (ENTRY's run leaves its character's quicksave, which the session loads);
+    save file NAME from ENTRY (ENTRY's run leaves the named file saves/files/NAME.aws, which the session loads by that
+    name: the form decides, never a file that happens to be there); title; in-play."""
     w = value.split()
     if len(w) == 2 and w[0] == 'map':
         return {'kind': 'map', 'map': w[1]}
     if len(w) == 4 and w[0] == 'save' and w[2] == 'from':
         return {'kind': 'save', 'save': w[1], 'from': w[3]}
+    if len(w) == 5 and w[:2] == ['save', 'file'] and w[3] == 'from':
+        if not SAVE_FILE_NAME.fullmatch(w[2]):
+            raise MacroError('start: save file %s: a save file\'s name is 1 to 24 of a-z 0-9 - _ (engine/aga/src/'
+                             'aw_saveslot.h AW_SAVE_FILE_NAME_MAX)' % w[2])
+        return {'kind': 'save', 'save': w[2], 'from': w[4], 'file': True}
     if w in (['title'], ['in-play']):
         return {'kind': w[0]}
-    raise MacroError('start: "map ID", "save NAME from ENTRY", "title" or "in-play", not %r' % value)
+    raise MacroError('start: "map ID", "save NAME from ENTRY", "save file NAME from ENTRY", "title" or "in-play", not '
+                     '%r' % value)
 
 
 def parse_place(value):
@@ -1432,6 +1453,15 @@ class Library:
             text = (prelude.read_text(encoding='utf-8') if prelude.is_file() else '') + '\n' + (text or '')
         return self.session_lines(text or '')
 
+    def files_written(self, e):
+        """The named save files (lower case) a run of the entry E writes: dbg savegame file NAME among its console lines,
+        its calls in place."""
+        cache = self.__dict__.setdefault('_files_written', {})
+        if e['path'] not in cache:
+            steps = self.expand(e, []) if self.runner(e) == 'dbgscript' and not e['header'].get('args') else None
+            cache[e['path']] = named_save_files(self.console_lines(e, steps))
+        return cache[e['path']]
+
     def used_shortcuts(self, e, steps=None):
         r = self.runner(e)
         if r == 'dbgscript':
@@ -1529,6 +1559,11 @@ class Library:
                 if not src or st['save'] not in (src['header'].get('saves') or ()):
                     errors.append('%s: start save %s from %s: no entry %s leaves that save (its saves row): a broken '
                                   'save reference' % (p, st['save'], st['from'], st['from']))
+                elif st.get('file') and st['save'].lower() not in self.files_written(src):
+                    errors.append('%s: start save file %s from %s: %s names it in its saves row but writes no named '
+                                  'file of it (dbg savegame file %s, e.g. by call mechanics/saves/console_named_save '
+                                  '%s): its run would leave nothing to load' % (p, st['save'], st['from'], st['from'],
+                                                                              st['save'], st['save']))
             # the format's own rules
             r = self.runner(e)
             uses, expanded, handled = set(), None, []
@@ -1671,6 +1706,14 @@ class Library:
                 errors += god_reset_problems(p, lines)
                 # a quick save with no character (the debug start has none)
                 errors += quicksave_character_problems(p, lines, h.get('start'))
+                # the named save files it writes are its saves row, one to one (a start "save file NAME from ENTRY"
+                # loads the file by the row's name); an entry that writes none keeps its row as the quicksave's name
+                files = named_save_files(lines)
+                row = {s.lower() for s in h.get('saves') or ()}
+                if files and files != row:
+                    errors.append('%s: its saves row (%s) is not the named save files its steps write (dbg savegame '
+                                  'file %s): each named file is a save of the row and each save of the row its file'
+                                  % (p, ', '.join(sorted(row)) or 'none', ', '.join(sorted(files))))
             # the shortcuts, the kind and the level
             declared = set(h['shortcuts'])
             if uses - declared:
@@ -1863,9 +1906,10 @@ class Library:
 
     def session_text(self, name, saves=None):
         """(the harness session that runs NAME, its start map or None). MacroError when NAME is not one session. An
-        entry that starts from a save (start: save NAME from ENTRY) needs SAVES, the saves folder a run of ENTRY kept
-        (tools/engine_smoke.py --saves-out writes it as RUN/saves; the same folder goes into the run with --saves-in):
-        the session loads its character's quicksave before the script runs."""
+        entry that starts from a save (start: save NAME from ENTRY, or save file NAME from ENTRY) needs SAVES, the
+        saves folder a run of ENTRY kept (tools/engine_smoke.py --saves-out writes it as RUN/saves; the same folder
+        goes into the run with --saves-in): the session loads its character's quicksave, or for the file form the named
+        file saves/files/NAME.aws by its name, before the script runs."""
         e = self.get(name)
         if not e:
             raise MacroError('no library entry %s (macro_library.py list)' % name)
@@ -1883,10 +1927,24 @@ class Library:
                 raise MacroError('%s starts from the save %s that %s leaves: name the saves folder of a run of %s '
                                  '(--saves DIR; the harness keeps a run\'s saves with --saves-out, as RUN/saves)'
                                  % (e['name'], h['start']['save'], h['start']['from'], h['start']['from']))
-            who = save_character(saves)
-            load = ['# the save %s, left by a run of %s: the quicksave (slot 0) of its character %s, loaded as the '
-                    'quick load key loads it' % (h['start']['save'], h['start']['from'], who),
-                    'mark', 'cmd aw_quickload %s 0' % who, 'saw 300 Game restored', 'until loaded 300']
+            if h['start'].get('file'):
+                # the named file the start row names, and only that one (a file of another name, or the quicksave,
+                # is never taken in its place)
+                name = h['start']['save']
+                if not (Path(saves) / 'files' / (name + '.aws')).is_file():
+                    raise MacroError('%s starts from the save file %s that %s leaves (dbg savegame file %s), and %s '
+                                     'holds no files/%s.aws: the run of %s never wrote it, or its saves were not kept '
+                                     '(--saves-out)' % (e['name'], name, h['start']['from'], name, saves, name,
+                                                        h['start']['from']))
+                load = ['# the save %s, left by a run of %s: the named file saves/files/%s.aws (dbg savegame file '
+                        '%s), loaded by its name (dbg loadgame file %s)' % (name, h['start']['from'], name, name,
+                                                                            name),
+                        'mark', 'cmd dbg loadgame file %s' % name, 'saw 300 Game restored', 'until loaded 300']
+            else:
+                who = save_character(saves)
+                load = ['# the save %s, left by a run of %s: the quicksave (slot 0) of its character %s, loaded as '
+                        'the quick load key loads it' % (h['start']['save'], h['start']['from'], who),
+                        'mark', 'cmd aw_quickload %s 0' % who, 'saw 300 Game restored', 'until loaded 300']
         elif saves is not None:
             raise MacroError('%s starts from %s, not from a save: no saves folder goes with it' % (
                 e['name'], h['start'].get('kind')))
@@ -4992,7 +5050,8 @@ def main(argv=None):
     ap.add_argument('--json', action='store_true')
     ap.add_argument('--out', type=Path)
     ap.add_argument('--saves', type=Path, help='session: the saves folder of a run the entry starts from (its start: '
-                                               'save NAME from ENTRY; a run of ENTRY kept it as RUN/saves)')
+                                               'save NAME from ENTRY, or save file NAME from ENTRY; a run of ENTRY '
+                                               'kept it as RUN/saves)')
     ap.add_argument('--steps', default='')
     ap.add_argument('--version')
     ap.add_argument('--commit')

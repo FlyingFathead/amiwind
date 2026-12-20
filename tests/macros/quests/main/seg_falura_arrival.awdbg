@@ -1,0 +1,41 @@
+#% macro 1
+#% what: Into Ashkhan Kaushad's yurt with Falura Llervu near: her script run there sets B3_ZainabBride 47 and her greeting names her bridegroom; goodbye
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vf1738 exterior base cell "9,10" region "Grazelands Region" local -314.4 -639.4 220.2 global 76566.4 83458.5 880.9 ref 124156 object ex_ashl_door_02
+#% expect: map rif6a788e7a2; journal B3_ZainabBride = 47; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage arrival of quests/main/from_falura_presents_to_zainab_nerevarine (rung 56).
+# The Ashkhan's yurt's door (reference 124156) used with her near (the camp leg before it read her at its end). What the
+# master says (Morrowind.esm): her FaluraScript, while her follow runs (GetCurrentAiPackage 3), sees the player in
+# "Zainab Camp, Ashkhan's Yurt" (GetPCCell) or her follow done: followDone, AiWander 128, Journal B3_ZainabBride 47, Say
+# "Thank you.", ForceGreeting. Her script runs on her entity, which is in the yurt only when she came through the door
+# with the player, so index 47 after the door is the evidence that she did. Her greeting then is INFO
+# 316948654723513950 (Greeting 1, B3_ZainabBride 47: "... he is to be my bridegroom?", no result), whose words name "my
+# bridegroom". Her ForceGreeting opens the dialogue the moment the yurt has loaded, so the game is not "in play" there
+# (FOLLOWER-ARRIVES-IN-PLAYER-WAY-74, as Huleeya's at Jobasha's): the journal is waited for after the use, the window,
+# then goodbye, and the yurt's map once the window has closed.
+echo ladder arrival: into the Ashkhan's yurt with Falura Llervu near, her script run there sets 47 and greets the player
+dbg logtofile r56-arrival
+sleep 6
+assert map vf1738
+dbg interact ref 124156 walk path
+waitfor line "interact: done" timeout 300
+sleep 1
+waitfor journal B3_ZainabBride = 47 timeout 300
+dbg screenshot journal-zainabbride-47
+waitfor screen dialogue timeout 30
+dbg screenshot falura-greeting
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+waitfor map rif6a788e7a2 timeout 30
+assert health > 0

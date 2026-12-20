@@ -21,21 +21,14 @@
 # bmfighters, the journal at 7, the box carried); notes, the next topic in the same window, then goodbye.
 # tools/quest_ladder.py judges them (the waypoint entry's row in QUESTS).
 # The road back is walked, five legs and no teleport (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75): legs 1 and 2,
-# out of the cells and out of Arkngthand, are quests/main/seg_ark_out; here leg 3 runs (the run key) from Arkngthand's
+# out of the cells and out of Arkngthand, are quests/main/seg_ark_out; leg 3, the run (the run key) from Arkngthand's
 # door west to the Balmora Fighters Guild's ground floor door (reference 32809, cell -3,-2) over the map borders by the
-# game's own handoff, leg 4 uses that door with the use key (ending by its scene, INTERACT-DOOR-WINDOW-LONG-FRAME-74),
+# game's own handoff, by the points tools/walk_route.py planned on the build's standing hull (the cells between have no
+# path grid), is quests/main/from_puzzle_box_to_hasphat_notes's own lines (the points are more than one call of the
+# executor's 64 steps); here leg 4 uses that door with the use key (ending by its scene, INTERACT-DOOR-WINDOW-LONG-FRAME-74),
 # leg 5 walks to Hasphat over the guild's path grid down to its lower floor (Morrowind.esm PGRD, 15 points, 3579
 # units). A leg the walk cannot finish ends with its reason and is tried again, a fight on the way fought first, up to
 # four tries; after its last try the run stops there, never a teleport.
-echo ladder back: leg 3 of 5, the door of the Balmora Fighters Guild, reference 32809, cell -3,-2, over the map borders west of Arkngthand
-until line "goto: done: reached" tries 4
-if hostile
-dbg fightallhostiles once
-waitfor line "killed, " timeout 300
-end
-dbg goto ref 32809 run path
-waitfor line "goto: done" timeout 900
-end
 echo ladder back: leg 4 of 5, the door of the Balmora Fighters Guild used, reference 32809
 until map bmfighters tries 4
 if hostile

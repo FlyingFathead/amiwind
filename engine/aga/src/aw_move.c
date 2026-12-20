@@ -260,10 +260,14 @@ void AW_MovePlayerInputs(aw_move_inputs_t *in) {
 }
 /* WATER-WALKING-NOT-ON-SURFACE-68: the player's Water Walking magnitude for the walk (aw_walk.c aw_walk_water_walking,
  * asked only while his feet are in the water): the active effects and the always-active spells of his list by the
- * combat layer's effect hook, as the breath asks Water Breathing (aw_breath.c); without it the active effects alone. */
+ * combat layer's effect hook, as the breath asks Water Breathing (aw_breath.c); without it the active effects alone.
+ * ACTOR-WATER-WALKING-NOT-APPLIED-75: the actors' steps ask it too, for their own edicts: the combat layer's hook answers
+ * any actor (its effects and its always-active spells: Sinnammu Mirpal's ability); the fallback without it knows the
+ * player's effects only, so an actor has none there (never the player's). */
 extern float (*aw_walk_water_walking)(edict_t *p);
 static float water_walking(edict_t *p) {
     if(aw_combat_effect_magnitude)return aw_combat_effect_magnitude(p,AW_EFFECT_WATER_WALKING);
+    if(p && sv_player && p!=sv_player)return 0;
     return AW_EffectsCount()?AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,AW_EFFECT_WATER_WALKING,AW_EFFECT_NO_ARG):0;
 }
 /* STORM-WALK-NOT-SLOWED-68 (v0.0.70; aw_move.h AW_MoveStormFactor): fStromWalkMult from gfx/hud-settings.txt as the

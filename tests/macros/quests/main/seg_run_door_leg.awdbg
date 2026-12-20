@@ -1,0 +1,48 @@
+#% macro 1
+#% what: One leg run through a load door inside a dungeon (stage, leg, count, door reference, the map behind it, words, log name): the run over the path grid fights back, then the door used
+#% feature: quest-main
+#% register: none
+#% todo: MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 900
+#% last-pass: unrecorded
+#% args: STAGE N OF REF MAP WHAT LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_run_door_leg STAGE N OF REF MAP "WHAT" LOG, the lines of
+# quests/main/seg_walked_door_leg with the run key held (dbg goto and dbg interact ... run path: the player's own Shift,
+# engine/aga/src/aw_interact.c run_key) for the legs that must be over before an Invisibility runs out
+# (quests/main/from_potion_bought_to_ald_daedroth_safe: the Shadow Shield's 20 seconds and the potion's 30 in Ald
+# Daedroth's shrine). The walk over the path grid to the door, a fight on the way fought first (stopping the run, then
+# on), the door used by the player's activate path, the map behind it awaited and a still taken there.
+echo ladder $1: leg $2 of $3, $6
+dbg logtofile $7
+dbg goto ref $4 run path
+until line ": nothing runs" tries 99
+sleep 3
+if hostile
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg goto ref $4 run path
+end
+dbg goto status
+end
+until map $5 tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref $4 run path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map $5 timeout 300
+dbg screenshot arrived
+assert health > 0

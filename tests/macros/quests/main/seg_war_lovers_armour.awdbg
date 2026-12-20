@@ -1,0 +1,33 @@
+#% macro 1
+#% what: Ulath-Pal's bonemold cuirass and bracers put on with the inventory window's own keys, the axe readied again; the gauntlets, the Mountain Spirit, both pairs of boots and the shields carried unworn
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-WINDOW-KEYS-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri82372b4643 interior base cell "Erabenimsun Camp, Ashkhan's Yurt" local 28.2 137.3 -66.9 ref 130778 object ulath-pal
+#% expect: item bonemold_cuirass >= 1; health > 0
+#% budget: 120
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 58, after the Ashkhan's yurt (the coordinator's decisions of 2026-12-20: the
+# bonemold medium pieces worn; the Mountain Spirit, the gauntlets, both pairs of bonemold boots and the shields carried
+# unworn for rung 60's sales, the bonemold cuirass worn). As quests/main/seg_war_lovers_gear: the inventory window's own
+# keys. The pieces (Morrowind.esm, medium armour): bonemold_cuirass armour 16, bonemold_bracer_left and _right 15.
+echo ladder armour: Ulath-Pal's bonemold cuirass and bracers put on with the inventory window's own keys
+dbg logtofile r58-armour
+assert item bonemold_cuirass >= 1
+assert item bonemold_bracer_left >= 1
+assert item bonemold_bracer_right >= 1
+dbg inventory equip bonemold_cuirass
+waitfor line "inventory: equip: done: 1 bonemold_cuirass " timeout 10
+dbg inventory equip bonemold_bracer_left
+waitfor line "inventory: equip: done: 1 bonemold_bracer_left " timeout 10
+dbg inventory equip bonemold_bracer_right
+waitfor line "inventory: equip: done: 1 bonemold_bracer_right " timeout 10
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg screenshot armour-worn
+assert health > 0

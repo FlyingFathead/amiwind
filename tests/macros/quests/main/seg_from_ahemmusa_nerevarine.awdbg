@@ -1,0 +1,49 @@
+#% macro 1
+#% what: The start of an entry from the named save ahemmusa_nerevarine outside Ald Daedroth: the Ahemmusa Nerevarine read, the things to sell carried, the purse read, the axe readied
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf1997 exterior base cell "11,20" region "Azura's Coast Region" local 30.0 -21.0 319.0 global 94329.0 167851.8 1277.2 object "the Outer Shrine's door's arrival outside Ald Daedroth"
+#% expect: map vf1997; journal B2_AhemmusaSafe = 50; journal B3_ZainabBride = 0; item madstone = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the start stage of quests/main/from_ahemmusa_nerevarine_to_zainab_task, from the
+# named save file ahemmusa_nerevarine that quests/main/from_ald_daedroth_safe_to_ahemmusa_nerevarine leaves outside Ald
+# Daedroth, where the Outer Shrine's door lets the player out (the session loads the file by its name first). It reads
+# what that save holds: the place, the Ahemmusa Nerevarine (B2_AhemmusaSafe 50), the Zainab not yet asked, the things
+# the rung sells in Tel Mora (the Madstone, the House Dagoth cup, the Ring of the Hortator, the four Scrolls of Ondusi's
+# Unhinging, Progress of Truth) and the Teeth rung 55 sells, no exquisite shoes yet, no bounty; then the player's own
+# gold from the console (QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75: the run's log carries the true purse beside the
+# ledger's figure, which counts rung 51's bribes as the model's 50 where the game's rolls decide them), the axe
+# readied, the level read and the automatic healing set, as at every start.
+echo ladder start: from the named save ahemmusa_nerevarine outside Ald Daedroth
+dbg logtofile r53-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map vf1997
+assert journal B2_AhemmusaSafe = 50
+assert journal B3_ZainabBride = 0
+assert item madstone = 1
+assert item teeth = 1
+assert item misc_goblet_dagoth = 1
+assert item hortatorring = 1
+assert item sc_ondusisunhinging = 4
+assert item bk_progressoftruth = 1
+assert item exquisite_shoes_01 = 0
+assert item exquisite_shirt_01 = 0
+assert item exquisite_skirt_01 = 0
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries 105 gold at the rung's start, rung 51's bribes counted as the model's 50
+player->getitemcount gold_001
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

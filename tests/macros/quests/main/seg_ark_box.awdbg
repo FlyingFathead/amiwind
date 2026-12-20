@@ -17,7 +17,8 @@
 # bandits of the room beside it (Boss Crito, reference 369116, and Idhdean Tailas, reference 369117, both hostile on
 # sight). Its script Dwemer_box answers the use: at index 1 or more it sets the journal to 7, then the item is taken
 # as any other (Activate). The road there (stage ark) is walked since v0.0.75 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75):
-# its legs 1 to 4 are quests/main/seg_ark_road, into the cells; its leg 5 is here, the walk to the box over the cells'
+# its legs 1 and 2 are quests/main/chain_to_puzzle_box's own lines and its legs 3 and 4 quests/main/seg_ark_road,
+# into the cells; its leg 5 is here, the walk to the box over the cells'
 # path grid (Morrowind.esm PGRD, 3 points, 654 units from the door), a fight first when someone fights the player, up
 # to four tries, never a teleport. Stage box: the bandits fought when they fight, then the box walked to and used with
 # the player's use key (walk path); then the journal index 7 and the box carried. tools/quest_ladder.py judges the use

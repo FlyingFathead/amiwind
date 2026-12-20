@@ -118,11 +118,21 @@ static int sweep(void *context,int dx,int dy) {
     tr=SV_Move(start,e->v.mins,e->v.maxs,end,MOVE_NORMAL,e);
     return !tr.startsolid && !tr.allsolid && tr.fraction==1;
 }
+/* ACTOR-WATER-WALKING-NOT-APPLIED-75 (aw_walk.c, aw_links.h): the water's surface is a floor for an actor with Water
+ * Walking, as its step keeps it (a weak "none" in the host fixtures without aw_walk.c) */
+int AW_WalkWaterCell(edict_t *e,float x,float y,float z,float span,float *floor_z);
 static int standing(edict_t *e,float x,float y,float z,int *floor_z,float *exact) {
-    vec3_t start,end;trace_t tr;
+    vec3_t start,end;trace_t tr;float water;int ground;
     start[0]=end[0]=x;start[1]=end[1]=y;start[2]=z+AW_PATH_STEP;end[2]=z-AW_PATH_STEP;
     tr=SV_Move(start,e->v.mins,e->v.maxs,end,MOVE_NORMAL,e);
-    if(tr.startsolid || tr.allsolid || tr.fraction>=1 || tr.plane.normal[2]<AW_WALKABLE_Z)return 0;
+    ground=!(tr.startsolid || tr.allsolid || tr.fraction>=1 || tr.plane.normal[2]<AW_WALKABLE_Z);
+    /* the surface where it lies over the ground (or no ground is in the step's reach) */
+    if(AW_WalkWaterCell(e,x,y,z,AW_PATH_STEP,&water) && (!ground || water>tr.endpos[2])){
+        if(floor_z)*floor_z=(int)floor(water);
+        if(exact)*exact=water;
+        return 1;
+    }
+    if(!ground)return 0;
     if(floor_z)*floor_z=(int)floor(tr.endpos[2]);
     if(exact)*exact=tr.endpos[2];   /* placement keeps the trace's own height: a whole unit down is in the floor */
     return 1;

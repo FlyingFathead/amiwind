@@ -691,3 +691,11 @@ WEAK int AW_MenuDelayMs(void){return 0;}
 WEAK double AW_MenuDelayHeld(void){return 0;}
 /* dbg completegamerestart (aw_intro.c): a fixture without aw_movie.c has no movie to close */
 WEAK void AW_MovieCancel(void){}
+/* ACTOR-WATER-WALKING-NOT-APPLIED-75: a path search's cell on water (aw_walk.c AW_WalkWaterCell): a fixture without
+ * aw_walk.c has no Water Walking, so never a floor on the water */
+WEAK int AW_WalkWaterCell(edict_t *e,float x,float y,float z,float span,float *floor_z)
+{(void)e;(void)x;(void)y;(void)z;(void)span;(void)floor_z;return 0;}
+/* REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75: the aggressive actors near the player at a rest (aw_ambient.c
+ * AW_AmbientEnemiesNearby): a fixture without aw_ambient.c's engine part has no actors' slots, so none */
+WEAK int AW_AmbientEnemiesNearby(edict_t *p,char *first,int size)
+{(void)p;if(first && size>0)first[0]=0;return 0;}

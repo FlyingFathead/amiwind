@@ -77,6 +77,10 @@ int AW_ItemAdd(aw_state_t *state,const char *id,int32_t count){
     if(held[i].count+count<0)return 0;
     held[i].count+=count;return 1;
 }
+/* BARTER-SELL-PAGE-HIDES-WORN-KIND-75 (aw_inventory.c): one copy sold, a plain one here (no copy is worn in this fixture;
+ * tests/test_barter_worn_native.py runs the real one) */
+int AW_InventoryRemoveCopy(aw_state_t *state,const char *id,uint32_t serial);
+int AW_InventoryRemoveCopy(aw_state_t *state,const char *id,uint32_t serial){(void)serial;return AW_ItemAdd(state,id,-1);}
 /* the game clock (aw_clock.c) and the game's delay (levelup/settings.txt, Morrowind.esm's 24) */
 static int clock_days,clock_hour,clock_minute;
 int AW_ClockDays(void){return clock_days;}

@@ -1,0 +1,58 @@
+#% macro 1
+#% what: The exquisite shoes given to Ashkhan Kaushad (B3_ZainabBride 4, his disposition up by 40), then his Nerevarine at disposition 70: the story told and a task asked (B3_ZainabBride 5)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rif6a788e7a2 interior base cell "Zainab Camp, Ashkhan's Yurt" local -2.0 144.2 -62.5 ref 146608 object kaushad
+#% expect: map rif6a788e7a2; journal B3_ZainabBride = 5; item exquisite_shoes_01 >= 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stages shoes and task of quests/main/from_ahemmusa_nerevarine_to_zainab_task (rung
+# 53), one conversation. What the masters say (Morrowind.esm): DIAL "exquisite shoes", speaker kaushad (reference 146608),
+# A2_6_Incarnate 50 or more and exquisite_shoes_01 carried: INFO 8014268033164926233 (player->removeitem
+# exquisite_shoes_01 1, Journal B3_ZainabBride 4, ModDisposition 40: no roll, the original's own hint); the INFO before it
+# needs 4. Then DIAL "Nerevarine" at disposition 70 or more: INFO 67666712799429931 (Choice "Politely steer the
+# conversation away from the topic" 1, "Tell your story, show your proofs, and ask to be named Nerevarine." 2), its
+# second row; INFO 196463234774831796 (Choice "Ask Kaushad to set you a task." 5, "Persuade Kaushad that you are the
+# one." 6), its first row (choice:N is the row, from 1); INFO 92132424381704403 (Journal B3_ZainabBride 5: the vampire
+# Calvario in Nerano Ancestral Tomb). Below 70 his scoff would answer again and the stage fails for its journal.
+# Goodbye closes the window.
+echo ladder shoes: the exquisite shoes given to Ashkhan Kaushad, his disposition up by 40: B3_ZainabBride 4
+dbg logtofile r53-shoes
+waitfor alive "kaushad" timeout 30
+assert map rif6a788e7a2
+assert journal B3_ZainabBride = 3
+assert item exquisite_shoes_01 = 2
+dbg interact ref 146608 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:exquisite_shoes
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B3_ZainabBride = 4 timeout 10
+dbg screenshot journal-zainabbride-4
+assert item exquisite_shoes_01 = 1
+echo ladder task: Ashkhan Kaushad's Nerevarine at disposition 70, the story told and a task asked: B3_ZainabBride 5
+dbg autodialogue guided topic:nerevarine
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:2
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot kaushad-task-choice
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B3_ZainabBride = 5 timeout 10
+dbg screenshot journal-zainabbride-5
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

@@ -33,6 +33,12 @@ int AW_IconFit(int w,int h,int slot_w,int slot_h,int *ox,int *oy);
 void AW_IconDrawFit(const aw_icon_t *icon,int x,int y,int slot_w,int slot_h,int colour);
 /* An item's picture slot: tries "big:<id>", then "inv:<id>" (what the inventory window shows); 1 when loaded. */
 int AW_IconLoadItem(aw_icon_t *slot,const char *id);
+/* BARTER-UI-ICONS-62: 1 when the slot already holds ID's picture (or knows it has none), so drawing it reads nothing */
+int AW_IconHoldsItem(const aw_icon_t *slot,const char *id);
+/* BARTER-SELL-PAGE-HIDES-WORN-KIND-75: the same for a worn thing, its picture the inventory's worn one ("inv:<id>:equip",
+ * the equipped backdrop; else the item's own), held apart from its plain picture */
+int AW_IconLoadItemWorn(aw_icon_t *slot,const char *id);
+int AW_IconHoldsItemWorn(const aw_icon_t *slot,const char *id);
 /* Statistics for the cost check (dbg/console aw_icons): table lookups and
  * picture reads since start, failed lookups; HUD box time per method
  * (0 placeholders, 1 original icons). */

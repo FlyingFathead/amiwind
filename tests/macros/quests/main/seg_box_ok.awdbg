@@ -1,8 +1,8 @@
 #% macro 1
-#% what: A handler for a script's message box over the game: its Ok button found under the pointer by the screen report, then pressed (on messagebox call quests/main/seg_box_ok)
+#% what: A handler for a script's message box and each box after it: every Ok found under the pointer by the screen report and pressed, until the game screen is back (on messagebox call quests/main/seg_box_ok)
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, OPENING-PLAYED-FROM-RESTART-75
 #% kind: full-gameplay
 #% level: A
 #% shortcuts: none
@@ -16,16 +16,34 @@
 # sleep step waits (docs/FS-UAE-DEVELOPMENT.md, the events): a script's box with one button, Ok, such as a dream that
 # woke a rest (seg_rest_bed). The box's height follows its text, so its button is never at one fixed spot (the first
 # dream's Ok at 136 119 48 22 on v0.0.74-dev5, a one-line box's at 136 96 48 22): the pointer goes down the screen's
-# middle column from 84 in steps of 14 (less than the button's height of 22), and after each step dbg screen reports
-# the box's targets; the loop ends at the step where the Ok button shows "hover":true (the box's own hit test,
-# docs/DEBUG_SCREEN_REPORT.md), and only then is the left button pressed and released. A box without an Ok button is
-# not pressed: the loop runs out, the handler fails, and so does the step it interrupted, naming it.
-echo a script's message box over the game: its Ok button found under the pointer by the screen report, then pressed
-dbg pointer to 160 84
-until line "label":"Ok","rec":null,"on":true,"hover":true tries 9
+# middle column in steps of 14 (less than the button's height of 22), and after each step dbg screen reports the box's
+# targets; at the step where the Ok button shows "hover":true (the box's own hit test, docs/DEBUG_SCREEN_REPORT.md) the
+# left button is pressed and released.
+# OPENING-PLAYED-FROM-RESTART-75: a script may show its next box as the last one closes. Fargoth's ring from the
+# barrel runs the master's CharGen_ring_keley, which shows "You now have a magic menu ..." and, after its Ok, "Press R
+# to ready your Active Magic, then click to cast."; on v0.0.75-dev5 and dev8 the handler pressed the first Ok and then
+# waited for the game screen while the second box stood (an event that comes while its handler runs is ignored, never
+# queued), and the step it interrupted failed with it. So the handler is one loop that ends only when the game screen
+# is back: while a box is up it moves the pointer one step and reads the screen, and presses the Ok it hovers; one
+# second after each press lets a script's next box open before the loop looks at the screen. Each new box puts the
+# pointer back in the screen's middle (aw_msgbox.c), so the column is walked round: at the bottom (199, where the
+# pointer stops) it goes back to 70, and every button between 49 and 199 is met within one round from wherever the
+# pointer starts. Nothing is moved or pressed once the box is gone (a move over the game turns the view, a press
+# attacks). A box that never closes, or has no Ok, is never answered: the loop runs out its 99 tries, the handler fails,
+# and so does the step it interrupted, naming it.
+echo a script's message box over the game, and every box after it: each Ok found under the pointer by the screen report and pressed, until the game screen is back
+dbg pointer to 160 70
+until screen game tries 99
+if screen messagebox
 dbg pointer move 0 14
-dbg screen
+if line "Pointer at 160 199 ("
+dbg pointer to 160 70
 end
+dbg screen
+if line "label":"Ok","rec":null,"on":true,"hover":true
 dbg pointer down
 dbg pointer up
-waitfor screen game timeout 10
+sleep 1
+end
+end
+end

@@ -1,0 +1,70 @@
+#% macro 1
+#% what: Han-Ammu given the robe and the amulet and shown the axe, made ashkhan; he names the Nerevarine (B4_KillWarLovers 50); the second half of stage hanammu
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri17b3b4b439 interior base cell "Erabenimsun Camp, Han-Ammu's Yurt" local -26.2 149.1 -63.1 ref 130822 object han-ammu
+#% expect: map ri17b3b4b439; journal B4_KillWarLovers = 50; journal B4_WarAxe = 5; item war_axe_airan_ammu = 1; item robe_of_erur_dan = 0; item heart_of_fire = 0; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the second half of stage hanammu of
+# quests/main/from_war_lovers_to_erabenimsun_nerevarine (rung 59), in the conversation quests/main/seg_han_ammu_persuaded
+# opened and raised to disposition 90. What the master says (Morrowind.esm), DIAL "want to be ashkhan", speaker han-ammu
+# (reference 130822): its rows go by the tokens carried, the robe first (INFO 1279427268303017224, Choice "Give Robe of
+# Erur-Dan the Wise and make a little speech." 1, "Show the robe ..." 2; choice 1 without the other two journals: INFO
+# 4632179002099111463, the robe given, B4_Robe 1); then the amulet (INFO 2537823050999732108; choice 1: INFO
+# 1212214332573233, the amulet given, B4_HeartFire 1); then the axe (INFO 150123392780630940; choice 1 at disposition
+# 90 with B4_Robe and B4_HeartFire 1: INFO 285243702299527239, B4_WarAxe 5, B4_KillWarLovers 43, modDisposition 10,
+# the axe kept; below 90 INFO 735415167141210007 takes it, B4_KillWarLovers 40). Then "name you Nerevarine",
+# B4_KillWarLovers 35 or more: INFO 2540886782558121314 (Journal B4_KillWarLovers 50, Player->ModReputation 1; its text
+# names the Seizing of the Erabenimsun). Goodbye closes the window; the purse and the reputation are read again, the axe
+# readied. NOT CHECKED in play: that the window holds the disposition the bribes gave through the three choices.
+dbg logtofile r59-hanammu-tokens
+dbg autodialogue guided topic:want_to_be_ashkhan
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B4_Robe = 1 timeout 10
+dbg screenshot journal-robe-1
+dbg autodialogue guided topic:want_to_be_ashkhan
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B4_HeartFire = 1 timeout 10
+dbg screenshot journal-heartfire-1
+dbg autodialogue guided topic:want_to_be_ashkhan
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B4_WarAxe = 5 timeout 10
+dbg screenshot journal-waraxe-5
+waitfor journal B4_KillWarLovers = 43 timeout 10
+dbg screenshot journal-killwarlovers-43
+dbg autodialogue guided topic:name_you_nerevarine
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B4_KillWarLovers = 50 timeout 10
+dbg screenshot journal-killwarlovers-50
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert item robe_of_erur_dan = 0
+assert item heart_of_fire = 0
+assert item war_axe_airan_ammu = 1
+player->getitemcount gold_001
+player->getreputation
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+assert health > 0

@@ -1,0 +1,118 @@
+#% macro 1
+#% what: From the named save dratha_vote: the boat to Vos, up Tel Vos's Southern Tower, the flight up to Aryon's pod, his vote, the Brown Book and his word on Gothren, the flight down, the way to Vos' dock
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75, LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file dratha_vote from quests/main/from_erabenimsun_nerevarine_to_dratha_vote
+#% place: map vf2141 exterior base cell "13,14" region "Azura's Coast Region" local -880.6 -410.4 47.9 global 107069.7 117142.4 191.7 ref 408177 object "tonas telvani"
+#% place: map vf1982 exterior base cell "11,14" region "Grazelands Region" local -527.2 -419.0 444.3 global 92099.4 117108.1 1777.1 ref 384449 object active_sign_Vos_01
+#% place: map vf1859 exterior base cell "10,14" region "Grazelands Region" local -157.3 -311.2 888.9 global 85386.6 117539.1 3555.6 ref 196423 object Ex_imp_loaddoor_02
+#% place: map rif0d7e47939 interior base cell "Tel Vos, Southern Tower" local 1327.1 1344.4 3720.2 ref 312390 object in_impsmall_door_01
+#% place: map vf1859 exterior base cell "10,14" region "Grazelands Region" local -93.9 -183.5 1281.9 global 85640.5 118049.9 5127.5 ref 177500 object ex_t_door_01
+#% place: map ri4cde3f0c10 interior base cell "Tel Vos, Aryon's Chambers" local 976.4 733.9 3938.0 ref 281344 object aryon
+#% place: map ri4cde3f0c10 interior base cell "Tel Vos, Aryon's Chambers" local 762.1 471.9 3855.7 ref 281441 object in_t_l_door_01
+#% place: map vf1859 exterior base cell "10,14" region "Grazelands Region" local -165.7 -216.0 1160.9 global 85353.2 117920.1 4643.6 ref 177472 object Ex_imp_loaddoor_02
+#% place: map rif0d7e47939 interior base cell "Tel Vos, Southern Tower" local 1343.0 1454.8 3463.9 ref 312392 object in_impsmall_door_01
+#% place: map vf2052 exterior base cell "12,13" region "Azura's Coast Region" local -407.3 899.5 34.2 global 100770.7 114190.0 136.9 ref 262176 object "sedyni veran"
+#% expect: map vf2052; journal B7_AryonHort = 55; journal B7_TelvanniBook = 1; item bk_brownbook426 = 1; item p_levitation_q = 0; item p_levitation_e = 0; bounty = 0; health > 0
+#% budget: 7200
+#% last-pass: unrecorded
+#% saves: aryon_vote
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 61 (Morrowind.esm, the Telvanni Hortator, B7_AryonHort; the coordinator's
+# decisions of 2026-12-20): the second of the seven Telvanni rungs. Master Aryon of Tel Vos hears the story at any
+# disposition: his "Telvanni Hortator" with A2_6_Incarnate 50 or more gives INFO 1912932156604710196 (StartScript
+# CountTelvanniHortator; Choice "Ask how a Hortator is chosen." 1, "Tell your story and ask to be confirmed as
+# Hortator." 2), and the second row, the player of his sex, INFO 2555103552142726969: his vote (Journal B7_AryonHort
+# 55). His "Telvanni councilors" then gives the Brown Book of House Telvanni (INFO 2531875621888917458: Player->AddItem
+# "bk_BrownBook426" 1, Journal B7_TelvanniBook 1, the councilors' towns shown on the map), and his "Archmagister
+# Gothren" his advice to kill him (INFO 10018164562358527356: Journal B7_AryonHort 40; the journal keeps 55, the entry
+# is dated) (the coordinator's D4). The way, the original's, picked by what the player can do: Tonas Telvani's boat
+# from Tel Mora's dock to Vos (its fare counted in the ledger), up through Vos to its signpost and west over the map
+# border into Tel Vos by its east gate, over the courtyard to the Southern Tower's ground door; inside, up the tower to
+# its upper door, out onto the bridge that runs from it to the foot of Aryon's pod; his door stands on the pod's ledge
+# about 470 units above the bridge, "accessible only with levitation" (the UESP page on Tel Vos), so the Quality Rising
+# Force Potion of rung 28 is drunk there and the player flies up to the door (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75:
+# dbg goto ... fly, the view tilted and the forward key held, never a teleport) and uses it; in his chambers the walk
+# waits until the Levitate has run out (GetEffect sEffectLevitate 0: the floor rises about 270 units to him, and a
+# levitating player is not walked over ramps). The way down (D3: the second potion for the way down, no drop off the
+# ledge: from about 1630 units up a fall costs nearly all of the preset character's health): out by his door onto the
+# ledge, the Exclusive Rising Force Potion bought from Daynali Dren in rung 60 drunk and the flight down to the
+# Southern Tower's upper door beside the bridge, used; inside, once the effect has run out, down the tower to its ground
+# door and out, then east out of the gate to Vos' signpost and down through Vos to the shipmaster Sedyni Veran, whose
+# boat goes to Sadrith Mora (rung 62, the Mouths). The stages: start (seg_from_dratha_vote: the purse read from the
+# console); boatvos (seg_boat_tonas_to_vos, rung 49's boat, the weapon put away first); telvos (two legs: the signpost,
+# the Southern Tower's ground door); ascent (three legs: up the tower to its upper door; the flight to Aryon's door and
+# the door; the walk to him); aryon (seg_aryon_vote); down (five legs: his door out onto the ledge; the flight down to
+# the tower's upper door and the door; down the tower and out; the run to the signpost; the run to Sedyni Veran);
+# aryonkept (seg_kept_aryon_vote: the named save file aryon_vote, which rung 62's session loads by its name). NOT
+# CHECKED in play: the flight up from the bridge (about 470 units up over about 190 across, steeper than the flight's
+# 65 degrees, so the route goes up and across by one point beside the door, whichever the engine finds open: the pod's
+# walls, its ledge and the bridge are seen only in play), the flight down from the ledge to the tower's door (about 380
+# across and 470 down, within the 75 degrees down), the run from Vos' signpost into Tel Vos's courtyard (the path grids
+# of cells 11,14 and 10,14 meet 142 units apart at the border), and Turedus Talanian and the guard in Aryon's chambers
+# on the walk to him.
+# tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_dratha_vote
+echo the weapon put away before the shipmaster's window (fDispWeaponDrawn: a drawn weapon costs 5 of his disposition)
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+call quests/main/seg_boat_tonas_to_vos r61-boatvos
+call quests/main/seg_logged_run_leg telvos 1 2 384449 "from Vos' dock up through the town to its signpost, reference 384449, cell 11,14" r61-telvos-leg1
+call quests/main/seg_walked_door_leg telvos 2 2 196423 rif0d7e47939 "west over the map border into Tel Vos by its east gate and over the courtyard to the Southern Tower's ground door, used, reference 196423" r61-telvos-leg2
+call quests/main/seg_walked_door_leg ascent 1 3 312390 vf1859 "up the Southern Tower to its upper door, out onto the bridge to the foot of Aryon's pod, reference 312390" r61-ascent-leg1
+echo ladder ascent: leg 2 of 3, the Quality Rising Force Potion drunk and the flight up from the bridge to the door of Aryon's pod on its ledge, used, reference 177500
+dbg logtofile r61-ascent-leg2
+call quests/main/seg_levitate_to p_levitation_q 177500 aryondoor
+until map ri4cde3f0c10 tries 4
+dbg interact ref 177500 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map ri4cde3f0c10 timeout 300
+dbg screenshot arrived
+echo the walk to Aryon waits until the Levitate has run out (Quality, 45 s)
+player->GetEffect sEffectLevitate
+until line "sEffectLevitate -> 0" tries 30
+sleep 3
+player->GetEffect sEffectLevitate
+end
+dbg screenshot landed
+assert health > 0
+call quests/main/seg_fought_walk_leg ascent 3 3 281344 "over Aryon's chambers up to Master Aryon, reference 281344" r61-ascent-leg3
+call quests/main/seg_aryon_vote
+call quests/main/seg_walked_door_leg down 1 5 281441 vf1859 "Aryon's chambers' door out onto his pod's ledge, reference 281441" r61-down-leg1
+echo ladder down: leg 2 of 5, the Exclusive Rising Force Potion drunk and the flight down from the ledge to the Southern Tower's upper door beside the bridge, used, reference 177472
+dbg logtofile r61-down-leg2
+call quests/main/seg_levitate_to p_levitation_e 177472 towerdoor
+until map rif0d7e47939 tries 4
+dbg interact ref 177472 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map rif0d7e47939 timeout 300
+dbg screenshot arrived
+echo the walk down the tower waits until the Levitate has run out (Exclusive, 60 s)
+player->GetEffect sEffectLevitate
+until line "sEffectLevitate -> 0" tries 30
+sleep 3
+player->GetEffect sEffectLevitate
+end
+dbg screenshot landed
+assert health > 0
+call quests/main/seg_walked_door_leg down 3 5 312392 vf1859 "down the Southern Tower to its ground door, out to Tel Vos's courtyard, reference 312392" r61-down-leg3
+call quests/main/seg_logged_run_leg down 4 5 384449 "east out of Tel Vos's gate and over the map border to Vos' signpost on the road, reference 384449, cell 11,14" r61-down-leg4
+call quests/main/seg_logged_run_leg down 5 5 262176 "down through Vos to its dock and the shipmaster Sedyni Veran, reference 262176, cell 12,13" r61-down-leg5
+call quests/main/seg_kept_aryon_vote
+call quests/main/seg_end

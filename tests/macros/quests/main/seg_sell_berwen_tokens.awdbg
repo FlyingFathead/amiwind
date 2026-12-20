@@ -1,0 +1,56 @@
+#% macro 1
+#% what: The four Scrolls of Ondusi's Unhinging, Progress of Truth, the House Dagoth cup and the Ring of the Hortator, which no later quest reads, sold to Berwen in Tel Mora on her Barter page
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-SELL-BY-SCRIPT-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rie1260de361 interior base cell "Tel Mora, Berwen: Trader" local -6.0 -18.3 31.0 ref 361240 object berwen
+#% expect: map rie1260de361; item misc_goblet_dagoth = 0; item hortatorring = 0; item sc_ondusisunhinging = 0; item bk_progressoftruth = 0; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage sale of quests/main/from_ahemmusa_nerevarine_to_zainab_task
+# (rung 53), a sell stage, played. The coordinator's decisions of 2026-12-20: the Zainab bride costs about 1830 gold at
+# the asked prices and the purse carries about a hundred, so the ladder sells what no later quest reads, at traders on
+# its way. The reading behind it (the INFO conditions and results and the scripts of Morrowind.esm, Tribunal.esm and
+# Bloodmoon.esm, 2026-12-20): after Sul-Matuul's third trial (A2_6_Incarnate 10, long
+# past) no condition reads the House Dagoth cup or the Shadow Shield; nothing but its AddItem names the Ring of the
+# Hortator, the Teeth or the Madstone; Progress of Truth is read only by Caius's orders, which need it absent; the Scroll
+# of Ondusi's Unhinging by nothing. The Shadow Shield and the Moon-and-Star are kept. Berwen (reference 361240, Tel Mora,
+# Berwen: Trader, a Wood Elf of no faction, Trader Service: every kind but spells) holds 600 gold, which covers all
+# five; sold the cheaper first, since each accepted trade raises her disposition by one for the rest of the
+# conversation (iBarterSuccessDisposition, engine/aga/src/aw_dialwin.c barter_disposition): the four Scrolls of
+# Ondusi's Unhinging (BOOK, value 73) left from rung 47's six, Progress of Truth (BOOK, value 150) of rung 11, the House
+# Dagoth cup (MISC, value 500) of rung 35 and the Ring of the Hortator (CLOT, value 658) of rung 46. After the sale the
+# purse is read from the console beside the gold ledger's figure, and its check is the floor the next purchases need
+# (the coordinator, 2026-12-20: the game's rolls decide rung 51's bribes, so a check fails only where the purse cannot
+# pay what the rung buys next; tests/test_quest_ladder.py GOLD_FLOORS, GoldLedgerTests). dbg barter
+# sell chooses the Barter row, the Buy page's Sell row and the thing's row with the window's own keys, and the page's
+# trade pays its offer, which the merchant's gold must cover (DBG-BARTER-SELL-BY-SCRIPT-75); Goodbye closes the window.
+echo ladder sale: four Scrolls of Ondusi's Unhinging, Progress of Truth, the House Dagoth cup and the Ring of the Hortator sold on Berwen's Barter page, reference 361240
+dbg logtofile r53-sale
+waitfor alive "berwen" timeout 30
+assert map rie1260de361
+dbg interact ref 361240 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot sale-talk
+dbg barter status
+dbg barter sell sc_ondusisunhinging 4
+waitfor line "barter: sell: done: 4 sc_ondusisunhinging " timeout 30
+dbg barter sell bk_progressoftruth 1
+waitfor line "barter: sell: done: 1 bk_progressoftruth " timeout 30
+dbg barter sell misc_goblet_dagoth 1
+waitfor line "barter: sell: done: 1 misc_goblet_dagoth " timeout 30
+dbg barter sell hortatorring 1
+waitfor line "barter: sell: done: 1 hortatorring " timeout 30
+echo the gold ledger carries 658 gold here, and Elegnan's first three wares, the next purchases before a sale, take 371
+player->getitemcount gold_001
+waitfor item gold_001 >= 371 timeout 10
+dbg screenshot sale-sold
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

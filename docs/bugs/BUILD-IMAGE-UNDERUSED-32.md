@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 39 times; something has to be done
+## PERSISTING: reported 40 times; something has to be done
 
 - Reported with v0.0.32-dev at 2026-10-08 (time not recorded): BUILD-IMAGE-UNDERUSED-32: parts of the image step still serial
 - Reported with v0.0.36-dev3 at 2026-10-11 00:43 +0300: audio payload and CHIM maps serial, stats on one core
@@ -43,6 +43,7 @@
 - Reported with v0.0.72-dev3 at 2026-12-04 19:25 +0200: The early image steps ran one after another again (world UI alone took 22 seconds on one core), keeping the image step on about 7 of 24 cores for six minutes.
 - Reported with v0.0.72-dev4 at 2026-12-04 22:36 +0200: The image stage of a development snapshot build that changed only the version ran on about one of its 24 planned cores for six minutes while it reused the first-person parts.
 - Reported with v0.0.72-dev4 at 2026-12-05 09:28 +0200: Seen again in the v0.0.72-dev4 build: 746.5 s for the image step at an average of 5.75 cores. Passes below half the cores, longest first: the contact check of placed people (70 s, fixed on a branch since), the CHIM world read (51 s), disk layout and partitions (36 s), player body parts all reused (30 s), the actor record check (28 s), world interface tables (26 s), the partition tool (24 s), room door links and world doors (23 s), two payload preflights (23 s, 30 s), CHIM region frames from cache (19 s). The room heap check now runs on about 19 cores.
+- Reported with v0.0.75-dev8 at 2026-12-20 06:47 +0200: Seen again in the v0.0.75-dev8 build: the image step ran on about one core for over five minutes before its worker pool started; over the last five builds it averaged about 5.5 of 24 cores for 10 to 15 minutes.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -51,7 +52,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 7 November 2026, in v0.0.62-dev1 |
-| Last checked | 5 December 2026 07:28 UTC, in v0.0.72-dev4, a report |
+| Last checked | 20 December 2026 04:47 UTC, in v0.0.75-dev8, a report |
 | Status reason | Came back (reopened 1 time; last between v0.0.48 and v0.0.62-dev1). |
 | Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
@@ -122,6 +123,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-04 19:25 +0200 | v0.0.72-dev3 | seen again | - | - | - | - | - | The early image steps ran one after another again (world UI alone took 22 seconds on one core), keeping the image step on about 7 of 24 cores for six minutes. |
 | 2026-12-04 22:36 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | The image stage of a development snapshot build that changed only the version ran on about one of its 24 planned cores for six minutes while it reused the first-person parts. |
 | 2026-12-05 09:28 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | Seen again in the v0.0.72-dev4 build: 746.5 s for the image step at an average of 5.75 cores. |
+| 2026-12-20 06:47 +0200 | v0.0.75-dev8 | seen again | - | - | - | - | - | Seen again in the v0.0.75-dev8 build: the image step ran on about one core for over five minutes before its worker pool started; over the last five builds it averaged about 5.5 of 24 cores for 10 to 15 minutes. |
 | unknown | v0.0.48 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
@@ -177,6 +179,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04 22:36 +0200: seen again in v0.0.72-dev4: The image stage of a development snapshot build that changed only the version ran on about one of its 24 planned cores for six minutes while it reused the first-person parts.
 - 2026-12-05 09:28 +0200: seen again in v0.0.72-dev4: Seen again in the v0.0.72-dev4 build: 746.5 s for the image step at an average of 5.75 cores.
 - 2026-12-17: deferred by the maintainer: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74)
+- 2026-12-20 06:47 +0200: seen again in v0.0.75-dev8: Seen again in the v0.0.75-dev8 build: the image step ran on about one core for over five minutes before its worker pool started; over the last five builds it averaged about 5.5 of 24 cores for 10 to 15 minutes.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -185,7 +188,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 39 times; something has to be done](#persisting-reported-39-times-something-has-to-be-done)
+- [PERSISTING: reported 40 times; something has to be done](#persisting-reported-40-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Seen again: 7 November 2026 (v0.0.62-dev1)](#seen-again-7-november-2026-v0062-dev1)
 - [Status: 23 October 2026 (v0.0.48)](#status-23-october-2026-v0048)
@@ -515,6 +518,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-STAIR-WALK-OFF-46](BUILD-STAIR-WALK-OFF-46.md): Every build walked the island stairs (about 1.5 million steps per release cycle); the stair walk is now off by default
 - [BUILD-STAIR-WALK-SCOPE-KEY-46](BUILD-STAIR-WALK-SCOPE-KEY-46.md): Development builds walk every step of the island again after any collision change: the CHIM gate ignored the walk scope and keyed each frame by all of its collision
 - [BUILD-STAIR-WALK-SLOW-33](BUILD-STAIR-WALK-SLOW-33.md): The image step's stair walk spent most of its time in interpreted collision traces and brute-force headroom tests (1,751 s of the rc1c image step)
+- [BUILD-START-LOW-CORES-75](BUILD-START-LOW-CORES-75.md): A build that reuses almost every stage spends about fourteen minutes before its first stage, on about a quarter of its cores
 - [BUILD-STATS-SERIAL-36](BUILD-STATS-SERIAL-36.md): The CHIM stats step runs serially and silently on one core
 - [BUILD-STORAGE-DUPLICATES-33](BUILD-STORAGE-DUPLICATES-33.md): Build storage keeps full duplicate copies of images, stage outputs and packages, and nothing removes them
 - [BUILD-TESTER-32GB-OOM-67](BUILD-TESTER-32GB-OOM-67.md): A tester's build on a machine with 32 GB of memory ran out of memory after about 32 hours

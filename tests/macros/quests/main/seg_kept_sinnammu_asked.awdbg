@@ -1,0 +1,72 @@
+#% macro 1
+#% what: The journals and the tokens over the named save sinnammu_asked and its load in the Wise Woman's yurt of the Ahemmusa camp: Sinnammu Mirpal's price asked, B2_AhemmusaSafe 5
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rife80fd9764 interior base cell "Ahemmusa Camp, Wise Woman's Yurt" local -32.5 195.1 -87.2 ref 131035 object "sinnammu mirpal"
+#% expect: map rife80fd9764; journal B2_AhemmusaSafe = 5; journal B2b_Dutadalk = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: sinnammu_asked
+#% end
+# The journals and tokens of the rungs before are read again with Dutadalk's courtesy (B2b_Dutadalk 1) and Sinnammu
+# Mirpal's price (B2_AhemmusaSafe read back at 5, active, by dbg quest: the executor sends a macro call in one part of
+# 64 steps, so the index is read there and not asserted twice); the two things sold in Dagon Fel are gone, the House
+# Dagoth cup kept. The save is the named file saves/files/sinnammu_asked.aws (mechanics/saves/console_named_save: dbg
+# savegame file, then dbg loadgame file of the same name), which the next rung's session loads by its name (its start
+# row "save file sinnammu_asked from ..."); an image without the console's saves writes no such file, and this stage
+# then fails for want of the named file's line. RISK, NOT YET SEEN IN PLAY: the named file written and loaded here, and
+# its load by the next rung's session before any game is in play (from the main menu).
+echo ladder sinnammukept: the journals and the tokens over the named save sinnammu_asked and its load in the Wise Woman's yurt
+dbg logtofile r49-sinnammukept
+call mechanics/saves/console_named_save sinnammu_asked
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map rife80fd9764
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 50
+assert journal A2_4_Milo_hola_go = 1
+assert journal A2_6_Incarnate = 66
+assert journal HR_RescueSarethi = 100
+assert journal B5_SarethiHort = 50
+assert journal B5_RamoranHort = 50
+assert journal B5_LlethriHort = 50
+assert journal B5_MorvaynHort = 50
+assert journal B5_ArobarHort = 50
+assert journal B5_VenimHort = 50
+assert journal B5_RedoranHort = 70
+assert journal B8_MeetVivec = 1
+assert journal B6_BeroHort = 50
+assert journal B1_UnifyUrshilaku = 50
+assert journal B2b_Dutadalk = 1
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+assert item misc_goblet_dagoth = 1
+assert item ingred_corprus_weepings_01 = 1
+assert item key_kogoruhn_sewer = 1
+assert item shadow_shield = 1
+assert item malipu_ataman's_belt = 1
+assert item moon_and_star = 1
+assert item key_venimmanor = 1
+assert item hortatorring = 1
+assert item bk_saryoni_note = 1
+assert item bk_nerevarinenotice = 1
+assert item teeth = 1
+assert item bonebiter_bow_unique = 0
+assert item sc_vitality = 0
+assert bounty = 0
+dbg quest B2_AhemmusaSafe
+waitfor line "(B2_AhemmusaSafe): stage 5 now, active" timeout 10
+assert health > 0

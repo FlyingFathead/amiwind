@@ -1,0 +1,42 @@
+#% macro 1
+#% what: The start of an entry from the named save potion_bought on Vos' dock: Sinnammu Mirpal's price read, the Invisibility potion and the Shadow Shield carried, its charge read full, the axe readied
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf2052 exterior base cell "12,13" region "Azura's Coast Region" local -434.1 861.3 63.9 global 100663.6 114037.3 255.5 object "the voyage's arrival at Vos"
+#% expect: map vf2052; journal B2_AhemmusaSafe = 5; item p_invisibility_s = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the start stage of quests/main/from_potion_bought_to_ald_daedroth_safe, from the
+# named save file potion_bought that quests/main/from_sinnammu_asked_to_potion_bought leaves on Vos' dock (the session
+# loads the file by its name first). It reads what that save holds: the place, Sinnammu Mirpal's price asked
+# (B2_AhemmusaSafe 5), the Standard Potion of Invisibility of rung 50 and the Shadow Shield of rung 37, no bounty; the
+# Shadow Shield selected in the Magic window and its charge read full (the Magic list's report, aw_magicfx spell list:
+# "Selected item: NAME, charge C of M", engine/aga/src/aw_cast.c spell_command: 125 of 125 gives the four uses of 26
+# the shrine needs); then the axe readied, the level read and the automatic healing set, as at every start.
+echo ladder start: from the named save potion_bought on Vos' dock
+dbg logtofile r51-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map vf2052
+assert journal B2_AhemmusaSafe = 5
+assert item p_invisibility_s = 1
+assert item shadow_shield = 1
+assert item p_levitation_q = 1
+assert bounty = 0
+assert health > 0
+dbg magic select shadow_shield
+waitfor line "magic: select: done: shadow_shield " timeout 10
+aw_magicfx spell list
+waitfor line "Selected item: Shadow Shield, charge 125.0 of 125" timeout 5
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

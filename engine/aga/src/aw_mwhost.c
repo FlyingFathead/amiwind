@@ -2088,6 +2088,41 @@ static int disposition_kept(unsigned long reference,int base){
     return aw_ledger_on && disposition_key_ok((uint32_t)reference) &&
            AW_LedgerValue(&aw_ledger,AW_LEDGER_DISPOSITIONS,(uint32_t)reference,&d)?(int)d:base;
 }
+/* MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68: a person's own reputation. OpenMW 0.53 keeps it on the reference's
+ * NpcStats (mwscript/dialogueextensions.cpp OpGetReputation / OpSetReputation / OpModReputation 202-239 act on the
+ * reference, a dialogue result's implicit one being the speaker; mwmechanics/npcstats.cpp setReputation holds it to 0
+ * .. 255; components/esm3/npcstats.cpp saves it, REPU), and reads it in the speaker's Reputation condition
+ * (mwdialogue/filter.cpp 507-510) and the persuasion ratings (mwmechanics/mechanicsmanagerimp.cpp 47-76). Here: the
+ * record's value (the actor table) until a script changes it, then the named fact "amiwind:rep:<reference>" of the
+ * world change list (saved with the game, emptied with the list at New Game, aw_save.c AW_SaveReset; back at the
+ * record's value it goes; a script-made reference's goes when its key comes free, key_forget), so it outlives the
+ * record pool as the disposition does. Before, a person's Set and ModReputation did nothing and GetReputation read the
+ * record. -1: not a person (a creature has no reputation; OpenMW stops such a script). */
+static void reputation_fact(uint32_t reference,char id[32]){sprintf(id,"amiwind:rep:%lu",(unsigned long)reference);}
+static int person_reputation(const aw_actor_t *a){
+    aw_actor_base_t b;char id[32];int32_t kept;
+    if(!a || !AW_ActorBase(a->base,&b) || b.kind!=0)return -1;
+    if(aw_ledger_on && disposition_key_ok(a->reference)){
+        reputation_fact(a->reference,id);
+        if(AW_LedgerFact(&aw_ledger,id,&kept))return (int)kept;
+    }
+    return (int)b.reputation;
+}
+/* set it (held to 0 .. 255); 0 when it cannot be kept (not a person, not a reference's key, the list full) */
+static int person_reputation_set(const aw_actor_t *a,int value){
+    aw_actor_base_t b;char id[32];
+    if(person_reputation(a)<0 || !aw_ledger_on || !disposition_key_ok(a->reference) || !AW_ActorBase(a->base,&b))return 0;
+    reputation_fact(a->reference,id);
+    value=value<0?0:value>255?255:value;
+    if(value==(int)b.reputation){(void)AW_LedgerFactDrop(&aw_ledger,id);return 1;}
+    return AW_LedgerFactSet(&aw_ledger,id,value);
+}
+/* a key that comes free (key_forget): the next actor given it starts with its record's reputation */
+static void reputation_forget(uint32_t key){
+    char id[32];
+    if(!aw_ledger_on || !disposition_key_ok(key))return;
+    reputation_fact(key,id);(void)AW_LedgerFactDrop(&aw_ledger,id);
+}
 /* CRIME-59 (GUARD-RESIST-ARREST-NOTHING-61): the loaded edict of placed reference REF, NULL none. A dialogue
  * result's instance carries the speaker's reference but no entity, so its StartCombat ("Resist Arrest.") found no
  * actor and the guard did nothing. One walk of the edicts, only for such a call. */
@@ -2213,6 +2248,7 @@ uint32_t AW_MwscriptNpcReference(edict_t *e){
     aw_actor_t *a=record_of_edict(e);
     return a && a->kind==0 && a->reference!=AW_ACTOR_PLAYER_REF?a->reference:0;
 }
+static int disposition_derived(const aw_actor_t *a);   /* GetDisposition's value (below, MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68) */
 static aw_mwcell_t host_actor(int instance,int target,int verb,int stat,aw_mwcell_t value){
     aw_mwcell_t out;edict_t *e;unsigned long generation=AW_ActorStateGeneration();
     aw_actor_t *a=actor_of(instance,target,&e);aw_fighter_t *f;
@@ -2229,6 +2265,7 @@ static aw_mwcell_t host_actor(int instance,int target,int verb,int stat,aw_mwcel
         if(f){AW_ActorSheetView(a,f,&view);r=&view;}
         if(verb==AWV_RATIO)out.f=AW_ActorRatio(r,stat);
         else if(stat==AWA_ONDEATH)out.i=AW_ActorOnDeath(a);   /* its one-time mark is the record's */
+        else if(stat==AWA_DISPOSITION)out.i=(int32_t)disposition_derived(r);   /* toward the player (below) */
         else if(stat==AWA_FIGHT || stat==AWA_FLEE){
             /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72: GetFight and GetFlee read the value with the Fight and Flee effects on the
              * actor now, uncapped (OpenMW 0.53 aiextensions.cpp OpGetAiSetting 270: getModified(false)) */
@@ -3381,7 +3418,7 @@ static edict_t *point_spawn(uint32_t key){
  * ACTOR-HEALTH-STATES-74), its always-active spells, its effects and its items' charges (actor_forget, as a respawn), every
  * other actor's fight order against it (OpenMW mwmechanics/aicombat.cpp 131-134: a fight stops when its target does not
  * exist), what was sold to it, and on the world change list what was taken from or put into its body, its disposition,
- * its faction rank, its row (disabled, deleted, moved) with its pose, and this map's hidden entry of it. Before, a reused
+ * its reputation, its faction rank, its row (disabled, deleted, moved) with its pose, and this map's hidden entry of it. Before, a reused
  * dbg spawn slot dropped the row and the script values only: from the 257th spawn of a session the stats gym's new
  * partner came in with the worn-out health of the slot's first one. Cost, once per key freed: two walks of the live
  * records, one of the sold list and one of this map's hidden entries, a few binary searches; nothing per frame. */
@@ -3394,6 +3431,7 @@ static void key_forget(uint32_t key){
     if(aw_ledger_on){
         (void)AW_LedgerContentDrop(&aw_ledger,key);
         AW_LedgerValueDrop(&aw_ledger,AW_LEDGER_DISPOSITIONS,key);
+        reputation_forget(key);   /* MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68 */
         (void)AW_LedgerRankDrop(&aw_ledger,key);
         if((r=ledger_row(key))!=NULL){r->fields=0;AW_LedgerTidy(&aw_ledger,key);}   /* its pose goes with it */
     }
@@ -5923,11 +5961,13 @@ static int host_call(int instance,int target,int function,const aw_mwcell_t *num
         standing_calls++;AW_MwvmStateChanged();return 1;
     case AWF_GETREPUTATION:case AWF_SETREPUTATION:case AWF_MODREPUTATION:
         if(target!=AW_MWVM_PLAYER){
-            edict_t *e;aw_actor_t *a;aw_actor_base_t b;
-            /* an NPC's reputation: its record's (changing it is not kept per actor yet: "not yet") */
-            if(function!=AWF_GETREPUTATION || !(a=actor_of(instance,target,&e)) || !AW_ActorBase(a->base,&b)){
-                standing_misses++;return 0;}
-            result->i=b.reputation;standing_calls++;return AW_MWVM_CALL_READ;
+            /* a person's own reputation (MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68, person_reputation above): read,
+             * set or changed on that reference (a dialogue result's implicit one: the speaker), kept and saved */
+            edict_t *e;aw_actor_t *a=actor_of(instance,target,&e);int now=person_reputation(a);
+            if(now<0){standing_misses++;return 0;}
+            if(function==AWF_GETREPUTATION){result->i=now;standing_calls++;return AW_MWVM_CALL_READ;}
+            if(!person_reputation_set(a,function==AWF_SETREPUTATION?value:now+value)){standing_misses++;return 0;}
+            standing_calls++;AW_MwvmStateChanged();return 1;
         }
         standing_calls++;
         if(function==AWF_GETREPUTATION){result->i=AW_StandingReputation();return AW_MWVM_CALL_READ;}
@@ -6510,6 +6550,7 @@ static void disease_contact(edict_t *victim,edict_t *carrier){
         AW_MwvmStateChanged();
     }
 }
+static float player_attribute(int i);   /* the player's modified attribute (below, DISPOSITION-PRICES-BASE-PERSONALITY-75) */
 /* SCVR function numbers (mwad.dialogue FUNCTIONS): the player's standing and the character's stats */
 static int live_function(const aw_glut_cond_t *c,unsigned fn,long *out){
     if(fn==44 || fn==45 || fn==71)return speaker_pair(c,fn,out);        /* SameSex, SameRace, ShouldAttack */
@@ -6532,8 +6573,11 @@ static int live_function(const aw_glut_cond_t *c,unsigned fn,long *out){
     if(!aw_character.valid)return 0;
     if(fn==6){*out=aw_character.level;return 1;}                           /* PcLevel */
     if(fn==38){*out=aw_character.female?1:0;return 1;}                      /* PcGender: 1 female (OpenMW) */
-    if(fn==10){*out=aw_character.attributes[0];return 1;}                  /* PcStrength */
-    if(fn>=51 && fn<=57){*out=aw_character.attributes[fn-50];return 1;}    /* PcIntelligence .. PcLuck */
+    /* DIALOGUE-PC-ATTRIBUTE-CONDITIONS-BASE-75: the modified attribute, as OpenMW 0.53 mwdialogue/filter.cpp 393-404
+     * reads it (getModified): a Fortify or Drain Attribute and a birthsign's ability count; the skills below hold the
+     * fortified value already (filter.cpp 405-433 getModified) */
+    if(fn==10){*out=(long)player_attribute(0);return 1;}                    /* PcStrength */
+    if(fn>=51 && fn<=57){*out=(long)player_attribute((int)fn-50);return 1;} /* PcIntelligence .. PcLuck */
     if(fn>=11 && fn<=37){*out=aw_character.skills[fn-11];return 1;}        /* PcBlock .. PcHandToHand */
     return 0;
 }
@@ -6610,12 +6654,46 @@ static float disposition_charm(unsigned long reference){
     m=AW_EffectsMagnitude((uint32_t)reference,AW_EFFECT_CHARM,AW_EFFECT_NO_ARG);
     return m==m?m:0;
 }
+/* DISPOSITION-PRICES-BASE-PERSONALITY-75: the player's attribute I (6 Personality, 7 Luck) as OpenMW 0.53 reads it in
+ * getDerivedDisposition 491-494, getBarterOffer 578-583, the haggle (mwgui/tradewindow.cpp 76-81) and the persuasion
+ * ratings: getModified(), the base with its modifier and less its damage, not below 0 (aw_levelup_rules.c
+ * AW_LevelupModified): a Fortify Personality or Luck on the player (a potion, a spell, a scroll), a birthsign's
+ * attribute ability (The Lady's Personality) and a Damage or Drain. Before, the base alone was read: none of those
+ * changed a disposition, a price or a persuasion roll. */
+static float player_attribute(int i){
+    float m[8];
+    if(i<0 || i>=8)return 0;
+    AW_LevelupModified(&aw_character,m);
+    return m[i];
+}
+/* MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68: GetDisposition reads a person's derived disposition toward the player,
+ * as OpenMW 0.53 mwscript/statsextensions.cpp OpGetDisposition 777-789 does (MechanicsManager::getDerivedDisposition,
+ * mechanicsmanagerimp.cpp 475-560, held to 0 .. 100), and 0 for anything that is not a person (a creature): the
+ * person's own disposition (the record, with the scripts' and the conversations' changes) and the crime's temporary
+ * change, its race against the player's, the player's modified Personality, the faction reaction by the player's rank,
+ * the bounty, a disease, a drawn weapon and a Charm on it, worked by the conversation's own rule (aw_dial.c
+ * AW_DialDisposition through aw_dialwin.c AW_DialWindowDerived, which holds the game settings and faction reactions).
+ * The same number as the conversation's bar and the barter window's (dbg barter status "disposition D"). Before, it
+ * read the record's own disposition, without any of those terms and without the bound. */
+static int disposition_derived(const aw_actor_t *a){
+    aw_dial_facts_t f;aw_actor_base_t b;char race[64],faction[64];int own;
+    if(!a || !AW_ActorBase(a->base,&b) || b.kind!=0)return 0;
+    own=(int)AW_ActorStat(a,AWA_DISPOSITION);
+    memset(&f,0,sizeof(f));
+    f.base=own+AW_CrimeDispositionOf(a->reference);f.rank=standing_rank;f.bounty=AW_StandingCrime();
+    f.personality=aw_character.valid?player_attribute(6):50.0f;
+    f.diseased=disposition_diseased(1);f.weapon_drawn=disposition_weapon_drawn();f.charm=disposition_charm(a->reference);
+    if(aw_character.valid && b.race!=AW_ACTOR_NONE && read_string(b.race,race,sizeof(race)))
+        f.same_race=same_id(race,aw_races[aw_character.race].id);
+    if(b.faction!=AW_ACTOR_NONE && read_string(b.faction,faction,sizeof(faction)) && faction[0])f.faction=faction;
+    return AW_DialWindowDerived(&f,own);
+}
 static int crime_set_global(const char *name,int value);   /* below, CRIME-59 */
 void AW_MwscriptDispositionFacts(const char *record,unsigned long reference,int base,const char *faction,aw_dial_facts_t *f){
     int row=-1;aw_actor_base_t b;aw_actor_t *a;char race[64];
     memset(f,0,sizeof(*f));
     f->base=base;f->faction=faction;f->rank=standing_rank;f->bounty=AW_StandingCrime();
-    f->personality=aw_character.valid?(float)aw_character.attributes[6]:50.0f;
+    f->personality=aw_character.valid?player_attribute(6):50.0f;
     f->diseased=disposition_diseased(1);f->weapon_drawn=disposition_weapon_drawn();f->charm=disposition_charm(reference);
     /* CRIME-59: a conversation opens: the crime gold globals the guards' lines test (updateDialogueGlobals) */
     AW_CrimeDialogueGlobals(crime_set_global,AW_StateGet(&aw_state,AW_ITEM,"gold_001"));
@@ -6638,7 +6716,7 @@ int AW_MwscriptPersons(const char *record,unsigned long reference,aw_dial_person
     aw_actor_t *a=speaker_actor(record,reference);aw_actor_base_t b;
     memset(player,0,sizeof(*player));memset(npc,0,sizeof(*npc));player->fatigue=npc->fatigue=1;*fight=*flee=0;
     if(aw_character.valid){
-        player->personality=aw_character.attributes[6];player->luck=aw_character.attributes[7];
+        player->personality=player_attribute(6);player->luck=player_attribute(7);   /* modified (above) */
         player->speechcraft=aw_character.skills[25];player->mercantile=aw_character.skills[24];
         player->level=(float)aw_character.level;player->reputation=(float)AW_StandingReputation();
         player->fatigue=aw_character.maximum[2]>0?aw_character.current[2]/aw_character.maximum[2]:1;
@@ -6646,7 +6724,9 @@ int AW_MwscriptPersons(const char *record,unsigned long reference,aw_dial_person
     if(!a || !AW_ActorBase(a->base,&b))return 0;
     npc->personality=AW_ActorStat(a,AWA_ATTRIBUTE+6);npc->luck=AW_ActorStat(a,AWA_ATTRIBUTE+7);
     npc->speechcraft=AW_ActorStat(a,AWA_SKILL+25);npc->mercantile=AW_ActorStat(a,AWA_SKILL+24);
-    npc->level=AW_ActorStat(a,AWA_LEVEL);npc->reputation=(float)b.reputation;npc->fatigue=AW_ActorRatio(a,AWA_FATIGUE);
+    npc->level=AW_ActorStat(a,AWA_LEVEL);npc->fatigue=AW_ActorRatio(a,AWA_FATIGUE);
+    /* its own reputation with the scripts' changes (MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68, person_reputation) */
+    {int own=person_reputation(a);npc->reputation=(float)(own>=0?own:(int)b.reputation);}
     *fight=(int)AW_ActorStat(a,AWA_FIGHT);*flee=(int)AW_ActorStat(a,AWA_FLEE);
     npc->creature=b.kind==1;   /* TRANSACTIONS-AS-ORIGINAL-75: a creature's prices are the base (getBarterOffer) */
     return 1;
@@ -9618,7 +9698,7 @@ int AW_MwscriptActorRow(const char *record){
 void AW_MwscriptDispositionNow(int actor_row,unsigned long reference,int base,aw_dial_facts_t *f){
     aw_actor_t *a;
     f->base=base;f->rank=standing_rank;f->bounty=AW_StandingCrime();
-    f->personality=aw_character.valid?(float)aw_character.attributes[6]:50.0f;
+    f->personality=aw_character.valid?player_attribute(6):50.0f;   /* modified (DISPOSITION-PRICES-BASE-PERSONALITY-75) */
     f->diseased=disposition_diseased(0);f->weapon_drawn=disposition_weapon_drawn();f->charm=disposition_charm(reference);
     if(reference && actor_row>=0 && AW_MwscriptActors() && (a=AW_ActorGet((uint32_t)reference,actor_row,0))!=NULL)
         f->base=(int)AW_ActorStat(disposition_restore(a),AWA_DISPOSITION);
@@ -9700,19 +9780,32 @@ int AW_MwscriptStock(const char *record,unsigned long reference,aw_dial_ware_t *
     }
     return k;
 }
-/* the player's inventory (aw_state's items), gold and equipped things aside */
+/* BARTER-SELL-PAGE-HIDES-WORN-KIND-75: aw_inventory.c, declared where it is used (not in aw_inventory.h, which stages
+ * key): the copies of a kind worn now and the first one's condition; one copy sold, the one taken off when it is still
+ * its own */
+int AW_InventoryWornCopies(const aw_state_t *s,const char *id,float *condition,int *stack);
+int AW_InventoryRemoveCopy(aw_state_t *s,const char *id,uint32_t serial);
+/* the player's inventory (aw_state's items), gold aside. BARTER-SELL-PAGE-HIDES-WORN-KIND-75: a kind with copies worn
+ * lists them as a row of their own (WORN 1, or 2 for the ammunition slot's whole stack), after the row of its other
+ * copies; both are sold (OpenMW 0.53 mwgui/inventoryitemmodel.cpp update: an equipped stack is its own, Type_Equipped;
+ * tradeitemmodel.cpp 197-203 hides only the MERCHANT's worn things; the Barter window takes a worn copy off as it is
+ * offered, aw_dialwin.c bw_put). Before, a kind with one copy worn was left out whole. */
 int AW_MwscriptPlayerWares(aw_dial_ware_t *out,int max){
-    int i,k=0;aw_value_t row;const aw_value_t *v=&row;
+    int i,k=0,pass,worn,stack;float wear;aw_value_t row;const aw_value_t *v=&row;aw_inventory_item_t it;
     for(i=0;i<AW_ItemCount(&aw_state) && k<max;i++){
         strcpy(row.id,AW_ITEM_ID(&aw_state,i));row.value=AW_ITEM_ROW(&aw_state,i)->value;
-        if(v->value<=0 || !Q_strcasecmp((char *)v->id,"gold_001") || AW_InventoryEquipped(&aw_state,v->id) ||
-           !ware_of(v->id,&out[k]))continue;
-        /* TRANSACTIONS-AS-ORIGINAL-75: a worn thing's value by its condition (OpenMW 0.53 mwgui/tradewindow.cpp
-         * getEffectiveValue 38-45: the value times the normalized health, for things that have one); before, a broken
-         * weapon sold for a new one's price */
-        {aw_inventory_item_t it;
-         if(AW_InventoryRead(v->id,&it) && it.health>0)out[k].value=(int)((float)out[k].value*AW_InventoryCondition(v->id));}
-        out[k].count=v->value;out[k].row=-1;k++;
+        if(v->value<=0 || !Q_strcasecmp((char *)v->id,"gold_001"))continue;
+        worn=AW_InventoryWornCopies(&aw_state,v->id,&wear,&stack);
+        for(pass=0;pass<2 && k<max;pass++){   /* the copies not worn, then the worn ones */
+            int n=pass?worn:v->value-worn;
+            if(n<1 || !ware_of(v->id,&out[k]))continue;
+            /* TRANSACTIONS-AS-ORIGINAL-75: a worn thing's value by its condition (OpenMW 0.53 mwgui/tradewindow.cpp
+             * getEffectiveValue 38-45: the value times the normalized health, for things that have one); before, a
+             * broken weapon sold for a new one's price. The worn copy by its own, the others by the kind's. */
+            if(AW_InventoryRead(v->id,&it) && it.health>0)
+                out[k].value=(int)((float)out[k].value*(pass?wear:AW_InventoryCondition(v->id)));
+            out[k].count=n;out[k].row=-1;out[k].worn=pass?(stack?2:1):0;out[k].serial=0;k++;
+        }
     }
     return k;
 }
@@ -9780,7 +9873,8 @@ int AW_MwscriptTrade(const char *record,unsigned long reference,const aw_dial_wa
         if(row<0 && !AW_SoldAdd((uint32_t)reference,w->id,1)){   /* not stocked: kept as sold to this merchant */
             (void)AW_MwscriptMerchantPaid(record,reference,price);
             Con_Printf("Barter: no memory to keep %s at the merchant; it stays with you.\n",w->id);return 0;}
-        AW_ItemAdd(&aw_state,w->id,-1);AW_MwscriptPlayerGold(price);
+        /* BARTER-SELL-PAGE-HIDES-WORN-KIND-75: the copy taken off as it was offered goes, its own state with it */
+        (void)AW_InventoryRemoveCopy(&aw_state,w->id,(uint32_t)w->serial);AW_MwscriptPlayerGold(price);
     }
     AW_MwvmStateChanged();
     return 1;

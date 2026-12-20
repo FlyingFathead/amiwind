@@ -1,0 +1,50 @@
+#% macro 1
+#% what: One walked leg of Falura Llervu's escort over the open world with its own log (stage, leg, count, target, map, words, log): her distance read every ten seconds on the way, she read at its end
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 4000
+#% last-pass: unrecorded
+#% args: STAGE N OF REF MAP WHAT LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 56: call quests/main/seg_falura_leg STAGE N OF REF MAP "WHAT" LOG, a leg of
+# Falura Llervu's escort over the open world, as rung 52's (quests/main/seg_escort_leg) without its water. The walk
+# (walk path: never a teleport, slow enough for her to keep up; over the map borders by the game's own handoff,
+# engine/aga/src/aw_interact.c, which takes her along within 800 units) is watched every ten seconds until it ends (dbg
+# goto status: "nothing runs"), each look reading her distance; someone who attacks is fought and the walk taken up
+# again. Then the walk is taken up until it reaches the target (ten tries, a fight first), the leg's map asserted and
+# her reads where it ended (quests/main/seg_falura_read). The ladder fails the escort when she is left behind at a
+# border, out of the scene or dead (tools/quest_ladder.py escort), never a rerun.
+echo ladder $1: leg $2 of $3, $6
+dbg logtofile $7
+dbg goto ref $4 walk path
+until line ": nothing runs" tries 99
+sleep 10
+if hostile
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg goto ref $4 walk path
+end
+"falura llervu"->getdistance player
+dbg goto status
+end
+until line "goto: done: reached" tries 10
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref $4 walk path
+waitfor line "goto: done" timeout 1800
+end
+sleep 6
+assert map $5
+call quests/main/seg_falura_read
+dbg screenshot arrived
+assert health > 0

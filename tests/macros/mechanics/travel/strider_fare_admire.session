@@ -5,7 +5,7 @@
 #% todo: TRANSACTIONS-AS-ORIGINAL-75, TRAVEL-FARE-NOT-AS-ORIGINAL-75
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset, give-items, waypoint, force-target
+#% shortcuts: character-preset, give-items, set-stats, waypoint, force-target
 #% start: map seyda
 #% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
 #% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" global -8604.4 -70205.1 831.3 ref 270748 object "darvame hleran"
@@ -23,13 +23,31 @@
 # player's facing and tilt at him are the "dbg pos" lines of the log (never guessed here).
 # THE READING (the log, not a harness check):
 # 1. "travel: row N: ... G gold" of the first menu: the fares at his disposition before (the "getdisposition" line).
-# 2. Persuasion, Admire: its answer (Admire Success or Admire Fail) and the second "getdisposition" line. After a
-#    success the second menu's fares are the barter offer at the higher disposition: each no higher than in step 1;
-#    after a fail they are the same. Either way the two menus' fares and the two dispositions go in the report.
+# 2. Persuasion, Admire: its answer (Admire Success) and the second "getdisposition" line. The second menu's fares
+#    are the barter offer at the higher disposition: each no higher than in step 1 (the table of
+#    mechanics/travel/charm_strider_fare by the conversation's disposition: 40 + the Admire's gain). The two menus' fares
+#    and the two dispositions go in the report.
 # 3. Fargoth follows the player (aifollow, a debug intervention: no follower is to be had this early in play). The ride
 #    to Balmora with him: the "travel: ride: done: ... G gold paid" line and the two "getitemcount gold_001" lines:
 #    before - after = G, and G is the menu's own Balmora fare (one follower: no extra, as the original). A G of twice the
 #    fare is OpenMW's deviation and a fault here.
+# THE APPROACH (DISPOSITION-MAGIC-IN-PLAY-75, the v0.0.75-dev7 trade_r1 run): the straight walk ("dbg interact ref
+# 270748 walk") stopped 423 units short of her against the strider's platform (Seyda Neen, exterior cell -2,-9, local
+# 319 171 51, facing NE 060, tilt 0) and the run failed there; every interact here walks by the path grid ("walk
+# path"), as mechanics/travel/striders_own_rows reaches her (16 grid points, no teleport); from beside her it is no
+# walk at all.
+# THE ADMIRE MADE SURE (DISPOSITION-MAGIC-IN-PLAY-75, the v0.0.75-dev7 dispmagic_r1 run, Seyda Neen, exterior cell
+# -2,-9, local 653 389 222, facing SE 152, tilt 18): with the preset's Speechcraft 5 an Admire succeeds on a roll of 14
+# or less (OpenMW 0.53 mechanicsmanagerimp.cpp 641-646: d = 1 - 0.02 x |40 - 50| = 0.8, the player's rating (Luck / 10
+# 4 + Personality / 5 6 + Speechcraft 5) x 1.25 = 18.75 against hers (4 + 7.6 + 29) x 1.25 = 50.75, 0.8 x 18 = 14.4),
+# and a failed one lowers the disposition by floor(0.3 x (14.4 - roll)): that run's failure took her from 50 to 26, her
+# derived disposition fell to 16, below the 20 of the caravaners' Service Refusal, and Travel was refused, all as the
+# original does. The reading needs a success, so the preset's Speechcraft is set to 100 first (set-stats, declared):
+# the chance is then over 100 and the gain max(iPerMinChange 10, floor(0.3 x (109 - roll))), 10 to 32. Speechcraft is
+# no term of the fare (getBarterOffer reads Mercantile, Luck and Personality). ASSERTED: the first menu's 15 (Balmora)
+# and 53 (Gnisis) at disposition 40 (raw 15.89 and 53.79, as the v0.0.75-dev7 runs showed) and the Admire's success;
+# the second menu's fares follow the gain the roll gives (40 + 10 to 32: the table of
+# mechanics/travel/charm_strider_fare) and are read, not asserted.
 cmd dbg aw hors 0
 wait 5
 until loaded 180
@@ -37,11 +55,12 @@ boxes
 cmd dbg hud on
 cmd dbg events on dialogue
 cmd player->additem gold_001 200
+cmd player->SetSpeechcraft 100
 wait 2
 cmd dbg pos
 # 1. the fares before
 mark
-cmd dbg interact ref 270748 walk
+cmd dbg interact ref 270748 walk path
 saw 180 interact: done: dialogue opened
 cmd dbg pos
 cmd "darvame hleran"->getdisposition
@@ -52,19 +71,22 @@ cmd dbg autodialogue guided service:travel
 saw 120 Autodialogue: done: OK
 waitfor screen 10 menu
 cmd dbg travel status
-saw 5 travel: row
+saw 5 travel: row 1: "Balmora" (map balmora), 15 gold
+saw 5 travel: row 4: "Gnisis" (map vf0133), 53 gold
 shot strider-menu-before
 cmd dbg travel close
 saw 5 travel: close: done
 waitfor screen 20 game
 # 2. an Admire in a new conversation, then Travel in the same conversation
 mark
-cmd dbg interact ref 270748 walk
+cmd dbg interact ref 270748 walk path
 saw 120 interact: done: dialogue opened
 topic Persuasion
 wait 2
+mark
 topic Admire
 wait 2
+saw 5 topic: Admire Success
 shot strider-admire
 cmd "darvame hleran"->getdisposition
 saw 5 getdisposition
@@ -83,7 +105,7 @@ waitfor screen 20 game
 # 3. the ride with one follower
 cmd fargoth->aifollow player 0 0 0 0 0
 wait 2
-cmd dbg interact ref 270748 walk
+cmd dbg interact ref 270748 walk path
 saw 120 interact: done: dialogue opened
 mark
 cmd player->getitemcount gold_001

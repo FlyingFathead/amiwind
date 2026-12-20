@@ -43,6 +43,29 @@ int AW_RestInterruptAt(const aw_rest_settings_t *s,int hours,int roll);
 
 /* The refusals (canRest): bits of what forbids the window; both lines can show together. */
 enum {AW_REST_WATER=1,AW_REST_AIR=2,AW_REST_ENEMIES=4};
+/* REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75: "enemies are nearby" (sNotifyMessage2) is not only a fight with the player.
+ * The original's rule as OpenMW 0.53 implements it (read, written independently): mwworld/worldimp.cpp canRest 2303 and
+ * mechanicsmanagerimp.cpp sleepInBed 935 (a bed too) ask mwworld/player.cpp enemiesNearby, mwmechanics/actors.cpp
+ * getEnemiesNearby 2297-2318: every actor within the actors processing range (7168 game units, files/
+ * settings-default.cfg; actors.cpp getObjectsInRange: the 3D distance), alive, not a pure water creature (class.cpp
+ * isPureWaterCreature: swims, neither walks, flies nor is bipedal), that is in combat with the player (a follower too)
+ * or is aggressive toward him and does not follow him (getActorsFollowing: an AiFollow on him, or on one who does).
+ * Aggressive (combat.cpp isAggressive 623-647): able to attack (isAggressionCapable 605-621: mobile, not under its own
+ * kind's Calm) and its Fight term at 100 or more: Fight (modified: Frenzy and Calm in it) + int(iFightDistanceBase -
+ * fFightDistanceMultiplier x the aggro distance + (50 - disposition) x fFightDispMult), a creature's disposition 50,
+ * the aggro distance the plane one for a flier or a swimmer in the water, else 3D (getAggroDistance 598-603), plus
+ * iWerewolfFightMod for a person against a player in werewolf form or known as one (632-646). No line of sight, no
+ * awareness roll, no Invisibility or Chameleon: an unaware actor behind a wall counts. The wait window refuses the
+ * same way (the same dialog). ONE ACTOR as the caller read it: RATING its Fight term as above (aw_combat_rules.c
+ * AW_CombatFightRating + the werewolf's add), DISTANCE the 3D one in game units. 1 when it keeps the player from
+ * resting. Pure. */
+#define AW_REST_ENEMY_RANGE 7168.0f
+typedef struct {
+    float distance;                 /* to the player, 3D, game units */
+    int rating;                     /* its Fight term against the player now */
+    unsigned char dead,fighting,follower,pure_water,passive;   /* passive: not able to attack (immobile, its Calm) */
+} aw_rest_actor_t;
+int AW_RestEnemyNear(const aw_rest_actor_t *a);
 /* The flags for a player IN_WATER (feet in water), ON_GROUND, FLYING (levitating, noclip), ENEMIES near, BED used
  * (a bed lifts the air rule only). */
 int AW_RestRefusal(int in_water,int on_ground,int flying,int enemies,int bed);

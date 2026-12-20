@@ -1,0 +1,62 @@
+#% macro 1
+#% what: Master Aryon asked about the Telvanni Hortator: the story told and his vote, then the Telvanni councilors (the Brown Book of House Telvanni) and Archmagister Gothren (his advice)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri4cde3f0c10 interior base cell "Tel Vos, Aryon's Chambers" local 976.4 733.9 3938.0 ref 281344 object aryon
+#% expect: map ri4cde3f0c10; journal B7_AryonHort = 55; journal B7_TelvanniBook = 1; item bk_brownbook426 = 1; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the aryon stage of quests/main/from_dratha_vote_to_aryon_vote (rung 61; the
+# coordinator's decision D4 of 2026-12-20: his vote, the Brown Book and the 40). Master Aryon (reference 281344, Tel
+# Vos's councilor, a Dark Elf Sorcerer of House Telvanni, level 31) hears the story at any disposition: the topic
+# "Telvanni Hortator" with A2_6_Incarnate 50 or more gives INFO 1912932156604710196 (StartScript CountTelvanniHortator;
+# Choice "Ask how a Hortator is chosen." 1, "Tell your story and ask to be confirmed as Hortator." 2); the second row
+# (choice:2), the player of his sex, INFO 2555103552142726969: Journal B7_AryonHort 55, his vote, his word on the other
+# councilors and his advice to kill Archmagister Gothren (the text names both topics). Then "Telvanni councilors" (INFO
+# 2531875621888917458: Player->AddItem "bk_BrownBook426" 1, Journal B7_TelvanniBook 1, ShowMap of Tel Aruhn, Tel Vos,
+# Tel Mora and Tel Branora), "Archmagister Gothren" (INFO 10018164562358527356, Dead gothren 0 and B7_AryonHort 50 or
+# more: Journal B7_AryonHort 40, his advice; the journal keeps its index 55 and the entry is dated, its Event line
+# printed: engine/aga/src/aw_mwhost.c host_journal_set), and goodbye. The weapon is put away first, as before every
+# conversation. NOT CHECKED in play: that his two topics are in his list after the story (both are named in its text).
+echo ladder aryon: Master Aryon asked about the Telvanni Hortator, then the Telvanni councilors and Archmagister Gothren
+dbg logtofile r61-aryon
+waitfor alive "aryon" timeout 30
+assert map ri4cde3f0c10
+assert journal B7_AryonHort = 0
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg interact ref 281344 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:telvanni_hortator
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:2
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B7_AryonHort = 55 timeout 10
+dbg screenshot journal-aryonhort-55
+dbg autodialogue guided topic:telvanni_councilors
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor item bk_brownbook426 >= 1 timeout 10
+waitfor journal B7_TelvanniBook = 1 timeout 10
+dbg screenshot journal-telvannibook-1
+dbg autodialogue guided topic:archmagister_gothren
+waitfor line "Journal updated (id: B7_AryonHort, index 40)" timeout 120
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot aryon-gothren
+assert journal B7_AryonHort = 55
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

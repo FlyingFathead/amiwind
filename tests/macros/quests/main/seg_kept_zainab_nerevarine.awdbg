@@ -1,0 +1,74 @@
+#% macro 1
+#% what: The journals and the tokens over the named save zainab_nerevarine and its load in Ashkhan Kaushad's yurt: the player named Zainab Nerevarine (B3_ZainabBride 60), the Zainab Thong carried
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rif6a788e7a2 interior base cell "Zainab Camp, Ashkhan's Yurt" local -2.0 144.2 -62.5 ref 146608 object kaushad
+#% expect: map rif6a788e7a2; journal B3_ZainabBride = 60; item thong = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: zainab_nerevarine
+#% end
+# The journals and tokens of the rungs before are read again after the save's load: the Zainab Nerevarine
+# (B3_ZainabBride read back at 60, active, by dbg quest: no index of it is marked finished in the master), the Zainab
+# Thong and the wedding shirt Kaushad gave, the cage's key kept, the Shadow Shield, the Moon-and-Star and the Quality
+# Levitation kept. The purse is read from the console before the save, beside the ledger's figure. The save is the
+# named file saves/files/zainab_nerevarine.aws (mechanics/saves/console_named_save), which rung 57's session loads by its
+# name, in the Ashkhan's yurt beside Kaushad and his bride.
+echo ladder nerevarinekept: the journals and the tokens over the named save zainab_nerevarine and its load in the Ashkhan's yurt
+dbg logtofile r56-nerevarinekept
+echo the gold ledger carries 220 gold at the rung's end, Daynas Darys' fare to Vos paid
+player->getitemcount gold_001
+call mechanics/saves/console_named_save zainab_nerevarine
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map rif6a788e7a2
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 50
+assert journal A2_4_Milo_hola_go = 1
+assert journal A2_6_Incarnate = 66
+assert journal HR_RescueSarethi = 100
+assert journal B5_SarethiHort = 50
+assert journal B5_RamoranHort = 50
+assert journal B5_LlethriHort = 50
+assert journal B5_MorvaynHort = 50
+assert journal B5_ArobarHort = 50
+assert journal B5_VenimHort = 50
+assert journal B5_RedoranHort = 70
+assert journal B8_MeetVivec = 1
+assert journal B6_BeroHort = 50
+assert journal B1_UnifyUrshilaku = 50
+assert journal B2b_Dutadalk = 1
+assert journal B2_AhemmusaWalk = 10
+assert journal B2_AhemmusaKill = 0
+assert journal B3_ZainabKill = 0
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+assert item key_kogoruhn_sewer = 1
+assert item shadow_shield = 1
+assert item malipu_ataman's_belt = 1
+assert item moon_and_star = 1
+assert item key_venimmanor = 1
+assert item bk_saryoni_note = 1
+assert item bk_nerevarinenotice = 1
+assert item p_levitation_q = 1
+assert item key_savilecagekey = 1
+assert item thong = 1
+assert item exquisite_shirt_01_wedding = 1
+assert item teeth = 0
+assert bounty = 0
+dbg quest B3_ZainabBride
+waitfor line "(B3_ZainabBride): stage 60 now, active" timeout 10
+assert health > 0

@@ -1,0 +1,42 @@
+#% macro 1
+#% what: The start of an entry from the save urshilaku_nerevarine in the Ashkhan's yurt: Sul-Matuul's naming read, the Ahemmusa not yet asked, the things to sell carried, the axe readied
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: map ridb50846d67; journal B1_UnifyUrshilaku = 50; journal B2_AhemmusaSafe = 0; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the start stage of quests/main/from_urshilaku_nerevarine_to_sinnammu_asked, from
+# the waypoint save urshilaku_nerevarine that quests/main/from_bero_vote_to_urshilaku_nerevarine leaves beside
+# Sul-Matuul in the Ashkhan's yurt (the harness loads it first). It reads what that save holds: the place, the journals
+# of the trials so far (A2_6_Incarnate 66, Sul-Matuul's naming at 50), the Ahemmusa not yet asked (B2_AhemmusaSafe 0,
+# no gulakhan's courtesy: B2b_Dutadalk 0), the Teeth and the Moon-and-Star carried, the two things the rung sells in Dagon
+# Fel (the Bonebiter Bow of Sul-Senipul from rung 16 and the two Scrolls of Vitality from Sharn gra-Muzgob's errands),
+# no bounty; then the axe readied, the level read and the automatic healing set, as at every start of the ladder.
+echo ladder start: from the waypoint save urshilaku_nerevarine in the Ashkhan's yurt
+dbg logtofile r49-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map ridb50846d67
+assert journal A2_6_Incarnate = 66
+assert journal B1_UnifyUrshilaku = 50
+assert journal B2_AhemmusaSafe = 0
+assert journal B2b_Dutadalk = 0
+assert item teeth = 1
+assert item moon_and_star = 1
+assert item bonebiter_bow_unique = 1
+assert item sc_vitality = 2
+assert bounty = 0
+assert health > 0
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

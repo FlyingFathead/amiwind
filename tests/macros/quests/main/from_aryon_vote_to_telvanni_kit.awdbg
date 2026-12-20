@@ -1,0 +1,128 @@
+#% macro 1
+#% what: From the named save aryon_vote: the boat to Sadrith Mora, the Mouths of Gothren, Neloth and Therana, then the Levitations and scrolls bought round the guild guides' towns, kept over telvanni_kit
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75, BARTER-STOCK-OWNED-CONTAINERS-MISSING-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file aryon_vote from quests/main/from_dratha_vote_to_aryon_vote
+#% place: map vf2052 exterior base cell "12,13" region "Azura's Coast Region" local -407.3 899.5 34.2 global 100770.7 114190.0 136.9 ref 262176 object "sedyni veran"
+#% place: map vf2348 exterior base cell "17,5" region "Azura's Coast Region" local 344.1 -671.3 236.7 global 144736.5 42370.9 946.9 ref 8894 object ex_t_door_01
+#% place: map ri703c7c9b13 interior base cell "Sadrith Mora, Telvanni Council House, Entry" local 971.5 1166.5 281.8 ref 262131 object in_t_door_small
+#% place: map ri75123a395e interior base cell "Sadrith Mora, Telvanni Council House" local 1.9 111.9 90.1 ref 428191 object "mallam ryon"
+#% place: map ri75123a395e interior base cell "Sadrith Mora, Telvanni Council House" local 77.4 79.0 88.7 ref 428192 object "arara uvulas"
+#% place: map ri75123a395e interior base cell "Sadrith Mora, Telvanni Council House" local -116.0 -1.0 88.3 ref 428194 object "felisa ulessen"
+#% place: map ri75123a395e interior base cell "Sadrith Mora, Telvanni Council House" local -16.0 -126.0 90.7 ref 189384 object in_t_door_small
+#% place: map ri703c7c9b13 interior base cell "Sadrith Mora, Telvanni Council House, Entry" local 987.6 975.1 300.4 ref 248897 object ex_t_door_01
+#% place: map vf2384 exterior base cell "18,4" region "Azura's Coast Region" local -748.9 776.8 352.9 global 148556.2 39971.2 1411.7 ref 8827 object ex_t_door_02
+#% place: map rifdf4dcf485 interior base cell "Sadrith Mora, Anis Seloth: Alchemist" local 2.4 40.2 34.5 ref 77710 object "anis seloth"
+#% place: map rifdf4dcf485 interior base cell "Sadrith Mora, Anis Seloth: Alchemist" local 88.0 0.0 32.0 ref 77657 object in_t_housepod_door_exit
+#% place: map vf2384 exterior base cell "18,4" region "Azura's Coast Region" local -962.1 -704.3 210.1 global 147703.7 34047.0 840.2 ref 13359 object ex_t_door_02
+#% place: map vf2380 exterior base cell "18,3" region "Azura's Coast Region" local -668.0 -78.0 366.0 global 148880.0 28360.0 1464.0 ref 47976 object Ex_imp_loaddoor_02
+#% place: map ri3b3af8cbbc interior base cell "Sadrith Mora, Wolverine Hall: Imperial Shrine" local -80.0 -56.0 8.0 ref 479599 object in_impsmall_loaddoor_01
+#% place: map ri1fde52a8fa interior base cell "Sadrith Mora, Wolverine Hall" local 640.0 992.0 3632.0 ref 361234 object in_impsmall_loaddoor_01
+#% place: map rib0a7ba650e interior base cell "Sadrith Mora, Wolverine Hall: Mage's Guild" local -17.5 108.6 16.5 ref 385404 object "iniel"
+#% place: map ri57c6758922 interior base cell "Caldera, Guild of Mages" local 264.0 204.0 64.0 ref 150680 object ex_nord_door_01
+#% place: map vf0870 exterior base cell "-2,2" region "West Gash Region" local 395.8 -409.6 364.6 global -10705.0 18841.4 1458.3 ref 132723 object ex_common_door_01
+#% place: map ri5d677181e5 interior base cell "Caldera, Verick Gemain: Trader" local 16.2 104.5 27.9 ref 278269 object "verick gemain"
+#% place: map ri5d677181e5 interior base cell "Caldera, Verick Gemain: Trader" local -62.0 100.0 52.0 ref 150842 object ex_common_door_01
+#% place: map vf0870 exterior base cell "-2,2" region "West Gash Region" local -249.1 -229.1 418.4 global -13284.4 19563.8 1673.8 ref 140783 object ex_nord_door_01
+#% place: map ri57c6758922 interior base cell "Caldera, Guild of Mages" local 204.2 187.4 103.1 ref 175839 object "folms mirel"
+#% place: map ri57c6758922 interior base cell "Caldera, Guild of Mages" local 181.3 72.3 39.6 ref 175836 object "ernand thierry"
+#% place: map ri57c6758922 interior base cell "Caldera, Guild of Mages" local 107.7 56.9 100.2 ref 470784 object "emelia duronia"
+#% place: map ride87a1e2dc interior base cell "Ald-ruhn, Guild of Mages" local 399.3 -128.5 -157.2 ref 8207 object anarenen
+#% place: map ride87a1e2dc interior base cell "Ald-ruhn, Guild of Mages" local 657.3 -175.0 -95.4 ref 8206 object erranil
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -131.0 -186.6 -187.4 ref 67618 object ajira
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -157.0 -270.0 -188.4 ref 67615 object "masalinie merian"
+#% expect: map rib0a7ba650e; journal B7_GothrenHort = 5; journal B7_NelothHort = 5; journal B7_TheranaHort = 5; item p_levitation_s = 4; item sc_nerusislockjaw = 3; item sc_summongoldensaint = 2; item shadow_shield = 0; bounty = 0; health > 0
+#% budget: 7200
+#% last-pass: unrecorded
+#% saves: telvanni_kit
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 62 (Morrowind.esm, the Telvanni Hortator; the coordinator's decisions of
+# 2026-12-20, C: the Mouths and the guide trip): the third of the seven Telvanni rungs. In the Telvanni Council House
+# of Sadrith Mora the Mouths of the councilors whose votes are still to win are asked: each one's "Telvanni Hortator"
+# with A2_6_Incarnate 50 or more gives the choices "Ask how a Hortator is chosen." 1 and "Tell your story and ask to be
+# confirmed as Hortator." 2, and the second row sends the player to the councilor in person: Mallam Ryon to
+# Archmagister Gothren in Tel Aruhn (B7_GothrenHort 5), Arara Uvulas to Master Neloth in Tel Naga (B7_NelothHort 5),
+# Felisa Ulessen to Mistress Therana in Tel Branora (B7_TheranaHort 5). The Mouths of Dratha and Aryon are not asked:
+# their votes are had (rungs 60 and 61). Then the kit of the rungs after (the coordinator's D3, D5 and potion plan),
+# bought where the original sells it, every price and fare from the purse: a Standard Rising Force Potion from Anis
+# Seloth in her shop; by the Mages Guild's guides from Wolverine Hall to Caldera, where the Shadow Shield of rung 37 is
+# sold to the trader Verick Gemain (the coordinator's decision of 2026-12-20: never worn by a run with a two-handed axe,
+# read by no script or dialogue after Sul-Matuul's third trial; it pays the rest of the kit), Folms Mirel sells three
+# Scrolls of Nerusi's Lockjaw and a Scroll of Summon Golden Saint from his own record (restocking) and Ernand Thierry a
+# Levitation; to Ald-ruhn (Anarenen's Levitation); to Balmora (Ajira's); and back to Wolverine Hall. THE SHADOW SHIELD
+# IS SOLD HERE; ITS INVISIBILITY IS NOT AVAILABLE AFTER RUNG 62 (rungs 51 and 52 cast it, seg_cast_shadow_shield): a
+# later rung that needs Invisibility buys a potion or a scroll. The Levitations of
+# the alchemists lie in their owned chests (chest_01_v_potion_al_*): the original's trade window offers a merchant's
+# owned containers, and where the build's page does not (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75) the buy's done line
+# never comes and the run stops there by name. The stages: start (seg_from_aryon_vote: the purse read from the console
+# and checked against the fares and purchases before the rung's one income, the shield's sale); boatsadrith (seg_boat_sedyni_to_sadrith_mora,
+# rung 57's boat, the weapon put away first); council (three legs: from the dock north-east up through the town over
+# the map border to the Council House's door; the door; the Entry's door into the council hall); ryon, uvulas and
+# ulessen (seg_telvanni_mouth_ryon, _uvulas and _ulessen); anisroad (four legs: the hall's door out to the Entry; the Entry's door out; east-south-
+# east through the town over the map border to Anis Seloth's door; her door); anisbuy (seg_buy_anis_levitation); hall
+# (six legs: her door out; south through the town to Hleras Gidren's House's door, then rung 57's way into Wolverine
+# Hall by the Imperial Shrine and up to the Mages Guild's door); guideroad (the walk to Iniel); guidecaldera
+# (seg_guide_iniel_to_caldera); shieldroad (three legs: the Caldera guild's door out; east through the town to Verick
+# Gemain's door; his door); shieldsale (seg_sell_verick_shadow_shield: the sale and the check of the floor the rung's
+# costs after it need); guildroad (three legs: his door out; back west to the guild's door; that door);
+# folmsbuy (seg_buy_folms_scrolls); ernandbuy (seg_buy_ernand_levitation); guidealdruhn
+# (seg_guide_emelia_to_aldruhn); anarenenbuy (seg_buy_anarenen_levitation); guidebalmora (seg_guide_erranil_to_balmora);
+# ajirabuy (seg_buy_ajira_levitation); guide (seg_guide_masalinie_to_sadrith_mora, rung 24's ride); kitkept
+# (seg_kept_telvanni_kit: the named save file telvanni_kit, which rung 63's session loads by its name). The town's path
+# grids (cells 17,4, 17,5 and 18,4 joined at their borders) join the dock to the Council House's door, its door out to
+# Anis Seloth's and her door out to Hleras Gidren's; each guild hall's grid joins the guide's arrival to the merchant and
+# the next guide; Caldera's (cell -2,2) joins the guild's door out to Verick Gemain's door and his door out back to the
+# guild's (8 points, 3314 long), the guild hall's its door to the guide's arrival and Folms Mirel, Verick Gemain's shop's
+# its door to him. NOT CHECKED in play: the talks from the council hall's floor (the Mouths stand on pulpits about 150
+# units above it, which no walkable way reaches; the talk reach and the use key's line from the floor to each are seen
+# only in play), the runs through Sadrith Mora's mushroom towers and walkways (the path grids say joined; statics are
+# seen only in play), and the owned chests on the Barter pages.
+# tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_aryon_vote
+echo the weapon put away before the shipmaster's window (fDispWeaponDrawn: a drawn weapon costs 5 of her disposition)
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+call quests/main/seg_boat_sedyni_to_sadrith_mora r62-boatsadrith
+call quests/main/seg_logged_run_leg council 1 3 8894 "from Sadrith Mora's dock north-east up through the town over the map border to the Telvanni Council House's door, reference 8894, cell 17,5" r62-council-leg1
+call quests/main/seg_walked_door_leg council 2 3 8894 ri703c7c9b13 "the Council House's door used, into its Entry, reference 8894" r62-council-leg2
+call quests/main/seg_walked_door_leg council 3 3 262131 ri75123a395e "through the Entry to its door into the council hall, used, reference 262131" r62-council-leg3
+call quests/main/seg_telvanni_mouth_ryon
+call quests/main/seg_telvanni_mouth_uvulas
+call quests/main/seg_telvanni_mouth_ulessen
+call quests/main/seg_walked_door_leg anisroad 1 4 189384 ri703c7c9b13 "the council hall's door back out to the Entry, used, reference 189384" r62-anisroad-leg1
+call quests/main/seg_walked_door_leg anisroad 2 4 248897 vf2348 "through the Entry to its door out to the town, used, reference 248897" r62-anisroad-leg2
+call quests/main/seg_logged_run_leg anisroad 3 4 8827 "east-south-east through the town over the map border to the door of Anis Seloth's shop, reference 8827, cell 18,4" r62-anisroad-leg3
+call quests/main/seg_walked_door_leg anisroad 4 4 8827 rifdf4dcf485 "Anis Seloth's door used, into her shop, reference 8827" r62-anisroad-leg4
+call quests/main/seg_buy_anis_levitation
+call quests/main/seg_walked_door_leg hall 1 6 77657 vf2384 "Anis Seloth's door out to the town, used, reference 77657" r62-hall-leg1
+call quests/main/seg_logged_run_leg hall 2 6 13359 "south through the town to Hleras Gidren's House's door, reference 13359, cell 18,4" r62-hall-leg2
+call quests/main/seg_logged_run_leg hall 3 6 47976 "on over the map border into Wolverine Hall's grounds and up to the Imperial Shrine's outer door, reference 47976, cell 18,3" r62-hall-leg3
+call quests/main/seg_walked_door_leg hall 4 6 47976 ri3b3af8cbbc "the Imperial Shrine's outer door used, reference 47976" r62-hall-leg4
+call quests/main/seg_walked_door_leg hall 5 6 479599 ri1fde52a8fa "the shrine's door into Wolverine Hall used, reference 479599" r62-hall-leg5
+call quests/main/seg_walked_door_leg hall 6 6 361234 rib0a7ba650e "up through Wolverine Hall's south-west tower to the Mages Guild's door, reference 361234" r62-hall-leg6
+call quests/main/seg_logged_walk_leg guideroad 1 1 385404 "the guild guide Iniel in the guild hall of Wolverine Hall, reference 385404" r62-guideroad-leg1
+call quests/main/seg_guide_iniel_to_caldera r62-guidecaldera
+call quests/main/seg_walked_door_leg shieldroad 1 3 150680 vf0870 "the Caldera guild's door out to the town, used, reference 150680" r62-shieldroad-leg1
+call quests/main/seg_logged_run_leg shieldroad 2 3 132723 "east through Caldera to the door of Verick Gemain's shop, reference 132723, cell -2,2" r62-shieldroad-leg2
+call quests/main/seg_walked_door_leg shieldroad 3 3 132723 ri5d677181e5 "Verick Gemain's door used, into his shop, reference 132723" r62-shieldroad-leg3
+call quests/main/seg_sell_verick_shadow_shield
+call quests/main/seg_walked_door_leg guildroad 1 3 150842 vf0870 "Verick Gemain's door out to the town, used, reference 150842" r62-guildroad-leg1
+call quests/main/seg_logged_run_leg guildroad 2 3 140783 "back west through Caldera to the Guild of Mages' door, reference 140783, cell -2,2" r62-guildroad-leg2
+call quests/main/seg_walked_door_leg guildroad 3 3 140783 ri57c6758922 "the Guild of Mages' door used, into its hall, reference 140783" r62-guildroad-leg3
+call quests/main/seg_buy_folms_scrolls
+call quests/main/seg_buy_ernand_levitation
+call quests/main/seg_guide_emelia_to_aldruhn r62-guidealdruhn
+call quests/main/seg_buy_anarenen_levitation
+call quests/main/seg_guide_erranil_to_balmora r62-guidebalmora
+call quests/main/seg_buy_ajira_levitation
+call quests/main/seg_guide_masalinie_to_sadrith_mora r62-guide
+call quests/main/seg_kept_telvanni_kit
+call quests/main/seg_end

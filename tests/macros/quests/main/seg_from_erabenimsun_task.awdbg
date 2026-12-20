@@ -1,0 +1,44 @@
+#% macro 1
+#% what: The start of an entry from the named save erabenimsun_task in Manirai's yurt: Manirai's task read, the kit carried, the purse, the potions, the load and the Strength read, the axe readied
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rifc8a9ce4a6 interior base cell "Erabenimsun Camp, Wise Woman's Yurt" local -26.2 105.6 -81.9 ref 130640 object manirai
+#% expect: map rifc8a9ce4a6; journal B4_KillWarLovers = 5; item shadow_shield = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the start stage of quests/main/from_erabenimsun_task_to_war_lovers_dead, from the
+# named save file erabenimsun_task that quests/main/from_zainab_nerevarine_to_erabenimsun_task leaves in the Wise Woman's
+# yurt of the Erabenimsun camp beside Manirai (the session loads the file by its name first). It reads what that save
+# holds: the place, Manirai's task (B4_KillWarLovers 5), the Shadow Shield and the Thong carried, no bounty. Then reads
+# from the console, never checks: the player's own gold beside the ledger's figure, the Restore Health potions the fights
+# since rung 35 left, the load carried (dbg inventory kinds: the items' weights) and the Strength (player->getstrength):
+# the four war leaders' loot is kept within Strength x 5 (the coordinator's decision of 2026-12-20). The axe readied,
+# the level and the health read and the automatic healing set, as at every start.
+echo ladder start: from the named save erabenimsun_task in Manirai's yurt in the Erabenimsun camp
+dbg logtofile r58-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map rifc8a9ce4a6
+assert journal B4_KillWarLovers = 5
+assert item shadow_shield = 1
+assert item thong = 1
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries 160 gold at the rung's start, no gold moved since rung 57's save
+player->getitemcount gold_001
+player->getitemcount p_restore_health_s
+dbg inventory kinds
+player->getstrength
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+player->gethealth
+dbg autoheal 50 any

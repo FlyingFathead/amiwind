@@ -1,0 +1,24 @@
+#% macro 1
+#% what: Falura Llervu read where the player stands: alive in the scene, her health, her distance from the player and her AI package (3 while she follows)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 60
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 56 (the coordinator's condition of 2026-12-19 for an escort: the follower's
+# distance, health and map in the run's lines at each leg): the console's own reads of her (Morrowind's GetHealth,
+# GetDistance and GetCurrentAIPackage, engine/aga/src/aw_mwconsole.c and aw_mwhost.c: "gethealth -> N", "getdistance
+# -> N" in the original's units, "getcurrentaipackage -> N"); the map is the leg's own. Read only, never set. She is not
+# in the player's scene when the console says "no such reference here": the ladder fails the escort there
+# (tools/quest_ladder.py escort_faults); her death fails it too, never a rerun.
+waitfor alive "falura llervu" timeout 10
+"falura llervu"->gethealth
+"falura llervu"->getdistance player
+"falura llervu"->getcurrentaipackage

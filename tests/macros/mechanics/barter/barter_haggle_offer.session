@@ -13,21 +13,38 @@
 #% budget: 900
 #% last-pass: unrecorded
 #% end
-# TRANSACTIONS-AS-ORIGINAL-75 fix d (commits 870845a and be310ea of the trade branch): the highlighted ware of a barter
-# page takes an offer (Left and Right a gold down or up, digits type it, Backspace takes a digit off; the row above
-# the list shows it with the game's word "Offer"); Enter offers it. OpenMW 0.53 mwgui/tradewindow.cpp 47-117 haggle
-# and 388-480 onOfferButtonClicked: an offer no worse than the merchant's is taken without a roll; otherwise a roll of
-# 1-100 is held against x = fBargainOfferMulti x the share haggled + fBargainOfferBase + the difference of the two
-# parties' terms (Mercantile, a tenth of Luck, a fifth of Personality, the fatigue term, the disposition through
+# TRANSACTIONS-AS-ORIGINAL-75 fix d, BARTER-UI-ICONS-62: since v0.0.75-dev8 the offer is the Barter window's offer box
+# (+ and - a gold more or less, the digits type it, Max Sale), Offer offers it; dbg barter buy ITEM 1 offer N types N
+# into it with the window's own keys and presses its Offer. OpenMW 0.53 mwgui/tradewindow.cpp 47-117 haggle and
+# 388-480 onOfferButtonClicked: an offer no worse than the merchant's is taken without a roll; otherwise a roll of 1-100
+# is held against x = fBargainOfferMulti x the share haggled + fBargainOfferBase + the difference of the two parties'
+# terms (Mercantile, a tenth of Luck, a fifth of Personality, the fatigue term, the disposition through
 # fDispositionMod); a roll above x refuses with "Your offer is refused." (sNotifyMessage9) and lowers his disposition
 # by iBarterFailDisposition for the conversation, an accepted one raises it by iBarterSuccessDisposition. Scrib jerky
 # (ingred_scrib_jerky_01) is on his list with a restocking count, so it never runs out (commit 1de3a0c). Arrille,
 # reference 331473; the facing and tilt are the "dbg pos" line of the log.
 # THE READING: three "Event: Barter offer (speaker: arrille, ...; buying: ingred_scrib_jerky_01; asked A, offered O;
-# roll K against X|no roll; accepted|refused ...)" lines: the first offered A-1 (rolled), the second offered 1 (rolled;
-# refused unless the roll is under its x, and then the text shows the refusal line), the third offered A (no roll,
-# accepted). Each x is checked against the formula with the character's stats (the "dbg events" line of the stats)
-# and his disposition; the player's gold moves only on an accepted offer, by the offered amount.
+# roll K against X|no roll; accepted|refused ...)" lines: the first offered A-1 (rolled), the second offered 1 (rolled),
+# the third offered A (no roll, accepted). Each x is checked against OpenMW's formula with the stats the console prints
+# before them (the player's and Arrille's Mercantile, Luck and Personality, his disposition and the player's fatigue:
+# GetMercantile, GetLuck, GetPersonality, GetDisposition, GetFatigue; the conversation's derived disposition, the one
+# the haggle uses, is the "disposition D" of the dbg barter status line) and the game settings; the player's gold moves
+# only on an accepted offer, by the offered amount (the done line: "offered N, the window asked A").
+# THE EXPECTED NUMBERS (OpenMW 0.53 mwgui/tradewindow.cpp haggle 47-117, which holds no term at 10; aw_dial.c
+# AW_DialHaggle; tools/dialogue_lut.py haggle): the preset character (dbg aw hors: Mercantile 5, Luck 40, Personality
+# 30, rested: fatigue term 1.25) against Arrille (Morrowind.esm: Mercantile 20, Luck 40, Personality 83, rested), his
+# derived disposition 40 (50 + 0.5 x (30 - 50), the bar 40/100), the jerky asked at 5 (value 5). 1. offered 4: the share
+# int(100 x (5 - 4) / 5) = 20, pcTerm = (1 x (40 - 50) + 5 + 4 + 6) x 1.25 = 6.25, npcTerm = (20 + 4 + 16.6) x 1.25 =
+# 50.75, x = -4 x 20 + 50 + int(6.25 - 50.75) = -30 - 44 = -74: refused whatever the roll (the v0.0.75-dev7 run: "asked
+# 5, offered 4; roll 91 against -74; refused"), the bar 39/100. 2. offered 1 at 39: the share 80, pcTerm (39 - 50 + 15) x
+# 1.25 = 5, x = -320 + 50 + int(5 - 50.75) = -315: refused, the bar 38/100. 3. offered 5 = asked: taken with no roll,
+# the gold 5 less (287 -> 282: 87 from the start, 200 given), the bar 39/100 (iBarterSuccessDisposition 1). A character
+# with Mercantile 5 can never haggle Arrille down; that is the original's rule, not a fault.
+# THE KEYS (BARTER-UI-ICONS-62, the Barter window of v0.0.75-dev9): each offer is typed into the window's offer box by
+# dbg barter buy ITEM 1 offer N with the window's own keys; the row-and-Find-box keys of the conversation's old Barter
+# column (the v0.0.75-dev7 trade_r1 run) are gone with that column. The order and the expected x above are kept. The
+# window closes on every offer that buy answers, refused or accepted, so no Cancel follows it: the v0.0.75-dev9 run
+# passed the three offers and then waited for "barter: close: done" from a dbg barter close sent with no window open.
 cmd dbg aw hors 0
 wait 5
 until loaded 180
@@ -44,52 +61,51 @@ cmd dbg pos
 mark
 cmd dbg interact ref 331473
 saw 60 interact: done: dialogue opened
-topic Barter
-wait 2
-# 1. a gold under his price: the jerky found by its name in the list, Left once, Enter
-key j
-key e
-key r
-key k
-key y
-wait 1
 mark
-key Left
-wait 1
-shot haggle-offer-under
-key Return
-saw 10 Event: Barter offer
-wait 2
+cmd player->GetMercantile
+cmd player->GetLuck
+cmd player->GetPersonality
+cmd player->GetFatigue
+cmd arrille->GetMercantile
+cmd arrille->GetLuck
+cmd arrille->GetPersonality
+cmd arrille->GetDisposition
+cmd dbg barter status
+saw 10 barter: closed: the conversation with
+wait 3
+# 1. four gold, a gold under his price: x = -74, refused whatever the roll
+mark
+cmd dbg barter buy ingred_scrib_jerky_01 1 offer 4
+saw 10 asked 5, offered 4; roll
+saw 5 against -74; refused
+saw 30 barter: buy:
 shot haggle-answer-under
-# 2. 1 gold: typed over the shown amount
-key j
-key e
-key r
-key k
-key y
-wait 1
+# 2. one gold at disposition 39: x = -315, refused
 mark
-key 1
-wait 1
-shot haggle-offer-1
-key Return
-saw 10 Event: Barter offer
-wait 2
+cmd dbg barter buy ingred_scrib_jerky_01 1 offer 1
+saw 10 asked 5, offered 1; roll
+saw 5 against -315; refused
+saw 30 barter: buy:
 shot haggle-answer-1
-# 3. his own price: Right once and Left once leave it there
-key j
-key e
-key r
-key k
-key y
-wait 1
+# 3. his own price: no roll, taken
 mark
-key Right
-key Left
-key Return
-saw 10 Event: Barter offer
+cmd dbg barter buy ingred_scrib_jerky_01 1
+saw 10 asked 5, offered 5; no roll; accepted
+saw 30 barter: buy: done: 1 ingred_scrib_jerky_01
 wait 2
 shot haggle-answer-asked
 mark
+cmd dbg screen
+saw 5 "text":"39/100"
+mark
 cmd player->getitemcount gold_001
-saw 5 getitemcount gold_001
+saw 5 getitemcount gold_001 -> 282
+# the accepted offer closed the window to the topics, as the original's does (its done line: "the Barter page
+# closed"); the conversation is left by Goodbye, so the run ends in play (its expect row)
+mark
+cmd dbg barter status
+saw 10 shows its topics; it offers Barter
+mark
+cmd dbg autodialogue guided goodbye
+saw 60 Autodialogue: done: OK
+waitfor screen 20 game

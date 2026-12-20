@@ -1,0 +1,39 @@
+#% macro 1
+#% what: The Telvanni Bug Musk that Savile Imayn asks for, bought on Bildren Areleth's Barter page in Tel Aruhn
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rid5517fabec interior base cell "Tel Aruhn, Bildren Areleth: Apothecary" local -25.2 -41.4 33.3 ref 176700 object "bildren areleth"
+#% expect: map rid5517fabec; item potion_t_bug_musk_01 = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75), stage musk of quests/main/from_zainab_bride_asked_to_falura_presents
+# (rung 55), a buy stage, played. Savile Imayn's answer at 30 (INFO 2835389051537227090) sends the player for a bottle of
+# Telvanni Bug Musk, from Bildren Areleth the Apothecary here or Jolda in Tel Mora. Bildren Areleth (reference 176700, Tel
+# Aruhn, Bildren Areleth: Apothecary, a Dark Elf of no faction, Apothecary Service, Barter flags 0x2110 with potions, 325
+# gold) carries Potion_T_Bug_musk_01 x-1 (restocking; ALCH, Telvanni Bug Musk, value 100). Bought with the Barter page's
+# own keys (dbg barter buy); then the purse is read from the console beside the gold ledger's figure, and its check is
+# the floor Savile Imayn's price needs (GOLD_FLOORS); Goodbye closes the window.
+echo ladder musk: the Telvanni Bug Musk bought on Bildren Areleth's Barter page, reference 176700
+dbg logtofile r55-musk
+waitfor alive "bildren areleth" timeout 30
+assert map rid5517fabec
+dbg interact ref 176700 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot musk-talk
+dbg barter status
+dbg barter buy potion_t_bug_musk_01 1
+waitfor line "barter: buy: done: 1 potion_t_bug_musk_01 " timeout 30
+echo the gold ledger carries 1444 gold here, and Savile Imayn's price, the rung's last purchase, takes 1200
+player->getitemcount gold_001
+waitfor item gold_001 >= 1200 timeout 10
+dbg screenshot musk-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert health > 0

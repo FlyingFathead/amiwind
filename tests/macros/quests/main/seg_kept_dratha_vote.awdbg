@@ -1,0 +1,47 @@
+#% macro 1
+#% what: The journals and the tokens over the named save dratha_vote and its load on Tel Mora's dock: Dratha's vote (B7_DrathaHort 60), the Golden Saint scroll and the spare Levitation carried, the purse read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf2141 exterior base cell "13,14" region "Azura's Coast Region" local -880.6 -410.4 47.9 global 107069.7 117142.4 191.7 ref 408177 object "tonas telvani"
+#% expect: map vf2141; journal B7_DrathaHort = 60; item sc_summongoldensaint = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: dratha_vote
+#% end
+# The journals and tokens of the rungs before are read again after the save's load: Dratha's vote (B7_DrathaHort read
+# back at 60, active, by dbg quest), the Erabenimsun Nerevarine (B4_KillWarLovers 55), the Golden Saint scroll she gives,
+# the War Axe of Airan-Ammu, and the Levitation the next rungs fly with: the Exclusive one bought here and the Quality one
+# of rung 28, the Standard one drunk for the climb. The purse is read from the console before the save
+# (QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75: the true gold beside the ledger's, after the bribes the game's rolls decided).
+# The save is the named file saves/files/dratha_vote.aws (mechanics/saves/console_named_save), which rung 61's session
+# loads by its name, on Tel Mora's dock beside the shipmaster Tonas Telvani, whose boat goes to Vos.
+echo ladder votekept: the journals and the tokens over the named save dratha_vote and its load on Tel Mora's dock
+dbg logtofile r60-votekept
+echo the gold ledger carries the purse at the rung's end, Dratha's bribes counted as the model's run
+player->getitemcount gold_001
+call mechanics/saves/console_named_save dratha_vote
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map vf2141
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal B4_KillWarLovers = 55
+assert journal B7_DrathaHort = 60
+assert item caius_ring = 1
+assert item moon_and_star = 1
+assert item war_axe_airan_ammu = 1
+assert item sc_summongoldensaint = 1
+assert item p_levitation_q = 1
+assert item p_levitation_e = 1
+assert item p_levitation_s = 0
+assert bounty = 0
+dbg quest B7_DrathaHort
+waitfor line "(B7_DrathaHort): stage 60 now, active" timeout 10
+assert health > 0

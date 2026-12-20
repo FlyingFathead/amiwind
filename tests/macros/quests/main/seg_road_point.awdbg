@@ -1,0 +1,31 @@
+#% macro 1
+#% what: One point of a road over the open world (X Y Z, the debug HUD's global): a fight on the way first, then the run to the point, reached within a route point's reach, never a teleport
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 600
+#% last-pass: unrecorded
+#% args: X Y Z
+#% end
+# GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75: call quests/main/seg_road_point X Y Z, a point on the road of a leg in the open world
+# where the cells of the way have no path grid and the straight line to the leg's target meets rocks or a slope the
+# road goes round. dbg goto point X Y Z run path: the run key with the view turned to the point, along the path grid
+# where the cell has one; the walk ends reached within a route point's reach of it on the level (no face, no use). It
+# is a real walk: no teleport, no forced position, the player's own keys and the engine's collision and slopes decide
+# where he ends up. A run that cannot get there ends blocked or not reached with what was in the way and is tried
+# again from where it stopped; someone fighting the player is fought first. The points are planned offline by
+# tools/walk_route.py on the standing hull of a build's world (the collision the engine walks against), never guessed.
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto point $1 $2 $3 run path
+waitfor line "goto: done" timeout 300
+end

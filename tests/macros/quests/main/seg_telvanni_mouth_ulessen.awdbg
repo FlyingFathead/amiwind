@@ -1,0 +1,45 @@
+#% macro 1
+#% what: Felisa Ulessen, Mistress Therana's Mouth in the Telvanni Council House, asked about the Telvanni Hortator and told the story: B7_TheranaHort 5, to Therana in Tel Branora
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri75123a395e interior base cell "Sadrith Mora, Telvanni Council House" local -116.0 -1.0 88.3 ref 428194 object "felisa ulessen"
+#% expect: map ri75123a395e; journal B7_TheranaHort = 5; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the ulessen stage of quests/main/from_aryon_vote_to_telvanni_kit (rung 62), the
+# third of the three Mouths (the form of quests/main/seg_telvanni_mouth_ryon). Felisa Ulessen (reference 428194, a Dark
+# Elf Mage of House Telvanni): her "Telvanni Hortator" with A2_6_Incarnate 50 or more gives the same two choices (INFO
+# 28168268663275422540), at any disposition; the second row (INFO 15053129331103027548: Journal B7_TheranaHort 5, and
+# her warning that Therana is eccentric) sends the player to Therana in person, with no Goodbye, so the window is
+# closed by goodbye. The weapon is put away first. Spoken to from the hall's floor below her pulpit; NOT CHECKED in
+# play: that the eye's line to her clears the pulpit's lip from the floor.
+echo ladder ulessen: Felisa Ulessen, Mistress Therana's Mouth, asked about the Telvanni Hortator and told the story
+dbg logtofile r62-ulessen
+waitfor alive "felisa ulessen" timeout 30
+assert map ri75123a395e
+assert journal B7_TheranaHort = 0
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg interact ref 428194 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:telvanni_hortator
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:2
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B7_TheranaHort = 5 timeout 10
+dbg screenshot journal-theranahort-5
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

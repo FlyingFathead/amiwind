@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 19 December 2026, in v0.0.75-dev4 |
-| Last checked | 19 December 2026, in v0.0.75-dev4, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 19 December 2026, in v0.0.75-dev4. |
+| Last checked | 20 December 2026 06:33 UTC, in v0.0.75-dev8, a report |
+| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75-dev8. |
 | Filed | By the developer, on 19 December 2026 at 11:22 UTC, in v0.0.75-dev5 |
 | Closed | Not closed |
 | Where | the automated walk to a target, in the census office yard in Seyda Neen and at the Hall of Wisdom door in Vivec; reproduced by the automated run of the macro quests/main/from_caius_recalled_to_ministry_key (tests/macros/quests/main/from_caius_recalled_to_ministry_key.awdbg, the step at line 64; page docs/MACROS.md); macro quests/main/opening_restart_to_seyda (tests/macros/quests/main/opening_restart_to_seyda.awdbg, the step at line 33; page docs/MACROS.md) |
@@ -26,6 +26,25 @@
 | Platform or emulator | emulator |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-19 | v0.0.75-dev4 | noticed | v0.0.75-dev5 | `vivec_city` (exterior, the base game) | global 33963 -97592 643; local 298 -1358 160; facing SW 219, tilt P:0; cell 4,-12; Ascadian Isles Region; from a session report | - | test | - |
+| 2026-12-19T11:22Z | v0.0.75-dev5 | filed | - | - | - | - | the developer | - |
+| 2026-12-20 08:33 +0200 | v0.0.75-dev8 | seen again | v0.0.75-dev8 (2dbfc1461) | `vivec_city` (exterior, the base game) | global 33963 -97592 643; local 298 -1358 160; facing SW 219, tilt P:0; cell 4,-12; Ascadian Isles Region / Vivec, St. Olms; from a session report | - | session | Seen again on the v0.0.75-dev8 image at the Hall of Wisdom's north canton door in Vivec, four tries alike: the short walk meant to line the player up in front of the doorway ends at once where it begins, because its arrival is judged with ... |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-19: reported in v0.0.75-dev4
+- 2026-12-20 08:33 +0200: seen again in v0.0.75-dev8: Seen again on the v0.0.75-dev8 image at the Hall of Wisdom's north canton door in Vivec, four tries alike: the short walk meant to line the player up in front of the doorway ends at once where it begins, because its arrival is judged with ...
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -107,6 +126,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [GAME-RECORDER-MISSING-61](GAME-RECORDER-MISSING-61.md): Requested: a gameplay recorder that records a play session and plays it back in another game instance
 - [GAME-RECORDER-WORLD-CLOCK-73](GAME-RECORDER-WORLD-CLOCK-73.md): Recorder playback times the actors' animation by the wall clock instead of the recorded frames
 - [GODMODE-LOST-ON-MAP-CHANGE-64](GODMODE-LOST-ON-MAP-CHANGE-64.md): God mode switched on before a teleport, a door or a load is off again after the map change
+- [GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75](GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75.md): The automated run to a target in cells without a path grid goes straight over a rocky hillside and gets stuck between two rocks, and a script has no way to send it along the road
 - [GYM-PICK-COPY-SWITCH-UNCHECKED-74](GYM-PICK-COPY-SWITCH-UNCHECKED-74.md): In the stats gym's lock workout, the pick try after a probe turn or a broken pick uses a different copy that is already partly used, so the reference check cannot confirm one use spent per try
 - [GYM-RING-AIM-CENTRE-MASS-74](GYM-RING-AIM-CENTRE-MASS-74.md): The stats gym's ring leaves the view level instead of aiming at the partner, so a small creature below the view is not under the crosshair
 - [GYM-RING-DEAD-PARTNER-74](GYM-RING-DEAD-PARTNER-74.md): The stats gym's next station does not start when the station before ended on its count with a kill
@@ -154,5 +174,6 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - TP-PICKER-OPEN-FRAME-COST-57 (no report page): The dbg tp list box redraws the whole paused world every frame: 100 ms a frame open against 16 ms closed
 - TP-PLACES-NO-DOOR-SEA-57 (no report page): Settlement list: Fields of Kummu arrives in the water (a place without a door used its cell middle)
 - [USE-KEY-DEAD-IN-NOCLIP-68](USE-KEY-DEAD-IN-NOCLIP-68.md): With collision off (noclip), the use key does nothing on scripted objects such as levers and cranks; the original lets the player use them
+- [WALK-ROUTE-FRAME-LOOKUP-NEAREST-25-75](WALK-ROUTE-FRAME-LOOKUP-NEAREST-25-75.md): The offline walk planner stops on cells west of Vivec, saying no frame of the build holds them, while the build does hold them
 
 <!-- END GENERATED CATEGORY -->

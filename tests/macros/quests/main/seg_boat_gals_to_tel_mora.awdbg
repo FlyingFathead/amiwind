@@ -1,0 +1,53 @@
+#% macro 1
+#% what: Sadrith Mora's boat to Tel Mora: the shipmaster Gals Arethi's Travel row, the weapon put away first, the gold read before and after, the fare, the hours and the arrival
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vf2332 exterior base cell "17,4" region "Azura's Coast Region" local -309.9 625.4 69.6 global 142120.3 39365.6 278.5 ref 262172 object "gals arethi"
+#% place: map vf2141 exterior base cell "13,14" region "Azura's Coast Region" local -916.0 -402.9 65.7 global 106927.9 117172.4 262.8 object "the voyage's arrival at Tel Mora"
+#% expect: map vf2141; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% args: LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's way from Sadrith Mora to Tel Mora as the player takes it
+# (Morrowind.esm; the coordinator's decision of 2026-12-20): stage boatmora of
+# quests/main/from_erabenimsun_nerevarine_to_dratha_vote (rung 60), with its console log (LOG: r60-boatmora), a service
+# step. The shipmaster Gals Arethi (reference 262172, a Dark Elf Shipmaster of no faction, on Sadrith Mora's dock at
+# 142120.3 39365.6 278.5 of cell 17,4, map vf2332, 759 units from where Nireli Farys's boat sets the player down, both
+# on the first part of the town's path grid) is asked with the weapon put away (fDispWeaponDrawn), the gold read, his
+# Travel row clicked in the conversation, the menu's own row to Tel Mora ridden by its keys (dbg travel ride tel mora:
+# his travel record's third destination, DODT 106927.9 117172.4 262.8, Tel Mora, cell 13,14, on the open world's map
+# vf2141: 21 gold from his own place before the barter, 5 hours), the fare taken, the arrival; then the gold read again,
+# lower by the fare (DBG-TRAVEL-SERVICE-75). NOT CHECKED in play: the walk over the dock to him.
+echo ladder boatmora: Gals Arethi's boat from Sadrith Mora to Tel Mora by his Travel service, the gold read before and after the voyage
+dbg logtofile $1
+waitfor alive "gals arethi" timeout 30
+assert map vf2332
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount gold_001
+dbg interact ref 262172 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+assert screen dialogue
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: row 1: " timeout 5
+dbg screenshot travel-menu
+dbg travel ride tel mora
+waitfor line "travel: ride: done: " timeout 10
+waitfor loaded timeout 300
+waitfor map vf2141 timeout 300
+player->getitemcount gold_001
+dbg screenshot arrived
+dbg time
+assert health > 0

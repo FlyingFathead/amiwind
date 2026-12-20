@@ -1,6 +1,6 @@
 # Magic effects
 
-_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
+_Last updated with AmiWind v0.0.75-dev8 (20 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -313,7 +313,9 @@ little magicka, a power used today) come at the press, with no gesture.
 
 Not yet: resistances from abilities, reflection, and some effects that need other systems to read their magnitude.
 Levitate, Jump, Slowfall and Water Walking change the player's movement
-([PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md#jumping-the-air-and-levitate)); since v0.0.72 Swift Swim raises his swim speed by
+([PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md#jumping-the-air-and-levitate)); since v0.0.75 Water Walking holds every other
+person and creature on the water too, with its own magnitude (an ability included:
+[PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md#water-walking)); since v0.0.72 Swift Swim raises his swim speed by
 its magnitude in percent, and a Paralyze holds him: while its magnitude is above 0 (never in god mode) he does not walk,
 swim, jump or fly (levitating, he falls), attack, cast, use a scroll from the inventory or activate anything, as in the
 original. Not yet: his view still turns, a paralysed swimmer does not float up, and another person or creature under a

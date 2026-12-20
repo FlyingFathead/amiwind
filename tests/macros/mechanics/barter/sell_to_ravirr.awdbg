@@ -1,5 +1,5 @@
 #% macro 1
-#% what: A sale played on a Barter page: two diamonds sold to Ra'Virr in Balmora with dbg barter sell, the window's own keys at the price his Sell page offers, the gold read before and after
+#% what: A sale played in the Barter window: two diamonds sold to Ra'Virr in Balmora with dbg barter sell, the window's own keys at the price his window offers, the gold read before and after
 #% feature: barter
 #% register: none
 #% todo: DBG-BARTER-SELL-BY-SCRIPT-75
@@ -17,11 +17,13 @@
 # (Morrowind.esm, reference 132059, the only one placed; class Trader Service, record gold 600, buys ingredients among
 # other kinds), in his shop "Balmora, Ra'Virr: Trader" (map bmravirr). Two diamonds (ingred_diamond_01) are given to
 # sell (a debug intervention: a player sells loot found on the way), then sold as a player sells them: dbg barter sell
-# chooses his Barter row (his Service Refusal answers it), the Buy page's Sell row and the diamonds' row with the
-# window's own keys and presses Enter on it twice, the page's own trade paying the price it offers out of his gold
-# (sBarterDialog2 if he cannot), then Back. THE READING: the done line (the gold received, the player's gold and the
-# count carried before and after, his gold before and after), and the console's own gold and diamond counts before and
-# after it; the facing and tilt are the "dbg pos" line of the log.
+# chooses his Barter row (his Service Refusal answers it), takes the keys into the Barter window's player grid (End and
+# Right), puts both diamonds into the offer (Enter, the count box's 2) and presses Offer (BARTER-UI-ICONS-62: the window
+# since v0.0.75-dev8), the window's own trade paying the stack's price out of his gold (sBarterDialog2 if he cannot)
+# and closing to the topics, as the original's does. THE READING: the done line (the gold received, the player's gold
+# and the count carried before and after, his gold before and after), and the console's own gold and diamond counts
+# before and after it; the facing and tilt are the "dbg pos" line of the log. No Cancel follows the sale: the window
+# is already closed.
 call smoke/hors_new_game
 player->AddItem ingred_diamond_01 2
 waitfor line "additem ingred_diamond_01 -> " timeout 10

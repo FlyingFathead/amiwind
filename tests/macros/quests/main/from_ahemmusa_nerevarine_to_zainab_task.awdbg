@@ -1,0 +1,102 @@
+#% macro 1
+#% what: From the named save ahemmusa_nerevarine: to Tel Mora, unread tokens sold and the bride's clothes bought, a run to the Zainab camp, Kaushad's scoff, the counsel, the shoes and his task
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file ahemmusa_nerevarine from quests/main/from_ald_daedroth_safe_to_ahemmusa_nerevarine
+#% place: map vf1997 exterior base cell "11,20" region "Azura's Coast Region" local -42.6 -737.9 217.8 global 94037.7 164984.4 871.3 ref 279033 object flora_kreshweed_01
+#% place: map vf1994 exterior base cell "11,17" region "Azura's Coast Region" local -196.7 -338.3 48.5 global 93421.3 142006.9 193.9 ref 434551 object flora_kreshweed_02
+#% place: map vf1990 exterior base cell "11,16" region "Azura's Coast Region" local -62.3 25.2 249.2 global 93958.6 135269.0 997.1 ref 124019 object ex_ashl_door_01
+#% place: map vf1982 exterior base cell "11,14" region "Grazelands Region" local -527.2 -419.0 444.3 global 92099.4 117108.1 1777.1 ref 384449 object active_sign_Vos_01
+#% place: map vf2052 exterior base cell "12,13" region "Azura's Coast Region" local -407.3 899.5 34.2 global 100770.7 114190.0 136.9 ref 262176 object "sedyni veran"
+#% place: map vf2141 exterior base cell "13,14" region "Azura's Coast Region" local -379.5 -33.4 149.4 global 109074.1 118650.5 597.6 ref 177226 object ex_t_door_02
+#% place: map rie1260de361 interior base cell "Tel Mora, Berwen: Trader" local -6.0 -18.3 31.0 ref 361240 object berwen
+#% place: map rie1260de361 interior base cell "Tel Mora, Berwen: Trader" local -89.6 -16.7 31.5 ref 361241 object in_t_s_plain_door
+#% place: map vf2141 exterior base cell "13,14" region "Azura's Coast Region" local -341.5 -582.0 158.8 global 109225.8 116456.0 635.4 ref 177215 object ex_t_door_02
+#% place: map riee84ccd8d6 interior base cell "Tel Mora, Elegnan: Clothier" local -14.7 -11.5 33.4 ref 361387 object elegnan
+#% place: map riee84ccd8d6 interior base cell "Tel Mora, Elegnan: Clothier" local 85.2 0.0 32.5 ref 361419 object in_t_housepod_door_exit
+#% place: map vf2141 exterior base cell "13,14" region "Azura's Coast Region" local -880.6 -410.4 47.9 global 107069.7 117142.4 191.7 ref 408177 object "tonas telvani"
+#% place: map vf1854 exterior base cell "10,12" region "Grazelands Region" local -417.0 -593.8 227.9 global 84347.8 100024.7 911.8 ref 105992 object flora_wickwheat_04
+#% place: map vf1738 exterior base cell "9,10" region "Grazelands Region" local -314.4 -639.4 220.2 global 76566.4 83458.5 880.9 ref 124156 object ex_ashl_door_02
+#% place: map rif6a788e7a2 interior base cell "Zainab Camp, Ashkhan's Yurt" local -2.0 144.2 -62.5 ref 146608 object kaushad
+#% place: map rif6a788e7a2 interior base cell "Zainab Camp, Ashkhan's Yurt" local -0.7 113.1 -38.9 ref 131564 object in_ashl_door_02
+#% place: map vf1738 exterior base cell "9,10" region "Grazelands Region" local 195.3 -294.5 229.2 global 78605.3 84838.2 916.6 ref 124204 object ex_ashl_door_01
+#% place: map rid89c31069c interior base cell "Zainab Camp, Wise Woman's Yurt" local 33.8 151.8 -85.9 ref 192882 object "sonummu zabamat"
+#% place: map rid89c31069c interior base cell "Zainab Camp, Wise Woman's Yurt" local -5.0 145.4 -47.4 ref 131428 object in_ashl_door_01
+#% expect: map rif6a788e7a2; journal B3_ZainabBride = 5; item exquisite_shirt_01 = 1; item exquisite_skirt_01 = 1; item exquisite_shoes_01 = 1; bounty = 0; health > 0
+#% budget: 9000
+#% last-pass: unrecorded
+#% saves: zainab_task
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 53 (Morrowind.esm, the Zainab Nerevarine, B3_ZainabBride; the coordinator's
+# decisions of 2026-12-20). The masters hold one way to be named by the Zainab: Ashkhan Kaushad wants a high-born
+# Telvanni bride, bought as a slave in Tel Aruhn (rungs 54 to 56 to come); killing him or his wise woman fails the
+# Nerevarine (kaushadNoLore, sonummuNoLore). His Nerevarine needs disposition 70; below it he scoffs (1), his wise woman
+# Sonummu Zabamat tells of his weakness for exquisite shoes (3), and the shoes given raise his disposition by 40 with no
+# roll (4): the original's own hint, the coordinator's pick. Then his story and his task (5: the vampire Calvario). The
+# quest costs about 1830 gold at the asked prices and the purse here is about a hundred (the ledger's 105: it counts rung
+# 51's bribes as the model's 50, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75; the game's rolls decide them, at most the 155 the
+# purse held), so the rung sells in Tel Mora what no INFO condition or script of the three masters reads after
+# Sul-Matuul's third trial (a reading of the INFO conditions and results and the scripts of Morrowind.esm, Tribunal.esm
+# and Bloodmoon.esm, 2026-12-20): the four Scrolls of Ondusi's Unhinging, Progress of Truth, the House Dagoth cup
+# and the Ring of the Hortator to the trader Berwen, and the Madstone of the Ahemmusa to the clothier Elegnan, whose own
+# gold covers her offer for it only after the shirt, the skirt and the first shoes are bought from her (the Barter page
+# refuses an offer the merchant cannot pay, and dbg barter sell makes no lower offer); then the second shoes. The plan
+# holds for any total the bribes took. The Teeth of the Urshilaku wait for rung 55 (Maren Uvaren in Tel Aruhn); the
+# Shadow Shield and the Moon-and-Star are kept. The stages: start (seg_from_ahemmusa_nerevarine: the purse read from the
+# console); dock (five legs: the run and the swim of rung 52 back to the Ahemmusa camp, then rung 50's run south by Vos'
+# signpost to its dock and Sedyni Veran); boatmora (her boat to Tel Mora); shop (Berwen's door); sale
+# (seg_sell_berwen_tokens); clothier (Berwen's door out, Elegnan's door); wardrobe (seg_buy_elegnan_wardrobe); madstone
+# (seg_sell_elegnan_madstone); shoesbuy (seg_buy_elegnan_shoes); clothierout (Elegnan's door out, a run down to Tonas
+# Telvani); boatvos (his boat to Vos); camp (five legs: up through Vos to its signpost, south-west over the map borders to
+# the wickwheat 105992 in the Grazelands, cell 10,12, and on to the Zainab camp and the Ashkhan's yurt's door, 124156,
+# cell 9,10: the straight ways hold no water; the door used and the walk to Kaushad); scoff (seg_kaushad_scoff); wisewoman
+# (three legs: out of his yurt, across the camp into the Wise Woman's yurt, the walk to her); counsel
+# (seg_sonummu_counsel); ashkhan (three legs: back to his yurt); shoes and task (seg_kaushad_task, one conversation);
+# taskkept (seg_kept_zainab_task: the purse read again, the journals and the tokens over the named save file
+# zainab_task, which rung 54's session loads by its name). NOT CHECKED in play: the runs from the Ahemmusa camp to Vos and
+# from Vos to the Zainab camp (about 18400 and 17900 units from the signpost, over the Grazelands), the walks in Tel Mora
+# from its dock to Berwen's door and on to Elegnan's, Elegnan's closet wares on her page
+# (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75), whether the engine's prices match the model's to the gold (the Madstone's
+# sale has a margin of 9 gold of her purse), and Kaushad's disposition below 70 at the scoff (49 in the model).
+# tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_ahemmusa_nerevarine
+call quests/main/seg_logged_run_leg dock 1 5 279033 "down to the kreshweed on Ald Daedroth's island's south shore, reference 279033, cell 11,20" r53-dock-leg1
+call quests/main/seg_swim_run_leg dock 2 5 434551 "back over the water to the kreshweed on the first island, reference 434551, cell 11,17" r53-dock-leg2
+call quests/main/seg_swim_run_leg dock 3 5 124019 "over the water to the Ahemmusa camp and the Wise Woman's yurt's door, reference 124019, not used" r53-dock-leg3
+call quests/main/seg_logged_run_leg dock 4 5 384449 "south from the camp over the map borders to Vos' signpost on the road, reference 384449, cell 11,14" r53-dock-leg4
+call quests/main/seg_logged_run_leg dock 5 5 262176 "down through Vos to its dock and the shipmaster Sedyni Veran, reference 262176, cell 12,13" r53-dock-leg5
+call quests/main/seg_boat_sedyni_to_tel_mora r53-boatmora
+call quests/main/seg_walked_door_leg shop 1 1 177226 rie1260de361 "from the dock up through Tel Mora to Berwen's door, used, reference 177226" r53-shop-leg1
+call quests/main/seg_sell_berwen_tokens
+call quests/main/seg_walked_door_leg clothier 1 2 361241 vf2141 "Berwen's door out to Tel Mora, reference 361241" r53-clothier-leg1
+call quests/main/seg_walked_door_leg clothier 2 2 177215 riee84ccd8d6 "across Tel Mora to Elegnan's door, used, reference 177215" r53-clothier-leg2
+call quests/main/seg_buy_elegnan_wardrobe
+call quests/main/seg_sell_elegnan_madstone
+call quests/main/seg_buy_elegnan_shoes
+call quests/main/seg_walked_door_leg clothierout 1 2 361419 vf2141 "Elegnan's door out to Tel Mora, reference 361419" r53-clothierout-leg1
+call quests/main/seg_logged_run_leg clothierout 2 2 408177 "back down through Tel Mora to the dock and the shipmaster Tonas Telvani, reference 408177" r53-clothierout-leg2
+call quests/main/seg_boat_tonas_to_vos r53-boatvos
+call quests/main/seg_logged_run_leg camp 1 5 384449 "from Vos' dock up through the town to its signpost, reference 384449, cell 11,14" r53-camp-leg1
+call quests/main/seg_logged_run_leg camp 2 5 105992 "south-west over the map borders to the wickwheat in the Grazelands, reference 105992, cell 10,12" r53-camp-leg2
+call quests/main/seg_logged_run_leg camp 3 5 124156 "on over the map borders to the Zainab camp and the Ashkhan's yurt's door, reference 124156, cell 9,10, not used" r53-camp-leg3
+call quests/main/seg_walked_door_leg camp 4 5 124156 rif6a788e7a2 "the Ashkhan's yurt's door used, reference 124156" r53-camp-leg4
+call quests/main/seg_fought_walk_leg camp 5 5 146608 "Ashkhan Kaushad in his yurt, reference 146608" r53-camp-leg5
+call quests/main/seg_kaushad_scoff
+call quests/main/seg_walked_door_leg wisewoman 1 3 131564 vf1738 "the Ashkhan's yurt's door out to the camp, reference 131564" r53-wisewoman-leg1
+call quests/main/seg_walked_door_leg wisewoman 2 3 124204 rid89c31069c "across the camp to the Wise Woman's yurt, its door used, reference 124204" r53-wisewoman-leg2
+call quests/main/seg_fought_walk_leg wisewoman 3 3 192882 "Sonummu Zabamat in the Wise Woman's yurt, reference 192882" r53-wisewoman-leg3
+call quests/main/seg_sonummu_counsel
+call quests/main/seg_walked_door_leg ashkhan 1 3 131428 vf1738 "the Wise Woman's yurt's door out to the camp, reference 131428" r53-ashkhan-leg1
+call quests/main/seg_walked_door_leg ashkhan 2 3 124156 rif6a788e7a2 "back across the camp to the Ashkhan's yurt, its door used, reference 124156" r53-ashkhan-leg2
+call quests/main/seg_fought_walk_leg ashkhan 3 3 146608 "Ashkhan Kaushad in his yurt, reference 146608" r53-ashkhan-leg3
+call quests/main/seg_kaushad_task
+call quests/main/seg_kept_zainab_task
+call quests/main/seg_end

@@ -143,14 +143,16 @@ class MerchantGoldTests(unittest.TestCase):
             'AW_MwscriptGiveSpeakerGold(speaker_record,speaker_reference,bribe_gold[kind])'))
 
     def test_the_sale_page_takes_a_stolen_thing_back(self):
-        trade = body((SRC / 'aw_dialwin.c').read_text(encoding='utf-8'), 'static void trade(int k){')
-        stolen = trade.index('if(mode==5 && AW_MwscriptStolenFrom(speaker_record,speaker_reference,wares[k].id)){')
-        self.assertLess(trade.index('AW_MwscriptMerchantGold(speaker_record,speaker_reference)<price'), stolen)
-        self.assertLess(stolen, trade.index('answer=AW_DialHaggle('))
-        part = trade[stolen:trade.index('answer=AW_DialHaggle(')]
-        for step in ('AW_LevelupGameText("sNotifyMessage49",form,sizeof(form))',
-                     'AW_MwscriptConfiscate(speaker_record,speaker_reference,&wares[k],1);',
-                     'AW_UIPickupNotice(line,AW_MsgBoxSeconds(line));', 'leave_after=1;'):
+        # BARTER-UI-ICONS-62: the Barter window's Offer (bw_offer) over the whole offer: every thing of the player's in it
+        # stolen from the merchant or its faction is taken back, all of it, before the haggle
+        trade = body((SRC / 'aw_dialwin.c').read_text(encoding='utf-8'), 'static void bw_offer(void){')
+        stolen = trade.index('if(it->offered<1 || !AW_MwscriptStolenFrom(speaker_record,speaker_reference,it->id))continue;')
+        self.assertLess(trade.index('AW_MwscriptMerchantGold(speaker_record,speaker_reference)<balance'), stolen)
+        self.assertLess(stolen, trade.index('answer=AW_DialHaggleBalance('))
+        part = trade[stolen:trade.index('answer=AW_DialHaggleBalance(')]
+        self.assertLess(trade.index('const char *form=bw_word(BWT_MINE)'), stolen)   # the game's line, sNotifyMessage49
+        for step in ('AW_MwscriptConfiscate(speaker_record,speaker_reference,&ware,it->offered);',
+                     'AW_UIPickupNotice(line,AW_MsgBoxSeconds(line));', 'bw_close();leave_after=1;'):
             self.assertIn(step, part)
 
     def test_a_sale_is_paid_out_of_the_merchants_gold(self):
@@ -249,67 +251,69 @@ class MerchantGoldWiringTests(unittest.TestCase):
                                           r'price)\);(?!paid)')
 
     def test_the_refusals_are_the_games_words(self):
-        trade = body(self.dialwin, 'static void trade(int k){')
-        self.assertLess(trade.index('barter_say("sBarterDialog1"'), trade.index('AW_MwscriptTrade('))
-        self.assertLess(trade.index('barter_say("sBarterDialog2"'), trade.index('AW_MwscriptTrade('))
-        self.assertIn('AW_LevelupGameText("sSellerGold"', body(self.dialwin, 'static void barter_open(int page){'))
+        trade = body(self.dialwin, 'static void bw_offer(void){')
+        self.assertLess(trade.index('bw_tell(bw_word(BWT_CANNOT_AFFORD))'), trade.index('AW_MwscriptTrade('))
+        self.assertLess(trade.index('bw_tell(bw_word(BWT_MERCHANT_CANNOT))'), trade.index('AW_MwscriptTrade('))
+        # the game's own lines, read with the window's other words in one pass when it opens
+        keys = self.dialwin[self.dialwin.index('static const char *const bw_keys[BWT_TEXTS]={'):]
+        keys = keys[:keys.index('};')]
+        for key in ('"sBarterDialog1"', '"sBarterDialog2"', '"sSellerGold"', '"sNotifyMessage9"', '"sNotifyMessage49"'):
+            self.assertIn(key, keys)
 
     def test_an_accepted_trade_changes_the_disposition_for_the_conversation(self):
         # OpenMW 0.53 tradewindow.cpp 449-456 and DialogueManager::applyBarterDispositionChange: an NPC merchant's
         # current disposition moves by iBarterSuccessDisposition, written as its own the way a persuasion's is; the
         # goodbye writes the original and the permanent change back (the original game: a temporary change)
-        trade = body(self.dialwin, 'static void trade(int k){')
+        trade = body(self.dialwin, 'static void bw_offer(void){')
         change = body(self.dialwin, 'static void barter_disposition(int accepted){')
-        self.assertLess(change.index('if(!person)return;'), change.index('current_base+=(int)change[accepted];'))
-        self.assertIn('accepted?"iBarterSuccessDisposition":"iBarterFailDisposition"', change)
-        self.assertLess(change.index('current_base+=(int)change[accepted];'),
+        self.assertLess(change.index('if(!person)return;'), change.index('current_base+=(int)bw_disp[accepted?1:0];'))
+        # the two values read with the window's words when it opens (BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75)
+        self.assertIn('static const char *const values[2]={"iBarterFailDisposition","iBarterSuccessDisposition"};',
+                      body(self.dialwin, 'static void bw_open(void){'))
+        self.assertLess(change.index('current_base+=(int)bw_disp[accepted?1:0];'),
                         change.index('AW_MwscriptSetSpeakerDisposition(speaker_record,speaker_reference,current_base);'))
         self.assertIn('dispose();', change)
         self.assertNotIn('permanent_change', change)
-        # accepted: after the trade, before the next page; refused: before the refusal's line, no trade
+        # accepted: after the trade, before the window closes; refused: before the refusal's line, no trade
         self.assertLess(trade.index('AW_MwscriptTrade('), trade.index('barter_disposition(1);'))
-        self.assertLess(trade.index('barter_disposition(1);'), trade.index('barter_open(mode);'))
+        self.assertLess(trade.index('barter_disposition(1);'), trade.index('bw_close();   '))
         refused = trade[trade.index('if(answer<=0){'):trade.index('AW_MwscriptTrade(')]
-        self.assertLess(refused.index('barter_disposition(0);'), refused.index('barter_say("sNotifyMessage9"'))
+        self.assertLess(refused.index('barter_disposition(0);'), refused.index('bw_tell(bw_word(BWT_REFUSED));'))
         self.assertIn('return;', refused)
 
     def test_the_offer_and_the_haggle(self):
-        # the original's offer box: the player's amount on the highlighted ware, Left/Right a gold down/up, digits
-        # typed, Backspace; the haggle with the roll drawn only when it is needed; the line for a macro
-        trade = body(self.dialwin, 'static void trade(int k){')
-        self.assertIn('price=offer_row==k?offer_amount:ware_price[k];', trade)
-        self.assertLess(trade.index('price=offer_row==k'), trade.index('AW_MwscriptPlayerGold(0)<price'))
-        self.assertIn('AW_MwscriptMerchantGold(speaker_record,speaker_reference)<price', trade)
-        self.assertLess(trade.index('AW_DialHaggle(&table,buying,ware_price[k],price,&player,&npc,disposition,0,&x);'),
+        # BARTER-UI-ICONS-62: the Barter window's offer over everything in it (OpenMW mCurrentBalance against
+        # mCurrentMerchantOffer); the purses asked first, the haggle with the roll drawn only when it is needed; the
+        # line for a macro; nothing traded on a refusal
+        trade = body(self.dialwin, 'static void bw_offer(void){')
+        self.assertIn('mo=bview->merchant_offer;balance=bview->balance;', trade)
+        self.assertLess(trade.index('mo=bview->merchant_offer'), trade.index('AW_MwscriptPlayerGold(0)<-balance'))
+        self.assertIn('AW_MwscriptMerchantGold(speaker_record,speaker_reference)<balance', trade)
+        self.assertLess(trade.index('answer=AW_DialHaggleBalance(&table,mo,balance,&player,&npc,disposition,0,&x);'),
                         trade.index('roll=AW_Roll(100)+1'))
         self.assertLess(trade.index('if(answer==AW_HAGGLE_ACCEPTED || answer==AW_HAGGLE_REFUSED)'),
                         trade.index('roll=AW_Roll(100)+1'))
         self.assertLess(trade.index('aw_event_barter('), trade.index('if(answer<=0){'))
         self.assertLess(trade.index('if(answer<=0){'), trade.index('AW_MwscriptTrade('))
-        self.assertIn('offer_row=-1;offer_typing=0;', body(self.dialwin, 'static void barter_open(int page){'))
-        keys = body(self.dialwin, 'static int key(int k,int mouse_x,int mouse_y){')
-        self.assertIn("{int w=offer_ware();if(w>=0)offer_step(w,k==K_LEFTARROW?-1:1);}", keys)
-        self.assertIn("if(k>='0' && k<='9' && pane==PANE_LIST){int w=offer_ware();if(w>=0){offer_type(w,k-'0');return 1;}}",
-                      keys)
-        self.assertIn('if(offer_shown() && offer_type(offer_row,-1))return 1;', keys)
-        self.assertIn('if(offer_shown())Q_snprintf(line,sizeof(line),"%s %d_",offer_word,offer_amount);',
-                      body(self.dialwin, 'static void draw(void){'))
-        self.assertIn('AW_LevelupGameText("sOffer",offer_word,sizeof(offer_word))',
-                      body(self.dialwin, 'static void barter_open(int page){'))
+        # the merchant's offer moves the player's by as much whenever a thing goes in or out (updateOffer)
+        self.assertIn('AW_BarterWinOfferChanged(bview,mo,any);', body(self.dialwin, 'static void bw_changed(void){'))
+        for head in ('static void bw_put(int side,int k,int n){', 'static void bw_return(int side,int k){'):
+            self.assertIn('bw_changed();', body(self.dialwin, head))
 
     def test_the_barter_pages_price_as_openmw_does(self):
         # row 1 of the audit: the 75 % hold of updateOffer on the pages (aw_dial.c AW_DialTradePrice, its figures in
         # tests/test_dialogue_lut.py TradePriceRules), a creature merchant's base prices (getBarterOffer), and a worn
         # thing's value by its condition (tradewindow.cpp getEffectiveValue 38-45)
-        self.assertIn('ware_price[k]=AW_DialTradePrice(&table,wares[k].value,page==4,&player,&npc,disposition);',
-                      body(self.dialwin, 'static void barter_open(int page){'))
+        self.assertIn('it->price=AW_DialTradePrice(&table,tmp[i].value,side==AW_BW_MERCHANT,player,npc,disposition);',
+                      body(self.dialwin, 'static int bw_fill(int side,'))
         persons = body(self.host, 'int AW_MwscriptPersons(const char *record,unsigned long reference,')
         self.assertIn('npc->creature=b.kind==1;', persons)
         self.assertLess(persons.index('memset(player,0,sizeof(*player));memset(npc,0,sizeof(*npc));'),
                         persons.index('npc->creature='))
         wares = body(self.host, 'int AW_MwscriptPlayerWares(aw_dial_ware_t *out,int max){')
-        self.assertIn('if(AW_InventoryRead(v->id,&it) && it.health>0)out[k].value=(int)((float)out[k].value*'
-                      'AW_InventoryCondition(v->id));', wares)
+        # BARTER-SELL-PAGE-HIDES-WORN-KIND-75: the worn copies a ware of their own, valued by the worn copy's condition
+        self.assertIn('if(AW_InventoryRead(v->id,&it) && it.health>0)\n                out[k].value=(int)((float)'
+                      'out[k].value*(pass?wear:AW_InventoryCondition(v->id)));', wares)
         self.assertIn('if(base==0 || npc->creature)return base;',
                       body((SRC / 'aw_dial.c').read_text(encoding='utf-8'), 'int AW_DialBarterOffer('))
 

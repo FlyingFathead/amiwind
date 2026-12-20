@@ -25,6 +25,7 @@ int (*aw_chim_ground)(const float *origin);
 cvar_t aw_step_rules={"aw_step_rules","0"};
 static int floor_held;  /* the player stands on the terrain floor: the world has no ground under it */
 static int actor_step;  /* AW_ActorStep is walking an actor through AW_WalkPlayer */
+static int actor_water; /* and that step starts on the water's surface (ACTOR-WATER-WALKING-NOT-APPLIED-75) */
 extern qboolean SV_CheckWater(edict_t *ent);
 extern void SV_CheckStuck(edict_t *ent);
 extern void SV_AddGravity(edict_t *ent);
@@ -171,7 +172,9 @@ static int water_surface(const vec3_t feet,float *surface)
     return 1;
 }
 /* The player on the surface: feet in the water and the magnitude over 0 = up onto the surface if the box gets there,
- * standing (on the ground flag, no fall speed, not in the water for the swim and the breath). 1 when it held him. */
+ * standing (on the ground flag, no fall speed, not in the water for the swim and the breath). 1 when it held him.
+ * An actor's step keeps the same rule in its own place (AW_ActorStep: water_floor, water_step), so this one is the
+ * player's alone. */
 static int water_walk(edict_t *p)
 {
     vec3_t feet,up;trace_t t;float surface;
@@ -248,6 +251,13 @@ void AW_WalkPlayer(edict_t *p)
         if(!p->v.velocity[0] && !p->v.velocity[1]) {
             p->v.velocity[2]=0;return;
         }
+    } else if(actor_step && actor_water && !swimming && !waterjump) {
+        /* an actor's step from the water's surface under Water Walking (AW_ActorStep): the surface is its ground, a
+         * level floor: no fall, and the walk's stair step up onto a quay or a rock as from any ground */
+        held=true;
+        p->v.flags=(int)p->v.flags | FL_ONGROUND;p->v.groundentity=EDICT_TO_PROG(sv.edicts);
+        p->v.velocity[2]=0;
+        if(!p->v.velocity[0] && !p->v.velocity[1])return;
     } else {
         p->v.flags=(int)p->v.flags & ~FL_ONGROUND;
         if(!air && !swimming && !waterjump) {
@@ -263,7 +273,8 @@ void AW_WalkPlayer(edict_t *p)
     /* Only a previously supported walker follows downward steps. Jumping,
      * free fall, swimming and noclip must never be glued to nearby ground. */
     /* The step rules follow the ground down as OpenMW's ground test does: 64 Morrowind units (16). */
-    if(held && support(p,aw_step_rules.value?16.0f:8.75f,&floor)) {
+    /* (an actor held by the water is not glued to the bottom under it: AW_ActorStep puts it on the floor it stands on) */
+    if(held && !(actor_step && actor_water) && support(p,aw_step_rules.value?16.0f:8.75f,&floor)) {
         ground(p,&floor);p->v.velocity[2]=0;
     }
     /* Never below the terrain (the player; an actor's trial step is atomic). */
@@ -374,9 +385,92 @@ static qboolean steep_step(edict_t *p,const vec3_t move,double dt,const vec3_t o
  * cosine between the storm's direction and the step while the weather outdoors is a storm, OpenMW 0.53
  * movementsolver.cpp 179-186, which moves every actor so); NULL (the fixtures without aw_move.c) or no storm: 1 */
 float (*aw_walk_storm_factor)(const float *move);
+/* ACTOR-WATER-WALKING-NOT-APPLIED-75 (v0.0.75): Water Walking holds EVERY actor on the water, not the player alone. The
+ * rule is the one the player's walk keeps (WATER-WALKING-NOT-ON-SURFACE-68, water_walk above), read again in OpenMW 0.53
+ * for any actor, written independently: apps/openmw/mwphysics/physicssystem.cpp 643-665 gives every active mobile actor
+ * in a cell with water the water's collision while its Water Walking magnitude is over 0 (an ability counts: Sinnammu
+ * Mirpal's "water walking (unique)", SPEL type 1, effect 2, magnitude 1); mwphysics/actor.cpp 147-155 puts the water in
+ * its collision mask, so the surface is ground to its moves; mtphysics.cpp 177-182 lifts an actor whose position is
+ * under the surface onto it at the step's start when actor.cpp 325-334 canMoveToWaterSurface (one sweep of its box from
+ * where it is to standing on the surface) finds the way clear. Here the actor's step (AW_ActorStep, the step every
+ * follower, escort, wanderer, traveller and fighter takes) does the same through the walk's own surface search
+ * (walk_water, water_surface above):
+ * - the step's start: feet in the water and the magnitude over 0 = up onto the surface when the sweep is clear; the step
+ *   is measured from there (a failed step puts the actor back where it stood, as every failed trial does). A step that
+ *   starts on the surface (lifted, or standing on it within a unit) walks as from ground (AW_WalkPlayer, actor_water):
+ *   no fall, and the walk's stair step up onto a quay or a rock;
+ * - the step's end: the water's surface is a level floor. Where it lies over the ground under the box (or no ground is
+ *   in the step's reach, 8.75 units, the stair), the actor stands on it, within the stair's height of where the step
+ *   began (a level floor: step_height_ok's 8.75 on flat ground); so it walks off a shore or a low quay onto the water and
+ *   on over deep water, never off a ledge higher than a stair (no step does), and back onto land where the ground rises
+ *   over the surface (the ground's own rule then).
+ * Without the magnitude nothing changes: the actor wades on the bottom and is refused where the bottom drops away, as
+ * before. The magnitude comes from aw_walk_water_walking (aw_move.c: the combat layer's hook, any edict: its active
+ * effects and the always-active spells of its list) and is asked at most once a step, only where a point test found
+ * water at the feet or just under them: a step on dry land costs two point tests at the start and one at the end, no
+ * box trace (the end shares the step's own support trace), no ask. Lava is never water here. */
+static float actor_magnitude;static int actor_magnitude_asked;   /* one ask a step */
+static float actor_water_walking(edict_t *p)
+{
+    if(!actor_magnitude_asked){actor_magnitude=aw_walk_water_walking(p);actor_magnitude_asked=1;}
+    return actor_magnitude;
+}
+/* Where the surface holds actor P: its feet in the water, or the surface within BELOW under them (0, or the ground
+ * right under the feet: the feet only), the magnitude over 0, the surface open to the air above (no roof, no ice, within
+ * reach) and the box able to get there from where it is (one sweep). *Z: the origin's height standing on it. */
+#define WATER_FLOOR_NEAR 0.25f   /* ground this close under the feet: only feet in the water put the surface over it */
+static int water_floor(edict_t *p,float below,float *z)
+{
+    vec3_t q,to;trace_t t;float surface;
+    if(!aw_walk_water_walking)return 0;
+    VectorCopy(p->v.origin,q);q[2]+=p->v.mins[2];
+    if(!walk_water(q)){
+        if(!(below>WATER_FLOOR_NEAR))return 0;
+        q[2]-=below;
+        if(!walk_water(q))return 0;
+    }
+    if(!(actor_water_walking(p)>0) || !water_surface(q,&surface))return 0;
+    VectorCopy(p->v.origin,to);to[2]=surface-p->v.mins[2];
+    t=SV_Move(p->v.origin,p->v.mins,p->v.maxs,to,MOVE_NORMAL,p);
+    if(t.startsolid || t.allsolid || t.fraction<1)return 0;
+    *z=to[2];
+    return 1;
+}
+/* the end of a step that moved: on the water when its surface is the floor here (above); GROUND the step's support
+ * trace (NULL: no ground in reach). DELTA then what the step moved from FROM. */
+static qboolean water_step(edict_t *p,const vec3_t from,const trace_t *ground_under,vec3_t delta)
+{
+    float below=ground_under?p->v.origin[2]-ground_under->endpos[2]:8.75f,z;   /* ground in reach: only a surface over it */
+    if(!water_floor(p,below,&z) || fabs(z-from[2])>8.75f)return false;
+    p->v.origin[2]=z;
+    VectorSubtract(p->v.origin,from,delta);
+    p->v.flags=(int)p->v.flags | FL_ONGROUND;
+    p->v.groundentity=EDICT_TO_PROG(sv.edicts);
+    p->v.waterlevel=0;p->v.watertype=CONTENTS_EMPTY;
+    return true;
+}
+/* ACTOR-WATER-WALKING-NOT-APPLIED-75, slice 1b (aw_links.h AW_WalkWaterCell): the same rule for a path search's cell
+ * (aw_companion.c and aw_combat.c, the follow's and the fight's flood): where actor E would stand at X Y with its
+ * origin within SPAN of Z, the water's surface is a floor when the water reaches up there from SPAN under it, the
+ * surface is open to the air (water_surface: no roof, no ice), E's Water Walking magnitude is over 0 and its box fits
+ * standing on it. *FLOOR_Z: the origin's height on it. The point test first: a dry cell costs one, no ask. */
+int AW_WalkWaterCell(edict_t *e,float x,float y,float z,float span,float *floor_z)
+{
+    vec3_t q;trace_t t;float surface;
+    if(!e || !aw_walk_water_walking)return 0;
+    q[0]=x;q[1]=y;q[2]=z+e->v.mins[2]-span;
+    if(!walk_water(q) || !water_surface(q,&surface) || surface-e->v.mins[2]>z+span ||
+       !(aw_walk_water_walking(e)>0))return 0;
+    q[2]=surface-e->v.mins[2];
+    t=SV_Move(q,e->v.mins,e->v.maxs,q,MOVE_NOMONSTERS,e);
+    if(t.startsolid || t.allsolid)return 0;
+    if(floor_z)*floor_z=q[2];
+    return 1;
+}
 qboolean AW_ActorStep(edict_t *p,vec3_t move,double dt)
 {
-    vec3_t origin,oldorigin,velocity,delta,windblown;float flags,groundentity,movetype;trace_t floor;int i;
+    vec3_t origin,from,oldorigin,velocity,delta,windblown;float flags,groundentity,movetype,z;trace_t floor;
+    int i,stepped,grounded;
     void (*ring)(vec3_t)=aw_chim_player;
     if(dt<=0)return false;
     if(aw_walk_storm_factor){
@@ -385,22 +479,34 @@ qboolean AW_ActorStep(edict_t *p,vec3_t move,double dt)
     }
     VectorCopy(p->v.origin,origin);VectorCopy(p->v.oldorigin,oldorigin);VectorCopy(p->v.velocity,velocity);
     flags=p->v.flags;groundentity=p->v.groundentity;movetype=p->v.movetype;
-    VectorCopy(origin,p->v.oldorigin);
+    /* Water Walking (ACTOR-WATER-WALKING-NOT-APPLIED-75 above): an actor under the surface goes up onto it first; one
+     * under it or standing on it (within a unit) walks from it as from ground */
+    actor_magnitude_asked=0;VectorCopy(origin,from);
+    if(water_floor(p,1.0f,&z) && z>=from[2]-1.0f){
+        if(z>from[2]){from[2]=z;p->v.origin[2]=z;}
+        actor_water=1;
+    }
+    VectorCopy(from,p->v.oldorigin);
     for(i=0;i<2;i++)p->v.velocity[i]=move[i]/dt;
     /* Only the player moves the CHIM chunk ring (CHIM-ACTOR-RING-33): an
      * actor stepping first in a frame would centre it on the actor. */
     aw_chim_player=NULL;actor_step=1;
     p->v.velocity[2]=0;p->v.movetype=MOVETYPE_WALK;AW_WalkPlayer(p);p->v.movetype=movetype;
-    aw_chim_player=ring;actor_step=0;
-    VectorSubtract(p->v.origin,origin,delta);
+    aw_chim_player=ring;actor_step=0;actor_water=0;
+    VectorSubtract(p->v.origin,from,delta);
+    stepped=delta[0]*delta[0]+delta[1]*delta[1]>.00001f;
+    grounded=stepped && support(p,8.75f,&floor);
+    /* Water Walking: the surface is the floor where it lies over the ground (above) */
+    if(stepped && water_step(p,from,grounded?&floor:NULL,delta)){
+        VectorCopy(vec3_origin,p->v.velocity);SV_LinkEdict(p,true);return true;
+    }
     /* Actors keep out of lava as Morrowind's AvoidNode on the pools makes them path around it: a step into lava
      * fails, so the navigation ladder (aw_npcpath.c) takes another way; an actor already in lava may step out. */
-    if(delta[0]*delta[0]+delta[1]*delta[1]>.00001f && support(p,8.75f,&floor) && step_height_ok(delta,&floor) &&
-       !(feet_in_lava(p,p->v.origin) && !feet_in_lava(p,origin))) {
+    if(grounded && step_height_ok(delta,&floor) && !(feet_in_lava(p,p->v.origin) && !feet_in_lava(p,from))) {
         ground(p,&floor);VectorCopy(vec3_origin,p->v.velocity);SV_LinkEdict(p,true);return true;
     }
     /* a too-steep face under the box where the player's walk slides on (aw_actor_steep above) */
-    if(steep_step(p,move,dt,origin,velocity,flags,groundentity,movetype,delta)){
+    if(steep_step(p,move,dt,from,velocity,flags,groundentity,movetype,delta)){
         VectorCopy(vec3_origin,p->v.velocity);SV_LinkEdict(p,true);aw_actor_steep_steps++;return true;
     }
     /* Why the step failed, only while a diagnostic asks ("chim actors ambient steplog", aw_ambient.c): the test

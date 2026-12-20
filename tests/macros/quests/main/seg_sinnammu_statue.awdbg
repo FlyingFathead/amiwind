@@ -1,0 +1,30 @@
+#% macro 1
+#% what: Across the Inner Shrine to the great statue with Sinnammu Mirpal following: her script there sets B2_AhemmusaSafe 40 and she greets the player
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ria71ff976f3 interior base cell "Ald Daedroth, Inner Shrine" local 1103.5 884.3 12.5 ref 470830 object active_dae_sheogorath_ad
+#% expect: map ria71ff976f3; journal B2_AhemmusaSafe = 40; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 52: Morrowind.esm mirpalFollow, Sinnammu Mirpal's script: while her follow runs
+# (GetCurrentAIPackage 3), at its end (GetAIPackageDone: her AiFollowCell ends at 4471 3620 -22 in the Inner Shrine) or
+# with the player in the Inner Shrine and her within 400 of the great statue active_dae_sheogorath_ad (reference 470830,
+# 4414 3537 50): Journal B2_AhemmusaSafe 40, ModReputation 1, Say "Thank you.", ForceGreeting and AiWander. She is read
+# first, after the Shadow Shield's cast at the arrival (quests/main/seg_sinnammu_read); then the walk toward the statue
+# (walk path, so she keeps up), and the journal waited for: her ForceGreeting opens the window, which may end the walk
+# before its done line. The journal set only by her script, near the statue, is the evidence she came there with the
+# player. RISK, NOT YET SEEN IN PLAY: where the walk stops by the statue's large model.
+echo ladder statue: across the Inner Shrine to the great statue with Sinnammu Mirpal, her script there sets 40 and she greets the player
+dbg logtofile r52-statue
+assert map ria71ff976f3
+call quests/main/seg_sinnammu_read
+dbg goto ref 470830 walk path
+waitfor journal B2_AhemmusaSafe = 40 timeout 180
+waitfor screen dialogue timeout 30
+dbg screenshot statue

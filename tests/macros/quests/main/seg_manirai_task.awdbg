@@ -1,0 +1,45 @@
+#% macro 1
+#% what: The Erabenimsun wise woman Manirai asked about the Nerevarine prophecies in her yurt, its Continue chosen: Ulath-Pal and his gulakhans to be killed first (B4_KillWarLovers 5)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rifc8a9ce4a6 interior base cell "Erabenimsun Camp, Wise Woman's Yurt" local -26.2 105.6 -81.9 ref 130640 object manirai
+#% expect: map rifc8a9ce4a6; journal B4_KillWarLovers = 5; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage task of quests/main/from_zainab_nerevarine_to_erabenimsun_task (rung 57). What
+# the master says (Morrowind.esm): DIAL "Nerevarine prophecies", speaker manirai (reference 130640, the Wise Woman's
+# Yurt of the Erabenimsun camp; a Dark Elf Wise Woman, level 16, Fight 30), A2_6_Incarnate 50 or more: INFO
+# 1995418581643631720 (her refusal while Ashkhan Ulath-Pal and his war-loving Erabenimsun live, Choice "Continue" 1),
+# its row; choice 1: INFO 7363218522289716027 (A2_6_Incarnate 50 or more and Choice 1: Journal B4_KillWarLovers 5,
+# Ulath-Pal and his gulakhans Ahaz, Ranabi and Ashu-Ahhe to be killed first, then Han-Ammu made ashkhan). The topic's
+# only INFO before her rows needs C3_DestroyDagoth 50; those of Han-Ammu and Ulath-Pal name their own speakers. Goodbye
+# closes the window.
+echo ladder task: Manirai asked about the Nerevarine prophecies, its Continue chosen: the war-loving Erabenimsun to be killed first, B4_KillWarLovers 5
+dbg logtofile r57-task
+waitfor alive "manirai" timeout 30
+assert map rifc8a9ce4a6
+assert journal B4_KillWarLovers = 0
+dbg interact ref 130640 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:nerevarine_prophecies
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot nerevarine-prophecies
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B4_KillWarLovers = 5 timeout 10
+dbg screenshot journal-killwarlovers-5
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0
