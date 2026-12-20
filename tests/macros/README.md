@@ -81,7 +81,7 @@ Every file starts with the header: its first line is `#% macro 1`, then one `#% 
 | `level` | the evidence level it can reach: `A`, `B` or `C` (below) |
 | `shortcuts` | every debug shortcut its steps take, or `none` (below) |
 | `start` | `map ID` (the harness starts on that map), `save NAME from ENTRY` (a save another entry leaves), `title` (the title menu) or `in-play` (wherever the player stands) |
-| `place` | where it acts, one line each: `map ID`, `cell "NAME"`, `region "NAME"`, `interior` or `exterior`, `base`, `tribunal` or `bloodmoon`, `local X Y Z`, `global X Y Z`, `facing DEG`, `tilt DEG`, `ref N`, `object ID`; or `anywhere`. The map ID is the name the build ships the place under: a room's is the builder's own name for it (`tools/mwscript/rooms.py`, the name the image's `cell-numbers.json` lists; a room a town lists keeps the town's name, `vpi011` for the Library of Vivec), never the batch name `config/room-batches.json` gives it; `tests/test_quest_macro_maps.py` checks every quest macro's |
+| `place` | where it acts, one line each: `map ID`, `cell "NAME"`, `region "NAME"`, `interior` or `exterior`, `base`, `tribunal` or `bloodmoon`, `local X Y Z`, `global X Y Z`, `facing DEG`, `tilt DEG`, `ref N`, `object ID`; or `anywhere`. The map ID is the name the build ships the place under: a room's is the builder's own name for it (`tools/mwscript/rooms.py`, the name the image's `cell-numbers.json` lists; a room a town lists keeps the town's name, `vpi011` for the Library of Vivec), never the batch name `config/room-batches.json` gives it; `tests/test_quest_macro_maps.py` checks every quest macro's. The local XYZ is in the game's own units, as its HUD and console print them: an interior row's is its reference's position in the master, less its room's recentre, divided by 4 (Arrille, placed at -257.1 -261.0 135.1 in his tradehouse, prints at -64 -65 34); a person a script moves into the row's room with PositionCell takes that position. [place-refs.json](place-refs.json), written by `tools/place_refs.py --data-files DIR --write` from the masters, holds the reference of every interior row with a ref and a local, and `tests/test_macro_library.py` holds every such row to it; a new row's reference goes in with the same command |
 | `expect` | `target` (a pointer's or a stack's own checks decide), `in-play`, or conditions separated by `;` that the harness asserts after the run (`loaded; health > 0`) |
 | `budget` | the time budget in seconds: the harness's limit for the run |
 | `last-pass` | `unrecorded`, or the version, commit, date and run of its last pass: its last PASS try of the tries ledger, written by `macro_library.py try` only (below) |
@@ -931,7 +931,149 @@ its grid has no points to a light half way along it (`seg_fought_walk_leg`), on 
 through Charma's Breath to the Bleeding Heart. Dagoth Elam walked to and fought to his death (stage `elam`, a fight
 stage), and the Shadow Shield taken from the Tomb of Dagoth Morin with the use key (stage `shield`: the third token,
 neither owned nor scripted, so no journal index moves). The journal, the three tokens and the key over the waypoint
-save `kogoruhn_shield`. Sul-Matuul's Third trial, which takes the three tokens, is the next rung.
+save `kogoruhn_shield`. Sul-Matuul's Third trial, which asks for the three tokens, is the next rung.
+
+`quests/main/from_kogoruhn_shield_to_cavern_orders` is rung 38, from the save `kogoruhn_shield`: the axe readied and
+the three tokens read as carried (stage `start`); back up through Kogoruhn's halls the way rung 37 came down, seven legs
+on foot, never a teleport (stage `up`): the Bleeding Heart's door back to Charma's Breath, its door back to Nabith
+Waterway, the waterway's sewer back east to a light at the east end of its stretch with no grid points, its door up to
+the Hall of Maki, the Hall of Maki's hinged door from below (`seg_hinged_crossing` with rung 37's two points the other
+way round), its door up to the Hall of Phisto and the Hall of Phisto's door out to the ruins. Charma's Breath's own door
+out is not taken: it leads to cell 1,11, far south of the ruins and farther from the camp. Then rung 35's road the other
+way round, nine legs (stage `back`): seven runs over the open world's map borders to the same plants and roots, the
+Ashkhan's yurt's door and Sul-Matuul inside. The three tokens shown by the Third trial's link in his greeting and its
+two Continue choices (stage `tokens`: he lets the player keep them, gives Malipu-Ataman's Belt and the riddle of the
+Third Trial, A2_6_Incarnate 15). The journal, the tokens and the belt over the waypoint save `cavern_orders`. The way to
+the Cavern of the Incarnate, Wisdom's Test, is the next rung.
+
+`quests/main/from_cavern_orders_to_moon_and_star` is rung 39, from the save `cavern_orders`: the axe readied and the
+belt read as carried (stage `start`); out of the Ashkhan's yurt and east over the Ashlands to the Needle at the end of
+the Valley of the Wind, 23 legs on foot, never a teleport (stage `needle`): the yurt's door out, rung 35's road to the
+scathecraw north of the ruins of Kogoruhn, then fifteen runs over the open world's map borders to plants and roots
+picked from the master's land, up the valley and its long slope to the plateau, and to a bittergreen below the Needle.
+No ride lands near the Cavern, and the walk needs no Levitation. Rests of an hour by the rest window's own rules until
+the hour before dawn, then the clock to 07:00 (stage `dawn`): the Cavern's door opens only at dawn and dusk. The door
+used (stage `cavern`: its script holds the player a few seconds before the Cavern loads, so the leg ends by the scene).
+The Moon-and-Star taken from above Azura's hand with the use key (stage `ring`: its film, the ring carried,
+A2_6_Incarnate 50), and Peakstar's ghost asked by the link Moon-and-Star in his greeting (stage `peakstar`,
+A2_6_Incarnate 52). The journal, the ring and the tokens over the waypoint save `moon_and_star`. The Fourth and Fifth
+Trials, Hortator and Nerevarine, start from it.
+
+`quests/main/from_moon_and_star_to_trials_orders` is rung 40, from the save `moon_and_star`: the axe readied and the
+Moon-and-Star read as carried (stage `start`); out of the Cavern of the Incarnate by its door and back over the
+Ashlands to the Urshilaku camp, 24 legs on foot, never a teleport (stage `homeward`): the door out to the foot of the
+Needle, rung 39's runs the other way down the plateau and the Valley of the Wind and west to the scathecraw north of
+the ruins of Kogoruhn, rung 35's road the other way to the camp's east edge, a run over the camp's path grid to the
+Wise Woman's yurt's door, and that door used. Nibani Maesa asked by her topic rows, as a player asks: the Seven trials,
+whose answer names the trials, Hortator and Nerevarine, then the Fourth trial (stage `fourth`, A2_6_Incarnate 60, the
+three houses' Hortator topics added), Hortator (stage `hortator`, 62), the Fifth trial (stage `fifth`, 64) and
+Nerevarine (stage `nerevarine`, 66, the four tribes' Nerevarine topics added). Topic rows rather than links: a disease
+caught on the road changes her greeting, and a link far up a long answer can be off the text's screen. The journal,
+the ring and the tokens over the waypoint save `trials_orders`. The Fourth Trial, Hortator of the three Great Houses,
+starts from it.
+
+`quests/main/from_trials_orders_to_sarethi_orders` is rung 41, the first of the Redoran Hortator, from the save
+`trials_orders`: the axe readied and the ring read as carried (stage `start`); out of the Wise Woman's yurt and rung
+18's run west over the map borders to Khuul (stage `campout`); Seldus Nerendus's silt strider to Ald-ruhn, the gold read
+before and after the ride (stage `striderald`); a run from the strider's port over the town's streets to the Manor
+District's door in the Skar's shell, that door used, and the District walked to the door of Sarethi Manor (stage
+`manorroad`, 3 legs on foot). Athyn Sarethi asked by his topic row Redoran Hortator and the choice "Tell your story and
+ask to be confirmed as Hortator": he believes the story and asks a favour first, his son Varvur brought back from Venim
+Manor (stage `sarethiorders`, HR_RescueSarethi 10). The journal, the ring and the tokens over the waypoint save
+`sarethi_orders`. The rescue, the councilors, Bolvyn Venim's duel and the ring of the Hortator follow from it.
+
+`quests/main/from_sarethi_orders_to_sarethi_vote` is rung 42, the rescue of Athyn Sarethi's son, from the save
+`sarethi_orders`: the ring read as carried, no key to Venim Manor yet and no bounty, the axe readied (stage `start`);
+out of Sarethi Manor by its door, over the Manor District to Venim Manor's door and through its Entrance to the door of
+the Right Wing, every leg on foot (stage `venimroad`). The key to Varvur's room lies on the Right Wing's bench, Malsa
+Ules's: taken where it lies with the use key, a theft under the crime rules, with the game's own witness test asked
+before it (`aw_placed crime watch`, nothing taken) and its report of the theft read after it (`aw_placed crime`: who saw
+it, reported or not), the bounty read 0 before and after (stage `keytake`; the people of that room report nothing, none
+of them with Alarm 100). The door behind the tapestry (lock 50) opened with the key from in front of its leaf, and the
+walk through the doorway to Varvur (stage `vaultroad`, 2 legs); Varvur asked by his topic row travel together, his first
+answer: he follows the player (stage `varvur`, HR_RescueSarethi 50). Back with him past Venim's guards, who attack once
+they see him with the player, through the Right Wing's and the Entrance's doors and over the District to Sarethi Manor's
+door (stage `escort`, 3 legs, each fighting back); that door used with him following and the walk to his father, where
+his own script sets HR_RescueSarethi 70 (stage `home`: an arrival whose follower opens no window). Athyn Sarethi asked
+by his topic row Redoran Hortator: his vote (stage `sarethivote`, B5_SarethiHort 50, HR_RescueSarethi 100); his topic
+Varvur Sarethi, which would raise the player's rank in House Redoran, is not asked, and Bolvyn Venim is never on the
+route. The journals, the ring, the key and the tokens over the waypoint save `sarethi_vote`.
+
+`quests/main/from_sarethi_vote_to_councilor_votes` is rung 43, three of the Redoran councilors after Athyn Sarethi's
+vote, from the save `sarethi_vote`: the ring read as carried, none of the three asked yet and no bounty, the axe readied
+(stage `start`). On foot out of Sarethi Manor and over the Manor District to Ramoran Manor, down through it to its
+Private Quarters (stage `ramoranroad`, 3 legs); Hlaren Ramoran asked by his topic row Redoran Hortator (stage
+`ramoranvote`, B5_RamoranHort 50). Back out to the District, to Llethri Manor and through its Entrance to its Private
+Quarters (stage `llethriroad`, 4 legs); Garisa Llethri the same (stage `llethrivote`, B5_LlethriHort 50). Back out
+again, to the Redoran Council's door, through the Council Entrance to the Council Hall and down it to Brara Morvayn's
+Quarters (stage `morvaynroad`, 5 legs); Brara Morvayn the same (stage `morvaynvote`, B5_MorvaynHort 50). Each answers
+the topic row alone once Athyn Sarethi has voted, with no choice row and no persuasion; every room on the way is one
+part of its path grid, with no hinged door on the walk's route. The three journals over the waypoint save
+`councilor_votes`. Miner Arobar and Bolvyn Venim's challenge follow from it.
+
+`quests/main/from_councilor_votes_to_venim_challenge` is rung 44, the fourth councilor and Bolvyn Venim's challenge,
+from the save `councilor_votes`: four votes read at 50, Miner Arobar and Bolvyn Venim not asked yet, no bounty, the axe
+readied (stage `start`). On foot out of Brara Morvayn's Quarters, up the Council Hall and out through the Council
+Entrance, over the Manor District to Arobar Manor and through its Entrance, Guard Quarters and Private Quarters to its
+Bedrooms (stage `arobarroad`, 8 legs). In the Bedrooms the walk's route to Miner Arobar runs through a hinged door, so
+the last leg crosses it as a player does: walked to, opened with the use key, then the forward key along the doorway's
+middle line from a point out of the leaf's swing to a point past it. Miner Arobar asked by his topic row Redoran
+Hortator (stage `arobarvote`, B5_ArobarHort 50). Back through the hinged door the same way (it is used again when it
+still stands open), out through Arobar Manor to the District, to Venim Manor and through its Entrance to its Private
+Quarters (stage `venimroad`, 7 legs); Bolvyn Venim asked by the same topic row with the five other councilors at 50: he
+challenges the player to a duel at the Arena in Vivec (stage `venimchallenge`, B5_VenimHort 30). The two journals over
+the waypoint save `venim_challenge`. The duel follows from it: Venim is moved to the Arena Pit on the player's next
+arrival in the Pit while the journal stands at 30.
+
+`quests/main/from_venim_challenge_to_venim_duel` is rung 45, Bolvyn Venim's duel, from the save `venim_challenge`: the
+six councilors' journals read, the ring and the key carried, no bounty, the axe readied (stage `start`). On foot out of
+Venim Manor and the Manor District to the Skar's shell, then a run over Ald-ruhn's streets to the silt strider (stage
+`portroad`, 4 legs); Navam Veran's ride to Balmora and Selvil Sareloth's on to Vivec, each by the caravaner's Travel row
+with the gold read before and after (stages `striderback` and `stridervivec`). Over Vivec's canal walkways to the Arena
+canton's north door and through the Arena Waistworks to the door down to the Arena Pit (stage `arenaroad`, 2 legs). As
+the player arrives, the script on a ring under the Pit moves Venim there and sets him on the player; he is fought to
+his death with the player's own keys, and his own script sets the journal (stage `duel`, B5_VenimHort 50). The
+journals over the waypoint save `venim_duel`.
+
+`quests/main/from_venim_duel_to_redoran_hortator` is rung 46, the Redoran Hortator named, from the save `venim_duel`:
+the six councilors' journals read, the Hortator not yet named (stage `start`). On foot up from the Arena Pit and round
+the Arena Waistworks to its north door, then a run over Vivec's canal walkways to the silt strider (stage `arenaout`, 3
+legs); Adondasi Sadalvel's ride to Balmora and Selvil Sareloth's on to Ald-ruhn, the gold read before and after each
+(stages `striderback` and `strider`); the run over Ald-ruhn's streets to the Manor District and on to Sarethi Manor
+(stage `manorroad`, 3 legs). Athyn Sarethi is asked by his topic row: with the council in agreement he names the player
+Hortator, and its one row, Continue, gives the Ring of the Hortator, a public notice and the Archcanon's sealed note
+(stage `hortator`, B5_RedoranHort 70 with its entries 50 and 60, B8_MeetVivec 1). The journals over the waypoint save
+`redoran_hortator`.
+
+`quests/main/from_redoran_hortator_to_bero_vote` is rung 47, the Hlaalu Hortator's first vote, from the save
+`redoran_hortator`: the Redoran Hortator named, Dram Bero not yet asked, no Open scroll left (stage `start`). On foot out
+of Sarethi Manor and over the Manor District to Llether Vari's shop (stage `enchroad`, 2 legs); six Scrolls of Ondusi's
+Unhinging bought on his Barter page, two at a time as his restocking two allow (stage `scrollbuy`). Out of his shop and
+the Manor District, then a run over Ald-ruhn's streets to the silt strider (stage `portroad`, 3 legs); Navam Veran's
+ride to Balmora and Selvil Sareloth's on to Vivec, the gold read before and after each (stages `striderback` and
+`stridervivec`). Over Vivec's canal walkways to St. Olms' upper canton door, through the Plaza to the door down to the
+Haunted Manor, and on foot to the manor's inner door, locked at 50 with no key (stage `olmsroad`, 3 legs). A scroll is
+selected in the Magic window and cast at the door with the attack key, and the lock under the crosshair is read after
+each cast (`dbg door security`, read only), until it reads 0, six casts at most (`seg_open_scroll_tries`, stage
+`beroopen`): a cast opens a lock of 50 at 11 of its 21 magnitudes. The door, a load door into the same room, is used
+(`seg_room_door_leg`: its leg ends on the use's own outcome, `door used`, not on a map change), and the hinged door
+before Dram Bero crossed (stage `berodoor`, 2 legs). Dram Bero is asked by his topic row Hlaalu Hortator and its second
+row, the player's story and the request to be confirmed: his vote (stage `bero`, B6_BeroHort 50). The journals over the
+waypoint save `bero_vote`.
+
+`quests/main/from_bero_vote_to_urshilaku_nerevarine` is rung 48, the Urshilaku Nerevarine, the first of the four Ashlander
+tribes, from the save `bero_vote`: Dram Bero's vote read, Sul-Matuul's naming not begun (stage `start`). The other
+Hlaalu and Telvanni Hortator votes wait for a persuasion step in automatic dialogue. Back through the hinged door (open
+or shut after the load: the use repeats until it opens), on foot to the back rooms' door, a load door into the same room,
+used, and on through the front of the Haunted Manor to its door up to St. Olms Plaza (stage `manorout`, 4 legs). The
+Plaza's west door out to the canton's top, and a run over Vivec's canal walkways to the silt strider (stage `olmsout`, 2
+legs). Adondasi Sadalvel's ride to Balmora, Selvil Sareloth's to Ald-ruhn and Navam Veran's to Khuul, the gold read
+before and after each (stages `striderback`, `strider` and `striderkhuul`). From Khuul a run east over the map borders
+to the Ashkhan's yurt in the Urshilaku camp, its door used, and Sul-Matuul walked to (stage `camp`, 3 legs). Sul-Matuul
+is asked for his counsel and its Continue (stage `counsel`, B1_UnifyUrshilaku 1), then, each topic as his answers name
+it, for the Urshilaku Nerevarine and the need (stage `need`, 5), the curse of Dagoth Ur (`curse`, 10), the False Gods
+(`gods`, 15), the Moon-and-Star (`sign`, 20) and the duty (`duty`, 25), and for the Urshilaku Nerevarine again: he
+names the player and gives the Teeth (stage `named`, 50). The journals and the Teeth over the waypoint save `urshilaku_nerevarine`; the quest reads back finished.
 
 The rungs from 16 on keep their own record in the game folder ("Shots and console logs" in
 [FS-UAE-DEVELOPMENT.md](../../docs/FS-UAE-DEVELOPMENT.md)): `dbg logtofile rNN-STAGE` opens a console log at each road
@@ -939,7 +1081,16 @@ leg, start, kit, fight, conversation and kept stage (a talk stage that goes on i
 and `dbg screenshot` takes a named still at each look point: `start`, `arrived`, `talk-opened`, `journal-N` after each
 index waited for, `dead` after the wraith and after Dagoth Gares, `bow-taken` after the wraith, `note-open` while a
 note is in the reader, `after-load` after the kept stage's reload, `travel-menu` while the travel menu is open,
-`portal-shut` and `portal-open` before and after the hours at the portal. The harness
+`portal-shut` and `portal-open` before and after the hours at the portal, `dawn` after the hours below the Needle,
+`ring-taken` after the Moon-and-Star, `seven-trials` after Nibani Maesa's answer on the Seven Trials,
+`redoran-hortator` after Athyn Sarethi's answer on the Redoran Hortator, `key-taken` after a key taken where it lies,
+`door-open` after a locked door opened with its key, `travel-together` after Varvur Sarethi's answer on travel
+together, `journal-sarethihort-50` after Athyn Sarethi's vote, `journal-ramoranhort-50`, `journal-llethrihort-50` and
+`journal-morvaynhort-50` and `journal-arobarhort-50` after each councilor's, `past-door` after a hinged door walked
+through, `journal-venimhort-30` after Bolvyn Venim's challenge, `journal-venimhort-50` after his duel, `journal-redoranhort-70` after Athyn Sarethi names the player Hortator, `scrollbuy-talk` and `scrollbuy-bought` before
+and after a purchase, `unlocked` after a lock opened by scrolls, `hlaalu-hortator` and `journal-berohort-50` after Dram
+Bero's answer and his vote, `counsel` after Sul-Matuul's counsel, `journal-unifyurshilaku-1` to
+`journal-unifyurshilaku-50` after each of his answers that moves his quest. The harness
 brings them out as the run's `game-logs/` and `game-shots/`.
 
 ## Tries and outcomes

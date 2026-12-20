@@ -1,10 +1,11 @@
 # Dependency checks and reference versions
 
-_Last updated with AmiWind v0.0.66-dev2 (13 November 2026)._
+_Last updated with AmiWind v0.0.75-dev5 (19 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [The dependency check](#the-dependency-check)
 - [Confirmed installation](#confirmed-installation)
 - [Version comparison](#version-comparison)
 - [Game inputs and editions](#game-inputs-and-editions)
@@ -25,6 +26,90 @@ The full AGA build has three kinds of dependency:
 The terrain-only converter needs Python and the user's base game data. The
 asset-free test image needs Make, the Amiga SDK/vasm and amitools; it does not
 need game data, ROMs, FFmpeg, ericw-tools or qcc. See [CI and dry-run](CI_DRY_RUN.md).
+
+## The dependency check
+
+Every image build, and its `--check` and `--plan`, starts by checking that
+everything it needs is there, before it reads the game files, a cache or a
+model. It takes a second or two and checks:
+
+- every Python package the builder imports, imported for real in the Python the
+  build runs in, at a usable version: setuptools, PyFFI, NumPy, Pillow,
+  fast-simplification, SciPy and amitools. The list is in
+  `tools/build_dependencies.py`; `--autoinstall` and `--install-dependencies`
+  install the same list, and a test fails when the builder starts to import a
+  package that is not on it. A version below the list's minimum stops the build;
+  another version of a pinned package (PyFFI, fast-simplification, amitools) is
+  a note, and the build goes on;
+- every program and kit the stages call: `make`, the C and C++ compilers
+  (`cc`, `c++`), `ffmpeg` and `ffprobe`, `xdftool` and `rdbtool` (from amitools),
+  the Amiga cross SDK (`m68k-amigaos-gcc`, `vasmm68k_mot` and the system
+  includes; the compiler is run once, since it needs its own libraries),
+  ericw-tools (`qbsp`, `vis`, `light`), a QuakeC compiler, the console font
+  `DejaVuSansMono.ttf`, and FS-UAE with `--autorun-fs-uae`.
+
+When something is missing, the build stops there with one block that names
+each missing item, what needs it, and how to install it, the builder's own
+`--autoinstall` first. A first build on a machine without the tools prints, for
+example:
+
+```text
+========================================================================
+BUILD DEPENDENCIES MISSING: the build stopped before its first step; nothing was built.
+Python: /usr/bin/python3 (3.14.4)
+
+Python packages:
+  - setuptools>=68 (import setuptools): not installed; needed for PyFFI on Python 3.12 and newer (it provides distutils)
+  - PyFFI==2.2.3 (import pyffi): not installed; needed for reading the game's NIF models (scenery, people, creatures, items)
+  - fast-simplification==0.2.0 (import fast_simplification): not installed; needed for reducing model meshes
+  - amitools==0.8.1 (import amitools): not installed; needed for writing the Amiga hard disk image (its xdftool and rdbtool)
+
+Programs and kits:
+  - xdftool: not found (xdftool); needed for writing the Amiga hard disk image
+  - rdbtool: not found (rdbtool); needed for writing the Amiga hard disk image
+  - Amiga cross SDK (m68k-amigaos-gcc, vasmm68k_mot, system includes): not found in /home/player/amiwind-tools/sdk; needed for compiling and assembling the game engine
+  - ericw-tools (qbsp, vis, light): not found on PATH or in /home/player/amiwind-tools/ericw/bin; needed for compiling and lighting the maps
+  - QuakeC compiler (qcc-host, qcc or fteqcc): not found (none on PATH or in /home/player/amiwind-tools/Quake-Tools); needed for compiling the game logic
+
+To install them:
+  The builder installs what it can itself: run the same command with --autoinstall
+    ./build.sh --autoinstall --data-files /games/Morrowind -j 4
+  (it shows what it will install and asks first: system packages with apt, the Python packages
+  into its own environment /home/player/amiwind-tools/venv, and the Amiga SDK, ericw-tools and the QuakeC compiler
+  into /home/player/amiwind-tools).
+  Or by hand:
+    python3 -m venv /home/player/amiwind-tools/venv
+    /home/player/amiwind-tools/venv/bin/python -m pip install 'setuptools>=68' PyFFI==2.2.3 fast-simplification==0.2.0 amitools==0.8.1
+    (the builder uses that environment by itself on its next start)
+    Amiga cross SDK (m68k-amigaos-gcc, vasmm68k_mot, system includes): ./build.sh --autoinstall downloads the tested SDK into /home/player/amiwind-tools/sdk (./build.sh --install-sdk does only that), or --sdk names one you have
+    ericw-tools (qbsp, vis, light): ./build.sh --autoinstall downloads ericw-tools 0.18.1 into /home/player/amiwind-tools/ericw, or --quake-tools names its bin folder
+    QuakeC compiler (qcc-host, qcc or fteqcc): ./build.sh --autoinstall builds the tested qcc-host into /home/player/amiwind-tools/Quake-Tools, or install fteqcc (sudo apt-get install fteqcc), or --qcc names one
+Then run the same command again. Help: docs/BUILD_DEPENDENCIES.md
+========================================================================
+```
+
+How a build gets what is missing:
+
+- `./build.sh --autoinstall` with your options: the setup runs first, before
+  the check. It shows what it will install and asks (`--yes` answers for it),
+  installs system packages with APT, the Python packages into the builder's own
+  environment (`../amiwind-tools/venv` by default) and the SDK, ericw-tools and
+  the reference QuakeC compiler into the tools folder. When it installed Python
+  packages the build starts again in that environment by itself. Then the check
+  runs; what the setup cannot install (FS-UAE, or anything on a distribution
+  other than Ubuntu or Debian) is named in the block.
+- Plain `./build.sh` in a terminal on Linux: the build lists what is missing and
+  asks once whether to install it the same way. Yes runs the setup; no stops
+  with the block, and nothing is installed.
+- Without a terminal (a script, a service, CI) and without `--autoinstall`: the
+  block and the stop. Nothing is ever installed without `--autoinstall` or a yes.
+
+Once the builder's own environment exists, every build uses it by itself; no
+activation is needed. The asset-free `--dry-run` and the setup and inventory
+modes (`--install-dependencies`, `--install-sdk`, `--versions`,
+`--check-inputs`) keep their own checks. A check that runs before the first stage
+and needs one of the listed packages never reports itself as failed when the
+package is missing: it names the package and the install command.
 
 ## Confirmed installation
 
@@ -47,7 +132,8 @@ by subsequent builds and `--versions`. Explicit tool paths take precedence.
 Choose `paths` at the proposal to supply existing tools elsewhere.
 `--autoinstall --plan` previews dependency setup only and never installs.
 `--autoinstall --check` installs only after confirmation, then checks without
-game conversion. Plain interactive Linux builds/checks also offer setup.
+game conversion. Plain interactive Linux builds and checks ask once when
+[the dependency check](#the-dependency-check) finds something missing.
 
 For host/Python setup only (no automatic continuation):
 
@@ -158,8 +244,10 @@ When no core pair is present directly or under Data Files, it announces a bounde
 search: four directory levels, at most 2,000 folders, no directory symlinks.
 It locates candidates before inventory or hashing. Multiple candidates require
 an interactive choice or a specific `--data-files` argument. Missing or invalid
-inputs stop before dependency installation. The game prompt includes GOG and
-Steam store links. Ctrl+C cancels without a Python traceback.
+inputs stop the build before its first stage; the dependency check, and the
+setup with `--autoinstall`, come before them, since they need no game files.
+The game prompt includes GOG and Steam store links. Ctrl+C cancels without a
+Python traceback.
 
 The expansions are checked the same way when the build selects them (`--dlc`,
 both by default): `Tribunal.esm`, `Tribunal.bsa`, `Bloodmoon.esm` and

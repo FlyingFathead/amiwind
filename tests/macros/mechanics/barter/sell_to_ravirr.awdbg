@@ -11,7 +11,7 @@
 #% place: map bmravirr interior base cell "Balmora, Ra'Virr: Trader" ref 132059 object "ra'virr"
 #% expect: in-play
 #% budget: 600
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev4 c8975d1cd 2026-12-19 2026_12_19_v0.0.75-dev4_full-v0.0.75-dev4_c8975d1
 #% end
 # DBG-BARTER-SELL-BY-SCRIPT-75 (docs/FS-UAE-DEVELOPMENT.md "Selling by script"). Why Ra'Virr: the trader of Balmora
 # (Morrowind.esm, reference 132059, the only one placed; class Trader Service, record gold 600, buys ingredients among

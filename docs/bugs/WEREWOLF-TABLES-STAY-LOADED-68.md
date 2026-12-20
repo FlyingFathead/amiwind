@@ -256,6 +256,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MAGIC-DAMAGE-ATTRIBUTE-SHORT-74](MAGIC-DAMAGE-ATTRIBUTE-SHORT-74.md): A Damage Attribute spell or scroll cast on another character lowers the attribute far less than its magnitude over its duration
 - [MAGIC-DEAD-CASTER-SPELLS-KEEP-ACTING-72](MAGIC-DEAD-CASTER-SPELLS-KEEP-ACTING-72.md): A spell cast by a person or creature keeps acting on its target after the caster dies; only an Absorb ends
 - [MAGIC-PARALYZE-DOES-NOT-HOLD-72](MAGIC-PARALYZE-DOES-NOT-HOLD-72.md): A Paralyze effect does not hold its target: the paralysed player still moves, attacks and casts, and a paralysed person or creature keeps moving and fighting
+- [MAGIC-SELECT-ITEM-NOT-EQUIPPED-75](MAGIC-SELECT-ITEM-NOT-EQUIPPED-75.md): Selecting a Cast When Used item in the Magic window does not put it on
 - [MAGIC-SHELL-ORB-NOT-EGG-67](MAGIC-SHELL-ORB-NOT-EGG-67.md): A spell effect on the player shows the dotted orb instead of the upright egg-shaped shell, and it does not draw properly in first person
 - [MAGIC-SWIFT-SWIM-NO-EFFECT-72](MAGIC-SWIFT-SWIM-NO-EFFECT-72.md): Swift Swim lands on the player but the swim speed stays the same
 - [MAP-CHANGE-TOLD-BY-MODEL-SLOT-68](MAP-CHANGE-TOLD-BY-MODEL-SLOT-68.md): After a map change in a long session, the scripted animations, the animation pickers and the Halloween scene's model names can keep the last map's state, because they tell a new map only by its world model's slot
@@ -387,6 +388,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [REPAIR-ROW-CONDITION-POINT-LOST-73](REPAIR-ROW-CONDITION-POINT-LOST-73.md): The repair lists show a piece's condition one point below its information box, and a successful repair can lose a point of what it adds
 - [REPAIR-WORN-COPY-NOT-LISTED-70](REPAIR-WORN-COPY-NOT-LISTED-70.md): With two or more copies of a weapon or armour piece carried, the worn copy's wear is not shown or mended by the repair list
 - [RESIST-NORMAL-WEAPONS-61](RESIST-NORMAL-WEAPONS-61.md): Ghosts and other creatures that resist normal weapons take full damage from ordinary weapons, with no "no effect" message
+- [REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75](REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75.md): A rest or wait is allowed next to an aggressive actor that has not started fighting the player yet
 - [REST-BED-RENT-GLOBAL-NOT-READ-75](REST-BED-RENT-GLOBAL-NOT-READ-75.md): A rented room's bed stays someone else's after the rent: the rest rule does not read the global the rent sets
 - [REST-CENSUS-NO-CELL-ID-61](REST-CENSUS-NO-CELL-ID-61.md): The rest window offers Rest in the Census and Excise Office, a cell the game marks as no sleeping
 - [REST-CUT-NO-CREATURE-67](REST-CUT-NO-CREATURE-67.md): A wilderness rest that is cut short brings no creature and no message

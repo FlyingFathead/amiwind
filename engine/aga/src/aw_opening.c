@@ -539,13 +539,16 @@ static int own_surface(edict_t *e,trace_t *tr)
     for(k=0;k<3;k++)if(tr->endpos[k]<e->v.absmin[k] || tr->endpos[k]>e->v.absmax[k])return 0;
     return 1;
 }
-static edict_t *opening_target(void)
+/* the target from the player's eye along VIEW (the view's angles; INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: dbg interact
+ * asks it along the view it would turn to, AW_OpeningFocusReference), opening_target along the view itself */
+static edict_t *opening_target_from(const float *view)
 {
     int i,ref,role;edict_t *p,*e,*target=NULL;eval_t *v;
-    vec3_t eye,delta,forward,right,up,point;float distance,best=57;trace_t tr;
+    vec3_t eye,delta,forward,right,up,point,angles;float distance,best=57;trace_t tr;
     if(!sv.active || !svs.clients)return NULL;
     p=svs.clients[0].edict;if(!p || p->v.movetype!=MOVETYPE_WALK)return NULL;
-    VectorAdd(p->v.origin,p->v.view_ofs,eye);AngleVectors(cl.viewangles,forward,right,up);
+    VectorCopy(view,angles);
+    VectorAdd(p->v.origin,p->v.view_ofs,eye);AngleVectors(angles,forward,right,up);
     for(i=1;i<sv.num_edicts;i++){
         e=EDICT_NUM(i);if(e->free || !e->v.modelindex)continue;
         v=GetEdictFieldValue(e,"aw_ref");ref=v?(int)v->_float:0;
@@ -572,6 +575,7 @@ static edict_t *opening_target(void)
     }
     return target;
 }
+static edict_t *opening_target(void){return opening_target_from(cl.viewangles);}
 /* PROMPT-KEYS-BOUND-75: the opening's prompts as every other, the key first and the one bound to the use command
  * (aw_textdef.c AW_TextUsePrompt): "E: Talk", "E: Read", "E: Take ring"; before, "Talk: E" and the like with a fixed E */
 static const char *opening_use(const char *word){
@@ -589,6 +593,20 @@ int AW_OpeningHint(const char **name,const char **action)
     if(ref==AW_REF_CENSUS_PAPERS){*name="Identification papers";*action=opening_use("Read");}
     else{*name="Barrel";*action=AW_CourtyardRingAvailable()?opening_use("Take ring"):"Empty";}
     return 1;
+}
+/* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: the object the use key's opening rule holds from the player's eye along VIEW
+ * (the view's angles; NULL the view itself: opening_target): its reference (the courtyard barrel; the census papers on
+ * the old path), 0 for none or a person. The use key asks this rule before the scene's focus (cl_input.c IN_AWUseDown:
+ * AW_OpeningUse first), and the scene's focus never holds the barrel (its focus row is set aside for this rule:
+ * aw_inventory.c focus_load), so dbg interact asks it first too (aw_interact.c use_focus_from, face_frame). Reads
+ * only: the view is not turned. Declared by its callers. */
+unsigned AW_OpeningFocusReference(const float *view);
+unsigned AW_OpeningFocusReference(const float *view)
+{
+    edict_t *target=view?opening_target_from(view):opening_target();eval_t *v;
+    if(!target || target==AW_IntroRole(6) || target==AW_IntroRole(7) || target==AW_IntroRole(8))return 0;
+    v=GetEdictFieldValue(target,"aw_ref");
+    return v && v->_float>0?(unsigned)v->_float:0;
 }
 /* The census hall door (AW_REF_CENSUS_HALL_DOOR, DOOR "chargen door hall": lock level 100, no
  * key, no script) is an ordinary hinged door (aw_hinged_door.c) whose lock

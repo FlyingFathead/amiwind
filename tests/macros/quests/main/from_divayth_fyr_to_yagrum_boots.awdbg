@@ -9,7 +9,7 @@
 #% start: save divayth_fyr from quests/main/from_corprus_orders_to_divayth_fyr
 #% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 961.5 980.0 3598.0 ref 370712 object "ex_t_door_02"
 #% place: map rie868f5df61 interior base cell "Tower of Tel Fyr, Onyx Hall" local 24.0 -6.0 -84.0 ref 370825 object "ex_t_door_02"
-#% place: map ri725a8367a0 interior base cell "Corprusarium" local 4.0 -130.0 138.6 ref 103177 object "vistha_kai"
+#% place: map ri725a8367a0 interior base cell "Corprusarium" local 1.0 -32.5 34.7 ref 103177 object "vistha_kai"
 #% place: map ri725a8367a0 interior base cell "Corprusarium" local 0.0 473.0 62.5 ref 160501 object "door_cavern_doors10"
 #% place: map ri058151e676 interior base cell "Corprusarium Bowels" local 306.7 1333.2 2997.5 ref 234438 object "yagrum bagarn"
 #% expect: map ri058151e676; journal A2_3_CorprusCure = 40; journal A2_3_Corprus_Vistha = 1; health > 0

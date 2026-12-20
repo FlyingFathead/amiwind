@@ -1,6 +1,7 @@
 """The builder's 68040-unimplemented FPU check (ENGINE-FPU-UNIMPL-31) on synthetic
 objdump -d -r output and linker maps: classification, call graph, allowlist; and on
-pre-made objdump output of linked code: data in .text (FPU-CHECK-STRING-AS-DIV64-73)."""
+pre-made objdump output of linked code: data in .text (FPU-CHECK-STRING-AS-DIV64-73), and a switch's jump
+table read only to its real end (FPU-CHECK-TABLE-OVERREAD-75)."""
 import json
 import sys
 import unittest
@@ -212,6 +213,221 @@ TRAPS_DIS = dis(
     '\t...',
 )
 
+# A switch's jump table and the code after it (FPU-CHECK-TABLE-OVERREAD-75), assembled with the SDK and linked like the
+# engine (m68k-amigaos-as -m68060; m68k-amigaos-ld -s -Map; objdump -d -r -m m68k:68040), as the v0.0.75-dev6 engine
+# has it: AW_DialSwitch (moveq #2; cmpl; bcs: a table of 3 words) and AW_DialSwitchReg (its bound in a register: no
+# bound check to read) each keep, after their table, the default path "pea 0x52.w" / "pea 0x22.w"; read as table
+# offsets, that word points at 0x64 in tkeys.o, the strings "s", "OK", "FAILED" after AW_KeysResult's rts, which no
+# code reaches. The walk from that false case reached the bytes "LED" and a NUL (4c45 4400 at 0x6c) and counted
+# them as a 64-bit DIVU.L, like gate 18131's "2367ae divul d5,d0,d4" in aw_winkeys.o.
+TABLE_THEN_TEXT_MAP = ''' .text          0x00000000       0x60 tdial.o
+                0x00000000                AW_DialSwitch
+                0x0000002e                AW_DialSwitchReg
+ .text          0x00000060       0x14 tkeys.o
+                0x00000060                AW_KeysResult
+                0x00000070                AW_KeysNext
+'''
+TABLE_THEN_TEXT_DIS = dis(
+    '   0:\t206f 0004      \tmoveal sp@(4),a0',
+    '   4:\t7002           \tmoveq #2,d0',
+    '   6:\tb088           \tcmpl a0,d0',
+    '   8:\t650e           \tbcss 0x18',
+    '   a:\t303b 8a06      \tmovew %pc@(0x12,a0:l:2),d0',
+    '   e:\t4efb 0002      \tjmp %pc@(0x12,d0:w)',
+    '  12:\t0010 0014      \torib #20,a0@',
+    '  16:\t0018 4878      \torib #120,a0@+',
+    '  1a:\t0052 588f      \toriw #22671,a2@',
+    '  1e:\t70ff           \tmoveq #-1,d0',
+    '  20:\t4e75           \trts',
+    '  22:\t700a           \tmoveq #10,d0',
+    '  24:\t4e75           \trts',
+    '  26:\t700b           \tmoveq #11,d0',
+    '  28:\t4e75           \trts',
+    '  2a:\t700c           \tmoveq #12,d0',
+    '  2c:\t4e75           \trts',
+    '  2e:\t206f 0004      \tmoveal sp@(4),a0',
+    '  32:\t7402           \tmoveq #2,d2',
+    '  34:\t2202           \tmovel d2,d1',
+    '  36:\tb488           \tcmpl a0,d2',
+    '  38:\t650e           \tbcss 0x48',
+    '  3a:\t303b 8a06      \tmovew %pc@(0x42,a0:l:2),d0',
+    '  3e:\t4efb 0002      \tjmp %pc@(0x42,d0:w)',
+    '  42:\t0010 0014      \torib #20,a0@',
+    '  46:\t0018 4878      \torib #120,a0@+',
+    '  4a:\t0022 588f      \torib #-113,a2@-',
+    '  4e:\t70ff           \tmoveq #-1,d0',
+    '  50:\t4e75           \trts',
+    '  52:\t7014           \tmoveq #20,d0',
+    '  54:\t4e75           \trts',
+    '  56:\t7015           \tmoveq #21,d0',
+    '  58:\t4e75           \trts',
+    '  5a:\t7016           \tmoveq #22,d0',
+    '  5c:\t4e71           \tnop',
+    '  5e:\t4e75           \trts',
+    '  60:\t7000           \tmoveq #0,d0',
+    '  62:\t4e75           \trts',
+    '  64:\t7300           \t.short 0x7300',
+    '  66:\t4f4b           \t.short 0x4f4b',
+    '  68:\t0046 4149      \toriw #16713,d6',
+    '  6c:\t4c45 4400      \tdivul d5,d0,d4',
+    '  70:\t7001           \tmoveq #1,d0',
+    '  72:\t4e75           \trts',
+)
+
+# Switches with their own bound check, made the same way. AW_Pick (moveq #2; cmpl d1,d0; bcs: 3 words) keeps its
+# default path between the table and its first case: an FScc at 0x20; its case 0 (0x26) is "LED" and a NUL run as a
+# 64-bit DIVU.L, which only the table reaches. AW_PickByte (cmpib #3; bhis; andil #255: 4 words) has a 64-bit MULU.L
+# right after its table (0x54), whose words point forward inside the function (the last of the map).
+BOUNDED_TABLES_MAP = ''' .text          0x00000000       0x6c tpick.o
+                0x00000000                AW_Pick
+                0x00000034                AW_PickByte
+'''
+BOUNDED_TABLES_DIS = dis(
+    '   0:\t222f 0004      \tmovel sp@(4),d1',
+    '   4:\t7002           \tmoveq #2,d0',
+    '   6:\tb081           \tcmpl d1,d0',
+    '   8:\t650e           \tbcss 0x18',
+    '   a:\t303b 1a06      \tmovew %pc@(0x12,d1:l:2),d0',
+    '   e:\t4efb 0002      \tjmp %pc@(0x12,d0:w)',
+    '  12:\t0014 001a      \torib #26,a4@',
+    '  16:\t001e f201      \torib #1,a6@+',
+    '  1a:\t4400           \tnegb d0',
+    '  1c:\tf200 0438      \tfcmpx %fp1,%fp0',
+    '  20:\tf240 0012      \tfsgt d0',
+    '  24:\t4e75           \trts',
+    '  26:\t4c45 4400      \tdivul d5,d0,d4',
+    '  2a:\t4e75           \trts',
+    '  2c:\t7001           \tmoveq #1,d0',
+    '  2e:\t4e75           \trts',
+    '  30:\t7002           \tmoveq #2,d0',
+    '  32:\t4e75           \trts',
+    '  34:\t102f 0007      \tmoveb sp@(7),d0',
+    '  38:\t0c00 0003      \tcmpib #3,d0',
+    '  3c:\t6216           \tbhis 0x54',
+    '  3e:\t0280 0000 00ff \tandil #255,d0',
+    '  44:\t303b 0a06      \tmovew %pc@(0x4c,d0:l:2),d0',
+    '  48:\t4efb 0002      \tjmp %pc@(0x4c,d0:w)',
+    '  4c:\t0010 0014      \torib #20,a0@',
+    '  50:\t0018 001c      \torib #28,a0@+',
+    '  54:\t4c00 1402      \tmulul d0,d2,d1',
+    '  58:\t2001           \tmovel d1,d0',
+    '  5a:\t4e75           \trts',
+    '  5c:\t7000           \tmoveq #0,d0',
+    '  5e:\t4e75           \trts',
+    '  60:\t7001           \tmoveq #1,d0',
+    '  62:\t4e75           \trts',
+    '  64:\t7002           \tmoveq #2,d0',
+    '  66:\t4e75           \trts',
+    '  68:\t7003           \tmoveq #3,d0',
+    '  6a:\t4e75           \trts',
+)
+
+# The bound-check forms of the v0.0.75-dev6 engine's 153 switches (objdump -d -r -m m68k:68040 of the 68060 engine),
+# from the row before the compare to the jmp, and the table length each gives: N + 1, or None where the bound is
+# not an immediate the rows show (held in a register, set before other rows, or a table read through a register).
+BOUND_FORMS = (
+    (74, ('22ea54:\t41ea ff81      \tlea a2@(-127),a0',              # gate 18131's table in aw_dialwin.o
+          '22ea58:\t7049           \tmoveq #73,d0',
+          '22ea5a:\tb088           \tcmpl a0,d0',
+          '22ea5c:\t6500 07da      \tbcsw 0x22f238',
+          '22ea60:\t303b 8a06      \tmovew %pc@(0x22ea68,a0:l:2),d0',
+          '22ea64:\t4efb 0002      \tjmp %pc@(0x22ea68,d0:w)')),
+    (12, ('2162f6:\t2800           \tmovel d0,d4',
+          '2162f8:\t0c03 000b      \tcmpib #11,d3',
+          '2162fc:\t6200 0178      \tbhiw 0x216476',
+          '216300:\t0283 0000 00ff \tandil #255,d3',
+          '216306:\t303b 3a06      \tmovew %pc@(0x21630e,d3:l:2),d0',
+          '21630a:\t4efb 0002      \tjmp %pc@(0x21630e,d0:w)')),
+    (39, ('1795a0:\t3003           \tmovew d3,d0',
+          '1795a2:\t0640 ffd8      \taddiw #-40,d0',
+          '1795a6:\t0c40 0026      \tcmpiw #38,d0',
+          '1795aa:\t6200 00d8      \tbhiw 0x179684',
+          '1795ae:\t0280 0000 ffff \tandil #65535,d0',
+          '1795b4:\t303b 0a06      \tmovew %pc@(0x1795bc,d0:l:2),d0',
+          '1795b8:\t4efb 0002      \tjmp %pc@(0x1795bc,d0:w)')),
+    (491, ('1a7eb0:\t200b           \tmovel a3,d0',
+           '1a7eb2:\t5d80           \tsubql #6,d0',
+           '1a7eb4:\t0c80 0000 01ea \tcmpil #490,d0',
+           '1a7eba:\t62cc           \tbhis 0x1a7e88',
+           '1a7ebc:\t303b 0a06      \tmovew %pc@(0x1a7ec4,d0:l:2),d0',
+           '1a7ec0:\t4efb 0002      \tjmp %pc@(0x1a7ec4,d0:w)')),
+    (142, ('b5f5e:\td1ef 0054      \taddal sp@(84),a0',
+           'b5f62:\tb0fc 008d      \tcmpaw #141,a0',
+           'b5f66:\t6200 0478      \tbhiw 0xb63e0',
+           'b5f6a:\t303b 8a06      \tmovew %pc@(0xb5f72,a0:l:2),d0',
+           'b5f6e:\t4efb 0002      \tjmp %pc@(0xb5f72,d0:w)')),
+    (8, ('2207a8:\t7007           \tmoveq #7,d0',
+         '2207aa:\tb0ac 0008      \tcmpl a4@(8),d0',
+         '2207ae:\t6500 0200      \tbcsw 0x2209b0',
+         '2207b2:\t202c 0008      \tmovel a4@(8),d0',
+         '2207b6:\t303b 0a06      \tmovew %pc@(0x2207be,d0:l:2),d0',
+         '2207ba:\t4efb 0002      \tjmp %pc@(0x2207be,d0:w)')),
+    (5, ('18446c:\t102a 0002      \tmoveb a2@(2),d0',
+         '184470:\t49c0           \textbl d0',
+         '184472:\t0c2a 0004 0001 \tcmpib #4,a2@(1)',
+         '184478:\t6200 006c      \tbhiw 0x1844e6',
+         '18447c:\t4284           \tclrl d4',
+         '18447e:\t182a 0001      \tmoveb a2@(1),d4',
+         '184482:\t327b 4a06      \tmoveaw %pc@(0x18448a,d4:l:2),a1',
+         '184486:\t4efb 9002      \tjmp %pc@(0x18448a,a1:w)')),
+    (6, ('2ee99e:\t41ee ffe5      \tlea a6@(-27),a0',
+         '2ee9a2:\t7005           \tmoveq #5,d0',
+         '2ee9a4:\tb088           \tcmpl a0,d0',
+         '2ee9a6:\t6500 068a      \tbcsw 0x2ef032',
+         '2ee9aa:\t6500 0652      \tbcsw 0x2eeffe',
+         '2ee9ae:\t303b 8a06      \tmovew %pc@(0x2ee9b6,a0:l:2),d0',
+         '2ee9b2:\t4efb 0002      \tjmp %pc@(0x2ee9b6,d0:w)')),
+    (13, ('2002d2:\t4fef 000c      \tlea sp@(12),sp',
+          '2002d6:\t0c00 000c      \tcmpib #12,d0',
+          '2002da:\t6200 0612      \tbhiw 0x2008ee',
+          '2002de:\t4281           \tclrl d1',
+          '2002e0:\t1200           \tmoveb d0,d1',
+          '2002e2:\t323b 1a06      \tmovew %pc@(0x2002ea,d1:l:2),d1',
+          '2002e6:\t4efb 1002      \tjmp %pc@(0x2002ea,d1:w)')),
+    (13, ('203ea:\t41f9 0000 065c \tlea 0x65c,a0',
+          '203f0:\t700c           \tmoveq #12,d0',
+          '203f2:\tb090           \tcmpl a0@,d0',
+          '203f4:\t6500 ff6a      \tbcsw 0x20360',
+          '203f8:\t2010           \tmovel a0@,d0',
+          '203fa:\t303b 0a06      \tmovew %pc@(0x20402,d0:l:2),d0',
+          '203fe:\t4efb 0002      \tjmp %pc@(0x20402,d0:w)')),
+    (None, ('32f7ba:\tb882           \tcmpl d2,d4',
+            '32f7bc:\t6700 009e      \tbeqw 0x32f85c',
+            '32f7c0:\tb682           \tcmpl d2,d3',
+            '32f7c2:\t6586           \tbcss 0x32f74a',
+            '32f7c4:\t303b 2a06      \tmovew %pc@(0x32f7cc,d2:l:2),d0',
+            '32f7c8:\t4efb 0002      \tjmp %pc@(0x32f7cc,d0:w)')),
+    (None, ('11f8c0:\t7011           \tmoveq #17,d0',
+            '11f8c2:\tb088           \tcmpl a0,d0',
+            '11f8c4:\t6568           \tbcss 0x11f92e',
+            '11f8c6:\t307c ff9e      \tmoveaw #-98,a0',
+            '11f8ca:\td1ef 0008      \taddal sp@(8),a0',
+            '11f8ce:\tb088           \tcmpl a0,d0',
+            '11f8d0:\t6544           \tbcss 0x11f916',
+            '11f8d2:\t303b 8a06      \tmovew %pc@(0x11f8da,a0:l:2),d0',
+            '11f8d6:\t4efb 0002      \tjmp %pc@(0x11f8da,d0:w)')),
+    (None, ('73eee:\t5282           \taddql #1,d2',
+            '73ef0:\tb082           \tcmpl d2,d0',
+            '73ef2:\t6700 1548      \tbeqw 0x7543c',
+            '73ef6:\tb682           \tcmpl d2,d3',
+            '73ef8:\t65e0           \tbcss 0x73eda',
+            '73efa:\t3233 2a00      \tmovew a3@(0,d2:l:2),d1',
+            '73efe:\t4efb 1002      \tjmp %pc@(0x73f02,d1:w)')),
+    (None, ('15ae06:\t1004           \tmoveb d4,d0',
+            '15ae08:\t0600 00bf      \taddib #-65,d0',
+            '15ae0c:\tbc00           \tcmpb d0,d6',
+            '15ae0e:\t65ce           \tbcss 0x15adde',
+            '15ae10:\t0280 0000 00ff \tandil #255,d0',
+            '15ae16:\t303b 0a06      \tmovew %pc@(0x15ae1e,d0:l:2),d0',
+            '15ae1a:\t4efb 0002      \tjmp %pc@(0x15ae1e,d0:w)')),
+)
+
+# host_call's switch (MW-CONSOLE-COMMANDS-62, v0.0.63) in a function that holds its cases, as host_call held them:
+# 0xf210 reaches 0xdf0 bytes back from the table, 0x159e that far on.
+HOST_CALL_MAP = ''' .text          0x00000000     0x3000 obj/host_cmd.o
+                0x00000000                Host_Commands
+'''
+
 
 class ClassificationTests(unittest.TestCase):
     def test_full_68040_unimplemented_list_and_packed_operands(self):
@@ -301,16 +517,18 @@ class GraphTests(unittest.TestCase):
     def test_a_switch_jump_table_is_data(self):
         # v0.0.63 (MW-CONSOLE-COMMANDS-62): host_call's switch table: 16-bit offsets after "jmp %pc@(T,d0:w)" decode
         # as fgetexp (0xf210 0x159e); the words up to the first case past the table are data. A real instruction
-        # at that case still fails.
+        # at that case still fails. The table sits 0x1000 into a function that holds its cases (HOST_CALL_MAP):
+        # a word pointing outside its function is the code after a table, never a case (FPU-CHECK-TABLE-OVERREAD-75).
         table = dis(
-            '   40:\t4efb 0002      \tjmp %pc@(0x44,d0:w)',
-            '   44:\tf210           \t.short 0xf210',
-            '   46:\tf210 159e      \tfgetexpx %fp5,%fp3',
-            '   4a:\t000c           \torib #12,d0',
-            '   4c:\t0010           \t.short 0x0010',
-            '   50:\tf203 0003      \tfintrzx %fp0,%fp0')
-        result = self.run_check(table)
-        self.assertEqual(result['unimplemented_instructions'], 1, result)   # only the case code at 0x50
+            ' 1040:\t4efb 0002      \tjmp %pc@(0x1044,d0:w)',
+            ' 1044:\tf210           \t.short 0xf210',
+            ' 1046:\tf210 159e      \tfgetexpx %fp5,%fp3',
+            ' 104a:\t000c           \torib #12,d0',
+            ' 104c:\t0010           \t.short 0x0010',
+            ' 1050:\tf203 0003      \tfintrzx %fp0,%fp0')
+        result = check.check(table, HOST_CALL_MAP, {'allowed': []})
+        self.assertEqual(result['unimplemented_instructions'], 1, result)   # only the case code at 0x1050
+        self.assertEqual(result['engine_failures'][0]['instructions'], ['1050 fintrzx %fp0,%fp0'])
 
 
 class Cpu68060Tests(unittest.TestCase):
@@ -502,6 +720,108 @@ class TextInCodeTests(unittest.TestCase):
                                     '    a:\t4e75           \trts', '\t...', '   20:\t4e75           \trts'), MAP)
         self.assertTrue(result['passed'], result['engine_failures'])
         self.assertEqual(result['trap_kinds'], {})
+
+
+class JumpTableEndTests(unittest.TestCase):
+    """A switch's jump table is read to its real end (FPU-CHECK-TABLE-OVERREAD-75): the N + 1 words of its own bound
+    check, never a word that cannot be a case. The code after a table is code: its words are never cases, and its
+    instructions and calls count."""
+
+    def run_check(self, disassembly, map_text, cpu='68060'):
+        return check.check(disassembly, map_text, {'allowed': []}, cpu)
+
+    def tables(self, disassembly, map_text):
+        tables = {}
+        check.analyse(disassembly, check.read_map(map_text), '68060', tables=tables)
+        return tables
+
+    def test_code_after_a_table_never_points_a_case_into_text(self):
+        # The parent read the code after both tables as table words: "pea 0x52.w" / "pea 0x22.w" gave the false case
+        # 0x64, and the walk from there counted "LED" and its NUL as a 64-bit DIVU.L in AW_KeysResult.
+        result = self.run_check(TABLE_THEN_TEXT_DIS, TABLE_THEN_TEXT_MAP)
+        self.assertTrue(result['passed'], result['engine_failures'])
+        self.assertEqual(result['trap_kinds'], {})
+        self.assertEqual(result['text_sites_dropped'], [dict(
+            function='AW_KeysResult', site='6c divul d5,d0,d4', kind='div64', text='FAILED\\0')])
+        tables = self.tables(TABLE_THEN_TEXT_DIS, TABLE_THEN_TEXT_MAP)
+        # AW_DialSwitch: its bound check gives 3 words, so the table ends where its default path begins (0x18).
+        self.assertEqual(tables[0x12], dict(end=0x18, cases=[0x22, 0x26, 0x2a], bound=3, outside=None))
+        # AW_DialSwitchReg: no bound to read; 0x4878 (the pea) points outside the function and ends the table.
+        self.assertEqual(tables[0x42], dict(end=0x48, cases=[0x52, 0x56, 0x5a], bound=None, outside=0x48))
+        self.assertEqual(result['jump_tables'], dict(read=2, bounded=1, ended_at_a_non_case_word=1))
+        # The same text reached by code still fails (the rule is about the false case, not about the text).
+        reached = TABLE_THEN_TEXT_DIS.replace('  62:\t4e75           \trts', '  62:\t4e71           \tnop')
+        self.assertNotEqual(reached, TABLE_THEN_TEXT_DIS)
+        self.assertEqual([r['instructions'] for r in self.run_check(reached, TABLE_THEN_TEXT_MAP)['engine_failures']],
+                         [['6c divul d5,d0,d4']])
+
+    def test_a_tables_cases_are_found_and_walked_and_the_code_after_it_counts(self):
+        # The parent took AW_Pick's default path (0x18-0x23) and the MULU.L after AW_PickByte's table for table words,
+        # so it saw neither the FScc at 0x20 nor the 64-bit multiply at 0x54.
+        result = self.run_check(BOUNDED_TABLES_DIS, BOUNDED_TABLES_MAP)
+        self.assertEqual({r['function']: r['instructions'] for r in result['engine_failures']}, {
+            'AW_Pick': ['20 fsgt d0', '26 divul d5,d0,d4'],     # the default path, and case 0 (only the table reaches it)
+            'AW_PickByte': ['54 mulul d0,d2,d1']})              # right after the table
+        self.assertEqual(result['trap_kinds'], {'div64': 1, 'fscc': 1, 'mul64': 1})
+        self.assertEqual(result['text_sites_dropped'], [])     # case 0's "LED" and NUL are walked: code, not text
+        tables = self.tables(BOUNDED_TABLES_DIS, BOUNDED_TABLES_MAP)
+        self.assertEqual(tables[0x12], dict(end=0x18, cases=[0x26, 0x2c, 0x30], bound=3, outside=None))
+
+    def test_a_bound_check_gives_exactly_n_plus_one_words(self):
+        # cmpib #3,d0; bhis; andil #255,d0: 4 words. The words after them point forward inside the function, so only
+        # the bound ends the table; the instruction right after it is read as one.
+        result = self.run_check(BOUNDED_TABLES_DIS, BOUNDED_TABLES_MAP)
+        self.assertIn(['54 mulul d0,d2,d1'], [r['instructions'] for r in result['engine_failures']])
+        tables = self.tables(BOUNDED_TABLES_DIS, BOUNDED_TABLES_MAP)
+        self.assertEqual(tables[0x4c], dict(end=0x4c + 2 * 4, cases=[0x5c, 0x60, 0x64, 0x68], bound=4, outside=None))
+        # Every bound-check form of the v0.0.75-dev6 engine, read from its own rows.
+        for expected, lines in BOUND_FORMS:
+            rows = []
+            for line in lines:
+                words = check.WORDS.match(line)
+                mnemonic, operands = (line[words.end():].split(None, 1) + [''])[:2]
+                hexwords = words.group(2)
+                rows.append([int(words.group(1), 16), (len(hexwords) - hexwords.count(' ')) // 2, mnemonic, operands,
+                             hexwords])
+            self.assertEqual(check.table_length(rows), expected, lines[-1])
+            if expected:
+                # rows that do not follow one another are no bound check
+                gap = [list(row) for row in rows]
+                gap[-2][0] -= 2
+                self.assertIsNone(check.table_length(gap), lines[-1])
+
+    def test_a_word_that_cannot_be_a_case_ends_an_unbounded_table(self):
+        # Without a bound to read: a word pointing outside the function, at an odd address, or into the table
+        # itself ends the table; the words before it are the table, as before.
+        map_text = ''' .text          0x00000000       0x80 obj/aw_t.o
+                0x00000000                AW_T
+ .text          0x00000080       0x10 obj/aw_u.o
+                0x00000080                AW_U
+'''
+        # Two words, then the default path: an FScc whose first word (0xf240) points 0xdc0 bytes before the table.
+        default_path = dis('   0:\t4e71           \tnop', '   2:\t4e71           \tnop', '   4:\t4e71           \tnop',
+                           '   6:\t4efb 0002      \tjmp %pc@(0xa,d0:w)',
+                           '   a:\t0008           \t.short 0x0008', '   c:\t000a           \t.short 0x000a',
+                           '   e:\tf240 0012      \tfsgt d0',
+                           '  12:\t4e75           \trts', '  14:\t4e75           \trts', '  80:\t4e75           \trts')
+        self.assertEqual([r['instructions'] for r in self.run_check(default_path, map_text)['engine_failures']],
+                         [['e fsgt d0']])
+
+        def read(*words):
+            lines = ['   0:\t4e71           \tnop', '   2:\t4e71           \tnop', '   4:\t4e71           \tnop',
+                     '   6:\t4efb 0002      \tjmp %pc@(0xa,d0:w)']
+            lines += ['  %x:\t%s           \t.short 0x%s' % (0xa + 2 * k, w, w) for k, w in enumerate(words)]
+            lines += ['  %x:\t4e75           \trts' % (0xa + 2 * k) for k in range(len(words), 59)]
+            lines += ['  80:\t4e75           \trts']
+            table = self.tables(dis(*lines), map_text)[0xa]
+            return table['end'], table['cases'], table['outside']
+        self.assertEqual(read('0006', '0008', '000a'), (0x10, [0x10, 0x12, 0x14], None))  # up to the first case
+        self.assertEqual(read('0006', '0080', '000a'), (0xc, [0x10], 0xc))        # 0x8a: in AW_U, not in AW_T
+        self.assertEqual(read('0006', 'fff0', '000a'), (0xc, [0x10], 0xc))        # -0x6: before AW_T
+        self.assertEqual(read('0006', '0009', '000a'), (0xc, [0x10], 0xc))        # odd: no instruction starts there
+        self.assertEqual(read('0006', '0002', '000a'), (0xc, [0x10], 0xc))        # 0xc: the word itself
+        self.assertEqual(read('0006', '0000', '000a'), (0xc, [0x10], 0xc))        # 0xa: the table's start
+        self.assertEqual(read('0006', 'fffc', '000a'), (0x10, [0x10, 0x14], None))  # 0x6: the jmp, inside AW_T
 
 
 class RepositoryTests(unittest.TestCase):

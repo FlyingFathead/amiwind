@@ -39,7 +39,16 @@ Data inside .text. This target keeps string literals and constant tables in .tex
 functions, and objdump decodes every byte there as an instruction: the end of the text "FAILED",
 "LED" and its NUL (4c45 4400), reads as a 64-bit DIVU.L (FPU-CHECK-STRING-AS-DIV64-73). Three
 kinds of decoded bytes are data and never counted as an instruction:
-- a switch's jump table: the words after "jmp %pc@(T,dN:w)" up to the table's first case;
+- a switch's jump table: the words after "jmp %pc@(T,dN:w)", to the table's real end
+  (FPU-CHECK-TABLE-OVERREAD-75). When the switch has its own bound check right before the jmp (GCC
+  compares the index with N, branches to the default above it, then loads the table word: the forms
+  table_length() reads), the table is exactly N + 1 words. Without one it runs, as before, up to its
+  first case. Either way a word whose target cannot be a case ends the table and is never a case: a
+  target outside the function that holds the jmp (its start to the next function start of the map), at
+  an odd address, or into the table itself. Such a word is the code after the table; read as offsets,
+  those words once pointed at text in another object, and the walk from that false case reached the
+  text and counted it as code. A table whose words all point to cases inside its function is read as
+  before, its cases walked;
 - a relocated longword: a pointer in a constant table (ENGINE-FPU-DATA-DECODE-33);
 - text that no code reaches. Both conditions must hold:
   (1) UNREACHED: no walk reaches the decoded instruction. A walk starts at every function start of
@@ -62,9 +71,10 @@ kinds of decoded bytes are data and never counted as an instruction:
   after that NUL are text closed by a NUL of their own.
 The call graph is read from every decoded instruction as before (data included: a function
 pointer in a constant table is a reference). The result lists every trap site dropped as text
-(text_sites_dropped: function, site, kind and the text it is part of), and counts the function
+(text_sites_dropped: function, site, kind and the text it is part of), counts the function
 starts that objdump decoded across (function_starts_decoded_across: the instructions at such a
-start were read misaligned until objdump fell back into step).
+start were read misaligned until objdump fell back into step), and counts the jump tables read
+(jump_tables: read, bounded by their bound check, ended by a word that cannot be a case).
 
 Usage:
   check_fpu_unimplemented.py --binary B --map M [--cpu 68040|68060] [--objdump PATH] [--allowlist J] [--report OUT.json]
@@ -107,6 +117,14 @@ PCREL = re.compile(r'%pc@\(0x([0-9a-f]+)\)')
 RELOC = re.compile(r'^\s*([0-9a-f]+):\s+RELOC\S*\s+(\S+)')
 RAW_WORDS = re.compile(r'^\s*([0-9a-f]+):\s+((?:[0-9a-f]{4} ?)+)\s')
 JUMP_TABLE = re.compile(r'%pc@\([^)]*,%?[ad][0-7]:[wl]\)')   # jmp %pc@(0x...,d0:w): a switch's table follows
+# A switch's own bound check, read back from its jmp (operands without %): the table load "movew %pc@(T,rI:l:2),rZ"
+# right before "jmp %pc@(T,rZ:w)", and before it the unsigned branch to the default and its compare.
+JUMP_INDEX = re.compile(r'^pc@\((?:0x)?([0-9a-f]+)[^,)]*,([ad][0-7]):w\)$')
+TABLE_LOAD = re.compile(r'^pc@\((?:0x)?([0-9a-f]+)[^,)]*,([ad][0-7]):l:2\),([ad][0-7])$')
+COMPARE = re.compile(r'^cmp[ia]?[bwl]$')
+BRANCH_HIGHER = re.compile(r'^bhi[swl]?$')      # cmp #N,index; bhi default: index > N (unsigned)
+BRANCH_CARRY = re.compile(r'^bcs[swl]?$')       # moveq #N,dX; cmp index,dX; bcs default: index > N (unsigned)
+CONDITIONAL = re.compile(r'^b(?:hi|ls|cc|cs|ne|eq|vc|vs|pl|mi|ge|lt|gt|le)[swl]?$')   # leaves the flags as they are
 MAP_SYMBOL = re.compile(r'^\s+0x([0-9a-f]+)\s+([A-Za-z_.$][\w.$]*)\s*$')
 MAP_SECTION = re.compile(r'^ \.text\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)\s+(\S+)')
 # The bytes objdump printed on a line: an instruction ("ADDR:\tWORDS\tMNEMONIC ..."), a table word, or the
@@ -274,10 +292,79 @@ def reachable(rows, entries, text_targets):
     return reached, across
 
 
-def analyse(disassembly, functions, cpu='68040'):
+def table_length(rows):
+    """The number of words in the jump table after the jmp in ROWS[-1], from the switch's own bound check, or None
+    when the rows before the jmp are not one of the forms GCC emits for it. Read backwards from the jmp:
+      movew %pc@(T,rI:l:2),rZ      the table load (or moveaw), with the jmp's own T, into the jmp's index register;
+      andil #255|#65535,rI         optional: the index zero-extended after a byte or word compare;
+      clrl rI; moveb|movew X,rI    optional: the index reloaded from X (then X is what was compared);
+      movel X,rI                   optional: the same, a long;
+      bhi default  after  cmp #N,rI       (cmpi, cmpa: rI above N, unsigned, goes to the default), or
+      bcs default  after  cmp rI,dX  after  moveq #N,dX  (N below rI, unsigned, goes to the default);
+      other conditional branches may stand between the compare and the load: they leave its flags as they are.
+    Either way the index runs from 0 to N: N + 1 words. Every row read must follow the one before it directly."""
+    def adjacent(i):
+        return i - 1 if i > 0 and rows[i - 1][0] + rows[i - 1][1] == rows[i][0] else None
+
+    def ops(i):
+        return operands_of(rows[i][3].replace('%', ''))
+
+    def number(text):
+        try:
+            return int(text[1:], 0) if text.startswith('#') else None
+        except ValueError:
+            return None
+
+    if len(rows) < 4:
+        return None
+    jump = JUMP_INDEX.match(rows[-1][3].replace('%', '').strip())
+    i = adjacent(len(rows) - 1)
+    if not jump or i is None or rows[i][2] not in ('movew', 'moveaw'):
+        return None
+    load = TABLE_LOAD.match(rows[i][3].replace('%', '').strip())
+    if not load or load.group(1) != jump.group(1) or load.group(3) != jump.group(2):
+        return None
+    index = load.group(2)
+    i = adjacent(i)
+    while i is not None:
+        mnemonic, o = rows[i][2], ops(i)
+        if mnemonic == 'andil' and o in (['#255', index], ['#65535', index]):
+            i = adjacent(i)
+        elif mnemonic in ('moveb', 'movew') and len(o) == 2 and o[1] == index:
+            j = adjacent(i)
+            if j is None or rows[j][2] != 'clrl' or ops(j) != [index]:
+                return None
+            index, i = o[0], adjacent(j)
+        elif mnemonic == 'movel' and len(o) == 2 and o[1] == index:
+            index, i = o[0], adjacent(i)
+        else:
+            break
+    branches = []
+    while i is not None and CONDITIONAL.match(rows[i][2]):
+        branches.append(rows[i][2])
+        i = adjacent(i)
+    compare = i
+    if not branches or compare is None or not COMPARE.match(rows[compare][2]) or len(ops(compare)) != 2:
+        return None
+    left, right = ops(compare)
+    bound = None
+    if any(BRANCH_HIGHER.match(b) for b in branches) and right == index:
+        bound = number(left)
+    elif any(BRANCH_CARRY.match(b) for b in branches) and left == index and DATA_REGISTER.match(right):
+        q = adjacent(compare)
+        if q is not None and rows[q][2] == 'moveq' and len(ops(q)) == 2 and ops(q)[1] == right:
+            bound = number(ops(q)[0])
+    if bound is None or not 0 <= bound < 0x8000:
+        return None
+    return bound + 1
+
+
+def analyse(disassembly, functions, cpu='68040', tables=None):
     """(sites, calls, notes): the trap sites of every function, without the data in .text (the module
     docstring); the references between functions; notes on that data rule (text_sites_dropped,
-    function_starts_decoded_across)."""
+    function_starts_decoded_across, jump_tables). TABLES, a dict when given, gets every jump table read:
+    its start -> dict(end, cases: each case past the table once, in table order, bound: the words its bound
+    check allows or None, outside: the address of the word that ended it because it cannot be a case, or None)."""
     starts = [f[0] for f in functions]
     by_start = {f[0]: f[1] for f in functions}
 
@@ -305,9 +392,38 @@ def analyse(disassembly, functions, cpu='68040'):
             calls.setdefault(function, set()).add(target)
 
     # A switch's jump table follows its "jmp %pc@(2,%dN:w)": 16-bit offsets from the table's start, which objdump
-    # decodes as instructions (0xf210 0x159e reads as fgetexp). The words up to the first case target past the
-    # table are data, never code (MW-CONSOLE-COMMANDS-62: host_call's table, v0.0.63).
-    table = None        # [start, end] of the jump table being read
+    # decodes as instructions (0xf210 0x159e reads as fgetexp). Its words are data, never code
+    # (MW-CONSOLE-COMMANDS-62: host_call's table, v0.0.63), up to its real end (FPU-CHECK-TABLE-OVERREAD-75): the
+    # N + 1 words its bound check allows (table_length), never past its first case, and never a word whose target
+    # cannot be a case (outside the function that holds the jmp, odd, or into the table): that word is the code
+    # after the table, and ends it.
+    table = None        # [start, end, function's first address, next function's first address] of the table being read
+    if tables is None:
+        tables = {}
+
+    def read_table(address, hexwords):
+        """Read the table words of one line at ADDRESS; the number of words that were table words."""
+        start, row = table[0], tables[table[0]]
+        taken = 0
+        for word in hexwords.split():
+            at = address + 2 * taken
+            if at >= table[1]:
+                break
+            value = int(word, 16)
+            target = start + (value - 0x10000 if value & 0x8000 else value)
+            if not table[2] <= target < table[3] or target & 1 or start <= target <= at:
+                # never a case: outside the function, not an instruction address, or into the table itself
+                table[1] = row['outside'] = at
+                break
+            if target > start:
+                table[1] = min(table[1], target)
+                cases.add(target)
+                if target not in row['cases']:
+                    row['cases'].append(target)
+            taken += 1
+        row['end'] = table[1]
+        return taken
+
     for line in disassembly.splitlines():
         words = WORDS.match(line)
         if words:
@@ -324,17 +440,11 @@ def analyse(disassembly, functions, cpu='68040'):
         raw = RAW_WORDS.match(line) if table is not None else None
         if raw:
             address = int(raw.group(1), 16)
-            if address >= table[1]:
-                table = None
+            if address >= table[1] or not read_table(address, raw.group(2)):
+                table = None    # the first word past the table: an instruction again
             else:
                 tabled.add(address)
                 open_row = False
-                for word in raw.group(2).split():
-                    value = int(word, 16)
-                    target = table[0] + (value - 0x10000 if value & 0x8000 else value)
-                    if target > table[0]:
-                        table[1] = min(table[1], target)
-                        cases.add(target)
                 continue
         r = RELOC.match(line) if words is None else None
         if r:
@@ -376,7 +486,12 @@ def analyse(disassembly, functions, cpu='68040'):
         if function is None:
             continue
         if mnemonic == 'jmp' and JUMP_TABLE.search(operands):
-            table = [address + 4, address + 4 + 0x10000]
+            following = bisect_right(starts, address)      # the next function start after the jmp's function
+            length = table_length(rows)
+            table_start = address + 4
+            table = [table_start, table_start + 2 * length if length else table_start + 0x10000,
+                     starts[following - 1], starts[following] if following < len(starts) else float('inf')]
+            tables[table_start] = dict(end=table[1], cases=[], bound=length, outside=None)
         kind = trap_kind(mnemonic, operands, cpu)
         if kind:
             sites.setdefault(function, []).append((address, '%x %s %s' % (address, mnemonic, operands.strip()), kind))
@@ -459,7 +574,9 @@ def analyse(disassembly, functions, cpu='68040'):
                 kept.setdefault(f, []).append((site, kind))
             else:
                 dropped.append(dict(function=f, site=site, kind=kind, text=string))
-    notes = dict(text_sites_dropped=dropped, function_starts_decoded_across=len(across & set(starts)))
+    notes = dict(text_sites_dropped=dropped, function_starts_decoded_across=len(across & set(starts)),
+                 jump_tables=dict(read=len(tables), bounded=sum(1 for t in tables.values() if t['bound']),
+                                  ended_at_a_non_case_word=sum(1 for t in tables.values() if t['outside'] is not None)))
     return kept, calls, notes
 
 

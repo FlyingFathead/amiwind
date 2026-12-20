@@ -1,0 +1,79 @@
+#% macro 1
+#% what: From councilor_votes: on foot to Miner Arobar in his manor's bedrooms through its hinged door, his vote, and on to Bolvyn Venim, who challenges the player to a duel at the Arena
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save councilor_votes from quests/main/from_sarethi_vote_to_councilor_votes
+#% place: map rif01611dfde interior base cell "Ald-ruhn, Morvayn Quarters" local -16.0 -64.0 0.0 ref 132320 object in_r_s_door_01
+#% place: map ri77c209e3fc interior base cell "Ald-ruhn, Redoran Council Hall" local -272.0 -192.0 32.0 ref 131815 object in_r_s_door_01
+#% place: map riab3809a8af interior base cell "Ald-ruhn, Redoran Council Entrance" local 128.0 -68.0 4.0 ref 79250 object in_ar_door_01
+#% place: map rie242a8d69e interior base cell "Ald-ruhn, Manor District" local 319.0 273.5 21.1 ref 16304 object in_ar_door_01
+#% place: map ri828d27dbca interior base cell "Ald-ruhn, Arobar Manor Entrance" local -16.0 448.0 -96.0 ref 79425 object in_r_s_door_01
+#% place: map ri6365dd1274 interior base cell "Ald-ruhn, Arobar Guard Quarters" local -528.0 64.0 -64.0 ref 79443 object in_r_s_door_01
+#% place: map ri8b47ae4034 interior base cell "Ald-ruhn, Arobar Private Quarters" local 192.0 -144.0 -64.0 ref 79752 object in_r_s_door_01
+#% place: map ri15d270e67b interior base cell "Ald-ruhn, Arobar Manor Bedrooms" local -16.0 64.0 0.0 ref 79996 object in_r_s_door_01
+#% place: map ri15d270e67b interior base cell "Ald-ruhn, Arobar Manor Bedrooms" local 6.1 170.6 -25.7 ref 307992 object "miner arobar"
+#% place: map ri15d270e67b interior base cell "Ald-ruhn, Arobar Manor Bedrooms" local -192.0 16.0 0.0 ref 79990 object in_r_s_door_01
+#% place: map ri8b47ae4034 interior base cell "Ald-ruhn, Arobar Private Quarters" local -16.0 -320.0 -64.0 ref 79751 object in_r_s_door_01
+#% place: map ri6365dd1274 interior base cell "Ald-ruhn, Arobar Guard Quarters" local -528.0 -64.0 -64.0 ref 79616 object in_r_s_door_01
+#% place: map ri828d27dbca interior base cell "Ald-ruhn, Arobar Manor Entrance" local 0.3 -68.3 -91.8 ref 79384 object in_ar_door_01
+#% place: map rie242a8d69e interior base cell "Ald-ruhn, Manor District" local 153.5 -356.9 21.1 ref 16305 object in_ar_door_01
+#% place: map ribbd004285a interior base cell "Ald-ruhn, Venim Manor Entrance" local -16.0 832.0 -32.0 ref 249796 object in_r_s_door_01
+#% place: map ri136c682ea5 interior base cell "Ald-ruhn, Venim Manor Private Quarters" local -247.5 -124.6 0.2 ref 249942 object "bolvyn venim"
+#% expect: map ri136c682ea5; journal B5_ArobarHort = 50; journal B5_VenimHort = 30; journal B5_SarethiHort = 50; journal A2_6_Incarnate = 66; item moon_and_star = 1; bounty = 0; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% saves: venim_challenge
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 44 (Morrowind.esm): the Redoran Hortator, the fourth councilor and Bolvyn
+# Venim's challenge. It starts from the save councilor_votes that quests/main/from_sarethi_vote_to_councilor_votes leaves
+# in Brara Morvayn's Quarters (the harness loads it first: tests/macros/README.md, "Running one"). The stages: start
+# (seg_from_councilor_votes: the four votes and the ring read, Arobar and Venim not asked yet, the axe readied and read);
+# arobarroad (eight legs on foot, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: out of her Quarters by 132320, up the Council Hall
+# to its door 131815, through the Council Entrance by 79250 to the Manor District, to Arobar Manor's door 16304, its
+# Entrance's door to the Guard Quarters 79425, their door to the Private Quarters 79443, theirs to the Bedrooms 79752,
+# and leg 8 through the Bedrooms' hinged door 79996); arobarvote (seg_arobar_vote: Miner Arobar asked of the Redoran
+# Hortator, B5_ArobarHort 50); venimroad (seven legs: back through 79996, then 79990, 79751, 79616 and 79384 out to the
+# District, Venim Manor's door 16305 and its Entrance's door to the Private Quarters 249796); venimchallenge
+# (seg_venim_challenge: Bolvyn Venim asked of the Redoran Hortator with the five others at 50: his challenge,
+# B5_VenimHort 30); venimkept (seg_kept_venim_challenge: the journals over a quicksave and its load, the waypoint save
+# venim_challenge). PGRD "Ald-ruhn, Arobar Manor Bedrooms" is one part, but its route from the room's door (79990) to
+# Miner Arobar runs from point 3 (1 -11 in the master's units) to point 4 (0 512) through the hinged door 79996: its
+# hinge at -64 256, rotation 0, its leaf (the model In_R_S_door_01's box, 0 to 128 along its own x) from the hinge to
+# 64 256, closed as the master places it. A closed hinged door turns with its drawing and its collision
+# (engine/aga/src/aw_hinged_door.c), so the walk alone would meet it: the door is crossed as a player crosses it
+# (seg_hinged_crossing: walked to, opened with the use key, then the forward key along the doorway's middle line, map x
+# 0, from 0 4 on the near side, out of the leaf's swing, to 0 100 past it; back the other way). Its leaf turns a quarter
+# turn clockwise seen from above, into the room's south side, the side the player comes from on the way in: the
+# quarter circle of radius 32 (map units) round the hinge at -16 64 comes down to y 32, and 0 4 is below it. No other
+# room on the way has a hinged door on the walk's route. Venim Manor's guards (venimGuardScript) start combat only
+# while Varvur Sarethi follows the player (HR_RescueSarethi 50 to 69); one that started it on rung 42 and lives fights
+# on, so every leg fights back. NOT CHECKED in play: the crossing both ways, the walks through these manors.
+# tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_councilor_votes
+call quests/main/seg_walked_door_leg arobarroad 1 8 132320 ri77c209e3fc "out of Brara Morvayn's Quarters by their door to the Council Hall, reference 132320" r44-arobarroad-leg1
+call quests/main/seg_walked_door_leg arobarroad 2 8 131815 riab3809a8af "up through the Council Hall to its door to the Council Entrance, reference 131815" r44-arobarroad-leg2
+call quests/main/seg_walked_door_leg arobarroad 3 8 79250 rie242a8d69e "through the Council Entrance to its door to the Manor District, reference 79250" r44-arobarroad-leg3
+call quests/main/seg_walked_door_leg arobarroad 4 8 16304 ri828d27dbca "over the Manor District to Arobar Manor's door, reference 16304" r44-arobarroad-leg4
+call quests/main/seg_walked_door_leg arobarroad 5 8 79425 ri6365dd1274 "through Arobar Manor's Entrance to its door to the Guard Quarters, reference 79425" r44-arobarroad-leg5
+call quests/main/seg_walked_door_leg arobarroad 6 8 79443 ri8b47ae4034 "through the Guard Quarters to their door to the Private Quarters, reference 79443" r44-arobarroad-leg6
+call quests/main/seg_walked_door_leg arobarroad 7 8 79752 ri15d270e67b "through the Private Quarters to their door to the Bedrooms, reference 79752" r44-arobarroad-leg7
+call quests/main/seg_hinged_crossing arobarroad 8 8 79996 r44-arobarroad-leg8 0 4 0 100
+call quests/main/seg_arobar_vote
+call quests/main/seg_hinged_crossing venimroad 1 7 79996 r44-venimroad-leg1 0 100 0 4
+call quests/main/seg_walked_door_leg venimroad 2 7 79990 ri8b47ae4034 "over the Bedrooms to their door to the Private Quarters, reference 79990" r44-venimroad-leg2
+call quests/main/seg_walked_door_leg venimroad 3 7 79751 ri6365dd1274 "through the Private Quarters to their door to the Guard Quarters, reference 79751" r44-venimroad-leg3
+call quests/main/seg_walked_door_leg venimroad 4 7 79616 ri828d27dbca "through the Guard Quarters to their door to the Entrance, reference 79616" r44-venimroad-leg4
+call quests/main/seg_walked_door_leg venimroad 5 7 79384 rie242a8d69e "through Arobar Manor's Entrance to its door to the Manor District, reference 79384" r44-venimroad-leg5
+call quests/main/seg_walked_door_leg venimroad 6 7 16305 ribbd004285a "over the Manor District to Venim Manor's door, reference 16305" r44-venimroad-leg6
+call quests/main/seg_walked_door_leg venimroad 7 7 249796 ri136c682ea5 "through Venim Manor's Entrance to its door to the Private Quarters, reference 249796" r44-venimroad-leg7
+call quests/main/seg_venim_challenge
+call quests/main/seg_kept_venim_challenge
+call quests/main/seg_end

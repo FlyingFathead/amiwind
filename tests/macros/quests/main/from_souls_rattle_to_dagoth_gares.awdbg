@@ -7,8 +7,8 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: save souls_rattle from quests/main/from_ilunibi_mouth_to_souls_rattle
-#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local -3.0 2982.0 12504.0 ref 380679 object "door_cavern_doors10"
-#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 4159.3 4786.9 12223.9 ref 470765 object "dagoth gares"
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local -34.5 729.5 3126.5 ref 380679 object "door_cavern_doors10"
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 1039.8 1196.7 3056.0 ref 470765 object "dagoth gares"
 #% expect: map ria8bd10187b; journal A2_2_6thHouse = 50; health > 0
 #% budget: 3600
 #% last-pass: v0.0.75-dev2 e1f5daf21 2026-12-18 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf

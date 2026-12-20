@@ -9,11 +9,11 @@
 #% start: map seyda
 #% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
 #% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -12296 -70033 444 ref 113973 object ex_common_door_01
-#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" local -272 110 240 ref 331479
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" local -68.1 27.6 60.0 ref 331479
 #% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331661
 #% expect: map tradehouse; item p_invisibility_e = 0; item sc_firstbarrier = 0; item misc_com_bottle_01 = 1; bounty = 0; health > 0
 #% budget: 600
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev5 450aa34ac 2026-12-19 2026_12_19_v0.0.75-dev5_full-v0.0.75-dev5_450aa34
 #% end
 # INVISIBILITY-NEVER-BROKEN-75, the activation rule (gamerules75): an activation by the player ends his Invisibility
 # before the use does anything (engine/aga/src/aw_scene.c AW_SceneUse; the original, and OpenMW 0.53
@@ -30,7 +30,15 @@
 #    (as mechanics/scrolls/scroll_first_barrier_cast): "a magic item used" (The First Barrier, Shield 5 on Self). A read
 #    scroll ended an Invisibility before this change too; the step shows the rule holds beside the new one.
 # 4. Arrille's basket (reference 331661, his; opened, nothing taken, so no crime), walked to by the path grid: "an
-#    object activated". Last, because its window stays open (a walk with a window open never gets the keys).
+#    object activated". Last, because its window holds the keys while it is open (a walk with a window open never
+#    gets them). The window is then closed as a player closes it with the mouse, by its own Close button (dbg pointer;
+#    the strip's title row, engine/aga/src/aw_cstrip.c click: Close is the 56 wide button at its right end, x 256 to
+#    311 of the 320x200 screen, the row y 110 to 123 with the small console letters and 104 to 117 with the large
+#    ones, so the point 284 117 is on it with either). The strip keeps its own pointer, which dbg pointer to does not
+#    read (it reads the world windows' and a message box's), so the pointer is moved to the corner first (the strip
+#    holds it inside the screen) and from there to the button, as mechanics/skill-books/skill_book_lighthouse_read
+#    closes its book. Then the game screen is waited for and the asserts follow: the test ends in play. The run of 19
+#    December 2026 (v0.0.75-dev4) left the window open, and the end check read the screen as outside play.
 # DECLARED: character-preset (the known start, smoke/hors_new_game); give-items (four potions, the scroll and the bottle:
 # Hors carries none of them, and none is the rule under test); waypoint and force-target (dbg goto and dbg interact walk
 # by the path grid and turn to the target; aw_inventory drops look and aw_placed aim turn the view onto the bottle);
@@ -38,7 +46,8 @@
 # god mode, no teleport. The old code fails at step 1: the door's use left the Invisibility on ("broken: 0").
 # PLACES: the start (local 0 0 64, facing 0, tilt 0, the HUD's); Arrille's door (global -12296 -70033 444, from
 # mechanics/followers/follow_through_door); the shop's door inside (local -272 110 240); his basket (reference 331661, as
-# tests/sessions/container_strip_both_opens.txt names it). dbg pos prints the player's place, facing and tilt at each
+# tests/sessions/container_strip_both_opens.txt names it; opened from local -12 -55 48, facing NE 059, tilt 12, the
+# v0.0.75-dev4 run's own interact and screenshot lines). dbg pos prints the player's place, facing and tilt at each
 # step, and every goto and interact line names the map, the cell, the XYZ and the facing.
 call smoke/hors_new_game
 echo invisibility activation: four potions, a scroll and a bottle given (give-items: Hors carries none)
@@ -121,6 +130,13 @@ dbg cast spell list
 waitfor line "Invisibility broken: 4 of yours (the last by an object activated)" timeout 5
 dbg pos
 dbg screenshot invisibility_basket_opened
+echo invisibility activation: the basket's window closed by its own Close button, back in play
+dbg pointer move -400 -400
+dbg pointer move 284 117
+dbg pointer down
+dbg pointer up
+waitfor screen game timeout 10
+dbg pos
 assert item p_invisibility_e = 0
 assert bounty = 0
 assert health > 0

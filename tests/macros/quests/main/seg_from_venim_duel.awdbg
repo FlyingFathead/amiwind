@@ -1,0 +1,41 @@
+#% macro 1
+#% what: The start of an entry from the waypoint save venim_duel in Vivec's Arena Pit: the six councilors' journals at 50, the ring and the key carried, the axe readied, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save venim_duel from quests/main/from_venim_challenge_to_venim_duel
+#% place: map vai000 interior base cell "Vivec, Arena Pit" local 8.8 -21.9 -120.2 ref 466194 object common_ring_01_arena
+#% expect: map vai000; journal B5_VenimHort = 50; item moon_and_star = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 46 (Morrowind.esm). The waypoint save venim_duel was written in the Arena
+# Pit after Bolvyn Venim's duel (rung 45). The journals, the ring and the key are read, the Hortator not named yet; the
+# silver war axe is readied and read. The level is read, not asserted.
+echo ladder start: from the waypoint save venim_duel in the Arena Pit
+dbg logtofile r46-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map vai000
+assert journal A2_6_Incarnate = 66
+assert journal HR_RescueSarethi = 100
+assert journal B5_SarethiHort = 50
+assert journal B5_RamoranHort = 50
+assert journal B5_LlethriHort = 50
+assert journal B5_MorvaynHort = 50
+assert journal B5_ArobarHort = 50
+assert journal B5_VenimHort = 50
+assert journal B5_RedoranHort = 0
+assert item moon_and_star = 1
+assert item key_venimmanor = 1
+assert bounty = 0
+assert health > 0
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

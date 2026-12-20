@@ -2687,6 +2687,7 @@ class ReusePlanEnvironmentTests(unittest.TestCase):
             raise _StageEnvironmentSeen()
         with tempfile.TemporaryDirectory() as tmp, \
                 patch.object(build, 'prerequisites', side_effect=stop), \
+                patch.object(build, 'dependencies_first', return_value=True), \
                 patch.object(build_preflight, 'run', return_value=[]), \
                 patch.object(build_preflight, 'grounding_problems', return_value=[]), \
                 patch.object(build_preflight, 'free_space_problems', return_value=[]), \

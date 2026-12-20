@@ -43,7 +43,8 @@ fightallhostiles, by reference, and every foe read dead after it; a pass names i
 stage (a follower's script moves the quest when the player comes through a door with it) has the rungs of a place
 (the door's map), an approach (the door used), a script (the journal index set after the door, in the room it leads
 to: the script runs on the follower's entity, which is there only when it came along), a journal index and a notice,
-and last a window (the one the script's ForceGreeting opens). A talk stage may be a greeting's (spec 'greeting': the game
+and last a window (the one the script's ForceGreeting opens; spec 'window' False: a follower whose script opens none,
+whose index may wait for a walk in that room). A talk stage may be a greeting's (spec 'greeting': the game
 picks the greeting as the window opens and runs its result, no topic is asked): its rung 3 is the window the use
 opened, rung 4 has no topic, and rung 5 is the journal index the greeting set while that window opened. A talk stage
 may also be one the speaker opens itself (spec 'approach' 'greeted': its script's ForceGreeting when the player comes
@@ -172,6 +173,21 @@ ROOMS = {
     'nabith': 'Kogoruhn, Nabith Waterway',
     'charma': "Kogoruhn, Charma's Breath",
     'bleeding': 'Kogoruhn, Bleeding Heart',
+    'cavern': 'Cavern of the Incarnate',
+    'manor district': 'Ald-ruhn, Manor District',
+    'sarethi manor': 'Ald-ruhn, Sarethi Manor',
+    'venim entrance': 'Ald-ruhn, Venim Manor Entrance',
+    'venim right wing': 'Ald-ruhn, Venim Manor Right Wing',
+    'ramoran quarters': 'Ald-ruhn, Ramoran Private Quarters',
+    'llethri quarters': 'Ald-ruhn, Llethri Private Quarters',
+    'morvayn quarters': 'Ald-ruhn, Morvayn Quarters',
+    'arobar bedrooms': 'Ald-ruhn, Arobar Manor Bedrooms',
+    'venim quarters': 'Ald-ruhn, Venim Manor Private Quarters',
+    'arena waistworks': 'Vivec, Arena Waistworks',
+    'arena pit': 'Vivec, Arena Pit',
+    'llether vari': 'Ald-ruhn, Llether Vari: Enchanter',
+    'olms plaza': 'Vivec, St. Olms Plaza',
+    'haunted manor': 'Vivec, St. Olms Haunted Manor',
 }
 _ROOM_TABLES = {}
 
@@ -193,6 +209,18 @@ def room_map(cell, root=None):
 
 
 MAPS = {k: room_map(v) for k, v in ROOMS.items()}
+
+# A stage whose own step sets a second journal index beside its spec 'journal' (an answer that sets two: Athyn
+# Sarethi's vote, B5_SarethiHort 50 and HR_RescueSarethi 100): the second one's Event line is an effect row of the
+# stage (also_sets), judged with the effects at rung 6, and the chart (tools/macro_library.py chart_cover) counts it
+# among the indexes the rung sets, read back from the row by ALSO.
+ALSO = re.compile(r'^\^Event: Journal updated \\\(id: (?P<quest>[A-Za-z0-9_-]+), index (?P<index>\d+)\\\)$')
+
+
+def also_sets(quest, index):
+    """The effect row of a second journal index the stage's own step sets: its Event line, and what it is."""
+    return (r'^Event: Journal updated \(id: %s, index %d\)' % (quest, index),
+            '%s %d, set by the same answer' % (quest, index))
 
 # The start of the chains of segments (quests/main/seg_start): the preset character (dbg aw hors, a declared
 # character-preset): the ship, the docks and the census office are not played by them
@@ -2309,13 +2337,678 @@ QUESTS['quests/main/from_kogoruhn_key_to_shadow_shield'] = {
                    (r'(?i)\(A2_6_Incarnate\): stage 10 now, active;', 'A2_6_Incarnate read back active at 10'))},
         _HASPHAT[-1]),
 }
+# Rung 38 (Morrowind.esm, The Path of the Incarnate: the Warrior's Test passed, the Third Trial's riddle): from the
+# Bleeding Heart back up through Kogoruhn's halls the way rung 37 came down, every leg on foot, never a teleport
+# (walk_from 1): the Bleeding Heart's door, Charma's Breath's door to Nabith Waterway, the waterway's sewer back east to
+# a light at the east end of its stretch with no points, its door up to the Hall of Maki, the Hall of Maki's hinged door
+# 381726 from below, its door up to the Hall of Phisto and the Hall of Phisto's door out to the ruins; then rung 35's
+# road the other way round, run over the open world's map borders to the same plants and roots, the Ashkhan's yurt's
+# door and Sul-Matuul walked to; the three tokens shown by the Third trial's link (they are kept), A2_6_Incarnate 15 and
+# Malipu-Ataman's Belt.
+QUESTS['quests/main/from_kogoruhn_shield_to_cavern_orders'] = {
+    'title': 'the main quest from the waypoint save kogoruhn_shield: back up through Kogoruhn\'s halls and across the '
+             'Ashlands to the Urshilaku camp, the three tokens shown to Sul-Matuul and the Third Trial\'s riddle given '
+             '(A2_6_Incarnate 15)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['bleeding']), 'the save\'s place, the Bleeding Heart'),
+                   (r'^assert journal A2_6_Incarnate = 10$', 'the journal A2_6_Incarnate at 10'),
+                   (r'^assert item misc_goblet_dagoth = 1$', 'the House Dagoth cup carried'),
+                   (r'^assert item ingred_corprus_weepings_01 = 1$', 'the corprus weepings carried'),
+                   (r'^assert item shadow_shield = 1$', 'the Shadow Shield carried'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the waypoint save kogoruhn_shield of quests/main/from_kogoruhn_key_to_shadow_shield: '
+                   'A2_6_Incarnate 10, the three tokens carried, in the Bleeding Heart'},
+        {'id': 'up', 'kind': 'road', 'legs': 7, 'walk_from': 1},
+        {'id': 'back', 'kind': 'road', 'legs': 9, 'walk_from': 1},
+        {'id': 'tokens', 'kind': 'talk', 'speaker': 'sul-matuul', 'map': MAPS['ashkhan'], 'approach': True,
+         'steps': (('link:third_trial', 'third trial'), ('choice:1', 'third trial'), ('choice:1', 'third trial')),
+         'effects': ((r"^Event: Item added \(id: malipu_ataman's_belt, count 1\b",
+                      'Malipu-Ataman\'s Belt carried: Player->AddItem "Malipu_Ataman\'s_Belt" 1'),),
+         'journal': ('A2_6_Incarnate', 15),
+         'master': 'Greeting 5, speaker sul-matuul, A2_6_Incarnate 10 or more: INFO 32050317982749732684 (names the '
+                   'Third Trial); DIAL "Third trial", 10 or more and the three tokens carried (misc_goblet_dagoth, '
+                   'shadow_shield, ingred_corprus_weepings_01): INFO 31828326972765523739 (the tokens kept, Choice '
+                   '"Continue" 1); Choice 1: INFO 145954890561910778 (the riddle, Choice "Continue" 2); Choice 2: INFO '
+                   '3079029978897331836 (Journal A2_6_Incarnate 15, Malipu-Ataman\'s Belt); without the tokens INFO '
+                   '2300780741585217376, no Choice'},
+        {'id': 'tokenskept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save cavern_orders)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_6_Incarnate\): stage 15 now, active;', 'A2_6_Incarnate read back active at 15'))},
+        _HASPHAT[-1]),
+}
+# Rung 39 (Morrowind.esm, The Path of the Incarnate: Wisdom's Test, the Third Trial): from the Ashkhan's yurt across
+# the Ashlands to the Needle at the end of the Valley of the Wind, every leg on foot, never a teleport (walk_from 1):
+# the yurt's door out, rung 35's road to the scathecraw north of the ruins of Kogoruhn, then fifteen runs east and up
+# the valley over the open world's map borders to plants and roots picked from the master's land (no ride lands
+# within 48000 units of the Cavern's door); the rests to the hour before dawn below the Needle and the clock to 07:00,
+# when the door's script opens it; the door used, the Moon-and-Star taken (its film; A2_6_Incarnate 50) and Peakstar's
+# ghost asked by the link Moon-and-Star (52).
+QUESTS['quests/main/from_cavern_orders_to_moon_and_star'] = {
+    'title': 'the main quest from the waypoint save cavern_orders: across the Ashlands on foot to the Needle in the '
+             'Valley of the Wind, the rests to dawn, the Cavern of the Incarnate\'s door, the Moon-and-Star '
+             '(A2_6_Incarnate 50) and Peakstar\'s warning (52)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['ashkhan']), 'the save\'s place, the Ashkhan\'s yurt'),
+                   (r'^assert journal A2_6_Incarnate = 15$', 'the journal A2_6_Incarnate at 15'),
+                   (r"^assert item malipu_ataman's_belt = 1$", 'Malipu-Ataman\'s Belt carried'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the waypoint save cavern_orders of quests/main/from_kogoruhn_shield_to_cavern_orders: '
+                   'A2_6_Incarnate 15, the three tokens and Malipu-Ataman\'s Belt carried, beside Sul-Matuul'},
+        {'id': 'needle', 'kind': 'road', 'legs': 23, 'walk_from': 1},
+        {'id': 'dawn', 'kind': 'hours', 'map': 'vf1469', 'until': '6 a.m.', 'clock': '07:00',
+         'holds': ('A2_6_Incarnate', 15),
+         'place': 'below the Needle, 923 units south of the Cavern of the Incarnate\'s door, cell 6,13',
+         'master': 'DOOR in_ci_door_01 (reference 232610, cell 6,13), script CavernIncarnateDoor: used while '
+                   'A2_6_Incarnate is 15 or more and GameHour over 6 and under 8 or over 18 and under 20, it says "In '
+                   'the dawn hour under Azura\'s Star, the door is opened.", DisablePlayerControls for 5 seconds, '
+                   'then Activate; at any other hour "The door is locked, and will not open. The star is the key."'},
+        {'id': 'cavern', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'ring', 'kind': 'take', 'item': 'moon_and_star', 'map': MAPS['cavern'],
+         'outcome': ('item taken', 'failed: nothing happened'),
+         'effects': ((r'^Event: Item added \(id: moon_and_star, count 1\b', 'the Moon-and-Star carried'),),
+         'journal': ('A2_6_Incarnate', 50),
+         'master': 'CLOT moon_and_star "Moon-and-Star" (reference 251179, Cavern of the Incarnate, above Azura\'s '
+                   'hand), script MoonAndStar: OnActivate plays mw_cavern.bik (PlayBink, skippable), then out of the '
+                   'menus "Azura Ring Light"->Disable, Activate (taken), Journal A2_6_Incarnate 50, '
+                   'player->modReputation 5, PCJoinFaction Nerevarine, the six ghosts enabled; the film can outlast '
+                   'the use\'s watch, whose done line then says nothing happened'},
+        {'id': 'peakstar', 'kind': 'talk', 'speaker': 'ghost_npc_peakstar', 'map': MAPS['cavern'], 'approach': True,
+         'steps': (('link:moon-and-star', 'moon-and-star'),),
+         'effects': (),
+         'journal': ('A2_6_Incarnate', 52),
+         'master': 'Greeting 1, speaker ghost_npc_peakstar, A2_6_Incarnate 50 or more and TalkedToPc 0: INFO '
+                   '23424308811920922786 (names Moon-and-Star); DIAL "Moon-and-Star", A2_6_Incarnate 50 or more: INFO '
+                   '1561421557898423058 (Journal A2_6_Incarnate 52); DIAL "Hortator and Nerevarine" (54) needs a topic '
+                   'no text before it names'},
+        {'id': 'ringkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save moon_and_star)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_6_Incarnate\): stage 52 now, active;', 'A2_6_Incarnate read back active at 52'))},
+        _HASPHAT[-1]),
+}
+# Rung 40 (Morrowind.esm, The Path of the Incarnate: the Fourth and Fifth Trials named): out of the Cavern of the
+# Incarnate by its door and back over the Ashlands to the Urshilaku camp, every leg on foot, never a teleport (walk_from
+# 1): rung 39's runs over the open world's map borders and rung 35's road the other way, a run over the camp's path grid
+# to the Wise Woman's yurt's door and that door used; Nibani Maesa asked by her topic rows: the Seven trials, then the
+# Fourth trial (A2_6_Incarnate 60), Hortator (62), the Fifth trial (64) and Nerevarine (66).
+QUESTS['quests/main/from_moon_and_star_to_trials_orders'] = {
+    'title': 'the main quest from the waypoint save moon_and_star: back over the Ashlands on foot to the Urshilaku '
+             'camp, and Nibani Maesa\'s Fourth Trial (A2_6_Incarnate 60), Hortator (62), Fifth Trial (64) and '
+             'Nerevarine (66)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['cavern']), 'the save\'s place, the Cavern of the Incarnate'),
+                   (r'^assert journal A2_6_Incarnate = 52$', 'the journal A2_6_Incarnate at 52'),
+                   (r'^assert item moon_and_star = 1$', 'the Moon-and-Star carried'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the waypoint save moon_and_star of quests/main/from_cavern_orders_to_moon_and_star: '
+                   'A2_6_Incarnate 52, the Moon-and-Star and the three tokens carried, beside Peakstar\'s ghost'},
+        {'id': 'homeward', 'kind': 'road', 'legs': 24, 'walk_from': 1},
+        {'id': 'fourth', 'kind': 'talk', 'speaker': 'nibani maesa', 'map': MAPS['wise woman'], 'approach': True,
+         'steps': (('topic:seven_trials', 'seven trials'), ('topic:fourth_trial', 'fourth trial')),
+         'effects': ((r'^Event: Topic added \(id: Telvanni Hortator\)', 'addtopic "Telvanni Hortator"'),
+                     (r'^Event: Topic added \(id: Redoran Hortator\)', 'addtopic "Redoran Hortator"'),
+                     (r'^Event: Topic added \(id: Hlaalu Hortator\)', 'addtopic "Hlaalu Hortator"')),
+         'journal': ('A2_6_Incarnate', 60),
+         'master': 'DIAL "Seven trials", speaker nibani maesa, A2_6_Incarnate 50 or more and C3_DestroyDagoth under '
+                   '50: INFO 1049218872541013736 (no result; its text names the Fourth Trial, the Fifth Trial, '
+                   'Nerevarine and Hortator); DIAL "Fourth trial", 50 or more: INFO 28758149961788717676 (Journal '
+                   'A2_6_Incarnate 60, addtopic Telvanni, Redoran and Hlaalu Hortator and Redoran, Hlaalu and '
+                   'Telvanni councilors); the INFO before it needs B5_RedoranHort, B6_HlaaluHort and B7_TelvanniHort '
+                   'at 50'},
+        {'id': 'hortator', 'kind': 'talk', 'speaker': 'nibani maesa',
+         'steps': (('topic:hortator', 'hortator'),), 'effects': (),
+         'journal': ('A2_6_Incarnate', 62),
+         'master': 'DIAL "Hortator", speaker nibani maesa, A2_6_Incarnate 50 or more, B5_RedoranHort, B6_HlaaluHort '
+                   'and B7_TelvanniHort under 50: INFO 14275283801331826815 (Journal A2_6_Incarnate 62)'},
+        {'id': 'fifth', 'kind': 'talk', 'speaker': 'nibani maesa',
+         'steps': (('topic:fifth_trial', 'fifth trial'),), 'effects': (),
+         'journal': ('A2_6_Incarnate', 64),
+         'master': 'DIAL "Fifth trial", speaker nibani maesa, A2_6_Incarnate 50 or more: INFO 28489239331556417029 '
+                   '(Journal A2_6_Incarnate 64); the INFO before it needs B1_UnifyUrshilaku, B2_AhemmusaSafe, '
+                   'B3_ZainabBride and B4_KillWarLovers at 50'},
+        {'id': 'nerevarine', 'kind': 'talk', 'speaker': 'nibani maesa',
+         'steps': (('topic:nerevarine', 'nerevarine'),),
+         'effects': ((r'^Event: Topic added \(id: Urshilaku Nerevarine\)', 'addtopic "Urshilaku Nerevarine"'),
+                     (r'^Event: Topic added \(id: Ahemmusa Nerevarine\)', 'addtopic "Ahemmusa Nerevarine"'),
+                     (r'^Event: Topic added \(id: Zainab Nerevarine\)', 'addtopic "Zainab Nerevarine"'),
+                     (r'^Event: Topic added \(id: Erabenimsun Nerevarine\)', 'addtopic "Erabenimsun Nerevarine"')),
+         'journal': ('A2_6_Incarnate', 66),
+         'master': 'DIAL "Nerevarine", speaker nibani maesa, A2_6_Incarnate 50 or more: INFO 188218893783614073 '
+                   '(Journal A2_6_Incarnate 66, addtopic Urshilaku, Ahemmusa, Zainab and Erabenimsun Nerevarine); '
+                   'the INFOs before it for her need C3_DestroyDagoth or B8_MeetVivec at 50, B1_UnifyUrshilaku at '
+                   '50, another faction, class or cell, or the local NoLore she has'},
+        {'id': 'trialskept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save trials_orders)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_6_Incarnate\): stage 66 now, active;', 'A2_6_Incarnate read back active at 66'))},
+        _HASPHAT[-1]),
+}
+
+QUESTS['quests/main/from_trials_orders_to_sarethi_orders'] = {
+    'title': 'the main quest from the waypoint save trials_orders: west from the Urshilaku camp to Khuul, the strider '
+             'to Ald-ruhn, and Athyn Sarethi\'s terms for the Redoran Hortator, his son\'s rescue first '
+             '(HR_RescueSarethi 10)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['wise woman']), 'the save\'s place, the Wise Woman\'s yurt'),
+                   (r'^assert journal A2_6_Incarnate = 66$', 'the journal A2_6_Incarnate at 66'),
+                   (r'^assert item moon_and_star = 1$', 'the Moon-and-Star carried'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the waypoint save trials_orders of quests/main/from_moon_and_star_to_trials_orders: '
+                   'A2_6_Incarnate 66, the Moon-and-Star and the three tokens carried, in the Wise Woman\'s yurt'},
+        {'id': 'campout', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'striderald', 'kind': 'travel', 'speaker': 'seldus nerendus', 'from_map': 'vf0267', 'row': 'Ald-ruhn',
+         'map': 'vf0801', 'hours': 5, 'gold': True,
+         'master': 'NPC seldus nerendus (reference 470783, cell -9,16), class Caravaner, AI travel record DODT -17640.6 '
+                   '54698.8 2866.9: Ald-ruhn, cell -3,6, on the open world\'s map vf0801 (the v0.0.75-dev2 build\'s '
+                   'frame for that cell); 23 gold before the barter, 5 hours'},
+        {'id': 'manorroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'sarethiorders', 'kind': 'talk', 'speaker': 'athyn sarethi', 'map': MAPS['sarethi manor'],
+         'approach': True,
+         'steps': (('topic:redoran_hortator', 'redoran hortator'), ('choice:2', 'redoran hortator')),
+         'effects': (),
+         'journal': ('HR_RescueSarethi', 10),
+         'master': 'DIAL "Redoran Hortator", speaker athyn sarethi, A2_6_Incarnate 50 or more: INFO 671619443762427879 '
+                   '(Choice "Ask how a Hortator is chosen." 1, "Tell your story and ask to be confirmed as Hortator." '
+                   '2); the INFOs before it need B5_RedoranHort at 50 or 70, RedoranMurdered at 1 or 2, a choice, House '
+                   'Redoran at Archmaster, the councilors\' journals at 50, B5_SarethiHort at 50 or HR_RescueSarethi at '
+                   '70. Choice 2: INFO 1981528871510324346 (Journal HR_RescueSarethi 10); the ones before it need House '
+                   'Redoran (12781408915510135) or HR_RescueSarethi at 70 (410511855111512100, 2011844183008930558)'},
+        {'id': 'sarethikept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save sarethi_orders)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(HR_RescueSarethi\): stage 10 now, active;', 'HR_RescueSarethi read back active at 10'))},
+        _HASPHAT[-1]),
+}
+
+QUESTS['quests/main/from_sarethi_orders_to_sarethi_vote'] = {
+    'title': 'the main quest from the waypoint save sarethi_orders: Venim Manor on foot, the key to Varvur Sarethi\'s '
+             'room taken under the crime rules, his door opened with it, Varvur brought home past Venim\'s guards '
+             '(HR_RescueSarethi 70), and Athyn Sarethi\'s vote for the Redoran Hortator (B5_SarethiHort 50)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['sarethi manor']), 'the save\'s place, Sarethi Manor'),
+                   (r'^assert journal A2_6_Incarnate = 66$', 'the journal A2_6_Incarnate at 66'),
+                   (r'^assert journal HR_RescueSarethi = 10$', 'the journal HR_RescueSarethi at 10'),
+                   (r'^assert item moon_and_star = 1$', 'the Moon-and-Star carried'),
+                   (r'^assert item key_venimmanor = 0$', 'no key to Venim Manor carried yet'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the waypoint save sarethi_orders of quests/main/from_trials_orders_to_sarethi_orders: '
+                   'HR_RescueSarethi 10, A2_6_Incarnate 66, the Moon-and-Star and the three tokens carried, in Sarethi '
+                   'Manor'},
+        {'id': 'venimroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'keytake', 'kind': 'take', 'item': 'key_venimmanor', 'map': MAPS['venim right wing'],
+         'effects': ((r'^Watch \(no theft\): from malsa ules here \d+ NPCs in the alarm radius, \d+ would see it$',
+                      'the game\'s witness test for a theft from Malsa Ules asked where the player stands, nothing '
+                      'taken'),
+                     (r'^Event: Item added \(id: key_venimmanor, count 1\b', 'the key carried'),
+                     (r'^Last crime: theft, worth \d+, against malsa ules; ', 'the theft\'s own report: who saw it, '
+                      'reported or not, the bounty before and after')),
+         'journal': None,
+         'master': 'KEY key_venimmanor (reference 417638, Ald-ruhn, Venim Manor Right Wing, on the bench, owner malsa '
+                   'ules, beside her note bk_notetomalsa, reference 417639), no script: taken as any item; the door '
+                   'behind the tapestry (reference 417626, in_r_s_door_01, lock 50, key key_venimmanor, owner malsa '
+                   'ules) opens to it. An owned item taken is a theft (OpenMW itemTaken, engine/aga/src/aw_crime.c); '
+                   'Malsa Ules and Tidras Deltis have Alarm 0 and Varvur Sarethi Alarm 20, so no one in the room '
+                   'reports it'},
+        {'id': 'vaultroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'varvur', 'kind': 'talk', 'speaker': 'varvur sarethi', 'map': MAPS['venim right wing'],
+         'approach': True,
+         'steps': (('topic:travel_together', 'travel together'), ('choice:1', 'travel together')),
+         'effects': (),
+         'journal': ('HR_RescueSarethi', 50),
+         'master': 'DIAL "travel together", speaker varvur sarethi: INFO 31126280372782626968 (Choice "Follow me" 1, '
+                   '"Wait here" 2); Choice 1: INFO 2042024395235434948 (AiFollow Player, Journal HR_RescueSarethi 50). '
+                   'From 50 venimGuardScript (Malsa Ules, Tidras Deltis, Velsa Orethi, Vevul Alver) starts combat with '
+                   'the player when the guard detects Varvur, until 70'},
+        {'id': 'escort', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'home', 'kind': 'arrive', 'from_map': MAPS['manor district'], 'map': MAPS['sarethi manor'],
+         'follower': 'varvur sarethi', 'window': False,
+         'journal': ('HR_RescueSarethi', 70),
+         'master': 'varvurSarethiScript: while his follow runs and HR_RescueSarethi is 50 to 69, GetDistance "Athyn '
+                   'Sarethi" below 256: Journal HR_RescueSarethi 70, AiWander, every Venim guard StopCombat and SetFight '
+                   '30; no ForceGreeting (no window)'},
+        {'id': 'sarethivote', 'kind': 'talk', 'speaker': 'athyn sarethi', 'map': MAPS['sarethi manor'],
+         'approach': True,
+         'steps': (('topic:redoran_hortator', 'redoran hortator'),),
+         'effects': (also_sets('HR_RescueSarethi', 100),),
+         'journal': ('B5_SarethiHort', 50),
+         'master': 'DIAL "Redoran Hortator", speaker athyn sarethi, HR_RescueSarethi 70 or more and A2_6_Incarnate 50 '
+                   'or more: INFO 16231210523020915328 for a member of House Redoran, else INFO 1423530265133302510 '
+                   '(Journal B5_SarethiHort 50, Journal HR_RescueSarethi 100, ModFactionReaction Redoran Nerevarine 4); '
+                   'his topic Varvur Sarethi at 70 raises the player\'s rank in House Redoran (INFO '
+                   '10344307872774730541) and is not asked'},
+        {'id': 'sarethivotekept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save sarethi_vote)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(B5_SarethiHort\): stage 50 now, active;', 'B5_SarethiHort read back active at 50'))},
+        _HASPHAT[-1]),
+}
+
+
+def councilor_vote(sid, speaker, room, quest, info, before):
+    """A Redoran councilor's vote after Athyn Sarethi's (Morrowind.esm DIAL "Redoran Hortator"): the speaker asked by
+    the topic row alone in his or her room, the INFO filtered on B5_SarethiHort 50 or more (INFO, its result Journal
+    QUEST 50); BEFORE: the speaker's INFOs ahead of it and why none of them answers here."""
+    return {'id': sid, 'kind': 'talk', 'speaker': speaker, 'map': MAPS[room], 'approach': True,
+            'steps': (('topic:redoran_hortator', 'redoran hortator'),),
+            'effects': (),
+            'journal': (quest, 50),
+            'master': 'DIAL "Redoran Hortator", speaker %s, B5_SarethiHort 50 or more: INFO %s (Journal %s 50); %s' % (
+                speaker, info, quest, before)}
+
+
+# Rung 43 (DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): three of the four Redoran councilors after Athyn
+# Sarethi's vote, each in the private rooms of his or her manor in Ald-ruhn, every door on foot (walk_from 1): Hlaren
+# Ramoran (Ramoran Manor, its door 16328 in the Manor District, its Private Quarters by 79211), Garisa Llethri (Llethri
+# Manor Entrance by 16307, its Private Quarters by 79354), Brara Morvayn (the Redoran Council Entrance by 16330, its
+# Council Hall by 79254, her Quarters by 131829 below it). Each is asked by the topic row alone: with B5_SarethiHort at
+# 50 the councilor's INFO filtered on it names the player his or her choice (no choice row, no persuasion). Miner Arobar
+# and Bolvyn Venim are the next rung's: Venim challenges the player once all five others stand at 50.
+QUESTS['quests/main/from_sarethi_vote_to_councilor_votes'] = {
+    'title': 'the main quest from the waypoint save sarethi_vote: on foot through Ald-ruhn\'s Manor District to three '
+             'Redoran councilors, Hlaren Ramoran, Garisa Llethri and Brara Morvayn, each naming the player Hortator '
+             'after Athyn Sarethi\'s vote (B5_RamoranHort, B5_LlethriHort, B5_MorvaynHort 50)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['sarethi manor']), 'the save\'s place, Sarethi Manor'),
+                   (r'^assert journal A2_6_Incarnate = 66$', 'the journal A2_6_Incarnate at 66'),
+                   (r'^assert journal B5_SarethiHort = 50$', 'Athyn Sarethi\'s vote, B5_SarethiHort at 50'),
+                   (r'^assert journal B5_RamoranHort = 0$', 'Hlaren Ramoran not asked yet'),
+                   (r'^assert journal B5_LlethriHort = 0$', 'Garisa Llethri not asked yet'),
+                   (r'^assert journal B5_MorvaynHort = 0$', 'Brara Morvayn not asked yet'),
+                   (r'^assert item moon_and_star = 1$', 'the Moon-and-Star carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the waypoint save sarethi_vote of quests/main/from_sarethi_orders_to_sarethi_vote: B5_SarethiHort '
+                   '50, HR_RescueSarethi 100, A2_6_Incarnate 66, the Moon-and-Star and the three tokens carried, in '
+                   'Sarethi Manor'},
+        {'id': 'ramoranroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        councilor_vote('ramoranvote', 'hlaren ramoran', 'ramoran quarters', 'B5_RamoranHort', '192226591163371184',
+                       'the INFOs ahead of it need B5_RedoranHort 50, RedoranMurdered 1 or 2, every councilor\'s journal '
+                       'at 50 or his own B5_RamoranHort at 50 (64423561424831876, 2394692293780509, 680230401106012546, '
+                       '245121936814117121, 72029239275517321)'),
+        {'id': 'llethriroad', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        councilor_vote('llethrivote', 'garisa llethri', 'llethri quarters', 'B5_LlethriHort', '31483178572323413094',
+                       'the INFOs ahead of it need B5_RedoranHort 50, RedoranMurdered above 0 with Brara Morvayn dead, '
+                       'RedoranMurdered 1 or 2, every councilor\'s journal at 50 or his own B5_LlethriHort at 50 '
+                       '(11663236652320923447, 3325284562977032589, 1775623094153987557, 138298492254217571, '
+                       '25033171472581523126, 3134019987294163174)'),
+        {'id': 'morvaynroad', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        councilor_vote('morvaynvote', 'brara morvayn', 'morvayn quarters', 'B5_MorvaynHort', '305041683888531658',
+                       'the INFOs ahead of it need B5_RedoranHort 50, RedoranMurdered 1 or 2, every councilor\'s journal '
+                       'at 50 or her own B5_MorvaynHort at 50 (1409812002382132661, 394132344105811307, '
+                       '246725811117666985, 867022523907327759, 1029823206619927311, 25346251511004930750)'),
+        {'id': 'councilkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save councilor_votes)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(B5_RamoranHort\): stage 50 now, active;', 'B5_RamoranHort read back active at 50'),
+                   (r'(?i)\(B5_LlethriHort\): stage 50 now, active;', 'B5_LlethriHort read back active at 50'),
+                   (r'(?i)\(B5_MorvaynHort\): stage 50 now, active;', 'B5_MorvaynHort read back active at 50'))},
+        _HASPHAT[-1]),
+}
+
+# Rung 44 (DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): the fourth councilor and Bolvyn Venim's challenge,
+# every leg on foot (walk_from 1). From Brara Morvayn's Quarters back up the Council Hall and out to the Manor District,
+# to Arobar Manor and through its Entrance, Guard Quarters and Private Quarters to its Bedrooms; there the path grid's
+# route to Miner Arobar runs through the hinged door 79996 (in_r_s_door_01, its leaf from the hinge at -64 256 to 64
+# 256 in the master's units, across the link from point 3 to point 4 of PGRD "Ald-ruhn, Arobar Manor Bedrooms"),
+# crossed as a player crosses it (seg_hinged_crossing), and back.
+# Miner Arobar votes after Athyn Sarethi; then Venim Manor's Entrance to its Private Quarters, where Bolvyn Venim, with
+# the five others at 50, challenges the player to a duel in Vivec's Arena (B5_VenimHort 30). The duel is the next rung's
+# (vivecArenaScript, on the ring under the Arena Pit, moves him there on the player's next arrival in the Pit while the
+# journal stands at 30).
+QUESTS['quests/main/from_councilor_votes_to_venim_challenge'] = {
+    'title': 'the main quest from the waypoint save councilor_votes: on foot to Miner Arobar in his manor\'s bedrooms, '
+             'through its hinged door both ways, his vote after Athyn Sarethi\'s (B5_ArobarHort 50), and on to Bolvyn '
+             'Venim in Venim Manor, who challenges the player to a duel at the Arena in Vivec (B5_VenimHort 30)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['morvayn quarters']), 'the save\'s place, Morvayn Quarters'),
+                   (r'^assert journal A2_6_Incarnate = 66$', 'the journal A2_6_Incarnate at 66'),
+                   (r'^assert journal HR_RescueSarethi = 100$', 'Varvur Sarethi home, HR_RescueSarethi at 100'),
+                   (r'^assert journal B5_SarethiHort = 50$', 'Athyn Sarethi\'s vote, B5_SarethiHort at 50'),
+                   (r'^assert journal B5_RamoranHort = 50$', 'Hlaren Ramoran\'s vote at 50'),
+                   (r'^assert journal B5_LlethriHort = 50$', 'Garisa Llethri\'s vote at 50'),
+                   (r'^assert journal B5_MorvaynHort = 50$', 'Brara Morvayn\'s vote at 50'),
+                   (r'^assert journal B5_ArobarHort = 0$', 'Miner Arobar not asked yet'),
+                   (r'^assert journal B5_VenimHort = 0$', 'Bolvyn Venim not asked yet'),
+                   (r'^assert item moon_and_star = 1$', 'the Moon-and-Star carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the waypoint save councilor_votes of quests/main/from_sarethi_vote_to_councilor_votes: '
+                   'B5_SarethiHort, B5_RamoranHort, B5_LlethriHort and B5_MorvaynHort 50, A2_6_Incarnate 66, the '
+                   'Moon-and-Star and the three tokens carried, in Brara Morvayn\'s Quarters'},
+        {'id': 'arobarroad', 'kind': 'road', 'legs': 8, 'walk_from': 1},
+        councilor_vote('arobarvote', 'miner arobar', 'arobar bedrooms', 'B5_ArobarHort', '1416302811026009',
+                       'the INFOs ahead of it need B5_RedoranHort 50, RedoranMurdered 1 or 2, every councilor\'s journal '
+                       'at 50 or his own B5_ArobarHort at 50 (39905515957010653, 433412842268101273, '
+                       '27300183702503214922, 11600154272357614299, 1828612091392631172)'),
+        {'id': 'venimroad', 'kind': 'road', 'legs': 7, 'walk_from': 1},
+        {'id': 'venimchallenge', 'kind': 'talk', 'speaker': 'bolvyn venim', 'map': MAPS['venim quarters'],
+         'approach': True,
+         'steps': (('topic:redoran_hortator', 'redoran hortator'),),
+         'effects': (),
+         'journal': ('B5_VenimHort', 30),
+         'master': 'DIAL "Redoran Hortator", speaker bolvyn venim, with B5_ArobarHort, B5_LlethriHort, B5_MorvaynHort, '
+                   'B5_RamoranHort and B5_SarethiHort at 50 or more: INFO 1463222556837720941 (Journal B5_VenimHort '
+                   '30); the one ahead of it needs a choice (2544011216521116564). His greeting with the same five '
+                   '(206172848414691294) opens the conversation; from B5_VenimHort 30 his greeting 2277819214256732031 '
+                   'ends it (Goodbye). vivecArenaScript (the ring common_ring_01_arena, reference 466194, under the '
+                   'Arena Pit): on the player\'s arrival in the Pit with B5_VenimHort at 30 and Venim alive, '
+                   'PositionCell to the Arena Pit, SetFight 100, StartCombat Player'},
+        {'id': 'venimkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save venim_challenge)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(B5_ArobarHort\): stage 50 now, active;', 'B5_ArobarHort read back active at 50'),
+                   (r'(?i)\(B5_VenimHort\): stage 30 now, active;', 'B5_VenimHort read back active at 30'))},
+        _HASPHAT[-1]),
+}
+
+# Rung 45 (DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): Bolvyn Venim's duel in Vivec's Arena. From his
+# Private Quarters on foot out of Venim Manor and the Manor District (its door 16316 to the Skar's shell, cell -2,7),
+# a run over Ald-ruhn's streets to Navam Veran's silt strider (the way rung 41 ran it, backwards), his ride to Balmora
+# and Selvil Sareloth's to Vivec, each with the gold read before and after; over Vivec's canal walkways to the Arena
+# canton's north door (171689) and through the Arena Waistworks to its door down to the Arena Pit (322155). The ring
+# under the Pit (common_ring_01_arena, reference 466194) carries vivecArenaScript: on the player's arrival in the Pit
+# (CellChanged) with B5_VenimHort at 30 and Venim alive, it moves him to the Pit (PositionCell 1 1 -325 270), SetFight
+# 100, StartCombat Player. He is fought to his death with the player's own keys (dbg npcattack, as rung 22 fights
+# Dagoth Gares); his script (bolvynScript, in the Pit: no RedoranMurdered) sets B5_VenimHort 50.
+QUESTS['quests/main/from_venim_challenge_to_venim_duel'] = {
+    'title': 'the main quest from the waypoint save venim_challenge: on foot and by two paid silt striders from Venim '
+             'Manor in Ald-ruhn to the Arena in Vivec, down to the Arena Pit where Bolvyn Venim meets the player, and '
+             'the duel fought to his death with the player\'s own keys (B5_VenimHort 50)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['venim quarters']), 'the save\'s place, Venim Manor\'s Private '
+                                                                           'Quarters'),
+                   (r'^assert journal A2_6_Incarnate = 66$', 'the journal A2_6_Incarnate at 66'),
+                   (r'^assert journal B5_ArobarHort = 50$', 'Miner Arobar\'s vote at 50'),
+                   (r'^assert journal B5_VenimHort = 30$', 'Bolvyn Venim\'s challenge, B5_VenimHort at 30'),
+                   (r'^assert item moon_and_star = 1$', 'the Moon-and-Star carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the waypoint save venim_challenge of quests/main/from_councilor_votes_to_venim_challenge: the five '
+                   'councilors\' votes at 50, B5_VenimHort 30, A2_6_Incarnate 66, the Moon-and-Star carried, in Venim '
+                   'Manor\'s Private Quarters'},
+        {'id': 'portroad', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        {'id': 'striderback', 'kind': 'travel', 'speaker': 'navam veran', 'from_map': 'vf0801', 'row': 'Balmora',
+         'map': 'balmora', 'hours': 4, 'gold': True,
+         'master': 'NPC navam veran (reference 8161, cell -3,6), class Caravaner, AI travel record DODT -21320.7 '
+                   '-18233.1 1179.0: Balmora, cell -3,-3, held by the Balmora town map (tools/world_doors.py holder); '
+                   '18 gold before the barter, 4 hours'},
+        {'id': 'stridervivec', 'kind': 'travel', 'speaker': 'selvil sareloth', 'from_map': 'balmora', 'row': 'Vivec',
+         'map': 'vivec_city', 'hours': 4, 'gold': True,
+         'master': 'NPC selvil sareloth (reference 270749, cell -3,-3), class Caravaner, AI travel record DODT 32206.9 '
+                   '-72222.4 1004.6: Vivec, cell 3,-9, held by the Vivec town map (tools/world_doors.py holder); 18 '
+                   'gold before the barter, 4 hours'},
+        {'id': 'arenaroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'duel', 'kind': 'slay', 'foe': (249942, 'bolvyn venim'), 'map': MAPS['arena pit'],
+         'effects': ((r'^Event: Death \(id: bolvyn venim, reference 249942\)', 'his death in the Arena Pit'),),
+         'journal': ('B5_VenimHort', 50),
+         'master': 'CLOT common_ring_01_arena (reference 466194, Vivec, Arena Pit), script vivecArenaScript: on '
+                   'CellChanged, B5_VenimHort 30 and Venim alive: "bolvyn venim"->PositionCell 1 1 -325 270 "Vivec, '
+                   'Arena Pit", SetFight 100, StartCombat Player; NPC bolvyn venim (level 20, 181 health, a daedric '
+                   'dai-katana, ebony armour), script bolvynScript: in the Pit (GetPCCell "Vivec, Arena Pit"), OnDeath: '
+                   'Journal B5_VenimHort 50 (no RedoranMurdered: that is his death outside the Pit)'},
+        {'id': 'duelkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save venim_duel)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(B5_VenimHort\): stage 50 now, active;', 'B5_VenimHort read back active at 50'))},
+        _HASPHAT[-1]),
+}
+
+# Rung 46 (DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): the Redoran Hortator named. From the Arena Pit on foot
+# up to the Arena Waistworks (the Pit's north door 466190) and out by its north door (219153), a run over Vivec's canal
+# walkways to the silt strider's caravaner Adondasi Sadalvel (363340: rung 45's walk, backwards), his ride to Balmora
+# and Selvil Sareloth's to Ald-ruhn, each with the gold read before and after; the run over Ald-ruhn's streets to the
+# Manor District's door in the Skar's shell and through the District to Sarethi Manor (rung 41's road). Athyn Sarethi
+# asked by his topic row: with the six councilors' journals at 50 his INFO names the player Hortator (Choice
+# "Continue" 3); its continuation gives the Ring of the Hortator, the public notice and the Archcanon's sealed note and
+# sets B5_RedoranHort 70, 50 and 60 in that order (the kept stage only rises: aw_mwhost.c host_journal_set; the lower
+# two entries are dated with their notice, aw_jhist.c) and B8_MeetVivec 1.
+QUESTS['quests/main/from_venim_duel_to_redoran_hortator'] = {
+    'title': 'the main quest from the waypoint save venim_duel: on foot out of Vivec\'s Arena, by two paid silt striders '
+             'to Ald-ruhn and on foot to Sarethi Manor, where Athyn Sarethi names the player Hortator of House Redoran '
+             'and gives the Ring of the Hortator (B5_RedoranHort 70)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['arena pit']), 'the save\'s place, the Arena Pit'),
+                   (r'^assert journal A2_6_Incarnate = 66$', 'the journal A2_6_Incarnate at 66'),
+                   (r'^assert journal B5_VenimHort = 50$', 'Bolvyn Venim\'s duel won, B5_VenimHort at 50'),
+                   (r'^assert journal B5_RedoranHort = 0$', 'the Hortator not yet named'),
+                   (r'^assert item moon_and_star = 1$', 'the Moon-and-Star carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the waypoint save venim_duel of quests/main/from_venim_challenge_to_venim_duel: the six councilors\' '
+                   'journals at 50 (B5_VenimHort by the duel), A2_6_Incarnate 66, the Moon-and-Star carried, in the '
+                   'Arena Pit'},
+        {'id': 'arenaout', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'striderback', 'kind': 'travel', 'speaker': 'adondasi sadalvel', 'from_map': 'vivec_city',
+         'row': 'Balmora', 'map': 'balmora', 'hours': 4, 'gold': True,
+         'master': 'NPC adondasi sadalvel (reference 363340, cell 3,-9), class Caravaner, AI travel record DODT '
+                   '-21318.5 -18232.8 1180.8: Balmora, cell -3,-3, held by the Balmora town map (tools/world_doors.py '
+                   'holder); the image\'s travel table: map balmora, 19 gold before the barter, 4 hours'},
+        {'id': 'strider', 'kind': 'travel', 'speaker': 'selvil sareloth', 'from_map': 'balmora', 'row': 'Ald-ruhn',
+         'map': 'vf0801', 'hours': 4, 'gold': True,
+         'master': 'NPC selvil sareloth (reference 270749, cell -3,-3), class Caravaner, AI travel record DODT -17642.6 '
+                   '54699.1 2865.9: Ald-ruhn, cell -3,6, on the open world\'s map vf0801 (the v0.0.75-dev2 build\'s '
+                   'frame for that cell); 18 gold before the barter, 4 hours'},
+        {'id': 'manorroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'hortator', 'kind': 'talk', 'speaker': 'athyn sarethi', 'map': MAPS['sarethi manor'],
+         'approach': True,
+         'steps': (('topic:redoran_hortator', 'redoran hortator'), ('choice:1', 'redoran hortator')),
+         'effects': ((r'^Event: Item added \(id: hortatorring, count 1\b',
+                      'the Ring of the Hortator: player->additem hortatorring 1'),
+                     (r'^Event: Item added \(id: bk_nerevarinenotice, count 1\b',
+                      'the public notice: player->additem bk_NerevarineNotice 1'),
+                     (r'^Event: Item added \(id: bk_saryoni_note, count 1\b',
+                      'the note from the Archcanon: player->additem bk_saryoni_note 1'),
+                     (r'^Event: Reputation changed \(now \d+, was \d+\)', 'the reputation raised: player->modReputation 4'),
+                     also_sets('B5_RedoranHort', 50), also_sets('B5_RedoranHort', 60), also_sets('B8_MeetVivec', 1)),
+         'journal': ('B5_RedoranHort', 70),
+         'master': 'DIAL "Redoran Hortator", speaker athyn sarethi, in the master\'s order: the INFOs before need '
+                   'C3_DestroyDagoth 50, B5_RedoranHort 70, RedoranMurdered 1 or 2, a choice, or the player in House '
+                   'Redoran at Archmaster (INFO 200032101391514425); with B5_MorvaynHort, B5_LlethriHort, '
+                   'B5_RamoranHort, B5_VenimHort and B5_SarethiHort at 50 or more INFO 22202199222505414571 answers '
+                   '(Choice "Continue" 3); Choice 3: INFO 644392992292611115 (player->additem bk_NerevarineNotice, '
+                   'Journal B5_RedoranHort 70, player->additem bk_saryoni_note, Journal B8_MeetVivec 1, Journal '
+                   'B5_RedoranHort 50, Journal B5_RedoranHort 60, player->additem hortatorring, player->modReputation 4)'},
+        {'id': 'hortatorkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save redoran_hortator)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(B5_RedoranHort\): stage 70 now, finished;', 'B5_RedoranHort read back finished at 70 '
+                                                                         '(QSTF in Tribunal.esm and Bloodmoon.esm)'))},
+        _HASPHAT[-1]),
+}
+
+# Rung 47 (DBG-PLAYTHROUGH-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): the Hlaalu Hortator, Dram Bero's vote. From Sarethi
+# Manor on foot to Llether Vari's shop in Ald-ruhn's Manor District (his record: sc_ondusisunhinging x-2, restocking),
+# six Scrolls of Ondusi's Unhinging bought two at a time; out of the District to Navam Veran (rung 45's way), his ride
+# to Balmora and Selvil Sareloth's to Vivec, each with the gold read before and after; over Vivec's canal walkways to
+# St. Olms' upper canton door (466161, cell 4,-12), through St. Olms Plaza to its door down to the Haunted Manor
+# (467030) and on foot to the manor's inner door 182002 (lock 50, no key, no owner): Dram Bero's home lies behind it,
+# reached as the original has it, by opening a lock nobody holds a key to. The scrolls are cast at it until its lock
+# reads 0 (Touch Open 40 to 60: a magnitude of 50 or more opens it, 11 of 21; aw_security_rules.c AW_SecurityOpen); a
+# failed cast plays the spell's fail sound and prints no notice; all six failing about 1 run in 86, the cast stage then
+# fails. The door is a load door into its own room (to 8145 -265 -427,
+# the back part of the path grid), used as a door: the engine's watch counts the load it saw
+# (INTERACT-SAME-MAP-DOOR-NOTHING-HAPPENED-75). The hinged door 215629 on the way to Dram Bero is crossed as a player
+# crosses it (quests/main/seg_hinged_crossing). Dram Bero asked by his topic row Hlaalu Hortator: with A2_6_Incarnate at
+# 50 or more and no Hlaalu councilor dead INFO 1522865202890528796 answers with two Choice rows; the second ("Tell your
+# story and ask to be confirmed as Hortator.", Choice 2) is INFO 14934261861041514041: Journal B6_BeroHort 50.
+QUESTS['quests/main/from_redoran_hortator_to_bero_vote'] = {
+    'title': 'the main quest from the waypoint save redoran_hortator: Open scrolls bought from Llether Vari in Ald-ruhn, '
+             'two paid silt striders to Vivec, on foot to St. Olms\' Haunted Manor, its locked inner door opened by the '
+             'scrolls, and Dram Bero votes for the player as Hortator of House Hlaalu (B6_BeroHort 50)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['sarethi manor']), 'the save\'s place, Sarethi Manor'),
+                   (r'^assert journal A2_6_Incarnate = 66$', 'the journal A2_6_Incarnate at 66'),
+                   (r'^assert journal B5_RedoranHort = 70$', 'the Redoran Hortator named, B5_RedoranHort at 70'),
+                   (r'^assert journal B6_BeroHort = 0$', 'Dram Bero not yet asked'),
+                   (r'^assert item hortatorring = 1$', 'the Ring of the Hortator carried'),
+                   (r'^assert item moon_and_star = 1$', 'the Moon-and-Star carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the waypoint save redoran_hortator of quests/main/from_venim_duel_to_redoran_hortator: '
+                   'B5_RedoranHort 70, B8_MeetVivec 1, A2_6_Incarnate 66, the Ring of the Hortator and the '
+                   'Moon-and-Star carried, in Sarethi Manor'},
+        {'id': 'enchroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'scrollbuy', 'kind': 'buy', 'speaker': 'llether vari', 'from_map': MAPS['llether vari'],
+         'wares': (('sc_ondusisunhinging', 6),),
+         'master': 'NPC llether vari (reference 31900, Ald-ruhn, Llether Vari: Enchanter), class Enchanter Service, his '
+                   'record sc_ondusisunhinging x-2 (restocking: two on the page after each trade; Scroll of Ondusi\'s '
+                   'Unhinging, Touch Open 40 to 60, value 73): Dram Bero\'s door is locked (50) and no key to it exists'},
+        {'id': 'portroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'striderback', 'kind': 'travel', 'speaker': 'navam veran', 'from_map': 'vf0801', 'row': 'Balmora',
+         'map': 'balmora', 'hours': 4, 'gold': True,
+         'master': 'NPC navam veran (reference 8161, cell -3,6), class Caravaner, AI travel record DODT -21320.7 '
+                   '-18233.1 1179.0: Balmora, cell -3,-3, held by the Balmora town map (tools/world_doors.py holder); '
+                   '18 gold before the barter, 4 hours'},
+        {'id': 'stridervivec', 'kind': 'travel', 'speaker': 'selvil sareloth', 'from_map': 'balmora', 'row': 'Vivec',
+         'map': 'vivec_city', 'hours': 4, 'gold': True,
+         'master': 'NPC selvil sareloth (reference 270749, cell -3,-3), class Caravaner, AI travel record DODT 32206.9 '
+                   '-72222.4 1004.6: Vivec, cell 3,-9, held by the Vivec town map (tools/world_doors.py holder); 18 '
+                   'gold before the barter, 4 hours'},
+        {'id': 'olmsroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'beroopen', 'kind': 'cast', 'item': 'sc_ondusisunhinging', 'name': 'Scroll of Ondusi\'s Unhinging',
+         'map': MAPS['haunted manor'],
+         'lines': ((_UNLOCKED, 'the Haunted Manor\'s inner door unlocked, the game\'s notice (GMST sMagicOpenSuccess)'),),
+         'master': 'DOOR in_velothismall_ndoor_01 (reference 182002, Vivec, St. Olms Haunted Manor, to the same room at '
+                   '8145 -265 -427), lock 50, no key, no owner (no trespass: aw_security.c trespass needs an owner); '
+                   'BOOK sc_ondusisunhinging, Cast Once, Touch Open 40 to 60: a cast opens it when its magnitude '
+                   'reaches the lock\'s 50 (aw_security_rules.c AW_SecurityOpen), 11 of the 21 magnitudes'},
+        {'id': 'berodoor', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'bero', 'kind': 'talk', 'speaker': 'dram bero', 'map': MAPS['haunted manor'], 'approach': True,
+         'steps': (('topic:hlaalu_hortator', 'hlaalu hortator'), ('choice:2', 'hlaalu hortator')),
+         'effects': (),
+         'journal': ('B6_BeroHort', 50),
+         'master': 'DIAL "Hlaalu Hortator", speaker dram bero, in the master\'s order: the INFOs before need a Hlaalu '
+                   'councilor dead (Crassius Curio, Nevena Ules, Velanda Omani: B6_BeroHort 5), the whole council at '
+                   '50, B6_BeroHort 50 or a choice; with A2_6_Incarnate at 50 or more INFO 1522865202890528796 answers '
+                   '(Choice "Ask how a Hortator is chosen." 1, "Tell your story and ask to be confirmed as Hortator." '
+                   '2); Choice 2: INFO 14934261861041514041 (Journal B6_BeroHort 50)'},
+        {'id': 'berokept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save bero_vote)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(B6_BeroHort\): stage 50 now, active;', 'B6_BeroHort read back active at 50 (no QSTF in '
+                                                                   'any master)'))},
+        _HASPHAT[-1]),
+}
+
+# DBG-PLAYTHROUGH-73, rung 48 (Morrowind.esm): the Urshilaku Nerevarine, the first of the four tribes (the chart's
+# order: the Urshilaku first, the others in any order). The Hlaalu and Telvanni Hortators' votes after Dram Bero's wait
+# for a persuasion step in automatic dialogue (decided 2026-12-19), so the ladder goes on from the save bero_vote:
+# out of St. Olms' Haunted Manor on foot, three paid silt striders from Vivec to Khuul, the run east to the Urshilaku
+# camp, and Sul-Matuul's naming in his yurt, row by row as his answers name the next.
+QUESTS['quests/main/from_bero_vote_to_urshilaku_nerevarine'] = {
+    'title': 'the main quest from the waypoint save bero_vote: out of St. Olms\' Haunted Manor on foot, three paid silt '
+             'striders from Vivec to Khuul, a run to the Urshilaku camp, and Sul-Matuul names the player Urshilaku '
+             'Nerevarine (B1_UnifyUrshilaku 50, the Teeth)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['haunted manor']), 'the save\'s place, St. Olms\' Haunted Manor'),
+                   (r'^assert journal A2_6_Incarnate = 66$', 'the journal A2_6_Incarnate at 66'),
+                   (r'^assert journal B6_BeroHort = 50$', 'Dram Bero\'s vote, B6_BeroHort at 50'),
+                   (r'^assert journal B1_UnifyUrshilaku = 0$', 'Sul-Matuul\'s naming not begun'),
+                   (r'^assert item moon_and_star = 1$', 'the Moon-and-Star carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^waitfor line "\(silver war axe\)" timeout [0-9.]+$', 'the silver war axe readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the waypoint save bero_vote of quests/main/from_redoran_hortator_to_bero_vote: B6_BeroHort 50, '
+                   'B5_RedoranHort 70, A2_6_Incarnate 66, the Moon-and-Star and the Ring of the Hortator carried, '
+                   'beside Dram Bero in St. Olms\' Haunted Manor'},
+        {'id': 'manorout', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        {'id': 'olmsout', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'striderback', 'kind': 'travel', 'speaker': 'adondasi sadalvel', 'from_map': 'vivec_city',
+         'row': 'Balmora', 'map': 'balmora', 'hours': 4, 'gold': True,
+         'master': 'NPC adondasi sadalvel (reference 363340, cell 3,-9), class Caravaner, AI travel record DODT '
+                   '-21318.5 -18232.8 1180.8: Balmora, cell -3,-3, held by the Balmora town map (tools/world_doors.py '
+                   'holder); 19 gold before the barter, 4 hours'},
+        {'id': 'strider', 'kind': 'travel', 'speaker': 'selvil sareloth', 'from_map': 'balmora', 'row': 'Ald-ruhn',
+         'map': 'vf0801', 'hours': 4, 'gold': True,
+         'master': 'NPC selvil sareloth (reference 270749, cell -3,-3), class Caravaner, AI travel record DODT -17642.6 '
+                   '54699.1 2865.9: Ald-ruhn, cell -3,6, on the open world\'s map vf0801; 18 gold before the barter, '
+                   '4 hours'},
+        {'id': 'striderkhuul', 'kind': 'travel', 'speaker': 'navam veran', 'from_map': 'vf0801', 'row': 'Khuul',
+         'map': 'vf0267', 'hours': 5, 'gold': True,
+         'master': 'NPC navam veran (reference 8161, cell -3,6), class Caravaner, AI travel record: Khuul, on the open '
+                   'world\'s map vf0267 (rung 33\'s ride); 23 gold before the barter, 5 hours'},
+        {'id': 'camp', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'counsel', 'kind': 'talk', 'speaker': 'sul-matuul', 'map': MAPS['ashkhan'], 'approach': True,
+         'steps': (('topic:counsel_of_sul-matuul', 'counsel of sul-matuul'), ('choice:1', 'counsel of sul-matuul')),
+         'effects': (),
+         'journal': ('B1_UnifyUrshilaku', 1),
+         'master': 'DIAL "counsel of Sul-Matuul", speaker sul-matuul, A2_6_Incarnate 50 or more: INFO 63316775338521185 '
+                   '(Choice "Continue" 1), then INFO 40578834989622568 (Choice 1: Journal B1_UnifyUrshilaku 1); his '
+                   'greeting with A2_6_Incarnate at 50 or more names the topic'},
+        {'id': 'need', 'kind': 'talk', 'speaker': 'sul-matuul',
+         'steps': (('topic:urshilaku_nerevarine', 'urshilaku nerevarine'), ('topic:need', 'need')),
+         'effects': (),
+         'journal': ('B1_UnifyUrshilaku', 5),
+         'master': 'DIAL "Urshilaku Nerevarine", speaker sul-matuul, B1_UnifyUrshilaku 1 or more: INFO '
+                   '1973532583132638276 (no result; its text names need and duty; the INFOs before it need 25 or 50); '
+                   'DIAL "need": INFO 16141241131273120260 (Journal B1_UnifyUrshilaku 5; its text names the curse of '
+                   'Dagoth Ur, the False Gods and the Moon-and-Star)'},
+        {'id': 'curse', 'kind': 'talk', 'speaker': 'sul-matuul',
+         'steps': (('topic:curse_of_dagoth_ur', 'curse of dagoth ur'),), 'effects': (),
+         'journal': ('B1_UnifyUrshilaku', 10),
+         'master': 'DIAL "curse of Dagoth Ur", speaker sul-matuul: INFO 28951235932104245 (Journal B1_UnifyUrshilaku '
+                   '10)'},
+        {'id': 'gods', 'kind': 'talk', 'speaker': 'sul-matuul',
+         'steps': (('topic:false_gods', 'false gods'),), 'effects': (),
+         'journal': ('B1_UnifyUrshilaku', 15),
+         'master': 'DIAL "False Gods", speaker sul-matuul: INFO 411894133082222078 (Journal B1_UnifyUrshilaku 15)'},
+        {'id': 'sign', 'kind': 'talk', 'speaker': 'sul-matuul',
+         'steps': (('topic:moon-and-star', 'moon-and-star'),), 'effects': (),
+         'journal': ('B1_UnifyUrshilaku', 20),
+         'master': 'DIAL "Moon-and-Star", speaker sul-matuul: INFO 15768297661664816899 (Journal B1_UnifyUrshilaku '
+                   '20); the INFO before it is for the Telvanni'},
+        {'id': 'duty', 'kind': 'talk', 'speaker': 'sul-matuul',
+         'steps': (('topic:duty', 'duty'),), 'effects': (),
+         'journal': ('B1_UnifyUrshilaku', 25),
+         'master': 'DIAL "duty", speaker sul-matuul: INFO 2154429080250047345 (Journal B1_UnifyUrshilaku 25)'},
+        {'id': 'named', 'kind': 'talk', 'speaker': 'sul-matuul',
+         'steps': (('topic:urshilaku_nerevarine', 'urshilaku nerevarine'),),
+         'effects': ((r'^Event: Item added \(id: teeth, count 1\b', 'the Teeth carried: player->additem "Teeth" 1'),
+                     (r'^Event: Reputation changed \(now \d+, was \d+\)', 'the reputation raised: '
+                                                                         'player->modReputation 2')),
+         'journal': ('B1_UnifyUrshilaku', 50),
+         'master': 'DIAL "Urshilaku Nerevarine", speaker sul-matuul, B1_UnifyUrshilaku 25 or more: INFO '
+                   '31000125462503519757 (Journal B1_UnifyUrshilaku 50, ModDisposition 10, Player->ModReputation 2, '
+                   'Player->AddItem "Teeth" 1); the INFO before it needs 50'},
+        {'id': 'urshilakukept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save urshilaku_nerevarine)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(B1_UnifyUrshilaku\): stage 50 now, finished;', 'B1_UnifyUrshilaku read back finished at '
+                                                                          '50 (the add-ons\' QSTF)'))},
+        _HASPHAT[-1]),
+}
 
 # THE CHART (DBG-PLAYTHROUGH-73, SLEEPERS-AWAKE-IN-PLAY-74): every quest of the main quest's chart as a row, so
 # that what the ladder covers is measured, never remembered. A row holds the journals the master writes for that
 # quest with their indexes (read from Morrowind.esm on v0.0.74-dev7, 3d5e8615b: 104 journals, 366 indexes; Tribunal
 # and Bloodmoon repeat them unchanged), its place in the chart's order, and its reference by page title and
-# revision only. The rungs that cover a row are the QUESTS entries with a stage that sets one of its journals,
-# and the rungs the row names itself (a rung that sets no journal). A check is a part of a row that a journal
+# revision only. A row's route holds the journals of other quests (a house's own quest) that its way through the
+# game writes, with the master's indexes; they are not counted among the main quest's. The rungs that cover a row
+# are the QUESTS entries with a stage that sets one of its journals or its route's, and the rungs the row names
+# itself (a rung that sets no journal). A check is a part of a row that a journal
 # index alone does not show (a dream, a placement, an attack), with its own rungs. Each row and check has a
 # status, generated from the macro library and its tries ledger (tools/macro_library.py chart_rows): PASSED
 # (every rung passed in play, with its build and run), WRITTEN (a rung in the library without a pass yet) or
@@ -2436,6 +3129,10 @@ CHART = (
          ('B5_SarethiHort', (5, 10, 50)),
          ('B5_VenimHort', (10, 20, 30, 50)),
      ),
+     # the route's journal of another quest (Morrowind.esm): Athyn Sarethi's vote for a player outside House Redoran
+     # waits on his son's rescue (DIAL "Redoran Hortator", Choice 2: INFO 1981528871510324346, Journal
+     # HR_RescueSarethi 10; HR_RescueSarethi at 70 or more: INFO 1423530265133302510, B5_SarethiHort 50)
+     'route': (('HR_RescueSarethi', (10, 50, 70, 100)),),
      'rungs': (),
      },
     {'id': 'hlaalu', 'part': 'hortators', 'title': 'Hlaalu Hortator',
@@ -3484,7 +4181,10 @@ class Verdict:
         Spec 'outcome' is the use's done outcome where it is not 'item taken': a note read where it lies ('book
         opened'), then taken with the reader's own Take (dbg reader take, an effect of its own)."""
         lines = texts(st)
+        # spec 'outcome' may name more than one: an item whose script takes it after a film the use's watch does not
+        # outlast (the Moon-and-Star) ends its use with nothing happened, the item's Event line after it
         outcome = spec.get('outcome', 'item taken')
+        outcomes = (outcome,) if isinstance(outcome, str) else tuple(outcome)
         rung, why = self.classify_take(st, failed) if failed is not None else (None, '')
         done = ix_lines(lines, 'interact')
         # the stage's declared intervention, when its use ended as the fallback names and its step completed after it
@@ -3509,8 +4209,8 @@ class Verdict:
             else:
                 self.approach(spec, st, done[-1], done[-1][6])
         if rung is None or rung > 6:
-            if not used and done[-1][1] != outcome:
-                return self.no(6, st.id, '%s (expected: %s, %s)' % (done[-1][6], outcome, spec['item']))
+            if not used and done[-1][1] not in outcomes:
+                return self.no(6, st.id, '%s (expected: %s, %s)' % (done[-1][6], ' or '.join(outcomes), spec['item']))
             for rx, what in spec['effects']:
                 if not any(re.search(rx, t, re.I) for t in lines):
                     return self.no(6, st.id, 'no Event line for %s' % what)
@@ -3536,8 +4236,14 @@ class Verdict:
         before = [x for no, x in st.lines if no <= failed.no]
         if t.startswith('assert map'):
             return 1, why
-        if t.startswith(('assert journal', 'assert item', 'assert health')) and not ix_lines(before, 'interact'):
+        if t.startswith(('assert journal', 'assert item', 'assert health', 'assert bounty')) and \
+                not ix_lines(before, 'interact'):
             return 0, why     # the state the stage begins with
+        if t.startswith(('assert bounty', 'aw_placed crime', 'waitfor line "Watch (no theft)', 'waitfor line "Crime: ')):
+            # an owned item taken under the crime rules (engine/aga/src/aw_crime.c): the game's witness test before the
+            # take, its report of the theft after it and the bounty read then are the take's effects (rung 6)
+            said = [x for x in before if x.startswith('Last crime: ')]
+            return 6, why + ('; ' + said[-1] if said else '')
         if t.startswith(('waitfor line "interact: done', 'dbg interact')):
             done = ix_lines(before, 'interact')
             if not done:
@@ -4266,8 +4972,11 @@ class Verdict:
         used), 6 the follower's script run (the arrival's map asserted after the use, and the journal index set after
         the door's done line: the script runs on the follower's entity, which is in the room only when it came through
         the door with the player), 7 and 8 the journal and its notice, then 3 the window the script's ForceGreeting
-        opened (a completed waitfor screen dialogue after the journal line; last, as the game opens it last). Where a
-        step failed, it decides the rung, after the rungs before it in that order."""
+        opened (a completed waitfor screen dialogue after the journal line; last, as the game opens it last). Spec
+        'window' False: a follower whose script opens no window (varvurSarethiScript: the index set when he is near his
+        father, no ForceGreeting), so no rung 3; the index may then wait for a walk in that room after the use, whose
+        failure is the script's rung 6. Where a step failed, it decides the rung, after the rungs before it in that
+        order."""
         lines = texts(st)
         rung, why = self.classify_arrive(spec, st, failed) if failed is not None else (None, '')
         late = rung is None or rung == 3          # the window comes last: rungs 6 to 8 are judged before it
@@ -4314,6 +5023,8 @@ class Verdict:
             there[-1].shown(), hit[0][1], spec['follower'], spec['master']))
         if self.journal_rungs(spec, st, None):
             return
+        if spec.get('window') is False:   # no window to judge: the follower's script opens none
+            return
         if rung == 3:
             return self.no(3, st.id, why)
         window = [s for s in completed(st, 'waitfor screen dialogue') if s.no > hit[0][0]]
@@ -4355,6 +5066,12 @@ class Verdict:
             seen = [x for x in before if JOURNAL.match(x)]
             return 6, why + '; the follower\'s script did not set it in that room (did %s come through the door?)%s' \
                 % (spec['follower'], '; the last journal line: %s' % seen[-1] if seen else '; no journal line')
+        if spec.get('window') is False and t.startswith(('dbg goto', 'waitfor line "goto: done')) and \
+                ix_lines(before, 'interact'):
+            # the walk in the arrival's room to where the follower's script sets the index (near someone)
+            walked = ix_lines(before, 'goto')
+            return 6, why + '; the walk after the door to where %s\'s script sets the index did not end there%s' % (
+                spec['follower'], '; ' + walked[-1][6] if walked else '')
         if t.startswith('waitfor screen'):
             return 3, why + '; no window from the follower\'s ForceGreeting'
         return 2, why     # a wait before the door (sleep), an event while it waited

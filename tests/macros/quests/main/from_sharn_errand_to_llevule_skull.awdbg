@@ -8,7 +8,7 @@
 #% shortcuts: teleport, waypoint
 #% start: save sharn_errand from quests/main/from_sharn_orders_to_sharn_errand
 #% place: map bmmages interior base cell "Balmora, Guild of Mages" local 122.0 -419.0 -181.8 ref 67617 object "sharn gra-muzgob"
-#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 2559.9 4401.1 13262.0 ref 376620 object misc_skull_llevule
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 640.0 1100.3 3315.5 ref 376620 object misc_skull_llevule
 #% expect: journal A1_4_MuzgobInformant = 12; item misc_skull_llevule = 1; health > 0
 #% budget: 2400
 #% last-pass: v0.0.74-dev5 de107114e 2026-12-15 2026_12_15_v0.0.74-dev5_full-v0.0.74-dev5_de10711

@@ -12,6 +12,16 @@
  * must be. service:NAME (DBG-TRAVEL-SERVICE-75) is a row above the topics (Barter, Travel, ...): its outcome is the
  * service chosen and not refused by the speaker's Service Refusal (AW_DialServed); Travel ends the conversation and
  * its menu opens (dbg travel, aw_scene.c).
+ * persuade:ACTION [until N] [max N] (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): ACTION admire, intimidate, taunt, bribe10,
+ * bribe100 or bribe1000, the rows of the window's Persuasion page. The step clicks the list's Persuasion entry (when the
+ * page is not open yet), then the action's row, try after try, each click the same path as a topic's, and the game's
+ * own persuasion (aw_dialwin.c persuade: the roll, the disposition, Fight and Flee, a bribe's gold) decides it; nothing
+ * is set. Each try prints one line: its action, success or failure, the disposition before and after, and for a bribe
+ * the player's and the speaker's gold before and after. It stops at the goal (until N: the disposition the bar shows
+ * at N or more; for taunt at N or less), at the try limit (max N; 1 without a goal, AW_AD_PERSUADE_TRIES with one),
+ * when a bribe is more than the player's gold (its row greyed), or when the speaker attacks or the conversation ends,
+ * and says which. With a goal only reaching it is OK (else WRONG OUTCOME); without one every such stop is. Then the
+ * page's Back is clicked, unless the next step persuades too or the conversation is over.
  *
  * One step, a frame each: the target read by its id from the window's own report (AW_DialScreen: the rectangles a
  * click tests); the pointer moved to its centre through the mouse's own path (IN_AWMouseEvent); on the next frame the
@@ -53,13 +63,23 @@
 #define AW_AD_ARROW_IN 1          /* its arrow ends are clicked this many pixels inside the bar's ends (aw_dial_links.c
                                      AW_DialBarClick: an arrow end is a line up or down) */
 #define AW_AD_SCROLLS 400         /* clicks on the bar for one step, at most: a list of about 200 rows down and up */
+/* the persuasion step (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): the six actions in aw_dial.h AW_PERSUADE_* order (admire,
+ * intimidate, taunt, bribe10, bribe100, bribe1000), then the page's Back and the list's Persuasion entry */
+#define AW_AD_PERSUADE_KINDS 6
+#define AW_AD_PERSUADE_BACK 6
+#define AW_AD_PERSUADE_ENTRY 7
+#define AW_AD_PERSUADE_ROWS 8
+#define AW_AD_PERSUADE_TRIES 25   /* the tries of a step with a goal and no max */
+#define AW_AD_PERSUADE_MAX 99     /* the most tries a step takes */
 
 /* the forms */
 enum {AW_AD_NONE,AW_AD_GUIDED,AW_AD_EXPLORE,AW_AD_BRANCH,AW_AD_STATUS,AW_AD_STOP,AW_AD_REPORT};
 /* how a step or a run ended */
 enum {AW_AD_OK,AW_AD_NOT_FOUND,AW_AD_HOVER_FAILED,AW_AD_WRONG_SELECTION,AW_AD_WRONG_OUTCOME,AW_AD_NOT_OPENED,
       AW_AD_STOPPED,AW_AD_RESULTS};
-typedef struct {char id[AW_SCREEN_ID];long entry;} aw_ad_step_t;   /* entry -1: any answer */
+/* entry -1: any answer. A persuasion step: PERSUADE its action + 1 (0: another step), UNTIL its goal (-1 none), TRIES
+ * its try limit */
+typedef struct {char id[AW_SCREEN_ID];long entry;int persuade,until,tries;} aw_ad_step_t;
 typedef struct {
     int mode;                                  /* AW_AD_GUIDED ... AW_AD_REPORT */
     char words[AW_AD_WORDS];                   /* id's words, "" none */
@@ -68,8 +88,9 @@ typedef struct {
 } aw_ad_args_t;
 /* the command's words (the words after "dbg autodialogue"): 1, or 0 with the reason in WHY */
 int AW_AdArgs(int argc,char **argv,aw_ad_args_t *a,char *why,int capacity);
-/* one step's word as a target id (topic:NAME, link:NAME, choice:N, service:NAME, button:goodbye) and its INFO entry
- * (-1 any): 1, or 0 with the reason in WHY */
+/* one step's word as a target id (topic:NAME, link:NAME, choice:N, service:NAME, persuade:ACTION, button:goodbye) and
+ * its INFO entry (-1 any): 1, or 0 with the reason in WHY. A persuasion step's until and max are the words after it
+ * (AW_AdArgs); here it has neither (one try). */
 int AW_AdStep(const char *word,aw_ad_step_t *s,char *why,int capacity);
 const char *AW_AdResultName(int result);       /* "OK", "TARGET NOT FOUND", ... */
 
@@ -78,6 +99,13 @@ const char *AW_AdResultName(int result);       /* "OK", "TARGET NOT FOUND", ... 
 int AW_AdFind(const aw_screen_t *s,const char *id);
 int AW_AdLit(const aw_screen_t *s);
 
+/* One persuasion as the window made it (aw_dialwin.c persuade). */
+typedef struct {
+    int kind,success,hostile;                  /* the action (AW_PERSUADE_* order); the roll's result; the speaker attacks */
+    int before,after;                          /* the disposition the window's bar shows, before and after it */
+    long gold_before,gold_after;               /* the player's gold */
+    long their_before,their_after;             /* the speaker's own gold, -1 unknown */
+} aw_ad_persuasion_t;
 /* What the engine sees in one frame. */
 typedef struct {
     int open;                                  /* a conversation's window is open */
@@ -94,6 +122,13 @@ typedef struct {
     int served_refused;                        /* the last one kept shut by the speaker's Service Refusal */
     long served_entry;                         /* that refusal's INFO entry, -1 none */
     char served_name[AW_AD_NAME];              /* the last one's label, as its row shows it */
+    /* AW_DialPersuaded (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) */
+    int disposition;                           /* the speaker's disposition as the window's bar shows it, -1 none */
+    long gold;                                 /* the player's gold */
+    unsigned long persuaded;                   /* the persuasions made so far */
+    aw_ad_persuasion_t persuasion;             /* the last one */
+    const char *persuade_label[AW_AD_PERSUADE_ROWS];   /* the persuasion rows' labels as the window draws them
+                                                          (AW_DialPersuasionLabel; NULL: the game's English word) */
     double now;                                /* seconds */
 } aw_ad_seen_t;
 /* what the engine does for the run in that frame */
@@ -101,10 +136,11 @@ enum {AW_AD_ACT_NONE,AW_AD_ACT_TALK,AW_AD_ACT_MOVE,AW_AD_ACT_PRESS,AW_AD_ACT_REL
 typedef struct {int kind,dx,dy;} aw_ad_act_t;
 /* a step as it went (report) */
 typedef struct {
-    char id[AW_SCREEN_ID],topic[AW_AD_NAME];
+    char id[AW_SCREEN_ID],topic[AW_AD_NAME];   /* a persuasion step: TOPIC why it stopped */
     int result,x,y;
     unsigned long gen;
     long entry;
+    int tries,from,to;                         /* a persuasion step: its tries, the disposition before and after them */
 } aw_ad_record_t;
 typedef struct {
     aw_ad_args_t a;
@@ -115,6 +151,13 @@ typedef struct {
     int scrolling,scroll_dir,scrolls;          /* aimed at the list's bar, not the step's row; 1 down, -1 up, 0 not
                                                   yet; the step's clicks on the bar */
     unsigned long scroll_gen;                  /* the layout's generation when the bar was pressed */
+    char aim[AW_SCREEN_ID];                    /* the target the step aims at now: its own id, but a persuasion step's
+                                                  Persuasion entry, action row or Back */
+    char tag[2*AW_SCREEN_ID+4];                /* the step and that target, as its lines name them */
+    int psub,ptries,pfrom,pto;                 /* a persuasion step: its stage, its tries, the disposition at its start
+                                                  and the last one seen */
+    char pwhy[AW_AD_NAME];                     /* why it stopped */
+    unsigned long persuaded_before;
     aw_screen_target_t want;                   /* the target as read before the move */
     char speaker[AW_AD_NAME];
     aw_ad_record_t rec[AW_AD_STEPS];
@@ -141,5 +184,12 @@ unsigned long AW_DialAsked(int *choice_row,long *entry,char *topic,int capacity)
 /* aw_dialwin.c (DBG-TRAVEL-SERVICE-75): the service rows chosen so far, the last one's label, whether the speaker's
  * Service Refusal kept it shut and that answer's INFO entry (-1 none) */
 unsigned long AW_DialServed(char *name,int capacity,int *refused,long *entry);
+/* aw_dialwin.c (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): the persuasions made so far and the last one into P, the disposition
+ * the window's bar shows now (-1: no conversation, or the speaker is no person) and the player's gold now. Nothing is
+ * persuaded through it. */
+unsigned long AW_DialPersuaded(aw_ad_persuasion_t *p,int *disposition,long *gold);
+/* aw_dialwin.c: the label the window draws for the persuasion row ROW (0..5 the actions, AW_AD_PERSUADE_BACK the
+ * page's Back, AW_AD_PERSUADE_ENTRY the list's Persuasion entry), from the game's words */
+const char *AW_DialPersuasionLabel(int row);
 
 #endif

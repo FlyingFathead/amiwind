@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: none
 #% start: in-play
-#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 4133.9 4895.7 14842.7 ref 370589 object "divayth fyr"
+#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 1033.5 1223.9 3710.7 ref 370589 object "divayth fyr"
 #% expect: loaded; map ri7f818982ea; journal A2_3_CorprusCure = 25
 #% budget: 400
 #% last-pass: unrecorded

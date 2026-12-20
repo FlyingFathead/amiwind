@@ -1,6 +1,6 @@
 # Dialogue features
 
-_Last updated with AmiWind v0.0.75-dev5 (18 December 2026)._
+_Last updated with AmiWind v0.0.75-dev6 (18 December 2026)._
 
 <!-- Generated whole by tools/dialogue_features.py render from docs/dialogue-features.json; do not edit by hand. -->
 

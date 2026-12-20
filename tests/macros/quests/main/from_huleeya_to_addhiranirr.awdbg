@@ -8,15 +8,15 @@
 #% shortcuts: waypoint
 #% start: save huleeya from quests/main/from_mehra_milo_to_huleeya
 #% place: map vqi016 interior base cell "Vivec, Jobasha's Rare Books" local 220.7 -35.9 -102.1 ref 218138 object "jobasha"
-#% place: map vqi016 interior base cell "Vivec, Jobasha's Rare Books" local 128 96 -160 ref 218155 object "door to the Foreign Quarter Lower Waistworks"
-#% place: map vqi007 interior base cell "Vivec, Foreign Quarter Lower Waistworks" local 4288 2688 13440 ref 216218 object "door to the waist walkway"
+#% place: map vqi016 interior base cell "Vivec, Jobasha's Rare Books" local 32.0 24.0 -40.0 ref 218155 object "door to the Foreign Quarter Lower Waistworks"
+#% place: map vqi007 interior base cell "Vivec, Foreign Quarter Lower Waistworks" local 1072.0 672.0 3360.0 ref 216218 object "door to the waist walkway"
 #% place: map vivec_city exterior base cell "4,-12" local 3777 6378 1887 global 36545 -91926 1887 ref 137082 object "door to the St. Olms Waistworks"
-#% place: map voi024 interior base cell "Vivec, St. Olms Waistworks" local 1957 -576 -384 ref 216482 object "door to the St. Olms Canalworks"
-#% place: map voi008 interior base cell "Vivec, St. Olms Canalworks" local 2665 266 -257 ref 424452 object "trapdoor to the St. Olms Underworks"
-#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" local 5907 474 162 ref 294918 object "addhiranirr"
-#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" local 6608 928 400 ref 424780 object "door up to the St. Olms Canalworks"
-#% place: map voi008 interior base cell "Vivec, St. Olms Canalworks" local 2943 -212 256 ref 203509 object "door to the St. Olms Waistworks"
-#% place: map voi024 interior base cell "Vivec, St. Olms Waistworks" local 550 248 -87 ref 294922 object "duvianus platorius"
+#% place: map voi024 interior base cell "Vivec, St. Olms Waistworks" local 489.3 -144.0 -96.0 ref 216482 object "door to the St. Olms Canalworks"
+#% place: map voi008 interior base cell "Vivec, St. Olms Canalworks" local 666.3 66.4 -64.2 ref 424452 object "trapdoor to the St. Olms Underworks"
+#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" local 1476.8 118.4 40.6 ref 294918 object "addhiranirr"
+#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" local 1652.0 232.0 100.0 ref 424780 object "door up to the St. Olms Canalworks"
+#% place: map voi008 interior base cell "Vivec, St. Olms Canalworks" local 735.8 -53.0 64.0 ref 203509 object "door to the St. Olms Waistworks"
+#% place: map voi024 interior base cell "Vivec, St. Olms Waistworks" local 137.6 62.0 -21.8 ref 294922 object "duvianus platorius"
 #% expect: journal A1_6_AddhiranirrInformant = 45; journal A1_V_VivecInformants = 1; item bk_progressoftruth = 1; health > 0
 #% budget: 6000
 #% last-pass: unrecorded

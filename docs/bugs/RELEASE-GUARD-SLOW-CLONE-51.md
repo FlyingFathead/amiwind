@@ -2,12 +2,13 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## PERSISTING: reported 5 times; something has to be done
 
 - Reported with v0.0.66-dev2 at 2026-11-15 06:12 +0200: Seen again in the v0.0.66-dev2 source step: the release guard took about 15 min on about 0.13 of a core (about 6 min on 0.14 when first reported).
 - Reported with v0.0.70-dev1 at 2026-11-28 23:41 +0200: Seen again in the v0.0.70-dev1 kit: its source step's clone of the repository took over 20 minutes on the mounted folder.
 - Reported with v0.0.70-dev2 at 2026-11-29 04:30 +0200: Seen again in the v0.0.70-dev2 kit: its validation's mirror clone of the repository took over 20 minutes on the mounted folder.
 - Reported with v0.0.72-dev4 at 2026-12-05 00:23 +0200: Seen again on the v0.0.72-dev4 delivery: the source step's clone of the repository copied more than 6 GB of loose objects and took over 20 minutes.
+- Reported with v0.0.75-dev5 at 2026-12-19 17:54 +0200: The kit's source export and its validation each clone the whole repository through a shared folder; on the v0.0.75-dev5 kit each clone took about half an hour.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -16,8 +17,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 25 October 2026, in v0.0.51 |
-| Last checked | 4 December 2026 22:23 UTC, in v0.0.72-dev4, a report |
-| Status reason | Seen within the last 3 releases: last seen 5 December 2026, in v0.0.72-dev4. |
+| Last checked | 19 December 2026 15:54 UTC, in v0.0.75-dev5, a report |
+| Status reason | Seen within the last 3 releases: last seen 19 December 2026, in v0.0.75-dev5. |
 | Filed | By a build check, on 25 October 2026, time not recorded, in v0.0.51 |
 | Closed | Not closed |
 | Where | the release guard's release check container: git clone through a bind mount |
@@ -51,6 +52,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-28 23:41 +0200 | v0.0.70-dev1 | seen again | - | - | - | - | - | Seen again in the v0.0.70-dev1 kit: its source step's clone of the repository took over 20 minutes on the mounted folder. |
 | 2026-11-29 04:30 +0200 | v0.0.70-dev2 | seen again | - | - | - | - | - | Seen again in the v0.0.70-dev2 kit: its validation's mirror clone of the repository took over 20 minutes on the mounted folder. |
 | 2026-12-05 00:23 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | Seen again on the v0.0.72-dev4 delivery: the source step's clone of the repository copied more than 6 GB of loose objects and took over 20 minutes. |
+| 2026-12-19 17:54 +0200 | v0.0.75-dev5 | seen again | - | - | - | - | - | The kit's source export and its validation each clone the whole repository through a shared folder; on the v0.0.75-dev5 kit each clone took about half an hour. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -59,13 +61,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-28 23:41 +0200: seen again in v0.0.70-dev1: Seen again in the v0.0.70-dev1 kit: its source step's clone of the repository took over 20 minutes on the mounted folder.
 - 2026-11-29 04:30 +0200: seen again in v0.0.70-dev2: Seen again in the v0.0.70-dev2 kit: its validation's mirror clone of the repository took over 20 minutes on the mounted folder.
 - 2026-12-05 00:23 +0200: seen again in v0.0.72-dev4: Seen again on the v0.0.72-dev4 delivery: the source step's clone of the repository copied more than 6 GB of loose objects and took over 20 minutes.
+- 2026-12-19 17:54 +0200: seen again in v0.0.75-dev5: The kit's source export and its validation each clone the whole repository through a shared folder; on the v0.0.75-dev5 kit each clone took about half an hour.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 

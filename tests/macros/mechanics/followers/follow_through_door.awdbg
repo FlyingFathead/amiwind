@@ -9,7 +9,7 @@
 #% start: map seyda
 #% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10510.8 -71218.2 196.3 object fargoth
 #% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -12296 -70033 444 ref 113973 object ex_common_door_01
-#% place: interior base cell "Seyda Neen, Arrille's Tradehouse" local -272 110 240 ref 331479 object ex_nord_door_01
+#% place: interior base cell "Seyda Neen, Arrille's Tradehouse" local -68.1 27.6 60.0 ref 331479 object ex_nord_door_01
 #% expect: in-play
 #% budget: 1200
 #% last-pass: unrecorded

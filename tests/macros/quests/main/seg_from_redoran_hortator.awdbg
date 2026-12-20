@@ -1,0 +1,43 @@
+#% macro 1
+#% what: The start of an entry from the waypoint save redoran_hortator in Sarethi Manor: the Redoran Hortator named, Dram Bero not yet asked, no Open scroll carried, the axe readied, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save redoran_hortator from quests/main/from_venim_duel_to_redoran_hortator
+#% place: map ria304099872 interior base cell "Ald-ruhn, Sarethi Manor" local 35.8 496.4 -92.0 ref 30435 object "athyn sarethi"
+#% expect: map ria304099872; journal B5_RedoranHort = 70; item hortatorring = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 47 (Morrowind.esm). The waypoint save redoran_hortator was written in
+# Sarethi Manor after Athyn Sarethi named the player Hortator of House Redoran (rung 46). The journals and the rings
+# are read, Dram Bero not asked yet (B6_BeroHort 0), and no Scroll of Ondusi's Unhinging carried (rung 29 cast the
+# last); the silver war axe is readied and read. The level is read, not asserted.
+echo ladder start: from the waypoint save redoran_hortator in Sarethi Manor
+dbg logtofile r47-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map ria304099872
+assert journal A2_6_Incarnate = 66
+assert journal B5_SarethiHort = 50
+assert journal B5_RamoranHort = 50
+assert journal B5_LlethriHort = 50
+assert journal B5_MorvaynHort = 50
+assert journal B5_ArobarHort = 50
+assert journal B5_VenimHort = 50
+assert journal B5_RedoranHort = 70
+assert journal B6_BeroHort = 0
+assert item hortatorring = 1
+assert item moon_and_star = 1
+assert item sc_ondusisunhinging = 0
+assert bounty = 0
+assert health > 0
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

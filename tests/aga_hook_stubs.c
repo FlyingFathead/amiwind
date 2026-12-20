@@ -98,6 +98,8 @@ WEAK int AW_MwscriptStolenFrom(const char *record,unsigned long reference,const 
 WEAK int AW_MwscriptConfiscate(const char *record,unsigned long reference,const aw_dial_ware_t *w,int count){
     (void)record;(void)reference;(void)w;(void)count;return 0;}
 WEAK int AW_MwscriptGiveSpeakerGold(const char *record,unsigned long reference,int gold){(void)record;(void)reference;(void)gold;return 1;}
+/* the speaker's own gold read for dbg autodialogue's persuasion lines (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): not known */
+WEAK int AW_MwscriptSpeakerGold(const char *record,unsigned long reference){(void)record;(void)reference;return -1;}
 /* The owned-item crosshair cue (view.c defines it; aw_harvest_runtime.c sets it). */
 WEAK int (*aw_crosshair_owned)(void);
 /* The inventory window's armour rating (aw_worldui.c defines it; aw_combat.c sets it, INVENTORY-NO-ARMOR-RATING-61). */

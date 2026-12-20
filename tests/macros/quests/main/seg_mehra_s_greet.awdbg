@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint, teleport
 #% start: in-play
-#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local 39 122 -15 facing 270 tilt 11 ref 294923 object "mehra milo"
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -0.8 122.3 -23.6 facing 270 tilt 11 ref 294923 object "mehra milo"
 #% expect: journal A1_10_MehraMilo = 10
 #% budget: 600
 #% last-pass: unrecorded

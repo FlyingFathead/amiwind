@@ -1,0 +1,48 @@
+#% macro 1
+#% what: Dram Bero asked by his topic row Hlaalu Hortator in his rooms in St. Olms' Haunted Manor and its second Choice row: he votes for the player as Hlaalu Hortator (B6_BeroHort 50)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map voi010 interior base cell "Vivec, St. Olms Haunted Manor" local 1782.2 150.2 -125.1 ref 241623 object "dram bero"
+#% expect: map voi010; journal B6_BeroHort = 50; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 47 (Morrowind.esm, the Hlaalu Hortator). Dram Bero (reference 241623, his
+# rooms at the back of St. Olms' Haunted Manor, Vivec) is walked to and asked by his topic row, as a player asks. His
+# greeting at this state: the generic greetings before his own need a vampire, a disease, a crime level of 100 or more,
+# the player unseen or a service script's local, none true here; his own (Greeting 5) need hh_berosupport, the
+# Hortator named, B6_BeroHort 50 or a second meeting, so INFO 8121757289311815 opens the conversation ("I take
+# precautions to ensure that I am not found easily..."). DIAL "Hlaalu Hortator", speaker dram bero, in the master's
+# order: the INFOs before need a Hlaalu councilor dead (Crassius Curio, Nevena Ules or Velanda Omani: B6_BeroHort 5), the
+# whole council at 50, B6_BeroHort 50 or a choice; with A2_6_Incarnate at 50 or more INFO 1522865202890528796 answers
+# with two Choice rows, "Ask how a Hortator is chosen." (1) and "Tell your story and ask to be confirmed as Hortator."
+# (2), the page's rows in that order. The second row is picked (choice:2, the row on the page): INFO
+# 14934261861041514041 sets Journal B6_BeroHort 50 (his vote; the other councilors' still to win).
+echo ladder bero: Dram Bero asked about the Hlaalu Hortator in his rooms, his second choice: his vote for the player as Hortator
+dbg logtofile r47-bero
+waitfor alive "dram bero" timeout 30
+assert map voi010
+assert journal B6_BeroHort = 0
+dbg interact ref 241623 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:hlaalu_hortator
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot hlaalu-hortator
+dbg autodialogue guided choice:2
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B6_BeroHort = 50 timeout 10
+dbg screenshot journal-berohort-50
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

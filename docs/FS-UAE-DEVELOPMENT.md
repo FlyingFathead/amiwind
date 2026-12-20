@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.75-dev4 (19 December 2026)._
+_Last updated with AmiWind v0.0.75-dev6 (19 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -12,6 +12,7 @@ _Last updated with AmiWind v0.0.75-dev4 (19 December 2026)._
   - [Saves from the console](#saves-from-the-console)
   - [Go to and use](#go-to-and-use)
   - [Talking by script](#talking-by-script)
+  - [Persuading by script](#persuading-by-script)
   - [Travelling by script](#travelling-by-script)
   - [Buying by script](#buying-by-script)
   - [Selling by script](#selling-by-script)
@@ -662,8 +663,26 @@ a counter's edge) but within the use reach, the run asks the use key's own focus
 view turned to the aim point and then to the aim points over its box that the face tries: when that focus is the
 target, a player would press the use key there, and so the target is faced and used from there; the done line's route
 then says `the walk stopped D from it (in the way: ...) within the use key's reach R, its focus on it from there`.
-Otherwise, and beyond the reach, the stall goes on as before. Up to v0.0.75-dev5 such a stop ended with `blocked`: the
-walk to the Hall of Wisdom's north canton door in Vivec stopped 36 units from its use box, the doorway in the line. While the player is down (knocked down or out in a fight, or
+Otherwise, and beyond the reach, the stall goes on as before, and one line says why the use key was not taken there:
+`no use from where the walk stopped: D from it, beyond the use key's reach R for it, so its focus is not asked`, or
+`no use from where the walk stopped: D from it within the use key's reach R, the use key's focus from here is not it
+(from its aim point: KIND (reference N); from its ...: ...); the line to its aim point meets WHAT S short of it`, each
+with the place. The focus is asked in the use key's own order: the opening's own object first (the courtyard barrel
+outside the Census and Excise Office in Seyda Neen, whose ring the opening hands out), then the focus of the scene; the
+face asks the same, and its use line then says `the focus is it (the opening's own object, which the use key asks
+first)`. A line to an object that ends in the object's own collision box (or in the map within that box) meets the
+object itself, never something in the way: up to v0.0.75-dev5 the walk to that barrel called the barrel's own box
+`func_wall` in its way, 12 units short of the barrel's middle, stopped 32 units from it and ended with `blocked`.
+Stalled beside a load door whose use box has a face (a door's slab, at least four times as wide as it is deep) and
+whose focus is not the door from there, the walk first goes to the door's front, straight out from the middle of its
+face on the player's side (the player's own distance from the face plus 8, at least 24 and at most 40), as a player
+lines up with a doorway, once a run, before it goes round: `beside the door, its focus not the door from here: to the
+door's front first, N straight out from its use box's middle at local X Y, as a player lines up with a doorway`, then
+`at the door's front; on to the door from there` (or `no nearer to the door's front ...`), and the done line's route
+says `by the door's front after a stall at its side`. Up to v0.0.75-dev5 such a stop ended with `blocked`: the walk to
+the Hall of Wisdom's north canton door in Vivec stopped 36 units from its use box against the east side of the
+entrance round it, which stood 23 to 31 units in front of the box in every line from the eye. While the player is
+down (knocked down or out in a fight, or
 paralysed), the walk, the face and the orbit hold, nothing judged and no aim point tried from the eye near the floor,
 and judge afresh once he is up (`the player is down ...: the run waits till he is up`, then `the player is up again
 after T s: ...`); down for 60 seconds, the run ends with `interrupted`. A script's message box over the walk (a
@@ -834,7 +853,9 @@ walked through. A `fly` run on the Levitate of `dbg levitate` ends
 `debug-assisted (dbg levitate)` in place of `full gameplay`. A person's
 disposition is named when the game holds one.
 
-The outcomes of a use: `dialogue opened`, `door used` (another scene), `container opened`, `book opened`, `item
+The outcomes of a use: `dialogue opened`, `door used` (another scene, or the same map loaded again: a load door whose
+destination is in its own room, such as the St. Olms Haunted Manor's door to Dram Bero's rooms in Vivec, is used when
+its load is seen after the use; since v0.0.75), `container opened`, `book opened`, `item
 taken`, `lever moved` (one of the map's scripted objects left its place or came back), `door opened`, `door closed`,
 `message box`, `notice: TEXT` and `magic effect on the player`; when several came, the first in this order is the
 outcome and the others follow it after `also`. Since v0.0.74 a notice counts: a line without a speaker shown after the
@@ -891,7 +912,8 @@ topics, highlighted words, Choice rows and Goodbye, so a test checks the window 
 - `dbg autodialogue guided STEP [STEP ...]`: the steps in turn, in the conversation that is open. A step is a target's
   id as the [screen report](DEBUG_SCREEN_REPORT.md) writes it: `topic:NAME` (a row of the topic list), `link:NAME` (a
   highlighted word in the text), `choice:N` (a Choice row, from 1), `service:NAME` (a row above the topics: Barter,
-  Travel, Training and the others, since v0.0.75; [Travelling by script](#travelling-by-script)) or `goodbye`; a bare
+  Travel, Training and the others, since v0.0.75; [Travelling by script](#travelling-by-script)), `persuade:ACTION`
+  (tries on the Persuasion page, since v0.0.75; [Persuading by script](#persuading-by-script)) or `goodbye`; a bare
   word is a topic, and `_` in a name stands for a space (`topic:little_secret`). `=ENTRY` after a topic, word or
   Choice row is the INFO entry its answer must be (`ring=22579`, `topic:ring=22579`); a service has no answer to
   check and takes none. A step is one word, read as it is typed at the console or
@@ -966,6 +988,57 @@ most 400 times; a list that still moves after that ends the run. The journal's n
 lines of `dbg events journal`, which a macro waits for after the step that should change them. New Game ends a run.
 While no run is on, the command costs one test of a pointer in each frame; a run holds its record and, while it goes
 on, a copy of the window's targets.
+
+### Persuading by script
+
+Since v0.0.75 a guided step persuades the speaker the way a player does, on the conversation's Persuasion page:
+
+```
+dbg autodialogue guided persuade:ACTION [until N] [max N]
+```
+
+`ACTION` is one of the page's rows: `admire`, `intimidate`, `taunt`, `bribe10`, `bribe100` or `bribe1000` (case and
+`_` do not matter: `persuade:Bribe_100`). `until N` is the goal, the disposition the window's bar shows: N or more,
+for a taunt N or less. `max N` is the most tries (1 to 99): without a goal one try, with a goal 25. Both come after
+the step, in either order, as words of their own; a persuasion has no `=ENTRY`, as its roll decides it.
+
+The step clicks the list's Persuasion entry (scrolling the list to it as for `service:`), then the action's row, one
+try after another; each click is the same move, lit check, press and release as any step, and nothing is set by the
+command: the window's own persuasion decides each try (the game's rule and its roll, Speechcraft trained, Fight and
+Flee changed, a bribe's gold paid to the speaker; with `dbg gym seed` the rolls repeat). Before each try it stops at
+the goal, at the try limit, or when a bribe is more than the player's gold (its row greyed: before the first try that
+fails the step as `TARGET NOT FOUND`); after a try it stops when the speaker attacks or the conversation ends. With a
+goal only reaching it is OK, anything else fails the step as `WRONG OUTCOME`, saying why; without one each of those
+stops is OK. Then the page's Back is clicked, unless the next step persuades too (the page stays open) or the
+conversation is over. A try line gives the action, its result and the disposition before and after; a bribe's also
+the player's gold and the speaker's own (`not known` while the speaker has no record of its own yet). The lines of
+the native test's stand-in window (its own rolls and numbers, not the game's):
+
+```
+Autodialogue: guided, 1 step: persuade:admire until 70 max 12
+Autodialogue step 1/1 persuade:admire (service:persuasion): "Persuasion" at 202 53 104 8, generation 1: pointer 160 100 to 254 57
+Autodialogue step 1/1 persuade:admire (service:persuasion): the persuasion page open, generation 2
+Autodialogue step 1/1 persuade:admire (row:admire): "Admire" at 202 53 104 8, generation 2: pointer 254 57 to 254 57
+Autodialogue step 1/1 persuade:admire: try 1/12: Admire: failure, disposition 40 to 39
+Autodialogue step 1/1 persuade:admire: try 2/12: Admire: success, disposition 39 to 44
+Autodialogue step 1/1 persuade:admire: try 8/12: Admire: success, disposition 69 to 74
+Autodialogue step 1/1 persuade:admire: stopped after 8 tries: the goal reached (until 70), disposition 40 to 74
+Autodialogue step 1/1 persuade:admire: OK: the goal reached (until 70), disposition 40 to 74 in 8 tries, the persuasion page closed by its Back, generation 11
+Autodialogue step 1/1 persuade:bribe100: try 1/2: Bribe 100 Gold: success, disposition 40 to 47, gold 1200 to 1100, theirs 15 to 115
+Autodialogue: done: FAILED step 1/2 persuade:admire: WRONG OUTCOME: the goal 99 not reached: the try limit (max 3), disposition 40 to 49 in 3 tries (generation 5, pointer 254 57)
+```
+
+Each click's own lines (the target, lit, press, release) come between the try lines, as for any step. A macro raises a
+vote's disposition this way, the conversation open:
+
+```
+dbg autodialogue guided persuade:admire until 70 max 25
+waitfor line "Autodialogue: done" timeout 300
+waitfor line "Autodialogue: done: OK" timeout 1
+```
+
+The debug gym's `gym/persuade_each_action` tries each action once on one person and prints the lines. The window keeps
+a count of its persuasions and the last one (about 40 bytes); nothing more is done in a frame while no run is on.
 
 ### Travelling by script
 

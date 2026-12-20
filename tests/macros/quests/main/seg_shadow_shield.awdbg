@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: in-play
-#% place: map ricb72f25a02 interior base cell "Kogoruhn, Bleeding Heart" local -6770.7 2254.6 -74.8 ref 381233 object shadow_shield
+#% place: map ricb72f25a02 interior base cell "Kogoruhn, Bleeding Heart" local -1692.7 563.7 -18.7 ref 381233 object shadow_shield
 #% expect: map ricb72f25a02; item shadow_shield = 1; health > 0
 #% budget: 900
 #% last-pass: unrecorded

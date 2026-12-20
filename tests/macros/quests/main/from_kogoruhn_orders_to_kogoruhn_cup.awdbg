@@ -7,10 +7,10 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: save kogoruhn_orders from quests/main/from_prophecies_told_to_kogoruhn_orders
-#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local -16.3 357.0 -90.2 ref 130270 object in_ashl_door_02
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local -4.1 89.2 -22.5 ref 130270 object in_ashl_door_02
 #% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" local 419.9 54.0 208.6 global -26992.4 151767.9 834.4 ref 129902 object ex_ashl_door_01
-#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 92.3 242.1 -154.6 ref 130071 object "nibani maesa"
-#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local -32.0 32.0 0.0 ref 130027 object in_ashl_door_01
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 23.1 60.5 -38.6 ref 130071 object "nibani maesa"
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local -8.0 8.0 0.0 ref 130027 object in_ashl_door_01
 #% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" local 979.9 -789.7 178.8 global -24752.3 148393.1 1227.1 ref 129977 object tramaroot_02
 #% place: map vf0822 exterior base cell "-3,18" region "Ashlands Region" local 163.1 -846.6 112.3 global -19827.6 148165.5 961.4 ref 297142 object flora_rm_scathecraw_01
 #% place: map vf0894 exterior base cell "-2,17" region "Ashlands Region" local 431.5 455.6 -179.1 global -10561.9 145182.4 819.5 ref 297031 object tramaroot_01
@@ -19,8 +19,8 @@
 #% place: map vf0977 exterior base cell "-1,16" region "Ashlands Region" local 543.6 22.6 -82.0 global -1921.5 135258.3 1208.0 ref 296823 object flora_rm_scathecraw_01
 #% place: map vf1051 exterior base cell "0,15" region "Ashlands Region" local 378.4 153.5 -39.9 global 5609.5 127590.1 1376.6 ref 296718 object flora_rm_scathecraw_02
 #% place: map vf1050 exterior base cell "0,14" region "Ashlands Region" local 518.5 255.5 -144.0 global 6170.0 119806.0 1472.0 ref 129310 object in_strong_vaultdoor00
-#% place: map ri6560f30638 interior base cell "Kogoruhn, Dome of Pollock's Eve" local 4318.0 4445.0 17257.0 ref 381676 object "dagoth girer"
-#% place: map ri6560f30638 interior base cell "Kogoruhn, Dome of Pollock's Eve" local 3663.6 4009.3 17329.4 ref 381682 object misc_goblet_dagoth
+#% place: map ri6560f30638 interior base cell "Kogoruhn, Dome of Pollock's Eve" local 1079.5 1111.2 4314.2 ref 381676 object "dagoth girer"
+#% place: map ri6560f30638 interior base cell "Kogoruhn, Dome of Pollock's Eve" local 915.9 1002.3 4332.4 ref 381682 object misc_goblet_dagoth
 #% expect: map ri6560f30638; journal A2_6_Incarnate = 10; item misc_goblet_dagoth = 1; item ingred_corprus_weepings_01 = 1; item p_restore_health_s >= 1; health > 0
 #% budget: 7800
 #% last-pass: unrecorded

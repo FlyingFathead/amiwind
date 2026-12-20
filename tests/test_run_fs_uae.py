@@ -207,6 +207,7 @@ class FsUaeTests(unittest.TestCase):
                  patch.object(runner, 'prepare_launch', return_value=('/fs-uae', Path('/owned.rom'))), \
                  patch.object(runner, 'launch') as launch, \
                  patch.object(setup_build, 'use_environment'), \
+                 patch.object(build, 'dependencies_first', return_value=True), \
                  patch.object(build, 'prerequisites', return_value={}), \
                  patch.object(build, 'commands', return_value=[]), \
                  contextlib.redirect_stdout(io.StringIO()):
@@ -219,14 +220,16 @@ class FsUaeTests(unittest.TestCase):
              patch.object(runner, 'prepare_launch', return_value=('/fs-uae', Path('/owned.rom'))), \
              patch.object(runner, 'launch') as launch, \
              patch.object(setup_build, 'use_environment'), \
+             patch.object(build, 'dependencies_first', return_value=True), \
              patch.object(build, 'prerequisites', return_value={}), \
              patch.object(build, 'commands', return_value=[]), \
              patch.object(build, 'provenance', return_value={}), \
-             patch.object(build, 'execute', side_effect=RuntimeError('fixture failure')), \
+             patch.object(build, 'execute', side_effect=RuntimeError('fixture failure')) as execute, \
              contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit) as error:
                 build.main(['--autorun-fs-uae', '--workspace', tmp])
             self.assertEqual(error.exception.code, 1)
+            execute.assert_called_once()                # the build itself failed, not an earlier check
             launch.assert_not_called()
 
     def test_success_launches_new_image_and_launch_failure_keeps_build_success(self):
@@ -235,6 +238,7 @@ class FsUaeTests(unittest.TestCase):
                  patch.object(runner, 'prepare_launch', return_value=('/fs-uae', Path('/owned.rom'))), \
                  patch.object(runner, 'launch', return_value=1) as launch, \
                  patch.object(setup_build, 'use_environment'), \
+                 patch.object(build, 'dependencies_first', return_value=True), \
                  patch.object(build, 'prerequisites', return_value={}), \
                  patch.object(build, 'dry_run_prerequisites', return_value={}), \
                  patch.object(build, 'commands', return_value=[]), \

@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: save dagoth_gares from quests/main/from_souls_rattle_to_dagoth_gares
-#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 4159.3 4786.9 12223.9 ref 470765 object "dagoth gares"
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 1039.8 1196.7 3056.0 ref 470765 object "dagoth gares"
 #% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local -34.5 729.5 3126.5 ref 380679 object door_cavern_doors10
 #% place: map rie27652d0e2 interior base cell "Ilunibi, Carcass of the Saint" local 976.5 1550.5 400.0 ref 380125 object door_cavern_doors10
 #% place: map vf0322 exterior base cell "-8,3" region "Bitter Coast Region" global -58163.0 26616.5 18.8 ref 270750 object "valveli arelas"

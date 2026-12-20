@@ -1,0 +1,44 @@
+#% macro 1
+#% what: Bolvyn Venim asked in his Private Quarters by his topic row Redoran Hortator with the five other councilors at 50: he challenges the player to a duel at the Arena in Vivec (B5_VenimHort 30)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri136c682ea5 interior base cell "Ald-ruhn, Venim Manor Private Quarters" local -247.5 -124.6 0.2 ref 249942 object "bolvyn venim"
+#% expect: map ri136c682ea5; journal B5_VenimHort = 30; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 44 (Morrowind.esm). DIAL "Redoran Hortator", speaker bolvyn venim, with
+# B5_ArobarHort, B5_LlethriHort, B5_MorvaynHort, B5_RamoranHort and B5_SarethiHort at 50 or more: INFO
+# 1463222556837720941 (Journal B5_VenimHort 30); the one ahead of it needs a choice. His greeting with the same five
+# (206172848414691294) opens the window; from B5_VenimHort 30 on his greeting ends the conversation (2277819214256732031,
+# Goodbye), so he is asked once. The duel is the next rung's: vivecArenaScript, on the ring under Vivec's Arena Pit,
+# moves him to the Pit on the player's next arrival there while the journal stands at 30.
+echo ladder venimchallenge: Bolvyn Venim asked about the Redoran Hortator with the other councilors' votes: his challenge
+dbg logtofile r44-venimchallenge
+waitfor alive "bolvyn venim" timeout 30
+assert map ri136c682ea5
+assert journal B5_ArobarHort = 50
+assert journal B5_LlethriHort = 50
+assert journal B5_MorvaynHort = 50
+assert journal B5_RamoranHort = 50
+assert journal B5_SarethiHort = 50
+assert journal B5_VenimHort = 0
+dbg interact ref 249942 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:redoran_hortator
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B5_VenimHort = 30 timeout 10
+dbg screenshot journal-venimhort-30
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

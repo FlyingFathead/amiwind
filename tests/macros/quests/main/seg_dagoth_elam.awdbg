@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: in-play
-#% place: map ricb72f25a02 interior base cell "Kogoruhn, Bleeding Heart" local -6499.4 1278.0 -109.9 ref 381218 object "dagoth elam"
+#% place: map ricb72f25a02 interior base cell "Kogoruhn, Bleeding Heart" local -1624.9 319.5 -27.5 ref 381218 object "dagoth elam"
 #% expect: map ricb72f25a02; health > 0
 #% budget: 1800
 #% last-pass: unrecorded

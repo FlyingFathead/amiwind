@@ -268,6 +268,25 @@ int AW_InteractPlanGoal(int door_box,const float placed[3],const float lo[3],con
     goal[0]=at[0];goal[1]=at[1];goal[2]=at[2];
     return 1;
 }
+/* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75 (aw_interact.h) */
+int AW_InteractLineBlocks(float short_by,float allow,int own){return short_by>allow && !own;}
+int AW_InteractDoorFront(const float lo[3],const float hi[3],const float from[3],float at[3]){
+    float half[2],mid[2],side,out;int n,a;   /* N: the axis the face looks along, A: the axis along the face */
+    if(!lo || !hi || !from || !at || !(hi[0]>=lo[0]) || !(hi[1]>=lo[1]))return 0;
+    half[0]=(hi[0]-lo[0])*.5f;half[1]=(hi[1]-lo[1])*.5f;
+    mid[0]=lo[0]+half[0];mid[1]=lo[1]+half[1];
+    if(half[0]>=half[1]*AW_IX_FRONT_RATIO){n=1;a=0;}        /* thin across y: the face looks along y */
+    else if(half[1]>=half[0]*AW_IX_FRONT_RATIO){n=0;a=1;}   /* thin across x */
+    else return 0;                                           /* near square: no face */
+    if(!(half[a]>AW_IX_FRONT_INSET))return 0;                /* too narrow for a face */
+    if(fabs(from[a]-mid[a])<=half[a]-AW_IX_FRONT_INSET)return 0;   /* in front of it already */
+    side=from[n]>=mid[n]?1.f:-1.f;
+    out=(float)fabs(from[n]-mid[n])+AW_IX_FRONT_BACK;
+    if(out<AW_IX_FRONT_MIN)out=AW_IX_FRONT_MIN;
+    if(out>AW_IX_FRONT_MAX)out=AW_IX_FRONT_MAX;
+    at[a]=mid[a];at[n]=mid[n]+side*out;at[2]=from[2];
+    return 1;
+}
 /* LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74 (aw_interact.h) */
 static const char *const aim_try_names[AW_IX_AIM_TRIES]={"middle","side facing the eye","near corner","other near side",
                                                          "top"};
@@ -484,7 +503,9 @@ unsigned long AW_InteractHash(const char *text){
 unsigned AW_InteractChanges(const aw_ix_seen_t *b,const aw_ix_seen_t *n){
     unsigned bits=0;
     if(!b || !n || n->loading)return 0;
-    if(n->scene!=b->scene)bits|=AW_IX_DOOR_USED;
+    /* INTERACT-SAME-MAP-DOOR-NOTHING-HAPPENED-75: another scene, or the same one loaded again since the use (a load
+     * door whose destination is in its own map: the St. Olms Haunted Manor's door 182002, map voi010) */
+    if(n->scene!=b->scene || n->loaded)bits|=AW_IX_DOOR_USED;
     if(n->screen!=b->screen){
         if(n->screen==AW_IX_SCREEN_DIALOGUE)bits|=AW_IX_DIALOGUE;
         if(n->screen==AW_IX_SCREEN_CONTAINER)bits|=AW_IX_CONTAINER;

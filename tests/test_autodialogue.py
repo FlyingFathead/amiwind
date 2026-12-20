@@ -3,7 +3,9 @@
 script through the dialogue window's own pointer and left button, as a player clicks: the target read by its id from
 the window's part of the screen report, the pointer moved by the mouse's own entry point, the lit check a frame later
 with the layout's generation, press, release, and what the window asked checked against the target and its INFO
-entry; the first failure is one of TARGET NOT FOUND, HOVER FAILED, WRONG SELECTION and WRONG OUTCOME.
+entry; the first failure is one of TARGET NOT FOUND, HOVER FAILED, WRONG SELECTION and WRONG OUTCOME. Since v0.0.75 a
+step persuades too (persuade:ACTION [until N] [max N], MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): the Persuasion page's rows
+clicked the same way, the window's own persuasion deciding each try.
 
 Its rules (aw_autodial_rules.c) run natively with the screen report's rules over a stand-in window
 (tests/aga_autodial_test.c); the wiring (the executor's frame hook, the window's record of what it asked, the inputs,
@@ -162,6 +164,50 @@ class Wiring(unittest.TestCase):
         self.assertIn('s.served=AW_DialServed(s.served_name,sizeof(s.served_name),&s.served_refused,&s.served_entry);',
                       function(glue, 'frame'))
 
+    def test_the_window_records_its_persuasions_and_the_step_only_clicks(self):
+        # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the persuasion step reads what the window's own persuasion did (its action,
+        # roll result, the disposition and both sides' gold before and after, whether the speaker attacks); the rules
+        # and the glue never persuade, roll, train or set a disposition themselves
+        dial = uncommented(code('aw_dialwin.c'))
+        persuade = function(dial, 'persuade')
+        before = persuade.index('m->kind=kind;m->before=disposition;m->gold_before=AW_MwscriptPlayerGold(0);')
+        self.assertLess(before, persuade.index('AW_DialPersuade(&table,kind,&player,&npc,disposition,AW_Roll(100),'))
+        self.assertLess(persuade.index('AW_MwscriptPersons(speaker_record,speaker_reference,&player,&npc,&fight,&flee);'),
+                        persuade.index('m->their_before=AW_MwscriptSpeakerGold(speaker_record,speaker_reference);'))
+        paid = persuade.index('AW_MwscriptGiveSpeakerGold(speaker_record,speaker_reference,bribe_gold[kind])')
+        aggro = persuade.index('if(AW_MwscriptSpeakerAggro(speaker,disposition)>0)fight_started=1;')
+        after = persuade.index('m->success=r.success;m->after=disposition;m->hostile=fight_started;')
+        self.assertLess(paid, after)
+        self.assertLess(aggro, after)
+        self.assertLess(after, persuade.index('m->their_after=AW_MwscriptSpeakerGold(speaker_record,speaker_reference);'))
+        self.assertLess(after, persuade.index('persuaded_count++;'))
+        self.assertIn('typedef char persuade_kinds_match[AW_AD_PERSUADE_KINDS==AW_PERSUADE_KINDS?1:-1];', dial)
+        told = function(dial, 'AW_DialPersuaded')
+        self.assertIn('*disposition_shown=active && speaker && person?disposition:-1;', told)
+        self.assertIn('return persuaded_count;', told)
+        # the rows' labels are the ones label() draws (the game's words)
+        labels, label = function(dial, 'AW_DialPersuasionLabel'), function(dial, 'label')
+        for drawn, told_label in (('T(AW_DIAL_TEXT_ADMIRE+CODE_ACTION(0)-list[r],actions[CODE_ACTION(0)-list[r]])',
+                                   'T(AW_DIAL_TEXT_ADMIRE+r,actions[r])'),
+                                  ('T(AW_DIAL_TEXT_BACK,"Back")', 'T(AW_DIAL_TEXT_BACK,"Back")'),
+                                  ('T(AW_DIAL_TEXT_PERSUASION,"Persuasion")', 'T(AW_DIAL_TEXT_PERSUASION,"Persuasion")')):
+            self.assertIn(drawn, label)
+            self.assertIn(told_label, labels)
+        # the speaker's gold read without making an actor record
+        mwhost = uncommented(code('aw_mwhost.c'))
+        gold = function(mwhost, 'AW_MwscriptSpeakerGold')
+        self.assertIn('!(a=AW_ActorGet((uint32_t)reference,row,0))', gold)
+        self.assertIn('return AW_ActorGold(a);', gold)
+        glue = uncommented(code('aw_autodial.c'))
+        frame = function(glue, 'frame')
+        self.assertIn('s.persuaded=AW_DialPersuaded(&s.persuasion,&s.disposition,&s.gold);', frame)
+        self.assertIn('s.persuade_label[i]=AW_DialPersuasionLabel(i);', frame)
+        for name in ('aw_autodial.c', 'aw_autodial_rules.c'):
+            text = uncommented(code(name))
+            for banned in (r'AW_DialPersuade\s*\(', r'\bAW_Roll\b', r'\bAW_Levelup', r'SetSpeakerDisposition',
+                           r'(?<![\w>.])persuade\s*\(', r'\bdisposition\s*=[^=]'):
+                self.assertNotRegex(text, banned, name)
+
 
 class Catalogue(unittest.TestCase):
     def test_built_shipped_and_written_down(self):
@@ -203,6 +249,27 @@ class Catalogue(unittest.TestCase):
                      'Autodialogue step 1/1 topic:orders: \\"orders\\" at 202 77 96 8, generation 6: pointer 304 83 to 250 81'):
             self.assertIn(line, fixture)
             self.assertIn(line.replace('\\"', '"'), dev)
+        # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the persuasion step in the help row, the page, the cost page and the gym's
+        # macro, and the try lines the page shows are the ones the rules write
+        self.assertIn('persuade:ACTION [until N] [max N]', rows[0])
+        self.assertIn('### Persuading by script', dev)
+        self.assertIn('- [Persuading by script](#persuading-by-script)', dev)
+        self.assertIn('dbg autodialogue guided persuade:ACTION [until N] [max N]', dev)
+        self.assertIn('dbg autodialogue guided persuade:admire until 70 max 25', dev)
+        for line in ('Autodialogue step 1/1 persuade:admire: try 1/12: Admire: failure, disposition 40 to 39',
+                     'Autodialogue step 1/1 persuade:admire: try 2/12: Admire: success, disposition 39 to 44',
+                     'Autodialogue step 1/1 persuade:admire: try 8/12: Admire: success, disposition 69 to 74',
+                     'Autodialogue step 1/1 persuade:admire: stopped after 8 tries: the goal reached (until 70), '
+                     'disposition 40 to 74'):
+            self.assertIn(line, fixture)
+            self.assertIn(line, dev)
+        self.assertIn('| Persuading by script ([Persuading by script](../FS-UAE-DEVELOPMENT.md#persuading-by-script)) | '
+                      '`dbg autodialogue guided persuade:ACTION` |',
+                      (ROOT / 'docs/performance/DEBUG_COST.md').read_text(encoding='utf-8'))
+        macro = (ROOT / 'tests/macros/gym/persuade_each_action.awdbg').read_text(encoding='utf-8')
+        self.assertIn('tests/macros/gym/persuade_each_action.awdbg', shipped)
+        for action in ('admire', 'intimidate', 'taunt', 'bribe10', 'bribe100', 'bribe1000'):
+            self.assertIn('\ndbg autodialogue guided persuade:%s\n' % action, macro)
         self.assertIn('`dbg autodialogue`', (ROOT / 'docs/DEBUG_SCREEN_REPORT.md').read_text(encoding='utf-8'))
         self.assertIn('| `dbg autodialogue` |', (ROOT / 'docs/performance/DEBUG_COST.md').read_text(encoding='utf-8'))
         self.assertIn('the dialogue autoclicker (dbg', (ROOT / 'docs/GAME_STATE_RESET.md').read_text(encoding='utf-8'))

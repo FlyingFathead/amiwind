@@ -7,13 +7,13 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: save mehra_milo from quests/main/from_vivec_informants_to_mehra_milo
-#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -3 489 -95 ref 294923 object "mehra milo"
-#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -320 640 -128 ref 216689 object "door to the Hall of Wisdom"
-#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 5312 6464 12672 ref 482647 object "door to the canal walkway"
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -0.8 122.3 -23.6 ref 294923 object "mehra milo"
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -80.0 160.0 -32.0 ref 216689 object "door to the Hall of Wisdom"
+#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 1328.0 1616.0 3168.0 ref 482647 object "door to the canal walkway"
 #% place: map vivec_city exterior base cell "4,-12" local 3777 6378 1887 global 36545 -91926 1887 ref 137082 object "door to the St. Olms Waistworks"
-#% place: map voi024 interior base cell "Vivec, St. Olms Waistworks" local 1957 -576 -384 ref 216482 object "door to the St. Olms Canalworks"
-#% place: map voi008 interior base cell "Vivec, St. Olms Canalworks" local 2665 266 -257 ref 424452 object "trapdoor to the St. Olms Underworks"
-#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" local 5907 474 162 ref 294918 object "addhiranirr"
+#% place: map voi024 interior base cell "Vivec, St. Olms Waistworks" local 489.3 -144.0 -96.0 ref 216482 object "door to the St. Olms Canalworks"
+#% place: map voi008 interior base cell "Vivec, St. Olms Canalworks" local 666.3 66.4 -64.2 ref 424452 object "trapdoor to the St. Olms Underworks"
+#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" local 1476.8 118.4 40.6 ref 294918 object "addhiranirr"
 #% expect: journal A1_Dreams = 10; journal A1_10_MehraMilo = 50; health > 0
 #% budget: 2400
 #% last-pass: v0.0.74-dev7 3d5e8615b 2026-12-16 2026_12_16_v0.0.74-dev7_full-v0.0.74-dev7_3d5e861

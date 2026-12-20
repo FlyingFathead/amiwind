@@ -155,6 +155,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [DBG-NPCATTACK-NO-SWINGS-73](DBG-NPCATTACK-NO-SWINGS-73.md): The automated fight command stays beside a mudcrab in shallow water for 80 seconds without swinging once while the mudcrab keeps attacking
 - DELIVER-OUTPUT-NAMES-LATE-59 (no report page): deliver_dev.py checks that its output names are free only after the smoke and hops
 - [DELIVER-RESUME-OWN-OUTPUT-66](DELIVER-RESUME-OWN-OUTPUT-66.md): A resumed delivery stopped on the package outputs of its own failed try
+- [DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75](DELIVERY-UPLOAD-SKIPPED-ON-RESUME-75.md): A resumed delivery skipped the upload of the development snapshot to the playtest file host and reported it as done before
 - [DEV-KIT-REGISTER-DOCS-STALE-72](DEV-KIT-REGISTER-DOCS-STALE-72.md): A development snapshot's source hand-over was built with an older copy of the bug register and without a finished docs page
 - [DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73](DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73.md): Release notes of v0.0.73-dev2 to dev6 have a stray comma after the version title, and the dev6 notes leave out the Balmora memory fix that dev6 carries
 - [DIALOGUE-FEATURES-ADDONS-ROW-STALE-72](DIALOGUE-FEATURES-ADDONS-ROW-STALE-72.md): Out of date: the dialogue feature page marks the add-on dialogue as absent from the game, although the built table holds every add-on topic and their speakers stand in the world

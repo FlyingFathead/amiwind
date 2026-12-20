@@ -1,0 +1,39 @@
+#% macro 1
+#% what: Hlaren Ramoran asked in his Private Quarters by his topic row Redoran Hortator after Athyn Sarethi's vote: he names the player his choice for Hortator (B5_RamoranHort 50)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri0ee8223f9f interior base cell "Ald-ruhn, Ramoran Private Quarters" local -51.3 356.8 32.2 ref 80643 object "hlaren ramoran"
+#% expect: map ri0ee8223f9f; journal B5_RamoranHort = 50; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 43 (Morrowind.esm). DIAL "Redoran Hortator", speaker hlaren ramoran, with
+# B5_SarethiHort at 50 or more: INFO 192226591163371184 (Journal B5_RamoranHort 50). The INFOs ahead of it need
+# B5_RedoranHort 50, RedoranMurdered 1 or 2, every councilor's journal at 50, or his own B5_RamoranHort at 50; none
+# holds here. His story-and-proof row (Choice 2, INFO 4309257111100915213, B5_RamoranHort 60) is for a member of House
+# Redoran and is never reached: the topic row answers first.
+echo ladder ramoranvote: Hlaren Ramoran asked about the Redoran Hortator after Athyn Sarethi's vote
+dbg logtofile r43-ramoranvote
+waitfor alive "hlaren ramoran" timeout 30
+assert map ri0ee8223f9f
+assert journal B5_SarethiHort = 50
+assert journal B5_RamoranHort = 0
+dbg interact ref 80643 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:redoran_hortator
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B5_RamoranHort = 50 timeout 10
+dbg screenshot journal-ramoranhort-50
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

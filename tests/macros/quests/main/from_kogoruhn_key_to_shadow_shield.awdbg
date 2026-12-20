@@ -7,15 +7,15 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: save kogoruhn_key from quests/main/from_kogoruhn_cup_to_kogoruhn_key
-#% place: map ri601a4458a7 interior base cell "Kogoruhn, Vault of Aerode" local 4096.0 2815.2 13760.0 ref 382405 object in_strong_vaultdoor00
-#% place: map ri601a4458a7 interior base cell "Kogoruhn, Vault of Aerode" local 3519.3 2048.0 13760.0 ref 382620 object in_strong_vaultdoor00
-#% place: map riccdc47555b interior base cell "Kogoruhn, Hall of Maki" local 2431.4 -1216.0 -320.0 ref 381726 object in_strong_vaultdoor00
-#% place: map riccdc47555b interior base cell "Kogoruhn, Hall of Maki" local 5856.0 -2367.0 -1087.0 ref 381722 object in_strong_vaultdoor00
-#% place: map ri8c79b24263 interior base cell "Kogoruhn, Nabith Waterway" local -5866.0 1488.0 96.0 ref 484045 object "puke water ref 512"
-#% place: map ri8c79b24263 interior base cell "Kogoruhn, Nabith Waterway" local -10111.9 1441.9 256.0 ref 382229 object door_cavern_doors10
-#% place: map ri400caaf3c5 interior base cell "Kogoruhn, Charma's Breath" local 4356.7 7788.1 12187.0 ref 381467 object door_cavern_doors10
-#% place: map ricb72f25a02 interior base cell "Kogoruhn, Bleeding Heart" local -6499.4 1278.0 -109.9 ref 381218 object "dagoth elam"
-#% place: map ricb72f25a02 interior base cell "Kogoruhn, Bleeding Heart" local -6770.7 2254.6 -74.8 ref 381233 object shadow_shield
+#% place: map ri601a4458a7 interior base cell "Kogoruhn, Vault of Aerode" local 1024.0 703.8 3440.0 ref 382405 object in_strong_vaultdoor00
+#% place: map ri601a4458a7 interior base cell "Kogoruhn, Vault of Aerode" local 879.8 512.0 3440.0 ref 382620 object in_strong_vaultdoor00
+#% place: map riccdc47555b interior base cell "Kogoruhn, Hall of Maki" local 607.8 -304.0 -80.0 ref 381726 object in_strong_vaultdoor00
+#% place: map riccdc47555b interior base cell "Kogoruhn, Hall of Maki" local 1464.0 -591.8 -271.8 ref 381722 object in_strong_vaultdoor00
+#% place: map ri8c79b24263 interior base cell "Kogoruhn, Nabith Waterway" local -1466.5 372.0 24.0 ref 484045 object "puke water ref 512"
+#% place: map ri8c79b24263 interior base cell "Kogoruhn, Nabith Waterway" local -2528.0 360.5 64.0 ref 382229 object door_cavern_doors10
+#% place: map ri400caaf3c5 interior base cell "Kogoruhn, Charma's Breath" local 1089.2 1947.0 3046.8 ref 381467 object door_cavern_doors10
+#% place: map ricb72f25a02 interior base cell "Kogoruhn, Bleeding Heart" local -1624.9 319.5 -27.5 ref 381218 object "dagoth elam"
+#% place: map ricb72f25a02 interior base cell "Kogoruhn, Bleeding Heart" local -1692.7 563.7 -18.7 ref 381233 object shadow_shield
 #% expect: map ricb72f25a02; journal A2_6_Incarnate = 10; item shadow_shield = 1; item misc_goblet_dagoth = 1; item ingred_corprus_weepings_01 = 1; health > 0
 #% budget: 6600
 #% last-pass: unrecorded

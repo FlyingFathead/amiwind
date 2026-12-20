@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: none
 #% start: in-play
-#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 4159.3 4786.9 12223.9 ref 470765 object "dagoth gares"
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 1039.8 1196.7 3056.0 ref 470765 object "dagoth gares"
 #% expect: loaded; map ria8bd10187b; journal A2_2_6thHouse = 50
 #% budget: 900
 #% last-pass: unrecorded

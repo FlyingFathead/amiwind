@@ -243,6 +243,9 @@ int AW_ActorItemRestocks(const aw_actor_t *a,int item);
 /* TRANSACTIONS-AS-ORIGINAL-75: GOLD (above 0) into A's own things, beside its barter gold (a bribe it took: OpenMW 0.53
  * mwdialogue/dialoguemanagerimp.cpp persuade 549-563, the actor's container); 0 when its change list is full */
 int AW_ActorGiveGold(aw_actor_t *a,int gold);
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the gold among A's own things (its record's list with the changes, a bribe it took
+ * included; not its barter gold), read only */
+int AW_ActorGold(const aw_actor_t *a);
 int AW_ActorEquipped(const aw_actor_t *a,int entry);              /* 1: base entry ENTRY is worn or held */
 /* 1 when a worn or held entry of A's base list is the AITM row ITEM, still carried (HasItemEquipped, v0.0.63); and
  * (v0.0.74) a bound item A carries, which then holds its slot instead of its own entry there (AW_ActorBoundSlots) */

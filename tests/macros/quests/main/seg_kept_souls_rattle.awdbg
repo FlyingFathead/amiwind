@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: none
 #% start: in-play
-#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local -3.0 2982.0 12504.0 ref 380679 object "door_cavern_doors10"
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local -34.5 729.5 3126.5 ref 380679 object "door_cavern_doors10"
 #% expect: loaded; map ria8bd10187b; journal A2_2_6thHouse = 10
 #% budget: 900
 #% last-pass: unrecorded

@@ -1,0 +1,56 @@
+#% macro 1
+#% what: The journals, the ring, the key to Venim Manor and the tokens over a quicksave and its load in Vivec's Arena Pit: Bolvyn Venim's duel won, B5_VenimHort 50; the save venim_duel
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vai000 interior base cell "Vivec, Arena Pit" local 8.8 -21.9 -120.2 ref 466194 object common_ring_01_arena
+#% expect: map vai000; journal B5_VenimHort = 50; item moon_and_star = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: venim_duel
+#% end
+# The load runs vivecArenaScript again (CellChanged): with B5_VenimHort at 50 none of its duels starts (it sets
+# DuelActive 0); the journals are read after it.
+echo ladder duelkept: the journals, the Moon-and-Star, the key and the tokens over a quicksave and its load in the Arena Pit, the waypoint save venim_duel
+dbg logtofile r45-duelkept
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map vai000
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 50
+assert journal A2_4_Milo_hola_go = 1
+assert journal A2_6_Incarnate = 66
+assert journal HR_RescueSarethi = 100
+assert journal B5_SarethiHort = 50
+assert journal B5_RamoranHort = 50
+assert journal B5_LlethriHort = 50
+assert journal B5_MorvaynHort = 50
+assert journal B5_ArobarHort = 50
+assert journal B5_VenimHort = 50
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+assert item misc_goblet_dagoth = 1
+assert item ingred_corprus_weepings_01 = 1
+assert item key_kogoruhn_sewer = 1
+assert item shadow_shield = 1
+assert item malipu_ataman's_belt = 1
+assert item moon_and_star = 1
+assert item key_venimmanor = 1
+assert bounty = 0
+dbg quest B5_VenimHort
+waitfor line "(B5_VenimHort): stage 50 now, active" timeout 10
+assert health > 0

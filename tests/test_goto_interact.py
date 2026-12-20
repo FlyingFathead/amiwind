@@ -668,7 +668,14 @@ class StoppedShortInTheUseReach(unittest.TestCase):
     from the door's use box with the doorway in the line, and ended blocked four times, where a player presses the use
     key. A walk stopped short now asks the use key's own focus from where the player stands, within the use key's own
     reach for the target (a door's 56, as the use key reaches a door), and uses it from there when that focus is the
-    target; otherwise the stall goes on as before. Natively: tests/aga_goto_test.c stall_use_checks."""
+    target; otherwise the stall goes on as before. INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: on v0.0.75-dev5 that door's
+    stall was declined silently (the entrance round it stood 23 to 31 in front of its box in every line from the eye,
+    so the focus there was rightly not the door), and the walk to the census office yard barrel in Seyda Neen (reference
+    172851, map seyda, Exterior, cell -2,-9, local 104 -47 57, facing E 083, tilt 0) stopped 32 from it, the barrel's
+    own collision box called "func_wall" in the way and the barrel never in the scene's focus (the opening's own). A
+    declined stall now says why; the focus is asked in the use key's own order (the opening's object first); a line
+    ending in the target's own box is clear; beside a load door the walk goes to its front first. Natively:
+    tests/aga_goto_test.c stall_use_checks, door_front_checks, line_blocks_checks."""
 
     def test_the_reach_is_the_use_keys_own(self):
         header = code('aw_interact.h')
@@ -686,22 +693,121 @@ class StoppedShortInTheUseReach(unittest.TestCase):
     def test_a_stall_asks_the_use_keys_focus_before_going_round(self):
         glue = uncommented(code('aw_interact.c'))
         walk = function(glue, 'static void walk_frame(edict_t *p,usercmd_t *cmd){')
-        check = 'if(verdict==AW_IX_STALLED && stall_use(p,eye,distance,blocker?blocker:walk_blocker(p,ix.aim)))return;'
-        self.assertIn(check, walk)
+        check = 'stall_use(p,eye,distance,blocker?blocker:walk_blocker(p,ix.aim),blocker?short_by:0))return;'
+        self.assertIn('if(verdict==AW_IX_STALLED &&\n           ' + check, walk)
         self.assertLess(walk.index(check), walk.index('door_next(p,ix.aim)'))
         self.assertLess(walk.index(check), walk.index('stall_next(p,ix.aim,what)'))
         self.assertLess(walk.index(check), walk.index('fail("blocked","the straight walk stopped %ld from it'))
-        use = function(glue, 'static int stall_use(edict_t *p,const float *eye,float distance,const char *what){')
+        use = function(glue, 'static int stall_use(edict_t *p,const float *eye,float distance,const char *what,'
+                             'float short_by){')
         # beyond the reach nothing is asked; the use key's own focus from where he stands, never the walk's own line
-        self.assertLess(use.index('if(distance>reach)return 0;'), use.index('AW_SceneFocusFrom('))
-        self.assertIn('kind=AW_SceneFocusFrom(p->v.origin,angles,&r,&actor);', use)
+        self.assertLess(use.index('if(distance>reach){'), use.index('use_focus_from('))
+        self.assertIn('kind=use_focus_from(p,angles,&r,&actor,&opening);', use)
         self.assertIn('AW_InteractView(eye,at,&angles[1],&angles[0]);', use)
         self.assertIn('AW_InteractAimTry(ix.lo,ix.hi,eye,k,at)', use)
         self.assertIn('focus=(kind==AW_FOCUS_DOOR || kind==AW_FOCUS_HINGED) && is_it(r);', use)
-        self.assertIn('if(!AW_InteractStallUse(AW_IX_STALLED,distance,reach,focus))return 0;', use)
+        self.assertIn('if(!AW_InteractStallUse(AW_IX_STALLED,distance,reach,focus)){', use)
         self.assertNotIn('line_blocker', use)
         self.assertNotIn('press_use', use)    # the face presses the key, once the frame's own focus is it
         self.assertIn('to_face(p,how);', use)
+        # the use key's own order: the opening's own object first (cl_input.c IN_AWUseDown asks AW_OpeningUse before
+        # the scene's focus), then the scene's focus from there, the player's place and view put back
+        own = function(glue, 'static int use_focus_from(edict_t *p,const float *angles,unsigned *r,edict_t **actor,'
+                             'int *opening){')
+        self.assertLess(own.index('unsigned own=AW_OpeningFocusReference(angles);'),
+                        own.index('AW_SceneFocusFrom(p->v.origin,angles,r,actor);'))
+        # the opening's rule along the view it would turn to: the player's own place and view are not changed
+        self.assertNotIn('v.origin[', own)
+        self.assertNotIn('cl.viewangles', own)
+        opening = uncommented(code('aw_opening.c'))
+        self.assertIn('static edict_t *opening_target(void){return opening_target_from(cl.viewangles);}', opening)
+        target = function(opening, 'static edict_t *opening_target_from(const float *view)\n{')
+        self.assertIn('VectorCopy(view,angles);', target)
+        self.assertIn('AngleVectors(angles,forward,right,up);', target)
+        self.assertNotIn('cl.viewangles', target)
+        use_key = uncommented(code('cl_input.c'))
+        down = use_key[use_key.index('IN_AWUseDown'):]
+        self.assertLess(down.index('AW_OpeningUse()'), down.index('AW_SceneUse('))
+
+    def test_a_declined_stall_says_why(self):
+        # INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: on v0.0.75-dev5 both stalls were declined without a word
+        glue = uncommented(code('aw_interact.c'))
+        use = function(glue, 'static int stall_use(edict_t *p,const float *eye,float distance,const char *what,'
+                             'float short_by){')
+        far = use[use.index('if(distance>reach){'):use.index('tried[0]=0;')]
+        self.assertIn('"%s: no use from where the walk stopped: %ld from it, beyond the use key\'s reach %ld for it, so '
+                      'its focus is "\n            "not asked; at %s"', far)
+        self.assertIn('return 0;', far)
+        no = use[use.index('if(!AW_InteractStallUse(AW_IX_STALLED,distance,reach,focus)){'):use.index('stop_run_key();')]
+        self.assertIn('"%s: no use from where the walk stopped: %ld from it within the use key\'s reach %ld, the use '
+                      'key\'s focus "\n            "from here is not it (%s)%s; at %s"', no)
+        self.assertIn('"; the line to its aim point meets %s %ld short of it"', no)
+        self.assertIn('focus_tried(k,kind,r,actor,opening,tried+n,(int)(sizeof(tried)-n));', use)
+        self.assertIn('place_words(p,place,sizeof(place));', no)
+        tried = function(glue, 'static void focus_tried(int k,int kind,unsigned r,edict_t *actor,int opening,char *out,'
+                               'int size){')
+        self.assertIn('" (reference %u)"', tried)
+        self.assertIn('"the opening\'s own object":focus_word(kind)', tried)
+
+    def test_the_face_asks_the_opening_first(self):
+        # the courtyard barrel's ring is the opening's (aw_opening.c), its focus row set aside for it (aw_inventory.c
+        # focus_load), so the scene's focus never holds it; the face asks the opening first, as the use key does
+        glue = uncommented(code('aw_interact.c'))
+        face = function(glue, 'static void face_frame(edict_t *p){')
+        self.assertLess(face.index('opening=AW_OpeningFocusReference(NULL);'), face.index('}else if(ix.being){'))
+        self.assertIn('focus=is_it(opening)?-1:AW_FOCUS_THING;', face)
+        self.assertLess(face.index('opening=AW_OpeningFocusReference(NULL);'), face.index('press_use();'))
+        self.assertIn('opening?"the opening\'s own object, which the use key asks first"', face)
+        opening = uncommented(code('aw_opening.c'))
+        rule = function(opening, 'unsigned AW_OpeningFocusReference(const float *view)\n{')
+        self.assertIn('edict_t *target=view?opening_target_from(view):opening_target();', rule)
+        self.assertIn('v=GetEdictFieldValue(target,"aw_ref");', rule)
+        self.assertNotIn('AW_Courtyard', rule)     # reads only: the ring is taken by the use key alone
+        self.assertNotIn('AW_StoryTransition', rule)
+        self.assertIn("else if(focus_rows[j].kind=='C' && focus_rows[j].reference!=AW_REF_COURTYARD_BARREL)"
+                      "focus_rows[j].live=1;\n            else if(focus_rows[j].kind!='N')focus_rows[j].edict=1;",
+                      uncommented(code('aw_inventory.c')))
+
+    def test_a_line_meeting_the_targets_own_box_is_clear(self):
+        glue = uncommented(code('aw_interact.c'))
+        line = function(glue, 'static const char *line_blocker(edict_t *p,float *short_by){')
+        self.assertIn('own=by>allow && (ix.being?e && ix.edict>0 && e==EDICT_NUM(ix.edict):own_hit(e,t.endpos));', line)
+        self.assertIn('if(!AW_InteractLineBlocks(by,allow,own))return NULL;', line)
+        hit = function(glue, 'static int own_hit(edict_t *e,const float *end){')
+        self.assertIn('if(e && e!=sv.edicts)return is_it((unsigned)edict_ref(e));', hit)
+        self.assertIn('if(end[k]<own->v.absmin[k] || end[k]>own->v.absmax[k])return 0;', hit)
+        box = function(glue, 'static edict_t *own_box(void){')
+        self.assertIn('if(ix.being || !ix.reference || ix.own_edict<0)return NULL;', box)
+        self.assertIn('ix.half=0;ix.inside=0;ix.own_edict=0;', glue)   # looked up again in a new scene
+        self.assertIn('int AW_InteractLineBlocks(float short_by,float allow,int own){return short_by>allow && !own;}',
+                      code('aw_interact_rules.c'))
+
+    def test_a_stall_beside_a_load_door_goes_to_its_front_first(self):
+        glue = uncommented(code('aw_interact.c'))
+        walk = function(glue, 'static void walk_frame(edict_t *p,usercmd_t *cmd){')
+        front = 'if(verdict==AW_IX_STALLED && front_next(p,what))return;'
+        self.assertIn(front, walk)
+        self.assertLess(walk.index('door_next(p,ix.aim)'), walk.index(front))
+        self.assertLess(walk.index(front), walk.index('stall_next(p,ix.aim,what)'))
+        self.assertLess(walk.index('if(ix.front==IX_FRONT_WALK){front_frame(p,cmd);return;}'),
+                        walk.index('if(waiting(p,ix.aim,cmd))return;'))
+        nxt = function(glue, 'static int front_next(edict_t *p,const char *what){')
+        self.assertIn('if(ix.being || ix.kind!=AW_TPI_DOOR || !ix.measured || ix.box_from!=IX_BOX_DOOR || '
+                      'ix.front!=IX_FRONT_NONE)return 0;', nxt)
+        self.assertIn('if(!AW_InteractDoorFront(ix.lo,ix.hi,from,ix.front_at))return 0;', nxt)
+        frame = function(glue, 'static void front_frame(edict_t *p,usercmd_t *cmd){')
+        # the player's own keys and view: the forward key toward it, never a teleport
+        self.assertIn('face_way(p,ix.front_at);', frame)
+        self.assertIn('cmd->forwardmove=walk_speed();cmd->sidemove=0;cmd->upmove=0;', frame)
+        self.assertIn('ix.front=IX_FRONT_DONE;', frame)
+        for word in ('to_teleport', 'Cbuf_AddText', 'v.origin[0]=', 'v.origin[1]='):
+            self.assertNotIn(word, frame, word)
+        self.assertIn('if(ix.front)Q_snprintf(', function(glue, 'static void route_words(char *out,int size){'))
+        header = code('aw_interact.h')
+        for check in ('#define AW_IX_FRONT_RATIO 4.0f', '#define AW_IX_FRONT_INSET 4.0f', '#define AW_IX_FRONT_BACK 8.0f',
+                      '#define AW_IX_FRONT_MIN 24.0f', '#define AW_IX_FRONT_MAX 40.0f',
+                      'int AW_InteractDoorFront(const float lo[3],const float hi[3],const float from[3],float at[3]);'):
+            self.assertIn(check, header)
         # the done line's route says so
         route = function(glue, 'static void route_words(char *out,int size){')
         self.assertIn('if(ix.stall_used)', route)
@@ -713,6 +819,19 @@ class StoppedShortInTheUseReach(unittest.TestCase):
         doc = ' '.join((ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8').split())
         self.assertIn('56 for a door, as the use key reaches a door', doc)
         self.assertIn('within the use key\'s reach R, its focus on it from there', doc)
+        # INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75
+        for words in ('`no use from where the walk stopped: D from it, beyond the use key\'s reach R for it, so its '
+                      'focus is not asked`',
+                      'the use key\'s focus from here is not it (from its aim point: KIND (reference N); from its ...: '
+                      '...); the line to its aim point meets WHAT S short of it`',
+                      'The focus is asked in the use key\'s own order: the opening\'s own object first',
+                      '`the focus is it (the opening\'s own object, which the use key asks first)`',
+                      'A line to an object that ends in the object\'s own collision box (or in the map within that box) '
+                      'meets the object itself',
+                      'the walk first goes to the door\'s front, straight out from the middle of its face on the '
+                      'player\'s side (the player\'s own distance from the face plus 8, at least 24 and at most 40)',
+                      '`by the door\'s front after a stall at its side`'):
+            self.assertIn(words, doc, words)
 
 
 class PlannedToTheDoorsUseBox(unittest.TestCase):
@@ -853,6 +972,32 @@ class MovedByAScript(unittest.TestCase):
             self.assertIn('return;', end, case)
         self.assertNotIn('to_teleport', command)
         self.assertIn('#include "aw_actors.h"', code('aw_interact.c'))
+
+
+class DoorIntoItsOwnMap(unittest.TestCase):
+    """INTERACT-SAME-MAP-DOOR-NOTHING-HAPPENED-75: a load door whose destination is in its own room (the St. Olms Haunted
+    Manor's door 182002, map voi010, Interior, "Vivec, St. Olms Haunted Manor", local 208 -64 -128, to 8145 -265 -427 in
+    that room; Morrowind.esm) loads its map again under the same name (aw_scene.c use_link, load_scene), so the watch,
+    which keyed another scene on the map's name alone, said nothing happened after the load. The load the watch sees
+    since the use is now kept and is the door used. The rule is aga_goto_test.c change_checks; here, the glue."""
+
+    def test_the_watch_keeps_the_load_it_saw_and_judges_with_it(self):
+        glue = uncommented(code('aw_interact.c'))
+        used = function(glue, 'static void used_frame(edict_t *p){')
+        keep, watch = 'if(now.loading)ix.loaded=1;', 'if(now.loading){ix.stage_at=realtime;ix.watched=0;ix.frames=0;return;}'
+        self.assertLess(used.index('look(&now);'), used.index(keep))
+        self.assertLess(used.index(keep), used.index(watch))
+        self.assertLess(used.index(watch), used.index('now.loaded=ix.loaded;'))
+        self.assertLess(used.index('now.loaded=ix.loaded;'), used.index('ix.bits|=AW_InteractChanges(&ix.before,&now);'))
+        # cleared at each use, and never carried by a look of its own (the use's BEFORE has none)
+        face = function(glue, 'static void face_frame(edict_t *p){')
+        self.assertLess(face.index('ix.used_frame=host_framecount;ix.loaded=0;'), face.index('stage(IX_USED);'))
+        self.assertIn('s->loaded=0;', function(glue, 'static void look(aw_ix_seen_t *s){'))
+        rules = function(uncommented(code('aw_interact_rules.c')),
+                         'unsigned AW_InteractChanges(const aw_ix_seen_t *b,const aw_ix_seen_t *n){')
+        self.assertIn('if(!b || !n || n->loading)return 0;', rules)
+        self.assertIn('if(n->scene!=b->scene || n->loaded)bits|=AW_IX_DOOR_USED;', rules)
+        self.assertIn('int loading,loaded;', code('aw_interact.h'))
 
 
 if __name__ == '__main__':

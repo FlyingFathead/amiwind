@@ -1,0 +1,66 @@
+#% macro 1
+#% what: From redoran_hortator: six Open scrolls bought in Ald-ruhn, paid rides to Vivec, the Haunted Manor's locked door opened by them, and Dram Bero votes for the player as Hlaalu Hortator
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save redoran_hortator from quests/main/from_venim_duel_to_redoran_hortator
+#% place: map ria304099872 interior base cell "Ald-ruhn, Sarethi Manor" local 0.0 -4.0 4.0 ref 30431 object in_ar_door_01
+#% place: map rie242a8d69e interior base cell "Ald-ruhn, Manor District" local 258.0 102.0 -168.0 ref 16302 object in_ar_door_01
+#% place: map ria7f3234fd5 interior base cell "Ald-ruhn, Llether Vari: Enchanter" local 256.5 -11.5 -127.9 ref 31900 object "llether vari"
+#% place: map ria7f3234fd5 interior base cell "Ald-ruhn, Llether Vari: Enchanter" local -68.0 256.0 -28.0 ref 31767 object in_ar_door_01
+#% place: map rie242a8d69e interior base cell "Ald-ruhn, Manor District" local -17.7 -597.3 -64.8 ref 16316 object in_ar_door_01
+#% place: map vf0801 exterior base cell "-3,6" region "Ashlands Region" local 706.4 380.5 693.7 global -17654.6 54770.1 2774.7 ref 8161 object "navam veran"
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" local -186.7 -1501.0 274.3 global -21226.6 -18292.2 1097.3 ref 270749 object "selvil sareloth"
+#% place: map vivec_city exterior base cell "4,-12" region "Ascadian Isles Region" local 498.2 -288.0 558.9 global 34760.7 -93312.0 2235.5 ref 466161 object Ex_V_cantondoor_01
+#% place: map voi011 interior base cell "Vivec, St. Olms Plaza" local 382.3 -173.9 -448.6 ref 467030 object ex_velothi_loaddoor_01
+#% place: map voi010 interior base cell "Vivec, St. Olms Haunted Manor" local 208.0 -64.0 -128.0 ref 182002 object in_velothismall_ndoor_01
+#% place: map voi010 interior base cell "Vivec, St. Olms Haunted Manor" local 1872.0 144.0 -128.0 ref 215629 object in_velothismall_ndoor_01
+#% place: map voi010 interior base cell "Vivec, St. Olms Haunted Manor" local 1782.2 150.2 -125.1 ref 241623 object "dram bero"
+#% expect: map voi010; journal B6_BeroHort = 50; journal B5_RedoranHort = 70; bounty = 0; health > 0
+#% budget: 7200
+#% last-pass: unrecorded
+#% saves: bero_vote
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 47 (Morrowind.esm): the Hlaalu Hortator, Dram Bero's vote. It starts from
+# the save redoran_hortator that quests/main/from_venim_duel_to_redoran_hortator leaves in Sarethi Manor (the harness
+# loads it first: tests/macros/README.md, "Running one"). The stages: start (seg_from_redoran_hortator: the journals,
+# the rings and the gold read, the axe readied); enchroad (two legs: out of Sarethi Manor by 30431 to the Manor
+# District, then over the District to Llether Vari's door 16302); scrollbuy (seg_buy_llether_scrolls: six Scrolls of
+# Ondusi's Unhinging on his Barter page, two at a time, as his restocking two allow); portroad (three legs: out of his
+# shop by 31767, out of the Manor District by 16316 in the Skar's shell, then a run to Navam Veran, rung 45's way);
+# striderback (seg_strider_navam_to_balmora); stridervivec (seg_strider_selvil_to_vivec); olmsroad (three legs: over
+# Vivec's canal walkways from the strider's port in cell 3,-9 to St. Olms' upper canton door 466161 in cell 4,-12, the
+# Plaza to its door 467030 down to the Haunted Manor, then on foot to the manor's locked inner door 182002, lock 50, no
+# key, no owner); beroopen (seg_open_scroll_tries: a scroll cast at that door until its lock reads 0, six at most, each
+# opening it at a magnitude of the lock's 50 or more, 11 in 21; all six failing, about 1 run in 86); berodoor (two legs:
+# the door used, a load door into the same room, to the back part's arrival, INTERACT-SAME-MAP-DOOR-NOTHING-HAPPENED-75;
+# then the hinged door 215629 before Dram Bero crossed as a player crosses it); bero (seg_bero_vote: Dram Bero asked
+# about the Hlaalu Hortator, his second Choice, B6_BeroHort 50); berokept (seg_kept_bero_vote: the journals over a
+# quicksave and its load, the waypoint save bero_vote). NOT CHECKED in play: the walk from Vivec's strider port to St.
+# Olms' upper door (about 21,000 units over cells 3,-9 to 4,-12), the leaf of 215629 in its swing, and the same-room door.
+# tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_redoran_hortator
+call quests/main/seg_walked_door_leg enchroad 1 2 30431 rie242a8d69e "out of Sarethi Manor by its door to the Manor District, reference 30431" r47-enchroad-leg1
+call quests/main/seg_walked_door_leg enchroad 2 2 16302 ria7f3234fd5 "over the Manor District to the door of Llether Vari's shop, reference 16302" r47-enchroad-leg2
+call quests/main/seg_buy_llether_scrolls
+call quests/main/seg_walked_door_leg portroad 1 3 31767 rie242a8d69e "out of Llether Vari's shop by its door to the Manor District, reference 31767" r47-portroad-leg1
+call quests/main/seg_walked_door_leg portroad 2 3 16316 vf0881 "over the Manor District to its door out to Ald-ruhn in the Skar's shell, reference 16316" r47-portroad-leg2
+call quests/main/seg_logged_run_leg portroad 3 3 8161 "from the Skar's door south-west over Ald-ruhn's streets and the map border to the silt strider's caravaner Navam Veran, reference 8161, cell -3,6" r47-portroad-leg3
+call quests/main/seg_strider_navam_to_balmora
+call quests/main/seg_strider_selvil_to_vivec
+call quests/main/seg_walked_door_leg olmsroad 1 3 466161 voi011 "over Vivec's canal walkways from the strider's port to St. Olms' upper canton door, reference 466161, cell 4,-12" r47-olmsroad-leg1
+call quests/main/seg_walked_door_leg olmsroad 2 3 467030 voi010 "through St. Olms Plaza to its door down to the Haunted Manor, reference 467030" r47-olmsroad-leg2
+call quests/main/seg_walk_to_door olmsroad 3 3 182002 "on foot to the Haunted Manor's locked inner door, reference 182002" r47-olmsroad-leg3
+call quests/main/seg_open_scroll_tries beroopen voi010 "the Scrolls of Ondusi's Unhinging cast at the Haunted Manor's inner door, reference 182002, lock 50, until it opens" r47-beroopen 50
+call quests/main/seg_room_door_leg berodoor 1 2 182002 voi010 "the Haunted Manor's inner door used, a load door into the same room, reference 182002" r47-berodoor-leg1
+call quests/main/seg_hinged_crossing berodoor 2 2 215629 r47-berodoor-leg2 1909 129 1853 128
+call quests/main/seg_bero_vote
+call quests/main/seg_kept_bero_vote
+call quests/main/seg_end

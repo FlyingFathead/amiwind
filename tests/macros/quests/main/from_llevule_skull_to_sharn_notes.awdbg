@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: save llevule_skull from quests/main/tomb_walk_to_llevule_skull
-#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 2559.9 4401.1 13262.0 ref 376620 object misc_skull_llevule
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 640.0 1100.3 3315.5 ref 376620 object misc_skull_llevule
 #% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 295.0 1904.0 3632.0 ref 322676 object in_velothismall_ndoor_01
 #% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 3282.8 1084.2 184.3 global 1867.1 -67343.4 737.3 ref 341492 object active_sign_balmora_02
 #% place: map vf0930 exterior base cell "-1,-7" region "Ascadian Isles Region" local 588.8 -990.0 324.2 global -1740.8 -57208.0 1297.0 ref 6130 object active_sign_balmora_01

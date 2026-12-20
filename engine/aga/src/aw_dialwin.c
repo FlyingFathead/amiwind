@@ -574,6 +574,12 @@ static void answer_of(int topic,const char *heading);
  * conversation, Fight and Flee written at once, the bribe's gold paid on success, the answer from "<Kind> Success" or
  * "<Kind> Fail". A bribe the player cannot pay does nothing (OpenMW greys it out). */
 static int affordable(int kind){return !bribe_gold[kind] || AW_MwscriptPlayerGold(0)>=bribe_gold[kind];}
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the persuasions made (a count) and the last one, for dbg autodialogue's persuasion
+ * step (aw_autodial.h AW_DialPersuaded): read only, written by persuade() below; nothing is persuaded through it. A
+ * debug observation like asked_count: kept across conversations and New Game (a count, about 40 bytes). */
+typedef char persuade_kinds_match[AW_AD_PERSUADE_KINDS==AW_PERSUADE_KINDS?1:-1];
+static unsigned long persuaded_count;
+static aw_ad_persuasion_t persuaded_last;
 /* a row the player cannot choose now: a bribe of more gold than he has (OpenMW greys those buttons out) */
 static int greyed(int r){
     if(r<0 || r>=listed)return 0;
@@ -587,9 +593,11 @@ static int greyed(int r){
     return list[r]<=CODE_ACTION(0) && list[r]>CODE_ACTION(AW_PERSUADE_KINDS) && !affordable(CODE_ACTION(0)-list[r]);
 }
 static void persuade(int kind){
-    aw_dial_person_t player,npc;aw_dial_persuasion_t r;int fight,flee;char name[48];
+    aw_dial_person_t player,npc;aw_dial_persuasion_t r;int fight,flee;char name[48];aw_ad_persuasion_t *m=&persuaded_last;
     if(!affordable(kind))return;
+    m->kind=kind;m->before=disposition;m->gold_before=AW_MwscriptPlayerGold(0);
     AW_MwscriptPersons(speaker_record,speaker_reference,&player,&npc,&fight,&flee);
+    m->their_before=AW_MwscriptSpeakerGold(speaker_record,speaker_reference);   /* its record exists from here */
     AW_DialPersuade(&table,kind,&player,&npc,disposition,AW_Roll(100),fight,flee,&r);
     disposition_sync();
     if(r.temp>0 && r.perm>0 && original_base+r.perm+permanent_change<0)r.perm=-(original_base+permanent_change);
@@ -614,6 +622,9 @@ static void persuade(int kind){
     /* Fight from disposition (DIALOGUE-FIGHT-DISPOSITION-57): a taunt or a failed intimidation can bring the Fight
      * rating to 100; the speaker attacks and the conversation ends (OpenMW: the actor turns hostile) */
     if(AW_MwscriptSpeakerAggro(speaker,disposition)>0)fight_started=1;
+    m->success=r.success;m->after=disposition;m->hostile=fight_started;
+    m->gold_after=AW_MwscriptPlayerGold(0);m->their_after=AW_MwscriptSpeakerGold(speaker_record,speaker_reference);
+    persuaded_count++;
 }
 /* Goodbye (OpenMW DialogueManager::goodbyeSelected): the speaker's own disposition becomes what it was plus the
  * permanent change, clamped so the derived disposition stays within 0..100; the derived disposition at an own
@@ -3026,6 +3037,21 @@ unsigned long AW_DialServed(char *name,int capacity,int *refused,long *entry){
     if(refused)*refused=served_no;
     if(entry)*entry=served_entry;
     return served_count;
+}
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (aw_autodial.h): the persuasions made so far and the last one, the disposition the
+ * window's bar shows (-1: no conversation, or the speaker is no person) and the player's gold */
+unsigned long AW_DialPersuaded(aw_ad_persuasion_t *p,int *disposition_shown,long *gold){
+    if(p)*p=persuaded_last;
+    if(disposition_shown)*disposition_shown=active && speaker && person?disposition:-1;
+    if(gold)*gold=AW_MwscriptPlayerGold(0);
+    return persuaded_count;
+}
+/* the label the window draws for a persuasion row: the actions, the page's Back and the list's Persuasion entry */
+const char *AW_DialPersuasionLabel(int r){
+    if(r>=0 && r<AW_PERSUADE_KINDS)return T(AW_DIAL_TEXT_ADMIRE+r,actions[r]);
+    if(r==AW_AD_PERSUADE_BACK)return T(AW_DIAL_TEXT_BACK,"Back");
+    if(r==AW_AD_PERSUADE_ENTRY)return T(AW_DIAL_TEXT_PERSUASION,"Persuasion");
+    return "";
 }
 /* its change mark for the push: what moves the window's texts or targets (never the pointer or the selection) */
 unsigned long AW_DialScreenMark(void){

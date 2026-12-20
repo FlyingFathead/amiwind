@@ -1,0 +1,39 @@
+#% macro 1
+#% what: The start of an entry from the waypoint save bero_vote in St. Olms' Haunted Manor: Dram Bero's vote and the Redoran Hortator read, Sul-Matuul's naming not begun, the axe readied, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: map voi010; journal B6_BeroHort = 50; journal B1_UnifyUrshilaku = 0; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the start stage of quests/main/from_bero_vote_to_urshilaku_nerevarine, from the
+# waypoint save bero_vote that quests/main/from_redoran_hortator_to_bero_vote leaves beside Dram Bero in St. Olms'
+# Haunted Manor (the harness loads it first). It reads what that save holds: the place, the journals of the trials so
+# far (A2_6_Incarnate 66, the Redoran Hortator at 70, Dram Bero's vote at 50), Sul-Matuul's naming not begun
+# (B1_UnifyUrshilaku 0), the Moon-and-Star and the Ring of the Hortator carried, no bounty; then the axe readied, the
+# level read and the automatic healing set, as at every start of the ladder.
+echo ladder start: from the waypoint save bero_vote in St. Olms' Haunted Manor
+dbg logtofile r48-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map voi010
+assert journal A2_6_Incarnate = 66
+assert journal B5_RedoranHort = 70
+assert journal B6_BeroHort = 50
+assert journal B1_UnifyUrshilaku = 0
+assert item hortatorring = 1
+assert item moon_and_star = 1
+assert bounty = 0
+assert health > 0
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

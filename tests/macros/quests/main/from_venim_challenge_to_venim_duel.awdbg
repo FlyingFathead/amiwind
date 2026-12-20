@@ -1,0 +1,60 @@
+#% macro 1
+#% what: From venim_challenge: on foot to Ald-ruhn's silt strider, paid rides to Balmora and Vivec, on foot to the Arena Pit, and Bolvyn Venim's duel fought to his death with the player's keys
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save venim_challenge from quests/main/from_councilor_votes_to_venim_challenge
+#% place: map ri136c682ea5 interior base cell "Ald-ruhn, Venim Manor Private Quarters" local 112.0 -576.0 32.0 ref 270603 object in_r_s_door_01
+#% place: map ribbd004285a interior base cell "Ald-ruhn, Venim Manor Entrance" local 0.0 -68.0 4.0 ref 249790 object in_ar_door_01
+#% place: map rie242a8d69e interior base cell "Ald-ruhn, Manor District" local -17.7 -597.3 -64.8 ref 16316 object in_ar_door_01
+#% place: map vf0801 exterior base cell "-3,6" region "Ashlands Region" local 706.4 380.5 693.7 global -17654.6 54770.1 2774.7 ref 8161 object "navam veran"
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" local -186.7 -1501.0 274.3 global -21226.6 -18292.2 1097.3 ref 270749 object "selvil sareloth"
+#% place: map vivec_city exterior base cell "4,-11" region "Ascadian Isles Region" local 944.2 1664.4 471.8 global 36544.9 -85502.5 1887.3 ref 171689 object ex_velothi_loaddoor_01
+#% place: map vci000 interior base cell "Vivec, Arena Waistworks" local 944.0 1184.0 -32.0 ref 322155 object in_velothismall_ndoor_01
+#% place: map vai000 interior base cell "Vivec, Arena Pit" local 8.8 -21.9 -120.2 ref 466194 object common_ring_01_arena
+#% place: map ri136c682ea5 interior base cell "Ald-ruhn, Venim Manor Private Quarters" local -247.5 -124.6 0.2 ref 249942 object "bolvyn venim"
+#% expect: map vai000; journal B5_VenimHort = 50; journal A2_6_Incarnate = 66; item moon_and_star = 1; bounty = 0; health > 0
+#% budget: 5400
+#% last-pass: unrecorded
+#% saves: venim_duel
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 45 (Morrowind.esm): the Redoran Hortator, Bolvyn Venim's duel. It starts
+# from the save venim_challenge that quests/main/from_councilor_votes_to_venim_challenge leaves in Venim Manor's Private
+# Quarters (the harness loads it first: tests/macros/README.md, "Running one"). The stages: start
+# (seg_from_venim_challenge: the six councilors' journals and the ring read, the axe readied and read); portroad (four
+# legs, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: out of the Private Quarters by 270603, out of the Entrance by 249790, over the
+# Manor District to its door 16316 in the Skar's shell, cell -2,7, map vf0881, then a run over Ald-ruhn's streets and
+# the map border to Navam Veran, reference 8161, cell -3,6: rung 41's run backwards); striderback
+# (seg_strider_navam_to_balmora: his ride to Balmora, the gold read before and after); stridervivec
+# (seg_strider_selvil_to_vivec: Selvil Sareloth's ride to Vivec, the same); arenaroad (two legs: over Vivec's canal
+# walkways from the strider's port in cell 3,-9 to the Arena canton's north door 171689 in cell 4,-11, then through the
+# Arena Waistworks to its door 322155 down to the Arena Pit's floor); duel (seg_venim_duel: as the player arrives in the
+# Pit, the script on the ring under it moves Bolvyn Venim there and sets him on the player; he is fought to his death
+# with the player's keys, B5_VenimHort 50); duelkept (seg_kept_venim_duel: the journals over a quicksave and its load,
+# the waypoint save venim_duel). No room on the way has a hinged door on the walk's route (Venim Manor's Private
+# Quarters and Entrance, the Manor District, the Arena Waistworks and the Pit's floor, each one part of its path grid
+# from the arrival to the door). The vivec_city place row is the town map's (tools/world_doors.py town_holders: local
+# = (global - the map's centre 32768 -92160) / 4, z / 4), as Balmora's row for Selvil Sareloth is. NOT CHECKED in play:
+# the walk from Vivec's strider port to the Arena's north door (about 13,300 units over cells 3,-9 to 4,-11), the
+# script on the ring moving Venim from Ald-ruhn to the Pit, and whether the character, read at the start, outlasts a
+# level 20 Redoran Archmaster.
+# tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_venim_challenge
+call quests/main/seg_walked_door_leg portroad 1 4 270603 ribbd004285a "out of Venim Manor's Private Quarters by their door to the Entrance, reference 270603" r45-portroad-leg1
+call quests/main/seg_walked_door_leg portroad 2 4 249790 rie242a8d69e "through Venim Manor's Entrance to its door to the Manor District, reference 249790" r45-portroad-leg2
+call quests/main/seg_walked_door_leg portroad 3 4 16316 vf0881 "over the Manor District to its door out to Ald-ruhn in the Skar's shell, reference 16316" r45-portroad-leg3
+call quests/main/seg_logged_run_leg portroad 4 4 8161 "from the Skar's door south-west over Ald-ruhn's streets and the map border to the silt strider's caravaner Navam Veran, reference 8161, cell -3,6" r45-portroad-leg4
+call quests/main/seg_strider_navam_to_balmora
+call quests/main/seg_strider_selvil_to_vivec
+call quests/main/seg_walked_door_leg arenaroad 1 2 171689 vci000 "over Vivec's canal walkways from the strider's port to the Arena canton's north door, reference 171689, cell 4,-11" r45-arenaroad-leg1
+call quests/main/seg_walked_door_leg arenaroad 2 2 322155 vai000 "through the Arena Waistworks to its door down to the Arena Pit, reference 322155" r45-arenaroad-leg2
+call quests/main/seg_venim_duel
+call quests/main/seg_kept_venim_duel
+call quests/main/seg_end

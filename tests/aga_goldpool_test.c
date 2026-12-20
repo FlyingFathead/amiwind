@@ -231,9 +231,12 @@ int main(int argc,char **argv){
     /* row 22: a bribe taken goes into the speaker's own gold (OpenMW 0.53 dialoguemanagerimp.cpp persuade 549-563,
      * the actor's container), beside its barter gold, which it leaves alone; nothing for no gold */
     a=gold("fixed_npc",1234);b=AW_ActorItemCount(speaker_actor("fixed_npc",1234),0);   /* AITM row 0, the gold */
+    i=AW_MwscriptSpeakerGold("fixed_npc",1234);   /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: as the persuasion lines read it */
     c=AW_MwscriptGiveSpeakerGold("fixed_npc",1234,100);k=AW_ActorItemCount(speaker_actor("fixed_npc",1234),0);
     n=AW_MwscriptGiveSpeakerGold("fixed_npc",1234,0);
     P("bribe %d carried %d %d %d nothing %d pool %d\n",a,b,c,k,n,gold("fixed_npc",1234));
+    P("bribe-read %d %d %d %d made %d\n",i,AW_MwscriptSpeakerGold("fixed_npc",1234),AW_MwscriptSpeakerGold("fixed_npc",98765),
+      AW_MwscriptSpeakerGold("no_such_npc",1234),AW_ActorGet(98765,AW_ActorFind("fixed_npc"),0)!=NULL);
     AW_GoldPoolReset();
 
     /* BARTER-STOCK-OWNED-CONTAINERS-MISSING-75: the page lists the merchant's own things, then what it owns in the place

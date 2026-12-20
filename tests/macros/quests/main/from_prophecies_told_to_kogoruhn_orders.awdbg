@@ -7,10 +7,10 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: save prophecies_told from quests/main/from_ebonheart_back_to_prophecies_told
-#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 92.3 242.1 -154.6 ref 130071 object "nibani maesa"
-#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local -32.0 32.0 0.0 ref 130027 object in_ashl_door_01
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 23.1 60.5 -38.6 ref 130071 object "nibani maesa"
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local -8.0 8.0 0.0 ref 130027 object in_ashl_door_01
 #% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" local 5566.0 1781.0 795.0 global -27202.0 149237.0 795.0 ref 124311 object ex_ashl_door_02
-#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 47.5 446.3 -191.9 ref 146607 object "sul-matuul"
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 11.9 111.6 -48.0 ref 146607 object "sul-matuul"
 #% expect: map ridb50846d67; journal A2_6_Incarnate = 10; item bk_thelostprophecy = 1; health > 0
 #% budget: 2400
 #% last-pass: unrecorded

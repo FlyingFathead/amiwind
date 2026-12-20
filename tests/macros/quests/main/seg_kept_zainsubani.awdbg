@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: none
 #% start: in-play
-#% place: map ri62eedf6bdd interior base cell "Ald-ruhn, Ald Skar Inn" local 752.0 -1505.4 -226.9 ref 294909 object "hassour zainsubani"
+#% place: map ri62eedf6bdd interior base cell "Ald-ruhn, Ald Skar Inn" local 188.0 -376.4 -56.7 ref 294909 object "hassour zainsubani"
 #% expect: loaded; map ri62eedf6bdd; journal A1_11_ZainsubaniInformant = 50; item bk_a1_11_zainsubaninotes = 1
 #% budget: 600
 #% last-pass: unrecorded

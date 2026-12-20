@@ -1,0 +1,51 @@
+#% macro 1
+#% what: To Sul-Matuul in the Ashkhan's yurt with the three tokens of Kogoruhn: the Third trial by the link in his greeting, his Warrior's Test passed and the Third Trial's riddle (A2_6_Incarnate 15)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 11.9 111.6 -48.0 ref 146607 object "sul-matuul"
+#% expect: journal A2_6_Incarnate = 15; item malipu_ataman's_belt = 1; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 38 (Morrowind.esm, quest A2_6_Incarnate). Stage tokens: with
+# A2_6_Incarnate at 10 his greeting is Greeting 5 INFO 32050317982749732684 ("If you have brought me the three tokens of
+# the Warrior's Test, I can speak to you further of the Third Trial"), which names the Third trial. Its link gives DIAL
+# "Third trial" INFO 31828326972765523739 (A2_6_Incarnate 10 or more and the three tokens carried: misc_goblet_dagoth,
+# shadow_shield and ingred_corprus_weepings_01, each 1 or more; the tokens are kept; Choice "Continue" 1), then INFO
+# 145954890561910778 (Choice 1: the riddle; Choice "Continue" 2), then INFO 3079029978897331836 (Choice 2: Wisdom's
+# Test, the Cavern of the Incarnate; ModDisposition 10, PCRaiseRank, player->modReputation 1, Journal A2_6_Incarnate
+# 15, Player->AddItem "Malipu_Ataman's_Belt" 1, AddTopic for each part of the riddle). Without the three tokens the
+# link gives INFO 2300780741585217376 and no Choice: the first choice then fails by name. The Continue button is each
+# time the only choice. The item is read by its id in lower case, as the item events print it.
+echo ladder tokens: the three tokens shown to Sul-Matuul by the link in his greeting, his Warrior's Test passed and the Third Trial's riddle given
+dbg logtofile r38-tokens
+waitfor alive "sul-matuul" timeout 30
+assert map ridb50846d67
+assert journal A2_6_Incarnate = 10
+assert item malipu_ataman's_belt = 0
+dbg interact ref 146607 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided link:third_trial
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_6_Incarnate = 15 timeout 10
+dbg screenshot journal-incarnate-15
+waitfor item malipu_ataman's_belt = 1 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

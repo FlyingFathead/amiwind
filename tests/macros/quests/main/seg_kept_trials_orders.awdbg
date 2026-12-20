@@ -1,0 +1,45 @@
+#% macro 1
+#% what: The journal, the Moon-and-Star and the tokens over a quicksave and its load in the Wise Woman's yurt: A2_6_Incarnate read at 66; the waypoint save trials_orders
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 23.1 60.5 -38.6 ref 130071 object "nibani maesa"
+#% expect: map rieaf921f000; journal A2_6_Incarnate = 66; item moon_and_star = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: trials_orders
+#% end
+echo ladder trialskept: the journal, the Moon-and-Star and the tokens over a quicksave and its load in the Wise Woman's yurt, the waypoint save trials_orders
+dbg logtofile r40-trialskept
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map rieaf921f000
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 50
+assert journal A2_4_Milo_hola_go = 1
+assert journal A2_6_Incarnate = 66
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+assert item misc_goblet_dagoth = 1
+assert item ingred_corprus_weepings_01 = 1
+assert item key_kogoruhn_sewer = 1
+assert item shadow_shield = 1
+assert item malipu_ataman's_belt = 1
+assert item moon_and_star = 1
+dbg quest A2_6_Incarnate
+waitfor line "stage 66 now, active" timeout 10
+assert health > 0

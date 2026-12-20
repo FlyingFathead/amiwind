@@ -10,6 +10,7 @@ import sys
 from mwad.paths import ensure_external, inside
 from mwad.progress import section, setup_step
 import build_versions
+from build_dependencies import PACKAGES
 from build_host import venv_python
 from fetch_toolchain import SPEC
 from fetch_native import ERICW, QCC_COMMIT, QCC_URL
@@ -47,7 +48,7 @@ def proposal(args):
         raise ValueError('Keep the tools directory separate from the game installation')
     packages = list(HOST_PACKAGES)
     missing = missing_packages(packages)
-    modules = ('amitools',) if args.dry_run else ('setuptools', 'PIL', 'numpy', 'scipy', 'pyffi', 'fast_simplification', 'amitools')
+    modules = ('amitools',) if args.dry_run else tuple(package.module for package in PACKAGES)
     python_missing = [name for name in modules if importlib.util.find_spec(name) is None]
     if args.autoinstall and not (directory/'venv/pyvenv.cfg').is_file():
         python_missing = list(modules)  # An empty tools directory must exercise fresh Python setup.

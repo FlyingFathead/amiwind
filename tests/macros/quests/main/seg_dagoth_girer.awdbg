@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: in-play
-#% place: map ri6560f30638 interior base cell "Kogoruhn, Dome of Pollock's Eve" local 4318.0 4445.0 17257.0 ref 381676 object "dagoth girer"
+#% place: map ri6560f30638 interior base cell "Kogoruhn, Dome of Pollock's Eve" local 1079.5 1111.2 4314.2 ref 381676 object "dagoth girer"
 #% expect: map ri6560f30638; health > 0
 #% budget: 1500
 #% last-pass: unrecorded

@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: in-play
-#% place: map ri725a8367a0 interior base cell "Corprusarium" local 4.0 -130.0 138.6 ref 103177 object "vistha_kai"
+#% place: map ri725a8367a0 interior base cell "Corprusarium" local 1.0 -32.5 34.7 ref 103177 object "vistha_kai"
 #% expect: journal A2_3_Corprus_Vistha = 1; health > 0
 #% budget: 400
 #% last-pass: unrecorded

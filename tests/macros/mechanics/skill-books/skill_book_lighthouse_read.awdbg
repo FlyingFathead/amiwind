@@ -8,7 +8,7 @@
 #% shortcuts: character-preset, teleport, waypoint
 #% start: map seyda
 #% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
-#% place: map lighthouse interior base cell "Seyda Neen, Lighthouse" local 25 63 -24 facing 135 tilt 50 ref 483473 object bookskill_unarmored1
+#% place: map lighthouse interior base cell "Seyda Neen, Lighthouse" local 44.6 44.6 -40.4 facing 135 tilt 50 ref 483473 object bookskill_unarmored1
 #% expect: skill unarmored >= 16; health > 0
 #% budget: 400
 #% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1

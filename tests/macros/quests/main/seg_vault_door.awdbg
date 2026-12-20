@@ -1,0 +1,57 @@
+#% macro 1
+#% what: Varvur Sarethi's door behind the tapestry in Venim Manor's Right Wing opened with its key: on foot in front of the leaf, attackers fought, the door used until the game says it opened
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri8190d0e953 interior base cell "Ald-ruhn, Venim Manor Right Wing" local 240.0 -192.0 -64.0 ref 417626 object in_r_s_door_01
+#% place: map ri8190d0e953 interior base cell "Ald-ruhn, Venim Manor Right Wing" local 255.7 -183.8 -23.1 ref 468911 object furn_de_tapestry_12
+#% expect: map ri8190d0e953; item key_venimmanor = 1; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 42, leg 1 of vaultroad. The door (reference 417626, in_r_s_door_01, lock 50,
+# key key_venimmanor, owner Malsa Ules) is a hinged door, placed at master 960 -768 -256 with no turn: its leaf, read
+# from d\In_R_S_door_01.NIF, runs 128 units east of its hinge and 10 thick, so in map units x 240..272, y about -192, z
+# -96..-49, its middle 256 -192. A tapestry (reference 468911, furn_de_tapestry_12 at scale 1.42) hangs over the doorway
+# 11 to 13 map units north of the leaf, from map y -180 to -177; the original gives it no collision node, so its drawn
+# faces are its collision, and the gap is narrower than the player. So the player walks to map local 256 -158 (16 north
+# of the cloth, on the side the route comes from; the walk stops within 12 of it) with the forward key (dbg view walk,
+# ordinary input), and uses the door from there with the use key on the game's own focus (dbg interact ... walk path:
+# it turns the view to the leaf, as the mouse does), until the game says it opened. The key is carried: the engine opens
+# a lock whose key the player holds and says so ("<key> used to open lock", GMST sKeyUsed; aw_hinged_door.c, as OpenMW
+# door.cpp), and the lock stays open. The leaf turns a quarter turn clockwise seen from above (OpenMW rotateDoor): the
+# eastward leaf swings south, away from the player. Whether the game's focus reaches the leaf through the cloth is seen
+# on the first run: a use that meets the cloth says nothing happened, and the loop uses it again.
+echo ladder vaultroad: leg 1 of 2, Varvur's door behind the tapestry, reference 417626, opened with the key
+dbg logtofile r42-vaultroad-leg1
+assert map ri8190d0e953
+assert item key_venimmanor = 1
+dbg goto ref 417626 walk path
+until line ": nothing runs" tries 90
+sleep 2
+if hostile
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg goto ref 417626 walk path
+end
+dbg goto status
+end
+until line "interact: done: door opened" tries 6
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg view walk 256 -158
+waitfor line "Walk to: reached." timeout 30
+dbg interact ref 417626 walk path
+waitfor line "interact: done" timeout 600
+end
+sleep 2
+dbg screenshot door-open
+assert map ri8190d0e953
+assert health > 0

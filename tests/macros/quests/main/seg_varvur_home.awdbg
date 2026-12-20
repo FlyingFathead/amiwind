@@ -1,0 +1,37 @@
+#% macro 1
+#% what: Through Sarethi Manor's door with Varvur Sarethi following, then on foot to his father: his script sets HR_RescueSarethi 70 once he is within 256 units of Athyn Sarethi
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rie242a8d69e interior base cell "Ald-ruhn, Manor District" local -386.3 -78.2 21.1 ref 16306 object in_ar_door_01
+#% place: map ria304099872 interior base cell "Ald-ruhn, Sarethi Manor" local 35.8 496.4 -92.0 ref 30435 object "athyn sarethi"
+#% expect: map ria304099872; journal HR_RescueSarethi = 70; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 42 (Morrowind.esm). varvurSarethiScript, while his follow package runs and
+# HR_RescueSarethi is 50 to 69: GetDistance "Athyn Sarethi" < 256 -> Journal HR_RescueSarethi 70, AiWander, "Thank you."
+# and every one of Venim's guards StopCombat and SetFight 30. He opens no window (no ForceGreeting). The script runs on
+# his entity, which is in Sarethi Manor only when he came through the door with the player. So: a wait for him to catch
+# up at the door, the door used (dbg interact ... walk path, the use key), the room read, a wait for him to come
+# through, then a walk on the room's path grid to Athyn Sarethi (reference 30435), and the index waited for.
+echo ladder home: through Sarethi Manor's door with Varvur following, then to his father, whose nearness ends the rescue
+dbg logtofile r42-home
+sleep 15
+assert map rie242a8d69e
+dbg interact ref 16306 walk path
+waitfor line "interact: done" timeout 300
+sleep 1
+waitfor loaded timeout 300
+waitfor map ria304099872 timeout 300
+assert map ria304099872
+sleep 10
+dbg goto ref 30435 walk path
+waitfor line "goto: done" timeout 600
+waitfor journal HR_RescueSarethi = 70 timeout 300
+dbg screenshot journal-70
+assert health > 0

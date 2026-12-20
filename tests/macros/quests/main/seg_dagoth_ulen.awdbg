@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: in-play
-#% place: map ri601a4458a7 interior base cell "Kogoruhn, Vault of Aerode" local 5045.9 3491.2 13699.2 ref 382401 object "dagoth ulen"
+#% place: map ri601a4458a7 interior base cell "Kogoruhn, Vault of Aerode" local 1261.5 872.8 3424.8 ref 382401 object "dagoth ulen"
 #% expect: map ri601a4458a7; item key_kogoruhn_sewer = 1; health > 0
 #% budget: 1500
 #% last-pass: unrecorded

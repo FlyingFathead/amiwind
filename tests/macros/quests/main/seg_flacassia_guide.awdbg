@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: in-play
-#% place: map vqi013 interior base cell "Vivec, Guild of Mages" local 96.9 1432.7 -478.7 ref 214969 object "flacassia fauseius"
+#% place: map vqi013 interior base cell "Vivec, Guild of Mages" local 24.2 358.2 -119.7 ref 214969 object "flacassia fauseius"
 #% expect: map ride87a1e2dc; journal A2_4_MiloGone = 50; health > 0
 #% budget: 900
 #% last-pass: unrecorded

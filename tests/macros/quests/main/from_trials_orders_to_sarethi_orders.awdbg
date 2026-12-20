@@ -1,0 +1,46 @@
+#% macro 1
+#% what: From trials_orders: west from the Urshilaku camp to Khuul, the paid strider to Ald-ruhn, the Manor District, and Athyn Sarethi's terms for the Redoran Hortator (HR_RescueSarethi 10)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save trials_orders from quests/main/from_moon_and_star_to_trials_orders
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local -8.0 8.0 0.0 ref 130027 object in_ashl_door_01
+#% place: map vf0267 exterior base cell "-9,16" region "West Gash Region" local 923.2 106.0 243.7 global -65939.2 135592.0 974.9 ref 470783 object "seldus nerendus"
+#% place: map vf0881 exterior base cell "-2,7" region "Ashlands Region" local -19.6 -903.8 687.5 global -12366.3 57825.0 2749.9 ref 16266 object in_ar_door_01
+#% place: map rie242a8d69e interior base cell "Ald-ruhn, Manor District" local -386.3 -78.2 21.1 ref 16306 object in_ar_door_01
+#% place: map ria304099872 interior base cell "Ald-ruhn, Sarethi Manor" local 35.8 496.4 -92.0 ref 30435 object "athyn sarethi"
+#% expect: map ria304099872; journal HR_RescueSarethi = 10; journal A2_6_Incarnate = 66; item moon_and_star = 1; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% saves: sarethi_orders
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 41 (Morrowind.esm, the Redoran Hortator, the first of the
+# Fourth Trial's three houses; the chart takes them in any order). It starts from the save trials_orders that
+# quests/main/from_moon_and_star_to_trials_orders leaves in the Wise Woman's yurt (the harness loads it first:
+# tests/macros/README.md, "Running one"). The stages: start (seg_from_trials_orders: A2_6_Incarnate at 66 and the ring
+# read, the axe readied); campout (seg_urshilaku_door_out and seg_logged_run_leg: out of the yurt into the camp, then
+# rung 18's run west over the map borders to Khuul's silt strider); striderald (seg_ride_seldus_to_aldruhn: Seldus
+# Nerendus's ride to Ald-ruhn, the gold read before and after); manorroad (3 legs, every one on foot: a run from the
+# strider's port over the town's streets and map borders to the Manor District's door in the Skar's shell, 16266, cell
+# -2,7; that door used; the Manor District walked to the door of Sarethi Manor, 16306, and used); sarethiorders
+# (seg_sarethi_orders: Athyn Sarethi walked to and asked of the Redoran Hortator, his choice "Tell your story and ask to
+# be confirmed as Hortator" taken: HR_RescueSarethi 10, his son Varvur to be brought back from Venim Manor first);
+# sarethikept (seg_kept_sarethi_orders: the waypoint save sarethi_orders). The rescue, the councilors, Bolvyn Venim's
+# duel and the ring are rungs 42 to 44. tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_trials_orders
+call quests/main/seg_urshilaku_door_out campout 1 2 130027 "the Wise Woman's yurt's door out to the camp, reference 130027" r41-campout-leg1
+call quests/main/seg_logged_run_leg campout 2 2 470783 "west over the map borders to Khuul and its caravaner Seldus Nerendus, reference 470783, cell -9,16" r41-campout-leg2
+call quests/main/seg_ride_seldus_to_aldruhn
+call quests/main/seg_logged_run_leg manorroad 1 3 16266 "from the silt strider's port north-east over Ald-ruhn's streets to the Manor District's door in the Skar's shell, reference 16266, cell -2,7" r41-manorroad-leg1
+call quests/main/seg_walked_door_leg manorroad 2 3 16266 rie242a8d69e "the Manor District's door used, reference 16266" r41-manorroad-leg2
+call quests/main/seg_walked_door_leg manorroad 3 3 16306 ria304099872 "through the Manor District to the door of Sarethi Manor, reference 16306" r41-manorroad-leg3
+call quests/main/seg_sarethi_orders
+call quests/main/seg_kept_sarethi_orders
+call quests/main/seg_end

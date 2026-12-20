@@ -1,0 +1,32 @@
+#% macro 1
+#% what: The start of an entry from the waypoint save cavern_orders: in the Ashkhan's yurt, A2_6_Incarnate 15, Malipu-Ataman's Belt carried, the axe readied, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save cavern_orders from quests/main/from_kogoruhn_shield_to_cavern_orders
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 11.9 111.6 -48.0 ref 146607 object "sul-matuul"
+#% expect: map ridb50846d67; journal A2_6_Incarnate = 15; item malipu_ataman's_belt = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 39 (Morrowind.esm). The waypoint save cavern_orders was written in the
+# Ashkhan's yurt after Sul-Matuul gave the Third Trial's riddle and Malipu-Ataman's Belt (rung 38). The journal and the
+# belt are read; the silver war axe is readied and read again for the long road through the Ashlands, whose creatures
+# attack on sight. The level is read, not asserted.
+echo ladder start: from the waypoint save cavern_orders in the Urshilaku camp's Ashkhan's yurt
+dbg logtofile r39-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map ridb50846d67
+assert journal A2_6_Incarnate = 15
+assert item malipu_ataman's_belt = 1
+assert health > 0
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

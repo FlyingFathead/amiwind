@@ -1,0 +1,31 @@
+#% macro 1
+#% what: The start of an entry from the waypoint save trials_orders: in the Wise Woman's yurt, A2_6_Incarnate 66, the Moon-and-Star carried, the axe readied, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save trials_orders from quests/main/from_moon_and_star_to_trials_orders
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 23.1 60.5 -38.6 ref 130071 object "nibani maesa"
+#% expect: map rieaf921f000; journal A2_6_Incarnate = 66; item moon_and_star = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 41 (Morrowind.esm). The waypoint save trials_orders was written in the Wise
+# Woman's yurt after Nibani Maesa named the Fourth and Fifth Trials (rung 40). The journal and the ring are read; the
+# silver war axe is readied and read again for the run west over the Ashlands to Khuul. The level is read, not asserted.
+echo ladder start: from the waypoint save trials_orders in the Wise Woman's yurt
+dbg logtofile r41-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map rieaf921f000
+assert journal A2_6_Incarnate = 66
+assert item moon_and_star = 1
+assert health > 0
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

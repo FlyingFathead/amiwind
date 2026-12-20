@@ -67,6 +67,7 @@ from mwad.paths import child_ci, ensure_external, inside, resolve_data_files, in
 from mwad import input_check
 from mwad.progress import Progress, live_log, section
 import build_versions
+import build_dependencies
 from build_jobs import add_jobs, jobs_warning, resolve_jobs
 from build_host import executable_path, find_executable, fallback_font, host_name, setup_plan
 from build_summary import BuildSummary
@@ -339,7 +340,65 @@ def executable(value, label, errors):
     return str(Path(found).resolve())
 
 
+def dependencies_first(args, argv, interactive):
+    """Every dependency of an image build, before anything reads its game data, a cache or a model
+    (tools/build_dependencies.py, BUILD-PREFLIGHT-BEFORE-AUTOINSTALL-PYFFI-75). With --autoinstall the setup into the
+    builder's own environment runs first (and the build starts again in it when it installed Python packages); without
+    it the builder's own environment is taken when there is one, and in an interactive terminal on Linux a missing
+    dependency is offered for installation once. Anything still missing stops the build with one block
+    (build_dependencies.Stop). True: the build goes on; False: an --autoinstall --plan preview, the build ends here.
+    Other modes (an asset-free dry run, the setup and inventory modes) keep their own checks."""
+    if (args.stage != 'aga' or args.dry_run or args.check_inputs or args.versions or args.install_dependencies
+            or args.install_sdk or args.estimate_world):
+        return True
+    from setup_build import proposal, setup, use_environment
+    use_environment(args, argv)
+    began = time.monotonic()
+    note = None
+    if args.autoinstall:
+        args.sdk = args.sdk or detected_sdk(args)
+        if args.data_files:
+            args.data_files = installed_game_path(args.data_files).expanduser().resolve()
+        if not setup(args, argv, interactive=interactive, preview=args.plan):
+            if args.plan:
+                return False
+            missing, notes = build_dependencies.check(args)
+            if not missing:
+                raise ValueError('Dependency setup was not accepted; build stopped before conversion')
+            raise build_dependencies.Stop(build_dependencies.block(
+                missing, args, argv, notes, 'The setup was not accepted, so nothing was installed.'), missing)
+        args.sdk = args.sdk or detected_sdk(args)       # an SDK the setup has just installed
+        note = 'The setup (--autoinstall) ran: it does not install what is listed above.'
+    missing, notes = build_dependencies.check(args)
+    if missing and not args.autoinstall and interactive and sys.platform == 'linux' and not args.plan:
+        # the simple build: one question, the same setup as --autoinstall into the builder's own environment
+        args.sdk = args.sdk or detected_sdk(args)
+        try:
+            commands = proposal(args)[0]
+        except ValueError as error:
+            commands, note = [], 'The builder cannot install them itself here: %s' % error
+        if commands:
+            print('Missing build dependencies: %s.' % ', '.join(row.name for row in missing), flush=True)
+            print('The builder can install them now (the same setup as --autoinstall).', flush=True)
+            if setup(args, argv, interactive=True):
+                args.sdk = args.sdk or detected_sdk(args)
+                missing, notes = build_dependencies.check(args)
+                note = 'The setup ran: it does not install what is listed above.'
+            else:
+                note = 'The setup was declined, so nothing was installed.'
+        elif note is None:
+            note = 'The builder cannot install these itself: install them by hand as below.'
+    if missing:
+        raise build_dependencies.Stop(build_dependencies.block(missing, args, argv, notes, note), missing)
+    args.dependency_record = {'packages': len(build_dependencies.PACKAGES), 'notes': notes,
+                              'seconds': round(time.monotonic() - began, 3)}
+    print(build_dependencies.passed_line(notes, time.monotonic() - began), flush=True)
+    return True
+
+
 def prepare_dependencies(args, interactive):
+    if getattr(args, 'dependency_record', None) is not None:
+        return      # checked, and with --autoinstall set up, at the build's start (dependencies_first)
     if args.autoinstall or (interactive and sys.platform == 'linux' and not args.plan):
         from setup_build import setup
         if not args.sdk:
@@ -407,12 +466,10 @@ def prerequisites(args, interactive=False):
     args.exterior_checklist = exterior_checklist
     if args.stage == "aga":
         prepare_dependencies(args, interactive)
-        for module, package in (("setuptools", "setuptools>=68 (provides distutils for PyFFI)"),
-                                ("PIL", "Pillow"), ("numpy", "numpy"),
-                                ("scipy", "scipy"), ("pyffi", "PyFFI==2.2.3"),
-                                ("fast_simplification", "fast-simplification==0.2.0")):
-            if importlib.util.find_spec(module) is None:
-                errors.append(f"Python dependency missing: {package}; use this Python environment's pip")
+        for package in build_dependencies.PACKAGES:      # the one list (checked first by dependencies_first)
+            if importlib.util.find_spec(package.module) is None:
+                errors.append(f"Python dependency missing: {package.requirement} (needed for {package.needed_for}); "
+                              "use this Python environment's pip")
         if not errors and not args.plan:
             try:
                 with Progress('Checking the PyFFI TES3 reader'):
@@ -3879,6 +3936,39 @@ def _main(argv=None):
                 raise ValueError('--host-plan cannot be combined with installation or launch modes')
             print(json.dumps(setup_plan(args), indent=2))
             return 0
+        # the options that choose a mode, before the dependency step below acts on them
+        if sys.version_info < (3, 10):
+            raise ValueError("Python 3.10 or newer is required")
+        if args.yes and not args.autoinstall:
+            raise ValueError('--yes requires --autoinstall')
+        if args.estimate_sample and not args.estimate_world:
+            raise ValueError('--estimate-sample requires --estimate-world')
+        if args.estimate_world and (args.install_dependencies or args.install_sdk or args.versions or args.check_inputs
+                                    or args.dry_run or args.autorun_fs_uae or args.recover_image_from):
+            raise ValueError('--estimate-world runs alone; use it separately from setup, inventory and build modes')
+        if args.autoinstall and (args.install_sdk or args.versions or args.check_inputs or args.stage != 'aga'):
+            raise ValueError('--autoinstall is for AGA builds/checks; use it separately from setup-only or inventory modes')
+        if sum((args.install_dependencies or args.install_sdk, args.versions, args.check_inputs)) > 1:
+            raise ValueError("Use dependency/SDK setup, --versions or --check-inputs separately")
+        # FS-UAE and the ROM before any setup (--autorun-fs-uae)
+        emulator = None
+        if args.kickstart_file and args.stage != 'aga':
+            raise ValueError('--kickstart-file requires an AGA image build')
+        if args.autorun_fs_uae:
+            if args.stage != 'aga' or args.install_dependencies or args.install_sdk or args.versions or args.check_inputs:
+                raise ValueError('--autorun-fs-uae requires an AGA build; setup-only and inventory modes do not create an HDF')
+            from run_fs_uae import prepare_launch
+            emulator = prepare_launch(args.kickstart_file, interactive=sys.stdin.isatty() and not args.yes)
+            args.kickstart_file = emulator[1]
+            # Keep an interactively selected/relative ROM across managed-venv re-exec.
+            argv.extend(['--kickstart-file', str(emulator[1])])
+            if args.check or args.plan:
+                print('Check/plan mode: FS-UAE will not launch and no emulator configuration will be written.')
+        # Every dependency of an image build before anything reads the game data, a cache or a model: with
+        # --autoinstall the setup into the builder's own environment first, then one check of every Python package,
+        # program and kit, one block and one stop when any is missing (BUILD-PREFLIGHT-BEFORE-AUTOINSTALL-PYFFI-75)
+        if not dependencies_first(args, argv, sys.stdin.isatty()):
+            return 0
         # CHIM regions (default: the in-repo cell list, config/chim-cells.json): the cell preflight in seconds, before any stage
         args.chim_regions_record = resolve_chim_regions(args)
         # the expansions' modules: their own cells, never in the base world's list
@@ -4012,32 +4102,6 @@ def _main(argv=None):
                                  '--recover-image-from or --dry-run)')
             from prerendered import parse_stages
             parse_stages(args.prerendered_stages)
-        if sys.version_info < (3, 10):
-            raise ValueError("Python 3.10 or newer is required")
-        if args.yes and not args.autoinstall:
-            raise ValueError('--yes requires --autoinstall')
-        if args.estimate_sample and not args.estimate_world:
-            raise ValueError('--estimate-sample requires --estimate-world')
-        if args.estimate_world and (args.install_dependencies or args.install_sdk or args.versions or args.check_inputs
-                                    or args.dry_run or args.autorun_fs_uae or args.recover_image_from):
-            raise ValueError('--estimate-world runs alone; use it separately from setup, inventory and build modes')
-        if args.autoinstall and (args.install_sdk or args.versions or args.check_inputs or args.stage != 'aga'):
-            raise ValueError('--autoinstall is for AGA builds/checks; use it separately from setup-only or inventory modes')
-        if sum((args.install_dependencies or args.install_sdk, args.versions, args.check_inputs)) > 1:
-            raise ValueError("Use dependency/SDK setup, --versions or --check-inputs separately")
-        emulator = None
-        if args.kickstart_file and args.stage != 'aga':
-            raise ValueError('--kickstart-file requires an AGA image build')
-        if args.autorun_fs_uae:
-            if args.stage != 'aga' or args.install_dependencies or args.install_sdk or args.versions or args.check_inputs:
-                raise ValueError('--autorun-fs-uae requires an AGA build; setup-only and inventory modes do not create an HDF')
-            from run_fs_uae import prepare_launch
-            emulator = prepare_launch(args.kickstart_file, interactive=sys.stdin.isatty() and not args.yes)
-            args.kickstart_file = emulator[1]
-            # Keep an interactively selected/relative ROM across managed-venv re-exec.
-            argv.extend(['--kickstart-file', str(emulator[1])])
-            if args.check or args.plan:
-                print('Check/plan mode: FS-UAE will not launch and no emulator configuration will be written.')
         if args.install_dependencies:
             if args.autoinstall:
                 from setup_build import setup, use_environment
@@ -4495,6 +4559,11 @@ def _main(argv=None):
             save_recipe(args, 'cancelled')
         write_build_report(args, 'cancelled', exc, metadata, steps)      # --report only
         p.exit(130, "\nCancelled.\n" + cancel_hint(args, summary.run if summary else None))
+    except build_dependencies.Stop as exc:
+        # a dependency still missing at the build's start (dependencies_first): its one block, with the build report
+        # (the one file to send when asking for help) named in it
+        report = write_build_report(args, 'failed', exc, metadata, steps)
+        p.exit(1, build_dependencies.with_report(exc.block, report) + '\n')
     except (OSError, ValueError, RuntimeError) as exc:
         if summary and not summary.finished:
             summary.finish('failed')

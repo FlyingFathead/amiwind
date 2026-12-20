@@ -1,0 +1,40 @@
+#% macro 1
+#% what: The start of an entry from the waypoint save councilor_votes: in Morvayn Quarters, four Redoran votes at 50, Arobar and Venim not asked yet, the ring carried, the axe readied, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save councilor_votes from quests/main/from_sarethi_vote_to_councilor_votes
+#% place: map rif01611dfde interior base cell "Ald-ruhn, Morvayn Quarters" local -59.8 123.0 -22.9 ref 132296 object "brara morvayn"
+#% expect: map rif01611dfde; journal B5_MorvaynHort = 50; item moon_and_star = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 44 (Morrowind.esm). The waypoint save councilor_votes was written in Brara
+# Morvayn's Quarters after three councilors voted (rung 43). The journals and the ring are read, and that neither Miner
+# Arobar nor Bolvyn Venim was asked yet; the silver war axe is readied and read for Venim Manor. The level is read, not
+# asserted.
+echo ladder start: from the waypoint save councilor_votes in Morvayn Quarters
+dbg logtofile r44-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map rif01611dfde
+assert journal A2_6_Incarnate = 66
+assert journal HR_RescueSarethi = 100
+assert journal B5_SarethiHort = 50
+assert journal B5_RamoranHort = 50
+assert journal B5_LlethriHort = 50
+assert journal B5_MorvaynHort = 50
+assert journal B5_ArobarHort = 0
+assert journal B5_VenimHort = 0
+assert item moon_and_star = 1
+assert bounty = 0
+assert health > 0
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

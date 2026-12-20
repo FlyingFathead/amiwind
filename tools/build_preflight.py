@@ -472,6 +472,20 @@ class EarlyContext:
         self.keys = {str(stage): str(key) for stage, key in (keys or {}).items()}
 
 
+def dependency_problem(error):
+    """The line for an early check that could not import one of the build's own Python packages
+    (tools/build_dependencies.py PACKAGES): a missing dependency, named with what installs it, never "the check itself
+    failed" (BUILD-PREFLIGHT-BEFORE-AUTOINSTALL-PYFFI-75). None for any other error."""
+    import sys
+    import build_dependencies
+    package = build_dependencies.dependency_of(error)
+    if package is None:
+        return None
+    return ('needs the Python package %s (needed for %s), which is not installed in this Python (%s); install the '
+            "build's dependencies with ./build.sh --autoinstall and the same options (%s)"
+            % (package.requirement, package.needed_for, sys.executable, build_dependencies.GUIDE))
+
+
 def early_problems(context, checks=None):
     """Every early check of CONTEXT.phase (EARLY_CHECKS, or CHECKS): [problem], each starting with its check's name.
     Prints one line per check (its problems or ok, and its time). Never raises and never exits for a check."""
@@ -491,7 +505,8 @@ def early_problems(context, checks=None):
             found = getattr(importlib.import_module(module), function)(context)
             found = [str(problem) for problem in found or ()]
         except (Exception, SystemExit) as exc:   # noqa: BLE001 - a check never stops the build by itself
-            found = ['the check itself failed (%s: %s); fix the check (%s), the build does not start without it'
+            found = [dependency_problem(exc) or
+                     'the check itself failed (%s: %s); fix the check (%s), the build does not start without it'
                      % (type(exc).__name__, str(exc).strip()[:500] or '-', target)]
         context.log('Early check %s (%s): %s, %.1f s' % (
             name, phase, '%d problem%s' % (len(found), '' if len(found) == 1 else 's') if found else 'ok',

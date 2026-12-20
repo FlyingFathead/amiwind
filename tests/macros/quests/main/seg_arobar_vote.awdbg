@@ -1,0 +1,39 @@
+#% macro 1
+#% what: Miner Arobar asked in his manor's bedrooms by his topic row Redoran Hortator after Athyn Sarethi's vote: he gives the player his vote for Hortator (B5_ArobarHort 50)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri15d270e67b interior base cell "Ald-ruhn, Arobar Manor Bedrooms" local 6.1 170.6 -25.7 ref 307992 object "miner arobar"
+#% expect: map ri15d270e67b; journal B5_ArobarHort = 50; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 44 (Morrowind.esm). DIAL "Redoran Hortator", speaker miner arobar, with
+# B5_SarethiHort at 50 or more: INFO 1416302811026009 (Journal B5_ArobarHort 50). The INFOs ahead of it need
+# B5_RedoranHort 50, RedoranMurdered 1 or 2, every councilor's journal at 50 (Venim's included), or his own
+# B5_ArobarHort at 50; none holds here. His story-and-proof row (Choice 3, INFO 117446442114211947, B5_ArobarHort 60) is
+# never reached: the topic row answers first.
+echo ladder arobarvote: Miner Arobar asked about the Redoran Hortator after Athyn Sarethi's vote
+dbg logtofile r44-arobarvote
+waitfor alive "miner arobar" timeout 30
+assert map ri15d270e67b
+assert journal B5_SarethiHort = 50
+assert journal B5_ArobarHort = 0
+dbg interact ref 307992 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:redoran_hortator
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B5_ArobarHort = 50 timeout 10
+dbg screenshot journal-arobarhort-50
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

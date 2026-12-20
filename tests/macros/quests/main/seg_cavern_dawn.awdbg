@@ -1,0 +1,45 @@
+#% macro 1
+#% what: Rests below the Needle by the rest window's own rules, an hour at a time, until the hour before dawn; then the clock to 07:00, when the Cavern of the Incarnate's door opens
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf1469 exterior base cell "6,13" region "Ashlands Region" local -296.4 -492.3 1506.2 global 52062.6 108622.9 6024.9 ref 247289 object flora_bittergreen_05
+#% expect: map vf1469; journal A2_6_Incarnate = 15; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 39 (Morrowind.esm). Stage dawn: the riddle's last part, the star is the key.
+# The Cavern of the Incarnate's door (in_ci_door_01, reference 232610, cell 6,13) runs CavernIncarnateDoor: used while
+# GameHour is over 6 and under 8 (dawn) or over 18 and under 20 (dusk) and A2_6_Incarnate is 15 or more, it says "In
+# the dawn hour under Azura's Star, the door is opened.", holds the player for 5 seconds and opens; at any other hour
+# it says that the door is locked. The hours pass as the player passes them in the wilds below the Needle, 923 units
+# south of the door: the rest window's own rest of an hour at a time (dbg rest 1, the window's code with its clicks
+# skipped; a one-hour rest in the wilds is never cut short, aw_rest_rules.c AW_RestInterruptAt), until the hour before
+# dawn (its after line names 6 a.m.); never a set of the clock. Someone who attacks the resting player is fought
+# before the next rest (the rest window refuses a rest with enemies nearby). The clock then runs on to 07:00 as the
+# game plays, and dbg time reads the hour. A level-up the rests open is played by the run's levelup handler.
+echo ladder dawn: rests below the Needle by the rest window's own rules until the hour before dawn, then the clock to dawn, when the Cavern's door opens
+dbg logtofile r39-dawn
+assert map vf1469
+assert journal A2_6_Incarnate = 15
+dbg time
+until line ") 6 a.m.; " tries 24
+sleep 1
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg rest 1
+waitfor line "dbg rest: " timeout 120
+end
+sleep 1
+dbg time
+waitfor clock 07:00 timeout 150
+dbg time
+dbg screenshot dawn
+assert journal A2_6_Incarnate = 15
+assert health > 0

@@ -111,6 +111,9 @@ unsigned long AW_DialAsked(int *choice_row,long *entry,char *topic,int capacity)
     *choice_row=0;*entry=-1;if(capacity>0)topic[0]=0;return 0;}
 unsigned long AW_DialServed(char *name,int capacity,int *refused,long *entry){   /* DBG-TRAVEL-SERVICE-75 */
     if(capacity>0)name[0]=0;*refused=0;*entry=-1;return 0;}
+unsigned long AW_DialPersuaded(aw_ad_persuasion_t *p,int *disposition,long *gold){   /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 */
+    memset(p,0,sizeof(*p));*disposition=40;*gold=0;return 0;}
+const char *AW_DialPersuasionLabel(int row){(void)row;return "";}
 /* New Game's register: the command's reset is kept to end a run between the checks */
 static aw_reset_fn autodial_reset;
 int AW_ResetRegister(const char *name,aw_reset_fn reset,aw_reset_digest_fn digest){(void)name;(void)digest;autodial_reset=reset;return 1;}
@@ -185,7 +188,7 @@ int main(int count,char **values){
     /* a step is a word as typed: a blank ends it, nothing joins two (a step left without its name is refused, never
      * joined to the next word) */
     typed("dbg autodialogue guided topic: goodbye");
-    refused("Autodialogue: REFUSED: topic:: expected topic:NAME, link:NAME, choice:N, service:NAME or goodbye");
+    refused("Autodialogue: REFUSED: topic:: expected topic:NAME, link:NAME, choice:N, service:NAME, persuade:ACTION or goodbye");
     typed("dbg autodialogue guided topic :report_to_caius_cosades");
     refused("Autodialogue: REFUSED: :report_to_caius_cosades: expected topic:NAME");
     typed("dbg autodialogue guided choice:x");
@@ -203,6 +206,22 @@ int main(int count,char **values){
     started("6 steps: choice:1 choice:2 choice:3 choice:4 choice:5 button:goodbye");
     typed("dbg autodialogue guided choice:1 choice:2 choice:3 choice:4 choice:5 choice:6");
     refused("Too many arguments; use debug help");
+    /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the persuasion step, its goal and its try limit, through the console's route
+     * (until and max are words of their own, after the step) */
+    typed("dbg autodialogue guided persuade:admire until 70 max 12");
+    started("1 step: persuade:admire until 70 max 12");
+    scripted("dbg autodialogue guided persuade:bribe_100 max 3 persuade:taunt until 20 goodbye");
+    started("3 steps: persuade:bribe100 max 3 persuade:taunt until 20 max 25 button:goodbye");
+    typed("dbg autodialogue guided persuade:Intimidate topic:orders");
+    started("2 steps: persuade:intimidate max 1 topic:orders");
+    typed("dbg autodialogue guided persuade:flatter");
+    refused("Autodialogue: REFUSED: persuade:flatter: expected persuade:admire, intimidate, taunt, bribe10, bribe100 or bribe1000");
+    typed("dbg autodialogue guided persuade:admire until 101");
+    refused("Autodialogue: REFUSED: persuade:admire: until takes a disposition from 0 to 100");
+    typed("dbg autodialogue guided persuade:admire max 0");
+    refused("Autodialogue: REFUSED: persuade:admire: max takes a number of tries from 1 to 99");
+    typed("dbg autodialogue guided persuade:admire=5");
+    refused("Autodialogue: REFUSED: persuade:admire=5: a persuasion has no answer to check");
     /* the other forms are as they were */
     typed("dbg autodialogue status");
     assert(!strstr(printed,"REFUSED") && strstr(printed,"Autodialogue"));

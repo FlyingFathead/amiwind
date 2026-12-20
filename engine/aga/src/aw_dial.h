@@ -408,6 +408,8 @@ int AW_MwscriptStolenFrom(const char *record,unsigned long reference,const char 
 int AW_MwscriptConfiscate(const char *record,unsigned long reference,const aw_dial_ware_t *w,int count);
 /* TRANSACTIONS-AS-ORIGINAL-75: a bribe's GOLD into the speaker's own gold (OpenMW persuade); 0 when not kept */
 int AW_MwscriptGiveSpeakerGold(const char *record,unsigned long reference,int gold);
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the speaker's own gold (a bribe it took included), read only; -1 not known */
+int AW_MwscriptSpeakerGold(const char *record,unsigned long reference);
 int AW_MwscriptStock(const char *record,unsigned long reference,aw_dial_ware_t *out,int max);
 int AW_MwscriptPlayerWares(aw_dial_ware_t *out,int max);
 /* one item changes hands at PRICE gold: BUY from the merchant (the price into its gold), else sold to it (out of its

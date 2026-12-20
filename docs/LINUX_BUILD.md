@@ -1,12 +1,13 @@
 # Build AmiWind on Linux
 
-_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
+_Last updated with AmiWind v0.0.75-dev5 (19 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
 - [Bitmap paper readability (integrated in dev8)](#bitmap-paper-readability-integrated-in-dev8)
 - [1. Quickest setup and build](#1-quickest-setup-and-build)
+  - [The first build: the dependency check](#the-first-build-the-dependency-check)
 - [Manual or partial setup](#manual-or-partial-setup)
 - [2. External native tools](#2-external-native-tools)
 - [3. Check, then build](#3-check-then-build)
@@ -198,10 +199,14 @@ FFmpeg and numerical-library threads are bounded to avoid nested oversubscriptio
 The pinned QBSP and final BSP/HDF assembly remain serial. See
 [parallel build details and verification](history/superseded/PARALLEL_BUILD.md).
 
-Choose your Morrowind installation. The tool validates its files, discovers
-existing dependencies, proposes missing packages/downloads with their source
-links, and asks before installing. It then continues the build in the same
-invocation. No manual environment activation, SDK path, map-tool path or compiler
+After the free space and memory checks, the build does the setup first: it
+discovers existing dependencies, proposes missing packages/downloads with their
+source links, and asks before installing. Then it checks every dependency once
+([the dependency check](#the-first-build-the-dependency-check)), and only then
+reads your game files: choose your Morrowind installation, and the tool
+validates its files. It continues the build in the same invocation; when it
+installed Python packages it starts again in its own Python environment by
+itself. No manual environment activation, SDK path, map-tool path or compiler
 path is needed for dependencies installed by this setup. APT retains its own
 confirmation and may require your sudo password.
 
@@ -241,9 +246,73 @@ for launching an already-built HDF without rebuilding. No ROM is downloaded.
 
 `./build.sh --autoinstall --plan` previews dependency setup only, without
 downloads, installation or conversion. `--autoinstall --check` may install after
-confirmation but stops after input/tool checks. Plain `./build.sh` also offers
-setup when run interactively on Linux; noninteractive builds never install
-unless `--autoinstall` was explicitly supplied and its confirmation is answered.
+confirmation but stops after input/tool checks. Plain `./build.sh` checks every
+dependency first too: run in a terminal on Linux, it asks once whether to
+install what is missing; noninteractive builds never install unless
+`--autoinstall` was explicitly supplied and its confirmation is answered.
+
+### The first build: the dependency check
+
+Every image build, and its `--check` and `--plan`, begins with one check of
+everything the build needs, before it reads the game files or any cache: every
+Python package the builder imports (setuptools, PyFFI, NumPy, Pillow,
+fast-simplification, SciPy, amitools), in the Python the build runs in, and
+every program and kit its stages call (make, the C and C++ compilers, ffmpeg and
+ffprobe, xdftool and rdbtool, the Amiga cross SDK, ericw-tools, a QuakeC
+compiler, the console font, and FS-UAE with `--autorun-fs-uae`). It takes a
+second or two. When all is there it prints one line:
+
+```text
+Dependencies: all 7 Python packages and every program and kit of the build found (0.2 s)
+```
+
+When something is missing, the build stops there, before its first step, with
+one block: each missing package or program, what needs it, and how to install
+it. For example, a build started without the Python packages and the tools:
+
+```text
+========================================================================
+BUILD DEPENDENCIES MISSING: the build stopped before its first step; nothing was built.
+Python: /usr/bin/python3 (3.14.4)
+
+Python packages:
+  - PyFFI==2.2.3 (import pyffi): not installed; needed for reading the game's NIF models (scenery, people, creatures, items)
+  ...
+
+Programs and kits:
+  - Amiga cross SDK (m68k-amigaos-gcc, vasmm68k_mot, system includes): not found in /home/player/amiwind-tools/sdk; needed for compiling and assembling the game engine
+  ...
+
+To install them:
+  The builder installs what it can itself: run the same command with --autoinstall
+    ./build.sh --autoinstall --data-files /games/Morrowind -j 4
+  ...
+  Or by hand:
+    python3 -m venv /home/player/amiwind-tools/venv
+    /home/player/amiwind-tools/venv/bin/python -m pip install 'setuptools>=68' PyFFI==2.2.3 ...
+  ...
+Then run the same command again. Help: docs/BUILD_DEPENDENCIES.md
+========================================================================
+```
+
+To install what is missing:
+
+- Run the same command with `--autoinstall` added, as the block shows. The setup
+  shows what it will install and asks; it installs system packages with APT,
+  the Python packages into the builder's own environment
+  (`../amiwind-tools/venv`) and downloads the SDK, ericw-tools and the reference
+  QuakeC compiler into `../amiwind-tools/`. The build then goes on by itself.
+- Or, in a terminal, run plain `./build.sh` with your options and answer yes when
+  it asks whether to install the missing dependencies. No stops with the block.
+- Or install them by hand with the commands the block lists, or as in
+  [Manual or partial setup](#manual-or-partial-setup) below, and run the same
+  command again.
+
+A build without a terminal (a script, CI) and without `--autoinstall` never asks
+and never installs: it stops with the block. What the setup cannot install (FS-UAE,
+or anything on a distribution other than Ubuntu or Debian) is named in the block
+with where to get it. The whole list and every case:
+[the dependency check](BUILD_DEPENDENCIES.md#the-dependency-check).
 
 ## Manual or partial setup
 
@@ -271,7 +340,8 @@ python3 -m venv ../amiwind-tools/venv
 python -m pip install 'setuptools>=68' 'PyFFI==2.2.3' 'numpy>=1.23' 'Pillow>=9.1' 'fast-simplification==0.2.0' 'scipy>=1.10' 'amitools==0.8.1'
 ```
 
-Python 3.10+ is required. The virtual environment defaults outside the checkout;
+These are the Python packages the dependency check looks for (the list in
+`tools/build_dependencies.py`). Python 3.10+ is required. The virtual environment defaults outside the checkout;
 `build.sh` uses Python from PATH, or `AMIWIND_PYTHON` when explicitly set. Nothing
 is installed without confirmation. A managed environment is selected automatically;
 `AMIWIND_PYTHON` keeps an explicit interpreter choice until a confirmed setup needs
@@ -356,8 +426,9 @@ If the selected game folder has no core master/archive pair, the tool announces
 a search through up to four subdirectory levels and 2,000 folders. Directory
 symlinks are not followed. One candidate is checked automatically; multiple
 candidates require a choice (or an explicit `--data-files` in noninteractive mode).
-Only that installation is inventoried and hashed. Invalid inputs stop before
-dependency installation. Ctrl+C exits cleanly; if a build stage was running, its
+Only that installation is inventoried and hashed. Invalid inputs stop the build
+before its first stage; the dependency check (and, with `--autoinstall`, the
+setup) comes before them, since it needs no game files. Ctrl+C exits cleanly; if a build stage was running, its
 log and cancellation receipt remain in the separate output directory.
 
 The full AGA build reports 23 stages, including both towns and their interiors,
@@ -427,7 +498,10 @@ This produces verified terrain packets, not an Amiga executable or HDF.
 ### Early checks
 
 Checks of seconds run before the first stage, so a stop a stage or the image step would meet hours into the build
-shows in its first minutes: the build preflight (cache owners, game data, town budgets, the grounding classes of the
+shows in its first minutes. The first of them is the
+[dependency check](#the-first-build-the-dependency-check): every Python package, program and kit, before anything
+else reads the game data; an early check that needs a package which is missing names that package and the command that
+installs it, never "the check itself failed". Then the build preflight (cache owners, game data, town budgets, the grounding classes of the
 towns' and rooms' residents) and the builder's registered early checks (`EARLY_CHECKS` in `tools/build_preflight.py`).
 Those run in two phases: `inputs` with the preflight (the game data, the selected masters, the options) and `stored`
 after the reuse plan, on the stored outputs the build reuses; `--check` runs both. Every check of a phase runs, each

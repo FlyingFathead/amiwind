@@ -1252,6 +1252,7 @@
    "evidence": "tests/aga_rest_rules_test.c, tests/aga_wait_test.c, docs/RESTING.md; on the v0.0.67-dev3 image (19 November 2026) 14 twelve-hour rests on the Bitter Coast: 2 were cut after 9 hours as the rule gives, a full one opened the level-up box.",
    "missing": "In: the scripts that wait for the player's sleep run, so the Dark Brotherhood attacks a resting player and Tribunal's main quest starts (seen in play on v0.0.67; the debug console's dbg dbattack makes the attack's roll sure for one rest to test it). Not in: a cut rest places no creature. Not yet seen in play: Until Healed after damage, and the behaviour near enemies end to end.",
    "bugs": [
+    "REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75",
     "REST-CENSUS-NO-CELL-ID-61",
     "REST-CUT-NO-CREATURE-67",
     "REST-CUT-TOO-OFTEN-67",
@@ -1596,6 +1597,7 @@
     "CAST-ANIM-THIRD-PERSON-62",
     "CAST-LOOK-AFTER-RELEASE-66",
     "CURE-BLIGHT-CURES-CORPRUS-70",
+    "MAGIC-SELECT-ITEM-NOT-EQUIPPED-75",
     "OWN-LIST-REGEN-NOT-ACTING-70",
     "SPARK-CAST-PLAYS-DESTRUCTION-SOUNDS-72"
    ],

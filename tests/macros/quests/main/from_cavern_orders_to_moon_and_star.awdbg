@@ -1,0 +1,112 @@
+#% macro 1
+#% what: From cavern_orders: across the Ashlands on foot to the Valley of the Wind, the rests to dawn, the Cavern of the Incarnate's door, the Moon-and-Star (A2_6_Incarnate 50) and Peakstar (52)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save cavern_orders from quests/main/from_kogoruhn_shield_to_cavern_orders
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local -4.1 89.2 -22.5 ref 130270 object in_ashl_door_02
+#% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" local 979.9 -789.7 306.8 global -24752.3 148393.1 1227.1 ref 129977 object tramaroot_02
+#% place: map vf0822 exterior base cell "-3,18" region "Ashlands Region" local 163.1 -846.6 240.4 global -19827.6 148165.5 961.4 ref 297142 object flora_rm_scathecraw_01
+#% place: map vf0894 exterior base cell "-2,17" region "Ashlands Region" local 431.5 455.6 204.9 global -10561.9 145182.4 819.5 ref 297031 object tramaroot_01
+#% place: map vf0978 exterior base cell "-1,17" region "Ashlands Region" local 47.4 -949.8 259.9 global -3906.5 139560.7 1039.6 ref 296791 object flora_rm_scathecraw_01
+#% place: map vf0977 exterior base cell "-1,16" region "Ashlands Region" local 696.8 428.5 260.7 global -1309.0 136881.8 1042.7 ref 296836 object tramaroot_05
+#% place: map vf0977 exterior base cell "-1,16" region "Ashlands Region" local 543.6 22.6 302.0 global -1921.5 135258.3 1208.0 ref 296823 object flora_rm_scathecraw_01
+#% place: map vf1051 exterior base cell "0,15" region "Ashlands Region" local 378.4 153.5 344.1 global 5609.5 127590.1 1376.6 ref 296718 object flora_rm_scathecraw_02
+#% place: map vf1051 exterior base cell "0,15" region "Ashlands Region" local 626.7 739.5 304.8 global 6602.7 129934.0 1219.3 ref 239338 object tramaroot_03
+#% place: map vf1124 exterior base cell "1,16" region "Ashlands Region" local -212.6 -32.2 492.1 global 11437.7 135039.1 1968.4 ref 296624 object tramaroot_02
+#% place: map vf1206 exterior base cell "2,17" region "Sheogorad Region" local -730.0 -895.8 206.7 global 17559.9 139776.8 826.7 ref 296445 object flora_rm_scathecraw_02
+#% place: map vf1279 exterior base cell "3,16" region "Ashlands Region" local -864.6 306.6 253.2 global 25213.7 136394.4 1012.8 ref 296398 object flora_rm_scathecraw_01
+#% place: map vf1279 exterior base cell "3,16" region "Ashlands Region" local 807.8 -523.1 365.6 global 31903.4 133075.6 1462.6 ref 238278 object contain_trama_shrub_05
+#% place: map vf1349 exterior base cell "4,15" region "Ashlands Region" local 886.3 859.7 276.7 global 40409.1 130414.9 1106.7 ref 238092 object tramaroot_06
+#% place: map vf1411 exterior base cell "5,15" region "Ashlands Region" local 1013.0 347.1 220.2 global 49108.1 128364.2 880.9 ref 247612 object contain_trama_shrub_05
+#% place: map vf1471 exterior base cell "6,15" region "Ashlands Region" local 261.7 483.1 229.5 global 54295.0 128908.2 918.1 ref 247048 object flora_rm_scathecraw_01
+#% place: map vf1532 exterior base cell "7,15" region "Ashlands Region" local -661.1 574.5 173.7 global 58795.6 129274.1 694.9 ref 246407 object tramaroot_03
+#% place: map vf1531 exterior base cell "7,14" region "Ashlands Region" local -580.9 795.0 249.6 global 59116.6 121964.0 998.3 ref 246458 object flora_rm_scathecraw_01
+#% place: map vf1531 exterior base cell "7,14" region "Ashlands Region" local -355.2 -564.4 253.3 global 60019.3 116526.2 1013.3 ref 246442 object flora_rm_scathecraw_01
+#% place: map vf1530 exterior base cell "7,13" region "Ashlands Region" local -790.3 -581.1 668.6 global 58278.6 108267.7 2674.4 ref 246502 object flora_rm_scathecraw_01
+#% place: map vf1468 exterior base cell "6,12" region "Ashlands Region" local -67.7 869.7 1283.8 global 52977.0 105878.6 5135.1 ref 247372 object flora_rm_scathecraw_01
+#% place: map vf1469 exterior base cell "6,13" region "Ashlands Region" local -949.4 -886.4 1430.4 global 49450.3 107046.5 5721.6 ref 247282 object flora_rm_scathecraw_01
+#% place: map vf1469 exterior base cell "6,13" region "Ashlands Region" local -296.4 -492.3 1506.2 global 52062.6 108622.9 6024.9 ref 247289 object flora_bittergreen_05
+#% place: map vf1469 exterior base cell "6,13" region "Ashlands Region" local -296.9 -261.5 1565.7 global 52060.4 109546.2 6262.7 ref 232610 object in_ci_door_01
+#% place: map rib0aae94793 interior base cell "Cavern of the Incarnate" local 1.1 100.6 -23.9 ref 251179 object moon_and_star
+#% place: map rib0aae94793 interior base cell "Cavern of the Incarnate" local -48.6 43.6 -40.9 ref 251173 object ghost_npc_peakstar
+#% expect: map rib0aae94793; journal A2_6_Incarnate = 52; item moon_and_star = 1; item malipu_ataman's_belt = 1; health > 0
+#% budget: 7200
+#% last-pass: unrecorded
+#% saves: moon_and_star
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 39 (Morrowind.esm, quest A2_6_Incarnate: Wisdom's Test,
+# the Third Trial). It starts from the save cavern_orders that quests/main/from_kogoruhn_shield_to_cavern_orders leaves
+# beside Sul-Matuul in the Ashkhan's yurt (the harness loads it first: tests/macros/README.md, "Running one"). The
+# riddle (the eye of the needle lies in the teeth of the wind, the mouth of the cave in the skin of the pearl, the
+# star is the key) names the Needle at the end of the Valley of the Wind, its door open at dawn and dusk. The stages:
+# start (seg_from_cavern_orders: the journal at 15 and Malipu-Ataman's Belt read as carried, the axe readied); needle
+# (23 legs, every one on foot, never a teleport, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: leg 1 the yurt's door out; legs 2
+# to 8 rung 35's road to the scathecraw north of the ruins of Kogoruhn, 296718; legs 9 to 23 east over the Ashlands and
+# up the Valley of the Wind to a bittergreen 923 units south of the door, 247289, every one a run to a plant or root
+# picked from the master's land heights (at most 37 degrees down and 31 up on a line, no land triangle steeper than
+# the walk's 46.4 degrees, straight in every cell but 5,15, where the planner takes the cell's path grid). No silt
+# strider, boat or guild guide lands within 48000 units of the door (the nearest, the boat to Vos, sets the player
+# down 48900 units from it), so the road is walked. The valley's last climb, from its floor at about 2600 to the
+# plateau at 5100, is walked by one long line (246502 to 247372, 5815 units, 31 degrees up at most); no Levitation is
+# needed. dawn (seg_cavern_dawn: the rests to the hour before dawn by the rest window's own code, then the clock to
+# 07:00; the door's script CavernIncarnateDoor opens it while GameHour is over 6 and under 8, or over 18 and under 20).
+# cavern (one leg: the door used with the use key; its script holds the player for 5 seconds before it opens, longer
+# than the use's own watch of 4 s, so the leg ends by its scene, the Cavern's map, three seconds and the load after the
+# done line in each try). ring (seg_moon_and_star: the ring above Azura's hand taken with the use key;
+# its script MoonAndStar plays the film mw_cavern.bik, takes the ring, A2_6_Incarnate 50, and enables the ghosts of the
+# failed Incarnates). peakstar (seg_peakstar_ring: his greeting's link Moon-and-Star, A2_6_Incarnate 52). ringkept
+# (seg_kept_moon_and_star: the waypoint save moon_and_star). Stage 54 (Peakstar's "Hortator and Nerevarine") is not
+# reached here: no text the player hears before it names that topic. tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_cavern_orders
+call quests/main/seg_urshilaku_door_out needle 1 23 130270 "the Ashkhan's yurt's door out to the camp, reference 130270" r39-needle-leg1
+call quests/main/seg_logged_run_leg needle 2 23 129977 "over the camp's path grid to a root by its east edge, reference 129977, cell -4,18" r39-needle-leg2
+call quests/main/seg_logged_run_leg needle 3 23 297142 "east down the slope to a scathecraw, reference 297142, cell -3,18" r39-needle-leg3
+call quests/main/seg_logged_run_leg needle 4 23 297031 "south-east past a strider's shell to a root, reference 297031, cell -2,17" r39-needle-leg4
+call quests/main/seg_logged_run_leg needle 5 23 296791 "south-east to a scathecraw, reference 296791, cell -1,17" r39-needle-leg5
+call quests/main/seg_logged_run_leg needle 6 23 296836 "round a rock to a root, reference 296836, cell -1,16" r39-needle-leg6
+call quests/main/seg_logged_run_leg needle 7 23 296823 "on to a scathecraw, reference 296823, cell -1,16" r39-needle-leg7
+call quests/main/seg_logged_run_leg needle 8 23 296718 "south-east to a scathecraw north of the ruins of Kogoruhn, reference 296718, cell 0,15" r39-needle-leg8
+call quests/main/seg_logged_run_leg needle 9 23 239338 "north-east to a root, reference 239338, cell 0,15" r39-needle-leg9
+call quests/main/seg_logged_run_leg needle 10 23 296624 "north-east up a rise to a root, reference 296624, cell 1,16" r39-needle-leg10
+call quests/main/seg_logged_run_leg needle 11 23 296445 "north-east down to a scathecraw, reference 296445, cell 2,17" r39-needle-leg11
+call quests/main/seg_logged_run_leg needle 12 23 296398 "east to a scathecraw, reference 296398, cell 3,16" r39-needle-leg12
+call quests/main/seg_logged_run_leg needle 13 23 238278 "east to a trama shrub, reference 238278, cell 3,16" r39-needle-leg13
+call quests/main/seg_logged_run_leg needle 14 23 238092 "east to a root, reference 238092, cell 4,15" r39-needle-leg14
+call quests/main/seg_logged_run_leg needle 15 23 247612 "east over the path grid of cell 5,15 to a trama shrub, reference 247612" r39-needle-leg15
+call quests/main/seg_logged_run_leg needle 16 23 247048 "east to a scathecraw, reference 247048, cell 6,15" r39-needle-leg16
+call quests/main/seg_logged_run_leg needle 17 23 246407 "east to a root, reference 246407, cell 7,15" r39-needle-leg17
+call quests/main/seg_logged_run_leg needle 18 23 246458 "south into the Valley of the Wind to a scathecraw, reference 246458, cell 7,14" r39-needle-leg18
+call quests/main/seg_logged_run_leg needle 19 23 246442 "south along the valley floor to a scathecraw, reference 246442, cell 7,14" r39-needle-leg19
+call quests/main/seg_logged_run_leg needle 20 23 246502 "south up the valley to a scathecraw, reference 246502, cell 7,13" r39-needle-leg20
+call quests/main/seg_logged_run_leg needle 21 23 247372 "west up the long slope to the plateau, a scathecraw, reference 247372, cell 6,12" r39-needle-leg21
+call quests/main/seg_logged_run_leg needle 22 23 247282 "west to a scathecraw, reference 247282, cell 6,13" r39-needle-leg22
+call quests/main/seg_logged_run_leg needle 23 23 247289 "north-east to a bittergreen below the Needle, reference 247289, cell 6,13" r39-needle-leg23
+call quests/main/seg_cavern_dawn
+echo ladder cavern: leg 1 of 1, the Cavern of the Incarnate's door at the foot of the Needle used at dawn, reference 232610
+dbg logtofile r39-cavern-leg1
+until map rib0aae94793 tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 232610 walk path
+waitfor line "interact: done" timeout 600
+sleep 3
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map rib0aae94793 timeout 300
+dbg screenshot arrived
+assert health > 0
+call quests/main/seg_moon_and_star
+call quests/main/seg_peakstar_ring
+call quests/main/seg_kept_moon_and_star
+call quests/main/seg_end

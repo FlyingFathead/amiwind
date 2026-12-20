@@ -27,6 +27,10 @@
 # (`dbg pos` prints the place, facing and tilt after each step). The spell always succeeds in god mode (OpenMW's
 # godmode too: the roll is not what is tested); the attack and the other acts are covered by
 # tests/test_invisibility_break.py.
+# A cast or an act with no Invisibility on ends nothing and adds nothing to the count (the original and OpenMW remove an
+# active effect; with none on there is nothing to break): the casts of steps 5 and 6 come right after a drop and a
+# pick-up ended it, so they only land a new one. Up to the v0.0.75-dev5 run the macro counted a break there and timed out
+# at step 5 with the count at 2 (the v0.0.75-dev5 run, map seyda, Exterior, cell -2,-9, local 0 51 61).
 call smoke/hors_new_game
 dbg god on
 player->additem misc_com_bottle_01 1
@@ -68,11 +72,13 @@ waitfor line "DIAGNOSTIC inventory drop: misc_com_bottle_01 -1" timeout 5
 dbg cast spell list
 waitfor line "Invisibility broken: 2 of yours (the last by an item dropped)" timeout 5
 dbg pos
-echo invisibility step 5: cast again, then the pick-up of the bottle ends it
+echo invisibility step 5: cast again (nothing on to end: the drop ended it), then the pick-up of the bottle ends it
 dbg cast now
 sleep 2
 dbg cast spell list
-waitfor line "Invisibility broken: 3 of yours (the last by a cast)" timeout 5
+waitfor line " effect 39 arg -1 magnitude " timeout 5
+dbg cast spell list
+waitfor line "Invisibility broken: 2 of yours (the last by an item dropped)" timeout 5
 aw_inventory drops look 0
 waitfor line "aw_inventory drops look: " timeout 5
 sleep 0.5
@@ -85,17 +91,19 @@ sleep 0.2
 -aw_use
 sleep 1
 dbg cast spell list
-waitfor line "Invisibility broken: 4 of yours (the last by an object activated)" timeout 5
-echo invisibility step 6: cast again, then a potion of Invisibility drunk ends it and lands its own
+waitfor line "Invisibility broken: 3 of yours (the last by an object activated)" timeout 5
+echo invisibility step 6: cast again (nothing on to end: the pick-up ended it), then a potion of Invisibility drunk ends it and lands its own
 dbg aim 0 0
 dbg cast now
 sleep 2
 dbg cast spell list
-waitfor line "Invisibility broken: 5 of yours (the last by a cast)" timeout 5
+waitfor line " effect 39 arg -1 magnitude " timeout 5
+dbg cast spell list
+waitfor line "Invisibility broken: 3 of yours (the last by an object activated)" timeout 5
 dbg consume p_invisibility_s
 waitfor line "dbg consume: OK" timeout 5
 dbg cast spell list
-waitfor line "Invisibility broken: 6 of yours (the last by a potion drunk)" timeout 5
+waitfor line "Invisibility broken: 4 of yours (the last by a potion drunk)" timeout 5
 dbg cast spell list
 waitfor line " effect 39 arg -1 magnitude " timeout 5
 dbg pos

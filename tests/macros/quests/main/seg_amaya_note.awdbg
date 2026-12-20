@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: in-play
-#% place: map vpi012 interior base cell "Vivec, Milo's Quarters" local -13.6 258.3 -28.9 ref 470785 object bk_notetoamaya
+#% place: map vpi012 interior base cell "Vivec, Milo's Quarters" local -3.4 64.6 -7.2 ref 470785 object bk_notetoamaya
 #% expect: journal A2_4_MiloGone = 10; item bk_notetoamaya = 1; item p_levitation_q >= 2; health > 0
 #% budget: 600
 #% last-pass: unrecorded

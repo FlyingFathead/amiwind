@@ -7,12 +7,12 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: save mehra_milo from quests/main/from_vivec_informants_to_mehra_milo
-#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -3 489 -95 ref 294923 object "mehra milo"
-#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -320 640 -128 ref 216689 object "door to the Hall of Wisdom"
-#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 5312 6464 12672 ref 482647 object "door to the canal walkway"
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -0.8 122.3 -23.6 ref 294923 object "mehra milo"
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -80.0 160.0 -32.0 ref 216689 object "door to the Hall of Wisdom"
+#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 1328.0 1616.0 3168.0 ref 482647 object "door to the canal walkway"
 #% place: map vivec_city exterior base cell "3,-10" local 7768 1786 1887 global 32344 -80134 1887 ref 186512 object "door to the Foreign Quarter Lower Waistworks"
-#% place: map vqi007 interior base cell "Vivec, Foreign Quarter Lower Waistworks" local 5568 4224 13440 ref 216242 object "door to the Black Shalk Cornerclub"
-#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" local 690 -347 -48 ref 217856 object "huleeya"
+#% place: map vqi007 interior base cell "Vivec, Foreign Quarter Lower Waistworks" local 1392.0 1056.0 3360.0 ref 216242 object "door to the Black Shalk Cornerclub"
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" local 172.6 -86.7 -12.1 ref 217856 object "huleeya"
 #% place: map vqi016 interior base cell "Vivec, Jobasha's Rare Books" ref 218138 object "jobasha"
 #% expect: journal A1_7HuleeyaInformant = 50; journal A1_V_VivecInformants = 1; health > 0
 #% budget: 6000

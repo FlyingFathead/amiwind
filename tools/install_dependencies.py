@@ -7,14 +7,15 @@ import shutil
 import subprocess
 import sys
 
+from build_dependencies import REQUIREMENTS
 from mwad.paths import ensure_external, inside, installed_game_path
 from mwad.progress import section, setup_step
 
 HOST_PACKAGES = ("python3", "python3-venv", "python3-pip", "build-essential",
                  "ffmpeg", "unzip", "xz-utils", "fonts-dejavu-core",
                  "libgmp10", "libmpfr6", "libmpc3")
-PYTHON_PACKAGES = ("setuptools>=68", "PyFFI==2.2.3", "numpy>=1.23", "Pillow>=9.1",
-                   "fast-simplification==0.2.0", "scipy>=1.10", "amitools==0.8.1")
+# every Python package the builder imports, from the one list the build checks first (tools/build_dependencies.py)
+PYTHON_PACKAGES = REQUIREMENTS
 
 
 def supported_host():

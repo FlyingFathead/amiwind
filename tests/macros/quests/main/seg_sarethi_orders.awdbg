@@ -1,0 +1,48 @@
+#% macro 1
+#% what: Athyn Sarethi in Sarethi Manor walked to and asked of the Redoran Hortator, the player's story told: his son Varvur to be rescued from Venim Manor first (HR_RescueSarethi 10)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ria304099872 interior base cell "Ald-ruhn, Sarethi Manor" local 35.8 496.4 -92.0 ref 30435 object "athyn sarethi"
+#% expect: map ria304099872; journal HR_RescueSarethi = 10; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 41 (Morrowind.esm, the Redoran Hortator). Athyn Sarethi (NPC athyn sarethi,
+# reference 30435, Sarethi Manor) is walked to and asked, by his topic row, as a player asks. The topic Redoran Hortator
+# was added by Nibani Maesa's Fourth trial (rung 40). DIAL "Redoran Hortator", speaker athyn sarethi, in the master's
+# order: the INFOs before the last need B5_RedoranHort at 50 or 70, the global RedoranMurdered at 1 or 2, a choice, the
+# player in House Redoran (Archmaster), the councilors' journals at 50, B5_SarethiHort at 50 or HR_RescueSarethi at 70;
+# so INFO 671619443762427879 (A2_6_Incarnate 50 or more) answers, with Choice "Ask how a Hortator is chosen." 1 and
+# "Tell your story and ask to be confirmed as Hortator." 2. Choice 2: INFO 12781408915510135 needs House Redoran,
+# 410511855111512100 and 2011844183008930558 need HR_RescueSarethi at 70, so INFO 1981528871510324346 answers (he
+# believes the story and asks a favour first: rescue his son Varvur from Venim Manor; Journal HR_RescueSarethi 10).
+# A topic row, never a link, as rung 40 has it (a disease greeting comes first; a link can be off the text's screen).
+echo ladder sarethiorders: Athyn Sarethi walked to and asked of the Redoran Hortator, the story told, HR_RescueSarethi 10
+dbg logtofile r41-sarethi
+waitfor alive "athyn sarethi" timeout 30
+assert map ria304099872
+assert journal A2_6_Incarnate = 66
+assert journal HR_RescueSarethi = 0
+dbg interact ref 30435 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:redoran_hortator
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot redoran-hortator
+dbg autodialogue guided choice:2
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal HR_RescueSarethi = 10 timeout 10
+dbg screenshot journal-rescue-10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

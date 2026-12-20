@@ -1,0 +1,48 @@
+#% macro 1
+#% what: The journal, the three tokens and Malipu-Ataman's Belt over a quicksave and its load in the Ashkhan's yurt: A2_6_Incarnate read at 15; the waypoint save cavern_orders
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 11.9 111.6 -48.0 ref 146607 object "sul-matuul"
+#% expect: map ridb50846d67; journal A2_6_Incarnate = 15; item malipu_ataman's_belt = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: cavern_orders
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 38, rung 9 of the ladder: the journal, the copies, the three tokens (kept by
+# the player: Sul-Matuul's INFO 31828326972765523739 takes none), the key and Malipu-Ataman's Belt over a quicksave and
+# its load in the Ashkhan's yurt. The quicksave written here is the waypoint save cavern_orders, from which the way to
+# the Cavern of the Incarnate starts (Wisdom's Test, the Third Trial).
+echo ladder tokenskept: the journal, the three tokens and Malipu-Ataman's Belt over a quicksave and its load in the Ashkhan's yurt, the waypoint save cavern_orders
+dbg logtofile r38-tokenskept
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ridb50846d67
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 50
+assert journal A2_4_Milo_hola_go = 1
+assert journal A2_6_Incarnate = 15
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+assert item misc_goblet_dagoth = 1
+assert item ingred_corprus_weepings_01 = 1
+assert item key_kogoruhn_sewer = 1
+assert item shadow_shield = 1
+assert item malipu_ataman's_belt = 1
+dbg quest A2_6_Incarnate
+waitfor line "stage 15 now, active" timeout 10
+assert health > 0

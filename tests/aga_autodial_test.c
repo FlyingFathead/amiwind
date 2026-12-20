@@ -10,7 +10,9 @@
  * whole list; a list that keeps moving; a link step never scrolls); explore and its stop at a Choice; branch's listing;
  * the talk through dbg interact and its failures; the console over the window; stop, status and report; a service row
  * (DBG-TRAVEL-SERVICE-75: Travel chosen and the conversation closed, a Service Refusal, another service or none chosen,
- * a service the speaker does not offer, a service row scrolled to). Runs in milliseconds. */
+ * a service the speaker does not offer, a service row scrolled to); a persuasion (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the
+ * Persuasion entry, the action's row try after try with a fixed seed's rolls, the goal, the try limit, a greyed bribe, a
+ * speaker who attacks, Back, two in a row, a wrong row or none, the window's own words). Runs in milliseconds. */
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -28,6 +30,9 @@ static struct {
     unsigned long mark,asked;int asked_choice;long asked_entry;char asked_topic[AW_AD_NAME];
     int base_n,list_n,list_rows,list_top,bar_spins;   /* a long topic list: its rows, those drawn, the first drawn */
     unsigned long served;int served_refused,refuse,service_top;long served_entry;char served_name[AW_AD_NAME];
+    /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a person's Persuasion page (persuader below) */
+    int person,page,disposition,hostile_at,their_known;long gold,their;unsigned seed;unsigned long persuaded;
+    aw_ad_persuasion_t last;const char *labels[AW_AD_PERSUADE_ROWS];
     int n;fake_t t[16];
     int acts[64],nacts;
 } w;
@@ -99,6 +104,49 @@ static void caius(int top){
     w.base_n=w.n;w.list_n=12;w.list_rows=4;w.list_top=top;
     relist();
 }
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a person's window with the list's Persuasion entry, and its Persuasion page as
+ * aw_dialwin.c draws it (mode 1: the six actions, then Back; a bribe more than the player's gold greyed). A click on
+ * an action persuades as persuade() does, with a roll from a fixed seed: the chance and the change per action are this
+ * stand-in's own (the game's rule is AW_DialPersuade, tests/test_persuasion_62.py); a bribe taken moves the gold from
+ * the player to the speaker; a taunt that brings the disposition to hostile_at or below makes the speaker attack and the
+ * window close. */
+static const char *const persuade_words[AW_AD_PERSUADE_ROWS]={"Admire","Intimidate","Taunt","Bribe 10 Gold",
+                                                              "Bribe 100 Gold","Bribe 1000 Gold","Back","Persuasion"};
+static const char *plabel(int i){return w.labels[i]?w.labels[i]:persuade_words[i];}
+static long bribe_of(int k){return k==3?10:k==4?100:k==5?1000:0;}
+static void persuasion_list(void){
+    int i;fake_t *t;
+    w.n=0;
+    if(w.page)for(i=0;i<=AW_AD_PERSUADE_BACK;i++){
+        t=&w.t[w.n++];
+        t->idk="row";t->name=t->label=plabel(i);t->rect[0]=202;t->rect[1]=53+8*i;t->rect[2]=104;t->rect[3]=8;
+        t->on=w.gold>=bribe_of(i);t->entry=-1;
+    }else{service(plabel(AW_AD_PERSUADE_ENTRY),0);topic("Background",2,20001);topic("ring",3,22579);}
+    t=&w.t[w.n++];t->idk="button";t->name="goodbye";t->label="Goodbye";t->rect[0]=202;t->rect[1]=179;
+    t->rect[2]=104;t->rect[3]=8;t->on=1;t->entry=-1;
+}
+static void persuader(int disposition,long gold,long their){
+    memset(&w,0,sizeof(w));
+    w.open=w.input=1;w.px=160;w.py=100;w.mark=7;w.asked_entry=-1;w.served_entry=-1;
+    w.person=1;w.disposition=disposition;w.gold=gold;w.their=their;w.their_known=1;w.seed=20261219u;
+    persuasion_list();
+}
+static void fake_persuade(int k){
+    static const int chance[AW_AD_PERSUADE_KINDS]={55,45,50,60,80,95},win[AW_AD_PERSUADE_KINDS]={5,4,-6,2,7,15},
+                     lose[AW_AD_PERSUADE_KINDS]={-1,-2,1,0,0,0};
+    aw_ad_persuasion_t *m=&w.last;int roll;
+    w.seed=w.seed*1103515245u+12345u;roll=(int)((w.seed>>16)%100u);
+    m->kind=k;m->before=w.disposition;m->gold_before=w.gold;m->their_before=w.their_known?w.their:-1;
+    m->success=roll<chance[k];
+    w.disposition+=m->success?win[k]:lose[k];
+    if(w.disposition<0)w.disposition=0;
+    if(w.disposition>100)w.disposition=100;
+    if(m->success && bribe_of(k)){w.gold-=bribe_of(k);w.their+=bribe_of(k);}
+    m->after=w.disposition;m->gold_after=w.gold;m->their_after=w.their_known?w.their:-1;
+    m->hostile=k==2 && w.hostile_at>0 && w.disposition<=w.hostile_at;
+    w.persuaded++;w.asked++;w.mark++;   /* its answer ("Admire Success") is asked as the window's answer_of does */
+    if(m->hostile)w.open=0;else persuasion_list();
+}
 static int inside(const fake_t *t,int x,int y){return x>=t->rect[0] && x<t->rect[0]+t->rect[2] && y>=t->rect[1] && y<t->rect[1]+t->rect[3];}
 static void draw(void){   /* the window's part of the report, as AW_DialScreen gives it */
     int i;
@@ -130,8 +178,16 @@ static void press(void){
         return;
     }
     if(!strcmp(t->idk,"button")){w.open=0;return;}
+    if(!strcmp(t->idk,"row")){   /* the Persuasion page: an action, or Back to the topics */
+        int k;
+        for(k=0;k<=AW_AD_PERSUADE_BACK && strcmp(t->name,plabel(k));k++){}
+        if(k==AW_AD_PERSUADE_BACK){w.page=0;w.mark++;persuasion_list();}
+        else if(k<AW_AD_PERSUADE_KINDS)fake_persuade(k);
+        return;
+    }
     if(!strcmp(t->idk,"service")){   /* aw_dialwin.c ask: the service chosen (AW_DialServed); Travel closes the window */
         w.served++;strcpy(w.served_name,t->label);w.served_refused=w.refuse;w.served_entry=w.refuse?60001:-1;
+        if(w.person && !strcmp(t->name,plabel(AW_AD_PERSUADE_ENTRY))){w.page=1;w.mark++;persuasion_list();return;}
         if(w.refuse || strcmp(t->name,"Travel"))w.mark++;   /* the refusal's answer, or the service's page */
         else w.open=0;
         return;
@@ -156,6 +212,8 @@ static int frame(aw_ad_run_t *r){
     s.px=w.px;s.py=w.py;s.asked=w.asked;s.asked_choice=w.asked_choice;s.asked_entry=w.asked_entry;
     strcpy(s.asked_topic,w.asked_topic);s.now=now;
     s.served=w.served;s.served_refused=w.served_refused;s.served_entry=w.served_entry;strcpy(s.served_name,w.served_name);
+    s.disposition=w.open && w.person?w.disposition:-1;s.gold=w.gold;s.persuaded=w.persuaded;s.persuasion=w.last;
+    {int i;for(i=0;i<AW_AD_PERSUADE_ROWS;i++)s.persuade_label[i]=w.labels[i];}
     on=AW_AdFrame(r,&s,&a,out,sizeof(out));
     assert(strlen(log_text)+strlen(out)<sizeof(log_text));
     strcat(log_text,out);
@@ -218,7 +276,7 @@ static void words(void){
     assert(AW_AdStep("service:Travel",&s,why,sizeof(why)) && !strcmp(s.id,"service:travel") && s.entry==-1);
     assert(AW_AdStep("service:Companion_Share",&s,why,sizeof(why)) && !strcmp(s.id,"service:companion share"));
     assert(refused("guided service:travel=5","a service has no answer to check"));
-    assert(refused("guided service:","expected topic:NAME, link:NAME, choice:N, service:NAME or goodbye"));
+    assert(refused("guided service:","expected topic:NAME, link:NAME, choice:N, service:NAME, persuade:ACTION or goodbye"));
     assert(refused("guided choice:x","a Choice row is a number"));
     assert(refused("guided choice:0","a Choice row is a number"));
     assert(refused("guided ring=abc","must be a number"));
@@ -444,6 +502,158 @@ static void services(aw_ad_run_t *r){
     assert(has("Autodialogue step 1/1 service:travel: drawn after 14 clicks on bar:list\n"));
 }
 
+static int count(const char *text){int n=0;const char *p=log_text;while((p=strstr(p,text))!=NULL){n++;p+=strlen(text);}return n;}
+static void persuasion(aw_ad_run_t *r){
+    /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the persuasion step (up to v0.0.75-dev6 refused: "expected topic:NAME, ...") */
+    aw_ad_step_t s;aw_ad_args_t a;char why[160],out[AW_AD_OUT],*v[8];int tries,i;
+    assert(AW_AdStep("persuade:Bribe_1000",&s,why,sizeof(why)) && !strcmp(s.id,"persuade:bribe1000") && s.persuade==6);
+    assert(s.tries==1 && s.until==-1 && s.entry==-1);
+    assert(AW_AdStep("persuade:admire",&s,why,sizeof(why)) && s.persuade==1 && !strcmp(s.id,"persuade:admire"));
+    assert(refused("guided persuade:flatter","persuade:flatter: expected persuade:admire, intimidate, taunt, bribe10, bribe100 or bribe1000"));
+    assert(refused("guided persuade:admire=3","a persuasion has no answer to check"));
+    assert(refused("guided persuade:admire until","persuade:admire: until takes a disposition from 0 to 100"));
+    assert(refused("guided persuade:admire until 101","until takes a disposition from 0 to 100"));
+    assert(refused("guided persuade:admire until 50 until 60","persuade:admire: until given twice"));
+    assert(refused("guided persuade:admire max 100","persuade:admire: max takes a number of tries from 1 to 99"));
+    assert(refused("guided persuade:admire max 0","max takes a number of tries"));
+    assert(refused("guided persuade:admire max x","max takes a number of tries"));
+    /* until and max belong to the persuasion step right before them, in either order; elsewhere a word is a topic */
+    v[0]="guided";v[1]="until";v[2]="persuade:taunt";v[3]="MAX";v[4]="4";v[5]="until";v[6]="10";v[7]="goodbye";
+    assert(AW_AdArgs(8,v,&a,why,sizeof(why)) && a.steps==3 && !strcmp(a.step[0].id,"topic:until") && !a.step[0].persuade);
+    assert(a.step[1].persuade==3 && a.step[1].until==10 && a.step[1].tries==4 && !strcmp(a.step[2].id,"button:goodbye"));
+    v[1]="persuade:admire";v[2]="until";v[3]="70";
+    assert(AW_AdArgs(4,v,&a,why,sizeof(why)) && a.step[0].until==70 && a.step[0].tries==AW_AD_PERSUADE_TRIES);
+
+    /* to a goal: the list's Persuasion entry clicked once, then Admire try after try (each the window's own roll), the
+     * goal reached, the page's Back clicked; every click a target's move, lit check, press and release */
+    persuader(40,0,0);
+    assert(run_words(r,"guided persuade:admire until 70 max 12")==AW_AD_OK);
+    assert(has("Autodialogue: guided, 1 step: persuade:admire until 70 max 12\n"));
+    assert(has("Autodialogue step 1/1 persuade:admire (service:persuasion): \"Persuasion\" at 202 53 104 8, generation 1: "
+               "pointer 160 100 to 254 57\n"));
+    assert(has("Autodialogue step 1/1 persuade:admire (service:persuasion): the persuasion page open, generation 2\n"));
+    assert(has("Autodialogue step 1/1 persuade:admire (row:admire): \"Admire\" at 202 53 104 8, generation 2: pointer 254 57 to 254 57\n"));
+    /* the fixed seed's rolls: a failure first, then seven successes */
+    assert(has("Autodialogue step 1/1 persuade:admire: try 1/12: Admire: failure, disposition 40 to 39\n"));
+    assert(has("Autodialogue step 1/1 persuade:admire: try 2/12: Admire: success, disposition 39 to 44\n"));
+    assert(has("Autodialogue step 1/1 persuade:admire: try 8/12: Admire: success, disposition 69 to 74\n"));
+    tries=count("Autodialogue step 1/1 persuade:admire: try ");
+    assert(tries==8 && w.persuaded==8 && w.served==1 && w.disposition==74 && w.page==0 && w.open && w.nacts==3*(1+8+1));
+    for(i=1;i<=tries;i++){char line[80];sprintf(line,": try %d/12: Admire: ",i);assert(count(line)==1);}
+    assert(count(" (row:admire): lit under the pointer at 254 57")==8 && count(" (row:back): release\n")==1);
+    assert(has("Autodialogue step 1/1 persuade:admire: stopped after 8 tries: the goal reached (until 70), disposition 40 to 74\n"));
+    assert(has("Autodialogue step 1/1 persuade:admire (row:back): \"Back\" at 202 101 104 8, generation 10: pointer 254 57 to 254 105\n"));
+    assert(has("Autodialogue step 1/1 persuade:admire: OK: the goal reached (until 70), disposition 40 to 74 in 8 tries, "
+               "the persuasion page closed by its Back, generation 11\n"));
+    assert(has("Autodialogue: done: OK (1 step, Fargoth)\n"));
+    assert(r->rec[0].result==AW_AD_OK && r->rec[0].tries==8 && r->rec[0].from==40 && r->rec[0].to==74);
+    AW_AdReport(r,out,sizeof(out));
+    assert(strstr(out,"Autodialogue report 1 persuade:admire: OK at 254 105: disposition 40 to 74 in 8 tries, the goal reached (until 70)\n"));
+    /* no goal: one try (the try limit of 1), then Back */
+    persuader(40,0,0);
+    assert(run_words(r,"guided persuade:intimidate")==AW_AD_OK && w.persuaded==1 && w.page==0 && w.last.kind==1);
+    assert(has("Autodialogue: guided, 1 step: persuade:intimidate max 1\n"));
+    assert(has("Autodialogue step 1/1 persuade:intimidate (row:intimidate): \"Intimidate\" at 202 61 104 8"));
+    assert(has("Autodialogue step 1/1 persuade:intimidate: try 1/1: Intimidate: failure, disposition 40 to 38\n"));
+    assert(has("stopped after 1 try: the try limit (max 1), disposition 40 to 38\n"));
+    assert(has("OK: the try limit (max 1), disposition 40 to 38 in 1 try, the persuasion page closed by its Back"));
+    /* a goal not reached in the tries: WRONG OUTCOME, saying why; the run ends there, the page left open */
+    persuader(40,0,0);
+    assert(run_words(r,"guided persuade:admire until 99 max 3 goodbye")==AW_AD_WRONG_OUTCOME && w.persuaded==3);
+    assert(w.page==1 && w.open && w.disposition==49);
+    assert(has("stopped after 3 tries: the try limit (max 3), disposition 40 to 49\n"));
+    assert(has("Autodialogue: done: FAILED step 1/2 persuade:admire: WRONG OUTCOME: the goal 99 not reached: the try limit "
+               "(max 3), disposition 40 to 49 in 3 tries (generation 5, pointer 254 57)\n"));
+    assert(r->done==1 && r->rec[0].result==AW_AD_WRONG_OUTCOME && r->rec[0].tries==3 && r->rec[0].from==40 && r->rec[0].to==49);
+    /* the goal reached already: nothing clicked, the step OK */
+    persuader(80,0,0);
+    assert(run_words(r,"guided persuade:admire until 70")==AW_AD_OK && w.nacts==0 && w.persuaded==0 && w.served==0);
+    assert(has("stopped after 0 tries: the goal reached (until 70), disposition 80 to 80\n"));
+    assert(has("OK: the goal reached (until 70), disposition 80 to 80 in 0 tries, the persuasion page not open"));
+    /* a taunt's goal is a disposition at or below it */
+    persuader(40,0,0);
+    assert(run_words(r,"guided persuade:taunt until 30 max 20")==AW_AD_OK && w.disposition<=30 && w.page==0);
+    assert(has("stopped after ") && has(": the goal reached (until 30), disposition 40 to "));
+
+    /* a bribe: the player's gold and the speaker's own before and after each try; a bribe taken moves it */
+    persuader(40,1200,15);
+    assert(run_words(r,"guided persuade:bribe100 max 2")==AW_AD_OK && w.persuaded==2 && w.page==0);
+    assert(has("Autodialogue step 1/1 persuade:bribe100 (row:bribe 100 gold): \"Bribe 100 Gold\" at 202 85 104 8"));
+    assert(has("Autodialogue step 1/1 persuade:bribe100: try 1/2: Bribe 100 Gold: success, disposition 40 to 47, gold 1200 to "
+               "1100, theirs 15 to 115\n"));
+    assert(has("Autodialogue step 1/1 persuade:bribe100: try 2/2: Bribe 100 Gold: "));
+    assert(w.gold+w.their==1215);   /* nothing made or lost: what left the player is the speaker's */
+    /* the speaker's own gold not known: said so */
+    persuader(40,1200,15);w.their_known=0;
+    assert(run_words(r,"guided persuade:bribe100")==AW_AD_OK);
+    assert(has("try 1/1: Bribe 100 Gold: success, disposition 40 to 47, gold 1200 to 1100, theirs not known\n"));
+    /* a bribe refused: the gold stays */
+    persuader(40,1200,15);
+    assert(run_words(r,"guided persuade:bribe10")==AW_AD_OK && w.gold==1200 && w.their==15);
+    assert(has("try 1/1: Bribe 10 Gold: failure, disposition 40 to 40, gold 1200 to 1200, theirs 15 to 15\n"));
+    /* a bribe more than the player's gold: its row greyed. Before any try the step fails (nothing it could click);
+     * after one, the tries end there */
+    persuader(40,50,0);
+    assert(run_words(r,"guided persuade:bribe100")==AW_AD_NOT_FOUND && w.persuaded==0 && w.served==1 && w.page==1);
+    assert(has("Autodialogue: done: FAILED step 1/1 persuade:bribe100: TARGET NOT FOUND: expected row:bribe 100 gold, shown "
+               "but greyed: a bribe of 100 gold, the player has 50 (generation 2, pointer 254 57)\n"));
+    persuader(40,150,0);
+    assert(run_words(r,"guided persuade:bribe100 max 5")==AW_AD_OK && w.gold==50 && w.page==0);
+    assert(has(": no gold for another bribe of 100 (the player has 50), disposition 40 to 47\n"));
+    persuader(40,150,0);
+    assert(run_words(r,"guided persuade:bribe100 until 60 max 5")==AW_AD_WRONG_OUTCOME && w.gold==50);
+    assert(has("WRONG OUTCOME: the goal 60 not reached: no gold for another bribe of 100 (the player has 50), disposition 40 "
+               "to 47 in 1 try"));
+
+    /* the speaker attacks (a taunt brings its Fight up): the window closes, the tries end, said on the try's line */
+    persuader(40,0,0);w.hostile_at=25;
+    assert(run_words(r,"guided persuade:taunt max 20")==AW_AD_OK && !w.open && w.disposition<=25);
+    assert(has(", the speaker attacks\n") && has(": the speaker attacks, disposition 40 to "));
+    assert(has(" tries, the conversation closed, generation "));
+    persuader(40,0,0);w.hostile_at=25;
+    assert(run_words(r,"guided persuade:taunt until 0 max 20")==AW_AD_WRONG_OUTCOME && !w.open);
+    assert(has("WRONG OUTCOME: the goal 0 not reached: the speaker attacks, disposition 40 to "));
+    /* a step after the conversation ended finds it closed */
+    persuader(40,0,0);w.hostile_at=25;
+    assert(run_words(r,"guided persuade:taunt max 20 ring")==AW_AD_NOT_FOUND);
+    assert(has("FAILED step 2/2 topic:ring: TARGET NOT FOUND: expected topic:ring, the conversation is closed"));
+
+    /* two persuasions in a row: the page opened once and left open between them, Back after the second; a topic and
+     * Goodbye after it */
+    persuader(40,1200,15);
+    assert(run_words(r,"guided persuade:admire persuade:bribe10 max 1 ring goodbye")==AW_AD_OK && w.served==1 && !w.open);
+    assert(w.persuaded==2 && count(" (row:back): release\n")==1 && count("(service:persuasion): release\n")==1);
+    assert(has("Autodialogue: guided, 4 steps: persuade:admire max 1 persuade:bribe10 max 1 topic:ring button:goodbye\n"));
+    assert(has("Autodialogue step 1/4 persuade:admire: OK: the try limit (max 1), disposition 40 to 39 in 1 try, the "
+               "persuasion page left open for the next step"));
+    assert(has("Autodialogue step 2/4 persuade:bribe10: OK: the try limit (max 1), disposition 39 to "));
+    assert(has("step 3/4 topic:ring: OK: topic \"ring\", INFO entry 22579") && has("Autodialogue: done: OK (4 steps, Fargoth)"));
+    AW_AdReport(r,out,sizeof(out));
+    assert(strstr(out,"Autodialogue report 1 persuade:admire: OK at 254 57: disposition 40 to 39 in 1 try, the try limit (max 1)\n"));
+
+    /* the click picks another row, or nothing: WRONG SELECTION */
+    persuader(40,0,0);w.page=1;persuasion_list();w.swap=1;
+    assert(run_words(r,"guided persuade:admire")==AW_AD_WRONG_SELECTION && w.persuaded==1 && w.last.kind==1);
+    assert(has("WRONG SELECTION: expected row:admire, the persuasion made was intimidate"));
+    persuader(40,0,0);w.page=1;persuasion_list();w.dead_click=1;
+    assert(run_words(r,"guided persuade:admire")==AW_AD_WRONG_SELECTION && w.persuaded==0);
+    assert(has("WRONG SELECTION: expected row:admire, the click made no persuasion (lit: row:admire)"));
+    /* the page already open (another step or the player opened it): its row clicked at once */
+    persuader(40,0,0);w.page=1;persuasion_list();
+    assert(run_words(r,"guided persuade:taunt")==AW_AD_OK && w.served==0 && w.persuaded==1 && w.page==0);
+    /* no Persuasion entry (a creature, or Fargoth's window here): TARGET NOT FOUND, nothing clicked */
+    fargoth();
+    assert(run_words(r,"guided persuade:admire")==AW_AD_NOT_FOUND && w.nacts==0);
+    assert(has("FAILED step 1/1 persuade:admire: TARGET NOT FOUND: expected service:persuasion, not in the conversation's "
+               "targets (lit: nothing)"));
+    /* the rows by the words the window draws (the game's own words, another language's included) */
+    persuader(40,0,0);w.labels[0]="Bewundern";w.labels[AW_AD_PERSUADE_BACK]="Zurueck";
+    w.labels[AW_AD_PERSUADE_ENTRY]="Ueberreden";persuasion_list();
+    assert(run_words(r,"guided persuade:admire")==AW_AD_OK && w.persuaded==1 && w.page==0);
+    assert(has("persuade:admire (service:ueberreden): \"Ueberreden\" at ") && has("persuade:admire (row:bewundern): \"Bewundern\" at "));
+    assert(has("try 1/1: Bewundern: failure, disposition 40 to 39\n") && has("persuade:admire (row:zurueck): release\n"));
+}
+
 static void console_stop_report(aw_ad_run_t *r){
     aw_ad_args_t a;char *v[3],why[96],out[AW_AD_OUT];int i;
     /* the console over the window: the run waits, said once, and goes on when it closes */
@@ -487,6 +697,7 @@ int main(void){
     explore_branch(&r);
     talk(&r);
     services(&r);
+    persuasion(&r);
     console_stop_report(&r);
     printf("autodialogue rules: ok\n");
     return 0;

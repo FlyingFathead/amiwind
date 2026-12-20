@@ -1,0 +1,42 @@
+#% macro 1
+#% what: A road leg through a load door into its own room (stage, leg, legs, reference, map, words, log): the door used on foot until the engine reports it used, the load waited for, the map unchanged
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% args: STAGE N OF REF MAP WHAT LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_room_door_leg STAGE N OF REF MAP "WHAT" LOG. Some load doors
+# lead to another place in the room they stand in (St. Olms Haunted Manor's inner door, reference 182002, to the back
+# rooms at 8145 -265 -427 of the same cell, quests/main/from_redoran_hortator_to_bero_vote). quests/main/
+# seg_walked_door_leg ends its loop on the map behind the door, which is true before such a door is used at all. Here
+# the loop ends on the use's own outcome: the engine's interact watch counts the load it saw after the use as the door
+# used, the same map loaded again included (engine/aga/src/aw_interact.c, INTERACT-SAME-MAP-DOOR-NOTHING-HAPPENED-75,
+# since v0.0.75), so "interact: done: door used" is waited for directly after the use (a line condition sees the step
+# before's lines and its own: aw_exec.c LINE CONDITIONS). The player stands at the door already (the stage before
+# walked there); the use is on foot (walk path: no teleport), a fight on the spot first when someone attacks. Then the
+# load is waited for and the map asserted, still MAP. LOG names the leg's own console log; a still on arrival. A use
+# whose load came but whose watch said nothing happened (INTERACT-DOOR-WINDOW-LONG-FRAME-74) is used again from the back
+# rooms, where the walk to the door cannot reach it: the leg then fails by name, never passes without the door used.
+echo ladder $1: leg $2 of $3, $6
+dbg logtofile $7
+assert map $5
+until line "interact: done: door used" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref $4 walk path
+waitfor line "interact: done" timeout 600
+end
+waitfor loaded timeout 300
+assert map $5
+dbg screenshot arrived
+assert health > 0

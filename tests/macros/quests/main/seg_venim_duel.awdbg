@@ -1,0 +1,43 @@
+#% macro 1
+#% what: Bolvyn Venim in Vivec's Arena Pit fought to his death with the player's keys: his death's script sets B5_VenimHort 50
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vai000 interior base cell "Vivec, Arena Pit" local 8.8 -21.9 -120.2 ref 466194 object common_ring_01_arena
+#% expect: map vai000; journal B5_VenimHort = 50; bounty = 0; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 45 (Morrowind.esm): the duel. The ring under the Arena Pit
+# (common_ring_01_arena, reference 466194, at the place row above, under the floor) carries vivecArenaScript: as the
+# player arrives in the Pit (CellChanged) with B5_VenimHort at 30 and Bolvyn Venim alive, "bolvyn venim"->PositionCell
+# 1 1 -325 270 "Vivec, Arena Pit" (map local 0 0 -81, the Pit's middle: the master's units over four), SetFight 100,
+# StartCombat Player, SetDisposition 10, DuelActive 1. He (level 20, 181 health, a daedric dai-katana, ebony armour) is
+# fought to his death with the player's own keys (dbg npcattack: the weapon readied, the crosshair on him, no search of
+# his body), in turns of 10 s while he lives (at most 60), as rung 22 fights Dagoth Gares (quests/main/seg_slay_gares:
+# the fight given up while the player is knocked down is started again; the loop's end reads whether he is dead, a
+# state, never a line). His script bolvynScript, in the Pit (GetPCCell "Vivec, Arena Pit"), on his death: DuelActive
+# 0, Journal B5_VenimHort 50 (and PCRaiseRank only for a member at HR_Archmaster 50, not here); his death outside the
+# Pit would set RedoranMurdered instead. A duel he started is no crime: the bounty is read at 0 after it.
+echo ladder duel: Bolvyn Venim fought to his death in the Arena Pit with the player's keys, his death's script sets B5_VenimHort 50
+dbg logtofile r45-duel
+assert map vai000
+waitfor alive "bolvyn venim" timeout 30
+until dead "bolvyn venim" tries 60
+dbg npcattack 249942 noloot limit 600
+sleep 10
+end
+waitfor dead "bolvyn venim" timeout 30
+dbg screenshot dead
+waitfor journal B5_VenimHort = 50 timeout 30
+dbg screenshot journal-venimhort-50
+assert bounty = 0
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+assert health > 0

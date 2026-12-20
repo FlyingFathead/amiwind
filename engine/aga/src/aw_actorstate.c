@@ -598,6 +598,8 @@ int AW_ActorItemCount(const aw_actor_t *a,int item){
 }
 /* TRANSACTIONS-AS-ORIGINAL-75 (aw_actorstate.h): GOLD into A's own things */
 int AW_ActorGiveGold(aw_actor_t *a,int gold){return a && gold>0 && AW_ActorAddItem(a,GOLD_ITEM,gold);}
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (aw_actorstate.h): the gold among A's own things */
+int AW_ActorGold(const aw_actor_t *a){return AW_ActorItemCount(a,GOLD_ITEM);}
 /* TRANSACTIONS-AS-ORIGINAL-75 (aw_actorstate.h): ITEM's restocking entry in A's record list */
 int AW_ActorItemRestocks(const aw_actor_t *a,int item){
     aw_actor_base_t b;int i;unsigned char e[AINV_BYTES];

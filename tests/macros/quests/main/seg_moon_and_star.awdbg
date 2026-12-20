@@ -1,0 +1,34 @@
+#% macro 1
+#% what: The Moon-and-Star taken with the use key from above Azura's hand in the Cavern of the Incarnate: its film, the ring carried, A2_6_Incarnate 50
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rib0aae94793 interior base cell "Cavern of the Incarnate" local 1.1 100.6 -23.9 ref 251179 object moon_and_star
+#% expect: map rib0aae94793; journal A2_6_Incarnate = 50; item moon_and_star = 1; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 39 (Morrowind.esm, quest A2_6_Incarnate). Stage ring: the Moon-and-Star
+# (CLOT moon_and_star, reference 251179) turns in the air above Azura's hand at the Cavern's north end. It is walked to
+# over the room's path grid and used with the use key (dbg interact ... walk path). Its script MoonAndStar answers the
+# use with the film mw_cavern.bik (PlayBink, a key may skip it; none is pressed here), then, once the menus are closed,
+# puts out the light above the hand, takes the ring (Activate), sets A2_6_Incarnate 50, raises the reputation by 5,
+# joins the player to the Nerevarine faction and enables the ghosts of the six failed Incarnates. The use's own watch
+# (4 s of the game's time) can end while the film plays: the done line then says nothing happened, and the ring and
+# the journal are waited for after it.
+echo ladder ring: the Moon-and-Star taken from above Azura's hand, the film, the ring carried and A2_6_Incarnate 50
+dbg logtofile r39-ring
+assert map rib0aae94793
+assert journal A2_6_Incarnate = 15
+assert item moon_and_star = 0
+dbg interact ref 251179 walk path
+waitfor line "interact: done" timeout 300
+waitfor item moon_and_star = 1 timeout 600
+dbg screenshot ring-taken
+waitfor journal A2_6_Incarnate = 50 timeout 10
+dbg screenshot journal-incarnate-50
+assert health > 0

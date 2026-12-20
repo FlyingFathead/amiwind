@@ -1,0 +1,61 @@
+#% macro 1
+#% what: Fargoth in the gym persuaded once with each row of the Persuasion page (admire, intimidate, three bribes, taunt) by the window's rows; each try's result, disposition and a bribe's gold printed
+#% feature: dialogue
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, give-items, gym-workout, force-target
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (docs/FS-UAE-DEVELOPMENT.md "Persuading by script"): the persuasion step of dbg
+# autodialogue on one person, each action once. The person is Fargoth, spawned at the gym's ring (local -60 80 17 of
+# map gym, facing +x, the HUD's 90; he stands 30 map units ahead, his script off in the gym), the conversation opened
+# with dbg npcs talk (a forced talk: the gym is a debug room). Each step clicks the list's Persuasion entry, the
+# action's row and the page's Back as a player does; the game's persuasion decides each try (its roll from the gym's
+# seed 75). Each run prints its try line: "Autodialogue step 1/1 persuade:ACTION: try 1/1: LABEL: success|failure,
+# disposition A to B", a bribe's with ", gold A to B, theirs C to D" (the player's gold and Fargoth's own: a bribe
+# taken moves the sum from one to the other). 1,200 gold given first pays all three bribes. The taunt is last: a
+# speaker who attacks ends the conversation ("the speaker attacks"), an OK stop for a step without a goal, but then the
+# Goodbye run after it finds no conversation and the macro stops there, with the taunt's line before it (one taunt adds
+# a few points of Fight to Fargoth's 30 at a disposition raised by the bribes: not expected).
+call smoke/hors_new_game
+call gym/gym_enter persuade 75
+dbg give money 1200
+waitfor line "carried (gold_001)" timeout 10
+call gym/ring_partner fargoth
+dbg npcs talk fargoth
+waitfor line "Talk: Fargoth" timeout 10
+waitfor screen dialogue timeout 30
+dbg screenshot persuade-talk-opened
+dbg autodialogue guided persuade:admire
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided persuade:intimidate
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided persuade:bribe10
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided persuade:bribe100
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided persuade:bribe1000
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot persuade-after-bribes
+dbg autodialogue guided persuade:taunt
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue report
+dbg screenshot persuade-after-taunt
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+call gym/gym_close persuade

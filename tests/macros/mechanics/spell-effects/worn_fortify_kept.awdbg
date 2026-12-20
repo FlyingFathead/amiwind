@@ -10,7 +10,7 @@
 #% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
 #% expect: loaded; map seyda; item ring_mentor_unique = 1; item sanguinebeltfleetness = 1; health > 0
 #% budget: 1300
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev4 c8975d1cd 2026-12-19 2026_12_19_v0.0.75-dev4_full-v0.0.75-dev4_c8975d1
 #% end
 # INVISIBILITY-NEVER-BROKEN-75, the constant-effect guard in play (gamerules75). Two Constant Effect items of
 # Morrowind.esm, read from the master's own records (CLOT with an ENCH of type 3): Mentor's Ring (ring_mentor_unique,

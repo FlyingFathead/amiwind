@@ -1,0 +1,84 @@
+#% macro 1
+#% what: From kogoruhn_shield: back up through Kogoruhn's halls and out, across the Ashlands to the Urshilaku camp, the three tokens shown to Sul-Matuul and the Third Trial's riddle given (A2_6_Incarnate 15)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save kogoruhn_shield from quests/main/from_kogoruhn_key_to_shadow_shield
+#% place: map ricb72f25a02 interior base cell "Kogoruhn, Bleeding Heart" local -529.2 173.5 -73.8 ref 381222 object door_cavern_doors10
+#% place: map ri400caaf3c5 interior base cell "Kogoruhn, Charma's Breath" local 1631.3 2007.8 3048.0 ref 381461 object door_cavern_doors10
+#% place: map ri8c79b24263 interior base cell "Kogoruhn, Nabith Waterway" local -1199.7 377.3 24.0 ref 484046 object "puke water ref 512"
+#% place: map ri8c79b24263 interior base cell "Kogoruhn, Nabith Waterway" local 72.0 -120.0 120.0 ref 382193 object in_strong_vaultdoor00
+#% place: map riccdc47555b interior base cell "Kogoruhn, Hall of Maki" local 607.8 -304.0 -80.0 ref 381726 object in_strong_vaultdoor00
+#% place: map riccdc47555b interior base cell "Kogoruhn, Hall of Maki" local -96.0 -15.7 16.0 ref 381721 object in_strong_vaultdoor00
+#% place: map rid1c6111857 interior base cell "Kogoruhn, Hall of Phisto" local 280.0 171.0 -56.0 ref 381988 object in_strong_vaultdoor00
+#% place: map vf1051 exterior base cell "0,15" region "Ashlands Region" local 378.4 153.5 -39.9 global 5609.5 127590.1 1376.6 ref 296718 object flora_rm_scathecraw_02
+#% place: map vf0977 exterior base cell "-1,16" region "Ashlands Region" local 543.6 22.6 -82.0 global -1921.5 135258.3 1208.0 ref 296823 object flora_rm_scathecraw_01
+#% place: map vf0977 exterior base cell "-1,16" region "Ashlands Region" local 696.8 428.4 -123.3 global -1309.0 136881.8 1042.7 ref 296836 object tramaroot_05
+#% place: map vf0978 exterior base cell "-1,17" region "Ashlands Region" local 47.4 -949.8 -124.1 global -3906.5 139560.7 1039.6 ref 296791 object flora_rm_scathecraw_01
+#% place: map vf0894 exterior base cell "-2,17" region "Ashlands Region" local 431.5 455.6 -179.1 global -10561.9 145182.4 819.5 ref 297031 object tramaroot_01
+#% place: map vf0822 exterior base cell "-3,18" region "Ashlands Region" local 163.1 -846.6 112.3 global -19827.6 148165.5 961.4 ref 297142 object flora_rm_scathecraw_01
+#% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" local 979.9 -789.7 178.8 global -24752.3 148393.1 1227.1 ref 129977 object tramaroot_02
+#% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" local 5566.0 1781.0 795.0 global -27202.0 149237.0 795.0 ref 124311 object ex_ashl_door_02
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 11.9 111.6 -48.0 ref 146607 object "sul-matuul"
+#% expect: map ridb50846d67; journal A2_6_Incarnate = 15; item malipu_ataman's_belt = 1; item shadow_shield = 1; item misc_goblet_dagoth = 1; item ingred_corprus_weepings_01 = 1; health > 0
+#% budget: 7800
+#% last-pass: unrecorded
+#% saves: cavern_orders
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 38 (Morrowind.esm, quest A2_6_Incarnate: Sul-Matuul's
+# Warrior's Test passed, the Third Trial's riddle given). It starts from the save kogoruhn_shield that
+# quests/main/from_kogoruhn_key_to_shadow_shield leaves in the Bleeding Heart (the harness loads it first:
+# tests/macros/README.md, "Running one"). The stages: start (seg_from_kogoruhn_shield, the three tokens read as
+# carried, the silver war axe readied and read); up (seven legs, every one on foot, never a teleport,
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: back the way rung 37 came down, then out by the Hall of Phisto's door to the
+# ruins). Charma's Breath's own door out (381482) is not taken: it sets the player down in cell 1,11 (its DODT 9005
+# 91003), about 29000 units south of the ruins and farther from the camp. Leg 1, the Bleeding Heart's door back to
+# Charma's Breath, 381222; leg 2, through Charma's Breath to its door back to Nabith Waterway, 381461 (which sets the
+# player down at the waterway's west end, its grid's far part); leg 3, back east along the waterway's west sewer, where
+# its grid has no points for 1894 units (points 55 and 54, at about y 1490), to a light at the stretch's east end,
+# 484046, 332 units from point 54 (seg_fought_walk_leg: the walk's straight stretch from point 55, the far part's end
+# nearest it, 1561 units; from that light the walk plans from point 54 again); leg 4, on through the waterway to its
+# door up to the Hall of Maki, 382193; leg 5, the Hall of Maki's hinged door 381726 from below (seg_hinged_crossing:
+# walked to, opened with the use key, the leaf swinging north away from the player, and walked through along the
+# doorway's middle line from the crossing 2368 -1536 to 2368 -1000, map units 592 -384 and 592 -250, rung 37's two
+# points the other way round); leg 6, through the Hall of Maki to its door up to the Hall of Phisto, 381721; leg 7,
+# through the Hall of Phisto to its door out to the ruins of Kogoruhn, 381988 (cell 0,14, frame vf1050). The halls'
+# creatures fought on the way, as rung 37's legs fight them. back (nine legs, never a teleport: rung 35's road from the
+# camp the other way round, run over the open world's map borders to the same plants and roots, picked by msqkogo75
+# from the master's land heights at most 35 degrees up or down on each line): leg 1, over the ruins' path grid to its
+# north end (point 40) and over the ridge north of the ruins to a scathecraw (296718, cell 0,15); legs 2 to 4 to a
+# scathecraw, round a rock to a root and on to a scathecraw (296823, 296836, cell -1,16; 296791, cell -1,17); legs 5 to
+# 7 north-west to a root (297031, cell -2,17), a scathecraw (297142, cell -3,18) and a root by the camp's east edge
+# (129977, cell -4,18); leg 8, over the camp's path grid to the Ashkhan's yurt's door, 124311, used; leg 9, Sul-Matuul
+# inside walked to. NOT CHECKED in play: the crossing from below, the sewer's stretch the other way, and every run
+# line the other way round (rung 35's lines were judged going toward the ruins). tokens (seg_sul_matuul_tokens: the
+# three tokens shown by the link in his greeting, his Warrior's Test passed, the riddle of the Third Trial,
+# A2_6_Incarnate 15 and Malipu-Ataman's Belt); tokenskept (seg_kept_cavern_orders: the journal, the tokens and the
+# belt over a quicksave and its load, the waypoint save cavern_orders). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_kogoruhn_shield
+call quests/main/seg_walked_door_leg up 1 7 381222 ri400caaf3c5 "the Bleeding Heart's door back to Charma's Breath, reference 381222" r38-up-leg1
+call quests/main/seg_walked_door_leg up 2 7 381461 ri8c79b24263 "through Charma's Breath to its door back to Nabith Waterway, reference 381461" r38-up-leg2
+call quests/main/seg_fought_walk_leg up 3 7 484046 "back east along Nabith Waterway's west sewer to a light at the east end of its stretch with no points, reference 484046" r38-up-leg3
+call quests/main/seg_walked_door_leg up 4 7 382193 riccdc47555b "on through Nabith Waterway to its door up to the Hall of Maki, reference 382193" r38-up-leg4
+call quests/main/seg_hinged_crossing up 5 7 381726 r38-up-leg5 592 -384 592 -250
+call quests/main/seg_walked_door_leg up 6 7 381721 rid1c6111857 "through the Hall of Maki to its door up to the Hall of Phisto, reference 381721" r38-up-leg6
+call quests/main/seg_walked_door_leg up 7 7 381988 vf1050 "through the Hall of Phisto to its door out to the ruins of Kogoruhn, reference 381988" r38-up-leg7
+call quests/main/seg_logged_run_leg back 1 9 296718 "over the ruins' path grid and the ridge north of them to a scathecraw, reference 296718, cell 0,15" r38-back-leg1
+call quests/main/seg_logged_run_leg back 2 9 296823 "north-west to a scathecraw, reference 296823, cell -1,16" r38-back-leg2
+call quests/main/seg_logged_run_leg back 3 9 296836 "on to a root, reference 296836, cell -1,16" r38-back-leg3
+call quests/main/seg_logged_run_leg back 4 9 296791 "round a rock to a scathecraw, reference 296791, cell -1,17" r38-back-leg4
+call quests/main/seg_logged_run_leg back 5 9 297031 "north-west to a root, reference 297031, cell -2,17" r38-back-leg5
+call quests/main/seg_logged_run_leg back 6 9 297142 "north-west past a strider's shell to a scathecraw, reference 297142, cell -3,18" r38-back-leg6
+call quests/main/seg_logged_run_leg back 7 9 129977 "west up the slope to a root by the camp's east edge, reference 129977, cell -4,18" r38-back-leg7
+call quests/main/seg_walked_door_leg back 8 9 124311 ridb50846d67 "over the camp's path grid to the Ashkhan's yurt's door, reference 124311" r38-back-leg8
+call quests/main/seg_fought_walk_leg back 9 9 146607 "Sul-Matuul in the Ashkhan's yurt, reference 146607" r38-back-leg9
+call quests/main/seg_sul_matuul_tokens
+call quests/main/seg_kept_cavern_orders
+call quests/main/seg_end

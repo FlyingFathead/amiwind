@@ -127,7 +127,9 @@ TRIES_SCHEMA = LIBRARY + '/tries.schema.json'
 CLAIMS = LIBRARY + '/claims.json'
 CLAIMS_SCHEMA = LIBRARY + '/claims.schema.json'
 LIBRARY_DOCS = ('README.md', 'macro.schema.json', 'sweep.json', 'sweep.schema.json', 'tries.json', 'tries.schema.json',
-                'claims.json', 'claims.schema.json', 'reviews.json')
+                'claims.json', 'claims.schema.json', 'reviews.json', 'place-refs.json')
+# place-refs.json: the masters' position of each interior place row's reference (tools/place_refs.py); an interior
+# row's local is that position less its room's recentre, divided by 4 (tests/test_macro_library.py)
 # the claims list (claims.json): each change a release's notes call made and tested and not seen in play, with the
 # feature row it belongs to and the entry that shows it in play (macro, or null with why)
 CLAIM_KEYS = ('id', 'source', 'what', 'row', 'register', 'todo', 'macro', 'proof')
@@ -1017,7 +1019,8 @@ class Library:
                 continue
             if p.suffix not in SUFFIXES:
                 self.errors.append('%s: not a library file (%s, a recorded macro\'s %s, or the README, the schemas, '
-                                   'the sweep list, the claims list, the tries ledger and the proof records)'
+                                   'the sweep list, the claims list, the tries ledger, the proof records and the '
+                                   'place references)'
                                    % (shown(p, self.root), ', '.join(SUFFIXES), RECORDING))
                 continue
             e = read_entry(p, self.base, self.root)
@@ -4135,10 +4138,13 @@ CHART_STATES = ('PASSED', 'WRITTEN', 'MISSING')
 
 def chart_cover(ql):
     """{rung: {(journal id in lower case, index)}}: the journal indexes each entry of the quest ladder's QUESTS sets,
-    in the ladder's order."""
+    in the ladder's order: each stage's journal, and a second index its own step sets (an effect row of
+    quest_ladder.also_sets, read back by quest_ladder.ALSO)."""
     out = {}
     for name, spec in ql.QUESTS.items():
         out[name] = {(s['journal'][0].lower(), s['journal'][1]) for s in spec['stages'] if s.get('journal')}
+        out[name] |= {(m.group('quest').lower(), int(m.group('index'))) for s in spec['stages']
+                      for rx, _ in s.get('effects', ()) for m in (ql.ALSO.match(rx),) if m}
     return out
 
 
@@ -4177,25 +4183,28 @@ def chart_state(lib, best, rungs):
 
 def chart_rows(lib, rows=None):
     """Each row of the quest ladder's CHART with the rungs that cover it (the QUESTS entries that set one of its
-    journals, then the rungs it names), the indexes they set of each of its journals, and its status; each of its
-    checks with its rungs and status the same way."""
+    journals or its route's, then the rungs it names), the indexes they set of each of its journals and of its route's
+    (journals of other quests on its way, counted apart), and its status; each of its checks with its rungs and status
+    the same way."""
     if rows is None:
         rows, _ = ledger(lib)
     _, ql = _readers()
     cover, best, out = chart_cover(ql), last_of(rows, passed=True), []
     for spec in ql.CHART:
-        ids = {j.lower() for j, _ in spec['journals']}
+        ids = {j.lower() for j, _ in tuple(spec['journals']) + tuple(spec.get('route', ()))}
         rungs = [n for n, s in cover.items() if any(j in ids for j, _ in s)]
         rungs += [r for r in spec['rungs'] if r not in rungs]
         reached = {j: sorted({ix for n in rungs for (k, ix) in cover.get(n, ()) if k == j.lower()})
                    for j, _ in spec['journals']}
+        route = {j: sorted({ix for n in rungs for (k, ix) in cover.get(n, ()) if k == j.lower()})
+                 for j, _ in spec.get('route', ())}
         state, states = chart_state(lib, best, rungs)
         checks = []
         for c in spec.get('checks', ()):
             cs, cstates = chart_state(lib, best, list(c['rungs']))
             checks.append({'check': c, 'rungs': list(c['rungs']), 'state': cs, 'rung_states': cstates})
-        out.append({'row': spec, 'rungs': rungs, 'reached': reached, 'state': state, 'rung_states': states,
-                    'checks': checks})
+        out.append({'row': spec, 'rungs': rungs, 'reached': reached, 'route': route, 'state': state,
+                    'rung_states': states, 'checks': checks})
     return out
 
 
@@ -4251,6 +4260,9 @@ def render_chart(lib, rows):
             r = it['row']
             js = ['`%s` %s of %s' % (j, ', '.join(str(x) for x in it['reached'][j]) or 'none', ', '.join(
                 str(x) for x in st)) for j, st in r['journals']]
+            js += ['`%s` %s of %s (on the route, another quest\'s journal)' % (
+                j, ', '.join(str(x) for x in it['route'][j]) or 'none', ', '.join(str(x) for x in st))
+                for j, st in r.get('route', ())]
             js += ['`%s` (%s; its indexes not read)' % (j, r.get('master', '')) for j, _ in r.get('other', ())]
             name = esc(r['title']) + (' (condition: %s)' % esc(r['condition']) if r.get('condition') else '')
             ref = '%s, revision %d' % (esc(r['reference'][0]), r['reference'][1]) if r['reference'] else 'none read'

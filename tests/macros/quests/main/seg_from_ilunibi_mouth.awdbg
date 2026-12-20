@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: none
 #% start: in-play
-#% place: map rie27652d0e2 interior base cell "Ilunibi, Carcass of the Saint" local 3968.0 6048.0 1600.0 ref 380125 object "door_cavern_doors10"
+#% place: map rie27652d0e2 interior base cell "Ilunibi, Carcass of the Saint" local 976.5 1550.5 400.0 ref 380125 object "door_cavern_doors10"
 #% expect: loaded; map rie27652d0e2; journal A2_2_6thHouse = 10
 #% budget: 400
 #% last-pass: unrecorded

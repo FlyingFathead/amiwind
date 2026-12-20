@@ -1,0 +1,39 @@
+#% macro 1
+#% what: Peakstar's ghost in the Cavern of the Incarnate walked to and asked by the link Moon-and-Star in his greeting: A2_6_Incarnate 52
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rib0aae94793 interior base cell "Cavern of the Incarnate" local -48.6 43.6 -40.9 ref 251173 object ghost_npc_peakstar
+#% expect: map rib0aae94793; journal A2_6_Incarnate = 52; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 39 (Morrowind.esm, quest A2_6_Incarnate). Stage peakstar: the ghost of
+# Peakstar (NPC ghost_npc_peakstar, reference 251173), enabled by the ring's script, is walked to and spoken to. With
+# A2_6_Incarnate at 50 or more and never talked to, his greeting is Greeting 1 INFO 23424308811920922786 ("Welcome,
+# Incarnate, Moon-and-Star Reborn, ..."), whose link gives DIAL "Moon-and-Star" INFO 1561421557898423058 (the Temple,
+# the Ordinators and the Tribunal Faithful will hate and fear the Nerevarine; Journal A2_6_Incarnate 52). His topic
+# "Hortator and Nerevarine" (stage 54) is not asked: no text before it names that topic.
+echo ladder peakstar: Peakstar's ghost walked to, the link Moon-and-Star in his greeting, A2_6_Incarnate 52
+dbg logtofile r39-peakstar
+waitfor alive "ghost_npc_peakstar" timeout 30
+assert map rib0aae94793
+assert journal A2_6_Incarnate = 50
+dbg interact ref 251173 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided link:moon-and-star
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_6_Incarnate = 52 timeout 10
+dbg screenshot journal-incarnate-52
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

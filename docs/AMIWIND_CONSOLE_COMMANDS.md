@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.75-dev5._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.75-dev6._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -66,7 +66,7 @@ logs).
 | `dbg give` | `dbg additem` | [ID [N] / money [N]] no argument: every item of the game in a list box by kind, its name with its record id beside it (type to search by name or id; Enter picks one, then a count from 1 to 1000); ID [N]: N of that item (1 to 99999, default 1); saved like any grant, with a message (docs/INVENTORY.md) |
 | `dbg animkit` | - | [on/off / list / groups / play <group> / cycle [all] / stage [1..8] / stop / speed <0.1..4> / pick [on/off / cast / sneak / idle]] animation kit (docs/ANIMKIT.md): on/off gaits by speed; list/groups, play, cycle, stage: the target's groups; pick: every group by state |
 | `dbg arena` | `dbg arenapit`, `dbg arenatest`, `dbg battlearena`, `dbg playground` | [opponent / list / next / prev / here/pit/floor / seed N / rematch / setup / exit] Vivec Arena combat minigame (also dbgmode arenapit, testarena): title, fight, result, then Enter rematch / S same seed / N, B next, previous / P pick / Esc leave; opponent = Arena fighter, gallery # or NPC record ID; Ctrl+X returns (not saved) |
-| `dbg autodialogue` | - | [id NPC [walk/run/tp/auto]] guided STEP ... / explore / branch; status / stop / report: clicks the conversation's targets as a player does; STEP one word as typed: topic:NAME (_ a space), link:NAME, choice:N, service:NAME, goodbye, =ENTRY its INFO entry; ends done: OK/FAILED (TARGET NOT FOUND, HOVER FAILED, WRONG SELECTION, WRONG OUTCOME) |
+| `dbg autodialogue` | - | [id NPC [walk/run/tp/auto]] guided STEP .../explore/branch; status/stop/report: clicks as a player does; STEP one word as typed: topic:NAME (_ a space), link:NAME, choice:N, service:NAME, goodbye, persuade:ACTION [until N] [max N], =ENTRY its INFO entry; ends done: OK/FAILED (TARGET NOT FOUND, HOVER FAILED, WRONG SELECTION, WRONG OUTCOME) |
 | `dbg autoheal` | - | <PERCENT> [potion / spell / any] / off / status: at or below PERCENT of the maximum health, a carried Restore Health potion drunk with the window's keys (the weakest covering the loss, else the strongest; default potion), or a known Self spell cast with R and the attack button; health before and after logged (cost when on: one health test a frame) |
 | `dbg aw charplane` | `dbg gallery`, `dbg modelgallery`, `dbg npcgallery` | [number/name/ID; next/previous/body/exit; method N; view body/face/left/right/off [fov]] the model gallery (docs/CHARACTER_MODEL_GALLERY.md): R turns the camera 360 degrees round the model (again or Esc ends it), - and + slower and faster, H hides the HUD and text; method N or keys 1 to 9: reduction method N; view: stills (cost: off none) |
 | `dbg aw hors` | - | [0] (a new game, reset as New Game does, as Hors (Nord/Barbarian/Steed) out of the census office as its scripts end it: papers handed in, Sellus's package, directions, journal, dagger and Fargoth's ring, menus on, no tutorial hint left; alone: at the exit door facing out; 0: the same state at Seyda Neen's centre; in play or from the main menu) |

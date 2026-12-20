@@ -1,0 +1,60 @@
+#% macro 1
+#% what: From sarethi_orders: Venim Manor, the key to Varvur Sarethi's room taken under the crime rules, his door opened with it, Varvur brought home, and Athyn Sarethi's vote (B5_SarethiHort 50)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save sarethi_orders from quests/main/from_trials_orders_to_sarethi_orders
+#% place: map ria304099872 interior base cell "Ald-ruhn, Sarethi Manor" local 0.0 -4.0 4.0 ref 30431 object in_ar_door_01
+#% place: map rie242a8d69e interior base cell "Ald-ruhn, Manor District" local 153.5 -356.9 21.1 ref 16305 object in_ar_door_01
+#% place: map ribbd004285a interior base cell "Ald-ruhn, Venim Manor Entrance" local 192.0 528.0 -32.0 ref 249792 object in_r_s_door_01
+#% place: map ri8190d0e953 interior base cell "Ald-ruhn, Venim Manor Right Wing" local 322.0 56.1 -84.9 ref 417638 object key_venimmanor
+#% place: map ri8190d0e953 interior base cell "Ald-ruhn, Venim Manor Right Wing" local 240.0 -192.0 -64.0 ref 417626 object in_r_s_door_01
+#% place: map ri8190d0e953 interior base cell "Ald-ruhn, Venim Manor Right Wing" local 250.2 -270.1 -95.3 ref 249799 object "varvur sarethi"
+#% place: map ri8190d0e953 interior base cell "Ald-ruhn, Venim Manor Right Wing" local -64.0 144.0 32.0 ref 249928 object in_r_s_door_01
+#% place: map ribbd004285a interior base cell "Ald-ruhn, Venim Manor Entrance" local 0.0 -68.0 4.0 ref 249790 object in_ar_door_01
+#% place: map rie242a8d69e interior base cell "Ald-ruhn, Manor District" local -386.3 -78.2 21.1 ref 16306 object in_ar_door_01
+#% place: map ria304099872 interior base cell "Ald-ruhn, Sarethi Manor" local 35.8 496.4 -92.0 ref 30435 object "athyn sarethi"
+#% expect: map ria304099872; journal HR_RescueSarethi = 100; journal B5_SarethiHort = 50; journal A2_6_Incarnate = 66; item moon_and_star = 1; item key_venimmanor = 1; bounty = 0; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% saves: sarethi_vote
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 42 (Morrowind.esm, the Redoran Hortator, the rescue of
+# Athyn Sarethi's son that his vote waits on for a player outside House Redoran). It starts from the save sarethi_orders
+# that quests/main/from_trials_orders_to_sarethi_orders leaves in Sarethi Manor (the harness loads it first:
+# tests/macros/README.md, "Running one"). The stages: start (seg_from_sarethi_orders: HR_RescueSarethi at 10, the ring,
+# no key yet, the bounty 0, the axe readied); venimroad (3 legs on foot: out of Sarethi Manor by its door, 30431; over
+# the Manor District to Venim Manor's door, 16305; through its Entrance to the Right Wing's door, 249792); keytake
+# (seg_venim_key: the key on the Right Wing's bench, 417638, Malsa Ules's, taken with the use key under the crime
+# rules, the game's witness test and theft report read, the bounty 0 before and after); vaultroad (2 legs: Varvur's door
+# behind the tapestry, 417626, lock 50, opened with the key; through the doorway to him); varvur (seg_varvur_follow:
+# his topic row travel together, the first answer: he follows, HR_RescueSarethi 50); escort (3 legs on foot with him
+# following: the Right Wing's door to the Entrance, 249928, and the Entrance's door to the Manor District, 249790, both
+# used, then the District to Sarethi Manor's door, 16306; from 50 Venim's guards start combat with the player when they
+# detect him, and the legs fight back); home (seg_varvur_home: that door used with him following, then on foot to his
+# father: his script sets HR_RescueSarethi 70 within 256 units of Athyn Sarethi); sarethivote (seg_sarethi_vote: Athyn
+# Sarethi asked of the Redoran Hortator: B5_SarethiHort 50, HR_RescueSarethi 100); sarethivotekept
+# (seg_kept_sarethi_vote: the waypoint save sarethi_vote). Bolvyn Venim, whose death turns the council, is never on the
+# route. The councilors, Bolvyn Venim's duel and the ring are rungs 43 and 44. tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_sarethi_orders
+call quests/main/seg_walked_door_leg venimroad 1 3 30431 rie242a8d69e "out of Sarethi Manor by its door to the Manor District, reference 30431" r42-venimroad-leg1
+call quests/main/seg_walked_door_leg venimroad 2 3 16305 ribbd004285a "over the Manor District to Venim Manor's door, reference 16305" r42-venimroad-leg2
+call quests/main/seg_walked_door_leg venimroad 3 3 249792 ri8190d0e953 "through Venim Manor's Entrance to its door to the Right Wing, reference 249792" r42-venimroad-leg3
+call quests/main/seg_venim_key
+call quests/main/seg_vault_door
+call quests/main/seg_fought_walk_leg vaultroad 2 2 249799 "through the doorway to Varvur Sarethi, reference 249799" r42-vaultroad-leg2
+call quests/main/seg_varvur_follow
+call quests/main/seg_walked_door_leg escort 1 3 249928 ribbd004285a "back over the Right Wing to its door to the Entrance, reference 249928, Varvur following" r42-escort-leg1
+call quests/main/seg_walked_door_leg escort 2 3 249790 rie242a8d69e "through the Entrance to its door to the Manor District, reference 249790, Varvur following" r42-escort-leg2
+call quests/main/seg_fought_walk_leg escort 3 3 16306 "over the Manor District to Sarethi Manor's door, reference 16306, Varvur following" r42-escort-leg3
+call quests/main/seg_varvur_home
+call quests/main/seg_sarethi_vote
+call quests/main/seg_kept_sarethi_vote
+call quests/main/seg_end

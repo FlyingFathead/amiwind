@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: character-preset, teleport, waypoint, give-items
 #% start: map seyda
-#% place: map bmmilie interior base cell "Balmora, Milie Hastien: Fine Clothier" region "West Gash Region" local -248.9 42.8 11.5 ref 67645 object "milie hastien"
+#% place: map bmmilie interior base cell "Balmora, Milie Hastien: Fine Clothier" region "West Gash Region" local -62.2 10.7 2.9 ref 67645 object "milie hastien"
 #% expect: in-play
 #% budget: 600
 #% last-pass: unrecorded

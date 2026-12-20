@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: in-play
-#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" local 690 -347 -48 ref 217856 object "huleeya"
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" local 172.6 -86.7 -12.1 ref 217856 object "huleeya"
 #% expect: journal A1_7HuleeyaInformant = 18; health > 0
 #% budget: 1500
 #% last-pass: unrecorded

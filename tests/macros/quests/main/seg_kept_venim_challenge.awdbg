@@ -1,0 +1,55 @@
+#% macro 1
+#% what: The journals, the ring, the key to Venim Manor and the tokens over a quicksave and its load in Venim Manor's Private Quarters: Arobar's vote at 50, Venim's challenge at 30; the save venim_challenge
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri136c682ea5 interior base cell "Ald-ruhn, Venim Manor Private Quarters" local -247.5 -124.6 0.2 ref 249942 object "bolvyn venim"
+#% expect: map ri136c682ea5; journal B5_ArobarHort = 50; journal B5_VenimHort = 30; item moon_and_star = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: venim_challenge
+#% end
+echo ladder venimkept: the journals, the Moon-and-Star, the key and the tokens over a quicksave and its load in Venim Manor's Private Quarters, the waypoint save venim_challenge
+dbg logtofile r44-venimkept
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri136c682ea5
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 50
+assert journal A2_4_Milo_hola_go = 1
+assert journal A2_6_Incarnate = 66
+assert journal HR_RescueSarethi = 100
+assert journal B5_SarethiHort = 50
+assert journal B5_RamoranHort = 50
+assert journal B5_LlethriHort = 50
+assert journal B5_MorvaynHort = 50
+assert journal B5_ArobarHort = 50
+assert journal B5_VenimHort = 30
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+assert item misc_goblet_dagoth = 1
+assert item ingred_corprus_weepings_01 = 1
+assert item key_kogoruhn_sewer = 1
+assert item shadow_shield = 1
+assert item malipu_ataman's_belt = 1
+assert item moon_and_star = 1
+assert item key_venimmanor = 1
+dbg quest B5_ArobarHort
+waitfor line "(B5_ArobarHort): stage 50 now, active" timeout 10
+dbg quest B5_VenimHort
+waitfor line "(B5_VenimHort): stage 30 now, active" timeout 10
+assert health > 0

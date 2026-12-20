@@ -180,7 +180,10 @@ class SeydaInputTests(unittest.TestCase):
             self.assertIn("'--seyda-terrain-cull'", (ROOT / 'tools' / tool).read_text(encoding='utf-8'))
 
     def test_chim_seyda_check_reaches_setup_without_recorded_maps(self):
-        with patch.object(build, 'prerequisites', side_effect=SystemExit(7)) as setup,                 contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as stop:
+        # every dependency taken as present (build.dependencies_first): this test is about the Seyda Neen input
+        with patch.object(build, 'prerequisites', side_effect=SystemExit(7)) as setup, \
+                patch.object(build, 'dependencies_first', return_value=True), \
+                contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as stop:
             build.main(['--builder', 'chim', '--chim-area', 'seyda', '--check'])
         self.assertEqual(stop.exception.code, 7)
         setup.assert_called()

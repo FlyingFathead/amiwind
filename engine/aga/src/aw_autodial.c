@@ -45,7 +45,7 @@ static int no_text(void *report,const char *win,const char *kind,const int rect[
     return 0;
 }
 static void frame(void){
-    aw_ad_seen_t s;aw_ad_act_t act;aw_screen_sink_t k;char out[AW_AD_OUT];int on;
+    aw_ad_seen_t s;aw_ad_act_t act;aw_screen_sink_t k;char out[AW_AD_OUT];int on,i;
     if(!run || !run->on || !screen){finish();return;}
     if(AW_ScriptBusy())return;   /* its last move or click still waits for dbg menudelay */
     memset(&s,0,sizeof(s));
@@ -61,6 +61,10 @@ static void frame(void){
     }
     s.asked=AW_DialAsked(&s.asked_choice,&s.asked_entry,s.asked_topic,sizeof(s.asked_topic));
     s.served=AW_DialServed(s.served_name,sizeof(s.served_name),&s.served_refused,&s.served_entry);   /* DBG-TRAVEL-SERVICE-75 */
+    /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the persuasions the window made, its bar's disposition, the player's gold, the
+     * persuasion rows' labels (read only: the persuasion step clicks the rows) */
+    s.persuaded=AW_DialPersuaded(&s.persuasion,&s.disposition,&s.gold);
+    for(i=0;i<AW_AD_PERSUADE_ROWS;i++)s.persuade_label[i]=AW_DialPersuasionLabel(i);
     s.now=run_clock();
     on=AW_AdFrame(run,&s,&act,out,sizeof(out));
     say(out);   /* the step's line first: the window's own lines of the click follow it */

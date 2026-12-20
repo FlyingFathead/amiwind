@@ -46,13 +46,51 @@ static int digits(const char *s){
     for(;*s;s++)if(*s<'0' || *s>'9')return 0;
     return 1;
 }
+/* the step kinds a word may name */
+#define STEP_KINDS "topic:NAME, link:NAME, choice:N, service:NAME, persuade:ACTION or goodbye"
+
+/* ---- the persuasion step (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): its words and the window's rows ---- */
+static const char *const persuade_names[AW_AD_PERSUADE_KINDS]={"admire","intimidate","taunt","bribe10","bribe100",
+                                                               "bribe1000"};
+/* the game's own words for the rows (sAdmire ... sBribe1000Gold, sBack, sPersuasion), when the window gives none */
+static const char *const persuade_words[AW_AD_PERSUADE_ROWS]={"Admire","Intimidate","Taunt","Bribe 10 Gold",
+                                                              "Bribe 100 Gold","Bribe 1000 Gold","Back","Persuasion"};
+static const int persuade_gold[AW_AD_PERSUADE_KINDS]={0,0,0,10,100,1000};
+#define TAUNT 2                     /* the one action whose goal is a disposition at or below it */
+/* an action by its name, without case or blanks (bribe_10 is bribe10), -1 none */
+static int persuade_kind(const char *name){
+    char x[24];int i,n=0;
+    for(i=0;name[i] && n<(int)sizeof(x)-1;i++)if(name[i]!=' ')x[n++]=(char)lower((unsigned char)name[i]);
+    x[n]=0;
+    for(i=0;i<AW_AD_PERSUADE_KINDS;i++)if(!strcmp(x,persuade_names[i]))return i;
+    return -1;
+}
+/* a persuasion step's words after it: until N (a disposition 0..100) and max N (tries 1..AW_AD_PERSUADE_MAX), each at
+ * most once, in either order; the words taken, or -1 with the reason in WHY */
+static int persuade_words_after(int argc,char **argv,int i,aw_ad_step_t *p,char *why,int capacity){
+    int taken=0,max=-1,until;long v;
+    while(i+1+taken<argc && (same_word(argv[i+1+taken],"until") || same_word(argv[i+1+taken],"max"))){
+        until=same_word(argv[i+1+taken],"until");
+        if(i+2+taken>=argc || !digits(argv[i+2+taken]) || strlen(argv[i+2+taken])>3 ||
+           (v=atol(argv[i+2+taken]),until?(v>100):(v<1 || v>AW_AD_PERSUADE_MAX))){
+            if(until)snprintf(why,(size_t)capacity,"%s: until takes a disposition from 0 to 100",p->id);
+            else snprintf(why,(size_t)capacity,"%s: max takes a number of tries from 1 to %d",p->id,AW_AD_PERSUADE_MAX);
+            return -1;
+        }
+        if(until?p->until>=0:max>=0){snprintf(why,(size_t)capacity,"%s: %s given twice",p->id,until?"until":"max");return -1;}
+        if(until)p->until=(int)v;else max=(int)v;
+        taken+=2;
+    }
+    p->tries=max>=0?max:p->until>=0?AW_AD_PERSUADE_TRIES:1;
+    return taken;
+}
 
 int AW_AdStep(const char *word,aw_ad_step_t *s,char *why,int capacity){
     char body[AW_SCREEN_ID],kind[16],name[AW_SCREEN_ID];const char *eq,*colon;int n,i;
-    memset(s,0,sizeof(*s));s->entry=-1;
+    memset(s,0,sizeof(*s));s->entry=-1;s->until=-1;
     eq=strrchr(word,'=');
     n=eq?(int)(eq-word):(int)strlen(word);
-    if(n<=0 || n>=(int)sizeof(body)){snprintf(why,(size_t)capacity,"%s: expected topic:NAME, link:NAME, choice:N, service:NAME or goodbye",word);return 0;}
+    if(n<=0 || n>=(int)sizeof(body)){snprintf(why,(size_t)capacity,"%s: expected " STEP_KINDS,word);return 0;}
     memcpy(body,word,(size_t)n);body[n]=0;
     if(eq){
         if(!digits(eq+1) || strlen(eq+1)>9){snprintf(why,(size_t)capacity,"%s: the INFO entry after = must be a number",word);return 0;}
@@ -71,8 +109,18 @@ int AW_AdStep(const char *word,aw_ad_step_t *s,char *why,int capacity){
     }
     for(i=0;name[i];i++)if(name[i]=='_')name[i]=' ';   /* a name's spaces, written as '_' in a command */
     if(!name[0] || (strcmp(kind,"topic") && strcmp(kind,"link") && strcmp(kind,"choice") && strcmp(kind,"service") &&
-                    !(!strcmp(kind,"button") && same_word(name,"goodbye")))){
-        snprintf(why,(size_t)capacity,"%s: expected topic:NAME, link:NAME, choice:N, service:NAME or goodbye",word);return 0;
+                    strcmp(kind,"persuade") && !(!strcmp(kind,"button") && same_word(name,"goodbye")))){
+        snprintf(why,(size_t)capacity,"%s: expected " STEP_KINDS,word);return 0;
+    }
+    /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a persuasion's outcome is the game's roll, never an answer given beforehand */
+    if(!strcmp(kind,"persuade")){
+        int k=persuade_kind(name);
+        if(k<0){snprintf(why,(size_t)capacity,"%s: expected persuade:admire, intimidate, taunt, bribe10, bribe100 or bribe1000",
+                         word);return 0;}
+        if(eq){snprintf(why,(size_t)capacity,"%s: a persuasion has no answer to check (the roll decides it)",word);return 0;}
+        s->persuade=k+1;s->tries=1;
+        AW_ScreenId(s->id,sizeof(s->id),kind,persuade_names[k]);
+        return 1;
     }
     if(!strcmp(kind,"choice") && (!digits(name) || atoi(name)<1 || atoi(name)>99)){
         snprintf(why,(size_t)capacity,"%s: a Choice row is a number from 1",word);return 0;
@@ -114,9 +162,14 @@ int AW_AdArgs(int argc,char **argv,aw_ad_args_t *a,char *why,int capacity){
     for(i++;i<argc;i++){
         if(a->steps>=AW_AD_STEPS){snprintf(why,(size_t)capacity,"at most %d steps",AW_AD_STEPS);return 0;}
         if(!AW_AdStep(argv[i],&a->step[a->steps],why,capacity))return 0;
+        if(a->step[a->steps].persuade){   /* its until and max: the words right after it */
+            if((n=persuade_words_after(argc,argv,i,&a->step[a->steps],why,capacity))<0)return 0;
+            i+=n;
+        }
         a->steps++;
     }
-    if(!a->steps){snprintf(why,(size_t)capacity,"guided: expected the steps (topic:NAME, link:NAME, choice:N, service:NAME, goodbye)");return 0;}
+    if(!a->steps){snprintf(why,(size_t)capacity,"guided: expected the steps (topic:NAME, link:NAME, choice:N, service:NAME, "
+                           "persuade:ACTION, goodbye)");return 0;}
     return 1;
 }
 
@@ -149,9 +202,17 @@ static int choices(const aw_screen_t *s,char *out,int capacity,const char *head)
 static void phase(aw_ad_run_t *r,int p,double now){r->phase=p;r->phase_at=now;}
 static int total(const aw_ad_run_t *r){return r->a.steps;}
 static const char *step_id(const aw_ad_run_t *r){return r->at<r->a.steps?r->a.step[r->at].id:"-";}
-/* what the run aims at now: the step's target, or the topic list's bar while the step's row is looked for */
-static const char *aim_id(const aw_ad_run_t *r){return r->scrolling?AW_AD_LIST_BAR:step_id(r);}
+/* what the run aims at now: the step's target (a persuasion step's: its row, aw_ad_run_t aim), or the topic list's bar
+ * while that row is looked for */
+static const char *aim_id(const aw_ad_run_t *r){return r->scrolling?AW_AD_LIST_BAR:r->aim;}
 static const char *plural(int n){return n==1?"":"s";}
+static int persuading(const aw_ad_run_t *r){return r->at<r->a.steps && r->a.step[r->at].persuade>0;}
+/* the step as its lines name it: its id, and a persuasion step's row after it when it aims at one */
+static const char *tag(aw_ad_run_t *r){
+    if(!persuading(r) || !r->aim[0] || !strcmp(r->aim,step_id(r)))return step_id(r);
+    snprintf(r->tag,sizeof(r->tag),"%s (%s)",step_id(r),r->aim);
+    return r->tag;
+}
 /* the run's end: RESULT, its line (OK, or the first failure with the step, what was expected, the generation and the
  * pointer) into OUT and kept for report */
 static int end(aw_ad_run_t *r,const aw_ad_seen_t *s,int result,char *out,int capacity,const char *fmt,...){
@@ -189,18 +250,18 @@ static int scroll_list(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,cha
     const aw_screen_target_t *t;int i=AW_AdFind(s->screen,AW_AD_LIST_BAR);
     if(i<0 || !s->screen->target[i].on){
         if(!r->scroll_dir)
-            return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, not in the conversation's targets (lit: %s)",step_id(r),
+            return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, not in the conversation's targets (lit: %s)",r->aim,
                        lit_id(s->screen));
         return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, the topic list's bar is gone after %d click%s on it",
-                   step_id(r),r->scrolls,plural(r->scrolls));
+                   r->aim,r->scrolls,plural(r->scrolls));
     }
     if(r->scrolls>=AW_AD_SCROLLS)
         return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, not drawn after %d clicks on %s, the list still moving",
-                   step_id(r),r->scrolls,AW_AD_LIST_BAR);
+                   r->aim,r->scrolls,AW_AD_LIST_BAR);
     if(!r->scroll_dir){
         r->scroll_dir=1;
         add(out,capacity,"Autodialogue step %d/%d %s: not among the topic rows drawn: the list scrolled down by %s, a line a click",
-            r->at+1,total(r),step_id(r),AW_AD_LIST_BAR);
+            r->at+1,total(r),tag(r),AW_AD_LIST_BAR);
     }
     t=&s->screen->target[i];
     r->scrolling=1;r->want=*t;r->gen_read=r->gen;
@@ -208,6 +269,141 @@ static int scroll_list(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,cha
     r->ty=r->scroll_dir>0?t->rect[1]+t->rect[3]-1-AW_AD_ARROW_IN:t->rect[1]+AW_AD_ARROW_IN;
     act->kind=AW_AD_ACT_MOVE;act->dx=r->tx-s->px;act->dy=r->ty-s->py;
     phase(r,PH_HOVER,s->now);
+    return 1;
+}
+
+/* ---- the persuasion step (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) ----
+ * Its stages: P_DECIDE reads the window (the goal, the try limit, which row to click), P_OPEN clicks the list's
+ * Persuasion entry, P_TRY the action's row, P_BACK the page's Back at the end. Each click is a target's click as for
+ * any other step (PH_FIND to PH_RELEASED); the window's own persuasion decides each try. */
+enum {P_NONE,P_DECIDE,P_OPEN,P_TRY,P_BACK};
+#define DO_FIND 2                   /* persuade_find: aim at r->aim as any step does */
+static const char *persuade_label(const aw_ad_seen_t *s,int row){
+    return s->persuade_label[row] && s->persuade_label[row][0]?s->persuade_label[row]:persuade_words[row];
+}
+/* a persuasion row's id in the window's report: the list's Persuasion entry is a service row, the page's rows rows */
+static void persuade_row(char *id,int capacity,const aw_ad_seen_t *s,int row){
+    AW_ScreenId(id,capacity,row==AW_AD_PERSUADE_ENTRY?"service":"row",persuade_label(s,row));
+}
+static int goal_met(const aw_ad_step_t *p,int disposition){
+    return p->until>=0 && disposition>=0 && (p->persuade-1==TAUNT?disposition<=p->until:disposition>=p->until);
+}
+/* the step's end with its verdict OK: its record and its line; then the next step, or the run's end */
+static int persuade_done(aw_ad_run_t *r,const aw_ad_seen_t *s,char *out,int capacity,const char *after){
+    aw_ad_record_t *k=&r->rec[r->at];
+    memset(k,0,sizeof(*k));copy(k->id,sizeof(k->id),step_id(r));copy(k->topic,sizeof(k->topic),r->pwhy);
+    k->result=AW_AD_OK;k->x=r->tx;k->y=r->ty;k->gen=r->gen;k->entry=-1;
+    k->tries=r->ptries;k->from=r->pfrom;k->to=r->pto;
+    add(out,capacity,"Autodialogue step %d/%d %s: OK: %s, disposition %d to %d in %d tr%s, %s, generation %lu",r->at+1,
+        total(r),step_id(r),r->pwhy,r->pfrom,r->pto,r->ptries,r->ptries==1?"y":"ies",after,r->gen);
+    r->done=++r->at;r->rereads=0;r->scrolling=r->scroll_dir=r->scrolls=0;r->psub=P_NONE;r->aim[0]=0;
+    if(r->at>=total(r))return end(r,s,AW_AD_OK,out,capacity,"%d step%s",total(r),plural(total(r)));
+    phase(r,PH_FIND,s->now);
+    return 1;
+}
+/* the tries end (WHY): its line; with a goal not reached the run fails WRONG OUTCOME; else the page's Back is clicked
+ * (DO_FIND), unless the next step persuades too or the conversation is over, or the step ends here */
+static int persuade_stop(aw_ad_run_t *r,const aw_ad_seen_t *s,char *out,int capacity,const char *why){
+    const aw_ad_step_t *p=&r->a.step[r->at];char row[AW_SCREEN_ID];int page;
+    copy(r->pwhy,sizeof(r->pwhy),why);
+    add(out,capacity,"Autodialogue step %d/%d %s: stopped after %d tr%s: %s, disposition %d to %d",r->at+1,total(r),
+        step_id(r),r->ptries,r->ptries==1?"y":"ies",why,r->pfrom,r->pto);
+    if(p->until>=0 && !goal_met(p,r->pto)){
+        int tries=r->ptries,from=r->pfrom,to=r->pto;
+        end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"the goal %d not reached: %s, disposition %d to %d in %d tr%s",p->until,why,
+            from,to,tries,tries==1?"y":"ies");
+        r->rec[r->at].tries=tries;r->rec[r->at].from=from;r->rec[r->at].to=to;
+        return 0;
+    }
+    persuade_row(row,sizeof(row),s,p->persuade-1);
+    page=s->open && s->screen && AW_AdFind(s->screen,row)>=0;
+    if(!s->open)return persuade_done(r,s,out,capacity,"the conversation closed");
+    if(!page)return persuade_done(r,s,out,capacity,"the persuasion page not open");
+    if(r->at+1<total(r) && r->a.step[r->at+1].persuade)
+        return persuade_done(r,s,out,capacity,"the persuasion page left open for the next step");
+    r->psub=P_BACK;
+    persuade_row(r->aim,sizeof(r->aim),s,AW_AD_PERSUADE_BACK);
+    return DO_FIND;
+}
+/* PH_FIND of a persuasion step: the stops before a try, then the row to click (r->aim, DO_FIND); 0 or 1 when the step
+ * or the run ended here */
+static int persuade_find(aw_ad_run_t *r,const aw_ad_seen_t *s,char *out,int capacity){
+    const aw_ad_step_t *p=&r->a.step[r->at];int kind=p->persuade-1,i;char row[AW_SCREEN_ID],why[AW_AD_NAME];
+    if(r->psub==P_NONE){r->psub=P_DECIDE;r->ptries=0;r->pfrom=r->pto=s->disposition;}
+    if(r->psub==P_BACK){persuade_row(r->aim,sizeof(r->aim),s,AW_AD_PERSUADE_BACK);return DO_FIND;}
+    r->pto=s->disposition;
+    if(goal_met(p,s->disposition)){
+        snprintf(why,sizeof(why),"the goal reached (until %d)",p->until);
+        return persuade_stop(r,s,out,capacity,why);
+    }
+    if(r->ptries>=p->tries){
+        snprintf(why,sizeof(why),"the try limit (max %d)",p->tries);
+        return persuade_stop(r,s,out,capacity,why);
+    }
+    persuade_row(row,sizeof(row),s,kind);
+    if((i=AW_AdFind(s->screen,row))>=0){
+        if(!s->screen->target[i].on && persuade_gold[kind]){   /* the window greys a bribe more than the player's gold */
+            if(!r->ptries)
+                return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, shown but greyed: a bribe of %d gold, the player "
+                           "has %ld",row,persuade_gold[kind],s->gold);
+            snprintf(why,sizeof(why),"no gold for another bribe of %d (the player has %ld)",persuade_gold[kind],s->gold);
+            return persuade_stop(r,s,out,capacity,why);
+        }
+        r->psub=P_TRY;copy(r->aim,sizeof(r->aim),row);
+        return DO_FIND;
+    }
+    r->psub=P_OPEN;
+    persuade_row(r->aim,sizeof(r->aim),s,AW_AD_PERSUADE_ENTRY);
+    return DO_FIND;
+}
+/* PH_RELEASED of a persuasion step: the click's outcome checked; a try's line */
+static int persuade_released(aw_ad_run_t *r,const aw_ad_seen_t *s,char *out,int capacity){
+    const aw_ad_step_t *p=&r->a.step[r->at];int kind=p->persuade-1;char row[AW_SCREEN_ID],line[200];
+    const char *want_name=r->want.rec[0]?r->want.rec:r->want.label;const aw_ad_persuasion_t *m=&s->persuasion;
+    persuade_row(row,sizeof(row),s,kind);
+    if(r->psub==P_OPEN){   /* the list's Persuasion entry: chosen as a service row is, and the page open */
+        if(s->served==r->served_before)
+            return end(r,s,AW_AD_WRONG_SELECTION,out,capacity,"expected %s, the click chose no service (lit: %s)",r->aim,
+                       s->open?lit_id(s->screen):"nothing, closed");
+        if(!same_name(s->served_name,want_name))
+            return end(r,s,AW_AD_WRONG_SELECTION,out,capacity,"expected %s, the service \"%s\" was chosen",r->aim,s->served_name);
+        if(!s->open || AW_AdFind(s->screen,row)<0)
+            return end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"%s clicked, the persuasion page not open (no %s)",r->aim,row);
+        add(out,capacity,"Autodialogue step %d/%d %s: the persuasion page open, generation %lu",r->at+1,total(r),tag(r),r->gen);
+        r->psub=P_DECIDE;r->rereads=0;r->scrolling=r->scroll_dir=r->scrolls=0;
+        phase(r,PH_FIND,s->now);
+        return 1;
+    }
+    if(r->psub==P_BACK){   /* the page closed, the conversation still open */
+        if(!s->open)return end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"%s clicked, the conversation closed",r->aim);
+        if(AW_AdFind(s->screen,row)>=0)
+            return end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"%s clicked, the persuasion page still open",r->aim);
+        return persuade_done(r,s,out,capacity,"the persuasion page closed by its Back");
+    }
+    /* P_TRY: one persuasion made, of this action */
+    if(s->persuaded==r->persuaded_before)
+        return end(r,s,AW_AD_WRONG_SELECTION,out,capacity,"expected %s, the click made no persuasion (lit: %s)",r->aim,
+                   s->open?lit_id(s->screen):"nothing, closed");
+    if(m->kind!=kind)
+        return end(r,s,AW_AD_WRONG_SELECTION,out,capacity,"expected %s, the persuasion made was %s",r->aim,
+                   m->kind>=0 && m->kind<AW_AD_PERSUADE_KINDS?persuade_names[m->kind]:"?");
+    r->ptries++;r->pto=m->after;
+    line[0]=0;
+    if(persuade_gold[kind]){
+        if(m->their_before>=0)
+            snprintf(line,sizeof(line),", gold %ld to %ld, theirs %ld to %ld",m->gold_before,m->gold_after,m->their_before,
+                     m->their_after);
+        else snprintf(line,sizeof(line),", gold %ld to %ld, theirs not known",m->gold_before,m->gold_after);
+    }
+    add(out,capacity,"Autodialogue step %d/%d %s: try %d/%d: %s: %s, disposition %d to %d%s%s",r->at+1,total(r),step_id(r),
+        r->ptries,p->tries,r->want.label,m->success?"success":"failure",m->before,m->after,line,
+        m->hostile?", the speaker attacks":"");
+    if(m->hostile || !s->open){   /* the window closes as the speaker attacks (aw_dialwin.c persuade, fight_started) */
+        int rc=persuade_stop(r,s,out,capacity,m->hostile?"the speaker attacks":"the conversation ended");
+        if(rc!=DO_FIND)return rc;
+    }else r->psub=P_DECIDE;
+    r->rereads=0;
+    phase(r,PH_FIND,s->now);
     return 1;
 }
 
@@ -219,10 +415,12 @@ void AW_AdStart(aw_ad_run_t *r,const aw_ad_args_t *a,double now,char *out,int ca
     if(capacity>0)out[0]=0;
     if(a->mode==AW_AD_GUIDED){
         char ids[400];ids[0]=0;
-        for(i=0;i<a->steps && strlen(ids)+strlen(a->step[i].id)+16<sizeof(ids);i++){
+        for(i=0;i<a->steps && strlen(ids)+strlen(a->step[i].id)+32<sizeof(ids);i++){
             if(i)strcat(ids," ");
             strcat(ids,a->step[i].id);
             if(a->step[i].entry>=0)sprintf(ids+strlen(ids),"=%ld",a->step[i].entry);
+            if(a->step[i].persuade && a->step[i].until>=0)sprintf(ids+strlen(ids)," until %d",a->step[i].until);
+            if(a->step[i].persuade)sprintf(ids+strlen(ids)," max %d",a->step[i].tries);
         }
         add(out,capacity,"Autodialogue: guided, %d step%s: %s%s",a->steps,a->steps==1?"":"s",ids,i<a->steps?" ...":"");
     }else add(out,capacity,"Autodialogue: %s",modes[a->mode]);
@@ -296,24 +494,27 @@ int AW_AdFrame(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,i
             return end(r,s,AW_AD_OK,out,capacity,"explore: %d of %d topics, stopped at a Choice of %d row%s (dbg autodialogue branch lists them)",
                        r->at,total(r),n,n==1?"":"s");
         }
-        if((i=AW_AdFind(s->screen,step_id(r)))<0){
+        /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a persuasion step decides first which of its rows to click, or stops */
+        if(persuading(r)){if((n=persuade_find(r,s,out,capacity))!=DO_FIND)return n;}
+        else copy(r->aim,sizeof(r->aim),step_id(r));
+        if((i=AW_AdFind(s->screen,r->aim))<0){
             /* a service row is a row of the same list, above its topics (DBG-TRAVEL-SERVICE-75) */
-            if(r->a.mode==AW_AD_GUIDED && (starts(step_id(r),"topic:") || starts(step_id(r),"service:")))
+            if(r->a.mode==AW_AD_GUIDED && (starts(r->aim,"topic:") || starts(r->aim,"service:")))
                 return scroll_list(r,s,act,out,capacity);
-            return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, not in the conversation's targets (lit: %s)",step_id(r),lit_id(s->screen));
+            return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, not in the conversation's targets (lit: %s)",r->aim,lit_id(s->screen));
         }
         if(r->scrolling){   /* drawn after the list moved: aimed at the row from here on */
             r->scrolling=0;
-            add(out,capacity,"Autodialogue step %d/%d %s: drawn after %d click%s on %s",r->at+1,total(r),step_id(r),r->scrolls,
+            add(out,capacity,"Autodialogue step %d/%d %s: drawn after %d click%s on %s",r->at+1,total(r),tag(r),r->scrolls,
                 plural(r->scrolls),AW_AD_LIST_BAR);
         }
         t=&s->screen->target[i];
-        if(!t->on)return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, shown but it takes no click now",step_id(r));
+        if(!t->on)return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, shown but it takes no click now",r->aim);
         r->want=*t;r->gen_read=r->gen;
         r->tx=t->rect[0]+t->rect[2]/2;r->ty=t->rect[1]+t->rect[3]/2;
         act->kind=AW_AD_ACT_MOVE;act->dx=r->tx-s->px;act->dy=r->ty-s->py;
         add(out,capacity,"Autodialogue step %d/%d %s: \"%s\" at %d %d %d %d, generation %lu: pointer %d %d to %d %d",
-            r->at+1,total(r),step_id(r),t->label,t->rect[0],t->rect[1],t->rect[2],t->rect[3],r->gen,s->px,s->py,r->tx,r->ty);
+            r->at+1,total(r),tag(r),t->label,t->rect[0],t->rect[1],t->rect[2],t->rect[3],r->gen,s->px,s->py,r->tx,r->ty);
         phase(r,PH_HOVER,s->now);
         return 1;
     case PH_HOVER:
@@ -325,7 +526,7 @@ int AW_AdFrame(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,i
             if(++r->rereads>AW_AD_REREADS)
                 return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, the layout changed %d times while aiming at it",aim_id(r),r->rereads);
             add(out,capacity,"Autodialogue step %d/%d %s: the layout changed (generation %lu to %lu): read again",
-                r->at+1,total(r),step_id(r),r->gen_read,r->gen);
+                r->at+1,total(r),tag(r),r->gen_read,r->gen);
             phase(r,PH_FIND,s->now);
             return 1;
         }
@@ -334,16 +535,16 @@ int AW_AdFrame(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,i
                        s->px,s->py,r->tx,r->ty);
         if(!s->screen->target[i].hover)
             return end(r,s,AW_AD_HOVER_FAILED,out,capacity,"expected %s lit under the pointer, lit: %s",aim_id(r),lit_id(s->screen));
-        r->asked_before=s->asked;r->served_before=s->served;r->held=1;r->scroll_gen=r->gen;
+        r->asked_before=s->asked;r->served_before=s->served;r->persuaded_before=s->persuaded;r->held=1;r->scroll_gen=r->gen;
         act->kind=AW_AD_ACT_PRESS;
         if(!r->scrolling)   /* a click on the bar is said by its step's lines (scrolled, drawn after N clicks) */
             add(out,capacity,"Autodialogue step %d/%d %s: lit under the pointer at %d %d, generation %lu: press",r->at+1,total(r),
-                step_id(r),s->px,s->py,r->gen);
+                tag(r),s->px,s->py,r->gen);
         phase(r,PH_PRESSED,s->now);
         return 1;
     case PH_PRESSED:
         act->kind=AW_AD_ACT_RELEASE;r->held=0;
-        if(!r->scrolling)add(out,capacity,"Autodialogue step %d/%d %s: release",r->at+1,total(r),step_id(r));
+        if(!r->scrolling)add(out,capacity,"Autodialogue step %d/%d %s: release",r->at+1,total(r),tag(r));
         phase(r,PH_RELEASED,s->now);
         return 1;
     case PH_RELEASED:{
@@ -355,14 +556,16 @@ int AW_AdFrame(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,i
             else{
                 if(r->scroll_dir<0)
                     return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, not in the whole topic list (scrolled down to its "
-                               "end and up to its start, %d clicks on %s) (lit: %s)",id,r->scrolls,AW_AD_LIST_BAR,lit_id(s->screen));
+                               "end and up to its start, %d clicks on %s) (lit: %s)",r->aim,r->scrolls,AW_AD_LIST_BAR,
+                               lit_id(s->screen));
                 r->scroll_dir=-1;
                 add(out,capacity,"Autodialogue step %d/%d %s: the list's end reached after %d click%s, the row not drawn: "
-                    "the list scrolled up",r->at+1,total(r),id,r->scrolls,plural(r->scrolls));
+                    "the list scrolled up",r->at+1,total(r),tag(r),r->scrolls,plural(r->scrolls));
             }
             phase(r,PH_FIND,s->now);
             return 1;
         }
+        if(persuading(r))return persuade_released(r,s,out,capacity);   /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 */
         if(starts(id,"button:goodbye")){
             if(s->open)return end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"Goodbye clicked, the conversation is still open");
         }else if(starts(id,"service:")){   /* DBG-TRAVEL-SERVICE-75: the service chosen, not refused */
@@ -410,7 +613,7 @@ int AW_AdFrame(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,i
             add(out,capacity,"Autodialogue step %d/%d %s: OK: topic \"%s\", INFO entry %ld, generation %lu",r->at+1,total(r),id,
                 s->asked_topic,s->asked_entry,r->gen);
         }
-        r->done=++r->at;r->rereads=0;r->scrolling=r->scroll_dir=r->scrolls=0;
+        r->done=++r->at;r->rereads=0;r->scrolling=r->scroll_dir=r->scrolls=0;r->aim[0]=0;
         if(r->at>=total(r))return end(r,s,AW_AD_OK,out,capacity,"%d step%s",total(r),total(r)==1?"":"s");
         phase(r,PH_FIND,s->now);
         return 1;}
@@ -447,6 +650,9 @@ void AW_AdReport(const aw_ad_run_t *r,char *out,int capacity){
         if(k->result!=AW_AD_OK)
             add(out,capacity,"Autodialogue report %d %s: %s at %d %d, generation %lu",i+1,k->id,AW_AdResultName(k->result),k->x,
                 k->y,k->gen);
+        else if(starts(k->id,"persuade:"))   /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 */
+            add(out,capacity,"Autodialogue report %d %s: OK at %d %d: disposition %d to %d in %d tr%s, %s",i+1,k->id,k->x,k->y,
+                k->from,k->to,k->tries,k->tries==1?"y":"ies",k->topic);
         else if(k->topic[0] && starts(k->id,"service:"))
             add(out,capacity,"Autodialogue report %d %s: OK at %d %d: service \"%s\"",i+1,k->id,k->x,k->y,k->topic);
         else if(k->topic[0])

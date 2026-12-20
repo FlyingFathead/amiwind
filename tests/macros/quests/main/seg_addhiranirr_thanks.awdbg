@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: in-play
-#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" local 5907 474 162 ref 294918 object "addhiranirr"
+#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" local 1476.8 118.4 40.6 ref 294918 object "addhiranirr"
 #% expect: journal A1_6_AddhiranirrInformant = 45; health > 0
 #% budget: 1200
 #% last-pass: unrecorded

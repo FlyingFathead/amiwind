@@ -1,0 +1,53 @@
+#% macro 1
+#% what: Open scrolls cast at a locked door in focus until its lock reads 0 (stage, map, words, log, level): selected and cast with the attack key, the lock read back after each, six at most
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: loaded; health > 0
+#% budget: 180
+#% last-pass: unrecorded
+#% args: STAGE MAP WHAT LOG LEVEL
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_open_scroll_tries STAGE MAP "WHAT" LOG LEVEL, after
+# quests/main/seg_walk_to_door left a locked door with the focus (quests/main/from_redoran_hortator_to_bero_vote: the
+# inner door of St. Olms' Haunted Manor, lock 50). quests/main/seg_open_scroll casts one scroll and waits for the
+# game's notice, right for a lock its least magnitude opens; a Scroll of Ondusi's Unhinging (Touch Open 40 to 60) opens
+# a lock of 50 only at a magnitude of 50 or more, 11 in 21 (engine/aga/src/aw_security_rules.c AW_SecurityOpen: a
+# magnitude below the level fails, the fail sound and no notice), so a player casts again until it opens. The door's
+# lock is read from its focus box first (dbg door security, engine/aga/src/aw_security.c AW_SecurityCommand: "lock
+# LEVEL (data LEVEL)", the lock under the crosshair, read only), the scroll selected in the Magic window with its own
+# keys and the magic readied as in seg_open_scroll; then, up to six times: the attack key released and pressed again (a
+# second between, the cast's own length 0.8 s: aw_cast.c CAST_SECONDS), the scroll's use line waited for (printed for a
+# cast that fails as for one that opens: aw_cast.c use_item), and the lock read again. The loop ends on "lock 0": an
+# Open that opened it sets the level to 0 (aw_security.c lock_effects). The read is a command step of its own, its line
+# printed there, so the loop's end sees it (a line condition sees the step before's lines and its own: aw_exec.c LINE
+# CONDITIONS; the notice and the use line are printed in the attack key's step, two steps before). MAP is the room's
+# own, asserted first; LOG names the stage's own console log; a still after the lock opened.
+echo ladder $1: $3
+dbg logtofile $4
+assert map $2
+assert item sc_ondusisunhinging >= 1
+dbg door security
+waitfor line "lock $5 (data $5)" timeout 5
+dbg magic select sc_ondusisunhinging
+waitfor line "magic: select: done: sc_ondusisunhinging " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
+until line "lock 0 (data $5)" tries 6
+-attack
+sleep 1
++attack
+waitfor line "(cast once): " timeout 30
+dbg door security
+end
+-attack
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg screenshot unlocked
+assert health > 0

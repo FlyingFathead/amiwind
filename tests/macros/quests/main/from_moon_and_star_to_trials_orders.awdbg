@@ -1,0 +1,85 @@
+#% macro 1
+#% what: From moon_and_star: out of the Cavern of the Incarnate and back on foot to the Urshilaku camp, Nibani Maesa's Fourth Trial (A2_6_Incarnate 60), Hortator (62), Fifth Trial (64), Nerevarine (66)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save moon_and_star from quests/main/from_cavern_orders_to_moon_and_star
+#% place: map rib0aae94793 interior base cell "Cavern of the Incarnate" local 9.8 -375.8 3.2 ref 232721 object in_ci_door_01_indoor
+#% place: map vf1469 exterior base cell "6,13" region "Ashlands Region" local -949.4 -886.4 1430.4 global 49450.3 107046.5 5721.6 ref 247282 object flora_rm_scathecraw_01
+#% place: map vf1468 exterior base cell "6,12" region "Ashlands Region" local -67.7 869.7 1283.8 global 52977.0 105878.6 5135.1 ref 247372 object flora_rm_scathecraw_01
+#% place: map vf1530 exterior base cell "7,13" region "Ashlands Region" local -790.3 -581.1 668.6 global 58278.6 108267.7 2674.4 ref 246502 object flora_rm_scathecraw_01
+#% place: map vf1531 exterior base cell "7,14" region "Ashlands Region" local -355.2 -564.4 253.3 global 60019.3 116526.2 1013.3 ref 246442 object flora_rm_scathecraw_01
+#% place: map vf1531 exterior base cell "7,14" region "Ashlands Region" local -580.9 795.0 249.6 global 59116.6 121964.0 998.3 ref 246458 object flora_rm_scathecraw_01
+#% place: map vf1532 exterior base cell "7,15" region "Ashlands Region" local -661.1 574.5 173.7 global 58795.6 129274.1 694.9 ref 246407 object tramaroot_03
+#% place: map vf1471 exterior base cell "6,15" region "Ashlands Region" local 261.7 483.1 229.5 global 54295.0 128908.2 918.1 ref 247048 object flora_rm_scathecraw_01
+#% place: map vf1411 exterior base cell "5,15" region "Ashlands Region" local 1013.0 347.1 220.2 global 49108.1 128364.2 880.9 ref 247612 object contain_trama_shrub_05
+#% place: map vf1349 exterior base cell "4,15" region "Ashlands Region" local 886.3 859.7 276.7 global 40409.1 130414.9 1106.7 ref 238092 object tramaroot_06
+#% place: map vf1279 exterior base cell "3,16" region "Ashlands Region" local 807.8 -523.1 365.6 global 31903.4 133075.6 1462.6 ref 238278 object contain_trama_shrub_05
+#% place: map vf1279 exterior base cell "3,16" region "Ashlands Region" local -864.6 306.6 253.2 global 25213.7 136394.4 1012.8 ref 296398 object flora_rm_scathecraw_01
+#% place: map vf1206 exterior base cell "2,17" region "Sheogorad Region" local -730.0 -895.8 206.7 global 17559.9 139776.8 826.7 ref 296445 object flora_rm_scathecraw_02
+#% place: map vf1124 exterior base cell "1,16" region "Ashlands Region" local -212.6 -32.2 492.1 global 11437.7 135039.1 1968.4 ref 296624 object tramaroot_02
+#% place: map vf1051 exterior base cell "0,15" region "Ashlands Region" local 626.7 739.5 304.8 global 6602.7 129934.0 1219.3 ref 239338 object tramaroot_03
+#% place: map vf1051 exterior base cell "0,15" region "Ashlands Region" local 378.4 153.5 344.1 global 5609.5 127590.1 1376.6 ref 296718 object flora_rm_scathecraw_02
+#% place: map vf0977 exterior base cell "-1,16" region "Ashlands Region" local 543.6 22.6 302.0 global -1921.5 135258.3 1208.0 ref 296823 object flora_rm_scathecraw_01
+#% place: map vf0977 exterior base cell "-1,16" region "Ashlands Region" local 696.8 428.5 260.7 global -1309.0 136881.8 1042.7 ref 296836 object tramaroot_05
+#% place: map vf0978 exterior base cell "-1,17" region "Ashlands Region" local 47.4 -949.8 259.9 global -3906.5 139560.7 1039.6 ref 296791 object flora_rm_scathecraw_01
+#% place: map vf0894 exterior base cell "-2,17" region "Ashlands Region" local 431.5 455.6 204.9 global -10561.9 145182.4 819.5 ref 297031 object tramaroot_01
+#% place: map vf0822 exterior base cell "-3,18" region "Ashlands Region" local 163.1 -846.6 240.4 global -19827.6 148165.5 961.4 ref 297142 object flora_rm_scathecraw_01
+#% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" local 979.9 -789.7 306.8 global -24752.3 148393.1 1227.1 ref 129977 object tramaroot_02
+#% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" local 419.9 54.0 208.6 global -26992.4 151767.9 834.4 ref 129902 object ex_ashl_door_01
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 23.1 60.5 -38.6 ref 130071 object "nibani maesa"
+#% expect: map rieaf921f000; journal A2_6_Incarnate = 66; item moon_and_star = 1; item malipu_ataman's_belt = 1; health > 0
+#% budget: 7200
+#% last-pass: unrecorded
+#% saves: trials_orders
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 40 (Morrowind.esm, quest A2_6_Incarnate: the Fourth and
+# Fifth Trials named). It starts from the save moon_and_star that quests/main/from_cavern_orders_to_moon_and_star
+# leaves beside Peakstar's ghost in the Cavern of the Incarnate (the harness loads it first: tests/macros/README.md,
+# "Running one"). Journal 50 sends the player to show the Moon-and-Star to the ashkhans and the councilors; Nibani
+# Maesa, the guide on the path, names the two trials that ask it. The stages: start (seg_from_moon_and_star: the
+# journal at 52 and the ring read as carried, the axe readied); homeward (24 legs, every one on foot, never a teleport,
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: leg 1 the Cavern's door out, DOOR in_ci_door_01_indoor, no script, to the foot of
+# the Needle, cell 6,13; legs 2 to 16 rung 39's runs over the open world's map borders the other way, down the plateau
+# and the Valley of the Wind and west over the Ashlands to the scathecraw north of the ruins of Kogoruhn, 296718; legs
+# 17 to 22 rung 35's road the other way to a root by the camp's east edge, 129977; leg 23 a run over the camp's path
+# grid to the Wise Woman's yurt's door, 129902; leg 24 that door used, as rung 33 has it). No ride lands nearer the
+# Cavern than 48000 units, so the road is walked. fourth, hortator, fifth, nerevarine (seg_nibani_trials: her topic
+# rows Seven trials and Fourth trial, A2_6_Incarnate 60; Hortator, 62; Fifth trial, 64; Nerevarine, 66). trialskept
+# (seg_kept_trials_orders: the waypoint save trials_orders). Peakstar's stage 54 stays out of reach (no text the
+# player hears before it names his topic "Hortator and Nerevarine"). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_moon_and_star
+call quests/main/seg_door_out homeward 1 24 232721 6,13 vf1469 "the Cavern of the Incarnate's door out to the foot of the Needle, reference 232721" r40-homeward-leg1
+call quests/main/seg_logged_run_leg homeward 2 24 247282 "south-west from the Needle to a scathecraw, reference 247282, cell 6,13" r40-homeward-leg2
+call quests/main/seg_logged_run_leg homeward 3 24 247372 "east over the plateau to a scathecraw, reference 247372, cell 6,12" r40-homeward-leg3
+call quests/main/seg_logged_run_leg homeward 4 24 246502 "east down the long slope into the Valley of the Wind to a scathecraw, reference 246502, cell 7,13" r40-homeward-leg4
+call quests/main/seg_logged_run_leg homeward 5 24 246442 "north down the valley to a scathecraw, reference 246442, cell 7,14" r40-homeward-leg5
+call quests/main/seg_logged_run_leg homeward 6 24 246458 "north along the valley floor to a scathecraw, reference 246458, cell 7,14" r40-homeward-leg6
+call quests/main/seg_logged_run_leg homeward 7 24 246407 "north out of the valley to a root, reference 246407, cell 7,15" r40-homeward-leg7
+call quests/main/seg_logged_run_leg homeward 8 24 247048 "west to a scathecraw, reference 247048, cell 6,15" r40-homeward-leg8
+call quests/main/seg_logged_run_leg homeward 9 24 247612 "west to a trama shrub, reference 247612, cell 5,15" r40-homeward-leg9
+call quests/main/seg_logged_run_leg homeward 10 24 238092 "west over the path grid of cell 5,15 to a root, reference 238092, cell 4,15" r40-homeward-leg10
+call quests/main/seg_logged_run_leg homeward 11 24 238278 "west to a trama shrub, reference 238278, cell 3,16" r40-homeward-leg11
+call quests/main/seg_logged_run_leg homeward 12 24 296398 "west to a scathecraw, reference 296398, cell 3,16" r40-homeward-leg12
+call quests/main/seg_logged_run_leg homeward 13 24 296445 "west to a scathecraw, reference 296445, cell 2,17" r40-homeward-leg13
+call quests/main/seg_logged_run_leg homeward 14 24 296624 "south-west up a rise to a root, reference 296624, cell 1,16" r40-homeward-leg14
+call quests/main/seg_logged_run_leg homeward 15 24 239338 "south-west down to a root, reference 239338, cell 0,15" r40-homeward-leg15
+call quests/main/seg_logged_run_leg homeward 16 24 296718 "south-west to a scathecraw north of the ruins of Kogoruhn, reference 296718, cell 0,15" r40-homeward-leg16
+call quests/main/seg_logged_run_leg homeward 17 24 296823 "north-west to a scathecraw, reference 296823, cell -1,16" r40-homeward-leg17
+call quests/main/seg_logged_run_leg homeward 18 24 296836 "north to a root, reference 296836, cell -1,16" r40-homeward-leg18
+call quests/main/seg_logged_run_leg homeward 19 24 296791 "north-west round a rock to a scathecraw, reference 296791, cell -1,17" r40-homeward-leg19
+call quests/main/seg_logged_run_leg homeward 20 24 297031 "north-west past a strider's shell to a root, reference 297031, cell -2,17" r40-homeward-leg20
+call quests/main/seg_logged_run_leg homeward 21 24 297142 "west up the slope to a scathecraw, reference 297142, cell -3,18" r40-homeward-leg21
+call quests/main/seg_logged_run_leg homeward 22 24 129977 "west to a root by the camp's east edge, reference 129977, cell -4,18" r40-homeward-leg22
+call quests/main/seg_logged_run_leg homeward 23 24 129902 "over the camp's path grid to the Wise Woman's yurt's door, reference 129902, cell -4,18" r40-homeward-leg23
+call quests/main/seg_walked_door_leg homeward 24 24 129902 rieaf921f000 "the Wise Woman's yurt's door used, reference 129902" r40-homeward-leg24
+call quests/main/seg_nibani_trials
+call quests/main/seg_kept_trials_orders
+call quests/main/seg_end

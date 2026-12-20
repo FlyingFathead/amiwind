@@ -1,0 +1,69 @@
+#% macro 1
+#% what: From sarethi_vote: on foot to three Redoran councilors in their manors, Hlaren Ramoran, Garisa Llethri and Brara Morvayn, each naming the player Hortator after Athyn Sarethi's vote
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save sarethi_vote from quests/main/from_sarethi_orders_to_sarethi_vote
+#% place: map ria304099872 interior base cell "Ald-ruhn, Sarethi Manor" local 0.0 -4.0 4.0 ref 30431 object in_ar_door_01
+#% place: map rie242a8d69e interior base cell "Ald-ruhn, Manor District" local -198.9 -355.9 22.4 ref 16328 object in_ar_door_01
+#% place: map ri101745eb6d interior base cell "Ald-ruhn, Ramoran Manor" local 16.0 -896.0 -128.0 ref 79211 object in_r_s_door_01
+#% place: map ri0ee8223f9f interior base cell "Ald-ruhn, Ramoran Private Quarters" local -51.3 356.8 32.2 ref 80643 object "hlaren ramoran"
+#% place: map ri0ee8223f9f interior base cell "Ald-ruhn, Ramoran Private Quarters" local -16.0 512.0 64.0 ref 80650 object in_r_s_door_01
+#% place: map ri101745eb6d interior base cell "Ald-ruhn, Ramoran Manor" local 0.0 388.0 4.0 ref 30026 object in_ar_door_01
+#% place: map rie242a8d69e interior base cell "Ald-ruhn, Manor District" local -282.9 293.6 21.1 ref 16307 object in_ar_door_01
+#% place: map ri7aa1c07a66 interior base cell "Ald-ruhn, Llethri Manor Entrance" local 432.0 -384.0 -96.0 ref 79354 object in_r_s_door_01
+#% place: map ric0c276c959 interior base cell "Ald-ruhn, Llethri Private Quarters" local -78.5 17.1 -87.8 ref 80292 object "garisa llethri"
+#% place: map ric0c276c959 interior base cell "Ald-ruhn, Llethri Private Quarters" local 16.0 -320.0 -64.0 ref 80188 object in_r_s_door_01
+#% place: map ri7aa1c07a66 interior base cell "Ald-ruhn, Llethri Manor Entrance" local 64.0 -900.0 36.0 ref 79259 object in_ar_door_01
+#% place: map rie242a8d69e interior base cell "Ald-ruhn, Manor District" local 4.5 371.3 21.2 ref 16330 object in_ar_door_01
+#% place: map riab3809a8af interior base cell "Ald-ruhn, Redoran Council Entrance" local 576.0 496.0 0.0 ref 79254 object in_r_s_door_01
+#% place: map ri77c209e3fc interior base cell "Ald-ruhn, Redoran Council Hall" local -16.0 448.0 -64.0 ref 131829 object in_r_s_door_01
+#% place: map rif01611dfde interior base cell "Ald-ruhn, Morvayn Quarters" local -59.8 123.0 -22.9 ref 132296 object "brara morvayn"
+#% expect: map rif01611dfde; journal B5_RamoranHort = 50; journal B5_LlethriHort = 50; journal B5_MorvaynHort = 50; journal B5_SarethiHort = 50; journal A2_6_Incarnate = 66; item moon_and_star = 1; bounty = 0; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% saves: councilor_votes
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 43 (Morrowind.esm): the Redoran Hortator, three of the four councilors who
+# vote after Athyn Sarethi. It starts from the save sarethi_vote that quests/main/from_sarethi_orders_to_sarethi_vote
+# leaves in Sarethi Manor (the harness loads it first: tests/macros/README.md, "Running one"). The stages: start
+# (seg_from_sarethi_vote: the journals and the ring read, the axe readied and read); ramoranroad (three legs on foot,
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: out of Sarethi Manor by 30431, over the Manor District to Ramoran Manor's door
+# 16328, through the manor down to its Private Quarters by 79211); ramoranvote (seg_ramoran_vote: Hlaren Ramoran asked of
+# the Redoran Hortator, B5_RamoranHort 50); llethriroad (four legs: back by 80650 and 30026 to the District, Llethri
+# Manor's door 16307, its Entrance's door to the Private Quarters 79354); llethrivote (seg_llethri_vote: Garisa
+# Llethri, B5_LlethriHort 50); morvaynroad (five legs: back by 80188 and 79259 to the District, the Redoran Council's
+# door 16330, the Council Entrance's door to the Council Hall 79254, down the Hall to Brara Morvayn's door 131829);
+# morvaynvote (seg_morvayn_vote: Brara Morvayn, B5_MorvaynHort 50); councilkept (seg_kept_councilor_votes: the three
+# journals over a quicksave and its load, the waypoint save councilor_votes). Every room on the way is one part of its
+# path grid (PGRD, Morrowind.esm), and no hinged door stands on the walk's route through any of them (the route planned
+# from each arrival to the next door or person, each DOOR reference without a destination tested against it): the
+# walk alone takes the player through. Each councilor is asked by the topic row alone: with B5_SarethiHort at 50 the
+# INFO filtered on it is the first that answers, so no choice row and no persuasion. Miner Arobar and Bolvyn Venim are
+# the next rung's; Venim challenges the player only once the five others stand at 50. NOT CHECKED in play: the walks
+# through these manors. tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_sarethi_vote
+call quests/main/seg_walked_door_leg ramoranroad 1 3 30431 rie242a8d69e "out of Sarethi Manor by its door to the Manor District, reference 30431" r43-ramoranroad-leg1
+call quests/main/seg_walked_door_leg ramoranroad 2 3 16328 ri101745eb6d "over the Manor District to Ramoran Manor's door, reference 16328" r43-ramoranroad-leg2
+call quests/main/seg_walked_door_leg ramoranroad 3 3 79211 ri0ee8223f9f "down through Ramoran Manor to its door to the Private Quarters, reference 79211" r43-ramoranroad-leg3
+call quests/main/seg_ramoran_vote
+call quests/main/seg_walked_door_leg llethriroad 1 4 80650 ri101745eb6d "back over the Private Quarters to their door to Ramoran Manor, reference 80650" r43-llethriroad-leg1
+call quests/main/seg_walked_door_leg llethriroad 2 4 30026 rie242a8d69e "up through Ramoran Manor to its door to the Manor District, reference 30026" r43-llethriroad-leg2
+call quests/main/seg_walked_door_leg llethriroad 3 4 16307 ri7aa1c07a66 "over the Manor District to Llethri Manor's door, reference 16307" r43-llethriroad-leg3
+call quests/main/seg_walked_door_leg llethriroad 4 4 79354 ric0c276c959 "through Llethri Manor's Entrance to its door to the Private Quarters, reference 79354" r43-llethriroad-leg4
+call quests/main/seg_llethri_vote
+call quests/main/seg_walked_door_leg morvaynroad 1 5 80188 ri7aa1c07a66 "back over the Private Quarters to their door to the Entrance, reference 80188" r43-morvaynroad-leg1
+call quests/main/seg_walked_door_leg morvaynroad 2 5 79259 rie242a8d69e "through Llethri Manor's Entrance to its door to the Manor District, reference 79259" r43-morvaynroad-leg2
+call quests/main/seg_walked_door_leg morvaynroad 3 5 16330 riab3809a8af "over the Manor District to the Redoran Council's door, reference 16330" r43-morvaynroad-leg3
+call quests/main/seg_walked_door_leg morvaynroad 4 5 79254 ri77c209e3fc "through the Council Entrance to its door to the Council Hall, reference 79254" r43-morvaynroad-leg4
+call quests/main/seg_walked_door_leg morvaynroad 5 5 131829 rif01611dfde "down through the Council Hall to Brara Morvayn's door, reference 131829" r43-morvaynroad-leg5
+call quests/main/seg_morvayn_vote
+call quests/main/seg_kept_councilor_votes
+call quests/main/seg_end

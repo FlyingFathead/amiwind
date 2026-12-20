@@ -1,0 +1,53 @@
+#% macro 1
+#% what: Athyn Sarethi asked by his topic row Redoran Hortator with the six councilors agreed: the player named Hortator, the Ring of the Hortator, the notice and the Archcanon's note (B5_RedoranHort 70)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ria304099872 interior base cell "Ald-ruhn, Sarethi Manor" local 35.8 496.4 -92.0 ref 30435 object "athyn sarethi"
+#% expect: map ria304099872; journal B5_RedoranHort = 70; item hortatorring = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 46 (Morrowind.esm, the Redoran Hortator). Athyn Sarethi (reference 30435,
+# Sarethi Manor) is walked to and asked by his topic row, as a player asks. DIAL "Redoran Hortator", speaker athyn
+# sarethi, in the master's order: the INFOs before need C3_DestroyDagoth 50, B5_RedoranHort 70, the global
+# RedoranMurdered at 1 or 2 (Venim died in the Arena Pit, where his script sets none), a choice, or the player in House
+# Redoran at Archmaster (INFO 200032101391514425); so INFO 22202199222505414571 answers (B5_MorvaynHort,
+# B5_LlethriHort, B5_RamoranHort, B5_VenimHort and B5_SarethiHort at 50 or more: the council is in agreement, the
+# player is Hortator) with Choice "Continue" 3, its one row. Choice 3: INFO 644392992292611115 gives the public notice,
+# the Archcanon's sealed note and the Ring of the Hortator, sets Journal B5_RedoranHort 70, B8_MeetVivec 1, then
+# B5_RedoranHort 50 and 60, and player->modReputation 4. The kept stage only rises (engine/aga/src/aw_mwhost.c
+# host_journal_set): it stands at 70, the lower two entries dated with their notice (aw_jhist.c). His greetings at this
+# state open the conversation (none of them says Goodbye: only HR_GuardSarethi's, a quest not begun).
+echo ladder hortator: Athyn Sarethi asked about the Redoran Hortator with the council agreed: the player named Hortator and given the Ring of the Hortator
+dbg logtofile r46-hortator
+waitfor alive "athyn sarethi" timeout 30
+assert map ria304099872
+assert journal B5_VenimHort = 50
+assert journal B5_RedoranHort = 0
+dbg interact ref 30435 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:redoran_hortator
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot redoran-hortator
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B5_RedoranHort = 70 timeout 10
+dbg screenshot journal-redoranhort-70
+assert item hortatorring = 1
+assert item bk_saryoni_note = 1
+assert item bk_nerevarinenotice = 1
+assert journal B8_MeetVivec = 1
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

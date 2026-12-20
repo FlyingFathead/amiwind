@@ -139,6 +139,67 @@ class RealLibraryTests(unittest.TestCase):
         self.assertEqual(set(schema['$defs']['header']['properties']['shortcuts']['items']['enum']), set(ml.SHORTCUTS))
 
 
+class InteriorPlaceRuleTests(unittest.TestCase):
+    """An interior place row's local is in the game's own units: its reference's position in the master, less its
+    room's recentre, divided by 4 (tools/place_refs.py; tests/macros/place-refs.json holds the masters' positions)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import place_refs
+        import town_interiors
+        cls.pr, cls.offsets = place_refs, town_interiors.room_offsets()
+        doc = json.loads(place_refs.OUT.read_text(encoding='utf-8'))
+        cls.doc = doc
+        cls.entries = {'%d %s' % (e['ref'], e['cell']): e for e in doc['refs']}
+
+    def test_arrilles_row_is_the_place_the_game_printed(self):
+        # Morrowind.esm places Arrille (331473) at -257.1 -261.0 135.1 in his tradehouse; the v0.0.75-dev4 image printed
+        # "interact: start: person arrille, reference 331473, base game, map tradehouse (Interior) at -64 -65 34"
+        e = self.entries["331473 Seyda Neen, Arrille's Tradehouse"]
+        self.assertEqual(e['position'], [-257.1, -261.0, 135.1])
+        self.assertEqual(self.pr.expected(e, self.offsets), [-64.275, -65.25, 33.775])
+        row = [pl for f, _, pl in self.pr.interior_rows() if pl['ref'] == 331473
+               and f.endswith('barter/barter_arrille_offered.awdbg')]
+        self.assertEqual(len(row), 1)
+        for got, printed in zip(row[0]['local'], (-64, -65, 34)):
+            self.assertLessEqual(abs(got - printed), 0.5)
+        # the master's position unscaled is no interior local
+        self.assertNotEqual([round(v) for v in row[0]['local']], [-257, -261, 135])
+
+    def test_every_interior_row_is_its_reference_at_a_quarter(self):
+        rows = self.pr.interior_rows()
+        self.assertGreater(len(rows), 300)
+        self.assertEqual(self.pr.off_rule(rows, self.entries, self.offsets), [])
+
+    def test_a_row_moved_by_a_script_takes_the_scripts_place(self):
+        # Mehra Milo (294923) stands in the Library of Vivec; her dialogue result moves her with PositionCell -680 -363
+        # 88 into the Ministry of Truth's Holding Cells, where rung 25's row names her
+        e = self.entries['294923 Ministry of Truth, Holding Cells']
+        self.assertEqual((e['from'], e['position']), ('PositionCell', [-680.0, -363.0, 88.0]))
+        self.assertEqual(self.pr.expected(e, self.offsets), [-170.0, -90.75, 22.0])
+
+    def test_a_recentred_room_takes_its_recentre_off_first(self):
+        e = {'cell': 'Vivec, Arena Waistworks', 'position': [400.0, -800.0, 18432.0 + 128.0]}
+        self.assertEqual(self.pr.expected(e, self.offsets), [100.0, -200.0, 32.0])
+
+    def test_the_check_refuses_the_masters_position_unscaled_and_a_row_it_does_not_hold(self):
+        cell = "Seyda Neen, Arrille's Tradehouse"
+        rows = [('a.awdbg', 1, {'ref': 331473, 'cell': cell, 'local': [-257.1, -261.0, 135.1]}),
+                ('b.awdbg', 1, {'ref': 331473, 'cell': cell, 'local': [-64.3, -65.3, 33.8]}),
+                ('c.awdbg', 1, {'ref': 99999999, 'cell': 'Nowhere', 'local': [0, 0, 0]})]
+        bad = self.pr.off_rule(rows, self.entries, self.offsets)
+        self.assertEqual(len(bad), 2)
+        self.assertIn('a.awdbg:1 ref 331473', bad[0])
+        self.assertIn('the rule -64.3 -65.2 33.8', bad[0])
+        self.assertIn('c.awdbg:1 ref 99999999: not in place-refs.json', bad[1])
+
+    def test_the_fixture_names_its_masters_and_holds_only_rows_of_the_library(self):
+        self.assertEqual(self.doc['format'], 'AmiWind place refs 1')
+        self.assertEqual(set(self.doc['game_data']), {'Morrowind.esm'})
+        used = {'%d %s' % (pl['ref'], pl['cell']) for _, _, pl in self.pr.interior_rows()}
+        self.assertEqual(set(self.entries), used)
+
+
 class RefusalTests(unittest.TestCase):
     def assertRefused(self, errors, *words):
         self.assertTrue(errors, 'nothing refused')

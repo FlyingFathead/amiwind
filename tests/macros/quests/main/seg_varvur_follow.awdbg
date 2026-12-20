@@ -1,0 +1,44 @@
+#% macro 1
+#% what: Varvur Sarethi asked in his room in Venim Manor by his topic row travel together, the first answer chosen: he follows the player (HR_RescueSarethi 50)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri8190d0e953 interior base cell "Ald-ruhn, Venim Manor Right Wing" local 250.2 -270.1 -95.3 ref 249799 object "varvur sarethi"
+#% expect: map ri8190d0e953; journal HR_RescueSarethi = 50; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 42 (Morrowind.esm). Varvur Sarethi (reference 249799) is asked by his topic
+# row travel together, known since Huleeya's escort (quests/main/from_mehra_milo_to_huleeya): DIAL "travel together",
+# speaker varvur sarethi, INFO
+# 31126280372782626968 ("Shall we travel back to my father, Athyn Sarethi?", Choice "Follow me" 1 "Wait here" 2); the
+# first answer, INFO 2042024395235434948: AiFollow Player, Journal HR_RescueSarethi 50. A topic row rather than a link:
+# his greeting names no topic. From 50 Venim's guards (venimGuardScript on Malsa Ules, Tidras Deltis, Velsa Orethi and
+# Vevul Alver) start combat with the player once they detect him, every 3 seconds, until 70.
+echo ladder varvur: Varvur Sarethi asked to travel together, the first answer chosen: he follows the player
+dbg logtofile r42-varvur
+waitfor alive "varvur sarethi" timeout 30
+assert map ri8190d0e953
+assert journal HR_RescueSarethi = 10
+dbg interact ref 249799 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:travel_together
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot travel-together
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal HR_RescueSarethi = 50 timeout 10
+dbg screenshot journal-50
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

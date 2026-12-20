@@ -86,8 +86,10 @@ class BuildTypeTests(unittest.TestCase):
             self.assertIn('release candidate or final', err.getvalue())
 
     def test_accepted_for_a_private_dev_version(self):
+        # every dependency taken as present (build.dependencies_first): this test is about the build type
         with patch.object(build, 'VERSION', DEV), patch.object(build, 'prerequisites',
                                                                 side_effect=ValueError('stop here')) as setup, \
+                patch.object(build, 'dependencies_first', return_value=True), \
                 contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()) as out, \
                 self.assertRaises(SystemExit):
             build.main(['--miniwind', '--check', '--tools-dir', '/nonexistent-tools'])
@@ -855,8 +857,10 @@ class ScopeTests(unittest.TestCase):
             miniwind.check_scope('balmora')
 
     def test_exterior_accepted_for_a_private_dev_version(self):
+        # every dependency taken as present (build.dependencies_first): this test is about the scope
         with patch.object(build, 'VERSION', DEV), patch.object(build, 'prerequisites',
                                                                 side_effect=ValueError('stop here')) as setup, \
+                patch.object(build, 'dependencies_first', return_value=True), \
                 contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()) as out, \
                 self.assertRaises(SystemExit):
             build.main(['--miniwind', '--miniwind-scope', 'exterior', '--check', '--tools-dir', '/nonexistent'])

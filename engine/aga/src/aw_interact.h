@@ -211,12 +211,47 @@ float AW_InteractUseReach(int being,int door,float activate);
  * AW_IX_STALLED (never TOO_LONG), DISTANCE (from the eye to where the line to the aim point enters its box, the walk's
  * own measure; below 0 unmeasured) is within REACH (the use key's own, AW_InteractUseReach) and FOCUS: the use key's
  * focus from there, the view turned to the aim point or one of the face's aim points over its box, is the target
- * (aw_scene.c AW_SceneFocusFrom, the focus the use key takes; never a looser test of its own). 1 then; else 0 and the
- * stall goes on as before: round it, then blocked by name (auto: the teleport). On v0.0.75-dev4 the walk to the Hall
- * of Wisdom's north canton door (reference 117172) stopped 36 from its use box, the doorway in the line, and ended
- * blocked four times at
+ * (in the use key's own order: the opening's own object, aw_opening.c, then aw_scene.c AW_SceneFocusFrom; never a
+ * looser test of its own). 1 then; else 0 and the stall goes on as before: the door's front (AW_InteractDoorFront),
+ * round it, then blocked by name (auto: the teleport), and one line says why it was not used there. On v0.0.75-dev4
+ * and dev5 the walk to the Hall of Wisdom's north canton door (reference 117172) stopped 36 from its use box at the
+ * east side of its entrance, which stood in every line from the eye to the box (so the focus there was not the door,
+ * rightly), and ended blocked four times at
  * map vivec_city, Exterior, cell 4,-12 (Ascadian Isles Region / Vivec, St. Olms), local 298 -1358 160, global 33963 -97592 643, facing SW 219, tilt 0 */
 int AW_InteractStallUse(int verdict,float distance,float reach,int focus);
+/* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: whether the line from the eye to the aim point is blocked: what it meets lies
+ * more than ALLOW short of the aim point (SHORT_BY; the aim point lies that far inside its box) and is not the target's
+ * own collision (OWN: a being's edict, or an object's own collision box or the map within it: the CHIM frame map keeps
+ * a box with no faces for every reference of aw_activated.h, tools/chim/frame_map.py keep_activated, its model's box
+ * grown by 1). 1 blocked. On v0.0.75-dev5 the line to the census office yard barrel (chargen barrel fatigue, reference
+ * 172851, aimed at its placed point, ALLOW 12) entered that barrel's own box 12.06 short of the point (measured on the
+ * build's own boxes from the stop; the map's own collision of the barrel lay 9.7 short) and was called blocked by
+ * "func_wall"; the walk never arrived, stopped 32 from it and never pressed the use key, at
+ * map seyda, Exterior, cell -2,-9 (Bitter Coast Region / Seyda Neen), local 104 -47 57, global -10846 -71869 230, facing E 083, tilt 0 */
+int AW_InteractLineBlocks(float short_by,float allow,int own);
+/* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: a load door's front, where a player lines up with a doorway before he walks to
+ * it. LO..HI: its use box (its door bank row's, as the use key tests it); FROM: the player's place (its level counts).
+ * The box's face is its thinner level side when the other is at least AW_IX_FRONT_RATIO times as wide (a door's slab; a
+ * box near square, a trapdoor or a hatch lying flat, has none), its front the side FROM stands on. When FROM stands off
+ * the face's span (along the face, more than its half width less AW_IX_FRONT_INSET from its middle line), *AT is the
+ * point straight out from the face's middle on that side, FROM's own distance from the face plus AW_IX_FRONT_BACK, kept
+ * within AW_IX_FRONT_MIN .. AW_IX_FRONT_MAX, at FROM's height: 1. Else 0 (no face, or FROM in front of it already). The
+ * walk goes there after a stall at the door, once a run, before it goes round (aw_interact.c front_next): the use key's
+ * focus takes a load door only along a line clear to within 16 of its box (aw_scene.c door_along, DOOR_USE_SLACK), and
+ * a doorway's frame stands in every line from beside it. On v0.0.75-dev5 the walk to the Hall of Wisdom's north canton
+ * door (ex_velothi_loaddoor_01, reference 117172, its use box 256.0 -1388.2 143.7 to 287.6 -1387.1 191.4) came at it
+ * from the north-east and stopped against the east side of its entrance (the Velothi entrance placement, reference
+ * 137141), every line from the eye to the box meeting that entrance 23 to 31 before the box (measured on the build's
+ * own collision), and ended blocked four times at
+ * map vivec_city, Exterior, cell 4,-12 (Ascadian Isles Region / Vivec, St. Olms), local 298 -1358 160, global 33963 -97592 643, facing SW 219, tilt 0;
+ * its front from there is 37.65 out, at local 271.8 -1350.0, and from straight in front of the door the line to the box
+ * meets the door itself */
+#define AW_IX_FRONT_RATIO 4.0f
+#define AW_IX_FRONT_INSET 4.0f
+#define AW_IX_FRONT_BACK 8.0f
+#define AW_IX_FRONT_MIN 24.0f
+#define AW_IX_FRONT_MAX 40.0f
+int AW_InteractDoorFront(const float lo[3],const float hi[3],const float from[3],float at[3]);
 /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: where a path run's plan over the path grid goes for its target. A load door
  * measured by its door bank row's use box (DOOR_BOX 1: the box the use key tests for it, its corners LO and HI) is
  * planned to that box's middle, set at its bottom: the door the player walks to and uses, the route ending at the grid
@@ -352,12 +387,16 @@ typedef struct {short effect,arg;int source;float magnitude,left;} aw_ix_fx_t;
  * of the target's id (-1: not an item), the target taken or disabled, the movers away from their start, a hinged
  * door's pose (1 open, 0 closed, -1 not one), the count of notice lines shown so far (a line with no speaker in the
  * notice box: a script's MessageBox without buttons, which the original shows as a fading notice, not a window; aw_ui.c
- * AW_UINoticeLatest), and the player's active magic effects (FX_COUNT of them in FX) */
-typedef struct {int screen;unsigned long scene;int loading;long items;int gone,movers,door;
+ * AW_UINoticeLatest), and the player's active magic effects (FX_COUNT of them in FX). INTERACT-SAME-MAP-DOOR-
+ * NOTHING-HAPPENED-75: LOADED, a load the watch saw since the use (aw_interact.c used_frame: its loading branch), so a
+ * load door whose destination is in the same map, which loads that map again under the same name (aw_scene.c use_link,
+ * load_scene: "map voi010" from voi010), is the door used as a door into another map is; look() writes it 0 */
+typedef struct {int screen;unsigned long scene;int loading,loaded;long items;int gone,movers,door;
                 unsigned long notices;int fx_count;aw_ix_fx_t fx[AW_IX_FX];} aw_ix_seen_t;
 unsigned long AW_InteractHash(const char *text);
-/* The changes from BEFORE to NOW as bits, in the order they are told (AW_InteractMain): the scene, a window, the
- * item, a mover, a hinged door, a message box, a notice, a magic effect on the player. Nothing while NOW is loading. */
+/* The changes from BEFORE to NOW as bits, in the order they are told (AW_InteractMain): the scene (another scene, or
+ * NOW->loaded: the same one loaded again), a window, the item, a mover, a hinged door, a message box, a notice, a
+ * magic effect on the player. Nothing while NOW is loading. */
 enum {AW_IX_DOOR_USED=1,AW_IX_DIALOGUE=2,AW_IX_CONTAINER=4,AW_IX_BOOK=8,AW_IX_ITEM=16,AW_IX_LEVER=32,AW_IX_OPENED=64,
       AW_IX_CLOSED=128,AW_IX_MESSAGE=256,AW_IX_NOTICE=512,AW_IX_EFFECT=1024,AW_IX_OUTCOMES=11};
 /* DBG-INTERACT-NOTICE-READS-NOTHING-74: the quiet changes, a notice and a magic effect on the player: told as the

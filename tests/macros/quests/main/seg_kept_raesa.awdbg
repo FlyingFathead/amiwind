@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: none
 #% start: in-play
-#% place: map rib1fd0c30b5 interior base cell "Buckmoth Legion Fort, Interior" local 1.3 503.9 -121.0 ref 352879 object "raesa pullia"
+#% place: map rib1fd0c30b5 interior base cell "Buckmoth Legion Fort, Interior" local 0.3 126.0 -30.2 ref 352879 object "raesa pullia"
 #% expect: loaded; map rib1fd0c30b5; journal A2_2_6thHouse = 10
 #% budget: 600
 #% last-pass: unrecorded

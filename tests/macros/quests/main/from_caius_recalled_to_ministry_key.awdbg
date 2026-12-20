@@ -13,8 +13,8 @@
 #% place: map bmnalcarya interior base cell "Balmora, Nalcarya of White Haven: Fine Alchemist" local -55.0 0.9 4.0 ref 132148 object "nalcarya of white haven"
 #% place: map balmora exterior base cell "-3,-3" region "West Gash Region" local -186.7 -1501.0 274.3 global -21226.6 -18292.2 1097.3 ref 270749 object "selvil sareloth"
 #% place: map vivec_city exterior base cell "4,-13" local 1106.2 3504.8 669.2 global 33874.2 -102991.2 669.2 ref 117196 object ex_velothi_loaddoor_01
-#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 5115.7 2816.0 12928.0 ref 482765 object in_velothismall_ndoor_01
-#% place: map vpi012 interior base cell "Vivec, Milo's Quarters" local -13.6 258.3 -28.9 ref 470785 object bk_notetoamaya
+#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 1278.9 704.0 3232.0 ref 482765 object in_velothismall_ndoor_01
+#% place: map vpi012 interior base cell "Vivec, Milo's Quarters" local -3.4 64.6 -7.2 ref 470785 object bk_notetoamaya
 #% place: map vivec_city exterior base cell "3,-13" local 7187.9 5146.7 3323.0 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
 #% expect: map vivec_city; journal A2_4_MiloGone = 15; item key_ministry_ext = 1; item bk_notetoamaya = 1; health > 0
 #% budget: 2700

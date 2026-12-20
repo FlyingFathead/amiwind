@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 12 December 2026, in v0.0.73-dev6 |
-| Last checked | 12 December 2026, in v0.0.73-dev6, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 12 December 2026, in v0.0.73-dev6. |
+| Last checked | 19 December 2026 17:23 UTC, in v0.0.75-dev6, a report |
+| Status reason | Seen within the last 3 releases: last seen 19 December 2026, in v0.0.75-dev6. |
 | Filed | By a worker, on 12 December 2026 at 21:17 UTC, in v0.0.73-dev6 |
 | Closed | Not closed |
 | Where | the engine build's 68040 and 68060 instruction check (tools/check_fpu_unimplemented.py) |
@@ -26,6 +26,25 @@
 | Platform or emulator | not in game (a build check on the engine binary; no game ran) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-12 | v0.0.73-dev6 | noticed | v0.0.73-dev6 engine-only build | - | - | - | developer | - |
+| 2026-12-12T21:17Z | v0.0.73-dev6 | filed | - | - | - | - | a worker | - |
+| 2026-12-19 19:23 +0200 | v0.0.75-dev6 | seen again | v0.0.75-dev6 | - | - | - | audit | The v0.0.75-dev6 68060 engine shows the same out of step reading right after a switch table inside a function: the two rows after one table decode as movep, which the check never counts. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-12: reported in v0.0.73-dev6
+- 2026-12-19 19:23 +0200: seen again in v0.0.75-dev6: The v0.0.75-dev6 68060 engine shows the same out of step reading right after a switch table inside a function: the two rows after one table decode as movep, which the check never counts.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -54,6 +73,7 @@ Family: FPU and CPU behaviour (68040/68060) (`fpu-cpu`). Results must not depend
 - [EXTENTS-FPU-RULE-31](EXTENTS-FPU-RULE-31.md): Surface extents and lightmap sizes depended on the FPU's arithmetic
 - [FIGHT-ASIN-FPU-UNIMPL-75](FIGHT-ASIN-FPU-UNIMPL-75.md): The automatic fight's ally turn used the library arcsine, which reaches instructions the 68040 does not implement
 - [FPU-CHECK-STRING-AS-DIV64-73](FPU-CHECK-STRING-AS-DIV64-73.md): The 68060 build's instruction check counts the bytes of a text string stored after a function as an instruction the 68060 does not have
+- [FPU-CHECK-TABLE-OVERREAD-75](FPU-CHECK-TABLE-OVERREAD-75.md): The 68060 instruction check reads code after a switch's jump table as table entries and then counts text elsewhere as an instruction the 68060 lacks
 - [FPU-SUPPORT-MMULIB-SETPATCH-41](FPU-SUPPORT-MMULIB-SETPATCH-41.md): The MMULib 68060.library stops the boot with an alert on the AmiWind boot disk, which runs no SetPatch
 - [TEST-FPU-STRICT-JIT-31](TEST-FPU-STRICT-JIT-31.md): Emulator strict FPU mode is silently ignored while JIT is on
 

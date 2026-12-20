@@ -72,6 +72,9 @@ int AW_MwscriptSpeakerDisposition(const char *record,unsigned long reference,int
 int AW_PlacedFocusHolds(unsigned reference);                  /* aw_inventory.c: the use key's focus can hold it */
 /* aw_scene.c: the focus as the use key would find it from another spot (the player put back) */
 int AW_SceneFocusFrom(const float *origin,const float *angles,unsigned *reference,edict_t **actor);
+/* aw_opening.c: the object the use key's opening rule holds from the player's eye along a view (NULL his own view: the
+ * courtyard barrel); the use key asks it before the scene's focus (cl_input.c IN_AWUseDown) */
+unsigned AW_OpeningFocusReference(const float *view);
 extern int con_asked_reply;                                   /* console.c: printed with the debug text off too */
 extern int (*aw_combat_input_locked)(void);   /* aw_intro.c, set by aw_combat.c: knocked down or out, or paralysed */
 void (*aw_interact_frame)(usercmd_t *cmd);                    /* aw_debug.c walkto_move calls it; NULL: nothing runs */
@@ -131,6 +134,7 @@ static struct {
     aw_aimpoint_t aimed;             /* a being's aim point and its words (AIM-LEVEL-WALK-CENTRE-MASS-74) */
     long cell[2];int cell_known;
     aw_ix_seen_t before;unsigned bits;int used_frame;
+    int loaded;                      /* a load seen since the use (INTERACT-SAME-MAP-DOOR-NOTHING-HAPPENED-75) */
     char notice[AW_IX_NOTICE_TEXT+1];  /* the first notice's text after the use (DBG-INTERACT-NOTICE-READS-NOTHING-74) */
     char effects[200];int fx_told;     /* the words of the magic effects new on the player since the use, how many */
     char scene[64];                  /* the scene the stage began in */
@@ -199,7 +203,13 @@ static struct {
     /* OPENING-PLAYED-FROM-RESTART-75: the crosshair positions tried on a hinged door target with no box of its own
      * (aw_interact.h AW_InteractHingedAim), from its first */
     int hinge_try;
+    /* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: the walk to a load door's front after a stall at the door (aw_interact.h
+     * AW_InteractDoorFront; IX_FRONT_*), its point, and the run's edict of an object's own collision box (0 none known) */
+    int front;
+    float front_at[3];
+    int own_edict;
 } ix;
+enum {IX_FRONT_NONE,IX_FRONT_WALK,IX_FRONT_DONE};
 
 static edict_t *player(void){
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !svs.clients[0].edict)return NULL;
@@ -298,6 +308,8 @@ static void route_words(char *out,int size){
     if(ix.stall_used)
         Q_snprintf(out+strlen(out),size-(int)strlen(out),", the walk stopped %ld from it (in the way: %s) within the use "
                    "key's reach %ld, its focus on it from there",(long)ix.stall_at,ix.stall_what,(long)ix.stall_reach);
+    /* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: a stall at a load door, then its front walked to */
+    if(ix.front)Q_snprintf(out+strlen(out),size-(int)strlen(out),", by the door's front after a stall at its side");
     /* over the map borders: the plans and the maps walked through (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) */
     if(ix.plans>1)Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d plans",ix.plans);
     if(ix.crossings)Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d map border%s walked over (%s)",ix.crossings,
@@ -466,7 +478,7 @@ static int aim_now(void){
         return 1;
     }
     if(!(ix.aim_scene[0] && !strcmp(ix.aim_scene,sv.name))){   /* its box measured once a scene */
-        ix.half=0;ix.inside=0;
+        ix.half=0;ix.inside=0;ix.own_edict=0;
         if(!(ix.measured=measure(local)))VectorCopy(local,ix.aim);
         Q_snprintf(ix.aim_scene,sizeof(ix.aim_scene),"%s",sv.name);
     }
@@ -502,19 +514,49 @@ static float stop_distance(void){
     r=AW_ActivateDistance()-16;
     return r>IX_THING_STOP?IX_THING_STOP:r<24?24:r;
 }
+/* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: an object's own collision box, an edict with its reference: the CHIM frame
+ * map keeps one with no faces for every reference of aw_activated.h (tools/chim/frame_map.py keep_activated: the
+ * courtyard barrel's, its model's box grown by 1). NULL none; looked up once a scene (ix.own_edict: 0 not yet, -1
+ * none, else its number) */
+static edict_t *own_box(void){
+    int i;edict_t *e;
+    if(ix.being || !ix.reference || ix.own_edict<0)return NULL;
+    if(ix.own_edict>0 && ix.own_edict<sv.num_edicts){
+        e=EDICT_NUM(ix.own_edict);
+        if(!e->free && is_it((unsigned)edict_ref(e)))return e;
+    }
+    ix.own_edict=-1;
+    for(i=1;i<sv.num_edicts;i++){
+        e=EDICT_NUM(i);
+        if(e->free || !e->v.modelindex || !is_it((unsigned)edict_ref(e)))continue;
+        ix.own_edict=i;return e;
+    }
+    return NULL;
+}
+/* a line's hit E at END is an object's own collision: its own edict, or the map within its own box (as the use key's
+ * opening rule judges it, aw_opening.c own_surface) */
+static int own_hit(edict_t *e,const float *end){
+    edict_t *own;int k;
+    if(e && e!=sv.edicts)return is_it((unsigned)edict_ref(e));
+    if(!(own=own_box()))return 0;
+    for(k=0;k<3;k++)if(end[k]<own->v.absmin[k] || end[k]>own->v.absmax[k])return 0;
+    return 1;
+}
 /* what stands in the line from the eye to the aim point: NULL clear (a hit on the target itself, or within its own
- * box, is the target), else the words for it; *SHORT how far short of it */
+ * box, is the target: aw_interact.h AW_InteractLineBlocks), else the words for it; *SHORT how far short of it */
 static const char *line_blocker(edict_t *p,float *short_by){
-    vec3_t eye,to;trace_t t;float dist,allow;edict_t *e;
+    vec3_t eye,to;trace_t t;float dist,allow,by;edict_t *e;int own;
     eye_of(p,eye);VectorCopy(ix.aim,to);
     t=SV_Move(eye,vec3_origin,vec3_origin,to,ix.being?MOVE_NORMAL:MOVE_NOMONSTERS,p);
     VectorSubtract(to,eye,to);dist=(float)sqrt(DotProduct(to,to));
     allow=ix.measured?(ix.inside>ix.half?ix.inside:ix.half)+6:12;   /* the aim lies that far inside its box */
     if(ix.being)allow=ix.half+4;
-    if(t.fraction>=1 || (1-t.fraction)*dist<=allow)return NULL;
-    e=t.ent;
-    if(ix.being && e && ix.edict>0 && e==EDICT_NUM(ix.edict))return NULL;
-    *short_by=(1-t.fraction)*dist;
+    if(t.fraction>=1)return NULL;
+    by=(1-t.fraction)*dist;e=t.ent;
+    /* the target's own: a being's edict; an object's own collision box, or the map within it */
+    own=by>allow && (ix.being?e && ix.edict>0 && e==EDICT_NUM(ix.edict):own_hit(e,t.endpos));
+    if(!AW_InteractLineBlocks(by,allow,own))return NULL;
+    *short_by=by;
     if(!e || e==sv.edicts)return "the map (a wall, a floor or a fixed shape)";
     if(e->v.netname && pr_strings[e->v.netname])return pr_strings+e->v.netname;
     return e->v.classname?pr_strings+e->v.classname:"an entity";
@@ -614,6 +656,7 @@ static void look(aw_ix_seen_t *s){
     s->screen=AW_InteractScreen(AW_RemoteScreen());
     s->scene=AW_InteractHash(sv.name);
     s->loading=AW_SceneStarting() || cls.signon!=SIGNONS;
+    s->loaded=0;   /* the watch's own record, written by used_frame (INTERACT-SAME-MAP-DOOR-NOTHING-HAPPENED-75) */
     s->items=carried?(long)AW_StateGet(&aw_state,AW_ITEM,ix.id):-1;   /* the id's key is folded there (aw_state.c) */
     s->gone=carried && (AW_ObjectDisabled((unsigned)ix.reference) ||
                         AW_ObjectDisabled((unsigned)AW_InteractRefOther(ix.reference)));
@@ -1535,28 +1578,71 @@ static void step_back(edict_t *p,const float *eye,usercmd_t *cmd){
     cl.viewangles[0]=0;cl.viewangles[2]=0;
     cmd->forwardmove=-walk_speed();cmd->sidemove=0;cmd->upmove=0;
 }
+/* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: the use key's focus from where the player stands, the view along ANGLES, in
+ * the use key's own order (cl_input.c IN_AWUseDown): the opening's own object first (aw_opening.c AW_OpeningUse: the
+ * courtyard barrel, whose focus row the scene's focus sets aside for it), then the scene's (aw_scene.c
+ * AW_SceneFocusFrom, the player's place and view put back). Its kind (the opening's: AW_FOCUS_THING), *R its reference,
+ * *ACTOR a being, *OPENING 1 for the opening's */
+static int use_focus_from(edict_t *p,const float *angles,unsigned *r,edict_t **actor,int *opening){
+    unsigned own=AW_OpeningFocusReference(angles);
+    *opening=0;*r=0;*actor=NULL;
+    if(own){*r=own;*opening=1;return AW_FOCUS_THING;}
+    return AW_SceneFocusFrom(p->v.origin,angles,r,actor);
+}
+/* one aim point the stall tried (K: 0 its aim point, else the face's aim point K over its box) and the focus the use
+ * key took there, for the stall's line when that focus is not the target */
+static void focus_tried(int k,int kind,unsigned r,edict_t *actor,int opening,char *out,int size){
+    const char *name=actor && actor->v.netname?pr_strings+actor->v.netname:"";char which[96];
+    which[0]=0;
+    if(r)Q_snprintf(which,sizeof(which)," (reference %u)",r);
+    else if(name[0])Q_snprintf(which,sizeof(which)," (%s)",name);
+    Q_snprintf(out,size,"%sfrom its %s: %s%s",k?"; ":"",k?AW_InteractAimTryName(k):"aim point",kind<0?
+               "none can be read now":opening?"the opening's own object":focus_word(kind),which);
+}
 /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: a walk stalled DISTANCE from the target (the eye EYE's own measure, reach_of)
  * with WHAT in the way: within the use key's own reach for it (use_reach) the use key's focus is asked from where the
  * player stands, the view turned and tilted to the aim point, then to the face's aim points over its measured box
- * (aw_scene.c AW_SceneFocusFrom: the focus the use key takes from there, the player's place and view put back). When it
- * is the target (aw_interact.h AW_InteractStallUse), the face takes it from here, as a player presses the use key there,
- * and the done line's route says so: 1. Else 0, and the stall goes on as before (a door in the way, round it, blocked by
- * name, auto's teleport). On v0.0.75-dev4 the walk to the Hall of Wisdom's north canton door (reference 117172)
- * stopped 36 from its use box with the doorway in the line, and ended blocked four times, at
+ * (use_focus_from: the focus the use key takes from there, in its own order). When it is the target (aw_interact.h
+ * AW_InteractStallUse), the face takes it from here, as a player presses the use key there, and the done line's route
+ * says so: 1. Else 0, and the stall goes on as before (a door in the way, the door's front, round it, blocked by name,
+ * auto's teleport). INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: then one line says why: beyond the reach (no focus asked),
+ * or the focus from each aim point tried and what the line to its aim point meets. On v0.0.75-dev5 the walk to the
+ * Hall of Wisdom's north canton door (reference 117172) stopped 36 from its use box at the east side of its entrance
+ * (the Velothi entrance placement, reference 137141), which stood 23 to 31 in front of the box in every line from the
+ * eye, so the use key's focus was not the door there (aw_scene.c door_along, DOOR_USE_SLACK 16), and it ended blocked
+ * four times, silently, at
  * map vivec_city, Exterior, cell 4,-12 (Ascadian Isles Region / Vivec, St. Olms), local 298 -1358 160, global 33963 -97592 643, facing SW 219, tilt 0 */
-static int stall_use(edict_t *p,const float *eye,float distance,const char *what){
-    float at[3],angles[3],reach=use_reach();unsigned r=0;edict_t *actor=NULL;int k,kind,focus=0;char how[256];
-    if(distance>reach)return 0;   /* beyond the reach no focus is asked */
+static int stall_use(edict_t *p,const float *eye,float distance,const char *what,float short_by){
+    float at[3],angles[3],reach=use_reach();unsigned r=0;edict_t *actor=NULL;int k,kind,focus=0,opening;
+    char how[256],tried[640],place[256],meets[160];size_t n;
+    if(distance>reach){   /* beyond the reach no focus is asked */
+        place_words(p,place,sizeof(place));
+        say("%s: no use from where the walk stopped: %ld from it, beyond the use key's reach %ld for it, so its focus is "
+            "not asked; at %s",verb(),(long)distance,(long)reach,place);
+        return 0;
+    }
+    tried[0]=0;
     for(k=0;k<AW_IX_AIM_TRIES && !focus;k++){
         if(!k){VectorCopy(ix.aim,at);}
         else if(ix.being || !ix.measured || !AW_InteractAimTry(ix.lo,ix.hi,eye,k,at))break;
         angles[1]=cl.viewangles[1];angles[2]=0;AW_InteractView(eye,at,&angles[1],&angles[0]);
-        kind=AW_SceneFocusFrom(p->v.origin,angles,&r,&actor);
+        kind=use_focus_from(p,angles,&r,&actor,&opening);
         if(ix.being)focus=kind==AW_FOCUS_ACTOR && actor && ix.edict>0 && actor==EDICT_NUM(ix.edict);
         else if(ix.kind==AW_TPI_DOOR)focus=(kind==AW_FOCUS_DOOR || kind==AW_FOCUS_HINGED) && is_it(r);
         else focus=kind==AW_FOCUS_THING && is_it(r);
+        n=strlen(tried);
+        focus_tried(k,kind,r,actor,opening,tried+n,(int)(sizeof(tried)-n));
     }
-    if(!AW_InteractStallUse(AW_IX_STALLED,distance,reach,focus))return 0;
+    if(!AW_InteractStallUse(AW_IX_STALLED,distance,reach,focus)){
+        /* what the walk met: the line to its aim point (SHORT_BY over 0, walk_frame's own measure), else the way ahead */
+        if(short_by>0)Q_snprintf(meets,sizeof(meets),"; the line to its aim point meets %s %ld short of it",what,
+                                 (long)short_by);
+        else Q_snprintf(meets,sizeof(meets),"; in the walk's way: %s",what);
+        place_words(p,place,sizeof(place));
+        say("%s: no use from where the walk stopped: %ld from it within the use key's reach %ld, the use key's focus "
+            "from here is not it (%s)%s; at %s",verb(),(long)distance,(long)reach,tried,meets,place);
+        return 0;
+    }
     stop_run_key();
     ix.stall_used=1;ix.stall_at=distance;ix.stall_reach=reach;
     Q_snprintf(ix.stall_what,sizeof(ix.stall_what),"%s",what);
@@ -1565,6 +1651,43 @@ static int stall_use(edict_t *p,const float *eye,float distance,const char *what
                what,(long)reach);
     to_face(p,how);
     return 1;
+}
+/* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: a walk to a load door stalled at its side, its focus not the door from there
+ * (stall_use): the door's front first, as a player lines up with a doorway before he walks to it (aw_interact.h
+ * AW_InteractDoorFront: straight out from the face's middle on the player's side), once a run, before going round. 1
+ * when the walk goes there (FRONT); 0 when it is no load door measured by its use box, the box has no face, the player
+ * stands in front of it already, or the front was walked to in this run */
+static int front_next(edict_t *p,const char *what){
+    float from[3],x,y;char place[256];
+    if(ix.being || ix.kind!=AW_TPI_DOOR || !ix.measured || ix.box_from!=IX_BOX_DOOR || ix.front!=IX_FRONT_NONE)return 0;
+    feet_of(p,from);
+    if(!AW_InteractDoorFront(ix.lo,ix.hi,from,ix.front_at))return 0;
+    ix.front=IX_FRONT_WALK;
+    x=ix.front_at[0]-(ix.lo[0]+ix.hi[0])*.5f;y=ix.front_at[1]-(ix.lo[1]+ix.hi[1])*.5f;
+    place_words(p,place,sizeof(place));
+    say("%s: no nearer for a second and a half, in the way: %s; beside the door, its focus not the door from here: to "
+        "the door's front first, %ld straight out from its use box's middle at local %ld %ld, as a player lines up "
+        "with a doorway; at %s",verb(),what,(long)sqrt(x*x+y*y),(long)ix.front_at[0],(long)ix.front_at[1],place);
+    AW_InteractWalkStart(&ix.walk,realtime);ix.evade_until=0;ix.avoiding=0;
+    return 1;
+}
+/* FRONT (a part of the WALK stage): the forward key and the view toward the door's front (front_next), judged as a
+ * route point is (aw_pathfind.h AW_RoutePointReach); there, or no nearer for a second and a half, the walk to the door
+ * goes on from where he stands, its stall's count started again */
+static void front_frame(edict_t *p,usercmd_t *cmd){
+    float distance=flat_to(p,ix.front_at),reach=AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime);
+    int verdict=AW_InteractWalkJudge(&ix.walk,distance,reach,1,realtime);char place[256];
+    if(verdict!=AW_IX_GOING){
+        ix.front=IX_FRONT_DONE;
+        place_words(p,place,sizeof(place));
+        if(verdict==AW_IX_ARRIVED)say("%s: at the door's front; on to the door from there; at %s",verb(),place);
+        else say("%s: no nearer to the door's front, %ld short of it, in the way: %s; on to the door from here; at %s",
+                 verb(),(long)distance,walk_blocker(p,ix.front_at),place);
+        AW_InteractWalkStart(&ix.walk,realtime);ix.retried=0;ix.evade_until=0;ix.avoiding=0;ix.waits=0;ix.wait_until=0;
+        return;
+    }
+    face_way(p,ix.front_at);
+    cmd->forwardmove=walk_speed();cmd->sidemove=0;cmd->upmove=0;
 }
 /* WALK: the forward key held and the view turned to it, judged each frame */
 static void walk_frame(edict_t *p,usercmd_t *cmd){
@@ -1577,6 +1700,7 @@ static void walk_frame(edict_t *p,usercmd_t *cmd){
     }
     if(!aim_now()){fail("missing reference","left the scene or died during the walk");return;}
     track(p);
+    if(ix.front==IX_FRONT_WALK){front_frame(p,cmd);return;}   /* to a load door's front first (front_next) */
     if(waiting(p,ix.aim,cmd))return;
     if(going_round(p,ix.aim,cmd))return;
     eye_of(p,eye);
@@ -1605,9 +1729,12 @@ static void walk_frame(edict_t *p,usercmd_t *cmd){
     if(verdict!=AW_IX_GOING){
         const char *what;
         /* stopped short with something in the line, within the use key's reach: its focus from here decides */
-        if(verdict==AW_IX_STALLED && stall_use(p,eye,distance,blocker?blocker:walk_blocker(p,ix.aim)))return;
+        if(verdict==AW_IX_STALLED &&
+           stall_use(p,eye,distance,blocker?blocker:walk_blocker(p,ix.aim),blocker?short_by:0))return;
         if(verdict==AW_IX_STALLED && door_next(p,ix.aim))return;   /* a hinged door in the way */
         what=walk_blocker(p,ix.aim);
+        /* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: beside a load door: its front first, once a run */
+        if(verdict==AW_IX_STALLED && front_next(p,what))return;
         /* a path run: round it, a wait for a person or creature in the way, round again (stall_next) */
         if(verdict==AW_IX_STALLED && stall_next(p,ix.aim,what))return;
         stop_run_key();
@@ -1905,7 +2032,7 @@ static const char *hinge_words(void){
 /* FACE: the view on the aim point; then goto ends, interact uses it */
 static void face_frame(edict_t *p){
     float eye[3],placed[3],short_by=0,distance;int focus,orbit;const char *blocker,*name;edict_t *actor;unsigned aimed;
-    char more[384];
+    unsigned opening;char more[384];
     if(cls.signon!=SIGNONS || strcmp(sv.name,ix.scene)){fail("interrupted","the scene changed while facing it");return;}
     if(!aim_now()){fail("missing reference","left the scene or died");return;}
     set_view(p,0);
@@ -1924,7 +2051,14 @@ static void face_frame(edict_t *p){
     name=AW_SceneTargetName();
     /* INTERACT-AIMS-UNMEASURED-PLACED-POINT-74: a placed row's name too (a sign board's), AW_SceneTargetName names none */
     if((!name || !*name) && focus==AW_FOCUS_THING)name=AW_PlacedAimName();
-    if(ix.being){
+    /* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: the opening's own object first, as the use key asks it first (cl_input.c
+     * IN_AWUseDown: aw_opening.c AW_OpeningUse before the scene's focus): the courtyard barrel's ring is taken there,
+     * and the scene's focus never holds the barrel */
+    opening=AW_OpeningFocusReference(NULL);
+    if(opening){
+        focus=is_it(opening)?-1:AW_FOCUS_THING;   /* the use key takes it, whatever the scene's focus is */
+        name="the opening's own object";
+    }else if(ix.being){
         actor=focus==AW_FOCUS_ACTOR?AW_ActivateActor(p,cl.viewangles):NULL;
         if(actor && ix.edict>0 && actor==EDICT_NUM(ix.edict))focus=-1;   /* the target has it */
     }else if(ix.kind==AW_TPI_DOOR){
@@ -1976,12 +2110,13 @@ static void face_frame(edict_t *p){
     /* what the game looks like before the use, then the activate key's own command, pressed and released */
     look(&ix.before);
     say("%s: use on %s: the focus is it (%s), %ld from the eye%s%s; the use key's command",verb(),ix.label,
-        ix.being?"a person or creature":focus_word(AW_SceneFocusKind()),(long)distance,
+        opening?"the opening's own object, which the use key asks first":ix.being?"a person or creature":
+        focus_word(AW_SceneFocusKind()),(long)distance,
         ix.orb_found[0]?", found by the orbit at ":ix.aim_try?", aimed at its ":ix.hinge_try?
         ", the crosshair on the door at ":"",
         ix.orb_found[0]?ix.orb_found:ix.aim_try?AW_InteractAimTryName(ix.aim_try):ix.hinge_try?hinge_words():"");
     press_use();
-    ix.bits=0;ix.first_change=0;ix.used_frame=host_framecount;
+    ix.bits=0;ix.first_change=0;ix.used_frame=host_framecount;ix.loaded=0;
     ix.notice[0]=0;ix.effects[0]=0;ix.fx_told=0;
     stage(IX_USED);
     ix.watched=0;ix.watch_last=realtime;
@@ -2022,8 +2157,12 @@ static void used_frame(edict_t *p){
     ix.watched+=AW_InteractWatchStep(realtime-ix.watch_last);ix.watch_last=realtime;ix.frames++;
     if(host_framecount<ix.used_frame+2)return;          /* the command runs in the next frame's buffer */
     look(&now);
-    /* a door's load: the watch starts again once it is in play */
+    /* a door's load: the watch starts again once it is in play. INTERACT-SAME-MAP-DOOR-NOTHING-HAPPENED-75: the load is
+     * kept (LOADED), so a door into its own map (the same scene name after the load: the St. Olms Haunted Manor's
+     * door 182002, map voi010) is the door used; before, its watch saw the same scene and said nothing happened */
+    if(now.loading)ix.loaded=1;
     if(now.loading){ix.stage_at=realtime;ix.watched=0;ix.frames=0;return;}
+    now.loaded=ix.loaded;
     ix.bits|=AW_InteractChanges(&ix.before,&now);
     quiet_words(&now);
     /* DBG-INTERACT-NOTICE-READS-NOTHING-74: a notice or a magic effect alone starts no settling (AW_IX_QUIET): the watch

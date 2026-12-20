@@ -11,12 +11,12 @@
 #% place: map vivec_city exterior base cell "2,-12" region "Ascadian Isles Region" local -3369.2 -1000.9 124.9 global 19291.2 -96163.7 499.6 ref 478311 object flora_willow_flower_01
 #% place: map vivec_city exterior base cell "2,-11" region "Ascadian Isles Region" local -3774.4 1540.0 80.1 global 17670.5 -86000.1 320.5 ref 478266 object flora_gold_kanet_02
 #% place: map vivec_city exterior base cell "3,-10" region "Ascadian Isles Region" local 3840.0 2176.0 3451.5 global 28416.0 -79744.0 3451.5 ref 466163 object Ex_V_cantondoor_01
-#% place: map vqi008 interior base cell "Vivec, Foreign Quarter Plaza" local -823.4 491.2 322.9 ref 466268 object ex_velothi_loaddoor_01
-#% place: map vqi013 interior base cell "Vivec, Guild of Mages" local 96.9 1432.7 -478.7 ref 214969 object "flacassia fauseius"
-#% place: map ride87a1e2dc interior base cell "Ald-ruhn, Guild of Mages" local -514.1 -175.4 16.0 ref 183484 object in_redoran_hut_door_01
+#% place: map vqi008 interior base cell "Vivec, Foreign Quarter Plaza" local -205.9 122.8 80.7 ref 466268 object ex_velothi_loaddoor_01
+#% place: map vqi013 interior base cell "Vivec, Guild of Mages" local 24.2 358.2 -119.7 ref 214969 object "flacassia fauseius"
+#% place: map ride87a1e2dc interior base cell "Ald-ruhn, Guild of Mages" local -128.5 -43.9 4.0 ref 183484 object in_redoran_hut_door_01
 #% place: map vf0801 exterior base cell "-3,6" region "Ashlands Region" local 6921.4 5618.1 2774.7 global -17654.6 54770.1 2774.7 ref 8161 object "navam veran"
 #% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" local 5775.6 4311.9 834.4 global -26992.4 151767.9 834.4 ref 129902 object ex_ashl_door_01
-#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 92.3 242.1 -154.6 ref 130071 object "nibani maesa"
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 23.1 60.5 -38.6 ref 130071 object "nibani maesa"
 #% expect: map rieaf921f000; journal A2_6_Incarnate = 1; item bk_thelostprophecy = 1; health > 0
 #% budget: 8400
 #% last-pass: unrecorded

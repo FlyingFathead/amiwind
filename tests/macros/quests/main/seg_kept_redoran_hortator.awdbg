@@ -1,0 +1,62 @@
+#% macro 1
+#% what: The journals, the Ring of the Hortator, the Archcanon's note and the tokens over a quicksave and its load in Sarethi Manor: the Redoran Hortator, B5_RedoranHort 70; the save redoran_hortator
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ria304099872 interior base cell "Ald-ruhn, Sarethi Manor" local 35.8 496.4 -92.0 ref 30435 object "athyn sarethi"
+#% expect: map ria304099872; journal B5_RedoranHort = 70; item hortatorring = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: redoran_hortator
+#% end
+# B5_RedoranHort 50, 60 and 70 carry the finished mark in Tribunal.esm and Bloodmoon.esm (Morrowind.esm's entries have
+# none); the build merges the selected masters' journal entries in load order (tools/prepare_world_ui.py,
+# JOURNAL-EXPANSION-OVERRIDES-66), as A2_1_MeetSulMatuul 60 has it, so the quest reads back finished at 70.
+echo ladder hortatorkept: the journals, the Ring of the Hortator, the Archcanon's note and the tokens over a quicksave and its load in Sarethi Manor, the waypoint save redoran_hortator
+dbg logtofile r46-hortatorkept
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ria304099872
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 50
+assert journal A2_4_Milo_hola_go = 1
+assert journal A2_6_Incarnate = 66
+assert journal HR_RescueSarethi = 100
+assert journal B5_SarethiHort = 50
+assert journal B5_RamoranHort = 50
+assert journal B5_LlethriHort = 50
+assert journal B5_MorvaynHort = 50
+assert journal B5_ArobarHort = 50
+assert journal B5_VenimHort = 50
+assert journal B5_RedoranHort = 70
+assert journal B8_MeetVivec = 1
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+assert item misc_goblet_dagoth = 1
+assert item ingred_corprus_weepings_01 = 1
+assert item key_kogoruhn_sewer = 1
+assert item shadow_shield = 1
+assert item malipu_ataman's_belt = 1
+assert item moon_and_star = 1
+assert item key_venimmanor = 1
+assert item hortatorring = 1
+assert item bk_saryoni_note = 1
+assert item bk_nerevarinenotice = 1
+assert bounty = 0
+dbg quest B5_RedoranHort
+waitfor line "(B5_RedoranHort): stage 70 now, finished" timeout 10
+assert health > 0

@@ -1,0 +1,32 @@
+#% macro 1
+#% what: The start of an entry from the waypoint save moon_and_star: in the Cavern of the Incarnate, A2_6_Incarnate 52, the Moon-and-Star carried, the axe readied, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save moon_and_star from quests/main/from_cavern_orders_to_moon_and_star
+#% place: map rib0aae94793 interior base cell "Cavern of the Incarnate" local -48.6 43.6 -40.9 ref 251173 object ghost_npc_peakstar
+#% expect: map rib0aae94793; journal A2_6_Incarnate = 52; item moon_and_star = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 40 (Morrowind.esm). The waypoint save moon_and_star was written in the
+# Cavern of the Incarnate beside Peakstar's ghost after the Moon-and-Star was taken and Peakstar's warning heard
+# (rung 39). The journal and the ring are read; the silver war axe is readied and read again for the long road back
+# over the Ashlands, whose creatures attack on sight. The level is read, not asserted.
+echo ladder start: from the waypoint save moon_and_star in the Cavern of the Incarnate
+dbg logtofile r40-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map rib0aae94793
+assert journal A2_6_Incarnate = 52
+assert item moon_and_star = 1
+assert health > 0
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

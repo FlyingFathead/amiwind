@@ -1,0 +1,55 @@
+#% macro 1
+#% what: The journals, the ring, the key to Venim Manor and the tokens over a quicksave and its load in Brara Morvayn's Quarters: three councilors' votes read at 50; the waypoint save councilor_votes
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rif01611dfde interior base cell "Ald-ruhn, Morvayn Quarters" local -59.8 123.0 -22.9 ref 132296 object "brara morvayn"
+#% expect: map rif01611dfde; journal B5_RamoranHort = 50; journal B5_LlethriHort = 50; journal B5_MorvaynHort = 50; item moon_and_star = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: councilor_votes
+#% end
+echo ladder councilkept: the journals, the Moon-and-Star, the key and the tokens over a quicksave and its load in Brara Morvayn's Quarters, the waypoint save councilor_votes
+dbg logtofile r43-councilkept
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map rif01611dfde
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 50
+assert journal A2_4_Milo_hola_go = 1
+assert journal A2_6_Incarnate = 66
+assert journal HR_RescueSarethi = 100
+assert journal B5_SarethiHort = 50
+assert journal B5_RamoranHort = 50
+assert journal B5_LlethriHort = 50
+assert journal B5_MorvaynHort = 50
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+assert item misc_goblet_dagoth = 1
+assert item ingred_corprus_weepings_01 = 1
+assert item key_kogoruhn_sewer = 1
+assert item shadow_shield = 1
+assert item malipu_ataman's_belt = 1
+assert item moon_and_star = 1
+assert item key_venimmanor = 1
+dbg quest B5_RamoranHort
+waitfor line "(B5_RamoranHort): stage 50 now, active" timeout 10
+dbg quest B5_LlethriHort
+waitfor line "(B5_LlethriHort): stage 50 now, active" timeout 10
+dbg quest B5_MorvaynHort
+waitfor line "(B5_MorvaynHort): stage 50 now, active" timeout 10
+assert health > 0

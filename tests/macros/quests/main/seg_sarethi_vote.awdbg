@@ -1,0 +1,40 @@
+#% macro 1
+#% what: Athyn Sarethi asked by his topic row Redoran Hortator once his son is home: he names the player Hortator of House Redoran (B5_SarethiHort 50, HR_RescueSarethi 100)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ria304099872 interior base cell "Ald-ruhn, Sarethi Manor" local 35.8 496.4 -92.0 ref 30435 object "athyn sarethi"
+#% expect: map ria304099872; journal B5_SarethiHort = 50; journal HR_RescueSarethi = 100; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 42 (Morrowind.esm). DIAL "Redoran Hortator", speaker athyn sarethi, at
+# HR_RescueSarethi 70 or more and A2_6_Incarnate 50 or more: INFO 16231210523020915328 for a member of House Redoran,
+# else INFO 1423530265133302510 (Journal B5_SarethiHort 50, HR_RescueSarethi 100, ModFactionReaction Redoran Nerevarine
+# 4). His topic Varvur Sarethi is never asked here: at 70 it raises the player's rank in House Redoran (INFO
+# 10344307872774730541, PCRaiseRank).
+echo ladder sarethivote: Athyn Sarethi asked about the Redoran Hortator with his son home: his vote
+dbg logtofile r42-sarethivote
+waitfor alive "athyn sarethi" timeout 30
+assert map ria304099872
+assert journal HR_RescueSarethi = 70
+assert journal B5_SarethiHort = 0
+dbg interact ref 30435 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:redoran_hortator
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B5_SarethiHort = 50 timeout 10
+dbg screenshot journal-sarethihort-50
+assert journal HR_RescueSarethi = 100
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

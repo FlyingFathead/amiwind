@@ -1,0 +1,65 @@
+#% macro 1
+#% what: The journals, the Teeth and the tokens over a quicksave and its load in the Ashkhan's yurt: Sul-Matuul names the player Urshilaku Nerevarine, B1_UnifyUrshilaku 50; the save urshilaku_nerevarine
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 11.9 111.6 -48.0 ref 146607 object "sul-matuul"
+#% expect: map ridb50846d67; journal B1_UnifyUrshilaku = 50; item teeth = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: urshilaku_nerevarine
+#% end
+# B1_UnifyUrshilaku 50 carries the finished mark in the add-ons (Tribunal.esm and Bloodmoon.esm repeat the entry with
+# QSTF, merged in load order), so the quest reads back finished at 50. The journals and tokens of the rungs before are
+# read again with it.
+echo ladder urshilakukept: the journals, the Teeth and the tokens over a quicksave and its load in the Ashkhan's yurt, the waypoint save urshilaku_nerevarine
+dbg logtofile r48-urshilakukept
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ridb50846d67
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 50
+assert journal A2_4_Milo_hola_go = 1
+assert journal A2_6_Incarnate = 66
+assert journal HR_RescueSarethi = 100
+assert journal B5_SarethiHort = 50
+assert journal B5_RamoranHort = 50
+assert journal B5_LlethriHort = 50
+assert journal B5_MorvaynHort = 50
+assert journal B5_ArobarHort = 50
+assert journal B5_VenimHort = 50
+assert journal B5_RedoranHort = 70
+assert journal B8_MeetVivec = 1
+assert journal B6_BeroHort = 50
+assert journal B1_UnifyUrshilaku = 50
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+assert item misc_goblet_dagoth = 1
+assert item ingred_corprus_weepings_01 = 1
+assert item key_kogoruhn_sewer = 1
+assert item shadow_shield = 1
+assert item malipu_ataman's_belt = 1
+assert item moon_and_star = 1
+assert item key_venimmanor = 1
+assert item hortatorring = 1
+assert item bk_saryoni_note = 1
+assert item bk_nerevarinenotice = 1
+assert item teeth = 1
+assert bounty = 0
+dbg quest B1_UnifyUrshilaku
+waitfor line "(B1_UnifyUrshilaku): stage 50 now, finished" timeout 10
+assert health > 0

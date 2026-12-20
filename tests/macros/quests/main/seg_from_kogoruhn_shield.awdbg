@@ -1,0 +1,35 @@
+#% macro 1
+#% what: The start of an entry from the waypoint save kogoruhn_shield: in the Bleeding Heart, A2_6_Incarnate 10, the three tokens of Kogoruhn carried, the axe readied, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save kogoruhn_shield from quests/main/from_kogoruhn_key_to_shadow_shield
+#% place: map ricb72f25a02 interior base cell "Kogoruhn, Bleeding Heart" local -1692.7 563.7 -18.7 ref 381233 object shadow_shield
+#% expect: map ricb72f25a02; journal A2_6_Incarnate = 10; item shadow_shield = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 38 (Morrowind.esm). The waypoint save kogoruhn_shield was written in the
+# Bleeding Heart after Dagoth Elam was fought and the Shadow Shield taken from the Tomb of Dagoth Morin (rung 37). The
+# three tokens Sul-Matuul asked for are read as carried: the House Dagoth cup, the corprus weepings and the Shadow
+# Shield. The silver war axe is readied and read again, as the halls on the way back up may still hold creatures that
+# resist normal weapons. The level is read, not asserted.
+echo ladder start: from the waypoint save kogoruhn_shield in Kogoruhn's Bleeding Heart
+dbg logtofile r38-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map ricb72f25a02
+assert journal A2_6_Incarnate = 10
+assert item misc_goblet_dagoth = 1
+assert item ingred_corprus_weepings_01 = 1
+assert item shadow_shield = 1
+assert health > 0
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

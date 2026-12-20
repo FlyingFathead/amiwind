@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.75-dev5 (19 December 2026)._
+_Last updated with AmiWind v0.0.75-dev6 (19 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -67,18 +67,19 @@ Raspberry Pi 4B the prison ship, the docks and the towns run slower than in v0.0
 
 ## Current development version
 
-The development line is **v0.0.75-dev5**, the fifth snapshot of v0.0.75, made after the v0.0.74 release
-([its notes](docs/releases/notes/RELEASE-v0.0.75-dev5.md); earlier snapshots:
+The development line is **v0.0.75-dev6**, the sixth snapshot of v0.0.75, made after the v0.0.74 release
+([its notes](docs/releases/notes/RELEASE-v0.0.75-dev6.md); earlier snapshots:
+[v0.0.75-dev5](docs/releases/notes/RELEASE-v0.0.75-dev5.md),
 [v0.0.75-dev4](docs/releases/notes/RELEASE-v0.0.75-dev4.md),
 [v0.0.75-dev3](docs/releases/notes/RELEASE-v0.0.75-dev3.md),
 [v0.0.75-dev2](docs/releases/notes/RELEASE-v0.0.75-dev2.md) and
-[v0.0.75-dev1](docs/releases/notes/RELEASE-v0.0.75-dev1.md)). It is mostly automated play and the walk that drives it: a
-scripted walk that stops within the use key's reach uses its target, a walk to a load door goes to the middle of the
-door's use box, a hinged door with no box of its own is aimed at, the opening from a complete restart takes the release
-papers, and the main quest is walked and ridden further, through rungs 35 to 37, without teleports. The game itself has
-no new change in this snapshot; the changes of v0.0.75-dev4 stand. The changes of the snapshot itself are made and
-tested, not yet seen in play. Its emulator presets are `AmiWind-v0.0.75-dev5-FS-UAE.fs-uae` and
-`AmiWind-v0.0.75-dev5-WinUAE.uae`, both with 32 MB of Fast RAM.
+[v0.0.75-dev1](docs/releases/notes/RELEASE-v0.0.75-dev1.md)). A build now checks every dependency before it reads the game
+files, and stops with one block that names what is missing and how to install it. The rest is automated play and the walk
+that drives it: a talk that persuades through the game's own Persuasion page, a walk that uses its target within the use
+key's reach, a load door into its own map reported as used, and the main quest written further, through rungs 38 to 48. The
+game itself has no new change in this snapshot; the changes of v0.0.75-dev5 stand. The changes of the snapshot itself are
+made and tested, not yet seen in play. Its emulator presets are `AmiWind-v0.0.75-dev6-FS-UAE.fs-uae` and
+`AmiWind-v0.0.75-dev6-WinUAE.uae`, both with 32 MB of Fast RAM.
 
 ## Earlier releases
 
@@ -160,7 +161,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.75**, in development as the snapshot v0.0.75-dev5; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.75**, in development as the snapshot v0.0.75-dev6; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind
@@ -207,9 +208,9 @@ never started over:** do not delete the build folder, run the same command again
 finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
-The emulator presets of the current development version, v0.0.75-dev5, are
-[`AmiWind-v0.0.75-dev5-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.75-dev5-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.75-dev5-WinUAE.uae`](resources/emulators/AmiWind-v0.0.75-dev5-WinUAE.uae); those of the newest release are
+The emulator presets of the current development version, v0.0.75-dev6, are
+[`AmiWind-v0.0.75-dev6-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.75-dev6-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.75-dev6-WinUAE.uae`](resources/emulators/AmiWind-v0.0.75-dev6-WinUAE.uae); those of the newest release are
 [`AmiWind-v0.0.74-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.74-FS-UAE.fs-uae) and
 [`AmiWind-v0.0.74-WinUAE.uae`](resources/emulators/AmiWind-v0.0.74-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything

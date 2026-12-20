@@ -1,0 +1,2023 @@
+{
+ "about": "The reference of every interior place row of tests/macros that names a ref and a local, read from the masters by tools/place_refs.py: its position where the master places it, or where a PositionCell moves it into the row's room. An interior row's local is this position less its room's recentre, divided by 4 (tests/test_macro_library.py).",
+ "format": "AmiWind place refs 1",
+ "game_data": {
+  "Morrowind.esm": "5c3c8c2cbd20e25901b59b3ece33d36b7ef0e3d60ad8d11828bcc61a5ead1647"
+ },
+ "generator": "tools/place_refs.py --data-files DIR --write",
+ "refs": [
+  {
+   "ref": 13964,
+   "cell": "Ald-ruhn, Codus Callonus: Bookseller",
+   "position": [
+    0.0,
+    -384.0,
+    -128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 13965,
+   "cell": "Ald-ruhn, Codus Callonus: Bookseller",
+   "position": [
+    -74.6,
+    351.6,
+    -218.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 16302,
+   "cell": "Ald-ruhn, Manor District",
+   "position": [
+    1032.0,
+    408.0,
+    -672.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 16304,
+   "cell": "Ald-ruhn, Manor District",
+   "position": [
+    1276.2,
+    1094.1,
+    84.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 16305,
+   "cell": "Ald-ruhn, Manor District",
+   "position": [
+    614.0,
+    -1427.5,
+    84.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 16306,
+   "cell": "Ald-ruhn, Manor District",
+   "position": [
+    -1545.2,
+    -312.9,
+    84.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 16307,
+   "cell": "Ald-ruhn, Manor District",
+   "position": [
+    -1131.5,
+    1174.3,
+    84.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 16316,
+   "cell": "Ald-ruhn, Manor District",
+   "position": [
+    -70.7,
+    -2389.1,
+    -259.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 16328,
+   "cell": "Ald-ruhn, Manor District",
+   "position": [
+    -795.5,
+    -1423.6,
+    89.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 16330,
+   "cell": "Ald-ruhn, Manor District",
+   "position": [
+    17.9,
+    1485.2,
+    84.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 30026,
+   "cell": "Ald-ruhn, Ramoran Manor",
+   "position": [
+    0.0,
+    1552.0,
+    16.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 30431,
+   "cell": "Ald-ruhn, Sarethi Manor",
+   "position": [
+    0.0,
+    -16.0,
+    16.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 30435,
+   "cell": "Ald-ruhn, Sarethi Manor",
+   "position": [
+    143.1,
+    1985.6,
+    -368.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 31767,
+   "cell": "Ald-ruhn, Llether Vari: Enchanter",
+   "position": [
+    -272.0,
+    1024.0,
+    -112.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 31900,
+   "cell": "Ald-ruhn, Llether Vari: Enchanter",
+   "position": [
+    1026.0,
+    -46.0,
+    -511.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 40383,
+   "cell": "Ald-ruhn, Ald Skar Inn",
+   "position": [
+    384.0,
+    -240.0,
+    -96.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 41910,
+   "cell": "Balmora, Guild of Mages",
+   "position": [
+    -512.0,
+    -384.0,
+    -128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 56457,
+   "cell": "Balmora, The Razor Hole",
+   "position": [
+    -128.0,
+    -128.0,
+    -128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 56466,
+   "cell": "Balmora, The Razor Hole",
+   "position": [
+    458.6,
+    -59.1,
+    -117.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 56717,
+   "cell": "Balmora, Guild of Fighters",
+   "position": [
+    320.0,
+    384.0,
+    0.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 57327,
+   "cell": "Balmora, Caius Cosades' House",
+   "position": [
+    128.0,
+    -384.0,
+    192.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 57329,
+   "cell": "Balmora, Caius Cosades' House",
+   "position": [
+    -153.9,
+    -29.5,
+    100.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 67598,
+   "cell": "Balmora, The Razor Hole",
+   "position": [
+    409.5,
+    157.6,
+    -245.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 67614,
+   "cell": "Balmora, Guild of Fighters",
+   "position": [
+    560.6,
+    512.1,
+    -367.3
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 67615,
+   "cell": "Balmora, Guild of Mages",
+   "position": [
+    -627.9,
+    -1079.8,
+    -753.8
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 67617,
+   "cell": "Balmora, Guild of Mages",
+   "position": [
+    488.0,
+    -1675.8,
+    -727.3
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 67618,
+   "cell": "Balmora, Guild of Mages",
+   "position": [
+    -523.9,
+    -746.3,
+    -749.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 67621,
+   "cell": "Balmora, Guild of Mages",
+   "position": [
+    -549.6,
+    -73.2,
+    13.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 67645,
+   "cell": "Balmora, Milie Hastien: Fine Clothier",
+   "position": [
+    -248.9,
+    42.8,
+    11.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 67647,
+   "cell": "Balmora, Caius Cosades' House",
+   "position": [
+    -35.3,
+    -191.9,
+    72.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 79211,
+   "cell": "Ald-ruhn, Ramoran Manor",
+   "position": [
+    64.0,
+    -3584.0,
+    -512.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 79250,
+   "cell": "Ald-ruhn, Redoran Council Entrance",
+   "position": [
+    512.0,
+    -272.0,
+    16.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 79254,
+   "cell": "Ald-ruhn, Redoran Council Entrance",
+   "position": [
+    2304.0,
+    1984.0,
+    0.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 79259,
+   "cell": "Ald-ruhn, Llethri Manor Entrance",
+   "position": [
+    256.0,
+    -3600.0,
+    144.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 79354,
+   "cell": "Ald-ruhn, Llethri Manor Entrance",
+   "position": [
+    1728.0,
+    -1536.0,
+    -384.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 79384,
+   "cell": "Ald-ruhn, Arobar Manor Entrance",
+   "position": [
+    1.1,
+    -273.1,
+    -367.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 79425,
+   "cell": "Ald-ruhn, Arobar Manor Entrance",
+   "position": [
+    -64.0,
+    1792.0,
+    -384.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 79443,
+   "cell": "Ald-ruhn, Arobar Guard Quarters",
+   "position": [
+    -2112.0,
+    256.0,
+    -256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 79616,
+   "cell": "Ald-ruhn, Arobar Guard Quarters",
+   "position": [
+    -2112.0,
+    -256.0,
+    -256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 79751,
+   "cell": "Ald-ruhn, Arobar Private Quarters",
+   "position": [
+    -64.0,
+    -1280.0,
+    -256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 79752,
+   "cell": "Ald-ruhn, Arobar Private Quarters",
+   "position": [
+    768.0,
+    -576.0,
+    -256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 79990,
+   "cell": "Ald-ruhn, Arobar Manor Bedrooms",
+   "position": [
+    -768.0,
+    64.0,
+    0.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 79996,
+   "cell": "Ald-ruhn, Arobar Manor Bedrooms",
+   "position": [
+    -64.0,
+    256.0,
+    0.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 80188,
+   "cell": "Ald-ruhn, Llethri Private Quarters",
+   "position": [
+    64.0,
+    -1280.0,
+    -256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 80292,
+   "cell": "Ald-ruhn, Llethri Private Quarters",
+   "position": [
+    -313.9,
+    68.2,
+    -351.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 80643,
+   "cell": "Ald-ruhn, Ramoran Private Quarters",
+   "position": [
+    -205.1,
+    1427.1,
+    128.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 80650,
+   "cell": "Ald-ruhn, Ramoran Private Quarters",
+   "position": [
+    -64.0,
+    2048.0,
+    256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 103071,
+   "cell": "Corprusarium",
+   "position": [
+    22.0,
+    -1352.0,
+    202.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 103177,
+   "cell": "Corprusarium",
+   "position": [
+    4.0,
+    -130.0,
+    138.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 113180,
+   "cell": "Gnaar Mok, Druegh-jigger's Rest",
+   "position": [
+    4052.1,
+    4242.9,
+    14487.8
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 119577,
+   "cell": "Seyda Neen, Census and Excise Office",
+   "position": [
+    519.5,
+    708.8,
+    267.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 130027,
+   "cell": "Urshilaku Camp, Wise Woman's Yurt",
+   "position": [
+    -32.0,
+    32.0,
+    0.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 130071,
+   "cell": "Urshilaku Camp, Wise Woman's Yurt",
+   "position": [
+    92.3,
+    242.1,
+    -154.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 130268,
+   "cell": "Urshilaku Camp, Zabamund's Yurt",
+   "position": [
+    43.5,
+    601.4,
+    -231.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 130270,
+   "cell": "Urshilaku Camp, Ashkhan's Yurt",
+   "position": [
+    -16.3,
+    357.0,
+    -90.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 131815,
+   "cell": "Ald-ruhn, Redoran Council Hall",
+   "position": [
+    -1088.0,
+    -768.0,
+    128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 131829,
+   "cell": "Ald-ruhn, Redoran Council Hall",
+   "position": [
+    -64.0,
+    1792.0,
+    -256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 132059,
+   "cell": "Balmora, Ra'Virr: Trader",
+   "position": [
+    -305.9,
+    -353.2,
+    15.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 132148,
+   "cell": "Balmora, Nalcarya of White Haven: Fine Alchemist",
+   "position": [
+    -220.0,
+    3.4,
+    15.8
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 132296,
+   "cell": "Ald-ruhn, Morvayn Quarters",
+   "position": [
+    -239.1,
+    491.8,
+    -91.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 132320,
+   "cell": "Ald-ruhn, Morvayn Quarters",
+   "position": [
+    -64.0,
+    -256.0,
+    0.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 146607,
+   "cell": "Urshilaku Camp, Ashkhan's Yurt",
+   "position": [
+    47.5,
+    446.3,
+    -191.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 160501,
+   "cell": "Corprusarium",
+   "position": [
+    0.0,
+    1892.0,
+    250.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 182001,
+   "cell": "Vivec, St. Olms Haunted Manor",
+   "position": [
+    128.0,
+    320.0,
+    -256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 182002,
+   "cell": "Vivec, St. Olms Haunted Manor",
+   "position": [
+    832.0,
+    -256.0,
+    -512.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 182043,
+   "cell": "Vivec, St. Olms Haunted Manor",
+   "position": [
+    8000.0,
+    -192.0,
+    -512.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 183484,
+   "cell": "Ald-ruhn, Guild of Mages",
+   "position": [
+    -514.1,
+    -175.4,
+    16.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 203509,
+   "cell": "Vivec, St. Olms Canalworks",
+   "position": [
+    2943.0,
+    -212.0,
+    256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 214969,
+   "cell": "Vivec, Guild of Mages",
+   "position": [
+    96.9,
+    1432.7,
+    -478.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 215629,
+   "cell": "Vivec, St. Olms Haunted Manor",
+   "position": [
+    7488.0,
+    576.0,
+    -512.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 216218,
+   "cell": "Vivec, Foreign Quarter Lower Waistworks",
+   "position": [
+    4288.0,
+    2688.0,
+    13440.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 216242,
+   "cell": "Vivec, Foreign Quarter Lower Waistworks",
+   "position": [
+    5568.0,
+    4224.0,
+    13440.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 216482,
+   "cell": "Vivec, St. Olms Waistworks",
+   "position": [
+    1957.1,
+    -576.0,
+    -384.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 216486,
+   "cell": "Vivec, St. Olms Waistworks",
+   "position": [
+    480.0,
+    896.0,
+    -128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 216689,
+   "cell": "Vivec, Library of Vivec",
+   "position": [
+    -320.0,
+    640.0,
+    -128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 217856,
+   "cell": "Vivec, Black Shalk Cornerclub",
+   "position": [
+    690.4,
+    -346.9,
+    -48.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 217865,
+   "cell": "Vivec, Black Shalk Cornerclub",
+   "position": [
+    0.0,
+    -128.0,
+    -64.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 218138,
+   "cell": "Vivec, Jobasha's Rare Books",
+   "position": [
+    882.7,
+    -143.4,
+    -408.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 218155,
+   "cell": "Vivec, Jobasha's Rare Books",
+   "position": [
+    128.0,
+    96.0,
+    -160.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 218312,
+   "cell": "Vivec, Jobasha's Rare Books",
+   "position": [
+    924.4,
+    90.4,
+    -129.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 219153,
+   "cell": "Vivec, Arena Waistworks",
+   "position": [
+    3776.0,
+    5504.0,
+    18304.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 232721,
+   "cell": "Cavern of the Incarnate",
+   "position": [
+    39.1,
+    -1503.3,
+    12.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 234438,
+   "cell": "Corprusarium Bowels",
+   "position": [
+    1226.7,
+    5332.7,
+    11990.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 234571,
+   "cell": "Corprusarium Bowels",
+   "position": [
+    5310.0,
+    2294.0,
+    12186.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 241623,
+   "cell": "Vivec, St. Olms Haunted Manor",
+   "position": [
+    7128.8,
+    600.6,
+    -500.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 249790,
+   "cell": "Ald-ruhn, Venim Manor Entrance",
+   "position": [
+    0.0,
+    -272.0,
+    16.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 249792,
+   "cell": "Ald-ruhn, Venim Manor Entrance",
+   "position": [
+    768.0,
+    2112.0,
+    -128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 249796,
+   "cell": "Ald-ruhn, Venim Manor Entrance",
+   "position": [
+    -64.0,
+    3328.0,
+    -128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 249799,
+   "cell": "Ald-ruhn, Venim Manor Right Wing",
+   "position": [
+    1000.8,
+    -1080.3,
+    -381.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 249800,
+   "cell": "Ald-ruhn, Venim Manor Right Wing",
+   "position": [
+    706.3,
+    9.0,
+    -320.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 249928,
+   "cell": "Ald-ruhn, Venim Manor Right Wing",
+   "position": [
+    -256.0,
+    576.0,
+    128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 249942,
+   "cell": "Ald-ruhn, Venim Manor Private Quarters",
+   "position": [
+    -989.9,
+    -498.3,
+    0.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 251173,
+   "cell": "Cavern of the Incarnate",
+   "position": [
+    -194.5,
+    174.6,
+    -163.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 251179,
+   "cell": "Cavern of the Incarnate",
+   "position": [
+    4.5,
+    402.3,
+    -95.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 259837,
+   "cell": "Balmora, Temple",
+   "position": [
+    4239.7,
+    5157.2,
+    14755.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 259847,
+   "cell": "Ald-ruhn, Temple",
+   "position": [
+    4155.8,
+    3826.6,
+    15000.8
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 259849,
+   "cell": "Ald-ruhn, Temple",
+   "position": [
+    4614.3,
+    3456.1,
+    14746.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 270603,
+   "cell": "Ald-ruhn, Venim Manor Private Quarters",
+   "position": [
+    448.0,
+    -2304.0,
+    128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 290534,
+   "cell": "Balmora, Nalcarya of White Haven: Fine Alchemist",
+   "position": [
+    -316.5,
+    55.9,
+    150.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 294909,
+   "cell": "Ald-ruhn, Ald Skar Inn",
+   "position": [
+    752.0,
+    -1505.4,
+    -226.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 294914,
+   "cell": "Ald-ruhn, Codus Callonus: Bookseller",
+   "position": [
+    -269.0,
+    -97.7,
+    -107.3
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 294918,
+   "cell": "Vivec, St. Olms Underworks",
+   "position": [
+    5907.4,
+    473.5,
+    162.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 294922,
+   "cell": "Vivec, St. Olms Waistworks",
+   "position": [
+    550.5,
+    248.0,
+    -87.3
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 294923,
+   "cell": "Ministry of Truth, Holding Cells",
+   "from": "PositionCell",
+   "master": "Morrowind.esm",
+   "position": [
+    -680.0,
+    -363.0,
+    88.0
+   ]
+  },
+  {
+   "ref": 294923,
+   "cell": "Vivec, Library of Vivec",
+   "position": [
+    -3.2,
+    489.2,
+    -94.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 307992,
+   "cell": "Ald-ruhn, Arobar Manor Bedrooms",
+   "position": [
+    24.3,
+    682.4,
+    -102.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 322155,
+   "cell": "Vivec, Arena Waistworks",
+   "position": [
+    3776.0,
+    4736.0,
+    18304.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 322676,
+   "cell": "Andrano Ancestral Tomb",
+   "position": [
+    1180.0,
+    7616.0,
+    14528.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 331473,
+   "cell": "Seyda Neen, Arrille's Tradehouse",
+   "position": [
+    -257.1,
+    -261.0,
+    135.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 331479,
+   "cell": "Seyda Neen, Arrille's Tradehouse",
+   "position": [
+    -272.4,
+    110.5,
+    240.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 352879,
+   "cell": "Buckmoth Legion Fort, Interior",
+   "position": [
+    1.3,
+    503.9,
+    -121.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 361222,
+   "cell": "Sadrith Mora, Wolverine Hall",
+   "position": [
+    2432.0,
+    4096.0,
+    13760.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 368078,
+   "cell": "Pelagiad, Mebestien Ence: Trader",
+   "position": [
+    517.8,
+    -331.6,
+    764.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 368276,
+   "cell": "Pelagiad, Mebestien Ence: Trader",
+   "position": [
+    424.5,
+    -237.5,
+    780.8
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 368294,
+   "cell": "Pelagiad, Mebestien Ence: Trader",
+   "position": [
+    874.2,
+    -163.2,
+    756.3
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 369136,
+   "cell": "Arkngthand, Cells of Hollow Hand",
+   "position": [
+    3519.0,
+    2778.5,
+    14726.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 369138,
+   "cell": "Arkngthand, Cells of Hollow Hand",
+   "position": [
+    3040.0,
+    3104.0,
+    14784.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 369436,
+   "cell": "Arkngthand, Hall of Centrifuge",
+   "position": [
+    -1632.0,
+    2320.0,
+    704.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 369589,
+   "cell": "Arkngthand, Hall of Centrifuge",
+   "position": [
+    -802.7,
+    3896.4,
+    1640.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 370589,
+   "cell": "Tower of Tel Fyr, Hall of Fyr",
+   "position": [
+    4133.9,
+    4895.7,
+    14842.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 370712,
+   "cell": "Tower of Tel Fyr, Hall of Fyr",
+   "position": [
+    3846.0,
+    3920.0,
+    14392.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 370824,
+   "cell": "Tower of Tel Fyr, Onyx Hall",
+   "position": [
+    95.7,
+    239.0,
+    41.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 370825,
+   "cell": "Tower of Tel Fyr, Onyx Hall",
+   "position": [
+    96.0,
+    -24.0,
+    -336.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 370835,
+   "cell": "Tower of Tel Fyr, Onyx Hall",
+   "position": [
+    -102.0,
+    -868.0,
+    296.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 371495,
+   "cell": "Urshilaku, Astral Burial",
+   "position": [
+    3092.9,
+    6393.1,
+    12800.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 371506,
+   "cell": "Urshilaku, Astral Burial",
+   "position": [
+    3072.5,
+    -1861.6,
+    14242.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 372238,
+   "cell": "Urshilaku, Juno Burial",
+   "position": [
+    4351.7,
+    7189.8,
+    12492.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 372475,
+   "cell": "Urshilaku, Juno Burial",
+   "position": [
+    6920.0,
+    3164.0,
+    11802.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 372595,
+   "cell": "Urshilaku, Karma Burial",
+   "position": [
+    4066.2,
+    1690.1,
+    449.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 372616,
+   "cell": "Urshilaku, Karma Burial",
+   "position": [
+    -422.0,
+    -3050.0,
+    188.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 376620,
+   "cell": "Andrano Ancestral Tomb",
+   "position": [
+    2559.9,
+    4401.1,
+    13262.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 379836,
+   "cell": "Ilunibi, Blackened Heart",
+   "position": [
+    5002.0,
+    -1252.0,
+    15322.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 380125,
+   "cell": "Ilunibi, Carcass of the Saint",
+   "position": [
+    3906.0,
+    6202.0,
+    1600.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 380133,
+   "cell": "Ilunibi, Carcass of the Saint",
+   "position": [
+    -68.0,
+    -842.0,
+    828.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 380366,
+   "cell": "Ilunibi, Marowak's Spine",
+   "position": [
+    2146.0,
+    2235.0,
+    320.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 380679,
+   "cell": "Ilunibi, Soul's Rattle",
+   "position": [
+    -138.0,
+    2918.0,
+    12506.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 381218,
+   "cell": "Kogoruhn, Bleeding Heart",
+   "position": [
+    -6499.4,
+    1278.0,
+    -109.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 381222,
+   "cell": "Kogoruhn, Bleeding Heart",
+   "position": [
+    -2117.0,
+    694.0,
+    -295.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 381233,
+   "cell": "Kogoruhn, Bleeding Heart",
+   "position": [
+    -6770.7,
+    2254.6,
+    -74.8
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 381461,
+   "cell": "Kogoruhn, Charma's Breath",
+   "position": [
+    6525.3,
+    8031.2,
+    12192.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 381467,
+   "cell": "Kogoruhn, Charma's Breath",
+   "position": [
+    4356.7,
+    7788.1,
+    12187.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 381676,
+   "cell": "Kogoruhn, Dome of Pollock's Eve",
+   "position": [
+    4318.0,
+    4445.0,
+    17257.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 381677,
+   "cell": "Kogoruhn, Dome of Pollock's Eve",
+   "position": [
+    4151.0,
+    3510.8,
+    17320.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 381681,
+   "cell": "Kogoruhn, Dome of Pollock's Eve",
+   "position": [
+    4069.0,
+    4444.0,
+    17255.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 381682,
+   "cell": "Kogoruhn, Dome of Pollock's Eve",
+   "position": [
+    3663.6,
+    4009.3,
+    17329.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 381721,
+   "cell": "Kogoruhn, Hall of Maki",
+   "position": [
+    -384.0,
+    -63.0,
+    64.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 381722,
+   "cell": "Kogoruhn, Hall of Maki",
+   "position": [
+    5856.0,
+    -2367.0,
+    -1087.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 381726,
+   "cell": "Kogoruhn, Hall of Maki",
+   "position": [
+    2431.4,
+    -1216.0,
+    -320.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 381972,
+   "cell": "Kogoruhn, Hall of Maki",
+   "position": [
+    2431.2,
+    1216.0,
+    -320.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 381988,
+   "cell": "Kogoruhn, Hall of Phisto",
+   "position": [
+    1120.0,
+    684.0,
+    -224.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 381989,
+   "cell": "Kogoruhn, Hall of Phisto",
+   "position": [
+    1084.7,
+    -224.2,
+    -543.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 382193,
+   "cell": "Kogoruhn, Nabith Waterway",
+   "position": [
+    288.0,
+    -480.0,
+    480.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 382229,
+   "cell": "Kogoruhn, Nabith Waterway",
+   "position": [
+    -10111.9,
+    1441.9,
+    256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 382401,
+   "cell": "Kogoruhn, Vault of Aerode",
+   "position": [
+    5045.9,
+    3491.2,
+    13699.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 382405,
+   "cell": "Kogoruhn, Vault of Aerode",
+   "position": [
+    4096.0,
+    2815.2,
+    13760.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 382620,
+   "cell": "Kogoruhn, Vault of Aerode",
+   "position": [
+    3519.3,
+    2048.0,
+    13760.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 383366,
+   "cell": "Ministry of Truth, Hall of Processing",
+   "position": [
+    -62.0,
+    -3232.0,
+    608.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 383610,
+   "cell": "Ministry of Truth, Prison Keep",
+   "position": [
+    -536.3,
+    -2139.9,
+    -365.8
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 385404,
+   "cell": "Sadrith Mora, Wolverine Hall: Mage's Guild",
+   "position": [
+    -70.1,
+    434.5,
+    66.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 417626,
+   "cell": "Ald-ruhn, Venim Manor Right Wing",
+   "position": [
+    960.0,
+    -768.0,
+    -256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 417638,
+   "cell": "Ald-ruhn, Venim Manor Right Wing",
+   "position": [
+    1287.8,
+    224.4,
+    -339.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 424452,
+   "cell": "Vivec, St. Olms Canalworks",
+   "position": [
+    2665.2,
+    265.6,
+    -257.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 424780,
+   "cell": "Vivec, St. Olms Underworks",
+   "position": [
+    6608.0,
+    928.0,
+    400.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 466190,
+   "cell": "Vivec, Arena Pit",
+   "position": [
+    14.7,
+    885.9,
+    -365.3
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 466194,
+   "cell": "Vivec, Arena Pit",
+   "position": [
+    35.1,
+    -87.6,
+    -481.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 466268,
+   "cell": "Vivec, Foreign Quarter Plaza",
+   "position": [
+    -823.4,
+    491.2,
+    322.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 467030,
+   "cell": "Vivec, St. Olms Plaza",
+   "position": [
+    1529.2,
+    -695.4,
+    -1794.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 467117,
+   "cell": "Vivec, St. Olms Plaza",
+   "position": [
+    -1865.8,
+    0.0,
+    -1699.8
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 468911,
+   "cell": "Ald-ruhn, Venim Manor Right Wing",
+   "position": [
+    1022.8,
+    -735.2,
+    -92.3
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 470537,
+   "cell": "Urshilaku, Laterus Burial",
+   "position": [
+    5083.7,
+    8025.6,
+    1857.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 470714,
+   "cell": "Urshilaku, Laterus Burial",
+   "position": [
+    4832.0,
+    8672.0,
+    160.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 470765,
+   "cell": "Ilunibi, Soul's Rattle",
+   "position": [
+    4159.3,
+    4786.9,
+    12223.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 470785,
+   "cell": "Vivec, Milo's Quarters",
+   "position": [
+    -13.6,
+    258.3,
+    -28.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 472806,
+   "cell": "Holamayan Monastery",
+   "position": [
+    1099.4,
+    396.7,
+    -610.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 472810,
+   "cell": "Holamayan Monastery",
+   "position": [
+    -64.2,
+    -772.7,
+    -512.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 482631,
+   "cell": "Vivec, Hall of Wisdom",
+   "position": [
+    5240.8,
+    3047.1,
+    12698.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 482637,
+   "cell": "Vivec, Hall of Wisdom",
+   "position": [
+    5056.0,
+    4928.0,
+    12928.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 482638,
+   "cell": "Vivec, Hall of Wisdom",
+   "position": [
+    5184.0,
+    1600.0,
+    12672.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 482647,
+   "cell": "Vivec, Hall of Wisdom",
+   "position": [
+    5312.0,
+    6464.0,
+    12672.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 482765,
+   "cell": "Vivec, Hall of Wisdom",
+   "position": [
+    5115.7,
+    2816.0,
+    12928.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 483473,
+   "cell": "Seyda Neen, Lighthouse",
+   "position": [
+    178.2,
+    178.5,
+    -161.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 484045,
+   "cell": "Kogoruhn, Nabith Waterway",
+   "position": [
+    -5866.1,
+    1488.0,
+    96.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 484046,
+   "cell": "Kogoruhn, Nabith Waterway",
+   "position": [
+    -4798.8,
+    1509.2,
+    96.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  }
+ ]
+}

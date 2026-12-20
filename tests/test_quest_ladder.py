@@ -550,7 +550,8 @@ WARES = {'jobasha': {'bk_progressoftruth': ('Progress of Truth', 150, 1)},
          'galbedir': {'sc_ondusisunhinging': ('Scroll of Ondusi\'s Unhinging', 73, 2),
                       'sc_divineintervention': ('Scroll of Divine Intervention', 63, 2)},
          'lloros sarano': {'p_restore_health_c': ('Cheap Restore Health', 15, 5),
-                           'p_restore_health_b': ('Bargain Restore Health', 5, 5)}}
+                           'p_restore_health_b': ('Bargain Restore Health', 5, 5)},
+         'llether vari': {'sc_ondusisunhinging': ('Scroll of Ondusi\'s Unhinging', 73, 2, RESTOCKS)}}   # his record: x-2
 # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the trade terms of every merchant and guide of the main quest's ladder, read from
 # their NPC_ records in Morrowind.esm (2026-12-19): (the record's disposition, its race, (Mercantile, Luck, Personality)).
 # An autocalc record (a 12-byte NPDT, marked AUTO) has its stats worked out from its level, race and class by
@@ -564,6 +565,7 @@ TRADERS = {'adondasi sadalvel': (50, 'Dark Elf', (33, 40, 37), AUTO), 'ajira': (
            'flacassia fauseius': (50, 'Imperial', (51, 40, 74), AUTO), 'folvys andalor': (50, 'Dark Elf', (10, 40, 66)),
            'galbedir': (50, 'Wood Elf', (10, 40, 45)), 'ilen faveran': (50, 'Dark Elf', (10, 40, 38)),
            'iniel': (50, 'High Elf', (6, 40, 57)), 'jobasha': (50, 'Khajiit', (30, 40, 79)),
+           'llether vari': (50, 'Dark Elf', (10, 40, 44)),
            'lloros sarano': (50, 'Dark Elf', (10, 40, 55)), 'masalinie merian': (50, 'Breton', (41, 40, 64)),
            'mebestian ence': (50, 'Breton', (20, 40, 70)), 'nalcarya of white haven': (50, 'High Elf', (15, 50, 53)),
            'navam veran': (50, 'Dark Elf', (29, 40, 28), AUTO), 'nibani maesa': (50, 'Dark Elf', (10, 40, 79)),
@@ -4136,6 +4138,16 @@ class HuleeyaTests(unittest.TestCase):
         legs = 0
         for path in sorted((ROOT / 'tests' / 'macros' / 'quests').rglob('*.awdbg')):
             steps = [x for _, x in script_lines(path)]
+            if path.name == 'seg_room_door_leg.awdbg':
+                # INTERACT-SAME-MAP-DOOR-NOTHING-HAPPENED-75 (rung 47): a load door into its own room leaves the map as
+                # it was, so no map can end its leg; its loop reads the use's own outcome, "door used" only where the
+                # engine saw the load in the use's watch, then the load is waited for and the map asserted unchanged
+                i = steps.index('until line "interact: done: door used" tries 4')
+                self.assertEqual(steps[i + 5:i + 10], ['dbg interact ref $4 walk path',
+                                                       'waitfor line "interact: done" timeout 600', 'end',
+                                                       'waitfor loaded timeout 300', 'assert map $5'])
+                self.assertEqual(steps[i - 1], 'assert map $5')
+                continue
             self.assertNotIn('until line "interact: done: door used" tries 4', steps, path.name)
             self.assertNotIn('waitfor line "interact: done: door used" timeout 1', steps, path.name)
             for i, x in enumerate(steps):   # a single use of a load door: the same waits, then the room seen
@@ -4161,11 +4173,16 @@ class HuleeyaTests(unittest.TestCase):
                 if not use:
                     continue
                 legs += 1
-                self.assertEqual(body[use[-1] + 1:], ['waitfor line "interact: done" timeout 600', 'sleep 1',
-                                                      'waitfor loaded timeout 300'], path.name)
+                # the Cavern of the Incarnate's door (rung 39) holds the player 5 seconds before it loads
+                # (CavernIncarnateDoor: DisablePlayerControls, a timer over 5, then Activate), past the use's watch of
+                # 4: three seconds there, so that no second use walks into its load
+                held = 'dbg interact ref %d walk path' % CAVERN_DOOR in body
+                self.assertEqual(body[use[-1] + 1:], ['waitfor line "interact: done" timeout 600',
+                                                      'sleep 3' if held else 'sleep 1', 'waitfor loaded timeout 300'],
+                                 path.name)
                 self.assertEqual(steps[end + 1:end + 3], ['waitfor loaded timeout 300',
                                                           'waitfor map %s timeout 300' % x.split()[2]], path.name)
-        self.assertEqual(legs, 33)  # thirty-two until legs (seg_door_leg's, Ilunibi's door, seg_walked_door_leg,
+        self.assertEqual(legs, 34)  # thirty-three until legs (seg_door_leg's, Ilunibi's door, seg_walked_door_leg,
         #                             seg_spared_door_leg, seg_unseen_door_leg, seg_fought_door_leg, seg_door_out,
         #                             seg_urshilaku_door_out, seg_assisted_door_leg, rung 25's first tower leg,
         #                             seg_hasphat_favor's two guild doors, seg_ark_road's two, seg_hasphat_notes's
@@ -4175,7 +4192,8 @@ class HuleeyaTests(unittest.TestCase):
         #                             seg_restart_release's yard, captain's and release doors, written out, among
         #                             them; the Hall of Wisdom's other way round its held corridor,
         #                             LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: seg_wisdom_milo_door's south and north
-        #                             canton doors, seg_wisdom_out_south's north door) and the shop door; the
+        #                             canton doors, seg_wisdom_out_south's north door, rung 39's Cavern of the
+        #                             Incarnate's door) and the shop door; the
         #                             opening's hatch (by its id) is the fifth
 
     def test_the_travel_answer_without_its_journal_fails_rung_7(self):
@@ -9406,6 +9424,7 @@ class ShieldRun(KeyRun):
     Bleeding Heart: ELAM_EARLY); dbg fightallhostiles engages him (ELAM_FOUGHT) and he is read dead after it
     (ELAM_DIES); the Shadow Shield taken with the use key as any item."""
 
+    HINGES = SHIELD_HINGES
     NEEDS = {VAULT_EXIT: VAULT_HINGE, WATERWAY_DOOR: MAKI_HINGE}
 
     def __init__(self, open_doors=(), shut=(), elam_fought=True, elam_dies=True, elam_early=False, **kw):
@@ -9416,9 +9435,9 @@ class ShieldRun(KeyRun):
     def command(self, text, n):
         g = self.game
         m = re.match(r'^dbg interact ref (\d+) walk path$', text)
-        if m and int(m.group(1)) in SHIELD_HINGES:
+        if m and int(m.group(1)) in self.HINGES:
             ref = int(m.group(1))
-            room, at, near, far = SHIELD_HINGES[ref]
+            room, at, near, far = self.HINGES[ref]
             start = 'interact: start: door in_strong_vaultdoor00, reference %d, base; by walk over the path grid' % ref
             if ref in self.shut:
                 return [start, 'interact: done: failed: blocked: the use key on it 3 times did not open it: hinged door '
@@ -9432,7 +9451,7 @@ class ShieldRun(KeyRun):
         m = re.match(r'^dbg view walk (-?\d+) (-?\d+)$', text)
         if m:   # aw_debug.c walkto_command, then walkto_move within 12 units of it; a point past a shut door never
             goal = (int(m.group(1)), int(m.group(2)))
-            past = [r for r, (_, _, _, far) in SHIELD_HINGES.items() if far == goal]
+            past = [r for r, (_, _, _, far) in self.HINGES.items() if far == goal]
             if past and past[0] not in self.open_doors:
                 return ['Walk to: %s %s.' % m.groups()]
             self.crossed.update(past)
@@ -9601,14 +9620,2573 @@ class ShieldTests(unittest.TestCase):
                          'reference %d is not in the scene' % SHIELD_REF)
 
 
+RIDDLE = 'quests/main/from_kogoruhn_shield_to_cavern_orders'
+RIDDLE_STEPS = 409   # tools/macro_library.py expands it to that many steps (each until's body once)
+# Kogoruhn's halls back up (Morrowind.esm): the Bleeding Heart's door back to Charma's Breath, Charma's Breath's door
+# back to Nabith Waterway (at its west end), a light at the east end of the waterway's sewer stretch with no points, its
+# door up to the Hall of Maki, the Hall of Maki's hinged door from below, its door up to the Hall of Phisto and the Hall
+# of Phisto's door out to the ruins (cell 0,14, frame vf1050)
+HEART_EXIT, CHARMA_EXIT, SEWER_EAST, NABITH_EXIT, MAKI_EXIT, PHISTO_EXIT = 381222, 381461, 484046, 382193, 381721, 381988
+TOLD_DOORS.update({
+    HEART_EXIT: ('door_cavern_doors10', BLEEDING, '-2117 694 -295', CHARMA,
+                 'Interior, cell "Kogoruhn, Charma\'s Breath", local 4424 7662 12181'),
+    CHARMA_EXIT: ('door_cavern_doors10', CHARMA, '6525 8031 12192', NABITH,
+                  'Interior, cell "Kogoruhn, Nabith Waterway", local -9985 1502 248'),
+    NABITH_EXIT: ('in_strong_vaultdoor00', NABITH, '288 -480 480', MAKI,
+                  'Interior, cell "Kogoruhn, Hall of Maki", local 6016 -2304 -1072'),
+    MAKI_EXIT: ('in_strong_vaultdoor00', MAKI, '-384 -63 64', PHISTO,
+                'Interior, cell "Kogoruhn, Hall of Phisto", local 1216 -160 -512'),
+    PHISTO_EXIT: ('in_strong_vaultdoor00', PHISTO, '1120 684 -224', 'vf1050',
+                  'Exterior, cell 0,14 (Ashlands Region), local 3584 5376 1504, global 3584 120064 1504')})
+UP_DOORS = (HEART_EXIT, CHARMA_EXIT, NABITH_EXIT, MAKI_EXIT, PHISTO_EXIT)
+for _ref in UP_DOORS:
+    _oid, _room, _at, _behind, _arrive = TOLD_DOORS[_ref]
+    PLACES[_ref] = ('door', _oid, _room, None, None, _at, None)
+PLACES[SEWER_EAST] = ('light', 'puke water ref 512', NABITH, None, None, '-4799 1509 96', None)
+# the Hall of Maki's hinged door from below: the crossing first, then the point past it where the room's upper grid
+# part is nearest (rung 37's two points the other way round)
+UP_HINGES = {MAKI_HINGE: (MAKI, '2431 -1216 -320', (592, -384), (592, -250))}
+# the road back to the camp: rung 35's runs the other way round, then the Ashkhan's yurt's door
+CAMP_ROAD = tuple(reversed(KOGORUHN_ROAD))
+BELT = "Event: Item added (id: malipu_ataman's_belt, count 1, now 1)"
+# the waypoint run from kogoruhn_shield: Sul-Matuul's Third trial with the three tokens (a link of his greeting, two
+# Choices), goodbye
+RIDDLE_TALKS = (
+    ('Third trial', 31828326972765523739, []),
+    ('Third trial', 145954890561910778, []),
+    ('Third trial', 3079029978897331836, a2_4('A2_6_Incarnate', 15, 'I have passed Sul-Matuul\'s Warrior\'s Test. Now '
+                                                                    'I must find the Cavern of the Incarnate.') +
+     [BELT]),
+    (None, -1, []),
+)
+
+
+class RiddleRun(ShieldRun):
+    """ShieldRun on back up from the Bleeding Heart: the halls' doors walked to over the path grid and used (FLOWN: the
+    doors the walk does not reach), the Hall of Maki's hinged door from below (UP_HINGES: opened with the use key,
+    OPEN and SHUT as ShieldRun has them, then walked through with the forward key), and its door up to the Hall of Phisto
+    beyond it reached by the walk only after the crossing (NEEDS); the Hall of Phisto's door out to the ruins; the runs
+    to the camp over the open world's map borders (MadeRun.ran); the Ashkhan's yurt's door as CampRun has it;
+    Sul-Matuul walked to and his conversation (TALKS)."""
+
+    HINGES = UP_HINGES
+    NEEDS = {MAKI_EXIT: MAKI_HINGE}
+
+
+class RiddleTests(unittest.TestCase):
+    """Rung 38 as a waypoint entry (quests/main/from_kogoruhn_shield_to_cavern_orders): from the save kogoruhn_shield,
+    the axe readied and the three tokens read as carried, back up through Kogoruhn's halls (the Bleeding Heart, Charma's
+    Breath, Nabith Waterway, the Hall of Maki's hinged door from below, the Hall of Phisto) and out to the ruins, rung
+    35's road to the camp the other way round (seven runs over the open world's map borders), the Ashkhan's yurt and
+    Sul-Matuul (every leg on foot, never a teleport), his Third trial with the tokens (A2_6_Incarnate 15,
+    Malipu-Ataman's Belt), kept over cavern_orders."""
+
+    SAVED = {'map': BLEEDING, 'journal': dict(ShieldTests.SAVED['journal']),
+             'items': dict(ShieldTests.SAVED['items'], gold_001=saved_gold(RIDDLE), shadow_shield=1)}
+
+    def run_riddle(self, **kw):
+        kw.setdefault('talks', RIDDLE_TALKS)
+        return RiddleRun(quest=RIDDLE, total=RIDDLE_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+    assertFailsOutside = MiloFreedTests.assertFailsOutside
+    PASS = held_by([], 'the road 16 legs, 16 without a teleport')
+
+    def test_the_waypoint_starts_where_the_shield_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(RIDDLE)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'kogoruhn_shield', 'from': SHIELD})
+        self.assertEqual(e['header']['saves'], ['cavern_orders'])
+        self.assertEqual(e['header']['kind'], 'waypoint-assisted')
+        self.assertEqual(e['header']['shortcuts'], ['waypoint'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (RIDDLE + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[RIDDLE]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), RIDDLE_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_kogoruhn_shield.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_kogoruhn_shield.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_cavern_orders.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        self.assertEqual(again ^ kept, {'assert map %s' % BLEEDING, 'assert map ridb50846d67',
+                                        'assert journal A2_6_Incarnate = 10', 'assert journal A2_6_Incarnate = 15',
+                                        "assert item malipu_ataman's_belt = 1"})
+        texts = [t for _, t in steps]
+        # the belt comes from his conversation alone: no item given, journal set or teleport by the console
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['link:third_trial', 'choice:1', 'choice:1', 'goodbye'])
+        self.assertFalse([t for t in texts if '->additem' in t or t.startswith(('player->', 'dbg give',
+                                                                                'aw_inventory give'))])
+        self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg quest A2_6_Incarnate stage'))])
+        self.assertFalse([t for t in texts if re.match(r'^dbg (goto|interact) ref \S+ (auto|tp)', t)])
+        # the halls' doors walked to over the path grid before their use; the hinged door walked to, opened and walked
+        # through from below, its crossing before the point past it, both before the walk to the door beyond it
+        for ref in UP_DOORS + (ASHKHAN_DOOR,):
+            self.assertLess(texts.index('dbg goto ref %d walk path' % ref), road_step(texts, 'interact', ref))
+        room, at, near, far = UP_HINGES[MAKI_HINGE]
+        i = texts.index('dbg interact ref %d walk path' % MAKI_HINGE)
+        self.assertLess(texts.index('dbg goto ref %d walk path' % MAKI_HINGE), i)
+        self.assertLess(texts.index('dbg goto ref %d walk path' % NABITH_EXIT), i)
+        self.assertLess(i, texts.index('dbg view walk %d %d' % near))
+        self.assertLess(texts.index('dbg view walk %d %d' % near), texts.index('dbg view walk %d %d' % far))
+        self.assertLess(texts.index('dbg view walk %d %d' % far), texts.index('dbg goto ref %d walk path' % MAKI_EXIT))
+        self.assertEqual((near, far), SHIELD_HINGES[MAKI_HINGE][3:1:-1])
+        # the road to the camp: rung 35's runs the other way round, each to its place row's map; then the yurt's door
+        # and Sul-Matuul walked to, the conversation after the walk
+        runs = [int(t.split()[3]) for t in texts if re.match(r'^dbg (goto|interact) ref \d+ run path$', t)]
+        self.assertEqual(runs, list(CAMP_ROAD))
+        rows = {p.get('ref'): p for p in e['header']['place']}
+        for ref in CAMP_ROAD + (ASHKHAN_DOOR,):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), PLACES[ref][2:4], ref)
+        self.assertLess(texts.index('dbg goto ref %d walk path' % SUL_MATUUL_REF),
+                        texts.index('dbg autodialogue guided link:third_trial'))
+        self.assertEqual([s['walk_from'] for s in ql.QUESTS[RIDDLE]['stages'] if s['kind'] == 'road'], [1, 1])
+
+    def test_the_rung_passes_by_the_halls_the_road_and_the_tokens(self):
+        lines = self.run_riddle()
+        v, line = judge(lines)
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        self.assertEqual([lg['outcome'] for lg in v.legs], ['door used', 'door used', 'reached', 'door used',
+                                                            'door opened', 'door used', 'door used'] +
+                         ['reached'] * 7 + ['door used', 'reached'])
+        # each run onto another map of the open world crosses its border by the engine's handoff
+        borders = [re.search(r'map border: (\S+) to (\S+) by', x).groups() for x in lines
+                   if re.match(r'^goto: map border: ', x)]
+        self.assertEqual(borders, [('vf1050', 'vf1051'), ('vf1051', 'vf0977'), ('vf0977', 'vf0978'),
+                                   ('vf0978', 'vf0894'), ('vf0894', 'vf0822'), ('vf0822', 'vf0747')])
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for rung in range(1, 9):
+            self.assertIn(('tokens', rung), rungs)
+        self.assertIn(('tokenskept', 9), rungs)
+        self.assertEqual([i['picked'] for i in v.infos], [
+            'link:third trial: topic "Third trial", INFO entry 31828326972765523739',
+            'choice:1: topic "Third trial", INFO entry 145954890561910778',
+            'choice:1: topic "Third trial", INFO entry 3079029978897331836'])
+        said = [t for s, r, ok, t in v.report if s == 'tokens' and ok]
+        self.assertTrue(any('Malipu-Ataman\'s Belt carried' in t for t in said), said)
+
+    def test_the_hinged_door_already_open_is_used_again(self):
+        v, line = judge(self.run_riddle(open_doors=(MAKI_HINGE,)))
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+
+    def test_the_hinged_door_that_does_not_open_fails_its_leg_there(self):
+        # the walk past it is never reached, and the door up to the Hall of Phisto is not walked to: the leg fails by
+        # name, never a teleport
+        self.assertFails(self.run_riddle(shut=(MAKI_HINGE,)), 2, 'up', 'leg 5 of 7',
+                         'until line "interact: done: door opened" tries 4')
+
+    def test_the_phisto_door_the_walk_does_not_reach_fails_the_road(self):
+        self.assertFails(self.run_riddle(flown=(PHISTO_EXIT,)), 2, 'up', 'leg 7 of 7',
+                         'interact: done: failed: not reached: reference %d' % PHISTO_EXIT)
+
+    def test_a_run_the_player_cannot_finish_fails_its_leg(self):
+        stopped = ['goto: start: container tramaroot_01, reference 297031, base, Exterior cell -2,17 at global -10562 '
+                   '145182 820; by run over the path grid',
+                   'goto: done: failed: blocked: no nearer for a second and a half, in the way: the land (a slope '
+                   'over 46 degrees); at map vf0978, Exterior, cell -1,17 (Ashlands Region); waypoint-assisted; route '
+                   'straight']
+        change = {('dbg goto ref 297031 run path', k): {'out': stopped} for k in range(1, 5)}
+        self.assertFails(self.run_riddle(change=change), 2, 'back', 'leg 5 of 9',
+                         'until line "goto: done: reached" tries 4')
+
+    def test_a_save_without_the_shield_fails_the_start(self):
+        bare = dict(self.SAVED, items=dict(self.SAVED['items'], shadow_shield=0))
+        lines = RiddleRun(quest=RIDDLE, total=RIDDLE_STEPS, saved=bare, talks=RIDDLE_TALKS).log()
+        self.assertFails(lines, 0, 'start', 'step failed: assert item shadow_shield = 1')
+
+    def test_the_trial_without_its_journal_fails_rung_7(self):
+        talks = RIDDLE_TALKS[:2] + (('Third trial', 3079029978897331836, [BELT]),) + RIDDLE_TALKS[3:]
+        self.assertFails(self.run_riddle(talks=talks), 7, 'tokens', 'step failed: waitfor journal A2_6_Incarnate = 15')
+
+    def test_the_belt_not_given_fails_the_tokens(self):
+        talks = RIDDLE_TALKS[:2] + (('Third trial', 3079029978897331836,
+                                     a2_4('A2_6_Incarnate', 15, 'I have passed Sul-Matuul\'s Warrior\'s Test.')),) + \
+            RIDDLE_TALKS[3:]
+        self.assertFails(self.run_riddle(talks=talks), 6, 'tokens',
+                         "step failed: waitfor item malipu_ataman's_belt = 1")
+
+    def test_the_incarnate_not_at_15_after_the_load_fails_rung_9(self):
+        lines = self.run_riddle(change={('dbg quest A2_6_Incarnate', 1): {'out': [
+            'The Path of the Incarnate (A2_6_Incarnate): stage 10 now, active; 24 stages']}})
+        self.assertFails(lines, 9, 'tokenskept', 'waitfor line "stage 15 now, active"')
+
+
+CAVERN = 'quests/main/from_cavern_orders_to_moon_and_star'
+CAVERN_STEPS = 405   # tools/macro_library.py expands it to that many steps (each until's body once)
+# the road east from the camp to the Needle at the end of the Valley of the Wind (Morrowind.esm): rung 35's runs to the
+# scathecraw north of the ruins of Kogoruhn, then fifteen runs over the open world's map borders to plants and roots
+# picked from the master's land (local: the master over 4 less the map's origin, its cell's middle), the last a
+# bittergreen 923 units south of the Cavern of the Incarnate's door; inside, the Moon-and-Star above Azura's hand and
+# Peakstar's ghost
+NEEDLE_RUNS = (239338, 296624, 296445, 296398, 238278, 238092, 247612, 247048, 246407, 246458, 246442, 246502, 247372,
+               247282, 247289)
+NEEDLE_ROAD = KOGORUHN_ROAD + NEEDLE_RUNS
+CAVERN_DOOR, RING_REF, PEAKSTAR_REF = 232610, 251179, 251173
+CAVERN_MAP = 'rib0aae94793'
+ROOMS[CAVERN_MAP] = 'Cavern of the Incarnate'
+PLACES.update({
+    239338: ('container', 'tramaroot_03', 'vf1051', '0,15', 'Ashlands Region', '627 740 305', '6603 129934 1219'),
+    296624: ('container', 'tramaroot_02', 'vf1124', '1,16', 'Ashlands Region', '-213 -32 492', '11438 135039 1968'),
+    296445: ('container', 'flora_rm_scathecraw_02', 'vf1206', '2,17', 'Sheogorad Region', '-730 -896 207',
+             '17560 139777 827'),
+    296398: ('container', 'flora_rm_scathecraw_01', 'vf1279', '3,16', 'Ashlands Region', '-865 307 253',
+             '25214 136394 1013'),
+    238278: ('container', 'contain_trama_shrub_05', 'vf1279', '3,16', 'Ashlands Region', '808 -523 366',
+             '31903 133076 1463'),
+    238092: ('container', 'tramaroot_06', 'vf1349', '4,15', 'Ashlands Region', '886 860 277', '40409 130415 1107'),
+    247612: ('container', 'contain_trama_shrub_05', 'vf1411', '5,15', 'Ashlands Region', '1013 347 220',
+             '49108 128364 881'),
+    247048: ('container', 'flora_rm_scathecraw_01', 'vf1471', '6,15', 'Ashlands Region', '262 483 230',
+             '54295 128908 918'),
+    246407: ('container', 'tramaroot_03', 'vf1532', '7,15', 'Ashlands Region', '-661 575 174', '58796 129274 695'),
+    246458: ('container', 'flora_rm_scathecraw_01', 'vf1531', '7,14', 'Ashlands Region', '-581 795 250',
+             '59117 121964 998'),
+    246442: ('container', 'flora_rm_scathecraw_01', 'vf1531', '7,14', 'Ashlands Region', '-355 -564 253',
+             '60019 116526 1013'),
+    246502: ('container', 'flora_rm_scathecraw_01', 'vf1530', '7,13', 'Ashlands Region', '-790 -581 669',
+             '58279 108268 2674'),
+    247372: ('container', 'flora_rm_scathecraw_01', 'vf1468', '6,12', 'Ashlands Region', '-68 870 1284',
+             '52977 105879 5135'),
+    247282: ('container', 'flora_rm_scathecraw_01', 'vf1469', '6,13', 'Ashlands Region', '-949 -886 1430',
+             '49450 107046 5722'),
+    247289: ('container', 'flora_bittergreen_05', 'vf1469', '6,13', 'Ashlands Region', '-296 -492 1506',
+             '52063 108623 6025'),
+    CAVERN_DOOR: ('door', 'in_ci_door_01', 'vf1469', '6,13', 'Ashlands Region', '-297 -261 1566', '52060 109546 6263'),
+    RING_REF: ('item', 'moon_and_star', CAVERN_MAP, None, None, '5 402 -96', None),
+    PEAKSTAR_REF: ('person', 'ghost_npc_peakstar', CAVERN_MAP, None, None, '-194 175 -164', None)})
+# the ring's script MoonAndStar after its film: the ring taken (Activate), then Journal A2_6_Incarnate 50
+USES[RING_REF] = ['Event: Item added (id: moon_and_star, count 1, now 1)'] + \
+    a2_4('A2_6_Incarnate', 50, 'I have found the Moon-and-Star in the Cavern of the Incarnate.')
+# the waypoint run from cavern_orders: Peakstar's Moon-and-Star (a link of his greeting), goodbye
+CAVERN_TALKS = (
+    ('Moon-and-Star', 1561421557898423058, a2_4('A2_6_Incarnate', 52, 'Peakstar warned me that the Temple will hate '
+                                                                     'and fear the Nerevarine.')),
+    (None, -1, []),
+)
+
+
+class CavernRun(RiddleRun):
+    """RiddleRun on to the Needle: the yurt's door out as CampRun has it, the runs east over the open world's map
+    borders (MadeRun.ran), the rests and the clock as HolamayanRun has them. The Cavern of the Incarnate's door (its
+    script CavernIncarnateDoor) opens while A2_6_Incarnate is 15 or more and the clock is over 6 and under 8 or over 18
+    and under 20: it holds the player 5 seconds before it loads the Cavern, longer than the use's watch of 4, so the
+    use's done line says nothing happened and the Cavern's map comes after it (quest_ladder.door_by_scene); at any other
+    hour nothing loads. LATE: minutes the clock runs on between the dawn and the door's first use (a walk held up).
+    The Moon-and-Star is taken by its use (USES), or, FILM, after a film that outlasts the use's watch: its done line
+    says nothing happened and the ring's Event lines come after it."""
+
+    def __init__(self, late=0, film=False, **kw):
+        super().__init__(**kw)
+        self.late, self.film = late, film
+
+    def command(self, text, n):
+        g = self.game
+        if text == 'dbg interact ref %d auto path' % CAVERN_DOOR:
+            self.clock, self.late = self.clock + self.late, 0
+            opens = self.open() and g['journal'].get('A2_6_Incarnate', 0) >= 15
+            out = ['interact: start: door in_ci_door_01, reference %d, base, Exterior cell 6,13 at global 52060 109546 '
+                   '6263; by auto, over the path grid' % CAVERN_DOOR,
+                   'interact: done: failed: nothing happened: in_ci_door_01 no window, other scene, item, mover or door '
+                   'changed in 4 s after the use; at %s; full gameplay; route grid, 3 of 3 points walked, 0 seams, 0 '
+                   'side steps, 0 times round' % self.place(CAVERN_DOOR)]
+            if opens:
+                g['map'] = CAVERN_MAP
+            return out
+        if text == 'dbg interact ref %d auto path' % RING_REF and self.film:
+            return ['interact: start: item moon_and_star, reference %d, base, map %s (Interior) at 5 402 -96; by auto, '
+                    'over the path grid' % (RING_REF, CAVERN_MAP),
+                    'interact: done: failed: nothing happened: moon_and_star no window, other scene, item, mover or '
+                    'door changed in 4 s after the use; at %s; full gameplay; route straight' % self.place(RING_REF)] + \
+                USES[RING_REF]
+        return super().command(text, n)
+
+
+class CavernTests(unittest.TestCase):
+    """Rung 39 as a waypoint entry (quests/main/from_cavern_orders_to_moon_and_star): from the save cavern_orders, the
+    axe readied and the belt read as carried, out of the Ashkhan's yurt and east over the Ashlands on foot to the
+    Needle (23 legs, every one walked, never a teleport), the rests to the hour before dawn and the clock to dawn, the
+    Cavern of the Incarnate's door used while it opens, the Moon-and-Star taken (A2_6_Incarnate 50), Peakstar's
+    warning (52), kept over moon_and_star."""
+
+    SAVED = {'map': 'ridb50846d67', 'journal': dict(RiddleTests.SAVED['journal'], A2_6_Incarnate=15),
+             'items': dict(RiddleTests.SAVED['items'], gold_001=saved_gold(CAVERN), **{"malipu_ataman's_belt": 1})}
+    HOURS = 'hours passed by rests: dawn (20 rests to 6 a.m., the clock to 07:00)'
+    PASS = held_by([], 'the road 24 legs, 24 without a teleport; ' + HOURS)
+
+    def run_cavern(self, **kw):
+        kw.setdefault('talks', CAVERN_TALKS)
+        return CavernRun(quest=CAVERN, total=CAVERN_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+    assertFailsOutside = MiloFreedTests.assertFailsOutside
+
+    def test_the_waypoint_starts_where_the_riddle_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(CAVERN)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'cavern_orders', 'from': RIDDLE})
+        self.assertEqual(e['header']['saves'], ['moon_and_star'])
+        self.assertEqual(e['header']['kind'], 'waypoint-assisted')
+        self.assertEqual(e['header']['shortcuts'], ['waypoint'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (CAVERN + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[CAVERN]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), CAVERN_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_cavern_orders.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_cavern_orders.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_moon_and_star.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        self.assertEqual(again ^ kept, {'assert map ridb50846d67', 'assert map %s' % CAVERN_MAP,
+                                        'assert journal A2_6_Incarnate = 15', 'assert journal A2_6_Incarnate = 52',
+                                        'assert item moon_and_star = 1'})
+        texts = [t for _, t in steps]
+        # the ring comes from its own script, the journal from it and Peakstar: no item given, journal set, clock set
+        # or teleport by the console
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['link:moon-and-star', 'goodbye'])
+        self.assertFalse([t for t in texts if '->additem' in t or t.startswith(('player->', 'dbg give',
+                                                                                'aw_inventory give'))])
+        self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
+                                                            'dbg wait', 'set gamehour', 'dbg quest A2_6_Incarnate stage'))])
+        self.assertFalse([t for t in texts if re.match(r'^dbg (goto|interact) ref \S+ (auto|tp)', t)])
+        # on foot all the way: the yurt's door out, then the runs east, each to its place row's map; no potion, ride
+        # or flight
+        runs = [int(t.split()[3]) for t in texts if re.match(r'^dbg (goto|interact) ref \d+ run path$', t)]
+        self.assertEqual(runs, list(NEEDLE_ROAD))
+        rows = {p.get('ref'): p for p in e['header']['place']}
+        for ref in NEEDLE_ROAD + (CAVERN_DOOR,):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), PLACES[ref][2:4], ref)
+        self.assertFalse([t for t in texts if 'levitat' in t.lower() or t.startswith(('dbg travel', 'dbg fly'))
+                          or t.endswith(' fly')])
+        self.assertLess(texts.index('dbg interact ref 130270 walk path'), texts.index('dbg goto ref 129977 run path'))
+        # the rests below the Needle after the last run, an hour each by the rest window until the hour before dawn;
+        # the clock to dawn; then the door, inside an until on the Cavern's map
+        rest = texts.index('dbg rest 1')
+        self.assertLess(texts.index('dbg goto ref 247289 run path'), rest)
+        self.assertTrue(texts[rest - 6].startswith('until line ") 6 a.m.; " tries '))
+        self.assertLess(rest, texts.index('waitfor clock 07:00 timeout 150'))
+        door = texts.index('dbg interact ref %d walk path' % CAVERN_DOOR)
+        self.assertLess(texts.index('waitfor clock 07:00 timeout 150'), door)
+        self.assertEqual(texts[door - 5], 'until map %s tries 4' % CAVERN_MAP)
+        # the ring before Peakstar, each walked to with the use key once the player stands in the Cavern
+        self.assertLess(door, texts.index('dbg interact ref %d walk path' % RING_REF))
+        self.assertLess(texts.index('dbg interact ref %d walk path' % RING_REF),
+                        texts.index('dbg interact ref %d walk path' % PEAKSTAR_REF))
+        self.assertLess(texts.index('dbg interact ref %d walk path' % PEAKSTAR_REF),
+                        texts.index('dbg autodialogue guided link:moon-and-star'))
+        self.assertEqual([s['walk_from'] for s in ql.QUESTS[CAVERN]['stages'] if s['kind'] == 'road'], [1, 1])
+
+    def test_the_rung_passes_on_foot_at_dawn(self):
+        lines = self.run_cavern()
+        v, line = judge(lines)
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        # the door's use said nothing happened, and the Cavern loaded after it: the door used, seen by the scene
+        self.assertEqual([lg['outcome'] for lg in v.legs], ['door used'] + ['reached'] * 22 + ['door used'])
+        self.assertTrue(v.legs[-1]['scene'].startswith('waitfor map %s' % CAVERN_MAP), v.legs[-1])
+        borders = [re.search(r'map border: (\S+) to (\S+) by', x).groups() for x in lines
+                   if re.match(r'^goto: map border: ', x)]
+        self.assertEqual(borders, [('vf0747', 'vf0822'), ('vf0822', 'vf0894'), ('vf0894', 'vf0978'),
+                                   ('vf0978', 'vf0977'), ('vf0977', 'vf1051'), ('vf1051', 'vf1124'),
+                                   ('vf1124', 'vf1206'), ('vf1206', 'vf1279'), ('vf1279', 'vf1349'),
+                                   ('vf1349', 'vf1411'), ('vf1411', 'vf1471'), ('vf1471', 'vf1532'),
+                                   ('vf1532', 'vf1531'), ('vf1531', 'vf1530'), ('vf1530', 'vf1468'),
+                                   ('vf1468', 'vf1469')])
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for rung in (1, 2, 6, 7, 8):
+            self.assertIn(('ring', rung), rungs)
+        for rung in range(1, 9):
+            self.assertIn(('peakstar', rung), rungs)
+        self.assertIn(('ringkept', 9), rungs)
+        self.assertEqual([i['picked'] for i in v.infos], [
+            'link:moon-and-star: topic "Moon-and-Star", INFO entry 1561421557898423058'])
+        self.assertEqual(v.as_json()['hours'], [{'stage': 'dawn', 'by': 'rest', 'count': 20, 'until': '6 a.m.',
+                                                 'clock': '07:00'}])
+
+    def test_the_ring_taken_after_a_film_that_outlasts_the_use_passes(self):
+        v, line = judge(self.run_cavern(film=True))
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+        said = [t for s, r, ok, t in v.report if s == 'ring' and r == 6 and ok]
+        self.assertTrue(said and said[0].startswith('failed: nothing happened; the Moon-and-Star carried'), said)
+
+    def test_the_door_used_at_another_hour_stays_shut_and_fails_its_leg(self):
+        # the walk to the door held up until after 8: the door says it is locked, nothing loads, four uses
+        self.assertFails(self.run_cavern(late=70), 2, 'cavern', 'leg 1 of 1',
+                         'until map %s tries 4' % CAVERN_MAP)
+
+    def test_a_rest_the_window_refuses_fails_the_dawn(self):
+        refused = ['dbg rest: REFUSED: You can\'t rest here enemies are nearby.']
+        lines = self.run_cavern(change={('dbg rest 1', 3): {'out': refused}})
+        self.assertFailsOutside(lines, 'dawn', 'a rest refused: dbg rest: REFUSED: You can\'t rest here enemies')
+
+    def test_a_climb_the_run_cannot_make_fails_its_leg(self):
+        # the valley's long slope up to the plateau: where the run stops four times, the leg fails by name, never a
+        # teleport or a flight
+        stopped = goto(247372, 'failed: blocked')
+        change = {('dbg goto ref 247372 run path', k): {'out': stopped} for k in range(1, 5)}
+        self.assertFails(self.run_cavern(change=change), 2, 'needle', 'leg 21 of 23',
+                         'until line "goto: done: reached" tries 4')
+
+    def test_a_save_without_the_belt_fails_the_start(self):
+        bare = dict(self.SAVED, items=dict(self.SAVED['items'], **{"malipu_ataman's_belt": 0}))
+        lines = CavernRun(quest=CAVERN, total=CAVERN_STEPS, saved=bare, talks=CAVERN_TALKS).log()
+        self.assertFails(lines, 0, 'start', "step failed: assert item malipu_ataman's_belt = 1")
+
+    def test_the_ring_not_taken_fails_rung_6(self):
+        nothing = ['interact: start: item moon_and_star, reference %d, base, map %s (Interior) at 5 402 -96; by walk '
+                   'over the path grid' % (RING_REF, CAVERN_MAP),
+                   'interact: done: failed: nothing happened: moon_and_star no window, other scene, item, mover or door '
+                   'changed in 4 s after the use; at map %s, Interior, cell "Cavern of the Incarnate", local 5 402 -96, '
+                   'facing E; full gameplay; route straight' % CAVERN_MAP]
+        lines = self.run_cavern(change={('dbg interact ref %d walk path' % RING_REF, 1): {'out': nothing}})
+        self.assertFails(lines, 6, 'ring', 'step failed: waitfor item moon_and_star = 1')
+
+    def test_a_use_that_ends_otherwise_fails_rung_6_by_its_outcomes(self):
+        # the take's outcomes are the two the ring's script gives: taken in the watch, or after the film; a refusal is
+        # neither, even with the ring's lines after it
+        refused = ['interact: start: item moon_and_star, reference %d, base, map %s (Interior) at 5 402 -96; by walk '
+                   'over the path grid' % (RING_REF, CAVERN_MAP),
+                   'interact: done: failed: refused: moon_and_star; at map %s, Interior, cell "Cavern of the '
+                   'Incarnate", local 5 402 -96, facing E; full gameplay; route straight' % CAVERN_MAP] + USES[RING_REF]
+        lines = self.run_cavern(change={('dbg interact ref %d walk path' % RING_REF, 1): {'out': refused}})
+        self.assertFails(lines, 6, 'ring', 'expected: item taken or failed: nothing happened, moon_and_star')
+
+    def test_the_ring_without_its_journal_fails_rung_7(self):
+        taken = ['interact: start: item moon_and_star, reference %d, base, map %s (Interior) at 5 402 -96; by walk '
+                 'over the path grid' % (RING_REF, CAVERN_MAP), USES[RING_REF][0],
+                 'interact: done: item taken: moon_and_star (moon_and_star carried 1, was 0); at map %s, Interior, '
+                 'cell "Cavern of the Incarnate", local 5 402 -96, facing E; full gameplay; route straight' % CAVERN_MAP]
+        lines = self.run_cavern(change={('dbg interact ref %d walk path' % RING_REF, 1): {'out': taken}})
+        self.assertFails(lines, 7, 'ring', 'step failed: waitfor journal A2_6_Incarnate = 50')
+
+    def test_peakstar_without_his_journal_fails_rung_7(self):
+        talks = (('Moon-and-Star', 1561421557898423058, []),) + CAVERN_TALKS[1:]
+        self.assertFails(self.run_cavern(talks=talks), 7, 'peakstar',
+                         'step failed: waitfor journal A2_6_Incarnate = 52')
+
+    def test_the_incarnate_not_at_52_after_the_load_fails_rung_9(self):
+        lines = self.run_cavern(change={('dbg quest A2_6_Incarnate', 1): {'out': [
+            'The Path of the Incarnate (A2_6_Incarnate): stage 50 now, active; 24 stages']}})
+        self.assertFails(lines, 9, 'ringkept', 'waitfor line "stage 52 now, active"')
+
+
+TRIALS = 'quests/main/from_moon_and_star_to_trials_orders'
+TRIALS_STEPS = 405   # tools/macro_library.py expands it to that many steps (each until's body once)
+# the road back from the Needle to the Urshilaku camp (Morrowind.esm): out of the Cavern of the Incarnate by its door
+# (DOOR in_ci_door_01_indoor, no script: it sets the player down at the foot of the Needle, global 52026 109388 6146),
+# rung 39's runs the other way to the scathecraw north of the ruins of Kogoruhn, rung 35's road the other way to the
+# camp's east edge, a run over the camp's path grid to the Wise Woman's yurt's door, and that door used
+CAVERN_EXIT = 232721
+PLACES[CAVERN_EXIT] = ('door', 'in_ci_door_01_indoor', CAVERN_MAP, None, None, '39 -1503 13', None)
+HOMEWARD_RUNS = tuple(reversed(NEEDLE_RUNS[:-1])) + CAMP_ROAD + (129902,)
+# Nibani Maesa's topic rows (her INFO entries in the image's dialogue table, the masters' own numbers): the Seven
+# trials (its text names Hortator, which she answers now: learned), the Fourth trial and its addtopics, Hortator, the
+# Fifth trial, Nerevarine and its addtopics, goodbye
+TRIALS_TALKS = (
+    ('Seven trials', 4901, ['Event: Topic added (id: Hortator)']),
+    ('Fourth trial', 4902, a2_4('A2_6_Incarnate', 60, 'Nibani Maesa reminded me of the Fourth Trial of the Seven '
+                                                      'Visions.') +
+     ['Event: Topic added (id: %s)' % t for t in ('Telvanni Hortator', 'Redoran Hortator', 'Hlaalu Hortator',
+                                                  'Redoran councilors', 'Hlaalu councilors', 'Telvanni councilors')]),
+    ('Hortator', 4903, a2_4('A2_6_Incarnate', 62, 'Nibani Maesa says I must go to Redoran Council, Hlaalu Council, '
+                                                  'and Telvanni Council.')),
+    ('Fifth trial', 4904, a2_4('A2_6_Incarnate', 64, 'Nibani Maesa reminded me of the Fifth Trial of the Seven '
+                                                     'Visions.')),
+    ('Nerevarine', 4905, a2_4('A2_6_Incarnate', 66, 'Each ashkhan will declare me Nerevarine.') +
+     ['Event: Topic added (id: %s Nerevarine)' % t for t in ('Urshilaku', 'Ahemmusa', 'Zainab', 'Erabenimsun')]),
+    (None, -1, []),
+)
+
+
+class TrialsRun(CavernRun):
+    """CavernRun on the way back: the Cavern of the Incarnate's door out (dbg interact ... auto path) sets the player
+    down at the foot of the Needle, its arrival line naming the place; the runs west over the open world's map borders
+    (MadeRun.ran) and the Wise Woman's yurt's door as CampRun has them. SHUT: the door out loads nothing (its use
+    says nothing happened, the player still in the Cavern)."""
+
+    def __init__(self, shut=False, **kw):
+        super().__init__(**kw)
+        self.shut = shut
+
+    def command(self, text, n):
+        if text == 'dbg interact ref %d auto path' % CAVERN_EXIT and self.shut:
+            return ['interact: start: door in_ci_door_01_indoor, reference %d, base, map %s (Interior) at 39 -1503 13; '
+                    'by auto, over the path grid' % (CAVERN_EXIT, CAVERN_MAP),
+                    'interact: done: failed: nothing happened: in_ci_door_01_indoor no window, other scene, item, mover '
+                    'or door changed in 4 s after the use; at map %s, Interior, cell "Cavern of the Incarnate", local '
+                    '39 -1480 13, facing S; full gameplay; route grid, 3 of 3 points walked, 0 seams, 0 side steps, 0 '
+                    'times round' % CAVERN_MAP]
+        if text == 'dbg interact ref %d auto path' % CAVERN_EXIT:
+            self.game['map'] = 'vf1469'
+            return ['interact: start: door in_ci_door_01_indoor, reference %d, base, map %s (Interior) at 39 -1503 13; '
+                    'by auto, over the path grid' % (CAVERN_EXIT, CAVERN_MAP),
+                    'interact: done: door used: in_ci_door_01_indoor (reference %d); at map vf1469, Exterior, cell 6,13 '
+                    '(Ashlands Region), local -306 -301 1537, global 52026 109388 6146, facing N 000 P:10; %s' % (
+                        CAVERN_EXIT, self.how(CAVERN_EXIT))]
+        return super().command(text, n)
+
+
+class TrialsTests(unittest.TestCase):
+    """Rung 40 as a waypoint entry (quests/main/from_moon_and_star_to_trials_orders): from the save moon_and_star, the
+    axe readied and the ring read as carried, out of the Cavern of the Incarnate and back over the Ashlands on foot to
+    the Urshilaku camp (24 legs, every one walked, never a teleport), the Wise Woman's yurt's door used, and Nibani
+    Maesa asked of the Seven trials and the Fourth trial (A2_6_Incarnate 60), Hortator (62), the Fifth trial (64) and
+    Nerevarine (66), kept over trials_orders."""
+
+    SAVED = {'map': CAVERN_MAP, 'journal': dict(CavernTests.SAVED['journal'], A2_6_Incarnate=52),
+             'items': dict(CavernTests.SAVED['items'], gold_001=saved_gold(TRIALS), moon_and_star=1)}
+    PASS = held_by([], 'the road 24 legs, 24 without a teleport')
+
+    def run_trials(self, **kw):
+        kw.setdefault('talks', TRIALS_TALKS)
+        return TrialsRun(quest=TRIALS, total=TRIALS_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_cavern_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(TRIALS)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'moon_and_star', 'from': CAVERN})
+        self.assertEqual(e['header']['saves'], ['trials_orders'])
+        self.assertEqual(e['header']['kind'], 'waypoint-assisted')
+        self.assertEqual(e['header']['shortcuts'], ['waypoint'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (TRIALS + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[TRIALS]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), TRIALS_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_moon_and_star.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_moon_and_star.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_trials_orders.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        self.assertEqual(again ^ kept, {'assert map %s' % CAVERN_MAP, 'assert map rieaf921f000',
+                                        'assert journal A2_6_Incarnate = 52', 'assert journal A2_6_Incarnate = 66'})
+        texts = [t for _, t in steps]
+        # the journal from Nibani's own answers, asked by her topic rows: no item given, journal set or teleport by
+        # the console
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['topic:seven_trials', 'topic:fourth_trial', 'topic:hortator', 'topic:fifth_trial',
+                                 'topic:nerevarine', 'goodbye'])
+        self.assertFalse([t for t in texts if '->additem' in t or t.startswith(('player->', 'dbg give',
+                                                                                'aw_inventory give'))])
+        self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
+                                                            'dbg wait', 'set gamehour', 'dbg quest A2_6_Incarnate stage',
+                                                            'addtopic', 'dbg topic'))])
+        self.assertFalse([t for t in texts if re.match(r'^dbg (goto|interact) ref \S+ (auto|tp)', t)])
+        # on foot all the way: the Cavern's door out, then the runs west, each to its place row's map; no potion,
+        # ride or flight
+        runs = [int(t.split()[3]) for t in texts if re.match(r'^dbg (goto|interact) ref \d+ run path$', t)]
+        self.assertEqual(runs, list(HOMEWARD_RUNS))
+        rows = {p.get('ref'): p for p in e['header']['place']}
+        for ref in HOMEWARD_RUNS:
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), PLACES[ref][2:4], ref)
+        self.assertEqual(rows[CAVERN_EXIT]['map'], CAVERN_MAP)
+        self.assertEqual(rows[NIBANI_REF]['map'], 'rieaf921f000')
+        self.assertFalse([t for t in texts if 'levitat' in t.lower() or t.startswith(('dbg travel', 'dbg fly'))
+                          or t.endswith(' fly')])
+        door = texts.index('dbg interact ref %d walk path' % CAVERN_EXIT)
+        self.assertEqual(texts[door - 1], 'until map vf1469 tries 4')
+        self.assertLess(door, texts.index('dbg goto ref 247282 run path'))
+        # the yurt's door reached by the last run, walked to and used; Nibani walked to in her yurt, then her topics
+        yurt = texts.index('dbg interact ref 129902 walk path')
+        self.assertLess(texts.index('dbg goto ref 129902 run path'), yurt)
+        self.assertLess(yurt, texts.index('dbg interact ref %d walk path' % NIBANI_REF))
+        self.assertLess(texts.index('dbg interact ref %d walk path' % NIBANI_REF),
+                        texts.index('dbg autodialogue guided topic:seven_trials'))
+        self.assertEqual([s['walk_from'] for s in ql.QUESTS[TRIALS]['stages'] if s['kind'] == 'road'], [1])
+
+    def test_the_rung_passes_on_foot(self):
+        lines = self.run_trials()
+        v, line = judge(lines)
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        self.assertEqual([lg['outcome'] for lg in v.legs], ['door used'] + ['reached'] * 22 + ['door used'])
+        borders = [re.search(r'map border: (\S+) to (\S+) by', x).groups() for x in lines
+                   if re.match(r'^goto: map border: ', x)]
+        self.assertEqual(borders, [('vf1469', 'vf1468'), ('vf1468', 'vf1530'), ('vf1530', 'vf1531'),
+                                   ('vf1531', 'vf1532'), ('vf1532', 'vf1471'), ('vf1471', 'vf1411'),
+                                   ('vf1411', 'vf1349'), ('vf1349', 'vf1279'), ('vf1279', 'vf1206'),
+                                   ('vf1206', 'vf1124'), ('vf1124', 'vf1051'), ('vf1051', 'vf0977'),
+                                   ('vf0977', 'vf0978'), ('vf0978', 'vf0894'), ('vf0894', 'vf0822'),
+                                   ('vf0822', 'vf0747')])
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for rung in range(1, 9):
+            self.assertIn(('fourth', rung), rungs)
+        for stage in ('hortator', 'fifth', 'nerevarine'):
+            for rung in range(4, 9):
+                self.assertIn((stage, rung), rungs)
+        self.assertIn(('trialskept', 9), rungs)
+        self.assertEqual([i['picked'] for i in v.infos], [
+            'topic:seven trials: topic "Seven trials", INFO entry 4901',
+            'topic:fourth trial: topic "Fourth trial", INFO entry 4902',
+            'topic:hortator: topic "Hortator", INFO entry 4903',
+            'topic:fifth trial: topic "Fifth trial", INFO entry 4904',
+            'topic:nerevarine: topic "Nerevarine", INFO entry 4905'])
+
+    def test_a_save_without_the_ring_fails_the_start(self):
+        bare = dict(self.SAVED, items=dict(self.SAVED['items'], moon_and_star=0))
+        lines = TrialsRun(quest=TRIALS, total=TRIALS_STEPS, saved=bare, talks=TRIALS_TALKS).log()
+        self.assertFails(lines, 0, 'start', 'step failed: assert item moon_and_star = 1')
+
+    def test_the_cavern_door_that_does_not_open_fails_its_leg(self):
+        # four uses, nothing loaded: the leg fails by name, never a teleport out of the Cavern
+        self.assertFails(self.run_trials(shut=True), 2, 'homeward', 'leg 1 of 24', 'until map vf1469 tries 4')
+
+    def test_a_run_the_walk_cannot_make_fails_its_leg(self):
+        # the valley's floor north of the long slope: where the run stops four times, the leg fails by name, never a
+        # teleport or a flight
+        stopped = goto(246442, 'failed: blocked')
+        change = {('dbg goto ref 246442 run path', k): {'out': stopped} for k in range(1, 5)}
+        self.assertFails(self.run_trials(change=change), 2, 'homeward', 'leg 5 of 24',
+                         'until line "goto: done: reached" tries 4')
+
+    def test_the_fourth_trial_without_its_journal_fails_rung_7(self):
+        talks = TRIALS_TALKS[:1] + (('Fourth trial', 4902, TRIALS_TALKS[1][2][3:]),) + TRIALS_TALKS[2:]
+        self.assertFails(self.run_trials(talks=talks), 7, 'fourth', 'step failed: waitfor journal A2_6_Incarnate = 60')
+
+    def test_the_fourth_trial_without_the_hortator_topics_fails_rung_6(self):
+        # the journal moved, but the answer's addtopics printed nothing: its result did not run as the master has it
+        talks = TRIALS_TALKS[:1] + (('Fourth trial', 4902, TRIALS_TALKS[1][2][:3]),) + TRIALS_TALKS[2:]
+        self.assertFails(self.run_trials(talks=talks), 6, 'fourth', 'no Event line for addtopic "Telvanni Hortator"')
+
+    def test_another_answer_for_the_hortator_fails_rung_5(self):
+        talks = TRIALS_TALKS[:2] + (('Hlaalu Hortator', 4910, []),) + TRIALS_TALKS[3:]
+        self.assertFails(self.run_trials(talks=talks), 5, 'hortator', 'expected topic:hortator, topic "hortator"')
+
+    def test_the_nerevarine_without_the_tribes_topics_fails_rung_6(self):
+        talks = TRIALS_TALKS[:4] + (('Nerevarine', 4905, TRIALS_TALKS[4][2][:3]),) + TRIALS_TALKS[5:]
+        self.assertFails(self.run_trials(talks=talks), 6, 'nerevarine',
+                         'no Event line for addtopic "Urshilaku Nerevarine"')
+
+    def test_the_incarnate_not_at_66_after_the_load_fails_rung_9(self):
+        lines = self.run_trials(change={('dbg quest A2_6_Incarnate', 1): {'out': [
+            'The Path of the Incarnate (A2_6_Incarnate): stage 64 now, active; 24 stages']}})
+        self.assertFails(lines, 9, 'trialskept', 'waitfor line "stage 66 now, active"')
+
+
+SARETHI = 'quests/main/from_trials_orders_to_sarethi_orders'
+SARETHI_STEPS = 200   # tools/macro_library.py expands it to that many steps (each until's body once)
+# Ald-ruhn's Manor District and Sarethi Manor (Morrowind.esm): the door in the Skar's shell from the street (DOOR
+# in_ar_door_01, cell -2,7, DODT to the Manor District -78 -2188 -356), the door of Sarethi Manor in the District (DODT
+# 0 256 0), and Athyn Sarethi in his manor; the map ids of the image's own lists (the open world's frame of cell -2,7,
+# the rooms' maps of config/room-batches.json)
+MANOR_DOOR, SARETHI_DOOR, SARETHI_REF = 16266, 16306, 30435
+PLACES[MANOR_DOOR] = ('door', 'in_ar_door_01', 'vf0881', '-2,7', 'Ashlands Region', '-20 -904 687', '-12366 57825 2750')
+PLACES[SARETHI_DOOR] = ('door', 'in_ar_door_01', 'rie242a8d69e', None, None, '-1545 -313 84', None)
+PLACES[SARETHI_REF] = ('person', 'athyn sarethi', 'ria304099872', None, None, '143 1986 -368', None)
+ROOMS['rie242a8d69e'] = 'Ald-ruhn, Manor District'
+ROOMS['ria304099872'] = 'Ald-ruhn, Sarethi Manor'
+BEHIND[MANOR_DOOR] = ('rie242a8d69e', 'map rie242a8d69e, Interior, cell "Ald-ruhn, Manor District", local -78 -2188 '
+                                      '-356, facing N')
+BEHIND[SARETHI_DOOR] = ('ria304099872', 'map ria304099872, Interior, cell "Ald-ruhn, Sarethi Manor", local 0 256 0, '
+                                        'facing N')
+# Seldus Nerendus's travel menu in ToldRun's form: the silt strider's rows (STRIDER_ROWS, the master's order)
+RIDES['Seldus Nerendus'] = tuple(STRIDER_ROWS['Seldus Nerendus'])
+# Athyn Sarethi's topic row (his INFO entries in the image's dialogue table, the masters' own numbers): the Redoran
+# Hortator and its two choices, the story told (choice 2: his son's rescue first, HR_RescueSarethi 10), goodbye
+SARETHI_TALKS = (
+    ('Redoran Hortator', 5101, []),
+    ('Redoran Hortator', 5102, a2_4('HR_RescueSarethi', 10, 'Serjo Athyn Sarethi asked me to rescue his son, Varvur '
+                                                            'Sarethi, from Venim Manor.')),
+    (None, -1, []),
+)
+
+
+class SarethiTests(unittest.TestCase):
+    """Rung 41 as a waypoint entry (quests/main/from_trials_orders_to_sarethi_orders): from the save trials_orders,
+    out of the Wise Woman's yurt and west over the map borders to Khuul, Seldus Nerendus's strider to Ald-ruhn with the
+    gold read before and after, a run over the town's streets to the Manor District's door, that door and Sarethi
+    Manor's used, and Athyn Sarethi asked of the Redoran Hortator, the story told (HR_RescueSarethi 10), kept over
+    sarethi_orders."""
+
+    SAVED = {'map': 'rieaf921f000', 'journal': dict(TrialsTests.SAVED['journal'], A2_6_Incarnate=66),
+             'items': dict(TrialsTests.SAVED['items'], gold_001=saved_gold(SARETHI))}
+    PASS = held_by([], 'the road 5 legs, 5 without a teleport; services used: striderald (Travel to Ald-ruhn, %d gold)'
+                   % stage_fare(SARETHI, 'striderald'))
+
+    def run_sarethi(self, **kw):
+        kw.setdefault('talks', SARETHI_TALKS)
+        return TrialsRun(quest=SARETHI, total=SARETHI_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_trials_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(SARETHI)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'trials_orders', 'from': TRIALS})
+        self.assertEqual(e['header']['saves'], ['sarethi_orders'])
+        self.assertEqual(e['header']['kind'], 'waypoint-assisted')
+        self.assertEqual(e['header']['shortcuts'], ['waypoint'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (SARETHI + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[SARETHI]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), SARETHI_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_trials_orders.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_trials_orders.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_sarethi_orders.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        self.assertEqual(again ^ kept, {'assert map rieaf921f000', 'assert map ria304099872',
+                                        'assert journal HR_RescueSarethi = 10'})
+        texts = [t for _, t in steps]
+        # the journal from Sarethi's own answer, asked by his topic row and his choice: no item given, journal set or
+        # teleport by the console
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['service:travel', 'topic:redoran_hortator', 'choice:2', 'goodbye'])
+        self.assertFalse([t for t in texts if '->additem' in t or t.startswith(('dbg give', 'aw_inventory give'))])
+        self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
+                                                            'dbg wait', 'set gamehour', 'dbg quest HR_RescueSarethi ',
+                                                            'addtopic', 'dbg topic', 'dbg unlock'))])
+        self.assertFalse([t for t in texts if re.match(r'^dbg (goto|interact) ref \S+ (auto|tp)', t)])
+        # on foot but for the one paid ride: the yurt's door, the run west to Khuul, the strider with the gold read
+        # before and after, the run to the Skar's door, the two doors; no potion, other ride or flight
+        way = [x for x in texts if x.startswith(('dbg interact ref ', 'dbg goto ref ', 'waitfor map ', 'dbg travel ride',
+                                                 'player->getitemcount'))]
+        way = [x for i, x in enumerate(way) if not i or way[i - 1] != x]
+        self.assertEqual(way, [
+            'dbg interact ref 130027 walk path', 'waitfor map vf0747 timeout 300',
+            'dbg goto ref 470783 run path', 'player->getitemcount gold_001', 'dbg interact ref 470783 walk path',
+            'dbg travel ride ald-ruhn', 'waitfor map vf0801 timeout 300', 'player->getitemcount gold_001',
+            'dbg goto ref 16266 run path', 'dbg goto ref 16266 walk path', 'dbg interact ref 16266 walk path',
+            'waitfor map rie242a8d69e timeout 300', 'dbg goto ref 16306 walk path', 'dbg interact ref 16306 walk path',
+            'waitfor map ria304099872 timeout 300', 'dbg interact ref 30435 walk path'])
+        self.assertEqual([t for t in texts if t.startswith('dbg travel ride')], ['dbg travel ride ald-ruhn'])
+        self.assertFalse([t for t in texts if 'levitat' in t.lower() or t.startswith('dbg fly') or t.endswith(' fly')])
+        rows = {p.get('ref'): p for p in e['header']['place']}
+        for ref in (470783, MANOR_DOOR):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), PLACES[ref][2:4], ref)
+        for ref in (SARETHI_DOOR, SARETHI_REF):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), (PLACES[ref][2], ROOMS[PLACES[ref][2]]), ref)
+        self.assertEqual([s['walk_from'] for s in ql.QUESTS[SARETHI]['stages'] if s['kind'] == 'road'], [1, 1])
+
+    def test_the_rung_passes_with_one_paid_ride(self):
+        lines = self.run_sarethi()
+        v, line = judge(lines)
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        self.assertEqual([lg['outcome'] for lg in v.legs], ['door used', 'reached', 'reached', 'door used',
+                                                            'door used'])
+        borders = [re.search(r'map border: (\S+) to (\S+) by', x).groups() for x in lines
+                   if re.match(r'^goto: map border: ', x)]
+        self.assertEqual(borders, [('vf0747', 'vf0267'), ('vf0801', 'vf0881')])
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for rung in range(1, 9):
+            self.assertIn(('sarethiorders', rung), rungs)
+        self.assertIn(('sarethikept', 9), rungs)
+        self.assertEqual([i['picked'] for i in v.infos][-2:], [
+            'topic:redoran hortator: topic "Redoran Hortator", INFO entry 5101',
+            'choice:2: topic "Redoran Hortator", INFO entry 5102'])
+
+    def test_a_save_without_the_ring_fails_the_start(self):
+        bare = dict(self.SAVED, items=dict(self.SAVED['items'], moon_and_star=0))
+        lines = TrialsRun(quest=SARETHI, total=SARETHI_STEPS, saved=bare, talks=SARETHI_TALKS).log()
+        self.assertFails(lines, 0, 'start', 'step failed: assert item moon_and_star = 1')
+
+    def test_a_run_to_the_skar_that_the_walk_cannot_make_fails_its_leg(self):
+        # where the run over Ald-ruhn's streets stops four times, the leg fails by name, never a teleport
+        stopped = goto(MANOR_DOOR, 'failed: blocked')
+        change = {('dbg goto ref %d run path' % MANOR_DOOR, k): {'out': stopped} for k in range(1, 5)}
+        self.assertFails(self.run_sarethi(change=change), 2, 'manorroad', 'leg 1 of 3',
+                         'until line "goto: done: reached" tries 4')
+
+    def test_the_question_asked_without_the_story_fails_rung_7(self):
+        # choice 1 (how a Hortator is chosen): INFO 303225232287294982, no result, the journal not moved
+        talks = SARETHI_TALKS[:1] + (('Redoran Hortator', 5103, []),) + SARETHI_TALKS[2:]
+        self.assertFails(self.run_sarethi(talks=talks), 7, 'sarethiorders',
+                         'step failed: waitfor journal HR_RescueSarethi = 10')
+
+    def test_another_answer_for_the_redoran_hortator_fails_rung_5(self):
+        talks = (('Hortator', 5110, []),) + SARETHI_TALKS[1:]
+        self.assertFails(self.run_sarethi(talks=talks), 5, 'sarethiorders',
+                         'expected topic:redoran hortator, topic "redoran hortator"')
+
+    def test_the_rescue_not_at_10_after_the_load_fails_rung_9(self):
+        lines = self.run_sarethi(change={('dbg quest HR_RescueSarethi', 1): {'out': [
+            'HR_RescueSarethi (HR_RescueSarethi): not started; 4 stages']}})
+        self.assertFails(lines, 9, 'sarethikept', 'waitfor line "stage 10 now, active"')
+
+
+VENIM = 'quests/main/from_sarethi_orders_to_sarethi_vote'
+VENIM_STEPS = 363   # tools/macro_library.py expands it to that many steps (each until's body once)
+# Ald-ruhn's Venim Manor (Morrowind.esm): Sarethi Manor's door out (DODT to the Manor District), Venim Manor's door in
+# the District, the Entrance's door to the Right Wing, the Right Wing's key on the bench (key_venimmanor, owner malsa
+# ules, value 300), the door behind the tapestry (in_r_s_door_01, lock 50, its key key_venimmanor), Varvur Sarethi
+# behind it, the Right Wing's door back to the Entrance and the Entrance's door out; the maps of config/room-batches.json.
+# The rung's places are the rule's (the master's position over 4: tests/test_macro_library.py InteriorPlaceRuleTests)
+SARETHI_EXIT, VENIM_DOOR, WING_DOOR, WING_BACK, VENIM_EXIT = 30431, 16305, 249792, 249928, 249790
+VENIM_KEY, VAULT_DOOR, VARVUR_REF, BOLVYN_REF = 417638, 417626, 249799, 249942
+VENIM_HALL, RIGHT_WING = 'ribbd004285a', 'ri8190d0e953'
+PLACES[SARETHI_EXIT] = ('door', 'in_ar_door_01', 'ria304099872', None, None, '0 -4 4', None)
+PLACES[VENIM_DOOR] = ('door', 'in_ar_door_01', 'rie242a8d69e', None, None, '154 -357 21', None)
+PLACES[WING_DOOR] = ('door', 'in_r_s_door_01', VENIM_HALL, None, None, '192 528 -32', None)
+PLACES[VENIM_KEY] = ('item', 'key_venimmanor', RIGHT_WING, None, None, '322 56 -85', None)
+PLACES[VAULT_DOOR] = ('door', 'in_r_s_door_01', RIGHT_WING, None, None, '240 -192 -64', None)
+PLACES[VARVUR_REF] = ('person', 'varvur sarethi', RIGHT_WING, None, None, '250 -270 -95', None)
+PLACES[WING_BACK] = ('door', 'in_r_s_door_01', RIGHT_WING, None, None, '-64 144 32', None)
+PLACES[VENIM_EXIT] = ('door', 'in_ar_door_01', VENIM_HALL, None, None, '0 -68 4', None)
+ROOMS[VENIM_HALL] = 'Ald-ruhn, Venim Manor Entrance'
+ROOMS[RIGHT_WING] = 'Ald-ruhn, Venim Manor Right Wing'
+BEHIND[SARETHI_EXIT] = ('rie242a8d69e', 'map rie242a8d69e, Interior, cell "Ald-ruhn, Manor District", local -366 -24 4, '
+                                        'facing S')
+BEHIND[VENIM_DOOR] = (VENIM_HALL, 'map %s, Interior, cell "Ald-ruhn, Venim Manor Entrance", local 0 -13 -6, facing N'
+                      % VENIM_HALL)
+BEHIND[WING_DOOR] = (RIGHT_WING, 'map %s, Interior, cell "Ald-ruhn, Venim Manor Right Wing", local -20 124 28, facing E'
+                     % RIGHT_WING)
+BEHIND[WING_BACK] = (VENIM_HALL, 'map %s, Interior, cell "Ald-ruhn, Venim Manor Entrance", local 152 512 -40, facing S'
+                     % VENIM_HALL)
+BEHIND[VENIM_EXIT] = ('rie242a8d69e', 'map rie242a8d69e, Interior, cell "Ald-ruhn, Manor District", local 132 -323 7, '
+                                      'facing W')
+USES[VENIM_KEY] = ['Event: Item added (id: key_venimmanor, count 1, now 1)']
+# Varvur Sarethi's topic row and its first choice (he follows, HR_RescueSarethi 50), goodbye; then his father's topic
+# row with his son home (B5_SarethiHort 50, HR_RescueSarethi 100), goodbye; the masters' own INFO numbers
+VENIM_TALKS = (
+    ('travel together', 5201, []),
+    ('travel together', 5202, a2_4('HR_RescueSarethi', 50, 'I found Varvur Sarethi and he agreed to follow me back to '
+                                                            'Sarethi Manor.')),
+    (None, -1, []),
+    ('Redoran Hortator', 5203, a2_4('B5_SarethiHort', 50, 'Athyn Sarethi has agreed to name me Hortator of House '
+                                                          'Redoran.') +
+     a2_4('HR_RescueSarethi', 100, 'Serjo Athyn Sarethi thanked me for rescuing his son from Venim Manor.')),
+    (None, -1, []),
+)
+
+
+class VenimRun(TrialsRun):
+    """TrialsRun in Ald-ruhn's manors (Morrowind.esm): the key on the Right Wing's bench taken with the use key, a theft
+    under the crime rules (engine/aga/src/aw_crime.c: aw_placed crime watch's witness test and aw_placed crime's report
+    of the last crime; SEEN the people who see it, REPORTED whether one of them reports it: the bounty the key's value,
+    300); the door behind the tapestry (aw_hinged_door.c lock_rule: opened by the key carried, used from in front of its
+    leaf, dbg view walk to 256 -158; CLOTH the uses that meet the tapestry first and do nothing); Varvur's walk through
+    the doorway only once it stands open; his choice 1 sets Venim's guards on the player (venimGuardScript); his script
+    in Sarethi Manor (FOLLOWS: he came through its door) sets HR_RescueSarethi 70 once the walk reaches his father
+    (varvurSarethiScript, GetDistance below 256)."""
+
+    def __init__(self, seen=0, reported=False, cloth=0, follows=True, **kw):
+        kw.setdefault('talks', VENIM_TALKS)
+        super().__init__(**kw)
+        self.saw, self.reported, self.cloth, self.follows = seen, reported, cloth, follows
+        self.stolen, self.stand, self.vault_open, self.following, self.home = False, None, False, False, False
+
+    def crime(self, watch):
+        """aw_placed crime (aw_crime.c status): its head line, then the watch's or the last crime's line."""
+        g = self.game
+        out = ['Crime: settings loaded, crimes %d, seen %d, bounty now %d; arrests 0, fines 0, jailed 0, calmed 0' % (
+            int(self.stolen), int(self.stolen and self.saw > 0), g.get('bounty', 0))]
+        if watch:
+            return out + ['Watch (no theft): from malsa ules here 3 NPCs in the alarm radius, %d would see it' % self.saw]
+        if self.stolen:
+            out.append('Last crime: theft, worth 300, against malsa ules; 3 NPCs in the alarm radius, %d saw it, %s '
+                       '(bounty %+d: 0 -> %d), 0 attack, 0 guards alarmed, crime %d' % (
+                           self.saw, ('reported' if self.reported else 'not reported (no one with Alarm 100)')
+                           if self.saw else 'no crime', g.get('bounty', 0), g.get('bounty', 0),
+                           1 if self.reported else -1))
+        return out
+
+    def command(self, text, n):
+        g = self.game
+        if text == 'aw_placed crime watch "malsa ules"':
+            return self.crime(True)
+        if text == 'aw_placed crime':
+            return self.crime(False)
+        m = re.match(r'^dbg view walk (-?\d+) (-?\d+)$', text)
+        if m:   # aw_debug.c walkto_command, then walkto_move within 12 units of it
+            self.stand = (int(m.group(1)), int(m.group(2)))
+            return ['Walk to: %s %s.' % m.groups(), 'Walk to: reached.']
+        if text == 'dbg goto ref %d walk path' % VAULT_DOOR or text == 'dbg goto ref %d walk path' % VARVUR_REF:
+            self.stand = None
+            if text.endswith('%d walk path' % VARVUR_REF) and not self.vault_open:
+                return ['goto: start: person varvur sarethi, reference %d, base game, map %s (Interior) at 250 -270 -95; '
+                        'by walk, over the path grid' % (VARVUR_REF, RIGHT_WING),
+                        'goto: done: failed: blocked: a locked door in the way, 40 short of the walk\'s next point: '
+                        'in_r_s_door_01 (reference %d); at map %s, Interior, cell "Ald-ruhn, Venim Manor Right Wing", '
+                        'local 256 -150 -96, facing S; waypoint-assisted; route grid, 4 of 6 points walked, 0 seams, 0 '
+                        'side steps, 0 times round' % (VAULT_DOOR, RIGHT_WING)]
+        if text == 'dbg interact ref %d walk path' % VAULT_DOOR:
+            start = 'interact: start: door in_r_s_door_01, reference %d, base game, map %s (Interior) at 240 -192 -64; ' \
+                    'by walk over the path grid' % (VAULT_DOOR, RIGHT_WING)
+            at = 'at map %s, Interior, cell "Ald-ruhn, Venim Manor Right Wing", local 256 -158 -96, facing S' % RIGHT_WING
+            if self.cloth or self.stand != (256, -158) or not g['items'].get('key_venimmanor'):
+                self.cloth = max(0, self.cloth - 1)
+                return [start, 'interact: done: failed: nothing happened: in_r_s_door_01 no window, other scene, item, '
+                        'mover or door changed in 4 s after the use; %s; full gameplay; route straight' % at]
+            self.vault_open = True
+            return [start, 'interact: done: door opened: in_r_s_door_01 (reference %d); %s; waypoint-assisted; route '
+                    'straight (in reach where the player stands: no walk)' % (VAULT_DOOR, at)]
+        if text == 'dbg interact ref %d walk path' % VENIM_KEY:
+            out = super().command(text, n)
+            if any(x.startswith('interact: done: item taken: ') for x in out):
+                self.stolen = True
+                if self.saw and self.reported:   # OpenMW commitCrime: the theft's bounty, its value x fCrimeStealing 1
+                    g['bounty'] = g.get('bounty', 0) + 300
+            return out
+        if text == 'dbg autodialogue guided choice:1' and g.get('speaker', '').lower() == 'varvur sarethi':
+            out = super().command(text, n)
+            self.following = True
+            g['hostile'] = True     # venimGuardScript: a guard that detects him starts combat with the player
+            return out
+        if text == 'dbg interact ref %d walk path' % SARETHI_DOOR and self.following:
+            out = super().command(text, n)
+            self.home = self.follows and g['map'] == 'ria304099872'
+            return out
+        if text == 'dbg goto ref %d walk path' % SARETHI_REF and self.home:
+            out = super().command(text, n)
+            if any(x.startswith('goto: done: reached: ') for x in out) and g['journal'].get('HR_RescueSarethi') == 50:
+                g['hostile'] = False   # his script: every guard StopCombat
+                out += a2_4('HR_RescueSarethi', 70, 'Varvur Sarethi made it to Sarethi Manor safely.')
+            return out
+        return super().command(text, n)
+
+
+class VenimTests(unittest.TestCase):
+    """Rung 42 as a waypoint entry (quests/main/from_sarethi_orders_to_sarethi_vote): from the save sarethi_orders, on
+    foot out of Sarethi Manor, over the Manor District to Venim Manor and through its Entrance to the Right Wing; the
+    key on the bench taken with the use key under the crime rules (the witness test before, the theft's report after,
+    the bounty 0 both times); the door behind the tapestry opened with it from in front of its leaf; Varvur Sarethi
+    asked to travel together (he follows, HR_RescueSarethi 50); the walk back with him past Venim's guards, through two
+    doors and over the District; Sarethi Manor's door used with him following and the walk to his father (his script:
+    HR_RescueSarethi 70, an arrive stage with no window); Athyn Sarethi asked of the Redoran Hortator (B5_SarethiHort 50,
+    HR_RescueSarethi 100), kept over sarethi_vote."""
+
+    SAVED = {'map': 'ria304099872', 'journal': dict(SarethiTests.SAVED['journal'], HR_RescueSarethi=10),
+             'items': dict(SarethiTests.SAVED['items'], gold_001=saved_gold(VENIM))}
+    PASS = held_by([], 'the road 8 legs, 8 without a teleport')
+
+    def run_venim(self, **kw):
+        return VenimRun(quest=VENIM, total=VENIM_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_sarethi_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(VENIM)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'sarethi_orders', 'from': SARETHI})
+        self.assertEqual(e['header']['saves'], ['sarethi_vote'])
+        self.assertEqual(e['header']['kind'], 'waypoint-assisted')
+        self.assertEqual(e['header']['shortcuts'], ['waypoint'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (VENIM + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[VENIM]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), VENIM_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_sarethi_orders.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_sarethi_orders.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item')) and t != 'assert item key_venimmanor = 0']
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_sarethi_vote.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        self.assertEqual(again ^ kept, {'assert journal HR_RescueSarethi = 10', 'assert journal HR_RescueSarethi = 100',
+                                        'assert journal B5_SarethiHort = 50', 'assert item key_venimmanor = 1'})
+        texts = [t for _, t in steps]
+        # the journal from the people's own answers and Varvur's own script: no item given, journal set, lock opened or
+        # teleport by the console; the key taken where it lies, by the use key
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['topic:travel_together', 'choice:1', 'goodbye', 'topic:redoran_hortator', 'goodbye'])
+        self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or t.startswith((
+            'player->', 'dbg give', 'aw_inventory give'))])
+        self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
+                                                            'dbg wait', 'set gamehour', 'dbg quest HR_RescueSarethi ',
+                                                            'addtopic', 'dbg topic', 'dbg unlock', 'dbg doorlocks',
+                                                            'dbg god', 'dbg vanish', 'aw_placed aim', 'dbg aim'))])
+        self.assertFalse([t for t in texts if re.match(r'^dbg (goto|interact) ref \S+ (auto|tp)', t)])
+        self.assertFalse([t for t in texts if str(BOLVYN_REF) in t or 'bolvyn' in t.lower()])
+        # on foot all the way: the three doors in, the key, the door behind the tapestry, Varvur, the two doors out,
+        # the District to Sarethi Manor's door, that door with him following, and his father
+        way = [x for x in texts if x.startswith(('dbg interact ref ', 'dbg goto ref ', 'waitfor map '))]
+        way = [x for i, x in enumerate(way) if not i or way[i - 1] != x]
+        self.assertEqual(way, [
+            'dbg goto ref %d walk path' % SARETHI_EXIT, 'dbg interact ref %d walk path' % SARETHI_EXIT,
+            'waitfor map rie242a8d69e timeout 300',
+            'dbg goto ref %d walk path' % VENIM_DOOR, 'dbg interact ref %d walk path' % VENIM_DOOR,
+            'waitfor map %s timeout 300' % VENIM_HALL,
+            'dbg goto ref %d walk path' % WING_DOOR, 'dbg interact ref %d walk path' % WING_DOOR,
+            'waitfor map %s timeout 300' % RIGHT_WING,
+            'dbg goto ref %d walk path' % VENIM_KEY, 'dbg interact ref %d walk path' % VENIM_KEY,
+            'dbg goto ref %d walk path' % VAULT_DOOR, 'dbg interact ref %d walk path' % VAULT_DOOR,
+            'dbg goto ref %d walk path' % VARVUR_REF, 'dbg interact ref %d walk path' % VARVUR_REF,
+            'dbg goto ref %d walk path' % WING_BACK, 'dbg interact ref %d walk path' % WING_BACK,
+            'waitfor map %s timeout 300' % VENIM_HALL,
+            'dbg goto ref %d walk path' % VENIM_EXIT, 'dbg interact ref %d walk path' % VENIM_EXIT,
+            'waitfor map rie242a8d69e timeout 300',
+            'dbg goto ref %d walk path' % SARETHI_DOOR, 'dbg interact ref %d walk path' % SARETHI_DOOR,
+            'waitfor map ria304099872 timeout 300',
+            'dbg goto ref %d walk path' % SARETHI_REF, 'dbg interact ref %d walk path' % SARETHI_REF])
+        self.assertFalse([t for t in texts if 'levitat' in t.lower() or t.startswith(('dbg travel', 'dbg fly'))
+                          or t.endswith(' fly')])
+        # the theft under the crime rules: the bounty read 0, the witness test asked, the key taken, the report read,
+        # the bounty read 0 again; the door used only with the key carried
+        take = texts.index('dbg interact ref %d walk path' % VENIM_KEY)
+        watch = texts.index('aw_placed crime watch "malsa ules"')
+        report = texts.index('aw_placed crime')
+        self.assertLess(max(i for i, t in enumerate(texts[:watch]) if t == 'assert bounty = 0'), watch)
+        self.assertLess(watch, take)
+        self.assertLess(take, texts.index('waitfor item key_venimmanor = 1 timeout 10'))
+        self.assertLess(texts.index('waitfor item key_venimmanor = 1 timeout 10'), report)
+        self.assertEqual(texts[report + 3:report + 4], ['assert bounty = 0'])
+        self.assertLess(report, texts.index('dbg interact ref %d walk path' % VAULT_DOOR))
+        door = texts.index('dbg interact ref %d walk path' % VAULT_DOOR)
+        self.assertEqual(texts[door - 2:door], ['dbg view walk 256 -158', 'waitfor line "Walk to: reached." timeout 30'])
+        # Athyn's topic Varvur Sarethi raises the player's rank at 70: never asked
+        self.assertNotIn('dbg autodialogue guided topic:varvur_sarethi', texts)
+        rows = {p.get('ref'): p for p in e['header']['place']}
+        for ref in (SARETHI_EXIT, VENIM_DOOR, WING_DOOR, VENIM_KEY, VAULT_DOOR, VARVUR_REF, WING_BACK, VENIM_EXIT,
+                    SARETHI_DOOR, SARETHI_REF):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), (PLACES[ref][2], ROOMS[PLACES[ref][2]]), ref)
+        self.assertEqual([s['walk_from'] for s in ql.QUESTS[VENIM]['stages'] if s['kind'] == 'road'], [1, 1, 1])
+
+    def test_the_rung_passes_with_the_key_taken_and_varvur_brought_home(self):
+        lines = self.run_venim()
+        v, line = judge(lines)
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        self.assertEqual([lg['outcome'] for lg in v.legs], ['door used'] * 3 + ['door opened', 'reached'] +
+                         ['door used'] * 2 + ['reached'])
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for rung in (1, 2, 6):
+            self.assertIn(('keytake', rung), rungs)
+        for stage in ('varvur', 'sarethivote'):
+            for rung in range(1, 9):
+                self.assertIn((stage, rung), rungs)
+        # his script opens no window: the arrival's rungs without rung 3
+        self.assertEqual({r for s, r, ok, _ in v.report if s == 'home'}, {1, 2, 6, 7, 8})
+        self.assertIn(('sarethivotekept', 9), rungs)
+        script = [d for s, r, ok, d in v.report if (s, r) == ('home', 6)][0]
+        self.assertIn('Event: Journal updated (id: HR_RescueSarethi, index 70), set after the door by varvur sarethi\'s '
+                      'script', script)
+        taken = [d for s, r, ok, d in v.report if (s, r) == ('keytake', 6)][0]
+        self.assertIn('the theft\'s own report', taken)
+        self.assertEqual([i['picked'] for i in v.infos], [
+            'topic:travel together: topic "travel together", INFO entry 5201',
+            'choice:1: topic "travel together", INFO entry 5202',
+            'topic:redoran hortator: topic "Redoran Hortator", INFO entry 5203'])
+        self.assertEqual([x for x in lines if x.startswith('Last crime: ')], [
+            'Last crime: theft, worth 300, against malsa ules; 3 NPCs in the alarm radius, 0 saw it, no crime (bounty '
+            '+0: 0 -> 0), 0 attack, 0 guards alarmed, crime -1'])
+
+    def test_a_theft_seen_and_reported_fails_on_the_bounty(self):
+        # a witness with Alarm 100 in the room (none there in the master): the bounty is the key's value, and the take
+        # stage fails on the bounty read after it, never passed by a fine or a console
+        lines = self.run_venim(seen=1, reported=True)
+        self.assertTrue([x for x in lines if x.startswith('Last crime: theft, worth 300, against malsa ules; 3 NPCs in '
+                                                          'the alarm radius, 1 saw it, reported (bounty +300')])
+        v = self.assertFails(lines, 6, 'keytake', 'step failed: assert bounty = 0 (assert failed: bounty 300)',
+                             'Last crime: theft, worth 300, against malsa ules; 3 NPCs in the alarm radius, 1 saw it, '
+                             'reported (bounty +300: 0 -> 300)')
+        self.assertFalse([r for s, r, ok, _ in v.report if s == 'keytake' and r == 6 and ok])
+
+    def test_a_bounty_before_the_take_fails_the_take_at_its_start(self):
+        # a bounty carried into the stage is not the take's: the stage's start state (rung 0)
+        lines = self.run_venim(change={('dbg logtofile r42-keytake', 1): {'game': {'bounty': 40}}})
+        self.assertFails(lines, 0, 'keytake', 'step failed: assert bounty = 0 (assert failed: bounty 40)')
+
+    def test_a_theft_seen_but_not_reported_still_passes(self):
+        # OpenMW: only a witness with Alarm 100 reports; Malsa Ules and Tidras Deltis have 0: seen, no bounty
+        v, line = judge(self.run_venim(seen=2, reported=False))
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+
+    def test_the_tapestry_met_once_is_used_again(self):
+        v, line = judge(self.run_venim(cloth=1))
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+        leg = [lg for lg in v.legs if lg['outcome'] == 'door opened'][0]
+        self.assertEqual(leg['tries'], 3)    # the goto, then the use twice inside the loop (dbg view walk not counted)
+
+    def test_a_door_that_never_opens_fails_its_leg_and_no_lock_is_forced(self):
+        # the cloth in the way every time: the leg fails by name after six uses; never a console unlock or a pick
+        self.assertFails(self.run_venim(cloth=6), 2, 'vaultroad', 'leg 1 of 2',
+                         'until line "interact: done: door opened" tries 6')
+
+    def test_a_use_that_does_not_take_the_key_fails_the_take(self):
+        # the use reached the bench and its focus missed the key: the approach held, the key not carried (rung 6);
+        # the run stops there, before the locked door
+        change = {('dbg interact ref %d walk path' % VENIM_KEY, 1): {'out': [
+            'interact: start: item key_venimmanor, reference %d, base game, map %s (Interior) at 322 56 -85; by walk '
+            'over the path grid' % (VENIM_KEY, RIGHT_WING),
+            'interact: done: failed: refused: key_venimmanor the use key\'s focus is nothing, not it; at map %s, '
+            'Interior, cell "Ald-ruhn, Venim Manor Right Wing", local 300 60 -96, facing E; full gameplay; route '
+            'straight' % RIGHT_WING]}}
+        self.assertFails(self.run_venim(change=change), 6, 'keytake', 'step failed: waitfor item key_venimmanor = 1')
+
+    def test_the_door_is_not_tried_without_the_key(self):
+        # the key taken but not carried at the door (dropped, say): the leg stops at its first step, the door never
+        # used and no console unlock or pick standing in
+        change = {('dbg logtofile r42-vaultroad-leg1', 1): {'game': {'items': dict(
+            self.SAVED['items'], key_venimmanor=0)}}}
+        lines = self.run_venim(change=change)
+        self.assertFails(lines, 2, 'vaultroad', 'leg 1 of 2', 'step failed: assert item key_venimmanor = 1')
+        self.assertFalse([x for x in lines if x.startswith('interact: start: door in_r_s_door_01, reference %d'
+                                                           % VAULT_DOOR)])
+
+    def test_the_lock_holds_against_a_use_without_the_key(self):
+        # the door itself: carried or not is what opens it (aw_hinged_door.c lock_rule), never the walk
+        run = VenimRun(quest=VENIM, total=VENIM_STEPS, saved=self.SAVED)
+        run.game['map'] = RIGHT_WING
+        run.command('dbg view walk 256 -158', 1)
+        shut = run.command('dbg interact ref %d walk path' % VAULT_DOOR, 1)
+        self.assertTrue(shut[-1].startswith('interact: done: failed: nothing happened: '), shut)
+        run.game['items']['key_venimmanor'] = 1
+        opened = run.command('dbg interact ref %d walk path' % VAULT_DOOR, 2)
+        self.assertTrue(opened[-1].startswith('interact: done: door opened: in_r_s_door_01 (reference %d)'
+                                              % VAULT_DOOR), opened)
+
+    def test_varvur_left_behind_fails_his_script_rung(self):
+        # he did not come through Sarethi Manor's door: his script never runs there, no index 70
+        self.assertFails(self.run_venim(follows=False), 6, 'home', 'waitfor journal HR_RescueSarethi = 70',
+                         'did varvur sarethi come through the door?')
+
+    def test_the_walk_to_his_father_that_stops_fails_the_script_rung(self):
+        stopped = goto(SARETHI_REF, 'failed: blocked')
+        change = {('dbg goto ref %d walk path' % SARETHI_REF, 1): {'out': stopped}}
+        self.assertFails(self.run_venim(change=change), 6, 'home', 'waitfor journal HR_RescueSarethi = 70')
+
+    def test_an_answer_that_moves_neither_journal_fails_rung_6(self):
+        # another INFO of his topic row (the son not home): HR_RescueSarethi 100, set by the same answer, is missing
+        # before the vote's own index is judged
+        talks = VENIM_TALKS[:3] + (('Redoran Hortator', 5204, []),) + VENIM_TALKS[4:]
+        self.assertFails(self.run_venim(talks=talks), 6, 'sarethivote',
+                         'no Event line for HR_RescueSarethi 100, set by the same answer')
+
+    def test_the_vote_without_its_own_index_fails_rung_7(self):
+        talks = VENIM_TALKS[:3] + (('Redoran Hortator', 5204, a2_4('HR_RescueSarethi', 100, 'Serjo Athyn Sarethi '
+                                                                   'thanked me.')),) + VENIM_TALKS[4:]
+        self.assertFails(self.run_venim(talks=talks), 7, 'sarethivote',
+                         'step failed: waitfor journal B5_SarethiHort = 50')
+
+    def test_the_vote_not_at_50_after_the_load_fails_rung_9(self):
+        lines = self.run_venim(change={('dbg quest B5_SarethiHort', 1): {'out': [
+            'B5_SarethiHort (B5_SarethiHort): not started; 3 stages']}})
+        self.assertFails(lines, 9, 'sarethivotekept', 'waitfor line "stage 50 now, active"')
+
+
+COUNCIL = 'quests/main/from_sarethi_vote_to_councilor_votes'
+COUNCIL_STEPS = 461   # tools/macro_library.py expands it to that many steps (each until's body once)
+# Ald-ruhn's manors (Morrowind.esm): Ramoran Manor's door in the Manor District, its door down to the Private Quarters,
+# Hlaren Ramoran there, the Quarters' door back and the manor's door out; Llethri Manor's door in the District, its
+# Entrance's door to the Private Quarters, Garisa Llethri there, the Quarters' door back and the Entrance's door out; the
+# Redoran Council's door in the District, the Council Entrance's door to the Council Hall, the Hall's door down to Brara
+# Morvayn's Quarters and Brara Morvayn there; the maps of config/room-batches.json. The places are the rule's (the
+# master's position over 4: tests/test_macro_library.py InteriorPlaceRuleTests)
+RAMORAN_DOOR, RAMORAN_IN, RAMORAN_REF, RAMORAN_BACK, RAMORAN_OUT = 16328, 79211, 80643, 80650, 30026
+LLETHRI_DOOR, LLETHRI_IN, LLETHRI_REF, LLETHRI_BACK, LLETHRI_OUT = 16307, 79354, 80292, 80188, 79259
+COUNCIL_DOOR, COUNCIL_HALL_DOOR, MORVAYN_DOOR, MORVAYN_REF = 16330, 79254, 131829, 132296
+AROBAR_REF = 307992
+RAMORAN_MANOR, RAMORAN_QUARTERS = 'ri101745eb6d', 'ri0ee8223f9f'
+LLETHRI_HALL, LLETHRI_QUARTERS = 'ri7aa1c07a66', 'ric0c276c959'
+COUNCIL_ENTRANCE, COUNCIL_HALL, MORVAYN_QUARTERS = 'riab3809a8af', 'ri77c209e3fc', 'rif01611dfde'
+PLACES[RAMORAN_DOOR] = ('door', 'in_ar_door_01', 'rie242a8d69e', None, None, '-199 -356 22', None)
+PLACES[RAMORAN_IN] = ('door', 'in_r_s_door_01', RAMORAN_MANOR, None, None, '16 -896 -128', None)
+PLACES[RAMORAN_REF] = ('person', 'hlaren ramoran', RAMORAN_QUARTERS, None, None, '-51 357 32', None)
+PLACES[RAMORAN_BACK] = ('door', 'in_r_s_door_01', RAMORAN_QUARTERS, None, None, '-16 512 64', None)
+PLACES[RAMORAN_OUT] = ('door', 'in_ar_door_01', RAMORAN_MANOR, None, None, '0 388 4', None)
+PLACES[LLETHRI_DOOR] = ('door', 'in_ar_door_01', 'rie242a8d69e', None, None, '-283 294 21', None)
+PLACES[LLETHRI_IN] = ('door', 'in_r_s_door_01', LLETHRI_HALL, None, None, '432 -384 -96', None)
+PLACES[LLETHRI_REF] = ('person', 'garisa llethri', LLETHRI_QUARTERS, None, None, '-78 17 -88', None)
+PLACES[LLETHRI_BACK] = ('door', 'in_r_s_door_01', LLETHRI_QUARTERS, None, None, '16 -320 -64', None)
+PLACES[LLETHRI_OUT] = ('door', 'in_ar_door_01', LLETHRI_HALL, None, None, '64 -900 36', None)
+PLACES[COUNCIL_DOOR] = ('door', 'in_ar_door_01', 'rie242a8d69e', None, None, '4 371 21', None)
+PLACES[COUNCIL_HALL_DOOR] = ('door', 'in_r_s_door_01', COUNCIL_ENTRANCE, None, None, '576 496 0', None)
+PLACES[MORVAYN_DOOR] = ('door', 'in_r_s_door_01', COUNCIL_HALL, None, None, '-16 448 -64', None)
+PLACES[MORVAYN_REF] = ('person', 'brara morvayn', MORVAYN_QUARTERS, None, None, '-60 123 -23', None)
+ROOMS[RAMORAN_MANOR] = 'Ald-ruhn, Ramoran Manor'
+ROOMS[RAMORAN_QUARTERS] = 'Ald-ruhn, Ramoran Private Quarters'
+ROOMS[LLETHRI_HALL] = 'Ald-ruhn, Llethri Manor Entrance'
+ROOMS[LLETHRI_QUARTERS] = 'Ald-ruhn, Llethri Private Quarters'
+ROOMS[COUNCIL_ENTRANCE] = 'Ald-ruhn, Redoran Council Entrance'
+ROOMS[COUNCIL_HALL] = 'Ald-ruhn, Redoran Council Hall'
+ROOMS[MORVAYN_QUARTERS] = 'Ald-ruhn, Morvayn Quarters'
+# each door's destination (its DODT, over 4) and the room behind it
+for _ref, _map, _at, _facing in (
+        (RAMORAN_DOOR, RAMORAN_MANOR, '-2 333 -8', 'S'), (RAMORAN_IN, RAMORAN_QUARTERS, '-2 474 56', 'S'),
+        (RAMORAN_BACK, RAMORAN_MANOR, '0 -860 -136', 'N'), (RAMORAN_OUT, 'rie242a8d69e', '-186 -319 3', 'W'),
+        (LLETHRI_DOOR, LLETHRI_HALL, '64 -864 32', 'N'), (LLETHRI_IN, LLETHRI_QUARTERS, '0 -284 -72', 'N'),
+        (LLETHRI_BACK, LLETHRI_HALL, '448 -420 -104', 'S'), (LLETHRI_OUT, 'rie242a8d69e', '-240 272 7', 'E'),
+        (COUNCIL_DOOR, COUNCIL_ENTRANCE, '24 20 -8', 'N'), (COUNCIL_HALL_DOOR, COUNCIL_HALL, '-156 -256 24', 'N'),
+        (MORVAYN_DOOR, MORVAYN_QUARTERS, '0 -28 -12', 'N')):
+    BEHIND[_ref] = (_map, 'map %s, Interior, cell "%s", local %s, facing %s' % (
+        _map, ROOMS.get(_map, 'Ald-ruhn, Manor District'), _at, _facing))
+# the three councilors' topic row after Athyn Sarethi's vote, each followed by goodbye; the masters' own INFO numbers
+COUNCIL_TALKS = (
+    ('Redoran Hortator', 5301, a2_4('B5_RamoranHort', 50, 'Thanks to Sarethi\'s influence, Hlaren Ramoran has agreed to '
+                                                          'name me Hortator.')),
+    (None, -1, []),
+    ('Redoran Hortator', 5302, a2_4('B5_LlethriHort', 50, 'Garisa Llethri is making me his choice for Hortator of House '
+                                                          'Redoran.')),
+    (None, -1, []),
+    ('Redoran Hortator', 5303, a2_4('B5_MorvaynHort', 50, 'After speaking with Athyn Sarethi, Councilor Morvayn has '
+                                                          'agreed to name me Hortator of House Redoran.')),
+    (None, -1, []),
+)
+
+
+class CouncilTests(unittest.TestCase):
+    """Rung 43 as a waypoint entry (quests/main/from_sarethi_vote_to_councilor_votes): from the save sarethi_vote, on
+    foot out of Sarethi Manor and over Ald-ruhn's Manor District to three Redoran councilors in their manors' private
+    rooms, every door used by the walk: Hlaren Ramoran, Garisa Llethri and Brara Morvayn, each asked by the topic row
+    Redoran Hortator alone after Athyn Sarethi's vote (B5_RamoranHort, B5_LlethriHort, B5_MorvaynHort 50), kept over
+    councilor_votes."""
+
+    SAVED = {'map': 'ria304099872',
+             'journal': dict(VenimTests.SAVED['journal'], HR_RescueSarethi=100, B5_SarethiHort=50),
+             'items': dict(VenimTests.SAVED['items'], key_venimmanor=1, gold_001=saved_gold(COUNCIL))}
+    PASS = held_by([], 'the road 12 legs, 12 without a teleport')
+    VOTES = (('ramoranvote', 'B5_RamoranHort'), ('llethrivote', 'B5_LlethriHort'), ('morvaynvote', 'B5_MorvaynHort'))
+
+    def run_council(self, **kw):
+        kw.setdefault('talks', COUNCIL_TALKS)
+        return TrialsRun(quest=COUNCIL, total=COUNCIL_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_venim_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(COUNCIL)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'sarethi_vote', 'from': VENIM})
+        self.assertEqual(e['header']['saves'], ['councilor_votes'])
+        self.assertEqual(e['header']['kind'], 'waypoint-assisted')
+        self.assertEqual(e['header']['shortcuts'], ['waypoint'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (COUNCIL + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[COUNCIL]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), COUNCIL_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_sarethi_vote.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        unasked = {'assert journal %s = 0' % q for _, q in self.VOTES}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_sarethi_vote.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item')) and t not in unasked]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        self.assertTrue(unasked <= {t for _, t in script_lines(
+            ROOT / 'tests/macros/quests/main/seg_from_sarethi_vote.awdbg')})
+        again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_councilor_votes.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        self.assertEqual(again ^ kept, {'assert map ria304099872', 'assert map %s' % MORVAYN_QUARTERS} |
+                         {'assert journal %s = 50' % q for _, q in self.VOTES})
+        texts = [t for _, t in steps]
+        # each journal from the councilor's own answer to the topic row: no choice row, no persuasion, no item given,
+        # journal set or teleport by the console
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['topic:redoran_hortator', 'goodbye'] * 3)
+        self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or t.startswith((
+            'player->', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition'))])
+        # (dbg quest QUEST alone reads a journal back after the load; with a value it would set one)
+        self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
+                                                            'dbg wait', 'set gamehour', 'addtopic', 'dbg topic',
+                                                            'dbg unlock', 'dbg doorlocks', 'dbg god', 'dbg vanish',
+                                                            'aw_placed aim', 'dbg aim'))
+                          or re.match(r'^dbg quest \S+ \S', t)])
+        self.assertFalse([t for t in texts if re.match(r'^dbg (goto|interact) ref \S+ (auto|tp)', t)])
+        # Miner Arobar and Bolvyn Venim are the next rung's
+        self.assertFalse([t for t in texts if re.search(r'\b(%d|%d)\b' % (AROBAR_REF, BOLVYN_REF), t) or
+                          re.search(r'miner arobar|bolvyn venim', t, re.I)])
+        # on foot all the way: twelve doors, the three councilors in their rooms
+        way = [x for x in texts if x.startswith(('dbg interact ref ', 'dbg goto ref ', 'waitfor map '))]
+        way = [x for i, x in enumerate(way) if not i or way[i - 1] != x]
+        expect = []
+        for ref, mp in ((SARETHI_EXIT, 'rie242a8d69e'), (RAMORAN_DOOR, RAMORAN_MANOR), (RAMORAN_IN, RAMORAN_QUARTERS),
+                        (RAMORAN_REF, None), (RAMORAN_BACK, RAMORAN_MANOR), (RAMORAN_OUT, 'rie242a8d69e'),
+                        (LLETHRI_DOOR, LLETHRI_HALL), (LLETHRI_IN, LLETHRI_QUARTERS), (LLETHRI_REF, None),
+                        (LLETHRI_BACK, LLETHRI_HALL), (LLETHRI_OUT, 'rie242a8d69e'), (COUNCIL_DOOR, COUNCIL_ENTRANCE),
+                        (COUNCIL_HALL_DOOR, COUNCIL_HALL), (MORVAYN_DOOR, MORVAYN_QUARTERS), (MORVAYN_REF, None)):
+            if mp:
+                expect += ['dbg goto ref %d walk path' % ref, 'dbg interact ref %d walk path' % ref,
+                           'waitfor map %s timeout 300' % mp]
+            else:
+                expect += ['dbg interact ref %d walk path' % ref]
+        self.assertEqual(way, expect)
+        self.assertFalse([t for t in texts if 'levitat' in t.lower() or t.startswith(('dbg travel', 'dbg fly'))
+                          or t.endswith(' fly')])
+        rows = {p.get('ref'): p for p in e['header']['place']}
+        for ref in (SARETHI_EXIT, RAMORAN_DOOR, RAMORAN_IN, RAMORAN_REF, RAMORAN_BACK, RAMORAN_OUT, LLETHRI_DOOR,
+                    LLETHRI_IN, LLETHRI_REF, LLETHRI_BACK, LLETHRI_OUT, COUNCIL_DOOR, COUNCIL_HALL_DOOR, MORVAYN_DOOR,
+                    MORVAYN_REF):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), (PLACES[ref][2], ROOMS[PLACES[ref][2]]), ref)
+        self.assertEqual([s['walk_from'] for s in ql.QUESTS[COUNCIL]['stages'] if s['kind'] == 'road'], [1, 1, 1])
+
+    def test_the_rung_passes_with_three_votes(self):
+        lines = self.run_council()
+        v, line = judge(lines)
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        self.assertEqual([lg['outcome'] for lg in v.legs], ['door used'] * 12)
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for stage, _ in self.VOTES:
+            for rung in range(1, 9):
+                self.assertIn((stage, rung), rungs)
+        self.assertIn(('councilkept', 9), rungs)
+        self.assertEqual([i['picked'] for i in v.infos], [
+            'topic:redoran hortator: topic "Redoran Hortator", INFO entry %d' % n for n in (5301, 5302, 5303)])
+
+    def test_a_save_before_sarethis_vote_fails_the_start(self):
+        # the councilors answer the topic row with the vote only once B5_SarethiHort stands at 50
+        early = dict(self.SAVED, journal=dict(self.SAVED['journal'], B5_SarethiHort=0))
+        lines = TrialsRun(quest=COUNCIL, total=COUNCIL_STEPS, saved=early, talks=COUNCIL_TALKS).log()
+        self.assertFails(lines, 0, 'start', 'step failed: assert journal B5_SarethiHort = 50')
+
+    def test_a_councilor_asked_already_fails_the_start(self):
+        asked = dict(self.SAVED, journal=dict(self.SAVED['journal'], B5_LlethriHort=50))
+        lines = TrialsRun(quest=COUNCIL, total=COUNCIL_STEPS, saved=asked, talks=COUNCIL_TALKS).log()
+        self.assertFails(lines, 0, 'start', 'step failed: assert journal B5_LlethriHort = 0')
+
+    def test_a_councilor_who_is_not_there_fails_rung_1(self):
+        change = {('dbg logtofile r43-llethrivote', 1): {'game': {'alive': False}}}
+        self.assertFails(self.run_council(change=change), 1, 'llethrivote', 'waitfor alive "garisa llethri"')
+
+    def test_an_answer_without_the_vote_fails_rung_7(self):
+        # another INFO of his topic row (the generic one, Choice rows: INFO 3060716412796732004): no journal moved
+        talks = COUNCIL_TALKS[:2] + (('Redoran Hortator', 5304, []),) + COUNCIL_TALKS[3:]
+        self.assertFails(self.run_council(talks=talks), 7, 'llethrivote',
+                         'step failed: waitfor journal B5_LlethriHort = 50')
+
+    def test_a_door_the_walk_does_not_use_fails_its_leg(self):
+        # the door down to Brara Morvayn's Quarters used four times and the map never changing: leg 5 of 5 fails by
+        # name, never a teleport
+        shut = ['interact: start: door in_r_s_door_01, reference %d, base game, map %s (Interior) at -16 448 -64; by '
+                'walk over the path grid' % (MORVAYN_DOOR, COUNCIL_HALL),
+                'interact: done: failed: nothing happened: in_r_s_door_01 no window, other scene, item, mover or door '
+                'changed in 4 s after the use; at map %s, Interior, cell "Ald-ruhn, Redoran Council Hall", local -16 '
+                '430 -96, facing N; full gameplay; route straight' % COUNCIL_HALL]
+        change = {('dbg interact ref %d walk path' % MORVAYN_DOOR, k): {'out': shut, 'game': {'map': COUNCIL_HALL}}
+                  for k in range(1, 5)}
+        self.assertFails(self.run_council(change=change), 2, 'morvaynroad', 'leg 5 of 5',
+                         'until map %s tries 4' % MORVAYN_QUARTERS)
+
+    def test_a_vote_not_kept_over_the_load_fails_rung_9(self):
+        lines = self.run_council(change={('dbg quest B5_LlethriHort', 1): {'out': [
+            'B5_LlethriHort (B5_LlethriHort): not started; 5 stages']}})
+        self.assertFails(lines, 9, 'councilkept', 'waitfor line "(B5_LlethriHort): stage 50 now, active"')
+
+
+CHALLENGE = 'quests/main/from_councilor_votes_to_venim_challenge'
+CHALLENGE_STEPS = 530   # tools/macro_library.py expands it to that many steps (each until's body once)
+# Ald-ruhn (Morrowind.esm): Brara Morvayn's Quarters' door to the Council Hall, the Hall's door up to the Council
+# Entrance, the Entrance's door to the Manor District, Arobar Manor's door, its Entrance's door to the Guard Quarters,
+# theirs to the Private Quarters, theirs to the Bedrooms, the Bedrooms' hinged door 79996 on the path grid's route to
+# Miner Arobar, the Bedrooms' door back, the Private Quarters' door back, the Guard Quarters' door to the Entrance and
+# its door out; Venim Manor's door, its Entrance's door to the Private Quarters and Bolvyn Venim there
+MORVAYN_OUT, HALL_UP, ENTRANCE_OUT, AROBAR_DOOR, AROBAR_GUARDS = 132320, 131815, 79250, 16304, 79425
+AROBAR_PRIVATE, AROBAR_BEDS, AROBAR_HINGE = 79443, 79752, 79996
+BEDS_BACK, PRIVATE_BACK, GUARDS_BACK, AROBAR_OUT, VENIM_QUARTERS_DOOR = 79990, 79751, 79616, 79384, 249796
+AROBAR_HALL, AROBAR_GUARD_Q, AROBAR_PRIVATE_Q, AROBAR_BEDROOMS = 'ri828d27dbca', 'ri6365dd1274', 'ri8b47ae4034', \
+    'ri15d270e67b'
+VENIM_QUARTERS = 'ri136c682ea5'
+ROOMS[AROBAR_HALL] = 'Ald-ruhn, Arobar Manor Entrance'
+ROOMS[AROBAR_GUARD_Q] = 'Ald-ruhn, Arobar Guard Quarters'
+ROOMS[AROBAR_PRIVATE_Q] = 'Ald-ruhn, Arobar Private Quarters'
+ROOMS[AROBAR_BEDROOMS] = 'Ald-ruhn, Arobar Manor Bedrooms'
+ROOMS[VENIM_QUARTERS] = 'Ald-ruhn, Venim Manor Private Quarters'
+# each door's place (the rule's: the master's over 4), its destination (its DODT over 4) and the room behind it
+for _ref, _oid, _room, _place, _map, _at in (
+        (MORVAYN_OUT, 'in_r_s_door_01', MORVAYN_QUARTERS, '-16 -64 0', COUNCIL_HALL, '0 412 -72'),
+        (HALL_UP, 'in_r_s_door_01', COUNCIL_HALL, '-272 -192 32', COUNCIL_ENTRANCE, '512 540 -8'),
+        (ENTRANCE_OUT, 'in_ar_door_01', COUNCIL_ENTRANCE, '128 -68 4', 'rie242a8d69e', '64 350 6'),
+        (AROBAR_DOOR, 'in_ar_door_01', 'rie242a8d69e', '319 274 21', AROBAR_HALL, '0 -32 -104'),
+        (AROBAR_GUARDS, 'in_r_s_door_01', AROBAR_HALL, '-16 448 -96', AROBAR_GUARD_Q, '-512 -28 -72'),
+        (AROBAR_PRIVATE, 'in_r_s_door_01', AROBAR_GUARD_Q, '-528 64 -64', AROBAR_PRIVATE_Q, '0 -284 -72'),
+        (AROBAR_BEDS, 'in_r_s_door_01', AROBAR_PRIVATE_Q, '192 -144 -64', AROBAR_BEDROOMS, '-156 0 -8'),
+        (BEDS_BACK, 'in_r_s_door_01', AROBAR_BEDROOMS, '-192 16 0', AROBAR_PRIVATE_Q, '152 -128 -72'),
+        (PRIVATE_BACK, 'in_r_s_door_01', AROBAR_PRIVATE_Q, '-16 -320 -64', AROBAR_GUARD_Q, '-515 32 -74'),
+        (GUARDS_BACK, 'in_r_s_door_01', AROBAR_GUARD_Q, '-528 -64 -64', AROBAR_HALL, '0 412 -104'),
+        (AROBAR_OUT, 'in_ar_door_01', AROBAR_HALL, '0 -68 -92', 'rie242a8d69e', '293 246 4'),
+        (VENIM_QUARTERS_DOOR, 'in_r_s_door_01', VENIM_HALL, '-16 832 -32', VENIM_QUARTERS, '128 -536 24')):
+    PLACES[_ref] = ('door', _oid, _room, None, None, _place, None)
+    BEHIND[_ref] = (_map, 'map %s, Interior, cell "%s", local %s, facing N' % (
+        _map, ROOMS.get(_map, 'Ald-ruhn, Manor District'), _at))
+PLACES[AROBAR_HINGE] = ('door', 'in_r_s_door_01', AROBAR_BEDROOMS, None, None, '-16 64 0', None)
+PLACES[AROBAR_REF] = ('person', 'miner arobar', AROBAR_BEDROOMS, None, None, '6 171 -26', None)
+PLACES[BOLVYN_REF] = ('person', 'bolvyn venim', VENIM_QUARTERS, None, None, '-248 -125 0', None)
+# Miner Arobar's vote, goodbye; Bolvyn Venim's challenge, goodbye; the masters' own INFO numbers
+CHALLENGE_TALKS = (
+    ('Redoran Hortator', 5401, a2_4('B5_ArobarHort', 50, 'Sarethi\'s influence has persuaded Miner Arobar. He has agreed '
+                                                         'to confirm me as Hortator of House Redoran.')),
+    (None, -1, []),
+    ('Redoran Hortator', 5402, a2_4('B5_VenimHort', 30, 'Bolvyn Venim has challenged me to a duel at the Arena in '
+                                                        'Vivec.')),
+    (None, -1, []),
+)
+
+
+class ChallengeRun(TrialsRun):
+    """TrialsRun through Ald-ruhn's manors to Miner Arobar and Bolvyn Venim (Morrowind.esm): Arobar Manor Bedrooms' hinged
+    door 79996 stands on the path grid's route between its door and Miner Arobar. A use opens it, or closes it when it
+    stands open (aw_interact_rules.c "door opened" / "door closed"; SHUT: it never opens); the forward key's walk to
+    the point past it (dbg view walk) is reached only while it stands open, and moves the player to that side; a walk
+    to Miner Arobar from the door's side of the room, or to the room's door from his side, meets the closed leaf (the
+    walk's straight stretch from the grid's point nearest the target, in the way: the door)."""
+
+    NEAR, FAR = (0, 4), (0, 100)
+
+    def __init__(self, shut=False, open_at_start=False, **kw):
+        kw.setdefault('talks', CHALLENGE_TALKS)
+        super().__init__(**kw)
+        self.shut, self.open, self.side = shut, open_at_start, 'near'
+
+    def command(self, text, n):
+        g = self.game
+        if text == 'dbg interact ref %d walk path' % AROBAR_HINGE:
+            start = 'interact: start: door in_r_s_door_01, reference %d, base game, map %s (Interior) at -16 64 0; by ' \
+                    'walk over the path grid' % (AROBAR_HINGE, AROBAR_BEDROOMS)
+            at = 'at map %s, Interior, cell "Ald-ruhn, Arobar Manor Bedrooms", local 0 %d -30, facing %s' % (
+                AROBAR_BEDROOMS, 20 if self.side == 'near' else 104, 'N' if self.side == 'near' else 'S')
+            if self.shut:
+                return [start, 'interact: done: failed: nothing happened: in_r_s_door_01 no window, other scene, item, '
+                        'mover or door changed in 4 s after the use; %s; full gameplay; route straight' % at]
+            was, self.open = self.open, not self.open
+            return [start, 'interact: done: door %s: in_r_s_door_01 (reference %d); %s; waypoint-assisted; route '
+                    'straight (in reach where the player stands: no walk)' % (
+                        'closed' if was else 'opened', AROBAR_HINGE, at)]
+        m = re.match(r'^dbg view walk (-?\d+) (-?\d+)$', text)
+        if m and g['map'] == AROBAR_BEDROOMS:
+            goal = (int(m.group(1)), int(m.group(2)))
+            side = 'near' if goal == self.NEAR else 'far' if goal == self.FAR else self.side
+            if side != self.side and not self.open:
+                return ['Walk to: %s %s.' % m.groups()]
+            self.side = side
+            return ['Walk to: %s %s.' % m.groups(), 'Walk to: reached.']
+        m = re.match(r'^dbg (goto|interact) ref (\d+) walk path$', text)
+        if m and g['map'] == AROBAR_BEDROOMS and not self.open and (
+                (int(m.group(2)) == AROBAR_REF and self.side == 'near') or
+                (int(m.group(2)) == BEDS_BACK and self.side == 'far')):
+            verb, ref = m.group(1), int(m.group(2))
+            kind, oid, mp, cell, region, local, glob = PLACES[ref]
+            return ['%s: start: %s %s, reference %d, base game, map %s (Interior) at %s; by walk, over the path grid' % (
+                verb, kind, oid, ref, mp, local),
+                '%s: done: failed: blocked: no nearer for a second and a half, in the way: in_r_s_door_01 (reference '
+                '%d); at map %s, Interior, cell "Ald-ruhn, Arobar Manor Bedrooms", local 0 %d -30, facing %s; '
+                'waypoint-assisted; route grid, 3 of 4 points walked, 0 seams, 0 side steps, 0 times round' % (
+                    verb, AROBAR_HINGE, AROBAR_BEDROOMS, 58 if self.side == 'near' else 70,
+                    'N' if self.side == 'near' else 'S')]
+        return super().command(text, n)
+
+
+class ChallengeTests(unittest.TestCase):
+    """Rung 44 as a waypoint entry (quests/main/from_councilor_votes_to_venim_challenge): from the save councilor_votes,
+    on foot out of Brara Morvayn's Quarters, up the Council Hall and over the Manor District to Arobar Manor and through
+    it to its Bedrooms, the hinged door on the way to Miner Arobar opened and walked through; his vote after Athyn
+    Sarethi's (B5_ArobarHort 50); back through it and out, over the District to Venim Manor and its Private Quarters;
+    Bolvyn Venim asked with the five others at 50: his challenge (B5_VenimHort 30), kept over venim_challenge."""
+
+    SAVED = {'map': MORVAYN_QUARTERS,
+             'journal': dict(CouncilTests.SAVED['journal'], B5_RamoranHort=50, B5_LlethriHort=50, B5_MorvaynHort=50),
+             'items': dict(CouncilTests.SAVED['items'], gold_001=saved_gold(CHALLENGE))}
+    PASS = held_by([], 'the road 15 legs, 15 without a teleport')
+
+    def run_challenge(self, **kw):
+        return ChallengeRun(quest=CHALLENGE, total=CHALLENGE_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_council_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(CHALLENGE)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'councilor_votes', 'from': COUNCIL})
+        self.assertEqual(e['header']['saves'], ['venim_challenge'])
+        self.assertEqual(e['header']['kind'], 'waypoint-assisted')
+        self.assertEqual(e['header']['shortcuts'], ['waypoint'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (CHALLENGE + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[CHALLENGE]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), CHALLENGE_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_councilor_votes.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        unasked = {'assert journal B5_ArobarHort = 0', 'assert journal B5_VenimHort = 0'}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_councilor_votes.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item')) and t not in unasked]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_venim_challenge.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        self.assertEqual(again ^ kept, {'assert map %s' % MORVAYN_QUARTERS, 'assert map %s' % VENIM_QUARTERS,
+                                        'assert journal B5_ArobarHort = 50', 'assert journal B5_VenimHort = 30'})
+        texts = [t for _, t in steps]
+        # each journal from the speaker's own answer to the topic row: no choice row, no persuasion, no item given,
+        # journal set, lock opened or teleport by the console; the hinged door opened with the use key
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['topic:redoran_hortator', 'goodbye'] * 2)
+        self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or t.startswith((
+            'player->', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition'))])
+        self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
+                                                            'dbg wait', 'set gamehour', 'addtopic', 'dbg topic',
+                                                            'dbg unlock', 'dbg doorlocks', 'dbg god', 'dbg vanish',
+                                                            'aw_placed aim', 'dbg aim'))
+                          or re.match(r'^dbg quest \S+ \S', t)])
+        self.assertFalse([t for t in texts if re.match(r'^dbg (goto|interact) ref \S+ (auto|tp)', t)])
+        # on foot all the way: fifteen legs, the hinged door both ways along the doorway's middle line
+        way = [x for x in texts if x.startswith(('dbg interact ref ', 'dbg goto ref ', 'waitfor map ', 'dbg view walk '))]
+        way = [x for i, x in enumerate(way) if not i or way[i - 1] != x]
+        expect = []
+        for ref, mp in ((MORVAYN_OUT, COUNCIL_HALL), (HALL_UP, COUNCIL_ENTRANCE), (ENTRANCE_OUT, 'rie242a8d69e'),
+                        (AROBAR_DOOR, AROBAR_HALL), (AROBAR_GUARDS, AROBAR_GUARD_Q), (AROBAR_PRIVATE, AROBAR_PRIVATE_Q),
+                        (AROBAR_BEDS, AROBAR_BEDROOMS), (AROBAR_HINGE, ChallengeRun.FAR), (AROBAR_REF, None),
+                        (AROBAR_HINGE, ChallengeRun.NEAR), (BEDS_BACK, AROBAR_PRIVATE_Q),
+                        (PRIVATE_BACK, AROBAR_GUARD_Q), (GUARDS_BACK, AROBAR_HALL), (AROBAR_OUT, 'rie242a8d69e'),
+                        (VENIM_DOOR, VENIM_HALL), (VENIM_QUARTERS_DOOR, VENIM_QUARTERS), (BOLVYN_REF, None)):
+            if isinstance(mp, tuple):
+                before = ChallengeRun.NEAR if mp == ChallengeRun.FAR else ChallengeRun.FAR
+                expect += ['dbg goto ref %d walk path' % ref, 'dbg interact ref %d walk path' % ref,
+                           'dbg view walk %d %d' % before, 'dbg view walk %d %d' % mp]
+            elif mp:
+                expect += ['dbg goto ref %d walk path' % ref, 'dbg interact ref %d walk path' % ref,
+                           'waitfor map %s timeout 300' % mp]
+            else:
+                expect += ['dbg interact ref %d walk path' % ref]
+        self.assertEqual(way, expect)
+        self.assertFalse([t for t in texts if 'levitat' in t.lower() or t.startswith(('dbg travel', 'dbg fly'))
+                          or t.endswith(' fly')])
+        # the challenge asked with the five others' votes read first
+        talk = texts.index('echo ladder venimchallenge: Bolvyn Venim asked about the Redoran Hortator with the other '
+                           'councilors\' votes: his challenge')
+        use = texts.index('dbg interact ref %d walk path' % BOLVYN_REF)
+        self.assertEqual({t for t in texts[talk:use] if t.startswith('assert journal B5_') and t.endswith('= 50')},
+                         {'assert journal B5_%sHort = 50' % h for h in ('Arobar', 'Llethri', 'Morvayn', 'Ramoran',
+                                                                        'Sarethi')})
+        rows = {p.get('ref'): p for p in e['header']['place']}
+        for ref in (MORVAYN_OUT, HALL_UP, ENTRANCE_OUT, AROBAR_DOOR, AROBAR_GUARDS, AROBAR_PRIVATE, AROBAR_BEDS,
+                    AROBAR_HINGE, AROBAR_REF, BEDS_BACK, PRIVATE_BACK, GUARDS_BACK, AROBAR_OUT, VENIM_DOOR,
+                    VENIM_QUARTERS_DOOR, BOLVYN_REF):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), (PLACES[ref][2], ROOMS[PLACES[ref][2]]), ref)
+        self.assertEqual([s['walk_from'] for s in ql.QUESTS[CHALLENGE]['stages'] if s['kind'] == 'road'], [1, 1])
+
+    def test_the_rung_passes_with_arobars_vote_and_venims_challenge(self):
+        lines = self.run_challenge()
+        v, line = judge(lines)
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        self.assertEqual([lg['outcome'] for lg in v.legs], ['door used'] * 7 + ['door opened'] * 2 +
+                         ['door used'] * 6)
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for stage in ('arobarvote', 'venimchallenge'):
+            for rung in range(1, 9):
+                self.assertIn((stage, rung), rungs)
+        self.assertIn(('venimkept', 9), rungs)
+        self.assertEqual([i['picked'] for i in v.infos], [
+            'topic:redoran hortator: topic "Redoran Hortator", INFO entry %d' % n for n in (5401, 5402)])
+
+    def test_the_hinged_door_found_open_is_used_again(self):
+        # left open: the first use closes it, the second opens it; the crossing goes on
+        v, line = judge(self.run_challenge(open_at_start=True))
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+
+    def test_a_hinged_door_that_never_opens_fails_its_leg(self):
+        # the use never opens it: leg 8 of 8 fails by name after four uses, never a console unlock or a teleport past
+        lines = self.run_challenge(shut=True)
+        self.assertFails(lines, 2, 'arobarroad', 'leg 8 of 8', 'until line "interact: done: door opened" tries 4')
+        self.assertFalse([x for x in lines if x.startswith('interact: start: person miner arobar')])
+
+    def test_a_save_with_a_vote_missing_fails_the_start(self):
+        short = dict(self.SAVED, journal=dict(self.SAVED['journal'], B5_MorvaynHort=0))
+        lines = ChallengeRun(quest=CHALLENGE, total=CHALLENGE_STEPS, saved=short).log()
+        self.assertFails(lines, 0, 'start', 'step failed: assert journal B5_MorvaynHort = 50')
+
+    def test_an_answer_without_arobars_vote_fails_rung_7(self):
+        # another INFO of his topic row (the generic one, Choice rows: INFO 1464211512273844402): no journal moved, and
+        # Bolvyn Venim is never asked
+        talks = (('Redoran Hortator', 5403, []),) + CHALLENGE_TALKS[1:]
+        lines = self.run_challenge(talks=talks)
+        self.assertFails(lines, 7, 'arobarvote', 'step failed: waitfor journal B5_ArobarHort = 50')
+        self.assertFalse([x for x in lines if x.startswith('interact: start: person bolvyn venim')])
+
+    def test_venim_not_there_fails_rung_1(self):
+        change = {('dbg logtofile r44-venimchallenge', 1): {'game': {'alive': False}}}
+        self.assertFails(self.run_challenge(change=change), 1, 'venimchallenge', 'waitfor alive "bolvyn venim"')
+
+    def test_an_answer_without_the_challenge_fails_rung_7(self):
+        talks = CHALLENGE_TALKS[:2] + (('Redoran Hortator', 5404, []),) + CHALLENGE_TALKS[3:]
+        self.assertFails(self.run_challenge(talks=talks), 7, 'venimchallenge',
+                         'step failed: waitfor journal B5_VenimHort = 30')
+
+    def test_the_challenge_not_kept_over_the_load_fails_rung_9(self):
+        lines = self.run_challenge(change={('dbg quest B5_VenimHort', 1): {'out': [
+            'B5_VenimHort (B5_VenimHort): not started; 4 stages']}})
+        self.assertFails(lines, 9, 'venimkept', 'waitfor line "(B5_VenimHort): stage 30 now, active"')
+
+
+DUEL = 'quests/main/from_venim_challenge_to_venim_duel'
+DUEL_STEPS = 292   # tools/macro_library.py expands it to that many steps (each until's body once)
+# Selvil Sareloth's travel menu for the runs from ToldRun on (as Seldus Nerendus's for rung 41)
+RIDES['Selvil Sareloth'] = tuple(STRIDER_ROWS['Selvil Sareloth'])
+# Ald-ruhn and Vivec (Morrowind.esm): Venim Manor's Private Quarters' door to the Entrance, the Manor District's door
+# out to the Skar's shell (cell -2,7), the Arena canton's north door (cell 4,-11) to the Arena Waistworks, the
+# Waistworks' door down to the Arena Pit, and the ring under the Pit that carries vivecArenaScript
+QUARTERS_OUT, DISTRICT_OUT, ARENA_DOOR, PIT_DOOR, ARENA_RING = 270603, 16316, 171689, 322155, 466194
+WAISTWORKS, PIT = 'vci000', 'vai000'
+ROOMS[WAISTWORKS] = 'Vivec, Arena Waistworks'
+ROOMS[PIT] = 'Vivec, Arena Pit'
+PLACES[QUARTERS_OUT] = ('door', 'in_r_s_door_01', VENIM_QUARTERS, None, None, '112 -576 32', None)
+PLACES[DISTRICT_OUT] = ('door', 'in_ar_door_01', 'rie242a8d69e', None, None, '-18 -597 -65', None)
+# the Arena's door: the vivec_city town map's local (the master's position less the map's centre 32768 -92160, over 4)
+PLACES[ARENA_DOOR] = ('door', 'ex_velothi_loaddoor_01', 'vivec_city', '4,-11', 'Ascadian Isles Region', '944 1664 472',
+                      '36545 -85503 1887')
+# the Waistworks are moved toward the origin (tools/town_interiors.py room_offsets: 0 0 18432 in the master's units)
+PLACES[PIT_DOOR] = ('door', 'in_velothismall_ndoor_01', WAISTWORKS, None, None, '944 1184 -32', None)
+PLACES[ARENA_RING] = ('item', 'common_ring_01_arena', PIT, None, None, '9 -22 -120', None)
+BEHIND[QUARTERS_OUT] = (VENIM_HALL, 'map %s, Interior, cell "Ald-ruhn, Venim Manor Entrance", local -8 789 -38, facing S'
+                        % VENIM_HALL)
+BEHIND[DISTRICT_OUT] = ('vf0881', 'map vf0881, Exterior, cell -2,7 (Ashlands Region), local -16 -959 670, global -12353 '
+                                  '57603 2680, facing S')
+BEHIND[ARENA_DOOR] = (WAISTWORKS, 'map %s, Interior, cell "Vivec, Arena Waistworks", local 963 1345 -11, facing S'
+                      % WAISTWORKS)
+BEHIND[PIT_DOOR] = (PIT, 'map %s, Interior, cell "Vivec, Arena Pit", local 4 190 -94, facing S' % PIT)
+VENIM_DIES = ['Event: Death (id: bolvyn venim, reference %d)' % BOLVYN_REF] + a2_4(
+    'B5_VenimHort', 50, 'I killed Bolvyn Venim in a duel. It is unfortunate, but there was no alternative. I should speak '
+                        'with Athyn Sarethi again to be named Hortator.')
+
+
+class DuelRun(TrialsRun):
+    """TrialsRun on to Vivec's Arena Pit (Morrowind.esm): the player's arrival in the Pit by the Waistworks' door runs the
+    ring's vivecArenaScript (MOVED: Bolvyn Venim moved there and fighting the player; else he stays in Ald-ruhn and
+    the fight finds no one in this place); dbg npcattack on him (aw_fight.c: SLAIN killed, else stopped at the limit;
+    KNOCKED fights given up first, the player knocked down) and his death's script (bolvynScript: B5_VenimHort 50)."""
+
+    def __init__(self, moved=True, slain=True, knocked=0, death=None, **kw):
+        kw.setdefault('talks', ())
+        super().__init__(**kw)
+        self.moved, self.slain, self.knocked = moved, slain, knocked
+        self.death = VENIM_DIES if death is None else death
+        self.here, self.dead = False, False
+
+    def command(self, text, n):
+        g = self.game
+        if text == 'dbg interact ref %d walk path' % PIT_DOOR:
+            out = super().command(text, n)
+            if g['map'] == PIT and self.moved and not self.dead:
+                self.here, g['hostile'] = True, True
+            return out
+        if text == 'dbg npcattack %d noloot limit 600' % BOLVYN_REF:
+            first = 'dbg npcattack: Bolvyn Venim (reference %d, bolvyn venim), 300 units away; the limit 600 s' % BOLVYN_REF
+            at = 'dbg npcattack: at map %s, Interior, cell "Vivec, Arena Pit", local 2 60 -115, facing S' % PIT
+            if not self.here:
+                return ['dbg npcattack: FAILED: Bolvyn Venim (reference %d) not in this place after 0.0 s: 0 swings, '
+                        '0 hits, 0 misses, 0 health dealt, 0 taken, 0 blocked, 0 heals; normal play' % BOLVYN_REF]
+            if self.knocked:
+                self.knocked -= 1
+                return [first, 'dbg npcattack: 40 presses of the attack button in 2.0 s and no swing: the player is '
+                        'knocked down or paralysed',
+                        'dbg npcattack: FAILED: Bolvyn Venim (reference %d) the attack button gave no swing (the reason '
+                        'line above) after 7.0 s: 2 swings, 1 hits, 1 misses, 12 health dealt, 30 taken, 0 blocked, 0 '
+                        'heals; normal play' % BOLVYN_REF, at]
+            if not self.slain:
+                return [first, 'dbg npcattack: FAILED: Bolvyn Venim (reference %d) stopped at the limit after 600.0 s: '
+                        '310 swings, 160 hits, 150 misses, 170 health dealt, 140 taken, 20 blocked, 8 heals; normal '
+                        'play' % BOLVYN_REF, at]
+            self.dead, self.here, g['hostile'] = True, False, False
+            return [first] + list(self.death) + [
+                'dbg npcattack: OK: Bolvyn Venim (reference %d) killed after 140.0 s: 80 swings, 44 hits, 36 misses, '
+                '181 health dealt, 120 taken, 9 blocked, 4 heals; normal play' % BOLVYN_REF, at]
+        return super().command(text, n)
+
+    def condition(self, cond, out):
+        c = re.sub(r' (timeout|tries) [0-9.]+$', '', cond)
+        if c in ('dead "bolvyn venim"', 'alive "bolvyn venim"'):
+            ok = self.dead if c.startswith('dead') else not self.dead
+            return ok, 'bolvyn venim: %s' % ('dead (dead count 1)' if self.dead else 'alive (dead count 0)')
+        return super().condition(cond, out)
+
+
+class DuelTests(unittest.TestCase):
+    """Rung 45 as a waypoint entry (quests/main/from_venim_challenge_to_venim_duel): from the save venim_challenge, on
+    foot out of Venim Manor and the Manor District and a run over Ald-ruhn to its silt strider, two paid rides (Navam
+    Veran's to Balmora, Selvil Sareloth's to Vivec) with the gold read before and after, on foot over Vivec to the
+    Arena and down to the Arena Pit; Bolvyn Venim, moved there by the ring's script, fought to his death with the
+    player's keys (B5_VenimHort 50), kept over venim_duel."""
+
+    SAVED = {'map': VENIM_QUARTERS,
+             'journal': dict(ChallengeTests.SAVED['journal'], B5_ArobarHort=50, B5_VenimHort=30),
+             'items': dict(ChallengeTests.SAVED['items'], gold_001=saved_gold(DUEL))}
+    PASS = held_by([], 'the road 6 legs, 6 without a teleport; services used: striderback (Travel to Balmora, %d '
+                       'gold), stridervivec (Travel to Vivec, %d gold)' % (stage_fare(DUEL, 'striderback'),
+                                                                          stage_fare(DUEL, 'stridervivec')))
+
+    def run_duel(self, **kw):
+        return DuelRun(quest=DUEL, total=DUEL_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_challenge_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(DUEL)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'venim_challenge', 'from': CHALLENGE})
+        self.assertEqual(e['header']['saves'], ['venim_duel'])
+        self.assertEqual(e['header']['kind'], 'waypoint-assisted')
+        self.assertEqual(e['header']['shortcuts'], ['waypoint'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (DUEL + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[DUEL]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), DUEL_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_venim_challenge.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_venim_challenge.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_venim_duel.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        self.assertEqual(again ^ kept, {'assert map %s' % VENIM_QUARTERS, 'assert map %s' % PIT,
+                                        'assert journal B5_VenimHort = 30', 'assert journal B5_VenimHort = 50'})
+        texts = [t for _, t in steps]
+        # the two rides by the caravaners' Travel rows; no conversation else, no item given, journal set, lock opened,
+        # kill or teleport by the console
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['service:travel'] * 2)
+        self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
+                          and not t.startswith('waitfor line "killed, ') or t.startswith((
+                              'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition'))])
+        self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
+                                                            'dbg wait', 'set gamehour', 'addtopic', 'dbg topic',
+                                                            'dbg unlock', 'dbg doorlocks', 'dbg god', 'dbg vanish',
+                                                            'aw_placed aim', 'dbg aim', 'positioncell', 'startcombat'))
+                          or re.match(r'^dbg quest \S+ \S', t) or '->positioncell' in t.lower()
+                          or '->setfight' in t.lower() or '->startcombat' in t.lower()])
+        self.assertFalse([t for t in texts if re.match(r'^dbg (goto|interact) ref \S+ (auto|tp)', t)])
+        # on foot but for the two paid rides, the gold read before and after each
+        way = [x for x in texts if x.startswith(('dbg interact ref ', 'dbg goto ref ', 'waitfor map ', 'dbg travel ride',
+                                                 'player->getitemcount', 'dbg npcattack '))]
+        way = [x for i, x in enumerate(way) if not i or way[i - 1] != x]
+        self.assertEqual(way, [
+            'dbg goto ref %d walk path' % QUARTERS_OUT, 'dbg interact ref %d walk path' % QUARTERS_OUT,
+            'waitfor map %s timeout 300' % VENIM_HALL,
+            'dbg goto ref %d walk path' % VENIM_EXIT, 'dbg interact ref %d walk path' % VENIM_EXIT,
+            'waitfor map rie242a8d69e timeout 300',
+            'dbg goto ref %d walk path' % DISTRICT_OUT, 'dbg interact ref %d walk path' % DISTRICT_OUT,
+            'waitfor map vf0881 timeout 300',
+            'dbg goto ref %d run path' % NAVAM_REF,
+            'player->getitemcount gold_001', 'dbg interact ref %d walk path' % NAVAM_REF, 'dbg travel ride balmora',
+            'waitfor map balmora timeout 300', 'player->getitemcount gold_001',   # after the ride and before the next
+            'dbg interact ref 270749 walk path', 'dbg travel ride vivec',
+            'waitfor map vivec_city timeout 300', 'player->getitemcount gold_001',
+            'dbg goto ref %d walk path' % ARENA_DOOR, 'dbg interact ref %d walk path' % ARENA_DOOR,
+            'waitfor map %s timeout 300' % WAISTWORKS,
+            'dbg goto ref %d walk path' % PIT_DOOR, 'dbg interact ref %d walk path' % PIT_DOOR,
+            'waitfor map %s timeout 300' % PIT,
+            'dbg npcattack %d noloot limit 600' % BOLVYN_REF])
+        self.assertEqual([t for t in texts if t.startswith('dbg travel ride')], ['dbg travel ride balmora',
+                                                                               'dbg travel ride vivec'])
+        self.assertFalse([t for t in texts if 'levitat' in t.lower() or t.startswith(('dbg fly', 'dbg travel walk'))
+                          or t.endswith(' fly')])
+        # the fight in turns while he lives, waited for by his death, never by a line of the command
+        i = texts.index('dbg npcattack %d noloot limit 600' % BOLVYN_REF)
+        self.assertEqual(texts[i - 1:i + 3], ['until dead "bolvyn venim" tries 60', texts[i], 'sleep 10', 'end'])
+        self.assertFalse([t for t in texts if t.startswith('waitfor line "dbg npcattack')])
+        rows = {p.get('ref'): p for p in e['header']['place']}
+        for ref in (NAVAM_REF, 270749, ARENA_DOOR):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), PLACES[ref][2:4], ref)
+        for ref in (QUARTERS_OUT, VENIM_EXIT, DISTRICT_OUT, PIT_DOOR, ARENA_RING):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), (PLACES[ref][2], ROOMS[PLACES[ref][2]]), ref)
+        # the town map's row: the place its centre gives (tools/world_doors.py town_holders), z over four too
+        self.assertEqual([round(v) for v in rows[ARENA_DOOR]['local']] if not isinstance(rows[ARENA_DOOR]['local'], str)
+                         else [round(float(v)) for v in rows[ARENA_DOOR]['local'].split()], [944, 1664, 472])
+        self.assertEqual([s['walk_from'] for s in ql.QUESTS[DUEL]['stages'] if s['kind'] == 'road'], [1, 1])
+
+    def test_the_rung_passes_with_two_paid_rides_and_the_duel_won(self):
+        lines = self.run_duel()
+        v, line = judge(lines)
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        self.assertEqual([lg['outcome'] for lg in v.legs], ['door used'] * 3 + ['reached'] + ['door used'] * 2)
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for rung in (1, 2, 6, 7, 8):
+            self.assertIn(('duel', rung), rungs)
+        self.assertIn(('duelkept', 9), rungs)
+        # the gold read before and after each ride, lower by each fare
+        gold = [int(x.split()[-1]) for x in lines if x.startswith('getitemcount gold_001 -> ')]
+        purse, back, on = self.SAVED['items']['gold_001'], stage_fare(DUEL, 'striderback'), stage_fare(DUEL, 'stridervivec')
+        self.assertEqual(gold, [purse, purse - back, purse - back, purse - back - on])
+
+    def test_the_fight_given_up_while_knocked_down_is_taken_up_again(self):
+        v, line = judge(self.run_duel(knocked=2))
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+
+    def test_venim_not_moved_to_the_pit_fails_the_fight(self):
+        # the ring's script never ran: he lives in Ald-ruhn, and the fight finds no one in this place (rung 2)
+        lines = self.run_duel(moved=False)
+        v = self.assertFails(lines, 2, 'duel')
+        self.assertFalse([x for x in lines if x.startswith('Event: Death (id: bolvyn venim')])
+
+    def test_a_duel_not_won_fails_rung_2(self):
+        self.assertFails(self.run_duel(slain=False), 2, 'duel', 'stopped at the limit')
+
+    def test_a_death_without_the_journal_fails_rung_7(self):
+        death = ['Event: Death (id: bolvyn venim, reference %d)' % BOLVYN_REF]
+        self.assertFails(self.run_duel(death=death), 7, 'duel', 'step failed: waitfor journal B5_VenimHort = 50')
+
+    def test_a_save_without_the_challenge_fails_the_start(self):
+        early = dict(self.SAVED, journal=dict(self.SAVED['journal'], B5_VenimHort=0))
+        lines = DuelRun(quest=DUEL, total=DUEL_STEPS, saved=early).log()
+        self.assertFails(lines, 0, 'start', 'step failed: assert journal B5_VenimHort = 30')
+
+    def test_the_duel_not_kept_over_the_load_fails_rung_9(self):
+        lines = self.run_duel(change={('dbg quest B5_VenimHort', 1): {'out': [
+            'B5_VenimHort (B5_VenimHort): not started; 5 stages']}})
+        self.assertFails(lines, 9, 'duelkept', 'waitfor line "(B5_VenimHort): stage 50 now, active"')
+
+
+HORTATOR = 'quests/main/from_venim_duel_to_redoran_hortator'
+HORTATOR_STEPS = 293   # tools/macro_library.py expands it to that many steps (each until's body once)
+# Vivec (Morrowind.esm): the Arena Pit's north door up to the Arena Waistworks, the Waistworks' north door out to Vivec
+PIT_UP, WAISTWORKS_OUT = 466190, 219153
+PLACES[PIT_UP] = ('door', 'ex_velothi_loaddoor_01', PIT, None, None, '4 222 -91', None)
+PLACES[WAISTWORKS_OUT] = ('door', 'in_velothismall_ndoor_01', WAISTWORKS, None, None, '944 1376 -32', None)
+BEHIND[PIT_UP] = (WAISTWORKS, 'map %s, Interior, cell "Vivec, Arena Waistworks", local 960 1218 -11, facing N' % WAISTWORKS)
+# the town map's local: the master's position less the map's centre 32768 -92160, over 4, z over 4
+BEHIND[WAISTWORKS_OUT] = ('vivec_city', 'map vivec_city, Exterior, cell 4,-11 (Ascadian Isles Region), local 944 1711 '
+                                        '474, global 36544 -85315 1895, facing N')
+# Adondasi Sadalvel's travel menu for the runs from ToldRun on
+RIDES['Adondasi Sadalvel'] = tuple(STRIDER_ROWS['Adondasi Sadalvel'])
+# Athyn Sarethi: his topic (INFO 22202199222505414571, Choice "Continue" 3), its continuation (INFO 644392992292611115:
+# the notice, B5_RedoranHort 70, the note, B8_MeetVivec 1, B5_RedoranHort 50 and 60, the ring, the reputation), goodbye;
+# the masters' own INFO numbers
+HORTATOR_GIFTS = (
+    ['Event: Item added (id: bk_nerevarinenotice, count 1, now 1)'] +
+    a2_4('B5_RedoranHort', 70, 'Athyn Sarethi showed me a public notice revealing that I am an Imperial agent. He did not '
+                               'ask for an explanation. He said he was satisfied that I was sincere. But he said others '
+                               'might not be so understanding.') +
+    ['Event: Item added (id: bk_saryoni_note, count 1, now 1)'] +
+    a2_4('B8_MeetVivec', 1, 'Athyn Sarethi gave me a sealed package containing a message sent on behalf of Archcanon '
+                            'Saryoni, High Archcanon of Vivec.') +
+    a2_4('B5_RedoranHort', 50, 'I have been named Hortator of House Redoran by Redoran\'s councilors.') +
+    a2_4('B5_RedoranHort', 60, 'When Athyn Sarethi named me Redoran Hortator, he gave me an enchanted ring, a token of my '
+                               'office called the "Ring of the Hortator."') +
+    ['Event: Item added (id: hortatorring, count 1, now 1)', 'Event: Reputation changed (now 6, was 2)'])
+HORTATOR_TALKS = (('Redoran Hortator', 5405, []), ('Redoran Hortator', 5406, list(HORTATOR_GIFTS)), (None, -1, []))
+# finished at 70: the add-ons' entries (Tribunal.esm, Bloodmoon.esm) carry QSTF, merged in load order
+FINISHED.add(('B5_RedoranHort', 70))
+
+
+class HortatorTests(unittest.TestCase):
+    """Rung 46 as a waypoint entry (quests/main/from_venim_duel_to_redoran_hortator): from the save venim_duel, on foot
+    up out of the Arena Pit and the Waistworks and a run over Vivec to its silt strider, two paid rides (Adondasi
+    Sadalvel's to Balmora, Selvil Sareloth's to Ald-ruhn) with the gold read before and after, rung 41's road to Sarethi
+    Manor; Athyn Sarethi asked by his topic row and its one choice: the Ring of the Hortator, B5_RedoranHort 70, kept
+    over redoran_hortator."""
+
+    SAVED = {'map': PIT,
+             'journal': dict(DuelTests.SAVED['journal'], B5_VenimHort=50),
+             'items': dict(DuelTests.SAVED['items'], gold_001=saved_gold(HORTATOR))}
+    PASS = held_by([], 'the road 6 legs, 6 without a teleport; services used: striderback (Travel to Balmora, %d '
+                       'gold), strider (Travel to Ald-ruhn, %d gold)' % (stage_fare(HORTATOR, 'striderback'),
+                                                                        stage_fare(HORTATOR, 'strider')))
+
+    def run_hortator(self, talks=HORTATOR_TALKS, **kw):
+        return TrialsRun(quest=HORTATOR, total=HORTATOR_STEPS, saved=kw.pop('saved', self.SAVED), talks=talks,
+                         **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_duel_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(HORTATOR)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'venim_duel', 'from': DUEL})
+        self.assertEqual(e['header']['saves'], ['redoran_hortator'])
+        self.assertEqual(e['header']['kind'], 'waypoint-assisted')
+        self.assertEqual(e['header']['shortcuts'], ['waypoint'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (HORTATOR + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[HORTATOR]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), HORTATOR_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_venim_duel.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_venim_duel.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        # the start reads the duel's kept state, and the Hortator not yet named
+        self.assertEqual(start - kept, {'assert journal B5_RedoranHort = 0'})
+        again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_redoran_hortator.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        self.assertEqual(again ^ kept, {'assert map %s' % PIT, 'assert map ria304099872',
+                                        'assert journal B5_RedoranHort = 70', 'assert journal B8_MeetVivec = 1',
+                                        'assert item hortatorring = 1', 'assert item bk_saryoni_note = 1',
+                                        'assert item bk_nerevarinenotice = 1'})
+        texts = [t for _, t in steps]
+        # the two rides by the caravaners' Travel rows and Athyn Sarethi's topic row and its one choice; no item given,
+        # journal set, lock opened, kill or teleport by the console
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['service:travel', 'service:travel', 'topic:redoran_hortator', 'choice:1', 'goodbye'])
+        # (a road leg's own fight with a hostile met on the way, dbg fightallhostiles: the player's attack path)
+        self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
+                          and not t.startswith('waitfor line "killed, ') or t.startswith((
+                              'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
+                              'dbg npcattack'))])
+        self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
+                                                            'dbg wait', 'set gamehour', 'addtopic', 'dbg topic',
+                                                            'dbg unlock', 'dbg doorlocks', 'dbg god', 'dbg vanish',
+                                                            'aw_placed aim', 'dbg aim', 'positioncell'))
+                          or re.match(r'^dbg quest \S+ \S', t) or '->modreputation' in t.lower()])
+        self.assertFalse([t for t in texts if re.match(r'^dbg (goto|interact) ref \S+ (auto|tp)', t)])
+        # on foot but for the two paid rides, the gold read before and after each
+        way = [x for x in texts if x.startswith(('dbg interact ref ', 'dbg goto ref ', 'waitfor map ', 'dbg travel ride',
+                                                 'player->getitemcount'))]
+        way = [x for i, x in enumerate(way) if not i or way[i - 1] != x]
+        self.assertEqual(way, [
+            'dbg goto ref %d walk path' % PIT_UP, 'dbg interact ref %d walk path' % PIT_UP,
+            'waitfor map %s timeout 300' % WAISTWORKS,
+            'dbg goto ref %d walk path' % WAISTWORKS_OUT, 'dbg interact ref %d walk path' % WAISTWORKS_OUT,
+            'waitfor map vivec_city timeout 300',
+            'dbg goto ref 363340 run path',
+            'player->getitemcount gold_001', 'dbg interact ref 363340 walk path', 'dbg travel ride balmora',
+            'waitfor map balmora timeout 300', 'player->getitemcount gold_001',   # after the ride and before the next
+            'dbg interact ref 270749 walk path', 'dbg travel ride ald-ruhn',
+            'waitfor map vf0801 timeout 300', 'player->getitemcount gold_001',
+            'dbg goto ref %d run path' % MANOR_DOOR,
+            'dbg goto ref %d walk path' % MANOR_DOOR, 'dbg interact ref %d walk path' % MANOR_DOOR,
+            'waitfor map rie242a8d69e timeout 300',
+            'dbg goto ref %d walk path' % SARETHI_DOOR, 'dbg interact ref %d walk path' % SARETHI_DOOR,
+            'waitfor map ria304099872 timeout 300',
+            'dbg interact ref %d walk path' % SARETHI_REF])
+        self.assertFalse([t for t in texts if 'levitat' in t.lower() or t.startswith(('dbg fly', 'dbg travel walk'))
+                          or t.endswith(' fly')])
+        rows = {p.get('ref'): p for p in e['header']['place']}
+        for ref in (363340, 270749, MANOR_DOOR):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), PLACES[ref][2:4], ref)
+        for ref in (PIT_UP, WAISTWORKS_OUT, SARETHI_DOOR, SARETHI_REF):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), (PLACES[ref][2], ROOMS[PLACES[ref][2]]), ref)
+        self.assertEqual([s['walk_from'] for s in ql.QUESTS[HORTATOR]['stages'] if s['kind'] == 'road'], [1, 1])
+
+    def test_the_rung_passes_with_two_paid_rides_and_the_ring_given(self):
+        lines = self.run_hortator()
+        v, line = judge(lines)
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        self.assertEqual([lg['outcome'] for lg in v.legs], ['door used'] * 2 + ['reached'] * 2 + ['door used'] * 2)
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        self.assertIn(('hortator', 7), rungs)
+        self.assertIn(('hortatorkept', 9), rungs)
+        # the gold read before and after each ride, lower by each fare
+        gold = [int(x.split()[-1]) for x in lines if x.startswith('getitemcount gold_001 -> ')]
+        purse, back, on = (self.SAVED['items']['gold_001'], stage_fare(HORTATOR, 'striderback'),
+                           stage_fare(HORTATOR, 'strider'))
+        self.assertEqual(gold, [purse, purse - back, purse - back, purse - back - on])
+        # the kept stage only rises: 70, 50 and 60 set in that order leave it at 70
+        ups = [x for x in lines if x.startswith('Event: Journal updated (id: B5_RedoranHort')]
+        self.assertEqual(ups, ['Event: Journal updated (id: B5_RedoranHort, index %d)' % i for i in (70, 50, 60)])
+
+    def test_an_answer_without_the_ring_fails_rung_6(self):
+        gifts = [x for x in HORTATOR_GIFTS if 'hortatorring' not in x]
+        talks = HORTATOR_TALKS[:1] + (('Redoran Hortator', 5406, gifts),) + HORTATOR_TALKS[2:]
+        self.assertFails(self.run_hortator(talks=talks), 6, 'hortator', 'step failed: assert item hortatorring = 1')
+
+    def test_the_council_not_agreed_fails_the_start(self):
+        early = dict(self.SAVED, journal=dict(self.SAVED['journal'], B5_VenimHort=30))
+        lines = self.run_hortator(saved=early)
+        self.assertFails(lines, 0, 'start', 'step failed: assert journal B5_VenimHort = 50')
+
+    def test_an_answer_without_stage_70_fails_rung_7(self):
+        # the gifts and the lower entries without the notice's 70: the stage stays at 60
+        gifts = [x for x in HORTATOR_GIFTS if 'B5_RedoranHort, index 70' not in x]
+        talks = HORTATOR_TALKS[:1] + (('Redoran Hortator', 5406, gifts),) + HORTATOR_TALKS[2:]
+        self.assertFails(self.run_hortator(talks=talks), 7, 'hortator',
+                         'step failed: waitfor journal B5_RedoranHort = 70')
+
+    def test_the_hortator_not_kept_over_the_load_fails_rung_9(self):
+        lines = self.run_hortator(change={('dbg quest B5_RedoranHort', 1): {'out': [
+            'B5_RedoranHort (B5_RedoranHort): not started; 4 stages']}})
+        self.assertFails(lines, 9, 'hortatorkept', 'waitfor line "(B5_RedoranHort): stage 70 now, finished"')
+
+    def test_the_hortator_read_back_active_fails_rung_9(self):
+        # the add-ons' finished mark lost from the build's journal table
+        lines = self.run_hortator(change={('dbg quest B5_RedoranHort', 1): {'out': [
+            'Redoran Hortator (B5_RedoranHort): stage 70 now, active; 4 stages']}})
+        self.assertFails(lines, 9, 'hortatorkept', 'waitfor line "(B5_RedoranHort): stage 70 now, finished"')
+
+
+BERO = 'quests/main/from_redoran_hortator_to_bero_vote'
+BERO_STEPS = 427   # tools/macro_library.py expands it to that many steps (each until's body once)
+# Ald-ruhn and Vivec (Morrowind.esm): the Manor District's door to Llether Vari's shop and his shop's door back, Llether
+# Vari, St. Olms' upper canton door (cell 4,-12; the vivec_city town map's local: the master's position less the map's
+# centre 32768 -92160, over 4), St. Olms Plaza's door down to the Haunted Manor, the manor's inner door (lock 50, no key,
+# no owner; DODT 8145 -265 -427: the back rooms of the same cell), the hinged door before Dram Bero, and Dram Bero; the
+# rooms' places the rule's (the master's position over 4: tests/test_macro_library.py InteriorPlaceRuleTests)
+LLETHER_DOOR, LLETHER_REF, LLETHER_OUT = 16302, 31900, 31767
+OLMS_DOOR, MANOR_DOWN, BERO_DOOR, BERO_HINGE, BERO_REF = 466161, 467030, 182002, 215629, 241623
+LLETHER_SHOP, OLMS_PLAZA, HAUNTED = 'ria7f3234fd5', 'voi011', 'voi010'
+ROOMS[LLETHER_SHOP] = 'Ald-ruhn, Llether Vari: Enchanter'
+ROOMS[OLMS_PLAZA] = 'Vivec, St. Olms Plaza'
+ROOMS[HAUNTED] = 'Vivec, St. Olms Haunted Manor'
+PLACES[LLETHER_DOOR] = ('door', 'in_ar_door_01', 'rie242a8d69e', None, None, '258 102 -168', None)
+PLACES[LLETHER_REF] = ('person', 'llether vari', LLETHER_SHOP, None, None, '257 -12 -128', None)
+PLACES[LLETHER_OUT] = ('door', 'in_ar_door_01', LLETHER_SHOP, None, None, '-68 256 -28', None)
+PLACES[OLMS_DOOR] = ('door', 'ex_v_cantondoor_01', 'vivec_city', '4,-12', 'Ascadian Isles Region', '498 -288 559',
+                     '34761 -93312 2236')
+PLACES[MANOR_DOWN] = ('door', 'ex_velothi_loaddoor_01', OLMS_PLAZA, None, None, '382 -174 -449', None)
+PLACES[BERO_DOOR] = ('door', 'in_velothismall_ndoor_01', HAUNTED, None, None, '208 -64 -128', None)
+PLACES[BERO_HINGE] = ('door', 'in_velothismall_ndoor_01', HAUNTED, None, None, '1872 144 -128', None)
+PLACES[BERO_REF] = ('person', 'dram bero', HAUNTED, None, None, '1782 150 -125', None)
+BEHIND[LLETHER_DOOR] = (LLETHER_SHOP, 'map %s, Interior, cell "Ald-ruhn, Llether Vari: Enchanter", local -12 256 -42, '
+                                      'facing S' % LLETHER_SHOP)
+BEHIND[LLETHER_OUT] = ('rie242a8d69e', 'map rie242a8d69e, Interior, cell "Ald-ruhn, Manor District", local 294 78 -176, '
+                                       'facing E')
+BEHIND[OLMS_DOOR] = (OLMS_PLAZA, 'map %s, Interior, cell "Vivec, St. Olms Plaza", local -431 0 -452, facing E' % OLMS_PLAZA)
+BEHIND[MANOR_DOWN] = (HAUNTED, 'map %s, Interior, cell "Vivec, St. Olms Haunted Manor", local 49 49 -43, facing N'
+                      % HAUNTED)
+# Dram Bero's topic row (his INFO entries in the image's dialogue table, the masters' own numbers): Hlaalu Hortator and
+# its two Choice rows (INFO 1522865202890528796), the second (INFO 14934261861041514041: B6_BeroHort 50), goodbye
+BERO_VOTE = a2_4('B6_BeroHort', 50, 'Dram Bero was impressed that I had found his home. He agreed to name me Hortator, and '
+                                    'gave me some advice. Yngling Half-Troll can be bribed or killed, and Crassius Curio '
+                                    'might be manipulated. But Velanda Omani and Nevena Ules will not support me as '
+                                    'Hortator without Orvas Dren\'s approval.')
+BERO_TALKS = (('Hlaalu Hortator', 5501, []), ('Hlaalu Hortator', 5502, list(BERO_VOTE)), (None, -1, []))
+TITLES.setdefault('B6_BeroHort', 'Hlaalu Hortator')
+
+
+class BeroRun(TrialsRun):
+    """TrialsRun on to Dram Bero (Morrowind.esm). St. Olms Haunted Manor's inner door 182002 is locked (50, no key): its
+    use is refused while it is; dbg door security reads the lock under the crosshair (the door, once the walk to it
+    reached it faced; engine/aga/src/aw_security.c AW_SecurityCommand); an Open scroll cast at it (dbg magic select,
+    then the attack key with the magic readied) opens it from the cast after FAILS failed ones (a magnitude under 50:
+    no notice), with the game's notice before the scroll's use line. Unlocked, its use loads the same map again and
+    sets the player down in the back rooms: the engine's watch reports the door used
+    (INTERACT-SAME-MAP-DOOR-NOTHING-HAPPENED-75); SAME: the report before that fix, nothing happened, the player
+    moved all the same. The hinged door 215629 between the arrival and Dram Bero as ChallengeRun's: a use opens it (or
+    closes it when open; SHUT: it never opens), the forward key's walk to the point past it is reached only while it
+    stands open, and a walk to Dram Bero from the arrival's side meets the closed leaf."""
+
+    NEAR, FAR = (1909, 129), (1853, 128)
+
+    def __init__(self, fails=1, same=False, shut=False, **kw):
+        kw.setdefault('talks', BERO_TALKS)
+        super().__init__(**kw)
+        self.fails, self.same, self.shut = fails, same, shut
+        self.focus, self.selected, self.locked, self.cast_count = None, None, True, 0
+        self.open, self.side = False, 'near'
+
+    @staticmethod
+    def manor_at(local, facing):
+        return 'map %s, Interior, cell "%s", local %s, facing %s' % (HAUNTED, ROOMS[HAUNTED], local, facing)
+
+    def command(self, text, n):
+        g = self.game
+        m = re.match(r'^dbg goto ref (\d+) auto path$', text)
+        if m:   # the walk to the inner door ends faced: the crosshair on it
+            out = super().command(text, n)
+            self.focus = BERO_DOOR if int(m.group(1)) == BERO_DOOR else None
+            return out
+        if text == 'dbg interact ref %d auto path' % BERO_DOOR:
+            start = 'interact: start: door in_velothismall_ndoor_01, reference %d, base, map %s (Interior) at 208 -64 ' \
+                    '-128; by auto, over the path grid' % (BERO_DOOR, HAUNTED)
+            if self.locked:
+                return [start, 'interact: done: failed: refused: in_velothismall_ndoor_01 is locked (level 50) and '
+                        'stayed shut; nothing else changed in 4 s (the game\'s locked sound); at %s; full gameplay; '
+                        'route straight' % self.manor_at('208 -54 -107', 'S')]
+            self.focus, g['map'] = None, HAUNTED
+            if self.same:
+                return [start, 'interact: done: failed: nothing happened: in_velothismall_ndoor_01 no window, other '
+                        'scene, item, mover or door changed in 4 s after the use; at %s; full gameplay; route straight'
+                        % self.manor_at('2036 -66 -107', 'W')]
+            return [start, 'interact: done: door used: in_velothismall_ndoor_01 (reference %d); at %s; waypoint-assisted; '
+                    'route straight (in reach where the player stands: no walk)' % (
+                        BERO_DOOR, self.manor_at('2036 -66 -107', 'W'))]
+        if text == 'dbg interact ref %d walk path' % BERO_HINGE:
+            start = 'interact: start: door in_velothismall_ndoor_01, reference %d, base, map %s (Interior) at 1872 144 ' \
+                    '-128; by walk over the path grid' % (BERO_HINGE, HAUNTED)
+            at = 'at ' + self.manor_at('%d 144 -125' % (1900 if self.side == 'near' else 1850),
+                                       'W' if self.side == 'near' else 'E')
+            if self.shut:
+                return [start, 'interact: done: failed: nothing happened: in_velothismall_ndoor_01 no window, other '
+                        'scene, item, mover or door changed in 4 s after the use; %s; full gameplay; route straight' % at]
+            was, self.open = self.open, not self.open
+            return [start, 'interact: done: door %s: in_velothismall_ndoor_01 (reference %d); %s; waypoint-assisted; '
+                    'route straight (in reach where the player stands: no walk)' % (
+                        'closed' if was else 'opened', BERO_HINGE, at)]
+        m = re.match(r'^dbg view walk (-?\d+) (-?\d+)$', text)
+        if m and g['map'] == HAUNTED:
+            goal = (int(m.group(1)), int(m.group(2)))
+            side = 'near' if goal == self.NEAR else 'far' if goal == self.FAR else self.side
+            if side != self.side and not self.open:
+                return ['Walk to: %s %s.' % m.groups()]
+            self.side = side
+            return ['Walk to: %s %s.' % m.groups(), 'Walk to: reached.']
+        if text == 'dbg interact ref %d walk path' % BERO_REF and not self.open and self.side == 'near':
+            return ['interact: start: person dram bero, reference %d, base, map %s (Interior) at 1782 150 -125; by walk '
+                    'over the path grid' % (BERO_REF, HAUNTED),
+                    'interact: done: failed: blocked: no nearer for a second and a half, in the way: '
+                    'in_velothismall_ndoor_01 (reference %d); at %s; waypoint-assisted; route grid, 3 of 4 points '
+                    'walked, 0 seams, 0 side steps, 0 times round' % (BERO_HINGE, self.manor_at('1890 140 -125', 'W'))]
+        m = re.match(r'^aw_magic select (\S+)$', text)
+        if m:   # engine/aga/src/aw_icons.c AW_MagicCommand
+            if m.group(1) not in SCROLLS or g['items'].get(m.group(1), 0) < 1:
+                return ['Cannot select that: not an owned Cast Once / Cast When Used item.']
+            self.selected = m.group(1)
+            return ['Selected magic item: %s.' % SCROLLS[self.selected]]
+        if text == 'dbg cast now':   # engine/aga/src/aw_cast.c use_item: the effects land, then its line
+            oid = self.selected
+            if not oid or g['items'].get(oid, 0) < 1:
+                return []
+            g['items'][oid] -= 1
+            self.cast_count += 1
+            out = []
+            if self.focus == BERO_DOOR and self.locked and self.cast_count > self.fails:
+                self.locked = False
+                out.append('Event: Message box notice (by the engine; no buttons, a timed notice; at %s; text: Your '
+                           'spell has unlocked its target.)' % self.manor_at('208 -54 -107', 'S'))
+            return out + ['Used %s (cast once): 1 effects, %d left.' % (SCROLLS[oid], g['items'][oid])]
+        if text == 'dbg door security':   # aw_security.c AW_SecurityCommand: the lock under the crosshair
+            if self.focus != BERO_DOOR:
+                return ['Security: no door or container has the focus.']
+            return ['Security: door %d "Door": lock %d (data 50)' % (BERO_DOOR, 50 if self.locked else 0),
+                    'Security: its box says %s.' % ('Lock Level: 50' if self.locked else 'its name only')]
+        return super().command(text, n)
+
+
+class BeroTests(unittest.TestCase):
+    """Rung 47 as a waypoint entry (quests/main/from_redoran_hortator_to_bero_vote): from the save redoran_hortator, on
+    foot out of Sarethi Manor to Llether Vari's shop in the Manor District, six Open scrolls bought on his Barter page,
+    out of the District and a run over Ald-ruhn to its silt strider, two paid rides (Navam Veran's to Balmora, Selvil
+    Sareloth's to Vivec) with the gold read before and after, on foot over Vivec to St. Olms and down into the Haunted
+    Manor; its inner door's lock opened by the scrolls cast until it reads 0, the door used (into its own room), the
+    hinged door crossed; Dram Bero asked by his topic row and its second choice: his vote, B6_BeroHort 50, kept over
+    bero_vote."""
+
+    SAVED = {'map': 'ria304099872',
+             'journal': dict(HortatorTests.SAVED['journal'], B5_RedoranHort=70, B8_MeetVivec=1),
+             # rung 29 cast the last Open scroll (quests/main/seg_kept_milo_freed: sc_ondusisunhinging 0)
+             'items': dict(HortatorTests.SAVED['items'], gold_001=saved_gold(BERO), hortatorring=1, bk_saryoni_note=1,
+                           bk_nerevarinenotice=1, sc_ondusisunhinging=0)}
+    PASS = held_by([], 'the road 10 legs, 10 without a teleport; magic items cast: beroopen (sc_ondusisunhinging); '
+                       'services used: striderback (Travel to Balmora, %d gold), stridervivec (Travel to Vivec, %d '
+                       'gold); purchases played: scrollbuy (6 sc_ondusisunhinging from Llether Vari for %d gold)' % (
+                           stage_fare(BERO, 'striderback'), stage_fare(BERO, 'stridervivec'),
+                           paid('llether vari', 'sc_ondusisunhinging', 6, BERO)))
+
+    def run_bero(self, **kw):
+        return BeroRun(quest=BERO, total=BERO_STEPS, saved=kw.pop('saved', self.SAVED), **kw).log()
+
+    assertFails = LadderTests.assertFails
+    assertFailsOutside = MiloFreedTests.assertFailsOutside
+
+    def test_the_waypoint_starts_where_the_hortator_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(BERO)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'redoran_hortator', 'from': HORTATOR})
+        self.assertEqual(e['header']['saves'], ['bero_vote'])
+        self.assertEqual(e['header']['kind'], 'waypoint-assisted')
+        self.assertEqual(e['header']['shortcuts'], ['waypoint'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (BERO + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[BERO]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), BERO_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_redoran_hortator.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_redoran_hortator.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        # the start reads the Hortator's kept state, Dram Bero not yet asked and no Open scroll left from rung 29
+        self.assertEqual(start - kept, {'assert journal B6_BeroHort = 0', 'assert item sc_ondusisunhinging = 0'})
+        again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_bero_vote.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        self.assertEqual(again ^ kept, {'assert map ria304099872', 'assert map %s' % HAUNTED,
+                                        'assert journal B6_BeroHort = 50'})
+        texts = [t for _, t in steps]
+        # the Barter page's goodbye, the two rides by the caravaners' Travel rows and Dram Bero's topic row and its
+        # second choice; no item given, journal set, lock opened, kill or teleport by the console
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['goodbye', 'service:travel', 'service:travel', 'topic:hlaalu_hortator', 'choice:2',
+                                 'goodbye'])
+        self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
+                          and not t.startswith('waitfor line "killed, ') or t.startswith((
+                              'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
+                              'dbg npcattack', 'dbg cast', 'aw_magic'))])
+        self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
+                                                            'dbg wait', 'set gamehour', 'addtopic', 'dbg topic',
+                                                            'dbg unlock', 'dbg doorlocks', 'dbg god', 'dbg vanish',
+                                                            'aw_placed aim', 'dbg aim', 'positioncell'))
+                          or re.match(r'^dbg quest \S+ \S', t) or '->modreputation' in t.lower()])
+        self.assertFalse([t for t in texts if re.match(r'^dbg (goto|interact) ref \S+ (auto|tp)', t)])
+        # the door's lock only read (the lock under the crosshair, as its focus box shows it), never set by the console
+        self.assertEqual({t for t in texts if t.startswith('dbg door ')}, {'dbg door security'})
+        # on foot but for the two paid rides, the gold read before and after each
+        way = [x for x in texts if x.startswith(('dbg interact ref ', 'dbg goto ref ', 'waitfor map ', 'dbg travel ride',
+                                                 'player->getitemcount', 'dbg view walk '))]
+        way = [x for i, x in enumerate(way) if not i or way[i - 1] != x]
+        self.assertEqual(way, [
+            'dbg goto ref %d walk path' % SARETHI_EXIT, 'dbg interact ref %d walk path' % SARETHI_EXIT,
+            'waitfor map rie242a8d69e timeout 300',
+            'dbg goto ref %d walk path' % LLETHER_DOOR, 'dbg interact ref %d walk path' % LLETHER_DOOR,
+            'waitfor map %s timeout 300' % LLETHER_SHOP,
+            'dbg interact ref %d walk path' % LLETHER_REF,
+            'dbg goto ref %d walk path' % LLETHER_OUT, 'dbg interact ref %d walk path' % LLETHER_OUT,
+            'waitfor map rie242a8d69e timeout 300',
+            'dbg goto ref %d walk path' % DISTRICT_OUT, 'dbg interact ref %d walk path' % DISTRICT_OUT,
+            'waitfor map vf0881 timeout 300',
+            'dbg goto ref %d run path' % NAVAM_REF,
+            'player->getitemcount gold_001', 'dbg interact ref %d walk path' % NAVAM_REF, 'dbg travel ride balmora',
+            'waitfor map balmora timeout 300', 'player->getitemcount gold_001',   # after the ride and before the next
+            'dbg interact ref 270749 walk path', 'dbg travel ride vivec',
+            'waitfor map vivec_city timeout 300', 'player->getitemcount gold_001',
+            'dbg goto ref %d walk path' % OLMS_DOOR, 'dbg interact ref %d walk path' % OLMS_DOOR,
+            'waitfor map %s timeout 300' % OLMS_PLAZA,
+            'dbg goto ref %d walk path' % MANOR_DOWN, 'dbg interact ref %d walk path' % MANOR_DOWN,
+            'waitfor map %s timeout 300' % HAUNTED,
+            'dbg goto ref %d walk path' % BERO_DOOR, 'dbg interact ref %d walk path' % BERO_DOOR,
+            'dbg goto ref %d walk path' % BERO_HINGE, 'dbg interact ref %d walk path' % BERO_HINGE,
+            'dbg view walk %d %d' % BeroRun.NEAR, 'dbg view walk %d %d' % BeroRun.FAR,
+            'dbg interact ref %d walk path' % BERO_REF])
+        self.assertFalse([t for t in texts if 'levitat' in t.lower() or t.startswith(('dbg fly', 'dbg travel walk'))
+                          or t.endswith(' fly')])
+        # the scrolls cast in turns, each read back by the lock (a command step of its own, so the loop's end sees its
+        # line), six at most, one per scroll bought
+        i = texts.index('until line "lock 0 (data 50)" tries 6')
+        self.assertEqual(texts[i + 1:i + 7], ['-attack', 'sleep 1', '+attack', 'waitfor line "(cast once): " timeout 30',
+                                              'dbg door security', 'end'])
+        self.assertEqual(sum(c for item, c in ql_stage(BERO, 'scrollbuy')['wares'] if item == 'sc_ondusisunhinging'), 6)
+        # the inner door's leg ends on the use's own outcome, never on the map (the same one before and after)
+        leg = texts[texts.index('echo ladder berodoor: leg 1 of 2, the Haunted Manor\'s inner door used, a load door into '
+                                'the same room, reference %d' % BERO_DOOR):
+                    texts.index('echo ladder berodoor: leg 2 of 2, through the hinged door on the way, reference %d'
+                                % BERO_HINGE)]
+        i = leg.index('until line "interact: done: door used" tries 4')
+        self.assertIn('dbg interact ref %d walk path' % BERO_DOOR, leg[i:i + 8])
+        self.assertFalse([t for t in leg if t.startswith(('until map ', 'waitfor map '))])
+        rows = {p.get('ref'): p for p in e['header']['place']}
+        for ref in (NAVAM_REF, 270749, OLMS_DOOR):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), PLACES[ref][2:4], ref)
+        for ref in (SARETHI_EXIT, LLETHER_DOOR, LLETHER_REF, LLETHER_OUT, DISTRICT_OUT, MANOR_DOWN, BERO_DOOR, BERO_HINGE,
+                    BERO_REF):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), (PLACES[ref][2], ROOMS[PLACES[ref][2]]), ref)
+        self.assertEqual([s['walk_from'] for s in ql.QUESTS[BERO]['stages'] if s['kind'] == 'road'], [1, 1, 1, 1])
+
+    def test_the_rung_passes_with_the_door_opened_and_bero_asked(self):
+        lines = self.run_bero()
+        v, line = judge(lines)
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        self.assertEqual([lg['outcome'] for lg in v.legs], ['door used'] * 4 + ['reached'] + ['door used'] * 2 +
+                         ['reached', 'door used', 'door opened'])
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        self.assertIn(('bero', 7), rungs)
+        self.assertIn(('berokept', 9), rungs)
+        self.assertEqual([i['picked'] for i in v.infos], [
+            'topic:hlaalu hortator: topic "Hlaalu Hortator", INFO entry 5501',
+            'choice:2: topic "Hlaalu Hortator", INFO entry 5502'])
+        # the gold read before and after each ride, lower by each fare, after the six scrolls
+        gold = [int(x.split()[-1]) for x in lines if x.startswith('getitemcount gold_001 -> ')]
+        purse = self.SAVED['items']['gold_001'] - paid('llether vari', 'sc_ondusisunhinging', 6, BERO)
+        back, on = stage_fare(BERO, 'striderback'), stage_fare(BERO, 'stridervivec')
+        self.assertEqual(gold, [purse, purse - back, purse - back, purse - back - on])
+        # one scroll failed (the ladder's first cast), the second opened the lock: four left
+        self.assertEqual([x for x in lines if x.startswith('Used Scroll')], [
+            "Used Scroll of Ondusi's Unhinging (cast once): 1 effects, 5 left.",
+            "Used Scroll of Ondusi's Unhinging (cast once): 1 effects, 4 left."])
+
+    def test_the_lock_opened_by_the_first_or_the_last_scroll_passes(self):
+        for fails in (0, 5):
+            with self.subTest(fails=fails):
+                lines = self.run_bero(fails=fails)
+                v, line = judge(lines)
+                self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+                self.assertEqual(len([x for x in lines if x.startswith('Used Scroll')]), fails + 1)
+
+    def test_six_scrolls_that_never_open_the_lock_fail_the_cast_stage(self):
+        lines = self.run_bero(fails=6)
+        self.assertFailsOutside(lines, 'beroopen', 'step failed: ', 'until line "lock 0 (data 50)" tries 6')
+        self.assertFalse([x for x in lines if x.startswith('interact: start: door in_velothismall_ndoor_01, reference '
+                                                           '%d' % BERO_DOOR)])
+
+    def test_the_old_report_of_the_door_into_its_own_room_fails_its_leg(self):
+        # before INTERACT-SAME-MAP-DOOR-NOTHING-HAPPENED-75 the watch said nothing happened (the map the same before and
+        # after): four uses, the leg fails by name and Dram Bero is never asked
+        lines = self.run_bero(same=True)
+        self.assertFails(lines, 2, 'berodoor', 'leg 1 of 2', 'until line "interact: done: door used" tries 4')
+        self.assertFalse([x for x in lines if x.startswith('interact: start: person dram bero')])
+
+    def test_a_hinged_door_that_never_opens_fails_its_leg(self):
+        lines = self.run_bero(shut=True)
+        self.assertFails(lines, 2, 'berodoor', 'leg 2 of 2', 'until line "interact: done: door opened" tries 4')
+
+    def test_too_little_gold_for_the_scrolls_fails_the_buy(self):
+        poor = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=100))
+        lines = self.run_bero(saved=poor)
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage scrollbuy, outside the ladder): '),
+                        '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith('interact: start: person navam veran')])
+
+    def test_a_save_with_scrolls_left_fails_the_start(self):
+        left = dict(self.SAVED, items=dict(self.SAVED['items'], sc_ondusisunhinging=2))
+        self.assertFails(self.run_bero(saved=left), 0, 'start', 'step failed: assert item sc_ondusisunhinging = 0')
+
+    def test_an_answer_without_the_vote_fails_rung_7(self):
+        talks = BERO_TALKS[:1] + (('Hlaalu Hortator', 5503, []),) + BERO_TALKS[2:]
+        self.assertFails(self.run_bero(talks=talks), 7, 'bero', 'step failed: waitfor journal B6_BeroHort = 50')
+
+    def test_the_vote_not_kept_over_the_load_fails_rung_9(self):
+        lines = self.run_bero(change={('dbg quest B6_BeroHort', 1): {'out': [
+            'Hlaalu Hortator (B6_BeroHort): not started; 3 stages']}})
+        self.assertFails(lines, 9, 'berokept', 'waitfor line "(B6_BeroHort): stage 50 now, active"')
+
+
+NAMING = 'quests/main/from_bero_vote_to_urshilaku_nerevarine'
+NAMING_STEPS = 397   # tools/macro_library.py expands it to that many steps (each until's body once)
+# St. Olms (Morrowind.esm): the Haunted Manor's back-rooms door (a load door into the same room, to its front part at
+# 702 -314 -424), its front door up to the Plaza (to 1523 -570 -1806), and the Plaza's west door out to the canton's
+# top (to 34636 -93316 2134 in cell 4,-12); the rooms' places the rule's, the town map's local the master less the
+# map's centre 32768 -92160, over 4
+MANOR_BACK, MANOR_FRONT, PLAZA_WEST, ADONDASI_REF, SELVIL_REF = 182043, 182001, 467117, 363340, 270749
+PLACES[MANOR_BACK] = ('door', 'in_velothismall_ndoor_01', HAUNTED, None, None, '2000 -48 -128', None)
+PLACES[MANOR_FRONT] = ('door', 'in_velothismall_ndoor_01', HAUNTED, None, None, '32 80 -64', None)
+PLACES[PLAZA_WEST] = ('door', 'ex_v_cantondoor_01', OLMS_PLAZA, None, None, '-466 0 -425', None)
+BEHIND[MANOR_BACK] = (HAUNTED, BeroRun.manor_at('176 -79 -106', 'E'))
+BEHIND[MANOR_FRONT] = (OLMS_PLAZA, 'map %s, Interior, cell "Vivec, St. Olms Plaza", local 381 -143 -452, facing E'
+                      % OLMS_PLAZA)
+BEHIND[PLAZA_WEST] = ('vivec_city', 'map vivec_city, Exterior, cell 4,-12 (Ascadian Isles Region), local 467 -289 534, '
+                                    'global 34636 -93316 2134, facing W')
+# Sul-Matuul's rows (his INFO entries in the image's dialogue table, the masters' own numbers): counsel of Sul-Matuul and
+# its Continue (B1_UnifyUrshilaku 1); Urshilaku Nerevarine with 1 (no journal); need (5), curse of Dagoth Ur (10), False
+# Gods (15), Moon-and-Star (20), duty (25); Urshilaku Nerevarine with 25 (50, the Teeth, the reputation); goodbye
+NAMED_EVENTS = (a2_4('B1_UnifyUrshilaku', 50, 'Sul-Matuul has named me Nerevarine, War Leader of the Urshilaku, and '
+                                                 'Protector of the People.') +
+                   ['Event: Item added (id: teeth, count 1, now 1)', 'Event: Reputation changed (now 8, was 6)'])
+NAMED_TALKS = (
+    ('counsel of Sul-Matuul', 4801, []),
+    ('counsel of Sul-Matuul', 4802, a2_4('B1_UnifyUrshilaku', 1, 'Sul-Matuul has warned me that people of the Great '
+                                                                 'Houses and the Temple may be hostile.')),
+    ('Urshilaku Nerevarine', 4803, []),
+    ('need', 4804, a2_4('B1_UnifyUrshilaku', 5, 'Before Sul-Matuul will name me Nerevarine, he first wishes to recite '
+                                                'the needs and duties of the Nerevarine.')),
+    ('curse of Dagoth Ur', 4805, a2_4('B1_UnifyUrshilaku', 10, 'The first need and proof of the Nerevarine is the curse '
+                                                              'of Dagoth Ur and the Sixth House.')),
+    ('False Gods', 4806, a2_4('B1_UnifyUrshilaku', 15, 'The lies of the Tribunal are the second proof.')),
+    ('Moon-and-Star', 4807, a2_4('B1_UnifyUrshilaku', 20, 'The third proof is Azura\'s sign: I bear the Moon-and-Star.')),
+    ('duty', 4808, a2_4('B1_UnifyUrshilaku', 25, 'These are the duties of the Nerevarine, as described to me by '
+                                                'Sul-Matuul.')),
+    ('Urshilaku Nerevarine', 4809, list(NAMED_EVENTS)),
+    (None, -1, []),
+)
+TITLES.setdefault('B1_UnifyUrshilaku', 'Urshilaku Nerevarine')
+# finished at 50: the add-ons' entries (Tribunal.esm, Bloodmoon.esm) carry QSTF, merged in load order
+FINISHED.add(('B1_UnifyUrshilaku', 50))
+
+
+class NamingRun(BeroRun):
+    """BeroRun on the way out of St. Olms' Haunted Manor: the player beside Dram Bero, past the hinged door 215629 that
+    rung 47 left open (OPEN_AT_START: its state over the load, not read; the loop opens it either way); the back
+    rooms' door 182043 a load door into the same room, its use reported as used (SAME: the report before
+    INTERACT-SAME-MAP-DOOR-NOTHING-HAPPENED-75, nothing happened); the rest the ladder's walks, runs and rides."""
+
+    def __init__(self, open_at_start=True, **kw):
+        kw.setdefault('talks', NAMED_TALKS)
+        super().__init__(**kw)
+        self.locked, self.open, self.side = False, open_at_start, 'far'
+
+    def command(self, text, n):
+        if text == 'dbg interact ref %d auto path' % MANOR_BACK and self.same:
+            return ['interact: start: door in_velothismall_ndoor_01, reference %d, base, map %s (Interior) at 2000 -48 '
+                    '-128; by auto, over the path grid' % (MANOR_BACK, HAUNTED),
+                    'interact: done: failed: nothing happened: in_velothismall_ndoor_01 no window, other scene, item, '
+                    'mover or door changed in 4 s after the use; at %s; full gameplay; route straight'
+                    % self.manor_at('176 -79 -106', 'E')]
+        return super().command(text, n)
+
+
+class NamingTests(unittest.TestCase):
+    """Rung 48 as a waypoint entry (quests/main/from_bero_vote_to_urshilaku_nerevarine): from the save bero_vote, out of
+    St. Olms' Haunted Manor on foot (the hinged door, the back rooms' door into the same room, the front door, the
+    Plaza's west door), a run to Vivec's silt strider, three paid rides (Adondasi Sadalvel's to Balmora, Selvil
+    Sareloth's to Ald-ruhn, Navam Veran's to Khuul) with the gold read before and after, the run east to the Urshilaku
+    camp and into the Ashkhan's yurt; Sul-Matuul asked for his counsel (B1_UnifyUrshilaku 1), the need, the curse of
+    Dagoth Ur, the False Gods, the Moon-and-Star and the duty (5 to 25), then to name the player (50, the Teeth), kept
+    over urshilaku_nerevarine."""
+
+    SAVED = {'map': HAUNTED,
+             'journal': dict(BeroTests.SAVED['journal'], B6_BeroHort=50),
+             # the Open scrolls bero_vote holds are the rolls' (one to six cast): the ladder's run cast two
+             'items': dict(BeroTests.SAVED['items'], gold_001=saved_gold(NAMING), sc_ondusisunhinging=4)}
+    PASS = held_by([], 'the road 9 legs, 9 without a teleport; services used: striderback (Travel to Balmora, %d gold), '
+                       'strider (Travel to Ald-ruhn, %d gold), striderkhuul (Travel to Khuul, %d gold)' % (
+                           stage_fare(NAMING, 'striderback'), stage_fare(NAMING, 'strider'),
+                           stage_fare(NAMING, 'striderkhuul')))
+
+    def run_naming(self, **kw):
+        return NamingRun(quest=NAMING, total=NAMING_STEPS, saved=kw.pop('saved', self.SAVED), **kw).log()
+
+    assertFails = LadderTests.assertFails
+    assertFailsOutside = MiloFreedTests.assertFailsOutside
+
+    def test_the_waypoint_starts_where_the_bero_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(NAMING)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'bero_vote', 'from': BERO})
+        self.assertEqual(e['header']['saves'], ['urshilaku_nerevarine'])
+        self.assertEqual(e['header']['kind'], 'waypoint-assisted')
+        self.assertEqual(e['header']['shortcuts'], ['waypoint'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (NAMING + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[NAMING]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), NAMING_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_bero_vote.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_bero_vote.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        # the start reads Dram Bero's kept state, and Sul-Matuul's naming not begun
+        self.assertEqual(start - kept, {'assert journal B1_UnifyUrshilaku = 0'})
+        again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_urshilaku_nerevarine.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        self.assertEqual(again ^ kept, {'assert map %s' % HAUNTED, 'assert map ridb50846d67',
+                                        'assert journal B1_UnifyUrshilaku = 50', 'assert item teeth = 1'})
+        texts = [t for _, t in steps]
+        # the three rides by the caravaners' Travel rows and Sul-Matuul's rows in the order his answers name them; no
+        # item given, journal set, lock opened, kill or teleport by the console
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['service:travel'] * 3 + [
+            'topic:counsel_of_sul-matuul', 'choice:1', 'topic:urshilaku_nerevarine', 'topic:need',
+            'topic:curse_of_dagoth_ur', 'topic:false_gods', 'topic:moon-and-star', 'topic:duty',
+            'topic:urshilaku_nerevarine', 'goodbye'])
+        self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
+                          and not t.startswith('waitfor line "killed, ') or t.startswith((
+                              'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
+                              'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door '))])
+        self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
+                                                            'dbg wait', 'set gamehour', 'addtopic', 'dbg topic',
+                                                            'dbg unlock', 'dbg doorlocks', 'dbg god', 'dbg vanish',
+                                                            'aw_placed aim', 'dbg aim', 'positioncell'))
+                          or re.match(r'^dbg quest \S+ \S', t) or '->modreputation' in t.lower()])
+        self.assertFalse([t for t in texts if re.match(r'^dbg (goto|interact) ref \S+ (auto|tp)', t)])
+        self.assertFalse([t for t in texts if 'levitat' in t.lower() or t.startswith(('dbg fly', 'dbg travel walk'))
+                          or t.endswith(' fly')])
+        # on foot but for the three paid rides, the gold read before and after each
+        way = [x for x in texts if x.startswith(('dbg interact ref ', 'dbg goto ref ', 'waitfor map ', 'dbg travel ride',
+                                                 'player->getitemcount', 'dbg view walk '))]
+        way = [x for i, x in enumerate(way) if not i or way[i - 1] != x]
+        self.assertEqual(way, [
+            'dbg goto ref %d walk path' % BERO_HINGE, 'dbg interact ref %d walk path' % BERO_HINGE,
+            'dbg view walk %d %d' % BeroRun.FAR, 'dbg view walk %d %d' % BeroRun.NEAR,
+            'dbg goto ref %d walk path' % MANOR_BACK, 'dbg interact ref %d walk path' % MANOR_BACK,
+            'dbg goto ref %d walk path' % MANOR_FRONT, 'dbg interact ref %d walk path' % MANOR_FRONT,
+            'waitfor map %s timeout 300' % OLMS_PLAZA,
+            'dbg goto ref %d walk path' % PLAZA_WEST, 'dbg interact ref %d walk path' % PLAZA_WEST,
+            'waitfor map vivec_city timeout 300',
+            'dbg goto ref %d run path' % ADONDASI_REF,
+            'player->getitemcount gold_001', 'dbg interact ref %d walk path' % ADONDASI_REF, 'dbg travel ride balmora',
+            'waitfor map balmora timeout 300', 'player->getitemcount gold_001',
+            'dbg interact ref %d walk path' % SELVIL_REF, 'dbg travel ride ald-ruhn',
+            'waitfor map vf0801 timeout 300', 'player->getitemcount gold_001',
+            'dbg interact ref %d walk path' % NAVAM_REF, 'dbg travel ride khuul',
+            'waitfor map vf0267 timeout 300', 'player->getitemcount gold_001',
+            'dbg goto ref %d run path' % ASHKHAN_DOOR,
+            'dbg goto ref %d walk path' % ASHKHAN_DOOR, 'dbg interact ref %d walk path' % ASHKHAN_DOOR,
+            'waitfor map ridb50846d67 timeout 300',
+            'dbg goto ref %d walk path' % SUL_MATUUL_REF, 'dbg interact ref %d walk path' % SUL_MATUUL_REF])
+        # the back rooms' door into the same room ends its leg on the use's own outcome, never on a map
+        leg = texts[texts.index('echo ladder manorout: leg 3 of 4, the back rooms\' door used, a load door into the '
+                                'same room, reference %d' % MANOR_BACK):
+                    texts.index('echo ladder manorout: leg 4 of 4, through the front of the Haunted Manor to its door up '
+                                'to St. Olms Plaza, reference %d' % MANOR_FRONT)]
+        self.assertIn('until line "interact: done: door used" tries 4', leg)
+        self.assertFalse([t for t in leg if t.startswith(('until map ', 'waitfor map '))])
+        rows = {p.get('ref'): p for p in e['header']['place']}
+        for ref in (ADONDASI_REF, SELVIL_REF, NAVAM_REF, ASHKHAN_DOOR):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), PLACES[ref][2:4], ref)
+        for ref in (BERO_HINGE, MANOR_BACK, MANOR_FRONT, PLAZA_WEST, SUL_MATUUL_REF):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), (PLACES[ref][2], ROOMS[PLACES[ref][2]]), ref)
+        self.assertEqual([s['walk_from'] for s in ql.QUESTS[NAMING]['stages'] if s['kind'] == 'road'], [1, 1, 1])
+
+    def test_the_rung_passes_with_three_paid_rides_and_the_naming(self):
+        lines = self.run_naming()
+        v, line = judge(lines)
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        self.assertEqual([lg['outcome'] for lg in v.legs], [
+            'door opened', 'reached', 'door used', 'door used', 'door used', 'reached', 'reached', 'door used',
+            'reached'])
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        self.assertIn(('urshilakukept', 9), rungs)
+        self.assertEqual([i['picked'] for i in v.infos], [
+            'topic:counsel of sul-matuul: topic "counsel of Sul-Matuul", INFO entry 4801',
+            'choice:1: topic "counsel of Sul-Matuul", INFO entry 4802',
+            'topic:urshilaku nerevarine: topic "Urshilaku Nerevarine", INFO entry 4803',
+            'topic:need: topic "need", INFO entry 4804',
+            'topic:curse of dagoth ur: topic "curse of Dagoth Ur", INFO entry 4805',
+            'topic:false gods: topic "False Gods", INFO entry 4806',
+            'topic:moon-and-star: topic "Moon-and-Star", INFO entry 4807',
+            'topic:duty: topic "duty", INFO entry 4808',
+            'topic:urshilaku nerevarine: topic "Urshilaku Nerevarine", INFO entry 4809'])
+        # the gold read before and after each ride, lower by each fare
+        gold = [int(x.split()[-1]) for x in lines if x.startswith('getitemcount gold_001 -> ')]
+        purse = self.SAVED['items']['gold_001']
+        a, s, k = (stage_fare(NAMING, 'striderback'), stage_fare(NAMING, 'strider'),
+                   stage_fare(NAMING, 'striderkhuul'))
+        self.assertEqual(gold, [purse, purse - a, purse - a, purse - a - s, purse - a - s, purse - a - s - k])
+        # each index rises from the one before: 1, 5, 10, 15, 20, 25, 50
+        ups = [int(x.split()[-1].rstrip(')')) for x in lines
+               if x.startswith('Event: Journal updated (id: B1_UnifyUrshilaku')]
+        self.assertEqual(ups, [1, 5, 10, 15, 20, 25, 50])
+
+    def test_the_leaf_shut_after_the_load_passes(self):
+        v, line = judge(self.run_naming(open_at_start=False))
+        self.assertEqual(line, self.PASS, '\n'.join(v.lines()))
+
+    def test_a_hinged_door_that_never_opens_fails_its_leg(self):
+        lines = self.run_naming(shut=True)
+        self.assertFails(lines, 2, 'manorout', 'leg 1 of 4', 'until line "interact: done: door opened" tries 4')
+
+    def test_the_old_report_of_the_back_rooms_door_fails_its_leg(self):
+        lines = self.run_naming(same=True)
+        self.assertFails(lines, 2, 'manorout', 'leg 3 of 4', 'until line "interact: done: door used" tries 4')
+        self.assertFalse([x for x in lines if x.startswith('interact: start: person adondasi sadalvel')])
+
+    def test_a_save_with_the_naming_begun_fails_the_start(self):
+        begun = dict(self.SAVED, journal=dict(self.SAVED['journal'], B1_UnifyUrshilaku=1))
+        self.assertFails(self.run_naming(saved=begun), 0, 'start',
+                         'step failed: assert journal B1_UnifyUrshilaku = 0')
+
+    def test_an_answer_without_the_teeth_fails_the_naming(self):
+        named = [x for x in NAMED_EVENTS if 'teeth' not in x]
+        talks = NAMED_TALKS[:8] + (('Urshilaku Nerevarine', 4809, named),) + NAMED_TALKS[9:]
+        lines = self.run_naming(talks=talks)
+        v, line = judge(lines)
+        self.assertIn('(stage named', line, '\n'.join(v.lines()))
+        self.assertIn('assert item teeth = 1', line)
+
+    def test_an_answer_without_stage_50_fails_rung_7(self):
+        named = [x for x in NAMED_EVENTS if 'B1_UnifyUrshilaku, index 50' not in x]
+        talks = NAMED_TALKS[:8] + (('Urshilaku Nerevarine', 4809, named),) + NAMED_TALKS[9:]
+        self.assertFails(self.run_naming(talks=talks), 7, 'named',
+                         'step failed: waitfor journal B1_UnifyUrshilaku = 50')
+
+    def test_the_curse_answered_without_its_index_fails_rung_7(self):
+        talks = NAMED_TALKS[:4] + (('curse of Dagoth Ur', 4805, []),) + NAMED_TALKS[5:]
+        lines = self.run_naming(talks=talks)
+        self.assertFails(lines, 7, 'curse', 'step failed: waitfor journal B1_UnifyUrshilaku = 10')
+        # the run stops there: the False Gods never asked
+        self.assertFalse([x for x in lines if x.startswith('Event: Journal updated (id: B1_UnifyUrshilaku, index 15)')])
+        self.assertTrue([x for x in lines if x.startswith('Event: Journal updated (id: B1_UnifyUrshilaku, index 5)')])
+
+    def test_the_naming_read_back_active_fails_rung_9(self):
+        lines = self.run_naming(change={('dbg quest B1_UnifyUrshilaku', 1): {'out': [
+            'Urshilaku Nerevarine (B1_UnifyUrshilaku): stage 50 now, active; 7 stages']}})
+        self.assertFails(lines, 9, 'urshilakukept', 'waitfor line "(B1_UnifyUrshilaku): stage 50 now, finished"')
+
+
 class RoadNeedsTests(unittest.TestCase):
     """MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rungs 28 to 36: a goto or interact step that keeps the teleport fallback (auto)
     stands only in a road stage that names the capability it needs (its needs, one of NEEDS), or in a road segment
     shared with the earlier rungs whose switch to the walk is that segment's owner's (SHARED); every other one walks
     (walk path)."""
 
-    ENTRIES = (MINISTRY, FREED, HOLAMAYAN, PROPHECIES, BACK, TOLD, KOGORUHN, TOKENS, KEY, SHIELD)
-    NEEDS = ('the walk across map borders', 'a silt strider ride', 'a boat ride', 'a guild guide', 'Levitate',
+    ENTRIES = (MINISTRY, FREED, HOLAMAYAN, PROPHECIES, BACK, TOLD, KOGORUHN, TOKENS, KEY, SHIELD, RIDDLE, CAVERN, TRIALS,
+               SARETHI, VENIM, COUNCIL, CHALLENGE, DUEL, HORTATOR, BERO, NAMING)
+    NEEDS =('the walk across map borders', 'a silt strider ride', 'a boat ride', 'a guild guide', 'Levitate',
              'a walk off the path grid')
     SHARED = ('seg_spared_door_leg', 'seg_walked_door_leg', 'seg_urshilaku_door_out', 'seg_walk_to_door')
 
@@ -9670,7 +12248,8 @@ class RungRecordTests(unittest.TestCase):
 
     ENTRIES = {16: BOW, 17: NIBANI, 18: SIXTH, 19: RAESA, 20: MOUTH, 21: CAVES, 22: GARES, 23: CURE, 24: FYR, 25: YAGRUM, 26: CURED, 27: RECALLED,
                28: MINISTRY, 29: FREED, 30: HOLAMAYAN, 31: PROPHECIES, 32: BACK, 33: TOLD, 34: KOGORUHN, 35: TOKENS, 36: KEY,
-               37: SHIELD}
+               37: SHIELD, 38: RIDDLE, 39: CAVERN, 40: TRIALS, 41: SARETHI, 42: VENIM, 43: COUNCIL,
+               44: CHALLENGE, 45: DUEL, 46: HORTATOR, 47: BERO, 48: NAMING}
     NAME = re.compile(r'^[A-Za-z0-9_-]{1,26}$')
 
     def steps(self, entry):
@@ -9744,7 +12323,8 @@ class _ChartLib:
 
 class ChartTests(unittest.TestCase):
     """The chart (tools/quest_ladder.py CHART): every quest of the main quest a row, every row a status."""
-    KEYS = {'id', 'part', 'title', 'reference', 'order', 'journals', 'rungs', 'checks', 'condition', 'master', 'other'}
+    KEYS = {'id', 'part', 'title', 'reference', 'order', 'journals', 'rungs', 'checks', 'condition', 'master', 'other',
+            'route'}
 
     @staticmethod
     def ml():
@@ -9763,18 +12343,56 @@ class ChartTests(unittest.TestCase):
             for j, s in r.get('other', ()):
                 self.assertNotIn(j.lower(), ids)
                 self.assertIn('master', r)
+            # a route's journals belong to other quests (a house's own): never a main quest journal, never counted
+            # among the 104, each in one row's route only, its indexes the master's in order
+            for j, s in r.get('route', ()):
+                self.assertNotIn(j.lower(), ids)
+                self.assertEqual(list(s), sorted(set(s)), j)
+        route = [j.lower() for r in ql.CHART for j, _ in r.get('route', ())]
+        self.assertEqual(len(route), len(set(route)))
+
+    def test_the_redoran_route_holds_the_rescue_of_sarethis_son(self):
+        # Morrowind.esm: HR_RescueSarethi's journal indexes 10, 50, 70 and 100; rung 41 sets 10, rung 42 the rest
+        row = [r for r in ql.CHART if r['id'] == 'redoran'][0]
+        self.assertEqual(row['route'], (('HR_RescueSarethi', (10, 50, 70, 100)),))
+        sys.path.insert(0, str(ROOT / 'tools'))
+        ml = self.ml()
+        it = [x for x in ml.chart_rows(ml.Library(ROOT), rows=[]) if x['row']['id'] == 'redoran'][0]
+        self.assertIn(SARETHI, it['rungs'])
+        self.assertIn(VENIM, it['rungs'])
+        self.assertIn(COUNCIL, it['rungs'])
+        self.assertIn(CHALLENGE, it['rungs'])
+        self.assertIn(DUEL, it['rungs'])
+        self.assertIn(HORTATOR, it['rungs'])
+        self.assertEqual(it['route'], {'HR_RescueSarethi': [10, 50, 70, 100]})
+        self.assertEqual(it['state'], 'WRITTEN')
 
     def test_every_index_a_rung_sets_is_one_the_master_has(self):
-        rows = {j.lower(): s for r in ql.CHART for j, s in r['journals']}
+        rows = {j.lower(): s for r in ql.CHART for j, s in tuple(r['journals']) + tuple(r.get('route', ()))}
         for name, spec in ql.QUESTS.items():
             for st in spec['stages']:
-                if st.get('journal'):
-                    j, ix = st['journal']
+                # the stage's journal, and a second index its own step sets (an effect row of also_sets)
+                also = [(m.group('quest'), int(m.group('index'))) for rx, _ in st.get('effects', ())
+                        for m in (ql.ALSO.match(rx),) if m]
+                for j, ix in ([st['journal']] if st.get('journal') else []) + also:
                     self.assertIn(j.lower(), rows, '%s %s' % (name, st['id']))
                     self.assertIn(ix, rows[j.lower()], '%s %s: %s %d' % (name, st['id'], j, ix))
 
+    def test_a_second_index_an_answer_sets_is_read_back_from_its_effect_row(self):
+        # Athyn Sarethi's vote sets B5_SarethiHort 50 (its journal) and HR_RescueSarethi 100 (an effect row): the chart
+        # counts both; a row that only looks like one (another line, another form) is not read as an index
+        rx, what = ql.also_sets('HR_RescueSarethi', 100)
+        self.assertEqual(ql.ALSO.match(rx).group('quest', 'index'), ('HR_RescueSarethi', '100'))
+        self.assertTrue(re.match(rx, 'Event: Journal updated (id: HR_RescueSarethi, index 100)'))
+        self.assertFalse(re.match(rx, 'Event: Journal updated (id: HR_RescueSarethi, index 10)'))
+        self.assertIsNone(ql.ALSO.match(r'^Event: Item added \(id: key_venimmanor, count 1\b'))
+        self.assertIsNone(ql.ALSO.match(r'^Event: Journal updated \(id: HR_RescueSarethi, index \d+\)'))
+        ml = self.ml()
+        self.assertIn(('hr_rescuesarethi', 100), ml.chart_cover(ql)[VENIM])
+        self.assertIn(('b5_sarethihort', 50), ml.chart_cover(ql)[VENIM])
+
     def test_every_rung_covers_a_row_and_every_named_rung_is_one(self):
-        ids = {j.lower() for r in ql.CHART for j, _ in r['journals']}
+        ids = {j.lower() for r in ql.CHART for j, _ in tuple(r['journals']) + tuple(r.get('route', ()))}
         named = {n for r in ql.CHART for n in r['rungs']} | {
             n for r in ql.CHART for c in r.get('checks', ()) for n in c['rungs']}
         self.assertLessEqual(named, set(ql.QUESTS))
@@ -9953,10 +12571,10 @@ class GoldLedgerTests(unittest.TestCase):
     and ride paid from the gold the run carries, every shortfall a named gap with the ledger's own size (GAPS), never a
     purse set back to nothing; and every gold check in the main quest's macros is the ledger's purse at its stage."""
 
-    LAST = SHIELD
+    LAST = NAMING
     # the ladder's two roads from the census office: the segments to the last rung, and the opening's own entry (from
     # the save seyda_released, the census office's 87 given in opening_restart_to_seyda's duties)
-    ENDS = (SHIELD, 'quests/main/opening_seyda_to_caius')
+    ENDS = (NAMING, 'quests/main/opening_seyda_to_caius')
 
     def test_every_purchase_and_ride_is_paid_from_the_purse_or_a_named_gap(self):
         rows = ledger(self.LAST)

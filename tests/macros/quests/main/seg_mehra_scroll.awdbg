@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: in-play
-#% place: map vpi001 interior base cell "Ministry of Truth, Holding Cells" local -680.0 -363.0 88.0 ref 294923 object "mehra milo"
+#% place: map vpi001 interior base cell "Ministry of Truth, Holding Cells" local -170.0 -90.8 22.0 ref 294923 object "mehra milo"
 #% expect: journal A2_4_MiloGone = 20; item sc_divineintervention >= 1; health > 0
 #% budget: 600
 #% last-pass: unrecorded

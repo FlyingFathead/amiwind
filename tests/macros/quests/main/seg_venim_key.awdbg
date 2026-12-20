@@ -1,0 +1,51 @@
+#% macro 1
+#% what: The key to Varvur Sarethi's room taken from the Right Wing's bench with the use key under the crime rules: who would see it asked first, the theft's report read after, the bounty 0 before and after
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri8190d0e953 interior base cell "Ald-ruhn, Venim Manor Right Wing" local 322.0 56.1 -84.9 ref 417638 object key_venimmanor
+#% place: map ri8190d0e953 interior base cell "Ald-ruhn, Venim Manor Right Wing" local 176.6 2.2 -80.0 ref 249800 object "malsa ules"
+#% expect: map ri8190d0e953; item key_venimmanor = 1; bounty = 0; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 42 (Morrowind.esm). Varvur Sarethi's door behind the tapestry (reference
+# 417626, lock 50) opens to key_venimmanor, whose copy lies on the bench of the Right Wing (reference 417638, beside
+# Malsa Ules's note, both hers). The character's Security is far below a lock of 50, so the key is the way in, as a
+# player takes it: walked to on the room's path grid (anyone fighting the player fought), then used where it lies, never
+# a console unlock or an item given. Taking it is a theft (OpenMW itemTaken: an owned item; engine/aga/src/aw_crime.c):
+# a witness within the alarm radius who sees it reports it only with Alarm 100, and the Right Wing's people, Malsa Ules
+# and Tidras Deltis (Alarm 0) and Varvur (Alarm 20), report nothing. The game's own witness test for a theft from her
+# where the player stands is asked first (aw_placed crime watch: who would see it; nothing changes), the theft's own
+# report read after the take (aw_placed crime: the last crime, who saw it, reported or not, the bounty before and
+# after), and the bounty read 0 before and after.
+echo ladder keytake: the key to Varvur's room taken from the bench in Venim Manor's Right Wing, reference 417638, Malsa Ules's
+dbg logtofile r42-keytake
+assert map ri8190d0e953
+assert item key_venimmanor = 0
+assert bounty = 0
+dbg goto ref 417638 walk path
+until line ": nothing runs" tries 90
+sleep 2
+if hostile
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg goto ref 417638 walk path
+end
+dbg goto status
+end
+aw_placed crime watch "malsa ules"
+waitfor line "Watch (no theft): from malsa ules here " timeout 10
+dbg interact ref 417638 walk path
+waitfor line "interact: done" timeout 300
+waitfor item key_venimmanor = 1 timeout 10
+aw_placed crime
+waitfor line "Crime: settings " timeout 10
+dbg screenshot key-taken
+assert bounty = 0
+assert health > 0

@@ -1074,6 +1074,21 @@ static void change_checks(void){
     /* a load in progress: nothing yet */
     b=seen(AW_IX_SCREEN_GAME,"seyda-chim",-1,0,0,-1);
     n=b;n.scene=AW_InteractHash("bmcaius");n.loading=1;assert(!AW_InteractChanges(&b,&n));
+    /* INTERACT-SAME-MAP-DOOR-NOTHING-HAPPENED-75: the St. Olms Haunted Manor's load door 182002 (map voi010, Interior,
+     * "Vivec, St. Olms Haunted Manor", local 208 -64 -128; in_velothismall_ndoor_01, lock 50) leads to 8145 -265 -427 in
+     * its own room: its use loads voi010 again, and after the load the scene's name is the one before. A load the watch
+     * saw since the use (LOADED) is the door used, as a door into another map is; while it loads, nothing yet; the
+     * same scene with no load seen is still nothing (a use that changed nothing). Before, it said nothing happened. */
+    b=seen(AW_IX_SCREEN_GAME,"voi010",-1,0,0,-1);
+    n=b;assert(!AW_InteractChanges(&b,&n));
+    n=b;n.loaded=1;n.loading=1;assert(!AW_InteractChanges(&b,&n));
+    n=b;n.loaded=1;bits=AW_InteractChanges(&b,&n);
+    assert(bits==AW_IX_DOOR_USED && !strcmp(AW_InteractOutcome(AW_InteractMain(bits)),"door used") &&
+           AW_InteractFinal(bits));
+    n=b;n.loaded=1;n.screen=AW_IX_SCREEN_DIALOGUE;
+    assert(AW_InteractChanges(&b,&n)==(AW_IX_DOOR_USED|AW_IX_DIALOGUE) &&
+           AW_InteractMain(AW_InteractChanges(&b,&n))==AW_IX_DOOR_USED);
+    n=b;n.scene=AW_InteractHash("vivec_city");n.loaded=1;assert(AW_InteractChanges(&b,&n)==AW_IX_DOOR_USED);
     /* several: the one told first, in order (another scene, a window, the item, a mover, the door, a message box) */
     assert(AW_InteractMain(AW_IX_LEVER|AW_IX_DIALOGUE)==AW_IX_DIALOGUE);
     assert(AW_InteractMain(AW_IX_DIALOGUE|AW_IX_DOOR_USED)==AW_IX_DOOR_USED);
@@ -1182,21 +1197,52 @@ static void way_door_checks(void){
     assert(!AW_InteractDoorAim(AW_IX_WAYDOOR_AIMS,&turn,&tilt) && !AW_InteractDoorAim(-1,&turn,&tilt));
 }
 
-/* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, the v0.0.75-dev4 run of mechanics/spell-effects/levitate_ministry_ascent: after
- * the grid route (12 of 12 points) the straight walk to the Hall of Wisdom's north canton door ex_velothi_loaddoor_01
- * (reference 117172) stopped with the player at
+/* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, the v0.0.75-dev4 run of mechanics/spell-effects/levitate_ministry_ascent, and
+ * INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75, the v0.0.75-dev5 runs of it and of
+ * quests/main/from_caius_recalled_to_ministry_key: after the grid route the straight walk to the Hall of Wisdom's north
+ * canton door ex_velothi_loaddoor_01 (reference 117172) stopped with the player at
  * map vivec_city, Exterior, cell 4,-12 (Ascadian Isles Region / Vivec, St. Olms), local 298 -1358 160, global 33963 -97592 643, facing SW 219, tilt 0,
- * 36 from the eye to the door's use box, the doorway in the line to the box's point nearest the eye: "no nearer for a
- * second and a half", round it once, then blocked, four times, where a player presses the use key (the use key reaches
- * a door from 56). The box here is built to give the run's 36, not read from the scene. A walk stopped short is used
- * from there only when the use key's own focus there is the door and it is within the use key's own reach for it. */
+ * 36 from the eye to the door's use box: "no nearer for a second and a half", round it once, then blocked, four times.
+ * The box is the door's own use box, its door bank row (the scene's doors list of vivec_city, the row of reference
+ * 117172 to Vivec, Hall of Wisdom); the eye is the player's eye there (his origin 160 plus his view height). The
+ * entrance round the door (the Velothi entrance placement, reference 137141) is modelled as its two sides and the hood
+ * over them, upright boxes read from the build's own collision of that placement: its east side's north face at y
+ * -1365.5 from x 286 to 309, its west side the same from 235 to 257.6, the hood's underside at 179. A walk stopped short
+ * is used from there only when the use key's own focus there is the door and it is within the use key's own reach for
+ * it; from there it is not: every line from the eye to the box meets the entrance's east side first. */
+static const float canton_lo[3]={256.0315f,-1388.1852f,143.7470f},canton_hi[3]={287.6033f,-1387.1125f,191.4305f};
+static const sim_box_t canton_walls[3]={{{286,-1425,141},{309,-1365.5f,218},"the entrance's east side"},
+                                        {{235,-1425,141},{257.6f,-1365.5f,218},"the entrance's west side"},
+                                        {{235,-1425,179},{309,-1365.5f,218},"the entrance's hood"}};
+/* the line from EYE to AIM: the first of the entrance's boxes it meets before the door's box, NULL none; *SHORT how far
+ * short of AIM */
+static const char *canton_line(const float *eye,const float *aim,float *short_by){
+    sim_box_t door;float dir[3],len,t,best=-1,mine;int i,k;const char *what=NULL;
+    for(k=0;k<3;k++){door.lo[k]=canton_lo[k];door.hi[k]=canton_hi[k];dir[k]=aim[k]-eye[k];}
+    len=(float)sqrt(dir[0]*dir[0]+dir[1]*dir[1]+dir[2]*dir[2]);
+    mine=ray_box(eye,dir,&door);
+    for(i=0;i<3;i++)if((t=ray_box(eye,dir,&canton_walls[i]))>=0 && t<=1 && (best<0 || t<best)){best=t;what=canton_walls[i].name;}
+    if(!what || (mine>=0 && mine<=best))return NULL;
+    if(short_by)*short_by=(1-best)*len;
+    return what;
+}
 static void stall_use_checks(void){
-    float lo[3]={262,-1404,146},hi[3]={270,-1372,206},centre[3],axis[3][3],eye[3]={298,-1358,176},back[3],aim[3],at,
-          far_at,door,thing,being;
+    float lo[3],hi[3],centre[3],axis[3][3],eye[3]={298,-1358,176.4f},back[3],aim[3],at,far_at,door,thing,being,short_by;
     aw_ix_walk_t w;double t;int k;
+    for(k=0;k<3;k++){lo[k]=canton_lo[k];hi[k]=canton_hi[k];}
     AW_BoxFromBounds(lo,hi,centre,axis);
     at=AW_BoxAim(eye,centre,(const float (*)[3])axis,aim);
-    assert(near(at,36,.5f));
+    assert(near(at,36,.6f));   /* the run's 36 */
+    /* the use key's focus there is not the door: the line to its aim point meets the entrance's east side 27 short of
+     * it, past the 16 the use key's focus allows short of a load door's box (aw_scene.c DOOR_USE_SLACK); so the stall
+     * there is rightly no use, and its line says why */
+    assert(canton_line(eye,aim,&short_by)!=NULL && !strcmp(canton_line(eye,aim,NULL),"the entrance's east side"));
+    assert(short_by>16 && near(short_by,27.8f,1));
+    for(k=1;k<AW_IX_AIM_TRIES;k++){   /* nor any of the face's aim points over the box */
+        float other[3];
+        if(!AW_InteractAimTry(lo,hi,eye,k,other))continue;
+        assert(canton_line(eye,other,&short_by)!=NULL && short_by>16);
+    }
     /* the use key's own reach: a door's 56 (aw_scene.c USE_DOOR_REACH, aw_hinged_door.c HD_REACH), a person's or
      * creature's 72 (USE_ACTOR_REACH), anything else the activate distance (the original's 192, 48 in map units) */
     door=AW_InteractUseReach(0,1,48);thing=AW_InteractUseReach(0,0,48);being=AW_InteractUseReach(1,0,48);
@@ -1207,7 +1253,8 @@ static void stall_use_checks(void){
     assert(AW_InteractWalkJudge(&w,at,-1,0,1.5)==AW_IX_STALLED);
     /* within the door's reach with the use key's focus on it from there: used from there */
     assert(AW_InteractStallUse(AW_IX_STALLED,at,door,1));
-    /* the focus another's there (the doorway's frame, nothing): the stall goes on as before */
+    /* the focus another's there (the entrance's side, as at the canton door, or nothing): the stall goes on (the
+     * door's front next, door_front_checks) */
     assert(!AW_InteractStallUse(AW_IX_STALLED,at,door,0));
     /* stopped further back on the same line, beyond the reach: never, whatever the focus */
     for(k=0;k<3;k++)back[k]=eye[k]+(eye[k]-aim[k])*.7f;
@@ -1221,6 +1268,105 @@ static void stall_use_checks(void){
     /* at the reach: in; just past it: out; unmeasured: out; the eye inside its box: in */
     assert(AW_InteractStallUse(AW_IX_STALLED,56,door,1) && !AW_InteractStallUse(AW_IX_STALLED,56.01f,door,1));
     assert(!AW_InteractStallUse(AW_IX_STALLED,-1,door,1) && AW_InteractStallUse(AW_IX_STALLED,0,door,1));
+}
+
+/* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75: from the canton stall (stall_use_checks) a player steps out to the door's
+ * front and walks to it straight: the door's front (aw_interact.h AW_InteractDoorFront) is 37.65 straight out from the
+ * use box's middle on his side, at local 271.8 -1350.0; the step there never enters the entrance's sides (the player's
+ * box, 7.32 each way on the level, at his height); from there the line to the box meets the door's own box first, so
+ * the use key's focus is the door, within its reach 56; and the walk on from there, straight at it between the sides,
+ * meets neither side. On today's code the walk went round the entrance's side and ended blocked (no front rule). */
+static void door_front_checks(void){
+    float lo[3],hi[3],centre[3],axis[3][3],from[3]={298,-1358,160},front[3],eye[3],aim[3],at,p[3],short_by;
+    float half=7.32f,step;int k,i;
+    for(k=0;k<3;k++){lo[k]=canton_lo[k];hi[k]=canton_hi[k];}
+    AW_BoxFromBounds(lo,hi,centre,axis);
+    assert(AW_InteractDoorFront(lo,hi,from,front));
+    assert(near(front[0],271.82f,.05f) && near(front[1],-1350.0f,.05f) && front[2]==from[2]);
+    assert(near(front[1]-centre[1],37.65f,.05f));   /* his own 29.65 from the face's middle plus 8 */
+    /* the step from the stall to the front: the player's box clear of the entrance's sides all the way */
+    for(i=0;i<=20;i++){
+        step=i/20.f;
+        for(k=0;k<3;k++)p[k]=from[k]+(front[k]-from[k])*step;
+        for(k=0;k<2;k++){
+            const sim_box_t *b=&canton_walls[k];
+            assert(p[0]+half<=b->lo[0] || p[0]-half>=b->hi[0] || p[1]+half<=b->lo[1] || p[1]-half>=b->hi[1]);
+        }
+    }
+    /* from the front: the door's own box first, within the use key's reach for a door */
+    for(k=0;k<3;k++)eye[k]=front[k];
+    eye[2]=176.4f;
+    at=AW_BoxAim(eye,centre,(const float (*)[3])axis,aim);
+    assert(near(aim[0],271.82f,.05f) && canton_line(eye,aim,&short_by)==NULL);
+    assert(at<=AW_IX_DOOR_REACH && near(at,37.1f,.2f) && AW_InteractStallUse(AW_IX_STALLED,at,AW_IX_DOOR_REACH,1));
+    /* and the walk on from there, straight at it: between the sides, the player's box clear of them */
+    for(i=0;i<=20;i++){
+        p[0]=front[0];p[1]=front[1]+(aim[1]+8-front[1])*(i/20.f);
+        for(k=0;k<2;k++){
+            const sim_box_t *b=&canton_walls[k];
+            assert(p[0]+half<=b->lo[0] || p[0]-half>=b->hi[0] || p[1]+half<=b->lo[1] || p[1]-half>=b->hi[1]);
+        }
+    }
+    /* a player in front of it already: no front (the walk goes round, as before) */
+    from[0]=271.8f;from[1]=-1340;
+    assert(!AW_InteractDoorFront(lo,hi,from,front));
+    from[0]=283.6f;assert(!AW_InteractDoorFront(lo,hi,from,front));   /* just within the face less 4 */
+    from[0]=283.7f;assert(AW_InteractDoorFront(lo,hi,from,front) && near(front[0],271.82f,.05f));
+    /* close to the face's plane beside it: at least 24 out; far off: at most 40 out; the far side: its own side */
+    from[0]=300;from[1]=-1386;
+    assert(AW_InteractDoorFront(lo,hi,from,front) && near(front[1],centre[1]+24,.05f));
+    from[1]=-1200;
+    assert(AW_InteractDoorFront(lo,hi,from,front) && near(front[1],centre[1]+40,.05f));
+    from[1]=-1420;
+    assert(AW_InteractDoorFront(lo,hi,from,front) && near(front[1],centre[1]-40,.05f));
+    /* a door facing along x: the same, turned */
+    {
+        float xlo[3]={100,-20,0},xhi[3]={101,12,48},xfrom[3]={130,30,24},xat[3];
+        assert(AW_InteractDoorFront(xlo,xhi,xfrom,xat) && near(xat[1],-4,.01f) && near(xat[0],100.5f+37.5f,.01f));
+    }
+    /* no face: a box near square (a trapdoor or a hatch lying flat), a face too narrow, a bad box: none */
+    {
+        float slo[3]={0,0,0},shi[3]={30,10,4},sfrom[3]={60,60,0},sat[3];
+        assert(!AW_InteractDoorFront(slo,shi,sfrom,sat));     /* 15 against 5: under 4 times */
+        shi[0]=40;assert(AW_InteractDoorFront(slo,shi,sfrom,sat));
+        shi[0]=6;shi[1]=1;assert(!AW_InteractDoorFront(slo,shi,sfrom,sat));   /* half 3: no face to line up with */
+        shi[0]=-1;assert(!AW_InteractDoorFront(slo,shi,sfrom,sat));
+        assert(!AW_InteractDoorFront(NULL,shi,sfrom,sat) && !AW_InteractDoorFront(slo,shi,sfrom,NULL));
+    }
+}
+
+/* INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75, the v0.0.75-dev5 runs of quests/main/opening_restart_to_seyda: dbg interact to
+ * the census office yard barrel (chargen barrel fatigue, reference 172851, placed at local 120.74 -45.78 46.34; no box
+ * of its own in the focus list, so aimed at that point with 12 allowed short of it) stopped 32 from it after 193 units
+ * in 7 s, in the way: func_wall, done: failed: blocked, at
+ * map seyda, Exterior, cell -2,-9 (Bitter Coast Region / Seyda Neen), local 104 -47 57, global -10846 -71869 230, facing E 083, tilt 0.
+ * The func_wall is the barrel's own collision box (the CHIM frame map's box for a reference of aw_activated.h, its
+ * model's box grown by 1: the build's entities of chim-town-seyda, origin 120.73511 -45.77539 46.34275, 8.1036 each way
+ * on the level, 9.3427 under and 9.3137 over): the line from the eye there entered it 12.06 short of the point, past the
+ * 12, so the walk never arrived though the player stood against the barrel within the use key's reach; and the use
+ * key's opening rule takes it from there (aw_opening.c opening_target: its box's middle within 49 of the eye and in the
+ * view). */
+static void line_blocks_checks(void){
+    sim_box_t own={{111.6315f,-54.8790f,36.0000f},{129.8387f,-36.6718f,56.6565f},"func_wall"};
+    float eye[3]={104,-47,73.99f},point[3]={120.73511f,-45.77539f,46.34275f},dir[3],len,t,short_by,mid[3],d;int k;
+    for(k=0;k<3;k++){dir[k]=point[k]-eye[k];mid[k]=(own.lo[k]+own.hi[k])*.5f;}
+    len=(float)sqrt(dir[0]*dir[0]+dir[1]*dir[1]+dir[2]*dir[2]);
+    assert(near(len,32.34f,.05f));   /* the run's 32 */
+    t=ray_box(eye,dir,&own);
+    assert(t>0 && t<1);
+    short_by=(1-t)*len;
+    assert(near(short_by,12.06f,.05f));
+    /* today's rule: past the 12 = blocked, by the target's own box; the target's own: never */
+    assert(AW_InteractLineBlocks(short_by,12,0));
+    assert(!AW_InteractLineBlocks(short_by,12,1));
+    /* within the allowance: clear, its own or not; another's past it: blocked */
+    assert(!AW_InteractLineBlocks(12,12,0) && !AW_InteractLineBlocks(11.98f,12,0) && AW_InteractLineBlocks(12.01f,12,0));
+    assert(!AW_InteractLineBlocks(0,12,1) && AW_InteractLineBlocks(30,12,0));
+    /* the use key's opening rule from there: the box's middle 32 from the eye, within its 49, straight in the view */
+    for(k=0,d=0;k<3;k++)d+=(mid[k]-eye[k])*(mid[k]-eye[k]);
+    assert(sqrt(d)<49 && near((float)sqrt(d),32.35f,.1f));
+    /* within the use key's reach for an object (the activate distance, 48), so the stall's use is its focus there */
+    assert(AW_InteractStallUse(AW_IX_STALLED,len,AW_InteractUseReach(0,0,48),1));
 }
 
 /* ---- where the plan goes (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75) ----
@@ -1369,6 +1515,8 @@ int main(void){
     high_target_checks();
     door_reach_checks();
     stall_use_checks();
+    door_front_checks();
+    line_blocks_checks();
     plan_goal_checks();
     hinged_aim_checks();
     way_door_checks();

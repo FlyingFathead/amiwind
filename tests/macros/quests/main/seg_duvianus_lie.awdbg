@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: in-play
-#% place: map voi024 interior base cell "Vivec, St. Olms Waistworks" local 550 248 -87 ref 294922 object "duvianus platorius"
+#% place: map voi024 interior base cell "Vivec, St. Olms Waistworks" local 137.6 62.0 -21.8 ref 294922 object "duvianus platorius"
 #% expect: journal A1_6_AddhiranirrInformant = 15; health > 0
 #% budget: 1200
 #% last-pass: unrecorded

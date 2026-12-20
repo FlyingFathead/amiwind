@@ -9825,6 +9825,15 @@ int AW_MwscriptGiveSpeakerGold(const char *record,unsigned long reference,int go
     AW_MwvmStateChanged();
     return 1;
 }
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (aw_dial.h): the speaker's own gold, as the bribe above goes into it; read only
+ * (no actor record made), -1 when it has none */
+int AW_MwscriptSpeakerGold(const char *record,unsigned long reference){
+    int row;aw_actor_t *a;
+    if(!AW_MwscriptActors() || !record || (row=AW_ActorFind(record))<0 || row==AW_ACTOR_NONE ||
+       !(a=AW_ActorGet((uint32_t)reference,row,0)))
+        return -1;
+    return AW_ActorGold(a);
+}
 /* Repair (OpenMW MerchantRepair, and the repair tools' list, REPAIR-WITH-TOOLS-70): the player's weapons and armour
  * below their full health, equipped ones too, with the record's health and the current points. ROW -1: the kind's
  * plain copies (COUNT of them); ROW = a slot: the worn copy that is its own instance (SAVE-ITEM-INSTANCES-ONE-PER-KIND-66:

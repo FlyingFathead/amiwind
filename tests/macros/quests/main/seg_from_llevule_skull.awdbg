@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: none
 #% start: in-play
-#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 2559.9 4401.1 13262.0 ref 376620 object misc_skull_llevule
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 640.0 1100.3 3315.5 ref 376620 object misc_skull_llevule
 #% expect: loaded; map ri8c361151ce; journal A1_4_MuzgobInformant = 12; item misc_skull_llevule = 1
 #% budget: 400
 #% last-pass: unrecorded

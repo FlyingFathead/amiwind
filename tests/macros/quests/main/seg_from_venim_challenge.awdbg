@@ -1,0 +1,40 @@
+#% macro 1
+#% what: The start of an entry from the save venim_challenge in Venim Manor: five councilors' votes at 50, Bolvyn Venim's challenge at 30, the ring and the key carried, the axe readied, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: save venim_challenge from quests/main/from_councilor_votes_to_venim_challenge
+#% place: map ri136c682ea5 interior base cell "Ald-ruhn, Venim Manor Private Quarters" local -247.5 -124.6 0.2 ref 249942 object "bolvyn venim"
+#% expect: map ri136c682ea5; journal B5_VenimHort = 30; item moon_and_star = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 45 (Morrowind.esm). The waypoint save venim_challenge was written in Venim
+# Manor's Private Quarters after Bolvyn Venim challenged the player to a duel at the Arena in Vivec (rung 44). The
+# journals, the ring and the key are read; the silver war axe is readied and read. The level is read, not asserted.
+echo ladder start: from the waypoint save venim_challenge in Venim Manor's Private Quarters
+dbg logtofile r45-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map ri136c682ea5
+assert journal A2_6_Incarnate = 66
+assert journal HR_RescueSarethi = 100
+assert journal B5_SarethiHort = 50
+assert journal B5_RamoranHort = 50
+assert journal B5_LlethriHort = 50
+assert journal B5_MorvaynHort = 50
+assert journal B5_ArobarHort = 50
+assert journal B5_VenimHort = 30
+assert item moon_and_star = 1
+assert item key_venimmanor = 1
+assert bounty = 0
+assert health > 0
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

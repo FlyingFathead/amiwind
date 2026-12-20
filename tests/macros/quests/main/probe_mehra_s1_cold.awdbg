@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: teleport, waypoint
 #% start: save mehra_s1 from quests/main/probe_mehra_s1_continue
-#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local 39 122 -15 facing 270 tilt 11 ref 294923 object "mehra milo"
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -0.8 122.3 -23.6 facing 270 tilt 11 ref 294923 object "mehra milo"
 #% expect: journal A1_10_MehraMilo = 50; health > 0
 #% budget: 3600
 #% last-pass: unrecorded

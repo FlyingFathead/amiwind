@@ -1,0 +1,72 @@
+#% macro 1
+#% what: Nibani Maesa in the Wise Woman's yurt walked to and asked of the Seven Trials, the Fourth Trial (A2_6_Incarnate 60), the Hortator (62), the Fifth Trial (64) and the Nerevarine (66)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 23.1 60.5 -38.6 ref 130071 object "nibani maesa"
+#% expect: map rieaf921f000; journal A2_6_Incarnate = 66; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 40 (Morrowind.esm, quest A2_6_Incarnate). Nibani Maesa (NPC nibani maesa,
+# reference 130071) is walked to in her yurt and asked, by her topic rows, as a player asks:
+# fourth: DIAL "Seven trials", A2_6_Incarnate 50 or more: INFO 1049218872541013736 (the Fourth and Fifth Trials are
+# much the same; each tribe must name the player Nerevarine, each Great House Hortator; no result but its comment);
+# its text names the Fourth Trial, the Fifth Trial, Nerevarine and Hortator, which she answers now, so they are known
+# (aw_dialwin.c show_answer, the speaker's own topics only). Then DIAL "Fourth trial", 50 or more: INFO
+# 28758149961788717676 (Journal A2_6_Incarnate 60; addtopic Telvanni, Redoran and Hlaalu Hortator and the three
+# houses' councilors); the INFO before it needs the three houses' Hortator journals at 50.
+# hortator: DIAL "Hortator", 50 or more and the three houses' Hortator journals under 50: INFO 14275283801331826815
+# (Journal 62).
+# fifth: DIAL "Fifth trial", 50 or more: INFO 28489239331556417029 (Journal 64); the INFO before it needs the four
+# tribes' journals at 50.
+# nerevarine: DIAL "Nerevarine", 50 or more: INFO 188218893783614073 (Journal 66; addtopic Urshilaku, Ahemmusa, Zainab
+# and Erabenimsun Nerevarine); every INFO before it for her needs a later journal, another faction, class or cell, or
+# a local she has (NoLore).
+# Topic rows, never links: her greeting changes with a disease caught on the road (the Ashlanders' disease greetings
+# come before her own), and a link far up a long answer can be off the text's screen, while a topic row is scrolled to.
+echo ladder fourth: Nibani Maesa walked to and asked of the Seven Trials and the Fourth Trial, A2_6_Incarnate 60
+dbg logtofile r40-nibani
+waitfor alive "nibani maesa" timeout 30
+assert map rieaf921f000
+assert journal A2_6_Incarnate = 52
+dbg interact ref 130071 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:seven_trials
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot seven-trials
+dbg autodialogue guided topic:fourth_trial
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_6_Incarnate = 60 timeout 10
+dbg screenshot journal-incarnate-60
+echo ladder hortator: the Hortator asked of Nibani Maesa, A2_6_Incarnate 62
+dbg autodialogue guided topic:hortator
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_6_Incarnate = 62 timeout 10
+dbg screenshot journal-incarnate-62
+echo ladder fifth: the Fifth Trial asked of Nibani Maesa, A2_6_Incarnate 64
+dbg autodialogue guided topic:fifth_trial
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_6_Incarnate = 64 timeout 10
+dbg screenshot journal-incarnate-64
+echo ladder nerevarine: the Nerevarine asked of Nibani Maesa, A2_6_Incarnate 66
+dbg autodialogue guided topic:nerevarine
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_6_Incarnate = 66 timeout 10
+dbg screenshot journal-incarnate-66
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

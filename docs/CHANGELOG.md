@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.75-dev5 (19 December 2026)._
+_Last updated with AmiWind v0.0.75-dev6 (19 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.75-dev6: sixth snapshot of v0.0.75, 19 December 2026](#v0075-dev6-sixth-snapshot-of-v0075-19-december-2026)
 - [v0.0.75-dev5: fifth snapshot of v0.0.75, 19 December 2026](#v0075-dev5-fifth-snapshot-of-v0075-19-december-2026)
 - [v0.0.75-dev4: fourth snapshot of v0.0.75, 19 December 2026](#v0075-dev4-fourth-snapshot-of-v0075-19-december-2026)
 - [v0.0.75-dev3: third snapshot of v0.0.75, 18 December 2026](#v0075-dev3-third-snapshot-of-v0075-18-december-2026)
@@ -284,6 +285,47 @@ _Last updated with AmiWind v0.0.75-dev5 (19 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.75-dev6: sixth snapshot of v0.0.75, 19 December 2026
+
+The sixth development snapshot of v0.0.75 ([release notes](releases/notes/RELEASE-v0.0.75-dev6.md)). Emulator presets:
+`AmiWind-v0.0.75-dev6-FS-UAE.fs-uae` and `AmiWind-v0.0.75-dev6-WinUAE.uae`, both with 32 MB of Fast RAM. Each change below
+is tested and gated; none of this snapshot's own changes is seen in play yet. There is no engine change for the game
+itself beyond what the debug tools use, and the game changes of v0.0.75-dev5 stand.
+
+**New**
+
+- The builder checks every dependency first: each Python package it imports (a real import at the minimum version) and each
+  program and kit its stages call, before it reads the game files or a cache. Anything missing stops the build with one
+  block naming each item, what needs it and how to install it; with `--autoinstall` the setup runs first, in a terminal on
+  Linux the build asks once, and without a terminal it never asks. An early check that needs a missing package names it
+  ([LINUX_BUILD.md](LINUX_BUILD.md#the-first-build-the-dependency-check),
+  [BUILD_DEPENDENCIES.md](BUILD_DEPENDENCIES.md#the-dependency-check)). Not seen in a build yet.
+- `dbg autodialogue guided persuade:ACTION [until N] [max N]` persuades through the game's own Persuasion page (Admire,
+  Intimidate, Taunt, the three bribes), the game's rolls deciding each try
+  ([FS-UAE-DEVELOPMENT.md](FS-UAE-DEVELOPMENT.md#persuading-by-script)). Not seen in play yet.
+- The automated walk uses its target within the use key's reach (the opening's barrel, a load door's front), and
+  `dbg interact` reports a load door into its own map as used. The Invisibility macro counts no break for a cast with
+  nothing on to end. Not seen in play yet.
+- The main quest is written further, rungs 38 to 48: back to Sul-Matuul with the tokens, the Moon-and-Star and Peakstar,
+  Nibani Maesa's Fourth and Fifth Trials, the Redoran Hortator, Dram Bero's Hlaalu vote and the Urshilaku Nerevarine
+  ([the main quest's page](macros/quest-main.md)). Written; not run on an image yet.
+
+**Seen in play on the v0.0.75-dev5 image** (before this snapshot): a merchant's own gold running out as the player sells,
+and using an object ending Invisibility, both in Arrille's Tradehouse, Seyda Neen. The opening from a complete restart, the
+Levitate ascent, the main quest's rung 28 run, the Invisibility macro's break count and rung 16 run alone stopped on that
+image; this snapshot's changes aim at them and are not passes.
+
+**Known**
+
+- The Known list of [v0.0.75-dev5](releases/notes/RELEASE-v0.0.75-dev5.md#known-in-this-build) stands, adjusted in the
+  [release notes](releases/notes/RELEASE-v0.0.75-dev6.md#known-in-this-build). New, open: a first build with `--autoinstall`
+  stopped at once on a package not installed yet
+  ([BUILD-PREFLIGHT-BEFORE-AUTOINSTALL-PYFFI-75](bugs/BUILD-PREFLIGHT-BEFORE-AUTOINSTALL-PYFFI-75.md)), Escape on a
+  merchant's Barter page ends the whole conversation
+  ([BARTER-ESCAPE-CLOSES-WHOLE-TALK-75](bugs/BARTER-ESCAPE-CLOSES-WHOLE-TALK-75.md)) and the automated walk stops within
+  reach of a barrel or a door with a wall in the line
+  ([INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75](bugs/INTERACT-STALL-USE-FOCUS-NOT-TAKEN-75.md)).
 
 ## v0.0.75-dev5: fifth snapshot of v0.0.75, 19 December 2026
 

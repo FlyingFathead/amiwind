@@ -41,7 +41,8 @@ HEADS = ('static int disposition_key_ok(uint32_t ref){',
          'int AW_MwscriptTrade(const char *record,unsigned long reference,const aw_dial_ware_t *w,int buy,int price){',
          'int AW_MwscriptStolenFrom(const char *record,unsigned long reference,const char *id){',
          'int AW_MwscriptConfiscate(const char *record,unsigned long reference,const aw_dial_ware_t *w,int count){',
-         'int AW_MwscriptGiveSpeakerGold(const char *record,unsigned long reference,int gold){')
+         'int AW_MwscriptGiveSpeakerGold(const char *record,unsigned long reference,int gold){',
+         'int AW_MwscriptSpeakerGold(const char *record,unsigned long reference){')
 
 
 def cut(text, head):
@@ -131,6 +132,10 @@ class MerchantGoldTests(unittest.TestCase):
         # row 22 of the audit (OpenMW 0.53 dialoguemanagerimp.cpp persuade 549-563): a bribe of 100 taken: the speaker
         # carries 100 more gold, its barter gold (the pool, 35 here) stays; no gold, nothing
         self.assertEqual(self.line('bribe'), '35 carried 35 1 135 nothing 0 pool 35')
+        # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the speaker's gold as dbg autodialogue's persuasion lines read it (theirs
+        # A to B): the same gold the bribe went into; -1 (not known) for a record or reference with no actor state,
+        # none made by the read
+        self.assertEqual(self.line('bribe-read'), '35 135 -1 -1 made 0')
         persuade = body((SRC / 'aw_dialwin.c').read_text(encoding='utf-8'), 'static void persuade(int kind){')
         paid = persuade.index('AW_MwscriptPlayerGold(-bribe_gold[kind]);')
         self.assertLess(persuade.index('if(r.success && bribe_gold[kind]){'), paid)
