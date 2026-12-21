@@ -1,0 +1,34 @@
+#% macro 1
+#% what: The start from the named save saryoni_keys in the archcanon's quarters: B8_MeetVivec 30, both keys carried, no Wraithguard yet, no bounty, the purse read, a weapon readied
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vpi009 interior base cell "Vivec, High Fane" local -274.3 150.9 -155.4 ref 215785 object "tholer saryoni"
+#% expect: map vpi009; journal B8_MeetVivec = 30; item key_archcanon_private = 1; item key_vivec_secret = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+echo ladder start: from the named save saryoni_keys in the archcanon's quarters
+dbg logtofile r72-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map vpi009
+assert journal B8_MeetVivec = 30
+assert journal B8_All_Hortator >= 50
+assert journal B8_All_Nerevarine >= 50
+assert item key_archcanon_private = 1
+assert item key_vivec_secret = 1
+assert item wraithguard = 0
+assert bounty = 0
+echo the gold ledger carries the purse rung 71 leaves, and nothing on this rung costs gold
+player->getitemcount gold_001
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

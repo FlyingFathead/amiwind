@@ -11,6 +11,13 @@ static int reads;
 static byte menu[768];static int menu_active,scene_menu;
 static int frozen,shifts;
 int AW_LoadingFrozen(void){return frozen;}
+/* LOADING-BAR-GOLD-NOT-PINK-73: aw_ui.c writes the loading bar's colours into the held frame's free entries; here one
+ * colour (200,150,80 through the gamma table) into entry HELD, none at 0 */
+static int held,held_asks;
+int AW_UIHeldInks(byte *pal,const byte *gamma){
+ held_asks++;if(!held)return 0;
+ pal[held*3]=gamma[200];pal[held*3+1]=gamma[150];pal[held*3+2]=gamma[80];return 1;
+}
 byte *AW_MoviePalette(void){return NULL;}
 byte *AW_UIMenuPalette(void){return scene_menu?base:menu_active?menu:NULL;}
 int MSG_ReadByte(void){return reads++ ? 40 : 0;}
@@ -110,6 +117,20 @@ int main(void) {
  assert(shifts==previous_shifts+1 && output[0]==100 && output[1]==100 && output[2]==100);
  frozen=1;memset(base,128,sizeof(base));v_palette_serial++;V_UpdatePalette();assert(shifts==previous_shifts+1 && output[0]==100);
  frozen=0;V_UpdatePalette();V_UpdatePalette();assert(shifts==previous_shifts+2 && output[0]==128 && output[2]==128);
+ /* LOADING-BAR-GOLD-NOT-PINK-73: a held frame keeps the palette it was shown in (here the water's tint) on every entry
+  * but the loading bar's free one, written once as the hold begins; the world's palette comes back on release */
+ {
+  static byte shown[768];int i;
+  host_frametime=0;V_SetContentsColor(CONTENTS_WATER);V_UpdatePalette();
+  memcpy(shown,output,sizeof(shown));assert(shown[2]>shown[0]);previous_shifts=shifts;
+  held=7;held_asks=0;frozen=1;V_UpdatePalette();V_UpdatePalette();V_UpdatePalette();
+  assert(held_asks==1 && shifts==previous_shifts+1);
+  assert(output[21]==200 && output[22]==150 && output[23]==80);
+  for(i=0;i<768;i++)if(i<21 || i>23)assert(output[i]==shown[i]);
+  frozen=0;V_UpdatePalette();assert(shifts==previous_shifts+2 && !memcmp(output,shown,sizeof(shown)));
+  held=0;frozen=1;V_UpdatePalette();assert(shifts==previous_shifts+2);   /* nothing to write: no new palette */
+  frozen=0;V_SetContentsColor(CONTENTS_EMPTY);V_UpdatePalette();
+ }
  puts("blue water, red damage, blood-red lava, combined shifts, fading and surfacing, the lightning flash, a palette set's "
       "palette passed");
  return 0;

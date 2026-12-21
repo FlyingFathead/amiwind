@@ -10,7 +10,7 @@
 #% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
 #% expect: loaded; map seyda; health > 0
 #% budget: 300
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev8 2dbfc1461 2026-12-20 2026_12_20_v0.0.75-dev8_full-v0.0.75-dev8_2dbfc14
 #% end
 # INVISIBILITY-NEVER-BROKEN-75. Before v0.0.75 the player's Invisibility ended only on its clock: a cast, an attack, an
 # item used, a pick-up or a drop left it on. Since then an act of the player's own ends it (engine/aga/src/aw_cast.c

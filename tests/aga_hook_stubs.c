@@ -699,3 +699,24 @@ WEAK int AW_WalkWaterCell(edict_t *e,float x,float y,float z,float span,float *f
  * AW_AmbientEnemiesNearby): a fixture without aw_ambient.c's engine part has no actors' slots, so none */
 WEAK int AW_AmbientEnemiesNearby(edict_t *p,char *first,int size)
 {(void)p;if(first && size>0)first[0]=0;return 0;}
+/* JOURNAL-LOOK-NOT-ORIGINAL-75: the window inks (aw_ui.c) the journal draws its red and link blues in: a fixture
+ * without aw_ui.c gets the three entries, no journal palette asked, and nothing recorded or shown */
+WEAK byte *(*aw_journal_palette)(void);
+WEAK int AW_UIInk(int k){static const int entry[3]={240,236,253};return k>=0 && k<3?entry[k]:-1;}
+WEAK void AW_UIInksShown(const unsigned long *rgb,int n){(void)rgb;(void)n;}
+WEAK byte *AW_UIInkPaletteInto(byte *out,const unsigned long *rgb,int n){(void)out;(void)rgb;(void)n;return NULL;}
+/* READING-PAPER-BACKGROUNDS-75: the reading paper (aw_ui.c): a fixture without aw_ui.c has none, so the journal draws
+ * its plain pages and its buttons' text */
+WEAK int AW_UIPaperOpen(void){return 0;}
+WEAK void AW_UIPaperClose(void){}
+WEAK int AW_UIPaperArt(const char *name,int x,int y){(void)name;(void)x;(void)y;return 0;}
+WEAK int AW_UIPaperButton(const char *name,int state,int x,int y,int *w,int *h)
+{(void)name;(void)state;(void)x;(void)y;(void)w;(void)h;return 0;}
+WEAK byte *AW_UIPaperPaletteInto(byte *out,const unsigned long *rgb,int n){(void)out;(void)rgb;(void)n;return NULL;}
+/* READING-FONT-SIZES-75: no reading letters at 13 to 15 without aw_ui.c (the journal draws them at 12); a line's
+ * baseline row as the reading font's (READING-PAPER-BACKGROUNDS-75 v5) */
+WEAK int AW_UIReadingMeasure(int size,const char *text,int *ink_left,int *ink_width)
+{(void)size;(void)text;(void)ink_left;(void)ink_width;return 0;}
+WEAK int AW_UIReadingText(int size,int x,int base,const char *text,int color)
+{(void)size;(void)x;(void)base;(void)text;(void)color;return 0;}
+WEAK int AW_UIBaseline(void){return 10;}

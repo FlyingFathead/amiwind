@@ -26,6 +26,9 @@ static byte pixels[320*200];
 static const char title[]="A long quest heading which must wrap completely within one journal page without losing text";
 static int heading_rows,marker_x=-1,marker_y=-1,char_width=4,region_calls;
 static char footer[80];static int footer_left,footer_right;
+static char hint[80];   /* JOURNAL-TOPIC-PAGE-HINT-MINUS-ONE-75: the journal's line under the pages, as drawn */
+/* the journal's line under the pages is LINE, whole, and fits the game's console letters (8 pixels, x 8 to 314) */
+static int hint_is(const char *line){return !strcmp(hint,line) && strlen(hint)*8<=314-8;}
 static const char *region_override;
 static int cyan_pixels,cyan_left,cyan_right,cyan_top,cyan_bottom,button_x,button_y;
 /* Model the registered values used by the real panel; do not bypass mode logic. */
@@ -33,8 +36,9 @@ static int cyan_pixels,cyan_left,cyan_right,cyan_top,cyan_bottom,button_x,button
 /* eight since MAP-MULTI-MARKERS-66: aw_map_markers_max and aw_compass, registered last */
 /* nine since INVENTORY-ITEM-INFO-67: the inventory's information key (aw_key_inv_info) */
 /* ten since MAP-VERSION-2-DEFAULT-68: aw_map_version, registered last (map_vars[9]) */
-static cvar_t *map_vars[10];static int map_var_count,debug_overlays=1;
-void Cvar_RegisterVariable(cvar_t *v){assert(map_var_count<10);v->value=atof(v->string);map_vars[map_var_count++]=v;}
+/* eleven since READING-PAPER-BACKGROUNDS-75 D2b: aw_journal_buttons, registered last (map_vars[10]) */
+static cvar_t *map_vars[11];static int map_var_count,debug_overlays=1;
+void Cvar_RegisterVariable(cvar_t *v){assert(map_var_count<11);v->value=atof(v->string);map_vars[map_var_count++]=v;}
 void Cvar_SetValue(char *name,float value){int i;for(i=0;i<map_var_count;i++)if(!strcmp(name,map_vars[i]->name)){map_vars[i]->value=value;return;}assert(0);}
 int AW_DebugOverlaysEnabled(void){return debug_overlays;}
 /* the console's words for the map's commands (MAP-VERSION-2-DEFAULT-68: dbg dbgmap, dbg maptype); 1 word otherwise */
@@ -76,7 +80,10 @@ static int menu_panel_key(int key,int x,int y){(void)key;(void)x;(void)y;return 
 /* ALCHEMY-NAME-AND-REPEAT-74: the inventory's count box over a panel (aw_statswin.h AW_WorldUICountBox) */
 int AW_WorldUICountBox(const char *question,int max,void (*ok)(int count));
 int AW_WorldUICountBoxOpen(void);
+/* BARTER-COUNT-BOX-NO-HOW-MANY-LINE-75: the same box with the game's question over the thing's name */
+int AW_WorldUICountBoxAsk(const char *label,const char *item,int max,void (*ok)(int count));
 static int panel_keys,counted=-1,counted_calls;
+static char small_want[96];static int small_x=-1,small_y=-1;   /* where AW_SmallStringColor drew SMALL_WANT */
 static int count_panel_key(int key,int x,int y){(void)key;(void)x;(void)y;panel_keys++;return 1;}
 static void count_ok(int count){counted=count;counted_calls++;}
 int AW_ReaderActive(void){return 0;}
@@ -105,6 +112,7 @@ int AW_UICursor(int x,int y){assert(x>=0 && x<=312 && y>=0 && y<=192);cursor_cal
 int AW_ConsoleCharWidth(void){return char_width;}
 void AW_ConsoleCharacter(int x,int y,int c){int n=strlen(drawn);assert(n<16383);drawn[n]=c;drawn[n+1]=0;
     if(y==188 && x>=96){n=strlen(footer);assert(n<79);if(!n)footer_left=x;footer[n]=c;footer[n+1]=0;footer_right=x+char_width;}
+    if(y==190 && x>=8){n=strlen(hint);assert(n<79);hint[n]=c;hint[n+1]=0;}   /* the journal's line under the pages */
 }
 /* MAP-ORIGINAL-POI-66: the 5x5 place squares drawn, by centre */
 static int squares_n,square_xy[16][2];
@@ -112,7 +120,15 @@ static int squares_n,square_xy[16][2];
 static int door_fills,door_x,door_y;
 /* MAP-VERSION-2-DEFAULT-68: version 2's footer tabs filled as lit (1 World, 2 Local, 4 Markers) */
 static int tabs_lit;
+/* READING-PAPER-BACKGROUNDS-75 v5: the fills of one colour (FILL_WATCH) in the last frame: their pixels, each row's
+ * pixels, their left and right */
+static int fill_watch=-1,fill_pixels,fill_row[200],fill_left,fill_right;
 void AW_UIFill(int x,int y,int w,int h,int c){
+    if(c==fill_watch){
+        int j;fill_pixels+=w*h;
+        for(j=y;j<y+h && j<200;j++)if(j>=0)fill_row[j]+=w;
+        if(x<fill_left)fill_left=x;if(x+w-1>fill_right)fill_right=x+w-1;
+    }
     if(h==9 && y==174 && c==AW_UIColor(48,39,22))tabs_lit|=x==216?1:x==242?2:x==268?4:8;
     if(w==3 && h==3 && c==AW_UIColor(214,96,64)){door_fills++;door_x=x+1;door_y=y+1;}
     if(w==5 && h==5 && c==AW_UIColor(202,165,96) && squares_n<16){square_xy[squares_n][0]=x+2;square_xy[squares_n][1]=y+2;squares_n++;}
@@ -136,13 +152,43 @@ void AW_UIScrollbar(int x,int y,int h,int total,int visible,int top){}
 int AW_UIScrollHit(int mx,int my,int x,int y,int h,int total,int visible,int top){return -1;}
 void AW_UIBookBegin(void){}
 void AW_UIBookEnd(void){}
+/* READING-PAPER-BACKGROUNDS-75 D2: the reading paper taken and let go (aw_ui.c; no art here, so the plain pages) */
+static int paper_opens,paper_closes;
+int AW_UIPaperOpen(void){paper_opens++;return 0;}
+void AW_UIPaperClose(void){paper_closes++;}
 int AW_UIWidth(const char *s){return (int)strlen(s)*6;}
-void AW_UIText(int x,int y,const char *s,int c){strcat(drawn,s);}
+/* READING-PAPER-BACKGROUNDS-75: where the left page's text starts (aw_worldui.c JOURNAL_LEFT_X): 14, then 18 (D2), now
+ * 22, the maintainer's mockup's margin (v5) */
+#define LEFT_TEXT_X 22
+#define RIGHT_TEXT_X 171   /* the right page's (JOURNAL_RIGHT_X: 1 pixel right of the old 170) */
+/* READING-PAPER-BACKGROUNDS-75 v5: a line's baseline row in these stubs (tests/aga_hook_stubs.c AW_UIBaseline): a text
+ * whose baseline is at B is drawn from row B - 10 */
+#define STUB_BASELINE 10
+/* JOURNAL-LOOK-NOT-ORIGINAL-75: the colour the text COLOUR_OF was drawn in last (-1 not drawn) */
+static char colour_of[64];static int colour_got=-1;
+static void draw(void);
+/* JOURNAL-LOOK-NOT-ORIGINAL-75 step 3: where it was drawn (its box: x, y, width, height; a plain text's width 6 a letter) */
+static int colour_x,colour_y,colour_w,colour_h;
+static void colour_seen(int x,int y,int w,int h,const char *s,int c){
+    if(colour_of[0] && !strcmp(s,colour_of)){colour_got=c;colour_x=x;colour_y=y;colour_w=w;colour_h=h;}
+}
+/* READING-PAPER-BACKGROUNDS-75 v5: each capital drawn alone by AW_UIText in the last frame: its colour and place (-1 not
+ * drawn) */
+static int letter_colour[26],letter_x[26],letter_y[26];
+static const char *const v5_words[4]={"Topics","Quests","Cancel","Back"};static int word_colour[4];
+void AW_UIText(int x,int y,const char *s,int c){
+    int k;
+    strcat(drawn,s);colour_seen(x,y,(int)strlen(s)*6,14,s,c);
+    if(s[0]>='A' && s[0]<='Z' && !s[1]){letter_colour[s[0]-'A']=c;letter_x[s[0]-'A']=x;letter_y[s[0]-'A']=y;}
+    for(k=0;k<4;k++)if(!strcmp(s,v5_words[k]))word_colour[k]=c;
+}
+static int drawn_colour(const char *s){snprintf(colour_of,sizeof(colour_of),"%s",s);colour_got=-1;draw();colour_of[0]=0;return colour_got;}
 const char *AW_WorldUIName(void);
 /* MAP-VERSION-2-DEFAULT-68: map version 2's title as drawn: in the game's font (title_game, centred in the title bar's
  * band) or in the console glyphs (title_console, at title_console_x) */
 static char title_game[80],title_console[80];static int title_console_x;
 void AW_SmallStringColor(int x,int y,int width,const char *s,int c){
+    if(small_want[0] && !strcmp(s,small_want)){small_x=x;small_y=y;}
     if(!strcmp(AW_WorldUIName(),"map")){
         /* map version 2: the title in the title bar's band (6..313 x 6..17), else the footer box's inner rows
          * (8..311 x 174..191), a clear row from its frame */
@@ -170,15 +216,35 @@ void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){
         assert(x==6 && y==6 && w==308 && h==12 && AW_UIWidth(s)<=288);strncpy(title_game,s,79);
     }
     else {
-        assert((x>=10 && x+w<=154) || (x>=166 && x+w<=302));
-        assert(AW_UIWidth(s)<=w);assert(y>=5 && y+h<=188);
+        /* READING-PAPER-BACKGROUNDS-75 D2: the pages' text blocks 18..150 and 171..303, inside the art's pages (13..154
+         * and 165..308) */
+        assert((x>=10 && x+w<=154) || (x>=166 && x+w<=303));
+        /* the right page's letter index starts a row higher (its first box at row 4, its ink from row 5) */
+        assert(AW_UIWidth(s)<=w);assert(y>=(x>=166?4:5) && y+h<=188);
     }
-    if(x==14 && y>=26 && y<110 && h==14)heading_rows++;
-    strcat(drawn,s);
+    if(x==LEFT_TEXT_X && y>=26 && y<110 && h==14)heading_rows++;
+    strcat(drawn,s);colour_seen(x,y,w,h,s,c);
 }
-/* The window title (UI-INVENTORY-HEADING-CENTRE-42) is centred by painted bounds; same text record. */
-void AW_UITextCentred(int x,int y,int w,int h,const char *s,int c){AW_UITextBox(x,y,w,h,s,c);}
-const char *AW_UILine(const char *p,int width,char *out,int capacity){int n=0;while(*p && n<width/6 && n<capacity-1)out[n++]=*p++;out[n]=0;return p;}
+/* The window title (UI-INVENTORY-HEADING-CENTRE-42) is centred by painted bounds; same text record. JOURNAL-INDEX-
+ * LETTERS-OVERLAP-75: each centred text of a frame is also kept by itself (the index's single letters cannot be found
+ * in the joined record), and written to CENTRED_LOG when set (x y w h text, for tests/test_journal_index_font.py,
+ * which draws them again through the real renderer with the game's font) */
+static char centred[64][24];static int centred_n;static FILE *centred_log;
+void AW_UITextCentred(int x,int y,int w,int h,const char *s,int c){
+    if(centred_n<64)snprintf(centred[centred_n++],sizeof(centred[0]),"%s",s);
+    if(centred_log)fprintf(centred_log,"%d %d %d %d %s\n",x,y,w,h,s);
+    AW_UITextBox(x,y,w,h,s,c);
+}
+/* was S drawn centred in the last frame */
+static int centred_shown(const char *s){int i;for(i=0;i<centred_n;i++)if(!strcmp(centred[i],s))return 1;return 0;}
+/* the letter index on screen: its first and last letter of each column */
+static int index_shown(void){return centred_shown("A") && centred_shown("M") && centred_shown("N") && centred_shown("Z");}
+static int line_chars;   /* JOURNAL-LOOK-NOT-ORIGINAL-75 step 3: letters a line when set (more pages), else width/6 */
+const char *AW_UILine(const char *p,int width,char *out,int capacity){
+    int n=0,most=line_chars?line_chars:width/6;
+    while(*p && n<most && n<capacity-1)out[n++]=*p++;
+    out[n]=0;return p;
+}
 static void word(FILE *f,unsigned n){int i;for(i=0;i<4;i++)fputc((n>>(8*i))&255,f);}
 /* v2 fixture: 0 = AWM1; 2 = AWM2 with a 4x4-texel square pool and a sub-pixel triangle;
  * 3 = AWM2 with a broken section (point outside its bounds). Terrain avoids the lava index. */
@@ -239,7 +305,9 @@ int COM_FOpenFile(char *name,FILE **out){
     else assert(0);
     size=ftell(f)-base;fseek(f,base,SEEK_SET);return size;
 }
-static void draw(void){title_game[0]=title_console[0]=0;title_console_x=-1;tabs_lit=0;squares_n=0;door_fills=0;door_x=door_y=-1;cyan_pixels=red_pixels=0;cyan_left=cyan_top=1000;cyan_right=cyan_bottom=-1;button_x=button_y=-1;drawn[0]=footer[0]=0;heading_rows=0;marker_x=marker_y=-1;assert(AW_WorldUIDraw());}
+static void draw(void){
+    memset(letter_colour,-1,sizeof(letter_colour));memset(word_colour,-1,sizeof(word_colour));fill_pixels=0;memset(fill_row,0,sizeof(fill_row));fill_left=1000;
+    fill_right=-1;title_game[0]=title_console[0]=0;title_console_x=-1;tabs_lit=0;squares_n=0;door_fills=0;door_x=door_y=-1;cyan_pixels=red_pixels=0;cyan_left=cyan_top=1000;cyan_right=cyan_bottom=-1;button_x=button_y=-1;drawn[0]=footer[0]=hint[0]=0;heading_rows=0;marker_x=marker_y=-1;centred_n=0;assert(AW_WorldUIDraw());}
 /* Exercise physical right/middle virtual keys through the real panel.
  * Map-marker movement proves pan state; host pointer transport is separate. */
 /* the map marker boxes' labels in the console font (aw_worldui.c mm_measure) */
@@ -778,6 +846,458 @@ static int heard_topic_name(int topic,char *out,int capacity){
     snprintf(out,capacity,"%s",heard_topics[topic]);return 1;
 }
 static int heard_entry_text(int entry,char *out,int capacity){snprintf(out,capacity,"About %s.",heard_topics[entry]);return 1;}
+/* JOURNAL-LOOK-NOT-ORIGINAL-75 (JOURNAL-HYPERLINKS-QUEST-ENTRIES-67): two topics whose names are in the dated entries'
+ * texts ("Welcome Hors. An earned event.", "Another earned event."), in any case */
+static const char *const linked_topics[]={"welcome","Earned Event"};
+static int linked_count(void){return 2;}
+static int linked_at(int i,int *entry,int *topic,const char **speaker){*entry=i;*topic=i;*speaker="Caius";return 1;}
+static int linked_topic_name(int topic,char *out,int capacity){
+    if(topic<0 || topic>1)return 0;
+    snprintf(out,capacity,"%s",linked_topics[topic]);return 1;
+}
+static int linked_entry_text(int entry,char *out,int capacity){snprintf(out,capacity,"About %s.",linked_topics[entry]);return 1;}
+/* the pointer to X, Y in the panel (the moves are relative and clamped to it) */
+static void pointer_to(int x,int y){AW_WorldUIMouse(-1000,-1000);AW_WorldUIMouse(x,y);}
+/* The dated journal's links: the journal's topic names in the entries, drawn in the link colour (the window ink 236
+ * here), under the pointer in the over colour (253), held down in the pressed colour; a click (press, then let go over
+ * it) opens the topic's page; a press let go elsewhere opens nothing. A quest's entry has its links too. Fails on the
+ * engine before v0.0.75-dev13: the dated entries and the quest entries drew every word in black, no link boxes. */
+static void journal_links_test(void){
+    extern int (*aw_journal_heard_count)(void);extern int (*aw_journal_heard_at)(int,int *,int *,const char **);
+    extern int (*aw_journal_topic_name)(int,char *,int);extern int (*aw_journal_entry_text)(int,char *,int);
+    const int link=236,over=253,pressed=AW_UIColor(112,126,207),black=AW_UIColor(0,0,0);
+    key_dest=key_game;
+    assert(AW_JournalAdd(&aw_state,"quest",1) && AW_JournalAdd(&aw_state,"quest",10));
+    assert(AW_JHistAdd(&aw_jhist,AW_LedgerNameHash("quest"),1,0,0)==2 && AW_JHistAdd(&aw_jhist,AW_LedgerNameHash("quest"),10,0,5)==2);
+    aw_journal_heard_count=linked_count;aw_journal_heard_at=linked_at;aw_journal_topic_name=linked_topic_name;
+    aw_journal_entry_text=linked_entry_text;
+    journal_command();assert(AW_WorldUIActive());draw();
+    assert(strstr(drawn,"16 Last Seed (Day 1)") && strstr(drawn,"Welcome") && hint_is("Page 1/1  Q quests T topics J close"));
+    /* the test's wrap cuts at 21 letters (marks counted; the pages' 128 pixels since READING-PAPER-BACKGROUNDS-75 v5,
+     * 22 at 132 before): "\2Welcome\3 Hors. An \2e" / "arned event\3." / ...: the link "earned event" runs over the
+     * line break and keeps its colour */
+    assert(drawn_colour("Welcome")==link && drawn_colour(" Hors. An ")==black);
+    assert(drawn_colour("e")==link && drawn_colour("arned event")==link && drawn_colour(".")==black);
+    assert(drawn_colour("Another ")==black);
+    /* the pointer over "Welcome" (x 22, y 30: the line under the heading, its baseline at 40): over colour from the next
+     * frame */
+    pointer_to(LEFT_TEXT_X+6,30);draw();
+    assert(drawn_colour("Welcome")==over && drawn_colour("e")==link);
+    /* the pointer over the second piece of "earned event": both pieces in the over colour */
+    pointer_to(LEFT_TEXT_X+6,44);draw();
+    assert(drawn_colour("arned event")==over && drawn_colour("e")==over && drawn_colour("Welcome")==link);
+    /* held down: pressed; let go off it: nothing opens, the link at rest again */
+    AW_WorldUIKey(K_MOUSE1,1);assert(drawn_colour("arned event")==pressed && drawn_colour("e")==pressed);
+    pointer_to(300,150);AW_WorldUIKey(K_MOUSE1,0);draw();
+    assert(strstr(drawn,"16 Last Seed (Day 1)") && drawn_colour("arned event")==link);
+    /* pressed and let go over it: the topic's page, "Earned Event" (its name in the header red, ink 240 here) */
+    pointer_to(LEFT_TEXT_X+6,44);draw();AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);draw();
+    assert(strstr(drawn,"Caius: About Earned Event.") && !strstr(drawn,"16 Last Seed (Day 1)"));
+    assert(drawn_colour("Earned Event")==240 && hint_is("Page 1/1  Tab list Q journal J close"));
+    /* Q: the dated journal; Tab: the quest list; Enter: the quest's newest entry, its topic name a link too */
+    AW_WorldUIKey('q',1);draw();assert(strstr(drawn,"16 Last Seed (Day 1)"));
+    AW_WorldUIKey(K_TAB,1);AW_WorldUIKey(K_ENTER,1);draw();
+    assert(strstr(drawn,"Another earned event.") && hint_is("2/2  Tab list Q journal J close"));
+    assert(drawn_colour("earned event")==link && drawn_colour("Another ")==black);
+    {int x=LEFT_TEXT_X+(int)strlen("Another ")*6+3,y;
+     /* its text's first line under the quest's name (y 44 and the name's extra rows) */
+     for(y=44;y<44+5*14;y+=14){pointer_to(x,y+2);draw();if(drawn_colour("earned event")==over)break;}
+     assert(y<44+5*14);
+     AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);draw();
+     assert(strstr(drawn,"Caius: About Earned Event."));}
+    AW_WorldUIKey('j',1);assert(!AW_WorldUIActive());
+    aw_journal_heard_count=NULL;aw_journal_heard_at=NULL;aw_journal_topic_name=NULL;aw_journal_entry_text=NULL;
+    key_dest=key_game;
+}
+/* JOURNAL-LOOK-NOT-ORIGINAL-75 step 5: paging back and on. Page Up and Page Down turn a spread of the dated journal
+ * (they did before: a session that sent Page Up without the emulator's key for it showed nothing turning), and Up and
+ * Down do as well, as in OpenMW 0.53's journal (journalwindow.cpp notifyKeyPress: ArrowUp the previous pages, ArrowDown
+ * the next); in a quest's entries Up and Down step an entry like Left and Right. Fails on the engine before
+ * v0.0.75-dev13: Up and Down did nothing in the journal's pages. */
+static void journal_paging_test(void){
+    int pages=0,last;char expect[48];
+    key_dest=key_game;
+    assert(AW_JournalAdd(&aw_state,"quest",1) && AW_JournalAdd(&aw_state,"quest",10));
+    assert(AW_JHistAdd(&aw_jhist,AW_LedgerNameHash("quest"),1,0,0)==2 && AW_JHistAdd(&aw_jhist,AW_LedgerNameHash("quest"),10,0,5)==2);
+    line_chars=3;journal_command();assert(AW_WorldUIActive());line_chars=0;   /* three pages or more (journal_index) */
+    AW_WorldUIKey(K_HOME,1);draw();assert(sscanf(hint,"Page 1/%d",&pages)==1 && pages>=3);
+    sprintf(expect,"Page 3/%d  Q quests T topics J close",pages);
+    AW_WorldUIKey(K_DOWNARROW,1);draw();assert(hint_is(expect));
+    AW_WorldUIKey(K_UPARROW,1);draw();assert(!strncmp(hint,"Page 1/",7));
+    AW_WorldUIKey(K_PGDN,1);draw();assert(hint_is(expect));
+    AW_WorldUIKey(K_PGUP,1);draw();assert(!strncmp(hint,"Page 1/",7));
+    AW_WorldUIKey(K_UPARROW,1);draw();assert(!strncmp(hint,"Page 1/",7));   /* the first spread: no further back */
+    last=(pages-1)/2*2+1;
+    AW_WorldUIKey(K_END,1);AW_WorldUIKey(K_DOWNARROW,1);draw();
+    sprintf(expect,"Page %d/%d  Q quests T topics J close",last,pages);assert(hint_is(expect));   /* the last: no further */
+    /* a quest's entries: Up the previous entry, Down the next, as Left and Right */
+    AW_WorldUIKey(K_TAB,1);AW_WorldUIKey(K_ENTER,1);draw();assert(hint_is("2/2  Tab list Q journal J close"));
+    AW_WorldUIKey(K_UPARROW,1);draw();assert(hint_is("1/2  Tab list Q journal J close"));
+    AW_WorldUIKey(K_DOWNARROW,1);draw();assert(hint_is("2/2  Tab list Q journal J close"));
+    AW_WorldUIKey('j',1);assert(!AW_WorldUIActive());
+    key_dest=key_game;
+}
+/* JOURNAL-LOOK-NOT-ORIGINAL-75 step 3: the index as the original's (OpenMW 0.53 journalwindow.cpp setOptionsMode: the
+ * options over the right page, the left page as it was; journalbooks.cpp createLatinJournalIndex: two columns, A to M
+ * and N to Z; notifyCancel: from a letter's topics back to the letters, from the letters back to the book at its page).
+ * The dated journal's left page stays on the left with its page number and its live links; the letters in two columns
+ * on the right page, Topics and Quests under them and Cancel under those, centred; the letter the keys are on in the
+ * header red (the window ink 240 here), the one under the pointer in the over blue (253), the others black; a letter's
+ * topics take the same place. Fails on the engine before v0.0.75-dev13: the index filled both pages (A to M on the
+ * left), the letters were gold with a band behind the focused one, and Back went to the newest spread. */
+static void journal_index_test(void){
+    extern int (*aw_journal_heard_count)(void);extern int (*aw_journal_heard_at)(int,int *,int *,const char **);
+    extern int (*aw_journal_topic_name)(int,char *,int);extern int (*aw_journal_entry_text)(int,char *,int);
+    const int black=AW_UIColor(0,0,0),red=240,over=253,link=236;
+    int j,w=0,h=0,col[2]={0,0},row[13],tx,ty,tw,qx,qy,qw,cx,cy,cw,ch,pages=0;char letter[8],expect[48];
+    key_dest=key_game;
+    assert(AW_JournalAdd(&aw_state,"quest",1) && AW_JournalAdd(&aw_state,"quest",10));
+    assert(AW_JHistAdd(&aw_jhist,AW_LedgerNameHash("quest"),1,0,0)==2 && AW_JHistAdd(&aw_jhist,AW_LedgerNameHash("quest"),10,0,5)==2);
+    aw_journal_heard_count=linked_count;aw_journal_heard_at=linked_at;aw_journal_topic_name=linked_topic_name;
+    aw_journal_entry_text=linked_entry_text;
+    /* three letters a line (marks counted): the day's heading 7 lines, "\2We" "lco" "me\3" ... 12, the second entry 8:
+     * three pages of 11 lines */
+    line_chars=3;
+    journal_command();assert(AW_WorldUIActive());
+    line_chars=0;   /* the dated pages are laid out at opening; the other views as before */
+    AW_WorldUIKey(K_HOME,1);draw();assert(sscanf(hint,"Page 1/%d",&pages)==1 && pages>=3);
+    AW_WorldUIKey('t',1);draw();assert(hint_is("T/Tab journal  Q quests  J close"));
+    /* the left page: the dated journal's first page, its day heading in red at the left page's margin, its number "1"
+     * centred under it. READING-PAPER-BACKGROUNDS-75 v5 margins, the mockup's: the heading's baseline at 21 (its top at
+     * 12 before), the number centred on x 85 with its baseline at 180 in the brown 92,53,30 (centred in 18..150 at
+     * row 176 in black before) */
+    assert(drawn_colour("16 ")==red && colour_x==LEFT_TEXT_X && colour_y==21-STUB_BASELINE);
+    assert(drawn_colour("1")==AW_UIColor(92,53,30) && colour_x==85-3 && colour_w==6 && colour_y==180-STUB_BASELINE);
+    /* the letters alone (JOURNAL-INDEX-LETTERS-OVERLAP-75: no "( A )"), in two columns on the right page, A to M and
+     * N to Z, row by row, in OpenMW 0.53's columns on the bookmark moved 2 pixels right so the bookmark's paper has 7
+     * on each side (READING-PAPER-BACKGROUNDS-75 D2; centred at x 205 and 267, 52 wide) at a 12-pixel
+     * pitch from row 4, the last row's box ending at the buttons' row 160; A has the keys, in red. Whether the game's
+     * font fits these boxes without overlap: tests/test_journal_index_font.py */
+    draw();assert(index_shown());
+    for(j=0;j<26;j++){
+        sprintf(letter,"( %c )",'A'+j);assert(drawn_colour(letter)<0);
+        sprintf(letter,"%c",'A'+j);
+        assert(drawn_colour(letter)==(j?black:red));
+        if(!j){w=colour_w;h=colour_h;}
+        if(j%13==0)col[j/13]=colour_x;
+        if(j<13)row[j]=colour_y;
+        assert(colour_x==col[j/13] && colour_y==row[j%13] && colour_w==w && colour_h==h);
+        assert(colour_x>=166 && colour_x+colour_w<=302 && colour_y>=4);
+        if(j%13)assert(row[j%13]==row[j%13-1]+h);
+    }
+    /* READING-PAPER-BACKGROUNDS-75 D2b: each letter's box 24 wide, centred where the 52-wide column centred it (x 205
+     * and 267) */
+    assert(col[0]==193 && col[1]==255 && w==24 && h==12 && row[0]==4 && row[12]+h==160);
+    /* the buttons in the four layouts (aw_journal_buttons, D2b), every box on the right page and above the keys' line,
+     * none meeting a letter's box: v3 (the default before v5, set in main) Topics over Quests at the top between the columns and Cancel on
+     * the bookmark's tip under them, all three on one centre line */
+    assert(drawn_colour("Topics")>=0);tx=colour_x;ty=colour_y;tw=colour_w;
+    assert(drawn_colour("Quests")>=0);qx=colour_x;qy=colour_y;qw=colour_w;
+    assert(drawn_colour("Cancel")>=0);cx=colour_x;cy=colour_y;cw=colour_w;ch=colour_h;
+    assert(tx==218 && ty==9 && qx==218 && qy==24 && cx==218 && cy==149 && tw==36 && qw==36 && cw==36);
+    for(j=1;j<=4;j++){
+        int b[3][4],k,m;static const char *const words[3]={"Topics","Quests","Cancel"};
+        Cvar_SetValue("aw_journal_buttons",j);draw();
+        for(k=0;k<3;k++){
+            assert(drawn_colour(words[k])>=0);b[k][0]=colour_x;b[k][1]=colour_y;b[k][2]=colour_w;b[k][3]=colour_h;
+            assert(b[k][0]>=166 && b[k][0]+b[k][2]<=308 && b[k][1]>=5 && b[k][1]+b[k][3]<=188);
+            for(m=0;m<26;m++){   /* no letter's box met: one free column or row between */
+                int lx=col[m/13],ly=row[m%13];
+                assert(b[k][0]+b[k][2]<lx || lx+w<b[k][0] || b[k][1]+b[k][3]<ly || ly+h<b[k][1]);
+            }
+        }
+        if(j==1)assert(b[0][1]==b[1][1] && b[0][1]>=row[12]+h && b[0][0]<b[2][0] && b[2][0]<b[1][0]);   /* v1: level */
+        else assert(b[0][0]==b[1][0] && b[1][0]==b[2][0] && b[0][1]+b[0][3]<=b[1][1] && b[1][1]+b[1][3]<=b[2][1]);
+        if(j>=3)assert(b[1][1]+b[1][3]<=row[3] && b[2][1]==cy);   /* v3, v4: Topics and Quests in the A to C rows */
+    }
+    Cvar_SetValue("aw_journal_buttons",3);draw();
+    /* under the pointer: over blue; the keys' letter stays red */
+    pointer_to(col[0]+5,row[2]+3);draw();assert(drawn_colour("C")==over && drawn_colour("A")==red);
+    AW_WorldUIKey(K_DOWNARROW,1);draw();assert(drawn_colour("B")==red && drawn_colour("A")==black);
+    /* a click on ( E ): its topics on the right page, the one with the keys in red; the left page unchanged */
+    pointer_to(col[0]+5,row[4]+3);AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);draw();
+    assert(drawn_colour("Topics: E")==black && colour_x>=166 && colour_y==40 && !index_shown());   /* v3: under Quests */
+    assert(drawn_colour("Earned Event")==red && colour_x>=166 && colour_x+colour_w<=302);
+    assert(drawn_colour("16 ")==red && colour_x==LEFT_TEXT_X && hint_is("Tab letters  T journal  J close"));
+    assert(drawn_colour("Cancel")>=0 && colour_x==cx && colour_y==cy);
+    /* Cancel: back to the letters; Cancel again: the dated journal at the spread it was left at (its first) */
+    pointer_to(cx+5,cy+3);AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);draw();assert(index_shown());
+    AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);draw();
+    sprintf(expect,"Page 1/%d  Q quests T topics J close",pages);assert(hint_is(expect));
+    /* Quests: the quests */
+    AW_WorldUIKey('t',1);pointer_to(qx+5,qy+3);AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);draw();
+    assert(strstr(drawn,"By subject") && hint_is("Q/Tab journal  T topics  J close"));
+    assert(drawn_colour("By subject")>=0 && colour_x==RIGHT_TEXT_X && drawn_colour("Quests")>=0 && colour_x==LEFT_TEXT_X);
+    /* the last spread: the index's left page is its left page, numbered; T returns to it */
+    AW_WorldUIKey('q',1);AW_WorldUIKey(K_END,1);AW_WorldUIKey('t',1);draw();
+    sprintf(letter,"%d",(pages-1)/2*2+1);
+    assert(drawn_colour(letter)==AW_UIColor(92,53,30) && colour_x==85-3*(int)strlen(letter) && colour_y==180-STUB_BASELINE);
+    AW_WorldUIKey('t',1);draw();
+    sprintf(expect,"Page %d/%d  Q quests T topics J close",(pages-1)/2*2+1,pages);assert(hint_is(expect));
+    /* a link on the index's left page opens its topic, as in the dated journal */
+    AW_WorldUIKey(K_HOME,1);AW_WorldUIKey('t',1);draw();
+    assert(drawn_colour("We")==link && colour_x==LEFT_TEXT_X);
+    pointer_to(LEFT_TEXT_X+1,colour_y+3);draw();assert(drawn_colour("We")==over && drawn_colour("lco")==over);
+    AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);draw();
+    assert(!strncmp(hint,"Page ",5) && strstr(hint,"  Tab list Q journal J close") && !index_shown());
+    AW_WorldUIKey('j',1);assert(!AW_WorldUIActive());
+    line_chars=0;
+    aw_journal_heard_count=NULL;aw_journal_heard_at=NULL;aw_journal_topic_name=NULL;aw_journal_entry_text=NULL;
+    key_dest=key_game;
+}
+/* READING-PAPER-BACKGROUNDS-75 v5: a topic under every letter, five under A (for the grid's boxes and a letter's rows) */
+static char many_names[30][16];static int many_n;
+static void many_make(void){
+    int k;many_n=0;
+    for(k=0;k<26;k++)snprintf(many_names[many_n++],sizeof(many_names[0]),"%c topic",'A'+k);
+    for(k=0;k<4;k++)snprintf(many_names[many_n++],sizeof(many_names[0]),"A%c more",'a'+k);
+}
+static int many_count(void){return many_n;}
+static int many_at(int i,int *entry,int *topic,const char **speaker){*entry=i;*topic=i;*speaker="Caius";return 1;}
+static int many_topic_name(int topic,char *out,int capacity){
+    if(topic<0 || topic>=many_n)return 0;
+    snprintf(out,capacity,"%s",many_names[topic]);return 1;
+}
+static int many_entry_text(int entry,char *out,int capacity){snprintf(out,capacity,"About %s.",many_names[entry]);return 1;}
+/* the letter whose v5 cell holds X, Y (rows of 7, 6, 7 and 6 centred on x 235, 18 x 24 cells, row centres 51 + 24 r),
+ * -1 none: the mockup's numbers, worked out here apart from aw_worldui.c */
+static int v5_cell(int x,int y){
+    static const int first[4]={0,7,13,20},count[4]={7,6,7,6};
+    int r,i,left;
+    if(y<51-12 || y>=123+12)return -1;
+    r=(y-39)/24;left=235-count[r]*9;
+    if(x<left || x>=left+count[r]*18)return -1;
+    i=(x-left)/18;
+    return first[r]+i;
+}
+/* READING-PAPER-BACKGROUNDS-75 v5 (aw_journal_buttons 5, the default): the index as the maintainer's mockup draws it.
+ * The left page as in every layout (the heading on the 22 margin, baseline 21; the page number centred on 85, baseline
+ * 180, brown). On the right page: Topics and Quests centred on x 204 and 266 (baseline 24), Topics in the tab red with
+ * its underline 6 under the baseline, its word's width; two rules (rows 36 and 138: 47 pixels of rule ink each side of
+ * the centre 235 from 8 out, an end pixel at 56, dots at 4 and 6, a 5-row diamond with a light heart); the letters in
+ * rows of 7, 6, 7 and 6 (centres 18 apart on x 235, rows 51, 75, 99, 123, baselines 5 under), in ink when a topic is
+ * under them, faded and not clickable otherwise, the one under the pointer in the hover red; each letter's box its whole
+ * 18 x 24 cell: every pixel of the grid's band is in one cell's box at most, the cells touch, and neither the tabs' nor
+ * Cancel's box meets one; Cancel centred on 235 (baseline 159). A letter's page: the letter in red (baseline 57), its
+ * topics centred under it 17 apart from 73, four in view, moved by the arrows, the wheel and the page keys; a row's box
+ * 118 wide from x 176; Back in Cancel's place. The arrows step no letter (no focus). Fails on the engine before
+ * v0.0.75-dev13 (no v5: the letters in two columns of 12-pixel rows, JOURNAL-INDEX-LETTERS-OVERLAP-75). */
+static void journal_index_v5_test(void){
+    extern int (*aw_journal_heard_count)(void);extern int (*aw_journal_heard_at)(int,int *,int *,const char **);
+    extern int (*aw_journal_topic_name)(int,char *,int);extern int (*aw_journal_entry_text)(int,char *,int);
+    const int ink=AW_UIColor(49,27,14),faded=AW_UIColor(164,139,98),hot=AW_UIColor(170,32,18),
+        tab_red=AW_UIColor(145,31,21),brown=AW_UIColor(92,53,30),rule=AW_UIColor(146,99,54),
+        sep=AW_UIColor(135,87,50),gleam=AW_UIColor(234,211,153);
+    static const int first[4]={0,7,13,20},count[4]={7,6,7,6};
+    int k,r,i,x,y,hits,which,shown,missing=-1,was;
+    key_dest=key_game;
+    Cvar_SetValue("aw_journal_buttons",5);
+    assert(AW_JournalAdd(&aw_state,"quest",1) && AW_JournalAdd(&aw_state,"quest",10));
+    assert(AW_JHistAdd(&aw_jhist,AW_LedgerNameHash("quest"),1,0,0)==2 && AW_JHistAdd(&aw_jhist,AW_LedgerNameHash("quest"),10,0,5)==2);
+    aw_journal_heard_count=linked_count;aw_journal_heard_at=linked_at;aw_journal_topic_name=linked_topic_name;
+    aw_journal_entry_text=linked_entry_text;
+    journal_command();assert(AW_WorldUIActive());
+    AW_WorldUIKey('t',1);pointer_to(10,190);draw();assert(hint_is("A-Z Arrows Enter  Q quests  Esc back"));
+    /* the left page */
+    assert(drawn_colour("16 Last Seed (Day 1)")==240 && colour_x==LEFT_TEXT_X && colour_y==21-STUB_BASELINE);
+    assert(drawn_colour("1")==brown && colour_x==85-3 && colour_y==180-STUB_BASELINE);
+    /* the tabs and Cancel (drawn at 12 by AW_UIText: the stubs' letters are 6 wide) */
+    assert(drawn_colour("Topics")==tab_red && colour_x==204-18 && colour_y==24-STUB_BASELINE);
+    assert(drawn_colour("Quests")==brown && colour_x==266-18 && colour_y==24-STUB_BASELINE);
+    assert(drawn_colour("Cancel")==brown && colour_x==235-18 && colour_y==159-STUB_BASELINE);
+    fill_watch=tab_red;draw();
+    assert(fill_pixels==36 && fill_row[30]==36 && fill_left==186 && fill_right==221);   /* the underline: row 24 + 6 */
+    fill_watch=rule;draw();
+    assert(fill_pixels==4*47 && fill_row[36]==94 && fill_row[138]==94 && fill_left==181 && fill_right==289);
+    fill_watch=sep;draw();   /* the end pixels and the diamonds */
+    assert(fill_pixels==2*(2+1+3+5+3+1) && fill_row[36]==2+5 && fill_row[35]==3 && fill_row[34]==1 && fill_row[38]==1 &&
+           fill_row[138]==2+5 && fill_left==235-56 && fill_right==235+56);
+    fill_watch=brown;draw();assert(fill_pixels==8 && fill_row[36]==4 && fill_row[138]==4 && fill_left==229 && fill_right==241);
+    fill_watch=gleam;draw();assert(fill_pixels==2 && fill_row[36]==1 && fill_row[138]==1 && fill_left==235 && fill_right==235);
+    fill_watch=-1;
+    /* the letters: each at its cell's centre (its baseline 5 under), E and W (the topics) in ink, the others faded */
+    draw();
+    for(r=0;r<4;r++)for(i=0;i<count[r];i++){
+        k=first[r]+i;x=235+(2*i-(count[r]-1))*9;y=51+24*r;
+        assert(letter_x[k]==x-3 && letter_y[k]==y+5-STUB_BASELINE);
+        assert(letter_colour[k]==(k=='E'-'A' || k=='W'-'A'?ink:faded));
+    }
+    assert(letter_x[0]+3==181 && letter_x[6]+3==289 && letter_x[7]+3==190 && letter_x[12]+3==280 && letter_x[25]+3==280);
+    /* a faded letter refuses the pointer, the click and its typed letter (the keys: journal_index_v5_keys_test) */
+    pointer_to(181,51);draw();assert(letter_colour[0]==faded);
+    AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);draw();assert(letter_colour[0]==faded && letter_colour[4]==ink);
+    AW_WorldUIKey('a',1);AW_WorldUIKey('x',1);draw();
+    for(k=0;k<26;k++)assert(letter_colour[k]==(k=='E'-'A' || k=='W'-'A'?ink:faded));
+    /* E: under the pointer the hover red; clicked, its page: E in red, its topic centred under it, Back */
+    pointer_to(253-9,51-12);draw();assert(letter_colour[4]==hot);
+    pointer_to(253+8,51+11);draw();assert(letter_colour[4]==hot);
+    AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);pointer_to(10,190);draw();
+    assert(letter_colour[4]==tab_red && letter_x[4]==235-3 && letter_y[4]==57-STUB_BASELINE && letter_colour[0]<0);
+    assert(hint_is("Arrows Enter A-Z  Esc letters  J close"));
+    assert(drawn_colour("Earned Event")==ink && colour_x==235-36 && colour_y==73+4-STUB_BASELINE);
+    assert(word_colour[3]==brown && word_colour[2]<0 && drawn_colour("Back")==brown && colour_x==235-12);
+    pointer_to(176,65);draw();assert(drawn_colour("Earned Event")==hot);
+    pointer_to(293,79);draw();assert(drawn_colour("Earned Event")==hot);
+    pointer_to(175,65);draw();assert(drawn_colour("Earned Event")==ink);
+    pointer_to(176,80);draw();assert(drawn_colour("Earned Event")==ink);
+    /* Back: the letters; clicked again, the topic's page */
+    pointer_to(235,150);draw();assert(word_colour[3]==hot);
+    AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);draw();assert(letter_colour[0]==faded && word_colour[2]>=0);
+    pointer_to(253,51);AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);
+    pointer_to(235,70);AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);draw();
+    assert(strstr(drawn,"Caius: About Earned Event."));
+    /* Quests: the quests */
+    AW_WorldUIKey('q',1);AW_WorldUIKey('t',1);draw();assert(letter_colour[4]==ink);
+    pointer_to(266,20);draw();assert(word_colour[1]==hot && word_colour[0]==tab_red);
+    AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);draw();assert(strstr(drawn,"By subject"));
+    AW_WorldUIKey('j',1);assert(!AW_WorldUIActive());
+    /* a topic under every letter: every pixel of the band from the tabs to Cancel in one box at most, each letter's
+     * box its whole cell, and no letter's box meeting the tabs' or Cancel's */
+    many_make();
+    aw_journal_heard_count=many_count;aw_journal_heard_at=many_at;aw_journal_topic_name=many_topic_name;
+    aw_journal_entry_text=many_entry_text;
+    key_dest=key_game;journal_command();assert(AW_WorldUIActive());AW_WorldUIKey('t',1);
+    for(y=8;y<=166;y++)for(x=168;x<=302;x++){
+        int tabs;
+        pointer_to(x,y);draw();
+        for(hits=0,which=-1,k=0;k<26;k++){assert(letter_colour[k]==ink || letter_colour[k]==hot);if(letter_colour[k]==hot){hits++;which=k;}}
+        k=v5_cell(x,y);
+        assert(k<0?!hits:hits==1 && which==k);
+        tabs=(word_colour[0]==hot)+(word_colour[1]==hot)+(word_colour[2]==hot);
+        assert(tabs+hits<=1);
+        assert((word_colour[0]==hot)==(x>=176 && x<232 && y>=9 && y<32));
+        assert((word_colour[1]==hot)==(x>=238 && x<294 && y>=9 && y<32));
+        assert((word_colour[2]==hot)==(x>=204 && x<266 && y>=145 && y<165));
+    }
+    /* A: five topics, four in view; the wheel shows the fifth, no further; Page Up the first four again (the arrows
+     * move the keys' highlight: journal_index_v5_keys_test) */
+    pointer_to(181,51);AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);pointer_to(10,190);draw();
+    for(shown=k=0;k<5;k++)if(strstr(drawn,many_names[k?25+k:0]))shown++;else missing=k;
+    assert(shown==4 && missing>=0);
+    was=missing;
+    AW_WorldUIKey(K_MWHEELDOWN,1);draw();
+    for(shown=k=0,missing=-1;k<5;k++)if(strstr(drawn,many_names[k?25+k:0]))shown++;else missing=k;
+    assert(shown==4 && missing!=was);
+    AW_WorldUIKey(K_MWHEELDOWN,1);AW_WorldUIKey(K_MWHEELDOWN,1);draw();
+    for(shown=k=0,i=-1;k<5;k++)if(strstr(drawn,many_names[k?25+k:0]))shown++;else i=k;
+    assert(shown==4 && i==missing);
+    AW_WorldUIKey(K_PGUP,1);draw();
+    for(shown=k=0,i=-1;k<5;k++)if(strstr(drawn,many_names[k?25+k:0]))shown++;else i=k;
+    assert(shown==4 && i==was);
+    AW_WorldUIKey('j',1);assert(!AW_WorldUIActive());
+    aw_journal_heard_count=NULL;aw_journal_heard_at=NULL;aw_journal_topic_name=NULL;aw_journal_entry_text=NULL;
+    Cvar_SetValue("aw_journal_buttons",3);key_dest=key_game;
+}
+/* the one of A's five topics (many_names) drawn in COLOUR, -1 none or more than one; *MISSING the one not drawn */
+static int many_row_in(int colour,int *missing){
+    int k,c,which=-1,n=0;
+    *missing=-1;
+    for(k=0;k<5;k++){
+        c=drawn_colour(many_names[k?25+k:0]);
+        if(c<0)*missing=k;
+        else if(c==colour){which=k;n++;}
+    }
+    return n==1?which:-1;
+}
+/* JOURNAL-INDEX-LETTERS-OVERLAP-75 (v5 keys): v5's index takes the keys of the maintainer's mockup: the arrows move a
+ * highlight (the hover red) from box to box (its step: the nearest that way within its cone), Enter or Space acts on
+ * it as a click, a typed letter with topics opens its page (from a letter's page too), Escape backs out one step; the
+ * pointer moving takes the highlight back; T, Tab and Q as before; past the four rows in view the arrows move the rows;
+ * v3's Escape still closes. On the engine of the first v5 (8188054d2) the arrows, Enter and the typed letters did
+ * nothing on v5's index and Escape closed the journal from it. */
+static void journal_index_v5_keys_test(void){
+    extern int (*aw_journal_heard_count)(void);extern int (*aw_journal_heard_at)(int,int *,int *,const char **);
+    extern int (*aw_journal_topic_name)(int,char *,int);extern int (*aw_journal_entry_text)(int,char *,int);
+    static const char *const grid="A-Z Arrows Enter  Q quests  Esc back",*const page="Arrows Enter A-Z  Esc letters  J close";
+    const int ink=AW_UIColor(49,27,14),hot=AW_UIColor(170,32,18),tab_red=AW_UIColor(145,31,21),brown=AW_UIColor(92,53,30);
+    int k,row,missing,was;
+    key_dest=key_game;
+    Cvar_SetValue("aw_journal_buttons",5);
+    assert(AW_JournalAdd(&aw_state,"quest",1) && AW_JournalAdd(&aw_state,"quest",10));
+    assert(AW_JHistAdd(&aw_jhist,AW_LedgerNameHash("quest"),1,0,0)==2 && AW_JHistAdd(&aw_jhist,AW_LedgerNameHash("quest"),10,0,5)==2);
+    aw_journal_heard_count=linked_count;aw_journal_heard_at=linked_at;aw_journal_topic_name=linked_topic_name;
+    aw_journal_entry_text=linked_entry_text;
+    journal_command();assert(AW_WorldUIActive());
+    AW_WorldUIKey('t',1);pointer_to(10,190);draw();
+    assert(hint_is(grid) && letter_colour[4]==ink && letter_colour[22]==ink);   /* E and W have topics; none highlighted */
+    /* the first arrow: the first letter with topics; nothing lies right of E (F and G have no topics) */
+    AW_WorldUIKey(K_RIGHTARROW,1);draw();assert(letter_colour[4]==hot && letter_colour[22]==ink);
+    AW_WorldUIKey(K_RIGHTARROW,1);draw();assert(letter_colour[4]==hot);
+    /* down: W, then Cancel; up: W, E, then Quests (Topics lies outside the cone above E); left: Topics */
+    AW_WorldUIKey(K_DOWNARROW,1);draw();assert(letter_colour[22]==hot && letter_colour[4]==ink);
+    AW_WorldUIKey(K_DOWNARROW,1);draw();assert(word_colour[2]==hot && letter_colour[22]==ink);
+    AW_WorldUIKey(K_UPARROW,1);draw();assert(letter_colour[22]==hot && word_colour[2]==brown);
+    AW_WorldUIKey(K_UPARROW,1);draw();assert(letter_colour[4]==hot && letter_colour[22]==ink);
+    AW_WorldUIKey(K_UPARROW,1);draw();assert(word_colour[1]==hot && letter_colour[4]==ink);
+    AW_WorldUIKey(K_LEFTARROW,1);draw();assert(word_colour[0]==hot && word_colour[1]==brown);
+    /* Enter on Topics: the letters stay, nothing highlighted; the pointer moving takes the highlight back */
+    AW_WorldUIKey(K_ENTER,1);draw();assert(hint_is(grid) && word_colour[0]==tab_red && letter_colour[4]==ink);
+    AW_WorldUIKey(K_RIGHTARROW,1);draw();assert(letter_colour[4]==hot);
+    pointer_to(11,190);draw();assert(letter_colour[4]==ink);
+    /* Enter on a letter: its page, its row highlighted by Down, then Back, then the row again; Enter opens its topic */
+    AW_WorldUIKey(K_RIGHTARROW,1);AW_WorldUIKey(K_ENTER,1);draw();assert(hint_is(page) && letter_colour[4]==tab_red);
+    AW_WorldUIKey(K_DOWNARROW,1);draw();assert(drawn_colour("Earned Event")==hot && word_colour[3]==brown);
+    AW_WorldUIKey(K_DOWNARROW,1);draw();assert(drawn_colour("Earned Event")==ink && word_colour[3]==hot);
+    AW_WorldUIKey(K_UPARROW,1);draw();assert(drawn_colour("Earned Event")==hot && word_colour[3]==brown);
+    AW_WorldUIKey(K_SPACE,1);draw();
+    assert(strstr(drawn,"Caius: About Earned Event.") && hint_is("Page 1/1  Tab list Q journal J close"));
+    /* Escape: the topic's page to E's page (its row highlighted), the letters, the dated journal, then closed */
+    AW_WorldUIKey(K_ESCAPE,1);draw();assert(hint_is(page) && drawn_colour("Earned Event")==hot && AW_WorldUIActive());
+    AW_WorldUIKey(K_ESCAPE,1);draw();assert(hint_is(grid) && letter_colour[4]==ink && AW_WorldUIActive());
+    AW_WorldUIKey(K_ESCAPE,1);draw();assert(strstr(hint,"Q quests T topics J close") && AW_WorldUIActive());
+    AW_WorldUIKey(K_ESCAPE,1);assert(!AW_WorldUIActive());
+    /* typed letters: none without topics; W's page, then E's from it (either case); T, Tab and Q as before */
+    key_dest=key_game;journal_command();assert(AW_WorldUIActive());AW_WorldUIKey('t',1);pointer_to(10,190);
+    AW_WorldUIKey('x',1);draw();assert(hint_is(grid));
+    AW_WorldUIKey('w',1);draw();assert(hint_is(page) && letter_colour[22]==tab_red);
+    AW_WorldUIKey('E',1);draw();assert(hint_is(page) && letter_colour[4]==tab_red && letter_colour[22]<0);
+    AW_WorldUIKey(K_TAB,1);draw();assert(hint_is(grid));
+    AW_WorldUIKey('q',1);draw();assert(hint_is("Q/Tab journal  T topics  J close"));
+    /* a quest's entry: Escape to the quests, then the dated journal; T on the letters: the dated journal */
+    AW_WorldUIKey(K_ENTER,1);draw();assert(strstr(hint,"Tab list Q journal J close"));
+    AW_WorldUIKey(K_ESCAPE,1);draw();assert(hint_is("Q/Tab journal  T topics  J close"));
+    AW_WorldUIKey(K_ESCAPE,1);draw();assert(strstr(hint,"Q quests T topics J close") && AW_WorldUIActive());
+    AW_WorldUIKey('t',1);draw();assert(hint_is(grid));AW_WorldUIKey('t',1);draw();assert(strstr(hint,"Q quests T topics"));
+    AW_WorldUIKey('j',1);assert(!AW_WorldUIActive());
+    /* A's five topics, four in view: Down to the fourth row in view keeps them; Down once more moves them by one, the
+     * fifth highlighted; then Back; Up the fifth again; Up to the first in view, then once more moves them back */
+    many_make();
+    aw_journal_heard_count=many_count;aw_journal_heard_at=many_at;aw_journal_topic_name=many_topic_name;
+    aw_journal_entry_text=many_entry_text;
+    key_dest=key_game;journal_command();assert(AW_WorldUIActive());AW_WorldUIKey('t',1);pointer_to(10,190);
+    AW_WorldUIKey('a',1);draw();assert(hint_is(page) && many_row_in(hot,&missing)<0 && missing>=0);
+    was=missing;
+    for(k=0;k<4;k++)AW_WorldUIKey(K_DOWNARROW,1);
+    draw();row=many_row_in(hot,&missing);assert(row>=0 && row!=was && missing==was);
+    AW_WorldUIKey(K_DOWNARROW,1);draw();assert(many_row_in(hot,&missing)==was && missing>=0 && missing!=was);
+    AW_WorldUIKey(K_DOWNARROW,1);draw();assert(many_row_in(hot,&missing)<0 && word_colour[3]==hot);
+    AW_WorldUIKey(K_UPARROW,1);draw();assert(many_row_in(hot,&missing)==was && word_colour[3]==brown);
+    for(k=0;k<3;k++)AW_WorldUIKey(K_UPARROW,1);
+    draw();row=many_row_in(hot,&missing);assert(row>=0 && missing!=was);
+    AW_WorldUIKey(K_UPARROW,1);draw();assert(many_row_in(hot,&missing)>=0 && missing==was);
+    AW_WorldUIKey(K_ENTER,1);draw();assert(strstr(hint,"Tab list Q journal J close"));
+    AW_WorldUIKey('j',1);assert(!AW_WorldUIActive());
+    /* v3 (the layout before): Escape on its index closes the journal, as before */
+    Cvar_SetValue("aw_journal_buttons",3);
+    key_dest=key_game;journal_command();assert(AW_WorldUIActive());AW_WorldUIKey('t',1);
+    AW_WorldUIKey(K_ESCAPE,1);assert(!AW_WorldUIActive());
+    aw_journal_heard_count=NULL;aw_journal_heard_at=NULL;aw_journal_topic_name=NULL;aw_journal_entry_text=NULL;
+    key_dest=key_game;
+}
+/* JOURNAL-INDEX-LETTERS-OVERLAP-75: the letter index's centred texts as the journal draws them (x y w h text a line,
+ * to OUT), for tests/test_journal_index_font.py to draw again through the real renderer with the game's font */
+static void journal_index_centred(const char *out,const char *layout){
+    key_dest=key_game;
+    if(layout)Cvar_SetValue("aw_journal_buttons",atoi(layout));   /* D2b: the buttons' layout, 1 to 4 */
+    assert(AW_JournalAdd(&aw_state,"quest",1));
+    journal_command();assert(AW_WorldUIActive());
+    AW_WorldUIKey('t',1);
+    centred_log=fopen(out,"w");assert(centred_log);
+    draw();   /* no check of its own: the old "( A )" layout is logged as drawn, for the test to judge */
+    assert(!fclose(centred_log));centred_log=NULL;
+    AW_WorldUIKey('j',1);assert(!AW_WorldUIActive());
+    key_dest=key_game;
+}
 /* ALCHEMY-NAME-AND-REPEAT-74: the inventory's count box over a panel (the alchemy window's how many): it opens only over
  * an open panel, with a callback, for two or more; drawn over the panel with its question, "How many? 1 to N", the
  * number and "of N"; it holds the panel's keys (the arrows, the digits, the first replacing the 1, held at the most),
@@ -815,6 +1335,38 @@ static void count_box_panel_test(void){
     assert(AW_WorldUIOpenPanel(menu_panel_draw,count_panel_key,NULL) && !AW_WorldUICountBoxOpen());
     AW_WorldUIKey(K_ESCAPE,1);assert(!AW_WorldUIActive());key_dest=key_game;
 }
+/* BARTER-COUNT-BOX-NO-HOW-MANY-LINE-75: the count box as the original's count dialog lays it out (OpenMW 0.53
+ * files/data/mygui/openmw_count_window.layout: the question centred on top, the thing's name under it, then the number,
+ * the slider and the buttons): the game's question (the Barter window's sQuanityMenuMessage02 or 01) centred on the
+ * box's first line, the thing's name on the second in place of "How many? 1 to N", the number and "of N" as before;
+ * none without a question, a panel or a choice; the plain box after it keeps its own lines. On the engine before it
+ * there is no such box (does not build), and the Barter window's box showed the name alone. */
+static void count_box_ask_test(void){
+    const char *ask="Buy how many?";int w=(int)strlen(ask)*4;   /* the 3 x 5 glyphs' advance */
+    key_dest=key_game;story_restricted=0;story_menus=0;
+    assert(!AW_WorldUICountBoxAsk(ask,"Iron Dagger",3,count_ok) && !AW_WorldUICountBoxOpen());   /* no panel */
+    assert(AW_WorldUIOpenPanel(menu_panel_draw,count_panel_key,NULL) && AW_WorldUIActive());
+    assert(!AW_WorldUICountBoxAsk("","Iron Dagger",3,count_ok) && !AW_WorldUICountBoxOpen());   /* no question */
+    assert(!AW_WorldUICountBoxAsk(NULL,"Iron Dagger",3,count_ok) && !AW_WorldUICountBoxOpen());
+    assert(!AW_WorldUICountBoxAsk(ask,"Iron Dagger",1,count_ok) && !AW_WorldUICountBoxOpen());  /* one: nothing to ask */
+    assert(AW_WorldUICountBoxAsk(ask,"Iron Dagger",3,count_ok) && AW_WorldUICountBoxOpen());
+    strcpy(small_want,ask);small_x=small_y=-1;draw();
+    assert(strstr(drawn,ask) && strstr(drawn,"Iron Dagger") && strstr(drawn,"1_") && strstr(drawn,"of 3"));
+    assert(!strstr(drawn,"How many? 1 to 3"));
+    /* the box is 140, 62, 168 x 82 (aw_worldui.c INV_CONFIRM_*): the question centred on its first line (y + 6) */
+    assert(small_x==140+(168-w)/2 && small_y==62+6+(8-5)/2);
+    strcpy(small_want,"Iron Dagger");small_x=small_y=-1;draw();
+    assert(small_x==140+6 && small_y==62+16+(8-5)/2);   /* the name on the second line, from the box's text column */
+    counted=-1;counted_calls=0;panel_keys=0;
+    AW_WorldUIKey('2',1);AW_WorldUIKey(K_ENTER,1);   /* it answers as the plain box */
+    assert(!AW_WorldUICountBoxOpen() && counted==2 && counted_calls==1 && panel_keys==0 && AW_WorldUIActive());
+    /* the plain box after it: its own question and "How many? 1 to N", nothing of the last question left */
+    assert(AW_WorldUICountBox("Create Tonic?",3,count_ok));
+    small_want[0]=0;draw();
+    assert(strstr(drawn,"Create Tonic?") && strstr(drawn,"How many? 1 to 3") && !strstr(drawn,ask));
+    AW_WorldUIKey(K_ESCAPE,1);assert(!AW_WorldUICountBoxOpen() && AW_WorldUIActive());
+    AW_WorldUIKey(K_ESCAPE,1);assert(!AW_WorldUIActive());key_dest=key_game;
+}
 int main(int argc,char **argv){
     edict_t player;client_t client;int before;
     memset(&player,0,sizeof(player));memset(&client,0,sizeof(client));
@@ -824,7 +1376,12 @@ int main(int argc,char **argv){
     AW_WorldUIInit();assert(map_command && journal_command && map_debug_command && map_type_command);
     /* MAP-VERSION-2-DEFAULT-68: map version 2 is the default (aw_map_version, registered last); the map tests below are
      * version 1's, the map before it, kept as it was (aw_map_version 1); map_v2_test checks version 2 */
-    assert(map_var_count==10 && !strcmp(map_vars[9]->name,"aw_map_version") && !strcmp(map_vars[9]->string,"2") &&
+    /* READING-PAPER-BACKGROUNDS-75 D2b: aw_journal_buttons, registered after it, saved; 5 by default since v5 (3 before);
+     * the journal tests below are v3's, the layout before it, kept as it was; journal_index_v5_test checks v5 */
+    assert(map_var_count==11 && !strcmp(map_vars[10]->name,"aw_journal_buttons") && !strcmp(map_vars[10]->string,"5") &&
+           map_vars[10]->archive);
+    Cvar_SetValue("aw_journal_buttons",3);
+    assert(!strcmp(map_vars[9]->name,"aw_map_version") && !strcmp(map_vars[9]->string,"2") &&
            map_vars[9]->value==2);
     Cvar_SetValue("aw_map_version",1);
     /* one part alone (test_aga_native_source.py runs these apart too, so each fails on its own on a broken engine) */
@@ -833,6 +1390,14 @@ int main(int argc,char **argv){
         else if(!strcmp(argv[1],"showmap_starts"))showmap_starts_test();
         else if(!strcmp(argv[1],"map_v2"))map_v2_test();
         else if(!strcmp(argv[1],"count_box"))count_box_panel_test();
+        else if(!strcmp(argv[1],"count_box_ask"))count_box_ask_test();
+        else if(!strcmp(argv[1],"journal_links"))journal_links_test();
+        else if(!strcmp(argv[1],"journal_index"))journal_index_test();
+        else if(!strcmp(argv[1],"journal_index_v5"))journal_index_v5_test();
+        else if(!strcmp(argv[1],"journal_index_v5_keys"))journal_index_v5_keys_test();
+        else if(!strcmp(argv[1],"journal_index_centred") && (argc==3 || argc==4))
+            journal_index_centred(argv[2],argc==4?argv[3]:NULL);
+        else if(!strcmp(argv[1],"journal_paging"))journal_paging_test();
         else assert(!"unknown part");
         return 0;
     }
@@ -876,46 +1441,58 @@ int main(int argc,char **argv){
     journal_command();draw();
     assert(strstr(drawn,"16 Last Seed (Day 1)") && strstr(drawn,"Welcome Hors.") && strstr(drawn,"Another earned event."));
     assert(strstr(drawn,"Topics") && strstr(drawn,"Quests") && strstr(drawn,"Close") && strstr(drawn,"Page 1/1") && !strstr(drawn,title));
+    /* JOURNAL-TOPIC-PAGE-HINT-MINUS-ONE-75: every view's line under the pages, whole, within the game's 38 letters */
+    assert(hint_is("Page 1/1  Q quests T topics J close"));
     before=opens;draw();assert(opens==before); /* Drawing never fetches text. */
-    AW_WorldUIKey('t',1);draw();assert(strstr(drawn,"Topics") && strstr(drawn,"Back"));
+    AW_WorldUIKey('t',1);draw();assert(strstr(drawn,"Topics") && strstr(drawn,"Quests") && strstr(drawn,"Cancel"));
+    assert(hint_is("T/Tab journal  Q quests  J close"));
     AW_WorldUIKey(K_TAB,1);draw();assert(strstr(drawn,"16 Last Seed (Day 1)"));
     AW_WorldUIKey('q',1);draw();assert(strstr(drawn,"By subject") && strstr(drawn,title));
+    assert(hint_is("Q/Tab journal  T topics  J close"));
     AW_WorldUIKey('q',1);draw();assert(strstr(drawn,"Page 1/1"));   /* Q again: back to the dated journal */
     /* JOURNAL-TOPIC-LETTER-INDEX-68 (OpenMW 0.53 journalbooks.cpp 232-265 createLatinJournalIndex, journalwindow.cpp
      * 518-560): Topics opens the original's A to Z index, A to M on the left page and N to Z on the right, not the list
      * of every topic; a letter lists its topics (first letters in any case), a topic opens its page; Tab steps back to
-     * the letter's list, then to the index; T or Back from the index to the dated journal. Fails on v0.0.69: T listed
-     * every topic at once. */
+     * the letter's list, then to the index; T or Cancel from the index to the dated journal. Fails on v0.0.69: T listed
+     * every topic at once. Since v0.0.75 (JOURNAL-LOOK-NOT-ORIGINAL-75 step 3) both columns are on the right page. */
     {extern int (*aw_journal_heard_count)(void);extern int (*aw_journal_heard_at)(int,int *,int *,const char **);
      extern int (*aw_journal_topic_name)(int,char *,int);extern int (*aw_journal_entry_text)(int,char *,int);int k;
      aw_journal_heard_count=heard_count;aw_journal_heard_at=heard_at;aw_journal_topic_name=heard_topic_name;
      aw_journal_entry_text=heard_entry_text;
      AW_WorldUIKey('t',1);draw();
-     assert(strstr(drawn,"( A )") && strstr(drawn,"( M )") && strstr(drawn,"( N )") && strstr(drawn,"( Z )"));
-     assert(strstr(drawn,"Topics") && strstr(drawn,"Back") && !strstr(drawn,"Balmora") && !strstr(drawn,"Vivec"));
+     assert(index_shown() && !strstr(drawn,"( A )"));
+     assert(strstr(drawn,"Topics") && strstr(drawn,"Cancel") && !strstr(drawn,"Balmora") && !strstr(drawn,"Vivec"));
      AW_WorldUIKey(K_DOWNARROW,1);AW_WorldUIKey(K_ENTER,1);draw();            /* ( B ) */
      assert(strstr(drawn,"Topics: B") && strstr(drawn,"Balmora") && strstr(drawn,"bed") && !strstr(drawn,"Vivec"));
+     assert(hint_is("Tab letters  T journal  J close"));
      AW_WorldUIKey(K_DOWNARROW,1);AW_WorldUIKey(K_ENTER,1);draw();            /* bed's page */
-     assert(strstr(drawn,"Caius: About bed.") && !strstr(drawn,"( A )"));
+     assert(strstr(drawn,"Caius: About bed.") && !index_shown());
+     /* a topic page: its page of its pages and its keys (it read "-1/2  Tab list ..." on the engine before v0.0.75-dev13,
+      * a quest entry's line); Home and End keep to its pages (they loaded a quest entry over it) */
+     assert(hint_is("Page 1/1  Tab list Q journal J close"));
+     AW_WorldUIKey(K_HOME,1);draw();assert(strstr(drawn,"Caius: About bed.") && hint_is("Page 1/1  Tab list Q journal J close"));
+     AW_WorldUIKey(K_END,1);draw();assert(strstr(drawn,"Caius: About bed.") && !strstr(drawn,"Welcome Hors."));
      AW_WorldUIKey(K_TAB,1);draw();assert(strstr(drawn,"Topics: B") && strstr(drawn,"bed"));   /* back to its letter */
      AW_WorldUIKey(K_ENTER,1);draw();assert(strstr(drawn,"About bed."));     /* bed still selected */
-     AW_WorldUIKey(K_TAB,1);AW_WorldUIKey(K_TAB,1);draw();assert(strstr(drawn,"( A )"));   /* the index again */
-     AW_WorldUIKey(K_RIGHTARROW,1);for(k=0;k<7;k++)AW_WorldUIKey(K_DOWNARROW,1);   /* ( B ) -> ( O ) -> ( V ) */
+     AW_WorldUIKey(K_TAB,1);AW_WorldUIKey(K_TAB,1);draw();assert(index_shown());   /* the index again */
+     AW_WorldUIKey(K_RIGHTARROW,1);for(k=0;k<7;k++)AW_WorldUIKey(K_DOWNARROW,1);   /* B -> O -> V */
      AW_WorldUIKey(K_ENTER,1);draw();assert(strstr(drawn,"Topics: V") && strstr(drawn,"Vivec") && !strstr(drawn,"bed"));
      AW_WorldUIKey(K_TAB,1);
-     /* the mouse: ( Z ), the right page's last row; a letter without topics lists none */
-     AW_WorldUIMouse(-1000,-1000);AW_WorldUIMouse(200,30+12*11+3);AW_WorldUIKey(K_MOUSE1,1);draw();
+     /* the mouse: Z, the second column's last row (its box 239..290 x 148..159); a letter without topics lists none */
+     AW_WorldUIMouse(-1000,-1000);AW_WorldUIMouse(260,4+12*12+3);AW_WorldUIKey(K_MOUSE1,1);draw();
      assert(strstr(drawn,"Topics: Z") && strstr(drawn,"No topics here."));
      AW_WorldUIKey(K_TAB,1);AW_WorldUIKey('t',1);draw();assert(strstr(drawn,"Page 1/1"));   /* T: the dated journal */
      aw_journal_heard_count=NULL;aw_journal_heard_at=NULL;aw_journal_topic_name=NULL;aw_journal_entry_text=NULL;}
     AW_WorldUIKey(K_TAB,1);AW_WorldUIKey(K_ENTER,1);draw();
     assert(strstr(drawn,"Another earned event.") && strstr(drawn,"16 Last Seed (Day 1)"));
+    assert(hint_is("2/2  Tab list Q journal J close"));   /* a quest's entry: the entry of the entries */
     assert(strstr(drawn,title) && heading_rows>1);
     /* CURSOR-MW-58: every window asks aw_ui.c for Morrowind's pointer first; only without it (aw_cursor_type 1, or no
      * gfx/cursor.awc in the image) does it draw AmiWind's own cursor. */
     cursor_calls=own_cursor=0;cursor_mw=1;draw();assert(cursor_calls==1 && !own_cursor);
     cursor_mw=0;draw();assert(cursor_calls==2 && own_cursor==1);
-    before=opens;AW_WorldUIMouse(40,-70);AW_WorldUIKey(K_MOUSE1,1);assert(opens==before); /* Right-page heading is not a quest link. */
+    /* at (240,65) and (90,65), placed from the panel's corner (the index's clicks above leave the pointer elsewhere) */
+    before=opens;AW_WorldUIMouse(-1000,-1000);AW_WorldUIMouse(240,65);AW_WorldUIKey(K_MOUSE1,1);assert(opens==before); /* Right-page heading is not a quest link. */
     AW_WorldUIMouse(-150,0);AW_WorldUIKey(K_MOUSE1,1);assert(opens>before); /* Left heading follows the quest. */
     AW_WorldUIKey(K_LEFTARROW,1);draw();assert(strstr(drawn,"Welcome Hors."));
     before=opens;draw();assert(opens==before); /* Drawing never fetches text. */
@@ -944,6 +1521,27 @@ int main(int argc,char **argv){
      before=opens;assert(AW_JournalEntryShown("quest",1,text,sizeof(text),NULL,0,NULL)==1 && opens==before+2);}
     map_command();key_dest=key_game;assert(!AW_WorldUIDraw() && !AW_WorldUIActive());
     journal_command();assert(AW_WorldUIActive());AW_WorldUIKey('j',1);
+    /* READING-PAPER-BACKGROUNDS-75 D2: the journal takes the reading paper when it opens and lets it go however it
+     * closes (J, Escape, a load or crossing, the console); the map never takes or lets go of it */
+    {char scene[64];int opens0=paper_opens,closes0=paper_closes;
+     strcpy(scene,sv.name);
+     journal_command();assert(paper_opens==opens0+1 && paper_closes==closes0);
+     AW_WorldUIKey('j',1);assert(!AW_WorldUIActive() && paper_closes==closes0+1);
+     journal_command();AW_WorldUIKey(K_ESCAPE,1);assert(!AW_WorldUIActive() && paper_closes==closes0+2);key_dest=key_game;
+     journal_command();strcpy(sv.name,"elsewhere");assert(!AW_WorldUIDraw() && paper_closes==closes0+3);
+     strcpy(sv.name,scene);key_dest=key_game;
+     journal_command();key_dest=key_console;assert(!AW_WorldUIDraw() && paper_closes==closes0+4);key_dest=key_game;
+     map_command();assert(AW_WorldUIActive());AW_WorldUIKey(K_ESCAPE,1);assert(!AW_WorldUIActive());key_dest=key_game;
+     assert(paper_opens==opens0+4 && paper_closes==closes0+4);
+     /* the buttons act when let go over them, as the original's: Close held keeps the journal open, let go elsewhere
+      * it does nothing, pressed and let go on it it closes the journal */
+     journal_command();pointer_to(200,180);AW_WorldUIKey(K_MOUSE1,1);assert(AW_WorldUIActive());
+     pointer_to(100,100);AW_WorldUIKey(K_MOUSE1,0);assert(AW_WorldUIActive());
+     /* let go over another button (Topics): neither acts */
+     pointer_to(200,180);AW_WorldUIKey(K_MOUSE1,1);pointer_to(70,180);AW_WorldUIKey(K_MOUSE1,0);draw();
+     assert(AW_WorldUIActive() && !index_shown());
+     pointer_to(200,180);AW_WorldUIKey(K_MOUSE1,1);assert(AW_WorldUIActive());
+     AW_WorldUIKey(K_MOUSE1,0);assert(!AW_WorldUIActive() && paper_closes==closes0+5);key_dest=key_game;}
     strcpy(sv.name,"census");map_command();before=region_calls;draw();assert(strstr(drawn,"no exterior position"));
     assert(!strcmp(footer,"REGION: unavailable") && region_calls==before);
     strcpy(sv.name,"seyda");assert(!AW_WorldUIDraw() && !AW_WorldUIActive());
@@ -1016,6 +1614,7 @@ int main(int argc,char **argv){
     assert(!AW_WorldUIOpenPanel(menu_panel_draw,menu_panel_key,NULL));            /* any other panel: the full rule */
     story_restricted=0;story_menus=0;key_dest=key_game;
     count_box_panel_test();
+    count_box_ask_test();
     debug_overlays=1;
     strcpy(sv.name,"balmora");memset(player.v.origin,0,sizeof player.v.origin);
     drag_test_secondary(K_MOUSE3);drag_test_secondary(K_MOUSE2);

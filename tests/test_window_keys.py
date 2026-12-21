@@ -64,9 +64,9 @@ class WiringTests(unittest.TestCase):
         self.assertIn('(!strcmp(r->command,"aw_winkeys") && strchr(r->words,\' \')) ||', code('aw_console.c'))
         rows = [l.split('|') for l in (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8').splitlines()
                 if '|aw_winkeys|' in l]
-        self.assertEqual(sorted(r[1] for r in rows), ['inventory equip', 'inventory use', 'magic select'])
+        self.assertEqual(sorted(r[1] for r in rows), ['inventory equip', 'inventory repair', 'inventory use', 'magic select'])
         page = (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8')
-        for words in ('dbg inventory use', 'dbg inventory equip', 'dbg magic select'):
+        for words in ('dbg inventory use', 'dbg inventory equip', 'dbg magic select', 'dbg inventory repair'):
             self.assertIn('| `%s` | - |' % words, page)
 
     def test_the_glue_presses_keys_and_does_nothing_itself(self):

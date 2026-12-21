@@ -84,8 +84,10 @@ float AW_SecurityUsesShare(int left,int uses){
 float AW_SecurityRepairChance(float strength,float luck,float armorer,float fatigue_term){
     return single(single(single(single(.1f*strength)+single(.1f*luck))+armorer)*fatigue_term);   /* as the chances above */
 }
+/* REPAIR-AMOUNT-EXTENDED-PRECISION-75: (fRepairAmountMult x quality) x the roll, each step a float (repair.cpp 57), as
+ * the chances above: unrounded, 3 x 1.3 (a Master's Hammer) x 10 is 38.9999986, cut to 38; the original's is 39 */
 int AW_SecurityRepairAmount(const aw_security_settings_t *s,float quality,int roll){
-    float y=s->repair_amount_mult*quality*(float)roll;
+    float y=single(single(s->repair_amount_mult*quality)*(float)roll);
     return y>=100000?100000:y>=1?(int)y:1;
 }
 int AW_SecurityRepaired(int now,int amount,int max){

@@ -1,0 +1,50 @@
+#% macro 1
+#% what: Rung 63's start: the named save telvanni_kit read back in the guild hall of Wolverine Hall: the votes, the Mouths, the kit and the purse
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rib0a7ba650e interior base cell "Sadrith Mora, Wolverine Hall: Mage's Guild" local -17.5 108.6 16.5 ref 385404 object "iniel"
+#% expect: map rib0a7ba650e; journal B7_GothrenHort = 5; item p_levitation_s = 4; item sc_nerusislockjaw = 3; item sc_summongoldensaint = 2; item bonemold_towershield = 1; bounty = 0; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 63's start: the named save telvanni_kit of rung 62, loaded by its name, read
+# back in the guild hall of Wolverine Hall where Masalinie Merian's ride sets the player down: the three Mouths asked
+# (B7_GothrenHort, B7_NelothHort and B7_TheranaHort at 5), the votes of Aryon (55) and Dratha (60), the Brown Book
+# (B7_TelvanniBook 1), and the kit of the Telvanni rungs (the coordinator's D2, D3 and D5): the War Axe of
+# Airan-Ammu, the Bonemold Boots and the Bonemold Tower Shield carried, four Standard Rising Force Potions, three
+# Scrolls of Nerusi's Lockjaw and two Golden Saint scrolls; no bounty. The purse is read from the console and checked
+# against what the rung pays before its one income, Gothren's dagger's sale (QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75: the
+# true gold beside the ledger's): Gals Arethi's boat, Tonas Telvani's and Brarayni Sarys's Levitation; the Restore
+# Health potions are read (the axe's condition is read once it is worn, in the armour stage after).
+echo ladder start: from the named save telvanni_kit in the guild hall of Wolverine Hall
+dbg logtofile r63-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map rib0a7ba650e
+assert journal B7_GothrenHort = 5
+assert journal B7_NelothHort = 5
+assert journal B7_TheranaHort = 5
+assert journal B7_AryonHort = 55
+assert journal B7_DrathaHort = 60
+assert journal B7_TelvanniBook = 1
+assert item war_axe_airan_ammu = 1
+assert item bonemold_boots = 1
+assert item bonemold_towershield = 1
+assert item p_levitation_s = 4
+assert item sc_nerusislockjaw = 3
+assert item sc_summongoldensaint = 2
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries the purse rung 62 leaves, and the rung's two boats and its Levitation before its one income, the dagger's sale, take 90
+player->getitemcount gold_001
+waitfor item gold_001 >= 90 timeout 10
+player->getitemcount p_restore_health_s
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

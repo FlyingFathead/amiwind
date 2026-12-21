@@ -490,7 +490,10 @@ static void confiscate(unsigned long chest){
         aw_ledger_stolen_t s=aw_ledger.stolen[i];int32_t have=AW_StateGet(&aw_state,AW_ITEM,s.item);
         n=have<s.count?have:s.count;
         if(n<=0)continue;
+        /* DBG-GOLD-TRANSACTION-LOG-75: stolen gold taken back names its owner in dbg transactionlog's line */
+        AW_TX_CAUSE(("stolen goods confiscated (a fine paid or jail): %d %s, stolen from %s",(int)n,s.item,s.owner));
         AW_StateSet(&aw_state,AW_ITEM,s.item,have-n);
+        AW_TX_CAUSE_END();
         AW_LedgerStolenAdd(&aw_ledger,s.item,s.owner,s.faction,-n);
         if(chest)AW_ContainerChange((unsigned)chest,s.item,n,0);
         confiscated+=n;

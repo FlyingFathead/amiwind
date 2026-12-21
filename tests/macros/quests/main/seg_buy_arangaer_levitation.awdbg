@@ -1,0 +1,45 @@
+#% macro 1
+#% what: A Standard Rising Force Potion bought on Arangaer's Barter page in Sadrith Mora, from his own chest beside him
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, BARTER-STOCK-OWNED-CONTAINERS-MISSING-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vf2332 exterior base cell "17,4" region "Azura's Coast Region" local 860.1 614.9 158.0 global 146800.2 39323.4 632.0 ref 437378 object "arangaer"
+#% place: map vf2332 exterior base cell "17,4" region "Azura's Coast Region" local 862.8 645.9 159.3 global 146811.3 39447.4 637.2 ref 437401 object chest_01_v_potion_al_02
+#% expect: item p_levitation_s >= 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 64 (the coordinator's decision of 2026-12-20: more Levitation bought on the
+# way, from the Telvanni alchemists, paid from the purse; the routes message's ledger of flights: Arangaer's chest).
+# Arangaer (reference 437378, a Wood Elf of no faction, class Alchemist Service, trade services potions, 500 gold)
+# stands outside in Sadrith Mora (cell 17,4) beside his chest chest_01_v_potion_al_02 (reference 437401, his, lock 75),
+# which holds one ALCH p_levitation_s (Standard Rising Force Potion, value 35, Levitate 10 for 30 s). The original's
+# trade window offers a merchant's owned containers; where the build's page does not
+# (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75) the buy's done line never comes and the run stops here by name, before
+# the climb to Tel Naga that needs the potion. The weapon is put away first (fDispWeaponDrawn), and taken up again after.
+echo ladder arangaerbuy: a Standard Rising Force Potion bought on Arangaer's Barter page, reference 437378
+dbg logtofile r64-arangaerbuy
+waitfor alive "arangaer" timeout 30
+assert map vf2332
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount gold_001
+dbg interact ref 437378 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot arangaerbuy-talk
+dbg barter status
+dbg barter buy p_levitation_s 1
+waitfor line "barter: buy: done: 1 p_levitation_s " timeout 30
+waitfor item p_levitation_s >= 5 timeout 10
+dbg screenshot arangaerbuy-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+player->getitemcount gold_001
+dbg ready weapon
+waitfor line "(war_axe_airan_ammu)" timeout 30
+assert health > 0

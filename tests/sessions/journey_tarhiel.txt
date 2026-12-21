@@ -9,7 +9,7 @@ cmd developer 1
 cmd dbg all on
 cmd god
 wait 15
-cmd noclip
+cmd noclip on
 step 1 Outside the trigger: Tarhiel still held on his platform, nothing landed
 cmd aw_view -1372 2700 200 90 -10
 wait 4

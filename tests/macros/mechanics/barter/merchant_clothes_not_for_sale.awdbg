@@ -10,7 +10,7 @@
 #% place: map bmmilie interior base cell "Balmora, Milie Hastien: Fine Clothier" region "West Gash Region" local -62.2 10.7 2.9 ref 67645 object "milie hastien"
 #% expect: in-play
 #% budget: 600
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev11 df0e3eb15 2026-12-20 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb
 #% end
 # SEEN-IN-PLAY-SWEEP-73, MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74). The merchant's stock is what its record holds less the
 # copies it wears (engine/aga/src/aw_mwhost.c AW_MwscriptStock; OpenMW 0.53 mwgui/tradeitemmodel.cpp leaves the worn

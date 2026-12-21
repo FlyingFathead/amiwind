@@ -1,0 +1,28 @@
+#% macro 1
+#% what: Four pillars on the north side of Ghostgate's Temple, St. Delyn's, St. Felms', St. Llothis' and St. Meris', each blessing bought
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local -89.2 86.0 -125.3 ref 271115 object "Furn_shrine_delyn_cure_01"
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local -78.7 130.5 -125.3 ref 271116 object "Furn_shrine_felms_cure_01"
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local -16.0 155.8 -125.3 ref 271117 object "Furn_shrine_llothis_cure_01"
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local 78.9 136.6 -125.3 ref 271118 object "Furn_shrine_meris_cure_01"
+#% expect: map ri9ec7d20e81; health > 0
+#% budget: 1800
+#% last-pass: unrecorded
+#% args: LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 75: the first four of the eight pillars whose blessings the fights do not use
+# (a call holds at most one part of 64 steps, so the eight are two segments: this one and
+# quests/main/seg_temple_blessings_south). Morrowind.esm, each blessing for 2880 seconds: St. Delyn's (271115) Shield of
+# St. Delyn, Resist Blight Disease 10; St. Felms' (271116) Felms' Glory, Fortify Restoration 5; St. Llothis' (271117) The
+# Rock of Llothis, Fortify Willpower 5; St. Meris' (271118) Meris' Warding, Resist Corprus Disease 20. Walked from the
+# Tower of Dusk's door along the north wall, west to east. The argument: the logs' prefix.
+call quests/main/seg_pillar_blessing delyn 271115 "shield of st. delyn" "Shield of St. Delyn" $1
+call quests/main/seg_pillar_blessing felms 271116 "felms' glory" "Felms' Glory" $1
+call quests/main/seg_pillar_blessing llothis 271117 "the rock of llothis" "The Rock of Llothis" $1
+call quests/main/seg_pillar_blessing meris 271118 "meris' warding" "Meris' Warding" $1

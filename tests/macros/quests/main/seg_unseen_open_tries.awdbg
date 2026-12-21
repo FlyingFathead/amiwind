@@ -1,0 +1,38 @@
+#% macro 1
+#% what: Open scrolls cast at an owned locked door in focus once no one would see it, until its lock reads 0 (stage, map, owner, words, log, level): the witness test, the casts, the crime and bounty read
+#% feature: quest-main
+#% register: none
+#% todo: MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: loaded; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% args: STAGE MAP OWNER WHAT LOG LEVEL
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (rung 71: the Hall of Wisdom's back door to the archcanon's quarters, lock 50,
+# owner ordinator wander): call quests/main/seg_unseen_open_tries STAGE MAP OWNER "WHAT" LOG LEVEL, after
+# quests/main/seg_walk_to_door left a locked door with the focus whose lock has an owner and a level more than one Open
+# scroll may fail. quests/main/seg_unseen_open's wait, then quests/main/seg_open_scroll_tries' casts. Every cast at an
+# owned lock is a trespass when someone sees it, the failing ones too (engine/aga/src/aw_security.c lock_effects:
+# trespass before the roll; OpenMW unlockAttempted): the game's own witness test for a crime against OWNER where the
+# player stands (aw_placed crime watch: the same NPCs, sight and awareness roll as the trespass's, nothing changes) is
+# asked every few seconds, up to 40 times, until it names no one, and the casts follow at once. After the last one the
+# crime's status is read (aw_placed crime, read only: the last crime and each witness by name and place, the player's
+# place), so a bounty that fails the stage is reported with who saw it and where, and the bounty is read 0. The wait
+# has its own console log, LOG-watch; the casts' is LOG. The witness test is the loop's last step (its line is read by
+# the loop's end: aw_exec.c LINE CONDITIONS).
+echo ladder $1: $4
+dbg logtofile $5-watch
+assert map $2
+assert bounty = 0
+until line ", 0 would see it" tries 40
+sleep 3
+aw_placed crime watch "$3"
+end
+call quests/main/seg_open_scroll_tries $1 $2 "$4" $5 $6
+aw_placed crime
+assert bounty = 0

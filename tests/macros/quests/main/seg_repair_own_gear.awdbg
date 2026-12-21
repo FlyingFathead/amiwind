@@ -1,0 +1,26 @@
+#% macro 1
+#% what: The player's own worn and carried gear repaired with the repair tools carried, from the inventory window, the condition, the tools' uses and Armorer read before and after
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, REPAIR-ALL-WORD-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% args: TOOL LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the repair stage of a rung (rung 75: after Dronos Llervu's prongs). The maintainer's
+# decision: the player's own gear repaired as the player repairs it, dbg inventory repair (REPAIR-ALL-WORD-75: each tool
+# used from the inventory window with its own keys, its repair list worked with Home, Down and Enter, one try at a
+# time, the list's own code repairing; mechanics/repair/seg_repair_all reads the worn pieces' condition and Armorer
+# before and after). The tools' count is read before and after as well: a tool whose uses run out leaves the
+# inventory. Arguments: TOOL LOG, the tool's record id and the logs' and screenshots' prefix.
+echo ladder repair: the worn and carried gear repaired with the tools carried, $1 among them, from the inventory window
+dbg logtofile $2-repair
+player->getitemcount $1
+call mechanics/repair/seg_repair_all $2
+player->getitemcount $1

@@ -1,0 +1,40 @@
+#% macro 1
+#% what: The journals over the named save dren_vote and its load in Dren's Villa: Orvas Dren's vote (50), Yngling Half-Troll's and Dram Bero's, Nevena Ules and Velanda Omani not yet asked
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, JOURNAL-QUEST-SAVE-CHECK-74, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri2a1e55f5d3 interior base cell "Dren Plantation, Dren's Villa" local 848.8 823.5 4055.3 ref 179570 object "orvas dren druglord"
+#% expect: map ri2a1e55f5d3; journal B6_DrenHortator = 50; journal B6_YnglingHort = 50; journal B6_BeroHort = 50; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: dren_vote
+#% end
+# The journals of the Hlaalu rungs are read again after the save's load: Orvas Dren's vote (B6_DrenHortator read back at
+# 50, active), Yngling Half-Troll's of rung 67 (B6_YnglingHort 50) and Dram Bero's of rung 47 (B6_BeroHort 50), the
+# councilors still to ask (Nevena Ules, Velanda Omani and Crassius Curio at 0) and no Hlaalu Hortator yet. The purse is
+# read from the console before the save (QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75: the true gold beside the ledger's). The
+# save is the named file saves/files/dren_vote.aws (mechanics/saves/console_named_save), which the next rung's session
+# loads by its name, in Dren's Villa.
+echo ladder drenkept: the journals over the named save dren_vote and its load in Dren's Villa
+dbg logtofile r68-drenkept
+echo the gold ledger carries the purse at the rung's end, Orvas Dren's bribes counted as the model's run
+player->getitemcount gold_001
+call mechanics/saves/console_named_save dren_vote
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri2a1e55f5d3
+assert journal B6_DrenHortator = 50
+assert journal B6_YnglingHort = 50
+assert journal B6_BeroHort = 50
+assert journal B6_UlesHort = 0
+assert journal B6_OmaniHort = 0
+assert journal B6_CurioHort = 0
+assert journal B6_HlaaluHort = 0
+assert bounty = 0
+dbg quest B6_DrenHortator
+waitfor line "(B6_DrenHortator): stage 50 now, active" timeout 10
+assert health > 0

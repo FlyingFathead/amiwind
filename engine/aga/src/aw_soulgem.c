@@ -274,7 +274,10 @@ static float fatigue_term(void){
 /* the gem and its soul are spent: the entry and the copy go; Azura's Star stays, empty (OpenMW re-adds it) */
 static void spend_gem(int entry,const char *gem){
     AW_GemRemove(entry);
-    if(!same(gem,"misc_soulgem_azura"))AW_ItemAdd(&aw_state,gem,-1);
+    if(same(gem,"misc_soulgem_azura"))return;
+    AW_TX_CAUSE(("a soul gem spent with its soul (OpenMW recharge.cpp, enchanting.cpp)"));   /* dbg transactionlog */
+    AW_ItemAdd(&aw_state,gem,-1);
+    AW_TX_CAUSE_END();
 }
 
 /* the recharge list of GEM with the soul of CREATURE */
@@ -333,7 +336,9 @@ static void recharge_chosen(void *ctx,int row){
     Con_DPrintf("Recharge: %s, roll %d against %.1f: %s (charge %.1f -> %.1f of %.0f)\n",it.id,r,chance,
                 after>=0?"restored":"failed",before,after>=0?after:before,it.charge_max);
     AW_LevelupUse(SKILL_ENCHANT,USE_RECHARGE,1);
+    AW_TX_CAUSE(("recharging %s",it.id));   /* DBG-GOLD-TRANSACTION-LOG-75 */
     spend_gem(e,gem);
+    AW_TX_CAUSE_END();
     if(entry_of(gem,recharge_creature)<0){gems_used_up++;gem_name(gem,name,sizeof(name));say_used_up(name);return;}
     /* that gem and soul are left: the list again (one box at a time: once this one closed) */
     {char line[96];snprintf(line,sizeof(line),"aw_inventory recharge \"%s\" %d\n",gem,recharge_creature);Cbuf_AddText(line);}
@@ -466,7 +471,9 @@ static void gem_give(const char *name,const char *soul){
     if(!AW_InventoryGive(it.id,1))return;         /* no game, or the inventory's refusal: it says which */
     if(row<0){Con_Printf("Soul gem: %s given empty\n",it.name[0]?it.name:it.id);return;}
     if((entry=AW_GemAdd(it.id,row))<0){
+        AW_TX_CAUSE(("dbg soulgem: the gem taken back, the filled-gem list full"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
         AW_ItemAdd(&aw_state,it.id,-1);
+        AW_TX_CAUSE_END();
         Con_Printf("dbg soulgem: the filled-gem list is full; the gem was taken back\n");
         return;
     }

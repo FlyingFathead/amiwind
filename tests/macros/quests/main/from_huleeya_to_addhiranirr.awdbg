@@ -10,7 +10,7 @@
 #% place: map vqi016 interior base cell "Vivec, Jobasha's Rare Books" local 220.7 -35.9 -102.1 ref 218138 object "jobasha"
 #% place: map vqi016 interior base cell "Vivec, Jobasha's Rare Books" local 32.0 24.0 -40.0 ref 218155 object "door to the Foreign Quarter Lower Waistworks"
 #% place: map vqi007 interior base cell "Vivec, Foreign Quarter Lower Waistworks" local 1072.0 672.0 3360.0 ref 216218 object "door to the waist walkway"
-#% place: map vivec_city exterior base cell "4,-12" local 3777 6378 1887 global 36545 -91926 1887 ref 137082 object "door to the St. Olms Waistworks"
+#% place: map vivec_city exterior base cell "4,-12" local 944.2 58.5 471.8 global 36545 -91926 1887 ref 137082 object "door to the St. Olms Waistworks"
 #% place: map voi024 interior base cell "Vivec, St. Olms Waistworks" local 489.3 -144.0 -96.0 ref 216482 object "door to the St. Olms Canalworks"
 #% place: map voi008 interior base cell "Vivec, St. Olms Canalworks" local 666.3 66.4 -64.2 ref 424452 object "trapdoor to the St. Olms Underworks"
 #% place: map voi016 interior base cell "Vivec, St. Olms Underworks" local 1476.8 118.4 40.6 ref 294918 object "addhiranirr"

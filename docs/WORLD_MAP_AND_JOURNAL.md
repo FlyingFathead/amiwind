@@ -1,6 +1,6 @@
 # World map and progression journal
 
-_Last updated with AmiWind v0.0.70-dev1 (28 November 2026)._
+_Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -378,14 +378,120 @@ month's name and the days passed counted from 1. The month names and the word "D
 settings (`sMonthMorningstar` to `sMonthEveningstar`, `sDay`); day 0 of the game clock is 16 Last Seed. Entries
 of one day follow under one heading, a blank line apart; a heading never ends a page without its first line.
 
-The button row has the original's buttons: **Prev**, **Topics**, **Quests**, **Close** and **Next**. Left/right,
-Page Up/Down, Space and the wheel turn a spread; Home/End go to the first/last spread. **Topics** (or T) opens the
-original's letter index (since v0.0.70): the 26 letters **( A )** to **( M )** on the left page and **( N )** to
-**( Z )** on the right. A letter (click, or the arrows and Enter) lists the topics whose name starts with it, in
-either case, and a topic opens its page: what was heard about it, with links to other topics. Tab steps back from a
-topic's page to its letter's list and from the list to the letter index; **Back** (or Tab/T) on the index returns to
-the dated journal. Every letter is shown; one without topics lists none, as in the original. J/Escape closes. The mouse stays in the panel. F10 closes the panel and opens
-the console. Startup restores J and M when an older saved configuration leaves them unassigned, while retaining
+The colours are the original's (since v0.0.75, JOURNAL-LOOK-NOT-ORIGINAL-75): the day headings, a topic's name and a
+quest's name in the original's header red (153,0,0), the text in black. The game palette holds no red that close
+(its nearest is a brown, 134,57,29) and no blue near the links' colours, so while the journal is open three entries
+of the interface's reserved palette bank are shown in the red and the two link blues (`dbg ui palette` says so), and
+the reading font's letter edges are blended toward those colours.
+
+Since v0.0.75 (READING-PAPER-BACKGROUNDS-75) the journal is drawn on the original's open book (`tx_menubook`, made
+by the builder into `reading/spread.awi`), and its index on the original's bookmark over the right page
+(`tx_menubook_bookmark`, `reading/index.awi`). While the journal is open, 26 palette entries (225 to 253, without the
+three window inks) show the book's paper colours, read from `reading/paper-bank.txt`; every other entry stays the game
+palette's, and the game palette itself is never written, so the screen is the game's again from the first frame after
+the journal closes, whether by J, Escape, the console, a load or a region crossing. `dbg ui palette` names the paper's
+entries and the bytes it holds (docs/PAPER_FONT_OPTIONS.md, "The reading screens' paper"). An image without the paper
+files, or a machine without the memory for them, draws the plain pages instead: both one paper colour, 232,217,180
+(before v0.0.75 the left page was 223,207,166, whose nearest game palette colour is a grey).
+
+The text block on each page is placed so its margins inside the book's page art match. The art's paper runs from x 13
+to 153 on the left page and from 165 to 307 on the right (of 320). Since v0.0.75-dev13 the dated pages follow the
+maintainer's layout of the journal: the text starts at x 22 on the left page and 171 on the right and wraps at 128
+pixels, so a line ends by x 149 on the left and 299 on the right; each page's first heading has its baseline at row 21,
+the text under it starts 19 rows lower, lines are 14 rows apart (a heading's wrapped lines too) and a paragraph adds 9
+more; a page that starts with text starts at row 26, and no line goes below row 166 (11 lines a page, as before). The
+page number is centred under the left page at x 85 (baseline row 180) in the journal's brown, 92,53,30. Before
+v0.0.75-dev13: x 18 and 171 with 132-pixel lines, every line (a heading, a text line, the blank line between
+paragraphs) 14 rows apart with the first one's top at row 12, 11 lines a page (and before v0.0.75: x 14 and 170).
+OpenMW's journal starts its text at about x 17 and 167 on the same scale.
+
+The entries carry links, as in the original (since v0.0.75, JOURNAL-HYPERLINKS-QUEST-ENTRIES-67): the name of every
+topic the journal holds is a link wherever it appears in an entry's text, in the dated pages and in a quest's entries,
+found as OpenMW's journal finds them. A name counts where it starts the text or follows a space, a line break, a tab,
+an apostrophe, a quotation mark or an opening bracket, in any case, and needs no word end after it ("Balmora's"
+holds Balmora); of names that overlap, the longest wins ("Fighters Guild" over "Fighters"); an entry's own marked link
+(`@Name#`) shows its name, a link when that topic is in the journal. A link is drawn in the journal's link blue
+(37,49,112), under the pointer in the lighter link blue (58,77,175) and while the button is held in the pressed blue
+(112,126,207: exact while the book's paper is shown, through one of its 26 entries; otherwise the palette's
+nearest); it keeps its colour when it runs over a line or a page. Letting the button go
+over it opens that topic's page (Q returns to the dated journal); letting it go elsewhere opens nothing. Topic pages
+keep the links they had and use the same colours.
+
+The button row has the original's buttons: **Prev**, **Topics**, **Quests**, **Close** and **Next**. Since v0.0.75
+they are the original's word pictures (`tx_menubook_*`, made by the builder into `reading/btn_*.awi`), in the
+original's three states: at rest, lighter under the pointer, and pressed while the left button is held on them; each
+is centred in its click area, which is unchanged. A button acts when the left button is let go over it, as in the
+original and as the journal's links do; let go elsewhere, it does nothing (before v0.0.75 it acted as it was pressed). The index's **Topics**, **Quests** and **Cancel**, and the quests
+view's **Show all**/**Show active** and its **Back** (the original's **Cancel** picture, which does the same there), and
+a quest entry's or topic page's **< Previous**, **Next >** and **Quests** (the **Prev**, **Next** and **Quests** pictures), are
+pictures in the same way; each index picture is centred in its click area. A word without a picture (the quests
+view's **All entries**, which the original does not have, or any word whose picture an image lacks or cannot be read)
+is drawn in letters as before. Left/right,
+Up/Down (since v0.0.75, as OpenMW's journal), Page Up/Down, Space and the wheel turn a spread; Home/End go to the
+first/last spread. **Topics** (or T) opens the
+original's letter index (since v0.0.70), laid out as the original's since v0.0.75 (JOURNAL-LOOK-NOT-ORIGINAL-75): it
+covers the right page only, while the left page keeps the dated journal's page that was open, with its page number
+under it and its links working. The 26 letters stand alone (without the brackets OpenMW draws around them) in two
+columns, **A** to **M** and **N** to **Z**, where OpenMW's journal places its two index columns on the bookmark
+(2 pixels further right since v0.0.75, so the bookmark's paper has 7 pixels on each side). The letters are 12 pixels
+apart, the closest the reading font's tall capitals allow without one letter running into the next while all 13 rows
+stay on the bookmark above row 160; in the default reading font a few neighbours (B and C, Q and R, R and S, T and U,
+Y and Z) have no empty row between them. A letter's click area is 24 pixels wide, centred on it.
+
+How the index is laid out is a saved setting, `dbg ui journalbuttons 1/2/3/4/5` (`aw_journal_buttons`; since v0.0.75,
+5 by default since v0.0.75-dev13, 3 before). Settings 1 to 4 keep the two columns above and only move **Topics**,
+**Quests** and **Cancel**; setting 5 is the maintainer's layout of the whole index, described below. With 1 to 4 the
+buttons never cover a letter: each click area keeps at least one pixel of paper from every letter's. Those on the
+bookmark are centred on the middle between the two columns (x 235.5, between the letters' ink at x 208 and 263); each
+picture is centred in a click area 36 pixels wide.
+
+| Setting | Topics and Quests | Cancel |
+|---|---|---|
+| 1 | Level at the bottom of the right page, on the page's paper beside the bookmark's slanted lower edges: **Topics** at the left (picture from x 173), **Quests** at the right (picture to x 300), 8 pixels from the page's edges, their pictures from row 171 to 184, 3 rows above the line of keys | On the bookmark's tip between **M** and **Z** (row 149) |
+| 2 | **Topics**, **Quests** and **Cancel** stacked in that order on the bookmark between the columns, from the **J**/**W** row to the **M**/**Z** row (rows 114 to 153) | Under **Quests** |
+| 3 | Stacked at the top of the bookmark between the columns, in the **A** to **C** rows (rows 9 to 35), **Topics** above | On the bookmark's tip, as in 1 |
+| 4 | As in 3, with a line of the journal's ink (one row, at row 23) between **Topics** and **Quests**: as wide as the narrower of the two words' pictures (32 pixels, the **Quests** picture) and centred on the same middle line; it is not clickable | As in 1 |
+| 5 (default) | Tabs across the top of the bookmark, written in the reading font at 14 pixels: **Topics** centred on x 204 and **Quests** on x 266, baseline row 24, each with a click area 56 by 23 from row 9; **Topics**, the tab in use, in red (145,31,21) and underlined 6 rows under its baseline, **Quests** in brown (92,53,30), the one under the pointer in a lighter red (170,32,18) | Centred on x 235 at 13 pixels, baseline row 159, click area 62 by 20 from (204,145); **Back** in its place while a letter is open |
+
+Setting 5 (READING-PAPER-BACKGROUNDS-75, JOURNAL-INDEX-LETTERS-OVERLAP-75) replaces the two tall columns, in which the
+letters touched each other and the buttons, with an index that looks printed on the paper: no boxes and no lines round
+anything. Under the tabs a thin rule with a small diamond in its middle runs across the bookmark at row 36, and another
+at row 138. Between them the 26 capitals stand in four centred rows, **A** to **G**, **H** to **M**, **N** to **T** and
+**U** to **Z** (7, 6, 7 and 6 letters), 18 pixels apart, the rows' centres at rows 51, 75, 99 and 123 and the shorter
+rows set half a letter in. The capitals are the reading font at 15 pixels, each centred on its place with its baseline
+5 rows under the row's centre. A letter with topics is in the dark ink (49,27,14), one without them faded (164,139,98)
+and not clickable, the one under the pointer in the lighter red; each letter's click area is its whole 18 by 24 cell,
+so the cells meet and none overlaps another or a button. A letter's page shows the letter in red at 15 pixels (baseline
+row 57) and its topics under it, centred, 17 rows apart from row 73, four at a time (the wheel and Page Up/Down move
+them); a topic's click area is 118 by 15. **Quests** opens the quests in the same place. Setting 5 also takes the keys
+of the maintainer's index: the arrows move a highlight (the lighter red, as under the pointer) to the nearest letter
+with topics, tab, row or **Cancel**/**Back** that way, and past the four rows in view they move the rows; Enter or
+Space acts on the highlighted one as a click does; a typed letter with topics opens its page; Escape backs out one
+step (a topic's page to its letter's page, a quest's entry to the quests, a letter's page to the letters, the letters
+or the quests to the dated journal; in the dated journal it closes the book). Moving the pointer takes the highlight
+back. T, Tab and Q keep
+the meanings described below, so they do not open their letters, and J closes the journal from anywhere. The
+larger letters are small files the builder makes from the same reading font (docs/PAPER_FONT_OPTIONS.md, "Larger
+letters"); an image without them, or with the old reading font chosen, draws the same layout in the 12-pixel font.
+
+With 3 and 4 a letter's list starts under **Quests** (its title at row 40, then 7 names); with 1, 10 names from row 26;
+with 2, 7 names from row 26, above the buttons (11 names from row 26 before). The journal moves between these buttons
+only through their keys (T or Tab, Q), not by a focus that steps from one to the next. The letter the keys are on
+is drawn in the header red, the one under the pointer in the lighter link blue, the others in black, as the
+original's topic colours. A letter (click, or the arrows and Enter) lists, in the same place, the topics whose name
+starts with it, in either case, and a topic opens its page: what was heard about it, with links to other topics. A
+topic's page turns like a quest's entry (left/right, up/down, Page Up/Down, Space, the wheel; Home/End its first/last
+spread)
+and Q or Backspace returns to the dated journal. Tab steps back from a topic's page to its letter's list and from
+the list to the letter index; **Cancel** (or Tab, or **Topics**) on a letter's list returns to the letters, and
+**Cancel** (or Tab/T) on the letters returns to the dated journal at the spread it was left at. **Quests** (or Q)
+opens the quests. Every letter is shown; one without topics lists none, as in the original. J/Escape closes. The mouse
+stays in the panel. F10 closes the panel and opens the console.
+
+The line under the pages, in the console's letters, says where each view stands and the keys it takes: **Page 3/9**
+of the dated journal or of a topic's page, a quest entry's number among the entries, and the keys back and on. A
+topic's page had no line of its own before v0.0.75 and showed a quest entry's, with "-1" for its number
+(JOURNAL-TOPIC-PAGE-HINT-MINUS-ONE-75); Home and End on it loaded a quest's entry over it. Startup restores J and M when an older saved configuration leaves them unassigned, while retaining
 custom bindings.
 
 **Quests** (or Q, or Tab) opens the view by subject: the quest index below. It plays the role of the later
@@ -397,7 +503,10 @@ quest; **All entries** reads every entry this way. Tab returns to the index, Q o
 The dated journal is built when the book opens: each entry's text is read once, laid out with the book's font into
 lines and pages, and freed when the book closes. It has no page or entry limit of its own. The dated history it
 reads is the one described below; kept quest stages without a date (a quest past the history's 32 quests, or a
-save's stages without their dates) come first, without a heading.
+save's stages without their dates) come first, without a heading. The journal, like books, scrolls and notes, is
+drawn in font option 2 (the reading font at 16 coverage levels, its edges blended into the page); font option 1, the
+older lettering, is the console's only, for one session (`dbg ui readingfont 1`); both use the same letter widths, so the lines,
+pages and the topic links' click boxes are the same ([PAPER_FONT_OPTIONS.md](PAPER_FONT_OPTIONS.md#font-option-2-the-default)).
 
 The supplied master contains 632 journal DIAL records, of which 629 have text:
 **2,489 journal INFO entries**. They are typed binary DIAL/INFO records, not XML.

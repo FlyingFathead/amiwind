@@ -57,7 +57,9 @@ uint32_t AW_LedgerDrop(aw_state_t *s,aw_ledger_t *l,const aw_inventory_item_t *i
      * inventory: the row goes again when it says no */
     if(inst>=0)AW_ItemInstRemove(s,inst);
     worn=AW_InventoryEquipped(s,item->id);
-    if(!AW_ItemAdd(s,item->id,-count)){r->fields=0;AW_LedgerTidy(l,key);return 0;}
+    AW_TX_CAUSE(("drop: %ld %s, drop %lu",(long)count,item->id,(unsigned long)key));   /* DBG-GOLD-TRANSACTION-LOG-75 */
+    if(!AW_ItemAdd(s,item->id,-count)){AW_TX_CAUSE_END();r->fields=0;AW_LedgerTidy(l,key);return 0;}
+    AW_TX_CAUSE_END();
     if(AW_InventoryEquipped(s,item->id)>old-count)AW_InventoryUnequip(s,item->id);
     /* SCRIPTED-ITEMS-IN-PLAY-70: the last copy, worn, was taken off on its way out: its script is told (aw_inventory.c
      * AW_InventoryDrop, the same rule) */
@@ -95,7 +97,9 @@ int AW_LedgerPickup(aw_state_t *s,aw_ledger_t *l,uint32_t key){
     current=AW_ITEM_HAS(s,index,AW_ITEM_CONDITION)?AW_ITEM_ROW(s,index)->condition:1;
     incoming=(r->fields&AW_LEDGER_CONDITION)?x->condition:1;
     if(!(incoming>=0 && incoming<=1))return 0;
-    if(!AW_ItemAdd(s,x->item,x->count))return 0;
+    AW_TX_CAUSE(("pick-up of a drop: %ld %s, drop %lu",(long)x->count,x->item,(unsigned long)key));   /* dbg transactionlog */
+    if(!AW_ItemAdd(s,x->item,x->count)){AW_TX_CAUSE_END();return 0;}
+    AW_TX_CAUSE_END();
     index=drop_item_index(s,x->item);
     /* SAVE-ITEM-INSTANCES-ONE-PER-KIND-66: a copy whose condition differs from the carried plain ones is its own
      * instance, under the drop's serial (the same thing it was; was: the pickup refused); the one copy of a kind marks

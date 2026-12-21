@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * aw_listbox_rules.c alone (TP-PICKER-57): the search (letters and digits, case ignored, as you type), the filter
  * keeping the selected row, Up/Down/PgUp/PgDn/Home/End and the scroll position, clicks, Backspace, Enter only on a
- * row; the settlements table reader (AWTP1 header and size checks, signed coordinates) and the teleport line it
- * makes (the existing dbg tp X Y [Z] path). */
+ * row; the category buttons and the filter row combined with them (GYM-MENU-SPAR-PICKER-75); the settlements table
+ * reader (AWTP1 header and size checks, signed coordinates) and the teleport line it makes (the existing dbg tp X Y [Z]
+ * path). */
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -15,6 +16,9 @@ static int label_calls;
 static const char *label(void *ctx,int row){(void)ctx;label_calls++;return row>=0 && row<PLACES?places[row]:"";}
 /* categories of the test rows: Balmora and Tel Branora are 3, the Vivec rows 2, the rest 1 */
 static int category(void *ctx,int row){(void)ctx;return row==1 || row==8?3:row>=10?2:1;}
+/* the filter values of the test rows (GYM-MENU-SPAR-PICKER-75): odd rows 1, even rows 2, Vivec, Arena 0 (not known) */
+static int filter_calls;
+static int filter(void *ctx,int row){(void)ctx;filter_calls++;return row==11?0:row%2?1:2;}
 static int blocked_wall_table(void *ctx,const float *p,float *out){
     (void)ctx;
     if(p[0]>20)return 0;                                              /* the wall */
@@ -98,6 +102,44 @@ int main(void){
     AW_ListBoxChoose(&b,9);assert(b.chosen==2);                                          /* no such button */
     AW_ListBoxReset(&b,PLACES,label,NULL,shown,5);
     assert(!b.categories && AW_ListBoxKey(&b,AW_LBKEY_LEFT)==AW_LB_NONE && b.shown_count==PLACES);   /* no buttons */
+
+    /* the filter row (GYM-MENU-SPAR-PICKER-75, dbg spawn's Hostile / Not hostile): none on at first, so every row; it
+     * combines with the category and the search; its value is asked only while a button is on; a row of value 0 (not
+     * known) is in no button */
+    AW_ListBoxReset(&b,PLACES,label,NULL,shown,5);
+    AW_ListBoxCategories(&b,category,4);
+    filter_calls=0;
+    AW_ListBoxFilters(&b,filter,2);
+    assert(b.filters==2 && b.filtered==0 && b.shown_count==PLACES && !filter_calls);
+    AW_ListBoxFilterChoose(&b,1);assert(b.filtered==1 && b.shown_count==5 && filter_calls);   /* the odd rows but 11 */
+    for(i=0;i<b.shown_count;i++)assert(filter(NULL,b.shown[i])==1);
+    AW_ListBoxChoose(&b,2);assert(b.shown_count==0);                    /* the Vivec rows (10, 11, 12): none odd */
+    /* category 1 and filter 1: Gnisis, Seyda Neen, Tel Aruhn, Tel Mora */
+    AW_ListBoxChoose(&b,1);assert(b.shown_count==4 && b.shown[0]==3 && b.shown[1]==5 && b.shown[2]==7 && b.shown[3]==9);
+    AW_ListBoxFilterChoose(&b,2);assert(b.filtered==2 && b.shown_count==4);   /* category 1, even: 0 2 4 6 */
+    type(&b,"ra");assert(b.shown_count==2 && b.shown[0]==2 && b.shown[1]==6);  /* and the search: Caldera, Suran */
+    AW_ListBoxKey(&b,AW_LBKEY_BACKSPACE);AW_ListBoxKey(&b,AW_LBKEY_BACKSPACE);assert(!b.search[0]);
+    AW_ListBoxFilterChoose(&b,2);assert(b.filtered==0 && b.shown_count==8);   /* the one on again: off, category 1 */
+    AW_ListBoxChoose(&b,0);assert(b.shown_count==PLACES);
+    /* the Vivec rows: 10 and 12 are 2, 11 (0, not known) is in neither button */
+    AW_ListBoxChoose(&b,2);AW_ListBoxFilterChoose(&b,2);assert(b.shown_count==2 && b.shown[0]==10 && b.shown[1]==12);
+    AW_ListBoxFilterChoose(&b,1);assert(b.shown_count==0 && AW_ListBoxSelected(&b)==-1);
+    AW_ListBoxFilterChoose(&b,3);assert(b.filtered==1);                 /* no such button: unchanged */
+    AW_ListBoxFilterChoose(&b,0);assert(b.filtered==0 && b.shown_count==3);
+    /* the keys go none, 1, 2, none and back; Left/Right stay the category row's */
+    AW_ListBoxKey(&b,AW_LBKEY_FILTER_NEXT);assert(b.filtered==1);
+    AW_ListBoxKey(&b,AW_LBKEY_FILTER_NEXT);assert(b.filtered==2);
+    AW_ListBoxKey(&b,AW_LBKEY_FILTER_NEXT);assert(b.filtered==0);
+    AW_ListBoxKey(&b,AW_LBKEY_FILTER_PREV);assert(b.filtered==2);
+    AW_ListBoxKey(&b,AW_LBKEY_FILTER_PREV);assert(b.filtered==1);
+    AW_ListBoxKey(&b,AW_LBKEY_FILTER_PREV);assert(b.filtered==0);
+    AW_ListBoxKey(&b,AW_LBKEY_RIGHT);assert(b.chosen==3 && b.filtered==0);
+    /* without a filter row the keys do nothing; the filter function is not called */
+    AW_ListBoxReset(&b,PLACES,label,NULL,shown,5);
+    filter_calls=0;
+    assert(AW_ListBoxKey(&b,AW_LBKEY_FILTER_NEXT)==AW_LB_NONE && !b.filtered && b.shown_count==PLACES && !filter_calls);
+    AW_ListBoxFilters(&b,filter,0);assert(!b.filter && !b.filters);
+    AW_ListBoxFilters(&b,filter,9);assert(b.filters==AW_LISTBOX_FILTERS);
 
     /* the free spot beside a being: the side towards the player first, then either way round, then wider rings */
     {

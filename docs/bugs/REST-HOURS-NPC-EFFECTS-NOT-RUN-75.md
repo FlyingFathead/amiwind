@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 20 December 2026, in v0.0.75-dev9 |
 | Last checked | 20 December 2026, in v0.0.75-dev9, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75-dev9. |
+| Status reason | The fix shipped in v0.0.75-dev11 (df0e3eb15, build 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb), 20 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 20 December 2026 at 10:22 UTC, in v0.0.75-dev9 |
 | Closed | Not closed |
 | Where | Indoranyon, Qorwynn: his summoned skeleton still fights after the Enchant training; the automated run of the macro mechanics/training/calm_qorwynn_training; reproduced by the automated run of the macro mechanics/training/calm_qorwynn_training (tests/macros/mechanics/training/calm_qorwynn_training.session, the step at line 119; page docs/MACROS.md) |
@@ -26,6 +26,25 @@
 | Platform or emulator | unknown (an automated macro session of the dev build; the emulator settings are not recorded with this entry) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.75-dev11 (df0e3eb15), commit 3df7162c8 | 2026-12-20 | the rest and actor-effect tests in gate 18141 | the hours of a rest, wait, training, paid ride or jail stay age the spell effects of every actor within the actors processing range of the player |
+| shipped | the v0.0.75-dev11 snapshot build | v0.0.75-dev11 (df0e3eb15, build 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb) | 2026-12-20 21:09 +0200 | the delivered build's commit df0e3eb15 holds the fix commits df0e3eb15, 3df7162c8 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-20: reported in v0.0.75-dev9
+- 2026-12-20: fixed in source: a gated commit, v0.0.75-dev11 (df0e3eb15), commit 3df7162c8; the rest and actor-effect tests in gate 18141: the hours of a rest, wait, training, paid ride or jail stay age the spell effects of every actor within the actors processing range of the player
+- 2026-12-20 21:09 +0200: shipped: the v0.0.75-dev11 snapshot build, v0.0.75-dev11 (df0e3eb15, build 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb); the delivered build's commit df0e3eb15 holds the fix commits df0e3eb15, 3df7162c8 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -59,6 +78,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [BALMORA-STRIDER-TOWN-TABLE-ONLY-75](BALMORA-STRIDER-TOWN-TABLE-ONLY-75.md): Balmora's silt strider offers only the ride back to Seyda Neen, not his own destinations
 - [BAR-FLAP-MELDOR-NO-FOCUS-74](BAR-FLAP-MELDOR-NO-FOCUS-74.md): The counter flap in Meldor's armour shop in Balmora cannot be aimed at: the use key finds nothing on it
 - [BARTER-ESCAPE-CLOSES-WHOLE-TALK-75](BARTER-ESCAPE-CLOSES-WHOLE-TALK-75.md): Escape on a merchant's Barter page ends the whole conversation instead of returning to it
+- [BARTER-MERCHANT-MISC-KINDS-ONE-FLAG-75](BARTER-MERCHANT-MISC-KINDS-ONE-FLAG-75.md): A merchant with any one miscellaneous Barter flag showed and bought every miscellaneous kind in the Barter window, keys included
 - [BARTER-PRICE-WEAR-CAP-CREATURE-75](BARTER-PRICE-WEAR-CAP-CREATURE-75.md): Barter prices ignore an item's wear, have no cap against the base value, and price creature merchants as people
 - [BARTER-SELL-PAGE-HIDES-WORN-KIND-75](BARTER-SELL-PAGE-HIDES-WORN-KIND-75.md): The barter Sell page leaves out a worn thing and every other carried copy of the same kind
 - [BARTER-STOCK-OWNED-CONTAINERS-MISSING-75](BARTER-STOCK-OWNED-CONTAINERS-MISSING-75.md): A merchant's Barter page offers only what the merchant carries, not the things in the containers it owns in its shop
@@ -206,6 +226,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [GETWATERLEVEL-COLUMN-NOT-ROOM-67](GETWATERLEVEL-COLUMN-NOT-ROOM-67.md): GetWaterLevel reads the water in the player's column, not the room's own level, so it reads 0 in Old Mournhold: Temple Sewers West, whose water lies under every placement: the Black Dart gang's script then sets their health to 0 on arrival and the lit torches switch to burned out
 - [GODMODE-COMBAT-DAMAGE-61](GODMODE-COMBAT-DAMAGE-61.md): With god mode on, a fight's blows still take the player's health and kill the player
 - [GODMODE-LAVA-DEATH-62](GODMODE-LAVA-DEATH-62.md): The player can die in a lava pool with god mode on
+- [GOLD-PILE-TAKEN-AS-ONE-ITEM-75](GOLD-PILE-TAKEN-AS-ONE-ITEM-75.md): A pile of gold taken from the world is carried as one item of its own and does not add to the player's gold
 - [GUARD-RESIST-ARREST-NOTHING-61](GUARD-RESIST-ARREST-NOTHING-61.md): Choosing to resist arrest in a guard's conversation does nothing: the guard does not attack
 - [HAND-TO-HAND-NO-HIT-64](HAND-TO-HAND-NO-HIT-64.md): Fists rarely land and do almost nothing, even after the stats are raised during the fight
 - [HANDS-KEY-LOST-IN-AUTOSAVE-FRAME-74](HANDS-KEY-LOST-IN-AUTOSAVE-FRAME-74.md): The hands-up key pressed while an autosave is written can be lost, so a carried light stays unlit
@@ -235,6 +256,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [LOADED-ITEMS-NOT-WEIGHED-61](LOADED-ITEMS-NOT-WEIGHED-61.md): After loading a save of another character the carried weight reads 0 until the next place load
 - [LOCKED-CONTAINERS-NEVER-OPEN-67](LOCKED-CONTAINERS-NEVER-OPEN-67.md): Locked containers never open: no key, lockpick or Open spell works on them
 - [MAGIC-ABSORB-CASTER-GAINS-NOTHING-72](MAGIC-ABSORB-CASTER-GAINS-NOTHING-72.md): An Absorb effect takes from its target but gives the one who cast it nothing
+- [MAGIC-ACTIVE-EFFECTS-CAP-32-75](MAGIC-ACTIVE-EFFECTS-CAP-32-75.md): Only 32 magic effects can be active on the player at once: a potion drunk or a lasting spell received beyond them does nothing, without a word
 - [MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74](MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74.md): Damage, Drain and Absorb Magicka cast on another character leave its Magicka unchanged
 - [MAGIC-BOUND-ITEMS-NOT-GIVEN-72](MAGIC-BOUND-ITEMS-NOT-GIVEN-72.md): The Bound spells give no weapon or armour
 - [MAGIC-COMMAND-ON-PERSON-74](MAGIC-COMMAND-ON-PERSON-74.md): The Scroll of Greater Domination is used up without either effect landing on a person, and Command Creature stays on a person
@@ -371,6 +393,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [READY-MAGIC-SHOWS-WEAPON-65](READY-MAGIC-SHOWS-WEAPON-65.md): Readying magic (R by default) raises the equipped weapon instead of the spell-casting hands
 - [REGION-INDEX-BASE-ONLY-68](REGION-INDEX-BASE-ONLY-68.md): In an image with the expansions, a script's ChangeWeather and ModRegion changed another region than the one it names: the end of the main quest changed the Grazelands' weather instead of Red Mountain's, and Mournhold's weather lines did nothing
 - [RENDER-METADATA-29](RENDER-METADATA-29.md): Native renderer metadata warns as an unknown QuakeC field
+- [REPAIR-HELD-GEAR-UNDONE-BY-FIGHT-SHEET-75](REPAIR-HELD-GEAR-UNDONE-BY-FIGHT-SHEET-75.md): A repair of the weapon in hand or the worn shield is undone by the next swing, change of gear or save while the fight's sheet is still kept (in a fight, a weapon readied, or fatigue not yet full)
 - [REPAIR-ROW-CONDITION-POINT-LOST-73](REPAIR-ROW-CONDITION-POINT-LOST-73.md): The repair lists show a piece's condition one point below its information box, and a successful repair can lose a point of what it adds
 - [REPAIR-WORN-COPY-NOT-LISTED-70](REPAIR-WORN-COPY-NOT-LISTED-70.md): With two or more copies of a weapon or armour piece carried, the worn copy's wear is not shown or mended by the repair list
 - [RESIST-NORMAL-WEAPONS-61](RESIST-NORMAL-WEAPONS-61.md): Ghosts and other creatures that resist normal weapons take full damage from ordinary weapons, with no "no effect" message

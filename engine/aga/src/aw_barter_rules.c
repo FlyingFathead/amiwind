@@ -7,9 +7,10 @@
  * sBarterDialog1) or the merchant cannot (421-426, sBarterDialog2), takes back a thing stolen from the merchant (428-444,
  * sNotifyMessage49), haggles an offer better for the player (446-463, sNotifyMessage9), and on an accepted offer moves the
  * things and the gold and closes the window (465-480, Item Gold Up). dialogue.cpp: the Barter entry asks the speaker's
- * Service Refusal first (DialogueManager::checkServiceRefused). The sale: a thing offered is refused when summoned
+ * Service Refusal first (DialogueManager::checkServiceRefused). The sale: a thing chosen is refused when summoned
  * (inventorywindow.cpp 306-312, sBarterDialog9) or of a kind the merchant does not buy (314-321, sBarterDialog4,
- * Class::canSell by its services). BARTER-UI-ICONS-62: the window is the Barter window of two grids (aw_barterwin.c);
+ * Class::canSell by its services), at its press, before any count (BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75: the
+ * player's grid lists such a thing, the window refuses it when chosen). BARTER-UI-ICONS-62: the window is the Barter window of two grids (aw_barterwin.c);
  * before it, a page of rows in the conversation's topic column with one thing an offer at Enter. */
 #include <stdarg.h>
 #include <stdio.h>
@@ -233,6 +234,47 @@ static int open_page(const aw_barter_window_t *w,int want,const char *verb,const
     if(w->page(w->ctx)!=want && (result=switch_page(w,verb))!=AW_BARTER_DONE)return result;
     return AW_BARTER_DONE;
 }
+/* the words of a refusal of KIND (AW_BARTER_OUT_*) of the player's thing ID ("NAME", COUNT carried) into LINE */
+static void refusal_words(int kind,const char *id,const char *name,int count,const char *who,unsigned long ref,char *line,
+                          int capacity){
+    switch(kind){
+    case AW_BARTER_OUT_NOT_CARRIED:snprintf(line,(size_t)capacity,"not carried: the player carries no %s",id);break;
+    case AW_BARTER_OUT_SUMMONED:
+        snprintf(line,(size_t)capacity,"summoned: %s \"%s\" is a summoned thing, never sold (the original's sBarterDialog9)",
+                 id,name);
+        break;
+    case AW_BARTER_OUT_NOT_BOUGHT:
+        snprintf(line,(size_t)capacity,"not bought here: %s (reference %lu) does not buy %s \"%s\": its Barter flags leave "
+                 "that kind out (the original's sBarterDialog4)",who,ref,id,name);
+        break;
+    default:snprintf(line,(size_t)capacity,"not offered: the player's grid shows no %s (%d carried)",id,count);break;
+    }
+}
+/* BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75: the player's thing X at row R (thing K) is a cell the window refuses: it is
+ * chosen and Enter pressed as a player does (the window's own refusal: the thing's Down sound and the game's line, no
+ * count box, nothing into the offer; OpenMW 0.53 inventorywindow.cpp 304-322), then the window closed and the refusal
+ * said. AW_BARTER_REFUSED, or FAILED when the window did not refuse it or could not be closed */
+static int refused_cell(const aw_barter_window_t *w,int r,int k,const aw_barter_ware_t *x,const char *who,
+                        unsigned long ref){
+    char why[200],id[AW_BARTER_ID],line[AW_BARTER_LINE];aw_barter_ware_t y;
+    lowered(x->id,id,sizeof(id));
+    if(!select_row(w,r,why,sizeof(why))){say(w,"barter: sell: FAILED: %s's cell: %s",id,why);return AW_BARTER_FAILED;}
+    w->press(w->ctx,AW_BARTER_KEY_ENTER);
+    if(w->count_box && w->count_box(w->ctx)){
+        say(w,"barter: sell: FAILED: %s's cell: Enter asked how many of a thing the merchant does not take (the original "
+              "refuses it before any count)",id);
+        return AW_BARTER_FAILED;
+    }
+    if(!w->ware(w->ctx,k,&y) || y.in_offer>0 || (w->in_offer && w->in_offer(w->ctx)>0)){
+        say(w,"barter: sell: FAILED: %s's cell: Enter put a thing the merchant does not take into the offer",id);
+        return AW_BARTER_FAILED;
+    }
+    refusal_words(x->refused,id,x->name,x->count,who,ref,line,(int)sizeof(line));
+    if(!close_page(w,why,sizeof(why))){
+        say(w,"barter: sell: FAILED: %s; then the window's Cancel: %s",line,why);return AW_BARTER_FAILED;}
+    say(w,"barter: sell: REFUSED: %s; the Barter page closed",line);
+    return AW_BARTER_REFUSED;
+}
 /* DBG-BARTER-SELL-BY-SCRIPT-75: the player's grid shows no ITEM: why, read from the window (left_out), the window closed
  * and the refusal said. AW_BARTER_REFUSED, or FAILED when it could not be closed */
 static int left_out_refusal(const aw_barter_window_t *w,const char *item,const char *who,unsigned long ref){
@@ -240,18 +282,7 @@ static int left_out_refusal(const aw_barter_window_t *w,const char *item,const c
     memset(&x,0,sizeof(x));
     kind=w->left_out?w->left_out(w->ctx,item,&x):AW_BARTER_OUT_OTHER;
     lowered(x.id[0]?x.id:item,id,sizeof(id));
-    switch(kind){
-    case AW_BARTER_OUT_NOT_CARRIED:snprintf(line,sizeof(line),"not carried: the player carries no %s",id);break;
-    case AW_BARTER_OUT_SUMMONED:
-        snprintf(line,sizeof(line),"summoned: %s \"%s\" is a summoned thing, never sold (the original's sBarterDialog9)",
-                 id,x.name);
-        break;
-    case AW_BARTER_OUT_NOT_BOUGHT:
-        snprintf(line,sizeof(line),"not bought here: %s (reference %lu) does not buy %s \"%s\": its Barter flags leave "
-                 "that kind out (the original's sBarterDialog4)",who,ref,id,x.name);
-        break;
-    default:snprintf(line,sizeof(line),"not offered: the player's grid shows no %s (%d carried)",id,x.count);break;
-    }
+    refusal_words(kind,id,x.name,x.count,who,ref,line,(int)sizeof(line));
     if(!close_page(w,why,sizeof(why))){
         say(w,"barter: sell: FAILED: the player's grid shows no %s; then the window's Cancel: %s",id,why);
         return AW_BARTER_FAILED;
@@ -323,6 +354,8 @@ static int trade_word(const aw_barter_window_t *w,int selling,const char *item,i
         return AW_BARTER_REFUSED;
     }
     lowered(first.id,id,sizeof(id));
+    /* BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75: a cell the window refuses, asked first, as its press refuses it */
+    if(selling && first.refused)return refused_cell(w,r,k,&first,who,ref);
     if(first.count<count){   /* more than the grid holds: refused before anything moves */
         if(!close_page(w,why,sizeof(why))){
             say(w,"barter: %s: FAILED: %d %s asked, %d there; then the window's Cancel: %s",verb,count,id,first.count,why);
@@ -448,7 +481,11 @@ void AW_BarterStatus(const aw_barter_window_t *w){
         lowered(x.id,id,sizeof(id));
         {   /* BARTER-SELL-PAGE-HIDES-WORN-KIND-75: the player's worn copies' cell says so */
             const char *worn=x.worn>0?", worn":x.worn<0?", taken off":"";
-            if(x.in_offer>0)
+            if(x.refused)   /* BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75: a cell the window refuses, no price */
+                say(w,"barter: ware %d: %s \"%s\" (%d), %s%s%s",r,id,x.name,x.count,
+                    x.refused==AW_BARTER_OUT_SUMMONED?"summoned (sBarterDialog9)":"not bought here (sBarterDialog4)",worn,
+                    r==sel?", selected":"");
+            else if(x.in_offer>0)
                 say(w,"barter: ware %d: %s \"%s\" (%d), %d gold, %d in the offer%s%s",r,id,x.name,x.count,x.asked,
                     x.in_offer,worn,r==sel?", selected":"");
             else say(w,"barter: ware %d: %s \"%s\" (%d), %d gold%s%s",r,id,x.name,x.count,x.asked,worn,

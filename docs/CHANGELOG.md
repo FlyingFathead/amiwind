@@ -1,10 +1,12 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.75-dev10 (20 December 2026)._
+_Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.75-dev12: twelfth snapshot of v0.0.75, 21 December 2026](#v0075-dev12-twelfth-snapshot-of-v0075-21-december-2026)
+- [v0.0.75-dev11: eleventh snapshot of v0.0.75, 20 December 2026](#v0075-dev11-eleventh-snapshot-of-v0075-20-december-2026)
 - [v0.0.75-dev10: tenth snapshot of v0.0.75, 20 December 2026](#v0075-dev10-tenth-snapshot-of-v0075-20-december-2026)
 - [v0.0.75-dev9: ninth snapshot of v0.0.75, 20 December 2026](#v0075-dev9-ninth-snapshot-of-v0075-20-december-2026)
 - [v0.0.75-dev8: eighth snapshot of v0.0.75, 20 December 2026](#v0075-dev8-eighth-snapshot-of-v0075-20-december-2026)
@@ -289,6 +291,70 @@ _Last updated with AmiWind v0.0.75-dev10 (20 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.75-dev12: twelfth snapshot of v0.0.75, 21 December 2026
+
+The twelfth development snapshot of v0.0.75 ([release notes](releases/notes/RELEASE-v0.0.75-dev12.md)). Emulator
+presets: `AmiWind-v0.0.75-dev12-FS-UAE.fs-uae` and `AmiWind-v0.0.75-dev12-WinUAE.uae`, both with 32 MB of Fast RAM. The
+changes of v0.0.75-dev11 stand. The changes below are tested and gated; what has been seen in play is named in the
+release notes.
+
+**New**
+
+- Books, scrolls, notes and the journal use a new reading font by default: the game's book lettering with smoothed
+  edges, drawn in the page's own colours. The old reading font can be chosen only from the console, for one session.
+- Repair works out its amount as the original does; a repaired weapon in the hand stays repaired, and the smith's repair
+  plays its sound.
+- The journal draws day headings, topic names and quest names in the original's red, and the topic links in the entries
+  in the original's colours; a topic page shows its page count, and the letter index shows each letter alone.
+- The loading bar is thinner, in shaded gold, the same distance from the frame on both sides.
+- Pictures in books are shown again, on the page and in a picture view of their own
+  ([BOOK_PICTURES.md](BOOK_PICTURES.md)).
+- Tel Aruhn's arch floor above its ramp is solid, and the passage through Ghostgate's gate building is open again.
+- The automated walk plans its own way: a short search over the ground, judged as the player moves, takes it round rocks,
+  fences and steep ground; `dbg goto route` walks a list of points.
+- `dbg gold` prints the player's gold, and `dbg transactionlog on|off|status` prints a line for every change of it with
+  its cause.
+- The Toolkit's Live Feed shows a scripted session as video while someone watches it.
+- The main quest's automated playthrough is written to rung 76: the Telvanni Hortator's rungs 64 to 66, Vivec's rungs 71
+  and 72, the kit for the last rungs bought in Vivec, the road to Ghostgate, its blessings and the way through its gates.
+  Written and checked by the tests; not yet run on an image.
+- The bug register: the entries filed since v0.0.75-dev11, with steps, sightings and the pages drawn again.
+
+**Known**
+
+- The Known list of [v0.0.75-dev12](releases/notes/RELEASE-v0.0.75-dev12.md#known-in-this-build) stands.
+
+## v0.0.75-dev11: eleventh snapshot of v0.0.75, 20 December 2026
+
+The eleventh development snapshot of v0.0.75 ([release notes](releases/notes/RELEASE-v0.0.75-dev11.md)). Emulator
+presets: `AmiWind-v0.0.75-dev11-FS-UAE.fs-uae` and `AmiWind-v0.0.75-dev11-WinUAE.uae`, both with 32 MB of Fast RAM. The
+changes of v0.0.75-dev10 stand. The changes below are tested and gated; none is seen in play yet.
+
+**New**
+
+- The Barter window's player side lists everything the player carries but the werewolf's robe, and a thing the merchant
+  does not take is refused with the game's own line when chosen
+  ([BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75](bugs/BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75.md)).
+- A merchant buys only the kinds the original's rule lets him buy, never a key or gold
+  ([BARTER-MERCHANT-MISC-KINDS-ONE-FLAG-75](bugs/BARTER-MERCHANT-MISC-KINDS-ONE-FLAG-75.md)).
+- The count box for a stack asks the game's own question over the thing's name; Ctrl puts one in and Shift the whole
+  stack ([BARTER-COUNT-BOX-NO-HOW-MANY-LINE-75](bugs/BARTER-COUNT-BOX-NO-HOW-MANY-LINE-75.md)).
+- The hours of a rest, a wait, training, a paid ride or a jail stay age the spell effects of the people and creatures
+  near the player, so a calm or a summon runs out with them
+  ([REST-HOURS-NPC-EFFECTS-NOT-RUN-75](bugs/REST-HOURS-NPC-EFFECTS-NOT-RUN-75.md)).
+- A missed blow's sidestep never leaves the player's footing
+  ([COMBAT-MISS-SIDESTEP-OFF-LEDGE-75](bugs/COMBAT-MISS-SIDESTEP-OFF-LEDGE-75.md)).
+- The main quest's automated playthrough has rungs 63 and 67 to 70 written: Gothren's death for the Telvanni Hortator and
+  the five votes of the Hlaalu Hortator, with every sale, payment and bribe checked exact in the purses. Written and
+  checked by the tests; not yet run on an image.
+- The playthrough's place rows are counted from their maps' origins
+  ([PLACE-ROWS-MAP-ORIGIN-75](bugs/PLACE-ROWS-MAP-ORIGIN-75.md)), and its tests are split under the release's size limit.
+- The bug register: the entries filed since v0.0.75-dev10, with steps, sightings and the pages drawn again.
+
+**Known**
+
+- The Known list of [v0.0.75-dev10](releases/notes/RELEASE-v0.0.75-dev10.md#known-in-this-build) stands.
 
 ## v0.0.75-dev10: tenth snapshot of v0.0.75, 20 December 2026
 

@@ -139,7 +139,10 @@ class EquipClassEngineTests(unittest.TestCase):
         body = body[:body.index('\n}\n')]
         self.assertLess(body.index('if(item_lit())return 1;'), body.index('AW_InventoryEquip('))
         self.assertIn('if(AW_StateGet(&aw_state,AW_ITEM,AW_DEBUG_TORCH_ID)<1){', body)
-        self.assertIn('if(!aw_debug_torch.value || !AW_ItemAdd(&aw_state,AW_DEBUG_TORCH_ID,1))return 0;', body)
+        # not carried: nothing without aw_debug_torch 1, else one given (under its transaction cause) or nothing
+        self.assertLess(body.index('if(!aw_debug_torch.value)return 0;'),
+                        body.index('given=AW_ItemAdd(&aw_state,AW_DEBUG_TORCH_ID,1);'))
+        self.assertIn('if(!given)return 0;', body)
         self.assertLess(body.index('AW_ItemAdd('), body.index('AW_InventoryEquip('))
         self.assertIn('return AW_InventoryEquip(&aw_state,&item) && item_lit();', body)
         self.assertIn('aw_torch_debug_equip=debug_equip;', torch)

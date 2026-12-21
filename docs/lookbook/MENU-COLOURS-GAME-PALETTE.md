@@ -1,6 +1,6 @@
 # Look book page MENU-COLOURS-GAME-PALETTE
 
-_Generated from tests/lookbook/pages.json with AmiWind v0.0.71-dev1._
+_Generated from tests/lookbook/pages.json with AmiWind v0.0.75-dev12._
 
 The windows of a running game are drawn in the game's own colours, not in the title screen's palette.
 
@@ -21,6 +21,7 @@ A scripted session step of the look book (`tests/lookbook/menu_colours_game_pale
 - picture `menu-magic`: the magic window
 
 - after the book's start from the title menu by a console command (no Escape pressed before), each window opened by its key reads back the game palette and not the title art's (aw_ui_palette), on its own screen: inventory, map, journal, and a window over the game for stats and magic
+- the journal, drawn on the original's open book, reads back the game palette with the reading paper's 26 entries of 225-253 (the window inks kept) and the paper's own line; the inventory, map, stats and magic windows take no paper entries
 - closed again, the screen is the game's
 
 Status: checked on every development build.
@@ -29,6 +30,8 @@ Status: checked on every development build.
 
 - `engine/aga/src/aw_menu.c`: `AW_MenuFrontEnd`, `game_menu` (the title menu: the menu with no game behind it)
 - `engine/aga/src/aw_ui.c`: `AW_UIMenuPalette`, `AW_UIColor`, `AW_UIColorUsable`, `palette_command` (the palette the screen is drawn through, the UI's colour picks off the textures' ice ramp, and the readout of both)
+- `engine/aga/src/aw_ui.c`: `AW_UIPaperOpen`, `AW_UIPaperClose`, `AW_UIPaperPaletteInto` (the reading paper: its 26 entries taken while a reading screen is open, written over a copy of the game palette, and let go on close)
+- `engine/aga/src/aw_worldui.c`: `journal_palette`, `book_free` (the journal's palette only while it holds the keys in the scene it opened in, and the paper let go however it closes)
 - `engine/aga/src/view.c`: `V_UpdatePalette` (the palette each frame is shown through)
 - `tools/prepare_ui.py`: `background_packet` (the title art's own palette, which shares only the UI's entries with the game palette)
 

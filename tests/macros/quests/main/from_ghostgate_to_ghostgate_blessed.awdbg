@@ -1,0 +1,53 @@
+#% macro 1
+#% what: Main quest rung 75 from the save ghostgate: Ghostgate played, prongs bought and the gear repaired, the Armigers' map, the twelve pillars' blessings bought
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file ghostgate from quests/main/from_ghostgate_kit_to_ghostgate
+#% place: map rieac01f99fa interior base cell "Ghostgate, Tower of Dawn" local -352.0 240.0 32.0 ref 270854 object "in_velothismall_ndoor_01"
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local 92.7 -0.5 -104.4 object "the arrival in the Temple from the Tower of Dawn"
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local -126.1 -16.0 -128.0 ref 271125 object "in_velothismall_ndoor_01"
+#% place: map ri2e6f186241 interior base cell "Ghostgate, Tower of Dusk" local 318.1 254.9 52.9 object "the arrival in the Tower of Dusk from the Temple"
+#% place: map ri2e6f186241 interior base cell "Ghostgate, Tower of Dusk" local -224.0 432.0 -96.0 ref 271078 object "in_velothismall_ndoor_01"
+#% place: map ri41ded11d46 interior base cell "Ghostgate, Tower of Dusk Lower Level" local -1.3 -0.4 -9.1 object "the arrival in the Tower of Dusk's Lower Level"
+#% place: map ri41ded11d46 interior base cell "Ghostgate, Tower of Dusk Lower Level" local 32.0 16.0 -32.0 ref 271503 object "in_velothismall_ndoor_01"
+#% place: map ri2e6f186241 interior base cell "Ghostgate, Tower of Dusk" local -256.2 439.5 -74.0 object "the arrival in the Tower of Dusk from its Lower Level"
+#% place: map ri2e6f186241 interior base cell "Ghostgate, Tower of Dusk" local 352.0 240.0 32.0 ref 271109 object "in_velothismall_ndoor_01"
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local -93.9 0.4 -103.2 object "the arrival in the Temple from the Tower of Dusk"
+#% expect: map ri9ec7d20e81; journal B8_MeetVivec = 55; journal C0_Act_C_Expo = 1; item wraithguard = 1; item bk_red_mountain_map = 1; health > 0
+#% budget: 9000
+#% last-pass: unrecorded
+#% saves: ghostgate_blessed
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 75 (the maintainer's decisions: Ghostgate's blessings played, each pillar its own
+# checked step; the player's own gear repaired with tools bought at the exact price; the coordinator's of 2026-12-20 and
+# 2026-12-21: the blessing segments callable again, the purse keeping Audenian Valius's 85 in reserve, no Intervention
+# scroll bought). From the named save ghostgate in the Tower of Dawn: its door into the Temple (270854), across the
+# Temple to the Tower of Dusk (271125) and down to its Lower Level (271078); Repair Prongs on Dronos Llervu's page, the
+# gear repaired with them; the Buoyant Armiger Enar Dralor asked about inside the Ghostfence (bk_red_mountain_map,
+# C0_Act_C_Expo 1); back up (271503) and into the Temple (271109); the twelve pillars, the eight others first and the
+# four the fights use last (Vivec's Fury, Spirit of Nerevar, Rilm's Grace, Roris' Bloom), so that those run longest;
+# kept over ghostgate_blessed. The blessings last 2880 seconds each (Morrowind.esm SPEL): rung 76 takes the gate and the
+# Ghostgate Shrine, and a rung that falls after a level-up renews them (seg_temple_blessings_fight first). The pillars'
+# boxes are answered by the run's message box handler, quests/main/seg_box_blessing; any other box stops the run.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/seg_box_blessing
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_ghostgate
+call quests/main/seg_walked_door_leg duskroad 1 3 270854 ri9ec7d20e81 "the Tower of Dawn's door into the Temple, reference 270854" r75-duskroad-leg1
+call quests/main/seg_walked_door_leg duskroad 2 3 271125 ri2e6f186241 "across the Temple to its door into the Tower of Dusk, reference 271125" r75-duskroad-leg2
+call quests/main/seg_walked_door_leg duskroad 3 3 271078 ri41ded11d46 "down the Tower of Dusk's stair door to its Lower Level, reference 271078" r75-duskroad-leg3
+call quests/main/seg_buy_dronos_prongs
+call quests/main/seg_repair_own_gear repair_prongs r75
+call quests/main/seg_ask_armiger_ghostfence
+call quests/main/seg_walked_door_leg templeroad 1 2 271503 ri2e6f186241 "the Lower Level's stair door back up into the Tower of Dusk, reference 271503" r75-templeroad-leg1
+call quests/main/seg_walked_door_leg templeroad 2 2 271109 ri9ec7d20e81 "the Tower of Dusk's door into the Temple, reference 271109" r75-templeroad-leg2
+call quests/main/seg_temple_blessings_north r75
+call quests/main/seg_temple_blessings_south r75
+call quests/main/seg_temple_blessings_fight r75
+call quests/main/seg_kept_ghostgate_blessed
+call quests/main/seg_end

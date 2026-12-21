@@ -135,6 +135,9 @@ OWN_ROUTES |= {('aw_inventory', 'repair'), ('aw_inventory', 'condition')}
 OWN_ROUTES.add(('aw_inventory', 'soulgem'))
 # the window words (DBG-WINDOW-KEYS-75): aw_winkeys use / equip / select, each a command of its own
 OWN_ROUTES |= {('aw_winkeys', 'inventory use'), ('aw_winkeys', 'inventory equip'), ('aw_winkeys', 'magic select')}
+# the repair word (REPAIR-ALL-WORD-75): aw_winkeys repair, every damaged piece with the carried tools, a command of
+# its own
+OWN_ROUTES.add(('aw_winkeys', 'inventory repair'))
 
 
 def render(text, stamp=None):

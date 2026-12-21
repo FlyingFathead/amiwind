@@ -57,12 +57,18 @@ TEXTS = ('sNotifyMessage39', 'sLevelUpMsg', 'sLevelUpMenu1', 'sLevelUpMenu2', 's
          'sCompanionWarningButtonTwo', 'sLevitateDisabled', 'sInventoryMessage1', 'sTeleportDisabled',
          'sBarterDialog1', 'sBarterDialog2', 'sSellerGold', 'sOffer', 'sNotifyMessage9',
          'sAllTab', 'sWeaponTab', 'sApparelTab', 'sMagicTab', 'sMiscTab', 'sTotalCost', 'sTotalSold', 'sYourGold',
-         'sBarterDialog8', 'sCancel', 'sMaxSale', 'sInventory', 'sBarterDialog11', 'sNotifyMessage49')
+         'sBarterDialog8', 'sCancel', 'sMaxSale', 'sInventory', 'sBarterDialog11', 'sNotifyMessage49',
+         'sBarterDialog4', 'sBarterDialog9', 'sQuanityMenuMessage01', 'sQuanityMenuMessage02')
 # BARTER-UI-ICONS-62: the Barter window's words (aw_dialwin.c bw_open, read in one pass of this file when it opens;
 # BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75): the tabs (sAllTab ... sMiscTab), the total's word (sTotalCost while the
 # player pays, sTotalSold while he is paid), Your Gold, Offer (sBarterDialog8), Cancel, Max Sale, the player's grid
 # (sInventory), the refusal of an empty offer (sBarterDialog11) and of a thing stolen from the merchant (sNotifyMessage49);
 # OpenMW 0.53 files/data/mygui/openmw_trade_window.layout and mwgui/tradewindow.cpp use the same settings.
+# sBarterDialog4 and sBarterDialog9: a thing of the player's the merchant does not buy, and a summoned one, refused when
+# chosen in the player's grid (aw_dialwin.c bw_refuse; OpenMW 0.53 mwgui/inventorywindow.cpp 304-322;
+# BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75). sQuanityMenuMessage01 and sQuanityMenuMessage02 (the game's own
+# spelling): the count box's question over the thing's name, selling and buying (aw_dialwin.c bw_take; OpenMW 0.53
+# mwgui/inventorywindow.cpp 343-344 and tradewindow.cpp 306; BARTER-COUNT-BOX-NO-HOW-MANY-LINE-75).
 # sBarterDialog1, sBarterDialog2 and sSellerGold: a trade the player cannot pay for, one the merchant cannot pay for,
 # and the merchant's gold beside the wares (aw_dialwin.c; OpenMW 0.53 mwgui/tradewindow.cpp 412-424 and the trade
 # window's seller gold line; TRANSACTIONS-AS-ORIGINAL-75); sOffer and sNotifyMessage9: the offer's word on the barter

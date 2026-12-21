@@ -23,8 +23,9 @@
 # quests/main/seg_sul_matuul_clanfriend. Astral Burial's path grid is in parts (the part at its door out and the part
 # at the door from Karma Burial come within 263 units of each other, unlinked): the walk goes over the grid as far as
 # it joins and straight from there, and a try that stops short starts again from where it stopped. NOT CHECKED in play.
-echo ladder ashkhanback: leg 5 of 7, north-northwest over the map borders to the camp and the Ashkhan's yurt's door, reference 124311, cell -4,18
-dbg logtofile r17-ashkhanback-leg5
+# The leg's marker and log (leg 5 of 7) and its road points are its caller's since v0.0.75-dev12
+# (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75): a call's steps, its nested calls included, fit one part of the
+# executor's 64 steps.
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once

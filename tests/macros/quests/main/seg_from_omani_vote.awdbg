@@ -1,0 +1,45 @@
+#% macro 1
+#% what: The start of an entry from the named save omani_vote in Omani Manor: the four Hlaalu votes read, Crassius Curio not yet asked, his 1000 in the purse, a weapon readied
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ric6f02cfe8a interior base cell "Omani Manor" local 1097.5 822.0 4037.8 ref 275216 object "velanda omani"
+#% expect: map ric6f02cfe8a; journal B6_OmaniHort = 50; journal B6_CurioHort = 0; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75: the start stage of
+# quests/main/from_omani_vote_to_hlaalu_hortator (rung 70, the last of the Hlaalu Hortator's four). The named save file
+# omani_vote of rung 69 is loaded in Omani Manor (the session loads it before the script) and read: the place, the
+# four votes Crassius Curio's 1000 row asks for (B6_BeroHort, B6_OmaniHort, B6_UlesHort and B6_YnglingHort at 50, INFO
+# 974621737323148380) and Orvas Dren's (B6_DrenHortator 50), Crassius Curio not yet asked (B6_CurioHort 0), no Hlaalu
+# Hortator yet (B6_HlaaluHort 0), no bounty. Then the player's own gold from the console beside the gold ledger's
+# figure, and the check that the purse holds the 1000 his row takes (the ledger's floor, the rung's only payment), so
+# a run that starts with less stops here by name. Then a weapon readied, the level read and the automatic healing set,
+# as at every start.
+echo ladder start: from the named save omani_vote in Omani Manor
+dbg logtofile r70-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map ric6f02cfe8a
+assert journal B6_UlesHort = 50
+assert journal B6_OmaniHort = 50
+assert journal B6_DrenHortator = 50
+assert journal B6_YnglingHort = 50
+assert journal B6_BeroHort = 50
+assert journal B6_CurioHort = 0
+assert journal B6_HlaaluHort = 0
+assert bounty = 0
+echo the gold ledger carries the purse rung 69 leaves at the rung's start, and Crassius Curio's row takes 1000 of it
+player->getitemcount gold_001
+waitfor item gold_001 >= 1000 timeout 10
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

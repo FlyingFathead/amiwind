@@ -25,9 +25,9 @@
 # Laterus Burial to Juno Burial, are seg_walked_door_leg calls of the rung's own macro, and leg 7, the wraith, heads
 # quests/main/seg_bonebiter. A leg the walk cannot finish ends with its reason and is tried again, a fight on the way
 # fought first; after its last try the run stops there by name.
-call quests/main/seg_urshilaku_door_out juno 1 7 130027 "the Wise Woman's yurt's door out to the camp, reference 130027" r16-juno-leg1
-echo ladder juno: leg 2 of 7, south-southeast over the map borders to the door of the Urshilaku Burial Caverns, reference 78500, cell -3,16
-dbg logtofile r16-juno-leg2
+# Leg 1 (the Wise Woman's yurt's door out), leg 2's marker and log and leg 2's road points are its caller's since
+# v0.0.75-dev12 (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75): a call's steps, its nested calls included, fit one part of the
+# executor's 64 steps.
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once

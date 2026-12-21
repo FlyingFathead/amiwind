@@ -186,8 +186,11 @@ class ChimUnitKeyTests(unittest.TestCase):
             after = keys()
             changed = sorted(kind for kind in before if before[kind] != after[kind])
             # (mesh-stair: stair collision method 1's mesh worker runs the same converter, CHIM-STAIR-COLLISION-MESH-47;
-            # mesh-method2: a hand-made mesh's worker runs it too for the collision and the faces, MODEL-REPLACEMENT-OBJ-67)
-            self.assertEqual(changed, ['hull-surface', 'mesh', 'mesh-method2', 'mesh-stair'])
+            # mesh-method2: a hand-made mesh's worker runs it too for the collision and the faces,
+            # MODEL-REPLACEMENT-OBJ-67; mesh-floor, mesh-stair-floor: the floor-room rule's workers run the same
+            # converter and its collision_pieces, BAKE-TELARUHN-ARCH-FLOOR-ABOVE-RAMP-75)
+            self.assertEqual(changed, ['hull-surface', 'mesh', 'mesh-floor', 'mesh-method2', 'mesh-stair',
+                                       'mesh-stair-floor'])
             terrain = (root / 'tools/chim/terrain.py').read_text(encoding='utf-8')
             (root / 'tools/chim/terrain.py').write_text(
                 insert_after_docstring(terrain, 'def terrain_unit(', '    unused_probe = 1'), encoding='utf-8')

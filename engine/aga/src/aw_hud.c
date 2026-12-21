@@ -8,6 +8,7 @@
 #include "aw_npc_lod.h"
 #include "aw_inspect.h"
 #include "aw_vanish.h"
+#include "aw_interact.h"   /* dbg lane's mark (MSQ-ASSISTED-LANE-75) */
 int sb_lines;
 /* aw_inspect.c: the hint and the pinned snapshot, drawn here underneath the stat bars. */
 const char *(*aw_inspect_hint)(void);
@@ -252,6 +253,23 @@ static void place_cheats(char *a,char *b,char *extra,int size,int limit) {
     cheat_text(0,text,sizeof text);
     if(!place_extra(extra,size,text,limit)){cheat_text(1,text,sizeof text);place_extra(extra,size,text,limit);}
 }
+/* MSQ-ASSISTED-LANE-75: "LANE: ASSISTED" (compact "ASSISTED") while dbg lane is assisted (aw_interact.h): its walks
+ * that stop are teleported, which stands in for the player as plainly as god or noclip, so a still of such a run shows
+ * it. Placed after the cheats by the same rule, as a text of its own: joined to theirs, "NOCLIP GOD ASSISTED" beside
+ * a global row of 39 characters is 59 of a 376-pixel strip's 56 (no third row), and noclip and god would be left out
+ * with it (tests/aga_hud_test.c) */
+static void place_lane(char *a,char *b,char *extra,int size,int limit) {
+    static const char *const words[2]={"LANE: ASSISTED","ASSISTED"};
+    char *rows[2];int compact,i,n;
+    if(!AW_INTERACT_LANE_ASSISTED())return;
+    rows[0]=strlen(a)<=strlen(b)?a:b;rows[1]=rows[0]==a?b:a;
+    for(compact=0;compact<2;compact++)
+        for(i=0;i<2;i++){
+            n=(int)strlen(rows[i])+1+(int)strlen(words[compact]);
+            if(n<=limit && n<size){strcat(rows[i]," ");strcat(rows[i],words[compact]);return;}
+        }
+    if(!place_extra(extra,size,words[0],limit))place_extra(extra,size,words[1],limit);
+}
 /* REST-WAIT-59 (aw_wait.c): the player's original cell: 1 an exterior grid cell (X, Y and its region's name, NULL when
  * unknown), 2 an interior (its cell ID into ID), 0 unknown. */
 int AW_HudPlayerCell(long *x,long *y,char *id,int size,const char **region) {
@@ -462,6 +480,7 @@ void Sbar_Draw(void) {
         place_cell(line,second,rows3?extra:NULL,sizeof(line),p,column_limit());
         /* Noclip, fly and god mode while active (owner request). */
         place_cheats(line,second,rows3?extra:NULL,sizeof(line),column_limit());
+        place_lane(line,second,rows3?extra:NULL,sizeof(line),column_limit());   /* MSQ-ASSISTED-LANE-75 */
         if(rows3)coordinate_line(extra,vid.height-lift-HUD_ROW_EXTRA);
         coordinate_line(line,vid.height-lift-16);
         coordinate_line(second,vid.height-lift-8);

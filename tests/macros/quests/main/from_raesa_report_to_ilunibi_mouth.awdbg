@@ -16,6 +16,56 @@
 #% place: map vf0322 exterior base cell "-8,3" region "Bitter Coast Region" global -60666.6 27532.8 439.3 ref 67931 object Ex_De_Shack_Door
 #% place: map ri1a7d76a4ea interior base cell "Gnaar Mok, Druegh-jigger's Rest" local 1013.0 1060.7 3622.0 ref 113180 object "balan"
 #% place: map rie27652d0e2 interior base cell "Ilunibi, Carcass of the Saint" local 976.5 1550.5 400.0 ref 380125 object "door_cavern_doors10"
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -13488 43248 2543
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -13456 43216 2507
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -13392 43216 2511
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -13200 43408 2527
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -12816 43856 2533
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -12784 43888 2533
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -12336 43920 2533
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -12208 44048 2555
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -11312 46512 2717
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -10768 47088 2630
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -10768 47696 2203
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -10736 47728 2178
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -10768 47760 2144
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -10704 47824 2095
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -10736 47856 2060
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -10672 47920 2011
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -10704 47952 1977
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -10672 47984 1952
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -10768 48080 1849
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -10736 48112 1824
+#% place: exterior base cell "-2,5" region "Ashlands Region" global -10768 48176 1771
+#% place: exterior base cell "-2,6" region "Ashlands Region" global -10800 49296 1783
+#% place: exterior base cell "-2,6" region "Ashlands Region" global -10800 50448 2304
+#% place: exterior base cell "-2,6" region "Ashlands Region" global -10736 52944 2340
+#% place: exterior base cell "-2,6" region "Ashlands Region" global -10672 52976 2341
+#% place: exterior base cell "-2,6" region "Ashlands Region" global -9360 52976 2344
+#% place: exterior base cell "-2,6" region "Ashlands Region" global -9264 53008 2344
+#% place: exterior base cell "-2,6" region "Ashlands Region" global -9200 53072 2344
+#% place: exterior base cell "-2,6" region "Ashlands Region" global -9136 53424 2375
+#% place: exterior base cell "-2,6" region "Ashlands Region" global -9168 55088 2748
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -60448 27488 274
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -60384 27552 270
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -60384 28064 319
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -61856 30752 121
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -62304 31392 58
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -62432 31648 64
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -62560 31904 84
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -64416 32480 73
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -64928 32608 87
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -65056 32672 82
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -65776 33328 10
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -65808 33360 14
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -66000 33616 15
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -66000 33712 20
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -66192 33968 28
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -66832 34064 39
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -67216 34480 123
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -67568 34832 127
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -67984 34992 141
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -68176 35056 135
 #% expect: map rie27652d0e2; journal A2_2_6thHouse = 10; health > 0
 #% budget: 9000
 #% last-pass: v0.0.75-dev2 e1f5daf21 2026-12-18 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf
@@ -42,7 +92,55 @@ on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_raesa_report
 call quests/main/seg_walked_door_leg fortout 1 1 352883 vf0876 "Buckmoth Legion Fort's door out, reference 352883" r20-fortout-leg1
-call quests/main/seg_logged_run_leg templeroad 1 2 182778 "north over the map border into Ald-ruhn to the Temple's door, reference 182778, cell -2,6" r20-templeroad-leg1
+# GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (since v0.0.75-dev12): leg 1 of templeroad, from Buckmoth Legion Fort's door
+# out (cell -2,5) north into Ald-ruhn to the Temple's door (cell -2,6), runs the points tools/walk_route.py
+# planned on the v0.0.75-dev11 hull first: by the engine's own route rules (aw_pathfind_rules.c AW_RoutePlan)
+# the run went along the fort's path grid and from its last point 11137 units on. The Temple door's arrival
+# point outside stands in a pocket of the temple's own pieces ringed by its raised steps, which the lattice
+# does not enter: the points end on the ground west of it, in Ald-ruhn, and the run key takes the town's
+# path grid the last 965 units.
+echo ladder templeroad: leg 1 of 2, north over the map border into Ald-ruhn to the Temple's door, reference 182778, cell -2,6
+dbg logtofile r20-templeroad-leg1
+call quests/main/seg_road_point -13488 43248 2543
+call quests/main/seg_road_point -13456 43216 2507
+call quests/main/seg_road_point -13392 43216 2511
+call quests/main/seg_road_point -13200 43408 2527
+call quests/main/seg_road_point -12816 43856 2533
+call quests/main/seg_road_point -12784 43888 2533
+call quests/main/seg_road_point -12336 43920 2533
+call quests/main/seg_road_point -12208 44048 2555
+call quests/main/seg_road_point -11312 46512 2717
+call quests/main/seg_road_point -10768 47088 2630
+call quests/main/seg_road_point -10768 47696 2203
+call quests/main/seg_road_point -10736 47728 2178
+call quests/main/seg_road_point -10768 47760 2144
+call quests/main/seg_road_point -10704 47824 2095
+call quests/main/seg_road_point -10736 47856 2060
+call quests/main/seg_road_point -10672 47920 2011
+call quests/main/seg_road_point -10704 47952 1977
+call quests/main/seg_road_point -10672 47984 1952
+call quests/main/seg_road_point -10768 48080 1849
+call quests/main/seg_road_point -10736 48112 1824
+call quests/main/seg_road_point -10768 48176 1771
+call quests/main/seg_road_point -10800 49296 1783
+call quests/main/seg_road_point -10800 50448 2304
+call quests/main/seg_road_point -10736 52944 2340
+call quests/main/seg_road_point -10672 52976 2341
+call quests/main/seg_road_point -9360 52976 2344
+call quests/main/seg_road_point -9264 53008 2344
+call quests/main/seg_road_point -9200 53072 2344
+call quests/main/seg_road_point -9136 53424 2375
+call quests/main/seg_road_point -9168 55088 2748
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 182778 run path
+waitfor line "goto: done" timeout 1800
+end
+dbg screenshot arrived
+assert health > 0
 call quests/main/seg_walked_door_leg templeroad 2 2 182778 ri0459bdc228 "the Temple's door used, reference 182778" r20-templeroad-leg2
 call quests/main/seg_buy_temple_heal
 call quests/main/seg_walked_door_leg templeout 1 2 260016 vf0877 "the Temple's door back out to Ald-ruhn, reference 260016" r20-templeout-leg1
@@ -53,6 +151,36 @@ call quests/main/seg_ship_talmeni_to_gnaar_mok
 call quests/main/seg_walked_door_leg gnaarmok 1 2 67931 ri1a7d76a4ea "through Gnaar Mok to the door of Druegh-jigger's Rest, reference 67931" r20-gnaarmok-leg1
 call quests/main/seg_gnaar_mok_scout
 call quests/main/seg_walked_door_leg ilunibi 1 3 231834 vf0322 "Druegh-jigger's Rest's door out to Gnaar Mok, reference 231834" r20-ilunibi-leg1
+# GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (since v0.0.75-dev12): leg 2 of ilunibi, from Druegh-jigger's Rest's door
+# out in Gnaar Mok (cell -8,3) to Ilunibi's door on Khartag Point (cell -9,4), runs the points
+# tools/walk_route.py planned on the v0.0.75-dev11 hull first: by the engine's own route rules
+# (aw_pathfind_rules.c AW_RoutePlan) the run went along Gnaar Mok's path grid and from its last point 8237
+# units on. The way is dry, round the coast (planned at lattice 64 to Khartag Point, its last 4115 units at the
+# engine's lattice of 32); the points end outside the cave mouth's rocks, the door 358 units on. The leg's
+# marker and log stand here, before quests/main/seg_ilunibi_entrance: a call's steps, its nested calls
+# included, fit one part of the executor's 64 steps.
+echo ladder ilunibi: leg 2 of 3, over the shallows to the door of Ilunibi on Khartag Point, reference 83166, cell -9,4
+dbg logtofile r20-ilunibi-leg2
+call quests/main/seg_road_point -60448 27488 274
+call quests/main/seg_road_point -60384 27552 270
+call quests/main/seg_road_point -60384 28064 319
+call quests/main/seg_road_point -61856 30752 121
+call quests/main/seg_road_point -62304 31392 58
+call quests/main/seg_road_point -62432 31648 64
+call quests/main/seg_road_point -62560 31904 84
+call quests/main/seg_road_point -64416 32480 73
+call quests/main/seg_road_point -64928 32608 87
+call quests/main/seg_road_point -65056 32672 82
+call quests/main/seg_road_point -65776 33328 10
+call quests/main/seg_road_point -65808 33360 14
+call quests/main/seg_road_point -66000 33616 15
+call quests/main/seg_road_point -66000 33712 20
+call quests/main/seg_road_point -66192 33968 28
+call quests/main/seg_road_point -66832 34064 39
+call quests/main/seg_road_point -67216 34480 123
+call quests/main/seg_road_point -67568 34832 127
+call quests/main/seg_road_point -67984 34992 141
+call quests/main/seg_road_point -68176 35056 135
 call quests/main/seg_ilunibi_entrance
 call quests/main/seg_kept_ilunibi_mouth
 call quests/main/seg_end

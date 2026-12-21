@@ -11,7 +11,7 @@
 #% place: map ri17d620732d interior base cell "Pelagiad, Ahnassi's House" ref 276438 object active_com_bed_07
 #% expect: in-play
 #% budget: 600
-#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
+#% last-pass: v0.0.75-dev11 df0e3eb15 2026-12-20 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb
 #% end
 # docs/RESTING.md "How each rest ended" (v0.0.74-dev8): every rest and wait ends with one console line naming its one
 # cause, the frame after it ends, before the command's own report. dbg wait and dbg rest run the rest window's own

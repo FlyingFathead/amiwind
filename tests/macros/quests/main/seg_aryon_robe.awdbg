@@ -1,0 +1,45 @@
+#% macro 1
+#% what: Master Aryon asked about the Telvanni Hortator once the player is named: the Robe of the Hortator given and B7_TelvanniHort set to 70
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri4cde3f0c10 interior base cell "Tel Vos, Aryon's Chambers" local 976.4 733.9 3938.0 ref 281344 object aryon
+#% expect: map ri4cde3f0c10; journal B7_TelvanniHort = 70; item hortatorrobe = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the robe stage of quests/main/from_telvanni_named_to_telvanni_hortator (rung 66).
+# Master Aryon (reference 281344, Tel Vos's councilor) answers "Telvanni Hortator" in the master's order: INFO
+# 1853812003275328193 and 1713686032761529928 need B7_TelvanniHort 70; INFO 1322299981438926449 needs the player's rank
+# 9 in House Telvanni (the preset character holds none); INFO 97061008048819821 needs B7_AryonHort under 50 (it is
+# 55); INFO 3143321756286653938, B7_TelvanniHort 50 or more, is his answer: Journal "B7_TelvanniHort" 70 and
+# Player->AddItem hortatorrobe 1 (the Robe of the Hortator), no choice and no goodbye, so the window stays open for the
+# goodbye. The weapon is put away first, as before every conversation. NOT CHECKED in play: that his answer is that row
+# (the INFO before it is judged on the player's Telvanni rank).
+echo ladder robe: Master Aryon asked about the Telvanni Hortator, the Robe of the Hortator
+dbg logtofile r66-robe
+waitfor alive "aryon" timeout 30
+assert map ri4cde3f0c10
+assert journal B7_TelvanniHort = 50
+assert item hortatorrobe = 0
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg interact ref 281344 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:telvanni_hortator
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor item hortatorrobe >= 1 timeout 10
+waitfor journal B7_TelvanniHort = 70 timeout 10
+dbg screenshot journal-telvannihort-70
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

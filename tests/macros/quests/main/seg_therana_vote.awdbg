@@ -1,0 +1,58 @@
+#% macro 1
+#% what: Mistress Therana bribed on the Persuasion window up to disposition 80, then asked about the Telvanni Hortator and her vote chosen: her absent-minded yes
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rie9116b8e34 interior base cell "Tel Branora, Upper Tower: Therana's Chamber" local 47.0 386.2 -172.7 ref 357797 object therana
+#% expect: map rie9116b8e34; journal B7_TheranaHort = 50; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the therana stage of quests/main/from_neloth_vote_to_telvanni_named (rung 65; the
+# coordinator's decision of 2026-12-20: the councilors bribed on their own Persuasion window). Mistress Therana
+# (reference 357797, Tel Branora's councilor, a Dark Elf Mage of House Telvanni, level 44, her record's disposition 50)
+# answers "Telvanni Hortator" with INFO 15347288203167413734 and its two choices (1 and 2; Speechcraft 30 or more lists
+# a third, INFO 28180842256275449); choice 2 at disposition 80 or more is INFO 2343410077202749237 (Journal B7_TheranaHort
+# 50, no Goodbye), at 40 INFO 8267252821810227535 and below it INFO 15617228362348817837 (Journal B7_TheranaHort 30).
+# Her record's 50 is 37 toward the preset character (test_quest_ladder trade_terms: the Personality term and her
+# House's reaction to the player's factions), so she is bribed first on the game's own Persuasion window with the weapon
+# put away: dbg autodialogue guided persuade:bribe100 until 80 max 25 clicks Bribe 100 Gold until her disposition reads
+# 80 or more, at most 25 times (each success pays her 100 of the player's gold, a failure nothing and lowers it a
+# little; engine/aga/src/aw_autodial_rules.c persuade_find, aw_dialwin.c persuade), then the page's Back. Then the
+# topic, choice 2, her vote, and goodbye. She is reached in flight (the stage before): the Levitate's timer stands while
+# her window is open (aw_main.c AW_ModalWorldFrozen; read in the code). NOT CHECKED in play: the bribes' rolls, the
+# gold they took (the console's purse is read before and after), the topic in her list after the Persuasion page.
+echo ladder therana: Mistress Therana bribed to disposition 80, then her vote asked
+dbg logtofile r65-therana
+waitfor alive "therana" timeout 30
+assert map rie9116b8e34
+assert journal B7_TheranaHort = 5
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount gold_001
+dbg interact ref 357797 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided persuade:bribe100 until 80 max 25
+waitfor line "Autodialogue: done" timeout 600
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot persuaded
+player->getitemcount gold_001
+dbg autodialogue guided topic:telvanni_hortator
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:2
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B7_TheranaHort = 50 timeout 10
+dbg screenshot journal-theranahort-50
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

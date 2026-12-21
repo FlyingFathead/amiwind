@@ -1,0 +1,52 @@
+#% macro 1
+#% what: The War Axe of Airan-Ammu sold at Max Sale to the smith Lorbumol gro-Aglakh in the Vivec Guild of Fighters, the purse read before and after
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, DBG-BARTER-SELL-BY-SCRIPT-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vqi012 interior base cell "Vivec, Guild of Fighters" local -36.7 -192.6 -125.3 ref 215280 object "lorbumol gro-aglakh"
+#% expect: map vqi012; item war_axe_airan_ammu = 0; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75: stage axesale of
+# quests/main/from_telvanni_hortator_to_yngling_vote (rung 67), a sell stage, played (the coordinator's decision of
+# 2026-12-20: the Hlaalu votes are bought through their own rows, Yngling Half-Troll's 2000 and Crassius Curio's 1000
+# among them, and the gold for them comes from the War Axe of Airan-Ammu, sold on arrival in Vivec). What the masters
+# say (Morrowind.esm): the War Axe of Airan-Ammu (WEAP war_axe_airan_ammu, value 14500) is the Erabenimsun Ashkhan's
+# axe of rung 59; Lorbumol gro-Aglakh (reference 215280, Vivec, Guild of Fighters, an Orc smith of the Fighters Guild,
+# services with weapons) holds 4000 gold of his own; his script lorbumolScript attacks only once FG_KillCronies is 10
+# or more, which the main quest never sets. The window's offer for the axe to the preset character is above his gold
+# (about 5963 at Mercantile 5, the record's value; the condition is not counted on the page, aw_mwhost.c ware_of), so
+# Max Sale asks all he holds, and an offer no worse for him than his own is taken without a roll (docs/FS-UAE-
+# DEVELOPMENT.md "Selling by script"). The stage before put the silver war axe on (the Sell page hides a worn kind);
+# here the weapon is put away before his window (fDispWeaponDrawn), the purse read from the console before the
+# conversation and after the sale beside the gold ledger's words. The sale is checked exact, never against a floor (the
+# coordinator's decision of 2026-12-20, trade being the release criterion): the stage's merchant_gold (tools/
+# quest_ladder.py stage_sell) holds the done line to his gold before it at the master's 4000, all of it paid and none
+# left, and the purse read after the sale to exactly 4000 over the read before it. Goodbye closes the window. NOT
+# CHECKED in play: the walk down from the Guild of Fighters' entrance to his floor over the hall's path grid.
+echo ladder axesale: the War Axe of Airan-Ammu sold at Max Sale on Lorbumol gro-Aglakh's Barter page, reference 215280
+dbg logtofile r67-axesale
+waitfor alive "lorbumol gro-aglakh" timeout 30
+assert map vqi012
+assert item war_axe_airan_ammu = 1
+dbg ready none
+player->getitemcount gold_001
+dbg interact ref 215280 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot axesale-talk
+dbg barter status
+dbg barter sell war_axe_airan_ammu 1 max
+waitfor line "barter: sell: done: 1 war_axe_airan_ammu " timeout 30
+echo the gold ledger carries the purse after the War Axe of Airan-Ammu's sale, Lorbumol gro-Aglakh's whole 4000, the rung's one income
+player->getitemcount gold_001
+dbg screenshot axesale-sold
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert item war_axe_airan_ammu = 0
+assert health > 0

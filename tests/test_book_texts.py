@@ -45,12 +45,17 @@ def entries(payload):
 class BookStageTests(unittest.TestCase):
     def test_markup_reduced_to_lines_and_pictures(self):
         import prepare_books
-        text, pictures = prepare_books.reduce_markup(
-            '<DIV ALIGN="CENTER"><FONT COLOR="000000" SIZE="3" FACE="Magic Cards">Title<BR>by Someone<P>'
-            'First  line &amp; more.<BR>\r\n<IMG SRC="tx_menubook_firmament.dds" WIDTH="200" HEIGHT="100"><BR>End</FONT>')
+        source = ('<DIV ALIGN="CENTER"><FONT COLOR="000000" SIZE="3" FACE="Magic Cards">Title<BR>by Someone<P>'
+                  'First  line &amp; more.<BR>\r\n<IMG SRC="tx_menubook_firmament.dds" WIDTH="200" HEIGHT="100"><BR>End'
+                  '</FONT>')
+        # BOOK-PICTURE-MARKER-SHOWN-67: a picture is its card line (tests/test_book_pictures.py), on a line of its own
+        text, pictures = prepare_books.reduce_markup(source, lambda src, w, h: '\x1c000Picture')
         self.assertEqual(pictures, 1)
-        self.assertEqual(text, 'Title\nby Someone\n\nFirst line & more.\n\n[picture]\n\nEnd')
+        self.assertEqual(text, 'Title\nby Someone\n\nFirst line & more.\n\x1c000Picture\nEnd')
         self.assertNotIn('<', text)
+        # a picture whose texture the game data does not have is left out, as the original leaves it out
+        text, pictures = prepare_books.reduce_markup(source, lambda src, w, h: None)
+        self.assertEqual((text, pictures), ('Title\nby Someone\n\nFirst line & more.\n\nEnd', 1))
 
     def test_readable_books_only_sorted_with_words(self):
         import prepare_books

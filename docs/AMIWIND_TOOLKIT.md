@@ -1,6 +1,6 @@
 # AmiWind Toolkit
 
-_Last updated with AmiWind v0.0.74-dev3 (15 December 2026)._
+_Last updated with AmiWind v0.0.75 (21 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -1027,12 +1027,20 @@ python3 tools/toolkit_serve.py --live DIR
 - `--live-keep-hours H` (12): a session whose status has not moved for H hours (a run that ended) is no longer listed;
   nothing is removed.
 
-Endpoints, all read only (GET): `/live/config.json` (whether a folder is shown, and without `--live` the command that
+A running session started with video is marked **live** on its tile: click its picture to watch it as a video with its
+sound. The player starts without sound (browsers start videos muted; **Sound on** turns it on), **Full screen** shows the
+picture with the step and the newest events over it, and **Back to live** appears when the player has fallen more than
+3 seconds behind. The video is made only while a player is open, by a relay that can reach the session, and nothing of it
+is written to disk: see [Watching a session live](LIVE_FEED.md#watching-a-session-live).
+
+Endpoints, read only (GET): `/live/config.json` (whether a folder is shown, and without `--live` the command that
 sets it), `/live/sessions.json` (the sessions: running and stalled ones in the order they started, then the ended ones,
-newest first; a session folder that cannot be shown is an error row saying why) and `/live/frame/<session>` (its newest
-picture, only when it is a whole PNG or JPEG, so a picture caught half written is never served; with an ETag). Nothing
-outside the live folder is served. `tests/test_toolkit_live.py` checks them with a live folder holding two running
-sessions and one that ended.
+newest first; a session folder that cannot be shown is an error row saying why), `/live/frame/<session>` (its newest
+picture, only when it is a whole PNG or JPEG, so a picture caught half written is never served; with an ETag),
+`/live/video/<session>` (its live video) and `/live/wanted.json` (the sessions someone watches, for the relay). The one
+POST is the relay's stream, `/live/feed/<session>`, passed to the players in memory. Nothing outside the live folder is
+served. `tests/test_toolkit_live.py` checks them with a live folder holding two running sessions and one that ended, and
+a session with video fed a stream made in the test.
 
 ## Faces
 

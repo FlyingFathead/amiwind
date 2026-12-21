@@ -1,0 +1,53 @@
+#% macro 1
+#% what: Tel Mora's boat to Tel Aruhn: the shipmaster Tonas Telvani's Travel row, the gold read before and after, the fare, the hours and the arrival
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vf2141 exterior base cell "13,14" region "Azura's Coast Region" local -880.6 -410.4 47.9 global 107069.7 117142.4 191.7 ref 408177 object "tonas telvani"
+#% place: map vf2251 exterior base cell "15,5" region "Azura's Coast Region" local -917.8 -972.7 44.6 global 123304.7 41165.2 178.4 object "the voyage's arrival at Tel Aruhn"
+#% expect: map vf2251; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% args: LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's way from Tel Mora to Tel Aruhn as the player takes it
+# (Morrowind.esm; the coordinator's decisions of 2026-12-20): stage boataruhn of
+# quests/main/from_telvanni_kit_to_gothren_dead (rung 63), with its console log (LOG: r63-boataruhn), a service step.
+# The shipmaster Tonas Telvani (reference 408177, class Shipmaster, on Tel Mora's dock at 107069.7 117142.4 191.7 of
+# cell 13,14, map vf2141, 145 units from where Gals Arethi's boat sets the player down) is asked with the weapon put
+# away (the rung puts it away before this segment: fDispWeaponDrawn), the gold read, his Travel row clicked in the
+# conversation, the menu's own row to Tel Aruhn ridden by its keys (dbg travel ride tel aruhn: his travel record's fourth
+# destination, DODT 123304.7 41165.2 178.4, cell 15,5, on the open world's map vf2251, the frame the build's world
+# manifest gives Tel Aruhn's cells: 19 gold from his own place before the barter, 4 hours), the fare taken, the arrival;
+# then the gold read again, lower by the fare (DBG-TRAVEL-SERVICE-75). Rung 49's boat to Vos is the same row's third.
+echo ladder boataruhn: Tonas Telvani's boat from Tel Mora to Tel Aruhn by his Travel service, the gold read before and after the voyage
+dbg logtofile $1
+waitfor alive "tonas telvani" timeout 30
+assert map vf2141
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount gold_001
+dbg interact ref 408177 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+assert screen dialogue
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: row 1: " timeout 5
+dbg screenshot travel-menu
+dbg travel ride tel aruhn
+waitfor line "travel: ride: done: " timeout 10
+waitfor loaded timeout 300
+waitfor map vf2251 timeout 300
+player->getitemcount gold_001
+dbg screenshot arrived
+dbg time
+assert health > 0

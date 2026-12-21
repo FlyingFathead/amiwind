@@ -7,7 +7,9 @@
  * grids as one field of eight columns, Enter or a click puts a thing into the offer or takes it out, O is Offer, Esc and
  * Cancel close, the offer follows the merchant's offer (updateOffer) and is 0 with nothing in it (updateLabels), a frame
  * reads at most AW_BW_READS_PER_FRAME pictures (the rest wait for the next frames), no text is cut, and every target of
- * the screen report is the place the click test uses, inside the window, none on top of another. */
+ * the screen report is the place the click test uses, inside the window, none on top of another. The merchant's Barter
+ * flags buy what OpenMW's Class::canSell says, kind by kind, and a thing of the player's he does not take is a cell of
+ * the player's grid that Enter or a click refuses (BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75). */
 #include "quakedef.h"
 #include <assert.h>
 #include "aw_layout.h"
@@ -395,6 +397,56 @@ int main(void){
         worn_mine[1].worn=-1;worn_mine[1].offered=1;AW_BarterWinRefresh(&w);
         CHECK(shown_is(1,order,3));
         before_draw=worn_drawn;AW_BarterWinDraw(&w,&d,1.0);CHECK(worn_drawn==before_draw+1);
+    }
+    /* ---- BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75: what a merchant's Barter flags buy, kind by kind (OpenMW 0.53
+     * Class::canSell of each mwclass): weapons, armour, clothing and books by their own flag or, enchanted, by Magic
+     * Items; potions, ingredients, apparatus, lights, lockpicks, probes and repair tools by their own flag only; misc by
+     * Misc, never a key or gold. Before, one rule lumped every misc kind under any of six flags, so a merchant who buys
+     * lockpicks only showed and bought apparatus, lights and keys too ---- */
+    {   static const struct {int kind;unsigned long own;int magic;} rule[]={
+            {AW_BW_KIND_WEAPON,AW_BW_BUYS_WEAPON,1},{AW_BW_KIND_ARMOR,AW_BW_BUYS_ARMOR,1},
+            {AW_BW_KIND_CLOTHING,AW_BW_BUYS_CLOTHING,1},{AW_BW_KIND_BOOK,AW_BW_BUYS_BOOKS,1},
+            {AW_BW_KIND_POTION,AW_BW_BUYS_POTIONS,0},{AW_BW_KIND_INGREDIENT,AW_BW_BUYS_INGREDIENTS,0},
+            {AW_BW_KIND_APPARATUS,AW_BW_BUYS_APPARATUS,0},{AW_BW_KIND_LIGHT,AW_BW_BUYS_LIGHTS,0},
+            {AW_BW_KIND_LOCKPICK,AW_BW_BUYS_PICKS,0},{AW_BW_KIND_PROBE,AW_BW_BUYS_PROBES,0},
+            {AW_BW_KIND_REPAIR,AW_BW_BUYS_REPAIR,0},{AW_BW_KIND_MISC,AW_BW_BUYS_MISC,0}};
+        const unsigned long every=0x37FFUL;   /* every flag the record has (bits 0-10, Magic Items, Potions) */
+        int r2,e;
+        CHECK((int)(sizeof(rule)/sizeof(rule[0]))==AW_BW_KINDS);
+        for(r2=0;r2<AW_BW_KINDS;r2++)for(e=0;e<2;e++){
+            const int kind=rule[r2].kind;
+            CHECK(AW_BarterWinBuys(rule[r2].own,kind,e,0));                                  /* its own flag */
+            CHECK(!AW_BarterWinBuys(every&~rule[r2].own&~AW_BW_BUYS_MAGIC_ITEMS,kind,e,0));  /* every other, no */
+            CHECK(AW_BarterWinBuys(AW_BW_BUYS_MAGIC_ITEMS,kind,e,0)==(rule[r2].magic && e));   /* Magic Items */
+            CHECK(!AW_BarterWinBuys(0,kind,e,0));
+        }
+        CHECK(!AW_BarterWinBuys(every,AW_BW_KIND_MISC,0,1));   /* a key, gold: never, whatever the flags */
+        CHECK(!AW_BarterWinBuys(every,AW_BW_KINDS,0,0));
+    }
+    /* ---- the player's things the merchant does not take are cells of his grid (OpenMW 0.53 inventorywindow.cpp 173:
+     * the trade model without a merchant, so nothing of his is left out), sorted and filtered as any other; Enter or a
+     * click on one gives AW_BW_REFUSE with the reason (the caller's Down sound and line, sBarterDialog9 or
+     * sBarterDialog4) before any count, nothing into the offer; his other things go in as before ---- */
+    {   static aw_bw_item_t mine2[5];static const int order[5]={0,2,4,3,1},misc_tab[3]={4,3,1};int place[5],k;
+        item(&mine2[0],"bound_dagger","Bound Dagger",AW_BW_KIND_WEAPON,1,1,1);mine2[0].refused=AW_BW_REFUSE_SUMMONED;
+        item(&mine2[1],"gold_001","Gold",AW_BW_KIND_MISC,0,1,87);mine2[1].refused=AW_BW_REFUSE_NOT_BOUGHT;
+        item(&mine2[2],"iron dagger","Iron Dagger",AW_BW_KIND_WEAPON,0,10,1);
+        item(&mine2[3],"key_arrilles_shop","Arrille's Key",AW_BW_KIND_MISC,0,0,1);mine2[3].refused=AW_BW_REFUSE_NOT_BOUGHT;
+        item(&mine2[4],"apparatus_a_mortar_01","Apprentice's Mortar and Pestle",AW_BW_KIND_APPARATUS,0,20,1);
+        mine2[4].refused=AW_BW_REFUSE_NOT_BOUGHT;
+        fill();v.item[1]=mine2;v.count[1]=5;AW_BarterWinOpen(&w,&v);
+        CHECK(shown_is(1,order,5));   /* all five, in the kinds' order: the weapons, apparatus, then Misc by name */
+        for(k=0;k<5;k++)place[w.shown[1][k]]=k;
+        w.side=AW_BW_PLAYER;
+        w.sel[1]=place[1];a=key(K_ENTER);   /* the gold: refused, not bought, no count box though it is 87 */
+        CHECK(a.kind==AW_BW_REFUSE && a.side==AW_BW_PLAYER && a.index==1 && a.value==AW_BW_REFUSE_NOT_BOUGHT && !a.click);
+        a=click("player:bound dagger");   /* summoned, by a click */
+        CHECK(a.kind==AW_BW_REFUSE && a.index==0 && a.value==AW_BW_REFUSE_SUMMONED);
+        a=click("player:arrille's key");CHECK(a.kind==AW_BW_REFUSE && a.index==3 && a.value==AW_BW_REFUSE_NOT_BOUGHT);
+        a=click("player:iron dagger");CHECK(a.kind==AW_BW_TAKE && a.index==2);   /* the rest as before */
+        for(k=0;k<5;k++)CHECK(mine2[k].offered==0);
+        a=click("merchant:chitin dagger");CHECK(a.kind==AW_BW_TAKE && a.side==AW_BW_MERCHANT);   /* his side never refused */
+        key(K_TAB);key(K_TAB);key(K_TAB);key(K_TAB);CHECK(w.tab==AW_BW_MISC && shown_is(1,misc_tab,3));
     }
     if(failures){printf("aga_barterwin_test: %d failure(s)\n",failures);return 1;}
     printf("aga_barterwin_test: ok\n");

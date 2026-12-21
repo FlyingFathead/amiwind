@@ -139,8 +139,13 @@ void AW_UITextBox(int x,int y,int w,int h,const char *value,int color){
         strncpy(layout_title,value,sizeof(layout_title)-1);layout_title[sizeof(layout_title)-1]=0;
     }
 }
-/* The window title (UI-INVENTORY-HEADING-CENTRE-42) is centred by painted bounds; same text record. */
-void AW_UITextCentred(int x,int y,int w,int h,const char *s,int c){AW_UITextBox(x,y,w,h,s,c);}
+/* The window title (UI-INVENTORY-HEADING-CENTRE-42) is centred by painted bounds; same text record. Kept in the world
+ * test's record of centred texts too (JOURNAL-INDEX-LETTERS-OVERLAP-75: its journal checks find the index's letters,
+ * each drawn alone and centred, there). */
+void AW_UITextCentred(int x,int y,int w,int h,const char *s,int c){
+    if(centred_n<64)snprintf(centred[centred_n++],sizeof(centred[0]),"%s",s);
+    AW_UITextBox(x,y,w,h,s,c);
+}
 static const layout_text_t *layout_find(const char *value){
     int i;for(i=0;i<layout_count;i++)if(strstr(layout_text[i].value,value))return &layout_text[i];
     return NULL;

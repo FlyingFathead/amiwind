@@ -80,12 +80,66 @@ typedef struct {
  * on the ground; a point without its three numbers (a sign, at most 7 digits, at most 3 after a point), or with tp,
  * auto, fly or noorbit: a point is walked to, never teleported to, flown to or orbited). */
 int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out);
+/* dbg goto route [walk|run] [path] X Y Z [X Y Z ...] (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75): a list of points walked one
+ * after the other, each from where the walk to the one before it ended, as dbg goto point walks it (the first from
+ * where the player stands); never a teleport. One line, not a block of lines: the step executor runs each line of a
+ * batch as one console command (AW_EXEC_STEP_TEXT, 255 characters), and a line of bare numbers would be run as a
+ * command of its own; one line of a batch holds about 11 points at the widest coordinates the debug HUD shows, the
+ * console tokenizer 80 words (cmd.c MAX_ARGS); a longer way is several route lines, each waited for. */
+#define AW_IX_ROUTE_POINTS 16
+#define AW_IX_ROUTE_WORDS (3+3*AW_IX_ROUTE_POINTS)   /* route, the way, path, then the numbers */
+typedef struct {
+    int how;                              /* AW_IX_WALK or AW_IX_RUN */
+    int path;                             /* path: each point over the path grid and the local route */
+    int points;                           /* 1 to AW_IX_ROUTE_POINTS */
+    float at[AW_IX_ROUTE_POINTS][3];      /* as dbg goto point takes them (outdoors global units, in a room local) */
+} aw_ix_route_t;
+/* The words after the command into OUT: route, then walk or run and path (each at most once, in any order), then the
+ * points' numbers, three a point (as dbg goto point takes them). 1 when they parse; 0 not (no point, a point short of
+ * its three numbers, more than AW_IX_ROUTE_POINTS, a word among the numbers, tp, auto, fly or noorbit: a route is
+ * walked) */
+int AW_InteractRouteArgs(int argc,char **argv,aw_ix_route_t *out);
 const char *AW_InteractHowName(int how);
 /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 (aw_interact.c, engine only): where the player stands, as the debug HUD and the
  * goto lines say it ("map M, Exterior, cell X,Y (Region), local x y z, global x y z, facing W 270 P:19" or "map M,
  * Interior, cell \"C\", local x y z, facing ..."), into OUT (SIZE bytes): the rest's end line and dbg events' box,
  * dialogue and attack lines. 0 and "no game" when no game runs. */
 int AW_InteractPlaceWords(char *out,int size);
+/* DBG-STUCK-TEST-75 (aw_interact.c, engine only; dbg stucktest, aw_stucktest.c): the running walk's last refusal of a
+ * point ("" none); and the running walk's STUCK: it ends "failed: stuck" with DETAIL and 0 is returned (0 too when
+ * none runs), or, in the assisted lane (MSQ-ASSISTED-LANE-75, AW_InteractStuckFallback), it takes the teleport and 1
+ * is returned: the step waiting for it goes on, the batch is not stopped */
+const char *AW_InteractRefusal(void);
+int AW_InteractStuck(const char *detail);
+/* MSQ-ASSISTED-LANE-75: dbg lane honest|assisted, the lane of every goto and interact run this session. A command,
+ * never a setting: nothing saves it, the game always starts honest and New Game keeps it. HONEST, the default: each
+ * way ends as it says (walk, run, a point and fly by name where they stop, a STUCK a failure of its own, auto by the
+ * teleport from there). ASSISTED, a second, quick check of what comes after a walk that does not get there: a walk,
+ * a run, a point's walk or a flight that cannot go on, and a walk found STUCK by dbg stucktest, takes the teleport
+ * from there (a record: auto's own dbg tp id; a point: dbg tp X Y Z to its own numbers), so its done line says
+ * "teleport-assisted" (the quest ladder holds that step only as an intervention, or a walked road's failure, never a
+ * played pass); every start and done line names the lane, and the debug HUD shows "LANE: ASSISTED". tp is the
+ * teleport already; a point in a room's own units keeps its way (dbg tp takes the original's global units only). */
+enum {AW_IX_LANE_HONEST,AW_IX_LANE_ASSISTED,AW_IX_LANES};
+int AW_InteractLaneWord(const char *word);   /* "honest" or "assisted" (any case): the lane; -1 otherwise */
+const char *AW_InteractLaneName(int lane);   /* "honest" / "assisted" */
+/* what a run goes to: a record (dbg tp id), a point outdoors (the original's global units: dbg tp X Y Z) or a point
+ * in a room's own units (no dbg tp form) */
+enum {AW_IX_TO_RECORD,AW_IX_TO_POINT,AW_IX_TO_ROOM_POINT};
+/* 1 when a run by HOW to TARGET (AW_IX_TO_*) that cannot go on by its own way takes the teleport in LANE */
+int AW_InteractTeleportFallback(int how,int target,int lane);
+/* 1 when such a run, found STUCK by dbg stucktest, takes the teleport instead of failing: the assisted lane only, and
+ * once (TELEPORTED: it took one already, a STUCK after it fails) */
+int AW_InteractStuckFallback(int how,int target,int lane,int teleported);
+/* (aw_interact.c, engine only) 1 while the lane is ASSISTED: the debug HUD's mark (aw_hud.c). In the host test
+ * programs, which link only the files they test, a weak reference: without aw_interact.c it is NULL, the lane honest */
+#if defined(AMIGA) && defined(__m68k__)
+int AW_InteractLaneAssisted(void);
+#define AW_INTERACT_LANE_ASSISTED() AW_InteractLaneAssisted()
+#else
+int AW_InteractLaneAssisted(void) __attribute__((weak));
+#define AW_INTERACT_LANE_ASSISTED() (AW_InteractLaneAssisted?AW_InteractLaneAssisted():0)
+#endif
 
 /* A reference in the other form the engine keeps for an expansion's reference (aw_mwhost.c ref_other_form: master
  * index x 2^22 + number for a script's instance, x 2^20 for the stable one); a base game number is both. */
@@ -143,29 +197,84 @@ int AW_InteractJudge(aw_ix_walk_t *w,float distance,float stop,int clear,double 
  * tilt; else up and across by one point beside it: AW_IX_FLY_RADII distances out from it (x the stop distance) in
  * AW_IX_FLY_TURNS ways round it (the way back to the player first, then 45 degrees either side, and so on round), level
  * with it and one stop distance above it, each tried in that order until one whose two legs are open and within the
- * tilt is found (the engine traces them, a few a frame). Its speed is the effect's (the forward key's fly speed). */
+ * tilt is found (the engine traces them, a few a frame). Its speed is the effect's (the forward key's fly speed).
+ * FLY-PLANNER-NO-RISE-OVER-RIM-75: last, rise first by one point beside the START: AW_IX_FLY_RADII distances out from
+ * the eye in AW_IX_FLY_TURNS ways round it (the way toward the aim first, then 45 degrees either side, and so on round)
+ * and AW_IX_FLY_RISES heights over it (1, 2 and 4 stop distances), then down to the aim. A player on a floor walled by
+ * a rim he cannot step over (Tel Naga's walkway) leaves it so, as a levitating player rises before he crosses a wall:
+ * every leg of the routes before it starts down into the floor or crosses the rim below its top. Tried after the 49
+ * routes above, so a flight one of those flies keeps its route.
+ * FLY-PLANNER-NO-SHAFT-CLIMB-75: a plumb leg (within AW_IX_FLY_PLUMB of the vertical through its start) keeps within the
+ * tilt too: the view at its limit (70 up, 80 down) and turned toward the line each frame, the player rises or sinks
+ * along it and swings round it by a step at most (aw_move.c air: the flight along the view, no inertia), as a player in
+ * a shaft looks up and flies against its wall. So, very last, straight up (or down) first from the start to one of
+ * AW_IX_FLY_PLUMBS heights (an eighth, a quarter, a half and one stop distance over the aim's, then its own: the lowest
+ * first, as the hall at a shaft's top may be little higher than the player, and a frame's flight past the point lifts
+ * the box further), then across to the aim: the way up a shaft no wider than the player's box and its swing (Tel
+ * Branora's Upper Tower, the shafts up to Therana's Chamber, whose hall at the top is about one and a half players high
+ * with a lip round the hole), where every route above leaves the shaft below its top. The climb counts as flown only
+ * once the eye is at its point's height (AW_InteractFlyLegFlown), never the frame or two short of it another leg may
+ * end, so the leg across never starts under the rim it was traced over. The straight line to a point right above or
+ * below him is such a leg too. */
 #define AW_IX_FLY_UP 65                 /* degrees: the steepest leg up (the view's 70, less a margin) */
 #define AW_IX_FLY_DOWN 75               /* the steepest leg down (the view's 80, less a margin) */
 #define AW_IX_FLY_UP_TAN 2.1445069f     /* tan(65 degrees) */
 #define AW_IX_FLY_DOWN_TAN 3.7320508f   /* tan(75 degrees) */
 #define AW_IX_FLY_LEGS 2                /* points of a route at most: the one beside it, then the aim point */
-#define AW_IX_FLY_TURNS 8               /* ways round the aim point, 45 degrees apart */
+#define AW_IX_FLY_TURNS 8               /* ways round the aim point (or the start), 45 degrees apart */
 #define AW_IX_FLY_RADII 3               /* distances out from it: 2, 4 and 8 stop distances */
 #define AW_IX_FLY_HEIGHTS 2             /* level with it, one stop distance above it */
-#define AW_IX_FLY_ROUTES (1+AW_IX_FLY_HEIGHTS*AW_IX_FLY_RADII*AW_IX_FLY_TURNS)
+#define AW_IX_FLY_ACROSS (1+AW_IX_FLY_HEIGHTS*AW_IX_FLY_RADII*AW_IX_FLY_TURNS)   /* the straight line and up and across */
+#define AW_IX_FLY_RISES 3               /* rise first: 1, 2 and 4 stop distances over the start */
+#define AW_IX_FLY_PLUMB_FIRST (AW_IX_FLY_ACROSS+AW_IX_FLY_RISES*AW_IX_FLY_RADII*AW_IX_FLY_TURNS)   /* the plumb ones */
+#define AW_IX_FLY_PLUMBS 5              /* straight up or down first: 1/8, 1/4, 1/2, 1 stop over the aim's height, none */
+#define AW_IX_FLY_PLUMB 1.0f            /* a leg's level length at most that counts as plumb (units) */
+#define AW_IX_FLY_ROUTES (AW_IX_FLY_PLUMB_FIRST+AW_IX_FLY_PLUMBS)
 #define AW_IX_FLY_SECONDS 300.0         /* a flight at most (the walk's 90 s is short for a climb at the slowest speed) */
 #define AW_IX_FLY_SAY_SECONDS 2.0       /* a progress line this often */
-/* 1 when the leg FROM -> TO keeps within the flight's tilt (a leg with no length: 1) */
+/* 1 when the leg FROM -> TO keeps within the flight's tilt (a leg with no length, and a plumb one: 1) */
 int AW_InteractFlyTilt(const float from[3],const float to[3]);
 /* Route K from EYE to the aim point AIM, STOP the stop distance: K 0 the straight line (LEGS[0] the aim point), K 1 ..
- * AW_IX_FLY_ROUTES-1 up and across (LEGS[0] the point beside it, LEGS[1] the aim point). The count of its points; 0
- * past the last. */
+ * AW_IX_FLY_ACROSS-1 up and across (LEGS[0] the point beside it, LEGS[1] the aim point), K AW_IX_FLY_ACROSS ..
+ * AW_IX_FLY_PLUMB_FIRST-1 rise first (LEGS[0] the point beside and over the start, LEGS[1] the aim point),
+ * AW_IX_FLY_PLUMB_FIRST .. AW_IX_FLY_ROUTES-1 straight up or down first (LEGS[0] the point right over or under the
+ * start, an eighth, a quarter, a half, one and no stop over the aim's height, LEGS[1] the aim point). The count of its
+ * points; 0 past the last. */
 int AW_InteractFlyRoute(const float eye[3],const float aim[3],float stop,int k,float legs[AW_IX_FLY_LEGS][3]);
 /* A route's words for the lines and the done line ("straight" / "up and across by local X Y Z, R from it, H above
  * it"), LEGS of COUNT points to AIM. The length written. */
 int AW_InteractFlyRouteWords(const float legs[AW_IX_FLY_LEGS][3],int count,const float aim[3],char *out,int size);
-/* The leg's end is reached this near: the step of a frame at SPEED (units/s, FRAME seconds) twice, at least 8 units */
+/* The same for route K flown from EYE: a rise first route's words are "rise first by local X Y Z, R out from the
+ * start, H above it", a plumb one's "straight up first to local X Y Z, H above the start" (or "straight down first
+ * ..., H below the start"); the others' as AW_InteractFlyRouteWords. The length written. */
+int AW_InteractFlyRouteWordsFrom(int k,const float eye[3],const float legs[AW_IX_FLY_LEGS][3],int count,
+                                 const float aim[3],char *out,int size);
+/* The leg's end is reached this near: the step of a frame at SPEED (units/s, FRAME seconds) twice, at least
+ * AW_IX_FLY_REACH_MIN units. GOTO-POINT-COUNTED-WHILE-BLOCKED-75: the frame counted at most AW_IX_FLY_REACH_FRAME_MAX
+ * seconds, as the route window's (aw_pathfind.h AW_PF_REACH_FRAME_MAX). What went wrong: up to v0.0.75-dev12 (the
+ * walker's verdict audit of 5b65ff087, read in the source, no run in play) the frame had no cap, so a long frame or a
+ * hitch widened the reach with it: at 200 units/s a 1 s frame counted a leg flown 400 units short of its point, and the
+ * next leg then started from where the flight really was, as the Ministry of Truth climb's legs do
+ * (tests/macros/mechanics/spell-effects/levitate_ministry_ascent.awdbg). Why the check is there: a leg is flown only
+ * near its point; a frame's flight past it is judged by its own segment (AW_InteractFlyLegPassed), never by a wider
+ * window. */
+#define AW_IX_FLY_REACH_MIN 8.0f
+#define AW_IX_FLY_REACH_FRAME_MAX 0.1f
 float AW_InteractFlyLegReach(float speed,float frame);
+/* the least distance (3D) from TO to this frame's flight, the eye from FROM to EYE (a straight move; FROM == EYE: the
+ * distance to the eye) */
+float AW_InteractFlySegmentNear(const float from[3],const float eye[3],const float to[3]);
+/* FLY-PLANNER-NO-SHAFT-CLIMB-75: 1 when leg LEG of route K is flown, the eye now at EYE, the leg's point TO, REACH its
+ * reach (AW_InteractFlyLegReach), FROM_Z the eye's height where the flight began: within the reach of its point; the
+ * climb (or the sink) of a straight up (down) first route only once the eye is at or over (under) its point's height
+ * as well, so the leg across never starts lower (higher) than it was traced */
+int AW_InteractFlyLegFlown(int k,int leg,float from_z,const float eye[3],const float to[3],float reach);
+/* GOTO-POINT-COUNTED-WHILE-BLOCKED-75: the same, the frame's flight FROM -> EYE judged as well: flown when the eye is
+ * within REACH of TO now (AW_InteractFlyLegFlown), or this frame's flight passed within AW_IX_FLY_REACH_MIN of it (a
+ * frame longer than the capped window flies past the point; its segment is where he was), the climb's (sink's) height
+ * rule on the eye now as before. FROM NULL: the eye alone */
+int AW_InteractFlyLegPassed(int k,int leg,float from_z,const float from[3],const float eye[3],const float to[3],
+                            float reach);
 
 /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the same verdict for a walk over the open world's maps, whose way can take minutes:
  * a walk that still gets nearer is never TOO_LONG (each gain moves its best by AW_IX_STALL_GAIN at least, so the distance

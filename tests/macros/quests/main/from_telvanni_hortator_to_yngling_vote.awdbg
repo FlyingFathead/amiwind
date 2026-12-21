@@ -1,0 +1,90 @@
+#% macro 1
+#% what: From the save telvanni_hortator at Vos: by boat and guild guide to Vivec, the War Axe of Airan-Ammu sold in the Guild of Fighters, on foot to St. Olms and Yngling Half-Troll's vote for 2000 drakes
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file telvanni_hortator from quests/main/from_telvanni_named_to_telvanni_hortator
+#% place: map vf2052 exterior base cell "12,13" region "Azura's Coast Region" local -407.3 899.5 34.2 global 100770.7 114190.0 136.9 ref 262176 object "sedyni veran"
+#% place: map vf2332 exterior base cell "17,4" region "Azura's Coast Region" local -370.8 437.3 81.3 global 141877.0 38613.1 325.0 object "the voyage's arrival at Sadrith Mora"
+#% place: map vf2384 exterior base cell "18,4" region "Azura's Coast Region" local -962.1 -704.3 210.1 global 147703.7 34047.0 840.2 ref 13359 object ex_t_door_02
+#% place: map vf2380 exterior base cell "18,3" region "Azura's Coast Region" local -668.0 -78.0 366.0 global 148880.0 28360.0 1464.0 ref 47976 object Ex_imp_loaddoor_02
+#% place: map ri3b3af8cbbc interior base cell "Sadrith Mora, Wolverine Hall: Imperial Shrine" local -80.0 -56.0 8.0 ref 479599 object in_impsmall_loaddoor_01
+#% place: map ri1fde52a8fa interior base cell "Sadrith Mora, Wolverine Hall" local 640.0 992.0 3632.0 ref 361234 object in_impsmall_loaddoor_01
+#% place: map rib0a7ba650e interior base cell "Sadrith Mora, Wolverine Hall: Mage's Guild" local -17.5 108.6 16.5 ref 385404 object "iniel"
+#% place: map vqi013 interior base cell "Vivec, Guild of Mages" local 0.9 347.8 -96.5 object "the guide's arrival in the Guild of Mages of Vivec"
+#% place: map vqi013 interior base cell "Vivec, Guild of Mages" local 16.0 80.0 -64.0 ref 215079 object in_velothismall_ndoor_01
+#% place: map vqi008 interior base cell "Vivec, Foreign Quarter Plaza" local 289.2 123.6 80.7 ref 466310 object ex_velothi_loaddoor_01
+#% place: map vqi012 interior base cell "Vivec, Guild of Fighters" local -36.7 -192.6 -125.3 ref 215280 object "lorbumol gro-aglakh"
+#% place: map vqi012 interior base cell "Vivec, Guild of Fighters" local -80.0 80.0 -64.0 ref 215515 object in_velothismall_ndoor_01
+#% place: map vqi008 interior base cell "Vivec, Foreign Quarter Plaza" local -401.4 32.0 103.5 ref 466322 object Ex_V_cantondoor_01
+#% place: map vivec_city exterior base cell "3,-10" region "Ascadian Isles Region" local -1118.5 3103.7 839.4 global 28294.0 -79745.1 3357.6 object "the canton's west door's arrival on its top"
+#% place: map vivec_city exterior base cell "3,-9" region "Ascadian Isles Region" local -112.3 5007.5 231.8 global 32319.0 -72129.9 927.4 ref 363340 object "adondasi sadalvel"
+#% place: map vivec_city exterior base cell "4,-12" region "Ascadian Isles Region" local 498.2 -288.0 558.9 global 34760.7 -93312.0 2235.5 ref 466161 object Ex_V_cantondoor_01
+#% place: map voi011 interior base cell "Vivec, St. Olms Plaza" local -385.6 -113.7 -448.4 ref 467113 object ex_velothi_loaddoor_01
+#% place: map voi025 interior base cell "Vivec, St. Olms Yngling Manor" local 91.4 -75.2 -58.0 ref 359949 object "yngling half-troll"
+#% expect: map voi025; journal B6_YnglingHort = 50; journal B6_BeroHort = 50; item war_axe_airan_ammu = 0; bounty = 0; health > 0
+#% budget: 7000
+#% last-pass: unrecorded
+#% saves: yngling_vote
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, rung 67 (Morrowind.esm, the Hlaalu Hortator,
+# B6_YnglingHort; the coordinator's decisions of 2026-12-20: every Hlaalu vote through its own row, no fight; the gold
+# from the War Axe of Airan-Ammu, sold on arrival in Vivec; Dram Bero's vote is rung 47's). From rung 66's named save
+# telvanni_hortator (quests/main/from_telvanni_named_to_telvanni_hortator) on Vos' dock beside the shipmaster Sedyni
+# Veran; written first on a stated start while the Telvanni rungs 63 to 66 were written, its start row that save since
+# they were merged (2026-12-20). The stages: start (seg_from_telvanni_hortator: the save's place, the Telvanni Hortator
+# read finished at 70, Dram Bero's vote read at 50, the other Hlaalu votes at 0, both axes carried, the purse read and
+# checked against the two rides before the sale, a weapon readied, the automatic healing set); boatsadrith (seg_boat_sedyni_to_sadrith_mora: Sedyni Veran's Travel row to Sadrith Mora, 21
+# gold before the barter, 5 hours, map vf2332); hall (five legs, rung 57's walk over the land: from the dock up through
+# the town to Hleras Gidren's House's door, 13359, a waypoint; on into Wolverine Hall's grounds to the Imperial Shrine's
+# outer door, 47976, used; the shrine's door into the hall, 479599, used; up to the Mages Guild's door, 361234, used);
+# guideroad (the walk to the guild guide Iniel, 385404); guidevivec (seg_guide_iniel_to_vivec: her Travel row to the
+# Guild of Mages of Vivec, 10 gold before the barter, no hours, map vqi013); fighters (two legs: the guild's door to the
+# Foreign Quarter Plaza, 215079, used; across the Plaza to the Guild of Fighters' door, 466310, used); rearm
+# (seg_rearm_silver_war_axe: the silver war axe put on with the inventory window's own keys and readied, so the War Axe
+# of Airan-Ammu comes off the weapon slot: the Sell page hides a worn kind); axesale (seg_sell_lorbumol_airan_axe: the
+# War Axe of Airan-Ammu sold at Max Sale to the smith Lorbumol gro-Aglakh, 215280, for his whole 4000 gold, read exact
+# in both purses: his 4000 to 0 on the page's line, the player's rising by exactly 4000 between the console's reads);
+# olmsroad (five legs: the Guild of Fighters' door out to the Plaza, 215515,
+# used; the Plaza's west door out to the canton's top, 466322, used, rung 57's; the run down the canton's outer ramps
+# and north over the walkways to the strider port by Adondasi Sadalvel, 363340, rung 57's leg; the walk over Vivec's
+# canal walkways to St. Olms' upper canton door, 466161, used, rung 47's leg from the strider port; through St. Olms
+# Plaza to the door of Yngling Manor, 467113, used); yngling (seg_yngling_vote: his Hlaalu Hortator, the story's row
+# and his 2000 drakes: B6_YnglingHort 20, then 50, the purse falling by exactly 2000); ynglingkept (seg_kept_yngling_vote: the journals and the axes over
+# the named save yngling_vote, which rung 68's session loads by its name). No gondolier's Travel row stops at St. Olms
+# (the masters' gondoliers' rows, the reading of 2026-12-20), so the way there is rung 47's walkways. NOT CHECKED in
+# play: the walk inside the Guild of Fighters down to Lorbumol's floor, the run from the Foreign Quarter's canton top to
+# the strider port (rung 57's leg, not yet run in play) and the walk from there to St. Olms (rung 47's leg, from the
+# strider's arrival, a few hundred units from Adondasi Sadalvel), the walk through St. Olms Plaza to Yngling Manor's
+# door, and the purse at each fare. tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_telvanni_hortator
+echo the weapon put away before the shipmaster's window (fDispWeaponDrawn: a drawn weapon costs 5 of her disposition)
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+call quests/main/seg_boat_sedyni_to_sadrith_mora r67-boatsadrith
+call quests/main/seg_logged_run_leg hall 1 5 13359 "from Sadrith Mora's dock up through the town over the map border to Hleras Gidren's House's door, reference 13359, cell 18,4" r67-hall-leg1
+call quests/main/seg_logged_run_leg hall 2 5 47976 "on over the map border into Wolverine Hall's grounds and up to the Imperial Shrine's outer door, reference 47976, cell 18,3" r67-hall-leg2
+call quests/main/seg_walked_door_leg hall 3 5 47976 ri3b3af8cbbc "the Imperial Shrine's outer door used, reference 47976" r67-hall-leg3
+call quests/main/seg_walked_door_leg hall 4 5 479599 ri1fde52a8fa "the shrine's door into Wolverine Hall used, reference 479599" r67-hall-leg4
+call quests/main/seg_walked_door_leg hall 5 5 361234 rib0a7ba650e "up through Wolverine Hall's south-west tower to the Mages Guild's door, reference 361234" r67-hall-leg5
+call quests/main/seg_logged_walk_leg guideroad 1 1 385404 "the guild guide Iniel in the guild hall of Wolverine Hall, reference 385404" r67-guideroad-leg1
+call quests/main/seg_guide_iniel_to_vivec r67-guidevivec
+call quests/main/seg_walked_door_leg fighters 1 2 215079 vqi008 "the Guild of Mages' door to the Foreign Quarter Plaza, reference 215079" r67-fighters-leg1
+call quests/main/seg_walked_door_leg fighters 2 2 466310 vqi012 "across the Plaza to the Guild of Fighters' door, reference 466310" r67-fighters-leg2
+call quests/main/seg_rearm_silver_war_axe
+call quests/main/seg_sell_lorbumol_airan_axe
+call quests/main/seg_walked_door_leg olmsroad 1 5 215515 vqi008 "the Guild of Fighters' door out to the Foreign Quarter Plaza, reference 215515" r67-olmsroad-leg1
+call quests/main/seg_walked_door_leg olmsroad 2 5 466322 vivec_city "across the Plaza to the canton's west door out to its top, reference 466322" r67-olmsroad-leg2
+call quests/main/seg_logged_run_leg olmsroad 3 5 363340 "down the Foreign Quarter canton's outer ramps and north over the walkways to the strider port by Adondasi Sadalvel, reference 363340, cell 3,-9" r67-olmsroad-leg3
+call quests/main/seg_walked_door_leg olmsroad 4 5 466161 voi011 "over Vivec's canal walkways from the strider's port to St. Olms' upper canton door, reference 466161, cell 4,-12" r67-olmsroad-leg4
+call quests/main/seg_walked_door_leg olmsroad 5 5 467113 voi025 "through St. Olms Plaza to the door of Yngling Manor, reference 467113" r67-olmsroad-leg5
+call quests/main/seg_yngling_vote
+call quests/main/seg_kept_yngling_vote
+call quests/main/seg_end

@@ -47,6 +47,13 @@ say so.
 
 The checks read the game's own state (console answers and the state file), never pictures.
 
+A noclip line says the state it wants, cmd noclip on or cmd noclip off; a bare cmd noclip (or tcl, the same switch,
+which takes no word) turns it the other way whatever it was, so what it does hangs on every line before it, and the
+journey is refused (noclip_toggles; ENDGAME-HEART-SESSION-66: in the v0.0.75-dev11 run of
+tests/sessions/endgame_whole.txt a dbg unstuck left noclip on, the next bare toggle turned it off and every aw_view
+placement after it was refused). tools/engine_smoke.py refuses such a session script and tools/macro_library.py check
+such an entry the same way.
+
   journey_smoke.py scripts JOURNEY OUTDIR   writes OUTDIR/part-<L>.txt (session scripts) and OUTDIR/journey.json
   journey_smoke.py judge JOURNEY RUNDIR...  (JOURNEY may be a run's own scripts/journey.json, the journey it played)
                                             reads RUNDIR/logs/steps.log and RUNDIR/logs/console.log of each part's
@@ -87,6 +94,26 @@ PROBE_WAIT = 2          # seconds of game time after a console probe, for its an
 
 class JourneyError(Exception):
     pass
+
+
+# ENDGAME-HEART-SESSION-66: a noclip toggle, after cmd in a session or as a script's console line: noclip or dbg noclip
+# with no word after it, and tcl or togglecollision with or without words (they run the bare noclip whatever follows
+# them: engine/aga/src/aw_debug.c tcl, aw_mwhost.c AWF_TCL); noclip on / off set the state (host_cmd.c Host_Noclip_f,
+# aw_move_rules.c AW_NoclipWanted, read since v0.0.75-dev3)
+NOCLIP_TOGGLE = re.compile(r'(?:cmd\s+)?(?:dbg\s+)?(?:noclip|(?:tcl|togglecollision)(?:\s.*)?)', re.I)
+
+
+def noclip_toggles(text):
+    """The (line number, line) of each noclip toggle in a session's or script's TEXT; comments never count."""
+    return [(no, line.strip()) for no, line in enumerate(text.splitlines(), 1)
+            if NOCLIP_TOGGLE.fullmatch(line.strip())]
+
+
+def noclip_toggle_reason(line):
+    """Why the toggle LINE is refused, and the line that sets the state instead."""
+    head = re.match(r'(?i)((?:cmd\s+)?(?:dbg\s+)?)', line).group(1)
+    return ('%s turns noclip the other way whatever it was, so what it does hangs on every line before it: say the '
+            'state wanted, %snoclip on or %snoclip off' % (line, head, head))
 
 
 def parse(text):
@@ -150,6 +177,8 @@ def parse(text):
         elif word in SESSION_WORDS:
             if line.startswith('cmd echo %s ' % MARK):
                 raise JourneyError('%s: the %s marker lines are written by the tool' % (where, MARK))
+            if NOCLIP_TOGGLE.fullmatch(line):
+                raise JourneyError('%s: %s' % (where, noclip_toggle_reason(line)))
             part['lines'].append(line)
         elif word in WALKER_WORDS:
             if not WALKER_WORDS[word].fullmatch(rest):

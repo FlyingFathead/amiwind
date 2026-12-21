@@ -1649,8 +1649,11 @@ live_view(){ [ -n "${1:-}" ] && [ -n "${2:-}" ] || return 0
 # of the screen, for a dry run of these lines)
 live_grab(){ if [ -n "${LIVE_TESTSRC:-}" ]; then set -- --input "$LIVE_TESTSRC" --input-format lavfi; else set -- --input :$N --size 1024x768; fi
   exec python3 $R/live_feed.py grab --live "$LIVE_DIR" --session "$LIVE_ID" "$@" --width 512 --every "${LIVE_EVERY:-2}" >/dev/null 2>>$R/logs/live-errors.txt; }
+# LIVE_VIDEO=1: the session can be watched as video on the Live Feed page; the stream is made only while someone watches
+# (live_feed.py video, started by the relay). Picture only: the session's sound goes to the dummy driver (above).
+LV=; [ "${LIVE_VIDEO:-0}" = 1 ] && LV='--video --video-size 1024x768'
 live start --macro "${LIVE_MACRO:-session}" --who "${LIVE_WHO:-engine_smoke}" --steps "$LIVE_OF" \
-  --version "${LIVE_VERSION:-}" --stall-after "${LIVE_STALL:-300}"
+  --version "${LIVE_VERSION:-}" --stall-after "${LIVE_STALL:-300}" $LV
 LGP=; if [ -n "${LIVE_ID:-}" ] && [ -d "$LIVE_DIR" ]; then ( live_grab ) & LGP=$!; fi
 '''
 LIVE_STEP = r'''    if [ -n "${LIVE_ID:-}" ] && printf '%s\n' "$line" | grep -qE "$LIVE_VERBS"; then LIVE_N=$((LIVE_N+1)); live update --n $LIVE_N --of $LIVE_OF --text "$line"; fi
@@ -2027,6 +2030,13 @@ def main(argv=None):
                                  '--saves-out keeps a run\'s saves)' % args.saves_in)
             args.saves_in = args.saves_in.resolve()
         emu_options = parse_emu_options(raw)
+        if args.script or macro_text is not None:
+            # ENDGAME-HEART-SESSION-66: a noclip line says the state it wants (tools/journey_smoke.py noclip_toggles)
+            import journey_smoke
+            text = args.script.read_text(encoding='utf-8') if args.script else macro_text
+            for no, line in journey_smoke.noclip_toggles(text):
+                raise ValueError('%s line %d: %s' % (args.script or '--macro %s' % args.macro, no,
+                                                     journey_smoke.noclip_toggle_reason(line)))
         if args.script:   # the script's own "emu KEY=VALUE" lines, checked like the options
             emu_options += parse_emu_options(script_emu_options(args.script.read_text(encoding='utf-8')))
         elif macro_text is not None:

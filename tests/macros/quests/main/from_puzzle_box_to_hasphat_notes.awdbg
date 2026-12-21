@@ -77,6 +77,7 @@
 #% place: exterior base cell "-3,-2" region "West Gash Region" global -22096 -13712 504
 #% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local -351.2 -357.6 165.0 global -21884.8 -13718.5 660.0 ref 32809 object "hlaalu_loaddoor_ 02"
 #% place: map bmfighters interior base cell "Balmora, Guild of Fighters" local 140.2 128.0 -91.8 ref 67614 object "hasphat antabolis"
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -8560 -16304 1088
 #% expect: journal A1_1_FindSpymaster = 18; journal A1_2_AntabolisInformant = 15; item bk_a1_2_antabolistocosades = 1; health > 0
 #% budget: 4200
 #% last-pass: v0.0.74-dev5 de107114e 2026-12-15 2026_12_15_v0.0.74-dev5_full-v0.0.74-dev5_de10711
@@ -91,6 +92,10 @@
 # A1_2_AntabolisInformant 10; notes, his notes on the Sixth House, 15) and seg_kept_notes (stage noteskept, the journal
 # over a quicksave and its load). That quicksave is the waypoint save hasphat_notes, which the next rung starts from.
 # tools/quest_ladder.py has it in QUESTS.
+# GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (since v0.0.75-dev12): the ark road's stretch between Balmora's east bank and the
+# hill toward the ark cut by road points planned on the v0.0.75-dev11 hull: by the engine's own route rules
+# (aw_pathfind_rules.c AW_RoutePlan) its walk went along Balmora's path grid, whose last point lies 3960 units
+# short of the stretch's end, walked straight from there.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
@@ -127,6 +132,7 @@ call quests/main/seg_road_point -2032 -15824 1724
 call quests/main/seg_road_point -2928 -15824 2192
 call quests/main/seg_road_point -3056 -15920 2243
 call quests/main/seg_road_point -6128 -15632 1820
+call quests/main/seg_road_point -8560 -16304 1088
 call quests/main/seg_road_point -10096 -16624 827
 call quests/main/seg_road_point -10672 -17072 907
 call quests/main/seg_road_point -10864 -17104 940

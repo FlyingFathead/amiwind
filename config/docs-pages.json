@@ -41,6 +41,7 @@
   {"path": "docs/AW.md", "kind": "reference"},
   {"path": "docs/BALMORA_CONVERSION_LESSONS.md", "kind": "reference"},
   {"path": "docs/BARTER_WINDOW.md", "kind": "reference"},
+  {"path": "docs/BOOK_PICTURES.md", "kind": "reference"},
   {"path": "docs/BOUNDED_WORLD_CANDIDATES.md", "kind": "reference"},
   {"path": "docs/BUGS.md", "kind": "generated", "tool": "tools/bug_register.py", "command": "render", "check": "test_bug_tracker"},
   {"path": "docs/BUILDING_AND_PLAYING.md", "kind": "reference"},

@@ -1,12 +1,21 @@
 # REGISTER-WRITE-EINVAL-68: Writing the bug tracker's files sometimes fails with an invalid-argument error and leaves them half written
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.75-dev2 at 2026-12-18 08:15 +0200: A generated page's write from the build container failed once with an invalid-argument error and succeeded on the next try (the CHIM feature page, during a snapshot's page renders).
+- Reported with v0.0.75-dev12 at 2026-12-21 01:33 +0200: Recording macro tries into the ledger fails on some page writes with an invalid-argument error on a shared folder; the failed tries have to be recorded again. The macro library's writes do not retry the way the page render does.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 24 November 2026, in v0.0.68 |
-| Last checked | 18 December 2026 06:15 UTC, in v0.0.75-dev2, a report |
-| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.75-dev2. |
+| Last checked | 20 December 2026 23:33 UTC, in v0.0.75-dev12, a report |
+| Status reason | Seen within the last 3 releases: last seen 21 December 2026, in v0.0.75-dev12. |
 | Filed | By the developer, on 24 November 2026, time not recorded, in v0.0.68 |
 | Closed | Not closed |
 | Where | the bug tracker's tools |
@@ -36,13 +45,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-24 | v0.0.68 | filed | - | - | - | - | the developer | - |
 | 2026-11-24 | v0.0.68 | noticed | source | - | - | - | developer | - |
 | 2026-12-18 08:15 +0200 | v0.0.75-dev2 | seen again | the v0.0.75-dev2 line's page renders in the shell container | - | - | - | - | A generated page's write from the build container failed once with an invalid-argument error and succeeded on the next try (the CHIM feature page, during a snapshot's page renders). |
+| 2026-12-21 01:33 +0200 | v0.0.75-dev12 | seen again | - | - | - | - | - | Recording macro tries into the ledger fails on some page writes with an invalid-argument error on a shared folder; the failed tries have to be recorded again. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-24: reported in v0.0.68
 - 2026-12-18 08:15 +0200: seen again in v0.0.75-dev2: A generated page's write from the build container failed once with an invalid-argument error and succeeded on the next try (the CHIM feature page, during a snapshot's page renders).
+- 2026-12-21 01:33 +0200: seen again in v0.0.75-dev12: Recording macro tries into the ledger fails on some page writes with an invalid-argument error on a shared folder; the failed tries have to be recorded again.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

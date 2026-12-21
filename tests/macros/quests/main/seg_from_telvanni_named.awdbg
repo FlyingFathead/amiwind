@@ -1,0 +1,49 @@
+#% macro 1
+#% what: Rung 66's start: the named save telvanni_named read back on Tel Branora's dock beside Nireli Farys: the naming, the votes, the potions and the purse
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf2154 exterior base cell "14,-13" region "Azura's Coast Region" local 114.7 72.9 14.4 global 119242.7 -102108.4 57.5 ref 470780 object "nireli farys"
+#% expect: map vf2154; journal B7_TelvanniHort = 50; journal B7_TheranaHort = 50; item p_levitation_s = 2; item hortatorrobe = 0; bounty = 0; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 66's start: the named save telvanni_named of rung 65, loaded by its name, read
+# back on Tel Branora's dock beside the shipmaster Nireli Farys (reference 470780, cell 14,-13, on map vf2154): the
+# player named Hortator of House Telvanni (B7_TelvanniHort 50), Mistress Therana's vote (B7_TheranaHort 50), Master
+# Neloth's (50), Master Aryon's (55) and Mistress Dratha's (60), Archmagister Gothren dead and his delay (30), the Brown
+# Book (B7_TelvanniBook 1), the War Axe of Airan-Ammu, two Standard Rising Force Potions, no Robe of the Hortator yet; no
+# bounty. The purse is read from the console and checked against everything the rung pays, for it has no income
+# (QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75: the true gold beside the ledger's): the three boats' fares; the Restore Health
+# potions are read.
+echo ladder start: from the named save telvanni_named on Tel Branora's dock beside the shipmaster Nireli Farys
+dbg logtofile r66-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map vf2154
+assert journal B7_TelvanniHort = 50
+assert journal B7_TheranaHort = 50
+assert journal B7_NelothHort = 50
+assert journal B7_GothrenHort = 30
+assert journal B7_AryonHort = 55
+assert journal B7_DrathaHort = 60
+assert journal B7_TelvanniBook = 1
+assert dead "gothren"
+assert item war_axe_airan_ammu = 1
+assert item bk_brownbook426 = 1
+assert item p_levitation_s = 2
+assert item hortatorrobe = 0
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries the purse rung 65 leaves, and the rung's three boats take 73
+player->getitemcount gold_001
+waitfor item gold_001 >= 73 timeout 10
+player->getitemcount p_restore_health_s
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

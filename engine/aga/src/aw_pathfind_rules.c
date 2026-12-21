@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * aw_pathfind_rules.c: the rules of the computed route (aw_pathfind.h; DBG-PATHFIND-73), no engine dependencies
  * (tests/aga_pathfind_test.c): the path grid table, the grids joined at the cell borders, the nearest points, the
- * shortest way over the links, OpenMW's straight and past-the-first-point rules, and the look ahead that steps the
- * walker aside. */
+ * shortest way over the links, OpenMW's straight and past-the-first-point rules, the look ahead that steps the
+ * walker aside, and the body's state and when a route point counts (GOTO-POINT-COUNTED-WHILE-BLOCKED-75). */
 #include <math.h>
 #include <string.h>
 #include "aw_pathfind.h"
@@ -292,15 +292,110 @@ int AW_RoutePlan(aw_pf_graph_t *g,const float start[3],int start_point,const flo
     return out->kind=AW_PF_ROUTE_GRID;
 }
 
+/* ---- the body's physical state (GOTO-POINT-COUNTED-WHILE-BLOCKED-75, aw_pathfind.h) ---- */
+static const char *const body_names[AW_BODY_STATES]={"UNKNOWN","GROUND","SLOPE","WADING","SWIMMING","WATER_WALKING",
+                                                      "AIRBORNE","LEVITATING","TRANSITION","STARTSOLID","ALLSOLID",
+                                                      "UNLOADED","EMBEDDED"};
+static const char *const expect_names[AW_EXPECTS]={"ANY_VALID","WALKABLE","SOLID_GROUND","SWIM","WATER_SURFACE","FLY",
+                                                    "LAND","INTERACT","TRANSFER"};
+const char *AW_BodyStateName(int state){return state>=0 && state<AW_BODY_STATES?body_names[state]:"UNKNOWN";}
+const char *AW_BodyExpectName(int expect){return expect>=0 && expect<AW_EXPECTS?expect_names[expect]:"ANY_VALID";}
+int AW_BodyState(const aw_body_t *b){
+    if(!b)return AW_BODY_UNKNOWN;
+    if(b->held)return AW_BODY_TRANSITION;
+    if(!b->loaded)return AW_BODY_UNLOADED;
+    if(b->allsolid)return AW_BODY_ALLSOLID;
+    if(b->startsolid)return AW_BODY_STARTSOLID;
+    if(b->embedded)return AW_BODY_EMBEDDED;
+    if(!b->walking)return AW_BODY_UNKNOWN;
+    if(b->waterlevel>=2)return AW_BODY_SWIMMING;          /* the walk swims before anything else (aw_walk.c) */
+    if(b->levitating)return AW_BODY_LEVITATING;
+    if(b->onground){
+        if(b->waterlevel<=0 && b->water_under)return AW_BODY_WATER_WALKING;   /* the surface holds him (water_walk) */
+        if(b->waterlevel==1)return AW_BODY_WADING;
+        return b->support_z>0 && b->support_z<AW_BODY_SLOPE_Z?AW_BODY_SLOPE:AW_BODY_GROUND;
+    }
+    return AW_BODY_AIRBORNE;
+}
+int AW_BodyFits(int state,int expect){
+    switch(expect){
+    case AW_EXPECT_WALKABLE:return state==AW_BODY_GROUND || state==AW_BODY_SLOPE || state==AW_BODY_WADING;
+    case AW_EXPECT_SOLID_GROUND:return state==AW_BODY_GROUND || state==AW_BODY_SLOPE;
+    case AW_EXPECT_SWIM:return state==AW_BODY_SWIMMING;
+    case AW_EXPECT_WATER_SURFACE:return state==AW_BODY_WATER_WALKING || state==AW_BODY_SWIMMING;
+    case AW_EXPECT_FLY:return state==AW_BODY_LEVITATING;
+    case AW_EXPECT_LAND:return state==AW_BODY_GROUND || state==AW_BODY_SLOPE || state==AW_BODY_WADING ||
+                               state==AW_BODY_WATER_WALKING;
+    default:   /* ANY_VALID, INTERACT, TRANSFER: settled somewhere a walker can be */
+        return state==AW_BODY_GROUND || state==AW_BODY_SLOPE || state==AW_BODY_WADING || state==AW_BODY_SWIMMING ||
+               state==AW_BODY_WATER_WALKING || state==AW_BODY_LEVITATING;
+    }
+}
+
 /* ---- walking it ---- */
 float AW_RoutePointReach(float half,float speed,float frame_seconds){
-    float r=1.2f*half+2*speed*frame_seconds;
+    float r;
+    /* GOTO-POINT-COUNTED-WHILE-BLOCKED-75: the frame had no cap up to v0.0.75-dev12, so a slow frame widened every
+     * route point's window with it: about 48 units on the dev11 image's run wolverine_dock_swim_r1 at Wolverine Hall's
+     * dock (map vf2380, Exterior, cell 18,3), about 200 on a 1 s hitch at a run. Capped so a point counts only near it;
+     * a long frame's step past it is judged by its move segment (AW_RouteSegmentNear), never by a wider window */
+    if(!(frame_seconds<=AW_PF_REACH_FRAME_MAX))frame_seconds=AW_PF_REACH_FRAME_MAX;   /* NaN too */
+    if(!(frame_seconds>=0))frame_seconds=0;
+    r=1.2f*half+2*speed*frame_seconds;
     return r<AW_PF_REACH_MIN?AW_PF_REACH_MIN:r;
 }
-int AW_RoutePointDone(float distance,float reach,int next_clear,float best,double still){
-    if(distance<=AW_PF_REACH_MIN)return 1;
-    if(!(distance<=reach))return 0;
-    return next_clear || distance>best+AW_PF_PASSED || still>=AW_PF_HOLD_SECONDS;
+float AW_RoutePointAt(float half){
+    float r=1.2f*half;
+    return r<AW_PF_REACH_MIN?AW_PF_REACH_MIN:r;
+}
+float AW_RouteSegmentNear(const float from[3],const float to[3],const float point[3]){
+    float dx=to[0]-from[0],dy=to[1]-from[1],len2=dx*dx+dy*dy,t=0,x,y;
+    if(len2>0)t=((point[0]-from[0])*dx+(point[1]-from[1])*dy)/len2;
+    if(t<0)t=0;
+    if(t>1)t=1;
+    x=from[0]+dx*t-point[0];y=from[1]+dy*t-point[1];
+    return (float)sqrt(x*x+y*y);
+}
+static const char *const surface_names[AW_PF_SURFS]={"not probed","its floor","another floor","no floor at its height",
+                                                       "no walk onto it","not loaded"};
+const char *AW_RouteSurfaceName(int surface){return surface>=0 && surface<AW_PF_SURFS?surface_names[surface]:"?";}
+static const char *const credit_names[AW_PF_CREDITS]={"out of reach","on to it","not in the state it expects",
+                                                      "another floor","to be probed","not on its floor","reached",
+                                                      "reached, warning"};
+const char *AW_RouteCreditName(int verdict){return verdict>=0 && verdict<AW_PF_CREDITS?credit_names[verdict]:"?";}
+int AW_RoutePointCredit(const aw_pf_credit_t *c){
+    int at,window,ground;
+    if(!c)return AW_PF_CREDIT_OUT;
+    /* GOTO-POINT-COUNTED-WHILE-BLOCKED-75, what this replaces (AW_RoutePointDone up to v0.0.75-dev12): a point within
+     * the window counted when he stood within 8 of it on the level whatever its height, when any frame found him
+     * farther than his best (a swimmer passing under a dock's point "walked by it"), or after 1 s without coming
+     * nearer. On the dev11 image (run wolverine_dock_swim_r1; map vf2380, Exterior, base game, cell 18,3, Azura's Coast
+     * Region) that hold counted point 82 (global 148960 27051 41) from the water at global 148973 26958 -50, 23 engine
+     * units short on the level and about 39 under its floor, and the walk then stopped blocked at its next link. Why: a
+     * point counted that he did not reach sends the walk on from the wrong place and reports a success that is none */
+    /* 1. proximity on the level: at it (now, or this frame's move passed over it), or in the window */
+    at=c->flat<=c->at || (c->near>=0 && c->near<=c->at);
+    window=c->flat<=c->reach;
+    if(!at && !window)return AW_PF_CREDIT_OUT;
+    /* 4. progress: in the window but not at it, only with the way on in sight (ROUTE-POINT-REACH-CUTS-CORNER-74) */
+    if(!at && !c->next_clear)return AW_PF_CREDIT_ON;
+    /* 2. the physical state it expects (a stall, a hold, a timeout are not states: they never get here as one); the
+     *    Wolverine run's swimmer is SWIMMING where a grid point expects WALKABLE: refused here */
+    if(!AW_BodyFits(c->state,c->expect))return AW_PF_CREDIT_STATE;
+    /* 1. proximity in height: within the player's height and what the steepest walkable slope rises over the level
+     *    (a player straight under a balcony's point, or on the floor under a landing, fails it; the Wolverine run's 39
+     *    at 23 on the level is within it: the state above refuses that one) */
+    if(!(fabs(c->dz)<=AW_PF_POINT_FLOOR+c->flat*AW_PF_SLOPE_RISE))return AW_PF_CREDIT_FLOOR;
+    /* 3. the surface: a place stood on is probed; a flight point, a water place are not (no floor is theirs) */
+    ground=c->expect!=AW_EXPECT_FLY && c->expect!=AW_EXPECT_SWIM && c->expect!=AW_EXPECT_WATER_SURFACE &&
+           c->state!=AW_BODY_SWIMMING && c->state!=AW_BODY_LEVITATING && c->state!=AW_BODY_WATER_WALKING;
+    if(!ground)return AW_PF_CREDIT_REACHED;
+    switch(c->surface){
+    case AW_PF_SURF_UNPROBED:return AW_PF_CREDIT_PROBE;
+    case AW_PF_SURF_SAME:return AW_PF_CREDIT_REACHED;
+    case AW_PF_SURF_NONE:return AW_PF_CREDIT_WARNING;
+    default:return AW_PF_CREDIT_SURFACE;   /* OTHER, NOWAY, UNLOADED */
+    }
 }
 int AW_RouteAvoid(const float self[3],const float fwd[2],float speed,float half,float half_z,float limit,
                   const aw_pf_actor_t *o,int n,float move[2]){
@@ -346,7 +441,8 @@ int AW_RouteAvoid(const float self[3],const float fwd[2],float speed,float half,
 }
 /* DBG-GOTO-AVOIDS-DISABLED-ACTOR-75 (aw_pathfind.h) */
 int AW_RouteActorDrawn(float modelindex){return modelindex<0 || modelindex>0;}
-int AW_RouteEvadeSide(int right_open,int left_open){return right_open || !left_open?1:-1;}
+/* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: both shut is no side (it pressed right into the wall before) */
+int AW_RouteEvadeSide(int right_open,int left_open){return right_open?1:left_open?-1:0;}
 /* INTERACT-WALK-BLOCKED-BY-WANDERER-75 (aw_pathfind.h) */
 int AW_RouteEvadeSideRound(int right_open,int left_open,int being_side){
     int away=being_side>0?-1:1;

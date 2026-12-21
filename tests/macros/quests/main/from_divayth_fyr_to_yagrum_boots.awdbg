@@ -40,6 +40,9 @@ on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_divayth_fyr
 echo ladder tower: leg 1 of 2, down from Divayth Fyr's floor by a Levitation potion of Caius's to the door to the Onyx Hall, reference 370712
 dbg logtofile r25-tower-leg1
+# QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75: the SECOND of Caius's three Quality Levitation potions (p_levitation_q 2 -> 1;
+# the first went at rung 24, the third goes at rung 26): rung 28's start reads exactly 0 because each of the three is
+# drunk here in play. The v0.0.75-dev2 chain took this leg by the teleport fallback and kept the potion.
 call quests/main/seg_levitate_to p_levitation_q 370712 hallfyr
 until map rie868f5df61 tries 4
 dbg interact ref 370712 walk path

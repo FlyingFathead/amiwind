@@ -99,6 +99,13 @@ def answers_for(journey, overrides=None, marks=None):
             screen = {'inventory': 'inventory', 'map': 'map', 'journal': 'journal', 'play': 'game'}.get(
                 name.split('_', 1)[1], 'window')
             good[name] = ['UI palette: game palette; screen: %s' % screen]
+            if screen == 'journal':   # JOURNAL-LOOK-NOT-ORIGINAL-75: the game palette with the journal's three inks;
+                # READING-PAPER-BACKGROUNDS-75: and the reading paper's 26 entries while the journal shows the book
+                good[name] = ["UI palette: game palette (unshifted) with the reading paper's 26 entries (225-253) and "
+                              "the journal's header red, link blue and link-over blue (window inks 240, 236 and 253); "
+                              "screen: journal",
+                              'Reading paper: 26 bank entries shown (reading/paper-bank.txt, 225-253); 100023 bytes '
+                              'held, 100023 at most']
         else:
             good[name] = ['%s -> 1' % cmd]
     good.update(overrides)
@@ -275,6 +282,23 @@ class JudgeTests(JudgeBase):
         self.assertEqual(page['state'], 'FAIL')
         self.assertTrue(any('title art' in c and c.startswith('FAIL') for c in page['checks']), page['checks'])
         self.assertEqual(next(p for p in report['pages'] if p['page'] == 'HELD-LIGHT-IN-HAND')['state'], 'PASS')
+        # JOURNAL-LOOK-NOT-ORIGINAL-75: the journal shown through the plain game palette (no header red, no link blues:
+        # the engine before v0.0.75's journal colours) fails the page too
+        plain = ['UI palette: game palette; screen: journal']
+        ok, lines, report = self.run_book({'palette_journal': plain})
+        self.assertFalse(ok)
+        page = next(p for p in report['pages'] if p['page'] == 'MENU-COLOURS-GAME-PALETTE')
+        self.assertTrue(any("header red" in c and c.startswith('FAIL') for c in page['checks']), page['checks'])
+        # READING-PAPER-BACKGROUNDS-75: the journal's inks without the reading paper (the engine of v0.0.75-dev12, or an
+        # image without the paper: the plain pages) fails the page; the other windows' steps pass as before
+        inks = ["UI palette: game palette (unshifted) with the journal's header red, link blue and link-over blue "
+                "(window inks 240, 236 and 253); screen: journal"]
+        ok, lines, report = self.run_book({'palette_journal': inks})
+        self.assertFalse(ok)
+        page = next(p for p in report['pages'] if p['page'] == 'MENU-COLOURS-GAME-PALETTE')
+        failed = [c for c in page['checks'] if c.startswith('FAIL')]
+        self.assertTrue(failed and all('palette_journal' in c for c in failed), page['checks'])
+        self.assertTrue(any("26 entries" in c for c in failed) and any('26 bank entries' in c for c in failed), failed)
         unknown = ['Unknown command "aw_ui_palette"']
         names = ('palette_inventory', 'palette_map', 'palette_journal', 'palette_stats', 'palette_magic', 'palette_play')
         ok, lines, report = self.run_book({n: unknown for n in names})

@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: in-play
-#% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" local 4675.5 4994.5 99.3 global 160323.5 -35965.5 99.3 ref 295992 object "vevrana aryon"
+#% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" local 144.9 224.6 24.8 global 160323.5 -35965.5 99.3 ref 295992 object "vevrana aryon"
 #% expect: map vf2419; journal A2_4_MiloGone = 22; health > 0
 #% budget: 600
 #% last-pass: unrecorded

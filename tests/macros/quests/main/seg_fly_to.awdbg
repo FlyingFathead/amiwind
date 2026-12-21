@@ -26,11 +26,20 @@
 # the still taken as he sets off, since a line condition sees the step before it and its own only (a short flight can
 # end during that still). NAME names the stills (fly-NAME-rising, fly-NAME-arrived); each dbg screenshot line carries
 # the place from the HUD (map, interior or exterior, cell, local XYZ, facing and tilt).
+# QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75: the route is chosen over the frames after the goto starts (aw_interact.c
+# fly_plan_frame, a few routes a frame), and its answer is one line either way: "goto: fly: route WORDS, N legs, K routes
+# tried; at PLACE" when a route is open, or "goto: done: failed: no route: ... none of the N flight routes from here is
+# open ..." when none is. Both say " routes ", and no other line the flight prints before them does, so the wait ends
+# on the answer, whichever it is, and the assert after it reads which: a run with no route ends at once on its failure
+# line (on the v0.0.75-dev11 image the Ministry of Truth's ascent waited 30 s more for a route line after the planner
+# had already printed it had none). A refusal before the plan (the player not levitating, the target in another scene)
+# prints no " routes " line: the wait ends at its timeout there, its done line before it.
 echo fly: to reference $1 by the player's own Levitate
 dbg levitate status
 waitfor line "dbg levitate: off" timeout 5
 dbg goto ref $1 fly
-waitfor line "goto: fly: route " timeout 30
+waitfor line " routes " timeout 30
+assert line "goto: fly: route "
 dbg screenshot fly-$2-rising
 waitfor line "goto: done: reached" timeout 330
 dbg screenshot fly-$2-arrived

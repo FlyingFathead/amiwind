@@ -11,7 +11,7 @@
 #% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331473 object arrille
 #% expect: in-play
 #% budget: 1200
-#% last-pass: v0.0.75-dev5 450aa34ac 2026-12-19 2026_12_19_v0.0.75-dev5_full-v0.0.75-dev5_450aa34
+#% last-pass: v0.0.75-dev11 df0e3eb15 2026-12-20 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb
 #% end
 # TRANSACTIONS-AS-ORIGINAL-75 fix c (commit 8ed4e53 of the trade branch): a merchant's gold as the original keeps it
 # (OpenMW 0.53 mwmechanics/creaturestats.cpp mGoldPool; mwgui/tradewindow.cpp 421 refuses a sale the merchant cannot

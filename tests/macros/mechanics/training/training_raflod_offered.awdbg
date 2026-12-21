@@ -11,7 +11,7 @@
 #% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331474
 #% expect: loaded; health > 0
 #% budget: 400
-#% last-pass: v0.0.74-dev4 7b698c2c0 2026-12-15 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2
+#% last-pass: v0.0.75-dev11 df0e3eb15 2026-12-20 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb
 #% end
 # MACRO-LIBRARY-73. Why Raflod: the trainer nearest the start (Morrowind.esm, AIDT service training), reference 331474,
 # the only one placed, in the tradehouse beside Arrille. mechanics/barter/service_offered does the work; the record id

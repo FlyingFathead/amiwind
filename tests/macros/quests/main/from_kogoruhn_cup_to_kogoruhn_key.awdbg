@@ -8,7 +8,7 @@
 #% shortcuts: waypoint
 #% start: save kogoruhn_cup from quests/main/from_kogoruhn_orders_to_kogoruhn_cup
 #% place: map ri6560f30638 interior base cell "Kogoruhn, Dome of Pollock's Eve" local 1037.7 877.7 4330.0 ref 381677 object in_strong_vaultdoor00
-#% place: map vf1050 exterior base cell "0,14" region "Ashlands Region" local 3448.0 5312.0 1472.0 global 3448.0 120000.0 1472.0 ref 129312 object in_strong_vaultdoor00
+#% place: map vf1050 exterior base cell "0,14" region "Ashlands Region" local -162.0 304.0 368.0 global 3448.0 120000.0 1472.0 ref 129312 object in_strong_vaultdoor00
 #% place: map rid1c6111857 interior base cell "Kogoruhn, Hall of Phisto" local 271.2 -56.1 -135.8 ref 381989 object in_strong_vaultdoor00
 #% place: map riccdc47555b interior base cell "Kogoruhn, Hall of Maki" local 607.8 304.0 -80.0 ref 381972 object in_strong_vaultdoor00
 #% place: map ri601a4458a7 interior base cell "Kogoruhn, Vault of Aerode" local 1261.5 872.8 3424.8 ref 382401 object "dagoth ulen"

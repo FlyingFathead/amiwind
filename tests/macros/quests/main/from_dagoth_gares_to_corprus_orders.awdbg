@@ -13,6 +13,32 @@
 #% place: map vf0322 exterior base cell "-8,3" region "Bitter Coast Region" global -58163.0 26616.5 18.8 ref 270750 object "valveli arelas"
 #% place: map vf0267 exterior base cell "-9,16" region "West Gash Region" global -65939.3 135592.0 974.9 ref 470783 object "seldus nerendus"
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -68208 35056 132
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -67984 34992 141
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -67344 34640 62
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -67312 34544 73
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -67248 34512 105
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -66800 34128 49
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -66192 33968 28
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -66064 33776 25
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -65808 33424 10
+#% place: exterior base cell "-9,4" region "Bitter Coast Region" global -65808 33360 14
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -64816 32560 91
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -62480 31760 83
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -62160 31248 68
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -60720 29808 212
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -59280 28368 18
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -58480 27536 33
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -58480 27472 47
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -58416 27472 75
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -58480 27248 37
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -58512 27088 56
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -58640 26928 82
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -58640 26608 82
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -58512 26544 93
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -58352 26416 93
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -58224 26384 60
+#% place: exterior base cell "-8,3" region "Bitter Coast Region" global -58192 26448 50
 #% expect: journal A2_3_CorprusCure = 5; item misc_dwrv_artifact50 = 1; item gold_001 >= 1126; health > 0
 #% budget: 12000
 #% last-pass: v0.0.75-dev2 e1f5daf21 2026-12-18 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf
@@ -41,7 +67,50 @@ call quests/main/seg_walked_door_leg caveout 1 5 380679 rief86434024 "Soul's Rat
 call quests/main/seg_walked_door_leg caveout 2 5 379828 rif29f92c26d "through the Blackened Heart to its door to Marowak's Spine, reference 379828" r23-caveout-leg2
 call quests/main/seg_walked_door_leg caveout 3 5 380376 rie27652d0e2 "through Marowak's Spine to its door to the Carcass of the Saint, reference 380376" r23-caveout-leg3
 call quests/main/seg_walked_door_leg caveout 4 5 380125 vf0234 "through the Carcass of the Saint to Ilunibi's door out to Khartag Point, reference 380125" r23-caveout-leg4
-call quests/main/seg_logged_run_leg caveout 5 5 270750 "over the shallows to Gnaar Mok's dock and its shipmaster Valveli Arelas, reference 270750, cell -8,3" r23-caveout-leg5
+# GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (since v0.0.75-dev12): leg 5 of caveout, from Ilunibi's door out at Khartag
+# Point (cell -9,4) over the shallows to Gnaar Mok's dock (cell -8,3), runs the points tools/walk_route.py
+# planned on the v0.0.75-dev11 hull (--swim: where no bridge or dock crosses the water it is swum) first: by the
+# engine's own route rules (aw_pathfind_rules.c AW_RoutePlan) the run went to a path grid 8300 units off its
+# start where the line is 13039. The plan swims 843 units, the last of the shallows before Gnaar Mok's dock, and
+# ends on the dock 170 units from the shipmaster.
+echo ladder caveout: leg 5 of 5, over the shallows to Gnaar Mok's dock and its shipmaster Valveli Arelas, reference 270750, cell -8,3
+dbg logtofile r23-caveout-leg5
+call quests/main/seg_road_point -68208 35056 132
+call quests/main/seg_road_point -67984 34992 141
+call quests/main/seg_road_point -67344 34640 62
+call quests/main/seg_road_point -67312 34544 73
+call quests/main/seg_road_point -67248 34512 105
+call quests/main/seg_road_point -66800 34128 49
+call quests/main/seg_road_point -66192 33968 28
+call quests/main/seg_road_point -66064 33776 25
+call quests/main/seg_road_point -65808 33424 10
+call quests/main/seg_road_point -65808 33360 14
+call quests/main/seg_road_point -64816 32560 91
+call quests/main/seg_road_point -62480 31760 83
+call quests/main/seg_road_point -62160 31248 68
+call quests/main/seg_road_point -60720 29808 212
+call quests/main/seg_road_point -59280 28368 18
+call quests/main/seg_road_point -58480 27536 33
+call quests/main/seg_road_point -58480 27472 47
+call quests/main/seg_road_point -58416 27472 75
+call quests/main/seg_road_point -58480 27248 37
+call quests/main/seg_road_point -58512 27088 56
+call quests/main/seg_road_point -58640 26928 82
+call quests/main/seg_road_point -58640 26608 82
+call quests/main/seg_road_point -58512 26544 93
+call quests/main/seg_road_point -58352 26416 93
+call quests/main/seg_road_point -58224 26384 60
+call quests/main/seg_road_point -58192 26448 50
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 270750 run path
+waitfor line "goto: done" timeout 1800
+end
+dbg screenshot arrived
+assert health > 0
 call quests/main/seg_ship_valveli_to_khuul
 call quests/main/seg_logged_run_leg khuulport 1 1 470783 "from Khuul's dock through the village to its silt strider and the caravaner Seldus Nerendus, reference 470783, cell -9,16" r23-khuulport-leg1
 call quests/main/seg_ride_seldus_to_aldruhn

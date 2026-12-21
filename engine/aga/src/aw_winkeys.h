@@ -52,8 +52,15 @@
 #define AW_WINKEYS_COUNT_MAX 20    /* uses of one word */
 #define AW_WINKEYS_LINE 400        /* one line of the word */
 
-/* the forms */
-enum {AW_WINKEYS_USE=1,AW_WINKEYS_EQUIP,AW_WINKEYS_SELECT};
+/* the forms. REPAIR-ALL-WORD-75: AW_WINKEYS_REPAIR is dbg inventory repair's (aw_repairall.h): the console's
+ * "aw_winkeys repair" takes no item and runs AW_RepairAllRun; inside it each repair tool is used from the inventory
+ * window by AW_WinKeysRun(AW_WINKEYS_REPAIR, the tool's id, 1): its row selected, the use key, which closes the window
+ * and opens the tool's repair list (aw_worldui.c inventory_action: the use's 2, aw_security.c repair_open); its line
+ *   inventory: repair: tool: ID ("NAME") used with the inventory window's own keys (row R of M, All; E), carried C; the
+ *     inventory window closed
+ * and its refusals as the others' (not carried; not usable: its action is not a Use that opens a window; the window
+ * refused: it stayed open) */
+enum {AW_WINKEYS_USE=1,AW_WINKEYS_EQUIP,AW_WINKEYS_SELECT,AW_WINKEYS_REPAIR};
 /* how the word ended */
 enum {AW_WINKEYS_DONE=0,AW_WINKEYS_REFUSED=1,AW_WINKEYS_FAILED=2};
 /* the keys the words press: the list's, the window's use key (aw_key_inv_use's first), Esc */
@@ -99,16 +106,17 @@ typedef struct {
 } aw_winkeys_magic_t;
 
 typedef struct {int what;char item[AW_WINKEYS_NAME];int count;} aw_winkeys_args_t;
-/* the words after "aw_winkeys": use ITEM [COUNT], equip ITEM, select ITEM; 1, or 0 with the reason in WHY (WHAT still
- * names the form when the first word was one, 0 else) */
+/* the words after "aw_winkeys": use ITEM [COUNT], equip ITEM, select ITEM, repair (no item); 1, or 0 with the reason in
+ * WHY (WHAT still names the form when the first word was one, 0 else) */
 int AW_WinKeysArgs(int argc,char **argv,aw_winkeys_args_t *a,char *why,int capacity);
-/* the word's name in its lines: "inventory: use", "inventory: equip", "magic: select" */
+/* the word's name in its lines: "inventory: use", "inventory: equip", "magic: select", "inventory: repair" */
 const char *AW_WinKeysWord(int what);
 /* the inventory window's row of ITEM (its record id without case, else its name): the row, -1 none; ID and NAME its own,
  * as the window gives them (the lines give the id in lower case) */
 int AW_WinKeysFind(const aw_winkeys_inventory_t *w,const char *item,char *id,char *name);
 /* dbg inventory use ITEM COUNT and dbg inventory equip ITEM (WHAT), the window open: AW_WINKEYS_DONE, REFUSED or FAILED,
- * its lines said; the window closed with Esc at the end, after a refusal in it too */
+ * its lines said; the window closed with Esc at the end, after a refusal in it too. AW_WINKEYS_REPAIR: the repair tool
+ * ITEM used once (COUNT 1), the window closed by its use (a refusal closes it with Esc) */
 int AW_WinKeysInventory(const aw_winkeys_inventory_t *w,int what,const char *item,int count);
 /* dbg magic select ITEM, the window open: the same */
 int AW_WinKeysMagic(const aw_winkeys_magic_t *m,const char *item);

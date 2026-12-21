@@ -997,6 +997,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 175909,
+   "cell": "Caldera, Ghorak Manor",
+   "position": [
+    -990.7,
+    -544.8,
+    389.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 176700,
    "cell": "Tel Aruhn, Bildren Areleth: Apothecary",
    "position": [
@@ -1063,6 +1074,28 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 179480,
+   "cell": "Dren Plantation, Dren's Villa",
+   "position": [
+    3584.0,
+    3680.0,
+    15808.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 179570,
+   "cell": "Dren Plantation, Dren's Villa",
+   "position": [
+    3395.0,
+    3293.9,
+    16221.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 182001,
    "cell": "Vivec, St. Olms Haunted Manor",
    "position": [
@@ -1107,6 +1140,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 186909,
+   "cell": "Vivec, High Fane",
+   "position": [
+    -1087.6,
+    -380.2,
+    -640.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 189384,
    "cell": "Sadrith Mora, Telvanni Council House",
    "position": [
@@ -1129,12 +1173,122 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 194117,
+   "cell": "Ules Manor",
+   "position": [
+    -256.0,
+    512.0,
+    -512.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 196972,
+   "cell": "Vivec, High Fane",
+   "position": [
+    -1216.4,
+    378.2,
+    -640.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 197202,
+   "cell": "Vivec, Palace of Vivec",
+   "position": [
+    -60.0,
+    -678.7,
+    -385.3
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 201055,
+   "cell": "Vivec, Curio Manor",
+   "position": [
+    492.0,
+    -216.0,
+    -490.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 201196,
+   "cell": "Vivec, Curio Manor",
+   "position": [
+    -64.0,
+    320.0,
+    -256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 203509,
    "cell": "Vivec, St. Olms Canalworks",
    "position": [
     2943.0,
     -212.0,
     256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 203672,
+   "cell": "Vivec, Telvanni Waistworks",
+   "position": [
+    448.0,
+    896.0,
+    -128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 203746,
+   "cell": "Vivec, Telvanni Waistworks",
+   "position": [
+    -1216.0,
+    -384.0,
+    -128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 204308,
+   "cell": "Vivec, Telvanni Enchanter",
+   "position": [
+    87.3,
+    -273.7,
+    -91.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 204333,
+   "cell": "Vivec, Telvanni Enchanter",
+   "position": [
+    -64.0,
+    128.0,
+    -128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 204345,
+   "cell": "Vivec, Telvanni Enchanter",
+   "position": [
+    102.3,
+    -182.6,
+    -63.6
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -1173,11 +1327,55 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 214973,
+   "cell": "Vivec, Guild of Mages",
+   "position": [
+    288.0,
+    -64.0,
+    -256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 215079,
    "cell": "Vivec, Guild of Mages",
    "position": [
     64.0,
     320.0,
+    -256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 215280,
+   "cell": "Vivec, Guild of Fighters",
+   "position": [
+    -146.9,
+    -770.5,
+    -501.3
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 215515,
+   "cell": "Vivec, Guild of Fighters",
+   "position": [
+    -320.0,
+    320.0,
+    -256.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 215518,
+   "cell": "Vivec, St. Olms Yngling Manor",
+   "position": [
+    -256.0,
+    448.0,
     -256.0
    ],
    "from": "placed",
@@ -1190,6 +1388,28 @@
     7488.0,
     576.0,
     -512.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 215785,
+   "cell": "Vivec, High Fane",
+   "position": [
+    -1097.2,
+    603.7,
+    -621.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 215787,
+   "cell": "Vivec, High Fane",
+   "position": [
+    219.6,
+    282.7,
+    -464.4
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -1300,6 +1520,28 @@
     924.4,
     90.4,
     -129.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 218883,
+   "cell": "Vivec, Miun-Gei: Enchanter",
+   "position": [
+    49.9,
+    -229.1,
+    -104.3
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 218895,
+   "cell": "Vivec, Miun-Gei: Enchanter",
+   "position": [
+    -128.0,
+    64.0,
+    -128.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -1514,6 +1756,28 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 258177,
+   "cell": "Vemynal, Outer Fortress",
+   "position": [
+    0.0,
+    96.0,
+    96.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 258178,
+   "cell": "Vemynal, Outer Fortress",
+   "position": [
+    0.0,
+    -4704.0,
+    -480.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 259837,
    "cell": "Balmora, Temple",
    "position": [
@@ -1558,12 +1822,287 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 262414,
+   "cell": "Sadrith Mora, Tel Naga Upper Tower",
+   "position": [
+    256.0,
+    -238.9,
+    998.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 270603,
    "cell": "Ald-ruhn, Venim Manor Private Quarters",
    "position": [
     448.0,
     -2304.0,
     128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 270854,
+   "cell": "Ghostgate, Tower of Dawn",
+   "position": [
+    -1408.0,
+    960.0,
+    128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 270858,
+   "cell": "Ghostgate, Tower of Dawn",
+   "position": [
+    -64.0,
+    -128.0,
+    -128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271078,
+   "cell": "Ghostgate, Tower of Dusk",
+   "position": [
+    -896.0,
+    1728.0,
+    -384.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271109,
+   "cell": "Ghostgate, Tower of Dusk",
+   "position": [
+    1408.0,
+    960.0,
+    128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271114,
+   "cell": "Ghostgate, Temple",
+   "position": [
+    -94.4,
+    -564.7,
+    -501.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271115,
+   "cell": "Ghostgate, Temple",
+   "position": [
+    -356.9,
+    343.9,
+    -501.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271116,
+   "cell": "Ghostgate, Temple",
+   "position": [
+    -314.8,
+    522.1,
+    -501.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271117,
+   "cell": "Ghostgate, Temple",
+   "position": [
+    -63.8,
+    623.1,
+    -501.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271118,
+   "cell": "Ghostgate, Temple",
+   "position": [
+    315.6,
+    546.5,
+    -501.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271119,
+   "cell": "Ghostgate, Temple",
+   "position": [
+    391.2,
+    374.7,
+    -501.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271120,
+   "cell": "Ghostgate, Temple",
+   "position": [
+    124.9,
+    -571.6,
+    -501.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271121,
+   "cell": "Ghostgate, Temple",
+   "position": [
+    404.0,
+    -332.2,
+    -501.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271122,
+   "cell": "Ghostgate, Temple",
+   "position": [
+    338.4,
+    -510.9,
+    -501.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271123,
+   "cell": "Ghostgate, Temple",
+   "position": [
+    -297.3,
+    -499.0,
+    -501.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271124,
+   "cell": "Ghostgate, Temple",
+   "position": [
+    -333.8,
+    -326.6,
+    -501.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271125,
+   "cell": "Ghostgate, Temple",
+   "position": [
+    -504.4,
+    -64.1,
+    -512.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271126,
+   "cell": "Ghostgate, Temple",
+   "position": [
+    512.0,
+    64.0,
+    -512.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271156,
+   "cell": "Ghostgate, Temple",
+   "position": [
+    92.5,
+    610.6,
+    -501.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271451,
+   "cell": "Ghostgate, Tower of Dusk Lower Level",
+   "position": [
+    -421.8,
+    1501.8,
+    -99.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271456,
+   "cell": "Ghostgate, Tower of Dusk Lower Level",
+   "position": [
+    -499.4,
+    217.9,
+    -121.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271503,
+   "cell": "Ghostgate, Tower of Dusk Lower Level",
+   "position": [
+    128.0,
+    64.0,
+    -128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 273867,
+   "cell": "Sadrith Mora, Tel Naga Upper Tower",
+   "position": [
+    255.7,
+    1333.2,
+    1061.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 275216,
+   "cell": "Omani Manor",
+   "position": [
+    4389.8,
+    3287.9,
+    16151.3
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 275221,
+   "cell": "Omani Manor",
+   "position": [
+    4096.0,
+    2432.0,
+    15744.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -1597,6 +2136,17 @@
     3048.3,
     1887.6,
     15422.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 281812,
+   "cell": "Vivec, Foreign Quarter Lower Waistworks",
+   "position": [
+    3776.0,
+    3200.0,
+    13440.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -1778,6 +2328,105 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 315154,
+   "cell": "Tel Aruhn, Upper Tower",
+   "position": [
+    507.6,
+    -434.3,
+    64.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 315159,
+   "cell": "Tel Aruhn, Upper Tower",
+   "position": [
+    152.9,
+    -1384.7,
+    -101.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 315228,
+   "cell": "Tel Aruhn, Tower Entry",
+   "position": [
+    3816.8,
+    4274.8,
+    13623.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 315230,
+   "cell": "Tel Aruhn, Tower Entry",
+   "position": [
+    4047.9,
+    4640.6,
+    14230.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 315292,
+   "cell": "Tel Aruhn, Tower Entry",
+   "position": [
+    4493.5,
+    3968.0,
+    14384.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 315342,
+   "cell": "Tel Aruhn, Tower Entry",
+   "position": [
+    4107.4,
+    3454.6,
+    13496.8
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 315344,
+   "cell": "Tel Aruhn, Tower Living Quarters",
+   "position": [
+    4986.8,
+    4422.5,
+    14350.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 315454,
+   "cell": "Tel Aruhn, Tower Living Quarters",
+   "position": [
+    4544.0,
+    4224.0,
+    14327.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 315459,
+   "cell": "Tel Aruhn, Tower Living Quarters",
+   "position": [
+    4160.0,
+    3968.0,
+    14848.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 322155,
    "cell": "Vivec, Arena Waistworks",
    "position": [
@@ -1888,6 +2537,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 346764,
+   "cell": "Tel Aruhn, Tower Entry",
+   "position": [
+    3825.4,
+    4170.3,
+    13646.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 349283,
    "cell": "Nerano Ancestral Tomb",
    "position": [
@@ -1932,12 +2592,89 @@
    "master": "Morrowind.esm"
   },
   {
-   "ref": 361222,
-   "cell": "Sadrith Mora, Wolverine Hall",
+   "ref": 357790,
+   "cell": "Tel Branora, Upper Tower",
    "position": [
-    2432.0,
     4096.0,
-    13760.0
+    4640.0,
+    14264.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 357792,
+   "cell": "Tel Branora, Upper Tower",
+   "position": [
+    4096.0,
+    3776.0,
+    14522.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 357797,
+   "cell": "Tel Branora, Upper Tower: Therana's Chamber",
+   "position": [
+    188.0,
+    1544.7,
+    -690.8
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 357798,
+   "cell": "Tel Branora, Upper Tower: Therana's Chamber",
+   "position": [
+    -154.4,
+    624.1,
+    -711.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 357886,
+   "cell": "Tel Branora, Upper Tower: Therana's Chamber",
+   "position": [
+    -178.9,
+    1530.8,
+    -719.8
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 357905,
+   "cell": "Tel Branora, Upper Tower: Therana's Chamber",
+   "position": [
+    -291.8,
+    745.6,
+    -703.8
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 357918,
+   "cell": "Tel Branora, Upper Tower: Therana's Chamber",
+   "position": [
+    -112.0,
+    1360.0,
+    -1232.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 359949,
+   "cell": "Vivec, St. Olms Yngling Manor",
+   "position": [
+    365.5,
+    -300.8,
+    -232.1
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -1949,6 +2686,17 @@
     2560.0,
     3968.0,
     14528.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 361236,
+   "cell": "Sadrith Mora, Wolverine Hall",
+   "position": [
+    2560.0,
+    4224.0,
+    14272.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -2119,6 +2867,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 366334,
+   "cell": "Ules Manor",
+   "position": [
+    144.0,
+    1024.0,
+    -112.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 368078,
    "cell": "Pelagiad, Mebestien Ence: Trader",
    "position": [
@@ -2147,6 +2906,17 @@
     874.2,
     -163.2,
     756.3
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 369092,
+   "cell": "Sadrith Mora, Wolverine Hall: Mage's Guild",
+   "position": [
+    452.0,
+    56.0,
+    192.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -2625,12 +3395,45 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 383960,
+   "cell": "Vemynal, Hall of Torque",
+   "position": [
+    -234.7,
+    -1323.3,
+    -298.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 383967,
+   "cell": "Vemynal, Hall of Torque",
+   "position": [
+    0.0,
+    96.0,
+    96.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 385404,
    "cell": "Sadrith Mora, Wolverine Hall: Mage's Guild",
    "position": [
     -70.1,
     434.5,
     66.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 405515,
+   "cell": "Vivec, Palace of Vivec",
+   "position": [
+    0.5,
+    14.3,
+    -391.3
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -2724,6 +3527,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 440489,
+   "cell": "Vivec, Telvanni Enchanter",
+   "position": [
+    417.8,
+    -17.2,
+    -112.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 466190,
    "cell": "Vivec, Arena Pit",
    "position": [
@@ -2757,6 +3571,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 466310,
+   "cell": "Vivec, Foreign Quarter Plaza",
+   "position": [
+    1156.7,
+    494.2,
+    322.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 466322,
    "cell": "Vivec, Foreign Quarter Plaza",
    "position": [
@@ -2768,12 +3593,45 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 466480,
+   "cell": "Vivec, Hlaalu Plaza",
+   "position": [
+    655.2,
+    542.2,
+    126.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 466526,
+   "cell": "Vivec, Hlaalu Plaza",
+   "position": [
+    -32.0,
+    2045.9,
+    220.1
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 467030,
    "cell": "Vivec, St. Olms Plaza",
    "position": [
     1529.2,
     -695.4,
     -1794.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 467113,
+   "cell": "Vivec, St. Olms Plaza",
+   "position": [
+    -1542.4,
+    -454.7,
+    -1793.5
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -2889,6 +3747,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 479561,
+   "cell": "Sadrith Mora, Wolverine Hall: Imperial Shrine",
+   "position": [
+    59.4,
+    -37.0,
+    0.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 479599,
    "cell": "Sadrith Mora, Wolverine Hall: Imperial Shrine",
    "position": [
@@ -2944,12 +3813,45 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 482716,
+   "cell": "Vivec, Hall of Wisdom",
+   "position": [
+    4288.0,
+    3136.0,
+    13184.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 482765,
    "cell": "Vivec, Hall of Wisdom",
    "position": [
     5115.7,
     2816.0,
     12928.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 482893,
+   "cell": "Tel Aruhn, Upper Tower",
+   "position": [
+    398.1,
+    -447.6,
+    75.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 482894,
+   "cell": "Tel Aruhn, Upper Tower",
+   "position": [
+    520.9,
+    -542.2,
+    79.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"

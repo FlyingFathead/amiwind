@@ -108,6 +108,23 @@ int main(void){
     /* the points: the whole part of fRepairAmountMult (3) x quality x the roll, at least 1 */
     assert(AW_SecurityRepairAmount(&s,1.5f,40)==180 && AW_SecurityRepairAmount(&s,1,0)==1 && AW_SecurityRepairAmount(&s,.5f,1)==1);
     assert(AW_SecurityRepairAmount(&s,2,7)==42 && AW_SecurityRepairAmount(&s,.25f,3)==2);   /* 2.25: its whole part */
+    /* REPAIR-AMOUNT-EXTENDED-PRECISION-75: every tool of the masters (Repair Prongs 0.5, the Apprentice's 0.8,
+     * Journeyman's 1.0, Master's 1.3 and Grandmaster's 1.7 Hammers, Sirollus Saccus' Hammer 2.0) at every roll 0..99,
+     * against OpenMW's arithmetic (repair.cpp 57: fRepairAmountMult x quality, then x the roll, each a float, the whole
+     * part, at least 1), its steps rounded here through volatile floats; in the x87 build too. Unrounded, 3 x 1.3 x 10
+     * is 38.9999986, which the 68k's fintrz cuts to 38 where the JIT keeps it in a register; this host's x87 build turns
+     * a float into a whole number through a single-precision store (cvttss2si), which rounds it to 39 first, so the old
+     * rule passed here too: tests/test_security.py checks the rounding of each step in the source */
+    assert(AW_SecurityRepairAmount(&s,1.3f,10)==39);
+    {static volatile float quality[6]={.5f,.8f,1.0f,1.3f,1.7f,2.0f};volatile float a,b;int q,r,want;
+     for(q=0;q<6;q++)for(r=0;r<100;r++){
+         a=s.repair_amount_mult*quality[q];b=a*(float)r;want=b>=1?(int)b:1;
+         if(AW_SecurityRepairAmount(&s,quality[q],r)!=want){
+             printf("repair amount, quality %.9g, roll %d: %d, the original's %d\n",quality[q],r,
+                    AW_SecurityRepairAmount(&s,quality[q],r),want);
+             return 1;
+         }
+     }}
     /* up to the full condition */
     assert(AW_SecurityRepaired(45,180,80)==80 && AW_SecurityRepaired(10,5,80)==15 && AW_SecurityRepaired(-3,5,80)==5);
     assert(AW_SecurityRepaired(80,1,80)==80);

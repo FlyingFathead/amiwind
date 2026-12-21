@@ -13,7 +13,7 @@
 #% place: map balmora exterior base cell "-3,-3" region "West Gash Region" global -21226.6 -18292.2 1097.3
 #% expect: in-play
 #% budget: 1200
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev11 df0e3eb15 2026-12-20 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb
 #% end
 # TRANSACTIONS-AS-ORIGINAL-75 fix b (v0.0.75, commit a7f6e85 of the trade branch): a ride's fare is the provider's
 # barter offer (OpenMW 0.53 mwgui/travelwindow.cpp 49-83, getBarterOffer) at the disposition the conversation had when

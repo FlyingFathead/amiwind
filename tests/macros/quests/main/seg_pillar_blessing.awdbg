@@ -1,0 +1,39 @@
+#% macro 1
+#% what: One pillar of Ghostgate's Temple used as the player uses it, its blessing bought with the donation, the purse and the spell read before and after
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: map ri9ec7d20e81; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% args: STAGE REF SPELL LABEL LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 75 (the maintainer's decision: each pillar its own checked step). Arguments:
+# STAGE REF SPELL LABEL LOG: the stage's name, the pillar's reference in "Ghostgate, Temple", the blessing's spell record
+# id (lower case, as the console's answer repeats it), the label of its button on the pillar's second box (the spell's
+# name), the logs' prefix. The pillar is walked to and used (dbg interact ref, the activate key); the run's message box
+# handler, quests/main/seg_box_blessing, answers its two boxes. The purse (player->getitemcount gold_001) and the spell on
+# the player (player->GetSpellEffects, the original's function: 1 while one of its effects is active) are read before
+# the use and after it: the purse falls by the donation the script asks (35 for one who is not of the Temple, 5 below
+# its rank 2, nothing from rank 2; Morrowind.esm shrineAralor and the others), the spell reads 1 after. A pillar used
+# again while its blessing runs reads 1 before as well (the original's cast renews it). Callable again by any rung in
+# the Temple (rung 79 renews the blessings the fights need first).
+echo ladder $1: the pillar of Ghostgate's Temple, reference $2, used, its blessing $4 bought with the donation its script asks
+dbg logtofile $5-$1
+assert map ri9ec7d20e81
+player->getitemcount gold_001
+player->GetSpellEffects "$3"
+dbg interact ref $2 walk path
+waitfor line "interact: done" timeout 300
+waitfor screen game timeout 120
+sleep 1
+player->getitemcount gold_001
+player->GetSpellEffects "$3"
+waitfor line "$3 -> 1" timeout 5
+dbg screenshot $1-blessed
+assert health > 0

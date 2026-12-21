@@ -242,12 +242,18 @@
    "plays_at": [["engine/aga/src/aw_dialwin.c", "if(aw_worldui_sound)(void)aw_worldui_sound(\"Item Gold Up\");"]]
   },
   {
+   "key": "merchant-repair",
+   "event": "A merchant's Repair service: a weapon or armour piece repaired for gold",
+   "match": [{"kind": "OPENMW", "id": "Repair", "where": "merchantrepair\\.cpp"}],
+   "state": "plays",
+   "plays_at": [["engine/aga/src/aw_dialwin.c", "if(aw_worldui_sound)(void)aw_worldui_sound(\"Repair\");"]]
+  },
+  {
    "key": "dialogue-services",
-   "event": "A service of the dialogue: a spell bought, a spell made, the guild guide's travel, a merchant's repair",
+   "event": "A service of the dialogue: a spell bought, a spell made, the guild guide's travel",
    "match": [{"kind": "OPENMW", "id": "Item Gold Up", "where": "spellbuyingwindow\\.cpp"},
              {"kind": "OPENMW", "id": "Mysticism Hit", "where": "spellcreationdialog\\.cpp"},
-             {"kind": "OPENMW", "id": "mysticism cast", "where": "travelwindow\\.cpp"},
-             {"kind": "OPENMW", "id": "Repair", "where": "merchantrepair\\.cpp"}],
+             {"kind": "OPENMW", "id": "mysticism cast", "where": "travelwindow\\.cpp"}],
    "state": "missing",
    "register": ["DIALOGUE-SERVICE-SOUNDS-SILENT-73"]
   },

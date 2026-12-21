@@ -74,6 +74,49 @@
 #% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -5328 -51664 991
 #% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -5296 -51728 992
 #% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -4816 -52304 873
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15280 -12816 406
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15472 -13744 400
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15728 -15952 512
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15728 -16080 612
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15824 -16176 667
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15856 -16272 736
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15888 -16304 754
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -15888 -17296 1136
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -14736 -18512 606
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -14416 -18800 379
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -13968 -18928 312
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -13904 -18960 306
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -11344 -18864 530
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -10352 -18864 620
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -10032 -18736 783
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -7472 -18736 758
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -7312 -18896 763
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -4592 -52496 809
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -3824 -54224 813
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -3184 -55120 795
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -1520 -57200 1154
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -432 -57136 1245
+#% place: exterior base cell "0,-7" region "Ascadian Isles Region" global 592 -57072 1319
+#% place: exterior base cell "0,-7" region "Ascadian Isles Region" global 2608 -56880 1522
+#% place: exterior base cell "0,-7" region "Ascadian Isles Region" global 2800 -56848 1529
+#% place: exterior base cell "0,-7" region "Ascadian Isles Region" global 2640 -56880 1523
+#% place: exterior base cell "0,-7" region "Ascadian Isles Region" global 2576 -56944 1519
+#% place: exterior base cell "0,-7" region "Ascadian Isles Region" global 2576 -57072 1515
+#% place: exterior base cell "0,-7" region "Ascadian Isles Region" global 2608 -57104 1515
+#% place: exterior base cell "0,-8" region "Ascadian Isles Region" global 2608 -57392 1503
+#% place: exterior base cell "0,-8" region "Ascadian Isles Region" global 2640 -57456 1491
+#% place: exterior base cell "0,-8" region "Ascadian Isles Region" global 2576 -58352 1309
+#% place: exterior base cell "0,-8" region "Ascadian Isles Region" global 2512 -58704 1237
+#% place: exterior base cell "0,-8" region "Ascadian Isles Region" global 1424 -60560 795
+#% place: exterior base cell "0,-8" region "Ascadian Isles Region" global 1456 -64624 537
+#% place: exterior base cell "0,-9" region "Ascadian Isles Region" global 1680 -66864 606
+#% place: exterior base cell "0,-9" region "Ascadian Isles Region" global 1776 -67184 643
+#% place: exterior base cell "0,-9" region "Ascadian Isles Region" global 1808 -67184 640
+#% place: exterior base cell "0,-9" region "Ascadian Isles Region" global 784 -65872 460
+#% place: exterior base cell "0,-9" region "Ascadian Isles Region" global 752 -65840 457
+#% place: exterior base cell "0,-9" region "Ascadian Isles Region" global 336 -65712 458
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -112 -65712 494
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -752 -66160 650
 #% expect: journal A1_4_MuzgobInformant = 12; item misc_skull_llevule = 1; health > 0
 #% budget: 6000
 #% last-pass: unrecorded
@@ -114,6 +157,16 @@
 # tools/quest_ladder.py has it in QUESTS: both roads fail a leg that teleported, and the tomb's a walk on which none of
 # its eight undead was fought; the kit's equip keeps the result INTERVENED (console-equip) until the inventory
 # window's Equip has a word.
+# GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (since v0.0.75-dev12): legs 3, 4 and 7 of the road south, the run to the shop's
+# door in Pelagiad and the run back to the crossroads by road points too: tools/walk_route.py planned them on the
+# v0.0.75-dev11 hull and judged each stretch by the engine's own route rules (aw_pathfind_rules.c
+# AW_RoutePlan): a walk whose line is no shorter than the way to the nearest point of a path grid leaves the
+# line for that grid (rung 1's leg 5 went 3537 units east to the grid by Pelagiad's west side on
+# v0.0.75-dev11), and a grid route's last point can lie thousands of units short of the signpost, walked
+# straight from there; each stretch now is walked straight by the engine. Leg 7 ends east of the signpost west
+# of Pelagiad, where rung 1's leg 4 ends (the post stands among the other signs and the fence of its own post),
+# and the run to the shop starts there; it ends at the shop door's arrival point outside (where its door out
+# leaves the player, reference 368294), where the run to the crossroads starts.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
@@ -121,8 +174,43 @@ on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_sharn_errand
 call quests/main/seg_walked_door_leg tombway 1 7 41910 balmora "the Mages Guild's door to the street, reference 41910" tomb_guild_out
 call quests/main/seg_run_leg tombway 2 7 32637 "Caius Cosades' house door across Balmora, reference 32637, cell -2,-2"
-call quests/main/seg_run_leg tombway 3 7 323901 "the Balmora signpost east of Balmora, reference 323901, cell -2,-3"
-call quests/main/seg_run_leg tombway 4 7 363253 "the Balmora signpost of Fort Moonmoth, reference 363253, cell -1,-3"
+echo ladder tombway: leg 3 of 7, the Balmora signpost east of Balmora, reference 323901, cell -2,-3
+call quests/main/seg_road_point -15280 -12816 406
+call quests/main/seg_road_point -15472 -13744 400
+call quests/main/seg_road_point -15728 -15952 512
+call quests/main/seg_road_point -15728 -16080 612
+call quests/main/seg_road_point -15824 -16176 667
+call quests/main/seg_road_point -15856 -16272 736
+call quests/main/seg_road_point -15888 -16304 754
+call quests/main/seg_road_point -15888 -17296 1136
+call quests/main/seg_road_point -14736 -18512 606
+call quests/main/seg_road_point -14416 -18800 379
+call quests/main/seg_road_point -13968 -18928 312
+call quests/main/seg_road_point -13904 -18960 306
+call quests/main/seg_road_point -11344 -18864 530
+call quests/main/seg_road_point -10352 -18864 620
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 323901 run path
+waitfor line "goto: done" timeout 900
+end
+waitfor loaded timeout 300
+echo ladder tombway: leg 4 of 7, the Balmora signpost of Fort Moonmoth, reference 363253, cell -1,-3
+call quests/main/seg_road_point -10032 -18736 783
+call quests/main/seg_road_point -7472 -18736 758
+call quests/main/seg_road_point -7312 -18896 763
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 363253 run path
+waitfor line "goto: done" timeout 900
+end
+waitfor loaded timeout 300
 echo ladder tombway: leg 5 of 7, the Balmora signpost south of Fort Moonmoth, reference 341563, cell -1,-4
 call quests/main/seg_road_point -7024 -19120 855
 call quests/main/seg_road_point -7024 -19280 837
@@ -196,13 +284,71 @@ dbg goto ref 363568 run path
 waitfor line "goto: done" timeout 900
 end
 waitfor loaded timeout 300
-call quests/main/seg_run_leg tombway 7 7 6130 "the Balmora signpost west of Pelagiad, reference 6130, cell -1,-7"
-call quests/main/seg_run_leg shoproad 1 2 3376 "the street door of Mebestien Ence: Trader in Pelagiad, reference 3376, cell 0,-7"
+echo ladder tombway: leg 7 of 7, the Balmora signpost west of Pelagiad, reference 6130, cell -1,-7
+call quests/main/seg_road_point -4592 -52496 809
+call quests/main/seg_road_point -3824 -54224 813
+call quests/main/seg_road_point -3184 -55120 795
+call quests/main/seg_road_point -1520 -57200 1154
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 6130 run path
+waitfor line "goto: done" timeout 900
+end
+waitfor loaded timeout 300
+echo ladder shoproad: leg 1 of 2, the street door of Mebestien Ence: Trader in Pelagiad, reference 3376, cell 0,-7
+call quests/main/seg_road_point -432 -57136 1245
+call quests/main/seg_road_point 592 -57072 1319
+call quests/main/seg_road_point 2608 -56880 1522
+call quests/main/seg_road_point 2800 -56848 1529
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 3376 run path
+waitfor line "goto: done" timeout 900
+end
+waitfor loaded timeout 300
 call quests/main/seg_door_leg shoproad 2 2 3376 ri17582fcd43 "into Mebestien Ence: Trader through its door, reference 3376"
 call quests/main/seg_buy_silver_axe
 call quests/main/seg_tomb_kit
 call quests/main/seg_walked_door_leg crossroads 1 2 368294 vf1017 "the door out of Mebestien Ence: Trader, reference 368294" r7-shop-out
-call quests/main/seg_run_leg crossroads 2 2 341492 "the Balmora signpost at the crossroads, reference 341492, cell 0,-9"
+echo ladder crossroads: leg 2 of 2, the Balmora signpost at the crossroads, reference 341492, cell 0,-9
+call quests/main/seg_road_point 2640 -56880 1523
+call quests/main/seg_road_point 2576 -56944 1519
+call quests/main/seg_road_point 2576 -57072 1515
+call quests/main/seg_road_point 2608 -57104 1515
+call quests/main/seg_road_point 2608 -57392 1503
+call quests/main/seg_road_point 2640 -57456 1491
+call quests/main/seg_road_point 2576 -58352 1309
+call quests/main/seg_road_point 2512 -58704 1237
+call quests/main/seg_road_point 1424 -60560 795
+call quests/main/seg_road_point 1456 -64624 537
+call quests/main/seg_road_point 1680 -66864 606
+call quests/main/seg_road_point 1776 -67184 643
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 341492 run path
+waitfor line "goto: done" timeout 900
+end
+waitfor loaded timeout 300
+# GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (since v0.0.75-dev12): on the v0.0.75-dev11 hull tools/walk_route.py finds
+# the straight line from the crossroads to the door not open (its way to the tomb's arrival point outside,
+# where the way out leaves the player, reference 322676, bends north: 3374 units where the line is 2903);
+# leg 1 runs those points first, then the door by the run key from 205 units.
+echo ladder tombroad: leg 1 of 5, the door of Andrano Ancestral Tomb, reference 148757, cell -1,-9
+call quests/main/seg_road_point 1808 -67184 640
+call quests/main/seg_road_point 784 -65872 460
+call quests/main/seg_road_point 752 -65840 457
+call quests/main/seg_road_point 336 -65712 458
+call quests/main/seg_road_point -112 -65712 494
+call quests/main/seg_road_point -752 -66160 650
 call quests/main/seg_tomb_entrance
 call quests/main/seg_tomb_door 3 332331 "the first hinged door on the route down, reference 332331" 256 1426 270 201 1440
 call quests/main/seg_tomb_door 4 332329 "the door of the skull's room, reference 332329" 634 1236 270 560 1253

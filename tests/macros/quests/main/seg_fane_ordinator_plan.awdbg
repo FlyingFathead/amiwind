@@ -1,0 +1,35 @@
+#% macro 1
+#% what: One of the High Fane's Ordinators asked about the player's plan before the High Fane: they know of the meeting with the archcanon and will watch (B8_MeetVivec 20)
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vivec_city exterior base cell "4,-13" region "Ascadian Isles Region" local 218.4 -1889.9 270.7 global 33641.6 -99719.6 1082.8 ref 287787 object "ordinator_high fane"
+#% expect: map vivec_city; journal B8_MeetVivec = 20; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+echo ladder plan: the High Fane's Ordinator asked about the player's plan, the meeting with the archcanon known
+dbg logtofile r71-plan
+waitfor alive "ordinator_high fane" timeout 30
+assert map vivec_city
+assert journal B8_MeetVivec = 5
+assert bounty = 0
+dbg ready none
+dbg interact ref 287787 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:your_plan
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B8_MeetVivec = 20 timeout 10
+dbg screenshot journal-meetvivec-20
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

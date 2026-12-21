@@ -1,0 +1,45 @@
+#% macro 1
+#% what: The start of an entry from the named save dren_vote in Dren's Villa: Orvas Dren's, Yngling Half-Troll's and Dram Bero's votes read, Nevena Ules and Velanda Omani not yet asked, a weapon readied
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri2a1e55f5d3 interior base cell "Dren Plantation, Dren's Villa" local 848.8 823.5 4055.3 ref 179570 object "orvas dren druglord"
+#% expect: map ri2a1e55f5d3; journal B6_DrenHortator = 50; journal B6_UlesHort = 0; journal B6_OmaniHort = 0; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75: the start stage of
+# quests/main/from_dren_vote_to_omani_vote (rung 69, the third of the Hlaalu Hortator's four). The named save file
+# dren_vote of rung 68 is loaded in Dren's Villa (the session loads it before the script) and read: the place, Orvas
+# Dren's vote (B6_DrenHortator 50), Yngling Half-Troll's of rung 67 (B6_YnglingHort 50) and Dram Bero's of rung 47
+# (B6_BeroHort 50), Nevena Ules, Velanda Omani and Crassius Curio not yet asked (B6_UlesHort, B6_OmaniHort and
+# B6_CurioHort 0), no Hlaalu Hortator yet (B6_HlaaluHort 0), no bounty. Then the player's own gold from the console
+# beside the gold ledger's figure; no check of it: neither vote of this rung takes gold, and each conversation's purse
+# is read before and after it, exact (the talk's paid 0). Then a weapon readied, the level read and the automatic
+# healing set, as at every start.
+echo ladder start: from the named save dren_vote in Dren's Villa
+dbg logtofile r69-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map ri2a1e55f5d3
+assert journal B6_DrenHortator = 50
+assert journal B6_YnglingHort = 50
+assert journal B6_BeroHort = 50
+assert journal B6_UlesHort = 0
+assert journal B6_OmaniHort = 0
+assert journal B6_CurioHort = 0
+assert journal B6_HlaaluHort = 0
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries the purse rung 68 leaves at the rung's start, and neither vote of this rung takes gold
+player->getitemcount gold_001
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

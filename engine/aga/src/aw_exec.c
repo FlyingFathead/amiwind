@@ -107,6 +107,10 @@ void (*aw_charmenu_frame)(void);
  * player's would; a running step goes on being judged, its clock standing still by the held seconds above. NULL while
  * the watch pace is off (the default, and in the fixtures without it) */
 int (*aw_watchpace_hold)(void);
+/* DBG-STUCK-TEST-75: dbg stucktest (aw_stucktest.c), 1 while its test runs: no step starts until it ends, so the step
+ * after "dbg stucktest now" comes after the verdict and none starts while the test holds the keys; a running step goes
+ * on being judged, its clock standing still by the held seconds above. NULL while no test runs */
+int (*aw_stucktest_hold)(void);
 int (*AW_ExecHandlerHook)(const aw_exec_batch_t *b,int event,aw_exec_batch_t *h,char *name,int size);
 static unsigned events_prev;
 static int handling,handler_runs,handler_stopped;
@@ -621,6 +625,7 @@ static void chain(void)
     if(!active || running() || again || (cmd_text.cursize && !AW_RemoteOnlyAskedMarks()) || frame_steps>=run.per_frame)
         return;
     if(aw_watchpace_hold && aw_watchpace_hold())return;   /* dbg watchpace: not before the turn or reading pause ends */
+    if(aw_stucktest_hold && aw_stucktest_hold())return;   /* dbg stucktest: not before its verdict */
     to=jump_to>=0?jump_to:current+1;
     if(to>=run.count || run.steps[to].kind!=AW_EXEC_CMD)return;
     if(!loaded_now() || strcmp(AW_RemoteScreen(),"game"))return;
@@ -667,6 +672,7 @@ void AW_ExecFrame(void)
     }
     if(running())return;
     if(aw_watchpace_hold && aw_watchpace_hold())return;   /* dbg watchpace: the next step waits for a turn or a reading pause */
+    if(aw_stucktest_hold && aw_stucktest_hold())return;   /* dbg stucktest: the next step waits for its verdict */
     frame_steps=1;place(frame_place,sizeof(frame_place));   /* the frame's first step: the place its run keeps */
     if(again){   /* a retry's next try, or an until's next pass: never in the frame the last one ended */
         if(!pending)return;
@@ -822,6 +828,23 @@ void AW_ExecCancel(const char *why)
     end_as=AW_EXEC_CANCELLED;
     if(running())step_end(AW_EXEC_CANCELLED,why);
     if(active && end_as==AW_EXEC_CANCELLED)batch_end();
+}
+/* DBG-STUCK-TEST-75: dbg stucktest found the player stuck (aw_stucktest.h: no walk, run or hop in any of 8 directions
+ * moved him past its threshold within its time limit). LINE (its "STUCK: ..." words with the place) is a failure of its
+ * own, never a pass, a retry or an intervention: the running step ends failed with it, never tried again, and the batch
+ * stops whatever its onerror, since a body that cannot move fails every step after it too; between steps the batch ends
+ * failed with an event line. In an event's handler the handler's step fails, and with it the step that waited
+ * (handler_end). Why: before it, a run whose player could not move ended as a waitfor's timeout or the walk's "blocked"
+ * minutes later, with nothing saying he could not move at all */
+void AW_ExecStuck(const char *line)
+{
+    char why[400];
+    if(!active)return;
+    snprintf(why,sizeof(why),"%s",line && *line?line:"STUCK");
+    end_as=AW_EXEC_FAILED;run.on_error_continue=0;
+    if(running())step_end(AW_EXEC_FAILED,why);
+    else event_line(current+1,"stuck",why,1);
+    if(active && end_as==AW_EXEC_FAILED)batch_end();
 }
 
 const char *AW_ExecStateLine(void)

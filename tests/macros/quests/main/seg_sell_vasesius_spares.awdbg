@@ -31,7 +31,7 @@
 # of which a copy is worn (BARTER-SELL-PAGE-HIDES-WORN-KIND-75), so the spare boots sell only while neither pair is
 # worn: rung 59 leaves the loot carried. The purse is read from the console before the conversation and after the sales;
 # the next income is the Mountain Spirit's sale, with nothing bought between, so no gold check here
-# (tests/test_quest_ladder.py GOLD_FLOORS, gold_floor). dbg barter sell chooses the Barter row, the Buy page's Sell row and
+# (tests/quest_ladder_data.py GOLD_FLOORS, gold_floor). dbg barter sell chooses the Barter row, the Buy page's Sell row and
 # the thing's row with the window's own keys, and the page's trade pays its offer, which the merchant's gold must cover
 # (DBG-BARTER-SELL-BY-SCRIPT-75); Goodbye closes the window.
 echo ladder spares: the spare weapons and armour, the Fireblade, the Wedding Gift and the Intervention scrolls sold on Vasesius Viciulus's Barter page, reference 248440

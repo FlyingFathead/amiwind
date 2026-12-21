@@ -14,6 +14,16 @@
 #% place: map ri5e46caef95 interior base cell "Urshilaku, Laterus Burial" local 1270.9 2006.4 464.4 ref 470537 object door_cavern_doors10
 #% place: map ri784f882d6d interior base cell "Urshilaku, Juno Burial" local 1087.9 1797.4 3123.2 ref 372238 object "wraith_sul_senipul"
 #% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 23.1 60.5 -38.6 ref 130071 object "nibani maesa"
+#% place: exterior base cell "-4,18" region "Ashlands Region" global -26576 150576 704
+#% place: exterior base cell "-4,18" region "Ashlands Region" global -26480 149392 749
+#% place: exterior base cell "-4,18" region "Ashlands Region" global -26704 148592 983
+#% place: exterior base cell "-4,17" region "Ashlands Region" global -26384 146704 908
+#% place: exterior base cell "-4,17" region "Ashlands Region" global -26320 146160 904
+#% place: exterior base cell "-4,17" region "Ashlands Region" global -24592 143920 707
+#% place: exterior base cell "-3,17" region "Ashlands Region" global -24528 143856 738
+#% place: exterior base cell "-3,17" region "Ashlands Region" global -22640 140240 866
+#% place: exterior base cell "-3,17" region "Ashlands Region" global -22544 139568 835
+#% place: exterior base cell "-3,16" region "Ashlands Region" global -21648 136496 819
 #% expect: item bonebiter_bow_unique = 1; health > 0
 #% budget: 2400
 #% last-pass: v0.0.75-dev2 e1f5daf21 2026-12-18 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf
@@ -45,6 +55,26 @@ call quests/main/seg_from_bonebiter_orders
 call quests/main/seg_urshilaku_door_out healroad 1 2 130270 "the Ashkhan's yurt's door out to the camp, reference 130270" r16-healroad-leg1
 call quests/main/seg_walked_door_leg healroad 2 2 129902 rieaf921f000 "across the camp to the Wise Woman's yurt's door, reference 129902" r16-healroad-leg2
 call quests/main/seg_buy_nibani_heal
+# GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (since v0.0.75-dev12): leg 2 of juno, from the Wise Woman's yurt's door out
+# (cell -4,18) to the Urshilaku Burial Caverns' door (cell -3,16), runs the points tools/walk_route.py planned
+# on the v0.0.75-dev11 hull first: by the engine's own route rules (aw_pathfind_rules.c AW_RoutePlan) the run
+# went along the camp's path grid and from its last point 13768 units straight over the Ashlands. The points
+# end at the caverns' door's arrival point outside (where Astral Burial's door out, reference 371506, leaves
+# the player), the door 258 units on. Legs 1 and 2's lines stand here, before quests/main/seg_juno_road: a
+# call's steps, its nested calls included, fit one part of the executor's 64 steps.
+call quests/main/seg_urshilaku_door_out juno 1 7 130027 "the Wise Woman's yurt's door out to the camp, reference 130027" r16-juno-leg1
+echo ladder juno: leg 2 of 7, south-southeast over the map borders to the door of the Urshilaku Burial Caverns, reference 78500, cell -3,16
+dbg logtofile r16-juno-leg2
+call quests/main/seg_road_point -26576 150576 704
+call quests/main/seg_road_point -26480 149392 749
+call quests/main/seg_road_point -26704 148592 983
+call quests/main/seg_road_point -26384 146704 908
+call quests/main/seg_road_point -26320 146160 904
+call quests/main/seg_road_point -24592 143920 707
+call quests/main/seg_road_point -24528 143856 738
+call quests/main/seg_road_point -22640 140240 866
+call quests/main/seg_road_point -22544 139568 835
+call quests/main/seg_road_point -21648 136496 819
 call quests/main/seg_juno_road
 call quests/main/seg_walked_door_leg juno 4 7 371495 ria024431682 "through Astral Burial to its door to Karma Burial, reference 371495" r16-juno-leg4
 call quests/main/seg_walked_door_leg juno 5 7 372616 ri5e46caef95 "through Karma Burial to its door to Laterus Burial, reference 372616" r16-juno-leg5

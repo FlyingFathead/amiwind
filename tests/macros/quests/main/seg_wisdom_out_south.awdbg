@@ -8,7 +8,7 @@
 #% shortcuts: waypoint
 #% start: in-play
 #% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 1296.0 400.0 3168.0 ref 482638 object in_velothismall_ndoor_01
-#% place: map vivec_city exterior base cell "4,-13" local 1106.2 3504.8 669.2 global 33874.2 -102991.2 669.2 ref 117196 object ex_velothi_loaddoor_01
+#% place: map vivec_city exterior base cell "4,-13" local 276.5 -2707.8 167.3 global 33874.2 -102991.2 669.2 ref 117196 object ex_velothi_loaddoor_01
 #% expect: map vivec_city; health > 0
 #% budget: 1500
 #% last-pass: unrecorded

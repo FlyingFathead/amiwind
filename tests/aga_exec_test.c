@@ -974,6 +974,53 @@ static void watchpace_holds(void)
          "held; without the hold the steps follow as before");
 }
 
+/* 13. dbg stucktest (DBG-STUCK-TEST-75): while its test runs no step starts (aw_stucktest.c's hold); a STUCK fails the
+ * running step with its line, never retried, and stops the batch even when it goes on on errors; between steps the
+ * batch ends failed with a "stuck" event line; with no batch it does nothing */
+extern int (*aw_stucktest_hold)(void);   /* aw_exec.c */
+static void stucktest_stops(void)
+{
+    static const char *const stuck="STUCK: no try moved him more than 8 units; at map t1, Interior, cell \"Test\", local "
+                                   "1 2 3, facing N 90 P:0; body GROUND";
+    int i;
+    console[0]=0;aw_stucktest_hold=hold_now;fake_hold=0;
+    /* no batch: nothing */
+    AW_ExecStuck(stuck);
+    assert(!contains(console,"STUCK"));
+    /* a running waitfor, the batch going on on errors: the step fails with the line, the rest is not run */
+    {static const char *const st[]={"echo st-a1","waitfor line st-never timeout 30","echo st-c1"};
+     AW_ExecSubmit(stage_steps("st1",st,3,1));}
+    for(i=0;i<8;i++)frame(FRAME);
+    assert(contains(console,"st-a1") && !ended("st1"));
+    AW_ExecStuck(stuck);
+    assert(ended("st1"));
+    assert(step_said("st1",2,3,"failed","(STUCK: no try moved him more than 8 units; at map t1"));
+    assert(contains(console,"batch st1 step 3/3 not-run: echo st-c1") && !contains(console,"\nst-c1\n"));
+    assert(contains(console,"batch st1 done: failed (") && !contains(console,", again"));
+    /* held between steps by the test: no step starts; the STUCK then ends the batch failed with an event line */
+    {static const char *const st[]={"echo st-a2","echo st-b2"};AW_ExecSubmit(stage_steps("st2",st,2,1));}
+    for(i=0;i<8 && !contains(console,"st-a2");i++)frame(FRAME);
+    assert(contains(console,"st-a2"));
+    fake_hold=1;
+    for(i=0;i<16;i++){fake_held+=FRAME;frame(FRAME);}
+    assert(!contains(console,"st-b2") && !ended("st2"));
+    AW_ExecStuck(stuck);
+    fake_hold=0;
+    assert(ended("st2") && line_with("batch st2 stuck (STUCK: ","body GROUND)"));
+    assert(contains(console,"batch st2 step 2/2 not-run: echo st-b2") && contains(console,"batch st2 done: failed ("));
+    /* the control: the hold let go without a STUCK, the steps follow as before */
+    {static const char *const st[]={"echo st-a3","echo st-b3"};AW_ExecSubmit(stage_steps("st3",st,2,0));}
+    for(i=0;i<8 && !contains(console,"st-a3");i++)frame(FRAME);
+    fake_hold=1;
+    for(i=0;i<8;i++)frame(FRAME);
+    assert(!contains(console,"st-b3"));
+    fake_hold=0;run_until("st3",2);
+    assert(contains(console,"batch st3 done: completed (2 completed,"));
+    aw_stucktest_hold=NULL;
+    puts("executor: no step starts while dbg stucktest tests; a STUCK fails the running step and stops the batch, "
+         "between steps too");
+}
+
 int main(void)
 {
     char big[5000];const char *trace,*l;aw_exec_batch_t *s;char why[200];int i;
@@ -1352,6 +1399,8 @@ int main(void)
     menudelay_waits();
     /* 12. dbg watchpace's hold (TOOLKIT-LIVE-TEST-VIEW-73) */
     watchpace_holds();
+    /* 13. dbg stucktest's hold and its STUCK (DBG-STUCK-TEST-75) */
+    stucktest_stops();
     puts("executor: batches on frames through the command file, every state, the trace file, the seam");
     return 0;
 }

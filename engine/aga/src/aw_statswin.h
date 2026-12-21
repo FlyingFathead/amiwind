@@ -62,6 +62,10 @@ void AW_WorldUIClose(void);   /* the open window closed, as Esc does (ALCHEMY-61
  * Cancel) over the open panel; it holds the panel's keys until OK (OK is called with the count) or Cancel / Esc. 0, and
  * nothing opens, without a panel or a callback or when MAX is below 2. AW_WorldUICountBoxOpen: 1 while one is open. */
 int AW_WorldUICountBox(const char *question,int max,void (*ok)(int count));
+/* BARTER-COUNT-BOX-NO-HOW-MANY-LINE-75: the same box as the original's count dialog lays it out: LABEL (the game's
+ * question, sQuanityMenuMessage02 buying, 01 selling) centred on the first line, ITEM (the thing's name) under it in
+ * place of "How many? 1 to N"; 0 as AW_WorldUICountBox, and for an empty LABEL */
+int AW_WorldUICountBoxAsk(const char *label,const char *item,int max,void (*ok)(int count));
 int AW_WorldUICountBoxOpen(void);
 /* A list row's picture, 16 x 16 at X, Y, as the inventory's rows draw theirs (the picture table's, a made item's base
  * item's; the inventory's row slot SLOT, 0 to 5, shared: the inventory is shut while another window draws them); the

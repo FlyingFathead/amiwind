@@ -1,0 +1,61 @@
+#% macro 1
+#% what: An iron battle axe at half condition, readied, repaired with a hammer bought at Arrille's through the inventory window and the repair list, its repaired condition kept through a save and a load
+#% feature: repair
+#% register: ARMOUR-PIECE-NO-WEAR-73
+#% todo: REPAIR-HELD-GEAR-UNDONE-BY-FIGHT-SHEET-75, REPAIR-ALL-WORD-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint, give-items
+#% start: map seyda
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" local -64.3 -65.3 33.8 ref 331473 object arrille
+#% expect: loaded; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# REPAIR-HELD-GEAR-UNDONE-BY-FIGHT-SHEET-75. The fight's sheet of the player (engine/aga/src/aw_combat.c), kept while a
+# weapon is readied, holds the weapon's and the shield's condition and writes them back into the worn copies before
+# every swing's wear, change of gear and save (AW_CombatEquipmentStore). Before v0.0.75 a repair of the readied weapon
+# changed the worn copy only, and the next store wrote the old condition back: the repair was undone at the next save.
+# Since then the mend tells the sheet (AW_CombatEquipmentChanged), as OpenMW keeps one state, the item's (repair.cpp
+# 64-66). The axe is given and equipped with the window's keys; its condition is set to 50 % with dbg condition (a test
+# aid that sets condition only; the macro checker does not count it among the shortcuts, so it is named here). The
+# hammer is bought (no tool is given). Read: the axe's condition after the repair (the last "try N:" line and dbg
+# condition weapon), after the save and after the load: the three are equal. On the old code the save's line was
+# followed by the axe at 50 % again.
+call smoke/hors_new_game
+dbg give "iron battle axe" 1
+waitfor item "iron battle axe" >= 1 timeout 10
+dbg inventory equip "iron battle axe"
+waitfor line "inventory: equip: done: " timeout 30
+dbg condition weapon 50
+waitfor line "Condition: " timeout 10
+echo held weapon step 1: a Journeyman's Armorer's Hammer bought at Arrille's
+dbg tp id "arrille"
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+dbg interact ref 331473
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg barter buy repair_journeyman_01 1
+waitfor line "barter: buy: done: 1 repair_journeyman_01 " timeout 30
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 60
+waitfor screen game timeout 20
+echo held weapon step 2: the axe readied, then repaired
+dbg ready weapon
+waitfor line "dbg ready: weapon" timeout 30
+dbg condition weapon
+waitfor line "Condition: " timeout 10
+call mechanics/repair/seg_repair_all held
+dbg condition weapon
+waitfor line "Condition: " timeout 10
+echo held weapon step 3: a save and a load, the axe read after each
+call mechanics/saves/console_quicksave
+dbg condition weapon
+waitfor line "Condition: " timeout 10
+call mechanics/saves/console_quickload
+waitfor loaded timeout 120
+dbg condition weapon
+waitfor line "Condition: " timeout 10
+dbg screenshot held-weapon-after-load
+assert health > 0

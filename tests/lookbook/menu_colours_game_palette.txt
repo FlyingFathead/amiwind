@@ -26,6 +26,13 @@ key j
 wait 3
 probe palette_journal aw_ui_palette
 expect has palette_journal UI palette: game palette
+expect has palette_journal the journal's header red
+# READING-PAPER-BACKGROUNDS-75: the journal is drawn on the original's open book. While it is open, its paper takes 26
+# entries of 225-253 (the window inks 236, 240 and 253 kept), read from the image's reading/paper-bank.txt; every other
+# entry stays the game palette's. The game palette itself is never written, so the play step at the end still reads the
+# game's screen once the journal is closed. The other windows take no paper entries.
+expect has palette_journal with the reading paper's 26 entries (225-253)
+expect has palette_journal Reading paper: 26 bank entries shown
 expect lacks palette_journal title art
 expect has palette_journal screen: journal
 still menu-journal

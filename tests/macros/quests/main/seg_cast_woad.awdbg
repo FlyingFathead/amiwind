@@ -1,0 +1,41 @@
+#% macro 1
+#% what: The Nord's power Woad cast with the Magic window's own keys and the cast button, its Shield read on the player, the axe readied again
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-WINDOW-KEYS-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rifd12d81921 interior base cell "Tel Aruhn, Upper Tower" local 126.9 -108.6 16.0 ref 315154 object gothren
+#% expect: health > 0
+#% budget: 120
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 63 (the coordinator's D2: Woad, the Nord's power, before the fight). SPEL woad
+# (Morrowind.esm: a power, type 5, the Nord race's; Shield 30 points on self for 60 s; once a day) is selected in the
+# Magic window with its own keys (dbg magic select: the window's done line names it "a power") and cast as the cast
+# button casts it with magic ready (+attack). A power has no use line and the engine says its cast only to the
+# developer console (aw_cast.c cast_release), so the cast is read on the player: GetEffect sEffectShield (the effect's
+# game setting id) is 1 while the Shield acts. A power used once today refuses its cast ("You can only use this power
+# once a day."), and the read stays 0: the run stops here by name. The weapon is readied again after.
+echo ladder woad: the Nord's power Woad cast beside Archmagister Gothren, its Shield read on the player
+dbg logtofile r63-woad
+assert map rifd12d81921
+dbg magic select woad
+waitfor line "magic: select: done: woad " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+sleep 2
+-attack
+player->GetEffect sEffectShield
+until line "sEffectShield -> 1" tries 5
+sleep 1
+player->GetEffect sEffectShield
+end
+dbg screenshot woad
+dbg ready weapon
+waitfor line "(war_axe_airan_ammu)" timeout 30
+assert health > 0

@@ -1,0 +1,48 @@
+#% macro 1
+#% what: The start from the named save vivec_plan in the Palace of Vivec: the character's sheet read first, B8_MeetVivec 55, Wraithguard and the plan carried, the purse checked against the rung's costs
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vpi015 interior base cell "Vivec, Palace of Vivec" local 0.1 3.6 -97.8 ref 405515 object vivec_god
+#% expect: map vpi015; journal B8_MeetVivec = 55; item wraithguard = 1; item bk_vivecs_plan = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage start of quests/main/from_vivec_plan_to_ghostgate_kit (rung 73). The first
+# step after the load reads the character's sheet (dbg levelup, engine/aga/src/aw_levelup.c status: the level, the level
+# progress out of 10, and every skill with its value and its place in the class, major, minor or miscellaneous), so the
+# real character is measured, not modelled (the coordinator's decision of 2026-12-20); the verdict holds the preset
+# Barbarian's five major and five minor skills (CLAS Barbarian, Morrowind.esm) to their places and reports their values.
+# Then the save's state: the palace, B8_MeetVivec 55, Wraithguard and Vivec's plan, no bounty. The gold: the ledger's
+# echo, the console's purse, and one check, the floor the rung's three Barter pages and the guide's fare take (the rung
+# has no income). The counts the rung buys to are read as the save holds them (scrolls left from rung 71's door count
+# as more, never as fewer). A weapon readied and the automatic healing on for the runs over the cantons.
+echo ladder start: from the named save vivec_plan in the Palace of Vivec, the character's sheet read first
+dbg logtofile r73-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg screenshot start
+assert map vpi015
+assert journal B8_MeetVivec = 55
+assert journal B8_All_Hortator >= 50
+assert journal B8_All_Nerevarine >= 50
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries the purse rung 72 leaves, and the rung's three Barter pages and the guide's fare take 269
+player->getitemcount gold_001
+waitfor item gold_001 >= 269 timeout 10
+player->getitemcount p_levitation_s
+player->getitemcount sc_ondusisunhinging
+player->getitemcount misc_soulgem_petty
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg autoheal 50 any

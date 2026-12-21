@@ -26,7 +26,13 @@ one actor's effects (npc_effects_step, with record_onto_sheet, cut from aw_mwhos
 frame's store. Before it the step changed the record alone, which the next frame's store wrote over: a fighter's Damage
 or Absorb of its magicka or fatigue took nothing, and a Drain's end gave nothing back (in v0.0.74-dev6 the gym partner's
 magicka read 16 before, during and after every such cast). Against that engine the fixture runs the old loop's own body
-for the step and fails at E2-E6 and E8."""
+for the step and fails at E2-E6 and E8.
+
+The hours of a rest, a wait, a training, a paid ride or a jail stay age every actor's effects near the player
+(REST-HOURS-NPC-EFFECTS-NOT-RUN-75, R1-R6): AW_MwscriptEffectsAdvance and npc_effects_rest cut from aw_mwhost.c, run as
+AW_RestPass runs them, 3600 / 30 seconds an hour. Before it only the player's effects aged: in v0.0.75-dev9 a summoner's
+60-second summon still fought after a training's two hours. Against the engine before it (750b692df) the fixture fails
+at R2, R3, R5 and R6."""
 import os
 import re
 import shutil
@@ -60,20 +66,26 @@ SYNC_FROM = 'static int compare_edicts(const void *a,const void *b){'
 SYNC = 'static void actors_from_fights(void){'
 ONTO = 'static void record_onto_sheet(edict_t *e,const aw_actor_t *a){'
 STEP = 'static int npc_effects_step(edict_t *e,aw_actor_t *a,uint32_t owner,float dt){'
+REST = 'static unsigned long rest_passes,rest_aged,rest_far;\nstatic int npc_effects_rest(float seconds){'
+ADVANCE = 'void AW_MwscriptEffectsAdvance(float seconds){'
 
 
 def sync_slice(text):
     """from_fighter, and everything from compare_edicts to the end of actors_from_fights (the frame's sync and, on an
     engine before v0.0.74, its gate fights_dead_unread), cut unchanged; then, where the engine has them, record_onto_sheet
     and npc_effects_step (one actor's effects' step, MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74), with AW_NPC_EFFECTS_STEP
-    defined so the fixture does not give its own."""
+    defined so the fixture does not give its own; then the hours' step of the effects, AW_MwscriptEffectsAdvance, and
+    where the engine has it (REST-HOURS-NPC-EFFECTS-NOT-RUN-75) the others' step it runs, npc_effects_rest with its
+    counters."""
     end = text.index('\n}\n', text.index(SYNC)) + 3
     step = ''
     if STEP in text:
         step = '#define AW_NPC_EFFECTS_STEP 1\n' + function(text, ONTO) + function(text, STEP)
+    if REST in text:
+        step += function(text, REST)
     return ('/* cut from aw_mwhost.c by tests/test_fight_sheet.py */\n'
             + function(text, 'static void from_fighter(aw_actor_t *a,const aw_fighter_t *f){')
-            + text[text.index(SYNC_FROM):end] + step)
+            + text[text.index(SYNC_FROM):end] + step + function(text, ADVANCE))
 
 
 def compile_and_run(test):
@@ -138,6 +150,12 @@ CHECKS = (
     'PASS  E6 a fighter\'s Drain Magicka 50 for 2 s: -10 while it runs, back to 40 at its end',
     'PASS  E7 control: a fighter\'s Damage Health 5 for 2 s takes 10 (63 to 53)',
     'PASS  E8 a fighter\'s Damage Fatigue 10 for 2 s takes 20 (150 to 130)',
+    'PASS  R1 control: the player\'s own effects age once by the two hours (Light 20 s ended, Night Eye 300 s runs on)',
+    'PASS  R2 the summoner beside the player: his Calm Humanoid 20 s has ended with the training\'s two hours',
+    'PASS  R3 his Summon Skeletal Minion 60 s has ended too (the summon goes at the next frame)',
+    'PASS  R4 an actor beyond the actors processing range keeps its Calm (not aged)',
+    'PASS  R5 a Calm of 600 s runs on after the two hours (240 s) and ends after three hours more (360 s)',
+    'PASS  R6 a dead actor\'s effects go with the hours',
 )
 NUMBER = r'[\d.]+'
 DBG_LINES = (
@@ -183,7 +201,7 @@ class FightSheetNativeTests(unittest.TestCase):
             with self.subTest(check=line[6:9].strip()):
                 self.assertIn(line, run.stdout, run.stdout + run.stderr)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertIn('VERDICT: 31 passed, 0 failed', run.stdout)
+        self.assertIn('VERDICT: 37 passed, 0 failed', run.stdout)
 
     def test_dbg_actorstate_reads_directly_and_traces_every_load_and_store(self):
         run = fixture_run(self)
@@ -249,6 +267,53 @@ class FightSheetWiringTests(unittest.TestCase):
         self.assertIn('record_onto_sheet(target,a);', function(host, 'int AW_MwscriptLandFrom('))
         frame = host[host.index('    actors_from_fights();\n    if(AW_EffectsCount()){'):]
         self.assertLess(frame.index('actors_from_fights();'), frame.index('npc_effects_tick(dt);'))
+
+    def test_every_hour_passed_ages_the_others_effects(self):
+        """REST-HOURS-NPC-EFFECTS-NOT-RUN-75: the fixture runs AW_MwscriptEffectsAdvance (R1-R6); every path that passes
+        hours runs it once an hour with the hour's seconds (the rest window, AW_RestPass for the training, the paid ride
+        and the jail), and the others' step is the frame's own (npc_effects_step) within OpenMW's actors processing
+        range, 7168 original units (1792 local)."""
+        host = code('aw_mwhost.c')
+        advance = function(host, ADVANCE)
+        self.assertIn('npc_effects_rest(seconds);', advance)
+        self.assertIn('(p=player_record()) && AW_EffectsTick(p,seconds)', advance)   # the player's as before
+        rest = function(host, REST)
+        self.assertIn('const float range=1792.0f;', rest)
+        self.assertIn('npc_effects_step(e,a,owners[i],seconds);', rest)
+        self.assertIn('if(a->flags&AWL_DEAD){AW_EffectsForget(owners[i]);continue;}', rest)
+        self.assertNotIn('AW_EffectsTick(', rest)
+        wait = code('aw_wait.c')
+        self.assertEqual(wait.count('AW_MwscriptEffectsAdvance(3600.0f/timescale.value);'), 2)   # the window, AW_RestPass
+        self.assertIn('AW_RestPass(2,0);', code('aw_dialwin.c'))                                 # the training
+        self.assertIn('AW_RestPass(jail.days*24,1);', code('aw_crime.c'))                         # the jail
+        self.assertIn('AW_RestPass(travel_hours[i]>720?720:travel_hours[i],1);', code('aw_scene.c'))   # the ride
+
+    def test_the_training_session_reads_the_summon_cast_anew_after_the_hours(self):
+        """DISPOSITION-MAGIC-IN-PLAY-75, REST-HOURS-NPC-EFFECTS-NOT-RUN-75: Qorwynn's spell list (Morrowind.esm) holds
+        Summon Skeletal Minion, and the original's fighter rates a summon above his other effects only while none of
+        his summons is out (OpenMW spellpriority.cpp rateEffect 577-586, rateSpell 159-162; aw_cast_rules.c the same).
+        So once the training's two hours have ended the first summon and the Calm, the fight that comes back opens
+        with the summon cast anew, and his summon effect then reads 1, the new one's (the v0.0.75-dev11 run: "geteffect
+        sEffectSummonSkeletalMinion -> 1" after "Qorwynn's Summon Skeletal Minion is cast"). The session asked for 0 and
+        stopped there; it now reads that cast after the training's mark and the effect at 1."""
+        rules = code('aw_cast_rules.c')
+        self.assertIn('for(k=102;k<=142;k++)if(AW_EffectSummon(k) && has_on(c,0,k)>0)return 0;\n        rating=3;', rules)
+        self.assertIn('if((ranges&(1<<AW_RANGE_SELF)) && c->active(c->ctx,0,row))return 0;', rules)
+        lines = [x.strip() for x in (ROOT / 'tests/macros/mechanics/training/calm_qorwynn_training.session').read_text(
+            encoding='utf-8').splitlines() if x.strip() and not x.lstrip().startswith('#')]
+        back = lines.index('saw 60 Qorwynn attacks on sight')
+        # read from the mark set before the training is bought (the key that buys it comes after that mark)
+        mark = max(i for i in range(back) if lines[i] == 'mark')
+        self.assertEqual(lines[mark + 1], 'key Return')
+        self.assertEqual(lines[back + 1], 'saw 30 Summon Skeletal Minion is cast')
+        self.assertNotIn('mark', lines[mark + 1:back + 1])
+        checks = {lines[i]: lines[i + 1] for i in range(back, len(lines) - 1) if lines[i].startswith('cmd qorwynn->')}
+        self.assertEqual(checks, {'cmd qorwynn->GetEffect sEffectCalmHumanoid': 'saw 5 sEffectCalmHumanoid -> 0',
+                                  'cmd qorwynn->GetEffect sEffectSummonSkeletalMinion':
+                                  'saw 5 sEffectSummonSkeletalMinion -> 1'})
+        # the rest of the session still runs to its end: the gold and the skill after the training
+        self.assertIn('saw 5 getitemcount gold_001 -> 232', lines[back:])
+        self.assertIn('saw 5 getenchant -> 6', lines[back:])
 
     def test_the_hooks_are_declared_by_their_users(self):
         header = (SRC / 'aw_combat.h').read_text(encoding='utf-8')

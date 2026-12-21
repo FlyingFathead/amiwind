@@ -1,0 +1,40 @@
+#% macro 1
+#% what: The Bonemold Boots and the Bonemold Tower Shield put on and the War Axe of Airan-Ammu taken in hand with the inventory window's own keys, the axe readied and its condition read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-WINDOW-KEYS-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, GEAR-DURABILITY-REPAIR-PLAY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rib0a7ba650e interior base cell "Sadrith Mora, Wolverine Hall: Mage's Guild" local -17.5 108.6 16.5 ref 385404 object "iniel"
+#% expect: item bonemold_boots = 1; item bonemold_towershield = 1; item war_axe_airan_ammu = 1; health > 0
+#% budget: 120
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 63, in the guild hall of Wolverine Hall before the road (the coordinator's D2:
+# the bonemold worn; D5: the War Axe of Airan-Ammu wielded). As quests/main/seg_war_lovers_armour: the inventory
+# window's own keys. The pieces (Morrowind.esm): ARMO bonemold_boots (Bonemold Boots, rating 15, weight 16, condition
+# 150), the pair rung 60 kept; ARMO bonemold_towershield (Bonemold Tower Shield, rating 17, weight 13, condition 340),
+# Ashu-Ahhe's of rung 58; WEAP war_axe_airan_ammu ("War Axe of Airan Ammu", AxeOneHand, chop 1 to 33, weight 14.4,
+# value 14500, condition 640, enchantment stronghand_en), Ulath-Pal's of rung 58: one-handed, so the shield goes on
+# beside it. The cuirass, bracers, greaves and pauldrons rung 58 put on stay worn. The axe's condition is read after
+# (dbg condition weapon: the worn copy's, now and full), the figure a later rung's sale of it is priced by.
+echo ladder armour: the Bonemold Boots and Tower Shield put on and the War Axe of Airan-Ammu taken in hand with the inventory window's own keys
+dbg logtofile r63-armour
+assert map rib0a7ba650e
+assert item bonemold_boots >= 1
+assert item bonemold_towershield >= 1
+assert item war_axe_airan_ammu >= 1
+dbg inventory equip bonemold_boots
+waitfor line "inventory: equip: done: 1 bonemold_boots " timeout 10
+dbg inventory equip bonemold_towershield
+waitfor line "inventory: equip: done: 1 bonemold_towershield " timeout 10
+dbg inventory equip war_axe_airan_ammu
+waitfor line "inventory: equip: done: 1 war_axe_airan_ammu " timeout 10
+dbg ready weapon
+waitfor line "(war_axe_airan_ammu)" timeout 30
+dbg condition weapon
+waitfor line "Condition: war_axe_airan_ammu (worn) " timeout 10
+dbg screenshot armour-worn
+assert health > 0

@@ -14,7 +14,8 @@ from unittest import mock
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / p) for p in ('tests', 'tools', 'src')]
 import test_quest_ladder as tql  # noqa: E402
 import test_quest_ladder_zainab as tqz  # noqa: E402
-from test_quest_ladder import (ARYON, AZURA, BEHIND, BRIBES_PAID, DAYNALI_REF, DRATHA, ERABENIMSUN, KIT, LOWER_TOWER,
+from test_quest_ladder import (ARYON, AZURA, BEHIND, BRIBES_PAID, DAYNALI_REF, DRATHA, ERABENIMSUN, GOTHREN, KIT,
+                               LOWER_TOWER, NELOTH, THERANA, TELVANNI_HORT, outdoors,
                                MERCHANT_GOLD, PLACES, RIDES, ROOMS, ROOT, SEDYNI_REF, STRIDER_ROWS, TITLES, TONAS_REF,
                                TOWER_DOOR,
                                TOWER_OUT, VOS_SIGN, WARES, a2_4, chain_lines, gold_floor, held_by, judge, ledger,
@@ -24,7 +25,7 @@ from test_quest_ladder_zainab import (GIDREN_DOOR, INIEL_REF, MOLAG, SHRINE, SHR
                                       WH_GUILD_DOOR, ZainabTaskRun)  # noqa: E402
 
 
-DRATHA_STEPS = 838   # tools/macro_library.py expands it to that many steps (each until's body once)
+DRATHA_STEPS = 839   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 60's places (Morrowind.esm; the maps the dev8 build's world manifest and room table give): the Wise Woman's
 # yurt's door in the Erabenimsun camp (to 109739.7 -3907.8 634.5 in cell 13,-1), the eight things on the ground the
 # road south over the Molag Amur runs between (cells 13,-2 to 12,-8: the one road of the Telvanni and Erabenimsun
@@ -73,8 +74,11 @@ PLACES[UPPER_DOOR] = ('door', 'ex_t_door_01', 'vf2141', '13,14', AZURA, '-768 70
 PLACES[DRATHA_REF] = ('person', 'dratha', UPPER_TOWER, None, None, '-59 -36 246', None)
 PLACES[UPPER_OUT] = ('door', 'in_t_l_door_01', UPPER_TOWER, None, None, '-203 37 11', None)
 PLACES[LOWER_HIGH_DOOR] = ('door', 'ex_t_door_01', 'vf2141', '13,14', AZURA, '-573 -116 397', '108300 118319 1588')
-BEHIND[ERAB_WISE_OUT] = ('vf2099', 'map vf2099, Exterior, cell 13,-1 (%s), local -213 47 159, global 109740 -3908 635, '
-                                   'facing S' % MOLAG)
+# the wise woman's yurt door out (ERAB_WISE_OUT) is test_quest_ladder_zainab.py's MANIRAI_OUT, its row written once there
+# (to 109739.7 -3907.8 634.5, turned 282: facing W). Up to the v0.0.75-dev12 line this module set its own row over it at
+# import ("global ... 635, facing S"), so every module loaded after this one read that door's arrival from here; one
+# row per door now (GOTO-POINT-COUNTED-WHILE-BLOCKED-75, the shrine's two doors below, the same fault;
+# DoorRowsTests.test_the_shared_doors_keep_their_one_row)
 BEHIND[WEST_DOOR] = (WAISTWORKS, 'map %s, Interior, cell "Molag Mar, Waistworks", local -572 226 -217, facing E'
                      % WAISTWORKS)
 BEHIND[VASESIUS_DOOR] = (VASESIUS_SHOP, 'map %s, Interior, cell "Molag Mar, Vasesius Viciulus: Trader", local 962 1071 '
@@ -421,7 +425,7 @@ class DrathaVoteTests(unittest.TestCase):
         saved = dict(self.SAVED, items=dict(self.SAVED['items'], **{'mountain spirit': 0}))
         lines = self.run_dratha(saved=saved)
         v, line = judge(lines)
-        self.assertTrue(line.startswith('QUEST RESULT FAIL rung 0 the start state (stage start): step failed: assert item '
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 0 the start state (stage start): step failed: assert item '
                                         '"mountain spirit" = 1 '), '\n'.join(v.lines()))
         self.assertFalse([x for x in lines if x.startswith('goto: start: ')])
 
@@ -438,7 +442,7 @@ class DrathaVoteTests(unittest.TestCase):
     def test_bribes_that_never_reach_80_fail_drathas_stage(self):
         lines = self.run_dratha(bribes=((False, 0),) * 25)
         v, line = judge(lines)
-        self.assertTrue(line.startswith('QUEST RESULT FAIL rung 4 topic offered (stage dratha): '),
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 4 topic offered (stage dratha): '),
                         '\n'.join(v.lines()))
         self.assertIn('the goal 80 not reached: the try limit (max 25), disposition %d to %d in 25 tries'
                       % (dratha_start(), dratha_start()), line)
@@ -449,7 +453,7 @@ class DrathaVoteTests(unittest.TestCase):
             'goto: start: person gelduin, reference %d, base; by fly' % GELDUIN,
             'goto: done: failed: no route: no open line up from here within the flight\'s tilt']}})
         v, line = judge(lines)
-        self.assertTrue(line.startswith('QUEST RESULT FAIL rung 2 approach possible (stage ascent): leg 2 of 3: '),
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 2 approach possible (stage ascent): leg 2 of 3: '),
                         '\n'.join(v.lines()))
         self.assertFalse([x for x in lines if x.startswith('interact: start: person dratha')])
 
@@ -461,7 +465,7 @@ class DrathaVoteTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/dratha_vote.aws', 'Game restored: Hors.'])
 
 
-ARYON_STEPS = 365   # tools/macro_library.py expands it to that many steps (each until's body once)
+ARYON_STEPS = 367   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 61's places (Morrowind.esm; the maps the dev8 build's world manifest, room table and door audit give): Tel Vos's
 # Southern Tower's ground door from the courtyard (to 5505.4 5771.4 13840.0 in the tower), its upper door out onto the
 # bridge to Aryon's pod (to 85447.7 118003.0 4609.5 in cell 10,14), the pod's door on its ledge (to 3133.3 2024.5
@@ -552,7 +556,7 @@ class AryonVoteRun(DrathaVoteRun):
         if m and self.game['items'].get(m.group(1), 0) >= 1:
             self.levitate_left = float(LEVITATE_SECONDS[m.group(1)])
         if text == 'player->GetEffect sEffectLevitate':
-            return ['GetEffect sEffectLevitate -> %d' % bool(self.game.get('levitating'))]
+            return ['geteffect sEffectLevitate -> %d' % bool(self.game.get('levitating'))]
         return super().command(text, n)
 
 
@@ -711,8 +715,8 @@ class AryonVoteTests(unittest.TestCase):
         self.assertIn('Event: Item removed (id: p_levitation_q, count 1, now 0)', lines)
         self.assertIn('Event: Item removed (id: p_levitation_e, count 1, now 0)', lines)
         # each Levitate read 1 after its flight and 0 before the walk on
-        reads = [x for x in lines if x.startswith('GetEffect sEffectLevitate -> ')]
-        self.assertEqual([reads[0], reads[-1]], ['GetEffect sEffectLevitate -> 1', 'GetEffect sEffectLevitate -> 0'])
+        reads = [x for x in lines if x.startswith('geteffect sEffectLevitate -> ')]
+        self.assertEqual([reads[0], reads[-1]], ['geteffect sEffectLevitate -> 1', 'geteffect sEffectLevitate -> 0'])
         gold = [int(x.split()[-1]) for x in lines if x.startswith('getitemcount gold_001 -> ')]
         purse, fare = self.SAVED['items']['gold_001'], stage_fare(ARYON, 'boatvos')
         self.assertEqual(gold, [purse, purse, purse - fare, purse - fare])
@@ -731,16 +735,16 @@ class AryonVoteTests(unittest.TestCase):
             'goto: start: door ex_t_door_01, reference %d, base; by fly' % ARYON_DOOR,
             'goto: done: failed: no route: no open line up from here within the flight\'s tilt']}})
         v, line = judge(lines)
-        self.assertTrue(line.startswith('QUEST RESULT FAIL rung 2 approach possible (stage ascent): leg 2 of 3: '),
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 2 approach possible (stage ascent): leg 2 of 3: '),
                         '\n'.join(v.lines()))
         self.assertFalse([x for x in lines if x.startswith('interact: start: person aryon')])
 
     def test_a_levitate_that_never_runs_out_stops_the_walk_to_aryon(self):
         # the Levitate read 1 for every try of the wait: the walk never starts with the player still flying
         lines = self.run_aryon(change={('player->GetEffect sEffectLevitate', k): {'out': [
-            'GetEffect sEffectLevitate -> 1']} for k in range(1, 32)})
+            'geteffect sEffectLevitate -> 1']} for k in range(1, 32)})
         v, line = judge(lines)
-        self.assertTrue(line.startswith('QUEST RESULT FAIL rung 2 approach possible (stage ascent): leg 2 of 3: '),
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 2 approach possible (stage ascent): leg 2 of 3: '),
                         '\n'.join(v.lines()))
         self.assertFalse([x for x in lines if x.startswith('goto: start: person aryon')])
 
@@ -1082,7 +1086,7 @@ class TelvanniKitTests(unittest.TestCase):
         saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=gold_floor(KIT, 'start') - 1))
         lines = self.run_kit(saved=saved)
         v, line = judge(lines)
-        self.assertTrue(line.startswith('QUEST RESULT FAIL rung 0 the start state (stage start): '), '\n'.join(v.lines()))
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 0 the start state (stage start): '), '\n'.join(v.lines()))
         self.assertFalse([x for x in lines if x.startswith(('goto: start: ', 'travel: ride'))])
 
     def test_a_purse_the_sale_cannot_lift_to_the_rest_stops_after_the_sale(self):
@@ -1117,6 +1121,1668 @@ class TelvanniKitTests(unittest.TestCase):
         self.assertEqual([x.split(';')[0] for x in said], [
             'dbg savegame: saved file saves/files/telvanni_kit.aws',
             'dbg loadgame: loading file saves/files/telvanni_kit.aws', 'Game restored: Hors.'])
+
+
+GOTHREN_STEPS = 1154   # tools/macro_library.py expands it to that many steps (each until's body once)
+# rung 63's places (Morrowind.esm; the maps the dev9 build's world manifest, room table and door audit give): Wolverine
+# Hall's door down to the Imperial Shrine (to -320 -96 0 in the shrine) and the shrine's outer door (to 148896 28512
+# 1472 in cell 18,3); in Tel Aruhn the Tower Entry's low door (to 4053.1 3844.2 13716.1 in the Entry), Brarayni Sarys,
+# the Entry's low door out (to 126294.2 46991.5 851.6), the spiral ramp's middle door (to 4045.6 4479.8 14222.8 on the
+# Entry's upper floor), the upper floor's door into the Tower Living Quarters (to 4608.3 4361.6 14416.5), the Living
+# Quarters' balcony door (to 126267.4 45966.1 3299.9 on the balcony's walk), the Upper Tower's door (to 11.4 -1310.4
+# -123.2), Archmagister Gothren and his two Dremora, the Upper Tower's door out (to 126224.6 45887.3 3714.6), the
+# Living Quarters' balcony door from the walk (to 4089.6 4110.0 14934.1), Barusi Venim, the Living Quarters' door back
+# (to 4562.6 3827.3 14439.9) and the Entry's middle door out (to 126143.6 45548.2 2098.1); the open world's locals the
+# global less the cell's centre, over 4, the rooms' the master over 4 (no recentre)
+ARUHN_ENTRY, ARUHN_QUARTERS, ARUHN_UPPER = 'rif574b0a4d5', 'ried9eb954bf', 'rifd12d81921'
+SHRINE_DOWN, SHRINE_OUT, ARUHN_LOW_DOOR, BRARAYNI_REF, ARUHN_LOW_OUT = 361236, 479561, 315091, 315228, 315342
+RAMP_DOOR, QUARTERS_DOOR, BALCONY_DOOR, UPPER_DOOR_63, GOTHREN_REF = 162590, 315292, 315459, 162606, 315154
+GUARD_ONE, GUARD_TWO, UPPER_OUT_63, BALCONY_IN, BARUSI_REF = 482893, 482894, 315159, 273853, 315344
+QUARTERS_BACK, ENTRY_MIDDLE_OUT, DAYNAS_REF, WH_GUILD_OUT = 315454, 315230, 404164, 369092
+ROOMS[ARUHN_ENTRY] = 'Tel Aruhn, Tower Entry'
+ROOMS[ARUHN_QUARTERS] = 'Tel Aruhn, Tower Living Quarters'
+ROOMS[ARUHN_UPPER] = 'Tel Aruhn, Upper Tower'
+PLACES[SHRINE_DOWN] = ('door', 'in_impsmall_loaddoor_01', 'ri1fde52a8fa', None, None, '640 1056 3568', None)
+PLACES[SHRINE_OUT] = ('door', 'in_impsmall_door_01', SHRINE, None, None, '15 -9 0', None)
+PLACES[ARUHN_LOW_DOOR] = ('door', 'ex_t_door_01', 'vf2251', '15,5', AZURA, '-180 436 226', '126257 46800 904')
+PLACES[BRARAYNI_REF] = ('person', 'brarayni sarys', ARUHN_ENTRY, None, None, '954 1069 3406', None)
+PLACES[ARUHN_LOW_OUT] = ('door', 'in_t_door_small_load', ARUHN_ENTRY, None, None, '1027 864 3374', None)
+PLACES[RAMP_DOOR] = ('door', 'ex_t_door_01', 'vf2251', '15,5', AZURA, '-227 154 536', '126067 45670 2145')
+PLACES[QUARTERS_DOOR] = ('door', 'in_t_door_small_load', ARUHN_ENTRY, None, None, '1123 992 3596', None)
+PLACES[BALCONY_DOOR] = ('door', 'in_t_door_small', ARUHN_QUARTERS, None, None, '1040 992 3712', None)
+PLACES[UPPER_DOOR_63] = ('door', 'ex_t_door_01', 'vf2251', '15,5', AZURA, '-168 246 947', '126304 46040 3789')
+PLACES[GOTHREN_REF] = ('person', 'gothren', ARUHN_UPPER, None, None, '127 -109 16', None)
+PLACES[GUARD_ONE] = ('creature', 'dremora_gothren_guard1', ARUHN_UPPER, None, None, '100 -112 19', None)
+PLACES[GUARD_TWO] = ('creature', 'dremora_gothren_guard2', ARUHN_UPPER, None, None, '130 -136 20', None)
+PLACES[UPPER_OUT_63] = ('door', 'ex_t_door_01', ARUHN_UPPER, None, None, '38 -346 -25', None)
+PLACES[BALCONY_IN] = ('door', 'ex_t_door_02', 'vf2251', '15,5', AZURA, '-205 197 825', '126157 45843 3299')
+PLACES[BARUSI_REF] = ('person', 'barusi venim', ARUHN_QUARTERS, None, None, '1247 1106 3588', None)
+PLACES[QUARTERS_BACK] = ('door', 'in_t_door_small', ARUHN_QUARTERS, None, None, '1136 1056 3582', None)
+PLACES[ENTRY_MIDDLE_OUT] = ('door', 'ex_t_door_01', ARUHN_ENTRY, None, None, '1012 1160 3558', None)
+# GOTO-POINT-COUNTED-WHILE-BLOCKED-75: the shrine's two doors (SHRINE_DOWN, SHRINE_OUT) are rung 24's too; their
+# arrivals are written once, in tests/quest_ladder_data.py's BEHIND, from the master (the outer door turned 0: facing
+# N). Up to the v0.0.75-dev12 line this module set its own rows over them at import, the outer door "facing S", and on
+# the merged line 5a91bcfd0 rung 24's test (test_quest_ladder.DivaythFyrTests) failed whenever this module was loaded
+# before it; DoorRowsTests below keeps one row per door
+BEHIND[ARUHN_LOW_DOOR] = (ARUHN_ENTRY, 'map %s, Interior, cell "Tel Aruhn, Tower Entry", local 1013 961 3429, facing N'
+                          % ARUHN_ENTRY)
+BEHIND[ARUHN_LOW_OUT] = ('vf2251', 'map vf2251, Exterior, cell 15,5 (%s), local -171 484 213, global 126294 46992 852, '
+                                   'facing N' % AZURA)
+BEHIND[RAMP_DOOR] = (ARUHN_ENTRY, 'map %s, Interior, cell "Tel Aruhn, Tower Entry", local 1011 1120 3556, facing N'
+                     % ARUHN_ENTRY)
+BEHIND[QUARTERS_DOOR] = (ARUHN_QUARTERS, 'map %s, Interior, cell "Tel Aruhn, Tower Living Quarters", local 1152 1090 '
+                                         '3604, facing W' % ARUHN_QUARTERS)
+BEHIND[BALCONY_DOOR] = ('vf2251', 'map vf2251, Exterior, cell 15,5 (%s), local -177 228 825, global 126267 45966 3300, '
+                                  'facing N' % AZURA)
+BEHIND[UPPER_DOOR_63] = (ARUHN_UPPER, 'map %s, Interior, cell "Tel Aruhn, Upper Tower", local 3 -328 -31, facing N'
+                         % ARUHN_UPPER)
+BEHIND[UPPER_OUT_63] = ('vf2251', 'map vf2251, Exterior, cell 15,5 (%s), local -188 208 929, global 126225 45887 3715, '
+                                  'facing S' % AZURA)
+BEHIND[BALCONY_IN] = (ARUHN_QUARTERS, 'map %s, Interior, cell "Tel Aruhn, Tower Living Quarters", local 1022 1028 3734, '
+                                      'facing S' % ARUHN_QUARTERS)
+BEHIND[QUARTERS_BACK] = (ARUHN_ENTRY, 'map %s, Interior, cell "Tel Aruhn, Tower Entry", local 1141 957 3610, facing E'
+                         % ARUHN_ENTRY)
+BEHIND[ENTRY_MIDDLE_OUT] = ('vf2251', 'map vf2251, Exterior, cell 15,5 (%s), local -208 123 525, global 126144 45548 '
+                                      '2098, facing S' % AZURA)
+RIDES['Daynas Darys'] = tuple(STRIDER_ROWS['Daynas Darys'])
+# Archmagister Gothren's Telvanni Hortator (the two choices listed, no journal), the story (30: his delay), goodbye (the
+# model's INFO numbers; the master's text of the journal index)
+GOTHREN_30 = ('I asked Archmagister Gothren if he would vote for me as Hortator of House Telvanni. He listened to my '
+              'story carefully, and said he found my proofs persuasive. He said, however, that it was a very grave '
+              'responsibility to make such a decision, and that he would need some time to reflect and consider, and to '
+              'confer with other councilors.')
+GOTHREN_TALKS = (
+    ('Telvanni Hortator', 6301, []), ('Telvanni Hortator', 6302, a2_4('B7_GothrenHort', 30, GOTHREN_30)),
+    (None, -1, []),
+)
+# the scrolls read in the Upper Tower (Morrowind.esm BOOK: their names), the axe's record (WEAP war_axe_airan_ammu:
+# AxeOneHand, health 640), the Dremora's game name, and what Gothren's body holds (his NPC_ inventory)
+SCROLL_NAMES = {'sc_summongoldensaint': 'Scroll of Summon Golden Saint', 'sc_nerusislockjaw': "Scroll of Nerusi's Lockjaw"}
+AXE_HEALTH = 640
+GOTHREN_BODY = {'daedric dagger': 1, 'extravagant_robe_01': 1, 'extravagant_shoes_01': 1, 'sc_hellfire': 1,
+                'p_restore_magicka_e': 9, 'p_restore_health_q': 3, 'p_restore_fatigue_q': 4}
+GOTHREN_RIDES = (('boatmora', 'Tel Mora'), ('boataruhn', 'Tel Aruhn'))
+JOINS = "it joins a fight (an ally's, or a guard's against a fighting creature)"
+
+
+class GothrenDeadRun(TelvanniKitRun):
+    """TelvanniKitRun from Wolverine Hall's guild hall: the Bonemold pieces and the War Axe of Airan-Ammu put on (the
+    inventory window's own equip; a worn thing's action is Unequip), its condition (engine/aga/src/aw_security.c: the
+    worn copy, AXE_HEALTH of AXE_HEALTH), Gals Arethi's and Tonas Telvani's boats, Brarayni Sarys's and Barusi Venim's
+    Barter pages (WARES, SOLD, MERCHANT_GOLD: the dagger by Max Sale), Gothren's answers (GOTHREN_TALKS), the scrolls
+    read by the Magic window and the attack key (aw_cast.c use_item's line, the copy taken), Woad (a power: its
+    selection's line, the Shield on the player), the first blow on the guard (aw_events.c on_attack: the guard's attack
+    and, by aw_mwhost.c join_fights, Gothren's and the other guard's), dbg npcattack on Gothren (aw_fight.c: SLAIN
+    killed), the guards' fight (dbg fightallhostiles) and his body searched (dbg npcloot). ASSAULT: a bounty after the
+    first blow (as if the guard's blow were a crime); ALONE: the guard fights alone, nobody joins; NO_SHIELD: Woad's
+    Shield never on."""
+
+    assault = alone = no_shield = False
+    skim = 0   # gold that leaves the player's purse with the sale, apart from the page's line (a purse that rose short)
+
+    def __init__(self, **kw):
+        kw.setdefault('talks', GOTHREN_TALKS)
+        super().__init__(**kw)
+        self.chosen, self.shield = None, False
+        self.foes_63, self.dead_63, self.worn_63 = [], set(), set()
+        self.body = dict(GOTHREN_BODY)
+
+    def attacked(self, ref, cause):
+        """aw_events.c on_attack's line: who attacks the player, where, and why."""
+        oid = PLACES[ref][1]
+        if ref not in self.foes_63:
+            self.foes_63.append(ref)
+        self.game['hostile'] = True
+        return 'Event: Attack (attacker: %s, reference %d, at local %s; cause: %s; at %s)' % (
+            oid, ref, PLACES[ref][5], cause, self.place(ref))
+
+    def window_word(self, text, n):
+        if text == 'dbg magic select woad':   # aw_winkeys_rules.c: a power's row on the Magic window
+            self.chosen = 'woad'
+            return ['magic: select: done: woad ("Woad"), a power, with the Magic window\'s own keys (row 1 of 9; '
+                    'Enter); the window says "Woad: a power, once a day"; the Magic window closed']
+        return super().window_word(text, n)
+
+    def command(self, text, n):
+        g = self.game
+        m = re.match(r'^dbg inventory equip "?(bonemold_boots|bonemold_towershield)"?$', text)
+        if m:   # aw_winkeys_rules.c: armour put on (the hands keep the weapon); a worn thing's action is Unequip
+            oid = m.group(1)
+            if oid in self.worn_63:
+                return ['inventory: equip: REFUSED: already worn: %s ("%s") is worn (its action is Unequip); the '
+                        'inventory window closed' % (oid, oid.title())]
+            self.worn_63.add(oid)
+            return ['inventory: equip: done: 1 %s ("%s") with the inventory window\'s own keys (row 4 of 9, All; E), '
+                    'worn 0 -> 1; the window said "Equipped %s"; the inventory window closed' % (
+                        oid, oid.title(), oid.title())]
+        if text == 'dbg ready weapon' and g.get('right') == 'war_axe_airan_ammu':   # aw_fight.c stance_end
+            g['magic'] = False
+            return ['dbg ready: weapon: OK in 0.6 s (1 step): readied: weapon War Axe of Airan-Ammu (war_axe_airan_ammu)']
+        if text == 'dbg condition weapon' and g.get('right') == 'war_axe_airan_ammu':   # aw_security.c, a slot word
+            return ['Condition: war_axe_airan_ammu (worn) %d/%d' % (AXE_HEALTH, AXE_HEALTH)]
+        m = re.match(r'^aw_magic select (\S+)$', text)
+        if m and m.group(1) in SCROLL_NAMES:   # engine/aga/src/aw_icons.c AW_MagicCommand
+            if g['items'].get(m.group(1), 0) < 1:
+                return ['Cannot select that: not an owned Cast Once / Cast When Used item.']
+            self.chosen = m.group(1)
+            return ['Selected magic item: %s.' % SCROLL_NAMES[m.group(1)]]
+        if text == 'dbg cast now' and self.chosen in SCROLL_NAMES:   # aw_cast.c use_item: the copy read
+            have = g['items'].get(self.chosen, 0)
+            if have < 1:
+                return []
+            g['items'][self.chosen] = have - 1
+            return ['Used %s (cast once): 1 effects, %d left.' % (SCROLL_NAMES[self.chosen], have - 1)]
+        if text == 'dbg cast now' and self.chosen == 'woad':   # a power: its effects on the player, no line of its own
+            self.shield = not self.no_shield
+            return []
+        if text == 'player->GetEffect sEffectShield':   # aw_mwhost.c, the console's form
+            return ['geteffect sEffectShield -> %d' % self.shield]
+        m = re.match(r'^dbg goto point (-?\d+) (-?\d+) (-?\d+) walk$', text)
+        if m and g['map'] == ARUHN_QUARTERS:   # aw_interact.c spot_frame: in a room its local, straight, on the level
+            x, y, z = (int(v) for v in m.group(1, 2, 3))
+            return ['goto: start: point %d %d %d, Interior, local units; by walk, straight' % (x, y, z),
+                    'goto: done: reached: point %d %d %d (walked 150 units in 3 s; 12 from it on the level, within a '
+                    'route point\'s reach 28); at map %s, Interior, cell "%s", local %d %d 3604, facing S; full '
+                    'gameplay; route straight' % (x, y, z, g['map'], ROOMS[g['map']], x, y)]
+        if text.startswith('dbg barter sell ') and self.skim:
+            out = super().command(text, n)
+            g['items']['gold_001'] -= self.skim
+            return out
+        if text == 'dbg npcattack %d noloot limit 5' % GUARD_ONE:
+            # the player's keys on the guard for the least limit (aw_fight.c: stopped at the limit, the guard alive):
+            # its fight, and the others' joins a second after (aw_mwhost.c join_fights)
+            out = ['dbg npcattack: Dremora (reference %d, dremora_gothren_guard1), 40 units away; the limit 5 s'
+                   % GUARD_ONE, self.attacked(GUARD_ONE, "the player's blow")]
+            if self.assault:
+                g['bounty'] = 40
+            if not self.alone:
+                out += [self.attacked(GOTHREN_REF, JOINS), self.attacked(GUARD_TWO, JOINS)]
+            return out + ['dbg npcattack: FAILED: Dremora (reference %d) stopped at the limit after 5.0 s: 3 swings, 2 '
+                          'hits, 1 misses, 18 health dealt, 9 taken, 1 blocked, 0 heals; normal play' % GUARD_ONE,
+                          'dbg npcattack: at %s, global not known here; Dremora at %s' % (self.place(GUARD_ONE),
+                                                                                         PLACES[GUARD_ONE][5])]
+        if text == 'dbg npcattack %d noloot limit 600' % GOTHREN_REF:   # aw_fight.c: the player's keys, SLAIN
+            first = 'dbg npcattack: Gothren (reference %d, gothren), 60 units away; the limit 600 s' % GOTHREN_REF
+            at = 'dbg npcattack: at %s, global not known here; Gothren at %s' % (self.place(GOTHREN_REF),
+                                                                                PLACES[GOTHREN_REF][5])
+            if 'gothren' in self.dead_63:
+                return ['dbg npcattack: FAILED: Gothren (reference %d) dead after 0.0 s: 0 swings, 0 hits, 0 misses, 0 '
+                        'health dealt, 0 taken, 0 blocked, 0 heals; normal play' % GOTHREN_REF]
+            self.dead_63.add('gothren')
+            if GOTHREN_REF in self.foes_63:
+                self.foes_63.remove(GOTHREN_REF)
+            g['hostile'] = bool(self.foes_63)
+            return [first, 'Event: Death (id: gothren, reference %d)' % GOTHREN_REF,
+                    'dbg npcattack: OK: Gothren (reference %d) killed after 96.0 s: 61 swings, 38 hits, 23 misses, 290 '
+                    'health dealt, 140 taken, 12 blocked, 3 heals; normal play' % GOTHREN_REF, at]
+        if text.startswith('dbg fightallhostiles') and self.foes_63:
+            foes, self.foes_63 = list(self.foes_63), []
+            g['hostile'] = False
+            out = ['dbg fightallhostiles: enemy %d: Dremora (reference %d, creature), 90 units away' % (k, r)
+                   for k, r in enumerate(foes, 1)]
+            for r in foes:
+                out.append('Event: Death (id: %s, reference %d)' % (PLACES[r][1], r))
+                self.dead_63.add(PLACES[r][1])
+            return out + ['dbg fightallhostiles: OK: all enemies down after 70.0 s: %d enemies, %d killed, 0 failed: 52 '
+                          'swings, 33 hits, 19 misses, 270 health dealt, 90 taken, 8 blocked, 2 heals; once' % (
+                              len(foes), len(foes))]
+        m = re.match(r'^dbg npcloot %d (.+)$' % GOTHREN_REF, text)
+        if m:   # aw_fight.c: his body searched, the named things taken
+            first = 'dbg npcloot: Gothren (reference %d, gothren), 33 units away; the limit 60 s' % GOTHREN_REF
+            at = 'dbg npcloot: at %s; Gothren at %s' % (self.place(GOTHREN_REF), PLACES[GOTHREN_REF][5])
+            if 'gothren' not in self.dead_63:
+                return [first, 'dbg npcloot: FAILED: Gothren (reference %d) here but not dead' % GOTHREN_REF, at]
+            out = [first, 'dbg npcloot: Gothren\'s body is open: %d items (%d kinds)' % (sum(self.body.values()),
+                                                                                       len(self.body))]
+            taken = 0
+            for item in re.findall(r'"([^"]+)"|(\S+)', m.group(1)):
+                item = item[0] or item[1]
+                k = self.body.pop(item, 0)
+                if k:
+                    out.append('Event: Item added (id: %s, count %d, now %d)' % (item, k, g['items'].get(item, 0) + k))
+                    taken += k
+            return out + ['dbg npcloot: Gothren\'s body keeps %d items' % sum(self.body.values()),
+                          'dbg npcloot: OK: Gothren (reference %d) looted after 5.8 s: 0 swings, 0 hits, 0 misses, 0 '
+                          'health dealt, 0 taken, 0 blocked, 0 heals; looted %d item%s (%d kind%s); normal play' % (
+                              GOTHREN_REF, taken, '' if taken == 1 else 's', 1 if taken else 0, '' if taken else 's'),
+                          at]
+        return super().command(text, n)
+
+    def condition(self, cond, out):
+        c = re.sub(r' (timeout|tries) [0-9.]+$', '', cond)
+        m = re.match(r'^(dead|alive) "(gothren|dremora_gothren_guard1|dremora_gothren_guard2)"$', c)
+        if m:
+            dead = m.group(2) in self.dead_63
+            return dead == (m.group(1) == 'dead'), '%s: %s' % (
+                m.group(2), 'dead (dead count 1)' if dead else 'alive (dead count 0)')
+        return super().condition(cond, out)
+
+
+class GothrenDeadTests(unittest.TestCase):
+    """Rung 63 as a waypoint entry (quests/main/from_telvanni_kit_to_gothren_dead): from the named save telvanni_kit in
+    Wolverine Hall's guild hall, the Bonemold Boots and Tower Shield put on and the War Axe of Airan-Ammu in hand, the
+    way to Sadrith Mora's dock, Gals Arethi's boat to Tel Mora and Tonas Telvani's to Tel Aruhn, the road to the Tower
+    Entry, Brarayni Sarys's Levitation, the climb (the spiral ramp, the upper floor, a Standard Rising Force Potion's
+    flight to the Living Quarters' balcony door, the balcony's walk), Archmagister Gothren asked (B7_GothrenHort 30),
+    both Golden Saint scrolls read and Woad cast beside him, the first blow on his guard, Gothren fought to his death once
+    he attacks (no murder: the bounty read 0), a Lockjaw scroll read at him, the guards fought, his Daedric Dagger taken
+    and sold to Barusi Venim by Max Sale after the drop from the gallery, the way back to the dock, kept over
+    gothren_dead."""
+
+    # what rung 62's save holds as far as this rung reads it: the three Mouths asked (5), the shield sold, the Lockjaw and
+    # Golden Saint scrolls and the Levitations bought; the gold the ledger's, through the chain
+    SAVED = {'map': 'rib0a7ba650e',
+             'journal': dict(TelvanniKitTests.SAVED['journal'], B7_GothrenHort=5, B7_NelothHort=5, B7_TheranaHort=5),
+             'items': dict(TelvanniKitTests.SAVED['items'], gold_001=saved_gold(GOTHREN), shadow_shield=0,
+                           p_levitation_s=4, sc_nerusislockjaw=3, sc_summongoldensaint=2, bonemold_towershield=1,
+                           bonemold_boots=1)}
+
+    def run_gothren(self, setup=None, **kw):
+        tql.ladder_chain(GOTHREN)   # the chain to rung 63, refused by name while an entry on it is missing
+        run = GothrenDeadRun(quest=GOTHREN, total=GOTHREN_STEPS, saved=kw.pop('saved', self.SAVED), **kw)
+        for k, v in (setup or {}).items():
+            setattr(run, k, v)
+        return run.log()
+
+    def pass_line(self):
+        speaker = {s['id']: s.get('speaker') for s in ql.QUESTS[GOTHREN]['stages']}
+        rides = ['%s (Travel to %s, %d gold)' % (sid, row, stage_fare(GOTHREN, sid)) for sid, row in GOTHREN_RIDES]
+        bought = ['braraynibuy (%d %s from %s for %d gold)' % (n, item, speaker['braraynibuy'].title(), sum(each))
+                  for item, n, each in stage_trades(GOTHREN, 'braraynibuy')]
+        sold = ['daggersale (%d %s to %s for %d gold)' % (n, item, speaker['daggersale'].title(), sum(each))
+                for item, n, each in stage_sales(GOTHREN, 'daggersale')]
+        cast = ['saintone (sc_summongoldensaint)', 'sainttwo (sc_summongoldensaint)', 'woad (woad)']
+        worn = ['armour (equip 1 %s)' % i for i in ('bonemold_boots', 'bonemold_towershield', 'war_axe_airan_ammu')]
+        return held_by([], 'the road 20 legs, 20 without a teleport; magic items cast: %s; services used: %s; '
+                           'purchases played: %s; sales played: %s; items used played: %s' % (
+                               ', '.join(cast), ', '.join(rides), ', '.join(bought), ', '.join(sold), ', '.join(worn)))
+
+    def steps(self):
+        return [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (GOTHREN + '.awdbg'))]
+
+    def test_the_waypoint_starts_from_the_named_file_rung_62_leaves(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        lib = ml.Library(ROOT)
+        e = lib.get(GOTHREN)
+        self.assertEqual(e['errors'], [])
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'telvanni_kit', 'from': KIT, 'file': True})
+        self.assertEqual(e['header']['saves'], ['gothren_dead'])
+        self.assertEqual(e['header']['kind'], 'waypoint-assisted')
+        self.assertEqual(e['header']['shortcuts'], ['waypoint'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (GOTHREN + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[GOTHREN]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), GOTHREN_STEPS)
+        texts = [t for _, t in steps]
+        # both boats by their Travel rows, Gothren's topic, the story's row and goodbye, each page closed by its
+        # goodbye; no item given, journal set, lock opened, teleport, persuasion or debug aim; the scrolls and Woad by
+        # the Magic window and the attack key, the one potion drunk by the inventory window
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['service:travel', 'service:travel', 'goodbye', 'topic:telvanni_hortator', 'choice:2',
+                                 'goodbye', 'goodbye'])
+        self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t
+                          or t.startswith(('player->set', 'dbg give', 'aw_inventory give', 'dbg persuade',
+                                           'dbg disposition', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg consume'))])
+        self.assertEqual([t for t in texts if t.startswith('dbg inventory use ')], ['dbg inventory use p_levitation_s'])
+        self.assertEqual([t for t in texts if t.startswith('dbg magic select ')], [
+            'dbg magic select sc_summongoldensaint', 'dbg magic select sc_summongoldensaint', 'dbg magic select woad',
+            'dbg magic select sc_nerusislockjaw'])
+        self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
+                                                            'dbg wait', 'dbg rest', 'set gamehour', 'addtopic',
+                                                            'dbg topic', 'dbg unlock', 'dbg doorlocks', 'dbg god',
+                                                            'dbg vanish', 'aw_placed aim', 'dbg aim', 'aw_aim',
+                                                            'positioncell', 'dbg fly', 'dbg travel walk',
+                                                            'dbg levitate on', 'dbg bounty', 'dbg crime'))
+                          or re.match(r'^dbg quest \S+ \S', t) or '->modreputation' in t.lower()
+                          or '->moddisposition' in t.lower() or '->setdisposition' in t.lower()
+                          or '->setfight' in t.lower() or '->startcombat' in t.lower() or 'persuade:' in t])
+        self.assertFalse([t for t in texts if re.match(r'^dbg (goto|interact) ref \S+ (auto|tp)', t)])
+        # the fight: the first blow on the guard with the player's keys for the engine's least limit, Gothren's attack
+        # waited for before any blow on him, dbg npcattack never taking things, his dagger alone taken from his body;
+        # no strike by the attack key but the casts with the magic readied (no debug aim: the force-target shortcut)
+        self.assertEqual([t for t in texts if t.startswith('dbg npcattack')],
+                         ['dbg npcattack %d noloot limit 5' % GUARD_ONE, 'dbg npcattack %d noloot limit 600' % GOTHREN_REF])
+        self.assertEqual([t for t in texts if t.startswith('dbg npcloot')],
+                         ['dbg npcloot %d "daedric dagger"' % GOTHREN_REF])
+        blow = texts.index('dbg npcattack %d noloot limit 5' % GUARD_ONE)
+        self.assertEqual(texts[blow - 2:blow + 7], [
+            'dbg goto ref %d walk path' % GUARD_ONE, 'waitfor line "goto: done" timeout 120', texts[blow],
+            'waitfor line "dbg npcattack: at map" timeout 60',
+            'waitfor line "(attacker: gothren, reference %d" timeout 1' % GOTHREN_REF, 'waitfor hostile timeout 10',
+            'assert bounty = 0', 'dbg goto ref %d walk path' % GOTHREN_REF, 'waitfor line "goto: done" timeout 60'])
+        self.assertEqual([texts[i - 1] for i, t in enumerate(texts) if t == '+attack'],
+                         ['waitfor line "dbg ready: magic: OK" timeout 30'] * 4)
+        self.assertEqual(texts.count('assert bounty = 0'), 6)
+        # on foot and by the run key but for the paid boats; the purse read at the start, at each ride and page before
+        # and after, and before the save; the drop off the gallery the one point walked in a room
+        way = [x for x in texts if x.startswith(('dbg interact ref ', 'dbg goto ref ', 'waitfor map ', 'dbg travel ride',
+                                                 'player->getitemcount gold_001', 'dbg barter ', 'dbg goto point '))
+               and not (x.startswith('dbg goto point ') and x.endswith(' path'))]
+        purse = 'player->getitemcount gold_001'
+
+        def door(ref, to):
+            return ['dbg goto ref %d walk path' % ref, 'dbg interact ref %d walk path' % ref, 'waitfor map %s timeout 300'
+                    % to]
+
+        def ride(ref, row, to):
+            return [purse, 'dbg interact ref %d walk path' % ref, 'dbg travel ride %s' % row, 'waitfor map %s timeout 300'
+                    % to, purse]
+
+        def trade(ref, *wares, verb='buy'):
+            return [purse, 'dbg interact ref %d walk path' % ref, 'dbg barter status'] + [
+                'dbg barter %s %s %d%s' % ((verb,) + w + ((' max',) if verb == 'sell' else ('',))) for w in wares]
+        want = ([purse] + door(WH_GUILD_OUT, 'ri1fde52a8fa') + door(SHRINE_DOWN, SHRINE) + door(SHRINE_OUT, 'vf2380') +
+                ['dbg goto ref %d run path' % r for r in (GIDREN_DOOR, GALS_REF)] +
+                ride(GALS_REF, 'tel mora', 'vf2141') + ride(TONAS_REF, 'tel aruhn', 'vf2251') +
+                ['dbg goto ref %d run path' % ARUHN_LOW_DOOR] + door(ARUHN_LOW_DOOR, ARUHN_ENTRY) +
+                trade(BRARAYNI_REF, ('p_levitation_s', 1)) + [purse] + door(ARUHN_LOW_OUT, 'vf2251') +
+                door(RAMP_DOOR, ARUHN_ENTRY) + door(QUARTERS_DOOR, ARUHN_QUARTERS) +
+                ['dbg goto ref %d fly' % BALCONY_DOOR, 'dbg interact ref %d walk path' % BALCONY_DOOR,
+                 'waitfor map vf2251 timeout 300'] +
+                door(UPPER_DOOR_63, ARUHN_UPPER) + ['dbg interact ref %d walk path' % GOTHREN_REF] +
+                ['dbg goto ref %d walk path' % r for r in (GUARD_ONE, GOTHREN_REF)] +
+                door(UPPER_OUT_63, 'vf2251') + door(BALCONY_IN, ARUHN_QUARTERS) +
+                ['dbg goto point 1024 1088 3712 walk', 'dbg goto ref %d walk path' % BARUSI_REF] +
+                trade(BARUSI_REF, ('"daedric dagger"', 1), verb='sell') + [purse] +
+                door(QUARTERS_BACK, ARUHN_ENTRY) + door(ENTRY_MIDDLE_OUT, 'vf2251') +
+                ['dbg goto ref %d run path' % DAYNAS_REF, purse])
+        self.assertEqual([x for i, x in enumerate(way) if not i or way[i - 1] != x],
+                         [x for i, x in enumerate(want) if not i or want[i - 1] != x])
+        # the weapon put away before each shipmaster's window and each merchant's and Gothren's (fDispWeaponDrawn)
+        for ref in (GALS_REF, TONAS_REF, BRARAYNI_REF, BARUSI_REF, GOTHREN_REF):
+            at = texts.index('dbg interact ref %d walk path' % ref)
+            self.assertIn('dbg ready none', texts[at - 8:at], ref)
+        rows = {p.get('ref'): p for p in e['header']['place']}
+        for ref in (GIDREN_DOOR, GALS_REF, TONAS_REF, ARUHN_LOW_DOOR, RAMP_DOOR, UPPER_DOOR_63, BALCONY_IN, DAYNAS_REF):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), PLACES[ref][2:4], ref)
+        for ref in (WH_GUILD_OUT, SHRINE_DOWN, SHRINE_OUT, BRARAYNI_REF, ARUHN_LOW_OUT, QUARTERS_DOOR, BALCONY_DOOR,
+                    GOTHREN_REF, GUARD_ONE, GUARD_TWO, UPPER_OUT_63, BARUSI_REF, QUARTERS_BACK, ENTRY_MIDDLE_OUT):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), (PLACES[ref][2], ROOMS[PLACES[ref][2]]), ref)
+        self.assertEqual([s['walk_from'] for s in ql.QUESTS[GOTHREN]['stages'] if s['kind'] == 'road'], [1] * 5)
+        calls = [t for _, t in script_lines(ROOT / 'tests' / 'macros' / (GOTHREN + '.awdbg'))]
+        for seg, log in (('seg_boat_gals_to_tel_mora', 'boatmora'), ('seg_boat_tonas_to_tel_aruhn', 'boataruhn'),
+                         ('seg_cast_golden_saint saintone', 'saintone'), ('seg_cast_golden_saint sainttwo', 'sainttwo')):
+            self.assertIn('call quests/main/%s r63-%s' % (seg, log), calls)
+            self.assertIn('dbg logtofile r63-%s' % log, texts)
+
+    def test_the_start_reads_what_rung_62_keeps(self):
+        # rung 62's kept stage holds the journals, the book and the kit this rung's start asserts; the Bonemold pieces
+        # are rung 59's loot (SOLD_LOOT keeps one of each), read at the start
+        kept = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_telvanni_kit.awdbg')]
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_telvanni_kit.awdbg')]
+        for line in ('assert map rib0a7ba650e', 'assert journal B7_GothrenHort = 5', 'assert journal B7_NelothHort = 5',
+                     'assert journal B7_TheranaHort = 5', 'assert journal B7_AryonHort = 55',
+                     'assert journal B7_DrathaHort = 60', 'assert journal B7_TelvanniBook = 1',
+                     'assert item war_axe_airan_ammu = 1', 'assert item p_levitation_s = 4',
+                     'assert item sc_nerusislockjaw = 3', 'assert item sc_summongoldensaint = 2', 'assert bounty = 0'):
+            self.assertIn(line, kept)
+            self.assertIn(line, start)
+        self.assertEqual(SOLD_LOOT['bonemold_towershield'], 1)
+        self.assertEqual(SOLD_LOOT['bonemold_boots'], 1)
+        for line in ('assert item bonemold_towershield = 1', 'assert item bonemold_boots = 1'):
+            self.assertIn(line, start)
+        self.assertIn('call mechanics/saves/console_named_save telvanni_kit', kept)
+        # what the rung ends with: Gothren dead, his delay, the dagger sold, both Saint scrolls and one Lockjaw read
+        end = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_gothren_dead.awdbg')]
+        for line in ('assert journal B7_GothrenHort = 30', 'assert dead "gothren"', 'assert item "daedric dagger" = 0',
+                     'assert item sc_summongoldensaint = 0', 'assert item sc_nerusislockjaw = 2',
+                     'assert item p_levitation_s = 4', 'assert bounty = 0'):
+            self.assertIn(line, end)
+
+    def test_the_gold_is_checked_at_the_start_only(self):
+        # the rung's one income is the dagger's sale and nothing after it costs gold: one gold check at the start, the
+        # floor the boats and the Levitation take (GOLD_FLOORS, gold_floor), and none after the sale (its floor 0); the
+        # console's purse read after the ledger's echo at the start, after the sale and at the end, and before and
+        # after each ride and page
+        texts = self.steps()
+        self.assertIn(GOTHREN, tql.GOLD_FLOORS)
+        self.assertEqual(gold_floor(GOTHREN, 'daggersale'), 0)
+        checks = [t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)]
+        self.assertEqual(checks, ['waitfor item gold_001 >= %d timeout 10' % gold_floor(GOTHREN, 'start')])
+        self.assertEqual(texts[texts.index(checks[0]) - 1], 'player->getitemcount gold_001')
+        for seg in ('seg_from_telvanni_kit', 'seg_sell_barusi_dagger', 'seg_kept_gothren_dead'):
+            lines = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main' / (seg + '.awdbg'))]
+            said = [t for t in lines if t.startswith('echo the gold ledger carries ')]
+            self.assertEqual(len(said), 1, seg)
+            self.assertEqual(lines[lines.index(said[0]) + 1], 'player->getitemcount gold_001')
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_telvanni_kit.awdbg')]
+        self.assertTrue([t for t in start if t.startswith('echo the gold ledger carries ')][0].endswith(
+            ' take %d' % gold_floor(GOTHREN, 'start')))
+        self.assertEqual(sum(1 for t in texts if t == 'player->getitemcount gold_001'), 10)
+        rows = dict(ledger(GOTHREN))[GOTHREN]
+        changes = [(st, c) for st, c, _, _ in rows if c]
+        self.assertEqual([st for st, _ in changes], ['boatmora', 'boataruhn', 'braraynibuy', 'daggersale'])
+        self.assertEqual([st for st, c in changes if c > 0], ['daggersale'])
+        self.assertEqual(gold_floor(GOTHREN, 'start'), -sum(c for _, c in changes[:3]))
+        # the dagger's offer over Barusi Venim's gold: Max Sale sells it for his whole purse
+        self.assertEqual(changes[3][1], MERCHANT_GOLD['barusi venim'])
+
+    def test_the_rung_passes_with_gothren_dead_and_no_bounty(self):
+        lines = self.run_gothren()
+        v, line = judge(lines)
+        self.assertEqual(line, self.pass_line(), '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        ups = [x for x in lines if x.startswith('Event: Journal updated (id: B7_GothrenHort,')]
+        self.assertEqual(ups, ['Event: Journal updated (id: B7_GothrenHort, index 30)'])
+        bought = [' '.join(x.split()[3:5]) for x in lines if x.startswith('barter: buy: done: ')]
+        self.assertEqual(bought, ['1 p_levitation_s'])
+        done = [x.split(' (')[0].split(' ', 3)[3] for x in lines if x.startswith('barter: sell: done: ')]
+        self.assertEqual(done, ['1 daedric dagger'])
+        # the guard's attack, then Gothren's and the other guard's joins, before any blow on Gothren; his death; the
+        # guards' after it; the dagger taken
+        at = [i for i, x in enumerate(lines) if x.startswith('Event: Attack (attacker: ')]
+        self.assertEqual([lines[i].split(',')[0] for i in at], ['Event: Attack (attacker: dremora_gothren_guard1',
+                                                                'Event: Attack (attacker: gothren',
+                                                                'Event: Attack (attacker: dremora_gothren_guard2'])
+        died = [x for x in lines if x.startswith('Event: Death (id: ')]
+        self.assertEqual(died, ['Event: Death (id: gothren, reference %d)' % GOTHREN_REF,
+                                'Event: Death (id: dremora_gothren_guard1, reference %d)' % GUARD_ONE,
+                                'Event: Death (id: dremora_gothren_guard2, reference %d)' % GUARD_TWO])
+        first = next(i for i, x in enumerate(lines) if x.startswith('dbg npcattack: ') and '(reference %d' % GOTHREN_REF
+                     in x)
+        self.assertLess(at[1], first)
+        used = [x for x in lines if x.startswith('Used ')]
+        self.assertEqual(used, ['Used Scroll of Summon Golden Saint (cast once): 1 effects, 1 left.',
+                                'Used Scroll of Summon Golden Saint (cast once): 1 effects, 0 left.',
+                                "Used Scroll of Nerusi's Lockjaw (cast once): 1 effects, 2 left."])
+        # the purse read at the start, before and after each ride and page, and at the end: the ledger's rows
+        gold = [int(x.split()[-1]) for x in lines if x.startswith('getitemcount gold_001 -> ')]
+        purse = self.SAVED['items']['gold_001']
+        want, now = [purse], purse
+        for st, c, _, after in dict(ledger(GOTHREN))[GOTHREN]:
+            if c:
+                want, now = want + [now, after], after
+        self.assertEqual(gold, want + [now])
+
+    def test_a_bounty_after_the_first_blow_stops_the_run_by_name(self):
+        # the guard's blow taken for a crime: the bounty read after it stops the run in the Upper Tower by name, never
+        # a blow on Gothren or a save with a bounty
+        lines = self.run_gothren(setup={'assault': True})
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 2 approach possible (stage gothren): step failed: '
+                                        'assert bounty = 0 '), '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith('dbg npcattack: ') and '(reference %d' % GOTHREN_REF in x])
+
+    def test_gothren_who_never_attacks_is_never_struck(self):
+        # the guard fights alone: Gothren's attack never comes in the strike, the run stops before any blow on him
+        lines = self.run_gothren(setup={'alone': True})
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 2 approach possible (stage gothren): step failed: '
+                                        'waitfor line "(attacker: gothren, '), '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith('dbg npcattack: ') and '(reference %d' % GOTHREN_REF in x])
+        self.assertFalse([x for x in lines if x.startswith('Used Scroll of Nerusi')])
+
+    def test_the_woad_stage_reads_the_shield_as_the_console_prints_it(self):
+        # LADDER-CONSOLE-ANSWER-CASE-75: the console answers GetEffect with its command table's own name, in lower case
+        # (engine/aga/src/aw_mwconsole.c, aw_mwhost.c console_spells), as the v0.0.75-dev11 runs printed it; the stage's
+        # pattern holds that line, and the model's run with it passes the stage
+        woad = [s for s in ql.QUESTS['quests/main/from_telvanni_kit_to_gothren_dead']['stages'] if s['id'] == 'woad'][0]
+        rx = woad['lines'][0][0]
+        self.assertTrue(re.search(rx, 'geteffect sEffectShield -> 1'), rx)
+        self.assertFalse(re.search(rx, 'geteffect sEffectShield -> 0'), rx)
+        lines = self.run_gothren()
+        self.assertIn('geteffect sEffectShield -> 1', lines)
+        v, line = judge(lines)
+        self.assertIn('stage woad', '\n'.join(v.lines()))
+        self.assertFalse(line.startswith('QUEST RESULT FAIL (stage woad'), line)
+
+    def test_woad_without_its_shield_fails_the_woad_stage(self):
+        lines = self.run_gothren(setup={'no_shield': True})
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage woad, '), '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith('Event: Attack (attacker: ')])
+
+    def test_a_page_without_the_chest_levitation_fails_braraynibuy(self):
+        # her chest's potion not on her page (the owned wares, BARTER-STOCK-OWNED-CONTAINERS-MISSING-75): the buy's done
+        # line never comes, and the run stops in the Tower Entry, never on the climb without the potion
+        with mock.patch.dict(WARES, {'brarayni sarys': {}}):
+            lines = self.run_gothren()
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage braraynibuy, '), '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith('interact: start: door in_t_door_small_load, reference %d'
+                                                           % ARUHN_LOW_OUT)])
+
+    def test_a_purse_under_the_rungs_costs_stops_at_the_start(self):
+        saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=gold_floor(GOTHREN, 'start') - 1))
+        lines = self.run_gothren(saved=saved)
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 0 the start state (stage start): '), '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith(('goto: start: ', 'travel: ride'))])
+        saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=gold_floor(GOTHREN, 'start')))
+        v, line = judge(self.run_gothren(saved=saved))
+        self.assertEqual(line, self.pass_line(), '\n'.join(v.lines()))
+
+    def test_a_merchant_without_gold_fails_the_daggers_sale_by_name(self):
+        # Barusi Venim with no gold: Max Sale has nothing to set the offer to, the page refuses the sale (sBarterDialog2)
+        # and the run stops in the Living Quarters, never on the way back with the dagger
+        with mock.patch.dict(MERCHANT_GOLD, {'barusi venim': 0}):
+            lines = self.run_gothren()
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage daggersale, '), '\n'.join(v.lines()))
+        self.assertTrue([x for x in lines if x.startswith('barter: sell: REFUSED: merchant cannot pay: daedric dagger ')])
+        self.assertFalse([x for x in lines if x.startswith('interact: start: door in_t_door_small, reference %d'
+                                                           % QUARTERS_BACK)])
+
+    def test_the_daggers_sale_takes_the_merchants_whole_purse_into_the_players(self):
+        # the trade is the release criterion: the pass reads the page's line (his 1200 -> 0, paid 1200) and the player's
+        # purse by getitemcount before and after the sale (+1200)
+        lines = self.run_gothren()
+        at = next(i for i, x in enumerate(lines) if x.startswith('barter: sell: done: 1 daedric dagger '))
+        self.assertIn('for 1200 gold (offered 1200, the window asked ', lines[at])
+        self.assertTrue(lines[at].endswith("the merchant's gold 1200 -> 0; the Barter page closed"), lines[at])
+        gold = [(i, int(x.split()[-1])) for i, x in enumerate(lines) if x.startswith('getitemcount gold_001 -> ')]
+        self.assertEqual([g for i, g in gold if i > at][0] - [g for i, g in gold if i < at][-1], 1200)
+        # a merchant who traded before (his purse under the master's 1200): Max Sale takes what he has, which is not
+        # the sale the rung counts on, and the run stops in the Living Quarters by name
+        with mock.patch.dict(MERCHANT_GOLD, {'barusi venim': 900}):
+            lines = self.run_gothren()
+        v, line = judge(lines)
+        self.assertTrue(line.startswith("QUEST RESULT FAIL (stage daggersale, outside the ladder): the sale did not "
+                                        "take the merchant's whole purse of 1200 gold (the master's figure): his gold "
+                                        "900 -> 0, paid 900"), '\n'.join(v.lines()))
+        # the page's line says 1200 paid, but the player's purse read after it rose by 1000 only
+        v, line = judge(self.run_gothren(setup={'skim': 200}))
+        self.assertTrue(line.startswith("QUEST RESULT FAIL (stage daggersale, outside the ladder): the player's purse "
+                                        "rose by 1000 gold (getitemcount "), '\n'.join(v.lines()))
+        self.assertTrue(line.split('(getitemcount ')[1].startswith('%d -> %d), not by the merchant\'s 1200 the sale '
+                                                                   'paid' % (saved_gold(GOTHREN) - 90,
+                                                                             saved_gold(GOTHREN) - 90 + 1000)), line)
+
+    def test_the_rung_is_kept_as_the_named_save_file(self):
+        lines = self.run_gothren()
+        said = [x for x in lines if x.startswith(('dbg savegame: ', 'dbg loadgame: ', 'Game restored'))]
+        self.assertEqual([x.split(';')[0] for x in said], [
+            'dbg savegame: saved file saves/files/gothren_dead.aws',
+            'dbg loadgame: loading file saves/files/gothren_dead.aws', 'Game restored: Hors.'])
+
+
+NELOTH_STEPS = 638   # tools/macro_library.py expands it to that many steps (each until's body once)
+# rung 64's places (Morrowind.esm; the maps the dev9 build's world manifest and room table give): in Sadrith Mora the
+# alchemist Arangaer outside (cell 17,4) and his chest, on Tel Naga's top (cell 18,4) the street lamp and the Upper
+# Tower's door (to 259.1 -90.5 980.9 in the tower, facing N), in the Upper Tower Master Neloth and its door out (to
+# 149208.9 36075.8 3468.2, facing W), and the menhir on the root bridge below; the open world's locals the global less
+# the map's origin (vf2332 35840 9216, vf2384 37888 9216), over 4, the room's the master over 4 (no recentre)
+NAGA_UPPER = 'ri3c078b99a5'
+ARANGAER_REF, ARANGAER_CHEST, NAGA_LAMP, NAGA_DOOR = 437378, 437401, 48797, 15979
+NELOTH_REF, NAGA_OUT, ROOT_MENHIR = 273867, 262414, 9313
+ROOMS[NAGA_UPPER] = 'Sadrith Mora, Tel Naga Upper Tower'
+PLACES[ARANGAER_REF] = ('person', 'arangaer', 'vf2332', '17,4', AZURA, '860 615 158', '146800 39323 632')
+PLACES[NAGA_LAMP] = ('thing', 'light_de_streetlight_01', 'vf2384', '18,4', AZURA, '-689 -134 863', '148795 36328 3451')
+PLACES[NAGA_DOOR] = ('door', 'ex_t_door_01', 'vf2384', '18,4', AZURA, '-551 -197 876', '149348 36077 3503')
+PLACES[NELOTH_REF] = ('person', 'neloth', NAGA_UPPER, None, None, '64 333 265', None)
+PLACES[NAGA_OUT] = ('door', 'ex_t_door_01', NAGA_UPPER, None, None, '64 -60 250', None)
+PLACES[ROOT_MENHIR] = ('thing', 'ex_t_menhir_01', 'vf2384', '18,4', AZURA, '-860 -121 344', '148113 36380 1375')
+BEHIND[NAGA_DOOR] = (NAGA_UPPER, 'map %s, Interior, cell "Sadrith Mora, Tel Naga Upper Tower", local 65 -23 245, facing N'
+                     % NAGA_UPPER)
+BEHIND[NAGA_OUT] = ('vf2384', 'map vf2384, Exterior, cell 18,4 (%s), local -586 -197 867, global 149209 36076 3468, '
+                              'facing W' % AZURA)
+# the open world's maps the road's points lie in (by the original's cell of 8192 units): the town's two cells
+CELL_MAPS = {(17, 4): 'vf2332', (18, 4): 'vf2384'}
+# Master Neloth's Telvanni Hortator at disposition 70 (his vote, the model's INFO number; the master's text) and goodbye
+NELOTH_50 = ('When I finally got Master Neloth to listen to me, he casually gave his vote for me as Hortator. It was clear '
+             'that he didn\'t care one way or the other.')
+NELOTH_TALKS = (('Telvanni Hortator', 6401, a2_4('B7_NelothHort', 50, NELOTH_50)), (None, -1, []))
+# his Persuasion window's tries, in order (success, the disposition it adds): from his 17 (neloth_start), four successes
+# of five Bribe 100 reach 70 (the persuasion formula's runs for him: a success 82 % of the time, about 11 a try)
+NELOTH_BRIBES = ((True, 14), (True, 13), (False, -2), (True, 15), (True, 13))
+NELOTH_RIDES = (('boatvos', 'Vos'), ('boatsadrith', 'Sadrith Mora'))
+# the ascent's and the descent's road points (tools/walk_route.py on the dev9 build's standing hull)
+NELOTH_UP = ((146704, 39184, 620), (146704, 39056, 620), (146800, 38992, 619), (147056, 38224, 736),
+             (147056, 37584, 1063), (147856, 35760, 1239))
+OFF_BRIDGE = (148265, 36364, 1112)
+
+
+def neloth_start():
+    """Master Neloth's disposition toward the preset character as rung 64 starts (trade_terms: his record's 30, the
+    Personality term and House Telvanni's reaction toward the player's factions then), the weapon put away: where his
+    Persuasion window starts."""
+    return trade_terms('neloth', ranks_at(NELOTH))[1]
+
+
+class NelothVoteRun(GothrenDeadRun):
+    """GothrenDeadRun from Tel Aruhn's dock with Gothren dead and the War Axe of Airan-Ammu in hand: Daynas Darys's and
+    Sedyni Veran's boats, Arangaer's Barter page (his chest's potion), the road's points over the town's map border (the
+    map in play the point's cell's, CELL_MAPS), the three Standard potions and the flights (StriderRun's, the Levitate's
+    seconds AryonVoteRun's), Master Neloth's Persuasion window from his own disposition (neloth_start; NELOTH_BRIBES) and
+    his answer (NELOTH_TALKS), and the straight walk off the root bridge (dbg goto point ... walk: the forward key toward
+    the point, no grid)."""
+
+    def __init__(self, **kw):
+        kw.setdefault('talks', NELOTH_TALKS)
+        kw.setdefault('bribes', NELOTH_BRIBES)
+        super().__init__(**kw)
+        self.dead_63 = {'gothren', 'dremora_gothren_guard1', 'dremora_gothren_guard2'}
+        self.game['right'] = 'war_axe_airan_ammu'
+
+    def persuade_start(self):
+        return neloth_start()
+
+    def command(self, text, n):
+        g = self.game
+        m = re.match(r'^dbg goto point (-?\d+) (-?\d+) (-?\d+) (walk|run)( path)?$', text)
+        if m and outdoors(g['map']):
+            x, y, z = (int(v) for v in m.group(1, 2, 3))
+            g['map'] = CELL_MAPS.get((x // 8192, y // 8192), g['map'])
+            if m.group(5):
+                return super().command(text, n)
+            # engine/aga/src/aw_interact.c spot_frame: no path, straight toward the point on the level
+            return ['goto: start: point %d %d %d, Exterior, global units; by walk, straight' % (x, y, z),
+                    'goto: done: reached: point %d %d %d (walked 104 units in 2 s; 14 from it on the level, within a '
+                    'route point\'s reach 28); at map %s, Exterior, cell %d,%d (%s), global %d %d %d, facing N; full '
+                    'gameplay; route straight' % (x, y, z, g['map'], x // 8192, y // 8192, AZURA, x, y, z)]
+        return super().command(text, n)
+
+
+class NelothVoteTests(unittest.TestCase):
+    """Rung 64 as a waypoint entry (quests/main/from_gothren_dead_to_neloth_vote): from the named save gothren_dead on
+    Tel Aruhn's dock, Daynas Darys's boat to Vos and Sedyni Veran's to Sadrith Mora, the run up the town to Arangaer and a
+    Standard Rising Force Potion from his chest, the road's points to the ground below Tel Naga, a potion and the flight
+    up to the street lamp on its top and on to the Upper Tower's door, a second potion and the flight over the hall to
+    Master Neloth, his Persuasion window to 70 and his vote (B7_NelothHort 50), the flight back to the door, a third
+    potion and the flight down to the menhir on the root bridge, the wait for the Levitate's end, the walk off the bridge
+    and the road's points down to Gals Arethi on the dock, kept over neloth_vote."""
+
+    # what rung 63's save holds as far as this rung reads it: Gothren dead and his delay (30), the dagger sold, both
+    # Golden Saint scrolls and one Lockjaw read; the gold the ledger's, through the chain
+    SAVED = {'map': 'vf2251',
+             'journal': dict(GothrenDeadTests.SAVED['journal'], B7_GothrenHort=30),
+             'items': dict(GothrenDeadTests.SAVED['items'], gold_001=saved_gold(NELOTH), sc_summongoldensaint=0,
+                           sc_nerusislockjaw=2, **{'daedric dagger': 0})}
+
+    def run_neloth(self, setup=None, **kw):
+        tql.ladder_chain(NELOTH)   # the chain to rung 64, refused by name while an entry on it is missing
+        run = NelothVoteRun(quest=NELOTH, total=NELOTH_STEPS, saved=kw.pop('saved', self.SAVED), **kw)
+        for k, v in (setup or {}).items():
+            setattr(run, k, v)
+        return run.log()
+
+    def pass_line(self):
+        rides = ['%s (Travel to %s, %d gold)' % (sid, row, stage_fare(NELOTH, sid)) for sid, row in NELOTH_RIDES]
+        bought = ['arangaerbuy (%d %s from Arangaer for %d gold)' % (n, item, sum(each))
+                  for item, n, each in stage_trades(NELOTH, 'arangaerbuy')]
+        return held_by([], 'the road 9 legs, 9 without a teleport; services used: %s; persuasions played: neloth '
+                           '(persuade:bribe100: disposition %d to 70 in 5 tries, 400 gold); purchases played: %s' % (
+                               ', '.join(rides), neloth_start(), ', '.join(bought)))
+
+    def steps(self):
+        return [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (NELOTH + '.awdbg'))]
+
+    def test_the_waypoint_starts_from_the_named_file_rung_63_leaves(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        lib = ml.Library(ROOT)
+        e = lib.get(NELOTH)
+        self.assertEqual(e['errors'], [])
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'gothren_dead', 'from': GOTHREN, 'file': True})
+        self.assertEqual(lib.get(GOTHREN)['header']['saves'], ['gothren_dead'])
+        self.assertEqual(e['header']['saves'], ['neloth_vote'])
+        self.assertEqual(e['header']['kind'], 'waypoint-assisted')
+        self.assertEqual(e['header']['shortcuts'], ['waypoint'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (NELOTH + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[NELOTH]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), NELOTH_STEPS)
+        texts = [t for _, t in steps]
+        # both boats by their Travel rows, Arangaer's page closed by its goodbye, Neloth's Persuasion window, his topic,
+        # goodbye; no item given, journal set, lock opened, kill, cast, teleport or debug Levitate
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['service:travel', 'service:travel', 'goodbye', 'persuade:bribe100 until 70 max 25',
+                                 'topic:telvanni_hortator', 'goodbye'])
+        self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
+                          and not t.startswith(('waitfor line "killed, ', 'assert journal ')) or t.startswith((
+                              'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
+                              'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg magic'))])
+        self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
+                                                            'dbg wait', 'dbg rest', 'set gamehour', 'addtopic',
+                                                            'dbg topic', 'dbg unlock', 'dbg doorlocks', 'dbg god',
+                                                            'dbg vanish', 'aw_placed aim', 'dbg aim', 'positioncell',
+                                                            'dbg fly', 'dbg travel walk', 'dbg consume',
+                                                            'dbg levitate on', 'dbg bounty', 'dbg crime'))
+                          or re.match(r'^dbg quest \S+ \S', t) or '->modreputation' in t.lower()
+                          or '->moddisposition' in t.lower() or '->setdisposition' in t.lower()])
+        self.assertFalse([t for t in texts if re.match(r'^dbg (goto|interact) ref \S+ (auto|tp)', t)])
+        # three Standard potions drunk by the inventory's Use (seg_levitate_to): up to Tel Naga's top, inside to Neloth,
+        # down to the root bridge (D3: a potion for the way down; the four carried and Arangaer's leave two)
+        self.assertEqual([t for t in texts if t.startswith('dbg inventory use ')], ['dbg inventory use p_levitation_s'] * 3)
+        # on foot and by the run key but for the paid boats and the five flights; the purse read at the start, at each
+        # boat, page and window before and after, and before the save
+        way = [x for x in texts if x.startswith(('dbg interact ref ', 'dbg goto ref ', 'waitfor map ', 'dbg travel ride',
+                                                 'player->getitemcount gold_001', 'dbg barter ', 'dbg goto point '))
+               and not (x.startswith('dbg goto point ') and x.endswith(' path'))]
+        purse = 'player->getitemcount gold_001'
+
+        def door(ref, to):
+            return ['dbg interact ref %d walk path' % ref, 'waitfor map %s timeout 300' % to]
+
+        def ride(ref, row, to):
+            return [purse, 'dbg interact ref %d walk path' % ref, 'dbg travel ride %s' % row, 'waitfor map %s timeout 300'
+                    % to, purse]
+        want = ([purse] + ride(DAYNAS_REF, 'vos', 'vf2052') + ride(SEDYNI_REF, 'sadrith mora', 'vf2332') +
+                ['dbg goto ref %d run path' % ARANGAER_REF, purse, 'dbg interact ref %d walk path' % ARANGAER_REF,
+                 'dbg barter status', 'dbg barter buy p_levitation_s 1', purse] +
+                ['dbg goto ref %d fly' % r for r in (NAGA_LAMP, NAGA_DOOR)] + door(NAGA_DOOR, NAGA_UPPER) +
+                ['dbg goto ref %d fly' % NELOTH_REF, purse, 'dbg interact ref %d walk path' % NELOTH_REF, purse,
+                 'dbg goto ref %d fly' % NAGA_OUT] + door(NAGA_OUT, 'vf2384') +
+                ['dbg goto ref %d fly' % ROOT_MENHIR, 'dbg goto point %d %d %d walk' % OFF_BRIDGE,
+                 'dbg goto ref %d run path' % GALS_REF, purse])
+        self.assertEqual([x for i, x in enumerate(way) if not i or way[i - 1] != x],
+                         [x for i, x in enumerate(want) if not i or want[i - 1] != x])
+        # the road's points: the six up and the 34 down, each by the run key along the grid (seg_road_point)
+        points = [t for t in texts if re.match(r'^dbg goto point .* run path$', t)]
+        self.assertEqual(points[:6], ['dbg goto point %d %d %d run path' % p for p in NELOTH_UP])
+        self.assertEqual(len(points), 40)
+        # the weapon put away before each shipmaster's window, Arangaer's page and Neloth's window (fDispWeaponDrawn)
+        for ref in (DAYNAS_REF, ARANGAER_REF, NELOTH_REF):
+            at = texts.index('dbg interact ref %d walk path' % ref)
+            self.assertIn('dbg ready none', texts[at - 4:at], ref)
+        rows = {p.get('ref'): p for p in e['header']['place']}
+        for ref in (DAYNAS_REF, SEDYNI_REF, ARANGAER_REF, NAGA_LAMP, NAGA_DOOR, ROOT_MENHIR, GALS_REF):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), PLACES[ref][2:4], ref)
+        for ref in (NELOTH_REF, NAGA_OUT):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), (PLACES[ref][2], ROOMS[PLACES[ref][2]]), ref)
+        self.assertEqual(ql.room_map(ROOMS[NAGA_UPPER]), NAGA_UPPER)
+        self.assertEqual([s['walk_from'] for s in ql.QUESTS[NELOTH]['stages'] if s['kind'] == 'road'], [1] * 3)
+        calls = [t for _, t in script_lines(ROOT / 'tests' / 'macros' / (NELOTH + '.awdbg'))]
+        for seg, log in (('seg_boat_daynas_to_vos_alone', 'boatvos'), ('seg_boat_sedyni_to_sadrith_mora', 'boatsadrith')):
+            self.assertIn('call quests/main/%s r64-%s' % (seg, log), calls)
+            self.assertIn('dbg logtofile r64-%s' % log, texts)
+
+    def test_the_way_down_waits_for_the_levitate_to_end_and_reads_the_health(self):
+        # D3: the third potion for the way down; the walk off the root bridge only once the Levitate reads 0, the
+        # health read before and after the fall onto the deck (317, under the fall rule's 400) and the drop off it (235)
+        texts = self.steps()
+        menhir = texts.index('dbg goto ref %d fly' % ROOT_MENHIR)
+        off = texts.index('dbg goto point %d %d %d walk' % OFF_BRIDGE)
+        between = texts[menhir:off]
+        self.assertIn('until line "sEffectLevitate -> 0" tries 30', between)
+        self.assertEqual(between.count('player->gethealth'), 2)
+        self.assertEqual(texts[off + 3:off + 5], ['player->gethealth', 'dbg screenshot dropped'])
+        self.assertEqual(texts[off - 1], 'player->gethealth')
+        # the flight back to the door rides on the second potion: no third one drunk inside the Upper Tower
+        drunk = [i for i, t in enumerate(texts) if t == 'dbg inventory use p_levitation_s']
+        self.assertLess(drunk[1], texts.index('dbg interact ref %d walk path' % NELOTH_REF))
+        self.assertGreater(drunk[2], texts.index('waitfor map vf2384 timeout 300'))
+
+    def test_the_start_reads_what_rung_63_keeps(self):
+        kept = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_gothren_dead.awdbg')]
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_gothren_dead.awdbg')]
+        for line in ('assert map vf2251', 'assert journal B7_GothrenHort = 30', 'assert journal B7_NelothHort = 5',
+                     'assert journal B7_TheranaHort = 5', 'assert journal B7_AryonHort = 55',
+                     'assert journal B7_DrathaHort = 60', 'assert journal B7_TelvanniBook = 1', 'assert dead "gothren"',
+                     'assert item war_axe_airan_ammu = 1', 'assert item p_levitation_s = 4',
+                     'assert item sc_nerusislockjaw = 2', 'assert bounty = 0'):
+            self.assertIn(line, kept)
+            self.assertIn(line, start)
+        self.assertIn('call mechanics/saves/console_named_save gothren_dead', kept)
+        # what the rung ends with: Neloth's vote, Therana's Mouth still to win, two potions left for rung 65
+        end = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_neloth_vote.awdbg')]
+        for line in ('assert map vf2332', 'assert journal B7_NelothHort = 50', 'assert journal B7_TheranaHort = 5',
+                     'assert journal B7_GothrenHort = 30', 'assert dead "gothren"', 'assert item p_levitation_s = 2',
+                     'assert bounty = 0', 'call mechanics/saves/console_named_save neloth_vote'):
+            self.assertIn(line, end)
+
+    def test_the_gold_is_checked_at_the_start_only_and_the_bribes_are_counted(self):
+        # the rung has no income: one gold check at the start, the floor everything it pays takes (GOLD_FLOORS,
+        # gold_floor): the two boats, Arangaer's potion and Neloth's bribes; the console's purse read after the
+        # ledger's echo at the start and at the end, and before and after each ride, page and window
+        texts = self.steps()
+        self.assertIn(NELOTH, tql.GOLD_FLOORS)
+        checks = [t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)]
+        self.assertEqual(checks, ['waitfor item gold_001 >= %d timeout 10' % gold_floor(NELOTH, 'start')])
+        self.assertEqual(texts[texts.index(checks[0]) - 1], 'player->getitemcount gold_001')
+        for seg in ('seg_from_gothren_dead', 'seg_kept_neloth_vote'):
+            lines = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main' / (seg + '.awdbg'))]
+            said = [t for t in lines if t.startswith('echo the gold ledger carries ')]
+            self.assertEqual(len(said), 1, seg)
+            self.assertEqual(lines[lines.index(said[0]) + 1], 'player->getitemcount gold_001')
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_gothren_dead.awdbg')]
+        self.assertTrue([t for t in start if t.startswith('echo the gold ledger carries ')][0].endswith(
+            ' take %d' % gold_floor(NELOTH, 'start')))
+        self.assertEqual(sum(1 for t in texts if t == 'player->getitemcount gold_001'), 10)
+        rows = dict(ledger(NELOTH))[NELOTH]
+        changes = [(st, c) for st, c, _, _ in rows if c]
+        self.assertEqual([st for st, _ in changes], ['boatvos', 'boatsadrith', 'arangaerbuy', 'neloth'])
+        self.assertEqual(gold_floor(NELOTH, 'start'), -sum(c for _, c in changes))
+        # the ledger counts the model's four successes of Bribe 100 at Neloth's stage, from his own start to 70
+        self.assertEqual(BRIBES_PAID[(NELOTH, 'neloth')], 4)
+        self.assertEqual(changes[3], ('neloth', -400))
+        disp, tries, won = neloth_start(), 0, 0
+        for ok, rise in NELOTH_BRIBES:
+            if disp >= 70:
+                break
+            tries, won, disp = tries + 1, won + ok, disp + rise
+        self.assertEqual((disp >= 70, tries, won), (True, len(NELOTH_BRIBES), 4))
+        self.assertEqual(neloth_start(), 17)
+
+    def test_the_rung_passes_with_neloths_vote(self):
+        lines = self.run_neloth()
+        v, line = judge(lines)
+        self.assertEqual(line, self.pass_line(), '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        ups = [x for x in lines if x.startswith('Event: Journal updated (id: B7_NelothHort,')]
+        self.assertEqual(ups, ['Event: Journal updated (id: B7_NelothHort, index 50)'])
+        bought = [' '.join(x.split()[3:5]) for x in lines if x.startswith('barter: buy: done: ')]
+        self.assertEqual(bought, ['1 p_levitation_s'])
+        flown = [x.split(';')[0] for x in lines if x.startswith('goto: done: reached: ') and 'route fly' in x]
+        self.assertEqual(len(flown), 5)
+        # the purse read at the start, before and after each ride, page and window, and at the end: the ledger's rows
+        gold = [int(x.split()[-1]) for x in lines if x.startswith('getitemcount gold_001 -> ')]
+        purse = self.SAVED['items']['gold_001']
+        want, now = [purse], purse
+        for st, c, _, after in dict(ledger(NELOTH))[NELOTH]:
+            if c:
+                want, now = want + [now, after], after
+        self.assertEqual(gold, want + [now])
+
+    def test_bribes_that_never_reach_70_fail_neloths_stage(self):
+        lines = self.run_neloth(bribes=((False, 0),) * 25)
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 4 topic offered (stage neloth): '), '\n'.join(v.lines()))
+        self.assertIn('the goal 70 not reached: the try limit (max 25), disposition %d to %d in 25 tries'
+                      % (neloth_start(), neloth_start()), line)
+        self.assertFalse([x for x in lines if x.startswith('Event: Journal updated (id: B7_NelothHort')])
+
+    def test_a_page_without_the_chest_levitation_fails_arangaerbuy(self):
+        # his chest's potion not on his page (the owned wares, BARTER-STOCK-OWNED-CONTAINERS-MISSING-75): the buy's done
+        # line never comes, and the run stops in Sadrith Mora, never on the flights with a potion short
+        with mock.patch.dict(WARES, {'arangaer': {}}):
+            lines = self.run_neloth()
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage arangaerbuy, '), '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith('goto: start: point %d %d %d' % NELOTH_UP[0])])
+
+    def test_a_flight_with_no_route_fails_the_ascent(self):
+        lines = self.run_neloth(change={('dbg goto ref %d fly' % NAGA_LAMP, 1): {'out': [
+            'goto: start: thing light_de_streetlight_01, reference %d, base; by fly' % NAGA_LAMP,
+            'goto: done: failed: no route: no open line up from here within the flight\'s tilt']}})
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 2 approach possible (stage ascent): leg 2 of 4: '),
+                        '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith('interact: start: person neloth')])
+
+    def test_a_levitate_run_out_in_the_talk_stops_the_flight_back(self):
+        # the second potion's Levitate gone after Neloth's goodbye (its timer not held while his window is open): the
+        # flight back is refused by name, never a fall into the hall's shaft
+        lines = self.run_neloth(change={('dbg goto ref %d fly' % NAGA_OUT, 1): {'out': [
+            'goto: start: door ex_t_door_01, reference %d, base; by fly' % NAGA_OUT,
+            'goto: done: refused: the player is not levitating: no Levitate effect on him']}})
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 2 approach possible (stage down): leg 1 of 4: '),
+                        '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith('interact: start: door ex_t_door_01, reference %d' % NAGA_OUT)])
+
+    def test_a_purse_under_the_rungs_costs_stops_at_the_start(self):
+        saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=gold_floor(NELOTH, 'start') - 1))
+        lines = self.run_neloth(saved=saved)
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 0 the start state (stage start): '), '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith(('goto: start: ', 'travel: ride'))])
+        saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=gold_floor(NELOTH, 'start')))
+        v, line = judge(self.run_neloth(saved=saved))
+        self.assertEqual(line, self.pass_line(), '\n'.join(v.lines()))
+
+    def test_the_rung_is_kept_as_the_named_save_file(self):
+        lines = self.run_neloth()
+        said = [x for x in lines if x.startswith(('dbg savegame: ', 'dbg loadgame: ', 'Game restored'))]
+        self.assertEqual([x.split(';')[0] for x in said], [
+            'dbg savegame: saved file saves/files/neloth_vote.aws',
+            'dbg loadgame: loading file saves/files/neloth_vote.aws', 'Game restored: Hors.'])
+
+
+THERANA_STEPS = 1244   # tools/macro_library.py expands it to that many steps (each until's body once)
+# rung 65's places (Morrowind.esm; the maps the dev9 build's world manifest and room table give): in Tel Branora the
+# Upper Tower's door on the tower's top (cell 15,-13; to 4016.0 4504.0 14358.6 in the Upper Tower, facing S), in the
+# Upper Tower its door down to Therana's Chamber (to -174.9 1203.5 -1136.0, facing S) and its door out (to 126851.7
+# -101680.2 2366.5, facing N), in Therana's Chamber the alchemist Gils Drelas and his chest, the upper hall's crossing
+# (the hall piece in_t_s_hall_4way), Mistress Therana and the chamber's door up (to 4011.7 3947.1 14620.3, facing N);
+# the open world's locals the global less the map's origin (vf2154 29696 -25600, vf2218 31744 -25600), over 4, the
+# rooms' the master over 4 (no recentre)
+BRANORA_UPPER, THERANA_ROOM = 'ri64b7834888', 'rie9116b8e34'
+BRANORA_DOOR, BRANORA_DOWN, BRANORA_OUT, CHAMBER_UP = 162747, 357792, 357790, 357918
+GILS_REF, GILS_CHEST, HALL_CROSSING, THERANA_REF = 357798, 357905, 357886, 357797
+ROOMS[BRANORA_UPPER] = 'Tel Branora, Upper Tower'
+ROOMS[THERANA_ROOM] = "Tel Branora, Upper Tower: Therana's Chamber"
+PLACES[BRANORA_DOOR] = ('door', 'ex_t_door_01', 'vf2218', '15,-13', AZURA, '-24 140 601', '126882 -101841 2403')
+PLACES[BRANORA_DOWN] = ('door', 'in_t_door_small', BRANORA_UPPER, None, None, '1024 944 3631', None)
+PLACES[BRANORA_OUT] = ('door', 'in_t_door_small', BRANORA_UPPER, None, None, '1024 1160 3566', None)
+PLACES[CHAMBER_UP] = ('door', 'in_t_door_small', THERANA_ROOM, None, None, '-28 340 -308', None)
+PLACES[GILS_REF] = ('person', 'gils drelas', THERANA_ROOM, None, None, '-39 156 -178', None)
+PLACES[GILS_CHEST] = ('thing', 'chest_01_v_potion_al_03', THERANA_ROOM, None, None, '-73 186 -176', None)
+PLACES[HALL_CROSSING] = ('thing', 'in_t_s_hall_4way', THERANA_ROOM, None, None, '-45 383 -180', None)
+PLACES[THERANA_REF] = ('person', 'therana', THERANA_ROOM, None, None, '47 386 -173', None)
+BEHIND[BRANORA_DOOR] = (BRANORA_UPPER, 'map %s, Interior, cell "Tel Branora, Upper Tower", local 1004 1126 3590, '
+                                       'facing S' % BRANORA_UPPER)
+BEHIND[BRANORA_DOWN] = (THERANA_ROOM, 'map %s, Interior, cell "Tel Branora, Upper Tower: Therana\'s Chamber", local '
+                                      '-44 301 -284, facing S' % THERANA_ROOM)
+BEHIND[CHAMBER_UP] = (BRANORA_UPPER, 'map %s, Interior, cell "Tel Branora, Upper Tower", local 1003 987 3655, facing N'
+                      % BRANORA_UPPER)
+BEHIND[BRANORA_OUT] = ('vf2218', 'map vf2218, Exterior, cell 15,-13 (%s), local -31 180 592, global 126852 -101680 '
+                                 '2367, facing N' % AZURA)
+# the open world's maps the road's points lie in: Tel Branora's dock (cell 14,-13) and its tower (15,-13)
+CELL_MAPS.update({(14, -13): 'vf2154', (15, -13): 'vf2218'})
+# the shaft's foot in the lower corridor (the climb's start and the drop's end) and the upper hall's south end over the
+# shaft, the room's locals (the master's over 4: the shaft's axis -178.9 1018.8, the elbow's floor there about -1188)
+SHAFT_FOOT, HALL_END = (-45, 255, -297), (-45, 296, -180)
+# Mistress Therana's Telvanni Hortator (the choices listed, no journal), choice 2 at disposition 80 (her vote), goodbye;
+# asked again: the naming (the model's INFO numbers; the master's text of the journal indexes)
+THERANA_50 = ('When I managed to catch Mistress Therana\'s attention, it was easy to get her to agree to vote for me. I\'m '
+              'not sure she knew what she was voting for, or why. But when I asked, "Will you vote for me as Hortator," '
+              'she said, quite clearly, "You want to be a Hortator? Certainly. Go right ahead."')
+TELVANNI_50 = ('I have been named Hortator of House Telvanni by the surviving councilors of that house. When I have been '
+               'declared Hortator of all three Houses, Redoran, Hlaalu, and Telvanni, I will have fulfilled the Fourth '
+               'Trial of the Seven Visions of Seven Trials of the Incarnate.')
+THERANA_TALKS = (('Telvanni Hortator', 6501, []), ('Telvanni Hortator', 6502, a2_4('B7_TheranaHort', 50, THERANA_50)),
+                 (None, -1, []),
+                 ('Telvanni Hortator', 6503, a2_4('B7_TelvanniHort', 50, TELVANNI_50)), (None, -1, []))
+# her Persuasion window's tries, in order (success, the disposition it adds): from her 37 (therana_start), four
+# successes of five Bribe 100 reach 80 (the persuasion formula's runs for her: a success 81 % of the time, about 12 a
+# success, a failure 1 to 6 down)
+THERANA_BRIBES = ((True, 12), (True, 11), (False, -3), (True, 12), (True, 11))
+THERANA_RIDES = (('boatbranora', 'Tel Branora'),)
+# the road's first and last points each way (tools/walk_route.py on the dev9 build's standing hull: 59 up, 59 down)
+BRANORA_UP_ENDS = ((119216, -102224, 80), (126864, -101648, 2264))
+BRANORA_DOWN_ENDS = ((126864, -101520, 2251), (119248, -102288, 152))
+
+
+def therana_start():
+    """Mistress Therana's disposition toward the preset character as rung 65 starts (trade_terms: her record's 50, the
+    Personality term and House Telvanni's reaction toward the player's factions then), the weapon put away: where her
+    Persuasion window starts."""
+    return trade_terms('therana', ranks_at(THERANA))[1]
+
+
+class TheranaVoteRun(NelothVoteRun):
+    """NelothVoteRun from Sadrith Mora's dock with Neloth's vote: Gals Arethi's boat, the road's points over Tel
+    Branora's map border (CELL_MAPS), the Upper Tower's doors, the walks in Therana's Chamber (dbg goto point ... walk,
+    straight or over the grid, in the room's own units), one Standard potion and the three flights (up the shaft to Gils
+    Drelas, to the hall's crossing, to Therana), Gils's Barter page (his chest's potion), Mistress Therana's Persuasion
+    window from her own disposition (therana_start; THERANA_BRIBES), her answers (THERANA_TALKS) and the drop down the
+    shaft."""
+
+    def __init__(self, **kw):
+        kw.setdefault('talks', THERANA_TALKS)
+        kw.setdefault('bribes', THERANA_BRIBES)
+        super().__init__(**kw)
+
+    def persuade_start(self):
+        return therana_start()
+
+    def command(self, text, n):
+        g = self.game
+        m = re.match(r'^dbg goto point (-?\d+) (-?\d+) (-?\d+) walk( path)?$', text)
+        if m and g['map'] == THERANA_ROOM:   # aw_interact.c spot_frame: in a room its local, judged on the level
+            x, y, z = (int(v) for v in m.group(1, 2, 3))
+            grid = bool(m.group(4))
+            return ['goto: start: point %d %d %d, Interior, local units; by walk%s' % (
+                        x, y, z, ' over the path grid' if grid else ', straight'),
+                    'goto: done: reached: point %d %d %d (walked 60 units in 2 s; 10 from it on the level, within a '
+                    'route point\'s reach 28); at map %s, Interior, cell "%s", local %d %d %d, facing N; full '
+                    'gameplay; route %s' % (x, y, z, g['map'], ROOMS[g['map']], x, y, z,
+                                            'grid, 6 of 6 points walked, 0 seams, 0 side steps, 0 times round' if grid
+                                            else 'straight')]
+        return super().command(text, n)
+
+
+class TheranaVoteTests(unittest.TestCase):
+    """Rung 65 as a waypoint entry (quests/main/from_neloth_vote_to_telvanni_named): from the named save neloth_vote on
+    Sadrith Mora's dock, Gals Arethi's boat to Tel Branora, the road's points up round the tower to the Upper Tower's
+    door, its door down into Therana's Chamber, a Standard Rising Force Potion at the south shaft's foot and the climb up
+    it to Gils Drelas and a potion from his chest, the flights along the upper hall to its crossing and on to Mistress
+    Therana, her Persuasion window to 80 and her vote (B7_TheranaHort 50), asked again and named Hortator (B7_TelvanniHort
+    50), the wait for the Levitate's end, the walk to the hall's south end and the drop down the shaft, the chamber's and
+    the Upper Tower's doors and the road's points down to Nireli Farys on the dock, kept over telvanni_named."""
+
+    # what rung 64's save holds as far as this rung reads it: Neloth's vote, two Standard potions left, Arangaer's bought
+    # and three drunk; the gold the ledger's, through the chain
+    SAVED = {'map': 'vf2332',
+             'journal': dict(NelothVoteTests.SAVED['journal'], B7_NelothHort=50),
+             'items': dict(NelothVoteTests.SAVED['items'], gold_001=saved_gold(THERANA), p_levitation_s=2)}
+
+    def run_therana(self, setup=None, **kw):
+        tql.ladder_chain(THERANA)   # the chain to rung 65, refused by name while an entry on it is missing
+        run = TheranaVoteRun(quest=THERANA, total=THERANA_STEPS, saved=kw.pop('saved', self.SAVED), **kw)
+        for k, v in (setup or {}).items():
+            setattr(run, k, v)
+        return run.log()
+
+    def pass_line(self):
+        rides = ['%s (Travel to %s, %d gold)' % (sid, row, stage_fare(THERANA, sid)) for sid, row in THERANA_RIDES]
+        bought = ['gilsbuy (%d %s from Gils Drelas for %d gold)' % (n, item, sum(each))
+                  for item, n, each in stage_trades(THERANA, 'gilsbuy')]
+        return held_by([], 'the road 11 legs, 11 without a teleport; services used: %s; persuasions played: therana '
+                           '(persuade:bribe100: disposition %d to 80 in 5 tries, 400 gold); purchases played: %s' % (
+                               ', '.join(rides), therana_start(), ', '.join(bought)))
+
+    def steps(self):
+        return [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (THERANA + '.awdbg'))]
+
+    def test_the_waypoint_starts_from_the_named_file_rung_64_leaves(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        lib = ml.Library(ROOT)
+        e = lib.get(THERANA)
+        self.assertEqual(e['errors'], [])
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'neloth_vote', 'from': NELOTH, 'file': True})
+        self.assertEqual(lib.get(NELOTH)['header']['saves'], ['neloth_vote'])
+        self.assertEqual(e['header']['saves'], ['telvanni_named'])
+        self.assertEqual(e['header']['kind'], 'waypoint-assisted')
+        self.assertEqual(e['header']['shortcuts'], ['waypoint'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (THERANA + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[THERANA]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), THERANA_STEPS)
+        texts = [t for _, t in steps]
+        # the boat by its Travel row, Gils's page closed by its goodbye, Therana's Persuasion window, her topic and its
+        # choice, goodbye, her topic again and a goodbye where her answer left the window open; no item given, journal
+        # set, lock opened, kill, cast, teleport or debug Levitate
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['service:travel', 'goodbye', 'persuade:bribe100 until 80 max 25',
+                                 'topic:telvanni_hortator', 'choice:2', 'goodbye', 'topic:telvanni_hortator',
+                                 'goodbye'])
+        self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
+                          and not t.startswith(('waitfor line "killed, ', 'assert journal ')) or t.startswith((
+                              'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
+                              'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg magic'))])
+        self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
+                                                            'dbg wait', 'dbg rest', 'set gamehour', 'addtopic',
+                                                            'dbg topic', 'dbg unlock', 'dbg doorlocks', 'dbg god',
+                                                            'dbg vanish', 'aw_placed aim', 'dbg aim', 'positioncell',
+                                                            'dbg fly', 'dbg travel walk', 'dbg consume',
+                                                            'dbg levitate on', 'dbg bounty', 'dbg crime',
+                                                            'startscript', 'set hortatorvotes'))
+                          or re.match(r'^dbg quest \S+ \S', t) or '->modreputation' in t.lower()
+                          or '->moddisposition' in t.lower() or '->setdisposition' in t.lower()])
+        self.assertFalse([t for t in texts if re.match(r'^dbg (goto|interact) ref \S+ (auto|tp)', t)])
+        # one Standard potion drunk by the inventory's Use (seg_levitate_to), at the south shaft's foot; the way down is
+        # the drop (D3: under a tenth of the health), so the two carried and Gils's leave two
+        self.assertEqual([t for t in texts if t.startswith('dbg inventory use ')], ['dbg inventory use p_levitation_s'])
+        # on foot and by the run key but for the paid boat and the three flights; the purse read at the start, at the
+        # boat, page and window before and after, and before the save
+        way = [x for x in texts if x.startswith(('dbg interact ref ', 'dbg goto ref ', 'waitfor map ', 'dbg travel ride',
+                                                 'player->getitemcount gold_001', 'dbg barter ', 'dbg goto point '))
+               and not (x.startswith('dbg goto point ') and x.endswith(' path'))]
+        purse = 'player->getitemcount gold_001'
+
+        def door(ref, to):
+            return ['dbg interact ref %d walk path' % ref, 'waitfor map %s timeout 300' % to]
+        foot = 'dbg goto point %d %d %d walk' % SHAFT_FOOT
+        want = ([purse, purse, 'dbg interact ref %d walk path' % GALS_REF, 'dbg travel ride tel branora',
+                 'waitfor map vf2154 timeout 300', purse] + door(BRANORA_DOOR, BRANORA_UPPER) +
+                door(BRANORA_DOWN, THERANA_ROOM) + [foot, 'dbg goto ref %d fly' % GILS_REF, purse,
+                                                    'dbg interact ref %d walk path' % GILS_REF, 'dbg barter status',
+                                                    'dbg barter buy p_levitation_s 1', purse] +
+                ['dbg goto ref %d fly' % r for r in (HALL_CROSSING, THERANA_REF)] +
+                [purse, 'dbg interact ref %d walk path' % THERANA_REF, purse,
+                 'dbg interact ref %d walk path' % THERANA_REF, foot] +
+                door(CHAMBER_UP, BRANORA_UPPER) + door(BRANORA_OUT, 'vf2218') +
+                ['dbg goto ref %d run path' % NIRELI_REF, purse])
+        self.assertEqual([x for i, x in enumerate(way) if not i or way[i - 1] != x],
+                         [x for i, x in enumerate(want) if not i or want[i - 1] != x])
+        # the walk to the hall's south end over the grid, between the naming and the drop
+        self.assertIn('dbg goto point %d %d %d walk path' % HALL_END, texts)
+        # the road's points: the 59 up and the 59 down, each by the run key along the grid (seg_road_point), each in a
+        # cell of Tel Branora's two maps
+        points = [t for t in texts if re.match(r'^dbg goto point .* run path$', t)]
+        self.assertEqual(len(points), 118)
+        self.assertEqual([points[0], points[58], points[59], points[117]],
+                         ['dbg goto point %d %d %d run path' % p for p in BRANORA_UP_ENDS + BRANORA_DOWN_ENDS])
+        for t in points:
+            x, y = (int(v) for v in t.split()[3:5])
+            self.assertIn((x // 8192, y // 8192), ((14, -13), (15, -13)), t)
+        # the weapon put away before the shipmaster's window, Gils's page and Therana's window (fDispWeaponDrawn)
+        for ref in (GALS_REF, GILS_REF, THERANA_REF):
+            at = texts.index('dbg interact ref %d walk path' % ref)
+            self.assertIn('dbg ready none', texts[at - 4:at], ref)
+        rows = {p.get('ref'): p for p in e['header']['place']}
+        for ref in (GALS_REF, BRANORA_DOOR, NIRELI_REF):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), PLACES[ref][2:4], ref)
+        for ref in (BRANORA_DOWN, BRANORA_OUT, CHAMBER_UP, GILS_REF, HALL_CROSSING, THERANA_REF):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), (PLACES[ref][2], ROOMS[PLACES[ref][2]]), ref)
+        for room in (BRANORA_UPPER, THERANA_ROOM):
+            self.assertEqual(ql.room_map(ROOMS[room]), room)
+        self.assertEqual([s['walk_from'] for s in ql.QUESTS[THERANA]['stages'] if s['kind'] == 'road'], [1] * 3)
+        calls = [t for _, t in script_lines(ROOT / 'tests' / 'macros' / (THERANA + '.awdbg'))]
+        self.assertIn('call quests/main/seg_boat_gals_to_tel_branora r65-boatbranora', calls)
+        self.assertIn('dbg logtofile r65-boatbranora', texts)
+
+    def test_the_climb_and_the_drop_read_the_levitate_and_the_health(self):
+        # the climb: the potion drunk at the shaft's foot, then the flight to Gils; the flights on ride the same potion
+        # (its timer held in his window); the drop only once the Levitate reads 0, from the hall's south end down the
+        # shaft (about 470 of the original's units: a few points of health, under a tenth), the health read before and
+        # after it
+        texts = self.steps()
+        foot = 'dbg goto point %d %d %d walk' % SHAFT_FOOT
+        walks = [i for i, t in enumerate(texts) if t == foot]
+        self.assertEqual(len(walks), 2)
+        drunk = texts.index('dbg inventory use p_levitation_s')
+        self.assertLess(walks[0], drunk)
+        self.assertLess(drunk, texts.index('dbg goto ref %d fly' % GILS_REF))
+        self.assertLess(texts.index('dbg goto ref %d fly' % THERANA_REF), texts.index(
+            'dbg interact ref %d walk path' % THERANA_REF))
+        end = texts.index('dbg goto point %d %d %d walk path' % HALL_END)
+        named = max(i for i, t in enumerate(texts) if t == 'dbg interact ref %d walk path' % THERANA_REF)
+        self.assertIn('until line "sEffectLevitate -> 0" tries 30', texts[named:end])
+        drop = walks[1]
+        self.assertLess(end, drop)
+        self.assertEqual(texts[drop - 1], 'player->gethealth')
+        self.assertEqual(texts[drop + 3:drop + 5], ['player->gethealth', 'dbg screenshot dropped'])
+        self.assertLess(drop, texts.index('dbg interact ref %d walk path' % CHAMBER_UP))
+
+    def test_the_start_reads_what_rung_64_keeps(self):
+        kept = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_neloth_vote.awdbg')]
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_neloth_vote.awdbg')]
+        for line in ('assert map vf2332', 'assert journal B7_GothrenHort = 30', 'assert journal B7_NelothHort = 50',
+                     'assert journal B7_TheranaHort = 5', 'assert dead "gothren"', 'assert item p_levitation_s = 2',
+                     'assert bounty = 0'):
+            self.assertIn(line, kept)
+            self.assertIn(line, start)
+        self.assertIn('call mechanics/saves/console_named_save neloth_vote', kept)
+        # what the rung ends with: Therana's vote and the naming, two potions left; the join of rung 66 (Master Aryon's
+        # Robe of the Hortator)
+        end = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_telvanni_named.awdbg')]
+        for line in ('assert map vf2154', 'assert journal B7_TelvanniHort = 50', 'assert journal B7_TheranaHort = 50',
+                     'assert journal B7_NelothHort = 50', 'assert journal B7_GothrenHort = 30', 'assert dead "gothren"',
+                     'assert item p_levitation_s = 2', 'assert bounty = 0',
+                     'call mechanics/saves/console_named_save telvanni_named'):
+            self.assertIn(line, end)
+
+    def test_the_gold_is_checked_at_the_start_only_and_the_bribes_are_counted(self):
+        # the rung has no income: one gold check at the start, the floor everything it pays takes (GOLD_FLOORS,
+        # gold_floor): the boat, Gils's potion and Therana's bribes; the console's purse read after the ledger's echo at
+        # the start and at the end, and before and after the ride, the page and the window
+        texts = self.steps()
+        self.assertIn(THERANA, tql.GOLD_FLOORS)
+        checks = [t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)]
+        self.assertEqual(checks, ['waitfor item gold_001 >= %d timeout 10' % gold_floor(THERANA, 'start')])
+        self.assertEqual(texts[texts.index(checks[0]) - 1], 'player->getitemcount gold_001')
+        for seg in ('seg_from_neloth_vote', 'seg_kept_telvanni_named'):
+            lines = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main' / (seg + '.awdbg'))]
+            said = [t for t in lines if t.startswith('echo the gold ledger carries ')]
+            self.assertEqual(len(said), 1, seg)
+            self.assertEqual(lines[lines.index(said[0]) + 1], 'player->getitemcount gold_001')
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_neloth_vote.awdbg')]
+        self.assertTrue([t for t in start if t.startswith('echo the gold ledger carries ')][0].endswith(
+            ' take %d' % gold_floor(THERANA, 'start')))
+        self.assertEqual(sum(1 for t in texts if t == 'player->getitemcount gold_001'), 8)
+        rows = dict(ledger(THERANA))[THERANA]
+        changes = [(st, c) for st, c, _, _ in rows if c]
+        self.assertEqual([st for st, _ in changes], ['boatbranora', 'gilsbuy', 'therana'])
+        self.assertEqual(gold_floor(THERANA, 'start'), -sum(c for _, c in changes))
+        # the ledger counts the model's four successes of Bribe 100 at Therana's stage, from her own start to 80
+        self.assertEqual(BRIBES_PAID[(THERANA, 'therana')], 4)
+        self.assertEqual(changes[2], ('therana', -400))
+        disp, tries, won = therana_start(), 0, 0
+        for ok, rise in THERANA_BRIBES:
+            if disp >= 80:
+                break
+            tries, won, disp = tries + 1, won + ok, disp + rise
+        self.assertEqual((disp >= 80, tries, won), (True, len(THERANA_BRIBES), 4))
+        self.assertEqual(therana_start(), 37)
+
+    def test_the_rung_passes_with_theranas_vote_and_the_naming(self):
+        lines = self.run_therana()
+        v, line = judge(lines)
+        self.assertEqual(line, self.pass_line(), '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        ups = [x for x in lines if x.startswith(('Event: Journal updated (id: B7_TheranaHort,',
+                                                 'Event: Journal updated (id: B7_TelvanniHort,'))]
+        self.assertEqual(ups, ['Event: Journal updated (id: B7_TheranaHort, index 50)',
+                               'Event: Journal updated (id: B7_TelvanniHort, index 50)'])
+        bought = [' '.join(x.split()[3:5]) for x in lines if x.startswith('barter: buy: done: ')]
+        self.assertEqual(bought, ['1 p_levitation_s'])
+        flown = [x.split(';')[0] for x in lines if x.startswith('goto: done: reached: ') and 'route fly' in x]
+        self.assertEqual(len(flown), 3)
+        # the purse read at the start, before and after the ride, the page and the window, and at the end: the ledger's
+        gold = [int(x.split()[-1]) for x in lines if x.startswith('getitemcount gold_001 -> ')]
+        purse = self.SAVED['items']['gold_001']
+        want, now = [purse], purse
+        for st, c, _, after in dict(ledger(THERANA))[THERANA]:
+            if c:
+                want, now = want + [now, after], after
+        self.assertEqual(gold, want + [now])
+
+    def test_the_naming_asked_again_while_the_count_has_not_run(self):
+        # her answer before CountTelvanniHortator has counted (INFO 3265056211926511389: her vote again, no journal):
+        # the conversation closed and opened again, the naming on the second asking
+        again = THERANA_TALKS[:3] + (('Telvanni Hortator', 6504, []), (None, -1, [])) + THERANA_TALKS[3:]
+        lines = self.run_therana(talks=again)
+        v, line = judge(lines)
+        self.assertEqual(line, self.pass_line(), '\n'.join(v.lines()))
+        opened = [x for x in lines if x.startswith('interact: done: dialogue opened: therana ')]
+        self.assertEqual(len(opened), 3)
+
+    def test_bribes_that_never_reach_80_fail_theranas_stage(self):
+        lines = self.run_therana(bribes=((False, 0),) * 25)
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 4 topic offered (stage therana): '), '\n'.join(v.lines()))
+        self.assertIn('the goal 80 not reached: the try limit (max 25), disposition %d to %d in 25 tries'
+                      % (therana_start(), therana_start()), line)
+        self.assertFalse([x for x in lines if x.startswith('Event: Journal updated (id: B7_TheranaHort')])
+
+    def test_a_page_without_the_chest_levitation_fails_gilsbuy(self):
+        # his chest's potion not on his page (the owned wares, BARTER-STOCK-OWNED-CONTAINERS-MISSING-75): the buy's done
+        # line never comes, and the run stops in his turret, never on the flights on with a potion short
+        with mock.patch.dict(WARES, {'gils drelas': {}}):
+            lines = self.run_therana()
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage gilsbuy, '), '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith('goto: start: thing in_t_s_hall_4way')])
+
+    def test_a_climb_with_no_route_fails_the_ascent(self):
+        lines = self.run_therana(change={('dbg goto ref %d fly' % GILS_REF, 1): {'out': [
+            'goto: start: person gils drelas, reference %d, base; by fly' % GILS_REF,
+            'goto: done: failed: no route: no open line up from here within the flight\'s tilt']}})
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 2 approach possible (stage ascent): leg 4 of 4: '),
+                        '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith('interact: start: person gils drelas')])
+
+    def test_a_levitate_run_out_in_gilss_window_stops_the_flight_on(self):
+        # the potion's Levitate gone after Gils's goodbye (its timer not held while his window is open): the flight on
+        # along the hall is refused by name, never a fall into the shaft
+        lines = self.run_therana(change={('dbg goto ref %d fly' % HALL_CROSSING, 1): {'out': [
+            'goto: start: thing in_t_s_hall_4way, reference %d, base; by fly' % HALL_CROSSING,
+            'goto: done: refused: the player is not levitating: no Levitate effect on him']}})
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 2 approach possible (stage hall): leg 1 of 2: '),
+                        '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith('interact: start: person therana')])
+
+    def test_a_purse_under_the_rungs_costs_stops_at_the_start(self):
+        saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=gold_floor(THERANA, 'start') - 1))
+        lines = self.run_therana(saved=saved)
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 0 the start state (stage start): '), '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith(('goto: start: ', 'travel: ride'))])
+        saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=gold_floor(THERANA, 'start')))
+        v, line = judge(self.run_therana(saved=saved))
+        self.assertEqual(line, self.pass_line(), '\n'.join(v.lines()))
+
+    def test_the_rung_is_kept_as_the_named_save_file(self):
+        lines = self.run_therana()
+        said = [x for x in lines if x.startswith(('dbg savegame: ', 'dbg loadgame: ', 'Game restored'))]
+        self.assertEqual([x.split(';')[0] for x in said], [
+            'dbg savegame: saved file saves/files/telvanni_named.aws',
+            'dbg loadgame: loading file saves/files/telvanni_named.aws', 'Game restored: Hors.'])
+        # read back after the load: the naming finished (the add-ons' QSTF on B7_TelvanniHort 50), her vote active
+        read = [x.split('; ')[0] for x in lines if re.search(r'\((B7_TelvanniHort|B7_TheranaHort)\): stage ', x)
+                and not x.startswith('batch ')]
+        self.assertEqual([x[x.index('('):] for x in read], ['(B7_TelvanniHort): stage 50 now, finished',
+                                                             '(B7_TheranaHort): stage 50 now, active'])
+
+
+HORTATOR_STEPS = 414   # tools/macro_library.py expands it to that many steps (each until's body once)
+# Master Aryon's Telvanni Hortator once the player is named (INFO 3143321756286653938: the journal, then the robe; no
+# choice, no goodbye), goodbye (the model's INFO number; the master's text of the journal index)
+TELVANNI_70 = 'Master Aryon gave me the Robe of the Hortator, an heirloom token of my status as Telvanni Hortator.'
+HORTATOR_TALKS = (('Telvanni Hortator', 6601, a2_4('B7_TelvanniHort', 70, TELVANNI_70) +
+                   ['Event: Item added (id: hortatorrobe, count 1, now 1)']),
+                  (None, -1, []))
+HORTATOR_RIDES = (('boatsadrith', 'Sadrith Mora'), ('boatmora', 'Tel Mora'), ('boatvos', 'Vos'))
+
+
+class HortatorRobeRun(TheranaVoteRun):
+    """TheranaVoteRun from Tel Branora's dock: the three boats by their Travel rows (Nireli Farys, Gals Arethi, Tonas
+    Telvani), rung 61's doors and flights in Tel Vos on two Standard potions (the Levitate's own 30 s run down by the run's
+    sleeps), Master Aryon's answer once the player is named (HORTATOR_TALKS, no persuasion)."""
+
+    def __init__(self, **kw):
+        kw.setdefault('talks', HORTATOR_TALKS)
+        kw.setdefault('bribes', ())
+        super().__init__(**kw)
+
+
+class HortatorRobeTests(unittest.TestCase):
+    """Rung 66 as a waypoint entry (quests/main/from_telvanni_named_to_telvanni_hortator): from the named save
+    telvanni_named on Tel Branora's dock, Nireli Farys's boat to Sadrith Mora, Gals Arethi's to Tel Mora and Tonas
+    Telvani's to Vos, the road to Tel Vos's Southern Tower, up it to the bridge, a Standard Rising Force Potion and the
+    flight up to Aryon's door, the walk to him once the Levitate has run out, the Robe of the Hortator (B7_TelvanniHort
+    70), the second potion and the flight down to the tower's upper door, down the tower and on to Sedyni Veran on Vos'
+    dock, kept over telvanni_hortator."""
+
+    # what rung 65's save holds as far as this rung reads it: Therana's vote and the naming, two Standard potions; the
+    # gold the ledger's, through the chain
+    SAVED = {'map': 'vf2154',
+             'journal': dict(TheranaVoteTests.SAVED['journal'], B7_TheranaHort=50, B7_TelvanniHort=50),
+             'items': dict(TheranaVoteTests.SAVED['items'], gold_001=saved_gold(TELVANNI_HORT), p_levitation_s=2,
+                           hortatorrobe=0)}
+
+    def run_robe(self, setup=None, **kw):
+        tql.ladder_chain(TELVANNI_HORT)   # the chain to rung 66, refused by name while an entry on it is missing
+        run = HortatorRobeRun(quest=TELVANNI_HORT, total=HORTATOR_STEPS, saved=kw.pop('saved', self.SAVED), **kw)
+        for k, v in (setup or {}).items():
+            setattr(run, k, v)
+        return run.log()
+
+    def pass_line(self):
+        rides = ['%s (Travel to %s, %d gold)' % (sid, row, stage_fare(TELVANNI_HORT, sid)) for sid, row in HORTATOR_RIDES]
+        return held_by([], 'the road 10 legs, 10 without a teleport; services used: %s' % ', '.join(rides))
+
+    def steps(self):
+        return [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (TELVANNI_HORT + '.awdbg'))]
+
+    def test_the_waypoint_starts_from_the_named_file_rung_65_leaves(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        lib = ml.Library(ROOT)
+        e = lib.get(TELVANNI_HORT)
+        self.assertEqual(e['errors'], [])
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'telvanni_named', 'from': THERANA, 'file': True})
+        self.assertEqual(lib.get(THERANA)['header']['saves'], ['telvanni_named'])
+        self.assertEqual(e['header']['saves'], ['telvanni_hortator'])
+        self.assertEqual(e['header']['kind'], 'waypoint-assisted')
+        self.assertEqual(e['header']['shortcuts'], ['waypoint'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (TELVANNI_HORT + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[TELVANNI_HORT]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), HORTATOR_STEPS)
+        texts = [t for _, t in steps]
+        # the three boats by their Travel rows, Aryon's topic and goodbye; no item given, journal set, lock opened, kill,
+        # cast, teleport, persuasion or purchase
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['service:travel'] * 3 + ['topic:telvanni_hortator', 'goodbye'])
+        self.assertFalse([t for t in texts if '->additem' in t or '->unlock' in t or '->lock' in t or 'kill' in t.lower()
+                          and not t.startswith(('waitfor line "killed, ', 'assert journal ')) or t.startswith((
+                              'player->set', 'dbg give', 'aw_inventory give', 'dbg persuade', 'dbg disposition',
+                              'dbg npcattack', 'dbg cast', 'aw_magic', 'dbg door ', 'dbg magic', 'dbg barter'))])
+        self.assertFalse([t for t in texts if t.startswith(('journal ', 'dbg tp', 'coc ', 'coe ', 'dbg time ',
+                                                            'dbg wait', 'dbg rest', 'set gamehour', 'addtopic',
+                                                            'dbg topic', 'dbg unlock', 'dbg doorlocks', 'dbg god',
+                                                            'dbg vanish', 'aw_placed aim', 'dbg aim', 'positioncell',
+                                                            'dbg fly', 'dbg travel walk', 'dbg consume',
+                                                            'dbg levitate on', 'dbg bounty', 'dbg crime',
+                                                            'startscript', 'set hortatorvotes', 'dbg equip'))
+                          or re.match(r'^dbg quest \S+ \S', t) or '->modreputation' in t.lower()
+                          or '->moddisposition' in t.lower() or '->setdisposition' in t.lower()
+                          or 'persuade:' in t])
+        self.assertFalse([t for t in texts if re.match(r'^dbg (goto|interact) ref \S+ (auto|tp)', t)])
+        # the two Standard potions carried drunk by the inventory's Use (seg_levitate_to): one up, one down (D3: the
+        # second potion for the way down, no drop)
+        self.assertEqual([t for t in texts if t.startswith('dbg inventory use ')], ['dbg inventory use p_levitation_s'] * 2)
+        # on foot and by the run key but for the three paid boats and the two flights; the purse read at the start, at
+        # each boat before and after, and before the save
+        way = [x for x in texts if x.startswith(('dbg interact ref ', 'dbg goto ref ', 'waitfor map ', 'dbg travel ride',
+                                                 'player->getitemcount gold_001'))]
+        way = [x for i, x in enumerate(way) if not i or way[i - 1] != x]
+        purse = 'player->getitemcount gold_001'
+
+        def boat(ref, row, to):
+            return [purse, 'dbg interact ref %d walk path' % ref, 'dbg travel ride %s' % row,
+                    'waitfor map %s timeout 300' % to, purse]
+
+        def door(ref, to):
+            return ['dbg goto ref %d walk path' % ref, 'dbg interact ref %d walk path' % ref,
+                    'waitfor map %s timeout 300' % to]
+        want = (boat(NIRELI_REF, 'sadrith mora', 'vf2332') + boat(GALS_REF, 'tel mora', 'vf2141') +
+                boat(TONAS_REF, 'vos', 'vf2052') + ['dbg goto ref %d run path' % VOS_SIGN] +
+                door(SOUTH_DOOR, SOUTH_TOWER) + door(SOUTH_UP_OUT, 'vf1859') +
+                ['dbg goto ref %d fly' % ARYON_DOOR, 'dbg interact ref %d walk path' % ARYON_DOOR,
+                 'waitfor map %s timeout 300' % ARYON_ROOM,
+                 'dbg goto ref %d walk path' % ARYON_REF, 'dbg interact ref %d walk path' % ARYON_REF] +
+                door(ARYON_OUT, 'vf1859') +
+                ['dbg goto ref %d fly' % SOUTH_HIGH_DOOR, 'dbg interact ref %d walk path' % SOUTH_HIGH_DOOR,
+                 'waitfor map %s timeout 300' % SOUTH_TOWER] + door(SOUTH_OUT, 'vf1859') +
+                ['dbg goto ref %d run path' % VOS_SIGN, 'dbg goto ref %d run path' % SEDYNI_REF, purse])
+        self.assertEqual(way, [x for i, x in enumerate(want) if not i or want[i - 1] != x])
+        # the weapon put away before each shipmaster's window (his fare) and before Aryon's
+        for ref in (NIRELI_REF, GALS_REF, TONAS_REF, ARYON_REF):
+            at = texts.index('dbg interact ref %d walk path' % ref)
+            self.assertIn('dbg ready none', texts[at - 8:at], ref)
+        self.assertFalse([t for t in texts if t == 'dbg ready weapon'])
+        # each flight is followed, past its door, by the wait until the Levitate has run out before any walk
+        for door_ref, room in ((ARYON_DOOR, ARYON_ROOM), (SOUTH_HIGH_DOOR, SOUTH_TOWER)):
+            fly = texts.index('dbg goto ref %d fly' % door_ref)
+            arrived = texts.index('waitfor map %s timeout 300' % room, fly)
+            walk = next(i for i, t in enumerate(texts) if i > arrived and t.startswith('dbg goto ref '))
+            between = texts[arrived:walk]
+            self.assertIn('until line "sEffectLevitate -> 0" tries 30', between)
+            self.assertIn('player->GetEffect sEffectLevitate', between)
+        rows = {p.get('ref'): p for p in e['header']['place']}
+        for ref in (NIRELI_REF, GALS_REF, TONAS_REF, VOS_SIGN, SOUTH_DOOR, ARYON_DOOR, SOUTH_HIGH_DOOR, SEDYNI_REF):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), PLACES[ref][2:4], ref)
+        for ref in (SOUTH_UP_OUT, ARYON_REF, ARYON_OUT, SOUTH_OUT):
+            self.assertEqual((rows[ref]['map'], rows[ref]['cell']), (PLACES[ref][2], ROOMS[PLACES[ref][2]]), ref)
+        self.assertEqual([s['walk_from'] for s in ql.QUESTS[TELVANNI_HORT]['stages'] if s['kind'] == 'road'], [1] * 3)
+        calls = [t for _, t in script_lines(ROOT / 'tests' / 'macros' / (TELVANNI_HORT + '.awdbg'))]
+        for call in ('seg_boat_nireli_to_sadrith_mora r66-boatsadrith', 'seg_boat_gals_to_tel_mora r66-boatmora',
+                     'seg_boat_tonas_to_vos r66-boatvos'):
+            self.assertIn('call quests/main/' + call, calls)
+            self.assertIn('dbg logtofile ' + call.split()[-1], texts)
+
+    def test_the_start_reads_what_rung_65_keeps(self):
+        kept = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_telvanni_named.awdbg')]
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_telvanni_named.awdbg')]
+        for line in ('assert map vf2154', 'assert journal B7_TelvanniHort = 50', 'assert journal B7_TheranaHort = 50',
+                     'assert journal B7_NelothHort = 50', 'assert journal B7_AryonHort = 55',
+                     'assert journal B7_DrathaHort = 60', 'assert dead "gothren"', 'assert item p_levitation_s = 2',
+                     'assert bounty = 0'):
+            self.assertIn(line, kept)
+            self.assertIn(line, start)
+        self.assertIn('call mechanics/saves/console_named_save telvanni_named', kept)
+        # what the rung ends with, the state the next rung starts from: the robe and the 70, no potion left
+        end = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_telvanni_hortator.awdbg')]
+        for line in ('assert map vf2052', 'assert journal B7_TelvanniHort = 70', 'assert journal B7_TheranaHort = 50',
+                     'assert journal B7_NelothHort = 50', 'assert journal B7_AryonHort = 55',
+                     'assert journal B7_DrathaHort = 60', 'assert dead "gothren"', 'assert item hortatorrobe = 1',
+                     'assert item p_levitation_s = 0', 'assert bounty = 0',
+                     'call mechanics/saves/console_named_save telvanni_hortator'):
+            self.assertIn(line, end)
+
+    def test_the_gold_is_checked_at_the_start_only_and_the_fares_are_counted(self):
+        # the rung has no income: one gold check at the start, the floor the three fares take (GOLD_FLOORS,
+        # gold_floor); the console's purse read after the ledger's echo at the start and at the end, and before and after
+        # each boat
+        texts = self.steps()
+        self.assertIn(TELVANNI_HORT, tql.GOLD_FLOORS)
+        checks = [t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)]
+        self.assertEqual(checks, ['waitfor item gold_001 >= %d timeout 10' % gold_floor(TELVANNI_HORT, 'start')])
+        self.assertEqual(texts[texts.index(checks[0]) - 1], 'player->getitemcount gold_001')
+        for seg in ('seg_from_telvanni_named', 'seg_kept_telvanni_hortator'):
+            lines = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main' / (seg + '.awdbg'))]
+            said = [t for t in lines if t.startswith('echo the gold ledger carries ')]
+            self.assertEqual(len(said), 1, seg)
+            self.assertEqual(lines[lines.index(said[0]) + 1], 'player->getitemcount gold_001')
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_telvanni_named.awdbg')]
+        self.assertTrue([t for t in start if t.startswith('echo the gold ledger carries ')][0].endswith(
+            ' take %d' % gold_floor(TELVANNI_HORT, 'start')))
+        self.assertEqual(sum(1 for t in texts if t == 'player->getitemcount gold_001'), 8)
+        self.assertNotIn((TELVANNI_HORT, 'aryon'), BRIBES_PAID)
+        rows = dict(ledger(TELVANNI_HORT))[TELVANNI_HORT]
+        self.assertEqual([(st, c) for st, c, _, _ in rows if c],
+                         [(sid, -stage_fare(TELVANNI_HORT, sid)) for sid, _ in HORTATOR_RIDES])
+        self.assertEqual(gold_floor(TELVANNI_HORT, 'start'), sum(stage_fare(TELVANNI_HORT, s) for s, _ in HORTATOR_RIDES))
+        self.assertEqual(gold_floor(TELVANNI_HORT, 'start'), 73)
+
+    def test_the_rung_passes_with_the_robe(self):
+        lines = self.run_robe()
+        v, line = judge(lines)
+        self.assertEqual(line, self.pass_line(), '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        ups = [x for x in lines if x.startswith('Event: Journal updated (id: B7_TelvanniHort,')]
+        self.assertEqual(ups, ['Event: Journal updated (id: B7_TelvanniHort, index 70)'])
+        self.assertTrue([x for x in lines if x.startswith('Event: Item added (id: hortatorrobe, count 1')])
+        flown = [x.split(';')[0] for x in lines if x.startswith('goto: done: reached: ') and 'route fly' in x]
+        self.assertEqual(len(flown), 2)
+        rides = [x for x in lines if x.startswith('travel: ride: done: ')]
+        self.assertEqual(len(rides), 3)
+        # the purse read at the start, before and after each boat, and at the end: the ledger's
+        gold = [int(x.split()[-1]) for x in lines if x.startswith('getitemcount gold_001 -> ')]
+        purse = self.SAVED['items']['gold_001']
+        want, now = [purse], purse
+        for st, c, _, after in dict(ledger(TELVANNI_HORT))[TELVANNI_HORT]:
+            if c:
+                want, now = want + [now, after], after
+        self.assertEqual(gold, want + [now])
+
+    def test_an_answer_without_the_robe_fails_the_robe_stage(self):
+        # Aryon's answer without the 70 and the robe (an earlier row, as if the player held Telvanni rank 9 without
+        # the journal, or the naming missing): the run stops at his window, never on the way down without the robe
+        lines = self.run_robe(talks=(('Telvanni Hortator', 6602, []), (None, -1, [])))
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL ') and '(stage robe' in line, '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith('Event: Item added (id: hortatorrobe')])
+        self.assertFalse([x for x in lines if x.startswith('dbg savegame: saved file saves/files/telvanni_hortator')])
+
+    def test_a_flight_up_with_no_route_fails_the_ascent(self):
+        lines = self.run_robe(change={('dbg goto ref %d fly' % ARYON_DOOR, 1): {'out': [
+            'goto: start: door ex_t_door_01, reference %d, base; by fly' % ARYON_DOOR,
+            'goto: done: failed: no route: no open line up from here within the flight\'s tilt']}})
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 2 approach possible (stage ascent): leg 2 of 3: '),
+                        '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith('interact: start: person aryon')])
+
+    def test_a_boat_that_never_sails_fails_its_stage(self):
+        # Gals Arethi's menu without its Tel Mora row: the ride's done line never comes, and the run stops on Sadrith
+        # Mora's dock, never a walk or a teleport on to Tel Mora
+        lines = self.run_robe(change={('dbg travel ride tel mora', 1): {'out': [
+            'travel: ride: refused: no row "tel mora" in the menu']}})
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL ') and '(stage boatmora' in line, '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith('interact: start: person tonas telvani')])
+
+    def test_a_purse_under_the_fares_stops_at_the_start(self):
+        saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=gold_floor(TELVANNI_HORT, 'start') - 1))
+        lines = self.run_robe(saved=saved)
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 0 the start state (stage start): '), '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith(('goto: start: ', 'travel: ride'))])
+        saved = dict(self.SAVED, items=dict(self.SAVED['items'], gold_001=gold_floor(TELVANNI_HORT, 'start')))
+        v, line = judge(self.run_robe(saved=saved))
+        self.assertEqual(line, self.pass_line(), '\n'.join(v.lines()))
+
+    def test_the_rung_is_kept_as_the_named_save_file(self):
+        lines = self.run_robe()
+        said = [x for x in lines if x.startswith(('dbg savegame: ', 'dbg loadgame: ', 'Game restored'))]
+        self.assertEqual([x.split(';')[0] for x in said], [
+            'dbg savegame: saved file saves/files/telvanni_hortator.aws',
+            'dbg loadgame: loading file saves/files/telvanni_hortator.aws', 'Game restored: Hors.'])
+        # the axe's condition read before the save, as rung 63's end reads it (the Hlaalu rungs' sale is priced by it)
+        cond = [x for x in lines if x.startswith('Condition: war_axe_airan_ammu (worn) ')]
+        self.assertEqual(cond, ['Condition: war_axe_airan_ammu (worn) %d/%d' % (AXE_HEALTH, AXE_HEALTH)])
+        self.assertLess(lines.index(cond[0]), lines.index(said[0]))
+        read = [x.split('; ')[0] for x in lines if re.search(r'\(B7_TelvanniHort\): stage ', x)
+                and not x.startswith('batch ')]
+        self.assertEqual([x[x.index('('):] for x in read], ['(B7_TelvanniHort): stage 70 now, finished'])
+
+
+# An exterior place row's local is in its MAP's units, counted from the map's origin, never from the row's own cell: the
+# region directory's conversion (engine/aga/src/aw_world.c AW_RegionWorldToSource, world/regions.awr) is global =
+# (local + origin) * 4. A vf map's origin is the centre of its own cell or half of one (tools/prepare_world_regions.py
+# plan: 2048 map units a cell; the dev9 image's directory: 2988 whole cells, 148 halves of 1024), its coverage reaches
+# 1920 from it (896 past a whole cell), and its z is 0: a CHIM frame map's local heights are the game's quartered
+# (tools/chim/frame_map.py set_region_origins_z; the build's world-regions.json z of 128 to 512 is the compiled
+# terrain's, not the directory's). So a row can name one cell and be counted from another's centre: Daynas Darys (404164)
+# stands in cell 15,4, 173 units south of cell 15,5, whose map vf2251 holds him, at local -948.6 -1067.2 19.3. Every row
+# of one vf map gives the same origin (global / 4 - local, within a unit: whole-unit rows round both), that origin is a
+# cell's or a half's centre at height 0, and the local lies inside the map's coverage. The towns' maps are left out: a
+# town's handoff row or its CHIM frame converts them (aw_world.c AW_WorldToSource), not one region origin.
+EXTERIOR_PLACE = re.compile(r'^#% place: map (vf\d{4}) exterior .*? local (-?[\d.]+ -?[\d.]+ -?[\d.]+) global '
+                            r'(-?[\d.]+ -?[\d.]+ -?[\d.]+)')
+
+
+def map_rows():
+    """Every exterior place row of a vf map with a local and a global: the tests' PLACES rows and the macro library's
+    place rows, as (map, key, local, global)."""
+    out = [(row[2], 'PLACES %d' % ref, row[5], row[6]) for ref, row in sorted(PLACES.items())
+           if row[3] and row[6] and re.match(r'^vf\d{4}$', row[2] or '') and row[5] != 'unknown']
+    base = ROOT / 'tests' / 'macros'
+    for p in sorted(base.rglob('*.awdbg')):
+        for line in p.read_text(encoding='utf-8').splitlines():
+            m = EXTERIOR_PLACE.match(line)
+            if m:
+                out.append((m.group(1), '%s local %s' % (p.relative_to(base).as_posix(), m.group(2)), m.group(2),
+                            m.group(3)))
+    return out
+
+
+def centre(v):
+    """A cell's centre (1024 mod 2048 map units) or a half's (512 mod 1024), within a unit."""
+    return any(abs((v - c) / s - round((v - c) / s)) * s <= 1 for c, s in ((1024, 2048), (512, 1024)))
+
+
+def origin_faults(rows):
+    """The rows whose origin (global / 4 - local) is more than a unit from the one most rows of their map give, is no
+    cell's or half's centre at height 0, or whose local lies outside the map's coverage (1920)."""
+    by_map, out = {}, []
+    for mp, key, local, glob in rows:
+        lo, gl = ([float(v) for v in t.split()[:3]] for t in (local, glob))
+        by_map.setdefault(mp, []).append((key, lo, [gl[k] / 4 - lo[k] for k in range(3)]))
+    for mp, rs in sorted(by_map.items()):
+        votes = {}
+        for _, _, o in rs:
+            k = tuple(round(v) for v in o)
+            votes[k] = votes.get(k, 0) + 1
+        best = max(sorted(votes), key=votes.get)
+        for key, lo, o in rs:
+            why = []
+            if max(abs(a - b) for a, b in zip(o, best)) > 1:
+                why.append('the map\'s other rows give %d %d %d' % best)
+            if not (centre(o[0]) and centre(o[1])):
+                why.append('no cell\'s or half\'s centre')
+            if abs(o[2]) > 1:
+                why.append('height %.1f, not 0' % o[2])
+            if abs(lo[0]) > 1920 or abs(lo[1]) > 1920:
+                why.append('the local outside the map\'s coverage of 1920')
+            if why:
+                out.append('%s %s: origin %.1f %.1f %.1f: %s' % (mp, key, o[0], o[1], o[2], '; '.join(why)))
+    return out
+
+
+class MapOriginTests(unittest.TestCase):
+    def test_every_vf_map_row_counts_its_local_from_the_maps_one_origin(self):
+        rows = map_rows()
+        self.assertGreater(len([r for r in rows if r[0] == 'vf2251']), 30)
+        self.assertEqual(origin_faults(rows), [])
+        # Daynas Darys's row, read by rung 56 (from Falura's presents to Zainab: down to his boat for Vos,
+        # seg_boat_daynas_to_vos) and rung 63 (Gothren dead: the way back to the dock, the save kept beside him):
+        # counted from vf2251's origin, as rung 63's place rows are now
+        self.assertEqual(PLACES[DAYNAS_REF][2:6], ('vf2251', '15,4', "Azura's Coast Region", '-949 -1067 19'))
+
+    def test_a_local_counted_from_another_origin_fails(self):
+        # the dock's row counted from cell 15,4's centre (y 980.8 where vf2251's origin gives -1067.2) is named
+        wrong = ('vf2251', 'quests/main/x.awdbg local -948.6 980.8 19.3', '-948.6 980.8 19.3', '123181.6 40787.1 77.3')
+        self.assertEqual(origin_faults(map_rows() + [wrong]), [
+            "vf2251 quests/main/x.awdbg local -948.6 980.8 19.3: origin 31744.0 9216.0 0.0: the map's other rows give "
+            "31744 11264 0"])
+        # a local copied from its global (the camp's doors before 2026-12-20), and a height counted from the compiled
+        # terrain's origin z (Kogoruhn's road before 2026-12-20: the tramaroot at 179 where the directory gives 307)
+        copied = ('vf0747', 'PLACES 1', '-27202 149237 795', '-27202 149237 795')
+        high = ('vf0747', 'PLACES 2', '980 -790 179', '-24752 148393 1227')
+        said = origin_faults(map_rows() + [copied, high])
+        self.assertEqual([x.split(': origin')[0] for x in said], ['vf0747 PLACES 1', 'vf0747 PLACES 2'])
+        self.assertIn("no cell's or half's centre", said[0])
+        self.assertIn("the local outside the map's coverage of 1920", said[0])
+        self.assertTrue(said[1].endswith(": the map's other rows give -7168 37888 0; height 127.8, not 0"), said[1])
+        # a half cell's map (core 1024) counts from a half's centre
+        self.assertEqual(origin_faults([('vf0699', 'a', '10 20 30', '-30680 -22448 120')]), [])
+
+
+class DoorRowsTests(unittest.TestCase):
+    """GOTO-POINT-COUNTED-WHILE-BLOCKED-75: a door's arrival is one row in the shared model, whichever module is loaded
+    first. Up to the v0.0.75-dev12 line this module set its own rows at import over three doors other rungs hold (the
+    Imperial Shrine's two of rung 24, the yurt's of rung 58), with other numbers and facings, and every module loaded
+    after it read those; on the merged line 5a91bcfd0 rung 24's test failed that way in a run of the ladder modules
+    together. The rows in force carry the master's destination and turn (Morrowind.esm)."""
+
+    def test_the_shared_doors_keep_their_one_row(self):
+        # the shrine's door out: to 148896 28512 1472 in cell 18,3 turned 0 (north); map vf2380's origin 37888 7168 0
+        self.assertEqual(BEHIND[SHRINE_OUT], ('vf2380', "map vf2380, Exterior, cell 18,3 (Azura's Coast Region), local "
+                                                        '-664 -40 368, global 148896 28512 1472, facing N'))
+        # the hall's door down: to -320 -96 0 in the shrine, turned 0, over 4 in the room
+        self.assertEqual(BEHIND[SHRINE_DOWN], (SHRINE, 'map %s, Interior, cell "Sadrith Mora, Wolverine Hall: Imperial '
+                                                       'Shrine", local -80 -24 0, facing N' % SHRINE))
+        # the yurt's door out: to 109739.7 -3907.8 634.5 turned 282 (west), test_quest_ladder_zainab.py's row
+        self.assertEqual(BEHIND[ERAB_WISE_OUT], tqz.BEHIND[tqz.MANIRAI_OUT])
+        self.assertTrue(BEHIND[ERAB_WISE_OUT][1].endswith('global 109740 -3908 634, facing W'), BEHIND[ERAB_WISE_OUT])
+        # and this module sets none of the three again (its source)
+        source = Path(__file__).read_text(encoding='utf-8')
+        self.assertEqual(re.findall(r'^BEHIND\[(SHRINE_OUT|SHRINE_DOWN|ERAB_WISE_OUT)\] = ', source, re.M), [])
 
 
 if __name__ == '__main__':

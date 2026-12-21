@@ -21,7 +21,7 @@
 # Persuasion window: dbg autodialogue guided persuade:bribe10 until 90 max 99 clicks Bribe 10 Gold until her
 # disposition reads 90 or more, at most 99 times (each success pays her 10 of the player's gold, a failure nothing;
 # engine/aga/src/aw_autodial_rules.c persuade_find and persuade_released, aw_dialwin.c persuade), then the page's Back.
-# From 155 gold the goal is reached in 93.6 % of runs (tests/test_quest_ladder.py, the coordinator's line of 87 %).
+# From 155 gold the goal is reached in 93.6 % of runs (tests/test_quest_ladder_hortator.py SafeTests, the coordinator's line of 87 %).
 # Then the topic, its first choice (B2_AhemmusaSafe 20; SetFight 10 and startScript fightStopWitches: every witch and
 # warlock of the shrine stops fighting and keeps Fight 10), and goodbye. NOT CHECKED: that the greeting's link puts the
 # topic in her list (the topic step asks it from the list after the Persuasion page).

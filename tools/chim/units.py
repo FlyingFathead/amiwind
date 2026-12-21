@@ -72,6 +72,11 @@ TOOLS['tiles-budget-placed'] = TOOLS['tiles-placed'] + ['tools/chim/budget_tiles
 # module, and Akulakhan's 'tiles-budget-placed' units stay as they are
 TOOLS['variant-bsp2'] = TOOLS['variant'] + ['tools/chim/union_bsp2.py']
 TOOLS['tiles-budget-union'] = TOOLS['tiles-budget'] + ['tools/collision_bsp.py', 'tools/chim/union_bsp2.py']
+# the floor-room rule (floor_room.py, AMIWIND_COLLISION_FLOOR_ROOM, the measured table by default;
+# BAKE-TELARUHN-ARCH-FLOOR-ABOVE-RAMP-75): own kinds for the meshes whose profile has floor_room, so the other kinds'
+# keys never reach that module
+TOOLS['mesh-floor'] = _GEOMETRY + ['tools/floor_room.py', 'tools/chim/build.py']
+TOOLS['mesh-stair-floor'] = TOOLS['mesh-stair'] + ['tools/floor_room.py']
 # Build switches read from the environment by the converter functions (the stair rule:
 # mesh_geometry.collision_pieces, COLLISION-STAIR-SLOPE-32).
 # The standing-hull form (--model-hull, mesh_geometry_env.model_hull_mode) changes every big model's hull:
@@ -122,6 +127,12 @@ CODE_ENTRIES['mesh-method2'] = [('tools/model_method2.py', 'mesh_unit_method2')]
 # BSP2 collision unions (chim.union_bsp2): their workers, their own kinds
 CODE_ENTRIES['variant-bsp2'] = [('tools/chim/union_bsp2.py', 'variant_unit_bsp2')]
 CODE_ENTRIES['tiles-budget-union'] = [('tools/chim/union_bsp2.py', 'budget_tile_unit_union')]
+# the floor-room rule's mesh workers (floor_room.py): their own kinds
+CODE_ENTRIES['mesh-floor'] = [('tools/floor_room.py', 'mesh_unit_floor')]
+CODE_ENTRIES['mesh-stair-floor'] = [('tools/floor_room.py', 'mesh_unit_stair_floor')]
+# kinds whose worker ignores a profile's floor_room: run_units refuses such a unit (a floor_room profile on these
+# would be keyed as the rule and built without it)
+FLOOR_ROOM_BLIND = ('mesh', 'mesh-stair', 'mesh-method2')
 # Off: keys of the 'files' form only (A/B, and what every build used before code keys).
 CODE_KEYS_VARIABLE = 'AMIWIND_UNIT_CODE_KEYS'
 
@@ -548,6 +559,13 @@ def run_units(kind, items, worker, jobs, cache, soft=None):
     them; so a unit handed back before the gap never ran the function the gap reports.)"""
     from functools import partial
     from unit_store import completed_units, progress_line
+    if kind in FLOOR_ROOM_BLIND:
+        blind = [task[1].get('source') for _, task in items if isinstance(task, (tuple, list)) and len(task) > 2
+                 and isinstance(task[2], dict) and task[2].get('floor_room') is not None]
+        if blind:
+            raise ValueError('%s units with floor_room in their profile run the floor-room kinds '
+                             '(floor_room.unit_kind, chim.build.mesh_units_with_method2), not %s: %s'
+                             % (kind, kind, ', '.join(blind[:5])))
     cache = cache or UnitCache()
     results = [None] * len(items)
     todo = []

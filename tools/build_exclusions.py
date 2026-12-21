@@ -276,6 +276,10 @@ def resolve(args, version, area_build=False):
     # rules, DOOR-USE-COLLISION-FILLED-53): an rc or final build refuses them before any stage
     from mesh_geometry_env import debug_collision_waivers
     waivers = debug_collision_waivers()
+    # the floor-room rule is asked here, never in mesh_geometry_env: every actor bake keys that module whole
+    # (BUILD-RESIDENTS-REKEYED-FLOOR-ROOM-75)
+    from floor_room_env import waivers as floor_room_waivers
+    waivers += floor_room_waivers()
     if waivers:
         from project_version import require_private_test_version
         require_private_test_version(version, waivers)

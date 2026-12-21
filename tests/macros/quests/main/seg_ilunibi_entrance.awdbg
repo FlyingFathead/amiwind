@@ -25,8 +25,9 @@
 # interact ... walk, a straight walk with no path: the form of the tomb's door in quests/main/seg_tomb_entrance; never
 # the teleport). INTERACT-DOOR-WINDOW-LONG-FRAME-74: the leg ends by its scene, never by the use's done line alone; a
 # second of the game's time and the load are awaited inside each try.
-echo ladder ilunibi: leg 2 of 3, over the shallows to the door of Ilunibi on Khartag Point, reference 83166, cell -9,4
-dbg logtofile r20-ilunibi-leg2
+# The leg's marker and log and its road points are its caller's since v0.0.75-dev12
+# (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75): a call's steps, its nested calls included, fit one part of the
+# executor's 64 steps.
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once

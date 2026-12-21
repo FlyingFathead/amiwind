@@ -1,0 +1,31 @@
+#% macro 1
+#% what: Before a swim (stage, log name): the load carried and the Strength read, the weapon readied and the automatic healing on at half the health, so a fish that attacks is fought
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 120
+#% last-pass: unrecorded
+#% args: STAGE LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: call quests/main/seg_swim_ready STAGE LOG, the lines of a road stage that swims,
+# before its first leg (the coordinator's decisions of 2026-12-20: the load read before each swim; each swim with the
+# combat answer). The load carried (dbg inventory kinds: the item table's load, engine/aga/src/aw_inventory.c) and the
+# Strength (player->getstrength) are read, so the verdict holds the load within Strength x 5, the original's capacity
+# (tools/quest_ladder.py spec 'load'); then the weapon readied (dbg ready weapon) and the automatic healing on at half
+# the maximum health (dbg autoheal 50 any: a carried Restore Health potion, else a known spell), so a creature that
+# attacks in the water is fought by every road point's own fight (seg_road_point) and its lines logged in the leg's
+# console log (tools/quest_ladder.py spec 'water': both lines required before the swim, every fight named).
+echo ladder $1: the load carried read against the Strength, the weapon readied and the healing on before the swim
+dbg logtofile $2
+dbg inventory kinds
+player->getstrength
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg autoheal 50 any
+waitfor line "dbg autoheal: on: " timeout 10

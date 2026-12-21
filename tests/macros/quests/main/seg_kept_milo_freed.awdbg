@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: none
 #% start: in-play
-#% place: map vivec_city exterior base cell "1,-13" local 511.1 5894.0 1383.6 global 8703.1 -100602.0 1383.6 ref 270726 object divinemarker
+#% place: map vivec_city exterior base cell "1,-13" local -6016.2 -2110.5 345.9 global 8703.1 -100602.0 1383.6 ref 270726 object divinemarker
 #% expect: journal A2_4_MiloGone = 20; item key_ministry_ext = 1; health > 0
 #% budget: 600
 #% last-pass: unrecorded

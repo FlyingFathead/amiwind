@@ -43,6 +43,11 @@ static char strings[256];
 char *pr_strings=strings;
 aw_character_t aw_character;
 aw_state_t aw_state;
+/* dbg transactionlog's hook (aw_state.c; DBG-GOLD-TRANSACTION-LOG-75): off here, as in a game that never turned it on */
+void (*aw_tx_item)(const char *id,int32_t before,int32_t after,const char *cause,unsigned long caller);
+void AW_TxFrom(unsigned long caller){(void)caller;}
+void AW_TxCause(const char *fmt,...){(void)fmt;}
+void AW_TxCauseEnd(void){}
 static FILE *out;
 #define P(...) fprintf(out,__VA_ARGS__)
 

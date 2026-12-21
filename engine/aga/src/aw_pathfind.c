@@ -9,7 +9,10 @@
  * none the caller walks straight); a room without one refuses the route by name. The look ahead (AW_PathfindAvoid)
  * reads the people and creatures near the walker and steps it aside (only the drawn ones: one a script disabled keeps
  * its edict, with no model and no collision, DBG-GOTO-AVOIDS-DISABLED-ACTOR-75).
- * Nothing here runs while no path run is on: no frame work, no memory but the few words below. */
+ * The local route (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75, aw_localroute.h): its probes, its block and the failed approaches
+ * of the scene in play, at the end of this file; the side check (AW_PathfindSideOpen) walks the box by its step rule.
+ * Nothing here runs while no path run is on: no frame work, no memory but the few words below (and the failed
+ * approaches' table, AW_LR_FAILS rows). */
 #include <stdarg.h>
 #include "quakedef.h"
 #include "aw_tryalloc.h"     /* the allocations that can say no (SDK-MALLOC-TRAPS-52) */
@@ -17,6 +20,7 @@
 #include "aw_activate.h"      /* AW_PERSON_HALF_X */
 #include "aw_pathfind.h"
 #include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
+#include "aw_ambient.h"       /* aw_chim_ground: the collision holds the ground there (the local route's probes) */
 
 int AW_CombatSlotState(edict_t *e,float *health);             /* aw_combat.c: 2 dead */
 edict_t *AW_CombatTargetOf(edict_t *e,int *fights_player);    /* aw_combat.c: *FIGHTS_PLAYER its fight is the player */
@@ -331,20 +335,27 @@ int AW_PathfindAvoid(edict_t *p,const float to[3],float goal_distance,int skip,f
         return nums[hit];
     }
 }
+static void lr_probes(edict_t *p,int type);
+static aw_lr_io_t lr_io;
 int AW_PathfindSideOpen(edict_t *p,const float to[3],int side,int past){
-    vec3_t end;trace_t tr;float d[2],len;
+    float d[2],len,dir[2],end[3];int blocker,kind;
     d[0]=to[0]-p->v.origin[0];d[1]=to[1]-p->v.origin[1];
     len=(float)sqrt(d[0]*d[0]+d[1]*d[1]);
     if(len<1)return 1;
     /* the right of the way is the way turned a quarter clockwise */
-    VectorCopy(p->v.origin,end);end[0]+=d[1]/len*side*AW_PF_SIDE_LOOK;end[1]-=d[0]/len*side*AW_PF_SIDE_LOOK;
-    tr=SV_Move(p->v.origin,p->v.mins,p->v.maxs,end,MOVE_NORMAL,p);
-    if(tr.fraction>=1)return 1;
-    if(past<=0 || past>=sv.num_edicts || tr.ent!=EDICT_NUM(past))return 0;
+    dir[0]=d[1]/len*(float)side;dir[1]=-d[0]/len*(float)side;
+    /* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: the box walked AW_PF_SIDE_LOOK to that side as the player's movement takes the
+     * ground (aw_localroute.h AW_LocalWalk: steps of AW_LR_STEP, each up or down a walkable slope or a step, swept up at
+     * its low end and across at its high end), never one level sweep: on a hillside that met the ground itself and read
+     * both sides shut (the stall at leg 5 of the main quest's first rung, Balmora's hillside) */
+    lr_probes(p,MOVE_NORMAL);
+    kind=AW_LocalWalk(&lr_io,p->v.origin,dir,AW_PF_SIDE_LOOK,AW_LR_STEP,end,&blocker,NULL);
+    if(kind==AW_LR_OPEN)return 1;
+    if(kind!=AW_LR_SOLID || past<=0 || past>=sv.num_edicts || blocker!=past)return 0;
     /* only the one in the way met on that side: open when the walls and fixed shapes let the box by (MOVE_NOMONSTERS
      * passes every box but the map's and the brush models') */
-    tr=SV_Move(p->v.origin,p->v.mins,p->v.maxs,end,MOVE_NOMONSTERS,p);
-    return tr.fraction>=1;
+    lr_probes(p,MOVE_NOMONSTERS);
+    return AW_LocalWalk(&lr_io,p->v.origin,dir,AW_PF_SIDE_LOOK,AW_LR_STEP,end,&blocker,NULL)==AW_LR_OPEN;
 }
 int AW_PathfindBeingAhead(edict_t *p,const float to[3],int skip,int *side){
     vec3_t end;trace_t tr;float d[2],len,rel[2];edict_t *e;const char *c;int fights=0;
@@ -373,4 +384,143 @@ int AW_PathfindLineClear(edict_t *p,const float to[3]){
     VectorCopy(to,end);end[2]-=p->v.mins[2];          /* the box's middle above the point */
     tr=SV_Move(p->v.origin,p->v.mins,p->v.maxs,end,MOVE_NOMONSTERS,p);
     return tr.fraction>=1 && !tr.startsolid;
+}
+
+/* ---- the local route (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75, aw_localroute.h) ----
+ * The probes: the player's standing box traced through the map and the brush models (MOVE_NOMONSTERS: the people and
+ * creatures are met by the walk's look ahead and waits, never planned round as fixed shapes), nothing moved, nothing
+ * touched (SV_Move only). The search, its lattice and the route followed are one block allocated at a run's first
+ * local plan and freed at its end; the failed approaches are kept for the scene in play (cleared when it changes and at
+ * New Game), 16 of them. */
+typedef struct {edict_t *p;int type;} lr_probe_t;
+typedef struct {aw_lr_search_t s;float follow[AW_LR_POINTS][3];int points;} lr_block_t;
+#define LR_HEAD ((sizeof(lr_block_t)+7)&~(size_t)7)   /* the lattice after it, on an 8-byte boundary */
+static lr_block_t *lr;                /* the run's block, NULL none (AW_PathfindLocalFree) */
+static lr_probe_t lr_who;
+static aw_lr_fails_t lr_fails;
+static unsigned long lr_scene;       /* the scene they belong to (its name's hash; 0 none) */
+static int lr_blocker(const trace_t *tr){return tr->ent && tr->ent!=sv.edicts?NUM_FOR_EDICT(tr->ent):0;}
+static int lr_floor(void *context,float x,float y,float top,float bottom,float *z,float *nz,int *blocker){
+    const lr_probe_t *w=(const lr_probe_t *)context;edict_t *e=w->p;vec3_t a,b;trace_t tr;int c;
+    *blocker=-1;
+    a[0]=x;a[1]=y;a[2]=top;
+    if(aw_chim_ground && !aw_chim_ground(a))return AW_LR_UNLOADED;   /* the CHIM world does not hold the ground there */
+    b[0]=x;b[1]=y;b[2]=bottom;
+    tr=SV_Move(a,e->v.mins,e->v.maxs,b,w->type,e);
+    if(tr.startsolid || tr.allsolid){*blocker=lr_blocker(&tr);return AW_LR_SOLID;}
+    if(tr.fraction>=1)return AW_LR_DROP;
+    *z=tr.endpos[2];*nz=tr.plane.normal[2];
+    VectorCopy(tr.endpos,a);                       /* the box's middle standing there */
+    c=SV_PointContents(a);
+    if(c==CONTENTS_WATER || c==CONTENTS_SLIME || c==CONTENTS_LAVA)return AW_LR_WATER;
+    return AW_LR_OPEN;
+}
+static int lr_sweep(void *context,const float a[3],const float b[3],int *blocker){
+    const lr_probe_t *w=(const lr_probe_t *)context;edict_t *ent=w->p;vec3_t s,e;trace_t tr;
+    VectorCopy(a,s);VectorCopy(b,e);
+    tr=SV_Move(s,ent->v.mins,ent->v.maxs,e,w->type,ent);
+    if(tr.fraction>=1 && !tr.startsolid)return 1;
+    *blocker=lr_blocker(&tr);
+    return 0;
+}
+static void lr_probes(edict_t *p,int type){
+    lr_who.p=p;lr_who.type=type;
+    lr_io.context=&lr_who;lr_io.floor=lr_floor;lr_io.sweep=lr_sweep;
+}
+static void lr_scene_now(void){
+    unsigned long h=5381;const char *c;
+    for(c=sv.name;*c;c++)h=h*33u+(unsigned char)*c;
+    if(!h)h=1;
+    if(h!=lr_scene){AW_LocalFailsClear(&lr_fails);lr_scene=h;}
+}
+unsigned long AW_PathfindLocalBytes(void){
+    unsigned long most=0,b;int k;
+    for(k=0;k<AW_LR_SIZES;k++){b=AW_LocalSearchBytes(AW_LocalSize(k));if(b>most)most=b;}
+    return (unsigned long)LR_HEAD+most;
+}
+int AW_PathfindLocalBegin(edict_t *p,const float goal[3],int goal_level,float reach,int k,const float *from){
+    float start[3];
+    if(!lr){
+        lr=(lr_block_t *)AW_TryMalloc(AW_PathfindLocalBytes());
+        if(!lr)return 0;
+        lr->points=0;
+    }
+    lr_scene_now();
+    lr_probes(p,MOVE_NOMONSTERS);
+    if(from){start[0]=from[0];start[1]=from[1];start[2]=from[2];}
+    else VectorCopy(p->v.origin,start);
+    AW_LocalSearchBegin(&lr->s,(unsigned char *)lr+LR_HEAD,AW_LocalSize(k),AW_LocalSpacing(k),start,goal,
+                        goal_level,reach,&lr_io,&lr_fails,realtime);
+    return 1;
+}
+int AW_PathfindLocalRun(void){
+    if(!lr)return AW_LR_NONE;
+    if(lr->s.state!=AW_LR_RUNNING)return lr->s.state;
+    return AW_LocalSearchRun(&lr->s,AW_LR_FRAME_TRACES);
+}
+const aw_lr_search_t *AW_PathfindLocal(void){return lr?&lr->s:NULL;}
+int AW_PathfindLocalTake(void){
+    if(!lr)return 0;
+    memcpy(lr->follow,lr->s.route,sizeof(lr->follow));lr->points=lr->s.points;
+    return lr->points;
+}
+const float (*AW_PathfindLocalRoute(int *points))[3]{
+    *points=lr?lr->points:0;
+    if(!lr)return NULL;
+    return (const float (*)[3])lr->follow;
+}
+void AW_PathfindLocalFree(void){if(lr)free(lr);lr=NULL;}
+void AW_PathfindFailAdd(const float at[3],const float dir[2],int being){
+    lr_scene_now();
+    AW_LocalFailAdd(&lr_fails,at,dir,being,realtime);
+}
+int AW_PathfindFails(void){
+    int i,n=0;
+    lr_scene_now();
+    for(i=0;i<AW_LR_FAILS;i++)if(lr_fails.f[i].used && (lr_fails.f[i].until==0 || lr_fails.f[i].until>realtime))n++;
+    return n;
+}
+void AW_PathfindFailsClear(void){AW_LocalFailsClear(&lr_fails);lr_scene=0;}
+/* ---- a point's place (GOTO-POINT-COUNTED-WHILE-BLOCKED-75, aw_pathfind.h): read only, SV_Move through the local
+ * route's probes, at a point's credit only ---- */
+int AW_PathfindPointSurface(edict_t *p,const float point[3],int middle,float *floor_z,int *kind){
+    float half=-p->v.mins[2],o,top,bottom,z=0,nz=0,dir[2],len,walk,end[3],tol;int k,blocker,have;
+    if(floor_z)*floor_z=0;
+    if(kind)*kind=AW_LR_OPEN;
+    lr_scene_now();
+    lr_probes(p,MOVE_NOMONSTERS);   /* the map and the brush models; the people are the walk's waits */
+    /* 1. the point's own floor: P's box dropped at its x y, from a step over it to a player's height under it; a
+     *    place given as a box middle (MIDDLE: the HUD's) may be a floor's height too: the range a box height wider.
+     *    A point the box cannot stand on (by a counter, in a corner: the grid's points stand close to them) keeps its
+     *    own height: the walk below then ends short of it */
+    o=point[2]+(middle?0:half);
+    top=o+AW_LR_STEP_HEIGHT+AW_LR_RISE_MARGIN+(middle?half:0);
+    bottom=o-AW_PF_POINT_FLOOR-(middle?half:0);
+    k=lr_floor(&lr_who,point[0],point[1],top,bottom,&z,&nz,&blocker);
+    if(k==AW_LR_SOLID)k=lr_floor(&lr_who,point[0],point[1],o,bottom,&z,&nz,&blocker);   /* a low ceiling over it */
+    if(k==AW_LR_UNLOADED){if(kind)*kind=k;return AW_PF_SURF_UNLOADED;}
+    have=(k==AW_LR_OPEN && nz>=AW_LR_WALKABLE_Z) || k==AW_LR_WATER;   /* a floor (under the water too: a ford) */
+    if(k==AW_LR_SOLID){have=1;z=o;}
+    if(have && floor_z)*floor_z=z-half;
+    /* 2. joined: P's box walked from where he stands toward its x y by the walk's step rule, up to the point's own
+     *    window (AW_RoutePointAt) short of it; the rest counted at the steepest walkable rise and a step */
+    dir[0]=point[0]-p->v.origin[0];dir[1]=point[1]-p->v.origin[1];len=(float)sqrt(dir[0]*dir[0]+dir[1]*dir[1]);
+    if(len>0.01f){dir[0]/=len;dir[1]/=len;}else{dir[0]=1;dir[1]=0;len=0;}
+    walk=len-AW_RoutePointAt(p->v.maxs[0]);
+    if(walk>0)k=AW_LocalWalk(&lr_io,p->v.origin,dir,walk,AW_LR_STEP,end,&blocker,NULL);
+    else{walk=0;k=AW_LR_OPEN;VectorCopy(p->v.origin,end);}
+    if(kind)*kind=k;
+    if(k==AW_LR_UNLOADED)return AW_PF_SURF_UNLOADED;
+    if(k!=AW_LR_OPEN)return AW_PF_SURF_NOWAY;
+    if(!have)return AW_PF_SURF_NONE;
+    tol=AW_PF_SURF_SAME_Z+(len>walk?(len-walk)*AW_LR_SLOPE_RISE+AW_LR_STEP_HEIGHT:0);
+    return fabs(end[2]-z)<=tol?AW_PF_SURF_SAME:AW_PF_SURF_OTHER;
+}
+void AW_PathfindBlockerName(int blocker,char *out,int size){
+    edict_t *e;
+    if(blocker<=0 || blocker>=sv.num_edicts){words(out,size,"the map");return;}
+    e=EDICT_NUM(blocker);
+    if(e->free){words(out,size,"entity %d",blocker);return;}
+    words(out,size,"%s (entity %d)",e->v.netname && pr_strings[e->v.netname]?pr_strings+e->v.netname:
+          e->v.classname?pr_strings+e->v.classname:"an entity",blocker);
 }

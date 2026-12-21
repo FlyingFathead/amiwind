@@ -16,7 +16,8 @@
 #% end
 # A macro: call gym/gym_enter TAG SEED (docs/STATS_GYM.md). The log (saves/gym-NNN.csv, its path in the "Gym: logging
 # to" line) is what tools/gym_reference.py check reads afterwards for its GYM STATION verdicts; the seed makes the
-# rolls of a rerun the same.
+# rolls of a rerun the same. SEED random (GYM-SEED-RANDOM-75) is the unseeded run: each fight draws its own seed, as in
+# play, and the log names it (a "fight seed" row and a "Gym: fight seed" console line), so one fight replays by it.
 dbg gym
 waitfor map gym timeout 120
 waitfor line Gym: in the stats gym timeout 120

@@ -269,6 +269,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [NPC-NO-RUN-ANIM-35](NPC-NO-RUN-ANIM-35.md): Companions and hostile NPCs walk but never run, and the walk looks wrong: release residents had only idle frames
 - [NPC-NO-SPELLCASTING-65](NPC-NO-SPELLCASTING-65.md): Hostile characters never cast spells in a fight
 - [NPC-ORDINATOR-APPEARANCE-39](NPC-ORDINATOR-APPEARANCE-39.md): Vivec Hlaalu Ordinator has an unhelmeted Fargoth-like appearance
+- [NPC-PATH-FLOOD-SEEN-BEFORE-STEP-75](NPC-PATH-FLOOD-SEEN-BEFORE-STEP-75.md): The followers' path search marks a spot as visited before checking the step to it, so a route through another neighbour at a different height can be missed
 - [NPC-RECIPE-FILES-ROOM-HELD-60](NPC-RECIPE-FILES-ROOM-HELD-60.md): With the earlier recipe files, a room's table stays held outdoors and the town's own cells are not read
 - [NPC-RECIPE-HELMET-AS-HEAD-72](NPC-RECIPE-HELMET-AS-HEAD-72.md): A resident's parts recipe names its helmet as its head, so a body without its helmet would be drawn with the race's first face and hair
 - [NPC-ROW-SHARED-APPEARANCE-IGNORED-73](NPC-ROW-SHARED-APPEARANCE-IGNORED-73.md): Per-character reduction method rows and forced rebakes take effect only on the first record of a shared NPC appearance

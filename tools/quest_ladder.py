@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """The quest run's verdict (DBG-PLAYTHROUGH-73; tests/macros/README.md, "Quest runs"): reads the console log of a
-quest macro's run and names the first rung of the quest failure ladder that failed, or passes the run.
+quest macro's run and names the first evidence step of the quest failure ladder that failed, or passes the run. (An
+evidence step is one of the ten below inside one entry; a rung is the main quest's chain's unit, one entry from one
+kept save to the next: tools/main_chain.py.)
 
   python3 tools/quest_ladder.py RUN/logs/console.log [--quest NAME] [--json]
 
-The ladder, in order; the first rung without its evidence is the failure's kind:
+The ladder, in order; the first evidence step without its evidence is the failure's kind:
 
-  0  the start state (the character, and the journal and the items a stage begins with, each checked after the load)
+  0  the start state (the character, and the journal and the items a stage begins with, each checked after the load;
+     with spec 'sheet', the character's sheet read by dbg levelup as the first step after the load, each major and
+     minor skill of the class in its place, and a pass names it: "character sheet read: ...")
   1  NPC or item present, enabled, in the expected cell
   2  approach possible (the road and the last steps to the speaker)
   3  dialogue window open
@@ -22,14 +26,14 @@ A quest macro marks its stages with steps `echo ladder STAGE: what it does`; QUE
 each stage must show, read from the master (Morrowind.esm) and named there. The log is the game's console log
 (tools/engine_smoke.py copies it to RUN/logs/console.log): the script's step lines, the lines of dbg goto, dbg
 interact and dbg autodialogue, and the `Event:` lines of dbg events. The verdict looks at the last run of the macro
-in the log: a stage the run went through must show the evidence of every rung it has; in the stage where the run
-stopped, the failing step decides the rung (an interruption by an event the macro has no answer for, a death or an
-arrest, counts as a failure of the step it interrupted), unless a rung before it already lacks its evidence. It
+in the log: a stage the run went through must show the evidence of every evidence step it has; in the stage where the run
+stopped, the failing step decides the evidence step (an interruption by an event the macro has no answer for, a death or an
+arrest, counts as a failure of the step it interrupted), unless an evidence step before it already lacks its evidence. It
 also writes each road leg's way (full gameplay, waypoint-assisted or teleport-assisted), place and time, the INFO
 entries picked and each stage's step time. A take stage (an item whose script moves the quest when it is used, such
-as the Dwemer puzzle box) has the rungs of a place, an approach, a script, a journal index and a notice; the
-conversation's rungs 3 to 5 have no place in it. A prep stage (a declared debug intervention or a gym segment that
-gives the character what the next rung needs) is outside the ladder: a failing step of it fails the run as it stands,
+as the Dwemer puzzle box) has the evidence steps of a place, an approach, a script, a journal index and a notice; the
+conversation's evidence steps 3 to 5 have no place in it. A prep stage (a declared debug intervention or a gym segment that
+gives the character what the next evidence step needs) is outside the ladder: a failing step of it fails the run as it stands,
 and a pass names it ("debug interventions: ..."). A train stage (a skill trained in play by the player's own key, a
 try at a time, until dbg levelup reads a level-up due) is outside the ladder too, but played, never an intervention:
 its evidence is dbg levelup's own line with the level-up due, and a pass names it ("skills trained in play: ...") with
@@ -40,21 +44,21 @@ intervention: its evidence is the box's own "Level up: level N" line after a res
 ("level-ups played: ..."), with the rests a script woke. A fight stage (the foes a conversation's answer sets on the
 player, fought) is outside the ladder too, and played: its evidence is a foe of the stage engaged by dbg
 fightallhostiles, by reference, and every foe read dead after it; a pass names it ("fights played: ..."). An arrive
-stage (a follower's script moves the quest when the player comes through a door with it) has the rungs of a place
+stage (a follower's script moves the quest when the player comes through a door with it) has the evidence steps of a place
 (the door's map), an approach (the door used), a script (the journal index set after the door, in the room it leads
 to: the script runs on the follower's entity, which is there only when it came along), a journal index and a notice,
 and last a window (the one the script's ForceGreeting opens; spec 'window' False: a follower whose script opens none,
 whose index may wait for a walk in that room). A talk stage may be a greeting's (spec 'greeting': the game
-picks the greeting as the window opens and runs its result, no topic is asked): its rung 3 is the window the use
-opened, rung 4 has no topic, and rung 5 is the journal index the greeting set while that window opened. A talk stage
+picks the greeting as the window opens and runs its result, no topic is asked): its evidence step 3 is the window the use
+opened, evidence step 4 has no topic, and evidence step 5 is the journal index the greeting set while that window opened. A talk stage
 may also be one the speaker opens itself (spec 'approach' 'greeted': its script's ForceGreeting when the player comes
-near): rung 2 is the walk to it on foot (never a teleport), rung 3 the window its script opened, by the "Dialogue
+near): evidence step 2 is the walk to it on foot (never a teleport), evidence step 3 the window its script opened, by the "Dialogue
 opened (by a script's ForceGreeting from ...)" line of dbg events dialogue. A slay stage (a foe whose death's script
-moves the quest, fought to its death with the player's keys by dbg npcattack) has the rungs of a place, an approach
+moves the quest, fought to its death with the player's keys by dbg npcattack) has the evidence steps of a place, an approach
 (the fight that killed it), a script (its death read and the script's Event lines), a journal index and a notice. A
 take stage may also declare a fallback (a declared intervention inside the ladder, such as the puzzle box used by a console
 activate when the use key cannot focus it): only after the use ends as the fallback names and its step completed, the
-rungs it stands in for (the approach and the use) are INTERVENED, never yes, and a run without a failure ends QUEST
+evidence steps it stands in for (the approach and the use) are INTERVENED, never yes, and a run without a failure ends QUEST
 RESULT INTERVENED, never PASS. A travel stage (a ride by a speaker's Travel service: the conversation's Travel row,
 then the travel menu's own row, fare, hours and arrival) is outside the ladder like a cast stage, and played, never
 an intervention or a teleport: its evidence is the service chosen and not refused, the menu's row, the ride's done
@@ -94,17 +98,22 @@ that opens a window), and no FAILED line; a pass names the choices ("character w
 
 A PASS is a played pass only (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75; tests/macros/README.md, "Evidence levels and
 shortcuts"): a goto or interact run that teleported (its done line's kind teleport-assisted: tp, or auto where the walk
-did not go on) holds its stage's rung 2 only as an intervention, "stage S rung 2 by teleport (needs: CAPABILITY)", the
+did not go on) holds its stage's evidence step 2 only as an intervention, "stage S evidence step 2 by teleport (needs: CAPABILITY)", the
 capability the stage's optional key 'needs' names (the walk across map borders, a silt strider ride, a boat ride, a
 guild guide, Levitate; "no capability named" without it); and every other step the run went through that stands in
 for the player (a bypass of tools/macro_library.py BYPASSES, found by the macro checker's own rules: a character
 preset, given items, set stats, a debug teleport, a forced cast, a gym workout ...) is named the same way by its stage
-("stage S by give-items (needs: ...)", rung 0 for the start stage's). Any of them makes the result INTERVENED, never
+("stage S by give-items (needs: ...)", evidence step 0 for the start stage's). Any of them makes the result INTERVENED, never
 PASS. The route chosen by the script and walked by the player's keys (waypoint-assisted) and the use key on the game's
-own focus are the player's play.
+own focus are the player's play. Where the walk is played (a road's legs from 'walk_from' on, the walk to a speaker
+who greets the player) a teleported leg fails the rung, but in the assisted lane (MSQ-ASSISTED-LANE-75: dbg lane
+assisted, the quick pass beside the honest one, its done lines ending "in the assisted lane (dbg lane: the teleport
+where the walk or flight stops)"): there it is held the same way, "stage S rung 2 by teleport (leg N teleport-assisted
+in the assisted lane (dbg lane assisted) where the walk is played (legs A to B); needs: ...)", and the run is
+INTERVENED.
 
-Exit 0: PASS; 1: FAIL (the rung named); 2: no run of a known quest macro in the log; 3: INTERVENED (every rung has
-its evidence, some only through a declared intervention: not a played pass).
+Exit 0: PASS; 1: FAIL (the evidence step named); 2: no run of a known quest macro in the log; 3: INTERVENED (every
+evidence step has its evidence, some only through a declared intervention: not a played pass).
 """
 import argparse
 import json
@@ -112,7 +121,11 @@ import re
 import sys
 from pathlib import Path
 
-RUNGS = {
+# The word clash (MSQ-RUNG-MAP-PAGE-75): a RUNG is a leg of the main quest's chain, one macro entry from one kept save to
+# the next (tools/main_chain.py, tests/macros/main-chain.json); the steps of evidence 0 to 9 inside one entry are
+# EVIDENCE STEPS. The JSON keys 'rung' and 'rung_name' of the verdict and of a try's failure record keep their early
+# names (a ledger field, tests/macros/tries.schema.json); they hold an evidence step's number and name.
+EVIDENCE_STEPS = {
     0: 'the start state',
     1: 'NPC or item present, enabled, in the expected cell',
     2: 'approach possible',
@@ -124,7 +137,8 @@ RUNGS = {
     8: 'Journal Updated notice shown',
     9: 'state kept over a save and its load',
 }
-# a rung's state in the report: its evidence (yes), none (NO), or evidence only through a declared intervention
+RUNGS = EVIDENCE_STEPS    # the early name of the table, kept for the tests that read it; new code says EVIDENCE_STEPS
+# an evidence step's state in the report: its evidence (yes), none (NO), or evidence only through a declared intervention
 STATE = {True: 'yes', False: 'NO', None: 'INTERVENED'}
 
 # THE ROOMS the ladder names, by their cell IDs in the master, and the map each ships as. The map is the builder's own
@@ -215,6 +229,30 @@ ROOMS = {
     'anis': 'Sadrith Mora, Anis Seloth: Alchemist',
     'caldera mages': 'Caldera, Guild of Mages',
     'verick': 'Caldera, Verick Gemain: Trader',
+    'vivec fighters': 'Vivec, Guild of Fighters',
+    'yngling': 'Vivec, St. Olms Yngling Manor',
+    'dren': "Dren Plantation, Dren's Villa",
+    'ules': 'Ules Manor',
+    'omani': 'Omani Manor',
+    'curio': 'Vivec, Curio Manor',
+    'hlaalu plaza': 'Vivec, Hlaalu Plaza',
+    'fq lower': 'Vivec, Foreign Quarter Lower Waistworks',
+    'miun-gei': 'Vivec, Miun-Gei: Enchanter',
+    'high fane': 'Vivec, High Fane',
+    'palace': 'Vivec, Palace of Vivec',
+    'telvanni waistworks': 'Vivec, Telvanni Waistworks',
+    'telvanni enchanter': 'Vivec, Telvanni Enchanter',
+    'tower of dawn': 'Ghostgate, Tower of Dawn',
+    # rung 75: the rest of Ghostgate (the twelve pillars stand in its Temple; Faras Thirano below the Tower of Dawn,
+    # Dronos Llervu and the Buoyant Armiger Enar Dralor below the Tower of Dusk)
+    'ghostgate temple': 'Ghostgate, Temple',
+    'dawn lower': 'Ghostgate, Tower of Dawn Lower Level',
+    'tower of dusk': 'Ghostgate, Tower of Dusk',
+    'dusk lower': 'Ghostgate, Tower of Dusk Lower Level',
+    # rung 77: Citadel Vemynal (its door in cell 0,10 opens on the Outer Fortress; the Hall of Torque below holds Dagoth
+    # Vemyn and Sunder)
+    'vemynal outer': 'Vemynal, Outer Fortress',
+    'vemynal torque': 'Vemynal, Hall of Torque',
 }
 _ROOM_TABLES = {}
 
@@ -1149,7 +1187,7 @@ QUESTS['quests/main/from_urshilaku_orders_to_bonebiter_orders'] = {
                    (r'^assert journal A2_1_MeetSulMatuul = 1$', 'the journal A2_1_MeetSulMatuul at 1'),
                    (r'^assert item bk_a1_1_packagedecoded = 1$', 'the decoded package carried'),
                    # the gold checks hold the purse the main quest's gold ledger carries there at the asked prices
-                   # (tests/test_quest_ladder.py GoldLedgerTests, since v0.0.75): the tribute's 200 and the rides in it
+                   # (tests/test_quest_ladder_hortator.py GoldLedgerTests, since v0.0.75): the tribute's 200 and the rides in it
                    (r'^assert item gold_001 >= 425$', 'the 425 gold the ladder carries, the tribute\'s 200 in it'),
                    (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
          'master': 'the waypoint save urshilaku_orders of quests/main/from_zainsubani_to_urshilaku_orders: '
@@ -1643,6 +1681,11 @@ QUESTS['quests/main/from_dagoth_gares_to_corprus_orders'] = {
                    '-18233.1 1179.0: Balmora, cell -3,-3, held by the Balmora town map (tools/world_doors.py holder); '
                    '18 gold before the barter, 4 hours'},
         {'id': 'caiuscure', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        # QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75: Caius's three Quality Levitation potions are given here; the played
+        # route drinks one at each of rungs 24, 25 and 26 (seg_divayth_fyr 3 -> 2, from_divayth_fyr_to_yagrum_boots
+        # 2 -> 1, seg_divayth_potion 1 -> 0), so the count at rung 28's start (the save caius_recalled) is exactly 0. A
+        # chain that teleports past any of those three keeps a potion: the v0.0.75-dev2 chain did, and rung 28 on the
+        # v0.0.75-dev11 image started with 3
         {'id': 'traveler', 'kind': 'talk', 'speaker': 'caius cosades', 'map': MAPS['caius'], 'approach': True,
          'steps': (('link:orders', 'orders'), ('choice:1', 'orders'), ('choice:1', 'orders')),
          'effects': ((r'^Event: Item added \(id: misc_dwrv_artifact50, count 1\b',
@@ -1694,7 +1737,9 @@ QUESTS['quests/main/from_corprus_orders_to_divayth_fyr'] = {
          'master': 'NPC masalinie merian (reference 67615, Balmora, Guild of Mages), class Guild Guide, AI travel '
                    'record DODT -30.3 212.1 158.2 in Sadrith Mora, Wolverine Hall: Mage\'s Guild; 10 gold before the '
                    'barter, 0 hours'},
-        {'id': 'fyrroad', 'kind': 'road', 'legs': 6, 'walk_from': 1},
+        # 7 legs since v0.0.75-dev13: out of Wolverine Hall by its Imperial Shrine's two doors and the land, not by the
+        # dock a swimmer cannot climb (GOTO-POINT-COUNTED-WHILE-BLOCKED-75; the macro's comment at its leg 2)
+        {'id': 'fyrroad', 'kind': 'road', 'legs': 7, 'walk_from': 1},
         {'id': 'gift', 'kind': 'talk', 'speaker': 'divayth fyr', 'map': MAPS['telfyr'], 'approach': True,
          'steps': (('choice:1', 'greeting 1'),),
          'effects': ((r'^Event: Item removed \(id: misc_dwrv_artifact50, count 1\b',
@@ -1821,7 +1866,7 @@ QUESTS['quests/main/from_corprus_cured_to_caius_recalled'] = {
                    (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
          'master': 'the waypoint save corprus_cured of quests/main/from_yagrum_boots_to_corprus_cured: '
                    'A2_3_CorprusCure 50, level 3'},
-        {'id': 'towerout', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        {'id': 'towerout', 'kind': 'road', 'legs': 6, 'walk_from': 1},
         {'id': 'guideroad', 'kind': 'road', 'legs': 1, 'walk_from': 1},
         {'id': 'guideback', 'kind': 'travel', 'speaker': 'iniel', 'from_map': 'rib0a7ba650e',
          'row': 'Balmora, Guild of Mages', 'map': 'bmmages', 'hours': 0, 'gold': True,
@@ -1874,9 +1919,11 @@ QUESTS['quests/main/from_caius_recalled_to_ministry_key'] = {
          'state': (('^assert map %s$' % re.escape(MAPS['caius']), 'the save\'s place, Caius Cosades\' house'),
                    (r'^assert journal A2_4_MiloGone = 1$', 'the journal A2_4_MiloGone at 1'),
                    (r'^assert item caius_ring = 1$', 'his ring carried'),
+                   (r'^assert item p_levitation_q = 0$', 'none of Caius\'s three Levitation potions left: one drunk at '
+                    'each of rungs 24, 25 and 26 (QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75)'),
                    (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
          'master': 'the waypoint save caius_recalled of quests/main/from_corprus_cured_to_caius_recalled: '
-                   'A2_4_MiloGone 1, A2_4_MiloCaiusGone 5, level 3'},
+                   'A2_4_MiloGone 1, A2_4_MiloCaiusGone 5, no p_levitation_q, level 3'},
         {'id': 'templeroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
         {'id': 'templescroll', 'kind': 'buy', 'speaker': 'ilen faveran', 'item': 'sc_ondusisunhinging',
          'from_map': 'bmtemple',
@@ -1919,13 +1966,21 @@ QUESTS['quests/main/from_caius_recalled_to_ministry_key'] = {
          'master': 'BOOK bk_NoteToAmaya (reference 470785, Vivec, Milo\'s Quarters, on the dresser), no owner, script '
                    'AmayaJournal: OnActivate: Journal A2_4_MiloGone 10, Activate (the note opens in the reader); '
                    'Caius\'s orders enabled it (rung 27)'},
+        # QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75: the potions judged by the counts the run reads, before the first take and
+        # after the second (spec 'counted', Verdict.counted_takes), never by a count the save is assumed to hold. Up to
+        # v0.0.75-dev11 the stage looked for the Event line "count 1, now 2", which assumed none was carried: that
+        # image's run loaded a save carrying 3 (see the start's exact 0), took both potions (now 4, now 5), and the
+        # verdict failed this stage, hiding the real stop at the ascent's flight (no route); a save carrying 1 with only
+        # one potion taken would have passed it. The ascent's drink is one fewer than the takes left (spec 'drink',
+        # Verdict.drink_read)
         {'id': 'potions', 'kind': 'take', 'item': 'p_levitation_q', 'map': MAPS['miloquarters'],
-         'effects': ((r'^Event: Item added \(id: p_levitation_q, count 1, now 2\)', 'both potions carried'),),
+         'effects': ((r'^Event: Item added \(id: p_levitation_q, count 1, now \d+\)', 'a potion carried'),),
+         'counted': (470814, 470815),
          'journal': None,
          'master': 'ALCH P_Levitation_Q (references 470814 and 470815, Vivec, Milo\'s Quarters, beside the note), no '
                    'owner, no script: taken as any item; the Ministry of Truth is reached by levitation'},
         {'id': 'hallout', 'kind': 'road', 'legs': 2, 'walk_from': 1},
-        {'id': 'ascent', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'ascent', 'kind': 'road', 'legs': 1, 'walk_from': 1, 'drink': 'p_levitation_q'},
         {'id': 'alvela', 'kind': 'talk', 'speaker': 'alvela saram', 'map': 'vivec_city', 'approach': True,
          'steps': (('link:visit_anyone', 'visit anyone'), ('choice:1', 'visit anyone')),
          'effects': ((r'^Event: Item added \(id: key_ministry_ext, count 1\b',
@@ -3125,7 +3180,7 @@ QUESTS['quests/main/from_urshilaku_nerevarine_to_sinnammu_asked'] = {
 # nearest the Ahemmusa camp: the four Standard Restore Agility of rung 15 (no filter or script of the masters names
 # them) and the Corprus weepings of rung 23 (only Sul-Matuul's third trial reads them, at A2_6_Incarnate 10, long
 # past) are sold on her page, the potion bought on it in a second conversation, and the boats both ways are paid. The
-# rung leaves Vos with more gold than it came with (the bribes' odds, tests/test_quest_ladder.py PotionTests). The
+# rung leaves Vos with more gold than it came with (the bribes' odds, tests/test_quest_ladder_hortator.py PotionTests). The
 # boats' arrival maps are the frames the build's world manifest gives those cells (not yet seen in a run).
 QUESTS['quests/main/from_sinnammu_asked_to_potion_bought'] = {
     'title': 'the main quest from the named save sinnammu_asked: a run from the Ahemmusa camp to Vos, Sedyni Veran\'s '
@@ -3602,7 +3657,7 @@ QUESTS['quests/main/from_zainab_bride_asked_to_falura_presents'] = {
         {'id': 'maren', 'kind': 'road', 'legs': 1, 'walk_from': 1},
         # the original's Max Sale (the coordinator's decision of 2026-12-20): the offer set to the merchant's gold
         {'id': 'teeth', 'kind': 'sell', 'speaker': 'maren uvaren', 'from_map': MAPS['maren'], 'max': True,
-         'wares': (('teeth', 1),),
+         'wares': (('teeth', 1),), 'merchant_gold': 750,
          'master': 'NPC maren uvaren (reference 176759, Tel Aruhn, Maren Uvaren: Enchanter), a Dark Elf of no faction, '
                    'class Enchanter Service, Barter flags 0x1140f (clothing among them), 750 gold; CLOT teeth (Teeth of '
                    'the Urshilaku, value 2400; only INFO 31000125462503519757\'s AddItem names it: the reading of '
@@ -4342,6 +4397,1208 @@ QUESTS['quests/main/from_aryon_vote_to_telvanni_kit'] = {
         _HASPHAT[-1]),
 }
 
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 63, the fourth of the Telvanni Hortator's seven (the coordinator's decisions of
+# 2026-12-20: D-A the ramp walked on the cell's own path grid, D-B the fight, the dagger's sale): from the guild hall of
+# Wolverine Hall down to Sadrith Mora's dock, Gals Arethi's boat to Tel Mora and Tonas Telvani's to Tel Aruhn, the road
+# to the Tower Entry, a Standard Levitation bought from Brarayni Sarys, the climb (the spiral ramp, the Living
+# Quarters, the flight to its balcony door, the balcony's walk to the Upper Tower), Archmagister Gothren asked (his
+# delay, B7_GothrenHort 30), the Golden Saints and Woad, the first blow on his guard so all three fight, Gothren killed
+# (his script counts the dead councilors; no journal) and his dagger taken, down by the gallery's drop to Barusi Venim,
+# the dagger sold by Max Sale, and back to the dock; kept as the named save gothren_dead beside Daynas Darys
+GOTHREN_LINES = (
+    (r'^dbg npcattack: (?:OK|FAILED): .*\(reference 482893\) .+ after [0-9.]+ s: [1-9]\d* swings',
+     'his guard dremora_gothren_guard1 struck first with the player\'s keys (reference 482893, a creature: no crime)'),
+    (r'^Event: Attack \(attacker: dremora_gothren_guard1, reference 482893, ', 'the guard fights the player'),
+    (r'^Event: Attack \(attacker: gothren, reference 315154, ', 'Gothren attacks the player first (no murder)'),
+    (r'^Used Scroll of Nerusi\'s Lockjaw \(cast once\): ', 'a Scroll of Nerusi\'s Lockjaw read at him'),
+    (r'^dbg npcloot: OK: .*\(reference 315154\) looted ', 'his body searched (dbg npcloot)'),
+    (r'^Event: Item added \(id: daedric dagger, count \d+\b', 'his Daedric Dagger taken'))
+QUESTS['quests/main/from_telvanni_kit_to_gothren_dead'] = {
+    'title': 'the main quest from the named save telvanni_kit: Gals Arethi\'s and Tonas Telvani\'s boats to Tel Aruhn, a '
+             'Standard Rising Force Potion from Brarayni Sarys, the climb to the Upper Tower, Archmagister Gothren asked '
+             '(B7_GothrenHort 30) and killed once he attacks, his Daedric Dagger sold to Barusi Venim, back to the dock',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map rib0a7ba650e$', 'the save\'s place, the guild hall of Wolverine Hall'),
+                   (r'^assert journal B7_GothrenHort = 5$', 'Archmagister Gothren\'s Mouth asked, B7_GothrenHort at 5'),
+                   (r'^assert journal B7_AryonHort = 55$', 'Master Aryon\'s vote, B7_AryonHort at 55'),
+                   (r'^assert journal B7_DrathaHort = 60$', 'Mistress Dratha\'s vote, B7_DrathaHort at 60'),
+                   (r'^assert item war_axe_airan_ammu = 1$', 'the War Axe of Airan-Ammu carried'),
+                   (r'^assert item bonemold_towershield = 1$', 'the Bonemold Tower Shield carried'),
+                   (r'^assert item p_levitation_s = 4$', 'four Standard Rising Force Potions carried'),
+                   (r'^assert item sc_nerusislockjaw = 3$', 'three Scrolls of Nerusi\'s Lockjaw carried'),
+                   (r'^assert item sc_summongoldensaint = 2$', 'two Scrolls of Summon Golden Saint carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^waitfor item gold_001 >= \d+ timeout [0-9.]+$', 'the purse holds what the rung\'s boats and '
+                                                                       'Levitation take up to its income, the '
+                                                                       'dagger\'s sale (its floor)'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file telvanni_kit of quests/main/from_aryon_vote_to_telvanni_kit: B7_GothrenHort, '
+                   'B7_NelothHort and B7_TheranaHort 5, in the guild hall of Wolverine Hall'},
+        {'id': 'armour', 'kind': 'use',
+         'uses': (('equip', 'bonemold_boots', 1), ('equip', 'bonemold_towershield', 1),
+                  ('equip', 'war_axe_airan_ammu', 1)),
+         'master': 'ARMO bonemold_boots (Bonemold Boots, rating 15), bonemold_towershield (Bonemold Tower Shield, rating '
+                   '17); WEAP war_axe_airan_ammu (War Axe of Airan Ammu, one-handed, chop 1 to 33, condition 640)'},
+        # the guild's door out (369092), the door to the Imperial Shrine (361236), the shrine's outer door (479561),
+        # the run north over the map border to Hleras Gidren's door (13359) and west to Gals Arethi on the dock
+        {'id': 'wharf', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        {'id': 'boatmora', 'kind': 'travel', 'speaker': 'gals arethi', 'from_map': 'vf2332', 'row': 'Tel Mora',
+         'map': 'vf2141', 'hours': 5, 'gold': True,
+         'master': 'NPC gals arethi (reference 262172, cell 17,4), class Shipmaster, AI travel record DODT 106927.9 '
+                   '117172.4 262.8: Tel Mora, cell 13,14, on the open world\'s map vf2141; 21 gold before the barter, '
+                   '5 hours'},
+        {'id': 'boataruhn', 'kind': 'travel', 'speaker': 'tonas telvani', 'from_map': 'vf2141', 'row': 'Tel Aruhn',
+         'map': 'vf2251', 'hours': 4, 'gold': True,
+         'master': 'NPC tonas telvani (reference 408177, cell 13,14), class Shipmaster, AI travel record DODT 123304.7 '
+                   '41165.2 178.4: Tel Aruhn, cell 15,5, on the open world\'s map vf2251; 19 gold before the barter, 4 '
+                   'hours'},
+        # the road's 25 points from the dock round the towers' foot to the Tower Entry's low door (315091), and that door
+        {'id': 'towerroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'braraynibuy', 'kind': 'buy', 'speaker': 'brarayni sarys', 'from_map': 'rif574b0a4d5',
+         'wares': (('p_levitation_s', 1),),
+         'master': 'NPC brarayni sarys (reference 315228, Tel Aruhn, Tower Entry), a Dark Elf of House Telvanni, class '
+                   'Alchemist Service, trade services ingredients, apparatus and potions, 450 gold; her chest '
+                   'de_r_chest_01_potion_al (reference 346764, hers, lock 75) holds one ALCH p_levitation_s (Standard '
+                   'Rising Force Potion, value 35), her other chest (reference 346763) none; the original\'s trade '
+                   'window offers a merchant\'s owned containers (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75)'},
+        # the low door out (315342), up the spiral ramp to its middle door (162590), the upper floor to the Living
+        # Quarters (315292), the flight to its balcony door (315459), the balcony's walk to the Upper Tower (162606)
+        {'id': 'climb', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        {'id': 'gothrentalk', 'kind': 'talk', 'speaker': 'gothren', 'map': 'rifd12d81921', 'approach': True,
+         'steps': (('topic:telvanni_hortator', 'telvanni hortator'), ('choice:2', 'telvanni hortator')),
+         'effects': (),
+         'journal': ('B7_GothrenHort', 30),
+         'master': 'DIAL "Telvanni Hortator", speaker gothren (reference 315154, Tel Aruhn, Upper Tower), '
+                   'B7_GothrenHort 5: INFO 95727808806623928 (Choice "Ask how a Hortator is chosen." 1, "Tell your '
+                   'story and ask to be confirmed as Hortator." 2); choice 2: INFO 266064420668311246 (Journal '
+                   'B7_GothrenHort 30: he will reflect and confer; Goodbye)'},
+        {'id': 'saintone', 'kind': 'cast', 'item': 'sc_summongoldensaint', 'name': 'Scroll of Summon Golden Saint',
+         'map': 'rifd12d81921', 'rearm': 'war_axe_airan_ammu',
+         'master': 'BOOK sc_summongoldensaint (Scroll of Summon Golden Saint, value 520, cast once: Summon Golden Saint, '
+                   'on self, 60 s), Mistress Dratha\'s of rung 60'},
+        {'id': 'sainttwo', 'kind': 'cast', 'item': 'sc_summongoldensaint', 'name': 'Scroll of Summon Golden Saint',
+         'map': 'rifd12d81921', 'rearm': 'war_axe_airan_ammu',
+         'master': 'BOOK sc_summongoldensaint (Scroll of Summon Golden Saint, value 520, cast once: Summon Golden Saint, '
+                   'on self, 60 s), Folms Mirel\'s of rung 62'},
+        {'id': 'woad', 'kind': 'cast', 'item': 'woad', 'name': 'Woad', 'map': 'rifd12d81921', 'power': True,
+         # LADDER-CONSOLE-ANSWER-CASE-75: the console answers with its command table's own name, "geteffect sEffectShield
+         # -> 1" (engine/aga/src/aw_mwconsole.c, aw_mwhost.c console_spells), whatever case was typed: read case-blind
+         'lines': ((r'(?i)^GetEffect sEffectShield -> 1$', 'its Shield read on the player (GetEffect sEffectShield 1)'),),
+         'master': 'SPEL woad (a power, type 5, the Nord race\'s: Shield 30 points on self for 60 s, once a day)'},
+        {'id': 'gothren', 'kind': 'slay', 'foe': (315154, 'gothren'), 'map': 'rifd12d81921',
+         'effects': ((r'^Event: Death \(id: gothren, reference 315154\)', 'Gothren\'s death'),),
+         'lines': GOTHREN_LINES,
+         'master': 'NPC gothren (reference 315154, Tel Aruhn, Upper Tower), a Dark Elf Sorcerer of House Telvanni, level '
+                   '26, health 272, magicka 200, no gold; his inventory: the Daedric Dagger (value 10000), clothes, '
+                   'sc_hellfire and potions; script TelvanniCouncilor (OnDeath: TelvanniDead + 1), no journal; his guards '
+                   'dremora_gothren_guard1 and 2 (references 482893 and 482894), creatures: a blow on either makes all '
+                   'three attack'},
+        # the Upper Tower's door out (315159), down the balcony's walk to the Living Quarters' balcony door (273853),
+        # off the gallery's edge over the open shaft (the drop of about 512) and on to Barusi Venim
+        {'id': 'down', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        {'id': 'daggersale', 'kind': 'sell', 'speaker': 'barusi venim', 'from_map': 'ried9eb954bf', 'max': True,
+         'wares': (('daedric dagger', 1),), 'merchant_gold': 1200,
+         'master': 'NPC barusi venim (reference 315344, Tel Aruhn, Tower Living Quarters), a Dark Elf of House Telvanni, '
+                   'class Enchanter Service, Barter flags for weapons, armour, clothing, books, miscellaneous and magic '
+                   'items, 1200 gold; sold: Gothren\'s WEAP "daedric dagger" (Daedric Dagger, value 10000) by Max Sale '
+                   '(his offer is over his gold: the page sets it to his 1200); the guards\' levelled weapons stay on '
+                   'them (the coordinator\'s decision of 2026-12-20)'},
+        # the Living Quarters' door back (315454), the Tower Entry's middle door out (315230), down the spiral ramp and
+        # the road's points backwards to the shipmaster Daynas Darys (404164)
+        {'id': 'back', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        # kept as the named save file gothren_dead, which rung 64's session loads by its name
+        {'id': 'deadkept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/gothren_dead\.aws;',
+                    'the named save file written (the waypoint save gothren_dead)'),
+                   (r'^dbg loadgame: loading file saves/files/gothren_dead\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B7_GothrenHort\): stage 30 now, active;', 'B7_GothrenHort read back active at 30'),
+                   (r'(?i)\(B7_NelothHort\): stage 5 now, active;', 'B7_NelothHort read back active at 5'),
+                   (r'(?i)\(B7_TheranaHort\): stage 5 now, active;', 'B7_TheranaHort read back active at 5'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 64, the fifth of the Telvanni Hortator's seven (the coordinator's decisions of
+# 2026-12-20: the councilors bribed on their Persuasion window; D3 a second Levitation for the way down, a drop only where
+# it costs under a tenth of the health): from Tel Aruhn's dock, Daynas Darys' boat to Vos and Sedyni Veran's to Sadrith
+# Mora, a Standard Levitation bought from Arangaer, the road to the ground below Tel Naga, the flights up to the Upper
+# Tower's door and over its hall to Master Neloth, Neloth bribed to 70 and his vote (B7_NelothHort 50), the flights back
+# to the door and down to the root bridge, the road down through the town; kept as the named save neloth_vote beside
+# Gals Arethi
+QUESTS['quests/main/from_gothren_dead_to_neloth_vote'] = {
+    'title': 'the main quest from the named save gothren_dead: Daynas Darys\' and Sedyni Veran\'s boats to Sadrith Mora, a '
+             'Standard Rising Force Potion from Arangaer, the flight up to Tel Naga\'s Upper Tower, Master Neloth bribed '
+             'to 70 and his vote (B7_NelothHort 50), the flight down to the root bridge and the road to the dock',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map vf2251$', 'the save\'s place, Tel Aruhn\'s dock beside the shipmaster Daynas Darys'),
+                   (r'^assert journal B7_GothrenHort = 30$', 'Archmagister Gothren\'s delay, B7_GothrenHort at 30'),
+                   (r'^assert journal B7_NelothHort = 5$', 'Master Neloth\'s Mouth asked, B7_NelothHort at 5'),
+                   (r'^assert journal B7_AryonHort = 55$', 'Master Aryon\'s vote, B7_AryonHort at 55'),
+                   (r'^assert journal B7_DrathaHort = 60$', 'Mistress Dratha\'s vote, B7_DrathaHort at 60'),
+                   (r'^assert dead "gothren"$', 'Archmagister Gothren dead'),
+                   (r'^assert item p_levitation_s = 4$', 'four Standard Rising Force Potions carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^waitfor item gold_001 >= \d+ timeout [0-9.]+$', 'the purse holds what the rung\'s boats, '
+                                                                       'Levitation and bribes take (its floor: the '
+                                                                       'rung has no income)'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file gothren_dead of quests/main/from_telvanni_kit_to_gothren_dead: B7_GothrenHort 30, '
+                   'Gothren dead, B7_NelothHort and B7_TheranaHort 5, on Tel Aruhn\'s dock beside the shipmaster Daynas '
+                   'Darys'},
+        {'id': 'boatvos', 'kind': 'travel', 'speaker': 'daynas darys', 'from_map': 'vf2251', 'row': 'Vos',
+         'map': 'vf2052', 'hours': 4, 'gold': True,
+         'master': 'NPC Daynas Darys (reference 404164, cell 15,4), class Shipmaster, AI travel record DODT 100663.2 '
+                   '114038.5 254.1: Vos, cell 12,13, on the open world\'s map vf2052; 19 gold before the barter, 4 hours'},
+        {'id': 'boatsadrith', 'kind': 'travel', 'speaker': 'sedyni veran', 'from_map': 'vf2052', 'row': 'Sadrith Mora',
+         'map': 'vf2332', 'hours': 5, 'gold': True,
+         'master': 'NPC sedyni veran (reference 262176, cell 12,13), class Shipmaster, AI travel record DODT 141877.0 '
+                   '38613.1 325.0: Sadrith Mora, cell 17,4, on the open world\'s map vf2332; 21 gold before the barter, '
+                   '5 hours'},
+        # the run from the dock up through the town to the alchemist Arangaer, who stands outside (437378, cell 17,4)
+        {'id': 'arangaerroad', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'arangaerbuy', 'kind': 'buy', 'speaker': 'arangaer', 'from_map': 'vf2332',
+         'wares': (('p_levitation_s', 1),),
+         'master': 'NPC arangaer (reference 437378, cell 17,4, outside in Sadrith Mora), a Wood Elf of no faction, class '
+                   'Alchemist Service, trade services potions, 500 gold; his chest chest_01_v_potion_al_02 (reference '
+                   '437401, his, lock 75) holds one ALCH p_levitation_s (Standard Rising Force Potion, value 35, Levitate '
+                   '10 for 30 s); the original\'s trade window offers a merchant\'s owned containers '
+                   '(BARTER-STOCK-OWNED-CONTAINERS-MISSING-75)'},
+        # the road's six points to the ground below Tel Naga; a potion and the flight up to the street lamp (48797); the
+        # flight on to the Upper Tower's door (15979) and the door; a second potion and the flight to Neloth (273867)
+        {'id': 'ascent', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        {'id': 'neloth', 'kind': 'talk', 'speaker': 'neloth', 'map': 'ri3c078b99a5', 'approach': True,
+         'steps': (('persuade:bribe100', (70, 25)), ('topic:telvanni_hortator', 'telvanni hortator')),
+         'effects': (),
+         'journal': ('B7_NelothHort', 50),
+         'master': 'DIAL "Telvanni Hortator", speaker neloth (reference 273867, Sadrith Mora, Tel Naga Upper Tower), his '
+                   'record\'s disposition 30: disposition 70: INFO 99232018159223730 (Journal B7_NelothHort 50, his vote '
+                   'given carelessly; no Goodbye); disposition 40: INFO 2910731691890924831 and below it INFO '
+                   '309326522465923765 (Journal B7_NelothHort 30, Goodbye)'},
+        # the flight back to the Upper Tower's door (262414) and the door; a third potion and the flight down to the menhir
+        # on the root bridge (9313), the fall onto its deck; off its north side to the ground; the road's 34 points to the
+        # shipmaster Gals Arethi (262172)
+        {'id': 'down', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        # kept as the named save file neloth_vote, which rung 65's session loads by its name
+        {'id': 'nelothkept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/neloth_vote\.aws;',
+                    'the named save file written (the waypoint save neloth_vote)'),
+                   (r'^dbg loadgame: loading file saves/files/neloth_vote\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B7_NelothHort\): stage 50 now, active;', 'B7_NelothHort read back active at 50'),
+                   (r'(?i)\(B7_TheranaHort\): stage 5 now, active;', 'B7_TheranaHort read back active at 5'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 65, the sixth of the Telvanni Hortator's seven (the coordinator's decisions of
+# 2026-12-20: the councilors bribed on their Persuasion window; D3 Levitation bought on the way, a drop only where it
+# costs under a tenth of the health): from Sadrith Mora's dock, Gals Arethi's boat to Tel Branora, the road up round the
+# tower to the Upper Tower and down into Therana's Chamber, the climb up its south shaft to Gils Drelas and a Standard
+# Levitation from him, the flight along the upper hall to Mistress Therana, Therana bribed to 80 and her vote
+# (B7_TheranaHort 50), asked again and named Hortator of House Telvanni (B7_TelvanniHort 50), the drop down the shaft
+# and the road down to the dock; kept as the named save telvanni_named beside Nireli Farys
+QUESTS['quests/main/from_neloth_vote_to_telvanni_named'] = {
+    'title': 'the main quest from the named save neloth_vote: Gals Arethi\'s boat to Tel Branora, the climb up Therana\'s '
+             'Chamber\'s shaft to Gils Drelas\'s Standard Rising Force Potion, Mistress Therana bribed to 80 and her vote '
+             '(B7_TheranaHort 50), named Hortator of House Telvanni (B7_TelvanniHort 50), the drop down the shaft and the '
+             'road to the dock',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map vf2332$', 'the save\'s place, Sadrith Mora\'s dock beside the shipmaster Gals Arethi'),
+                   (r'^assert journal B7_GothrenHort = 30$', 'Archmagister Gothren\'s delay, B7_GothrenHort at 30'),
+                   (r'^assert journal B7_NelothHort = 50$', 'Master Neloth\'s vote, B7_NelothHort at 50'),
+                   (r'^assert journal B7_TheranaHort = 5$', 'Mistress Therana\'s Mouth asked, B7_TheranaHort at 5'),
+                   (r'^assert journal B7_AryonHort = 55$', 'Master Aryon\'s vote, B7_AryonHort at 55'),
+                   (r'^assert journal B7_DrathaHort = 60$', 'Mistress Dratha\'s vote, B7_DrathaHort at 60'),
+                   (r'^assert dead "gothren"$', 'Archmagister Gothren dead'),
+                   (r'^assert item p_levitation_s = 2$', 'two Standard Rising Force Potions carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^waitfor item gold_001 >= \d+ timeout [0-9.]+$', 'the purse holds what the rung\'s boat, '
+                                                                       'Levitation and bribes take (its floor: the '
+                                                                       'rung has no income)'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file neloth_vote of quests/main/from_gothren_dead_to_neloth_vote: B7_NelothHort 50, '
+                   'B7_GothrenHort 30, Gothren dead, B7_TheranaHort 5, on Sadrith Mora\'s dock beside the shipmaster '
+                   'Gals Arethi'},
+        {'id': 'boatbranora', 'kind': 'travel', 'speaker': 'gals arethi', 'from_map': 'vf2332', 'row': 'Tel Branora',
+         'map': 'vf2154', 'hours': 8, 'gold': True,
+         'master': 'NPC gals arethi (reference 262172, cell 17,4), class Shipmaster, AI travel record DODT 119153.4 '
+                   '-102116.2 159.8: Tel Branora, cell 14,-13, on the open world\'s map vf2154; 35 gold before the '
+                   'barter, 8 hours'},
+        # the road's 59 points from the dock over the map border round the tower to the Upper Tower's door (162747) and
+        # the door; its door down into Therana's Chamber (357792); the walk to the south shaft's foot, a potion and the
+        # climb up the shaft to Gils Drelas (357798)
+        {'id': 'ascent', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        {'id': 'gilsbuy', 'kind': 'buy', 'speaker': 'gils drelas', 'from_map': 'rie9116b8e34',
+         'wares': (('p_levitation_s', 1),),
+         'master': 'NPC gils drelas (reference 357798, Tel Branora, Upper Tower: Therana\'s Chamber), a Dark Elf of House '
+                   'Telvanni, class Alchemist Service, trade services potions, apparatus and ingredients, 600 gold; his '
+                   'chest chest_01_v_potion_al_03 (reference 357905, his, lock 75) holds one ALCH p_levitation_s '
+                   '(Standard Rising Force Potion, value 35, Levitate 10 for 30 s); the original\'s trade window offers a '
+                   'merchant\'s owned containers (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75)'},
+        # the flight north along the upper hall to its crossing (the hall piece 357886) and on east to Therana (357797)
+        {'id': 'hall', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'therana', 'kind': 'talk', 'speaker': 'therana', 'map': 'rie9116b8e34', 'approach': True,
+         'steps': (('persuade:bribe100', (80, 25)), ('topic:telvanni_hortator', 'telvanni hortator'),
+                   ('choice:2', 'telvanni hortator')),
+         'effects': (),
+         'journal': ('B7_TheranaHort', 50),
+         'master': 'DIAL "Telvanni Hortator", speaker therana (reference 357797, Tel Branora, Upper Tower: Therana\'s '
+                   'Chamber), her record\'s disposition 50, B7_TheranaHort 5: INFO 15347288203167413734 (Choice 1 and 2); '
+                   'choice 2 at disposition 80: INFO 2343410077202749237 (Journal B7_TheranaHort 50, her vote given '
+                   'absent-mindedly; no Goodbye); at 40: INFO 8267252821810227535 and below it INFO 15617228362348817837 '
+                   '(Journal B7_TheranaHort 30)'},
+        {'id': 'named', 'kind': 'talk', 'speaker': 'therana', 'map': 'rie9116b8e34', 'approach': True,
+         'steps': (('topic:telvanni_hortator', 'telvanni hortator'),),
+         'effects': (),
+         'journal': ('B7_TelvanniHort', 50),
+         'master': 'DIAL Greeting 1, speaker therana, B7_TheranaHort 50 and B7_TelvanniHort under 50: INFO '
+                   '16025235152663195 (StartScript CountTelvanniHortator: Aryon 55, Dratha 60, Gothren dead, Neloth 50, '
+                   'Therana 50 and Baladas\'s, HT_BaladasAlly under 100: six); DIAL "Telvanni Hortator", hortatorvotes '
+                   'over 5: INFO 7095151171620528009 (Journal B7_TelvanniHort 50, Hortator of House Telvanni; Goodbye)'},
+        # the wait until the Levitate has run out and the walk to the upper hall's south end; the drop down the south
+        # shaft to its foot; the chamber's door up into the Upper Tower (357918); its door out onto the top (357790); the
+        # road's 59 points down to the shipmaster Nireli Farys (470780)
+        {'id': 'down', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        # kept as the named save file telvanni_named, which rung 66's session loads by its name
+        {'id': 'namedkept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/telvanni_named\.aws;',
+                    'the named save file written (the waypoint save telvanni_named)'),
+                   (r'^dbg loadgame: loading file saves/files/telvanni_named\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B7_TelvanniHort\): stage 50 now, finished;', 'B7_TelvanniHort read back finished at 50 '
+                                                                         '(the add-ons\' QSTF)'),
+                   (r'(?i)\(B7_TheranaHort\): stage 50 now, active;', 'B7_TheranaHort read back active at 50 (no '
+                                                                        'QSTF in any master)'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 66, the last of the Telvanni Hortator's seven (the coordinator's decisions of
+# 2026-12-20): Master Aryon's Robe of the Hortator. From Tel Branora's dock the original's boats, as the player takes
+# them: Nireli Farys's to Sadrith Mora, Gals Arethi's to Tel Mora, Tonas Telvani's to Vos (no boat runs from Sadrith Mora
+# or Tel Branora to Vos: their travel records); then rung 61's way into Tel Vos and up its Southern Tower, a Standard
+# Rising Force Potion for the flight up to Aryon's pod and the second for the flight down (D3), his answer, and the way
+# to Vos' dock. His "Telvanni Hortator" in the master's order: INFO 1853812003275328193 and 1713686032761529928 need
+# B7_TelvanniHort 70; INFO 1322299981438926449 the player's rank 9 in House Telvanni (Archmagister; the preset character
+# is of no Telvanni rank); INFO 97061008048819821 B7_AryonHort under 50 (it is 55); INFO 3143321756286653938,
+# B7_TelvanniHort 50 or more, is his: Journal "B7_TelvanniHort" 70 and Player->AddItem hortatorrobe 1, no choice, no
+# goodbye.
+QUESTS['quests/main/from_telvanni_named_to_telvanni_hortator'] = {
+    'title': 'the main quest from the named save telvanni_named: the boats to Sadrith Mora, Tel Mora and Vos, the road '
+             'into Tel Vos and up its Southern Tower, the flight up to Master Aryon\'s pod by a Standard Rising Force '
+             'Potion, his Robe of the Hortator (B7_TelvanniHort 70), the flight down by the second and the way to Vos\' '
+             'dock',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map vf2154$', 'the save\'s place, Tel Branora\'s dock beside the shipmaster Nireli Farys'),
+                   (r'^assert journal B7_TelvanniHort = 50$', 'named Hortator of House Telvanni, B7_TelvanniHort at 50'),
+                   (r'^assert journal B7_TheranaHort = 50$', 'Mistress Therana\'s vote, B7_TheranaHort at 50'),
+                   (r'^assert journal B7_NelothHort = 50$', 'Master Neloth\'s vote, B7_NelothHort at 50'),
+                   (r'^assert journal B7_AryonHort = 55$', 'Master Aryon\'s vote, B7_AryonHort at 55'),
+                   (r'^assert journal B7_DrathaHort = 60$', 'Mistress Dratha\'s vote, B7_DrathaHort at 60'),
+                   (r'^assert dead "gothren"$', 'Archmagister Gothren dead'),
+                   (r'^assert item p_levitation_s = 2$', 'two Standard Rising Force Potions carried'),
+                   (r'^assert item hortatorrobe = 0$', 'no Robe of the Hortator yet'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^waitfor item gold_001 >= \d+ timeout [0-9.]+$', 'the purse holds what the rung\'s three boats '
+                                                                       'take (its floor: the rung has no income)'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file telvanni_named of quests/main/from_neloth_vote_to_telvanni_named: '
+                   'B7_TelvanniHort 50, B7_TheranaHort 50, on Tel Branora\'s dock beside the shipmaster Nireli Farys'},
+        {'id': 'boatsadrith', 'kind': 'travel', 'speaker': 'nireli farys', 'from_map': 'vf2154', 'row': 'Sadrith Mora',
+         'map': 'vf2332', 'hours': 8, 'gold': True,
+         'master': 'NPC nireli farys (reference 470780, cell 14,-13), class Shipmaster, AI travel record DODT 141880.2 '
+                   '38646.4 315.3: Sadrith Mora, cell 17,4, on the open world\'s map vf2332; 35 gold before the barter, '
+                   '8 hours'},
+        {'id': 'boatmora', 'kind': 'travel', 'speaker': 'gals arethi', 'from_map': 'vf2332', 'row': 'Tel Mora',
+         'map': 'vf2141', 'hours': 5, 'gold': True,
+         'master': 'NPC gals arethi (reference 262172, cell 17,4), class Shipmaster, AI travel record DODT 106927.9 '
+                   '117172.4 262.8: Tel Mora, cell 13,14, on the open world\'s map vf2141, 145 units from Tonas Telvani; '
+                   '21 gold before the barter, 5 hours'},
+        {'id': 'boatvos', 'kind': 'travel', 'speaker': 'tonas telvani', 'from_map': 'vf2141', 'row': 'Vos',
+         'map': 'vf2052', 'hours': 0, 'gold': True,
+         'master': 'NPC tonas telvani (reference 408177, cell 13,14), class Shipmaster, AI travel record DODT 100663.6 '
+                   '114037.3 255.5: Vos, cell 12,13, on the open world\'s map vf2052; 1 gold before the barter, 0 hours'},
+        # rung 61's road: Vos' signpost (384449), over the map border into Tel Vos and to the Southern Tower's ground door
+        # (196423); up the tower to its upper door onto the bridge (312390), a potion and the flight up to the door of
+        # Aryon's pod (177500) and the door, the walk to him once the Levitate has run out
+        {'id': 'telvos', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'ascent', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'robe', 'kind': 'talk', 'speaker': 'aryon', 'map': MAPS['aryon'], 'approach': True,
+         'steps': (('topic:telvanni_hortator', 'telvanni hortator'),),
+         'effects': ((r'^Event: Item added \(id: hortatorrobe, count 1\b', 'the Robe of the Hortator given: '
+                                                                           'Player->AddItem hortatorrobe 1'),),
+         'journal': ('B7_TelvanniHort', 70),
+         'master': 'DIAL "Telvanni Hortator", speaker aryon (reference 281344, Tel Vos, Aryon\'s Chambers), '
+                   'B7_TelvanniHort 50 or more: INFO 3143321756286653938 (Journal "B7_TelvanniHort" 70, Player->AddItem '
+                   'hortatorrobe 1: the Robe of the Hortator, CLOT hortatorrobe, enchantment hortatorrobe_uniq); the '
+                   'INFO before it (1322299981438926449) needs the player\'s rank 9 in House Telvanni'},
+        # rung 61's way down: his door out onto the ledge (281441), the second potion and the flight down to the
+        # Southern Tower's upper door (177472) and the door, down the tower and out (312392), the run to Vos' signpost
+        # and on to the shipmaster Sedyni Veran (262176)
+        {'id': 'down', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        # kept as the named save file telvanni_hortator, which the next rung's session loads by its name
+        {'id': 'hortatorkept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/telvanni_hortator\.aws;',
+                    'the named save file written (the waypoint save telvanni_hortator)'),
+                   (r'^dbg loadgame: loading file saves/files/telvanni_hortator\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B7_TelvanniHort\): stage 70 now, finished;', 'B7_TelvanniHort read back finished at 70 '
+                                                                         '(the add-ons\' QSTF)'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, rung 67, the first of the Hlaalu Hortator's
+# four (the coordinator's decisions of 2026-12-20: every vote through its own row, no fight; the gold from the War Axe
+# of Airan-Ammu, sold on arrival in Vivec). From rung 66's named save telvanni_hortator on Vos' dock (written first on
+# a stated start while the Telvanni rungs 63 to 66 were written; its start row that save since they were merged,
+# 2026-12-20). Sedyni Veran's boat to Sadrith Mora, rung 57's
+# walk to Wolverine Hall, the guild guide Iniel to the Guild of Mages of Vivec, across the Foreign Quarter Plaza to the
+# Guild of Fighters, the silver war axe put on, the War Axe of Airan-Ammu sold to the smith Lorbumol gro-Aglakh by Max
+# Sale, out by the Plaza's west door, down the canton's outer ramps to the strider port (rung 57's leg), over the canal
+# walkways to St. Olms (rung 47's leg) and its Plaza to Yngling Half-Troll's manor, his Hlaalu Hortator rows and his 2000
+# drakes paid (B6_YnglingHort 50); kept as the named save yngling_vote in his manor
+QUESTS['quests/main/from_telvanni_hortator_to_yngling_vote'] = {
+    'title': 'the main quest from the named save telvanni_hortator on Vos\' dock: Sedyni Veran\'s boat to Sadrith '
+             'Mora, the guild guide Iniel to the Guild of Mages of Vivec, the War Axe of Airan-Ammu sold to Lorbumol '
+             'gro-Aglakh in the Guild of Fighters, on foot to St. Olms and Yngling Half-Troll\'s vote for 2000 drakes '
+             '(B6_YnglingHort 50)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map vf2052$', 'the save\'s place, Vos\' dock beside the shipmaster Sedyni Veran'),
+                   (r'^assert journal B7_TelvanniHort = 70$', 'the Telvanni Hortator of rung 66, B7_TelvanniHort '
+                                                              'finished at 70'),
+                   (r'^assert journal B6_BeroHort = 50$', 'Dram Bero\'s vote of rung 47, B6_BeroHort at 50'),
+                   (r'^assert journal B6_YnglingHort = 0$', 'Yngling Half-Troll not yet asked'),
+                   (r'^assert journal B6_DrenHortator = 0$', 'Orvas Dren not yet asked'),
+                   (r'^assert journal B6_UlesHort = 0$', 'Nevena Ules not yet asked'),
+                   (r'^assert journal B6_OmaniHort = 0$', 'Velanda Omani not yet asked'),
+                   (r'^assert journal B6_CurioHort = 0$', 'Crassius Curio not yet asked'),
+                   (r'^assert journal B6_HlaaluHort = 0$', 'no Hlaalu Hortator yet'),
+                   (r'^assert item war_axe_airan_ammu = 1$', 'the War Axe of Airan-Ammu carried (sold in Vivec)'),
+                   (r'^assert item "silver war axe" >= 1$', 'the silver war axe of rung 7 carried (put on before the '
+                                                             'sale)'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^waitfor item gold_001 >= \d+ timeout [0-9.]+$', 'the purse holds what the rung\'s two rides take '
+                                                                       'up to its income, the axe\'s sale (its floor)'),
+                   (r'^waitfor line "dbg ready: weapon: OK" timeout [0-9.]+$', 'a weapon readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file telvanni_hortator of quests/main/from_telvanni_named_to_telvanni_hortator: '
+                   'B7_TelvanniHort 70, B6_BeroHort 50, the other Hlaalu votes not yet asked, the War Axe of Airan-Ammu '
+                   'and the silver war axe carried, on Vos\' dock beside the shipmaster Sedyni Veran'},
+        {'id': 'boatsadrith', 'kind': 'travel', 'speaker': 'sedyni veran', 'from_map': 'vf2052', 'row': 'Sadrith Mora',
+         'map': 'vf2332', 'hours': 5, 'gold': True,
+         'master': 'NPC sedyni veran (reference 262176, cell 12,13), class Shipmaster, AI travel record DODT 141877.0 '
+                   '38613.1 325.0: Sadrith Mora, cell 17,4, on the open world\'s map vf2332 (the frame the build\'s world '
+                   'manifest gives that cell); 21 gold before the barter, 5 hours'},
+        # rung 57's walk to Wolverine Hall over the land: Hleras Gidren's House's door (13359, a waypoint), the Imperial
+        # Shrine's outer door (47976), its door into the hall (479599) and the Mages Guild's door (361234)
+        {'id': 'hall', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        {'id': 'guideroad', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'guidevivec', 'kind': 'travel', 'speaker': 'iniel', 'from_map': 'rib0a7ba650e',
+         'row': 'Vivec, Guild of Mages', 'map': MAPS['vivec mages'], 'hours': 0, 'gold': True,
+         'master': 'NPC iniel (reference 385404, Sadrith Mora, Wolverine Hall: Mage\'s Guild), class Guild Guide, its '
+                   'travel record DODT 3.5 1391.3 -385.9 in Vivec, Guild of Mages; 10 gold before the barter, 0 hours'},
+        # the Guild of Mages' door to the Foreign Quarter Plaza (215079) and the Plaza's door into the Guild of Fighters
+        # (466310)
+        {'id': 'fighters', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'rearm', 'kind': 'use', 'how': 'equip', 'item': 'silver war axe',
+         'master': 'WEAP silver war axe (one-handed, silver, Axe, value 120), bought in rung 7: put on with the inventory '
+                   'window\'s own keys before the sale, so the War Axe of Airan-Ammu (WEAP war_axe_airan_ammu, '
+                   'one-handed, the same weapon slot) comes off; the Sell page hides a kind of which a copy is worn'},
+        # the original's Max Sale (the coordinator's decision of 2026-12-20): the offer set to the merchant's gold
+        {'id': 'axesale', 'kind': 'sell', 'speaker': 'lorbumol gro-aglakh', 'from_map': MAPS['vivec fighters'],
+         'max': True, 'wares': (('war_axe_airan_ammu', 1),), 'merchant_gold': 4000,
+         'master': 'NPC lorbumol gro-aglakh (reference 215280, Vivec, Guild of Fighters), an Orc of the Fighters Guild '
+                   '(rank 8), class Smith, autocalc level 19, services 0x20203 (weapons, armour, repair items, '
+                   'repairs), 4000 gold, his script lorbumolScript (an attack only at FG_KillCronies 10 or more); sold: '
+                   'WEAP war_axe_airan_ammu (War Axe of Airan-Ammu, value 14500), the Erabenimsun Ashkhan\'s axe of rung '
+                   '59, which no INFO condition or script of the three masters names after Han-Ammu\'s naming, by Max '
+                   'Sale at his 4000 (dbg barter sell ITEM 1 max)'},
+        # the Guild of Fighters' door out to the Plaza (215515), the Plaza's west door out to the canton's top (466322),
+        # the run down its outer ramps to the strider port (rung 57's leg to Adondasi Sadalvel, 363340), the walk over
+        # the canal walkways to St. Olms' upper canton door (466161, rung 47's leg) and through the Plaza to the door of
+        # Yngling Manor (467113)
+        {'id': 'olmsroad', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        {'id': 'yngling', 'kind': 'talk', 'speaker': 'yngling half-troll', 'map': MAPS['yngling'], 'approach': True,
+         'steps': (('topic:hlaalu_hortator', 'hlaalu hortator'), ('choice:2', 'hlaalu hortator'),
+                   ('choice:1', 'hlaalu hortator')),
+         'effects': (also_sets('B6_YnglingHort', 20),
+                     (r'^Event: Item removed \(id: gold_001, count 2000\b',
+                      'his 2000 drakes paid: Player->RemoveItem Gold_001 2000')),
+         'paid': 2000, 'journal': ('B6_YnglingHort', 50),
+         'master': 'DIAL "Hlaalu Hortator", speaker yngling half-troll (reference 359949, Vivec, St. Olms Yngling '
+                   'Manor), A2_6_Incarnate 50 or more: INFO 1012715110102487156 (Choice "Ask how a Hortator is chosen." '
+                   '3, "Tell your story and ask to be confirmed as Hortator." 4: the page\'s rows 1 and 2); row 2, the '
+                   'player not of House Hlaalu and 2000 gold or more carried: INFO 15453111042561911734 (Journal '
+                   'B6_YnglingHort 20; Choice "Give Yngling 2000 drakes." 1, "Stall for time." 2); row 1: INFO '
+                   '5302263431359230587 (Player->RemoveItem Gold_001 2000, Journal B6_YnglingHort 50)'},
+        # kept as the named save file yngling_vote, which rung 68's session loads by its name
+        {'id': 'ynglingkept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/yngling_vote\.aws;',
+                    'the named save file written (the waypoint save yngling_vote)'),
+                   (r'^dbg loadgame: loading file saves/files/yngling_vote\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B6_YnglingHort\): stage 50 now, active;', 'B6_YnglingHort read back active at 50'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, rung 68, the second of the Hlaalu Hortator's
+# four (the coordinator's decisions of 2026-12-20: every vote through its own row, no fight; walkways, not the gondola;
+# one swim with the load read before it; the bribes read exact in the purse). From the named save yngling_vote in Yngling
+# Manor: out to St. Olms Plaza and by its west door to the canton's top, over the canal walkways to the strider port
+# (rung 48's legs), north on tools/walk_route.py's points over the Ascadian Isles to the water's edge in cell 2,-8, the
+# load read, the swim over the bay (1940 units, no creature placed within 2048 of it) and up the north shore to Dren's
+# Villa's front door; Orvas Dren bribed on the Persuasion window to 70 and his row against the Empire (B6_DrenHortator
+# 50); kept as the named save dren_vote in the villa. The pieces the rung carries unsold (DREN_LOAD, Morrowind.esm ARMO
+# AODT weights): the Bonemold Boots and the Bonemold Tower Shield of rung 58
+DREN_LOAD = (('bonemold_boots', 16), ('bonemold_towershield', 13))
+QUESTS['quests/main/from_yngling_vote_to_dren_vote'] = {
+    'title': 'the main quest from the named save yngling_vote: on foot over Vivec\'s walkways and the Ascadian Isles and '
+             'by one swim to Dren Plantation, Orvas Dren bribed to disposition 70 and his vote by his row against the '
+             'Empire (B6_DrenHortator 50)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map voi025$', 'the save\'s place, Yngling Manor beside Yngling Half-Troll'),
+                   (r'^assert journal B6_YnglingHort = 50$', 'Yngling Half-Troll\'s vote of rung 67, B6_YnglingHort at '
+                                                             '50'),
+                   (r'^assert journal B6_BeroHort = 50$', 'Dram Bero\'s vote of rung 47, B6_BeroHort at 50'),
+                   (r'^assert journal B6_DrenHortator = 0$', 'Orvas Dren not yet asked'),
+                   (r'^assert journal B6_UlesHort = 0$', 'Nevena Ules not yet asked'),
+                   (r'^assert journal B6_OmaniHort = 0$', 'Velanda Omani not yet asked'),
+                   (r'^assert journal B6_CurioHort = 0$', 'Crassius Curio not yet asked'),
+                   (r'^assert journal B6_HlaaluHort = 0$', 'no Hlaalu Hortator yet'),
+                   (r'^assert item war_axe_airan_ammu = 0$', 'the War Axe of Airan-Ammu sold in rung 67'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^waitfor item gold_001 >= \d+ timeout [0-9.]+$', 'the purse holds the worst case of Orvas Dren\'s '
+                                                                       'bribes allowed for (its floor)'),
+                   (r'^waitfor line "dbg ready: weapon: OK" timeout [0-9.]+$', 'a weapon readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file yngling_vote of quests/main/from_telvanni_hortator_to_yngling_vote: '
+                   'B6_YnglingHort 50, in Yngling Manor beside Yngling Half-Troll'},
+        # Yngling Manor's door to St. Olms Plaza (215518), the Plaza's west door out to the canton's top (467117), the
+        # run to the strider port by Adondasi Sadalvel (363340) and the road's points north to the water's edge
+        {'id': 'drenroad', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        # the load read, the swim over the bay of cell 2,-8, the north shore's points and Dren's Villa's door (178904)
+        {'id': 'drenswim', 'kind': 'road', 'legs': 3, 'walk_from': 1, 'load': DREN_LOAD},
+        {'id': 'dren', 'kind': 'talk', 'speaker': 'orvas dren druglord', 'map': MAPS['dren'], 'approach': True,
+         'steps': (('persuade:bribe100', (70, 20)), ('topic:hlaalu_hortator', 'hlaalu hortator'),
+                   ('choice:3', 'hlaalu hortator')),
+         'effects': (), 'paid': 'bribes', 'journal': ('B6_DrenHortator', 50),
+         'master': 'DIAL "Hlaalu Hortator", speaker orvas dren druglord (reference 179570, Dren Plantation, Dren\'s '
+                   'Villa; a level 18 Dark Elf of the Camonna Tong, disposition 30), disposition 70: INFO '
+                   '13995396844620528 (Choice "Tell your story and ask to be confirmed as Hortator." 1, "To defeat Dagoth '
+                   'Ur and bring peace to Morrowind." 3, "To defeat Dagoth Ur and protect Morrowind from the Empire." 2, '
+                   '"Nevermind." 5: the page\'s rows 1 to 4); row 3, Choice 2: INFO 1418519662163017603 (Journal '
+                   'B6_DrenHortator 50); below 70 INFO 2537347112881121228 (Choices 1, 3 and 5 only); bribed by Bribe 100 '
+                   'on the Persuasion window from his derived 0 to 70'},
+        # kept as the named save file dren_vote, which rung 69's session loads by its name
+        {'id': 'drenkept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/dren_vote\.aws;',
+                    'the named save file written (the waypoint save dren_vote)'),
+                   (r'^dbg loadgame: loading file saves/files/dren_vote\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B6_DrenHortator\): stage 50 now, active;', 'B6_DrenHortator read back active at 50'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, rung 69, the third of the Hlaalu Hortator's
+# four (the coordinator's decisions of 2026-12-20: every vote through its own row, no fight started; Nevena Ules
+# reached dry, Velanda Omani by the way over the hills east of Vivec with two swims, each with the combat answer: the
+# weapon readied, the automatic healing on and every fight logged; the load read before each swim). From the named save
+# dren_vote in Dren's Villa: out by its front door, on tools/walk_route.py's dry way north round the river heads and east
+# to Ules Manor's door (36397 units); Nevena Ules's Hlaalu Hortator row once Orvas Dren has agreed (B6_UlesHort 50); out
+# again, south to the water's edge in cell 5,-7, the swim over the river (2139 units; a slaughterfish's list placed
+# within 2048 of it) and up its south shore; over the hills east of Vivec; down to the water in cell 6,-11, the swim
+# over the inlet (1521 units; a levelled creature's list of the Ascadian Isles placed within 2048 of it) and up to Omani
+# Manor's lower door; Velanda Omani's row (B6_OmaniHort 50); kept as the named save omani_vote in the manor. No gold:
+# both rows take none, read exact in the purse. The creatures placed in reach of each swim (Morrowind.esm CELL 5,-7 and
+# 6,-11, LEVC placements): logged when one attacks, never required.
+ULES_WATER = {391214: 'h2o_slaughterfish'}
+OMANI_WATER = {391190: 'ex_ascadianisles_lev+2'}
+QUESTS['quests/main/from_dren_vote_to_omani_vote'] = {
+    'title': 'the main quest from the named save dren_vote: on foot to Ules Manor and Nevena Ules\'s vote '
+             '(B6_UlesHort 50), then by two swims to Omani Manor and Velanda Omani\'s vote (B6_OmaniHort 50)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map %s$' % MAPS['dren'], 'the save\'s place, Dren\'s Villa beside Orvas Dren'),
+                   (r'^assert journal B6_DrenHortator = 50$', 'Orvas Dren\'s vote of rung 68, B6_DrenHortator at 50'),
+                   (r'^assert journal B6_YnglingHort = 50$', 'Yngling Half-Troll\'s vote of rung 67, B6_YnglingHort at '
+                                                             '50'),
+                   (r'^assert journal B6_BeroHort = 50$', 'Dram Bero\'s vote of rung 47, B6_BeroHort at 50'),
+                   (r'^assert journal B6_UlesHort = 0$', 'Nevena Ules not yet asked'),
+                   (r'^assert journal B6_OmaniHort = 0$', 'Velanda Omani not yet asked'),
+                   (r'^assert journal B6_CurioHort = 0$', 'Crassius Curio not yet asked'),
+                   (r'^assert journal B6_HlaaluHort = 0$', 'no Hlaalu Hortator yet'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^waitfor line "dbg ready: weapon: OK" timeout [0-9.]+$', 'a weapon readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file dren_vote of quests/main/from_yngling_vote_to_dren_vote: B6_DrenHortator 50, '
+                   'in Dren\'s Villa beside Orvas Dren'},
+        # the villa's front door out (179480), the dry way's points to Ules Manor and its door (75808)
+        {'id': 'ulesroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'ules', 'kind': 'talk', 'speaker': 'nevena ules', 'map': MAPS['ules'], 'approach': True,
+         'steps': (('topic:hlaalu_hortator', 'hlaalu hortator'),), 'effects': (), 'paid': 0,
+         'journal': ('B6_UlesHort', 50),
+         'master': 'DIAL "Hlaalu Hortator", speaker nevena ules (reference 366334, Ules Manor; a level 21 Noble of '
+                   'House Hlaalu): INFO 625821736798814632 (the player male, Journal B6_DrenHortator >= 50: Journal '
+                   'B6_UlesHort 50; INFO 13695191082559529787 the same for a female player)'},
+        # the load read, the weapon readied and the healing on, the manor's door out (194117), the points down to the
+        # water's edge, the swim over the river and the south shore's points
+        {'id': 'ulesswim', 'kind': 'road', 'legs': 4, 'walk_from': 1, 'load': DREN_LOAD, 'water': ULES_WATER},
+        # the load read, the weapon readied and the healing on, the points over the hills east of Vivec, down to the
+        # water's edge, the swim over the inlet, up to Omani Manor and its lower door (275011)
+        {'id': 'omaniswim', 'kind': 'road', 'legs': 5, 'walk_from': 1, 'load': DREN_LOAD, 'water': OMANI_WATER},
+        {'id': 'omani', 'kind': 'talk', 'speaker': 'velanda omani', 'map': MAPS['omani'], 'approach': True,
+         'steps': (('topic:hlaalu_hortator', 'hlaalu hortator'),), 'effects': (), 'paid': 0,
+         'journal': ('B6_OmaniHort', 50),
+         'master': 'DIAL "Hlaalu Hortator", speaker velanda omani (reference 275216, Omani Manor; a level 23 Noble of '
+                   'House Hlaalu): INFO 26174304701773029154 (Journal B6_DrenHortator >= 50: Journal B6_OmaniHort 50)'},
+        # kept as the named save file omani_vote, which rung 70's session loads by its name
+        {'id': 'omanikept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/omani_vote\.aws;',
+                    'the named save file written (the waypoint save omani_vote)'),
+                   (r'^dbg loadgame: loading file saves/files/omani_vote\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B6_UlesHort\): stage 50 now, active;', 'B6_UlesHort read back active at 50'),
+                   (r'(?i)\(B6_OmaniHort\): stage 50 now, active;', 'B6_OmaniHort read back active at 50'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, rung 70, the last of the Hlaalu Hortator's
+# four (the coordinator's decisions of 2026-12-20: every vote through its own row, no fight started; back over the
+# inlet's swim and the dry legs, then Crassius Curio's 1000 for the Belt of the Hortator). From the named save
+# omani_vote in Omani Manor: out by its lower door, down to the inlet, the swim back over it (1521 units; the combat
+# answer before it as in rung 69) and up its west shore; the dry legs north over the hills east of Vivec, west to the
+# point P3 and south to the strider port (rung 69's planned ways and the strider's to P3, walked in reverse: the
+# planner's links hold both ways); over Vivec's canal walkways to the Hlaalu canton's north door, the Hlaalu Plaza and
+# Curio Manor's door. Crassius Curio's Hlaalu Hortator row, the story's row and his 1000 drakes' row once the four other
+# votes are in (B6_CurioHort 65, B6_HlaaluHort 50, the Belt of the Hortator given); kept as the named save
+# hlaalu_hortator in the manor.
+QUESTS['quests/main/from_omani_vote_to_hlaalu_hortator'] = {
+    'title': 'the main quest from the named save omani_vote: back over the inlet and the dry legs to Vivec\'s Hlaalu '
+             'canton, Crassius Curio\'s 1000 drakes for his vote and the Belt of the Hortator (B6_HlaaluHort 50)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map %s$' % MAPS['omani'], 'the save\'s place, Omani Manor beside Velanda Omani'),
+                   (r'^assert journal B6_UlesHort = 50$', 'Nevena Ules\'s vote of rung 69, B6_UlesHort at 50'),
+                   (r'^assert journal B6_OmaniHort = 50$', 'Velanda Omani\'s vote of rung 69, B6_OmaniHort at 50'),
+                   (r'^assert journal B6_DrenHortator = 50$', 'Orvas Dren\'s vote of rung 68, B6_DrenHortator at 50'),
+                   (r'^assert journal B6_YnglingHort = 50$', 'Yngling Half-Troll\'s vote of rung 67, B6_YnglingHort at '
+                                                             '50'),
+                   (r'^assert journal B6_BeroHort = 50$', 'Dram Bero\'s vote of rung 47, B6_BeroHort at 50'),
+                   (r'^assert journal B6_CurioHort = 0$', 'Crassius Curio not yet asked'),
+                   (r'^assert journal B6_HlaaluHort = 0$', 'no Hlaalu Hortator yet'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^waitfor item gold_001 >= \d+ timeout [0-9.]+$', 'the purse holds Crassius Curio\'s 1000 (its '
+                                                                       'floor)'),
+                   (r'^waitfor line "dbg ready: weapon: OK" timeout [0-9.]+$', 'a weapon readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file omani_vote of quests/main/from_dren_vote_to_omani_vote: B6_UlesHort and '
+                   'B6_OmaniHort 50, in Omani Manor beside Velanda Omani'},
+        # the load read, the weapon readied and the healing on, the manor's lower door out (275221), the points down to
+        # the inlet's east edge, the swim back over it and up its west shore to the point P5
+        {'id': 'inletswim', 'kind': 'road', 'legs': 4, 'walk_from': 1, 'load': DREN_LOAD, 'water': OMANI_WATER},
+        # the dry legs: P5 north to P4, west to P3, south to the strider port; the run over the canal walkways to the
+        # Hlaalu canton's north door (466171), the Hlaalu Plaza and Curio Manor's door (466480)
+        {'id': 'drylegs', 'kind': 'road', 'legs': 6, 'walk_from': 1},
+        {'id': 'curio', 'kind': 'talk', 'speaker': 'crassius curio', 'map': MAPS['curio'], 'approach': True,
+         'steps': (('topic:hlaalu_hortator', 'hlaalu hortator'), ('choice:2', 'hlaalu hortator'),
+                   ('choice:1', 'hlaalu hortator')),
+         'effects': (also_sets('B6_CurioHort', 65),
+                     (r'^Event: Item removed \(id: gold_001, count 1000\b',
+                      'his 1000 drakes paid: Player->RemoveItem Gold_001 1000'),
+                     (r'^Event: Item added \(id: hortatorbelt, count 1\b',
+                      'the Belt of the Hortator given: Player->AddItem hortatorbelt 1')),
+         'paid': 1000, 'journal': ('B6_HlaaluHort', 50),
+         'master': 'DIAL "Hlaalu Hortator", speaker crassius curio (reference 201055, Vivec, Curio Manor; a level 21 '
+                   'Noble of House Hlaalu), A2_6_Incarnate 50 or more: INFO 2089622807173174404 (Choice "Ask how a '
+                   'Hortator is chosen." 6, "Tell your story and ask to be confirmed as Hortator." 8: the page\'s rows '
+                   '1 and 2); row 2, the player not of House Hlaalu and his disposition under 70: INFO '
+                   '225594024133316094 (Choice "Give Curio 1000 drakes." 1, "Stall for time." 5); row 1, 1000 gold or '
+                   'more carried and B6_BeroHort, B6_OmaniHort, B6_UlesHort and B6_YnglingHort at 50 or more: INFO '
+                   '974621737323148380 (Journal B6_CurioHort 65, Player->RemoveItem Gold_001 1000, Journal '
+                   'B6_HlaaluHort 50, Player->AddItem hortatorbelt 1, Player->ModReputation 4)'},
+        # kept as the named save file hlaalu_hortator
+        {'id': 'curiokept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/hlaalu_hortator\.aws;',
+                    'the named save file written (the waypoint save hlaalu_hortator)'),
+                   (r'^dbg loadgame: loading file saves/files/hlaalu_hortator\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B6_CurioHort\): stage 65 now, active;', 'B6_CurioHort read back active at 65'),
+                   (r'(?i)\(B6_HlaaluHort\): stage 50 now, active;', 'B6_HlaaluHort read back active at 50'))},
+        _HASPHAT[-1]),
+}
+
+# Rung 71 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the coordinator's decisions of 2026-12-20): Hortator and Nerevarine, the
+# way to Archcanon Saryoni (Morrowind.esm). With the three Hortators and the four Nerevarines named, the two global
+# scripts MoonAndStar starts (rung 39) set B8_All_Hortator 50 (All_Hortator: B5_RedoranHort, B6_HlaaluHort and
+# B7_TelvanniHort at 50 or more) and B8_All_Nerevarine 50 (All_Nerevarine: B1 to B4 at 50 or more); without them Danso
+# Indules's greeting sends the player away (INFO 1788966312321918569, Goodbye). From Curio Manor up through the Hlaalu
+# Plaza and out of its north canton door, the run over the canal walkways to the Foreign Quarter's lower waistworks and
+# Miun-Gei's shop (his record: sc_ondusisunhinging x-1, restocking), six Scrolls of Ondusi's Unhinging bought one at a
+# time on his Barter page; out again and the run to the Temple canton (cell 4,-13), Danso Indules asked about meeting
+# the archcanon (5: the High Fane's Ordinators told), one of them asked about the player's plan (20); round the Hall of
+# Wisdom to its north door (the ground floor's corridor from its south door is held by Delmene Helas, rung 28's
+# finding), through the Hall and up to the gallery's locked door 482716 (lock 50, owned by the Hall's Ordinators, its
+# key the archcanon's): the scrolls cast at it once the game's witness test names no one, until its lock reads 0 (Touch
+# Open 40 to 60: 11 of 21 magnitudes open 50; all six failing about 1 run in 86, then the stage fails by name), the door used
+# into the Archcanon's quarters in the High Fane, and Tholer Saryoni's Temple's doctrine: Continue, then "Yes, I will
+# meet with Vivec": key_Archcanon_private and Key_Vivec_secret, B8_MeetVivec 30. The bounty read 0 after the casts and
+# after the crossing (an owned lock opened where someone sees it is a trespass).
+QUESTS['quests/main/from_hlaalu_hortator_to_saryoni_keys'] = {
+    'title': 'the main quest from the named save hlaalu_hortator: Open scrolls bought from Miun-Gei in Vivec\'s Foreign '
+             'Quarter, Danso Indules and the High Fane\'s Ordinator told of the meeting, the Hall of Wisdom\'s locked '
+             'back door opened unseen, and Archcanon Saryoni\'s two keys (B8_MeetVivec 30)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map %s$' % MAPS['curio'], 'the save\'s place, Curio Manor beside Crassius Curio'),
+                   (r'^assert journal B5_RedoranHort >= 50$', 'the Redoran Hortator of rung 46'),
+                   (r'^assert journal B6_HlaaluHort = 50$', 'the Hlaalu Hortator of rung 70, B6_HlaaluHort at 50'),
+                   (r'^assert journal B7_TelvanniHort >= 50$', 'the Telvanni Hortator of rung 66'),
+                   (r'^assert journal B1_UnifyUrshilaku >= 50$', 'the Urshilaku Nerevarine of rung 48'),
+                   (r'^assert journal B2_AhemmusaSafe >= 50$', 'the Ahemmusa Nerevarine of rung 52'),
+                   (r'^assert journal B3_ZainabBride >= 50$', 'the Zainab Nerevarine of rung 56'),
+                   (r'^assert journal B4_KillWarLovers >= 50$', 'the fourth Nerevarine of rung 59'),
+                   (r'^assert journal B8_All_Hortator >= 50$', 'B8_All_Hortator at 50 (the global script All_Hortator)'),
+                   (r'^assert journal B8_All_Nerevarine >= 50$', 'B8_All_Nerevarine at 50 (the global script '
+                                                                 'All_Nerevarine)'),
+                   (r'^assert journal B8_MeetVivec = 1$', 'Saryoni\'s note of rung 46, B8_MeetVivec at 1'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^waitfor item gold_001 >= \d+ timeout [0-9.]+$', 'the purse holds the six scrolls\' price (its '
+                                                                       'floor)'),
+                   (r'^waitfor line "dbg ready: weapon: OK" timeout [0-9.]+$', 'a weapon readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file hlaalu_hortator of quests/main/from_omani_vote_to_hlaalu_hortator: B6_HlaaluHort '
+                   '50 and the Belt of the Hortator, in Curio Manor beside Crassius Curio; SCPT All_Hortator and '
+                   'All_Nerevarine (Morrowind.esm, started by MoonAndStar): Journal B8_All_Hortator 50 and Journal '
+                   'B8_All_Nerevarine 50, each once its houses\' or tribes\' journals are at 50 or more'},
+        # up to the Hlaalu Plaza (201196), out of its north canton door (466526), the run over the canal walkways to the
+        # Foreign Quarter's lower waistworks door (171876, cell 3,-10), in, and through to Miun-Gei's door (281812)
+        {'id': 'fqroad', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        {'id': 'scrollbuy', 'kind': 'buy', 'speaker': 'miun_gei', 'from_map': MAPS['miun-gei'],
+         'wares': (('sc_ondusisunhinging', 6),), 'merchant_gold': 1500,
+         'master': 'NPC miun_gei (reference 218883, Vivec, Miun-Gei: Enchanter), class Enchanter Service, autocalc level '
+                   '19, gold 1500, his record sc_ondusisunhinging x-1 (restocking: one on the page after each trade; '
+                   'Scroll of Ondusi\'s Unhinging, Touch Open 40 to 60, value 73): the Hall of Wisdom\'s back door to '
+                   'the archcanon\'s quarters is locked (50), its key the archcanon\'s'},
+        # out of his shop (218895), through the Lower Waistworks and out of its door 216218 to cell 3,-10, the run to
+        # Danso Indules by the High Fane (cell 4,-13)
+        {'id': 'templeroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'danso', 'kind': 'talk', 'speaker': 'danso indules', 'map': 'vivec_city', 'approach': True,
+         'steps': (('topic:meet_the_archcanon', 'meet the archcanon'),),
+         'effects': (),
+         'journal': ('B8_MeetVivec', 5),
+         'master': 'DIAL "meet the archcanon", speaker danso indules (reference 270565, cell 4,-13, by the High Fane; a '
+                   'level 13 Healer Service), in the master\'s order: B8_Failed_Nerevarine, B8_MeetVivec at 50 or 30 '
+                   'first; with B8_All_Hortator and B8_All_Nerevarine at 50 or more INFO 10480127003029027954 '
+                   '(Journal B8_MeetVivec 5, "ordinator_high fane"->SetFight 30, ->SetDisposition 50); her greeting '
+                   'with them INFO 2664023040146732706, without them INFO 1788966312321918569 (Goodbye)'},
+        {'id': 'plan', 'kind': 'talk', 'speaker': 'ordinator_high fane', 'map': 'vivec_city', 'approach': True,
+         'steps': (('topic:your_plan', 'your plan'),),
+         'effects': (),
+         'journal': ('B8_MeetVivec', 20),
+         'master': 'DIAL "your plan", speaker ordinator_high fane (reference 287787, cell 4,-13, before the High Fane; a '
+                   'level 23 Guard), B8_MeetVivec at 5 or more: INFO 2246248841493426053 (Journal B8_MeetVivec 20); '
+                   'the greeting INFO 11991227312267724885'},
+        # the run round the Hall of Wisdom to its north door (117172, cell 4,-12), in, and up to the gallery's locked
+        # door 482716
+        {'id': 'wisdomroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'backopen', 'kind': 'cast', 'item': 'sc_ondusisunhinging', 'name': 'Scroll of Ondusi\'s Unhinging',
+         'map': MAPS['wisdom'], 'tries': 6,
+         'lines': ((_UNLOCKED, 'the back door unlocked, the game\'s notice (GMST sMagicOpenSuccess)'),
+                   (r'^Watch \(no theft\): from ordinator wander here \d+ NPCs in the alarm radius, 0 would see it$',
+                    'the witness test of a crime against the lock\'s owner named no one first')),
+         'master': 'DOOR in_velothismall_ndoor_01 (reference 482716, Vivec, Hall of Wisdom, to the High Fane at -1392 '
+                   '740 -538), lock 50, owner ordinator wander (an owned lock opened where someone sees it is a '
+                   'trespass), key key_archcanon_private (the archcanon\'s); BOOK sc_ondusisunhinging, Cast Once, Touch '
+                   'Open 40 to 60: a cast opens it when its magnitude reaches the lock\'s 50 (aw_security_rules.c '
+                   'AW_SecurityOpen), 11 of the 21 magnitudes'},
+        {'id': 'quarters', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'saryoni', 'kind': 'talk', 'speaker': 'tholer saryoni', 'map': MAPS['high fane'], 'approach': True,
+         'steps': (('topic:temple\'s_doctrine', 'temple\'s doctrine'), ('choice:1', 'temple\'s doctrine'),
+                   ('choice:1', 'temple\'s doctrine')),
+         'effects': ((r'^Event: Item added \(id: key_archcanon_private, count 1\b',
+                      'the key to his quarters given: player->additem key_Archcanon_private 1'),
+                     (r'^Event: Item added \(id: key_vivec_secret, count 1\b',
+                      'the key to the palace given: player->additem Key_Vivec_secret 1')),
+         'journal': ('B8_MeetVivec', 30),
+         'master': 'DIAL "Temple\'s doctrine", speaker tholer saryoni (reference 215785, Vivec, High Fane, in his '
+                   'quarters; a level 26 Priest), in the master\'s order: C3_DestroyDagoth 50, B8_MeetVivec 50 or 30, '
+                   'Choice 2 and 1, an Ordinator of the High Fane dead first; with B8_All_Hortator and B8_All_Nerevarine '
+                   'at 50 or more INFO 31552175137823012 (Choice "Continue" 3: the page\'s row 1), INFO '
+                   '246461430041054536 (Choice "Yes, I will meet with Vivec" 4, "No, I don\'t trust you" 5: rows 1 and '
+                   '2), Choice 4: INFO 14850115581371211982 (player->additem key_Archcanon_private 1, player->additem '
+                   'Key_Vivec_secret 1, removeitem Key_Vivec_secret 1 (his own, no player->), Journal B8_MeetVivec 30)'},
+        # kept as the named save file saryoni_keys
+        {'id': 'saryonikept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/saryoni_keys\.aws;',
+                    'the named save file written (the waypoint save saryoni_keys)'),
+                   (r'^dbg loadgame: loading file saves/files/saryoni_keys\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B8_MeetVivec\): stage 30 now, active;', 'B8_MeetVivec read back active at 30'))},
+        _HASPHAT[-1]),
+}
+# Rung 72 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): Lord Vivec (Morrowind.esm). From the archcanon's quarters in the High Fane,
+# his own door to the Fane's hall (196972, lock 45, owned by Tholer Saryoni) opened with key_archcanon_private, the Fane's
+# door out to the Temple canton (186909, cell 4,-13), the run south to the Palace of Vivec's door (137153, cell 4,-14;
+# lock 100, its key Key_Vivec_secret, trapped with trap_shock00): the trap read armed, the player's health read on both
+# sides of the use (a key that opens a lock disarms its trap). In the palace, Lord Vivec's business: Continue, "Yes, I
+# accept Wraithguard", "Yes, I so swear", Continue: Wraithguard and B8_MeetVivec 50; then how to defeat Dagoth Ur:
+# Continue, his plan (bk_Vivecs_Plan) and 55; kept over the named save vivec_plan. The walk grid's reach from the canton to
+# the palace door is not checked before the image run (the coordinator, 2026-12-20).
+QUESTS['quests/main/from_saryoni_keys_to_vivec_plan'] = {
+    'title': 'the main quest from the named save saryoni_keys: out of the High Fane by the archcanon\'s door and key, the '
+             'Palace of Vivec\'s trapped door opened with its key, Lord Vivec\'s Wraithguard (B8_MeetVivec 50) and his '
+             'plan to defeat Dagoth Ur (55)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map %s$' % MAPS['high fane'], 'the save\'s place, the archcanon\'s quarters in the High Fane'),
+                   (r'^assert journal B8_MeetVivec = 30$', 'Saryoni\'s two keys of rung 71, B8_MeetVivec at 30'),
+                   (r'^assert journal B8_All_Hortator >= 50$', 'B8_All_Hortator at 50'),
+                   (r'^assert journal B8_All_Nerevarine >= 50$', 'B8_All_Nerevarine at 50'),
+                   (r'^assert item key_archcanon_private = 1$', 'the archcanon\'s key carried'),
+                   (r'^assert item key_vivec_secret = 1$', 'the palace key carried'),
+                   (r'^assert item wraithguard = 0$', 'no Wraithguard yet'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure; nothing on the rung costs gold)'),
+                   (r'^waitfor line "dbg ready: weapon: OK" timeout [0-9.]+$', 'a weapon readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file saryoni_keys of quests/main/from_hlaalu_hortator_to_saryoni_keys: B8_MeetVivec 30, '
+                   'key_Archcanon_private and Key_Vivec_secret, in the archcanon\'s quarters beside Tholer Saryoni'},
+        # his door to the Fane's hall opened with his key, the Fane's door out to the canton, the run to the palace door
+        {'id': 'faneroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'palacedoor', 'kind': 'road', 'legs': 1, 'walk_from': 1,
+         'trap': {'ref': 137153, 'spell': 'trap_shock00', 'key': 'key_vivec_secret'},
+         'master': 'DOOR ex_velothi_loaddoor_01 (reference 137153, exterior cell 4,-14, to the Palace of Vivec at 11.8 '
+                   '-485.2 -304.2), lock 100, key key_vivec_secret (Secret Palace Entrance Key), trap trap_shock00 (Shock '
+                   'Trap), no owner: the key carried opens it for good and disarms its trap'},
+        {'id': 'vivec', 'kind': 'talk', 'speaker': 'vivec_god', 'map': MAPS['palace'], 'approach': True,
+         'steps': (('topic:business', 'business'), ('choice:1', 'business'), ('choice:1', 'business'),
+                   ('choice:1', 'business'), ('choice:1', 'business')),
+         'effects': ((r'^Event: Item added \(id: wraithguard, count 1\b', 'Wraithguard given: player->additem '
+                                                                          'Wraithguard 1'),),
+         'journal': ('B8_MeetVivec', 50),
+         'master': 'DIAL "business", speaker vivec_god (reference 405515, Vivec, Palace of Vivec; a creature, level 100), '
+                   'his greeting at B8_MeetVivec 30 or more INFO 245803040437511662 (TalkedToPc 0); with no Choice the '
+                   'first row that holds is INFO 9654141542779126358 (Choice "Continue" 1: the page\'s row 1), INFO '
+                   '781611952132852829 ("Yes, I accept Wraithguard" 2: row 1), INFO 323618749958311718 ("Yes, I so swear" '
+                   '5: row 1), INFO 13783146652734014349 (Choice "Continue" 8: row 1); Choice 8: INFO '
+                   '1389871372227023138 for a player outside the Temple without misc_wraithguard_no_equip (INFO '
+                   '22053304572540420424 for a Temple member), each Journal B8_MeetVivec 50, player->additem Wraithguard 1, '
+                   'the faction reactions, wulf->enable, player->modReputation 5'},
+        {'id': 'vivecplan', 'kind': 'talk', 'speaker': 'vivec_god',
+         'steps': (('topic:defeat_dagoth_ur', 'defeat dagoth ur'), ('choice:1', 'defeat dagoth ur')),
+         'effects': ((r'^Event: Item added \(id: bk_vivecs_plan, count 1\b', 'his plan given: player->additem '
+                                                                             'bk_Vivecs_Plan 1'),),
+         'journal': ('B8_MeetVivec', 55),
+         'master': 'DIAL "defeat Dagoth Ur", speaker vivec_god: at B8_MeetVivec 50 INFO 6739307621390017830 (Choice '
+                   '"Continue" 1), Choice 1: INFO 1953121723209921247 (player->additem bk_Vivecs_Plan 1, Journal '
+                   'B8_MeetVivec 55, ShowMap Vemynal, Odrosal and Dagoth Ur)'},
+        # kept as the named save file vivec_plan
+        {'id': 'vivecplankept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/vivec_plan\.aws;',
+                    'the named save file written (the waypoint save vivec_plan)'),
+                   (r'^dbg loadgame: loading file saves/files/vivec_plan\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B8_MeetVivec\): stage 55 now, active;', 'B8_MeetVivec read back active at 55'))},
+        _HASPHAT[-1]),
+}
+# Rung 73 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75; the coordinator's decisions of 2026-12-20, A, B and C): the kit of the last
+# rungs, bought in Vivec where the original sells it, every price from the purse, then the guild guide to Balmora. First
+# the character's sheet read (dbg levelup: the level, the 10-point counter and each major and minor skill of the preset
+# Barbarian, measured, not modelled); out of the Palace of Vivec by its door (197202) and the run north to the High
+# Fane's door (117166, cell 4,-13; the palace's own two grid points join no other and its stair and bridge have none,
+# so the palace's centre stair and its bridge are two road points before the run);
+# Dileno Lloran's two Standard Rising Force Potions (his record's x-2, restocking); out by the Fane's door (186909), the
+# run north-east to the Telvanni canton's west waistworks door (171585, cell 5,-11), through the Waistworks to the
+# Telvanni Enchanter (203746); Audenian Valius's Scroll of Ondusi's Unhinging (his record's x-2, restocking: the
+# Keening's reserve) and a Petty Soul Gem from his owned chest chest_small_01_soulgem (204345: the Ghostgate shrine's
+# donation, one gem of one kind); out by the Waistworks' west door (203672) and the run north-west to the Foreign
+# Quarter's canton top (466163, cell 3,-10, rung 33's door), the Plaza's door to the Mages Guild (466268); Janand
+# Maulinie's Scroll of Ondusi's Unhinging (his record's x-1, restocking: the Keening's door); Flacassia Fauseius's ride
+# to the Guild of Mages of Balmora; kept over the named save ghostgate_kit. Vivec's grid (the master's PGRD of cells 2,-11
+# to 5,-10, joined at their borders by the engine's seam rule) joins the High Fane's door, the canton's west door and the
+# canton top in one part of 924 points; each room's grid joins its door to its merchant and its way out.
+BARBARIAN = {'class': 'Barbarian', 'major': ('Axe', 'Medium Armor', 'Blunt Weapon', 'Athletics', 'Block'),
+             'minor': ('Acrobatics', 'Light Armor', 'Armorer', 'Marksman', 'Unarmored')}
+QUESTS['quests/main/from_vivec_plan_to_ghostgate_kit'] = {
+    'title': 'the main quest from the named save vivec_plan: the character\'s sheet read, the kit of the last rungs bought '
+             'in Vivec (two Standard Rising Force Potions from Dileno Lloran in the High Fane, a Scroll of Ondusi\'s '
+             'Unhinging and a Petty Soul Gem from Audenian Valius in the Telvanni canton, a second scroll from Janand '
+             'Maulinie in the Mages Guild) and Flacassia Fauseius\'s ride to the Guild of Mages of Balmora',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (), 'sheet': BARBARIAN,
+         'state': ((r'^assert map %s$' % MAPS['palace'], 'the save\'s place, the Palace of Vivec beside Lord Vivec'),
+                   (r'^assert journal B8_MeetVivec = 55$', 'Lord Vivec\'s plan of rung 72, B8_MeetVivec at 55'),
+                   (r'^assert item wraithguard = 1$', 'Wraithguard carried'),
+                   (r'^assert item bk_vivecs_plan = 1$', 'his plan carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^waitfor item gold_001 >= \d+ timeout [0-9.]+$', 'the purse holds what the rung\'s purchases and '
+                                                                       'ride take (its floor; the rung has no income)'),
+                   (r'^waitfor line "dbg ready: weapon: OK" timeout [0-9.]+$', 'a weapon readied'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file vivec_plan of quests/main/from_saryoni_keys_to_vivec_plan: B8_MeetVivec 55, '
+                   'Wraithguard and bk_Vivecs_Plan, in the Palace of Vivec beside Lord Vivec; CLAS Barbarian (Morrowind.esm: '
+                   'major Axe, Medium Armor, Blunt Weapon, Athletics, Block; minor Acrobatics, Light Armor, Armorer, '
+                   'Marksman, Unarmored)'},
+        # the palace's door out (197202), the run north to the High Fane's door (117166, cell 4,-13), that door
+        {'id': 'faneroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'dilenobuy', 'kind': 'buy', 'speaker': 'dileno lloran', 'from_map': MAPS['high fane'],
+         'wares': (('p_levitation_s', 2),), 'merchant_gold': 500,
+         'master': 'NPC dileno lloran (reference 215787, Vivec, High Fane), a Dark Elf of the Temple, class Priest '
+                   'Service, level 20, services 0xa818 (books, ingredients, spells, potions, spellmaking), 500 gold; his '
+                   'record carries '
+                   'ALCH p_levitation_s '
+                   '(Standard Rising Force Potion, value 35, Levitate 10 for 30 s) x-2, a restocking entry'},
+        # the Fane's door out (186909), the run to the Telvanni canton's west waistworks door (171585, cell 5,-11), that
+        # door into the Waistworks, the Telvanni Enchanter's door (203746)
+        {'id': 'telvanniroad', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        {'id': 'audenianbuy', 'kind': 'buy', 'speaker': 'audenian valius', 'from_map': MAPS['telvanni enchanter'],
+         'wares': (('sc_ondusisunhinging', 1), ('misc_soulgem_petty', 1)), 'merchant_gold': 850,
+         'master': 'NPC audenian valius (reference 204308, Vivec, Telvanni Enchanter), an Imperial of House Telvanni, '
+                   'class Enchanter Service, autocalc level 10, services 0x1140f (weapons, armour, clothing, books, '
+                   'miscellaneous and magic items, enchanting), 850 gold; his record carries BOOK sc_ondusisunhinging '
+                   '(Scroll of Ondusi\'s Unhinging, '
+                   'value 73, Open 40 to 60 on touch) x-2, a restocking entry; his chest chest_small_01_soulgem '
+                   '(reference 204345, lock 10, his) holds three MISC Misc_SoulGem_Petty (Petty Soul Gem, value 10); the '
+                   'original\'s trade window offers a merchant\'s owned containers (BARTER-STOCK-OWNED-CONTAINERS-'
+                   'MISSING-75)'},
+        # the Enchanter's door out (204333), the Waistworks' west door out (203672), the run to the Foreign Quarter's
+        # canton top (466163, cell 3,-10), that door into the Plaza, the Plaza's door to the Mages Guild (466268)
+        {'id': 'guildroad', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        {'id': 'janandbuy', 'kind': 'buy', 'speaker': 'janand maulinie', 'from_map': MAPS['vivec mages'],
+         'wares': (('sc_ondusisunhinging', 1),), 'merchant_gold': 650,
+         'master': 'NPC janand maulinie (reference 214973, Vivec, Guild of Mages), a Breton of the Mages Guild, class '
+                   'Enchanter Service, level 7, services 0x1140f (weapons, armour, clothing, books, miscellaneous and magic '
+                   'items, enchanting), 650 gold; his record carries BOOK sc_ondusisunhinging (value 73) x-1, a restocking '
+                   'entry'},
+        {'id': 'guideroad', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'guide', 'kind': 'travel', 'speaker': 'flacassia fauseius', 'from_map': MAPS['vivec mages'],
+         'row': 'Balmora, Guild of Mages', 'map': MAPS['mages'], 'hours': 0, 'gold': True,
+         'master': 'NPC flacassia fauseius (reference 214969, Vivec, Guild of Mages), class Guild Guide, her travel record '
+                   'DODT -755.9 -1002.7 -644.6 in Balmora, Guild of Mages; 10 gold before the barter, 0 hours'},
+        # kept as the named save file ghostgate_kit, which rung 74's session loads by its name
+        {'id': 'gatekitkept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/ghostgate_kit\.aws;',
+                    'the named save file written (the waypoint save ghostgate_kit)'),
+                   (r'^dbg loadgame: loading file saves/files/ghostgate_kit\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B8_MeetVivec\): stage 55 now, active;', 'B8_MeetVivec read back active at 55'))},
+        _HASPHAT[-1]),
+}
+
+# Rung 74 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): from the named save ghostgate_kit in the Guild of Mages of Balmora, the
+# road to Ghostgate walked and run by the player's own keys, no ride and no teleport: out by the guild's door to the
+# street (41910), north through Balmora along the Odai, north-east over the West Gash's hills and ridges and the Ashlands
+# to the south side of Ghostgate, in by the Tower of Dawn's door (265533, cell 2,4); kept over the named save ghostgate.
+# The cells between have almost no path grid (Morrowind.esm PGRD), so legs 2 to 8 are rows of road points
+# (quests/main/seg_road_point) planned offline by tools/walk_route.py on a build's standing hull. The rung buys nothing:
+# the purse is read, not checked against a floor.
+QUESTS['quests/main/from_ghostgate_kit_to_ghostgate'] = {
+    'title': 'the main quest from the named save ghostgate_kit: the road from the Guild of Mages of Balmora to Ghostgate '
+             'walked and run, into the Tower of Dawn',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map %s$' % MAPS['mages'], 'the save\'s place, the guild hall of Balmora where Flacassia '
+                                                        'Fauseius\'s ride arrives'),
+                   (r'^assert journal B8_MeetVivec = 55$', 'Lord Vivec\'s plan of rung 72, B8_MeetVivec at 55'),
+                   (r'^assert item wraithguard = 1$', 'Wraithguard carried'),
+                   (r'^assert item bk_vivecs_plan = 1$', 'Lord Vivec\'s plan carried'),
+                   (r'^assert item key_vivec_secret = 1$', 'the palace\'s secret door key carried'),
+                   (r'^assert item p_levitation_s >= 2$', 'rung 73\'s Rising Force potions carried'),
+                   (r'^assert item sc_ondusisunhinging >= 2$', 'rung 73\'s Open scrolls carried'),
+                   (r'^assert item misc_soulgem_petty >= 1$', 'rung 73\'s Petty Soul Gem carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the rung buys nothing)'),
+                   (r'^waitfor line "dbg ready: weapon: OK" timeout [0-9.]+$', 'a weapon readied for the road'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file ghostgate_kit of quests/main/from_vivec_plan_to_ghostgate_kit: B8_MeetVivec 55, '
+                   'Wraithguard, the plan and the kit of the last rungs, in the Guild of Mages of Balmora'},
+        # the guild's door out (41910), seven legs of road points (Balmora's north end, cells -2,0, -1,0, 0,1, 1,2, 1,3
+        # and the Tower of Dawn door's arrival place in cell 2,4), that door (265533)
+        {'id': 'gateroad', 'kind': 'road', 'legs': 9, 'walk_from': 1},
+        # kept as the named save file ghostgate, which rung 75's session loads by its name
+        {'id': 'gatekept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/ghostgate\.aws;',
+                    'the named save file written (the waypoint save ghostgate)'),
+                   (r'^dbg loadgame: loading file saves/files/ghostgate\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(B8_MeetVivec\): stage 55 now, active;', 'B8_MeetVivec read back active at 55'))},
+        _HASPHAT[-1]),
+}
+
+# THE PILLARS of Ghostgate's Temple (Morrowind.esm, cell "Ghostgate, Temple"; MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): each
+# activator's script (shrineAralor and the eleven like it) asks a donation (35 for one who is not of the Temple, 5 below
+# its rank 2, nothing from rank 2), then offers Cure Disease, Cure Blight, Cure Poison and the saint's blessing, its
+# fourth button, which casts the saint's spell on the player for 2880 seconds and takes the donation. (stage, the
+# pillar's reference, the spell's record id, its name, the label of its button, its effect), in the order rung 75 walks
+# them: the eight others first, then the four the citadels' fights use (FIGHT_PILLARS, the coordinator's decision of
+# 2026-12-21: a rung that renews the blessings renews these first), so that those run longest.
+PILLARS = (
+    ('delyn', 271115, 'shield of st. delyn', 'Shield of St. Delyn', 'Resist Blight Disease 10'),
+    ('felms', 271116, 'felms\' glory', 'Felms\' Glory', 'Fortify Restoration 5'),
+    ('llothis', 271117, 'the rock of llothis', 'The Rock of Llothis', 'Fortify Willpower 5'),
+    ('meris', 271118, 'meris\' warding', 'Meris\' Warding', 'Resist Corprus Disease 20'),
+    ('olms', 271120, 'olms\' benediction', 'Olms\' Benediction', 'Resist Common Disease 20'),
+    ('aralor', 271114, 'aralor\'s intervention', 'Aralor\'s Intervention', 'Fortify Personality 5'),
+    ('seryn', 271123, 'seryn\'s shield', 'Seryn\'s Shield', 'Resist Poison 20'),
+    ('veloth', 271124, 'veloth\'s indwelling', 'Veloth\'s Indwelling', 'Fortify Magicka 10'),
+    ('vivec', 271156, 'vivec\'s fury', 'Vivec\'s Fury', 'Fortify Attack 5'),
+    ('nerevar', 271119, 'spirit of nerevar', 'Spirit of Nerevar', 'Fortify Fatigue 20'),
+    ('rilm', 271121, 'rilm\'s grace', 'Rilm\'s Grace', 'Fortify Endurance 5'),
+    ('roris', 271122, 'roris\' bloom', 'Roris\' Bloom', 'Fortify Health 5'),
+)
+FIGHT_PILLARS = ('vivec', 'nerevar', 'rilm', 'roris')
+
+
+def pillar_stages(which=None, donation=35):
+    """The bless stages of the pillars WHICH (stage names; all twelve when None), in PILLARS' order, each paying the
+    donation DONATION (the script's: 35 for one who is not of the Temple): the stages of quests/main/seg_pillar_blessing,
+    called by quests/main/seg_temple_blessings_north, _south and _fight, in any rung that blesses
+    in the Temple."""
+    return tuple({'id': sid, 'kind': 'bless', 'ref': ref, 'spell': spell, 'label': label, 'donation': donation,
+                  'map': MAPS['ghostgate temple'],
+                  'lines': ((r'^Event: Item removed \(id: gold_001, count %d\b' % donation,
+                             'the donation taken (the pillar\'s script: Player->RemoveItem Gold_001 %d)' % donation),),
+                  'master': 'ACTI reference %d in Ghostgate, Temple, its script\'s second box\'s fourth button "%s": '
+                            'Cast "%s" Player (%s for 2880 s), Player->RemoveItem Gold_001 %d' % (
+                                ref, label, label, effect, donation)}
+                 for sid, ref, spell, label, effect in PILLARS if which is None or sid in which)
+
+
+# Rung 75 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75; the maintainer's decisions: Ghostgate's blessings played, each pillar its own
+# checked step, the player's own gear repaired with tools bought at the exact price; the coordinator's of 2026-12-20 and
+# 2026-12-21: the blessing segments callable again, Audenian Valius's 85 kept in reserve, no Intervention scroll bought):
+# from the named save ghostgate in the Tower of Dawn, into the Temple and across it to the Tower of Dusk and its Lower
+# Level; Repair Prongs on Dronos Llervu's page and the gear repaired with them; the Buoyant Armiger Enar Dralor asked
+# about inside the Ghostfence (his map of the citadels, C0_Act_C_Expo 1); back to the Temple and the twelve pillars;
+# kept over the named save ghostgate_blessed, the blessings read back after its load.
+QUESTS['quests/main/from_ghostgate_to_ghostgate_blessed'] = {
+    'title': 'the main quest from the named save ghostgate: Repair Prongs bought from Dronos Llervu and the gear repaired '
+             'with them, the Buoyant Armigers\' map of the citadels, and the twelve pillars of Ghostgate\'s Temple, each '
+             'blessing bought with its donation',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map %s$' % MAPS['tower of dawn'], 'the save\'s place, the Tower of Dawn entered by its south '
+                                                                'door'),
+                   (r'^assert journal B8_MeetVivec = 55$', 'Lord Vivec\'s plan of rung 72, B8_MeetVivec at 55'),
+                   (r'^assert item wraithguard = 1$', 'Wraithguard carried'),
+                   (r'^assert item bk_vivecs_plan = 1$', 'Lord Vivec\'s plan carried'),
+                   (r'^assert item key_vivec_secret = 1$', 'the palace\'s secret door key carried'),
+                   (r'^assert item p_levitation_s >= 2$', 'rung 73\'s Rising Force potions carried'),
+                   (r'^assert item sc_ondusisunhinging >= 2$', 'rung 73\'s Open scrolls carried'),
+                   (r'^assert item misc_soulgem_petty >= 1$', 'rung 73\'s Petty Soul Gem carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
+                                                        'the ledger\'s figure)'),
+                   (r'^waitfor item gold_001 >= \d+ timeout [0-9.]+$', 'the purse holds what the rung\'s donations and '
+                                                                       'tool take (its floor; the rung has no income)'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file ghostgate of quests/main/from_ghostgate_kit_to_ghostgate: B8_MeetVivec 55, '
+                   'Wraithguard, the plan and the kit of the last rungs, in Ghostgate\'s Tower of Dawn'},
+        # the Tower of Dawn's door into the Temple (270854), the Temple's door into the Tower of Dusk (271125), its
+        # stair door down to the Lower Level (271078)
+        {'id': 'duskroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'dronosbuy', 'kind': 'buy', 'speaker': 'dronos llervu', 'from_map': MAPS['dusk lower'],
+         'wares': (('repair_prongs', 1),), 'merchant_gold': 1050,
+         'master': 'NPC dronos llervu (reference 271451, Ghostgate, Tower of Dusk Lower Level), a Dark Elf of House '
+                   'Redoran, class Smith, level 14, 1050 gold; his record carries REPA repair_prongs (Repair Prongs, '
+                   'value 6) x-10, repair_journeyman_01 (value 20) x-10 and repair_master_01 (value 50) x4'},
+        {'id': 'repair', 'kind': 'repair', 'tool': 'repair_prongs',
+         'master': 'REPA repair_prongs (Repair Prongs): the inventory\'s use of a repair tool opens its repair list '
+                   '(the original\'s repair menu), each try\'s chance from Armorer, Strength and Luck and the tool\'s '
+                   'quality, one use a try'},
+        {'id': 'armiger', 'kind': 'talk', 'speaker': 'enar dralor', 'map': MAPS['dusk lower'], 'approach': True,
+         'steps': (('topic:inside_the_ghostfence', 'inside the ghostfence'),),
+         'effects': ((r'^Event: Item added \(id: bk_red_mountain_map, count 1\b', 'the map of the citadels given: '
+                                                                                 'player->additem bk_red_mountain_map 1'),),
+         'journal': ('C0_Act_C_Expo', 1),
+         'master': 'DIAL "inside the Ghostfence" (added by Lord Vivec\'s plan, B8_MeetVivec 50): INFO '
+                   '19737113301854929492 for the class Buoyant Armiger in the cell Ghostgate at B8_MeetVivec 50 or more, '
+                   'player->additem bk_red_mountain_map 1, Journal C0_Act_C_Expo 1; NPC enar dralor (reference 271456, '
+                   'Ghostgate, Tower of Dusk Lower Level), a Buoyant Armiger, level 19'},
+        # the Lower Level's stair door up (271503), the Tower of Dusk's door into the Temple (271109)
+        {'id': 'templeroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+    ) + pillar_stages() + (
+        # kept as the named save file ghostgate_blessed, which rung 76's session loads by its name
+        {'id': 'blessedkept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/ghostgate_blessed\.aws;',
+                    'the named save file written (the waypoint save ghostgate_blessed)'),
+                   (r'^dbg loadgame: loading file saves/files/ghostgate_blessed\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(C0_Act_C_Expo\): stage 1 now', 'C0_Act_C_Expo read back at 1'),
+                   (r'(?i)^getspelleffects vivec\'s fury -> 1$', 'Vivec\'s Fury read active after the load'),
+                   (r'(?i)^getspelleffects spirit of nerevar -> 1$', 'Spirit of Nerevar read active after the load'),
+                   (r'(?i)^getspelleffects rilm\'s grace -> 1$', 'Rilm\'s Grace read active after the load'),
+                   (r'(?i)^getspelleffects roris\' bloom -> 1$', 'Roris\' Bloom read active after the load'),
+                   (r'(?i)^getspelleffects veloth\'s indwelling -> 1$', 'Veloth\'s Indwelling read active after the '
+                                                                        'load'))},
+        _HASPHAT[-1]),
+}
+
+# THE GHOSTGATE SHRINE (Morrowind.esm, ACTI furn_shrine_vivec_cure_03, reference 295108 in cell 2,5 of the Red Mountain
+# Region, inside the Ghostfence): its script shrineGhostgate asks "Would you like to donate a Soul Gem and ask for a
+# blessing?" (Yes, No) of one who carries a soul gem; Yes takes a Petty Soul Gem (Player->RemoveItem Misc_soulgem_petty
+# 1), says "The Grace of Pride: ..." in a box without buttons, casts shrine_ghostgate_sp on the player (Fortify Magicka 50
+# and Shield 25, 2880 s each, SPEL) and sets Journal TT_Ghostgate 100. The script has no else: the same Yes takes one of
+# every other kind carried too (lesser, common, greater, grand), each with its own box and cast, so the rung carries
+# none of them (its segment asserts it).
+SHRINE_GHOSTGATE = 295108
+# Rung 76 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75; the coordinator's decision of 2026-12-21: the original's way through, both
+# switches used and each raised portcullis run through, no Levitation over the Ghostfence): from the named save
+# ghostgate_blessed in Ghostgate's Temple, by the Tower of Dawn out under the gate (cell 2,4); the south switch
+# (ex_gg_gateswitch_01, reference 296005, GG_OpenGate1) raises the first portcullis (248226), the passage run to the
+# inner switch (ex_gg_gateswitch_02, reference 437731, GG_OpenGate2), which raises the second (248225), and the passage
+# run out north of it (cell 2,5); road points up the mountain to the Ghostgate Shrine and its blessing for a Petty Soul
+# Gem; kept over the named save ghostfence. The way through the gate building (ex_gg_01, reference 248212) is closed in
+# the build's collision while its original is open (GHOSTGATE-PASSAGE-SEALED-HULL-75): until the builder's fix, this
+# rung stops at gatepass's leg 2 and is that fault's check in play.
+QUESTS['quests/main/from_ghostgate_blessed_to_ghostfence'] = {
+    'title': 'the main quest from the named save ghostgate_blessed: out under Ghostgate by the Tower of Dawn, both '
+             'switches of the gate used and the passage run through each raised portcullis, and the Ghostgate Shrine\'s '
+             'blessing for a Petty Soul Gem inside the Ghostfence',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map %s$' % MAPS['ghostgate temple'], 'the save\'s place, Ghostgate\'s Temple beside its '
+                                                                     'last pillar'),
+                   (r'^assert journal B8_MeetVivec = 55$', 'Lord Vivec\'s plan of rung 72, B8_MeetVivec at 55'),
+                   (r'^assert journal C0_Act_C_Expo = 1$', 'the Armigers\' map of rung 75, C0_Act_C_Expo at 1'),
+                   (r'^assert item wraithguard = 1$', 'Wraithguard carried'),
+                   (r'^assert item bk_red_mountain_map = 1$', 'the map of the citadels carried'),
+                   (r'^assert item misc_soulgem_petty >= 1$', 'rung 73\'s Petty Soul Gem carried, the shrine\'s gift'),
+                   (r'^assert item p_levitation_s >= 2$', 'rung 73\'s Rising Force potions carried'),
+                   (r'^assert item sc_ondusisunhinging >= 2$', 'rung 73\'s Open scrolls carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the rung pays no gold)'),
+                   (r'^waitfor line "vivec\'s fury -> 1" timeout [0-9.]+$', 'Vivec\'s Fury read active from the save'),
+                   (r'^waitfor line "roris\' bloom -> 1" timeout [0-9.]+$', 'Roris\' Bloom read active from the save'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file ghostgate_blessed of quests/main/from_ghostgate_to_ghostgate_blessed: '
+                   'B8_MeetVivec 55, C0_Act_C_Expo 1, Wraithguard, the map of the citadels and the kit of the last '
+                   'rungs, the twelve pillars\' blessings running, in Ghostgate\'s Temple'},
+        # the Temple's door into the Tower of Dawn (271126), the Tower of Dawn's door out below the gate (270858)
+        {'id': 'towerroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        # the south switch used (leg 1), the passage run through the first portcullis to the inner switches (leg 2), the
+        # inner switch of the second portcullis used (leg 3), the passage run out north of it (leg 4)
+        {'id': 'gatepass', 'kind': 'road', 'legs': 4, 'walk_from': 1, 'levers': {1: 296005, 3: 437731}},
+        # road points up the mountain to the shrine (tools/walk_route.py on the dev11 hull, from the north switch)
+        {'id': 'shrineroad', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'shrine', 'kind': 'bless', 'ref': SHRINE_GHOSTGATE, 'spell': 'shrine_ghostgate_sp',
+         'label': 'The Grace of Pride', 'choice': None, 'gift': ('misc_soulgem_petty', 1), 'map': 'vf1185',
+         'lines': ((r'^Event: Message box notice \(by [^;]*reference %d; .*text: The Grace of Pride: ' % SHRINE_GHOSTGATE,
+                    'the shrine\'s blessing told, its box without buttons ("The Grace of Pride: ...")'),
+                   (r'^Event: Journal updated \(id: TT_Ghostgate, index 100\)',
+                    'TT_Ghostgate 100 (the shrine\'s script: Journal TT_Ghostgate 100)')),
+         'master': 'ACTI furn_shrine_vivec_cure_03, reference %d in cell 2,5 (Red Mountain Region), its script '
+                   'shrineGhostgate: with a Petty Soul Gem carried, "Would you like to donate a Soul Gem and ask for a '
+                   'blessing?" (Yes, No); Yes: Player->RemoveItem Misc_soulgem_petty 1, the box "The Grace of Pride: '
+                   '...", Cast shrine_ghostgate_sp Player (Fortify Magicka 50, Shield 25, 2880 s), Journal TT_Ghostgate '
+                   '100' % SHRINE_GHOSTGATE},
+        # kept as the named save file ghostfence, which rung 77's session loads by its name
+        {'id': 'fencekept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/ghostfence\.aws;',
+                    'the named save file written (the waypoint save ghostfence)'),
+                   (r'^dbg loadgame: loading file saves/files/ghostfence\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(TT_Ghostgate\): stage 100 now', 'TT_Ghostgate read back at 100'),
+                   (r'(?i)^getspelleffects shrine_ghostgate_sp -> 1$', 'the shrine\'s blessing read active after the '
+                                                                       'load'),
+                   (r'(?i)^getspelleffects vivec\'s fury -> 1$', 'Vivec\'s Fury read active after the load'),
+                   (r'(?i)^getspelleffects roris\' bloom -> 1$', 'Roris\' Bloom read active after the load'))},
+        _HASPHAT[-1]),
+}
+
+# Rung 77 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, Morrowind.esm, The Citadels of the Sixth House: Sunder): from the named
+# save ghostfence beside the Ghostgate Shrine, north-west over Red Mountain's west flank inside the Ghostfence to
+# Citadel Vemynal, every leg walked and run (no Levitation, no teleport: walk_from 1); the citadel's door in cell 0,10
+# (door_dwrv_load00, reference 248708) into the Outer Fortress; the fortress walked over its path grid to its door down
+# to the Hall of Torque (258178), its creatures fought on the way (Dagoth Garel, Dagoth Nilor, a greater bonewalker, an
+# ash zombie); Dagoth Vemyn fought to his death and Sunder taken from his body, its own script writing C0_Act_C 15; back
+# up by the hall's door (383967) and out by the fortress's (258177) to cell 0,10; kept over the named save sunder.
+# The road's points are tools/walk_route.py's on the dev11 hull, in 34 stretches: one plan over the whole road (47,621
+# units straight) gave no answer in 22 minutes (WALK-ROUTE-LONG-PLAN-NO-ANSWER-75). On that hull the valley west of the
+# crater meets the valley that leads to the citadel only over a band of ground too steep to stand on (about -3000
+# 74700, cell -1,9): no walk goes up it, so the road goes down it one way (walk_route --descend 300: slides of 282 and
+# 218 units, under the game's fall damage line of 400), each slide named in the macro; leg 8 is that band alone, so a
+# walk the engine does not take down it fails there by name.
+SUNDER_VEMYN = 383960
+_VEMYN = {SUNDER_VEMYN: 'dagoth vemyn'}
+VEMYNAL_ROAD_LEGS = 13   # twelve legs of road points (189 points, about 68,700 units walked), then the citadel's door
+QUESTS['quests/main/from_ghostfence_to_sunder'] = {
+    'title': 'the main quest from the named save ghostfence: over Red Mountain\'s west flank inside the Ghostfence to '
+             'Citadel Vemynal, through its Outer Fortress to the Hall of Torque, Dagoth Vemyn fought and Sunder taken '
+             'from his body, and out again',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map vf1185$', 'the save\'s place, beside the Ghostgate Shrine (cell 2,5)'),
+                   (r'^assert journal B8_MeetVivec = 55$', 'Lord Vivec\'s plan of rung 72, B8_MeetVivec at 55'),
+                   (r'^assert journal C0_Act_C_Expo = 1$', 'the Armigers\' map of rung 75, C0_Act_C_Expo at 1'),
+                   (r'^assert journal TT_Ghostgate = 100$', 'the Ghostgate Shrine\'s blessing of rung 76, TT_Ghostgate at '
+                                                            '100'),
+                   (r'^assert item wraithguard = 1$', 'Wraithguard carried'),
+                   (r'^assert item bk_red_mountain_map = 1$', 'the map of the citadels carried'),
+                   (r'^assert item sunder = 0$', 'no Sunder yet'),
+                   (r'^assert item p_levitation_s >= 2$', 'rung 73\'s Rising Force potions carried'),
+                   (r'^assert item sc_ondusisunhinging >= 2$', 'rung 73\'s Open scrolls carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the rung pays no gold)'),
+                   (r'^waitfor line "shrine_ghostgate_sp -> 1" timeout [0-9.]+$', 'the Ghostgate Shrine\'s blessing read '
+                                                                                 'active from the save'),
+                   (r'^waitfor line "vivec\'s fury -> 1" timeout [0-9.]+$', 'Vivec\'s Fury read active from the save'),
+                   (r'^waitfor line "roris\' bloom -> 1" timeout [0-9.]+$', 'Roris\' Bloom read active from the save'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file ghostfence of quests/main/from_ghostgate_blessed_to_ghostfence: B8_MeetVivec 55, '
+                   'C0_Act_C_Expo 1, TT_Ghostgate 100, Wraithguard, the map of the citadels and the kit of the last '
+                   'rungs, beside the Ghostgate Shrine'},
+        # the road's legs of points (tools/walk_route.py on the dev11 hull), then the citadel's door 248708
+        {'id': 'citadelroad', 'kind': 'road', 'legs': VEMYNAL_ROAD_LEGS, 'walk_from': 1},
+        # the Outer Fortress walked over its path grid to its door down to the Hall of Torque (258178)
+        {'id': 'torqueroad', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'vemyn', 'kind': 'fight', 'foes': _VEMYN, 'journal': ('C0_Act_C', 15),
+         'lines': ((r'^dbg npcloot: OK: .*\(reference %d\) looted ' % SUNDER_VEMYN, 'his body searched (dbg npcloot)'),
+                   (r'^Event: Item added \(id: sunder, count 1\b', 'Sunder taken')),
+         'what': 'Dagoth Vemyn, the ash vampire in the Hall of Torque who carries Sunder and attacks on sight, walked '
+                 'to and fought in this stage',
+         'master': 'CREA dagoth vemyn (an ash vampire, level 30, Fight 90; its inventory: sunder 1, artifact_amulet of '
+                   'heartheal 1, amulet of 6th house 1, ingred_ash_salts_01 1), placed in Vemynal, Hall of Torque, '
+                   'reference %d; WEAP sunder is placed nowhere, its script ouch_sunder writes Journal C0_Act_C 15 the '
+                   'first frame the player carries it (and hurts only while it is equipped without Wraithguard); no '
+                   'script or dialogue result sets C0_Act_C below 10, so his death writes none' % SUNDER_VEMYN},
+        # back up by the Hall of Torque's door (383967) and out by the Outer Fortress's (258177) to cell 0,10
+        {'id': 'fortressout', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        # kept as the named save file sunder, which rung 78's session loads by its name
+        {'id': 'sunderkept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/sunder\.aws;', 'the named save file written (the waypoint '
+                                                                           'save sunder)'),
+                   (r'^dbg loadgame: loading file saves/files/sunder\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(C0_Act_C\): stage 15 now', 'C0_Act_C read back at 15'))},
+        _HASPHAT[-1]),
+}
+
 # THE CHART (DBG-PLAYTHROUGH-73, SLEEPERS-AWAKE-IN-PLAY-74): every quest of the main quest's chart as a row, so
 # that what the ladder covers is measured, never remembered. A row holds the journals the master writes for that
 # quest with their indexes (read from Morrowind.esm on v0.0.74-dev7, 3d5e8615b: 104 journals, 366 indexes; Tribunal
@@ -4594,6 +5851,25 @@ CHART = (
          ('C2_Sunder', (1,)),
      ),
      'rungs': (),
+     # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the rungs on the way to the citadels that set no journal of their own
+     'checks': (
+         {'id': 'kit', 'rungs': ('quests/main/from_vivec_plan_to_ghostgate_kit',),
+          'what': 'the kit of the last rungs bought on the merchants\' Barter pages in Vivec, every price from the purse '
+                  '(two Standard Rising Force Potions from Dileno Lloran, a Scroll of Ondusi\'s Unhinging and a Petty Soul '
+                  'Gem from Audenian Valius, a second scroll from Janand Maulinie), the character\'s sheet read first, '
+                  'then Flacassia Fauseius\'s ride to the Guild of Mages of Balmora'},
+         {'id': 'road', 'rungs': ('quests/main/from_ghostgate_kit_to_ghostgate',),
+          'what': 'the road from the Guild of Mages of Balmora to Ghostgate walked and run by the player\'s own keys, '
+                  'north through Balmora and north-east over the West Gash and the Ashlands, into the Tower of Dawn'},
+         {'id': 'blessings', 'rungs': ('quests/main/from_ghostgate_to_ghostgate_blessed',),
+          'what': 'Ghostgate played: repair prongs on Dronos Llervu\'s Barter page and the worn gear repaired with '
+                  'them, the Buoyant Armigers\' map of the citadels, and the twelve pillars of the Temple, each '
+                  'blessing bought with its donation'},
+         {'id': 'gate', 'rungs': ('quests/main/from_ghostgate_blessed_to_ghostfence',),
+          'what': 'through Ghostgate as the original opens it: out under the gate by the Tower of Dawn, the south '
+                  'switch and the inner one used and the passage run through each raised portcullis, then up the '
+                  'mountain inside the Ghostfence to the Ghostgate Shrine, its blessing for a Petty Soul Gem'},
+     ),
      },
     {'id': 'sleepers', 'part': 'optional', 'title': 'Sleepers Awake',
      'reference': ('Morrowind:Sleepers Awake', 3624334),
@@ -4728,6 +6004,23 @@ FAIL_STATES =('failed', 'timed-out', 'hang', 'cancelled', 'refused')
 # approach held, the use did not take
 USED = ('failed: nothing happened', 'failed: refused')
 KINDS = ('full gameplay', 'waypoint-assisted', 'teleport-assisted')
+# MSQ-ASSISTED-LANE-75: the words the engine puts at the end of a goto or interact start and done line while its run is
+# in the assisted lane (dbg lane assisted; engine/aga/src/aw_interact.c lane_words, after the route). In that lane a
+# walk, a road point's walk, a flight or a STUCK walk that stops takes the teleport (the words LANE_FALLBACK) and the
+# done line says teleport-assisted, so the lane is a second, quick pass beside the honest one: such a leg holds its
+# rung only as an intervention (INTERVENED), where the honest lane fails it (Verdict.lane_held). A tp the macro asked
+# for (": tp is the teleport") and a room's point (no fallback) are the lane's too but no fallback, and fail as in the
+# honest lane. Read from each done line itself, never from a dbg lane step, so a leg's lane is the one its own run
+# printed.
+ASSISTED_LANE = re.compile(r', in the assisted lane \(dbg lane(?:: (?P<why>[^()]*))?\)$')
+LANE_FALLBACK = 'the teleport where the walk or flight stops'
+
+
+def lane_of(line):
+    """MSQ-ASSISTED-LANE-75: the lane a goto or interact line was printed in: 'assisted' (the lane's fallback teleport),
+    'assisted, no fallback' (the lane's other words) or 'honest' (none)."""
+    m = ASSISTED_LANE.search(line)
+    return 'honest' if not m else 'assisted' if m.group('why') == LANE_FALLBACK else 'assisted, no fallback'
 STEP = re.compile(r'^batch (?P<batch>\S+) step (?P<k>\d+)/(?P<n>\d+) (?P<state>[a-z-]+)(?: in (?P<secs>[0-9.]+) s)?: '
                   r'(?P<rest>.*)$')
 TAIL = re.compile(r'^(?P<body>.*?)(?: at (?P<origin>\S+):(?P<line>\d+))?(?P<again>, again)?$')
@@ -4755,9 +6048,22 @@ AD_REFUSED = re.compile(r'^Autodialogue: REFUSED: (?P<why>.*)$')
 # speaker attacks)
 AD_PERSUADED = re.compile(r'^Autodialogue step \d+/\d+ (?P<step>persuade:\S+): OK: (?P<why>.+?), disposition (?P<frm>-?\d+) '
                           r'to (?P<to>-?\d+) in (?P<tries>\d+) tr(?:y|ies), (?P<after>.+), generation \d+$')
+# QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75: a take stage's counted takes (spec 'counted') and a road's drink (spec
+# 'drink'): the count of an item read from the console (aw_mwconsole.c "%s -> %g": "getitemcount ID -> N"), an
+# interact's start line and its reference, the take's done line with the count after it and before it
+# (engine/aga/src/aw_interact.c: "interact: done: item taken: LABEL (ID carried N, was W); ..."), and the inventory
+# window's drink (aw_inventory.c: "inventory: use: done: 1 ID ("NAME") with ..., carried W -> N; ...")
+COUNT_READ = re.compile(r'^getitemcount (?P<id>\S+) -> (?P<n>-?\d+)$')
+TAKE_START = re.compile(r'^interact: start: .*?, reference (?P<ref>\d+),')
+TAKEN = re.compile(r'^interact: done: item taken: .*\((?P<id>[^()\s]+) carried (?P<now>\d+), was (?P<was>\d+)\)')
+DRUNK = re.compile(r'^inventory: use: done: 1 (?P<id>\S+) .*?, carried (?P<was>\d+) -> (?P<now>\d+);')
 # the load carried (aw_inventory.c, dbg inventory kinds) and the player's Strength (aw_mwconsole.c "%s -> %g")
 LOAD_READ = re.compile(r'^DIAGNOSTIC item table: \d+ kinds carried, .*; load (?P<load>-?[0-9.]+)$')
 STRENGTH_READ = re.compile(r'^getstrength -> (?P<n>[0-9.]+)$')
+# a swim's combat answer (spec 'water', rung 69): the weapon readied (engine/aga/src/aw_fight.c stance_end) and the
+# automatic healing on (aw_fight.c heal_command: its line on being set)
+READY_WEAPON = re.compile(r'^dbg ready: weapon: OK\b')
+AUTOHEAL_ON = re.compile(r'^dbg autoheal: on: at or below (?P<pct>\d+) % of the maximum health')
 AD_NO_GOLD = re.compile(r'^Autodialogue step \d+/\d+ (?P<step>persuade:\S+): stopped after (?P<tries>\d+) tr(?:y|ies): no '
                         r'gold for another bribe of (?P<cost>\d+) \(the player has (?P<gold>-?\d+)\), disposition '
                         r'(?P<frm>-?\d+) to (?P<to>-?\d+)$')
@@ -4879,6 +6185,32 @@ TRAVEL_FAILED = re.compile(r'^travel: \S+: FAILED: ')
 TRAVEL_ALONG = re.compile(r'^Travel: (?P<n>\d+) follower\(s\) along; fare of row 1: (?P<fare>\d+) gold\.$')
 # the player's gold read by the console (player->getitemcount gold_001, engine/aga/src/aw_mwhost.c console_item)
 GOLD_READ = re.compile(r'^getitemcount gold_001 -> (?P<gold>-?\d+)$', re.I)
+
+
+def talk_paid(want, lines, what='its row takes'):
+    """A talk's payment read in the player's own purse (spec 'paid': the gold a row of the conversation takes, e.g.
+    Yngling Half-Troll's 2000, or 'bribes': the gold the stage's own Persuasion tries took, e.g. Orvas Dren's; the
+    coordinator's decision of 2026-12-20: the trade's sums are the release criterion of v0.0.75, so a payment is checked
+    exact, never against a floor): the purse read by getitemcount before the conversation's first answer (an
+    Autodialogue OK line with its topic and INFO entry, or a Persuasion try line, which comes before the topics it opens)
+    and after its last answer (Goodbye's OK line, which names no topic, may come after the read) fell by exactly WANT
+    (WHAT: what takes it), apart from the Event line. (problem, words): problem None when it holds, words the purse's
+    figures for the pass."""
+    at = [i for i, t in enumerate(lines) if AD_OK.match(t) and AD_OK.match(t).group('topic') is not None]
+    tried = [i for i, t in enumerate(lines) if AD_TRY.match(t)]
+    first = min(at[:1] + tried[:1]) if at else None
+    reads = [(i, int(r.group('gold'))) for i, r in ((i, GOLD_READ.match(t)) for i, t in enumerate(lines)) if r]
+    before = [g for i, g in reads if at and i < first]
+    after = [g for i, g in reads if at and i > at[-1]]
+    if not before or not after:
+        return ('the player\'s purse is not read before and after the conversation (player->getitemcount gold_001), so '
+                'the %d gold %s is not checked apart from the Event line' % (want, what)), ''
+    if before[-1] - after[0] != want:
+        return ('the player\'s purse fell by %d gold (getitemcount %d -> %d), not by the %d %s' % (
+            before[-1] - after[0], before[-1], after[0], want, what)), ''
+    return None, '; the purse %d -> %d, exactly the %d paid' % (before[-1], after[0], want)
+
+
 # the town table's menu (a silt strider's old fixed list, BALMORA-STRIDER-TOWN-TABLE-ONLY-75): its rows and its ride, no
 # fare and no hours (engine/aga/src/aw_scene.c travel_command)
 TRAVEL_TOWN_ROW = re.compile(r'^travel: row (?P<row>\d+): "(?P<label>[^"]*)" \(silt strider\)$')
@@ -4891,6 +6223,31 @@ BUY_DONE = re.compile(r'^barter: buy: done: (?P<n>\d+) (?P<id>.+?) \("(?P<name>[
                       r'carried (?P<c0>-?\d+) -> (?P<c1>-?\d+), the merchant\'s gold (?P<m0>-?\d+) -> (?P<m1>-?\d+); the '
                       r'Barter page closed$')
 BUY_FAILED = re.compile(r'^barter: (?:(?:buy|close): )?(?:REFUSED|FAILED): ')
+# dbg door security's line for the lock under the crosshair (engine/aga/src/aw_security.c AW_SecurityCommand: its kind
+# "hinged door" or "load door", the reference, the name, the lock in force and the master's, then what holds it: a key
+# alone, the opening's story, a trap, an owner or a faction)
+SECURITY_LOCK = re.compile(r'^Security: (?:hinged |load )?door (\d+) "[^"]*": lock (\d+) \(data (\d+)\)(?:, .*)?$')
+# its trap (", trapped: SPELL", the spell's record id, before an owner or a faction)
+SECURITY_TRAP = re.compile(r', trapped: (?P<spell>[^,\s]+)')
+# aw_placed crime's status (engine/aga/src/aw_crime.c status): the last crime, the player's place then, and each
+# witness's name, place, distance, sight and awareness roll
+CRIME_LAST = re.compile(r'^Last crime: ')
+CRIME_ROW = re.compile(r'^(?:the player at -?\d+ -?\d+ -?\d+|.+ at -?\d+ -?\d+ -?\d+: \d+ units, sight (?:yes|no), .*)$')
+
+
+def crime_lines(said):
+    """The last crime's lines among SAID (aw_placed crime's status): its 'Last crime:' line and the rows after it (the
+    player's place, each witness), stripped; none when no crime was read."""
+    said = [t.strip() for t in said]
+    last = [i for i, t in enumerate(said) if CRIME_LAST.match(t)]
+    if not last:
+        return []
+    out = [said[last[-1]]]
+    for t in said[last[-1] + 1:]:
+        if not CRIME_ROW.match(t):
+            break
+        out.append(t)
+    return out
 # dbg barter sell (aw_barter_rules.c AW_BarterSell, DBG-BARTER-SELL-BY-SCRIPT-75): a sale's end, the thing's record id in
 # lower case (spaces kept: "iron dagger"), the count sold, the speaker, the gold received, the purses and the count
 # carried before and after; and every refusal or failure of the word
@@ -4911,6 +6268,23 @@ SELECT_DONE = re.compile(r'^magic: select: done: (?P<id>\S+) \("(?P<name>[^"]*)"
                          r'power), with the Magic window\'s own keys \(row (?P<row>\d+) of (?P<rows>\d+); Enter\); the '
                          r'window says "(?P<said>.*)"; the Magic window closed$')
 WINDOW_FAILED = re.compile(r'^(?:inventory: (?:use|equip)|magic: select|winkeys): (?:REFUSED|FAILED): ')
+# rung 75 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): a spell's effects on the player read from the console (engine/aga/src/
+# aw_mwhost.c console_spells, the original's GetSpellEffects: 1 while an effect of the spell is active), a script's
+# message box and the button pressed in it (dbg events on box, aw_events.c), and dbg inventory repair's own lines
+# (aw_repairall_rules.c: its start, each try, its end)
+SPELL_READ = re.compile(r'^GetSpellEffects (?P<spell>.+) -> (?P<n>-?\d+)$', re.I)
+BOX_SHOWN = re.compile(r'^Event: Message box \(by (?P<by>[^;]*); buttons (?P<n>\d+): (?P<labels>.*?); at ')
+BOX_PRESSED = re.compile(r'^Event: Message box button \(by (?P<by>[^;]*); pressed (?P<k>\d+) of (?P<n>\d+): '
+                         r'\[(?P<label>[^\]]*)\]; at ')
+REPAIR_START = re.compile(r'^inventory: repair: start: (?P<damaged>\d+) damaged \((?P<where>[^)]*)\); tools (?P<tools>.*); '
+                          r'Armorer (?P<armorer>\d+\+[0-9.]+)$')
+REPAIR_DONE = re.compile(r'^inventory: repair: done: (?P<how>all full|out of tools): (?P<rest>.*)$')
+REPAIR_FAILED = re.compile(r'^inventory: repair: (?:REFUSED|FAILED): ')
+CONDITION_READ = re.compile(r'^Condition: (?P<slot>\S+) (?P<id>.+) (?P<now>\d+)/(?P<full>\d+)$')
+# rung 76 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): a switch's use that set scripted movers going (engine/aga/src/aw_interact.c,
+# AW_IX_LEVER: the movers away from their start after the use and before it)
+LEVER_MOVED = re.compile(r'^interact: done: lever moved: (?P<id>\S+) \(scripted movers away from their start: (?P<now>\d+), '
+                         r'were (?P<was>\d+)\)')
 
 
 def step_id(word):
@@ -5140,6 +6514,8 @@ class Verdict:
         self.persuasions = []  # (stage, step, disposition from, to, tries, bribe gold): the Persuasion window's tries
         self.taunts = []       # (stage, speaker, conversations, tries, successes, disposition from, to): taunt stages
         self.loads = []        # (stage, load, Strength): the load read against Strength x 5 (kept stages, spec 'load')
+        self.swims = []        # (stage, healing %, in reach, fought): a road stage's swim (spec 'water')
+        self.traps = []        # (stage, spell, door, key, lock read, health before, after): a road's trap (spec 'trap')
         self.rearmed = []      # (stage, the weapon): the weapon put back in hand after a magic item's cast (cast stages)
         self.uses = []         # (stage, what was used or put on): by the inventory window's own keys (use stages)
         self.unneeded = []     # (stage, the need it waits for): stages played only on a need the run never read
@@ -5147,6 +6523,10 @@ class Verdict:
         self.escorts = []      # (stage, follower, legs, crossings, lowest health, farthest at a leg's end, deepest, a ride)
         self.intervened = []   # (stage, rung, shortcut, fault): rungs held only by a declared intervention
         self.windows = []      # (stage, the choices): the character windows played (chargen stages)
+        self.sheets = []       # (stage, the sheet's words): the character's sheet read (start stages, spec 'sheet')
+        self.blessings = []    # (stage, the blessing, what was paid: "35 gold", "1 misc_soulgem_petty") (bless stages)
+        self.repairs = []      # (stage, the repair's outcome): the gear repaired with the tools carried (repair stages)
+        self.counts = {}       # item -> the count a take stage's counted takes left (spec 'counted'; a road's 'drink')
 
     def no(self, rung, stage, detail):
         if self.fail is None:
@@ -5167,6 +6547,13 @@ class Verdict:
     def needs(spec):
         """The capability a stage's bypass stands in for (its optional key 'needs'), as the result line shows it."""
         return 'needs: %s' % (spec.get('needs') or 'no capability named')
+
+    @staticmethod
+    def lane_held(what, where):
+        """MSQ-ASSISTED-LANE-75: the words of an intervention the assisted lane made where the walk is played (WHAT the
+        legs or runs it teleported, WHERE the walk they belong to), shown in the stage's line and the result line."""
+        return '%s teleport-assisted in the assisted lane (dbg lane assisted) where the walk is played (%s)' % (
+            what, where)
 
     def approach(self, spec, st, done, detail):
         """Rung 2 of a stage reached by the goto or interact run whose done line DONE (an ix_lines row) DETAIL shows:
@@ -5280,9 +6667,48 @@ class Verdict:
         missing = [what for rx, what in spec.get('state', ()) if not any(re.search(rx, s.text) for s in after)]
         if missing:
             return self.no(0, st.id, 'no completed check after the load of %s' % ', '.join(missing))
+        sheet = ''
+        if spec.get('sheet'):
+            problem, sheet = self.sheet_read(spec['sheet'], st, loaded[0].no if loaded else None,
+                                             [s for s in st.steps if loaded and s.no > loaded[0].no])
+            if problem:
+                return self.no(0, st.id, problem)
+            self.sheets.append((st.id, sheet))
+            sheet = '; the sheet read first: ' + sheet
         got = [t for t in texts(st) if any(re.search(rx, t) for rx, _ in spec.get('lines', ()))]
-        self.yes(0, st.id, '; '.join(got[:1] + [s.shown() for s in st.steps if s.text.startswith('assert ')]) +
+        self.yes(0, st.id, '; '.join(got[:1] + [s.shown() for s in st.steps if s.text.startswith('assert ')]) + sheet +
                  ' (the master: %s)' % spec['master'])
+
+    @staticmethod
+    def sheet_read(sheet, st, since, rest):
+        """Spec 'sheet' of a start stage (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 73, the coordinator's decision of
+        2026-12-20: the real character measured, not modelled): dbg levelup is the first step after the load (REST: the
+        stage's steps after the load's step line SINCE), completed, and its own lines (those between the load's step
+        line and its own) hold the level line (the level and the 10-point counter, engine/aga/src/aw_levelup.c status)
+        and a row for each of the class's major skills read as major and each minor one as minor (the class record's,
+        spec 'major' and 'minor'). (the words of the first that does not hold or None, the sheet's words: the level
+        line, then each skill's value)."""
+        if not rest or rest[0].text != 'dbg levelup' or rest[0].state != 'completed':
+            return ('the character\'s sheet is not the first read after the load (dbg levelup first, completed; the '
+                    'first step after the load: %s)' % (rest[0].shown() if rest else 'none'), '')
+        said = [t for no, t in st.lines if since < no < rest[0].no]
+        level = [t for t in said if LEVEL_ROW.match(t)]
+        if not level:
+            return 'no level line in the sheet read (dbg levelup: "Level N, level progress P/10")', ''
+        rows = {}
+        for m in (SKILL_ROW.match(t) for t in said):
+            if m and m.group('skill') not in rows:   # the first read: the sheet as the rung found it
+                rows[m.group('skill')] = (int(m.group('value')), m.group(4))
+        words = []
+        for place in ('major', 'minor'):
+            for skill in sheet[place]:
+                if skill not in rows:
+                    return 'no row for the %s skill %s in the sheet read (dbg levelup)' % (place, skill), ''
+                if rows[skill][1] != place:
+                    return 'the sheet reads %s as %s, not the %s class\'s %s skill it is' % (
+                        skill, rows[skill][1], sheet['class'], place), ''
+            words.append('%s %s' % (place, ', '.join('%s %d' % (s, rows[s][0]) for s in sheet[place])))
+        return None, '%s; %s' % (level[0].split(' (')[0], '; '.join(words))
 
     def stage_road(self, spec, st, failed):
         first = len(self.legs)     # this stage's legs (a run may have more than one road stage)
@@ -5294,11 +6720,38 @@ class Verdict:
             outcome = 'door used' if scene else last[1] if last else 'no done line'
             self.legs.append({'leg': n, 'what': what, 'outcome': outcome, 'scene': scene,
                               'kind': last[4] if last else '', 'place': last[3] if last else '',
+                              'lane': lane_of(last[6]) if last else 'honest',
                               'route': last[5] if last else '', 'seconds': round(sum(s.secs for s in steps), 1),
                               'tries': sum(1 for s in steps if s.text.startswith(('dbg goto ', 'dbg interact '))
                                            and s.text.split()[2] not in ('status', 'stop') and s.state != 'skipped'),
                               'fights': sum(1 for s in steps if s.text.startswith('dbg fightallhostiles')
                                             and s.state != 'skipped')})
+        # spec 'load' (rung 68's swim): the load read before the stage's first leg (its lines) against Strength x 5; a
+        # load over it is named first, also where a leg then failed on it, and a road with no read fails by name
+        if spec.get('load'):
+            problem, read = self.load_read(spec, st)
+            if problem and (failed is None or read):
+                return self.no(2, st.id, problem)
+            if read:
+                self.loads.append((st.id,) + read)
+        # spec 'water' (rung 69's swims, the coordinator's combat answer of 2026-12-20): before the stage's first leg, in
+        # its own lines, the weapon readied and the automatic healing on; a missing one is named first, as the load is
+        if spec.get('water'):
+            answer = [w for rx, w in (
+                (READY_WEAPON, 'the weapon readied (dbg ready weapon: "dbg ready: weapon: OK")'),
+                (AUTOHEAL_ON, 'the automatic healing on (dbg autoheal: "dbg autoheal: on: at or below N %")'))
+                if not any(rx.match(t) for t in texts(st))]
+            if answer:
+                return self.no(2, st.id, 'no line before the swim for %s' % ' and '.join(answer))
+        # spec 'drink' (the Ministry of Truth's ascent, QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75): the potion drunk one fewer
+        # than the take stage before left (drink_read); a drink that went wrong is named first, also where a later step
+        # failed; with no drink line, a failed step before it says why
+        drunk = ''
+        if spec.get('drink'):
+            problem, drunk = self.drink_read(spec['drink'], st)
+            if problem and (failed is None or drunk):
+                return self.no(2, st.id, problem)
+            drunk = '; ' + drunk if not problem else ''
         if failed is not None:
             # an escort's follower dead, left behind or out of the scene: the escort fails there, named first
             for n, what, lines, steps in st.legs if spec.get('follower') else ():
@@ -5311,15 +6764,27 @@ class Verdict:
             return self.no(2, st.id, '%sstep failed: %s%s; the last done line: %s' % (
                 'leg %d of %d: ' % (leg[0], spec['legs']) if leg else '', failed.shown(), self.interrupted(failed),
                 dones[-1][6] if dones else 'none'))
-        # a leg ends at its target reached, through a load door used, or at a hinged door opened on the way
+        # a leg ends at its target reached, through a load door used, or at a hinged door opened on the way; a leg of
+        # spec 'levers' (leg -> the switch's reference) at its switch used (lever_legs)
         mine = self.legs[first:]
-        bad = [lg for lg in mine if lg['outcome'] not in ('reached', 'door used', 'door opened')]
+        levers = spec.get('levers') or {}
+        bad = [lg for lg in mine if lg['outcome'] not in ('reached', 'door used', 'door opened') and not (
+            lg['leg'] in levers and lg['outcome'] == 'lever moved')]
         if len(st.legs) != spec['legs'] or bad:
             return self.no(2, st.id, '%d of %d legs%s' % (len(st.legs), spec['legs'], ''.join(
                 '; leg %d ended %s' % (lg['leg'], lg['outcome']) for lg in bad)))
-        # a played walk (walk_from: the first leg that must be walked, never teleported): every leg from it on
+        problem, pulled = self.lever_legs(levers, st, spec['legs'])
+        if problem:
+            return self.no(2, st.id, problem)
+        # a played walk (walk_from: the first leg that must be walked, never teleported): every leg from it on.
+        # MSQ-ASSISTED-LANE-75: a teleported leg whose own done line says the assisted lane (dbg lane assisted: the
+        # walk or flight stopped and the lane took the teleport) holds the road below only as an intervention that names
+        # it, so the quick pass goes on to the rungs after it; in the honest lane (and a tp the macro asked for) it
+        # still fails here. Up to the lane's first runs on v0.0.75-dev12 every such leg failed, whatever the lane,
+        # and a stopped Ministry ascent read FAIL in the very pass meant to reach the rungs after it.
         walk = spec.get('walk_from')
-        flown = [lg['leg'] for lg in mine if walk and lg['leg'] >= walk and lg['kind'] == 'teleport-assisted']
+        flown = [lg['leg'] for lg in mine if walk and lg['leg'] >= walk and lg['kind'] == 'teleport-assisted'
+                 and lg['lane'] != 'assisted']
         if flown:
             return self.no(2, st.id, 'leg%s %s teleported where the walk is played (legs %d to %d)' % (
                 's' if len(flown) > 1 else '', ', '.join(map(str, flown)), walk, spec['legs']))
@@ -5357,22 +6822,113 @@ class Verdict:
                 for (n, what, lines, steps), lg in zip(st.legs, mine)])
             if fault:
                 return self.no(2, st.id, fault)
+        # spec 'water': the creatures placed in reach of the swim (tools/walk_route.py's SWIM lines, reference -> id) and
+        # every fight on the stage's legs (dbg fightallhostiles' enemy lines), logged in the stage's line and the result
+        # line; a fight is never required (the lists may give nothing, or nothing that attacks)
+        swum = ''
+        if spec.get('water'):
+            fought = []
+            for n, what, lines, steps in st.legs:
+                for _, t in lines:
+                    m = ENEMY.match(t)
+                    if m and (m.group('name'), m.group('ref'), n) not in fought:
+                        fought.append((m.group('name'), m.group('ref'), n))
+            heal = [m for m in (AUTOHEAL_ON.match(t) for t in texts(st)) if m][-1].group('pct')
+            reach = ', '.join('%s %d' % (i, r) for r, i in sorted(spec['water'].items()))
+            fights = ', '.join('%s (reference %s, leg %d)' % f for f in fought) if fought else 'none attacked'
+            self.swims.append((st.id, heal, reach, fights))
+            swum = '; the swim: the weapon readied, the healing on at %s %%, in reach %s; fought: %s' % (
+                heal, reach, fights)
+        # spec 'trap' (rung 72's palace door, the coordinator's watch point of 2026-12-20): the trap read armed before the
+        # door's use and the player's health read on both sides of it, no lower after (trap_met)
+        if spec.get('trap'):
+            problem, trap = self.trap_met(spec['trap'], st)
+            if problem:
+                return self.no(2, st.id, problem)
+            self.traps.append(trap)
+            swum += '; the trap %s on door %d read armed (lock %d), the health %g before the use and %g after: ' \
+                    'disarmed by %s' % (trap[1], trap[2], trap[4], trap[5], trap[6], trap[3])
         kinds = {}
         for lg in mine:
             kinds[lg['kind']] = kinds.get(lg['kind'], 0) + 1
         seen = [lg for lg in mine if lg['scene']]
-        # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a teleported leg (before walk_from: after it the leg fails above) holds the
-        # road only as an intervention, by the capability the stage names
-        teleported = [lg['leg'] for lg in mine if lg['kind'] == 'teleport-assisted']
-        held = self.yes if not teleported else lambda rung, stage, detail: self.by_intervention(
-            rung, stage, {'shortcut': 'teleport', 'fault': self.needs(spec), 'what': 'leg%s %s teleported' % (
-                's' if len(teleported) > 1 else '', ', '.join(map(str, teleported)))}, detail)
-        held(2, st.id, '%d legs: %s%s%s%s' % (len(mine), ', '.join(
+        # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a teleported leg (before walk_from: after it the leg fails above, but in
+        # the assisted lane) holds the road only as an intervention, by the capability the stage names; the assisted
+        # lane's legs where the walk is played are named in it (lane_held, MSQ-ASSISTED-LANE-75)
+        played = [lg['leg'] for lg in mine if lg['kind'] == 'teleport-assisted' and walk and lg['leg'] >= walk]
+        teleported = [lg['leg'] for lg in mine if lg['kind'] == 'teleport-assisted' and lg['leg'] not in played]
+        lane = self.lane_held('leg%s %s' % ('s' if len(played) > 1 else '', ', '.join(map(str, played))),
+                              'legs %d to %d' % (walk, spec['legs'])) if played else ''
+        held = self.yes if not (teleported or played) else lambda rung, stage, detail: self.by_intervention(
+            rung, stage, {'shortcut': 'teleport', 'fault': '; '.join(w for w in (lane, self.needs(spec)) if w),
+                          'what': '; '.join(w for w in ('leg%s %s teleported' % (
+                              's' if len(teleported) > 1 else '', ', '.join(map(str, teleported)))
+                              if teleported else '', lane) if w)}, detail)
+        held(2, st.id, '%d legs: %s%s%s%s%s' % (len(mine), ', '.join(
             '%d %s' % (v, k) for k, v in sorted(kinds.items())), '; fought on the walk: %s' % ', '.join(
             '%s (reference %s)' % (nm, r) for r, nm in met) if met else '',
             '; no fight, none of the place\'s %d spared actors dead' % len(spared) if spared else '', ''.join(
             '; leg %d: the door used, seen by the scene after its use said nothing happened (%s)' % (
-                lg['leg'], lg['scene']) for lg in seen)))
+                lg['leg'], lg['scene']) for lg in seen), swum + pulled + drunk))
+
+    @staticmethod
+    def lever_legs(levers, st, of):
+        """MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 76's gate: the legs of spec 'levers' (leg -> the switch's reference)
+        use a switch whose script moves something (Ghostgate's ex_gg_gateswitch_01 and _02, their scripts GG_OpenGate1
+        and GG_OpenGate2: the portcullis rises 70 units a second for 3 s, stays up, and is down again 21 s after the
+        press): the leg's interact start line names the switch's reference, and its done line says the use set
+        scripted movers going (interact: done: lever moved: ID (scripted movers away from their start: N, were M), N
+        above M; aw_interact.c, AW_IX_LEVER). The way through what it opened is the next leg's, reached or not.
+        (problem, words for the stage's line): problem '' when every one holds."""
+        said, rows = {n: [t for _, t in lines] for n, _, lines, _ in st.legs}, []
+        for n, ref in sorted(levers.items()):
+            lines = said.get(n, [])
+            start = [t for t in lines if t.startswith('interact: start: ') and ', reference %d,' % ref in t]
+            moved = [m for m in (LEVER_MOVED.match(t) for t in lines) if m]
+            if not start:
+                return 'leg %d of %d: no use of the switch %d (no interact start line naming it)' % (n, of, ref), ''
+            if not moved or int(moved[-1].group('now')) <= int(moved[-1].group('was')):
+                return 'leg %d of %d: the switch %d used, but nothing its script moves left its start (%s)' % (
+                    n, of, ref, moved[-1].group(0) if moved else 'no lever moved line'), ''
+            rows.append('leg %d the switch %d used: %s' % (n, ref, moved[-1].group(0)))
+        return '', ''.join('; %s' % r for r in rows)
+
+    @staticmethod
+    def trap_met(trap, st):
+        """MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 72: a trapped door opened with its key (spec 'trap': 'ref' the door,
+        'spell' its trap, 'key' the key carried). A key that opens a lock disarms its trap (engine/aga/src/aw_hinged_door.c
+        lock_rule; OpenMW door.cpp: using a key disarms the trap), so the use costs no health. Judged on the stage's lines:
+        dbg door security's line for the door before its first use (interact: start), its trap SPELL (read armed: a
+        trap gone before the use proves nothing); the player's health read by the console (player->gethealth: "gethealth
+        -> N") before the first use and after the last; the first read after no lower than the last before. (problem,
+        (stage, spell, door, key, lock read, health before, after)): problem None when it holds; unmeasured is
+        unverified, never a pass."""
+        lines, ref = texts(st), trap['ref']
+        uses = [i for i, t in enumerate(lines) if t.startswith('interact: start: ') and ', reference %d,' % ref in t]
+        if not uses:
+            return 'no use of door %d (no interact start line for it)' % ref, None
+        read = None
+        for t in lines[:uses[0]]:
+            m = SECURITY_LOCK.match(t)
+            if m and int(m.group(1)) == ref:
+                read = (int(m.group(2)), SECURITY_TRAP.search(t), t)
+        if read is None:
+            return 'no read of door %d\'s trap before its use (dbg door security with the door in focus; unmeasured ' \
+                   'is unverified)' % ref, None
+        if not read[1] or read[1].group('spell').casefold() != trap['spell'].casefold():
+            return 'door %d read %s before its use, not with its trap %s, so the use proves nothing about it: %s' % (
+                ref, 'with the trap %s' % read[1].group('spell') if read[1] else 'without a trap', trap['spell'],
+                read[2]), None
+        health = [[float(m.group('v')) for m in (CON_READ.match(t) for t in part) if m and m.group('fn') == 'gethealth']
+                  for part in (lines[:uses[0]], lines[uses[-1]:])]
+        if not health[0] or not health[1]:
+            return 'no player->gethealth read %s door %d\'s use (unmeasured is unverified)' % (
+                'before' if not health[0] else 'after', ref), None
+        before, after = health[0][-1], health[1][0]
+        if after < before:
+            return 'the trap %s went off on door %d\'s use: health %g before, %g after (%s carried; a key that opens a ' \
+                   'lock disarms its trap)' % (trap['spell'], ref, before, after, trap['key']), None
+        return None, (st.id, trap['spell'], ref, trap['key'], read[0], before, after)
 
     @staticmethod
     def escort_faults(f, n, lines):
@@ -5593,9 +7149,20 @@ class Verdict:
             for rx, what in spec['effects']:
                 if not any(re.search(rx, t, re.I) for t in lines):
                     return self.no(6, st.id, 'no Event line for %s' % what)
-            self.yes(6, st.id, '; '.join(what for _, what in spec['effects']) or
-                     ('no effect beyond the journal that prints an Event line' if spec.get('journal') else
-                      'no effect that prints an Event line'))
+            paid = ''
+            if spec.get('paid') == 'bribes':
+                # the bribes the stage's own try lines took (persuaded, rung 4): the purse falls by exactly those
+                bribes = sum(p[5] for p in self.persuasions if p[0] == st.id)
+                problem, paid = talk_paid(bribes, lines, 'the stage\'s bribes took on their try lines')
+                if problem:
+                    return self.no(6, st.id, problem)
+            elif spec.get('paid') is not None:
+                problem, paid = talk_paid(spec['paid'], lines)
+                if problem:
+                    return self.no(6, st.id, problem)
+            self.yes(6, st.id, ('; '.join(what for _, what in spec['effects']) or
+                                ('no effect beyond the journal that prints an Event line' if spec.get('journal') else
+                                 'no effect that prints an Event line')) + paid)
         if spec.get('journal'):
             if self.journal_rungs(spec, st, rung):
                 return
@@ -5689,15 +7256,22 @@ class Verdict:
         if not started:
             self.no(2, st.id, 'no goto start line for reference %d (the walk to %s)' % (ref, spec['speaker']))
             return True
-        if flown:
-            self.no(2, st.id, 'a goto run teleported where the walk is played: %s' % flown[0][6])
+        # MSQ-ASSISTED-LANE-75: a run teleported in the assisted lane (its own done line says so) holds the walk only
+        # as an intervention naming it; one in the honest lane, or a tp or auto asked for, still fails here
+        honest = [d for d in flown if lane_of(d[6]) != 'assisted']
+        if honest:
+            self.no(2, st.id, 'a goto run teleported where the walk is played: %s' % honest[0][6])
             return True
+        held = self.yes if not flown else lambda rung, stage, detail: self.by_intervention(rung, stage, {
+            'shortcut': 'teleport', 'fault': '%s; %s' % (self.lane_held(
+                '%d goto run%s' % (len(flown), '' if len(flown) == 1 else 's'), 'the walk to %s' % spec['speaker']),
+                self.needs(spec)), 'what': flown[-1][6]}, detail)
         fought = []
         for t in lines:
             m = ENEMY.match(t)
             if m and (m.group('name'), int(m.group('ref'))) not in fought:
                 fought.append((m.group('name'), int(m.group('ref'))))
-        self.yes(2, st.id, '%s%s' % (done[-1][6] if done else started[-1], '; fought on the walk: %s' % ', '.join(
+        held(2, st.id, '%s%s' % (done[-1][6] if done else started[-1], '; fought on the walk: %s' % ', '.join(
             '%s (reference %d%s)' % (n, r, '' if r in spec.get('foes', {}) else ', not one of the place\'s own')
             for n, r in fought) if fought else '; no one fought the player on the walk'))
         if rung == 3:
@@ -5863,20 +7437,106 @@ class Verdict:
             for rx, what in spec['effects']:
                 if not any(re.search(rx, t, re.I) for t in lines):
                     return self.no(6, st.id, 'no Event line for %s' % what)
+            # spec 'counted' (QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75): each named reference taken, the count up by one at
+            # each take and by their number over the stage, against the counts the run read before and after
+            counted = ''
+            if spec.get('counted'):
+                problem, counted = self.counted_takes(spec, st)
+                if problem:
+                    return self.no(6, st.id, problem)
+                counted = '; ' + counted
             if used:
                 # its console answer (aw_mwhost.c console_special), printed before the step's own line
                 answer = [t for no, t in st.lines if since < no < used.no and t.startswith('activate: ')]
-                self.by_intervention(6, st.id, fb, '%s; %s (the master: %s)' % (
+                self.by_intervention(6, st.id, fb, '%s; %s%s (the master: %s)' % (
                     answer[0] if answer else 'no activate answer line', '; '.join(what for _, what in spec['effects']),
-                    spec['master']))
+                    counted, spec['master']))
             else:
-                self.yes(6, st.id, '%s; %s (the master: %s)' % (
-                    done[-1][1], '; '.join(what for _, what in spec['effects']), spec['master']))
+                self.yes(6, st.id, '%s; %s%s (the master: %s)' % (
+                    done[-1][1], '; '.join(what for _, what in spec['effects']), counted, spec['master']))
         # an item without a script (the quest asks for it, taking it moves no index): no rungs 7 and 8 in its stage
         if spec.get('journal') and self.journal_rungs(spec, st, rung):
             return
         if rung is not None:
             self.no(rung, st.id, why)
+
+    def counted_takes(self, spec, st):
+        """Spec 'counted' of a take stage (QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75): the references it names, each taken
+        by the player's use (its interact start line naming it, the next done line after it "item taken" of the stage's
+        item), the count up by one at each take (the done line's "carried N, was W": W the count before it), and the
+        stage's own console reads of the count (player->getitemcount ITEM: "getitemcount ITEM -> N"), the last one
+        before the first take and the first one after the last, apart by the number of references; each take's own
+        Event line ("Item added (id: ITEM, count 1, now N)") between its start and its done line. Nothing is assumed
+        of the count the save starts with. A run whose stage never asked for the count (a log of the macro before the
+        reads, v0.0.75-dev11 and earlier) is judged by the takes' own counts, the first take's "was" the count before
+        them, and its words say so. (the words of the first that does not hold or None, the takes' words); the count
+        after is kept for a later drink (self.counts)."""
+        item = spec['item'].lower()
+        reads = [(no, int(m.group('n'))) for no, t in st.lines for m in (COUNT_READ.match(t),)
+                 if m and m.group('id').lower() == item]
+        asked = [s for s in st.steps if s.text.lower() == 'player->getitemcount %s' % item]
+        takes, first = [], None
+        for ref in spec['counted']:
+            starts = [no for no, t in st.lines for m in (TAKE_START.match(t),) if m and int(m.group('ref')) == ref]
+            if not starts:
+                return 'reference %d (%s) never used: no interact start line names it' % (ref, item), ''
+            first = starts[0] if first is None else min(first, starts[0])
+            done = next(((no, t) for no, t in st.lines if no > starts[-1] and t.startswith('interact: done: ')), None)
+            m = TAKEN.match(done[1]) if done else None
+            if not m:
+                return 'reference %d (%s) not taken: %s' % (ref, item, done[1] if done else 'no done line after its '
+                                                                                            'use'), ''
+            if m.group('id').lower() != item:
+                return 'reference %d took %s, not %s: %s' % (ref, m.group('id'), item, done[1]), ''
+            was, now = int(m.group('was')), int(m.group('now'))
+            added = r'^Event: Item added \(id: %s, count 1, now %d\)' % (re.escape(item), now)
+            if not any(starts[-1] < no < done[0] and re.match(added, t, re.I) for no, t in st.lines):
+                return 'reference %d: no Event line "Item added (id: %s, count 1, now %d)" for its take' % (
+                    ref, item, now), ''
+            takes.append((done[0], ref, was, now))
+        takes.sort()
+        before = [n for no, n in reads if no < first]
+        after = [n for no, n in reads if no > takes[-1][0]]
+        if asked and (not before or not after):
+            return 'no count of %s read %s the takes (player->getitemcount %s: "getitemcount %s -> N")' % (
+                item, 'before' if not before else 'after', item, item), ''
+        start = count = before[-1] if asked else takes[0][2]
+        for no, ref, was, now in takes:
+            if was != count or now != was + 1:
+                return 'reference %d: %s carried %d, was %d, where %d was carried before it (one more at each take)' % (
+                    ref, item, now, was, count), ''
+            count = now
+        if asked and after[0] != before[-1] + len(takes):
+            return '%s read %d before the takes and %d after them, not %d more (the references %s)' % (
+                item, before[-1], after[0], len(takes), ' and '.join(str(r) for r in spec['counted'])), ''
+        self.counts[item] = count
+        words = ', '.join('reference %d %d -> %d' % (ref, was, now) for _, ref, was, now in takes)
+        if not asked:
+            return None, '%s %d before the takes by the first take\'s own line (no count read in the stage) and %d ' \
+                         'after: %s' % (item, start, count, words)
+        return None, '%s read %d before the takes and %d after: %s' % (item, start, count, words)
+
+    def drink_read(self, item, st):
+        """Spec 'drink' of a road (QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75): ITEM drunk by the inventory window's Use in
+        the stage's lines (DRUNK: "carried W -> N"), N one fewer than W, its Event line ("Item removed (id: ITEM, count
+        1, now N)"), and W what the take stage before it left (self.counts) when one counted it. (the words of the first
+        that does not hold or None, the drink's words or '' when no drink line is there)."""
+        item = item.lower()
+        m = next((m for m in (DRUNK.match(t) for t in texts(st)) if m and m.group('id').lower() == item), None)
+        if not m:
+            return 'no drink of %s in the stage (an "inventory: use: done: 1 %s" line)' % (item, item), ''
+        was, now = int(m.group('was')), int(m.group('now'))
+        if now != was - 1:
+            return 'the drink of %s: carried %d -> %d, not one fewer' % (item, was, now), 'drunk'
+        if not any(re.match(r'^Event: Item removed \(id: %s, count 1, now %d\)' % (re.escape(item), now), t, re.I)
+                   for t in texts(st)):
+            return 'the drink of %s: no Event line "Item removed (id: %s, count 1, now %d)"' % (item, item, now), 'drunk'
+        left = self.counts.get(item)
+        if left is not None and was != left:
+            return 'the drink of %s: %d carried before it, where the takes left %d' % (item, was, left), 'drunk'
+        self.counts[item] = now
+        return None, '%s drunk, carried %d -> %d%s' % (item, was, now, '' if left is None else ' (the takes left %d)'
+                                                       % left)
 
     def classify_take(self, st, failed):
         """The rung of a take stage's failing step, and why."""
@@ -5915,7 +7575,10 @@ class Verdict:
         2 the fight that reached and killed it (its dbg npcattack result line, by reference: OK, killed), 6 its death's
         script run (a completed waitfor dead, and the Event lines spec 'effects' names, what the script does before the
         journal), 7 the journal index and 8 its notice. The conversation's rungs 3 to 5 have no place in it. Where a
-        step failed, it decides the rung, after the rungs before it."""
+        step failed, it decides the rung, after the rungs before it. A foe whose death moves no journal (MSQ-FULL-
+        GAMEPLAY-NO-SHORTCUTS-75, rung 63: Archmagister Gothren, whose script only counts the dead councilors) has no
+        spec 'journal' and ends at rung 6; spec 'lines' (patterns and their words) are what the fight must show besides
+        the kill (a scroll read on the foe), each a line of the stage, judged with rung 2."""
         lines = texts(st)
         rung, why = self.classify_slay(spec, st, failed) if failed is not None else (None, '')
         ref, ident = spec['foe']
@@ -5933,7 +7596,10 @@ class Verdict:
                 return self.no(2, st.id, 'no dbg npcattack result line for reference %d' % ref)
             if ends[-1].group('ok') != 'OK' or ends[-1].group('end') != 'killed':
                 return self.no(2, st.id, ends[-1].group(0))
-            self.yes(2, st.id, ends[-1].group(0))
+            missing = [what for rx, what in spec.get('lines', ()) if not any(re.search(rx, t) for t in lines)]
+            if missing:
+                return self.no(2, st.id, 'in the fight, no line for %s' % ', '.join(missing))
+            self.yes(2, st.id, ends[-1].group(0) + ''.join('; %s' % what for _, what in spec.get('lines', ())))
         if rung is None or rung > 6:
             dead = completed(st, 'waitfor dead "%s"' % ident)
             if not dead:
@@ -5943,7 +7609,7 @@ class Verdict:
                     return self.no(6, st.id, 'no Event line for %s' % what)
             self.yes(6, st.id, '%s; %s (the master: %s)' % (
                 dead[-1].shown(), '; '.join(what for _, what in spec['effects']), spec['master']))
-        if self.journal_rungs(spec, st, rung):
+        if spec.get('journal') and self.journal_rungs(spec, st, rung):
             return
         if rung is not None:
             self.no(rung, st.id, why)
@@ -6031,25 +7697,34 @@ class Verdict:
         checks = [s for s in st.steps if s.text.startswith(('assert ', 'waitfor alive'))]
         self.yes(9, st.id, '; '.join(s.shown() for s in checks))
 
-    def load_held(self, spec, st):
-        """The load carried at the save against the original's capacity, Strength x 5 (fEncumbranceStrMult 5; the
-        coordinator's decision of 2026-12-20: the loot kept within it, a load over it fails by name): the last load line
-        of dbg inventory kinds (aw_inventory.c: the items' weights, AW_ItemsBurden) and the last read of the player's
-        Strength (player->getstrength) in the stage. Spec 'load': the unsold pieces the rung carries, (record id,
-        weight), heaviest first, named when the load is over. True when it holds (recorded), else the failure."""
+    @staticmethod
+    def load_read(spec, st):
+        """(problem, (load, Strength)) of the stage ST: the last load line of dbg inventory kinds (aw_inventory.c: the
+        items' weights, AW_ItemsBurden) and the last read of the player's Strength (player->getstrength) in its lines,
+        against the original's capacity, Strength x 5 (fEncumbranceStrMult 5). Spec 'load': the unsold pieces the rung
+        carries, (record id, weight), heaviest first, named when the load is over. Problem '' when it holds; the read
+        None when a line is missing."""
         loads = [m for m in (LOAD_READ.match(t) for t in texts(st)) if m]
         strengths = [m for m in (STRENGTH_READ.match(t) for t in texts(st)) if m]
         if not loads or not strengths:
-            self.no(9, st.id, 'no line for %s' % ' and '.join(w for w, ok in (
+            return 'no line for %s' % ' and '.join(w for w, ok in (
                 ('the load read (dbg inventory kinds: "DIAGNOSTIC item table: ...; load N")', loads),
-                ('the Strength read (player->getstrength: "getstrength -> N")', strengths)) if not ok))
-            return False
+                ('the Strength read (player->getstrength: "getstrength -> N")', strengths)) if not ok), None
         load, strength = float(loads[-1].group('load')), int(float(strengths[-1].group('n')))
         if load > 5 * strength:
-            self.no(9, st.id, 'the load %.2f over the capacity %d (Strength %d x 5); the heaviest unsold pieces carried: '
-                              '%s' % (load, 5 * strength, strength, ', '.join('%s (%g)' % p for p in spec['load'])))
+            return 'the load %.2f over the capacity %d (Strength %d x 5); the heaviest unsold pieces carried: %s' % (
+                load, 5 * strength, strength, ', '.join('%s (%g)' % p for p in spec['load'])), (load, strength)
+        return '', (load, strength)
+
+    def load_held(self, spec, st, rung=9):
+        """The load carried at the save (rung 9 of a kept stage) or before a swim (rung 2 of a road stage) against the
+        original's capacity (load_read; the coordinator's decisions of 2026-12-20: the loot kept within it, and the load
+        read before a swim; a load over it fails by name). True when it holds (recorded), else the failure."""
+        problem, read = self.load_read(spec, st)
+        if problem:
+            self.no(rung, st.id, problem)
             return False
-        self.loads.append((st.id, load, strength))
+        self.loads.append((st.id,) + read)
         return True
 
     def stage_end(self, spec, st, failed):
@@ -6188,12 +7863,23 @@ class Verdict:
         # what the fight must leave besides the dead (spec 'lines', each a pattern and its words: a body searched, the
         # item it carried taken), each a line of the stage
         missing = [what for rx, what in spec.get('lines', ()) if not any(re.search(rx, t) for t in texts(st))]
+        # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (rung 77, since v0.0.75-dev13): a fight whose loot writes a journal by the
+        # item's own script (spec 'journal', the quest and its index: Sunder's ouch_sunder writes C0_Act_C 15 the
+        # first frame it is carried; Dagoth Vemyn's death writes none) holds that index's Event line too, so the index
+        # the chart counts for the rung (tools/macro_library.py chart_cover reads each stage's 'journal') is one this
+        # verdict saw written, never one only declared
+        if spec.get('journal'):
+            quest, index = spec['journal']
+            if not any(re.match(r'^Event: Journal updated \(id: %s, index %d\)' % (re.escape(quest), index), t)
+                       for t in texts(st)):
+                missing.append('%s %d (Event: Journal updated)' % (quest, index))
         if missing:
             return self.no(None, st.id, 'after the fight, no line for %s' % ', '.join(missing))
         self.fights.append((st.id, len(met), len(spec['foes'])))
-        self.yes(None, st.id, 'a fight played, outside the ladder: fought %s; all %d read dead%s (the master: %s)' % (
+        self.yes(None, st.id, 'a fight played, outside the ladder: fought %s; all %d read dead%s%s (the master: %s)' % (
             ', '.join('%s (reference %d)' % (spec['foes'][r], r) for r in met), len(spec['foes']),
-            ''.join('; %s' % what for _, what in spec.get('lines', ())), spec['master']))
+            ''.join('; %s' % what for _, what in spec.get('lines', ())),
+            '; %s %d written' % tuple(spec['journal']) if spec.get('journal') else '', spec['master']))
 
     def stage_taunt(self, spec, st, failed):
         """A speaker taunted into a fight on the game's own Persuasion window (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung
@@ -6251,12 +7937,47 @@ class Verdict:
         'map'), the item's own use line (engine/aga/src/aw_cast.c use_item: 'Used NAME (cast once): N effects, K
         left.', NAME spec 'name'), the lines spec 'lines' names (what the spell did: a lock opened and the game's
         notice; where it leads), and with spec 'to' the map it took the player to (a completed waitfor map after the
-        use line: Divine Intervention). A failing step fails the run as it stands."""
+        use line: Divine Intervention). A failing step fails the run as it stands. A power (spec 'power', MSQ-FULL-
+        GAMEPLAY-NO-SHORTCUTS-75, rung 63: the Nord's Woad) is no item and prints no use line (aw_cast.c cast_release
+        says its cast only to the developer console): its evidence is its selection on the Magic window as a power (the
+        window's done line, "a power") and the lines spec 'lines' names after it (its effect read on the player: GetEffect
+        of the effect's game setting id). Spec 'tries' (rung 71, the coordinator's decision of 2026-12-20): the casts
+        repeated until the lock reads 0, that many at most; when every one failed, the stage fails by name as the Open
+        rolls' failure, with the casts counted and the lock read after each, never as an engine fault."""
         if failed is not None:
-            return self.no(None, st.id, 'step failed: %s%s' % (failed.shown(), self.interrupted(failed)))
+            # the loop's end fails, its until named in its detail (aw_exec.c: "not true after N tries")
+            if spec.get('tries') and 'until line "lock 0 (' in failed.shown():
+                said = texts(st)
+                used = [t for t in said if CAST_USE.match(t) and CAST_USE.match(t).group('name') == spec['name']]
+                reads = [m.group(2) for m in (SECURITY_LOCK.match(t) for t in said) if m]
+                return self.no(None, st.id, 'the Open rolls failed: %d casts of %s (at most %d), the lock read %s; no '
+                                            'line prints a cast\'s magnitude (engine/aga/src/aw_security.c lock_effects '
+                                            'rolls it), so the rolls are read by the lock alone: the game\'s roll, not '
+                                            'an engine fault; %s' % (len(used), spec['name'], spec['tries'],
+                                                                     ', '.join(reads) or 'nowhere', failed.shown()))
+            # a bounty after the casts (rung 71, the coordinator's decision of 2026-12-20: reported with who saw it and
+            # where, never hidden): the last crime's lines the stage read (aw_placed crime: the crime, the player's
+            # place, each witness by name and place) named with the failed step
+            crime = crime_lines(texts(st)) if failed.text.startswith('assert bounty ') else []
+            return self.no(None, st.id, 'step failed: %s%s%s' % (failed.shown(), self.interrupted(failed), (
+                '; the crime read after the casts (aw_placed crime): %s' % '; '.join(crime)) if crime else ''))
         where = completed(st, 'assert map ' + spec['map'])
         if not where:
             return self.no(None, st.id, 'no completed assert map %s (the place of the cast)' % spec['map'])
+        if spec.get('power'):
+            picked = [(no, m) for no, m in ((no, SELECT_DONE.match(t)) for no, t in st.lines)
+                      if m and m.group('id') == spec['item'].lower() and m.group('kind') == 'a power']
+            if not picked:
+                return self.no(None, st.id, 'no Magic window selection of %s as a power ("magic: select: done: %s ..., '
+                                            'a power, ...")' % (spec['item'], spec['item'].lower()))
+            after = [t for no, t in st.lines if no > picked[-1][0]]
+            missing = [what for rx, what in spec.get('lines', ()) if not any(re.search(rx, t) for t in after)]
+            if missing:
+                return self.no(None, st.id, 'after the power\'s selection, no line for %s' % ', '.join(missing))
+            self.casts.append((st.id, spec['item']))
+            return self.yes(None, st.id, 'a power cast, outside the ladder: %s; %s%s (the master: %s)' % (
+                picked[-1][1].group(0), where[-1].shown(), ''.join('; %s' % what for _, what in spec.get('lines', ())),
+                spec['master']))
         used = [(no, m) for no, m in ((no, CAST_USE.match(t)) for no, t in st.lines)
                 if m and m.group('name') == spec['name']]
         if not used:
@@ -6294,6 +8015,117 @@ class Verdict:
         self.yes(None, st.id, 'a magic item cast, outside the ladder: %s%s; %s%s%s (the master: %s)' % (
             '%s; ' % chosen[-1].group(0) if chosen else '', used[-1][1].group(0), where[-1].shown(),
             ''.join('; %s' % what for _, what in spec.get('lines', ())), there, spec['master']))
+
+    def stage_bless(self, spec, st, failed):
+        """A pillar's blessing bought as the player buys it (rung 75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: each pillar its
+        own checked step): the pillar used (its script's first box, "Would you like to make a donation ...", Yes
+        pressed; its second, "What blessing do you ask for?", the saint's blessing pressed, its fourth button), both
+        boxes' buttons found under the pointer by the screen report and pressed (quests/main/seg_box_blessing, the run's
+        message box handler). Its evidence: the place (a completed assert map spec 'map'), both boxes by the pillar's
+        script on reference spec 'ref' (dbg events on box: "Message box (by ...; buttons N: ...)" and "Message box
+        button (by ...; pressed K of N: [LABEL]; ...)"), the purse read before the first box and after the second
+        fallen by the donation spec 'donation' (the script's Player->RemoveItem Gold_001: 35 for one who is no member of
+        the Temple), the spell spec 'spell' read on the player after the press (GetSpellEffects 1; before it, read and
+        named: 0, or 1 when the pillar blesses again before the last one ran out), and the lines spec 'lines' names.
+        Outside the ladder like a purchase; a failing step fails the run as it stands.
+        A shrine whose one box is the whole choice (rung 76's Ghostgate Shrine, its script shrineGhostgate: "Would you
+        like to donate a Soul Gem and ask for a blessing?", Yes and No): spec 'choice' None, the Yes is the blessing; it
+        takes spec 'gift' (ITEM, N) in place of gold (its Event: Item removed line after the Yes), and the purse is not
+        judged."""
+        if failed is not None:
+            return self.no(None, st.id, 'step failed: %s%s' % (failed.shown(), self.interrupted(failed)))
+        where = completed(st, 'assert map ' + spec['map'])
+        if not where:
+            return self.no(None, st.id, 'no completed assert map %s (%s)' % (
+                spec['map'], 'the Temple of the pillars' if 'gift' not in spec else 'the shrine\'s place'))
+        mine = 'reference %d' % spec['ref']
+        boxes = [(no, m) for no, m in ((no, BOX_SHOWN.match(t)) for no, t in st.lines) if m and mine in m.group('by')]
+        pressed = [(no, m) for no, m in ((no, BOX_PRESSED.match(t)) for no, t in st.lines)
+                   if m and mine in m.group('by')]
+        yes = [(no, m) for no, m in pressed if (m.group('k'), m.group('n'), m.group('label')) == ('1', '2', 'Yes')]
+        if not boxes or not yes:
+            return self.no(None, st.id, 'no box of the %s\'s script on %s answered Yes ("Message box (by ...%s; '
+                                        'buttons 2: [Yes] [No]; ..." and "Message box button (by ...; pressed 1 of 2: '
+                                        '[Yes]; ...")' % ('pillar' if 'gift' not in spec else 'shrine', mine, mine))
+        if spec.get('choice', 4) is None:
+            chose = yes
+        else:
+            chose = [(no, m) for no, m in pressed if no > yes[0][0] and m.group('k') == '4' and m.group('label') ==
+                     spec['label']]
+        if not chose:
+            return self.no(None, st.id, 'after the Yes, no press of the saint\'s blessing on the pillar\'s second box '
+                                        '("Message box button (by ...%s; pressed 4 of N: [%s]; ...")' % (
+                                            mine, spec['label']))
+        golds = [(no, int(m.group('gold'))) for no, m in ((no, GOLD_READ.match(t)) for no, t in st.lines) if m]
+        before = [g for no, g in golds if no < boxes[0][0]]
+        after = [g for no, g in golds if no > chose[-1][0]]
+        if 'gift' in spec:
+            item, count = spec['gift']
+            given = [t for no, t in st.lines if no > chose[-1][0] and re.match(
+                r'^Event: Item removed \(id: %s, count %d\b' % (re.escape(item), count), t, re.I)]
+            if not given:
+                return self.no(None, st.id, 'after the Yes, no %d %s taken (Event: Item removed (id: %s, count %d, ...))'
+                                            % (count, item, item, count))
+            paid = '%d %s' % (count, item)
+        else:
+            if not before or not after:
+                return self.no(None, st.id, 'no purse read %s the boxes (player->getitemcount gold_001: "getitemcount '
+                                            'gold_001 -> N")' % ('before' if not before else 'after'))
+            if before[-1] - after[-1] != spec['donation']:
+                return self.no(None, st.id, 'the purse fell from %d to %d, not by the donation %d (the pillar\'s '
+                                            'script: Player->RemoveItem Gold_001 %d)' % (
+                                                before[-1], after[-1], spec['donation'], spec['donation']))
+            paid = '%d gold' % (before[-1] - after[-1])
+        reads = [(no, int(m.group('n'))) for no, m in ((no, SPELL_READ.match(t)) for no, t in st.lines)
+                 if m and m.group('spell').casefold() == spec['spell'].casefold()]
+        first = [n for no, n in reads if no < boxes[0][0]]
+        last = [n for no, n in reads if no > chose[-1][0]]
+        if not last or last[-1] != 1:
+            return self.no(None, st.id, 'after the blessing, %s on the player (GetSpellEffects %s: %s)' % (
+                'no read of %s' % spec['spell'] if not last else 'not active', spec['spell'],
+                'not read' if not last else last[-1]))
+        said = texts(st)
+        missing = [what for rx, what in spec.get('lines', ()) if not any(re.search(rx, t) for t in said)]
+        if missing:
+            return self.no(None, st.id, 'no line for %s' % ', '.join(missing))
+        self.blessings.append((st.id, spec['label'], paid))
+        self.yes(None, st.id, 'a %s\'s blessing, outside the ladder: %s; %s; %s; %s; GetSpellEffects %s %s -> 1%s (the '
+                              'master: %s)' % (
+                                  'pillar' if 'gift' not in spec else 'shrine', where[-1].shown(), yes[0][1].group(0),
+                                  chose[-1][1].group(0), 'the purse %d -> %d' % (before[-1], after[-1])
+                                  if 'gift' not in spec else 'given: %s' % paid,
+                                  spec['spell'], 'not read' if not first else first[-1],
+                                  ''.join('; %s' % what for _, what in spec.get('lines', ())), spec['master']))
+
+    def stage_repair(self, spec, st, failed):
+        """The player's own gear repaired with the repair tools carried, as the player repairs it (rung 75: dbg
+        inventory repair, REPAIR-ALL-WORD-75: each tool used from the inventory window with its own keys, its repair
+        list worked with Home, Down and Enter, one try at a time): its start line (the damaged pieces, the tools and
+        Armorer), its done line (all full, or out of tools with what is still damaged: both the game's outcome, named),
+        the worn pieces' condition read before the start and after the end (dbg condition: "Condition: SLOT ID N/FULL"),
+        and the tool spec 'tool' among the start's tools. A refusal or a failure of the word fails the stage."""
+        if failed is not None:
+            return self.no(None, st.id, 'step failed: %s%s' % (failed.shown(), self.interrupted(failed)))
+        said = texts(st)
+        bad = [t for t in said if REPAIR_FAILED.match(t)]
+        if bad:
+            return self.no(None, st.id, 'the repair word stopped: %s' % bad[0])
+        start = [(no, m) for no, m in ((no, REPAIR_START.match(t)) for no, t in st.lines) if m]
+        done = [(no, m) for no, m in ((no, REPAIR_DONE.match(t)) for no, t in st.lines) if m]
+        if not start or not done:
+            return self.no(None, st.id, 'no %s line of dbg inventory repair ("inventory: repair: %s: ...")' % (
+                ('start', 'start') if not start else ('done', 'done')))
+        if spec['tool'].casefold() not in start[0][1].group('tools').casefold():
+            return self.no(None, st.id, 'the repair started without %s among its tools: %s' % (
+                spec['tool'], start[0][1].group(0)))
+        before = [t for no, t in st.lines if no < start[0][0] and CONDITION_READ.match(t)]
+        after = [t for no, t in st.lines if no > done[-1][0] and CONDITION_READ.match(t)]
+        if not before or not after:
+            return self.no(None, st.id, 'no condition read %s the repair (dbg condition: "Condition: SLOT ID N/FULL")'
+                           % ('before' if not before else 'after'))
+        self.repairs.append((st.id, '%s: %s' % (done[-1][1].group('how'), done[-1][1].group('rest'))))
+        self.yes(None, st.id, 'the gear repaired, outside the ladder: %s; %s; condition before: %s; after: %s' % (
+            start[0][1].group(0), done[-1][1].group(0), '; '.join(before), '; '.join(after)))
 
     def stage_travel(self, spec, st, failed):
         """A ride by a speaker's Travel service between the rungs (DBG-TRAVEL-SERVICE-75): a service step, the game's own
@@ -6477,6 +8309,10 @@ class Verdict:
                                             'the count carried did not rise by the count bought): %s' % m.group(0))
             if spec.get('speaker') and m.group('who').casefold() != spec['speaker'].casefold():
                 return self.no(None, st.id, 'bought from %s, not %s: %s' % (m.group('who'), spec['speaker'], m.group(0)))
+        if spec.get('merchant_gold') is not None and done:
+            problem = self.merchant_purse(spec['merchant_gold'], done, lines)
+            if problem:
+                return self.no(None, st.id, problem)
         bought, said = [], []
         for item, count in wares:
             mine = [m for m in done if m.group('id').casefold() == item.casefold()]
@@ -6491,6 +8327,34 @@ class Verdict:
         self.purchases += bought
         self.yes(None, st.id, 'a purchase played on the Barter page, outside the ladder: %s%s (the master: %s)' % (
             approach, '; '.join(said), spec['master']))
+
+    @staticmethod
+    def merchant_purse(want, done, lines):
+        """Spec 'merchant_gold' of a buy stage (rung 71, the coordinator's decision of 2026-12-20: a purchase is the
+        release criterion's own path): the merchant's gold before the first trade is the master's figure WANT, each
+        trade's gold went into his purse (his gold after it is his gold before it and the price) and the next trade
+        starts from it, and the player's purse read by getitemcount before the trades and after them (GOLD_READ) fell
+        by exactly what the page's lines took. The words of the first that does not hold, or None."""
+        if int(done[0].group('m0')) != want:
+            return 'the merchant\'s gold before the first trade is %s, not the master\'s %d: %s' % (
+                done[0].group('m0'), want, done[0].group(0))
+        for k, m in enumerate(done):
+            if int(m.group('m1')) - int(m.group('m0')) != int(m.group('paid')) or \
+                    (k and int(m.group('m0')) != int(done[k - 1].group('m1'))):
+                return 'the merchant\'s gold did not take the trade\'s price, or the trade did not start from his ' \
+                       'gold after the one before: %s' % m.group(0)
+        at = [i for i, t in enumerate(lines) if BUY_DONE.match(t)]
+        reads = [(i, int(r.group('gold'))) for i, r in ((i, GOLD_READ.match(t)) for i, t in enumerate(lines)) if r]
+        before = [g for i, g in reads if i < at[0]]
+        after = [g for i, g in reads if i > at[-1]]
+        if not before or not after:
+            return 'the player\'s purse is not read before and after the trades (player->getitemcount gold_001), so the ' \
+                   'gold paid is not checked apart from the page\'s lines'
+        paid = sum(int(m.group('paid')) for m in done)
+        if before[-1] - after[0] != paid:
+            return 'the player\'s purse fell by %d gold (getitemcount %d -> %d), not by the %d the page\'s lines took' % (
+                before[-1] - after[0], before[-1], after[0], paid)
+        return None
 
     def merchant_approach(self, spec, st, lines):
         """Spec 'from_map' of a buy or sell stage: a merchant walked up to in the stage itself, so the stage holds the
@@ -6521,7 +8385,9 @@ class Verdict:
         spec 'wares' names ((record id, count), ...; or spec 'item' and 'count', 1 by default): the word's done lines
         for it in the stage, to spec 'speaker', at least the count sold, and each line's own sums kept: the gold
         received is the player's gold after less before and the merchant's gold before less after, and the count
-        carried went down by the count sold. Spec 'from_map' as a buy stage's."""
+        carried went down by the count sold. Spec 'merchant_gold' (a Max Sale over the merchant's purse): his gold before
+        the sale is that figure, the sale paid all of it and left him 0, and the player's purse read by getitemcount
+        before and after the sale (GOLD_READ) rose by exactly that. Spec 'from_map' as a buy stage's."""
         lines = texts(st)
         if failed is not None:
             seen = [t for t in lines if SELL_FAILED.match(t)]
@@ -6543,6 +8409,29 @@ class Verdict:
                                             'not fall by the count sold): %s' % m.group(0))
             if spec.get('speaker') and m.group('who').casefold() != spec['speaker'].casefold():
                 return self.no(None, st.id, 'sold to %s, not %s: %s' % (m.group('who'), spec['speaker'], m.group(0)))
+        if spec.get('merchant_gold') is not None and done:
+            # a sale for the merchant's whole purse (Max Sale over his gold; the trade's sums are the release criterion of
+            # v0.0.75): his gold before it is the master's figure, the sale took all of it (his gold after it 0), and the
+            # player's own purse, read by getitemcount before and after the sale apart from the page's line, rose by
+            # exactly what he had
+            want = spec['merchant_gold']
+            m = done[0]
+            if int(m.group('m0')) != want or int(m.group('paid')) != want or int(m.group('m1')) != 0:
+                return self.no(None, st.id, 'the sale did not take the merchant\'s whole purse of %d gold (the master\'s '
+                                            'figure): his gold %s -> %s, paid %s: %s' % (
+                                                want, m.group('m0'), m.group('m1'), m.group('paid'), m.group(0)))
+            at = [i for i, t in enumerate(lines) if SELL_DONE.match(t)]
+            reads = [(i, int(r.group('gold'))) for i, r in ((i, GOLD_READ.match(t)) for i, t in enumerate(lines)) if r]
+            before = [g for i, g in reads if i < at[0]]
+            after = [g for i, g in reads if i > at[-1]]
+            if not before or not after:
+                return self.no(None, st.id, 'the player\'s purse is not read before and after the sale (player->'
+                                            'getitemcount gold_001), so the gold received is not checked apart from '
+                                            'the page\'s line')
+            if after[0] - before[-1] != want:
+                return self.no(None, st.id, 'the player\'s purse rose by %d gold (getitemcount %d -> %d), not by the '
+                                            'merchant\'s %d the sale paid' % (after[0] - before[-1], before[-1],
+                                                                              after[0], want))
         sold, said = [], []
         for item, count in wares:
             mine = [m for m in done if m.group('id').casefold() == item.casefold()]
@@ -7002,10 +8891,11 @@ class Verdict:
             rung, stage, detail = self.fail
             if rung is None:
                 return 'QUEST RESULT FAIL (stage %s, outside the ladder): %s' % (stage, detail)
-            return 'QUEST RESULT FAIL rung %d %s (stage %s): %s' % (rung, RUNGS[rung], stage, detail)
+            return 'QUEST RESULT FAIL evidence step %d %s (stage %s): %s' % (rung, EVIDENCE_STEPS[rung], stage, detail)
         walked = sum(1 for lg in self.legs if lg['kind'] != 'teleport-assisted')
-        road = 'the road %d legs, %d without a teleport%s%s%s%s%s' % (
-            len(self.legs), walked, '; debug interventions: %s' % ', '.join(self.preps) if self.preps else '',
+        road = 'the road %d legs, %d without a teleport%s%s%s%s%s%s' % (
+            len(self.legs), walked, '; character sheet read: %s' % ', '.join('%s (%s)' % s for s in self.sheets)
+            if self.sheets else '', '; debug interventions: %s' % ', '.join(self.preps) if self.preps else '',
             '; skills trained in play: %s' % ', '.join('%s (%s)' % t for t in self.trained) if self.trained else '',
             '; level-ups played: %s' % ', '.join('%s (level %d%s)' % (
                 stage, level, ', %d woken first' % woken if woken else '') for stage, level, woken in self.levelups)
@@ -7025,11 +8915,18 @@ class Verdict:
             if self.taunts else '') + (
             '; load carried: %s' % ', '.join('%s (%.2f of %d, Strength %d x 5)' % (s, load, 5 * strength, strength)
                                              for s, load, strength in self.loads) if self.loads else '') + (
+            '; swims played: %s' % ', '.join('%s (the weapon readied, the healing on at %s %%; in reach %s; fought: %s)'
+                                             % s for s in self.swims) if self.swims else '') + (
+            '; traps met: %s' % ', '.join('%s (%s on door %d, disarmed by %s: the lock read %d, health %g before the '
+                                          'use and %g after)' % t for t in self.traps) if self.traps else '') + (
             '; purchases played: %s' % ', '.join('%s (%s from %s for %d gold)' % p for p in self.purchases)
             if self.purchases else '') + (
             '; sales played: %s' % ', '.join('%s (%s to %s for %d gold)' % p for p in self.sales)
             if self.sales else '') + (
             '; items used played: %s' % ', '.join('%s (%s)' % u for u in self.uses) if self.uses else '') + (
+            '; blessings played: %s' % ', '.join('%s (%s, %s)' % b for b in self.blessings)
+            if self.blessings else '') + (
+            '; repairs played: %s' % ', '.join('%s (%s)' % r for r in self.repairs) if self.repairs else '') + (
             '; hours passed by %s: %s' % (' and '.join(sorted({v + 's' for _, _, v, _, _ in self.hours}, reverse=True)),
                                           ', '.join('%s (%d %ss to %s, the clock to %s)' % h if h[4] else
                                                     '%s (%d %ss over %s)' % h[:4] for h in self.hours))
@@ -7054,12 +8951,12 @@ class Verdict:
             order = [s['id'] for s in self.quest['stages']]
             keys = sorted(held, key=lambda k: (order.index(k[0]) if k[0] in order else len(order), list(held).index(k)))
             return 'QUEST RESULT INTERVENED (not a played pass): %s held only by a declared intervention; the other ' \
-                   'rungs 0 to 9 held; %s' % ('; '.join('stage %s%s by %s (%s)' % (
-                       stage, ' rung%s %s' % ('s' if len(held[(stage, shortcut, fault)]) > 1 else '',
+                   'evidence steps 0 to 9 held; %s' % ('; '.join('stage %s%s by %s (%s)' % (
+                       stage, ' evidence step%s %s' % ('s' if len(held[(stage, shortcut, fault)]) > 1 else '',
                                               ' and '.join(held[(stage, shortcut, fault)]))
                        if held[(stage, shortcut, fault)] else '', shortcut, fault)
                        for stage, shortcut, fault in keys), road)
-        return 'QUEST RESULT PASS: rungs 0 to 9 held; %s' % road
+        return 'QUEST RESULT PASS: evidence steps 0 to 9 held; %s' % road
 
     def result(self):
         return 'FAIL' if self.fail else 'INTERVENED' if self.intervened else 'PASS'
@@ -7079,15 +8976,16 @@ class Verdict:
         for sid, kind, text, place in self.happened():
             out.append('happened in stage %s: %s' % (sid, text))
         for stage, rung, ok, detail in self.report:
-            out.append('%s rung %s%s: %s: %s' % (stage, rung if rung is not None else '-',
-                                                ' ' + RUNGS[rung] if rung is not None else '', STATE[ok], detail))
+            out.append('%s evidence step %s%s: %s: %s' % (stage, rung if rung is not None else '-',
+                                                          ' ' + EVIDENCE_STEPS[rung] if rung is not None else '',
+                                                          STATE[ok], detail))
         out.append(self.result_line())
         return out
 
     def as_json(self):
         rung, stage, detail = self.fail if self.fail else (None, None, None)
         return {'quest': self.run['name'], 'result': self.result(), 'rung': rung,
-                'rung_name': RUNGS.get(rung) if rung is not None else None, 'stage': stage, 'detail': detail,
+                'rung_name': EVIDENCE_STEPS.get(rung) if rung is not None else None, 'stage': stage, 'detail': detail,
                 'stages': [{'stage': s.id, 'what': '%d legs' % len(s.legs) if s.legs else s.what,
                             'step_seconds': round(s.secs(), 1)}
                            for s in self.run['stages']],
@@ -7103,6 +9001,7 @@ class Verdict:
                 'fights': [{'stage': s, 'fought': n, 'foes': of} for s, n, of in self.fights],
                 'casts': [{'stage': s, 'item': i} for s, i in self.casts],
                 'windows': [{'stage': s, 'chosen': c} for s, c in self.windows],
+                'sheets': [{'stage': s, 'sheet': w} for s, w in self.sheets],
                 'rides': [{'stage': s, 'destination': d, 'paid': p} for s, d, p in self.rides],
                 'purchases': [{'stage': s, 'bought': b, 'from': w, 'paid': p} for s, b, w, p in self.purchases],
                 'sales': [{'stage': s, 'sold': b, 'to': w, 'received': p} for s, b, w, p in self.sales],
@@ -7112,6 +9011,7 @@ class Verdict:
                             'to': b} for s, who, n, t, w, a, b in self.taunts],
                 'loads': [{'stage': s, 'load': load, 'strength': strength, 'capacity': 5 * strength}
                           for s, load, strength in self.loads],
+                'swims': [{'stage': s, 'healing': int(h), 'in_reach': r, 'fought': f} for s, h, r, f in self.swims],
                 'rearmed': [{'stage': s, 'weapon': w} for s, w in self.rearmed],
                 'uses': [{'stage': s, 'used': u} for s, u in self.uses],
                 'hours': [{'stage': s, 'by': v, 'count': n, 'until': u, 'clock': c} for s, n, v, u, c in self.hours],

@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.75-dev4 at 2026-12-19 07:07 +0200: Seen again in the v0.0.75-dev4 build check: the early checks ran on four processes for about six minutes while the build held every core.
 - Reported with v0.0.75-dev5 at 2026-12-19 12:20 +0200: Seen again in the v0.0.75-dev5 build: the early check ran on four processes while the build host had many more cores free.
+- Reported with v0.0.75-dev10 at 2026-12-20 15:08 +0200: Seen again in a v0.0.75 development build: the early checks of reused actor models ran on four processes for about six minutes while the rest of the machine stood idle.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,8 +15,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev5 |
-| Last checked | 19 December 2026 10:20 UTC, in v0.0.75-dev5, a report |
-| Status reason | Seen within the last 3 releases: last seen 19 December 2026, in v0.0.75-dev5. |
+| Last checked | 20 December 2026 13:08 UTC, in v0.0.75-dev10, a report |
+| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75-dev10. |
 | Filed | By the developer, on 11 December 2026 at 19:10 UTC, in v0.0.73-dev5 |
 | Closed | Not closed |
 | Where | the builder's early checks of stored stage outputs (the actor outer-hull check), in a build check and in a build |
@@ -48,19 +49,21 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-11T19:10Z | v0.0.73-dev5 | filed | - | - | - | - | the developer | - |
 | 2026-12-19 07:07 +0200 | v0.0.75-dev4 | seen again | - | - | - | - | - | Seen again in the v0.0.75-dev4 build check: the early checks ran on four processes for about six minutes while the build held every core. |
 | 2026-12-19 12:20 +0200 | v0.0.75-dev5 | seen again | - | - | - | - | - | Seen again in the v0.0.75-dev5 build: the early check ran on four processes while the build host had many more cores free. |
+| 2026-12-20 15:08 +0200 | v0.0.75-dev10 | seen again | - | - | - | - | - | Seen again in a v0.0.75 development build: the early checks of reused actor models ran on four processes for about six minutes while the rest of the machine stood idle. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-11: reported in v0.0.73-dev5
 - 2026-12-19 07:07 +0200: seen again in v0.0.75-dev4: Seen again in the v0.0.75-dev4 build check: the early checks ran on four processes for about six minutes while the build held every core.
 - 2026-12-19 12:20 +0200: seen again in v0.0.75-dev5: Seen again in the v0.0.75-dev5 build: the early check ran on four processes while the build host had many more cores free.
+- 2026-12-20 15:08 +0200: seen again in v0.0.75-dev10: Seen again in a v0.0.75 development build: the early checks of reused actor models ran on four processes for about six minutes while the rest of the machine stood idle.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)

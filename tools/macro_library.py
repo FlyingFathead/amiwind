@@ -127,7 +127,8 @@ TRIES_SCHEMA = LIBRARY + '/tries.schema.json'
 CLAIMS = LIBRARY + '/claims.json'
 CLAIMS_SCHEMA = LIBRARY + '/claims.schema.json'
 LIBRARY_DOCS = ('README.md', 'macro.schema.json', 'sweep.json', 'sweep.schema.json', 'tries.json', 'tries.schema.json',
-                'claims.json', 'claims.schema.json', 'reviews.json', 'place-refs.json')
+                'claims.json', 'claims.schema.json', 'reviews.json', 'place-refs.json', 'main-chain.json')
+# main-chain.json: the main quest's chain of rungs in order, each rung's number kept once (tools/main_chain.py)
 # place-refs.json: the masters' position of each interior place row's reference (tools/place_refs.py); an interior
 # row's local is that position less its room's recentre, divided by 4 (tests/test_macro_library.py)
 # the claims list (claims.json): each change a release's notes call made and tested and not seen in play, with the
@@ -283,6 +284,49 @@ def overdeclared_line(path, over):
 def kind_class(kind):
     """'played' or 'assisted': the chart's split of an entry's kind (PLAYED_KINDS, ASSISTED_KINDS)."""
     return 'played' if kind in PLAYED_KINDS else 'assisted'
+
+
+# QUEST-CHART-TELEPORT-RUNS-SHOWN-PASSED-75: a stored try is judged by today's rule, never by the rule of the day it
+# ran. Up to v0.0.75-dev2 (tools/quest_ladder.py at e1f5daf21, 18 December 2026) the quest ladder refused a teleport
+# only on a road leg at or after its stage's walk_from and wrote PASS for the rest, and a run through a declared debug
+# intervention (a prep stage: a kit given, a gym workout) passed as well; since 36208633b every teleport and every step
+# that stands in for the player makes the verdict INTERVENED. The ledger keeps those old PASS rows: 25 of them carry
+# teleported road legs, v0.0.75-dev2's rungs 23, 24, 26 and 27 among them (each "the road 1 legs, 0 without a
+# teleport": the way to Tel Fyr or back to Balmora in one teleport), and the chart showed them as passed in play,
+# labelled with the kind each entry's header holds today. A try's own ladder line is its evidence: a PASS whose road
+# counts show a leg teleported, which names debug interventions or which is INTERVENED, is a pass only through a
+# declared intervention. The ledger keeps no kind of the macro that ran, so the kind is read from those same words.
+ROAD_COUNTS = re.compile(r'\bthe road (\d+) legs?, (\d+) without a teleport\b')
+DEBUG_PREPS = re.compile(r'; debug interventions: ([^;]+)')
+INTERVENED_BY = re.compile(r'\bby ([a-z][a-z-]*) \(')
+SHORTCUT_KINDS = {'teleport': 'teleport-assisted', 'force-target': 'forced-target'}
+
+
+def run_kind(row):
+    """(class, kind, evidence) of the run of the try ROW, read from its own ladder line, never from its entry's header
+    (QUEST-CHART-TELEPORT-RUNS-SHOWN-PASSED-75): 'assisted' with teleport-assisted when a road leg teleported or the
+    verdict names a teleport, forced-target when it names a forced target, debug-intervention when it names debug
+    interventions or is INTERVENED by any other step; else 'played' with no kind (the line does not say whether the
+    route was the script's). EVIDENCE: the words read (the road counts, the interventions named). A try without a
+    ladder line (no quest the ladder knows) has nothing else to judge it by and is played."""
+    line = row.get('ladder') or ''
+    road, preps = ROAD_COUNTS.search(line), DEBUG_PREPS.search(line)
+    kinds, said = [], []
+    if 'INTERVENED' in line:
+        named = [s for s in INTERVENED_BY.findall(line[:road.start()] if road else line)
+                 if s in BYPASSES or s in SHORTCUT_KINDS]
+        kinds += [SHORTCUT_KINDS.get(s, 'debug-intervention') for s in named] or ['debug-intervention']
+        said.append('its verdict INTERVENED%s' % (' by %s' % ', '.join(dict.fromkeys(named)) if named else ''))
+    if road:
+        if int(road.group(2)) < int(road.group(1)):
+            kinds.append('teleport-assisted')
+        said.append(road.group(0))
+    if preps:
+        kinds.append('debug-intervention')
+        said.append('debug interventions: %s' % preps.group(1).strip())
+    if kinds:
+        return 'assisted', min(kinds, key=ASSISTED_KINDS.index), '; '.join(said)
+    return 'played', None, '; '.join(said)
 
 
 def line_shortcuts(lines, saved=None):
@@ -1567,6 +1611,11 @@ class Library:
             # the format's own rules
             r = self.runner(e)
             uses, expanded, handled = set(), None, []
+            if e['format'] in ('awdbg', 'session'):   # no bare noclip toggle, in its own lines or the file it runs
+                errors += noclip_toggle_problems(p, Path(e['abs']).read_text(encoding='utf-8'))
+                pointed = self.target_text(e) if h.get('file') else None
+                if pointed is not None:
+                    errors += noclip_toggle_problems(h['file'], pointed)
             if e['format'] == 'awdbg':
                 uses_args = any(re.search(r'\$[1-9]', s.get('raw') or s.get('text') or '') for s in e['steps'])
                 if uses_args and not h.get('args'):
@@ -1762,6 +1811,9 @@ class Library:
         claims = self.claims()
         if claims is not None or self.coverage:
             errors += claims_problems(self, claims)
+        # the main quest's chain of rungs (tests/macros/main-chain.json; the real library's is required)
+        if self.coverage:
+            errors += _chain().problems(self)
         # the tries ledger (the real library's is required) and the last-pass rows it writes
         tries, bad = ledger(self)
         errors += bad + last_pass_problems(self, tries)
@@ -2221,6 +2273,20 @@ def shot_name_problems(path, steps, limit):
                        '(engine/aga/src/aw_shotlog.c), refuses this one and writes nothing'
                        % (path, s.get('line', 0), m.group(1), name, limit))
     return out
+
+
+def noclip_toggle_problems(path, text):
+    """The refusals of a script or session file PATH (its TEXT) for each noclip toggle, noclip or dbg noclip with no word
+    after it, tcl or togglecollision (tools/journey_smoke.py noclip_toggles): it turns noclip the other way whatever it
+    was, so what it does hangs on every line before it; the line says the state it wants, noclip on or noclip off
+    (ENDGAME-HEART-SESSION-66: in the v0.0.75-dev11 run of tests/sessions/endgame_whole.txt a dbg unstuck left noclip
+    on, the next bare toggle turned it off and every aw_view placement after it was refused)."""
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import journey_smoke
+    return ['%s line %d: %s' % (path, no, journey_smoke.noclip_toggle_reason(line))
+            for no, line in journey_smoke.noclip_toggles(text)]
 
 
 REPORT_COMMAND = re.compile(r'^(dbg combat|dbg werewolf|dbg mark spell|dbg gym report|chim actors ambient)\s*$'
@@ -2815,6 +2881,15 @@ AD_WAITS = ('waitfor line "Autodialogue', 'assert line "Autodialogue', 'dbg auto
 IX_OPENED = re.compile(r'^interact: done: dialogue opened: (?P<id>.+?) \(with (?P<name>.+?), reference (?P<ref>\d+)')
 
 
+def _chain():
+    """tools/main_chain.py (the main quest's chain of rungs), imported when it is read."""
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import main_chain
+    return main_chain
+
+
 def _readers():
     """tools/playthrough_report.py and tools/quest_ladder.py, imported when a try is read."""
     here = str(Path(__file__).resolve().parent)
@@ -3197,8 +3272,8 @@ def failure_of(pr, ql, run, row, result, seg, verdict):
     """A try's failure as the ledger writes it, or None for a PASS. ROW: tools/playthrough_report.py's row of the
     entry; RESULT: the harness's smoke RESULT; VERDICT: the quest ladder's (None for a quest it does not know). A PASS
     needs all three; otherwise the kind: the first failing step's state (refused, failed, timed-out, hang,
-    cancelled), no end, station, harness or ladder; the step, its text and origin; for a wait on the autodialogue,
-    the call before it and the autodialogue's own line; the rung and stage of the quest ladder; its console line;
+    cancelled), stuck (dbg stucktest's STUCK), no end, station, harness or ladder; the step, its text and origin; for
+    a wait on the autodialogue, the call before it and the autodialogue's own line; the rung and stage of the quest ladder; its console line;
     the still of the failure."""
     harness_ok = result is not None and result[0] == 'PASS'
     if row['verdict'] == 'PASSED' and harness_ok and (verdict is None or not verdict.fail):
@@ -3226,6 +3301,12 @@ def failure_of(pr, ql, run, row, result, seg, verdict):
                  'no smoke RESULT line: the harness never ended')
     else:
         f.update(kind='ladder', line=verdict.result_line())
+    # DBG-STUCK-TEST-75: the stuck test's failure (engine/aga/src/aw_exec.c AW_ExecStuck: the failed step's detail
+    # "STUCK: ...", or between steps the batch's "stuck" event) is a kind of its own, with the test's own STUCK line
+    # (the place, the view, the body, each try's gain); never a pass, never counted as an intervention
+    stuck = next((x.strip() for _, x in seg if x.lstrip().startswith('STUCK: ')), '')
+    if stuck and (bad is None or '(STUCK: ' in f['line']):
+        f.update(kind='stuck', line=stuck)
     if verdict is not None and verdict.fail:
         rung, stage, _ = verdict.fail
         f.update(rung=rung, rung_name=ql.RUNGS.get(rung, '') if rung is not None else '', stage=stage or '')
@@ -3665,9 +3746,12 @@ def proof_schema(lib):
 
 
 def played_pass(row):
-    """Whether the try ROW is a played pass: PASS, and not one the quest ladder calls INTERVENED (every rung has its
-    evidence, some only through a declared intervention: the quest chart counts it written, not passed)."""
-    return row['result'] == 'PASS' and 'INTERVENED' not in (row.get('ladder') or '')
+    """Whether the try ROW is a played pass: PASS, and played by its own ladder line as the ladder judges today
+    (run_kind): not INTERVENED, no road leg teleported, no debug intervention named (every rung has its evidence, some
+    only through a declared intervention: the quest chart counts it written, not passed). QUEST-CHART-TELEPORT-RUNS-
+    SHOWN-PASSED-75: the word INTERVENED alone let the PASS rows of the days before every teleport was refused count as
+    played (v0.0.75-dev2's rung 24, "the road 1 legs, 0 without a teleport")."""
+    return row['result'] == 'PASS' and run_kind(row)[0] == 'played'
 
 
 def reviews_text(recs, about=REVIEWS_ABOUT):
@@ -4091,7 +4175,7 @@ def try_name(r):
 
 
 def where_text(r, code=False):
-    """Where a FAILED try stopped and why: the quest ladder's rung and stage, the kind and the step with its origin,
+    """Where a FAILED try stopped and why: the quest ladder's evidence step and stage, the kind and the step with its origin,
     the autodialogue call before it, its console line."""
     f = r.get('failure')
     if not f:
@@ -4099,7 +4183,7 @@ def where_text(r, code=False):
     q = (lambda x: '`%s`' % x.replace('`', "'")) if code else (lambda x: x)
     out = []
     if f['rung'] is not None:
-        out.append('rung %d %s (stage %s)' % (f['rung'], f['rung_name'], f['stage']))
+        out.append('evidence step %d %s (stage %s)' % (f['rung'], f['rung_name'], f['stage']))
     elif f['stage']:
         out.append('stage %s' % f['stage'])
     out.append(f['kind'] + (' at step %s' % f['step'] if f['step'] else '') +
@@ -4184,7 +4268,15 @@ def try_count(rows):
 def last_try_text(r, code=False):
     if r is None:
         return '-'
-    return '%s in %s (%s, run %s)%s' % (r['result'], r['version'], r['date'], esc(r['run']),
+    # QUEST-CHART-TELEPORT-RUNS-SHOWN-PASSED-75: the Last try cells (the chain at a glance, the branches, the entries
+    # tables) said PASS for a try whose own ladder line shows a teleported leg, debug interventions or INTERVENED, while
+    # the chart above them said it passed only through a declared intervention; the cell reads the run's kind too
+    result = r['result']
+    if result == 'PASS':
+        cls, kind, said = run_kind(r)
+        if cls == 'assisted':
+            result = 'INTERVENED (%s%s)' % (kind, ': ' + esc(said) if said else '')
+    return '%s in %s (%s, run %s)%s' % (result, r['version'], r['date'], esc(r['run']),
                                        ': ' + esc(where_text(r, code)) if r['failure'] else '')
 
 
@@ -4213,20 +4305,26 @@ def rung_state(lib, best, name):
     e = lib.get(name)
     if not e or not e['header'] or e['errors']:
         return 'missing', '`%s` is no entry of the library' % name
-    # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: played (full gameplay, waypoint-assisted) apart from assisted, by its kind
+    # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: played (full gameplay, waypoint-assisted) apart from assisted. A rung with no
+    # pass yet shows the kind its entry is written as; a pass shows the kind of the run that made it, read from that
+    # run's own ladder line by today's rule (run_kind), never from the header: QUEST-CHART-TELEPORT-RUNS-SHOWN-PASSED-75,
+    # where v0.0.75-dev2's rungs 23, 24, 26 and 27 teleported their road and the chart called them "(played,
+    # waypoint-assisted) passed in play" because their headers say so today
     kind = e['header'].get('kind')
     how = ' (%s, %s)' % (kind_class(kind), kind) if kind else ''
     b = best.get(e['name'].lower())
     if b:
         r = b[0]
         where = '%s, build %s, run %s, %s' % (r['version'], r['build'] or '-', r['run'], r['date'])
-        if 'INTERVENED' in (r.get('ladder') or ''):
-            return 'intervened', '`%s`%s passed only through a declared intervention (%s)' % (name, how, where)
-        return 'passed', '`%s`%s passed in play (%s)' % (name, how, where)
+        cls, rkind, said = run_kind(r)
+        ran = ' (%s%s%s)' % (cls, ', %s' % rkind if rkind else '', ': %s' % said if said else '')
+        if cls == 'assisted':
+            return 'intervened', '`%s`%s passed only through a declared intervention (%s)' % (name, ran, where)
+        return 'passed', '`%s`%s passed in play (%s)' % (name, ran, where)
     lp = e['header'].get('last-pass')
     if isinstance(lp, dict):
-        return 'passed', '`%s`%s passed in play (%s, run %s, %s; recorded before the tries ledger)' % (
-            name, how, lp['version'], lp['run'], lp['date'])
+        return 'passed', '`%s` passed in play (%s, run %s, %s; recorded before the tries ledger, its run\'s kind not ' \
+                         'recorded)' % (name, lp['version'], lp['run'], lp['date'])
     return 'written', '`%s`%s written, no pass yet' % (name, how)
 
 
@@ -4294,17 +4392,21 @@ def render_chart(lib, rows):
            '(`CHART` in [tools/quest_ladder.py](../../tools/quest_ladder.py)): the journals the master writes for each '
            'quest with the indexes the ladder\'s rungs set of them, the rungs that cover it, and its status, generated '
            'from the library and the tries ledger: PASSED (every rung passed in play, with its version, build and '
-           'run), WRITTEN (a rung is written and not every rung has passed yet), MISSING (no rung covers it). A '
-           'reference is cited by its page title and revision only.' % ql.CHART_REFERENCE, '',
+           'run), WRITTEN (a rung is written and not every rung has passed yet), MISSING (no rung covers it). Every '
+           'stored run is judged by today\'s rule, whatever the rule of its day: a pass whose own verdict shows a '
+           'road leg teleported, names a debug intervention or is INTERVENED passed only through a declared '
+           'intervention, and a pass is labelled with the kind its run shows, never with the kind its entry is '
+           'written as today. A reference is cited by its page title and revision only.' % ql.CHART_REFERENCE, '',
            '%d quests: %d PASSED, %d WRITTEN, %d MISSING. Journal indexes set by a rung: %d of the master\'s %d. '
            'Checks: %d, %d PASSED, %d WRITTEN, %d MISSING.' % (
                len(items), count(items, 'PASSED'), count(items, 'WRITTEN'), count(items, 'MISSING'), set_, total,
                len(checks), count(checks, 'PASSED'), count(checks, 'WRITTEN'), count(checks, 'MISSING')), '',
-           'Rungs by their kind: %d, %d played (%d full gameplay, %d waypoint-assisted: the player\'s own keys and '
-           'windows, the route chosen by the script), %d assisted (%d teleport-assisted, %d forced-target, %d '
-           'debug-intervention: a teleport, a forced target or another debug shortcut stands in for the player). A '
-           'rung\'s run whose verdict is INTERVENED is never a played pass (tests/macros/README.md, "Evidence levels '
-           'and shortcuts").' % (
+           'Entries by their kind: %d (the chain\'s rungs, their variants and the branches beside it, each once; the '
+           'rungs are numbered in [the chain, rung by rung](#the-chain-rung-by-rung)), %d played (%d full gameplay, %d '
+           'waypoint-assisted: the player\'s own keys and windows, the route chosen by the script), %d assisted (%d '
+           'teleport-assisted, %d forced-target, %d debug-intervention: a teleport, a forced target or another debug '
+           'shortcut stands in for the player). An entry\'s run whose verdict is INTERVENED is never a played pass '
+           '(tests/macros/README.md, "Evidence levels and shortcuts").' % (
                len(played) + len(assisted), len(played), played.count('full-gameplay'),
                played.count('waypoint-assisted'), len(assisted), assisted.count('teleport-assisted'),
                assisted.count('forced-target'), assisted.count('debug-intervention')), '']
@@ -4367,25 +4469,34 @@ def render_quest_page(lib, quest, rows, version=None):
            'tried.' % (len(mine), len(entries), sum(1 for i in mine if rows[i]['result'] == 'PASS'),
                        sum(1 for i in mine if rows[i]['result'] != 'PASS'), states.count('passed'),
                        states.count('failed'), states.count('untried')), '']
+    levels = proof_levels(lib, rows)
+    rung_of = {}
     if quest == CHART_QUEST:
         out += render_chart(lib, rows)
-    levels = proof_levels(lib, rows)
+        out += _chain().render(lib, rows, levels, last, sys.modules[__name__])
+        rung_of = _chain().rung_numbers(lib)
+    # the main quest's page names each entry's rung beside it (MSQ-RUNG-MAP-PAGE-75): the number links to the rung's block
+    rung_col = bool(rung_of)
     out += ['## Entries', '', 'Each entry\'s proof in play is its level, computed from the tries and the review and '
             'approval records ([tests/macros/README.md](../../tests/macros/README.md#proof-levels)): 0 not seen in play, '
-            '1 seen in play by an automated run, 2 confirmed by a reviewer, 3 approved by the maintainer.', '',
-            '| Entry | What it tests | Tries | Last try | Proof in play |', '| --- | --- | --- | --- | --- |']
+            '1 seen in play by an automated run, 2 confirmed by a reviewer, 3 approved by the maintainer.' +
+            (' The rung column is the entry\'s place in [the chain, rung by rung](#the-chain-rung-by-rung).'
+             if rung_col else ''), '',
+            '| Entry | %sWhat it tests | Tries | Last try | Proof in play |' % ('Rung | ' if rung_col else ''),
+            '| --- | %s--- | --- | --- | --- |' % ('--- | ' if rung_col else '')]
     for e in entries:
         mine_e = [rows[i] for i in sorted(mine) if rows[i]['entry'].lower() == e['name'].lower()]
         lt = last.get(e['name'].lower())
-        out.append('| [%s](../../%s) | %s | %s | %s | %s |' % (
-            e['name'], e['path'], esc(e['header']['what']), try_count(mine_e), last_try_text(lt[0] if lt else None,
-                                                                                            True),
+        out.append('| [%s](../../%s) | %s%s | %s | %s | %s |' % (
+            e['name'], e['path'], (rung_of.get(e['name'].lower(), '-') + ' | ') if rung_col else '',
+            esc(e['header']['what']), try_count(mine_e), last_try_text(lt[0] if lt else None, True),
             esc(proof_text(levels.get(e['name'].lower()) or no_level(e['name'])))))
     for name in gone:
         mine_e = [rows[i] for i in sorted(mine) if rows[i]['entry'] == name]
         lt = last.get(name.lower())
-        out.append('| `%s` | no longer in the library | %s | %s | - |' % (name, try_count(mine_e),
-                                                                         last_try_text(lt[0] if lt else None, True)))
+        out.append('| `%s` | %sno longer in the library | %s | %s | - |' % (name, '- | ' if rung_col else '',
+                                                                           try_count(mine_e),
+                                                                           last_try_text(lt[0] if lt else None, True)))
     if not entries and not gone:
         out.append('| none | | | | |')
     out += ['', '## The outcome tree', '']

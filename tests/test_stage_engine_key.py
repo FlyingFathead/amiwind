@@ -25,9 +25,11 @@ import build_cache  # noqa: E402
 # - the zone walk gate compiles chim/chim_zone.c (zone_sim);
 # - check_world_map_heap hashes the loaders into its receipt and checks their policies: model.c, r_efrag.c, cl_main.c,
 #   host.c, zone.c, aw_harvest*.c, aw_section.c (harvest and section budgets), r_draw.c (edge_cache_heap's pins);
-# - chim/chim_chunks.c: the chunk link budget.
+# - chim/chim_chunks.c: the chunk link budget;
+# - the books stage (prepare_books.py through tools/book_pictures.py) reads the console's 3 x 5 letter table,
+#   aw_console_glyphs.c, to fit a picture card's narrow name: the cards it writes depend on those widths.
 ENGINE_C_INPUTS = frozenset('engine/aga/src/' + name for name in (
-    'aw_combat.c', 'aw_harvest.c', 'aw_harvest_proxy.c', 'aw_harvest_runtime.c', 'aw_section.c', 'chim/chim_chunks.c',
+    'aw_console_glyphs.c', 'aw_combat.c', 'aw_harvest.c', 'aw_harvest_proxy.c', 'aw_harvest_runtime.c', 'aw_section.c', 'chim/chim_chunks.c',
     'chim/chim_statics.c', 'chim/chim_world.c', 'chim/chim_zone.c', 'cl_main.c', 'host.c', 'model.c', 'r_draw.c',
     'r_efrag.c', 'sys_amiga.c', 'zone.c'))
 # Engine files no builder check reads: an edit of one must rebuild only the engine and the image

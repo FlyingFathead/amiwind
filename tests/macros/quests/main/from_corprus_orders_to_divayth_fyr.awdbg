@@ -9,9 +9,69 @@
 #% start: save corprus_orders from quests/main/from_dagoth_gares_to_corprus_orders
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
 #% place: map bmmages interior base cell "Balmora, Guild of Mages" local -157.0 -270.0 -188.4 ref 67615 object "masalinie merian"
-#% place: map ri1fde52a8fa interior base cell "Sadrith Mora, Wolverine Hall" local 608.0 1024.0 3440.0 ref 361222 object in_impsmall_loaddoor_01
+#% place: map ri1fde52a8fa interior base cell "Sadrith Mora, Wolverine Hall" local 640.0 1056.0 3568.0 ref 361236 object in_impsmall_loaddoor_01
+#% place: map ri3b3af8cbbc interior base cell "Sadrith Mora, Wolverine Hall: Imperial Shrine" local 14.9 -9.2 0.0 ref 479561 object in_impsmall_door_01
 #% place: map vf2244 exterior base cell "15,1" region "Azura's Coast Region" global 124387.8 15688.7 491.7 ref 102895 object ex_t_door_01
 #% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 1033.5 1223.9 3710.7 ref 370589 object "divayth fyr"
+#% place: map vf2380 exterior base cell "18,3" region "Azura's Coast Region" global 148896.0 28512.0 1472.0 facing 0 tilt 0
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 148592 28464 1278
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 148304 28464 1108
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 148272 28496 1108
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 148272 28592 1108
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 148336 28656 1106
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 148528 28688 1019
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 149008 28720 738
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 149136 28848 711
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 149168 29424 646
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 149328 29776 645
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 149360 29808 645
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 150992 29808 627
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 151632 29776 551
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 151664 29744 549
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 151664 29520 524
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 151632 29264 491
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 151600 29104 462
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 151568 29072 434
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 151536 28656 196
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 151440 28464 43
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 150992 27920 0
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 150704 27280 6
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 150576 27088 24
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 149872 27088 63
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 149328 27088 11
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 149136 26928 0
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 148528 26736 0
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 148304 26800 42
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 147952 26800 112
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 147792 26960 177
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 147696 27056 173
+#% place: exterior base cell "18,3" region "Azura's Coast Region" global 147600 27056 130
+#% place: exterior base cell "17,3" region "Azura's Coast Region" global 147440 26896 -8
+#% place: exterior base cell "17,3" region "Azura's Coast Region" global 147408 26832 0
+#% place: exterior base cell "17,3" region "Azura's Coast Region" global 144464 26448 141
+#% place: exterior base cell "17,3" region "Azura's Coast Region" global 142928 26480 93
+#% place: exterior base cell "17,3" region "Azura's Coast Region" global 140368 26576 0
+#% place: exterior base cell "17,3" region "Azura's Coast Region" global 139600 26672 0
+#% place: exterior base cell "16,2" region "Azura's Coast Region" global 136624 23888 0
+#% place: exterior base cell "16,2" region "Azura's Coast Region" global 137040 22448 7
+#% place: exterior base cell "16,2" region "Azura's Coast Region" global 136976 22224 25
+#% place: exterior base cell "16,2" region "Azura's Coast Region" global 136240 21488 140
+#% place: exterior base cell "16,2" region "Azura's Coast Region" global 136176 21360 176
+#% place: exterior base cell "16,2" region "Azura's Coast Region" global 136144 21328 182
+#% place: exterior base cell "16,2" region "Azura's Coast Region" global 135664 21072 212
+#% place: exterior base cell "16,2" region "Azura's Coast Region" global 135024 20912 177
+#% place: exterior base cell "16,2" region "Azura's Coast Region" global 132432 18768 0
+#% place: exterior base cell "16,2" region "Azura's Coast Region" global 131088 17392 156
+#% place: exterior base cell "15,2" region "Azura's Coast Region" global 131056 17296 165
+#% place: exterior base cell "15,2" region "Azura's Coast Region" global 130992 17264 151
+#% place: exterior base cell "15,2" region "Azura's Coast Region" global 129072 16912 39
+#% place: exterior base cell "15,2" region "Azura's Coast Region" global 128848 16944 -8
+#% place: exterior base cell "15,2" region "Azura's Coast Region" global 128304 16560 34
+#% place: exterior base cell "15,1" region "Azura's Coast Region" global 128144 16048 69
+#% place: exterior base cell "15,1" region "Azura's Coast Region" global 128112 15248 0
+#% place: exterior base cell "15,1" region "Azura's Coast Region" global 127344 14512 5
+#% place: exterior base cell "15,1" region "Azura's Coast Region" global 127280 14512 35
+#% place: exterior base cell "15,1" region "Azura's Coast Region" global 127376 14992 102
 #% expect: journal A2_3_CorprusCure = 25; item misc_dwrv_artifact50 = 0; health > 0
 #% budget: 9000
 #% last-pass: v0.0.75-dev2 e1f5daf21 2026-12-18 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf
@@ -22,9 +82,10 @@
 # Cosades's house with the Dwemer artifact (the harness loads it first: tests/macros/README.md, "Running one"). The
 # stages: start (seg_from_corprus_orders); guildroad (Caius's door, the Mages Guild's street door and the guild guide,
 # walked); guide (seg_guide_masalinie_to_sadrith_mora: her Travel row to the guild hall of Wolverine Hall in Sadrith
-# Mora, the gold read before and after); fyrroad (out of the guild and Wolverine Hall by their doors, a run and a swim
-# over Zafirbel Bay to Tel Fyr's door, the Onyx Hall's door to the Hall of Fyr, then a Levitation potion of Caius's and
-# the flight up to Divayth Fyr's floor, seg_divayth_fyr), gift, corprus and offer (seg_divayth_fyr: his greeting's offer
+# Mora, the gold read before and after); fyrroad (out of the guild, Wolverine Hall and its Imperial Shrine by their
+# doors, a walk down from the hall's walls over its bridge to the shore and a swim over Zafirbel Bay to Tel Fyr's door,
+# the Onyx Hall's door to the Hall of Fyr, then a Levitation potion of Caius's and the flight up to Divayth Fyr's floor,
+# seg_divayth_fyr), gift, corprus and offer (seg_divayth_fyr: his greeting's offer
 # answered by giving him the artifact, 15; corprus
 # disease asked from the topic list, 20, the Nerevarine prophecies explained and its Continue, 25); fyrkept
 # (seg_kept_divayth_fyr: the journal over a quicksave and its load, the waypoint save divayth_fyr). The inmates of the
@@ -42,11 +103,106 @@ call quests/main/seg_walked_door_leg guildroad 1 3 57327 balmora "the door out o
 call quests/main/seg_walked_door_leg guildroad 2 3 41147 bmmages "across Balmora to the Mages Guild's street door, reference 41147, cell -3,-2" r24-guildroad-leg2
 call quests/main/seg_logged_walk_leg guildroad 3 3 67615 "the guild guide Masalinie Merian in the Balmora guild hall, reference 67615" r24-guildroad-leg3
 call quests/main/seg_guide_masalinie_to_sadrith_mora r24-guide
-call quests/main/seg_walked_door_leg fyrroad 1 6 369092 ri1fde52a8fa "the Mages Guild's door out to Wolverine Hall, reference 369092" r24-fyrroad-leg1
-call quests/main/seg_walked_door_leg fyrroad 2 6 361222 vf2380 "down through Wolverine Hall to its ground door out, reference 361222" r24-fyrroad-leg2
-call quests/main/seg_logged_run_leg fyrroad 3 6 102895 "south-west over Zafirbel Bay to the door of Tel Fyr, reference 102895, cell 15,1" r24-fyrroad-leg3
-call quests/main/seg_walked_door_leg fyrroad 4 6 102895 rie868f5df61 "Tel Fyr's door used, into the Onyx Hall, reference 102895" r24-fyrroad-leg4
-call quests/main/seg_walked_door_leg fyrroad 5 6 370835 ri7f818982ea "the Onyx Hall's door up to the Hall of Fyr, reference 370835" r24-fyrroad-leg5
+call quests/main/seg_walked_door_leg fyrroad 1 7 369092 ri1fde52a8fa "the Mages Guild's door out to Wolverine Hall, reference 369092" r24-fyrroad-leg1
+# GOTO-POINT-COUNTED-WHILE-BLOCKED-75, WOLVERINE-STAIRS-FOOT-SOLID-75 (since v0.0.75-dev13): Wolverine Hall is left
+# by the land, the way rung 27 comes back to it. Up to then this rung left by the hall's ground door (reference
+# 361222) onto the landing of the stairs down its outer wall, walked them to the dock and dropped off the dock into the
+# bay by the rung's one point line without "path". What went wrong there: the dock is a dead end on the water side.
+# It stands 41 units above the bay; a swimmer's feet are nine tenths of his height under the surface (the master's
+# fSwimHeightScale 0.9, as OpenMW uses it) and a step up takes 34 units at most, with no rise out of the water while
+# swimming (OpenMW's movement solver; the engine's walk the same), so nobody climbs onto it from the water. The
+# v0.0.75-dev11 walk counted the dock's grid point 82 from the water below it (map vf2380, global 148973 26958 -50,
+# 23 short and 39 under its floor) until the honest count refused it; the stairs' foot is built solid west of x 148960
+# (WOLVERINE-STAIRS-FOOT-SOLID-75), and the drop needed a point line no route plans. Why this way: the original's path
+# grid of cell 18,3, read from Morrowind.esm, runs from the bridge's east end (its point 28) over the bridge, through
+# the yard and up the wall stairs to point 56 by the Imperial Shrine's outer door (reference 47976, 146 units off),
+# one part of the grid; the dock's stairs (its points 76 to 82) are a part of their own that leads only to the dock.
+# So the player goes down through the hall to the shrine's door into it, out of the shrine onto the walls, then walks
+# that way down and out: tools/walk_route.py on the v0.0.75-dev11 hull, from the shrine's door out (148896 28512 1472)
+# to the bridge's east end, 13 points, 4275 units, no stop, steepest 39 degrees; then down the shore east of the fort
+# (40 degrees at most, under the walkable 46.4) into the bay to the old swim at 147408 26832 (--swim: 23 points, 1863
+# units swum in six stretches, no stop).
+call quests/main/seg_walked_door_leg fyrroad 2 7 361236 ri3b3af8cbbc "down through Wolverine Hall to the door of its Imperial Shrine, reference 361236" r24-fyrroad-leg2
+call quests/main/seg_walked_door_leg fyrroad 3 7 479561 vf2380 "the Imperial Shrine's door out onto Wolverine Hall's walls, reference 479561" r24-fyrroad-leg3
+# GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (since v0.0.75-dev12): leg 4 of fyrroad, from the Imperial Shrine's outer door on
+# Wolverine Hall's walls in Sadrith Mora (map vf2380, cell 18,3, reference 47976; the shrine's door out sets the player
+# down at global 148896 28512 1472, facing 0) south-west over Zafirbel Bay to Tel Fyr's door (cell 15,1). The points walk the wall stairs down into the yard, over the
+# bridge, down the shore east of the fort into the water, then swim and wade the points tools/walk_route.py planned on
+# the v0.0.75-dev11 hull (--swim, in six stretches between the bay's open waters, each at the 32-unit lattice; judged
+# together there: 33 stretches, no stop) over the islets of the bay to Tel Fyr's path grid (127384 15020); the run
+# key takes the rest. Every point line goes by "path".
+echo ladder fyrroad: leg 4 of 7, down from Wolverine Hall's walls, over its bridge and south-west over Zafirbel Bay to the door of Tel Fyr, reference 102895, cell 15,1
+dbg logtofile r24-fyrroad-leg4
+call quests/main/seg_road_point 148592 28464 1278
+call quests/main/seg_road_point 148304 28464 1108
+call quests/main/seg_road_point 148272 28496 1108
+call quests/main/seg_road_point 148272 28592 1108
+call quests/main/seg_road_point 148336 28656 1106
+call quests/main/seg_road_point 148528 28688 1019
+call quests/main/seg_road_point 149008 28720 738
+call quests/main/seg_road_point 149136 28848 711
+call quests/main/seg_road_point 149168 29424 646
+call quests/main/seg_road_point 149328 29776 645
+call quests/main/seg_road_point 149360 29808 645
+call quests/main/seg_road_point 150992 29808 627
+call quests/main/seg_road_point 151632 29776 551
+call quests/main/seg_road_point 151664 29744 549
+call quests/main/seg_road_point 151664 29520 524
+call quests/main/seg_road_point 151632 29264 491
+call quests/main/seg_road_point 151600 29104 462
+call quests/main/seg_road_point 151568 29072 434
+call quests/main/seg_road_point 151536 28656 196
+call quests/main/seg_road_point 151440 28464 43
+call quests/main/seg_road_point 150992 27920 0
+call quests/main/seg_road_point 150704 27280 6
+call quests/main/seg_road_point 150576 27088 24
+call quests/main/seg_road_point 149872 27088 63
+call quests/main/seg_road_point 149328 27088 11
+call quests/main/seg_road_point 149136 26928 0
+call quests/main/seg_road_point 148528 26736 0
+call quests/main/seg_road_point 148304 26800 42
+call quests/main/seg_road_point 147952 26800 112
+call quests/main/seg_road_point 147792 26960 177
+call quests/main/seg_road_point 147696 27056 173
+call quests/main/seg_road_point 147600 27056 130
+call quests/main/seg_road_point 147440 26896 -8
+call quests/main/seg_road_point 147408 26832 0
+call quests/main/seg_road_point 144464 26448 141
+call quests/main/seg_road_point 142928 26480 93
+call quests/main/seg_road_point 140368 26576 0
+call quests/main/seg_road_point 139600 26672 0
+call quests/main/seg_road_point 136624 23888 0
+call quests/main/seg_road_point 137040 22448 7
+call quests/main/seg_road_point 136976 22224 25
+call quests/main/seg_road_point 136240 21488 140
+call quests/main/seg_road_point 136176 21360 176
+call quests/main/seg_road_point 136144 21328 182
+call quests/main/seg_road_point 135664 21072 212
+call quests/main/seg_road_point 135024 20912 177
+call quests/main/seg_road_point 132432 18768 0
+call quests/main/seg_road_point 131088 17392 156
+call quests/main/seg_road_point 131056 17296 165
+call quests/main/seg_road_point 130992 17264 151
+call quests/main/seg_road_point 129072 16912 39
+call quests/main/seg_road_point 128848 16944 -8
+call quests/main/seg_road_point 128304 16560 34
+call quests/main/seg_road_point 128144 16048 69
+call quests/main/seg_road_point 128112 15248 0
+call quests/main/seg_road_point 127344 14512 5
+call quests/main/seg_road_point 127280 14512 35
+call quests/main/seg_road_point 127376 14992 102
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 102895 run path
+waitfor line "goto: done" timeout 1800
+end
+dbg screenshot arrived
+assert health > 0
+call quests/main/seg_walked_door_leg fyrroad 5 7 102895 rie868f5df61 "Tel Fyr's door used, into the Onyx Hall, reference 102895" r24-fyrroad-leg5
+call quests/main/seg_walked_door_leg fyrroad 6 7 370835 ri7f818982ea "the Onyx Hall's door up to the Hall of Fyr, reference 370835" r24-fyrroad-leg6
 call quests/main/seg_divayth_fyr
 call quests/main/seg_kept_divayth_fyr
 call quests/main/seg_end

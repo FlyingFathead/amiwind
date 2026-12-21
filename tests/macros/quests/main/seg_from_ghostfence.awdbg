@@ -1,0 +1,48 @@
+#% macro 1
+#% what: The start from the named save ghostfence beside the Ghostgate Shrine: the map, Wraithguard and the kit carried, no Sunder yet, three blessings read running, the purse and the level read
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf1185 exterior base cell "2,5" region "Red Mountain Region" local 989.7 61.7 1143.7 global 24438.9 45302.9 4574.8 ref 295108 object "Furn_shrine_Vivec_cure_03"
+#% expect: map vf1185; journal TT_Ghostgate = 100; item wraithguard = 1; item bk_red_mountain_map = 1; item sunder = 0; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage start of quests/main/from_ghostfence_to_sunder (rung 77). The save rung 76
+# keeps: beside the Ghostgate Shrine inside the Ghostfence (cell 2,5), B8_MeetVivec 55, C0_Act_C_Expo 1 with the map of
+# the citadels, TT_Ghostgate 100, Wraithguard, Vivec's plan, the palace's key, the Rising Force potions and the Open
+# scrolls of rung 73, no bounty. Sunder is not carried yet (Dagoth Vemyn carries it, rung 77's fight). The shrine's
+# blessing and two of the four Temple blessings the fights use are read running from the save. The rung pays no gold:
+# the purse is read, never checked.
+echo ladder start: from the named save ghostfence beside the Ghostgate Shrine
+dbg logtofile r77-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg screenshot start
+assert map vf1185
+assert journal B8_MeetVivec = 55
+assert journal C0_Act_C_Expo = 1
+assert journal TT_Ghostgate = 100
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item bk_red_mountain_map = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 2
+assert item sunder = 0
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries the purse rung 76 leaves, the rung pays no gold
+player->getitemcount gold_001
+player->GetSpellEffects "shrine_ghostgate_sp"
+waitfor line "shrine_ghostgate_sp -> 1" timeout 5
+player->GetSpellEffects "vivec's fury"
+waitfor line "vivec's fury -> 1" timeout 5
+player->GetSpellEffects "roris' bloom"
+waitfor line "roris' bloom -> 1" timeout 5

@@ -1,0 +1,45 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * aga_localroute_world.c: the local route search (engine/aga/src/aw_localroute.c) driven over a build's baked standing
+ * hull (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75): tests/test_local_route_world.py builds this with aw_localroute.c as a shared
+ * library and gives it the probes (the box dropped and swept through the CHIM world's frames, as tools/walk_route.py
+ * traces them) through two callbacks. One plan runs to its end with the engine's budget a frame, its frames counted. */
+#include <stdlib.h>
+#include <string.h>
+#include "aw_localroute.h"
+
+typedef int (*lrw_floor_fn)(void *context,float x,float y,float top,float bottom,float *z,float *nz,int *blocker);
+typedef int (*lrw_sweep_fn)(void *context,const float a[3],const float b[3],int *blocker);
+
+static aw_lr_io_t io;
+static aw_lr_fails_t fails;
+static aw_lr_search_t s;
+static void *block;
+
+void lrw_probes(lrw_floor_fn floor_fn,lrw_sweep_fn sweep_fn){io.context=NULL;io.floor=floor_fn;io.sweep=sweep_fn;}
+void lrw_fails_clear(void){AW_LocalFailsClear(&fails);}
+void lrw_fail_add(const float at[3],const float dir[2],int being,double now){AW_LocalFailAdd(&fails,at,dir,being,now);}
+
+/* one plan on lattice K from START to GOAL within REACH (GOAL_LEVEL: its height counts) at NOW: its state; the route
+ * into ROUTE (AW_LR_POINTS x 3), the counts into the rest (CLOSED AW_LR_KINDS longs, BLOCKERS 4 ints) */
+int lrw_plan(const float start[3],const float goal[3],int k,float reach,int goal_level,double now,float *route,
+             int *points,float *length,float *left,long *traces,long *frames,long *expanded,long *closed,int *blockers,
+             int *blocker_n,int *size,float *step){
+    int st,i;
+    if(!block && !(block=malloc(AW_LocalSearchBytes(AW_LR_SIZE1)>AW_LocalSearchBytes(AW_LR_SIZE2)?
+                                AW_LocalSearchBytes(AW_LR_SIZE1):AW_LocalSearchBytes(AW_LR_SIZE2))))return -1;
+    AW_LocalSearchBegin(&s,block,AW_LocalSize(k),AW_LocalSpacing(k),start,goal,goal_level,reach,&io,&fails,now);
+    *frames=0;
+    do{st=AW_LocalSearchRun(&s,AW_LR_FRAME_TRACES);(*frames)++;}while(st==AW_LR_RUNNING);
+    memcpy(route,s.route,sizeof(s.route));
+    *points=s.points;*length=s.length;*left=s.left;*traces=s.traces;*expanded=s.expanded;
+    for(i=0;i<AW_LR_KINDS;i++)closed[i]=s.closed[i];
+    for(i=0;i<4;i++)blockers[i]=s.blockers[i];
+    *blocker_n=s.blocker_n;*size=s.size;*step=s.step;
+    return st;
+}
+/* the side check (aw_pathfind.c AW_PathfindSideOpen): the box walked from A along DIR for DISTANCE */
+int lrw_walk(const float a[3],const float dir[2],float distance,float step,float end[3],int *blocker,long *traces){
+    return AW_LocalWalk(&io,a,dir,distance,step,end,blocker,traces);
+}
+int lrw_prefer_grid(float checked,float left,float grid){return AW_LocalPreferGrid(checked,left,grid);}
+const char *lrw_kind(int k){return AW_LocalKindName(k);}

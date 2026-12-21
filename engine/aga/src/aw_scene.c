@@ -1705,6 +1705,17 @@ static int travel_use(void) {
     travel_open=1;travel_choice=0;travel_message=NULL;
     key_dest=key_menu;IN_AWClearButtons();return 1;
 }
+/* DBG-GOLD-TRANSACTION-LOG-75: a fare's words for dbg transactionlog's line (aw_state.h AW_TX_CAUSE): where to, the
+ * provider and its gold before and after the fare goes into it; called only while the log is on */
+static void travel_cause(const char *where,int price){
+    eval_t *id=travel_rows_for?GetEdictFieldValue((edict_t *)travel_rows_for,"aw_source_id"):NULL;
+    eval_t *ref=travel_rows_for?GetEdictFieldValue((edict_t *)travel_rows_for,"aw_ref"):NULL;
+    const char *who=id && id->string?pr_strings+id->string:"";unsigned long at=ref?(unsigned long)ref->_float:0;
+    long gold=who[0]?(long)AW_MwscriptMerchantGold(who,at):0;
+    if(who[0])AW_TxCause("travel fare to %s from %s (reference %lu), %d gold; the provider's gold %ld -> %ld",where,who,
+                           at,price,gold,gold+price);
+    else AW_TxCause("travel fare to %s, %d gold",where,price);
+}
 /* A ride of the travel services: paid, the clock moved by the ride's hours (none from an interior), then the
  * destination loaded as a door's link would be. */
 static void travel_ride(int i) {
@@ -1720,7 +1731,10 @@ static void travel_ride(int i) {
     /* SCENE-LOAD-FAIL-FALLBACK-67: a damaged or too big destination is refused before the fare is paid (the box) */
     copy_name(r.label,sizeof(r.label),row->label);
     if(precheck_refused(&r,"travel")){travel_open=0;key_dest=key_game;return;}
-    if(!AW_ItemAdd(&aw_state,"gold_001",-travel_price[i])){travel_message="You do not have enough gold.";prechecked[0]=0;return;}
+    if(aw_tx_item){AW_TxDealOpen();travel_cause(row->label,travel_price[i]);}   /* DBG-GOLD-TRANSACTION-LOG-75 */
+    if(!AW_ItemAdd(&aw_state,"gold_001",-travel_price[i])){
+        AW_TX_SERVICE_END();travel_message="You do not have enough gold.";prechecked[0]=0;return;}
+    AW_TX_SERVICE_END();
     if(travel_rows_for){   /* TRANSACTIONS-AS-ORIGINAL-75: the fare into the provider's gold (travelwindow.cpp 197) */
         eval_t *id=GetEdictFieldValue((edict_t *)travel_rows_for,"aw_source_id"),*ref=GetEdictFieldValue((edict_t *)travel_rows_for,"aw_ref");
         if(id && id->string && !AW_MwscriptMerchantPaid(pr_strings+id->string,ref?(unsigned long)ref->_float:0,travel_price[i]))
@@ -3212,6 +3226,16 @@ static int place_words(void) {
     text[used]=0;
     return AW_TpPlacesFind(text);
 }
+/* MSQ-ASSISTED-LANE-75 (aw_interact.c): dbg tp X Y Z's runs so far and the last refused one. The assisted lane takes
+ * dbg tp X Y Z to a road point whose walk stopped (a point has no record for dbg tp id): it waits for its own run by
+ * the count, as dbg goto waits for dbg tp id's (AW_TpIdBusy), and names a refusal at once instead of waiting out the
+ * teleport's time. Two numbers; nothing else of the teleport changes. */
+static unsigned long coordinate_runs,coordinate_refused;
+int AW_SceneTpRefused(unsigned long *runs);
+int AW_SceneTpRefused(unsigned long *runs){
+    if(runs)*runs=coordinate_runs;
+    return coordinate_runs && coordinate_refused==coordinate_runs;
+}
 static void teleport_command(void) {
     vec3_t source;
     if(Cmd_Argc()>=2 && !strcmp(Cmd_Argv(1),"roulette")){roulette_command(2);return;}   /* dbg door roulette [SEED] */
@@ -3243,7 +3267,9 @@ static void teleport_command(void) {
             Con_Printf("Usage: dbg tp X Y [Z] (original Morrowind global coordinates)\n");return;
         }
         if(Cmd_Argc()==3)source[2]=0;
+        coordinate_runs++;   /* MSQ-ASSISTED-LANE-75: AW_SceneTpRefused */
         if(!map_teleport(source,Cmd_Argc()==4,1)){
+            coordinate_refused=coordinate_runs;
             Con_Printf("Coordinate teleport unavailable (no map on this disk holds that point); player state unchanged.\n");
             disk_maps_note();point_refused(source);
         }

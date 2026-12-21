@@ -13,7 +13,6 @@
 #% last-pass: unrecorded
 #% end
 # MACRO-LIBRARY-73: leg 9 of tests/macros/quests/main/opening_seyda_to_caius.awdbg, its lines as they stand there.
-echo ladder road: leg 9 of 9, the door of the house of Caius Cosades, reference 32637, cell -2,-2
 # INTERACT-DOOR-WINDOW-LONG-FRAME-74: the leg ends by its scene, never by the use's done line alone: a use whose
 # watch ended before the door's load started (one long frame) said nothing happened while the door took the
 # player through, and the next try used the door from the other side. A second of the game's time and the load

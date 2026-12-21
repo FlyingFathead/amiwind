@@ -299,7 +299,8 @@ class AmbientTraceSourceTests(unittest.TestCase):
         window = code('aw_dialwin.c')
         self.assertEqual(window.count('result_from(answer,topic);'), 2)
         for at in [n for n in range(len(window)) if window.startswith('result_from(answer,topic);', n)]:
-            after = window[at:at + 200]
+            # 300: the result's transaction deal (DBG-GOLD-TRANSACTION-LOG-75) opens and closes between the two
+            after = window[at:at + 300]
             self.assertLess(after.index('AW_MwscriptRunResult('), after.index('result_from(-1,-1);'), after)
         self.assertIn('(long)conv.answer[answer].entry', function(window, 'static void result_from(int answer,int topic){'))
         mwvm = code('aw_mwvm.c')

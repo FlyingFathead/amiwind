@@ -8,6 +8,7 @@ import os
 import re
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -553,6 +554,30 @@ class NativeSourceTests(unittest.TestCase):
             cflags=['-Wall','-Werror=implicit-function-declaration','-fsanitize=address,undefined,float-cast-overflow',
                     '-fno-sanitize-recover=all'])
 
+    def test_fog_pass_by_rows_draws_the_same_bytes(self):
+        # RENDER-FOG-RAY-SKIP-75 (the pass's cost: RENDER-FOG-PASS-COST-33): aw_fog_rows 1 fogs each row's scenery right
+        # of its last sky pixel without stepping the sky's view ray. The fixture (aga_fog_rows_test.c) runs the real pass
+        # with the real sky and fog tables on the same frames at 0 and 1 and compares the screens byte for byte and the
+        # sky pixel's inputs (the view ray's floats) bit for bit: colour
+        # fog, the skyline fill, the day/night sky and the land fill (the sea path) each on and off, the debug view,
+        # five view directions, three times of day, depth masks from all sky to all scenery, odd and even view widths
+        # inside a screen with a padded row pitch. With the fill on, 1 runs the loop of 0. The setting is saved, 0 by
+        # default; the loop of 0 stays in the source as it was (the path of 1 is a branch before it).
+        src = Path(SOURCE)/'src'
+        fog = (src/'aw_fog.c').read_text(encoding='utf-8')
+        self.assertIn('static cvar_t aw_fog_rows={"aw_fog_rows","0",true};', fog)
+        self.assertIn('Cvar_RegisterVariable(&aw_fog_rows);', fog)
+        draw = fog[fog.index('void AW_FogDraw(void) {'):]
+        draw = draw[:draw.index('\n}\n')]
+        self.assertLess(draw.index('aw_fog_rows.value>0 && !fill'), draw.index('else if(fog || environment)for('))
+        self.assertIn('if(fill && skyline[x])pixels[x]=ramp[(15<<8)+pixels[x]];',
+                      draw[draw.index('else if(fog || environment)for('):])
+        # the sky pixel's calls from the pass are wrapped so the fixture compares their inputs bit for bit
+        self.compile_run('aga_fog_rows_test.c', [src/n for n in
+            ('r_sky.c','aw_fog.c','aw_horizon.c','aw_clock.c','aw_state.c','r_part.c','mathlib.c','d_sky.c')],
+            cflags=['-Wall','-Werror=implicit-function-declaration','-fsanitize=address,undefined,float-cast-overflow',
+                    '-fno-sanitize-recover=all','-Wl,--wrap=R_DayNightSkyPixel'])
+
     def test_night_source_stars_are_one_native_pixel_behind_art_world_and_moons(self):
         self.compile_run('aga_daynight_test.c', [Path(SOURCE)/'src'/n for n in
             ('r_sky.c','aw_fog.c','aw_horizon.c','aw_clock.c','aw_state.c','r_part.c','mathlib.c','d_sky.c')],
@@ -798,6 +823,63 @@ class NativeSourceTests(unittest.TestCase):
         self.compile_run('aga_worldui_test.c', [Path(SOURCE)/'src'/n for n in ('aw_worldui.c','aw_mapfog.c','aw_mapmarks.c','aw_listbox_rules.c','aw_msgbox_rules.c','aw_questbook.c','aw_jhist.c','aw_ledger.c','aw_textdef.c','aw_inventory.c','aw_state.c','aw_save_codec.c','mathlib.c')],
             defines=['AW_INVENTORY_RULES_ONLY','AW_TEXTDEF_HOST_TEST'], cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'],
             argument_sets=[('count_box',)])
+
+    def test_journal_links_in_the_dated_entries_and_quest_entries(self):
+        # JOURNAL-LOOK-NOT-ORIGINAL-75 step 2 (JOURNAL-HYPERLINKS-QUEST-ENTRIES-67): the journal's topic names in the
+        # dated entries and a quest's entries as links (OpenMW 0.53 journalviewmodel.cpp seeds its keyword search with
+        # the journal's topics), in the link colour, the over colour under the pointer and the pressed colour while held;
+        # over a line break the link keeps its colour; a click let go over it opens the topic's page. Before: no links
+        # outside the topic pages.
+        self.compile_run('aga_worldui_test.c', [Path(SOURCE)/'src'/n for n in ('aw_worldui.c','aw_mapfog.c','aw_mapmarks.c','aw_listbox_rules.c','aw_msgbox_rules.c','aw_questbook.c','aw_jhist.c','aw_ledger.c','aw_textdef.c','aw_inventory.c','aw_state.c','aw_save_codec.c','mathlib.c')],
+            defines=['AW_INVENTORY_RULES_ONLY','AW_TEXTDEF_HOST_TEST'], cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'],
+            argument_sets=[('journal_links',)])
+
+    def test_journal_index_on_the_right_page(self):
+        # JOURNAL-LOOK-NOT-ORIGINAL-75 step 3 (OpenMW 0.53 journalwindow.cpp setOptionsMode and notifyCancel,
+        # journalbooks.cpp createLatinJournalIndex): the A to Z index in two columns on the right page with Topics,
+        # Quests and Cancel under it, the dated journal's left page kept on the left with its number and its links, the
+        # keys' letter in the header red and the pointer's in the over blue; Cancel steps back to the letters, then to
+        # the dated journal at the spread it was left at. Before: the index filled both pages, gold letters.
+        self.compile_run('aga_worldui_test.c', [Path(SOURCE)/'src'/n for n in ('aw_worldui.c','aw_mapfog.c','aw_mapmarks.c','aw_listbox_rules.c','aw_msgbox_rules.c','aw_questbook.c','aw_jhist.c','aw_ledger.c','aw_textdef.c','aw_inventory.c','aw_state.c','aw_save_codec.c','mathlib.c')],
+            defines=['AW_INVENTORY_RULES_ONLY','AW_TEXTDEF_HOST_TEST'], cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'],
+            argument_sets=[('journal_index',)])
+
+    def test_journal_index_v5_as_the_maintainers_mockup(self):
+        # READING-PAPER-BACKGROUNDS-75 v5 (JOURNAL-INDEX-LETTERS-OVERLAP-75): the default index layout, number for
+        # number from the maintainer's mockup: Topics and Quests as tabs, two ink rules, the letters in rows of 7, 6, 7
+        # and 6 with whole-cell boxes that tile the grid without overlap, faded letters refused, the tabs and Cancel off
+        # the grid, a letter's topics four in view and scrolled; the left page's v5 margins. Before: two columns of
+        # 12-pixel rows with the buttons against them.
+        self.compile_run('aga_worldui_test.c', [Path(SOURCE)/'src'/n for n in ('aw_worldui.c','aw_mapfog.c','aw_mapmarks.c','aw_listbox_rules.c','aw_msgbox_rules.c','aw_questbook.c','aw_jhist.c','aw_ledger.c','aw_textdef.c','aw_inventory.c','aw_state.c','aw_save_codec.c','mathlib.c')],
+            defines=['AW_INVENTORY_RULES_ONLY','AW_TEXTDEF_HOST_TEST'], cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'],
+            argument_sets=[('journal_index_v5',)])
+
+    def test_journal_index_v5_keys_as_the_maintainers_mockup(self):
+        # JOURNAL-INDEX-LETTERS-OVERLAP-75 (v5 keys): v5's index takes the mockup's keys: the arrows move a highlight
+        # from box to box, Enter or Space acts on it, a typed letter opens its page, Escape backs out one step, a moving
+        # pointer takes the highlight back, T, Tab and Q as before, the arrows move the rows past the four in view;
+        # v3's Escape unchanged. Before: v5's index took no arrows, Enter or typed letters, and Escape closed it.
+        self.compile_run('aga_worldui_test.c', [Path(SOURCE)/'src'/n for n in ('aw_worldui.c','aw_mapfog.c','aw_mapmarks.c','aw_listbox_rules.c','aw_msgbox_rules.c','aw_questbook.c','aw_jhist.c','aw_ledger.c','aw_textdef.c','aw_inventory.c','aw_state.c','aw_save_codec.c','mathlib.c')],
+            defines=['AW_INVENTORY_RULES_ONLY','AW_TEXTDEF_HOST_TEST'], cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'],
+            argument_sets=[('journal_index_v5_keys',)])
+
+    def test_journal_pages_turn_with_page_keys_and_up_down(self):
+        # JOURNAL-LOOK-NOT-ORIGINAL-75 step 5 (OpenMW 0.53 journalwindow.cpp notifyKeyPress: ArrowUp the previous
+        # pages, ArrowDown the next): Page Up/Down and Up/Down turn the dated journal's spreads, stopping at the first
+        # and the last; Up/Down step a quest's entries. Before: Up and Down did nothing in the journal's pages.
+        self.compile_run('aga_worldui_test.c', [Path(SOURCE)/'src'/n for n in ('aw_worldui.c','aw_mapfog.c','aw_mapmarks.c','aw_listbox_rules.c','aw_msgbox_rules.c','aw_questbook.c','aw_jhist.c','aw_ledger.c','aw_textdef.c','aw_inventory.c','aw_state.c','aw_save_codec.c','mathlib.c')],
+            defines=['AW_INVENTORY_RULES_ONLY','AW_TEXTDEF_HOST_TEST'], cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'],
+            argument_sets=[('journal_paging',)])
+
+    def test_count_box_asks_as_the_original(self):
+        # BARTER-COUNT-BOX-NO-HOW-MANY-LINE-75: the count box laid out as the original's count dialog (OpenMW 0.53
+        # openmw_count_window.layout): the game's question (the Barter window's sQuanityMenuMessage02 buying, 01
+        # selling) centred on the first line, the thing's name under it in place of "How many? 1 to N"; none without a
+        # question, a panel or a choice; the plain box after it keeps its own lines. Alone, so it fails on its own; the
+        # full run above has it too. Before: the Barter window's box showed the name alone (does not build).
+        self.compile_run('aga_worldui_test.c', [Path(SOURCE)/'src'/n for n in ('aw_worldui.c','aw_mapfog.c','aw_mapmarks.c','aw_listbox_rules.c','aw_msgbox_rules.c','aw_questbook.c','aw_jhist.c','aw_ledger.c','aw_textdef.c','aw_inventory.c','aw_state.c','aw_save_codec.c','mathlib.c')],
+            defines=['AW_INVENTORY_RULES_ONLY','AW_TEXTDEF_HOST_TEST'], cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'],
+            argument_sets=[('count_box_ask',)])
 
     def test_mouse_event_order_accumulation_modal_reset_and_signed_deltas(self):
         cases = ('same_batch_tabs', 'sequential_clamp', 'game_accumulation',
@@ -1150,6 +1232,169 @@ class NativeSourceTests(unittest.TestCase):
                 self.compile_run("aga_paper_font_test.c", [ROOT/"engine/aga/src/aw_ui.c"],
                     cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all", "-Wl,--wrap=malloc"],
                     arguments=[mode])
+
+    def test_ui_fonts_held_at_their_files_length(self):
+        # UI-FONT-BUFFERS-EXACT-75: the menu font and the reading screens' option 1 font each in an allocation of its
+        # file's length (aw_ui.c read_font, select_font, small_font_begin), on synthetic fonts: a new font replaces the
+        # old only once read and valid; an invalid, too long or unallocatable file keeps the font in use; the readable
+        # fallback holds none; no memory for the book font is said once, never retried per frame. Fails on
+        # v0.0.75-dev12, whose two fonts were static 26,624-byte arrays.
+        self.compile_run("aga_ui_font_buffers_test.c", [Path(SOURCE)/'src/aw_layout.c'],
+            cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all", "-Wl,--wrap=malloc", "-Wl,--wrap=free"],
+            argument_sets=[("exact",), ("booknomem",)])
+
+    def test_ui_fonts_neither_static_nor_on_the_stack(self):
+        # UI-FONT-BUFFERS-EXACT-75: aw_ui.c compiled alone. font_storage and book_font are pointers (up to v0.0.75-dev12
+        # two 26,624-byte arrays held all game), and select_font's frame is small (it read each candidate into a
+        # 26,624-byte local array). The frame is the compiler's own stack usage figure; a function it does not list is
+        # unmeasured, which fails.
+        tree = Path(SOURCE).resolve()
+        with tempfile.TemporaryDirectory() as tmp:
+            tree_project_version().generate_native(ROOT/'VERSION', Path(tmp))
+            obj = Path(tmp)/'aw_ui.o'
+            result = subprocess.run(['cc', '-std=gnu89', '-O1', '-fno-inline', '-fstack-usage', '-c',
+                                     '-include', str(ROOT/'tests/aga_test_files.h'), '-I'+tmp, '-I'+str(tree/'src'),
+                                     str(tree/'src/aw_ui.c'), '-o', str(obj)], capture_output=True, text=True, cwd=tmp)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            frames = {}
+            for line in (Path(tmp)/'aw_ui.su').read_text().splitlines():
+                where, size = line.split('\t')[:2]
+                frames[where.rsplit(':', 1)[-1]] = int(size)
+            self.assertIn('select_font', frames)
+            self.assertLess(frames['select_font'], 1024, frames['select_font'])
+            symbols = subprocess.run(['nm', '-S', str(obj)], capture_output=True, text=True)
+            self.assertEqual(symbols.returncode, 0, symbols.stderr)
+            sizes = {p[3]: int(p[1], 16) for p in (line.split() for line in symbols.stdout.splitlines()) if len(p) == 4}
+            for name in ('font_storage', 'book_font'):
+                self.assertIn(name, sizes)
+                self.assertLessEqual(sizes[name], 16, name)
+
+    @staticmethod
+    def write_paper_fixture(reading):
+        """A synthetic reading paper in READING (no game data), the files tools/prepare_reading.py writes: the bank
+        (25 + 1 entries of 225-253 without the window inks), the spread (320 x 200), the bookmark (142 x 184) and the
+        word pictures prev, next, topics, quests, cancel, quests_all and quests_active at the original's sizes (idle,
+        over and pressed stacked; 240 where the page shows through); close is left out (its text is drawn)."""
+        reading.mkdir(parents=True)
+        bank = [i for i in range(225, 254) if i not in (236, 240, 253)]
+        (reading/'paper-bank.txt').write_text(
+            ''.join('%d %d %d %d\n' % (i, 150 + k * 3, 130 + k * 3, 90 + k * 2) for k, i in enumerate(bank)))
+
+        def awi(name, w, h, pixel):
+            (reading/name).write_bytes(b'AWI1' + w.to_bytes(2, 'little') + h.to_bytes(2, 'little') +
+                                       bytes(pixel(x, y) for y in range(h) for x in range(w)))
+        # paper in patches of 21 entries, as the original's paper asks for about 40 paper and ink pairs a frame
+        awi('spread.awi', 320, 200, lambda x, y: bank[(x // 24 + (y // 30) * 3) % 21] if 3 < x < 316 else 10 + y % 5)
+        awi('index.awi', 142, 184, lambda x, y: bank[(x // 20 + (y // 24) * 2 + 5) % 21])
+        sizes = {'prev': (26, 11), 'next': (26, 11), 'topics': (33, 14), 'quests': (32, 12), 'cancel': (31, 11),
+                 'quests_all': (41, 10), 'quests_active': (56, 10)}
+        for word, (w, h) in sizes.items():
+            awi('btn_%s.awi' % word, w, 3 * h, lambda x, y, h=h: 240 if (x + y) % 3 == 0 else 20 + y // h * 7 + x % 5)
+
+    def test_reading_font_option_2_default_tables_links_and_fallbacks(self):
+        # READING-FONT-STYLE-2-AA-75 (docs/PAPER_FONT_OPTIONS.md "Font option 2"): the real renderer (aw_ui.c) and the
+        # journal's own link boxes (aw_worldui.c linked_line) on fonts the build's converter makes from a synthetic
+        # bitmap font: option 2 drawn by default, every advance, line and placement as option 1's, option 1 chosen
+        # draws what it drew, one colour table per paper and ink from the palette, never one on a letter's own pixels,
+        # the clipping, the console command; a missing file silently, a bad one with one line: option 1
+        sys.path[:0] = [str(ROOT/'tools'), str(ROOT/'tests')]
+        try:
+            import prepare_ui
+            import reading_font_aa
+            from test_reading_font import write_fnt
+        finally:
+            del sys.path[:2]
+        with tempfile.TemporaryDirectory() as tmp:
+            fnt = write_fnt(Path(tmp)/'Fonts')
+            option1 = prepare_ui.pack_font(fnt, 12)
+            option2 = reading_font_aa.build(option1, None, fnt)[0]
+            wider = bytearray(option2)
+            wider[8+8*ord('e')+6] += 1
+            oversized = bytearray(option2.ljust(26625, b'\0'))
+            oversized[6:8] = (26625-2056).to_bytes(2, 'little')
+            cases = {'valid': option2, 'missing': None, 'corrupt': b'AWQ1'+option2[4:], 'advance': bytes(wider),
+                     'oversized': bytes(oversized), 'truncated': option2, 'allocation': option2}
+            for mode, data in cases.items():
+                gfx = Path(tmp)/mode/'gfx'
+                gfx.mkdir(parents=True)
+                (gfx/'magic14.awf').write_bytes(prepare_ui.pack_font(fnt, 14))
+                (gfx/'book12.awf').write_bytes(option1)
+                if data is not None:
+                    (gfx/'reading12.awp').write_bytes(data)
+            # READING-FONT-SIZES-75: the reading letters at 13 to 15 (READING_SETS) from the same synthetic font
+            # (aga_reading_font_test.c letters_checks; the journal's v5 index in aga_reading_font_links.c
+            # journal_v5_checks)
+            for size, letters in reading_font_aa.READING_SETS.items():
+                at_size = reading_font_aa.build(prepare_ui.pack_font(fnt, size), None, fnt, size=size)[0]
+                (Path(tmp)/'valid'/(reading_font_aa.LETTERS_ASSET % size)).write_bytes(
+                    reading_font_aa.pack_letters(at_size, letters))
+            # READING-PAPER-BACKGROUNDS-75 D2: a fixture paper for the journal (tests/aga_reading_font_links.c
+            # journal_paper_checks): the bank's 26 entries, the spread, the bookmark and seven word pictures (no close)
+            self.write_paper_fixture(Path(tmp)/'valid'/'reading')
+            # JOURNAL-LOOK-NOT-ORIGINAL-75: the journal's draw on a fixture book (the dated view's layout)
+            self.compile_run("aga_reading_font_test.c",
+                [Path(SOURCE)/'src/aw_layout.c', ROOT/'tests/aga_reading_font_links.c',
+                 Path(SOURCE)/'src/aw_questbook.c'],
+                cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all", "-Wl,--wrap=malloc"],
+                argument_sets=[(str(Path(tmp)/mode), mode) for mode in cases])
+
+    def test_reading_paper_bank_remap_art_and_fallbacks(self):
+        # READING-PAPER-BACKGROUNDS-75 (docs/PAPER_FONT_OPTIONS.md "The reading screens' paper"): the real renderer
+        # (aw_ui.c AW_UIPaper*) on fixture files: the bank shown exactly over the palette in use, which is never written;
+        # no colour pick on the bank while it shows but where it shows the colour exactly (252, the journal's pressed
+        # link colour); the cursor and the frame with no pixel in a paper colour, each within
+        # the nearest pick's distance of its own colour; the reading font's tables judged in the shown palette; the page
+        # art and word pictures drawn and clipped; the bytes held and 0 after close; a missing, bad or unallocated bank
+        # or picture leaves the screen as before with one console line (none when missing)
+        def awi(w, h, pixel):
+            return b'AWI1' + struct.pack('<HH', w, h) + bytes(pixel(x, y) for y in range(h) for x in range(w))
+        bank = [i for i in range(225, 254) if i not in (236, 240, 253)]
+        good = ''.join('%d %d %d %d\n' % ((i, 112, 126, 207) if i == 252 else (i, 240 - k, 220 - k, 180 - k))
+                       for k, i in enumerate(bank))
+        def bad(old, new):   # one line of the good bank changed (never one more: 26 is the most a bank holds)
+            assert good.count(old) == 1
+            return good.replace(old, new)
+        texts = {'valid': good, 'picture-allocation': good, 'allocation': good, 'missing': None,
+                 'bad-ink': bad('225 240 220 180\n', '240 240 220 180\n'),
+                 'bad-range': bad('225 240 220 180\n', '224 240 220 180\n'),
+                 'bad-value': bad('226 239 219 179\n', '226 256 219 179 \n'),
+                 'bad-dup': bad('226 239 219 179\n', '225 239 219 179\n'),
+                 'bad-junk': bad('227 238 218 178\n', '227 238 218\n'),
+                 'bad-long': good + ' ' * 1024, 'bad-empty': ''}
+        font = bytearray(2057)
+        font[0:4] = b'AWF1'
+        font[6] = 1
+        font[8 + ord('A') * 8 + 2] = 3
+        font[8 + ord('A') * 8 + 3] = 1
+        font[8 + ord('A') * 8 + 6] = 3
+        font[2056] = 0x6c
+        skin = bytearray(b'AWU1' + struct.pack('<HH', 64, 64) + bytes(4096))
+        for y in range(24):
+            for x in range(24):
+                skin[8 + y * 64 + x] = (243, 227, 233, 12, 25)[(x + y) % 5]
+        cursor = b'AWC1' + bytes((16, 16, 0, 0)) + bytes(
+            255 if y == 15 else (227, 233, 10, 20)[(x + y) % 4] for y in range(16) for x in range(16))
+        with tempfile.TemporaryDirectory() as tmp:
+            for mode, text in texts.items():
+                gfx = Path(tmp)/mode/'gfx'
+                gfx.mkdir(parents=True)
+                font[4], font[5] = 14, 16
+                (gfx/'magic14.awf').write_bytes(bytes(font))
+                font[4], font[5] = 12, 14
+                (gfx/'book12.awf').write_bytes(bytes(font))
+                (gfx/'ui.awu').write_bytes(bytes(skin))
+                (gfx/'cursor.awc').write_bytes(cursor)
+                if text is None:
+                    continue
+                reading = Path(tmp)/mode/'reading'
+                reading.mkdir()
+                (reading/'paper-bank.txt').write_text(text, encoding='ascii', newline='')
+                (reading/'spread.awi').write_bytes(awi(320, 200, lambda x, y: bank[(x + y) % len(bank)]))
+                (reading/'btn_prev.awi').write_bytes(awi(10, 12, lambda x, y: 240 if not x else bank[y // 4 + (x - 1) % 3]))
+                (reading/'btn_next.awi').write_bytes(awi(10, 10, lambda x, y: bank[0]))
+            self.compile_run("aga_reading_paper_test.c", [Path(SOURCE)/'src/aw_layout.c'],
+                cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all", "-Wl,--wrap=malloc"],
+                argument_sets=[(str(Path(tmp)/mode), mode) for mode in texts])
 
     def test_inventory_dedicated_pose_equipment_cache_and_refusal(self):
         self.compile_run('aga_inventory_pose_test.c', [Path(SOURCE)/'src'/n for n in

@@ -1,0 +1,44 @@
+#% macro 1
+#% what: Sunder, Wraithguard, the kit and the journal over the named save sunder and its load outside Citadel Vemynal
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf1043 exterior base cell "0,10" region "Red Mountain Region" local -228.8 458.0 2349.4 global 3180.7 87848.0 9397.6 object "the arrival outside Citadel Vemynal from its Outer Fortress"
+#% expect: map vf1043; journal C0_Act_C = 15; item sunder = 1; item wraithguard = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: sunder
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the kept stage of rung 77: saved outside Citadel Vemynal (cell 0,10, where the
+# Outer Fortress's door out, reference 258177, sets the player down) and loaded back. Sunder and Wraithguard are read
+# carried and C0_Act_C read back at 15 after the load, so a save that drops the hammer or the index fails here and not
+# at the Heart. No blessing is read: the shrine's and the Temple's run out in the game's own time, and the citadels'
+# later rungs take them again where they need them. Rung 78 walks on from here to Citadel Odrosal.
+echo ladder sunderkept: Sunder, Wraithguard, the kit and the journal over the named save sunder and its load outside Citadel Vemynal
+dbg logtofile r77-sunderkept
+echo the gold ledger carries the purse at the rung's end, the rung pays no gold
+player->getitemcount gold_001
+call mechanics/saves/console_named_save sunder
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map vf1043
+assert journal B8_MeetVivec = 55
+assert journal C0_Act_C_Expo = 1
+assert journal TT_Ghostgate = 100
+assert journal C0_Act_C = 15
+assert bounty = 0
+assert item sunder = 1
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item bk_red_mountain_map = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 2
+player->getitemcount gold_001
+dbg quest C0_Act_C
+waitfor line "(C0_Act_C): stage 15 now" timeout 10
+assert health > 0

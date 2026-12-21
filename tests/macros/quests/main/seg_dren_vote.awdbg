@@ -1,0 +1,68 @@
+#% macro 1
+#% what: Orvas Dren bribed on the Persuasion window up to disposition 70 in his villa, then asked by his topic row Hlaalu Hortator: the row against the Empire and his vote (B6_DrenHortator 50)
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri2a1e55f5d3 interior base cell "Dren Plantation, Dren's Villa" local 848.8 823.5 4055.3 ref 179570 object "orvas dren druglord"
+#% expect: map ri2a1e55f5d3; journal B6_DrenHortator = 50; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75: stage dren of
+# quests/main/from_yngling_vote_to_dren_vote (rung 68, Morrowind.esm, the Hlaalu Hortator). Orvas Dren (NPC orvas dren
+# druglord, reference 179570, Dren Plantation, Dren's Villa; a level 18 Dark Elf of the Camonna Tong, his record's
+# disposition 30) hears the story only at disposition 70: DIAL "Hlaalu Hortator", speaker orvas dren druglord, in the
+# master's order: the INFOs before need B6_HlaaluHort, B6_DrenHortator or HH_WinCamonna at 50 or more; at 70 or more
+# INFO 13995396844620528 answers with four Choice rows, "Tell your story and ask to be confirmed as Hortator." (Choice
+# 1), "To defeat Dagoth Ur and bring peace to Morrowind." (Choice 3), "To defeat Dagoth Ur and protect Morrowind from the
+# Empire." (Choice 2) and "Nevermind." (Choice 5); below it INFO 2537347112881121228 lists Choices 1, 3 and 5 only (the
+# row of his blackmail papers needs bk_drenblackmail carried). A choice step names the row on the page, from 1
+# (engine/aga/src/aw_dialwin.c: the Choice rows' targets are numbered by their place), so the row against the Empire is
+# choice:3: INFO 1418519662163017603 sets Journal B6_DrenHortator 50, his vote and his word to Nevena Ules and Velanda
+# Omani; the coordinator's decision of 2026-12-20: every vote through its own row, no fight (Choice 3's row sets his
+# Fight to 100 and attacks, Choice 1's takes 10 of his disposition and ends the talk). His 30 is 0 toward the preset
+# character (tests/test_quest_ladder_hlaalu.py dren_start: the Personality and the Camonna Tong's reaction to the
+# Blades the player is ranked in), so he is bribed first on the game's own Persuasion window with the weapon put away (a
+# drawn weapon costs 5 more, fDispWeaponDrawn): dbg autodialogue guided persuade:bribe100 until 70 max 20 clicks Bribe
+# 100 Gold until his disposition reads 70 or more, at most 20 times (each success pays him 100 of the player's gold, a
+# failure nothing; engine/aga/src/aw_autodial_rules.c persuade_find, aw_dialwin.c persuade), then the page's Back; the
+# persuasion formula's runs for him from 0: a median of 6 tries and 500 gold, p90 600, p99 700 and 10 tries, the worst
+# case allowed for 900. The bribes are checked exact, never against a floor (the coordinator's decision of 2026-12-20):
+# the purse read before his window and after his vote falls by exactly the gold the stage's own try lines took (the
+# stage's paid 'bribes', tools/quest_ladder.py talk_paid). NOT CHECKED in play: the bribes' rolls, and that the topic is
+# in his list after the Persuasion page.
+echo ladder dren: Orvas Dren bribed to disposition 70, then his vote asked by his row against the Empire
+dbg logtofile r68-dren
+waitfor alive "orvas dren druglord" timeout 30
+assert map ri2a1e55f5d3
+assert journal B6_DrenHortator = 0
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount gold_001
+dbg interact ref 179570 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided persuade:bribe100 until 70 max 20
+waitfor line "Autodialogue: done" timeout 600
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot persuaded
+player->getitemcount gold_001
+dbg autodialogue guided topic:hlaalu_hortator
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:3
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B6_DrenHortator = 50 timeout 10
+dbg screenshot journal-drenhortator-50
+player->getitemcount gold_001
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

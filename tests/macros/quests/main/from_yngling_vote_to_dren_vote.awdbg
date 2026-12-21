@@ -1,0 +1,94 @@
+#% macro 1
+#% what: From the named save yngling_vote in St. Olms: on foot and by one swim to Dren Plantation, Orvas Dren bribed to disposition 70 and his vote by his own row (B6_DrenHortator 50)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75, GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file yngling_vote from quests/main/from_telvanni_hortator_to_yngling_vote
+#% place: map voi025 interior base cell "Vivec, St. Olms Yngling Manor" local 91.4 -75.2 -58.0 ref 359949 object "yngling half-troll"
+#% place: map voi025 interior base cell "Vivec, St. Olms Yngling Manor" local -64.0 112.0 -64.0 ref 215518 object in_velothismall_ndoor_01
+#% place: map voi011 interior base cell "Vivec, St. Olms Plaza" local -466.5 0.0 -425.0 ref 467117 object Ex_V_cantondoor_01
+#% place: map vivec_city exterior base cell "3,-9" region "Ascadian Isles Region" local -112.3 5007.5 231.8 global 32319.0 -72129.9 927.4 ref 363340 object "adondasi sadalvel"
+#% place: map vf1160 exterior base cell "2,-8" region "Ascadian Isles Region" local 780.0 372.0 0.0 global 23600.0 -59952.0 0.0 object "the swim's start at the water's edge"
+#% place: map vf1160 exterior base cell "2,-8" region "Ascadian Isles Region" local 492.0 804.0 18.2 global 22448.0 -58224.0 73.0 object "the swim's end on the north shore"
+#% place: map vf1164 exterior base cell "2,-7" region "Ascadian Isles Region" local 619.5 -621.6 274.3 global 22958.0 -55734.3 1097.2 ref 178904 object hlaal_loaddoor_01
+#% place: map ri2a1e55f5d3 interior base cell "Dren Plantation, Dren's Villa" local 848.8 823.5 4055.3 ref 179570 object "orvas dren druglord"
+#% expect: map ri2a1e55f5d3; journal B6_DrenHortator = 50; journal B6_YnglingHort = 50; journal B6_BeroHort = 50; bounty = 0; health > 0
+#% budget: 5400
+#% last-pass: unrecorded
+#% saves: dren_vote
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75: rung 68 of the main quest's ladder, the second
+# of the Hlaalu Hortator's four (the coordinator's decisions of 2026-12-20: every vote through its own row, no fight;
+# walkways, not the gondola; one swim with the load checked before it; every gold step exact). From the named save
+# yngling_vote of rung 67 in Yngling Manor: out by the manor's door to St. Olms Plaza (215518), across the Plaza to its
+# west door out to the canton's top (467117, rung 48's leg), over the canal walkways to the strider port by Adondasi
+# Sadalvel (363340, rung 48's leg), then north on the road's points over the Ascadian Isles to the water's edge in cell
+# 2,-8 (tools/walk_route.py --swim on the dev9 build's standing hull, from the caravaner to the villa's door: no path
+# grid there, the points are the planner's). Before the swim the load carried is read against the Strength (dbg
+# inventory kinds, player->getstrength: the verdict holds the load within Strength x 5, the original's capacity), then
+# the swim over the bay of cell 2,-8 (1940 units in the water, no creature placed within 2048 of it in the master) and
+# up the north shore's points into cell 2,-7, to Dren's Villa's door (178904; its arrival by the villa's own front door
+# 179480), used. In the villa Orvas Dren is bribed to disposition 70 on the Persuasion window and asked by his Hlaalu
+# Hortator row against the Empire (seg_dren_vote: choice:3, the page's row 3, the script's Choice 2), his vote
+# B6_DrenHortator 50; the bribes are read exact in the purse. The worst case of his bribes allowed for is 900 gold (the
+# formula's runs: a median of 500, p99 700); the start checks the purse holds it, so a run that starts with less stops
+# there by name, and the purse rung 67 leaves holds it. Left out: Dram Bero (rung 47 has his vote)
+# and Nileno Dorvayn in Balmora's Hlaalu Council Manor, who gives the Yellow Book of House Hlaalu and, for 50 drakes,
+# points to Crassius Curio (B6_HlaaluBook 1 and 30) but holds no vote: no row or script of the master reads
+# B6_HlaaluBook. Kept as the named save dren_vote in the villa.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_yngling_vote
+call quests/main/seg_walked_door_leg drenroad 1 4 215518 voi011 "out of Yngling Manor by its door to St. Olms Plaza, reference 215518" r68-drenroad-leg1
+call quests/main/seg_walked_door_leg drenroad 2 4 467117 vivec_city "across St. Olms Plaza to its west door out to the canton's top, reference 467117" r68-drenroad-leg2
+call quests/main/seg_logged_run_leg drenroad 3 4 363340 "from St. Olms' top over Vivec's canal walkways to the strider port by Adondasi Sadalvel, reference 363340, cell 3,-9" r68-drenroad-leg3
+echo ladder drenroad: leg 4 of 4, north from the strider port on the road's points over the Ascadian Isles to the water's edge in cell 2,-8
+dbg logtofile r68-drenroad-leg4
+call quests/main/seg_road_point 32144 -72080 504
+call quests/main/seg_road_point 32048 -71984 551
+call quests/main/seg_road_point 31920 -71792 635
+call quests/main/seg_road_point 29776 -69008 670
+call quests/main/seg_road_point 28560 -67088 805
+call quests/main/seg_road_point 28432 -66928 863
+call quests/main/seg_road_point 28208 -66288 874
+call quests/main/seg_road_point 26128 -63728 862
+call quests/main/seg_road_point 25968 -63248 854
+call quests/main/seg_road_point 25808 -62960 922
+call quests/main/seg_road_point 25648 -62416 1070
+call quests/main/seg_road_point 23792 -60464 306
+call quests/main/seg_road_point 23664 -60112 67
+dbg screenshot shore
+assert health > 0
+echo ladder drenswim: the load carried read against the Strength before the swim (the original's capacity, Strength x 5)
+dbg logtofile r68-drenswim
+dbg inventory kinds
+player->getstrength
+echo ladder drenswim: leg 1 of 3, into the water and the swim over the bay of cell 2,-8 to its north shore
+dbg logtofile r68-drenswim-leg1
+call quests/main/seg_road_point 23600 -59952 0
+call quests/main/seg_road_point 22448 -58224 73
+dbg screenshot swum
+assert health > 0
+echo ladder drenswim: leg 2 of 3, up the north shore's points into cell 2,-7 to the front of Dren's Villa
+dbg logtofile r68-drenswim-leg2
+call quests/main/seg_road_point 22288 -58032 211
+call quests/main/seg_road_point 22224 -57712 396
+call quests/main/seg_road_point 22128 -57616 435
+call quests/main/seg_road_point 21872 -57360 562
+call quests/main/seg_road_point 22000 -56912 794
+call quests/main/seg_road_point 22224 -56688 889
+call quests/main/seg_road_point 22288 -56336 946
+call quests/main/seg_road_point 22384 -55888 885
+call quests/main/seg_road_point 22480 -55760 881
+call quests/main/seg_road_point 22800 -55600 907
+call quests/main/seg_road_point 22832 -55600 910
+call quests/main/seg_road_point 22832 -55632 927
+call quests/main/seg_walked_door_leg drenswim 3 3 178904 ri2a1e55f5d3 "Dren's Villa's front door used, reference 178904, cell 2,-7" r68-drenswim-leg3
+call quests/main/seg_dren_vote
+call quests/main/seg_kept_dren_vote
+call quests/main/seg_end

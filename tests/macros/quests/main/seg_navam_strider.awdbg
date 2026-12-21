@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: in-play
-#% place: map vf0801 exterior base cell "-3,6" region "Ashlands Region" local 6921.4 5618.1 2774.7 global -17654.6 54770.1 2774.7 ref 8161 object "navam veran"
+#% place: map vf0801 exterior base cell "-3,6" region "Ashlands Region" local 706.4 380.5 693.7 global -17654.6 54770.1 2774.7 ref 8161 object "navam veran"
 #% expect: map vf0267; journal A2_4_MiloGone = 50; health > 0
 #% budget: 900
 #% last-pass: unrecorded

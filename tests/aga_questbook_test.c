@@ -124,6 +124,97 @@ static void dated_journal_test(void){
     assert(AW_JournalViewLayout(&v,wrap10,60,3) && v.lines==6 && v.pages==2);
     AW_JournalViewFree(&v);
 }
+/* JOURNAL-LOOK-NOT-ORIGINAL-75 (JOURNAL-HYPERLINKS-QUEST-ENTRIES-67): the journal's topic names marked in an entry's
+ * text as OpenMW 0.53's journal finds them (mwdialogue/keywordsearch.cpp), and each page's links before it. Fails on
+ * the engine before v0.0.75-dev13: no such marking (the dated entries carried no links). */
+static const char *const link_names[]={"Balmora","Fighters Guild","Fighters","Caius Cosades","little advice","bed"};
+static int marked(const char *text,char *out,short *topics){
+    return AW_JournalLinksMark(text,link_names,6,out,256,topics,16);
+}
+static void journal_links_test(void){
+    char out[256];short t[16];int n;aw_journalview_t v;
+    /* found at the text's start and after a space, in any case; the longest of overlapping names wins */
+    n=marked("balmora: the Fighters Guild pays.",out,t);
+    assert(n==2 && !strcmp(out,"\2balmora\3: the \2Fighters Guild\3 pays.") && t[0]==0 && t[1]==1);
+    /* not inside a word; no word end needed after it ("Balmora's", "beds"); after ( [ ' " too */
+    n=marked("Abed. Balmora's beds (Caius Cosades) [Fighters] 'little advice'",out,t);
+    assert(n==5 && !strcmp(out,"Abed. \2Balmora\3's \2bed\3s (\2Caius Cosades\3) [\2Fighters\3] '\2little advice\3'"));
+    assert(t[0]==0 && t[1]==5 && t[2]==3 && t[3]==2 && t[4]==4);
+    /* an explicit link: shown without its marks, a link when its name is a topic (any case), else plain */
+    n=marked("Ask @caius cosades# or @Nobody# in @Balmora#'s south.",out,t);
+    assert(n==2 && !strcmp(out,"Ask \2caius cosades\3 or Nobody in \2Balmora\3's south.") && t[0]==3 && t[1]==0);
+    /* an '@' without its '#' is text */
+    n=marked("Mail @ Balmora",out,t);assert(n==1 && !strcmp(out,"Mail @ \2Balmora\3"));
+    /* no names, no links; past MAX the words stay plain; too small an OUT is refused */
+    assert(AW_JournalLinksMark("Balmora",link_names,0,out,256,t,16)==0 && !strcmp(out,"Balmora"));
+    assert(AW_JournalLinksMark("Balmora bed",link_names,6,out,256,t,1)==1 && !strcmp(out,"\2Balmora\3 bed"));
+    assert(AW_JournalLinksMark("Balmora",link_names,6,out,9,t,16)==-1 && !out[0]);
+    assert(AW_JournalLinksMark("Balmora",link_names,6,out,10,t,16)==1);
+    /* the pages' links: a link split over a page's end runs on into the next page (two lines a page, ten letters) */
+    memset(&v,0,sizeof(v));
+    assert(AW_JournalViewAdd(&v,-1,"aa \2Balmora\3 bb cc \2Fighters Guild\3 dd"));
+    assert(AW_JournalViewLayout(&v,wrap10,60,2) && v.pages>=2);
+    assert(v.page_links[0].opens==0 && !v.page_links[0].inside);
+    /* page 0: "aa \2Balmor", "a\3 bb cc \2"; page 1 starts inside the second link, one opened before it */
+    assert(v.page_links[1].opens==2 && v.page_links[1].inside==1);
+    AW_JournalViewFree(&v);assert(!v.page_links);
+}
+/* READING-PAPER-BACKGROUNDS-75 v5 margins: the dated pages by baseline (AW_JournalViewLayoutSpaced), the maintainer's
+ * mockup's rows as aw_worldui.c dated_spacing gives them: a heading at 21, the text from 40, 14 apart (a wrapped
+ * heading's lines too), 9 after a blank line (between paragraphs), a page starting with text at 26, nothing past 166.
+ * Each line is placed by the line
+ * before it (AW_JournalViewLineY), and a page ends where the next line would pass the last row, never on a heading
+ * (a heading run moves to the next page whole when it fits a page); the old line count (AW_JournalViewLayout, rows 0
+ * to N-1) is the same layout at a row a line and gives the same pages. Fails on the engine before v0.0.75-dev13 (no
+ * AW_JournalViewLayoutSpaced: does not build). */
+static void journal_spacing_test(void){
+    static const aw_jv_spacing_t mockup={21,26,166,14,19,9};
+    aw_journalview_t v,w;aw_jv_line_t text={0},heading={0},blank={0};int i,p,y,k;
+    heading.heading=1;blank.blank=1;
+    /* the rows by kind */
+    assert(AW_JournalViewLineY(&mockup,NULL,0,&heading)==21 && AW_JournalViewLineY(&mockup,NULL,0,&text)==26);
+    assert(AW_JournalViewLineY(&mockup,&heading,21,&text)==40 && AW_JournalViewLineY(&mockup,&text,40,&text)==54);
+    assert(AW_JournalViewLineY(&mockup,&text,54,&blank)==68 && AW_JournalViewLineY(&mockup,&blank,68,&heading)==77);
+    assert(AW_JournalViewLineY(&mockup,&heading,77,&heading)==91);   /* a wrapped heading's next line: 14 */
+    /* refused: no view, no wrap, no spacing, a step under 1, a first row past the last */
+    memset(&v,0,sizeof(v));
+    assert(!AW_JournalViewLayoutSpaced(NULL,wrap10,60,&mockup) && !AW_JournalViewLayoutSpaced(&v,NULL,60,&mockup));
+    assert(!AW_JournalViewLayoutSpaced(&v,wrap10,60,NULL));
+    {aw_jv_spacing_t bad=mockup;bad.text=0;assert(!AW_JournalViewLayoutSpaced(&v,wrap10,60,&bad));}
+    {aw_jv_spacing_t bad=mockup;bad.first_text=167;assert(!AW_JournalViewLayoutSpaced(&v,wrap10,60,&bad));}
+    {aw_jv_spacing_t bad=mockup;bad.first_heading=160;assert(!AW_JournalViewLayoutSpaced(&v,wrap10,60,&bad));}
+    /* 40 days of one or two entries: every line of every page at or above 166, a page's first line its kind's first row,
+     * no page ending on a heading, no blank line opening a page */
+    for(i=0;i<60;i++){char t[48];sprintf(t,"entry %02d of a fairly long day text",i);assert(AW_JournalViewAdd(&v,i*2/3,t));}
+    assert(AW_JournalViewLayoutSpaced(&v,wrap10,60,&mockup) && v.pages>5);
+    for(p=0;p<v.pages;p++){
+        int last=p+1<v.pages?v.page[p+1]:v.lines,lines=0;
+        assert(!v.line[v.page[p]].blank);
+        for(i=v.page[p],y=0;i<last;i++){
+            y=AW_JournalViewLineY(&mockup,i>v.page[p]?&v.line[i-1]:NULL,y,&v.line[i]);
+            if(i==v.page[p])assert(y==(v.line[i].heading?21:26));
+            if(!v.line[i].blank){assert(y<=166);lines++;}
+        }
+        while(last>v.page[p] && v.line[last-1].blank)last--;
+        assert(lines>=1 && !v.line[last-1].heading);
+        /* full: the next page's first line would not have fitted (its row after this page's last line past 166) */
+        if(p+1<v.pages){
+            for(i=v.page[p],y=0;i<v.page[p+1];i++)y=AW_JournalViewLineY(&mockup,i>v.page[p]?&v.line[i-1]:NULL,y,&v.line[i]);
+            k=v.page[p+1];
+            assert(AW_JournalViewLineY(&mockup,&v.line[k-1],y,&v.line[k])>166 || v.line[k].heading);
+        }
+    }
+    /* the old line count is the spaced layout at one row a line: the same pages */
+    memset(&w,0,sizeof(w));
+    for(i=0;i<60;i++){char t[48];sprintf(t,"entry %02d of a fairly long day text",i);assert(AW_JournalViewAdd(&w,i*2/3,t));}
+    {
+        static const aw_jv_spacing_t rows={0,0,10,1,1,1};
+        assert(AW_JournalViewLayoutSpaced(&w,wrap10,60,&rows));
+        assert(AW_JournalViewLayout(&v,wrap10,60,11) && v.pages==w.pages);
+        for(p=0;p<v.pages;p++)assert(v.page[p]==w.page[p]);
+    }
+    AW_JournalViewFree(&v);AW_JournalViewFree(&w);
+}
 int main(void){
     static aw_qb_quest_t q[80];
     aw_questbook_t b;aw_ledger_t l;aw_qb_dated_t dated[2];int shown[80],n,i;
@@ -173,6 +264,8 @@ int main(void){
     AW_QuestBookFree(&b);AW_LedgerClear(&l);
     dated_journal_test();
     two_endings_test();
+    journal_links_test();
+    journal_spacing_test();
     puts("aga_questbook_test ok");
     return 0;
 }

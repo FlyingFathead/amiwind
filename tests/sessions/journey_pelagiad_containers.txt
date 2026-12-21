@@ -43,10 +43,10 @@ probe spot_map state map
 probe spot_arrival dbg pos
 # DBG-NOCLIP-USE-PROMPT-HIDDEN-75: the use line drawn in noclip too, so the stills of the aimed containers show it
 cmd aw_noclip_use 1
-cmd noclip
+cmd noclip on
 cmd aw_view 182 -835 444 140 40
 wait 1
-cmd noclip
+cmd noclip off
 wait 3
 face 164.5 -820.75 426
 wait 1
@@ -60,7 +60,7 @@ recstop
 step 2 the barrel 3451 (barrel_01_pos, the barrel beside his crate, 83 game units north-east of it): aimed by its box, its overlay line, opened, a stack taken
 rec a-step2-3451
 # barrel_01_pos 3451: global 4807 -56467 1706, local 177.75 -804.75 426.5
-cmd noclip
+cmd noclip on
 probe c3451_aim aw_placed container 3451 aim
 expect has c3451_aim Aimed at
 expect has c3451_aim (container 3451): aw_view
@@ -567,7 +567,7 @@ rec a-step16-3450
 # crate_01_random_pos 3450: global 4754 -56531 1704, local 164.5 -820.75 426; the stand is his (local 182 -835, on the ground)
 cmd aw_view 182 -835 444 140 40
 wait 1
-cmd noclip
+cmd noclip off
 wait 3
 face 164.5 -820.75 426
 wait 1

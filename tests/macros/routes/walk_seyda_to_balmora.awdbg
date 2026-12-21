@@ -21,8 +21,23 @@
 #% place: map seyda exterior base cell "-1,-9" region "Bitter Coast Region" local 2356.0 412.0 212.5 global -1840 -70032 850
 #% place: map seyda exterior base cell "-1,-9" region "Bitter Coast Region" local 2364.0 452.0 221.2 global -1808 -69872 885
 #% place: map seyda exterior base cell "-1,-9" region "Bitter Coast Region" local 2330.0 441.1 264.3 global -1944.0 -69915.5 1057.3 ref 363600 object active_sign_balmora_02
+#% place: exterior base cell "-1,-9" region "Bitter Coast Region" global -1776 -69840 896
+#% place: exterior base cell "0,-9" region "Ascadian Isles Region" global 1488 -67440 738
+#% place: exterior base cell "0,-9" region "Ascadian Isles Region" global 1776 -67184 643
 #% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 3282.8 1084.2 184.3 global 1867.1 -67343.4 737.3 ref 341492 object active_sign_balmora_02
+#% place: exterior base cell "0,-9" region "Ascadian Isles Region" global 1808 -67184 640
+#% place: exterior base cell "0,-9" region "Ascadian Isles Region" global 1520 -65584 434
+#% place: exterior base cell "0,-8" region "Ascadian Isles Region" global 1424 -63504 434
+#% place: exterior base cell "0,-8" region "Ascadian Isles Region" global 1168 -62992 643
+#% place: exterior base cell "0,-8" region "Ascadian Isles Region" global 1072 -62384 754
+#% place: exterior base cell "0,-8" region "Ascadian Isles Region" global 304 -60496 1086
+#% place: exterior base cell "-1,-8" region "Ascadian Isles Region" global -432 -58576 1226
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -1520 -57232 1166
 #% place: map vf0930 exterior base cell "-1,-7" region "Ascadian Isles Region" local 588.8 -990.0 324.2 global -1740.8 -57208.0 1297.0 ref 6130 object active_sign_balmora_01
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -1872 -57072 1015
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -3152 -55280 794
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -3728 -54352 807
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -4784 -52368 808
 #% place: map vf0930 exterior base cell "-1,-7" region "Ascadian Isles Region" local -139.2 232.1 242.6 global -4652.8 -52319.5 970.3 ref 363568 object active_sign_balmora_02
 #% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -4720 -52144 889
 #% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -5136 -51088 1119
@@ -63,9 +78,28 @@
 #% place: exterior base cell "-1,-3" region "West Gash Region" global -4112 -23312 732
 #% place: exterior base cell "-1,-3" region "West Gash Region" global -4304 -23120 785
 #% place: exterior base cell "-1,-3" region "West Gash Region" global -5104 -21488 1102
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -5808 -20688 1208
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -6512 -19920 1042
 #% place: exterior base cell "-1,-3" region "West Gash Region" global -7216 -19120 756
 #% place: map vf0940 exterior base cell "-1,-3" region "West Gash Region" local -760.5 376.8 242.9 global -7137.9 -18972.9 971.7 ref 363253 object active_sign_balmora_01
+#% place: exterior base cell "-1,-3" region "West Gash Region" global -7312 -19024 744
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -8368 -19344 656
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -9648 -19312 688
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -10256 -18992 639
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -10320 -18928 623
 #% place: map balmora exterior base cell "-2,-3" region "West Gash Region" local 2571.3 -1635.2 210.9 global -10194.8 -18828.8 843.7 ref 323901 object active_sign_balmora_01
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -10352 -18864 620
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -12176 -18864 414
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -13904 -18960 306
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -14416 -18800 379
+#% place: exterior base cell "-2,-3" region "West Gash Region" global -15920 -17296 1129
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15888 -16304 754
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15792 -16208 699
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15792 -16144 649
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15696 -16048 593
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15728 -15888 462
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15312 -12880 400
+#% place: exterior base cell "-2,-2" region "West Gash Region" global -15248 -12816 405
 #% place: map balmora exterior base cell "-2,-2" region "West Gash Region" local 1305.2 -90.3 141.2 global -15259.1 -12649.1 564.6 ref 32637 object "hlaalu_loaddoor_ 02"
 #% expect: loaded; map balmora; health > 0
 #% budget: 3600
@@ -93,6 +127,14 @@
 # teleport, no forced position.
 # The shortcut kept: character-preset (dbg aw hors). The ship, the docks and the census office are not played by a
 # macro yet; this route starts where the office lets the player out.
+# GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (since v0.0.75-dev12): legs 3, 4, 5, 8 and 9 by road points too, and leg 7's
+# last stretch cut in three: tools/walk_route.py planned them on the v0.0.75-dev11 hull and judged each stretch by the
+# engine's own route rules (aw_pathfind_rules.c AW_RoutePlan): a walk whose line is no shorter than the way to
+# the nearest point of a path grid leaves the line for that grid, and in cell -1,-7 leg 5 went 3537 units east
+# to the grid by Pelagiad's west side, uphill, and 4280 back west (v0.0.75-dev11: it stalled on the slope at
+# global -1362 -53376 869 and stopped blocked at a roped fence post at global -4017 -52474 995, cell -1,-7);
+# each stretch now is shorter than its way to a far grid, so the engine walks it straight. Leg 4 ends east of
+# its signpost: the post stands among the other signs and the fence of its own post.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
@@ -142,6 +184,9 @@ end
 waitfor loaded timeout 300
 dbg screenshot leg-2
 echo route: leg 3 of 9, the Balmora signpost at the crossroads, reference 341492, cell 0,-9
+call quests/main/seg_road_point -1776 -69840 896
+call quests/main/seg_road_point 1488 -67440 738
+call quests/main/seg_road_point 1776 -67184 643
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once
@@ -153,6 +198,14 @@ end
 waitfor loaded timeout 300
 dbg screenshot leg-3
 echo route: leg 4 of 9, the Balmora signpost west of Pelagiad, reference 6130, cell -1,-7, the first map border
+call quests/main/seg_road_point 1808 -67184 640
+call quests/main/seg_road_point 1520 -65584 434
+call quests/main/seg_road_point 1424 -63504 434
+call quests/main/seg_road_point 1168 -62992 643
+call quests/main/seg_road_point 1072 -62384 754
+call quests/main/seg_road_point 304 -60496 1086
+call quests/main/seg_road_point -432 -58576 1226
+call quests/main/seg_road_point -1520 -57232 1166
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once
@@ -164,6 +217,10 @@ end
 waitfor loaded timeout 300
 dbg screenshot leg-4
 echo route: leg 5 of 9, the Balmora signpost north-west of Pelagiad, reference 363568, cell -1,-7
+call quests/main/seg_road_point -1872 -57072 1015
+call quests/main/seg_road_point -3152 -55280 794
+call quests/main/seg_road_point -3728 -54352 807
+call quests/main/seg_road_point -4784 -52368 808
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once
@@ -224,6 +281,8 @@ call quests/main/seg_road_point -4048 -23664 721
 call quests/main/seg_road_point -4112 -23312 732
 call quests/main/seg_road_point -4304 -23120 785
 call quests/main/seg_road_point -5104 -21488 1102
+call quests/main/seg_road_point -5808 -20688 1208
+call quests/main/seg_road_point -6512 -19920 1042
 call quests/main/seg_road_point -7216 -19120 756
 until line "goto: done: reached" tries 4
 if hostile
@@ -236,6 +295,11 @@ end
 waitfor loaded timeout 300
 dbg screenshot leg-7
 echo route: leg 8 of 9, the Balmora signpost east of Balmora, reference 323901, cell -2,-3
+call quests/main/seg_road_point -7312 -19024 744
+call quests/main/seg_road_point -8368 -19344 656
+call quests/main/seg_road_point -9648 -19312 688
+call quests/main/seg_road_point -10256 -18992 639
+call quests/main/seg_road_point -10320 -18928 623
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once
@@ -247,6 +311,18 @@ end
 waitfor loaded timeout 300
 dbg screenshot leg-8
 echo route: leg 9 of 9, the door of the house of Caius Cosades, reference 32637, cell -2,-2 (walked to, not used)
+call quests/main/seg_road_point -10352 -18864 620
+call quests/main/seg_road_point -12176 -18864 414
+call quests/main/seg_road_point -13904 -18960 306
+call quests/main/seg_road_point -14416 -18800 379
+call quests/main/seg_road_point -15920 -17296 1129
+call quests/main/seg_road_point -15888 -16304 754
+call quests/main/seg_road_point -15792 -16208 699
+call quests/main/seg_road_point -15792 -16144 649
+call quests/main/seg_road_point -15696 -16048 593
+call quests/main/seg_road_point -15728 -15888 462
+call quests/main/seg_road_point -15312 -12880 400
+call quests/main/seg_road_point -15248 -12816 405
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once

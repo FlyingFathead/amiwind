@@ -219,9 +219,10 @@ def fall_rule(height, acrobatics, term=1.25):
     return (damage * (1 - 0.25 * term) if damage > 0 else 0.0), damage > 0 and damage > acrobatics * term
 
 
-def station_log(laps=3, jumps=4, casts=400, blows=300, seed=3, broken=None, falls=6, shots=300):
+def station_log(laps=3, jumps=4, casts=400, blows=300, seed=3, broken=None, falls=6, shots=300, fight_seeds=False):
     """A gym log of the run, the jumps, the casting station, the ring, the fall shaft and the shooting line as the engine
-    writes them, the skill uses made by the rules; BROKEN names one deliberate fault."""
+    writes them, the skill uses made by the rules; BROKEN names one deliberate fault. FIGHT_SEEDS: an unseeded run's
+    log (dbg gym seed random, GYM-SEED-RANDOM-75), a "fight seed" event row as each ring station's fight begins."""
     rng = random.Random(seed)
     lines = ['# AWGYM1,stats gym log', '# engine,v0.0.73-test', '# image,test', '# tag,stations', '# seed,3,dbg gym seed',
              '# class,test_class,2,' + ' '.join(map(str, CLASS_SKILLS))]
@@ -301,6 +302,8 @@ def station_log(laps=3, jumps=4, casts=400, blows=300, seed=3, broken=None, fall
         return outcome
     # the strike role: the player's fists on a partner with a shield (its block rolled at every blow past the chance)
     row('event', 'ring start', 'strike %d, partner imperial guard at health 80 of 80, fatigue 200' % blows)
+    if fight_seeds:
+        row('event', 'fight seed', '15808476; encounter 1; drawn')
     missed = unblocked = False
     for i in range(blows):
         outcome = blow('you', 'imperial guard', 26, 60, 30, 'fatigue', i)
@@ -315,6 +318,8 @@ def station_log(laps=3, jumps=4, casts=400, blows=300, seed=3, broken=None, fall
     row('event', 'ring end', 'strike, %d of %d blows (done)' % (blows, blows))
     # the block role: the partner's blade on the player with a shield and light armour
     row('event', 'ring start', 'block %d, partner imperial guard at health 80 of 80, fatigue 200' % blows)
+    if fight_seeds:
+        row('event', 'fight seed', '6300542; encounter 2; drawn')
     dropped = extra = False
     for i in range(blows):
         lands = 'fatigue' if broken == 'fatigue blow armour' else 'health'
@@ -392,6 +397,8 @@ def station_log(laps=3, jumps=4, casts=400, blows=300, seed=3, broken=None, fall
     # the shooting line (GYM-MARKSMAN-STATION-74): the bow at a partner held in place, each shot loosed, then rolled (a
     # hit, the first of no effect, trains Marksman use 0; a miss none) or stopped on the wall (none); one lost in flight
     row('event', 'ring start', 'shoot %d, partner mudcrab at health 25 of 25, fatigue 50' % shots)
+    if fight_seeds:
+        row('event', 'fight seed', '11058447; encounter 3; drawn')
     rolled = hits = misses = stopped = lost = uses = 0
     dropped = extra = resisted = blocked = False
     # GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74: the partner's blow that was under way when the line began lands on the
@@ -454,9 +461,69 @@ def station_log(laps=3, jumps=4, casts=400, blows=300, seed=3, broken=None, fall
     row('event', 'ring end', 'shoot, %d of %d shots, %d hits, %d missed, %d stopped short, %d lost, %d Marksman uses, '
         '%d other skill uses, 0 partner resets (done)' % (rolled + (broken == 'shot count'), shots, hits, misses, stopped,
                                                           lost, uses, others))
+    spar(row, state, use, blow, broken)
     state('leave')
     lines.append('# end,0000cccc,%d' % (len(lines) + 1))
     return '\n'.join(lines) + '\n'
+
+
+def spar(row, state, use, blow, broken=None, rounds=3, seconds=120):
+    """The spar's rows as aw_gym.c writes them (GYM-MENU-SPAR-PICKER-75): a free fight with a mudcrab, SECONDS or ROUNDS
+    asked; the player's fists (Hand-to-hand) and the mudcrab's claws by the ring's rules, each blow 4.5 health; a round
+    ends when a side is under a third of its health (in the second the player only takes blows, so he is the one to
+    fall), the next round's mudcrab a new one and the player's health given back. BROKEN: 'spar round blows' (a round
+    counts a blow more than its window), 'spar wrong side' (the round names the side still standing), 'spar rounds short'
+    (ended on the rounds before them), 'spar time short' (ended on the time before it), 'spar miss uses' (a missed blow
+    trains Hand-to-hand), 'spar block stray' (a Block use with no blow after the first round); 'spar runs' is no fault: a
+    second of running (Athletics) between two blows, as the player trains it in play."""
+    def whole(value):
+        return int(math.floor(value + 0.5))
+    row('event', 'spar start', 'mudcrab; hostile; %d s or %d rounds; you 100 of 100; it 25 of 25' % (seconds, rounds))
+    state('spar start')
+    row('event', 'spar fight', 'round 1: its own attack on sight')
+    fought = rounds - 1 if broken == 'spar rounds short' else rounds
+    mine = theirs = 0
+    elapsed, you, it, missed = 0.0, 100.0, 25.0, False
+    for n in range(fought):
+        you, it, by_you, by_it, began = 100.0, 25.0, 0, 0, elapsed
+        while you * 3 >= 100 and it * 3 >= 25:
+            if n != 1:
+                outcome = blow('you', 'mudcrab', 26, 70, 0, 'health', -1)
+                if outcome != 'miss':
+                    use(26)                                                  # past the hit chance: Hand-to-hand
+                    it -= 4.5
+                elif broken == 'spar miss uses' and not missed:
+                    missed = True
+                    use(26)
+                by_you += 1
+            if broken == 'spar runs' and not missed:
+                missed = True
+                use(8)                                                       # Athletics: a second of running
+            outcome = blow('mudcrab', 'you', -1, 60, 30, 'health', -1)
+            if outcome == 'blocked':
+                use(0)
+            elif outcome == 'health':
+                use(21)                                                      # the light armour struck
+                you -= 4.5
+            by_it += 1
+            elapsed += 1.5
+        why = {(True, False): 'you fell', (False, True): 'it fell', (True, True): 'both fell'}[(you * 3 < 100, it * 3 < 25)]
+        if broken == 'spar wrong side' and n == 0:
+            why = 'you fell' if why == 'it fell' else 'it fell'
+        row('event', 'round', '%d; %.1f s; blows %d by you, %d by it; you %d of 100; it %d of 25; %s' % (
+            n + 1, elapsed - began, by_you + (broken == 'spar round blows' and n == 0), by_it, whole(you), whole(it), why))
+        state('round')
+        if broken == 'spar block stray' and n == 0:
+            use(0)
+        mine, theirs = mine + by_you, theirs + by_it
+        if n < fought - 1:
+            row('event', 'spar restore', 'round %d: you 100 of 100 (dbg restorestats); a new mudcrab at 25' % (n + 2))
+            row('event', 'spar fight', 'round %d: its own attack on sight' % (n + 2))
+    row('event', 'spar end', '%d rounds; %.1f s; blows %d by you, %d by it; you %d of 100; it %d of 25; %s' % (
+        fought, elapsed, mine, theirs, whole(you), whole(it), 'the time' if broken == 'spar time short' else 'the rounds'))
+    state('spar end')
+    row('event', 'despawn', "the partner taken away at the spar's end")
+    return fought, mine, theirs, elapsed
 
 
 class Stations(unittest.TestCase):
@@ -473,7 +540,12 @@ class Stations(unittest.TestCase):
         stations = report['stations']
         self.assertEqual({k: v['verdict'] for k, v in stations.items()},
                          {'security': 'unverified', 'run': 'pass', 'jump': 'pass', 'cast': 'pass', 'ring': 'pass',
-                          'fall': 'pass', 'shoot': 'pass'}, stations)
+                          'fall': 'pass', 'shoot': 'pass', 'spar': 'pass'}, stations)
+        sparred = stations['spar']
+        # GYM-MENU-SPAR-PICKER-75: one spar of three rounds; its blows each way the log's, its blow-made uses matched
+        self.assertEqual((sparred['stations'], sparred['rounds']), (1, 3), sparred)
+        self.assertEqual(sparred['by_you'] + sparred['by_it'], sparred['blows'])
+        self.assertGreater(sparred['skilluses'], 20)
         shoot = stations['shoot']
         # 300 loosed: 298 rolled on the partner, one stopped on the wall, one lost in flight; a use for every hit only
         self.assertEqual((shoot['stations'], shoot['loosed'], shoot['rolled'], shoot['stopped']), (1, 300, 298, 1), shoot)
@@ -496,6 +568,17 @@ class Stations(unittest.TestCase):
         self.assertLess(abs(ring['block_z']), ref.Z_LIMIT)
         self.assertEqual(report['mechanical']['faults'], 0, report['mechanical'])
         self.assertNotEqual(report['verdict'], 'fail')
+
+    def test_an_unseeded_runs_fight_seed_rows_judge_the_same(self):
+        # GYM-SEED-RANDOM-75: an unseeded run (dbg gym seed random) logs a "fight seed" event row as each fight begins;
+        # the reference judges its stations as it judges a seeded run's, and still fails a broken one beside them
+        plain, seeded = self.judge(station_log()), self.judge(station_log(fight_seeds=True))
+        self.assertEqual({k: v['verdict'] for k, v in seeded['stations'].items()},
+                         {k: v['verdict'] for k, v in plain['stations'].items()})
+        self.assertEqual(seeded['stations']['ring']['blows'], plain['stations']['ring']['blows'])
+        self.assertEqual(seeded['mechanical']['faults'], 0, seeded['mechanical'])
+        broken = self.judge(station_log(broken='miss uses', fight_seeds=True))
+        self.assertEqual(broken['stations']['ring']['verdict'], 'fail')
 
     def test_the_blow_rules(self):
         row = {'roll': 59, 'chance': 60, 'blocked_roll': 29, 'block_chance': 30}
@@ -557,7 +640,9 @@ class Stations(unittest.TestCase):
                                 ('shot result', 'shoot'), ('shot blocked', 'shoot'), ('shot bias', 'shoot'),
                                 ('shot stray use', 'shoot'), ('shot unended', 'shoot'), ('shot count', 'shoot'),
                                 ('shot as fists', 'shoot'), ('shot other as marksman', 'shoot'),
-                                ('shot other stray', 'shoot')):
+                                ('shot other stray', 'shoot'), ('spar round blows', 'spar'), ('spar wrong side', 'spar'),
+                                ('spar rounds short', 'spar'), ('spar time short', 'spar'), ('spar miss uses', 'spar'),
+                                ('spar block stray', 'spar')):
             report = self.judge(station_log(broken=broken))
             self.assertEqual(report['stations'][station]['verdict'], 'fail', (broken, report['stations'][station]))
             self.assertEqual(report['verdict'], 'fail', broken)
@@ -574,8 +659,93 @@ class Stations(unittest.TestCase):
     def test_no_station_rows_is_unverified(self):
         stations = self.judge(make_log(tries=50))['stations']
         self.assertEqual(stations['security']['verdict'], 'pass')
-        for name in ('run', 'jump', 'cast', 'ring', 'fall', 'shoot'):
+        for name in ('run', 'jump', 'cast', 'ring', 'fall', 'shoot', 'spar'):
             self.assertEqual(stations[name]['verdict'], 'unverified', name)
+
+    def spar_log(self, broken=None, rounds=3, seconds=120, end=None):
+        """A log of one spar alone (GYM-MENU-SPAR-PICKER-75), the uses made by the rules; END rewrites its end row's
+        reason (and time, when given as (reason, seconds))."""
+        rng, lines, seq = random.Random(5), ['# AWGYM1,stats gym log', '# engine,v0.0.75-test', '# image,test',
+                                              '# tag,spar', '# seed,5,dbg gym seed',
+                                              '# class,test_class,2,' + ' '.join(map(str, CLASS_SKILLS))], [0]
+        klass = ref.header_class({'class': ['test_class,2,' + ' '.join(map(str, CLASS_SKILLS))]})
+        skills = {0: [30, 0.0], 8: [30, 0.0], 21: [30, 0.0], 26: [30, 0.0]}
+
+        def row(kind, *fields):
+            seq[0] += 1
+            lines.append(','.join([kind, str(seq[0]), '%.4f' % (seq[0] / 1000.0), 'gym'] + [str(f) for f in fields]))
+
+        def state(tag):
+            row('state', tag, 1, 0, '0000cccc', '40 40 40 40 40 40 40 40', ' '.join(['5'] * 27), '0.000000', '100.0',
+                '50.0', '300.0')
+
+        def use(skill, kind=0):
+            base, before = skills[skill]
+            after = before + VALUES_ALL['skills'][str(skill)]['use'][kind] / ref.requirement(VALUES_ALL, klass, skill, base)
+            raised = after >= 1
+            skills[skill] = [base + 1, 0.0] if raised else [base, after]
+            row('skilluse', skill, kind, '1.000', base, '%.6f' % before, skills[skill][0], '%.6f' % skills[skill][1],
+                int(raised), 1)
+
+        def blow(attacker, victim, skill, chance, block_chance, lands, at):
+            roll, blocked_roll = rng.randrange(100), rng.randrange(100)
+            outcome = 'miss' if roll >= chance else 'blocked' if blocked_roll < block_chance else lands
+            row('blow', attacker, victim, 1, skill, '1.000', chance, roll, block_chance, blocked_roll, outcome,
+                '0.000' if outcome in ('miss', 'blocked') else '4.500', 0, 0, 0, 1, '80.0', '200.0')
+            return outcome
+        state('enter')
+        made = spar(row, state, use, blow, broken, rounds, seconds)
+        if end is not None:
+            last = next(i for i in range(len(lines) - 1, -1, -1) if lines[i].startswith('event,') and
+                        ',spar end,' in lines[i])
+            reason, at = end if isinstance(end, tuple) else (end, None)
+            head, _, _ = lines[last].rpartition('; ')
+            if at is not None:
+                head = re.sub(r'; [\d.]+ s;', '; %.1f s;' % at, head, count=1)
+            lines[last] = head + '; ' + reason
+        state('leave')
+        lines.append('# end,0000cccc,%d' % (len(lines) + 1))
+        return '\n'.join(lines) + '\n', made
+
+    def test_the_spar_rules(self):
+        # GYM-MENU-SPAR-PICKER-75: the reference reads the spar's length as aw_gym_rules.c AW_GymSparLength writes it,
+        # its line is the engine's (a third: AW_GYM_SPAR_LINE), and a side within a point of the line may be either
+        header = (SRC / 'aw_gym_rules.h').read_text(encoding='latin-1')
+        self.assertEqual(int(re.search(r'#define AW_GYM_SPAR_LINE (\d+)', header)[1]), ref.SPAR_LINE)
+        for text, want in (('60 s', ('60', None, None)), ('1 round', (None, '1', None)), ('3 rounds', (None, '3', None)),
+                           ('120 s or 3 rounds to the death', ('120', '3', ' to the death'))):
+            got = ref.SPAR_LENGTH.match(text)
+            self.assertEqual((got['seconds'], got['rounds'], got['death']), want, text)
+        self.assertEqual(ref.spar_down(32, 100, False), (True, False))          # under 32.5 x 3 = 97.5: surely under
+        self.assertEqual(ref.spar_down(33, 100, False), (False, False))         # 32.5 to 33.5: either side
+        self.assertEqual(ref.spar_down(34, 100, False), (False, True))          # 33.5 x 3 = 100.5: surely over
+        self.assertEqual(ref.spar_down(8, 25, False), (False, False))           # 7.5 to 8.5 of 24.5 to 25.5: either
+        self.assertEqual(ref.spar_down(7, 25, False), (True, False))            # 7.5 x 3 = 22.5: surely under
+        self.assertEqual(ref.spar_down(1, 100, True), (False, True))            # to the death: only a death
+        self.assertEqual(ref.spar_down(0, 100, True), (True, False))
+        # a spar by rounds passes; asked for 3 and ended after 2, or more rounds fought than asked, fails
+        text, (fought, mine, theirs, elapsed) = self.spar_log()
+        report = self.judge(text)['stations']['spar']
+        self.assertEqual((report['verdict'], report['rounds'], report['by_you'], report['by_it']),
+                         ('pass', 3, mine, theirs), report)
+        self.assertLess(elapsed, 120)                                        # so 'spar time short' ends before its time
+        two = self.judge(self.spar_log(rounds=2)[0])['stations']['spar']
+        self.assertEqual((two['verdict'], two['rounds']), ('pass', 2), two)
+        more = self.judge(text.replace('120 s or 3 rounds', '120 s or 2 rounds'))['stations']['spar']
+        self.assertEqual(more['verdict'], 'fail')                            # three fought, two asked
+        self.assertIn('3 rounds fought of 2 asked', ' '.join(more['faults']))
+        # a spar by time: three rounds fought in 120 s asked with no rounds; its end on the time passes once the time
+        # has gone and fails before it
+        text = self.spar_log(seconds=50, end=('the time', 50.0))[0].replace('50 s or 3 rounds', '50 s')
+        self.assertEqual(self.judge(text)['stations']['spar']['verdict'], 'pass', self.judge(text)['stations']['spar'])
+        text = self.spar_log(seconds=50, end=('the time', 49.9))[0].replace('50 s or 3 rounds', '50 s')
+        self.assertEqual(self.judge(text)['stations']['spar']['verdict'], 'fail')
+        # stopped by hand (dbg gym stop) ends it on no length: the window still has to add up
+        self.assertEqual(self.judge(self.spar_log(end='stopped')[0])['stations']['spar']['verdict'], 'pass')
+        # a free fight: the player's other skills train as in play (a second of running between blows); a use only a
+        # blow makes never without one (a Block use after the round, 'spar block stray')
+        self.assertEqual(self.judge(self.spar_log(broken='spar runs')[0])['stations']['spar']['verdict'], 'pass')
+        self.assertEqual(self.judge(self.spar_log(broken='spar block stray')[0])['stations']['spar']['verdict'], 'fail')
 
     def test_the_fall_rule(self):
         # GYM-FALL-STATION-74: OpenMW 0.53 character.cpp getFallDamage 282-311 and the landing 2243-2277, with the
@@ -974,6 +1144,17 @@ class FormulaCheck(unittest.TestCase):
 
 @unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
 @unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
+class SparAndLengthRules(unittest.TestCase):
+    """The spar's and the menu's length box rules (GYM-MENU-SPAR-PICKER-75, engine/aga/src/aw_gym_rules.c) run on the
+    host (tests/aga_gym_rules_test.c): the spar's words read and written back, its length said, a round's end at the line
+    (a third, just under and at it) and at a death, its end by the rounds before the time; the count box's kinds per
+    station, its rows, labels and the console words each row runs."""
+    def test_the_rules(self):
+        import test_aga_native_source as native
+        native.NativeSourceTests().compile_run('aga_gym_rules_test.c', [SRC / 'aw_gym_rules.c'],
+                                               cflags=['-fsanitize=address,undefined', '-fno-sanitize-recover=all'])
+
+
 class Kits(unittest.TestCase):
     """The gym kits' rules (DBG-GYM-KITS-73, engine/aga/src/aw_gym_kits.c) run on the host: on the kits file and made-up
     catalogue rows (tests/aga_gym_kits_test.c), and on the masters' armour, where the set each class kit gives must be the
@@ -1174,7 +1355,7 @@ class KitsFile(unittest.TestCase):
 
 class Engine(unittest.TestCase):
     def test_built_and_registered(self):
-        self.assertIn('aw_gym.c aw_gym_kits.c', (ROOT / 'engine/aga/Makefile').read_text(encoding='utf-8'))
+        self.assertIn('aw_gym.c aw_gym_kits.c aw_gym_rules.c', (ROOT / 'engine/aga/Makefile').read_text(encoding='utf-8'))
         self.assertIn('AW_CycleItemsInit();AW_GymInit();', code('aw_debug.c'))
         gym = code('aw_gym.c')
         self.assertIn('Cmd_AddCommand("aw_gym",command);', gym)
@@ -1218,8 +1399,8 @@ class Engine(unittest.TestCase):
         self.assertEqual(combat.count('if(aw_combat_shot_seen)aw_combat_shot_seen('), 3)
         for where in ('log_on', 'log_off', 'workout_start', 'world_start', 'workout_end', 'session_end', 'enter',
                       'gym_reset', 'move_start', 'move_end', 'cast_start', 'cast_end', 'ring_start', 'ring_end',
-                      'fall_start', 'fall_end'):
-            body = gym[gym.index('static void %s(' % where):]
+                      'fall_start', 'fall_end', 'spar_start', 'spar_end'):
+            body = gym[re.search(r'static void %s\([^;{]*\)\{' % where, gym).start():]      # the definition
             body = body[:body.index('\n}\n')]
             self.assertIn('arm();', body, where)
 
@@ -1414,7 +1595,8 @@ class Engine(unittest.TestCase):
         self.assertIn('kits [WORD]', text)
         self.assertIn('give KIT [cond N] / ditch KIT|all', text)
         for word in ('spawn [ID [model]]', 'menu', 'run LAPS / jump TIMES', 'stop', 'fall TIMES [HEIGHT]',
-                     'shoot [SHOTS] [bow|crossbow|thrown]'):
+                     'shoot [SHOTS] [bow|crossbow|thrown]', 'spar [ID] [SECONDS] [rounds R] [death]',
+                     'Hostile / Not hostile', 'then how many'):
             self.assertIn(word, text)
         for line in text.splitlines():
             self.assertLessEqual(len(line), 100, line)                         # a line the console shows whole
@@ -1724,6 +1906,54 @@ class Engine(unittest.TestCase):
         doc = (ROOT / 'docs/STATS_GYM.md').read_text(encoding='utf-8')
         self.assertIn('as `dbg combat seed SEED`', doc)
         self.assertIn('Without this command each fight draws its own seed, as in play', doc)
+
+    def test_gym_seed_random_draws_and_logs_each_fights_seed(self):
+        # GYM-SEED-RANDOM-75 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the blessed character's unrestricted fights in the gym,
+        # unseeded, each fight's drawn seed logged): dbg gym seed random puts the fight seed back to 0 (each encounter
+        # draws its own, aw_combat.c begin_encounter) and seeds nothing of the game's own generator; each encounter's
+        # seed reaches the gym through one observer, set after the seed, and is written as a "fight seed" event row and,
+        # when drawn, a console line naming the replay command. Before it "random" read as the number 0 (Q_atoi): a
+        # seeded run with fight seed 1, every fight the same dice.
+        gym = code('aw_gym.c')
+        command = self.body(gym, 'static void command(')
+        seed = command[command.index('if(!Q_strcasecmp(w,"seed") && argc>=3){'):]
+        seed = seed[:seed.index('return;')]
+        self.assertIn('int unseeded=!Q_strcasecmp(Cmd_Argv(2),"random");', seed)
+        self.assertIn('if(unseeded){seed_set=-1;fight_seed=0;}', seed)
+        self.assertLess(seed.index('if(unseeded){seed_set=-1;fight_seed=0;}'), seed.index('else{'))
+        self.assertLess(seed.index('else{'), seed.index('srand((unsigned)seed_set);'))   # srand for a number only
+        self.assertLess(seed.index('if(unseeded){seed_set=-1;fight_seed=0;}'),
+                        seed.index('Cvar_SetValue("aw_combat_seed",(float)fight_seed);'))
+        printed = 'Gym: random seed random (as aw_seed): unseeded'
+        self.assertIn(printed, seed)
+        # gym/gym_enter TAG random: its wait, with $2 as random, is found within that line (aw_exec.c)
+        macro = (ROOT / 'tests/macros/gym/gym_enter.awdbg').read_text(encoding='utf-8')
+        wait = re.search(r'waitfor line "([^"]*)"', macro.split('dbg gym seed $2', 1)[1]).group(1)
+        self.assertIn(wait.replace('$2', 'random'), printed)
+        self.assertIn('SEED random (GYM-SEED-RANDOM-75)', macro)
+        # the observer: aw_combat.c sets it nowhere and calls it once, at the end of begin_encounter, after the seed
+        combat = code('aw_combat.c')
+        self.assertIn('void (*aw_combat_encounter_seen)(unsigned long seed,unsigned long encounter,int source);', combat)
+        enc = self.body(combat, 'static void begin_encounter(')
+        self.assertIn('int source=seed?1:0;', enc)
+        self.assertIn('if(recorder_seed){recorder_fights++;seed=recorder_fight_seed();source=2;}', enc)
+        self.assertLess(enc.index('AW_CombatSeed(&rng,seed);seed_used=seed;encounters++;'),
+                        enc.index('if(aw_combat_encounter_seen)aw_combat_encounter_seen(seed,encounters,source);'))
+        self.assertEqual(combat.count('aw_combat_encounter_seen('), 1)
+        self.assertNotIn('aw_combat_encounter_seen=', combat)
+        # not in aw_combat.h, which the CHIM world stage keys
+        self.assertNotIn('aw_combat_encounter_seen', (SRC / 'aw_combat.h').read_text(encoding='latin-1'))
+        # the gym's side: one row a fight, a console line for a drawn seed, wired with the other observers
+        on = re.sub(r'\n\s+', '', self.body(gym, 'static void on_encounter('))
+        self.assertIn('static const char *const from[3]={"drawn","aw_combat_seed","recorder"};', on)
+        self.assertIn('snprintf(d,sizeof(d),"%lu; encounter %lu; %s",seed,encounter,f);log_event("fight seed",d);', on)
+        self.assertIn('if(session && source==0)Con_Printf("Gym: fight seed %lu (encounter %lu, drawn; dbg combat seed '
+                      '%lu replays it).\\n",seed,encounter,seed);', on)
+        self.assertIn('aw_combat_encounter_seen=listen?on_encounter:NULL;', self.body(gym, 'static void arm(void){'))
+        self.assertIn('seed NUM|random:', gym)
+        doc = (ROOT / 'docs/STATS_GYM.md').read_text(encoding='utf-8')
+        self.assertIn('| `dbg gym seed random` |', doc)
+        self.assertIn('Any one fight of such a run replays with `dbg combat seed SEED`.', doc)
 
     def test_the_ring_aims_at_the_partners_centre_of_mass(self):
         # GYM-RING-AIM-CENTRE-MASS-74 (the maintainer's rule: aim for the centre of mass by default, turn and tilt; a
@@ -2048,12 +2278,102 @@ class Engine(unittest.TestCase):
         # (tools/build_cache.py C_HEADER_READERS; chim/chim_world.c): the headers the gym added to or changed are
         # included by .c files only
         for path in SRC.rglob('*.h'):
-            for header in ('"aw_gym.h"', '"aw_security.h"', '"aw_gym_kits.h"'):
+            for header in ('"aw_gym.h"', '"aw_security.h"', '"aw_gym_kits.h"', '"aw_gym_rules.h"'):
                 self.assertNotIn(header, path.read_text(encoding='latin-1'), path.name)
         users = sorted(p.name for p in SRC.rglob('*.c') if '"aw_gym.h"' in p.read_text(encoding='latin-1'))
         self.assertEqual(users, ['aw_debug.c', 'aw_gym.c'])
         users = sorted(p.name for p in SRC.rglob('*.c') if '"aw_gym_kits.h"' in p.read_text(encoding='latin-1'))
         self.assertEqual(users, ['aw_gym.c', 'aw_gym_kits.c'])
+        users = sorted(p.name for p in SRC.rglob('*.c') if '"aw_gym_rules.h"' in p.read_text(encoding='latin-1'))
+        self.assertEqual(users, ['aw_gym.c', 'aw_gym_rules.c'])
+
+    def test_the_spar_is_a_free_fight_through_the_games_own_combat(self):
+        # GYM-MENU-SPAR-PICKER-75: nobody held, the partner's own fight on sight or by StartCombat's own path, a round
+        # ended by the line and the next one stood up by a new spawn and dbg restorestats' path, never a health written
+        gym = code('aw_gym.c')
+        self.assertIn('if(!Q_strcasecmp(w,"spar")){spar_command(argc);return;}', gym)
+        role = self.body(gym, 'static int ring_role(')
+        self.assertIn('!rg.spar', role)                                         # nobody held in a spar
+        frame = self.body(gym, 'static void ring_frame(')
+        self.assertIn('if(rg.spar){spar_frame();return;}', frame)
+        self.assertNotIn('+attack', frame[:frame.index('if(rg.spar){spar_frame();return;}')])   # no key pressed first
+        end = self.body(gym, 'static void ring_end(')
+        self.assertLess(end.index('if(rg.spar){spar_end(why);return;}'), end.index('rg.on=0;arm();'))
+        start = self.body(gym, 'static void spar_start(')
+        self.assertIn('if(busy())', start)                                      # one station at a time
+        self.assertLess(start.index('AW_SpawnCommand(id,NULL);'), start.index('rg.spar=1;'))
+        self.assertIn('rg.stance=AW_SpawnStanceOf(id);', start)                 # dbg spawn's stance, its one rule
+        self.assertIn('log_event("spar start",d);', start)
+        sparring = self.body(gym, 'static void spar_frame(void){')
+        order = sparring.index('AW_MwscriptStartCombat(e,"the stats gym\'s spar")')
+        self.assertLess(sparring.index('}else if(!rg.ordered && sv.time>=rg.order_at){'), order)
+        self.assertIn('rg.order_at=sv.time+(rg.stance==AW_SPAWN_STANCE_HOSTILE?SPAR_SIGHT:0);',
+                      self.body(gym, 'static void spar_round('))
+        self.assertIn('AW_GymSparDown(spar_you(),spar_you_max(),rg.it_health,rg.it_max,AW_ActorIsDead(e),rg.length.death)',
+                      sparring)
+        self.assertIn('AW_GymSparOver(&rg.length,sv.time-rg.began,rg.rounds)', sparring)
+        rounds = self.body(gym, 'static void spar_round_end(')
+        self.assertIn('log_event("round",d);', rounds)
+        self.assertLess(rounds.index('AW_MwscriptStopCombat(e);'), rounds.index('partner_anew();'))
+        self.assertIn('Cbuf_AddText("aw_levelup restore\\n");', rounds)         # dbg restorestats' own path
+        self.assertIn('if(!Q_strcasecmp((char *)w,"restore"))AW_LevelupRestore(&aw_character);', code('aw_levelup.c'))
+        finish = self.body(gym, 'static void spar_end(const char *why){')
+        self.assertLess(finish.index('rg.on=0;arm();'), finish.index('AW_MwscriptStopCombat(e);'))
+        self.assertIn('log_event("spar end",d);', finish)
+        self.assertIn('AW_MwscriptDespawnAll();', finish)                       # a hostile one would fight on
+        # never a health written: the partner's is read (its sheet or AW_ActorHealth), the player's given back by the path
+        for head in ('static void spar_start(', 'static void spar_end(const char *why){', 'static void spar_round(',
+                     'static void spar_round_end(', 'static void spar_frame(void){'):
+            self.assertNotRegex(self.body(gym, head), r'(->|\.)(health|health_max|fatigue)\s*=[^=]', head)
+        self.assertEqual(self.body(gym, 'static float spar_you(').count('v.health'), 1)
+        on_blow = self.body(gym, 'static void on_blow(')
+        self.assertLess(on_blow.index('if(rg.spar){'), on_blow.index('ours='))  # counted, never pressed or released
+        # StartCombat from code: the script function's own order and fight; StopCombat's own end
+        host = code('aw_mwhost.c')
+        begin = self.body(host, 'int AW_MwscriptStartCombat(edict_t *e,const char *cause)')
+        self.assertIn('ok=fight_order(a,e,NULL,NULL);', begin)
+        self.assertIn('AW_CombatEngageCause(cause);', begin)
+        self.assertIn('(a->flags&AWL_DEAD)', begin)
+        stop = self.body(host, 'void AW_MwscriptStopCombat(edict_t *e)')
+        self.assertIn('AW_ActorOrder(a,0);', stop)
+        self.assertIn('aw_mwscript_combat_end(e);combat_stops++;', stop)
+        # New Game: the spar's asked length and the menu's box put back, and in the digest
+        reset = self.body(gym, 'static void gym_reset(')
+        self.assertIn('memset(&spar_asked,0,sizeof(spar_asked));length_skill=-1;', reset)
+        digest = self.body(gym, 'static unsigned long gym_digest(')
+        self.assertIn('s[11]=rg.spar;s[12]=length_skill;', digest)
+        catalogue = (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8')
+        self.assertIn('PLAYTESTING|gym spar|aw_gym|', catalogue)
+        doc = (ROOT / 'docs/STATS_GYM.md').read_text(encoding='utf-8')
+        for words in ('## Sparring', '`dbg gym spar [ID] [SECONDS] [rounds R] [death]`', '`spar start`', '`round`',
+                      '`spar end`', 'Hostile', 'Not hostile'):
+            self.assertIn(words, doc)
+
+    def test_the_menu_asks_how_many_after_enter(self):
+        # GYM-MENU-SPAR-PICKER-75: Enter on a skill moves the player to its station as before, then a box of its own asks
+        # how many or how long; its choice runs the station's own console words, printed as they run; Escape starts
+        # nothing; its labels are made into one buffer as the box asks, nothing held
+        gym = code('aw_gym.c')
+        chosen = self.body(gym, 'static void menu_chosen(')
+        self.assertLess(chosen.index('log_event("menu",d);'), chosen.index('Cbuf_AddText("aw_gym menu count\\n");'))
+        self.assertIn('if(AW_GymLengthKinds(st,row,kinds)>0){length_skill=row;', chosen)
+        self.assertIn('if(Cmd_Argc()>=3){menu_next(Cmd_Argv(2));return;}', self.body(gym, 'static void menu_command('))
+        step = self.body(gym, 'static void menu_next(const char *w){')
+        self.assertIn('s.count=length_count*AW_GYM_LEN_ROWS;', step)
+        self.assertNotIn('s.closed', step)                                      # Escape: nothing runs
+        run = self.body(gym, 'static void length_run(')
+        self.assertLess(run.index('Con_Printf("Gym: %s\\n",words);'), run.index('Cbuf_AddText(line);'))
+        self.assertIn('log_event("menu length",d);', run)
+        chose = self.body(gym, 'static void length_chosen(')
+        self.assertIn('AW_GymLengthWords(length_skill,length_kind,c,0,length_words,sizeof(length_words))', chose)
+        self.assertLess(chose.index('AW_GymLengthNeedsPartner(length_kind) && !partner()'), chose.index('length_run('))
+        self.assertIn('AW_GymLengthLabel(length_kinds[k],c,s,sizeof(s))', self.body(gym, 'static const char *length_label('))
+        self.assertNotIn('AW_TryMalloc', gym[gym.index('static int length_kinds['):gym.index('static void workout_end(')])
+        doc = (ROOT / 'docs/STATS_GYM.md').read_text(encoding='utf-8')
+        menu = doc[doc.index('## The menu'):]
+        menu = menu[:menu.index('\n## ', 4)]
+        for words in ('how many', 'Escape', '`dbg gym run 20`'):
+            self.assertIn(words, menu)
 
 
 @unittest.skipIf(os.name == 'nt', 'compiler checks run in Linux Docker')

@@ -183,6 +183,48 @@ int AW_ItemRefusal(const aw_state_t *state,const char *id,int32_t count);
 #define AW_GOLD_ID "gold_001"
 #define AW_GOLD_MAX 999999999L
 int32_t AW_GoldCap(const char *folded_id,int32_t value);
+/* DBG-GOLD-TRANSACTION-LOG-75 (aw_goldlog.c, dbg transactionlog): told every change of the count of a thing the player
+ * carries (aw_state's item table, gold_001 among them), at item_set: the one place where such a count changes, which
+ * every path's AW_ItemAdd and AW_StateSet passes. ID the thing's (folded) id; BEFORE and AFTER its count; CAUSE the
+ * words the path that made the change gave (AW_TX_CAUSE): what happened and the other side where the game knows it (the
+ * merchant, the container, the plant, the script), NULL when it gave none; CALLER the address that asked for the change
+ * (the caller of AW_ItemAdd, of AW_StateSet or of aw_mwhost.c AW_MwscriptPlayerGold, the first of them on the way;
+ * tools/map_pc.py names its function from the build's link map). NULL while the log is off, the default: then no words
+ * are made and the game runs as without it (one pointer test per change of an item count, nothing a frame). A load,
+ * New Game and the save decoder's rows (AW_ItemAppend) set the count without item_set, as for dbg events: no line. */
+extern void (*aw_tx_item)(const char *id,int32_t before,int32_t after,const char *cause,unsigned long caller);
+/* A deal: the changes between the outermost AW_TX_DEAL_OPEN and its AW_TX_DEAL_CLOSE are one exchange (a barter offer,
+ * a service paid, a dialogue result's rewards and hand-overs, a potion brewed): aw_tx_deal is told when it opens
+ * (OPEN 1, WORDS NULL) and when it closes (OPEN 0, WORDS the close's words: what the deal was and with whom), and the
+ * log sums the changes in between up in one line, what the player gave and what he received. A deal opened inside an
+ * open one is part of it (its close only counts down). Set by aw_goldlog.c with aw_tx_item; NULL while the log is off. */
+extern void (*aw_tx_deal)(int open,const char *words);
+/* The path's words for the changes of the player's things it is about to make (a printf format, at most
+ * AW_TX_CAUSE_TEXT bytes kept), held until AW_TX_CAUSE_END: every change in between carries them (a take that
+ * gives back what did not fit makes two). Used through the macros only, so nothing is formatted while the log is off:
+ * AW_TX_CAUSE(("format",values...)); the change; AW_TX_CAUSE_END();, exactly one end for each cause on every way.
+ * A cause given inside another (a barter's sale inside the offer, the enchanting inside its service) adds its words
+ * after the outer ones ("outer; inner") and its end gives the outer words back. AW_TxFrom: CALLER kept for the next
+ * change when no caller is kept yet (AW_MwscriptPlayerGold's own caller), dropped once AW_StateSet has set an item
+ * count. AW_TxReset: no words, no deal, no caller (the log switched on).
+ * AW_TX_DEAL_OPEN(); the changes; AW_TX_DEAL_CLOSE(("format",values...)); on every way out once opened.
+ * tests/test_goldlog.py walks every caller that changes an item count of the player and fails on one that names no
+ * cause (or that is not a wrapper whose callers do). */
+#define AW_TX_CAUSE_TEXT 256
+void AW_TxCause(const char *fmt,...) __attribute__((format(printf,1,2)));
+void AW_TxCauseEnd(void);
+void AW_TxReset(void);
+void AW_TxFrom(unsigned long caller);
+void AW_TxDealOpen(void);
+void AW_TxDealClose(const char *fmt,...) __attribute__((format(printf,1,2)));
+/* a service (a fare, training, a spell, a repair, an enchantment): the deal opened with its cause, closed with the
+ * cause's own words (AW_TX_DEAL_OPEN(); AW_TX_CAUSE((...)); the changes; AW_TX_SERVICE_END();) */
+void AW_TxDealCloseAsCause(void);
+#define AW_TX_CAUSE(words) do{if(aw_tx_item)AW_TxCause words;}while(0)
+#define AW_TX_CAUSE_END() do{if(aw_tx_item)AW_TxCauseEnd();}while(0)
+#define AW_TX_DEAL_OPEN() do{if(aw_tx_item)AW_TxDealOpen();}while(0)
+#define AW_TX_DEAL_CLOSE(words) do{if(aw_tx_item)AW_TxDealClose words;}while(0)
+#define AW_TX_SERVICE_END() do{if(aw_tx_item){AW_TxDealCloseAsCause();AW_TxCauseEnd();}}while(0)
 const char *AW_ItemRefusalText(const aw_state_t *state,int reason);
 /* Enchantment recharge for unpaused or waited seconds (aw_inventory.c sets it). */
 extern void (*aw_magic_frame)(float seconds);

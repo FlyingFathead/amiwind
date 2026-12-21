@@ -1,0 +1,47 @@
+#% macro 1
+#% what: The journal and the kit over the named save ghostgate_kit and its load in the Guild of Mages of Balmora: B8_MeetVivec 55, Wraithguard, two Rising Force potions, two Open scrolls, a Petty Soul Gem
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -189.0 -250.7 -161.2 object "the guide's arrival in the Guild of Mages of Balmora"
+#% expect: map bmmages; journal B8_MeetVivec = 55; item wraithguard = 1; item p_levitation_s >= 2; item sc_ondusisunhinging >= 2; item misc_soulgem_petty >= 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: ghostgate_kit
+#% end
+# The journal and the kit are read again after the save's load: Lord Vivec's plan (B8_MeetVivec read back at 55,
+# active), the Hortator's and the Nerevarine's journals, Wraithguard, his plan and the key of his palace's secret way,
+# and the kit of the last rungs: at least two Standard Rising Force Potions (Dileno Lloran's), at least two Scrolls of
+# Ondusi's Unhinging (Audenian Valius's and Janand Maulinie's; scrolls left over from rung 71's door count as more) and
+# at least one Petty Soul Gem (Audenian Valius's, for the Ghostgate shrine). The purse is read from the console before
+# the save (the true gold beside the ledger's). The save is the named file saves/files/ghostgate_kit.aws
+# (mechanics/saves/console_named_save), which the next rung's session loads by its name, in the guild hall of Balmora
+# where Flacassia Fauseius's ride arrives.
+echo ladder gatekitkept: the journal and the kit over the named save ghostgate_kit and its load in the Guild of Mages of Balmora
+dbg logtofile r73-gatekitkept
+echo the gold ledger carries the purse at the rung's end, every purchase and the guide's fare counted
+player->getitemcount gold_001
+call mechanics/saves/console_named_save ghostgate_kit
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map bmmages
+assert journal B8_MeetVivec = 55
+assert journal B8_All_Hortator >= 50
+assert journal B8_All_Nerevarine >= 50
+assert bounty = 0
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 2
+assert item misc_soulgem_petty >= 1
+player->getitemcount p_levitation_s
+player->getitemcount sc_ondusisunhinging
+player->getitemcount misc_soulgem_petty
+dbg quest B8_MeetVivec
+waitfor line "(B8_MeetVivec): stage 55 now, active" timeout 10
+assert health > 0

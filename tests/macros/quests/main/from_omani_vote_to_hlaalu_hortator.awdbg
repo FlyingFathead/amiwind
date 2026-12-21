@@ -1,0 +1,117 @@
+#% macro 1
+#% what: From the named save omani_vote in Omani Manor: back over the inlet's swim and the dry legs to Vivec's Hlaalu canton, Crassius Curio's 1000 for his vote and the Belt of the Hortator (B6_HlaaluHort 50)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file omani_vote from quests/main/from_dren_vote_to_omani_vote
+#% place: map ric6f02cfe8a interior base cell "Omani Manor" local 1097.5 822.0 4037.8 ref 275216 object "velanda omani"
+#% place: map ric6f02cfe8a interior base cell "Omani Manor" local 1024.0 608.0 3936.0 ref 275221 object in_hlaalu_loaddoor_01
+#% place: map vivec_city exterior base cell "6,-11" region "Ascadian Isles Region" local 5156.0 1172.0 14.8 global 53392.0 -87472.0 59.0 object "the swim back's start at the inlet's east edge"
+#% place: map vivec_city exterior base cell "6,-11" region "Ascadian Isles Region" local 4860.0 1500.0 12.0 global 52208.0 -86160.0 48.0 object "the swim back's end on the west shore"
+#% place: map vivec_city exterior base cell "3,-9" region "Ascadian Isles Region" local -112.3 5007.5 231.8 global 32319.0 -72129.9 927.4 ref 363340 object "adondasi sadalvel"
+#% place: map vivec_city exterior base cell "2,-11" region "Ascadian Isles Region" local -2640.0 2400.8 558.5 global 22207.8 -82556.8 2233.9 ref 466171 object Ex_V_cantondoor_01
+#% place: map vhi008 interior base cell "Vivec, Hlaalu Plaza" local 163.8 135.6 31.6 ref 466480 object ex_velothi_loaddoor_01
+#% place: map vhi000 interior base cell "Vivec, Curio Manor" local 123.0 -54.0 -122.7 ref 201055 object "crassius curio"
+#% expect: map vhi000; journal B6_CurioHort = 65; journal B6_HlaaluHort = 50; bounty = 0; health > 0
+#% budget: 9000
+#% last-pass: unrecorded
+#% saves: hlaalu_hortator
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75: rung 70 of the main quest's ladder, the last
+# of the Hlaalu Hortator's four (the coordinator's decisions of 2026-12-20: every vote through its own row, no fight
+# started; back over the inlet's swim and the dry legs, then Crassius Curio's 1000 for the belt). From the named save
+# omani_vote of rung 69 in Omani Manor: out by its lower door (275221), down to the inlet's east edge in cell 6,-11, the
+# swim back over it (1521 units; the creatures of rung 69's swim in reach, a levelled creature's list of the Ascadian
+# Isles, reference 391190) with the combat answer before it (seg_swim_ready: the load carried against the Strength, the
+# weapon readied, the automatic healing at half the health; every fight by the road points' own fights, logged) and up
+# its west shore to the point P5 in cell 6,-10. Then the dry legs: north over the hills east of Vivec to the point P4 in
+# cell 5,-8, west to the point P3 in cell 3,-8, and south to the strider port by Adondasi Sadalvel in cell 3,-9. These
+# are the planned ways of rung 69 and the strider's way to P3 (tools/walk_route.py on the dev9 build's standing hull),
+# walked in reverse: a lattice node leads to its neighbour by the rise between them, up or down alike, so each way
+# holds both ways. From the strider port over Vivec's canal walkways on the path grid to the Hlaalu canton's north door
+# (466171), through the Hlaalu Plaza to Curio Manor's door (466480). Crassius Curio, downstairs, answers his Hlaalu
+# Hortator row, the story's row (his 1000 asked) and the 1000 drakes' row (seg_curio_vote: B6_CurioHort 65,
+# B6_HlaaluHort 50, the Belt of the Hortator). The purse is checked at the start to hold his 1000 (the ledger's floor)
+# and read before and after his conversation, exact. Kept as the named save hlaalu_hortator in the manor.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_omani_vote
+call quests/main/seg_swim_ready inletswim r70-inletswim
+call quests/main/seg_walked_door_leg inletswim 1 4 275221 vf1493 "out of Omani Manor by its lower door, reference 275221" r70-inletswim-leg1
+echo ladder inletswim: leg 2 of 4, down from the manor to the inlet's east edge in cell 6,-11
+dbg logtofile r70-inletswim-leg2
+call quests/main/seg_road_point 57392 -90928 813
+call quests/main/seg_road_point 56400 -89424 1032
+call quests/main/seg_road_point 54288 -87472 429
+call quests/main/seg_road_point 53392 -87472 59
+echo ladder inletswim: leg 3 of 4, the swim back over the inlet, a levelled creature's list of the Ascadian Isles placed within 2048 of it (reference 391190)
+dbg logtofile r70-inletswim-leg3
+call quests/main/seg_road_point 52208 -86160 48
+dbg screenshot swum-inlet
+assert health > 0
+echo ladder inletswim: leg 4 of 4, up the west shore's points to the point P5 in cell 6,-10
+dbg logtofile r70-inletswim-leg4
+call quests/main/seg_road_point 52112 -86064 102
+call quests/main/seg_road_point 51952 -85648 286
+call quests/main/seg_road_point 51824 -85520 375
+call quests/main/seg_road_point 51856 -85488 396
+call quests/main/seg_road_point 51696 -85328 568
+call quests/main/seg_road_point 51728 -85296 590
+call quests/main/seg_road_point 51696 -85264 623
+call quests/main/seg_road_point 51728 -85232 645
+call quests/main/seg_road_point 51632 -85104 767
+call quests/main/seg_road_point 51600 -84240 1052
+call quests/main/seg_road_point 50864 -82640 1209
+call quests/main/seg_road_point 50608 -79376 1328
+call quests/main/seg_road_point 50672 -78832 1352
+echo ladder drylegs: leg 1 of 6, north over the hills east of Vivec to the point P4 in cell 5,-8
+dbg logtofile r70-drylegs-leg1
+call quests/main/seg_road_point 49648 -77712 940
+call quests/main/seg_road_point 49552 -77584 922
+call quests/main/seg_road_point 49328 -76880 1016
+call quests/main/seg_road_point 49104 -76464 1063
+call quests/main/seg_road_point 49104 -76048 1066
+call quests/main/seg_road_point 48784 -71984 923
+call quests/main/seg_road_point 48752 -71952 916
+call quests/main/seg_road_point 48624 -71824 891
+call quests/main/seg_road_point 48112 -68880 1077
+call quests/main/seg_road_point 47728 -66576 1143
+call quests/main/seg_road_point 47632 -62512 757
+echo ladder drylegs: leg 2 of 6, west to the point P3 in cell 3,-8
+dbg logtofile r70-drylegs-leg2
+call quests/main/seg_road_point 47600 -62448 766
+call quests/main/seg_road_point 47344 -62448 735
+call quests/main/seg_road_point 43280 -62192 841
+call quests/main/seg_road_point 39216 -62224 749
+call quests/main/seg_road_point 37680 -62032 687
+call quests/main/seg_road_point 34704 -61456 834
+call quests/main/seg_road_point 32784 -60944 538
+call quests/main/seg_road_point 32496 -60688 285
+call quests/main/seg_road_point 30768 -60432 50
+echo ladder drylegs: leg 3 of 6, south to the strider port by Adondasi Sadalvel in cell 3,-9
+dbg logtofile r70-drylegs-leg3
+call quests/main/seg_road_point 29776 -60432 106
+call quests/main/seg_road_point 29520 -60656 279
+call quests/main/seg_road_point 29424 -61040 314
+call quests/main/seg_road_point 28912 -61744 292
+call quests/main/seg_road_point 28816 -61840 308
+call quests/main/seg_road_point 28784 -61968 273
+call quests/main/seg_road_point 29520 -63824 297
+call quests/main/seg_road_point 30480 -67280 636
+call quests/main/seg_road_point 30608 -69456 498
+call quests/main/seg_road_point 31920 -71792 635
+call quests/main/seg_road_point 32048 -71984 551
+call quests/main/seg_road_point 32144 -72080 504
+dbg screenshot strider-port
+assert health > 0
+call quests/main/seg_logged_run_leg drylegs 4 6 466171 "from the strider port over Vivec's canal walkways to the Hlaalu canton's north door, reference 466171, cell 2,-11" r70-drylegs-leg4
+call quests/main/seg_walked_door_leg drylegs 5 6 466171 vhi008 "the Hlaalu canton's north door used into the Hlaalu Plaza, reference 466171" r70-drylegs-leg5
+call quests/main/seg_walked_door_leg drylegs 6 6 466480 vhi000 "across the Hlaalu Plaza to Curio Manor's door, reference 466480" r70-drylegs-leg6
+call quests/main/seg_curio_vote
+call quests/main/seg_kept_curio_vote
+call quests/main/seg_end

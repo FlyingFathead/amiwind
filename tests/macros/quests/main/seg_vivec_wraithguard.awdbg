@@ -1,0 +1,69 @@
+#% macro 1
+#% what: Lord Vivec asked about his business in his palace: Wraithguard accepted and the oath sworn (B8_MeetVivec 50), then how to defeat Dagoth Ur: his plan given (55)
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vpi015 interior base cell "Vivec, Palace of Vivec" local 0.1 3.6 -97.8 ref 405515 object vivec_god
+#% expect: map vpi015; journal B8_MeetVivec = 55; item wraithguard = 1; item bk_vivecs_plan = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# His business is a chain of Choice rows: Continue (row 1), "Yes, I accept Wraithguard" (row 1), "Yes, I so swear" (row
+# 1), Continue (row 1); the last row's result gives Wraithguard and sets 50. Its text names how to defeat Dagoth Ur,
+# whose Continue (row 1) gives his plan and sets 55. Vivec is a creature with dialogue (CREA vivec_god).
+echo ladder vivec: Lord Vivec asked about his business in his palace, Wraithguard accepted and the oath sworn
+dbg logtofile r72-vivec
+waitfor alive vivec_god timeout 30
+assert map vpi015
+assert journal B8_MeetVivec = 30
+assert bounty = 0
+dbg ready none
+dbg interact ref 405515 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:business
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot business
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot wraithguard-offered
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot oath-asked
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot oath-sworn
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B8_MeetVivec = 50 timeout 10
+waitfor item wraithguard >= 1 timeout 10
+dbg screenshot journal-meetvivec-50
+echo ladder vivecplan: Lord Vivec asked how to defeat Dagoth Ur, his plan given
+dbg logtofile r72-vivecplan
+dbg autodialogue guided topic:defeat_dagoth_ur
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot defeat-dagoth-ur
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B8_MeetVivec = 55 timeout 10
+waitfor item bk_vivecs_plan >= 1 timeout 10
+dbg screenshot journal-meetvivec-55
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert health > 0

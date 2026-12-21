@@ -1,0 +1,84 @@
+#% macro 1
+#% what: Gothren's guard struck first so all three fight; a Lockjaw scroll read at Gothren, who is fought to his death, the guards fought after, his dagger taken
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MAGIC-SELECT-ITEM-NOT-EQUIPPED-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rifd12d81921 interior base cell "Tel Aruhn, Upper Tower" local 126.9 -108.6 16.0 ref 315154 object gothren
+#% place: map rifd12d81921 interior base cell "Tel Aruhn, Upper Tower" local 99.5 -111.9 19.0 ref 482893 object dremora_gothren_guard1
+#% place: map rifd12d81921 interior base cell "Tel Aruhn, Upper Tower" local 130.2 -135.6 19.7 ref 482894 object dremora_gothren_guard2
+#% expect: dead "gothren"; item "daedric dagger" = 1; bounty = 0; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 63 (the coordinator's D-B of 2026-12-20: the first blow on Dremora 482893,
+# Gothren once all three fight, the end asserting bounty 0). The first blow falls on his guard dremora_gothren_guard1
+# (reference 482893, a creature, health 135): the player walks to it, then dbg npcattack strikes it with the player's
+# own keys (the weapon readied, the crosshair on it; engine/aga/src/aw_fight.c) for the engine's least limit, 5 s, and
+# without taking anything; it stops at that limit with the guard alive, so its result line is FAILED by design and is
+# read by its last line (at map). Striking a creature is no crime; UESP's Telvanni Hortator page says that attacking
+# either Dremora makes all three attack, and the engine joins an actor to its ally's fight (engine/aga/src/aw_mwhost.c
+# join_fights: the guards follow Gothren, so he takes the player as his target, "it joins a fight"), so Gothren
+# attacks the player first and his death is no murder. His attack is read by its event line (dbg events attack) among
+# the strike's lines; without it the run stops there by name, before any blow on him. Then one Scroll of Nerusi's
+# Lockjaw (BOOK sc_nerusislockjaw, value 112, cast once: Silence on target, 30 s) is read at him: the walk to him
+# (faced), the scroll selected in the Magic window and cast by the cast button along that view (no debug aim, which is
+# the force-target shortcut), the axe taken in hand again (MAGIC-SELECT-ITEM-NOT-EQUIPPED-75); the other two scrolls
+# are kept for the councilors after him. Whether the Silence took is not read: the scroll is the coordinator's aid to
+# the fight, not its evidence. The fight is played in turns of 10 s while he lives (at most 60), each a new dbg
+# npcattack (a run still going stops for the new one, engine/aga/src/aw_fight.c start), as Gares's and Venim's are;
+# the loop's end reads his death, a state, and the last result line decides the stage. Gothren: level 26, health 272,
+# magicka 200, no gold; his script TelvanniCouncilor counts his death (OnDeath: TelvanniDead + 1) and moves no
+# journal. As Gares's, whoever still fights after him is fought, his two guards read dead, and then his WEAP "daedric
+# dagger" (Daedric Dagger, value 10000) is taken from his body (dbg npcloot) for the Living Quarters' sale; the guards'
+# levelled weapons stay on them (the coordinator's decision of 2026-12-20). The bounty is read after the first blow and
+# at the end: a bounty stops the run by name with its figure.
+echo ladder gothren: his guard struck first so all three fight, then Archmagister Gothren silenced and fought to his death, reference 315154
+dbg logtofile r63-gothren
+waitfor alive "gothren" timeout 30
+assert map rifd12d81921
+assert journal B7_GothrenHort = 30
+assert bounty = 0
+dbg goto ref 482893 walk path
+waitfor line "goto: done" timeout 120
+dbg npcattack 482893 noloot limit 5
+waitfor line "dbg npcattack: at map" timeout 60
+waitfor line "(attacker: gothren, reference 315154" timeout 1
+waitfor hostile timeout 10
+assert bounty = 0
+dbg goto ref 315154 walk path
+waitfor line "goto: done" timeout 60
+dbg magic select sc_nerusislockjaw
+waitfor line "magic: select: done: sc_nerusislockjaw " timeout 10
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Nerusi's Lockjaw (cast once): " timeout 30
+-attack
+dbg inventory equip war_axe_airan_ammu
+waitfor line "inventory: equip: " timeout 30
+dbg ready weapon
+waitfor line "(war_axe_airan_ammu)" timeout 30
+until dead "gothren" tries 60
+dbg npcattack 315154 noloot limit 600
+sleep 10
+end
+waitfor dead "gothren" timeout 30
+dbg screenshot gothren-dead
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+waitfor dead "dremora_gothren_guard1" timeout 30
+waitfor dead "dremora_gothren_guard2" timeout 30
+dbg npcloot 315154 "daedric dagger"
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor line "dbg npcloot: OK" timeout 1
+assert item "daedric dagger" = 1
+dbg screenshot gothren-looted
+player->gethealth
+assert bounty = 0
+assert health > 0

@@ -25,6 +25,10 @@
 # player->removespell corprus). Each Continue is the window's only button (choice:1); the window stays open after.
 echo ladder upstairs: leg 1 of 1, up to Divayth Fyr on the Hall of Fyr's upper floor by the last Levitation potion of Caius's, reference 370589
 dbg logtofile r26-upstairs
+# QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75: the THIRD and last of Caius's three Quality Levitation potions
+# (p_levitation_q 1 -> 0; the first went at rung 24, the second at rung 25). After it none is carried, which the save
+# caius_recalled is checked for (seg_kept_caius_recalled, seg_from_caius_recalled: = 0). The v0.0.75-dev2 chain took
+# this flight by the teleport fallback, its save carried all three, and rung 28's start did not notice.
 call quests/main/seg_levitate_to p_levitation_q 370589 divayth
 echo ladder potion: Divayth Fyr given the boots, his potion taken before his eyes, the corprus's signs gone
 dbg logtofile r26-potion

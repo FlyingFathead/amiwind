@@ -1,6 +1,6 @@
 # Morrowind collision meshes: where they are and how AmiWind uses them
 
-_Last updated with AmiWind v0.0.72-dev7 (6 December 2026)._
+_Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -198,6 +198,8 @@ whole-game view, the Toolkit the view of one place.
 | Stair collision method 1 | One stairway collision mesh per flight, proven by a geometric check | stair collision method | default since v0.0.48-dev2; 11 meshes keep method 0 ([CHIM-STAIR-METHOD1-UNFIXED-48](bugs/CHIM-STAIR-METHOD1-UNFIXED-48.md)) |
 | Routed hulls | Balanced tree of the same solid set instead of a chain | `--model-hull` (`auto`, `chain`, `routed`, `balanced`) | default `auto` from v0.0.64-dev5 (was `chain`) |
 | Collision from the reduced drawn mesh | Collision of `visual` models from the reduced drawing, the original walkable faces kept | `AMIWIND_COLLISION_MESH` (`original`, `reduced`, `reduced-all`) | off; measured to save nothing on the samples, aimed at models with a reduced drawing |
+| Floor room | A convex piece more than a step over a walkable face of its mesh is split; hole checks fail a split or plates that open the surface; a changed mesh takes exact bevels | `AMIWIND_COLLISION_FLOOR_ROOM` (`table`, `off`, `all`); `config/collision-floor-room.json` | default `table` from v0.0.75: the table holds Tel Aruhn's great arch and Ghostgate's gate building; `off` and `all` for development builds only ([BAKE-TELARUHN-ARCH-FLOOR-ABOVE-RAMP-75](bugs/BAKE-TELARUHN-ARCH-FLOOR-ABOVE-RAMP-75.md)) |
+| Openings | A convex piece that fills room the authored collision leaves open to the standing box more than 8 units deep is split, with the floor room's hole checks | `config/collision-open-room.json` (each a row of the floor room table too); off with `AMIWIND_COLLISION_FLOOR_ROOM=off` | default from v0.0.75: Ghostgate's gate building (GHOSTGATE-PASSAGE-SEALED-HULL-75) |
 
 Each method sits beside the older one behind a switch so it is measured before it becomes the default.
 
@@ -460,6 +462,52 @@ The rest of the path:
     the authored plates of its triangles. The Redoran guard tower's top room over its trapdoor was solid before.
     The rule applies to the meshes of the measured table `config/collision-standing-room.json`;
     `AMIWIND_COLLISION_STANDING_ROOM=all` (every mesh) or `off` (the method before) for development builds only;
+  - CHIM models, the floor room (since v0.0.75, for the meshes of its measured table;
+    [BAKE-TELARUHN-ARCH-FLOOR-ABOVE-RAMP-75](bugs/BAKE-TELARUHN-ARCH-FLOOR-ABOVE-RAMP-75.md)): a convex piece may not
+    stand more than a step (`player_hull.STEP_HEIGHT`, 34 original units, the engine's step) over a walkable face of
+    the same mesh where the mesh leaves the standing box room and does not seal the face in. The split test above
+    measures a triangle centre's depth to the nearest hull plane, so a walkable strip at the foot of a leg passes it
+    while the hull's top stands far over it: Tel Aruhn's great arch put its threshold strip in one piece with a leg,
+    its hull 30 to 43 units over the strip, and the player met a step of up to 55 units where the original has a
+    slope. The floor rule (`tools/floor_room.py`) judges each piece by its hull's top over the mesh's walkable faces
+    (points 16 units apart) minus their height; a piece over a step splits at its median whatever its triangle count,
+    each part holding every point of its own triangles. The finished pieces (the stair rules rebuild some) are judged
+    once more, and one over a step is made again from its own triangles; a plate the stair rules built without
+    triangles of its own stays and is counted. Two hole checks fail a candidate: a split that leaves a point
+    of the piece's triangles open becomes the authored plates of those triangles instead, and over the whole mesh,
+    against the pieces of the method before, a triangle the old pieces held and the new ones do not is added as its
+    authored plate; plates that still leave it open stop the build. A mesh the rule changes takes exact standing
+    bevels (the approximate bevels of a sloped part reach over the floor beside it again). Measured on the arch: 18 to
+    21 pieces, the floor stood over more than a step 22 samples to 0, the box's rest on the baked pieces more than a
+    step over the original's 20 of 20 standable samples to 0, clipnodes 254 (chain) to 559 (exact union).
+    The rule applies to the meshes of the measured table `config/collision-floor-room.json` (Tel Aruhn's great arch;
+    a mesh joins it with its measured numbers and cost); `AMIWIND_COLLISION_FLOOR_ROOM=off` (the method before) or
+    `all` (every mesh) for development builds only, refused for a release. It runs in its own unit kinds
+    (`mesh-floor`, `mesh-stair-floor`), so every other mesh keeps its unit key: only the listed meshes' units, their
+    model variants and the world units that place them are built again. Measured on the class count's worst ten
+    models with `all` (not in the table): together 407 to 643 pieces and 5,358 to 14,395 clipnodes, their floor
+    samples stood over 37,036 to 17. The Seyda Neen frame's legacy scenery, the town flora, the rooms and the posed
+    models keep the method before;
+  - CHIM models, the openings (since v0.0.75, for the meshes of `config/collision-open-room.json`, each a row of the floor
+    room table too;
+    GHOSTGATE-PASSAGE-SEALED-HULL-75): a convex piece may not fill room
+    the authored collision leaves open to the standing box. Ghostgate's gate building sealed its own passage: the
+    tube's 14 triangles (two walls and a vault, no floor, the land being the floor) all lie on their hull's boundary
+    facing into it, so the split test never fires and the tube is one convex piece, the passage itself; the floor rule
+    alone does not open it (the passage's floor is not the mesh's). The opening rule measures the open room on a grid
+    2 units apart: a standing-box position where the box meets no authored triangle (a separating-axis test),
+    reachable from outside the mesh's bounds through such positions, never from under its lowest point (a model
+    standing on the ground is not entered from below). A piece whose exact standing hull holds an open position more
+    than 8 original units deep (`floor_room.OPEN_ROOM_DEPTH`, the split test's own tolerance) splits like a piece over
+    a floor, with the same hole checks and plates. Measured on Ghostgate's building: 51 to 176 pieces (7 floor and 90
+    opening splits, no plates, 16 triangles made plates by the hole check), the standing box on the land along the
+    passage blocked where the original leaves it free at 13,288 of 21,000 positions before and 499 after (469 of them
+    against the west wall, which stands 0.8 units further in), the walk north through the passage clear at 0 of 35
+    lines 8 units apart before and 19 after (the original's triangles as plates: 21), the lintels, walls and vault
+    within 1 to 3 units of the original's, no surface point lost, standing clipnodes 710 to 4,480, the bake 38 seconds.
+    Over every mesh the build indexes, a piece holds open room more than a step deep in 208 exterior models (6,728
+    placements) by this yardstick, which does not tell whether the player reaches that room in play (behind a door,
+    under water, over a roof); none of them joins without its own measurement;
   - CHIM models (since v0.0.54): a model whose pieces asked for exact standing bevels (stair plates, steep toes, deep
     walkable faces, authored ramps) takes exact bevels for the whole model (`chim.build.model_exact_bevels`); before,
     only a request for the whole mesh counted and those plates got approximate axial bevels, whose standing hull grew

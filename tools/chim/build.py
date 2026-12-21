@@ -266,7 +266,24 @@ def hull_surface_gate(area, models, prepared, mesh_fps, archive, mode, jobs, cac
 
 def mesh_units_with_method2(kind, items, worker, jobs, cache):
     """run_units, with the method-2 meshes of the plain 'mesh' pass on their own unit kind and worker
-    (model_method2.run_mesh_units, MODEL-REPLACEMENT-OBJ-67); every other mesh and every other kind as run_units."""
+    (model_method2.run_mesh_units, MODEL-REPLACEMENT-OBJ-67) and the meshes whose profile has floor_room on their
+    floor-room kind and worker (floor_room.unit_kind, floor_room.WORKERS; BAKE-TELARUHN-ARCH-FLOOR-ABOVE-RAMP-75);
+    every other mesh and every other kind as run_units."""
+    floor = [i for i, (_, task) in enumerate(items) if task[2].get('floor_room') is not None] \
+        if kind in ('mesh', 'mesh-stair') else []
+    if floor:
+        from floor_room import unit_kind as floor_kind, WORKERS
+        chosen = set(floor)
+        rest = [i for i in range(len(items)) if i not in chosen]
+        out = [None] * len(items)
+        floor_kind_ = floor_kind(items[floor[0]][1][2], kind)
+        for i, result in zip(floor, run_units(floor_kind_, [items[i] for i in floor], WORKERS[floor_kind_], jobs,
+                                              cache)):
+            out[i] = result
+        if rest:
+            for i, result in zip(rest, mesh_units_with_method2(kind, [items[i] for i in rest], worker, jobs, cache)):
+                out[i] = result
+        return out
     if kind == 'mesh':
         from model_method2 import run_mesh_units
         return run_mesh_units(items, worker, jobs, cache, kind)
@@ -315,7 +332,9 @@ def gated_mesh_units(area, items, flight_meshes, models, archive, mode, jobs, ca
             worker = mesh_unit
         else:
             if defer is not None:
-                missing = [items[mi] for mi in chosen if not stored_units(cache, kind, [items[mi][0]])]
+                from floor_room import unit_kind as floor_kind
+                missing = [items[mi] for mi in chosen
+                           if not stored_units(cache, floor_kind(items[mi][1][2], kind), [items[mi][0]])]
                 if missing:
                     print('[chim] %s: %d stair collision unit(s) not stored yet: made on the stage\'s workers, side by '
                           'side; the area is prepared again when they are stored (CHIM-LONG-UNITS-SIDE-BY-SIDE-67)'
@@ -1646,7 +1665,9 @@ def chim_collision_rules(profile, source, flight=False):
     """PROFILE with the CHIM model builder's collision rules for the mesh SOURCE, as prepare_area's mesh loop sets
     them (keep the two the same): the stair-plate rules, the visible-tread rule, stair collision method 1 for a mesh
     with a flight (FLIGHT), the measured hull-surface table, the standing-room table and the underside mode. For the
-    frames that take their profiles from elsewhere (the Seyda Neen frame's legacy scenery, chim.seyda)."""
+    frames that take their profiles from elsewhere (the Seyda Neen frame's legacy scenery, chim.seyda). The floor-room
+    rule (floor_room.py, the meshes of its measured table) is the mesh loop's only: these frames keep the method
+    before, and chim.units.run_units refuses a floor_room profile on their plain workers."""
     from mesh_geometry import SURFACE_LOSS, UNDERSIDE_DEPTH, STANDING_ROOM_DEPTH
     from mesh_geometry_env import underside_mode, hull_points_mode, standing_room_applies
     from stair_collision_env import stair_collision_method
@@ -2103,7 +2124,7 @@ def prepare_areas_parallel(towns, generated, data, out, pal_bytes, qbsp, jobs, c
                 unit_seconds[source] = max(took, unit_seconds.get(source, 0.0))
                 key = str(task[0])
                 unit_took[key] = took
-                if stats.get('mesh-stair', {}).get('key_gap'):
+                if any(stats.get(k, {}).get('key_gap') for k in ('mesh-stair', 'mesh-stair-floor')):
                     gapped = True
                     unstored.add(key)
                     print('[warning] CHIM region frames: the stair collision unit %s could not be stored (a key gap, '
@@ -2249,6 +2270,13 @@ def prepare_area(town, data, work, pal_bytes, qbsp, jobs, cache, timer, settings
     underside = underside_mode()
     standing_room = standing_room_mode()
     standing_meshes = standing_room_meshes() if standing_room == 'table' else set()
+    from floor_room_env import floor_room_mode, floor_room_applies, floor_room_meshes
+    from floor_room_env import open_room_applies, open_room_meshes
+    from floor_room import unit_kind as floor_kind, OPEN_ROOM_DEPTH
+    from player_hull import STEP_HEIGHT
+    floor_room = floor_room_mode()
+    floor_meshes = floor_room_meshes() if floor_room == 'table' else set()
+    open_meshes = open_room_meshes() if floor_room != 'off' else set()
     from mesh_geometry import SURFACE_LOSS
     from mesh_geometry_env import hull_points_mode
     hull_points = hull_points_mode()
@@ -2332,10 +2360,22 @@ def prepare_area(town, data, work, pal_bytes, qbsp, jobs, cache, timer, settings
         if is_method2(profile) and mi in flight_meshes:
             raise ValueError('%s: a method-2 row and a stair flight on one mesh (config/model-method-2.json)'
                              % model['source'])
+        if (floor_room != 'off' and not is_method2(profile)
+                and floor_room_applies(model['source'], floor_room, floor_meshes)):
+            # a convex piece may not stand more than a step over a walkable floor of its mesh (floor_room: Tel
+            # Aruhn's great arch stood up to 55 units over its threshold, BAKE-TELARUHN-ARCH-FLOOR-ABOVE-RAMP-75);
+            # by default the meshes of config/collision-floor-room.json (AMIWIND_COLLISION_FLOOR_ROOM, floor_room_env);
+            # their own unit kind and worker (floor_room.unit_kind), so every other mesh unit keeps its key
+            profile = dict(profile, floor_room=STEP_HEIGHT)
+            if open_room_applies(model['source'], floor_room, open_meshes):
+                # and the meshes of config/collision-open-room.json: a convex piece may not fill room the authored collision leaves open to
+                # the standing box (open_room: Ghostgate's passage was one convex piece,
+                # GHOSTGATE-PASSAGE-SEALED-HULL-75)
+                profile['open_room'] = OPEN_ROOM_DEPTH
         model['_profile'] = profile
         profiles[model['source']] = profile
-        fp = mesh_fingerprint(model, profile, index['textures'],
-                              'mesh-stair' if mi in flight_meshes else method2_kind(profile))
+        fp = mesh_fingerprint(model, profile, index['textures'], floor_kind(
+            profile, 'mesh-stair' if mi in flight_meshes else method2_kind(profile)))
         if model['source'] in rebuild_meshes:
             fp = fingerprint('mesh', fp, 'rebuild', time.time_ns())
         items.append((fp, (mi, model, profile, archive, index['textures'])))

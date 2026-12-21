@@ -90,6 +90,28 @@ int AW_BarterWinInTab(int tab,int kind,int enchanted){
     }
     return 0;
 }
+/* BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75: what a merchant with the Barter flags SERVICES buys (aw_barterwin.h
+ * AW_BW_BUYS_*; OpenMW 0.53 Class::canSell of each mwclass, read, not copied) */
+int AW_BarterWinBuys(unsigned long services,int kind,int enchanted,int never){
+    unsigned long own;
+    switch(kind){
+    case AW_BW_KIND_WEAPON:own=AW_BW_BUYS_WEAPON;break;
+    case AW_BW_KIND_ARMOR:own=AW_BW_BUYS_ARMOR;break;
+    case AW_BW_KIND_CLOTHING:own=AW_BW_BUYS_CLOTHING;break;
+    case AW_BW_KIND_BOOK:own=AW_BW_BUYS_BOOKS;break;
+    case AW_BW_KIND_POTION:return (services&AW_BW_BUYS_POTIONS)!=0;
+    case AW_BW_KIND_INGREDIENT:return (services&AW_BW_BUYS_INGREDIENTS)!=0;
+    case AW_BW_KIND_APPARATUS:return (services&AW_BW_BUYS_APPARATUS)!=0;
+    case AW_BW_KIND_LIGHT:return (services&AW_BW_BUYS_LIGHTS)!=0;
+    case AW_BW_KIND_LOCKPICK:return (services&AW_BW_BUYS_PICKS)!=0;
+    case AW_BW_KIND_PROBE:return (services&AW_BW_BUYS_PROBES)!=0;
+    case AW_BW_KIND_REPAIR:return (services&AW_BW_BUYS_REPAIR)!=0;
+    case AW_BW_KIND_MISC:return !never && (services&AW_BW_BUYS_MISC)!=0;   /* misc.cpp: never a key, never gold */
+    default:return 0;
+    }
+    /* weapon, armour, clothing, book: its own flag, or Magic Items for an enchanted one */
+    return (services&own)!=0 || (enchanted && (services&AW_BW_BUYS_MAGIC_ITEMS)!=0);
+}
 static int lower(int c){return c>='A' && c<='Z'?c+32:c;}
 static int name_order(const char *a,const char *b){
     int x,y;
@@ -490,12 +512,15 @@ static aw_bw_action_t act(int kind,int side,int index,int value,int click){
     aw_bw_action_t a;a.kind=kind;a.side=side;a.index=index;a.value=value;a.click=click;return a;
 }
 static aw_bw_action_t none(void){return act(AW_BW_NONE,-1,-1,0,0);}
-/* the thing at place PLACE of SIDE chosen: into the offer, or out of it when some are in it */
+/* the thing at place PLACE of SIDE chosen: into the offer, or out of it when some are in it; a thing of the player's the
+ * merchant does not take is refused first, before any count box (BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75: OpenMW 0.53
+ * inventorywindow.cpp 304-322) */
 static aw_bw_action_t choose(aw_barterwin_t *w,int side,int place){
-    int k;
+    int k;const aw_bw_item_t *it;
     if(place<0 || place>=w->shown_count[side])return none();
-    k=w->shown[side][place];
-    return act(w->v->item[side][k].offered>0?AW_BW_RETURN:AW_BW_TAKE,side,k,0,0);
+    k=w->shown[side][place];it=&w->v->item[side][k];
+    if(side==AW_BW_PLAYER && it->refused && it->offered<1)return act(AW_BW_REFUSE,side,k,it->refused,0);
+    return act(it->offered>0?AW_BW_RETURN:AW_BW_TAKE,side,k,0,0);
 }
 /* ---- the offer's controls (OpenMW 0.53 tradewindow.cpp 537-576, 497-501) ---- */
 #define AMOUNT_MAX 0x7FFFFFFE   /* never INT_MIN: its absolute value is not an int */

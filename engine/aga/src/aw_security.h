@@ -102,6 +102,17 @@ int AW_SecurityLockLine(int action,const char *word,const char *use,const char *
 void AW_SecurityInit(void);           /* AW_HingedDoorInit calls it */
 /* the console words (aw_hinged_door's command: dbg door security / pick): FIRST the argument of the word */
 void AW_SecurityCommand(int first);
+/* REPAIR-ALL-WORD-75 (aw_repairall.h, aw_repairall.c): the open repair list as dbg inventory repair reads it. Its rows
+ * and its tool's record id (TOOL, SIZE bytes), -1 when no repair list is open; row R's piece (its record id, name, the
+ * slot of a worn copy of its own or -1 for the kind's plain copies, its condition now and full in whole points), 0 for
+ * the row that says there is nothing to repair; the tries and successes since the start; the last try's roll and chance
+ * (0 before the first); the points of a success with a tool of QUALITY at ROLL (AW_SecurityRepairAmount with the
+ * game's fRepairAmountMult) */
+int AW_SecurityRepairListRows(char *tool,int size);
+int AW_SecurityRepairListRow(int r,char *id,int idsize,char *name,int namesize,int *slot,int *now,int *max);
+void AW_SecurityRepairCounts(unsigned long *tries,unsigned long *repaired);
+int AW_SecurityRepairLast(int *roll,float *chance);
+int AW_SecurityRepairPoints(float quality,int roll);
 /* LOCK-TRAP-PROMPT-WORDS-75: the action line of the aimed door or container (aw_inventory.c container_prompt,
  * aw_hinged_door.c AW_HingedDoorHint, aw_scene.c's load door) by the rules above, WORD the use's own word ("Open",
  * "Close"), with the tool readied now (a lockpick or probe in the right hand with the hands up for it, not magic: what

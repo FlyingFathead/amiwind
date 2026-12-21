@@ -49,7 +49,7 @@ cmd aw_placed container 331661
 cmd aw_placed ledger
 wait 2
 shot s6-after-load
-cmd dbg noclip
+cmd dbg noclip on
 # DBG-NOCLIP-USE-PROMPT-HIDDEN-75: the use line drawn in noclip too, so the stills of the aimed containers show it
 cmd aw_noclip_use 1
 cmd aw_placed container 331661 aim
@@ -63,7 +63,7 @@ wait 2
 shot s9-e-take
 key Escape
 wait 1
-cmd dbg noclip
+cmd dbg noclip off
 cmd aw_placed container 331661
 wait 2
 shot s10-end

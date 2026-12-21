@@ -1,0 +1,52 @@
+#% macro 1
+#% what: Tel Aruhn's boat to Vos, the player alone: the shipmaster Daynas Darys' Travel row, the gold read before and after, the fare, the hours and the arrival
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vf2251 exterior base cell "15,4" region "Azura's Coast Region" local -948.6 -1067.2 19.3 global 123181.6 40787.1 77.3 ref 404164 object "daynas darys"
+#% place: map vf2052 exterior base cell "12,13" region "Azura's Coast Region" local -434.2 861.6 63.5 global 100663.2 114038.5 254.1 object "the voyage's arrival at Vos"
+#% expect: map vf2052; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% args: LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's way from Tel Aruhn to Vos as the player takes it alone
+# (Morrowind.esm): the boat, never a teleport. Stage boatvos of quests/main/from_gothren_dead_to_neloth_vote (rung 64),
+# with its console log (LOG: r64-boatvos), a service step; rung 56's seg_boat_daynas_to_vos is the same row with Falura
+# Llervu along. The shipmaster Daynas Darys (reference 404164, class Shipmaster, on Tel Aruhn's dock at 123181.6 40787.1
+# 77.3 of cell 15,4, on map vf2251) is asked with the weapon put away (fDispWeaponDrawn), the gold read, his Travel row
+# clicked in the conversation, the menu's own row to Vos ridden by its keys (dbg travel ride vos: his travel record's
+# first destination, DODT 100663.2 114038.5 254.1, Vos, cell 12,13, on the open world's map vf2052: 19 gold from his dock
+# before the barter, 4 hours), the fare taken, the arrival; then the gold read again, lower by the fare
+# (DBG-TRAVEL-SERVICE-75). Vos' dock is where Sedyni Veran's boat to Sadrith Mora leaves.
+echo ladder boatvos: Daynas Darys' boat from Tel Aruhn to Vos by his Travel service, the gold read before and after the voyage
+dbg logtofile $1
+waitfor alive "daynas darys" timeout 30
+assert map vf2251
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount gold_001
+dbg interact ref 404164 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+assert screen dialogue
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: row 1: " timeout 5
+dbg screenshot travel-menu
+dbg travel ride vos
+waitfor line "travel: ride: done: " timeout 10
+waitfor loaded timeout 300
+waitfor map vf2052 timeout 300
+player->getitemcount gold_001
+dbg screenshot arrived
+dbg time
+assert health > 0

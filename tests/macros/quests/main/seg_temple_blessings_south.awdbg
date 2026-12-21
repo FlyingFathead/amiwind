@@ -1,0 +1,28 @@
+#% macro 1
+#% what: Four pillars on the south and west side of Ghostgate's Temple, St. Olms', St. Aralor's, St. Seryn's and St. Veloth's, each blessing bought
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local 31.2 -142.9 -125.3 ref 271120 object "Furn_shrine_Olms_cure_01"
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local -23.6 -141.2 -125.3 ref 271114 object "Furn_shrine_aralor_cure_01"
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local -74.3 -124.8 -125.3 ref 271123 object "Furn_shrine_Seryn_cure_01"
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local -83.5 -81.7 -125.3 ref 271124 object "Furn_shrine_Veloth_cure_01"
+#% expect: map ri9ec7d20e81; health > 0
+#% budget: 1800
+#% last-pass: unrecorded
+#% args: LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 75: the other four of the eight pillars whose blessings the fights do not use
+# (after quests/main/seg_temple_blessings_north). Morrowind.esm, each blessing for 2880 seconds: St. Olms' (271120) Olms'
+# Benediction, Resist Common Disease 20; St. Aralor's (271114) Aralor's Intervention, Fortify Personality 5; St. Seryn's
+# (271123) Seryn's Shield, Resist Poison 20; St. Veloth's (271124) Veloth's Indwelling, Fortify Magicka 10 (its fifth
+# button, Almsivi Restoration, is not bought). Walked along the south wall, east to west, and up the west side. The
+# argument: the logs' prefix.
+call quests/main/seg_pillar_blessing olms 271120 "olms' benediction" "Olms' Benediction" $1
+call quests/main/seg_pillar_blessing aralor 271114 "aralor's intervention" "Aralor's Intervention" $1
+call quests/main/seg_pillar_blessing seryn 271123 "seryn's shield" "Seryn's Shield" $1
+call quests/main/seg_pillar_blessing veloth 271124 "veloth's indwelling" "Veloth's Indwelling" $1

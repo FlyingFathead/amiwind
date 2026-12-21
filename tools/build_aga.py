@@ -355,7 +355,12 @@ def install_focus(stage, id1):
 
 def install_books(stage, id1):
     """Put the book texts (prepare_books.py, BOOK-READER-58) into the payload: id1/books.awb, checked against its
-    stage receipt and its AWB1 header; hard-linked where it can be, else copied."""
+    stage receipt and its AWB1 header; hard-linked where it can be, else copied. The books' pictures
+    (BOOK-PICTURE-MARKER-SHOWN-67, tools/book_pictures.py): each stage picture (AWR1, checked against the receipt) on
+    this image's final palette (id1/gfx/palette.lmp, after the sky and interface reservations) as its original art,
+    id1/bookart/NNN.awi, and a map its table letters as its lettered view, id1/bookart/NNN.awm, from the image's own
+    fonts (id1/gfx); a map whose lettering fails a check keeps its original art alone, the problems in the report."""
+    import book_pictures
     stage = Path(stage)
     receipt = json.loads((stage/'books-receipt.json').read_text(encoding='utf-8'))
     source = stage/'id1'/'books.awb'
@@ -369,8 +374,39 @@ def install_books(stage, id1):
         os.link(source, target);how = 'linked'
     except OSError:
         shutil.copyfile(source, target);how = 'copied'
+    rows = receipt.get('picture_files') or []
+    palette = (Path(id1)/'gfx/palette.lmp').read_bytes() if rows else b''
+    tables = book_pictures.map_tables() if rows else None
+    pictures, lettered = [], []
+    for row in rows:
+        picture = (stage/row['file']).read_bytes()
+        if hashlib.sha256(picture).hexdigest() != row['sha256']:
+            raise ValueError('Book picture differs from its stage receipt: ' + row['file'])
+        (Path(id1)/'bookart').mkdir(exist_ok=True)
+        original = book_pictures.original_art(picture, palette)
+        (Path(id1)/('bookart/%03d.awi' % row['number'])).write_bytes(original)
+        done = {'number': row['number'], 'texture': row['texture'], 'card': row['card'], 'awi_bytes': len(original)}
+        entry = book_pictures.map_entry(tables, row['texture_sha256']) if row.get('map') else None
+        if entry is not None and entry['key'] == row['map'] and 'labels' in entry:
+            view, problems = book_pictures.lettered(picture, tables, entry, id1, palette)
+            done['map'] = entry['key']
+            if view:
+                (Path(id1)/('bookart/%03d.awm' % row['number'])).write_bytes(view)
+                done['awm_bytes'] = len(view)
+                lettered.append(entry['key'])
+            else:
+                done['lettering_refused'] = problems
+                print('[books] WARNING: the lettered view of %s is refused, its original art only: %s' %
+                      (entry['key'], '; '.join(problems)), flush=True)
+        elif row.get('map'):
+            done['lettering_refused'] = ['the map table %s no longer names this texture' % row['map']]
+            print('[books] WARNING: %s: %s' % (row['texture'], done['lettering_refused'][0]), flush=True)
+        pictures.append(done)
     return {'file': 'id1/books.awb', 'sha256': receipt['sha256'], 'bytes': len(raw), 'books': receipt.get('books'),
-            'books_with_pictures': receipt.get('books_with_pictures'), 'how': how}
+            'books_with_pictures': receipt.get('books_with_pictures'), 'how': how,
+            'pictures': pictures, 'picture_bytes': sum(p['awi_bytes'] + p.get('awm_bytes', 0) for p in pictures),
+            'lettered_maps': lettered,
+            'palette_sha256': hashlib.sha256(palette).hexdigest() if rows else None}
 
 
 def stage_talk_pack(args, id1):

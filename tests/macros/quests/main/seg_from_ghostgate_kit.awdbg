@@ -1,0 +1,44 @@
+#% macro 1
+#% what: The start from the named save ghostgate_kit in the Guild of Mages of Balmora: B8_MeetVivec 55, Wraithguard and the kit of the last rungs carried, the purse read, a weapon readied for the road
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -189.0 -250.7 -161.2 object "the guide's arrival in the Guild of Mages of Balmora"
+#% expect: map bmmages; journal B8_MeetVivec = 55; item wraithguard = 1; item p_levitation_s >= 2; item sc_ondusisunhinging >= 2; item misc_soulgem_petty >= 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage start of quests/main/from_ghostgate_kit_to_ghostgate (rung 74). The save rung
+# 73 keeps: the guild hall of Balmora where Flacassia Fauseius's ride arrives, B8_MeetVivec 55, Wraithguard, Vivec's plan
+# and the kit of the last rungs (the Rising Force potions, the Ondusi's Unhinging scrolls, the Petty Soul Gem), no
+# bounty. The rung buys nothing and rides nothing, so the purse is read (the ledger's echo and the console's gold) and
+# not checked against a floor. The character's level read again (dbg levelup) after rung 73's sheet: the road's fights
+# and running count toward it. A weapon readied and the automatic healing on for the road.
+echo ladder start: from the named save ghostgate_kit in the Guild of Mages of Balmora
+dbg logtofile r74-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg screenshot start
+assert map bmmages
+assert journal B8_MeetVivec = 55
+assert journal B8_All_Hortator >= 50
+assert journal B8_All_Nerevarine >= 50
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 2
+assert item misc_soulgem_petty >= 1
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries the purse rung 73 leaves, the rung buys nothing
+player->getitemcount gold_001
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg autoheal 50 any

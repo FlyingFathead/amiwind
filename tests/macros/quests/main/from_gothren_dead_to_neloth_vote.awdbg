@@ -1,0 +1,191 @@
+#% macro 1
+#% what: From the save gothren_dead: boats to Sadrith Mora, Arangaer's Levitation, the flight up to Tel Naga, Neloth bribed to 70 for his vote, the flight down, saved as neloth_vote
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75, BARTER-STOCK-OWNED-CONTAINERS-MISSING-75, LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file gothren_dead from quests/main/from_telvanni_kit_to_gothren_dead
+#% place: map vf2251 exterior base cell "15,4" region "Azura's Coast Region" local -948.6 -1067.2 19.3 global 123181.6 40787.1 77.3 ref 404164 object "daynas darys"
+#% place: map vf2052 exterior base cell "12,13" region "Azura's Coast Region" local -407.3 899.5 34.2 global 100770.7 114190.0 136.9 ref 262176 object "sedyni veran"
+#% place: map vf2332 exterior base cell "17,4" region "Azura's Coast Region" local -370.8 437.3 81.3 global 141877.0 38613.1 325.0 object "the voyage's arrival at Sadrith Mora"
+#% place: map vf2332 exterior base cell "17,4" region "Azura's Coast Region" local 860.1 614.9 158.0 global 146800.2 39323.4 632.0 ref 437378 object "arangaer"
+#% place: map vf2384 exterior base cell "18,4" region "Azura's Coast Region" local -924.0 -276.0 309.8 global 147856 35760 1239 object "the open ground below Tel Naga where the flight up starts"
+#% place: map vf2384 exterior base cell "18,4" region "Azura's Coast Region" local -689.3 -133.9 862.8 global 148795.0 36328.4 3451.1 ref 48797 object light_de_streetlight_01
+#% place: map vf2384 exterior base cell "18,4" region "Azura's Coast Region" local -551.0 -196.9 875.8 global 149347.9 36076.6 3503.3 ref 15979 object ex_t_door_01
+#% place: map ri3c078b99a5 interior base cell "Sadrith Mora, Tel Naga Upper Tower" local 64.8 -22.6 245.2 object "the arrival inside the Upper Tower's door"
+#% place: map ri3c078b99a5 interior base cell "Sadrith Mora, Tel Naga Upper Tower" local 63.9 333.3 265.4 ref 273867 object neloth
+#% place: map ri3c078b99a5 interior base cell "Sadrith Mora, Tel Naga Upper Tower" local 64.0 -59.7 249.7 ref 262414 object ex_t_door_01
+#% place: map vf2384 exterior base cell "18,4" region "Azura's Coast Region" local -585.8 -197.1 867.1 global 149208.9 36075.8 3468.2 object "the arrival outside the Upper Tower's door on Tel Naga's top"
+#% place: map vf2384 exterior base cell "18,4" region "Azura's Coast Region" local -859.8 -121.1 343.8 global 148113.0 36379.7 1375.2 ref 9313 object ex_t_menhir_01
+#% place: map vf2384 exterior base cell "18,4" region "Azura's Coast Region" local -821.8 -149.0 328.5 global 148265 36268 1314 object "the root bridge's deck under the flight's end"
+#% place: map vf2384 exterior base cell "18,4" region "Azura's Coast Region" local -821.8 -125.0 278.0 global 148265 36364 1112 object "the ground off the root bridge's north side"
+#% place: map vf2332 exterior base cell "17,4" region "Azura's Coast Region" local -309.9 625.4 69.6 global 142120.3 39365.6 278.5 ref 262172 object "gals arethi"
+#% expect: map vf2332; journal B7_NelothHort = 50; item p_levitation_s = 2; bounty = 0; health > 0
+#% budget: 7200
+#% last-pass: unrecorded
+#% saves: neloth_vote
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 64 (Morrowind.esm, the Telvanni Hortator, B7_NelothHort; the coordinator's
+# decisions of 2026-12-20: the councilors bribed on their Persuasion window, D3 a second Levitation for the way down, a
+# drop only where it costs under a tenth of the health): the fifth of the seven Telvanni rungs. Master Neloth of Tel
+# Naga gives his vote at disposition 70 (his "Telvanni Hortator", INFO 99232018159223730: Journal B7_NelothHort 50);
+# his record's 30 is 17 toward the preset character, so he is bribed first. The stages: start (seg_from_gothren_dead:
+# the save on Tel Aruhn's dock, the purse checked against all the rung pays, for it has no income); boatvos
+# (seg_boat_daynas_to_vos_alone, the first row of Daynas Darys' travel record); boatsadrith
+# (seg_boat_sedyni_to_sadrith_mora, rung 57's boat); arangaerroad (the run up through the town to the alchemist
+# Arangaer, who stands outside); arangaerbuy (seg_buy_arangaer_levitation: one Standard Rising Force Potion from his own
+# chest, the fifth carried); ascent (four legs: the road's six points tools/walk_route.py planned on the dev9 build's
+# standing hull from Arangaer over the map border into cell 18,4 to the open ground below Tel Naga; a Standard potion
+# drunk and the flight up to the street lamp on Tel Naga's top, route 21 of the engine's planner (aw_interact_rules.c
+# AW_InteractFlyRoute: up and across by a point beside the lamp), as traced on the dev9 build's hull; the flight on to
+# the Upper Tower's door, route 33, and the door; inside, a second potion and the flight over the hall
+# to Neloth on his platform); neloth (seg_neloth_vote: Bribe 100 to 70, his vote); down (four legs: the flight back to
+# the door, on what is left of the second potion, and the door out onto Tel Naga's top; a third potion and the flight
+# down to the menhir on the root bridge, route 107, the rise first off the top's edge, then the wait until the Levitate
+# has run out; off the bridge's north side to the ground; the road's 34 points the planner gave down through Sadrith Mora
+# to the dock and the shipmaster Gals Arethi); nelothkept (seg_kept_neloth_vote: the named save file neloth_vote, which
+# rung 65's session loads by its name; Gals Arethi's boat goes to Tel Branora, Mistress Therana's).
+# THE FLIGHTS (engine/aga/src/aw_interact.c dbg goto ... fly; FLY-PLANNER-NO-RISE-OVER-RIM-75, v0.0.75-msqtelvanni
+# a0459030e: rise-first routes): Hors' fly speed on a Standard potion (Levitate 10) is about 210 to 233 units a second
+# with his load (aw_move_rules.c AW_MoveMaxSpeed: fMinFlySpeed 5, fMaxFlySpeed 300, Speed and the magnitude, the
+# encumbrance), so the way up (about 3600 units to the lamp and 760 on to the door) takes about 19 to 24 s of the first
+# potion's 30; the hall to Neloth about 1424 units (6 to 8 s), back to the door about 1572 (7 to 9 s) on the second;
+# the way down about 3276 (14 to 18 s) on the third. THE TIMER IN THE TALK: the second potion's Levitate stands while
+# Neloth's window is open (aw_main.c AW_ModalWorldFrozen, read in the code); where it has run out after the goodbye, the
+# flight back is refused by name ("not levitating") and the run stops there, never a fall.
+# THE DROPS: the flight down ends with the feet at 1631 over the root bridge's deck (13364, at 1314): a fall of 317,
+# under fFallDamageDistanceMin 400, no damage; off the bridge's north side to the ground at about 1078, a drop of about
+# 235, no damage. The health is read before and after each.
+# NOT CHECKED in play: Arangaer's chest on his page (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75 stops the run there by
+# name); the flights up (routes 21 and 33 on the dev9 hull) and the crossing over the Upper Tower's hall and its shaft
+# (rooms are not in the hull: the planner flies the straight line); the Levitate's timer held while Neloth's window is
+# open; the landing on the root bridge and the drop off its north side (planned on the hull, the bridge's collision seen
+# only in play); the road down through the town (planned on the hull).
+# tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_gothren_dead
+call quests/main/seg_boat_daynas_to_vos_alone r64-boatvos
+call quests/main/seg_boat_sedyni_to_sadrith_mora r64-boatsadrith
+call quests/main/seg_logged_run_leg arangaerroad 1 1 437378 "from Sadrith Mora's dock east up through the town to the alchemist Arangaer outside, reference 437378, cell 17,4" r64-arangaerroad-leg1
+call quests/main/seg_buy_arangaer_levitation
+echo ladder ascent: leg 1 of 4, from Arangaer south-east up the road's points over the map border into cell 18,4 to the open ground below Tel Naga, global 147856 35760 1239
+dbg logtofile r64-ascent-leg1
+call quests/main/seg_road_point 146704 39184 620
+call quests/main/seg_road_point 146704 39056 620
+call quests/main/seg_road_point 146800 38992 619
+call quests/main/seg_road_point 147056 38224 736
+call quests/main/seg_road_point 147056 37584 1063
+call quests/main/seg_road_point 147856 35760 1239
+dbg screenshot arrived
+assert health > 0
+echo ladder ascent: leg 2 of 4, a Standard Rising Force Potion drunk and the flight up to the street lamp on Tel Naga's top, reference 48797
+dbg logtofile r64-ascent-leg2
+call quests/main/seg_levitate_to p_levitation_s 48797 lamp
+echo ladder ascent: leg 3 of 4, the flight on to the Upper Tower's door on Tel Naga's top, used, reference 15979
+dbg logtofile r64-ascent-leg3
+call quests/main/seg_fly_to 15979 nagadoor
+until map ri3c078b99a5 tries 4
+dbg interact ref 15979 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map ri3c078b99a5 timeout 300
+dbg screenshot arrived
+assert health > 0
+echo ladder ascent: leg 4 of 4, a second Standard Rising Force Potion drunk inside the door and the flight over the hall to Master Neloth on his platform, reference 273867
+dbg logtofile r64-ascent-leg4
+call quests/main/seg_levitate_to p_levitation_s 273867 neloth
+call quests/main/seg_neloth_vote
+echo ladder down: leg 1 of 4, the flight back over the hall to the Upper Tower's door, used, out onto Tel Naga's top, reference 262414
+dbg logtofile r64-down-leg1
+call quests/main/seg_fly_to 262414 nagaout
+until map vf2384 tries 4
+dbg interact ref 262414 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map vf2384 timeout 300
+dbg screenshot arrived
+assert health > 0
+echo ladder down: leg 2 of 4, a third Standard Rising Force Potion drunk on Tel Naga's top and the flight down to the menhir on the root bridge, reference 9313
+dbg logtofile r64-down-leg2
+player->gethealth
+call quests/main/seg_levitate_to p_levitation_s 9313 menhir
+echo the walk on waits until the Levitate has run out (Standard, 30 s): the fall onto the root bridge's deck, about 317, under the fall rule's 400
+player->GetEffect sEffectLevitate
+until line "sEffectLevitate -> 0" tries 30
+sleep 3
+player->GetEffect sEffectLevitate
+end
+sleep 2
+dbg screenshot landed
+player->gethealth
+assert health > 0
+echo ladder down: leg 3 of 4, off the root bridge's north side to the ground, a drop of about 235, global 148265 36364 1112
+dbg logtofile r64-down-leg3
+dbg ready weapon
+waitfor line "(war_axe_airan_ammu)" timeout 30
+player->gethealth
+dbg goto point 148265 36364 1112 walk
+waitfor line "goto: done" timeout 120
+sleep 2
+player->gethealth
+dbg screenshot dropped
+assert health > 0
+echo ladder down: leg 4 of 4, the road's points west down through Sadrith Mora over the map border to the dock and the shipmaster Gals Arethi, reference 262172, cell 17,4
+dbg logtofile r64-down-leg4
+call quests/main/seg_road_point 148304 36304 1054
+call quests/main/seg_road_point 148368 36240 1016
+call quests/main/seg_road_point 148368 35888 957
+call quests/main/seg_road_point 148336 35824 985
+call quests/main/seg_road_point 148336 35504 1170
+call quests/main/seg_road_point 148304 35504 1186
+call quests/main/seg_road_point 148304 35472 1209
+call quests/main/seg_road_point 148272 35472 1225
+call quests/main/seg_road_point 148272 35440 1248
+call quests/main/seg_road_point 148080 35440 1347
+call quests/main/seg_road_point 148016 35504 1375
+call quests/main/seg_road_point 146928 37200 1138
+call quests/main/seg_road_point 146800 37296 1021
+call quests/main/seg_road_point 146736 37232 967
+call quests/main/seg_road_point 146704 37264 941
+call quests/main/seg_road_point 146672 37264 915
+call quests/main/seg_road_point 146640 37232 885
+call quests/main/seg_road_point 146608 37264 853
+call quests/main/seg_road_point 146576 37232 821
+call quests/main/seg_road_point 146544 37264 793
+call quests/main/seg_road_point 144080 37392 514
+call quests/main/seg_road_point 142608 37136 141
+call quests/main/seg_road_point 142544 37136 157
+call quests/main/seg_road_point 142416 37200 179
+call quests/main/seg_road_point 142000 37680 223
+call quests/main/seg_road_point 141904 37904 201
+call quests/main/seg_road_point 141904 38448 218
+call quests/main/seg_road_point 141872 38608 224
+call quests/main/seg_road_point 141744 38864 166
+call quests/main/seg_road_point 141584 39184 184
+call quests/main/seg_road_point 141584 39408 229
+call quests/main/seg_road_point 141616 39472 213
+call quests/main/seg_road_point 141744 39472 256
+call quests/main/seg_road_point 141936 39408 258
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 262172 run path
+waitfor line "goto: done" timeout 900
+end
+dbg screenshot arrived
+assert health > 0
+call quests/main/seg_kept_neloth_vote
+call quests/main/seg_end

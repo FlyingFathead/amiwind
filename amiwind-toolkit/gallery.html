@@ -355,13 +355,17 @@ function ordered(rows, sort, unidxTop) {
   return rows.map((r, n) => [r, n]).sort((a, b) => (unidxTop ? (b[0].unindexed ? 1 : 0) - (a[0].unindexed ? 1 : 0) : 0) ||
     dir * (takenAt(a[0]) - takenAt(b[0])) || a[1] - b[1]).map(x => x[0]);
 }
+// The run's own folder (VERSION/FOLDER/... of its media path), the name the Live Feed's link carries: on 2026-12-21 a
+// Live Feed tile linked who=wolverine_dock_swim_r1 (its session folder) while the run's entries were filed as who
+// wolverineswim, run wolverineswim-r1, so the link's filter matched none of them (GALLERY-LINK-FROM-LIVE-FEED-EMPTY-75).
+function runFolder(r) { return String(r.media || '').split('/')[1] || ''; }
 function matches(r, noType) {
   const item = $('f-item').value.trim().toLowerCase(), who = $('f-who').value, version = $('f-version').value,
     indexed = $('f-indexed').value, text = $('f-text').value.trim().toLowerCase();
   if (!noType && S.type && r.kind !== S.type) return false;
   if (indexed && indexedAs(r) !== indexed) return false;
   if (r.unindexed) return !item && !who && !version && (!text || r.media.toLowerCase().includes(text));
-  if (who && r.who !== who && r.run !== who && r.macro !== who) return false;
+  if (who && r.who !== who && r.run !== who && r.macro !== who && runFolder(r) !== who) return false;
   if (version && (r.when || {}).version !== version) return false;
   if (item && ![].concat((r.why || {}).todo || [], (r.why || {}).register || []).some(x => x.toLowerCase().includes(item))) return false;
   if (text && !JSON.stringify(r).toLowerCase().includes(text)) return false;
@@ -413,7 +417,7 @@ function render() {
   const d = S.doc;
   if (!d) return;
   const entries = d.entries || [], unidx = (d.unindexed && d.unindexed.files) || [];
-  fillSelect($('f-who'), [...new Set(entries.flatMap(r => [r.who, r.run, r.macro]).filter(Boolean))].sort());
+  fillSelect($('f-who'), [...new Set(entries.flatMap(r => [r.who, r.run, r.macro, runFolder(r)]).filter(Boolean))].sort());
   fillSelect($('f-version'), [...new Set(entries.map(r => (r.when || {}).version).filter(Boolean))].sort().reverse());
   if (S.want) {                                                   // the filters a link named, once their choices exist
     if (S.want.who) $('f-who').value = S.want.who;

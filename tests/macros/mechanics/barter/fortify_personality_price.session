@@ -11,7 +11,7 @@
 #% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331473 object arrille
 #% expect: in-play
 #% budget: 900
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev11 df0e3eb15 2026-12-20 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb
 #% end
 # DISPOSITION-MAGIC-IN-PLAY-75, DISPOSITION-PRICES-BASE-PERSONALITY-75: the player's Personality as the original reads
 # it in a person's disposition and in every price is its MODIFIED value (OpenMW 0.53 mechanicsmanagerimp.cpp

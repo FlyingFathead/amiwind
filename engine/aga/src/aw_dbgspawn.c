@@ -15,6 +15,7 @@
 #include "aw_actors.h"
 #include "aw_actorstate.h"
 #include "aw_tryalloc.h"
+#include "aw_combat_were.h"   /* AW_CombatWerewolfFightAdd: the werewolf's Fight in the stance (GYM-MENU-SPAR-PICKER-75) */
 #else
 #include <stdio.h>
 #include <string.h>
@@ -49,15 +50,30 @@ int AW_SpawnCompare(const char *a,const char *b){
         if(x!=y || !x)return x-y;
     }
 }
+/* GYM-MENU-SPAR-PICKER-75 (aw_dbgspawn.h): the on-sight line, declared by its callers (aw_combat.h keys the CHIM world
+ * stage) */
+int AW_CombatAttacksOnSight(int rating);
+int AW_SpawnStance(const aw_combat_ai_t *ai,int kind,int fight,int disposition,int were){
+    int rating;
+    if(!ai)return AW_SPAWN_STANCE_UNKNOWN;
+    rating=AW_CombatFightRating(ai,fight,kind?AW_SPAWN_STANCE_CREATURE_DISPOSITION:disposition,AW_SPAWN_STANCE_DISTANCE)+
+           (kind?0:were);
+    return AW_CombatAttacksOnSight(rating)?AW_SPAWN_STANCE_HOSTILE:AW_SPAWN_STANCE_PEACEFUL;
+}
+const char *AW_SpawnStanceWord(int stance){
+    return stance==AW_SPAWN_STANCE_HOSTILE?"hostile":stance==AW_SPAWN_STANCE_PEACEFUL?"not hostile":"";
+}
 int AW_SpawnDetail(const aw_spawn_facts_t *f,char *out,int size){
     static const char *const types[4]={"creature","daedra","undead","humanoid"};
-    char line[192];int n;
+    char line[192],stance[20];int n;
     if(size<1)return 0;
     if(!f){out[0]=0;return 0;}
-    if(f->kind)sprintf(line,"Level %d, health %d, magicka %d, Fight %d\t%s",f->level,f->health,f->magicka,f->fight,
+    stance[0]=0;
+    if(*AW_SpawnStanceWord(f->stance))sprintf(stance," (%s)",AW_SpawnStanceWord(f->stance));
+    if(f->kind)sprintf(line,"Level %d, health %d, magicka %d, Fight %d%s\t%s",f->level,f->health,f->magicka,f->fight,stance,
                        f->type>=0 && f->type<4?types[f->type]:"creature");
-    else sprintf(line,"Level %d, health %d, magicka %d, Fight %d\t%.31s%s%.31s",f->level,f->health,f->magicka,f->fight,
-                 f->race,f->race[0] && f->cls[0]?" ":"",f->cls);
+    else sprintf(line,"Level %d, health %d, magicka %d, Fight %d%s\t%.31s%s%.31s",f->level,f->health,f->magicka,f->fight,
+                 stance,f->race,f->race[0] && f->cls[0]?" ":"",f->cls);
     n=(int)strlen(line);if(n>size-1)n=size-1;
     memcpy(out,line,(size_t)n);out[n]=0;
     return n;
@@ -77,14 +93,18 @@ static struct {
     unsigned long *at;unsigned char *kind;   /* per row: where its label starts, 0 NPC 1 creature */
     int count,max,shown,failed;
     int *order;                              /* the rows the box shows, sorted, each label once */
+    unsigned char *stance;                   /* GYM-MENU-SPAR-PICKER-75: per shown row, AW_SPAWN_STANCE_*; made at the
+                                              * first press of Hostile or Not hostile (stance_tried), freed with the rows */
+    int stance_tried;
 } rows;
 static int spawn_full=1;                     /* "spawn in with base attributes": on by default */
 static char detail_line[AW_SPAWN_DETAIL];
 static int detail_row=-1;
+static void (*pick_then)(const char *id);    /* AW_SpawnPick: the chosen id's taker (dbg gym spar), else NULL */
 
 static void rows_free(void){
-    free(rows.labels);free(rows.at);free(rows.kind);free(rows.order);
-    memset(&rows,0,sizeof(rows));detail_row=-1;detail_line[0]=0;
+    free(rows.labels);free(rows.at);free(rows.kind);free(rows.order);free(rows.stance);
+    memset(&rows,0,sizeof(rows));detail_row=-1;detail_line[0]=0;pick_then=NULL;
 }
 /* a block of WANT bytes holding the HAVE bytes of P (P freed); NULL no memory (P kept) */
 static void *grown(void *p,unsigned long have,unsigned long want){
@@ -123,6 +143,12 @@ static int category(void *ctx,int row){
     (void)ctx;
     return row>=0 && row<rows.shown?(rows.kind[rows.order[row]]?AW_SPAWN_CAT_CREATURE:AW_SPAWN_CAT_NPC):AW_SPAWN_CAT_ALL;
 }
+/* GYM-MENU-SPAR-PICKER-75: a record's stance by the engine's on-sight rule (AW_SpawnStance); unknown without the image's
+ * aggro settings */
+static int stance_of(const aw_actor_base_t *b){
+    if(!AW_CombatAiLoaded())return AW_SPAWN_STANCE_UNKNOWN;
+    return AW_SpawnStance(&aw_combat_ai,b->kind,b->fight,b->disposition,b->kind?0:AW_CombatWerewolfFightAdd(1));
+}
 /* the selected row's properties from its actor record: read when the selection changes, kept while it stays */
 static const char *detail(void *ctx,int row){
     aw_spawn_facts_t f;aw_actor_base_t b;char id[64];int r;
@@ -133,20 +159,76 @@ static const char *detail(void *ctx,int row){
        (r=AW_ActorFind(id))==AW_ACTOR_NONE || !AW_ActorBase(r,&b))return detail_line;
     memset(&f,0,sizeof(f));
     f.kind=b.kind;f.level=b.level;f.health=b.health;f.magicka=b.magicka;f.fight=b.fight;f.flee=b.flee;f.type=b.type;
+    f.stance=stance_of(&b);
     if(!b.kind){(void)AW_ActorString((int)b.race,f.race,sizeof(f.race));(void)AW_ActorString((int)b.clas,f.cls,sizeof(f.cls));}
     (void)AW_SpawnDetail(&f,detail_line,sizeof(detail_line));
     return detail_line;
 }
+/* ---- the stance of every row (GYM-MENU-SPAR-PICKER-75), made when Hostile or Not hostile is first pressed ----
+ * The actor table (ACTB) is sorted by the folded id (A-Z folded, every other byte as it is, an unsigned compare: the
+ * order AW_ActorFind searches): the shown rows are sorted the same way (a temporary list of their numbers), and one pass
+ * down the table reads each record once (its row and its id string) and gives its stance to the rows of that id. A
+ * search per row (AW_ActorFind: about twelve probes of three reads) would read the table about twelve times over. */
+static const char *id_part(const char *label){const char *s=strchr(label,'\t');return s?s+1:label;}
+static int id_order(const char *a,const char *b){
+    int x,y;
+    for(;;a++,b++){
+        x=(unsigned char)*a;y=(unsigned char)*b;
+        if(x>='A' && x<='Z')x+=32;
+        if(y>='A' && y<='Z')y+=32;
+        if(x!=y || !x)return x-y;
+    }
+}
+static int by_id(const void *a,const void *b){
+    return id_order(id_part(label(NULL,*(const int *)a)),id_part(label(NULL,*(const int *)b)));
+}
+static void stance_make(void){
+    int *by,n=rows.shown,i,j,k,count,hostile=0,known=0;aw_actor_base_t b;char id[64];double t0=Sys_FloatTime();
+    rows.stance_tried=1;
+    if(!AW_MwscriptActors() || !AW_CombatAiLoaded()){
+        Con_Printf("dbg spawn: no stance shown: this image has no %s.\n",AW_MwscriptActors()?
+                   "aggro settings (combat/settings.txt ai lines)":"actor table");
+        return;
+    }
+    if(n<1 || !(rows.stance=(unsigned char *)AW_TryMalloc((unsigned long)n)))return;
+    if(!(by=(int *)AW_TryMalloc(sizeof(int)*(unsigned long)n))){
+        free(rows.stance);rows.stance=NULL;Con_Printf("dbg spawn: not enough memory for the stances.\n");return;}
+    memset(rows.stance,AW_SPAWN_STANCE_UNKNOWN,(size_t)n);
+    for(i=0;i<n;i++)by[i]=i;
+    qsort(by,(size_t)n,sizeof(int),by_id);
+    count=AW_ActorCount();
+    for(i=j=0;i<count && j<n;i++){
+        if(!AW_ActorBase(i,&b) || !AW_ActorString((int)b.id,id,sizeof(id)))continue;
+        while(j<n && id_order(id_part(label(NULL,by[j])),id)<0)j++;         /* a row whose record is not in the table */
+        for(k=j;k<n && !id_order(id_part(label(NULL,by[k])),id);k++){
+            rows.stance[by[k]]=(unsigned char)stance_of(&b);known++;hostile+=rows.stance[by[k]]==AW_SPAWN_STANCE_HOSTILE;}
+        j=k;
+    }
+    free(by);
+    Con_Printf("dbg spawn: the stance of %d of %d by the on-sight rule at %d units: %d hostile, %d not hostile; %d bytes "
+               "while the list is open, %.2f s.\n",known,n,(int)AW_SPAWN_STANCE_DISTANCE,hostile,known-hostile,n,
+               Sys_FloatTime()-t0);
+}
+/* the filter row's value of a row: AW_SPAWN_STANCE_HOSTILE (button 1) or AW_SPAWN_STANCE_PEACEFUL (button 2); asked
+ * only while a button is on */
+static int stance_filter(void *ctx,int row){
+    (void)ctx;
+    if(!rows.stance_tried)stance_make();
+    return rows.stance && row>=0 && row<rows.shown?rows.stance[row]:AW_SPAWN_STANCE_UNKNOWN;
+}
 static void chosen(void *ctx,int row){
     char id[64];
     (void)ctx;
-    if(row>=0 && row<rows.shown && AW_SpawnLabelId(label(NULL,row),id,sizeof(id)))(void)AW_MwscriptSpawn(id,spawn_full);
+    if(row<0 || row>=rows.shown || !AW_SpawnLabelId(label(NULL,row),id,sizeof(id)))return;
+    if(pick_then)pick_then(id);              /* the box closes after (closed(): the rows go) */
+    else (void)AW_MwscriptSpawn(id,spawn_full);
 }
 static void closed(void *ctx){(void)ctx;rows_free();}
-static void open_box(void){
+static int open_box(const char *title,void (*then)(const char *id)){
     static const char *const names[AW_SPAWN_CATS]={"All","NPCs","Creatures"};
+    static const char *const stances[AW_SPAWN_STANCES-1]={"Hostile","Not hostile"};
     aw_listbox_spec_t s;int i,k,n;
-    if(AW_ListBoxActive()){Con_Printf("dbg spawn: another list is open.\n");return;}
+    if(AW_ListBoxActive()){Con_Printf("dbg spawn: another list is open.\n");return 0;}
     rows_free();
     n=AW_ActorsBaseEach(take,NULL);
     if(n<0 || rows.failed || !rows.count ||
@@ -154,7 +236,7 @@ static void open_box(void){
         Con_Printf(n<0?"dbg spawn: this build has no actor table (maps/chim-actors.cca).\n":
                    rows.failed || rows.count?"dbg spawn: not enough memory for the list (dbg spawn ID).\n":
                    "dbg spawn: no person or creature of this build has a model.\n");
-        rows_free();return;
+        rows_free();return 0;
     }
     for(i=0;i<rows.count;i++)rows.order[i]=i;
     qsort(rows.order,(size_t)rows.count,sizeof(int),by_label);
@@ -165,14 +247,28 @@ static void open_box(void){
     s.title="Spawn: people and creatures";s.count=rows.shown;s.label=label;s.chosen=chosen;s.closed=closed;
     s.category_names=names;s.categories=AW_SPAWN_CATS;s.category=category;
     s.detail=detail;s.check="spawn in with base attributes";s.checked=&spawn_full;
-    if(!AW_ListBoxOpen(&s)){Con_Printf("dbg spawn: the list cannot open now (dbg spawn ID).\n");rows_free();return;}
+    s.filter_names=stances;s.filters=AW_SPAWN_STANCES-1;s.filter=stance_filter;
+    if(then){s.title=title;s.check=NULL;s.checked=NULL;}   /* the taker spawns it its own way */
+    if(!AW_ListBoxOpen(&s)){Con_Printf("dbg spawn: the list cannot open now (dbg spawn ID).\n");rows_free();return 0;}
+    pick_then=then;
     Con_Printf("dbg spawn: %d people and creatures, %lu bytes held while the list is open.\n",rows.shown,
                rows.cap+(sizeof(unsigned long)+1+sizeof(int))*(unsigned long)rows.max);
+    return 1;
+}
+int AW_SpawnStanceOf(const char *id){
+    aw_actor_base_t b;int r;
+    if(!id || !*id || !AW_MwscriptActors() || (r=AW_ActorFind(id))==AW_ACTOR_NONE || !AW_ActorBase(r,&b))
+        return AW_SPAWN_STANCE_UNKNOWN;
+    return stance_of(&b);
+}
+int AW_SpawnPick(const char *title,void (*then)(const char *id)){
+    if(!sv.active){Con_Printf("dbg spawn: start the game first.\n");return 0;}
+    return then?open_box(title?title:"Pick one",then):0;
 }
 void AW_SpawnCommand(const char *id,const char *how){
     int full;
     if(!sv.active){Con_Printf("dbg spawn: start the game first.\n");return;}
-    if(!id || !*id){open_box();return;}
+    if(!id || !*id){(void)open_box(NULL,NULL);return;}
     if((full=AW_SpawnHow(how))<0){
         Con_Printf("Usage: dbg spawn [ID [model]] (no ID: the list; model: only its model, a placeholder)\n");return;}
     (void)AW_MwscriptSpawn(id,full);

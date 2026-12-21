@@ -524,7 +524,11 @@ static int item_cast(const aw_inventory_item_t *it,const item_magic_t *mg,edict_
     }
     if(mg->type==AW_ENCH_USED-1)AW_LevelupUse(ENCHANT_SKILL,ENCHANT_USE_ITEM,1);
     else if(mg->type==AW_ENCH_STRIKES-1)AW_LevelupUse(ENCHANT_SKILL,ENCHANT_USE_STRIKE,1);
-    else if(mg->type==AW_ENCH_ONCE-1 && !god)AW_ItemAdd(&aw_state,it->id,-1);   /* a scroll is gone */
+    else if(mg->type==AW_ENCH_ONCE-1 && !god){   /* a scroll is gone */
+        AW_TX_CAUSE(("a scroll read (cast once; OpenMW spellcasting.cpp)"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
+        AW_ItemAdd(&aw_state,it->id,-1);
+        AW_TX_CAUSE_END();
+    }
     ranges=AW_CastRanges(mg->e,mg->n);
     if(ranges&(1<<AW_RANGE_SELF)){
         if(AW_MwscriptLand(NULL,mg->e,mg->m,mg->n,AW_RANGE_SELF,AW_EFFECT_SOURCE_ITEM)>0)landed++;

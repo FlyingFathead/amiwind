@@ -49,7 +49,11 @@ class ScrollCast(unittest.TestCase):
         now = body(self.cast, 'static void cast_now(void){', 'if(!(p=AW_MwscriptPlayerRecord()))')
         self.assertIn('if(AW_MagicSelectedItem(&it)){use_item(&it);return;}', now)
         cast = body(self.cast, 'static int item_cast(', 'static int use_item(')
-        self.assertIn('else if(mg->type==AW_ENCH_ONCE-1 && !god)AW_ItemAdd(&aw_state,it->id,-1);', cast)
+        self.assertIn('else if(mg->type==AW_ENCH_ONCE-1 && !god){   /* a scroll is gone */\n'
+                      '        AW_TX_CAUSE(("a scroll read (cast once; OpenMW spellcasting.cpp)"));   '
+                      '/* DBG-GOLD-TRANSACTION-LOG-75 */\n'
+                      '        AW_ItemAdd(&aw_state,it->id,-1);\n'
+                      '        AW_TX_CAUSE_END();\n    }', cast)
         self.assertNotIn('AW_CastChance', cast)
         self.assertFalse(re.search(r'\broll\b', cast))
 

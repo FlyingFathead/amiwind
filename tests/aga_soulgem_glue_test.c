@@ -41,6 +41,10 @@
 #include <strings.h>
 
 aw_state_t aw_state;
+/* dbg transactionlog's hooks (aw_state.c; DBG-GOLD-TRANSACTION-LOG-75): off here, so a change names no cause */
+void (*aw_tx_item)(const char *id,int32_t before,int32_t after,const char *cause,unsigned long caller);
+void AW_TxCause(const char *fmt,...){(void)fmt;}
+void AW_TxCauseEnd(void){}
 int (*aw_worldui_soul_lines)(const aw_inventory_item_t *it,char *out,int size);
 static const char *settings=
     "AWEN1\n"

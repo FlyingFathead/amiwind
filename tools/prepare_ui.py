@@ -158,11 +158,12 @@ def bake_family(item, sizes=(16, 14, 12)):
     raise ValueError(f"No usable source for {item['label']}")
 
 
-def pack_truetype(path, size, original=None):
+def pack_truetype(path, size, original=None, *, any_size=False):
     """Rasterize a caller-supplied font to AWF1 on the host, never on Amiga. Slot b holds the TrueType glyph only
     where the font draws the sign the original shows for game byte b; elsewhere the original bitmap font's glyph
-    (ORIGINAL, its .fnt path; font_slots.truetype_glyphs), or nothing when there is no bitmap font."""
-    glyphs, unusable = rasterize_truetype(path, size)
+    (ORIGINAL, its .fnt path; font_slots.truetype_glyphs), or nothing when there is no bitmap font. ANY_SIZE: see
+    rasterize_truetype."""
+    glyphs, unusable = rasterize_truetype(path, size, any_size=any_size)
     base = OriginalFont(original).bake(size) if original is not None else None
     glyphs, sources = font_slots.truetype_glyphs(glyphs, unusable, base)
     missing = [b for b, source in enumerate(sources) if source == 'missing']
@@ -173,10 +174,12 @@ def pack_truetype(path, size, original=None):
     return pack_glyphs(glyphs, size)
 
 
-def rasterize_truetype(path, size):
+def rasterize_truetype(path, size, *, any_size=False):
     """(the TrueType glyphs by Windows-1252 byte, the bytes whose glyph is the font's missing-glyph box or has no ink;
-    the space and the control codes are never counted)."""
-    if size not in (12, 14, 16):
+    the space and the control codes are never counted). The engine's fonts are 12, 14 and 16; ANY_SIZE is for the
+    host only (READING-FONT-SIZES-75: tools/reading_font_aa.py makes the reading capitals at 15 from it, never an AWF1
+    file)."""
+    if size not in (12, 14, 16) and not any_size:
         raise ValueError('Native font sizes are 12, 14 and 16')
     # Tiny hinted outlines can lose an entire hairline when reduced to the
     # native four ink levels (notably the top of Magic Cards o/s at 14px).
@@ -275,13 +278,31 @@ def readable_gold(raw):
     return bytes(out)
 
 
-def background_packet(background,palette,protected):
+# Shaded gold in the loading artwork's private AWB2 palette. Read back by RGB
+# in aw_ui.c. Index assignments depend on the atlas, font and cursor in use.
+LOADING_COLOURS = (
+    (229, 208, 154),  # label
+    (143, 119, 71),   # border
+    (25, 23, 17),     # empty track
+    (233, 206, 135),  # highlight
+    (198, 160, 82),   # body
+    (152, 117, 53),   # shadow
+)
+
+
+def background_packet(background,palette,protected,*,loading=False):
     """Give artwork the free palette entries without changing UI/text colors."""
     free=[i for i in range(256) if i not in protected]
     if len(free)<16:raise ValueError('Insufficient background palette budget')
-    colors=background.quantize(colors=len(free),dither=Image.Dither.NONE).getpalette()
     result=bytearray(palette)
-    for n,i in enumerate(free):result[i*3:i*3+3]=bytes(colors[n*3:n*3+3])
+    if loading:
+        for rgb in LOADING_COLOURS:
+            i=free.pop()
+            result[i*3:i*3+3]=bytes(rgb)
+    colors=background.quantize(colors=len(free),dither=Image.Dither.NONE).getpalette()
+    # A low-colour image can yield fewer triples than requested. Assigning an
+    # empty slice would shrink the palette and shift the AWB2 pixel offset.
+    for n,i in enumerate(free[:len(colors)//3]):result[i*3:i*3+3]=bytes(colors[n*3:n*3+3])
     pal=Image.new('P',(1,1));pal.putpalette(result)
     indexed=background.quantize(palette=pal,dither=Image.Dither.NONE)
     return b'AWB2'+struct.pack('<HH',320,200)+result+indexed.tobytes()
@@ -361,10 +382,14 @@ def convert(data, palette_path, out):
     screens=sorted((p for p in splash.iterdir() if p.suffix.casefold() in ('.tga','.dds','.bmp','.png')),
                    key=lambda p:p.name.casefold()) if splash else []
     loading=[]
-    if not screens:print('Warning: Splash images not found; loading screens will use the original menu artwork.')
+    if not screens:
+        print('Warning: Splash images not found; loading screens will use the original menu artwork.')
+        # Keep the title palette intact even on installs without Splash files.
+        (out/'loading00.awb').write_bytes(background_packet(background,palette,protected,loading=True))
+        loading.append({'source':path,'sha256':sources[path],'output':'loading00.awb'})
     for i,p in enumerate(screens[:32]):
         art=Image.open(p).convert('RGB').resize((320,200),Image.Resampling.LANCZOS)
-        name=f'loading{i:02d}.awb';(out/name).write_bytes(background_packet(art,palette,protected))
+        name=f'loading{i:02d}.awb';(out/name).write_bytes(background_packet(art,palette,protected,loading=True))
         loading.append({'source':p.name,'sha256':sha(p),'output':name})
     font_report = {}
     for key, item in fonts.items():

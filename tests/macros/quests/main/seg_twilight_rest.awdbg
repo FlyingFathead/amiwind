@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: none
 #% start: in-play
-#% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" local 3456.0 3136.0 1984.0 global 159104.0 -29632.0 1984.0 ref 185885 object ex_holamayan_cover_01
+#% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" local -160.0 -240.0 496.0 global 159104.0 -29632.0 1984.0 ref 185885 object ex_holamayan_cover_01
 #% expect: map vf2420; journal A2_4_MiloGone = 22; health > 0
 #% budget: 900
 #% last-pass: unrecorded

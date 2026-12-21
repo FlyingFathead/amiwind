@@ -13,7 +13,10 @@
  * the scroll bar scrolls, Escape / F10 close. A box with categories (TP-MENU-CATEGORY-FILTER-66) has a
  * row of buttons under the title (Left/Right or a click choose one; the search filters within it). A box with a step
  * (DBG-SET-ATTRIBUTES-73, the attribute menu) draws a triangle at each end of every row: Left/Right or a click on one
- * changes that row's value and the box stays open. While open it holds only the shown-row list (one
+ * changes that row's value and the box stays open. A box with filters (GYM-MENU-SPAR-PICKER-75, dbg spawn's Hostile /
+ * Not hostile) has a second row of buttons under it, none on at first: a click turns one on (or off again),
+ * Shift+Left/Right go through them; it combines with the category and the search. While open it holds only the
+ * shown-row list (one
  * int per row, freed on close); the rows themselves stay with the caller.
  */
 #include "quakedef.h"
@@ -21,6 +24,8 @@
 #include "aw_statswin.h"
 #include "aw_format.h"
 #include "aw_tryalloc.h"
+
+extern qboolean keydown[256];   /* keys.c: Shift held (the filter row's keys) */
 
 #define BOX_X 24
 #define BOX_Y 10
@@ -37,6 +42,8 @@ enum {BOTTOM_LIST,BOTTOM_CHECK,BOTTOM_SETTING};
 static int bottom;
 
 int AW_ListBoxActive(void){return active;}
+/* REPAIR-ALL-WORD-75 (aw_listbox.h): the open box's selected row */
+int AW_ListBoxActiveSelected(void){return active?AW_ListBoxSelected(&box):-1;}
 /* GEAR-DURABILITY-REPAIR-PLAY-73 (aw_listbox.h): the caller's rows changed while the box is open */
 void AW_ListBoxRows(int count){
     if(!active)return;
@@ -79,7 +86,9 @@ static int char_h(void){int h=AW_ConsoleCharHeight();return h<1?8:h;}
 static int row_h(void){return char_h()+2;}
 /* TP-MENU-CATEGORY-FILTER-66: the category buttons, a row under the title when the box has them */
 static int buttons_y(void){return BOX_Y+PAD+char_h()+4;}
-static int search_y(void){return buttons_y()+(box.categories?char_h()+8:0);}
+/* GYM-MENU-SPAR-PICKER-75: the filter buttons (dbg spawn's Hostile / Not hostile), a row under the category row */
+static int filters_y(void){return buttons_y()+(box.categories?char_h()+8:0);}
+static int search_y(void){return filters_y()+(box.filters?char_h()+8:0);}
 static int list_y(void){return search_y()+char_h()+8;}
 static int footer_y(void){return BOX_Y+BOX_H-PAD-char_h();}
 /* DBG-SPAWN-MENU-67: the selected row's detail line and the switch row, over the footer when the box has them */
@@ -146,6 +155,14 @@ static void draw(void){
             text(x+(w-(int)strlen(name)*char_w())/2,buttons_y(),name,x+w-1);
         }
     }
+    if(box.filters){   /* the filter row: the button on marked, none marked while every row is shown */
+        int n=box.filters,w=(BOX_W-2*PAD)/n,k,x;const char *name;
+        for(k=0;k<n;k++){
+            x=BOX_X+PAD+k*w;name=spec.filter_names && spec.filter_names[k]?spec.filter_names[k]:"";
+            AW_UIFill(x+1,filters_y()-2,w-2,char_h()+4,k+1==box.filtered?pick:dark);
+            text(x+(w-(int)strlen(name)*char_w())/2,filters_y(),name,x+w-1);
+        }
+    }
     AW_UIFill(BOX_X+PAD,search_y()-2,BOX_W-2*PAD,char_h()+4,dark);
     Q_snprintf(line,sizeof(line),"Find: %s_",box.search);
     text(BOX_X+PAD+2,search_y(),line,BOX_X+BOX_W-PAD-2);
@@ -209,6 +226,9 @@ static int bottom_key(int k){
 }
 static int key(int k,int mouse_x,int mouse_y){
     int r=AW_LB_NONE,top;
+    /* GYM-MENU-SPAR-PICKER-75: Shift+Left/Right the filter row (Left/Right alone stay the category row's) */
+    if(box.filters && keydown[K_SHIFT] && (k==K_LEFTARROW || k==K_RIGHTARROW)){
+        AW_ListBoxKey(&box,k==K_RIGHTARROW?AW_LBKEY_FILTER_NEXT:AW_LBKEY_FILTER_PREV);return 1;}
     if(spec.setting && bottom_key(k))return 1;
     if(spec.setting && k==K_MOUSE1 && mouse_x>=BOX_X+PAD && mouse_x<BOX_X+BOX_W-PAD && mouse_y>=setting_y()-1 &&
        mouse_y<setting_y()+char_h()+2){   /* a click on the setting row: its left half a step down, the right one up */
@@ -243,6 +263,10 @@ static int key(int k,int mouse_x,int mouse_y){
            mouse_y<buttons_y()+char_h()+2){
             AW_ListBoxChoose(&box,(mouse_x-(BOX_X+PAD))/((BOX_W-2*PAD)/box.categories));return 1;
         }
+        if(box.filters && mouse_x>=BOX_X+PAD && mouse_x<BOX_X+BOX_W-PAD && mouse_y>=filters_y()-2 &&
+           mouse_y<filters_y()+char_h()+2){
+            AW_ListBoxFilterChoose(&box,1+(mouse_x-(BOX_X+PAD))/((BOX_W-2*PAD)/box.filters));return 1;
+        }
         if(spec.check && spec.checked && mouse_x>=BOX_X+PAD && mouse_x<BOX_X+BOX_W-PAD && mouse_y>=check_y()-1 &&
            mouse_y<check_y()+char_h()+2){*spec.checked=!*spec.checked;return 1;}
         if(mouse_x>=BOX_X+PAD && mouse_x<BOX_X+BOX_W-PAD && mouse_y>=list_y()-1 &&
@@ -269,6 +293,7 @@ int AW_ListBoxOpen(const aw_listbox_spec_t *s){
     if(!(backdrop=(byte *)AW_TryMalloc((unsigned long)backdrop_bytes)))backdrop_bytes=0;
     AW_ListBoxReset(&box,s->count,s->label,s->ctx,shown,list_rows());
     if(s->category && s->categories>1)AW_ListBoxCategories(&box,s->category,s->categories);
+    if(s->filter && s->filters>0)AW_ListBoxFilters(&box,s->filter,s->filters);
     AW_ListBoxSetVisible(&box,list_rows());
     /* typed in the console: the box replaces it (as the scene picker does) */
     if(key_dest==key_console)key_dest=key_game;

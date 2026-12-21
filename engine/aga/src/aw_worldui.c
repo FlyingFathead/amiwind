@@ -39,7 +39,19 @@ static void mm_migrate(void);
 #define MAP_MAX (512*512+32+8*60+16+LAVA_POOLS_MAX*(24+LAVA_POINTS*8))
 #define BOOK_PAGES 256
 #define BOOK_LINES 9
-#define BOOK_WIDTH 132
+#define BOOK_WIDTH 128
+/* READING-PAPER-BACKGROUNDS-75 (D2): the journal's text on its two pages, balanced inside the paper of the original's
+ * open book (reading/spread.awi): on the v0.0.75-dev11 palette the left page's paper runs from x 13 to 153 and the
+ * right page's from 165 to 307 (rows 12 to 174, the first and last column at least halfway from the book's edge to
+ * the page's brightness). It was at x 14 and 170, then (D2) 18 and 171 with 132 wide lines.
+ * READING-PAPER-BACKGROUNDS-75 (v5 margins): the maintainer's mockup's pages, the left page's text from x 22 to 149
+ * (127 wide), the right page's from 171 to 300 (129 wide); one wrap width for both pages (the dated view wraps every
+ * paragraph once, before its lines are paged): 128, the left page's lines ending by x 149 or one pixel after, the right
+ * page's one pixel before its 300. The rows: dated_spacing. */
+#define JOURNAL_LEFT_X 22
+#define JOURNAL_RIGHT_X 171
+#define JOURNAL_LEFT_CENTRE 85   /* the left page's centre (the page number) */
+#define JOURNAL_NUMBER_BASE 180  /* the page number's baseline */
 static int modal,mouse_x=160,mouse_y=100,drag,grid,zoom;
 static int marker_click;
 static float marker_drag_x,marker_drag_y;
@@ -139,7 +151,8 @@ typedef struct {
  * it holds its window's keys and clicks. ONE box for every window (ALCHEMY-NAME-AND-REPEAT-74): the inventory's
  * "Drink..." / "Eat..." and, over a panel, the alchemy window's potions (AW_WorldUICountBox). OK closes it, then calls
  * OK with the count. Closed with its window (close_panel). */
-typedef struct {int open,count,max,fresh,drag;char question[96];void (*ok)(int count);} count_box_t;
+/* LABEL (BARTER-COUNT-BOX-NO-HOW-MANY-LINE-75): the game's question over the thing's name, "" for the plain box */
+typedef struct {int open,count,max,fresh,drag;char question[96],label[96];void (*ok)(int count);} count_box_t;
 static count_box_t count_box;
 #define INV_NOTICE_SECONDS 3.0
 /* INVENTORY-EQUIPPED-LABEL-67: the "Equipped" mark at the end of a worn item's row (8 glyphs and a gap), in the
@@ -234,15 +247,30 @@ typedef struct {
      * one), then the topics of the chosen letter (letter 'a'..'z'): rows of topic_name in letter_row; topic_sel and
      * topic_top count in letter_row */
     int letter,letter_sel,letter_rows;short letter_row[BOOK_TOPICS];
+    /* JOURNAL-INDEX-LETTERS-OVERLAP-75 (v5 keys, v5_keys): 1 + the box the arrows highlight on v5's index (0 none), and
+     * where the pointer was when they did: a pointer that moves takes the highlight back */
+    int v5_key,v5_mx,v5_my;
     /* the page's links (OpenMW JournalWindow): the topic of the n-th link mark in text, and where the drawn ones are */
     int links,hits;unsigned short link_topic[BOOK_LINKS];
     struct {short x,y,w;short link;} hit[BOOK_HITS];
+    /* JOURNAL-LOOK-NOT-ORIGINAL-75: link_row[n] the topic list's row the n-th link mark of text stands for (-1 none:
+     * its words drawn plain); the dated journal's own rows, per link mark of jv.text, in dated_row; the link under the
+     * pointer and the one held down (mark numbers of the view drawn, -1 none); the view the hits were drawn for */
+    short link_row[BOOK_LINKS];short *dated_row;int dated_links,dated_cap;
+    int link_hover,link_pressed,hit_entry,hit_spread,hit_mode,hit_dated;   /* hit_dated: the boxes are jv's */
+    int dated_left;   /* the dated journal's left page last shown: the index's left page (step 3) */
+    /* READING-PAPER-BACKGROUNDS-75 (D2): the button the left button went down on (journal_buttons' K+1, an index
+     * button's JB_COUNT+1+K-INDEX_TOPICS; 0 none), drawn pressed while it is held over it */
+    int button_held;
     /* the dated journal (JOURNAL-ORIGINAL-VIEW-59): the first view, every entry under its day; shown while entry is
      * BOOK_DATED, spread = its left page */
     aw_journalview_t jv;
 } book_t;
 #define BOOK_DATED (-3)
-#define BOOK_DATED_LINES 11   /* rows of a dated page, from y 12 to the button row */
+/* READING-PAPER-BACKGROUNDS-75 (v5 margins): the dated pages' baselines, the mockup's: a day's heading at 21, the text
+ * from 40, 14 apart, 9 more between paragraphs; a page that starts with text at 26 (a line above 40, so both pages keep
+ * one grid); the last line at 166 at most: 11 lines, as the rows from y 12 held before (baselines 22 to 162) */
+static const aw_jv_spacing_t dated_spacing={21,26,166,14,19,9};
 static book_t *book;
 extern int scr_copyeverything;
 
@@ -265,8 +293,25 @@ static void cursor(void){
 static void (*panel_draw)(void);
 static int (*panel_key)(int key,int mouse_x,int mouse_y);
 static void (*panel_closed)(void);
+void AW_UIInksShown(const unsigned long *rgb,int n);   /* aw_ui.c: the colours the window inks are shown in */
+static byte *journal_palette(void);                    /* the journal's screen palette (by journal_draw) */
+extern byte *(*aw_journal_palette)(void);              /* aw_ui.c AW_UIMenuPalette asks it */
+static int journal_mark(const char *text,char *out,int capacity,short *rows,int max);   /* the journal's links */
+/* READING-PAPER-BACKGROUNDS-75 (D2): the original's art and word pictures (aw_ui.c "THE READING SCREENS' PAPER") */
+int AW_UIPaperOpen(void);
+void AW_UIPaperClose(void);
+int AW_UIPaperArt(const char *name,int x,int y);
+int AW_UIPaperButton(const char *name,int state,int x,int y,int *w,int *h);
+byte *AW_UIPaperPaletteInto(byte *out,const unsigned long *rgb,int n);
+/* READING-FONT-SIZES-75: the reading letters at 13 to 15 (aw_ui.c; 0 when not drawn: the caller draws at 12); a
+ * line's baseline row (READING-PAPER-BACKGROUNDS-75 v5) */
+int AW_UIReadingMeasure(int size,const char *text,int *ink_left,int *ink_width);
+int AW_UIReadingText(int size,int x,int base,const char *text,int color);
+int AW_UIBaseline(void);
 static void book_free(void){
-    if(book){AW_QuestBookFree(&book->qb);AW_JournalViewFree(&book->jv);free(book->quests);free(book->shown);free(book->index_x);free(book->index_y);free(book->index_rows);}
+    AW_UIInksShown(NULL,0);   /* JOURNAL-LOOK-NOT-ORIGINAL-75: the journal's inks go with it */
+    if(book)AW_UIPaperClose();   /* READING-PAPER-BACKGROUNDS-75: its paper too (every way the journal closes) */
+    if(book){AW_QuestBookFree(&book->qb);AW_JournalViewFree(&book->jv);free(book->quests);free(book->shown);free(book->index_x);free(book->index_y);free(book->index_rows);free(book->dated_row);}
     free(book);book=NULL;
 }
 int aw_worldui_panel_holds_escape;   /* set by the panel's opener after AW_WorldUIOpenPanel; cleared on every close */
@@ -739,6 +784,15 @@ int AW_WorldUICountBox(const char *question,int max,void (*ok)(int count)){
     count_box_open(question,max,ok);
     return 1;
 }
+/* BARTER-COUNT-BOX-NO-HOW-MANY-LINE-75: the same box laid out as the original's count dialog (OpenMW 0.53
+ * files/data/mygui/openmw_count_window.layout and mwgui/countdialog.cpp openCountDialog): LABEL, the game's question,
+ * centred on the first line; ITEM, the thing's name, on the second, where the plain box says "How many? 1 to N"; then
+ * the number, the slider and the buttons as before */
+int AW_WorldUICountBoxAsk(const char *label,const char *item,int max,void (*ok)(int count)){
+    if(!label || !label[0] || !AW_WorldUICountBox(item,max,ok))return 0;
+    Q_strcpy_bounded(count_box.label,label,sizeof(count_box.label));
+    return 1;
+}
 int AW_WorldUICountBoxOpen(void){return count_box.open;}
 const char *AW_InventoryBoundLine(const char *id);   /* aw_inventory.c: a bound item's refusal line, NULL else */
 static void inventory_action(int action){
@@ -924,10 +978,17 @@ static int inventory_menu(const aw_inventory_item_t *item,int what[INV_MENU],con
 static void count_box_draw(int gold,int muted){
     char line[128];int max=count_box.max,x,y=INV_CONFIRM_Y;
     AW_UIFill(INV_CONFIRM_X,y,INV_CONFIRM_W,INV_CONFIRM_H,AW_UIColor(10,9,7));AW_UIBox(INV_CONFIRM_X,y,INV_CONFIRM_W,INV_CONFIRM_H);
-    inventory_text(INV_CONFIRM_X+6,y+6,INV_CONFIRM_W-12,8,count_box.question,gold);
+    if(count_box.label[0]){   /* BARTER-COUNT-BOX-NO-HOW-MANY-LINE-75: the game's question centred, the name under it */
+        int w=(int)strlen(count_box.label)*4;   /* the 3 x 5 glyphs' advance (inventory_text) */
+        if(w>INV_CONFIRM_W-12)w=INV_CONFIRM_W-12;
+        inventory_text(INV_CONFIRM_X+(INV_CONFIRM_W-w)/2,y+6,w,8,count_box.label,gold);
+        inventory_text(INV_CONFIRM_X+6,y+16,INV_CONFIRM_W-12,8,count_box.question,gold);
+    }else inventory_text(INV_CONFIRM_X+6,y+6,INV_CONFIRM_W-12,8,count_box.question,gold);
     if(max>1){
-        Q_snprintf(line,sizeof(line),"How many? 1 to %d",max);
-        inventory_text(INV_CONFIRM_X+6,y+16,INV_CONFIRM_W-12,8,line,muted);
+        if(!count_box.label[0]){
+            Q_snprintf(line,sizeof(line),"How many? 1 to %d",max);
+            inventory_text(INV_CONFIRM_X+6,y+16,INV_CONFIRM_W-12,8,line,muted);
+        }
         AW_UIFill(INV_CONFIRM_X+6,y+26,48,10,AW_UIColor(29,23,17));
         if(count_box.count>0)Q_snprintf(line,sizeof(line),"%d_",count_box.count);else strcpy(line,"_");
         inventory_text(INV_CONFIRM_X+8,y+26,44,10,line,gold);
@@ -2160,19 +2221,23 @@ static void index_layout(void){
         lines=title_rows(shown_title(i));
         if(row+lines>BOOK_LINES){col++;row=0;}
         if(col>=2)break;
-        book->index_x[i]=14+col*156;book->index_y[i]=40+row*14;book->index_rows[i]=lines;
+        book->index_x[i]=col?JOURNAL_RIGHT_X:JOURNAL_LEFT_X;book->index_y[i]=40+row*14;book->index_rows[i]=lines;
         row+=lines+1;
     }
     book->index_end=i;
 }
 static void load_entry(int index){
-    int i;const char *p,*before;char line[160];
-    book->entry=index;book->spread=0;book->count=0;
+    int i,got;const char *p,*before;char line[160];
+    book->entry=index;book->spread=0;book->count=0;book->links=0;book->hits=0;
     if(index<0){strcpy(book->text,"No dated journal entries have been recorded yet. Entries appear here as you earn them during play.");}
     else {
         if(!entry_text(entry_id(index),book->qb.entry[index].stage,book->raw,sizeof(book->raw)))
             strcpy(book->text,"This earned entry has no matching text in the installed journal catalogue. Its quest stage and date remain saved.");
         else if(!expand_entry())strcpy(book->text,"This entry exceeds the reader's text capacity. Its saved history remains intact.");
+        /* JOURNAL-LOOK-NOT-ORIGINAL-75: the journal's topic names in it as links, as in the dated journal */
+        else if(book->topics && (got=journal_mark(book->text,book->raw,(int)sizeof(book->raw),book->link_row,BOOK_LINKS))>0){
+            memcpy(book->text,book->raw,strlen(book->raw)+1);book->links=got;
+        }
     }
     AW_UIBookBegin();book->title_rows=1;
     if(index>=0){
@@ -2221,8 +2286,197 @@ static void topic_list(void){
  * notifyIndexLinkClicked lists the topics whose name starts with the chosen letter (journalviewmodel.cpp 259-274
  * visitTopicNamesStartingWith, first letters compared in lower case), and a topic opens its page; 546-560 notifyTopics
  * shows the index again. Every letter is shown, one without topics lists none. */
-#define TOPIC_LETTER_Y 30      /* the index: the first row's top, 13 rows a column */
-#define TOPIC_LETTER_ROW 11
+/* JOURNAL-LOOK-NOT-ORIGINAL-75 step 3: the index as the original's, over the RIGHT page only (OpenMW 0.53
+ * openmw_journal.layout: the options overlay over the right page, the left page of the dated journal kept; the two
+ * columns of the index, journalbooks.cpp createLatinJournalIndex, A to M and N to Z; under them Topics and Quests
+ * side by side and Cancel centred under those). The letter's list and the buttons take the same place. One table of
+ * boxes for the draw and the clicks (index_box). */
+/* JOURNAL-INDEX-LETTERS-OVERLAP-75 (step 6): the letters alone, without the "( A )" parentheses, in OpenMW 0.53's two
+ * columns on the bookmark (openmw_journal.layout: LeftTopicIndex at x 20 and RightTopicIndex at x 130 of the
+ * OptionsOverlay at 293, each 92 wide; the window's 565 x 390 on our 320 x 200 as the book's art is: the columns 177 to
+ * 229 and 239 to 291, centred at 203 and 265). OpenMW's rows (13 in its 260-high page from y 10: a 10.26 pitch from row
+ * 5 here) do not fit the game's reading font at 12 pixels: its capitals are 10 to 13 rows of ink (option 2; 9 to 13
+ * option 1), so neighbours overlapped by up to 2 rows. The same font at a 12-pixel pitch from row 4 keeps every
+ * letter's ink on the page and above row 160 (ink rows 5 to 159) with no two letters overlapping; option 2 has room
+ * for no empty row between B and C, Q and R, R and S, T and U, Y and Z. The buttons' row is one pixel lower than
+ * before (161): "Topics" is 14 rows of ink centred in a 12-row box, so at 160 its top row was M's last (159); from 161
+ * its ink starts at row 160, Cancel's ends at 186, above the line of keys at 188 (measured on the game's own font:
+ * tests/test_journal_index_font.py).
+ * READING-PAPER-BACKGROUNDS-75 (D2): with the bookmark's art drawn (reading/index.awi), whose paper runs from x 172 to
+ * 299 (rows 8 to 130, as JOURNAL_LEFT_X measures the pages), the columns, the letter's list and the buttons are 2
+ * pixels to the right of OpenMW's places (177 and 168): 7 pixels of paper to either side of the two columns.
+ * READING-PAPER-BACKGROUNDS-75 (D2b): the buttons in one of four layouts the maintainer drew on the index, a saved
+ * setting (aw_journal_buttons, 3 by default), each placed on the game's art (reading/index.awi at the converter's
+ * default) and the game's reading font, measured: the letters' ink is at x 200 to 208 (M) and 263 to 269 (Z), so the
+ * buttons' centre line is x 235.5, the middle of the 52 pixels between the columns' ink; each button's box is 36 wide on
+ * it and its picture centred in the box. A letter's box is 24 wide, centred in its column (the letters drawn where they
+ * were): no button's box meets a letter's.
+ *   1 (v1): Topics at the bottom left and Quests at the bottom right of the index page, on the page's paper under the
+ *     bookmark, level (their pictures 8 pixels from the page's edges, 165 and 308: x 173 and 300; from row 171, the
+ *     keys' line at 188), Cancel on the bookmark's tip between M and Z (row 149, M's and Z's rows).
+ *   2 (v2): Topics, Quests and Cancel under each other on the bookmark between the columns, rows 114 to 153 (from the
+ *     J and W row to the M and Z row).
+ *   3 (v3, the default): Topics and Quests under each other at the top of the bookmark between the columns (rows 9 to
+ *     35, the A to C rows), Cancel on the tip as in v1.
+ *   4 (v4): v3 with a line of the text ink between Topics and Quests (row 23), as wide as the narrower of the two and
+ *     centred on the same line; drawn, never clicked.
+ *   5 (v5, the default since READING-PAPER-BACKGROUNDS-75 v5). What went wrong: on v0.0.75-dev12 the index's 26
+ *     letters sat in two tall columns of 12-pixel rows with the buttons pressed against them (JOURNAL-INDEX-LETTERS-
+ *     OVERLAP-75: letters touching the buttons, most of the page unused), after v1 to v4 moved only the buttons. The
+ *     geometry below is taken number for number from the maintainer's mockup of the index (an HTML page of the
+ *     journal at 320 x 200, December 2026: its label, rule, charAt and write calls), never fitted by eye; the tests
+ *     pin each number (tests/aga_worldui_test.c journal_index_v5_test). Our bookmark art and reading font draw it:
+ *     Topics and Quests as tabs across the top (centred at x 204 and 266, baseline 24,
+ *     Topics underlined in red as the tab in use), a thin rule with a diamond at rows 36 and 138, the letters in four
+ *     rows of 7, 6, 7 and 6 centred on x 235 (18 apart, row centres 51, 75, 99, 123, the reading capitals at 15
+ *     with their baselines 5 under the centres and their ink centred), each letter's box its whole 18 x 24 cell (the
+ *     cells touch, none overlap); a letter without topics faded and not clickable; Cancel centred under the lower rule
+ *     (baseline 159), "Back" while a letter is open. The mockup's sizes (READING-FONT-SIZES-75, aw_ui.c
+ *     AW_UIReadingText, the maintainer's decisions of December 2026): the tabs at 14, Cancel and Back at 13, the
+ *     letters at 15, a word centred by its width at its size; each at 12 where the image has no file for it (the
+ *     places and boxes the same); the topics and the rest at the body's 12. A letter's page: the letter at 15 in red
+ *     (baseline 57), its topics
+ *     centred under it (rows 17 apart from 73, four in view, the wheel and the arrows move them), each row's box 118
+ *     wide. No boxes or lines drawn round anything. Inks: the available letters and the rows 49,27,14, the faded
+ *     164,139,98, the one under the pointer 170,32,18, the tab in use 145,31,21, the other tab and Cancel 92,53,30, the
+ *     rules 146,99,54 with 135,87,50 ends and diamond (index_v5_draw); the two reds exact on the paper (V5_HOVER_RGB).
+ * In v1 to v4 the journal moves between the buttons by keys only through their letters (T, Tab, Q), not by a focus. v5
+ * takes the mockup's keys too (v5_keys): the arrows move a highlight from box to box, Enter acts on it, a typed letter
+ * opens its page and Escape backs out one step. A chosen letter's list keeps clear of each layout's buttons
+ * (index_list_y, index_list_rows). */
+#define TOPIC_LETTER_Y 4       /* the index: the first row's top, 13 rows a column */
+#define TOPIC_LETTER_ROW 12
+#define INDEX_COLUMN_X 179     /* the first column's box; the second one INDEX_COLUMN_STEP to the right */
+#define INDEX_COLUMN_STEP 62
+#define INDEX_COLUMN_W 52      /* a column: its letters centred in it */
+#define INDEX_LETTER_W 24      /* (D2b) a letter's box, centred in its column */
+#define INDEX_LIST_X 170       /* the letter's list: its title, then LIST_ROWS names of LIST_ROW pixels */
+#define INDEX_ART_X 165        /* the bookmark's picture, reading/index.awi (tools/prepare_reading.py INDEX_PATCH) */
+#define INDEX_ART_Y 0
+#define INDEX_LIST_Y index_list_y()
+#define INDEX_LIST_ROWS index_list_rows()
+#define INDEX_LIST_ROW 12
+#define INDEX_RULE_Y 23        /* v4: the line between Topics and Quests, one row */
+enum {INDEX_TOPICS=26,INDEX_QUESTS,INDEX_CANCEL,INDEX_BOXES};
+static cvar_t aw_journal_buttons={"aw_journal_buttons","5",true};   /* D2b: the index buttons' layout, 1 to 5 */
+/* v5's places (the mockup's numbers) */
+#define V5_X 235               /* the index's centre line */
+#define V5_TAB_BASE 24         /* the tabs' baseline; Topics and Quests centred at V5_TOPICS_X and V5_QUESTS_X */
+#define V5_TOPICS_X 204
+#define V5_QUESTS_X 266
+#define V5_RULE_TOP 36
+#define V5_RULE_BOTTOM 138
+#define V5_RULE_HALF 56
+#define V5_ROW_Y 51            /* the first letter row's centre, V5_PITCH_Y below each; letters V5_PITCH_X apart */
+#define V5_PITCH_X 18
+#define V5_PITCH_Y 24
+#define V5_LETTER_BASE 5       /* a capital's baseline under its row's centre */
+#define V5_CANCEL_BASE 159
+#define V5_HEAD_BASE 57        /* a letter's page: the letter's baseline; its topics' rows from V5_LIST_Y */
+#define V5_LIST_Y 73
+#define V5_LIST_ROW 17
+#define V5_LIST_ROWS 4
+#define V5_LIST_X 176          /* a topic row's box: V5_LIST_W x 15 from 8 above its centre; its text's baseline 4 under */
+#define V5_LIST_W 118
+#define V5_TAB_SIZE 14         /* the mockup's sizes: the tabs, Cancel / Back, the capitals (tools/reading_font_aa.py */
+#define V5_CANCEL_SIZE 13      /* READING_SETS makes exactly these letters at these sizes) */
+#define V5_LETTER_SIZE 15
+/* the buttons' boxes (x, y, w, h) in each layout: Topics, Quests, Cancel */
+static const short index_buttons[4][3][4]={
+    {{172,171,36,14},{267,171,36,14},{218,149,36,12}},
+    {{218,114,36,14},{218,129,36,12},{218,142,36,12}},
+    {{218,9,36,14},{218,24,36,12},{218,149,36,12}},
+    {{218,8,36,14},{218,25,36,12},{218,149,36,12}}};
+static int journal_buttons_layout(void){int v=(int)aw_journal_buttons.value;return v>=1 && v<=5?v:5;}
+/* v5: letter K's (0..25) centre: rows of 7, 6, 7 and 6 centred on V5_X */
+static void v5_letter(int k,int *cx,int *cy){
+    int r=k<7?0:k<13?1:k<20?2:3,first=r==0?0:r==1?7:r==2?13:20,n=r&1?6:7;
+    *cx=V5_X+(2*(k-first)-(n-1))*V5_PITCH_X/2;*cy=V5_ROW_Y+r*V5_PITCH_Y;
+}
+static int topic_letter(const char *name);
+/* the topics that start with letter K (0..25) */
+static int letter_topics(int k){
+    int j,n=0;
+    for(j=0;j<book->topics;j++)if(topic_letter(book->topic_name[j])=='a'+k)n++;
+    return n;
+}
+/* the chosen letter's list clear of the buttons: v1 10 rows from row 26 (Cancel from 149), v2 7 (the buttons from
+ * 114), v3 and v4 7 rows from row 54 under Topics and Quests (the title from 40; Cancel from 149); 11 from 26 before */
+static int index_list_y(void){return journal_buttons_layout()>=3?54:26;}
+static int index_list_rows(void){return journal_buttons_layout()==1?10:7;}
+/* index box K: the letters 0..25 (A..Z), then the buttons Topics, Quests and Cancel */
+static void index_box(int k,int *x,int *y,int *w,int *h){
+    const short *b;
+    if(journal_buttons_layout()==5){
+        static const short buttons[3][4]={{V5_TOPICS_X-28,V5_TAB_BASE-4-11,56,23},{V5_QUESTS_X-28,V5_TAB_BASE-4-11,56,23},
+                                          {V5_X-31,V5_CANCEL_BASE-4-10,62,20}};   /* the mockup's: label() */
+        if(k<26){v5_letter(k,x,y);*x-=V5_PITCH_X/2;*y-=V5_PITCH_Y/2;*w=V5_PITCH_X;*h=V5_PITCH_Y;return;}
+        b=buttons[k-INDEX_TOPICS];*x=b[0];*y=b[1];*w=b[2];*h=b[3];
+        return;
+    }
+    if(k<26){
+        *x=INDEX_COLUMN_X+(k>=13?INDEX_COLUMN_STEP:0)+(INDEX_COLUMN_W-INDEX_LETTER_W)/2;
+        *y=TOPIC_LETTER_Y+(k%13)*TOPIC_LETTER_ROW;*w=INDEX_LETTER_W;*h=TOPIC_LETTER_ROW;
+        return;
+    }
+    b=index_buttons[journal_buttons_layout()-1][k-INDEX_TOPICS];
+    *x=b[0];*y=b[1];*w=b[2];*h=b[3];
+}
+/* READING-PAPER-BACKGROUNDS-75 (D2): index button K's word picture (the original's topics, quests and cancel), centred
+ * on its box; 0 when it has none (its text is drawn, centred in the box) */
+static const char *index_word(int k){return k==INDEX_TOPICS?"topics":k==INDEX_QUESTS?"quests":k==INDEX_CANCEL?"cancel":NULL;}
+static int index_picture(int k,int *x,int *y,int *w,int *h){
+    int bx,by,bw,bh;
+    if(journal_buttons_layout()==5 || !index_word(k) || !AW_UIPaperButton(index_word(k),-1,0,0,w,h))return 0;   /* v5: words */
+    index_box(k,&bx,&by,&bw,&bh);*x=bx+(bw-*w)/2;*y=by+(bh-*h)/2;
+    return 1;
+}
+/* v4's line between Topics and Quests (x, y, w; one row): as wide as the narrower of the two (their pictures, else their
+ * words), centred on Cancel's box; 0 in the other layouts */
+static int index_rule(int *x,int *y,int *w){
+    int k,bx,by,bw,bh,word[2];
+    if(journal_buttons_layout()!=4)return 0;
+    for(k=0;k<2;k++)if(!index_picture(INDEX_TOPICS+k,&bx,&by,&word[k],&bh))word[k]=AW_UIWidth(k?"Quests":"Topics");
+    index_box(INDEX_CANCEL,&bx,&by,&bw,&bh);
+    *w=word[0]<word[1]?word[0]:word[1];*x=bx+(bw-*w)/2;*y=INDEX_RULE_Y;
+    return 1;
+}
+/* the box a click on index box K takes: its box, grown to its picture where that reaches past it (none in the four
+ * layouts: each picture fits its box) */
+static void index_hit(int k,int *x,int *y,int *w,int *h){
+    int px,py,pw,ph,r,b;
+    index_box(k,x,y,w,h);
+    if(!index_picture(k,&px,&py,&pw,&ph))return;
+    r=*x+*w>px+pw?*x+*w:px+pw;b=*y+*h>py+ph?*y+*h:py+ph;
+    if(px<*x)*x=px;
+    if(py<*y)*y=py;
+    *w=r-*x;*h=b-*y;
+}
+/* the index box under the pointer (FROM the first one looked at: 0 the letters and buttons, INDEX_TOPICS the buttons
+ * only), -1 none; v5: never a letter without topics (faded, not clickable) */
+static int index_at(int from){
+    int k,x,y,w,h;
+    for(k=from;k<INDEX_BOXES;k++){
+        if(k<26 && journal_buttons_layout()==5 && !letter_topics(k))continue;
+        index_hit(k,&x,&y,&w,&h);if(mouse_x>=x && mouse_x<x+w && mouse_y>=y && mouse_y<y+h)return k;
+    }
+    return -1;
+}
+/* the letter's list row under the pointer (a row of letter_row), -1 none */
+static int index_list_at(void){
+    int j;
+    if(journal_buttons_layout()==5){
+        if(mouse_x<V5_LIST_X || mouse_x>=V5_LIST_X+V5_LIST_W)return -1;
+        for(j=0;j<V5_LIST_ROWS && book->topic_top+j<book->letter_rows;j++){
+            int top=V5_LIST_Y+j*V5_LIST_ROW-8;
+            if(mouse_y>=top && mouse_y<top+15)return book->topic_top+j;
+        }
+        return -1;
+    }
+    if(mouse_x<INDEX_LIST_X || mouse_x>=INDEX_LIST_X+BOOK_WIDTH || mouse_y<INDEX_LIST_Y)return -1;
+    j=(mouse_y-INDEX_LIST_Y)/INDEX_LIST_ROW;
+    return j<INDEX_LIST_ROWS && book->topic_top+j<book->letter_rows?book->topic_top+j:-1;
+}
 static int topic_letter(const char *name){
     int c=(unsigned char)name[0];
     return c>='A' && c<='Z'?c-'A'+'a':c;
@@ -2230,13 +2484,13 @@ static int topic_letter(const char *name){
 /* the topics starting with LETTER ('a'..'z'), in the list's order; the selection at its first */
 static void topic_letter_rows(int letter){
     int j;
-    book->letter=letter;book->letter_rows=0;book->topic_sel=book->topic_top=0;
+    book->letter=letter;book->letter_rows=0;book->topic_sel=book->topic_top=0;book->v5_key=0;
     for(j=0;j<book->topics;j++)if(topic_letter(book->topic_name[j])==letter)book->letter_row[book->letter_rows++]=(short)j;
 }
 /* the Topics view opens on the index */
 static void topics_open(void){
     book->index_mode=2;topic_list();book->letter=0;book->letter_sel=0;book->letter_rows=0;
-    book->topic_sel=book->topic_top=0;
+    book->topic_sel=book->topic_top=0;book->v5_key=0;
 }
 /* the topic list's row of TOPIC, -1 when the journal has no page for it (then its name is not a link) */
 static int topic_row(int topic){
@@ -2244,28 +2498,137 @@ static int topic_row(int topic){
     for(j=0;j<book->topics;j++)if(book->topic_id[j]==topic)return j;
     return -1;
 }
-/* One line of a topic page with its links: a link's words in the link colour and kept as a hit box (the marks give the
- * link's number in the page, *OPENS counts the marks before, *INSIDE whether a link runs on from the line before). */
-static void linked_line(int x,int y,const char *line,int *opens,int *inside,int ink,int link_ink){
-    char one[2];int start=x,c,row;
-    one[1]=0;
+/* JOURNAL-LOOK-NOT-ORIGINAL-75: the original journal's colours. OpenMW 0.53 mwgui/journalbooks.cpp draws the day
+ * headings, a topic's name and a quest's name in journalHeaderColour (journalbooks.hpp: 0.60 0 0, 153,0,0) and the text
+ * in black; the game's Morrowind.ini [FontColor] gives the links color_journal_link 37,49,112, _over 58,77,175 and
+ * _pressed 112,126,207. The game palette holds no red near 153,0,0 (its nearest is 134,57,29) and no blue near the
+ * links (a grey, 66,65,61): the red, the link and the link under the pointer are shown exactly through the UI's window
+ * inks (aw_ui.c AW_UIInk 0, 1, 2) while the journal is open (journal_palette, AW_UIMenuPalette); the pressed blue is
+ * shown exactly by the reading paper's bank (READING-PAPER-BACKGROUNDS-75: tools/prepare_reading.py PAPER_FIXED, entry
+ * 252, which AW_UIColor picks while the bank is shown), else drawn on the palette's nearest entry (144,170,206 on the
+ * v0.0.75-dev11 palette: an image without the paper). */
+#define JOURNAL_HEADER_RGB 0x990000UL      /* 153,0,0 */
+#define JOURNAL_LINK_RGB 0x253170UL        /* 37,49,112 */
+#define JOURNAL_LINK_OVER_RGB 0x3a4dafUL   /* 58,77,175 */
+enum {JOURNAL_INK_HEADER,JOURNAL_INK_LINK,JOURNAL_INK_OVER,JOURNAL_INKS};
+/* JOURNAL-LOOK-NOT-ORIGINAL-75 step 4: both pages one paper, as the original's open book. The left page was
+ * 223,207,166, whose nearest game palette entry is a grey (219,211,179 on the v0.0.75-dev11 palette), beside the right
+ * page's 232,217,180 (a warm 238,221,170): the left page looked greyer. Both pages take the right page's colour where
+ * the original's page art is not drawn (READING-PAPER-BACKGROUNDS-75: an image without it, a file missing or bad, no
+ * memory for it). */
+#define JOURNAL_PAGE_R 232
+#define JOURNAL_PAGE_G 217
+#define JOURNAL_PAGE_B 180
+static const unsigned long journal_inks[JOURNAL_INKS]={JOURNAL_HEADER_RGB,JOURNAL_LINK_RGB,JOURNAL_LINK_OVER_RGB};
+int AW_UIInk(int k);                                                  /* aw_ui.c, the window inks */
+byte *AW_UIInkPaletteInto(byte *out,const unsigned long *rgb,int n);
+/* link M's colour: held down, under the pointer, or at rest (the game's color_journal_link, _over, _pressed) */
+static int link_colour(int m){
+    return m==book->link_pressed?AW_UIColor(112,126,207):m==book->link_hover?AW_UIInk(JOURNAL_INK_OVER):AW_UIInk(JOURNAL_INK_LINK);
+}
+/* READING-PAPER-BACKGROUNDS-75 (D2): the buttons under the pages as the original's word pictures (tools/prepare_reading.py reading/btn_WORD.awi: OpenMW
+ * 0.53 openmw_journal.layout's PrevPageBTN, NextPageBTN, CloseBTN, the options overlay's TopicsBTN, QuestsBTN,
+ * CancelBTN, ShowAllBTN and ShowActiveBTN): each centred in its click box with its top at the box's top, idle, under
+ * the pointer, or held down (the left button went down on it and is still over it, as an ImageButton's pushed
+ * picture). A word without a picture (an image made before the paper, the file missing or bad, no memory for it) is
+ * its text where the text always was; "All entries" has no picture in the original and stays text. One table for the
+ * draw and the clicks (AW_WorldUIKey's journal branches): the click boxes are the text buttons' own. */
+enum {JB_PREV,JB_TOPICS,JB_QUESTS,JB_CLOSE,JB_NEXT,   /* the dated journal */
+      JB_BACK,JB_SHOW,JB_ALL,                         /* the quests: Back, Show all (Show active), All entries */
+      JB_ENTRY_PREV,JB_ENTRY_NEXT,JB_ENTRY_QUESTS,     /* a quest's entry or a topic's page */
+      JB_COUNT};
+static const struct {short x,y,w,h;const char *word,*text;short tx,ty,tw,th;} journal_buttons[JB_COUNT]={
+    {14,174,36,16,"prev","Prev",14,176,0,0},{60,174,40,16,"topics","Topics",60,176,0,0},
+    {104,174,42,16,"quests","Quests",104,176,0,0},{196,174,36,16,"close","Close",196,176,0,0},
+    {270,174,32,16,"next","Next",270,176,0,0},
+    {0,174,60,26,"cancel","Back",14,176,0,0},{84,176,76,24,"quests_all","Show all",84,176,0,0},
+    {170,174,150,26,NULL,"All entries",170,176,BOOK_WIDTH,12},
+    {14,174,76,14,"prev","< Previous",14,176,0,0},{230,174,72,14,"next","Next >",239,176,0,0},
+    {102,174,44,14,"quests","Quests",102,174,44,14}
+};
+/* button K's word picture and text (Show all reads Show active while the finished quests are listed) */
+static const char *journal_button_word(int k,const char **text){
+    *text=journal_buttons[k].text;
+    if(k==JB_SHOW && book->all){*text="Show active";return "quests_active";}
+    return journal_buttons[k].word;
+}
+static int journal_button_at(int k){
+    return mouse_x>=journal_buttons[k].x && mouse_x<journal_buttons[k].x+journal_buttons[k].w &&
+           mouse_y>=journal_buttons[k].y && mouse_y<journal_buttons[k].y+journal_buttons[k].h;
+}
+/* button K's picture: its top left and size, 0 when it has none (then its text is drawn) */
+static int journal_button_picture(int k,int *x,int *y,int *w,int *h){
+    const char *text,*word=journal_button_word(k,&text);
+    if(!word || !AW_UIPaperButton(word,-1,0,0,w,h))return 0;
+    *x=journal_buttons[k].x+(journal_buttons[k].w-*w)/2;*y=journal_buttons[k].y;
+    return 1;
+}
+/* set while the click of a button let go over is passed on as its press (AW_WorldUIKey) */
+static int journal_click;
+/* the picture's state for a button under the pointer (UNDER) whose press code is HELD (book->button_held) */
+static int journal_button_state(int under,int held){return !under?0:book->button_held==held?2:1;}
+/* the press code of the button under the pointer in the view shown, 0 none */
+static int journal_button_pressed(void){
+    int k,first,last;
+    if(book->index_mode==2){k=index_at(INDEX_TOPICS);return k>=INDEX_TOPICS?JB_COUNT+1+k-INDEX_TOPICS:0;}
+    if(book->index_mode){first=JB_BACK;last=JB_ALL;}
+    else if(book->entry==BOOK_DATED){first=JB_PREV;last=JB_NEXT;}
+    else {first=JB_ENTRY_PREV;last=JB_ENTRY_QUESTS;}
+    for(k=first;k<=last;k++)if(journal_button_at(k))return k+1;
+    return 0;
+}
+/* draws button K: its picture, else its text in COLOUR */
+static void journal_button(int k,int colour){
+    const char *text,*word=journal_button_word(k,&text);int x,y,w,h;
+    if(journal_button_picture(k,&x,&y,&w,&h))AW_UIPaperButton(word,journal_button_state(journal_button_at(k),k+1),x,y,NULL,NULL);
+    else if(journal_buttons[k].tw)AW_UITextBox(journal_buttons[k].tx,journal_buttons[k].ty,journal_buttons[k].tw,journal_buttons[k].th,text,colour);
+    else AW_UIText(journal_buttons[k].tx,journal_buttons[k].ty,text,colour);
+}
+/* One line of a journal page with its links (a topic's page, a quest's entry, the dated journal): a link's words in
+ * the link colour (link_colour) and kept as a hit box, the rest in INK. The marks give the link's number in the view:
+ * *OPENS counts the marks before, *INSIDE says a link runs on from the line before; ROWS (N) the topic list's row each
+ * mark stands for, -1 none (then its words are plain). The text is drawn in runs of one colour. */
+static void linked_line(int x,int y,const char *line,int *opens,int *inside,int ink,const short *rows,int n){
+    char run[160];int used=0,start=x,c,m,row;
     for(;;line++){
         c=(unsigned char)*line;
-        row=*inside && *opens>0 && *opens-1<book->links?topic_row(book->link_topic[*opens-1]):-1;
-        if((!c || c==3) && row>=0 && x>start && book->hits<BOOK_HITS){   /* the piece of the link that ends here */
+        m=*opens-1;row=*inside && m>=0 && m<n?rows[m]:-1;
+        if(c && c!=AW_JV_LINK_OPEN && c!=AW_JV_LINK_CLOSE){if(used<(int)sizeof(run)-1)run[used++]=(char)c;continue;}
+        if(used){run[used]=0;AW_UIText(x,y,run,row>=0?link_colour(m):ink);x+=AW_UIWidth(run);used=0;}
+        if(c!=AW_JV_LINK_OPEN && row>=0 && x>start && book->hits<BOOK_HITS){   /* the piece of the link that ends here */
             book->hit[book->hits].x=(short)start;book->hit[book->hits].y=(short)y;book->hit[book->hits].w=(short)(x-start);
-            book->hit[book->hits].link=(short)(*opens-1);book->hits++;
+            book->hit[book->hits].link=(short)m;book->hits++;
         }
         if(!c)break;
-        if(c==2){*inside=1;(*opens)++;start=x;continue;}
-        if(c==3){*inside=0;start=x;continue;}
-        one[0]=(char)c;AW_UIText(x,y,one,row>=0?link_ink:ink);x+=AW_UIWidth(one);
+        if(c==AW_JV_LINK_OPEN){*inside=1;(*opens)++;}else *inside=0;
+        start=x;
     }
+}
+/* the link drawn under the pointer (a mark number of the view drawn), -1 none (or the boxes are another view's) */
+static int link_at_pointer(void){
+    int h;
+    if(book->hit_entry!=book->entry || book->hit_spread!=book->spread || book->hit_mode!=book->index_mode)return -1;
+    for(h=0;h<book->hits;h++)
+        if(mouse_x>=book->hit[h].x && mouse_x<book->hit[h].x+book->hit[h].w && mouse_y>=book->hit[h].y && mouse_y<book->hit[h].y+14)
+            return book->hit[h].link;
+    return -1;
+}
+/* the topic list's row of the view's link M (the dated journal's own table, else the page's), -1 none */
+static int link_row_of(int m){
+    if(book->hit_dated)return m>=0 && m<book->dated_links?book->dated_row[m]:-1;
+    return m>=0 && m<book->links?book->link_row[m]:-1;
+}
+/* the journal's topic names marked in TEXT into OUT (aw_questbook.h AW_JournalLinksMark), the rows into ROWS (MAX);
+ * the links marked, -1 when OUT cannot hold them (the text then stays as it is) */
+static int journal_mark(const char *text,char *out,int capacity,short *rows,int max){
+    static const char *names[BOOK_TOPICS];int k;
+    for(k=0;k<book->topics;k++)names[k]=book->topic_name[k];
+    return AW_JournalLinksMark(text,names,book->topics,out,capacity,rows,max);
 }
 /* a topic's page: every entry heard, "Speaker: text", in the order heard (the defines filled as they read now) */
 static void load_topic(int k){
     int i,n=0,entry,topic;const char *speaker,*p,*before;char line[160],said[1024],filled[1100];
-    book->topic_open=k;book->entry=-2;book->spread=0;book->count=0;book->text[0]=0;book->links=0;
+    book->topic_open=k;book->entry=-2;book->spread=0;book->count=0;book->text[0]=0;book->links=0;book->hits=0;
     for(i=0;aw_journal_heard_count && aw_journal_entry_text && i<aw_journal_heard_count();i++){
         aw_journal_heard_at(i,&entry,&topic,&speaker);
         if(topic!=book->topic_id[k])continue;
@@ -2278,6 +2641,7 @@ static void load_topic(int k){
         n+=Q_snprintf(book->text+n,sizeof(book->text)-(size_t)n,"%s%s: %s",n?"\n\n":"",speaker,filled);
         if(n>=(int)sizeof(book->text)-1)break;
     }
+    for(i=0;i<book->links;i++)book->link_row[i]=(short)topic_row(book->link_topic[i]);   /* -1: not in the journal */
     AW_UIBookBegin();book->title_rows=1;
     p=book->text;
     while(*p && book->count<BOOK_PAGES){
@@ -2349,7 +2713,9 @@ static void book_shown(void){
  * first (an older save's, no heading), then the dated ones as earned, each day under its heading; laid out with the
  * book's font. 0 out of memory. */
 static int book_dated(void){
-    int pass,i,ok=1;const char *t;
+    int pass,i,ok=1,got;const char *t;
+    topic_list();   /* JOURNAL-LOOK-NOT-ORIGINAL-75: the journal's topics, whose names are its links */
+    book->dated_links=0;
     for(pass=0;pass<2 && ok;pass++)
         for(i=0;i<book->qb.entries && ok;i++){
             const aw_qb_entry_t *e=&book->qb.entry[i];
@@ -2357,23 +2723,40 @@ static int book_dated(void){
             if(!entry_text(entry_id(i),e->stage,book->raw,sizeof(book->raw)))
                 t="This earned entry has no matching text in the installed journal catalogue. Its quest stage and date remain saved.";
             else if(!expand_entry())t="This entry exceeds the reader's text capacity. Its saved history remains intact.";
-            else t=book->text;
+            else {
+                /* the topic names in it marked as links (into raw, free once the text is filled), their rows kept in
+                 * the order of the marks of the dated journal's text */
+                t=book->text;
+                if(book->topics && (got=journal_mark(book->text,book->raw,(int)sizeof(book->raw),book->link_row,BOOK_LINKS))>0){
+                    if(book->dated_links+got>book->dated_cap){
+                        int cap=book->dated_cap?book->dated_cap:64;short *rows;
+                        while(cap<book->dated_links+got)cap*=2;
+                        rows=(short *)AW_TryMalloc((unsigned long)cap*sizeof(short));
+                        if(!rows){ok=0;break;}
+                        if(book->dated_links)memcpy(rows,book->dated_row,(size_t)book->dated_links*sizeof(short));
+                        free(book->dated_row);book->dated_row=rows;book->dated_cap=cap;
+                    }
+                    memcpy(book->dated_row+book->dated_links,book->link_row,(size_t)got*sizeof(short));
+                    book->dated_links+=got;t=book->raw;
+                }
+            }
             ok=AW_JournalViewAdd(&book->jv,e->dated==AW_QB_UNDATED?-1:e->days,t);
         }
     AW_UIBookBegin();
-    if(ok)ok=AW_JournalViewLayout(&book->jv,AW_UILine,BOOK_WIDTH,BOOK_DATED_LINES);
+    if(ok)ok=AW_JournalViewLayoutSpaced(&book->jv,AW_UILine,BOOK_WIDTH,&dated_spacing);
     AW_UIBookEnd();
     return ok;
 }
-/* back to the dated journal at its newest spread */
+/* back to the dated journal, at the spread it was left at (the book opens at its newest) */
 static void show_dated(void){
-    book->index_mode=0;book->filter=-1;book->entry=BOOK_DATED;book->hits=0;
-    book->spread=AW_JournalViewNewest(&book->jv);
+    book->index_mode=0;book->filter=-1;book->entry=BOOK_DATED;book->hits=0;book->link_pressed=-1;
+    book->spread=book->dated_left;   /* JOURNAL-LOOK-NOT-ORIGINAL-75: the spread it was left at (the newest at opening) */
 }
 static void open_journal(void){
     int n;
     if(!allowed() || !AW_ControlAllowed(AW_CONTROL_PLAYER))return;
     book=(book_t *)AW_TryCalloc(1,sizeof(*book));if(!book){Con_Printf("Journal reader: not enough memory.\n");return;}
+    book->link_hover=book->link_pressed=-1;
     n=0;
     if(book_quests()){
         n=book->qb.groups?book->qb.groups:1;
@@ -2386,10 +2769,14 @@ static void open_journal(void){
         Con_Printf("Journal reader: not enough memory.\n");
         book_free();return;
     }
-    book_shown();show_dated();opened(2);
-    Con_Printf("Journal: %ld entries (%ld dated), %ld quests started, %ld names listed; %ld pages; reader %ld bytes.\n",
+    book->dated_left=AW_JournalViewNewest(&book->jv);book_shown();show_dated();
+    AW_UIPaperOpen();   /* READING-PAPER-BACKGROUNDS-75 (D2): the original's book; closed by book_free */
+    opened(2);
+    Con_Printf("Journal: %ld entries (%ld dated), %ld quests started, %ld names listed; %ld pages, %ld links; reader %ld bytes.\n",
         (long)book->qb.entries,(long)aw_jhist.count,(long)book->qb.started,(long)book->nshown,(long)book->jv.pages,
+        (long)book->dated_links,
         (long)(sizeof(*book)+book->jv.cap+(unsigned long)book->jv.line_cap*sizeof(aw_jv_line_t)+(unsigned long)book->nquests*sizeof(aw_qb_quest_t)+
+               (unsigned long)book->dated_cap*sizeof(short)+(unsigned long)(book->jv.pages+1)*sizeof(aw_jv_links_t)+
                (unsigned long)book->qb.entries*sizeof(aw_qb_entry_t)+(unsigned long)n*(4*sizeof(int)+sizeof(aw_qb_group_t))));
 }
 static void inventory_command(void){
@@ -2604,12 +2991,14 @@ void AW_WorldUIInit(void){aw_journal_entry_exists=journal_entry_exists;AW_Invent
     Cmd_AddCommand("marker",mm_command);
     aw_save_markers_encode=AW_MapMarksEncode;aw_save_markers_decode=AW_MapMarksDecode;
     aw_save_markers_loaded=mm_loaded;aw_save_markers_reset=mm_reset;aw_hud_compass_draw=compass_draw;
+    aw_journal_palette=journal_palette;   /* JOURNAL-LOOK-NOT-ORIGINAL-75 */
     Cvar_RegisterVariable(&aw_map_debug_available);
     Cvar_RegisterVariable(&aw_map_lava);Cvar_RegisterVariable(&aw_map_format);
     Cvar_RegisterVariable(&aw_key_inv_use);Cvar_RegisterVariable(&aw_key_inv_drop);   /* OPENING-TUTORIAL-KEYS-65 */
     Cvar_RegisterVariable(&aw_key_inv_info);   /* INVENTORY-ITEM-INFO-67 */
     Cvar_RegisterVariable(&aw_map_markers_max);Cvar_RegisterVariable(&aw_compass);    /* MAP-MULTI-MARKERS-66 */
     Cvar_RegisterVariable(&aw_map_version);   /* MAP-VERSION-2-DEFAULT-68 */
+    Cvar_RegisterVariable(&aw_journal_buttons);   /* READING-PAPER-BACKGROUNDS-75 D2b */
     Cmd_AddCommand("aw_map_debug",map_debug_command);Cmd_AddCommand("aw_map_type",map_type_command);
     Cmd_AddCommand("aw_teleport_map",open_teleport_map);Cmd_AddCommand("aw_worldmap",open_normal_map);Cmd_AddCommand("aw_journal",open_journal);Cmd_AddCommand("aw_inventory",inventory_command);
     Cmd_AddCommand("aw_inv_rows",inventory_rows_command);}   /* DBG-WINDOW-TARGETS-73 */
@@ -2656,6 +3045,81 @@ static void flip(int direction){
     entry=next_entry(book->entry,direction);
     if(entry>=0){load_entry(entry);if(direction<0)book->spread=((book->count-1)/2)*2;}
 }
+/* JOURNAL-INDEX-LETTERS-OVERLAP-75 (v5 keys): v5's index answers the keys as the maintainer's mockup does (its step,
+ * choose and back, December 2026): the arrows move a highlight from box to box, Enter or Space acts on the highlighted
+ * box as its click does, a typed letter with topics opens its page, and Escape backs out one step (AW_WorldUIKey). T,
+ * Tab and Q keep their meanings, so they are not typed letters, and J closes the journal as before. The first v5
+ * (8188054d2) took no arrows and no typed letters on its index. A letter's page's row I (of letter_row) is the box
+ * V5_ROW_FOCUS + I. */
+#define V5_ROW_FOCUS 100
+#define V5_BOXES 32
+/* the boxes that act now, in the mockup's order (the tabs, the letters with topics or the rows in view, Cancel or
+ * Back): their ids into ID, their boxes (x, y, w, h) into B; their count */
+static int v5_boxes(int *id,int (*b)[4]){
+    int k,j,n=0;
+    for(k=INDEX_TOPICS;k<=INDEX_QUESTS;k++){id[n]=k;index_hit(k,&b[n][0],&b[n][1],&b[n][2],&b[n][3]);n++;}
+    if(!book->letter){
+        for(k=0;k<26;k++)if(letter_topics(k)){id[n]=k;index_hit(k,&b[n][0],&b[n][1],&b[n][2],&b[n][3]);n++;}
+    }else for(j=0;j<V5_LIST_ROWS && book->topic_top+j<book->letter_rows;j++){   /* index_list_at's boxes */
+        id[n]=V5_ROW_FOCUS+book->topic_top+j;
+        b[n][0]=V5_LIST_X;b[n][1]=V5_LIST_Y+j*V5_LIST_ROW-8;b[n][2]=V5_LIST_W;b[n][3]=15;n++;
+    }
+    id[n]=INDEX_CANCEL;index_hit(INDEX_CANCEL,&b[n][0],&b[n][1],&b[n][2],&b[n][3]);n++;
+    return n;
+}
+/* the highlighted box's id, -1 none: only while the pointer stays where it was when the key moved the highlight (a
+ * pointer that moves takes it, as the mockup's) and while the box acts on the page shown */
+static int v5_focus(void){
+    int id[V5_BOXES],b[V5_BOXES][4],n,i,f=book->v5_key-1;
+    if(f<0)return -1;
+    if(mouse_x!=book->v5_mx || mouse_y!=book->v5_my){book->v5_key=0;return -1;}
+    for(n=v5_boxes(id,b),i=0;i<n;i++)if(id[i]==f)return f;
+    return -1;
+}
+static void v5_set_focus(int f){book->v5_key=f+1;book->v5_mx=mouse_x;book->v5_my=mouse_y;}
+/* an arrow (SX, SY: one of them 1 or -1): the mockup's step, from the highlighted box to the box whose centre lies that
+ * way, within the cone where it is sideways less than 1.4 times as far plus 6 pixels, the one with the least distance
+ * plus twice the sideways offset (the first of equals); nothing highlighted: the first letter with topics or the first
+ * row in view, else Topics. The mockup lists all of a letter's rows; this page has room for four, so an arrow past the
+ * rows in view moves them by one. */
+static void v5_step(int sx,int sy){
+    int id[V5_BOXES],b[V5_BOXES][4],n=v5_boxes(id,b),i,a=-1,best=-1,cost=0x7fffffff,dx,dy,dist,err,f=v5_focus();
+    for(i=0;i<n;i++)if(id[i]==f)a=i;
+    if(a<0){v5_set_focus(n>3?id[2]:INDEX_TOPICS);return;}
+    if(f>=V5_ROW_FOCUS && !sx){
+        int row=f-V5_ROW_FOCUS;
+        if(sy>0 && row==book->topic_top+V5_LIST_ROWS-1 && row+1<book->letter_rows){book->topic_top++;v5_set_focus(f+1);return;}
+        if(sy<0 && row==book->topic_top && row>0){book->topic_top--;v5_set_focus(f-1);return;}
+    }
+    for(i=0;i<n;i++){
+        if(i==a)continue;
+        dx=2*b[i][0]+b[i][2]-2*b[a][0]-b[a][2];   /* twice the centres' offsets, so no halves */
+        dy=2*b[i][1]+b[i][3]-2*b[a][1]-b[a][3];
+        dist=sx*dx+sy*dy;err=abs(sx*dy-sy*dx);
+        if(dist>0 && err*10<dist*14+120 && dist+2*err<cost){best=i;cost=dist+2*err;}
+    }
+    if(best>=0)v5_set_focus(id[best]);
+}
+/* Enter or Space: the highlighted box acts as its click does */
+static void v5_pick(void){
+    int f=v5_focus();
+    book->v5_key=0;
+    if(f<0)return;
+    if(f<26)topic_letter_rows('a'+f);
+    else if(f>=V5_ROW_FOCUS){book->index_mode=0;load_topic(book->letter_row[f-V5_ROW_FOCUS]);}
+    else if(f==INDEX_QUESTS){book->index_mode=1;book->selection=book->index_top=0;}
+    else if(f==INDEX_CANCEL && !book->letter)show_dated();
+    else book->letter=0;   /* Topics, or Back on a letter's page: the letters */
+}
+/* v5's keys on its index, on both pages (after T, Tab and Q); 1 when taken */
+static int v5_keys(int key){
+    int c=key>='A' && key<='Z'?key-'A'+'a':key;
+    if(key==K_UPARROW || key==K_DOWNARROW){v5_step(0,key==K_UPARROW?-1:1);return 1;}
+    if(key==K_LEFTARROW || key==K_RIGHTARROW){v5_step(key==K_LEFTARROW?-1:1,0);return 1;}
+    if(key==K_ENTER || key==K_SPACE){v5_pick();return 1;}
+    if(c>='a' && c<='z'){if(letter_topics(c-'a'))topic_letter_rows(c);return 1;}
+    return 0;
+}
 int AW_WorldUIKey(int key,int down){
     int n;
     if(!modal)return 0;
@@ -2666,6 +3130,20 @@ int AW_WorldUIKey(int key,int down){
         if((modal==1 && key==drag) || (modal==4 && key==K_MOUSE1) || (modal==2 && (key==K_MOUSE1 || key==K_MOUSE2)) || (modal==3 && key==K_MOUSE1))drag=0;
         if(modal==3 && key==K_MOUSE1 && inventory && inventory->info)inventory->info->drag=0;
         if(modal==3 && key==K_MOUSE1 && inventory)inventory->held_row=-1;   /* INVENTORY-ROW-NO-HOVER-73 */
+        /* JOURNAL-LOOK-NOT-ORIGINAL-75: a journal link opens its topic's page when the button is let go over it (the
+         * pressed colour while held, as the original's book pages) */
+        /* READING-PAPER-BACKGROUNDS-75 (D2): a journal button acts when the left button is let go over it */
+        if(modal==2 && key==K_MOUSE1 && book && book->button_held){
+            int held=book->button_held;
+            book->button_held=0;
+            if(journal_button_pressed()==held){journal_click=1;AW_WorldUIKey(K_MOUSE1,1);journal_click=0;}
+            return 1;
+        }
+        if(modal==2 && key==K_MOUSE1 && book && book->link_pressed>=0){
+            int m=book->link_pressed,row;
+            book->link_pressed=-1;
+            if(link_at_pointer()==m && (row=link_row_of(m))>=0){book->index_mode=0;load_topic(row);}
+        }
         return 1;
     }
     if(key==K_F10 || key=='`'){close_panel();return 0;}
@@ -2678,6 +3156,17 @@ int AW_WorldUIKey(int key,int down){
     if(modal==3 && inventory && count_box.open && (key==K_ESCAPE || key=='i' || key=='I' || AW_TextKeyIs(key,"aw_inventory"))){count_box_close();return 1;}
     /* INVENTORY-ITEM-INFO-67: Esc (or I) in the information box is its OK: back to the window */
     if(modal==3 && inventory && inventory->info && (key==K_ESCAPE || key=='i' || key=='I' || AW_TextKeyIs(key,"aw_inventory"))){inventory_info_close();return 1;}
+    /* JOURNAL-INDEX-LETTERS-OVERLAP-75 (v5 keys): with v5, Escape backs out one step, as the mockup's back(): a topic's
+     * or a quest's page as Tab does (to its letter's page, or the quests), a letter's page to the letters, the letters
+     * or the quests to the dated journal; only the dated journal closes on it (J closes the journal from anywhere) */
+    if(modal==2 && key==K_ESCAPE && book && journal_buttons_layout()==5 && (book->index_mode || book->entry!=BOOK_DATED)){
+        if(!book->index_mode)key=K_TAB;
+        else{
+            if(book->index_mode==2 && book->letter){book->letter=0;book->v5_key=0;}
+            else show_dated();
+            return 1;
+        }
+    }
     /* PROMPT-KEYS-BOUND-75: the key bound to the window's command closes it too (its close line names that key) */
     if(key==K_ESCAPE || (modal==1 && (key=='m' || key=='M' || map_own_key(key))) || (modal==2 && (key=='j' || key=='J')) ||
        (modal==3 && (key=='i' || key=='I' || AW_TextKeyIs(key,"aw_inventory")))){close_panel();return 1;}
@@ -2687,6 +3176,13 @@ int AW_WorldUIKey(int key,int down){
         inventory_key(key);return 1;
     }
     if(modal==4){if(key==K_MOUSE1)drag=K_MOUSE1;if(!panel_key(key,mouse_x,mouse_y))close_panel();return 1;}
+    /* READING-PAPER-BACKGROUNDS-75 (D2): a journal button the left button goes down on is drawn pressed while held and
+     * acts when let go over it (above), as the original's buttons (and the journal's links) do; let go elsewhere, it
+     * does nothing. A press anywhere else acts at once, as before. */
+    if(modal==2 && book && key==K_MOUSE1 && !journal_click){
+        int held=journal_button_pressed();
+        if(held){book->button_held=held;return 1;}
+    }
     if(modal==1){
         if(key!=K_MOUSE1 && key!=K_MOUSE2 && key!=K_MOUSE3)marker_click=0;
         /* MAP-VERSION-2-DEFAULT-68: version 2's footer: the close key's words close, the tabs switch the view or open
@@ -2756,48 +3252,64 @@ int AW_WorldUIKey(int key,int down){
             }
         }
     }else if(book->index_mode==2 && !book->letter){
-        /* JOURNAL-TOPIC-LETTER-INDEX-68: the A to Z index; Back (Tab, T) returns to the dated journal */
-        if(key==K_TAB || key=='t' || key=='T' || (key==K_MOUSE1 && mouse_y>=174 && mouse_x<60)){show_dated();return 1;}
-        if(key=='q' || key=='Q'){book->index_mode=1;book->selection=book->index_top=0;return 1;}
+        /* JOURNAL-TOPIC-LETTER-INDEX-68: the A to Z index on the right page; Cancel (Tab, T) returns to the dated
+         * journal, Quests (Q) to the quests; a link on the left page opens its topic as in the dated journal */
+        int m,box=key==K_MOUSE1?index_at(0):-1;
+        if(key==K_MOUSE1 && (m=link_at_pointer())>=0 && link_row_of(m)>=0){book->link_pressed=m;return 1;}
+        if(key==K_TAB || key=='t' || key=='T' || box==INDEX_CANCEL){show_dated();return 1;}
+        if(key=='q' || key=='Q' || box==INDEX_QUESTS){book->index_mode=1;book->selection=book->index_top=0;return 1;}
+        if(journal_buttons_layout()==5){   /* v5: the pointer picks a letter, and the mockup's keys (v5_keys) */
+            if(v5_keys(key))return 1;
+            if(box>=0 && box<26)topic_letter_rows('a'+box);
+            return 1;
+        }
         if(key==K_UPARROW || key==K_MWHEELUP)book->letter_sel--;
         if(key==K_DOWNARROW || key==K_MWHEELDOWN)book->letter_sel++;
         if(key==K_LEFTARROW && book->letter_sel>=13)book->letter_sel-=13;
         if(key==K_RIGHTARROW && book->letter_sel<13)book->letter_sel+=13;
         if(key==K_HOME)book->letter_sel=0;
         if(key==K_END)book->letter_sel=25;
-        if(key==K_MOUSE1 && mouse_y>=TOPIC_LETTER_Y && mouse_y<TOPIC_LETTER_Y+13*TOPIC_LETTER_ROW &&
-           ((mouse_x>=14 && mouse_x<146) || (mouse_x>=170 && mouse_x<302))){
-            book->letter_sel=(mouse_x>=170?13:0)+(mouse_y-TOPIC_LETTER_Y)/TOPIC_LETTER_ROW;key=K_ENTER;
-        }
+        if(box>=0 && box<26){book->letter_sel=box;key=K_ENTER;}
         book->letter_sel=minmax(book->letter_sel,0,25);
         if(key==K_ENTER)topic_letter_rows('a'+book->letter_sel);
         return 1;
     }else if(book->index_mode==2){
-        /* the chosen letter's topics: Back (Tab) returns to the index, T to the dated journal */
-        if(key==K_TAB || (key==K_MOUSE1 && mouse_y>=174 && mouse_x<60)){book->letter=0;return 1;}
+        /* the chosen letter's topics on the right page: Cancel (Tab) or Topics returns to the index, T to the dated
+         * journal, Quests (Q) to the quests */
+        int m,box=key==K_MOUSE1?index_at(INDEX_TOPICS):-1;
+        if(key==K_MOUSE1 && (m=link_at_pointer())>=0 && link_row_of(m)>=0){book->link_pressed=m;return 1;}
+        if(key==K_TAB || box==INDEX_CANCEL || box==INDEX_TOPICS){book->letter=0;return 1;}
         if(key=='t' || key=='T'){show_dated();return 1;}
-        if(key=='q' || key=='Q'){book->index_mode=1;book->selection=book->index_top=0;return 1;}
+        if(key=='q' || key=='Q' || box==INDEX_QUESTS){book->index_mode=1;book->selection=book->index_top=0;return 1;}
+        if(journal_buttons_layout()==5){   /* v5: the mockup's keys (v5_keys); the wheel moves the rows; the pointer opens one */
+            int most=book->letter_rows>V5_LIST_ROWS?book->letter_rows-V5_LIST_ROWS:0;
+            if(v5_keys(key))return 1;
+            if(key==K_MWHEELUP)book->topic_top--;
+            if(key==K_MWHEELDOWN)book->topic_top++;
+            if(key==K_PGUP)book->topic_top-=V5_LIST_ROWS;
+            if(key==K_PGDN)book->topic_top+=V5_LIST_ROWS;
+            book->topic_top=minmax(book->topic_top,0,most);
+            if(key==K_MOUSE1 && (m=index_list_at())>=0){book->index_mode=0;load_topic(book->letter_row[m]);}
+            return 1;
+        }
         if(key==K_UPARROW || key==K_MWHEELUP)book->topic_sel--;
         if(key==K_DOWNARROW || key==K_MWHEELDOWN)book->topic_sel++;
-        if(key==K_PGUP)book->topic_sel-=22;
-        if(key==K_PGDN)book->topic_sel+=22;
-        if(key==K_MOUSE1 && mouse_y>=40 && mouse_y<172){
-            int k=book->topic_top+(mouse_x>=170?11:0)+(mouse_y-40)/12;
-            if(k<book->letter_rows){book->topic_sel=k;key=K_ENTER;}
-        }
+        if(key==K_PGUP)book->topic_sel-=INDEX_LIST_ROWS;
+        if(key==K_PGDN)book->topic_sel+=INDEX_LIST_ROWS;
+        if(key==K_MOUSE1 && (m=index_list_at())>=0){book->topic_sel=m;key=K_ENTER;}
         book->topic_sel=minmax(book->topic_sel,0,book->letter_rows?book->letter_rows-1:0);
         if(book->topic_sel<book->topic_top)book->topic_top=book->topic_sel;
-        if(book->topic_sel>=book->topic_top+22)book->topic_top=book->topic_sel-21;
+        if(book->topic_sel>=book->topic_top+INDEX_LIST_ROWS)book->topic_top=book->topic_sel-INDEX_LIST_ROWS+1;
         if(key==K_ENTER && book->letter_rows){book->index_mode=0;load_topic(book->letter_row[book->topic_sel]);}
         return 1;
     }else if(book->index_mode){
         n=book->nshown;
         AW_UIBookBegin();index_layout();AW_UIBookEnd();
         /* the view by subject: Back (Tab, Q) returns to the dated journal, T the topics */
-        if(key==K_TAB || key=='q' || key=='Q' || (key==K_MOUSE1 && mouse_y>=174 && mouse_x<60)){show_dated();return 1;}
+        if(key==K_TAB || key=='q' || key=='Q' || (key==K_MOUSE1 && journal_button_at(JB_BACK))){show_dated();return 1;}
         if(key=='t' || key=='T'){topics_open();return 1;}
         /* "Show all" / "Show active" (OpenMW's journal window: the finished quests listed too, or not) */
-        if(key=='a' || key=='A' || (key==K_MOUSE1 && mouse_y>=176 && mouse_x>=84 && mouse_x<160)){
+        if(key=='a' || key=='A' || (key==K_MOUSE1 && journal_button_at(JB_SHOW))){
             book->all=!book->all;book_shown();AW_UIBookBegin();index_layout();AW_UIBookEnd();return 1;
         }
         if(key==K_UPARROW || key==K_MWHEELUP)book->selection--;
@@ -2810,7 +3322,8 @@ int AW_WorldUIKey(int key,int down){
             drag=1;AW_WorldUIMouse(0,0);return 1;
         }
         if(key==K_MOUSE1 && mouse_y>=40 && mouse_y<166){
-            if(!((mouse_x>=14 && mouse_x<146) || (mouse_x>=170 && mouse_x<302)))return 1;
+            if(!((mouse_x>=JOURNAL_LEFT_X && mouse_x<JOURNAL_LEFT_X+BOOK_WIDTH) ||
+                 (mouse_x>=JOURNAL_RIGHT_X && mouse_x<JOURNAL_RIGHT_X+BOOK_WIDTH)))return 1;
             for(n=book->index_top;n<book->index_end;n++)
                 if(mouse_x>=book->index_x[n] && mouse_x<book->index_x[n]+BOOK_WIDTH &&
                    mouse_y>=book->index_y[n] && mouse_y<book->index_y[n]+book->index_rows[n]*14)break;
@@ -2823,22 +3336,29 @@ int AW_WorldUIKey(int key,int down){
         while(book->selection>=book->index_end && book->index_top<book->selection){book->index_top++;index_layout();}
         AW_UIBookEnd();
         if(key==K_ENTER && n){book->filter=book->shown[book->selection];book->index_mode=0;load_entry(next_entry(book->qb.entries,-1));}
-        if(key==K_MOUSE1 && mouse_y>=174 && mouse_x>=170){book->index_mode=0;book->filter=-1;load_entry(book->qb.entries-1);}
+        if(key==K_MOUSE1 && journal_button_at(JB_ALL)){book->index_mode=0;book->filter=-1;load_entry(book->qb.entries-1);}
     }else if(book->entry==BOOK_DATED){
+        int m;
+        /* a link pressed: drawn pressed, opened when the button is let go over it */
+        if(key==K_MOUSE1 && (m=link_at_pointer())>=0 && link_row_of(m)>=0){book->link_pressed=m;return 1;}
         /* the original journal: Prev / Topics / Quests (the view by subject) / Close / Next */
-        if(key==K_MOUSE1 && mouse_y>=174 && mouse_y<190){
-            if(mouse_x>=14 && mouse_x<50)key=K_LEFTARROW;
-            else if(mouse_x>=60 && mouse_x<100)key='t';
-            else if(mouse_x>=104 && mouse_x<146)key='q';
-            else if(mouse_x>=196 && mouse_x<232){close_panel();return 1;}
-            else if(mouse_x>=270 && mouse_x<302)key=K_RIGHTARROW;
+        if(key==K_MOUSE1){
+            if(journal_button_at(JB_PREV))key=K_LEFTARROW;
+            else if(journal_button_at(JB_TOPICS))key='t';
+            else if(journal_button_at(JB_QUESTS))key='q';
+            else if(journal_button_at(JB_CLOSE)){close_panel();return 1;}
+            else if(journal_button_at(JB_NEXT))key=K_RIGHTARROW;
         }
         if(key=='q' || key=='Q' || key==K_TAB){book->index_mode=1;book->selection=book->index_top=0;return 1;}
         if(key=='t' || key=='T'){topics_open();return 1;}
-        if((key==K_LEFTARROW || key==K_PGUP || key==K_MWHEELUP) && book->spread>=2)book->spread-=2;
-        if((key==K_RIGHTARROW || key==K_PGDN || key==K_MWHEELDOWN || key==K_SPACE) && book->spread+2<book->jv.pages)book->spread+=2;
+        /* JOURNAL-LOOK-NOT-ORIGINAL-75 step 5: Up and Down turn the pages too, as OpenMW 0.53's journal (journalwindow.cpp
+         * notifyKeyPress: ArrowUp the previous pages, ArrowDown the next) */
+        if((key==K_LEFTARROW || key==K_PGUP || key==K_MWHEELUP || key==K_UPARROW) && book->spread>=2)book->spread-=2;
+        if((key==K_RIGHTARROW || key==K_PGDN || key==K_MWHEELDOWN || key==K_SPACE || key==K_DOWNARROW) &&
+           book->spread+2<book->jv.pages)book->spread+=2;
         if(key==K_HOME)book->spread=0;
         if(key==K_END)book->spread=AW_JournalViewNewest(&book->jv);
+        book->dated_left=book->spread;   /* the index's left page; the dated journal comes back to it */
     }else{
         if(key==K_TAB){
             if(book->entry==-2){   /* a topic page: back to the topics of its letter, the topic selected */
@@ -2847,36 +3367,37 @@ int AW_WorldUIKey(int key,int down){
                 if(k>=0 && k<book->topics){
                     topic_letter_rows(topic_letter(book->topic_name[k]));
                     for(j=0;j<book->letter_rows;j++)if(book->letter_row[j]==k){book->topic_sel=j;break;}
-                    if(book->topic_sel>=22)book->topic_top=book->topic_sel-21;
+                    if(book->topic_sel>=INDEX_LIST_ROWS)book->topic_top=book->topic_sel-INDEX_LIST_ROWS+1;
+                    if(journal_buttons_layout()==5){   /* v5: its four rows, the topic in view and highlighted */
+                        book->topic_top=book->topic_sel>=V5_LIST_ROWS?book->topic_sel-V5_LIST_ROWS+1:0;
+                        v5_set_focus(V5_ROW_FOCUS+book->topic_sel);
+                    }
                 }
                 return 1;
             }
             book->index_mode=1;book->selection=book->index_top=0;return 1;
         }
         if(key==K_BACKSPACE || key=='q' || key=='Q'){show_dated();return 1;}
-        if(key==K_MOUSE1 && book->entry==-2){   /* a link on a topic page opens that topic's page */
-            int h,row;
-            for(h=0;h<book->hits;h++)
-                if(mouse_x>=book->hit[h].x && mouse_x<book->hit[h].x+book->hit[h].w && mouse_y>=book->hit[h].y && mouse_y<book->hit[h].y+14 &&
-                   book->hit[h].link<book->links && (row=topic_row(book->link_topic[book->hit[h].link]))>=0){
-                    book->hits=0;load_topic(row);return 1;
-                }
+        if(key==K_MOUSE1){   /* a link on a topic page or a quest's entry: pressed now, opened when let go over it */
+            int m=link_at_pointer();
+            if(m>=0 && link_row_of(m)>=0){book->link_pressed=m;return 1;}
         }
         if(key==K_MOUSE1){
-            if(mouse_y>=26 && mouse_y<26+book->title_rows*14 && mouse_x>=14 && mouse_x<146 && book->entry>=0 &&
+            if(mouse_y>=26 && mouse_y<26+book->title_rows*14 && mouse_x>=JOURNAL_LEFT_X &&
+               mouse_x<JOURNAL_LEFT_X+BOOK_WIDTH && book->entry>=0 &&
                book->qb.entry[book->entry].group>=0){
                 book->filter=book->qb.entry[book->entry].group;load_entry(next_entry(book->qb.entries,-1));return 1;
             }
-            if(mouse_y>=174 && mouse_y<188){
-                if(mouse_x>=14 && mouse_x<90)key=K_LEFTARROW;
-                else if(mouse_x>=230 && mouse_x<302)key=K_RIGHTARROW;
-                else if(mouse_x>=102 && mouse_x<146){book->index_mode=1;return 1;}
-            }
+            if(journal_button_at(JB_ENTRY_PREV))key=K_LEFTARROW;
+            else if(journal_button_at(JB_ENTRY_NEXT))key=K_RIGHTARROW;
+            else if(journal_button_at(JB_ENTRY_QUESTS)){book->index_mode=1;return 1;}
         }
-        if(key==K_LEFTARROW || key==K_PGUP || key==K_MWHEELUP)flip(-1);
-        if(key==K_RIGHTARROW || key==K_PGDN || key==K_MWHEELDOWN || key==K_SPACE)flip(1);
-        if(key==K_HOME)load_entry(next_entry(-1,1));
-        if(key==K_END)load_entry(next_entry(book->qb.entries,-1));
+        if(key==K_LEFTARROW || key==K_PGUP || key==K_MWHEELUP || key==K_UPARROW)flip(-1);   /* Up/Down: step 5 */
+        if(key==K_RIGHTARROW || key==K_PGDN || key==K_MWHEELDOWN || key==K_SPACE || key==K_DOWNARROW)flip(1);
+        /* Home / End: a topic page's first or last pages (they loaded a quest entry over it before); a quest's first or
+         * last entry */
+        if(key==K_HOME){if(book->entry==-2)book->spread=0;else load_entry(next_entry(-1,1));}
+        if(key==K_END){if(book->entry==-2)book->spread=((book->count-1)/2)*2;else load_entry(next_entry(book->qb.entries,-1));}
     }
     return 1;
 }
@@ -3272,57 +3793,201 @@ static void map_draw(void){
     }
     mm_draw();
 }
+static byte journal_palette_bytes[768];
+/* the journal's screen palette (aw_ui.c AW_UIMenuPalette, view.c V_UpdatePalette): the game's with the journal's inks
+ * and (READING-PAPER-BACKGROUNDS-75 D2) the reading paper's bank when the image has it, while the journal is open with
+ * the keys in the scene it opened in; NULL otherwise, so the game's palette is back from the first frame of a load, a
+ * region crossing, the console or a menu, before AW_WorldUIDraw closes the journal (host_basepal is never written) */
+static byte *journal_palette(void){
+    byte *p;
+    if(modal!=2 || !book || key_dest!=key_menu || !sv.active || strcmp(opened_scene,sv.name))return NULL;
+    p=AW_UIPaperPaletteInto(journal_palette_bytes,journal_inks,JOURNAL_INKS);
+    return p?p:AW_UIInkPaletteInto(journal_palette_bytes,journal_inks,JOURNAL_INKS);
+}
+/* The line under the pages, in the console's letters: where the view stands and the keys it takes (AW_WorldUIKey's
+ * journal branches), at most 38 letters (the console's 8-pixel letters from x 8 to 314). JOURNAL-TOPIC-PAGE-HINT-MINUS-ONE-75:
+ * a topic page (entry -2) has its own line, its page of its pages; it fell to a quest entry's line before, "-1/71". */
+static void journal_hint(char *line,size_t size){
+    if(!book->index_mode && book->entry==BOOK_DATED)
+        snprintf(line,size,"Page %ld/%ld  Q quests T topics J close",(long)(book->jv.pages?book->spread+1:0),(long)book->jv.pages);
+    else if(book->index_mode==2 && journal_buttons_layout()==5)   /* v5's keys (v5_keys) */
+        snprintf(line,size,book->letter?"Arrows Enter A-Z  Esc letters  J close":"A-Z Arrows Enter  Q quests  Esc back");
+    else if(book->index_mode==2 && !book->letter)snprintf(line,size,"T/Tab journal  Q quests  J close");
+    else if(book->index_mode==2)snprintf(line,size,"Tab letters  T journal  J close");
+    else if(book->index_mode)snprintf(line,size,"Q/Tab journal  T topics  J close");
+    else if(book->entry==-2)
+        snprintf(line,size,"Page %ld/%ld  Tab list Q journal J close",(long)(book->spread+1),(long)book->count);
+    else snprintf(line,size,"%ld/%ld  Tab list Q journal J close",(long)(book->entry+1),(long)book->qb.entries);
+}
+/* one page of the dated journal at X: the day headings in the header red, the journal's topic names in the entries as
+ * links (JOURNAL-LOOK-NOT-ORIGINAL-75; a link split over lines or pages keeps its colour: the page starts with the links
+ * before it, aw_questbook.h page_links) */
+static void dated_page(int page,int x,int ink,int header){
+    const aw_journalview_t *v=&book->jv;int i,y=0,first,last,opens,inside,base=AW_UIBaseline();char line[160];
+    if(page<0 || page>=v->pages)return;
+    first=v->page[page];last=page+1<v->pages?v->page[page+1]:v->lines;
+    opens=v->page_links?(int)v->page_links[page].opens:0;inside=v->page_links?v->page_links[page].inside:0;
+    for(i=first;i<last;i++){   /* each line at its baseline (dated_spacing), its top BASE rows above it */
+        int n=v->line[i].len<(int)sizeof(line)-1?v->line[i].len:(int)sizeof(line)-1;
+        y=AW_JournalViewLineY(&dated_spacing,i>first?&v->line[i-1]:NULL,y,&v->line[i]);
+        if(y>dated_spacing.last)break;   /* the blank lines a page's end keeps */
+        if(v->line[i].blank || !n)continue;
+        memcpy(line,v->text+v->line[i].start,(size_t)n);line[n]=0;
+        if(v->line[i].heading)AW_UIText(x,y-base,line,header);
+        else linked_line(x,y-base,line,&opens,&inside,ink,book->dated_row,book->dated_links);
+    }
+}
+/* TEXT centred on X as the mockup centres it (its left edge X less half its width, rounded down) with its baseline at
+ * BASE; its left edge */
+static int text_on_base(const char *text,int x,int base,int colour){
+    int left=x-AW_UIWidth(text)/2;
+    AW_UIText(left,base-AW_UIBaseline(),text,colour);
+    return left;
+}
+/* TEXT at SIZE (the reading letters, aw_ui.c AW_UIReadingText) centred on X as text_on_base centres it, its baseline at
+ * BASE; else the whole text at the body's 12 (text_on_base). Its left edge into *LEFT and its width into *WIDTH. */
+static void sized_on_base(int size,const char *text,int x,int base,int colour,int *left,int *width){
+    int w=AW_UIReadingMeasure(size,text,NULL,NULL);
+    if(w && AW_UIReadingText(size,x-w/2,base,text,colour)){*left=x-w/2;*width=w;return;}
+    *left=text_on_base(text,x,base,colour);*width=AW_UIWidth(text);
+}
+/* capital C with its ink centred on X (the mockup's charAt) and its baseline at BASE: the reading capital at 15, else
+ * the body's letter at 12 */
+static void capital_on_base(int c,int x,int base,int colour){
+    char s[2];int l,w;
+    s[0]=(char)c;s[1]=0;
+    if(AW_UIReadingMeasure(V5_LETTER_SIZE,s,&l,&w) && AW_UIReadingText(V5_LETTER_SIZE,x-w/2-l,base,s,colour))return;
+    text_on_base(s,x,base,colour);
+}
+static int rgb_ink(unsigned long rgb){return AW_UIColor((int)(rgb>>16)&255,(int)(rgb>>8)&255,(int)rgb&255);}
+/* JOURNAL-INDEX-LETTERS-OVERLAP-75: v5's two reds, the hover (and the keys' highlight) and the tab in use (and a letter's
+ * page head). The game palette's reds are entries of the reading paper's bank, which AW_UIColor skips while the paper
+ * is shown, so both were drawn as the nearest other entry, a brown (96,67,36, 84 and 63 away, on the v0.0.75-dev11
+ * palette) next to the other tab's 92,53,30: the hover and the tab in use did not show red. They are fixed entries of
+ * the bank (tools/prepare_reading.py PAPER_FIXED, 251 and 250), so AW_UIColor gives them exactly while the paper is
+ * shown; without the paper the palette's nearest (150,53,43 and 134,57,29). tests/test_reading_paper.py reads these. */
+#define V5_HOVER_RGB 0xaa2012UL
+#define V5_TAB_RGB 0x911f15UL
+/* v5's rule at row Y (the mockup's rule(235, y)): a line each side from 8 to 54 pixels off the centre, its end pixel at
+ * 56, two dots at 4 and 6, a five-row diamond in the middle with a light pixel at its heart */
+static void v5_rule(int y,int line,int end,int dot,int gleam){
+    int d,r,x=V5_X,w=V5_RULE_HALF;
+    for(d=-1;d<=1;d+=2){
+        AW_UIFill(d>0?x+8:x-w+2,y,w-9,1,line);AW_UIFill(x+d*w,y,1,1,end);
+        AW_UIFill(x+d*6,y,1,1,dot);AW_UIFill(x+d*4,y,1,1,dot);
+    }
+    for(r=-2;r<=2;r++)AW_UIFill(x-(2-abs(r)),y+r,5-2*abs(r),1,end);
+    AW_UIFill(x,y,1,1,gleam);
+}
+/* v5 (aw_journal_buttons 5): the index's right page as the maintainer's mockup draws it (see "5 (v5" above) */
+static void index_v5_draw(void){
+    int ink=rgb_ink(0x311b0eUL),faded=rgb_ink(0xa48b62UL),hot=rgb_ink(V5_HOVER_RGB),red=rgb_ink(V5_TAB_RGB),
+        brown=rgb_ink(0x5c351eUL),sep=rgb_ink(0x875732UL),rule=rgb_ink(0x926336UL),gleam=rgb_ink(0xead399UL),
+        hover,j,k,x,y,left,width,focus=v5_focus();
+    hover=book->letter?-1:index_at(0);
+    k=index_at(INDEX_TOPICS);if(k>=INDEX_TOPICS)hover=k;
+    if(focus>=0)hover=focus<V5_ROW_FOCUS?focus:-1;   /* the keys' highlight (v5_keys), while the pointer stays still */
+    /* the tabs at 14: Topics in use (red, underlined as wide as the word), Quests the other one */
+    sized_on_base(V5_TAB_SIZE,"Topics",V5_TOPICS_X,V5_TAB_BASE,hover==INDEX_TOPICS?hot:red,&left,&width);
+    AW_UIFill(left,V5_TAB_BASE+6,width,1,red);
+    sized_on_base(V5_TAB_SIZE,"Quests",V5_QUESTS_X,V5_TAB_BASE,hover==INDEX_QUESTS?hot:brown,&left,&width);
+    v5_rule(V5_RULE_TOP,rule,sep,brown,gleam);
+    v5_rule(V5_RULE_BOTTOM,rule,sep,brown,gleam);
+    if(!book->letter){
+        for(k=0;k<26;k++){   /* the capitals, each centred in its cell */
+            v5_letter(k,&x,&y);
+            capital_on_base('A'+k,x,y+V5_LETTER_BASE,k==hover?hot:letter_topics(k)?ink:faded);
+        }
+    }else{
+        capital_on_base(book->letter>='a' && book->letter<='z'?book->letter-'a'+'A':'?',V5_X,V5_HEAD_BASE,red);
+        k=focus<0?index_list_at():focus>=V5_ROW_FOCUS?focus-V5_ROW_FOCUS:-1;
+        for(j=0;j<V5_LIST_ROWS && book->topic_top+j<book->letter_rows;j++){
+            int i=book->topic_top+j;
+            text_on_base(book->topic_name[book->letter_row[i]],V5_X,V5_LIST_Y+j*V5_LIST_ROW+4,i==k?hot:ink);
+        }
+        if(!book->letter_rows)text_on_base(book->topics?"No topics here.":"No topics yet.",V5_X,V5_LIST_Y+4,ink);
+    }
+    sized_on_base(V5_CANCEL_SIZE,book->letter?"Back":"Cancel",V5_X,V5_CANCEL_BASE,hover==INDEX_CANCEL?hot:brown,
+        &left,&width);
+}
 static void journal_draw(void){
-    int i,j,x,y,entry=book->entry,page,ink=AW_UIColor(38,29,20),gold=AW_UIColor(103,65,27);
+    int i,j,x,y,entry=book->entry,page,ink,gold=AW_UIColor(103,65,27),header,over;
     char line[160];const char *p;const aw_qb_entry_t *e;
-    AW_UIFill(0,0,320,200,AW_UIColor(29,23,17));
-    AW_UIFill(5,5,153,190,AW_UIColor(223,207,166));AW_UIFill(162,5,153,190,AW_UIColor(232,217,180));
-    AW_UIFill(158,5,4,190,AW_UIColor(92,70,43));
+    AW_UIInksShown(journal_inks,JOURNAL_INKS);   /* before any letter: the reading font's tables mix toward them */
+    ink=AW_UIColor(0,0,0);header=AW_UIInk(JOURNAL_INK_HEADER);over=AW_UIInk(JOURNAL_INK_OVER);
+    /* READING-PAPER-BACKGROUNDS-75 (D2): the original's open book (reading/spread.awi, and in the index its bookmark over
+     * the right page, reading/index.awi), else the plain pages */
+    if(!AW_UIPaperArt("spread",0,0)){
+        AW_UIFill(0,0,320,200,AW_UIColor(29,23,17));
+        {int paper=AW_UIColor(JOURNAL_PAGE_R,JOURNAL_PAGE_G,JOURNAL_PAGE_B);   /* both pages one paper (step 4) */
+         AW_UIFill(5,5,153,190,paper);AW_UIFill(162,5,153,190,paper);}
+        AW_UIFill(158,5,4,190,AW_UIColor(92,70,43));
+    }
+    if(book->index_mode==2)AW_UIPaperArt("index",INDEX_ART_X,INDEX_ART_Y);
+    /* the links: the one under the pointer from the boxes drawn last (this view's only), then this frame's boxes; the
+     * dated journal's links are the dated view's and the index's (its left page) */
+    book->link_hover=link_at_pointer();
+    book->hits=0;book->hit_entry=book->entry;book->hit_spread=book->spread;book->hit_mode=book->index_mode;
+    book->hit_dated=book->index_mode==2 || (!book->index_mode && entry==BOOK_DATED);
     AW_UIBookBegin();
     if(!book->index_mode && entry==BOOK_DATED){
-        /* the original journal: two facing pages of dated entries, the day headings in the heading colour */
-        const aw_journalview_t *v=&book->jv;int first,last,row;
-        for(j=0;j<2;j++){
-            page=book->spread+j;if(page>=v->pages)continue;
-            first=v->page[page];last=page+1<v->pages?v->page[page+1]:v->lines;
-            for(i=first,row=0;i<last && row<BOOK_DATED_LINES;i++,row++){
-                int n=v->line[i].len<(int)sizeof(line)-1?v->line[i].len:(int)sizeof(line)-1;
-                if(v->line[i].blank || !n)continue;
-                memcpy(line,v->text+v->line[i].start,(size_t)n);line[n]=0;
-                AW_UIText(14+j*156,12+row*14,line,v->line[i].heading?gold:ink);
-            }
-        }
-        if(!v->lines)AW_UITextBox(14,26,BOOK_WIDTH,14,"No entries yet.",ink);
-        if(book->spread>0)AW_UIText(14,176,"Prev",gold);
-        AW_UIText(60,176,"Topics",gold);AW_UIText(104,176,"Quests",gold);AW_UIText(196,176,"Close",gold);
-        if(book->spread+2<v->pages)AW_UIText(270,176,"Next",gold);
-    }else if(book->index_mode==2 && !book->letter){
-        /* JOURNAL-TOPIC-LETTER-INDEX-68: the original's A to Z index, A to M on the left page, N to Z on the right */
-        AW_UITextBox(14,12,BOOK_WIDTH,14,"Topics",ink);
-        for(j=0;j<26;j++){
-            x=j<13?14:170;y=TOPIC_LETTER_Y+(j%13)*TOPIC_LETTER_ROW;
-            sprintf(line,"( %c )",'A'+j);
-            if(j==book->letter_sel)AW_UIFill(x-4,y,140,TOPIC_LETTER_ROW,AW_UIColor(203,186,145));
-            AW_UITextCentred(x,y,BOOK_WIDTH,TOPIC_LETTER_ROW,line,gold);
-        }
-        AW_UIText(14,176,"Back",gold);
+        /* the original journal: two facing pages of dated entries */
+        const aw_journalview_t *v=&book->jv;
+        for(j=0;j<2;j++)dated_page(book->spread+j,j?JOURNAL_RIGHT_X:JOURNAL_LEFT_X,ink,header);
+        if(!v->lines)AW_UITextBox(JOURNAL_LEFT_X,26,BOOK_WIDTH,14,"No entries yet.",ink);
+        if(book->spread>0)journal_button(JB_PREV,gold);
+        journal_button(JB_TOPICS,gold);journal_button(JB_QUESTS,gold);journal_button(JB_CLOSE,gold);
+        if(book->spread+2<v->pages)journal_button(JB_NEXT,gold);
     }else if(book->index_mode==2){
-        sprintf(line,"Topics: %c",book->letter>='a' && book->letter<='z'?book->letter-'a'+'A':'?');
-        AW_UITextBox(14,12,BOOK_WIDTH,14,line,ink);
-        for(j=0;j<22 && book->topic_top+j<book->letter_rows;j++){
-            i=book->topic_top+j;x=j<11?14:170;y=40+(j%11)*12;
-            if(i==book->topic_sel)AW_UIFill(x-4,y,140,12,AW_UIColor(203,186,145));
-            AW_UITextBox(x,y,BOOK_WIDTH,12,book->topic_name[book->letter_row[i]],gold);
+        /* JOURNAL-LOOK-NOT-ORIGINAL-75 step 3, the index as the original's (OpenMW 0.53 journalwindow.cpp
+         * setOptionsMode: the options over the right page, the left page as it was): the dated journal's left page with
+         * its page number under it, its links live; on the right the A to Z index in two columns (JOURNAL-TOPIC-LETTER-
+         * INDEX-68), or the chosen letter's topics; Topics and Quests under them, Cancel under those. The letter or
+         * topic the keys are on in the header red, the one under the pointer in the over blue, the others black
+         * (Morrowind.ini journal_topic 0,0,0, journal_topic_over 58,77,175). */
+        int hover,k,bx,by,bw,bh,under;
+        dated_page(book->dated_left,JOURNAL_LEFT_X,ink,header);
+        if(book->jv.pages){   /* the page number centred under the left page (v5 margins: the mockup's place and ink) */
+            sprintf(line,"%ld",(long)book->dated_left+1);
+            text_on_base(line,JOURNAL_LEFT_CENTRE,JOURNAL_NUMBER_BASE,rgb_ink(0x5c351eUL));
+        }else AW_UITextBox(JOURNAL_LEFT_X,26,BOOK_WIDTH,14,"No entries yet.",ink);
+        if(journal_buttons_layout()==5)index_v5_draw();
+        else if(!book->letter){
+            hover=index_at(0);
+            for(j=0;j<26;j++){
+                index_box(j,&bx,&by,&bw,&bh);line[0]=(char)('A'+j);line[1]=0;
+                AW_UITextCentred(bx,by,bw,bh,line,j==book->letter_sel?header:j==hover?over:ink);
+            }
+        }else{
+            hover=index_list_at();
+            sprintf(line,"Topics: %c",book->letter>='a' && book->letter<='z'?book->letter-'a'+'A':'?');
+            AW_UITextBox(INDEX_LIST_X,INDEX_LIST_Y-14,BOOK_WIDTH,14,line,ink);   /* row 12, or 40 in v3 and v4 */
+            for(j=0;j<INDEX_LIST_ROWS && book->topic_top+j<book->letter_rows;j++){
+                i=book->topic_top+j;
+                AW_UITextBox(INDEX_LIST_X,INDEX_LIST_Y+j*INDEX_LIST_ROW,BOOK_WIDTH,INDEX_LIST_ROW,
+                    book->topic_name[book->letter_row[i]],i==book->topic_sel?header:i==hover?over:ink);
+            }
+            if(!book->letter_rows)
+                AW_UITextBox(INDEX_LIST_X,INDEX_LIST_Y,BOOK_WIDTH,14,book->topics?"No topics here.":"No topics yet.",ink);
         }
-        if(!book->letter_rows)AW_UITextBox(14,42,BOOK_WIDTH,14,book->topics?"No topics here.":"No topics yet.",ink);
-        AW_UIText(14,176,"Back",gold);
+        /* the buttons: the original's word pictures (D2), else their text (v5 draws its own) */
+        under=index_at(INDEX_TOPICS);
+        for(k=INDEX_TOPICS;k<INDEX_BOXES && journal_buttons_layout()!=5;k++){
+            if(index_picture(k,&bx,&by,&bw,&bh)){
+                AW_UIPaperButton(index_word(k),journal_button_state(under==k,JB_COUNT+1+k-INDEX_TOPICS),bx,by,NULL,NULL);
+                continue;
+            }
+            index_box(k,&bx,&by,&bw,&bh);
+            AW_UITextCentred(bx,by,bw,bh,k==INDEX_TOPICS?"Topics":k==INDEX_QUESTS?"Quests":"Cancel",gold);
+        }
+        if(index_rule(&bx,&by,&bw))AW_UIFill(bx,by,bw,1,ink);   /* v4: the line between Topics and Quests */
     }else if(book->index_mode){
-        AW_UITextBox(14,12,BOOK_WIDTH,14,"Quests",ink);
-        AW_UITextBox(170,12,BOOK_WIDTH,14,"By subject",ink);
+        AW_UITextBox(JOURNAL_LEFT_X,12,BOOK_WIDTH,14,"Quests",ink);
+        AW_UITextBox(JOURNAL_RIGHT_X,12,BOOK_WIDTH,14,"By subject",ink);
         index_layout();
         for(j=book->index_top;j<book->index_end;j++){
             x=book->index_x[j];y=book->index_y[j];
-            if(j==book->selection)AW_UIFill(x-4,y,140,book->index_rows[j]*14,AW_UIColor(203,186,145));
+            if(j==book->selection)AW_UIFill(x-4,y,BOOK_WIDTH+8,book->index_rows[j]*14,AW_UIColor(203,186,145));
             p=shown_title(j);
             for(i=0;i<book->index_rows[j];i++){
                 p=AW_UILine(p,BOOK_WIDTH,line,sizeof(line));
@@ -3330,47 +3995,38 @@ static void journal_draw(void){
             }
         }
         AW_UIScrollbar(304,40,126,book->nshown,(book->index_end-book->index_top),book->index_top);
-        if(!book->nshown)AW_UITextBox(14,42,BOOK_WIDTH,14,book->qb.groups?"No active quests.":"No quests yet.",ink);
-        AW_UIText(14,176,"Back",gold);
-        AW_UIText(84,176,book->all?"Show active":"Show all",gold);
-        AW_UITextBox(170,176,BOOK_WIDTH,12,"All entries",gold);
+        if(!book->nshown)AW_UITextBox(JOURNAL_LEFT_X,42,BOOK_WIDTH,14,book->qb.groups?"No active quests.":"No quests yet.",ink);
+        journal_button(JB_BACK,gold);journal_button(JB_SHOW,gold);journal_button(JB_ALL,gold);
     }else{
         if(entry>=0){
             e=&book->qb.entry[entry];
             /* a kept stage without a date shows none; the date in the original's form (AW_JournalDate) */
-            if(e->dated>=0 && AW_JournalDate(e->days,line,sizeof(line)))AW_UIText(14,10,line,ink);
-            AW_UITextBox(170,10,132,14,"Journal",ink);
+            if(e->dated>=0 && AW_JournalDate(e->days,line,sizeof(line)))AW_UIText(JOURNAL_LEFT_X,10,line,ink);
+            AW_UITextBox(JOURNAL_RIGHT_X,10,BOOK_WIDTH,14,"Journal",ink);
             p=entry_title(entry);
-            for(i=0;i<book->title_rows;i++){
+            for(i=0;i<book->title_rows;i++){   /* the quest's name in the header red (OpenMW createQuestBook) */
                 p=AW_UILine(p,BOOK_WIDTH,line,sizeof(line));
-                AW_UITextBox(14,26+i*14,BOOK_WIDTH,14,line,gold);
+                AW_UITextBox(JOURNAL_LEFT_X,26+i*14,BOOK_WIDTH,14,line,header);
             }
         }else if(entry==-2 && book->topic_open>=0 && book->topic_open<book->topics){
-            AW_UIText(14,12,book->topic_name[book->topic_open],gold);
-        }else AW_UIText(14,12,"Journal",ink);
-        book->hits=0;
+            /* OpenMW createTopicBook: the header style */
+            AW_UIText(JOURNAL_LEFT_X,12,book->topic_name[book->topic_open],header);
+        }else AW_UIText(JOURNAL_LEFT_X,12,"Journal",ink);
         for(j=0;j<2;j++){
+            /* a topic page or a quest's entry: its links (the marks before this page say where the count stands) */
+            int opens=0,inside=0;const char *q;
             page=book->spread+j;if(page>=book->count)continue;p=book->text+book->pages[page];
             y=44+(j?0:(book->title_rows-1)*14);
-            if(entry==-2){   /* a topic page: its links (the marks before this page say where the count stands) */
-                int opens=0,inside=0;const char *q;
-                for(q=book->text;q<p;q++){if(*q==2){opens++;inside=1;}else if(*q==3)inside=0;}
-                for(i=0;i<page_lines(page) && *p;i++){
-                    p=AW_UILine(p,BOOK_WIDTH,line,sizeof(line));
-                    linked_line(14+j*156,y+i*14,line,&opens,&inside,ink,AW_UIColor(112,126,207));
-                }
-            }else for(i=0;i<page_lines(page) && *p;i++){p=AW_UILine(p,BOOK_WIDTH,line,sizeof(line));AW_UIText(14+j*156,y+i*14,line,ink);}
+            for(q=book->text;q<p;q++){if(*q==AW_JV_LINK_OPEN){opens++;inside=1;}else if(*q==AW_JV_LINK_CLOSE)inside=0;}
+            for(i=0;i<page_lines(page) && *p;i++){
+                p=AW_UILine(p,BOOK_WIDTH,line,sizeof(line));
+                linked_line(j?JOURNAL_RIGHT_X:JOURNAL_LEFT_X,y+i*14,line,&opens,&inside,ink,book->link_row,book->links);
+            }
         }
-        AW_UIText(14,176,"< Previous",gold);AW_UIText(239,176,"Next >",gold);
-        AW_UITextBox(102,174,44,14,"Quests",gold);
+        journal_button(JB_ENTRY_PREV,gold);journal_button(JB_ENTRY_NEXT,gold);journal_button(JB_ENTRY_QUESTS,gold);
     }
     AW_UIBookEnd();
-    if(!book->index_mode && entry==BOOK_DATED)
-        sprintf(line,"Page %ld/%ld  Q quests T topics J close",(long)(book->jv.pages?book->spread+1:0),(long)book->jv.pages);
-    else if(book->index_mode==2 && !book->letter)strcpy(line,"T/Tab journal  Q quests  J close");
-    else if(book->index_mode==2)strcpy(line,"Tab letters  T journal  J close");
-    else if(book->index_mode)strcpy(line,"Q/Tab journal  T topics  J close");
-    else sprintf(line,"%ld/%ld  Tab list Q journal J close",(long)(entry+1),(long)book->qb.entries);
+    journal_hint(line,sizeof(line));
     AW_UIFill(5,188,310,12,AW_UIColor(29,23,17));
     text(8,190,line,314);
 }

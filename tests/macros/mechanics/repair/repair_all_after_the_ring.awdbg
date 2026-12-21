@@ -1,0 +1,79 @@
+#% macro 1
+#% what: A hammer bought at Arrille's, a medium armour set worn by an armed Hlaalu guard's blows in the gym's ring, then every damaged piece repaired with the bought hammer as played
+#% feature: repair
+#% register: ARMOUR-PIECE-NO-WEAR-73
+#% todo: REPAIR-ALL-WORD-75, GEAR-DURABILITY-REPAIR-PLAY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint, gym-workout, give-items, set-stats
+#% start: map seyda
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" local -64.3 -65.3 33.8 ref 331473 object arrille
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: loaded; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% end
+# REPAIR-ALL-WORD-75, ARMOUR-PIECE-NO-WEAR-73. What is assisted: the new game (dbg aw hors), the teleport to Arrille,
+# the gym (its entry, the medium armour kit given at full condition, the partner spawned, the ring) and the health put
+# back between the rounds (dbg restorestats). What is played: the buy (dbg barter buy: the Barter row and the ware's
+# row with the window's own keys, the price the page asks taken from the gold), the guard's blows on the armour, and
+# the repair (mechanics/repair/seg_repair_all: the hammer used from the inventory window, its repair list worked with
+# its keys).
+# 1. Arrille (Morrowind.esm, reference 331473) sells Journeyman's Armorer's Hammers (repair_journeyman_01: quality 1.0,
+#    20 uses; the UESP repair-items merchants table lists 7 with him; not read from the master here). The buy line
+#    "barter: buy: done: 1 repair_journeyman_01 (...) for N gold (...), gold A -> B" is the price and the gold: B is A
+#    less N exactly.
+# 2. The gym's ring, take role (docs/STATS_GYM.md "The ring"): the Hlaalu guard (an armed NPC: a creature's unarmed
+#    blow wears no armour, OpenMW 0.53 omw/combat/local.lua) strikes the player's medium armour; each blow that lands
+#    wears the struck piece by what its armour took off the blow (ARMOUR-PIECE-NO-WEAR-73). Three rounds of 5 blows,
+#    the health put back between them so Hors stands; the worn pieces' condition is read before and after each round
+#    (dbg condition: "Condition: SLOT ID N/MAX"), and the gym's log holds each blow (piece, damage, wear).
+# 3. seg_repair_all repairs what the guard wore down, with the hammer bought in 1 only (no tool is given).
+call smoke/hors_new_game
+echo repair all step 1: a Journeyman's Armorer's Hammer bought at Arrille's
+dbg tp id "arrille"
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+dbg interact ref 331473
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: dialogue opened" timeout 1
+player->getitemcount gold_001
+sleep 1
+dbg barter status
+dbg barter buy repair_journeyman_01 1
+waitfor line "barter: buy: done: 1 repair_journeyman_01 " timeout 30
+player->getitemcount gold_001
+sleep 1
+dbg screenshot repairall-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 60
+waitfor screen game timeout 20
+echo repair all step 2: the medium armour worn by the guard's blows in the ring
+call gym/gym_enter repairall 7502
+call gym/kit_give mediumarmor 100
+call gym/ring_partner "hlaalu guard"
+dbg condition
+waitfor line "Condition: " timeout 10
+dbg gym ring take 5
+waitfor line "Gym: the ring, take 5, partner " timeout 10
+waitfor line " partner resets" timeout 300
+dbg condition
+waitfor line "Condition: " timeout 10
+dbg restorestats
+dbg gym ring take 5
+waitfor line "Gym: the ring, take 5, partner " timeout 10
+waitfor line " partner resets" timeout 300
+dbg condition
+waitfor line "Condition: " timeout 10
+dbg restorestats
+dbg gym ring take 5
+waitfor line "Gym: the ring, take 5, partner " timeout 10
+waitfor line " partner resets" timeout 300
+dbg condition
+waitfor line "Condition: " timeout 10
+dbg screenshot repairall-worn
+echo repair all step 3: every damaged piece repaired with the bought hammer
+call mechanics/repair/seg_repair_all ring
+call gym/kit_ditch all
+call gym/gym_close repairall
+assert health > 0

@@ -3,11 +3,14 @@
 docs/LIVE_FEED.md), its writer and reader tools/live_feed.py, the /live/ endpoints of tools/toolkit_serve.py, and the page
 amiwind-toolkit/live.html. A fixture live folder holds two running sessions and one that ended; a picture caught half
 written is never served."""
+import http.client
 import io
 import json
 import os
 import re
+import select
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -18,6 +21,7 @@ import urllib.error
 import urllib.request
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -696,6 +700,542 @@ class StartTests(unittest.TestCase):
         self.assertTrue(toolkit_serve.Handler.live_fixed)
 
 
+CAPTURE = {'DISPLAY': ':61', 'HOME': '/out/home', 'XDG_RUNTIME_DIR': '/out/home/run'}
+
+
+def video_session(live, session='run-v', **opts):
+    """A running session started with video, as a session in container aw-run-1 records it."""
+    s = live_feed.LiveSession(live, session, strict=True)
+    cap = live_feed.video_capture('/live', env=CAPTURE, size='1024x768', audio='aw.monitor', container='aw-run-1',
+                                  tool='/out/live_feed.py')
+    s.start('quests/main/one', steps=3, video=cap, **opts)
+    s.step(1, 'walk to the door')
+    return s
+
+
+def drain(viewer):
+    out = b''
+    while True:
+        data = viewer.get(0)
+        if not data:
+            return out
+        out += data
+
+
+def cluster_parts(cluster):
+    """[(element id, body)] of a cluster's children."""
+    _, n1 = live_feed.read_vint(cluster, 0, True)
+    _, n2 = live_feed.read_vint(cluster, n1, False)
+    return [(eid, cluster[body:end]) for eid, _, body, end in live_feed.ebml_children(cluster, n1 + n2, len(cluster))]
+
+
+def has_vp8():
+    ffmpeg = shutil.which('ffmpeg')
+    if not ffmpeg:
+        return False
+    r = subprocess.run([ffmpeg, '-hide_banner', '-encoders'], capture_output=True, text=True)
+    return ' libvpx ' in r.stdout and ' libopus ' in r.stdout
+
+
+class VideoTests(unittest.TestCase):
+    """The live video's session side (tools/live_feed.py): what a session started with video records, the encoder's
+    command for the screen and for the test pattern, and how the encoder ends."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.live = self.tmp / 'live'
+        self.live.mkdir()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, True)
+
+    def test_what_a_session_started_with_video_records(self):
+        cap = live_feed.video_capture('/live', env=CAPTURE, size='1024x768', audio='aw.monitor', container='aw-run-1',
+                                      tool='/out/live_feed.py')
+        self.assertEqual(cap, {'display': ':61', 'size': '1024x768', 'audio': 'aw.monitor', 'home': '/out/home',
+                               'runtime': '/out/home/run', 'container': 'aw-run-1', 'tool': '/out/live_feed.py',
+                               'live': str(Path('/live').resolve())})
+        env = dict(CAPTURE, LIVE_CONTAINER='aw-engine-smoke-run')
+        self.assertEqual(live_feed.video_capture('/live', env=env)['container'], 'aw-engine-smoke-run')
+        self.assertIn('warp', live_feed.video_capture('/live', env=dict(CAPTURE, WARP='1'))['off'])
+        self.assertIn('no X display', live_feed.video_capture('/live', env={})['off'])
+        self.assertIn('cannot be recorded', live_feed.video_capture('/live', env=dict(CAPTURE, HOME='/out/../etc'))['off'])
+        for bad in ({'display': 'x'}, {'display': ':1', 'tool': 'relative.py'}, {'display': ':1', 'container': 'a b'},
+                    {'display': ':1', 'what': 1}, {'off': 'x', 'display': ':1'}, {'size': '1024x768'}):
+            with self.assertRaises(live_feed.Refused, msg=bad):
+                live_feed.clean_video(bad)
+        s = video_session(self.live)
+        doc = json.loads((self.live / 'run-v' / 'status.json').read_text(encoding='utf-8'))
+        self.assertEqual(doc['video']['display'], ':61')
+        self.assertEqual(live_feed.status_problems(doc, 'run-v'), [])
+        rows = {r['id']: r for r in live_feed.list_sessions(self.live)['sessions']}
+        self.assertEqual(rows['run-v']['video'], {'on': True, 'audio': True})             # where it runs is not listed
+        s.finish('passed')
+        # the command line: --video from the environment, --video-off with its reason, nothing without either
+        saved = dict(os.environ)
+        try:
+            os.environ.update(CAPTURE, LIVE_CONTAINER='aw-run-2')
+            os.environ.pop('WARP', None)
+            self.assertEqual(quiet(live_feed.main, ['start', '--live', str(self.live), '--session', 'run-w', '--macro', 'm',
+                                                    '--video', '--video-size', '1024x768', '--video-audio', 'aw.monitor'])[0], 0)
+            self.assertEqual(quiet(live_feed.main, ['start', '--live', str(self.live), '--session', 'run-x', '--macro', 'm',
+                                                    '--video-off', 'a timing run'])[0], 0)
+            self.assertEqual(quiet(live_feed.main, ['start', '--live', str(self.live), '--session', 'run-y', '--macro', 'm'])[0], 0)
+        finally:
+            os.environ.clear()
+            os.environ.update(saved)
+        rows = {r['id']: r for r in live_feed.list_sessions(self.live)['sessions']}
+        w = json.loads((self.live / 'run-w' / 'status.json').read_text(encoding='utf-8'))['video']
+        self.assertEqual((w['display'], w['audio'], w['container'], w['size']), (':61', 'aw.monitor', 'aw-run-2', '1024x768'))
+        self.assertTrue(w['tool'].endswith('live_feed.py'))
+        self.assertEqual(rows['run-x']['video'], {'off': 'a timing run'})
+        self.assertNotIn('video', rows['run-y'])
+
+    def test_the_encoder_command_for_the_screen_and_for_the_test_pattern(self):
+        cap = live_feed.video_capture('/live', env=CAPTURE, size='1024x768', audio='aw.monitor', container='c')
+        cmd = ' '.join(live_feed.video_command(cap))
+        self.assertIn('-f x11grab -draw_mouse 0 -framerate 25 -video_size 1024x768 -i :61 '
+                      '-f pulse -thread_queue_size 1024 -i aw.monitor -map 0:v -map 1:a', cmd)
+        self.assertIn('-c:v libvpx -deadline realtime -cpu-used 8 -b:v 1000k', cmd)
+        self.assertIn('-g 25 -keyint_min 25 -lag-in-frames 0', cmd)
+        self.assertIn('-threads 2', cmd)
+        self.assertIn('-c:a libopus -b:a 64k', cmd)
+        self.assertTrue(cmd.endswith('-f webm -live 1 -write_crc32 0 -cluster_time_limit 250 -cluster_size_limit 1000000 '
+                                     '-flush_packets 1 pipe:1'), cmd)
+        self.assertNotIn('lavfi', cmd)
+        test = ' '.join(live_feed.video_command(cap, test_pattern=True, fps=15, kbps=800))
+        self.assertIn('-re -f lavfi -i testsrc2=size=1024x768:rate=15 -re -f lavfi -i sine=frequency=440:sample_rate=48000', test)
+        self.assertIn('-b:v 800k', test)
+        self.assertNotIn('x11grab', test)
+        mute = live_feed.video_command(dict(cap, audio='none'))
+        self.assertNotIn('pulse', mute)
+        self.assertNotIn('1:a', mute)
+        self.assertNotIn('libopus', mute)
+        self.assertNotIn('-video_size', live_feed.video_command({'display': ':61'}))       # no size: the whole screen
+        with self.assertRaises(live_feed.Refused):
+            live_feed.video_command({'off': 'a timing run'})
+        with self.assertRaises(live_feed.Refused):
+            live_feed.video_command(cap, fps=500)
+        # no file anywhere: the stream goes to standard output, the command writes nothing else
+        for c in (cmd, test):
+            self.assertNotRegex(c, r'(\.webm|\.mp4|\.mkv|-y |segment|hls|delete)')
+
+    def fake_ffmpeg(self, body='while :; do printf x; sleep 0.05; done'):
+        args = self.tmp / 'ffmpeg-args.txt'
+        f = self.tmp / 'ffmpeg'
+        f.write_text('#!/bin/sh\necho "nice=$(nice) $*" >> "%s"\ntrap \'echo stopped >> "%s"; exit 0\' INT TERM\n%s\n'
+                     % (args, args, body), encoding='utf-8')
+        f.chmod(0o755)
+        return f, args
+
+    def video(self, *extra, stdin=subprocess.PIPE):
+        cmd = [sys.executable, '-B', str(ROOT / 'tools' / 'live_feed.py'), 'video', '--live', str(self.live),
+               '--session', 'run-v'] + list(extra)
+        return subprocess.Popen(cmd, stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+    def test_the_encoder_runs_at_the_lowest_priority_and_ends_with_its_lease_the_session_or_its_time(self):
+        if os.name != 'posix' or not shutil.which('nice'):
+            self.skipTest('a POSIX system with nice')
+        ffmpeg, args = self.fake_ffmpeg()
+        s = video_session(self.live)
+        # the relay closes its end (the viewers left): the encoder is asked to stop, and the process ends
+        p = self.video('--ffmpeg', str(ffmpeg), '--lease', 'stdin')
+        time.sleep(0.6)
+        p.stdin.close()
+        p.stdin = None
+        out, err = p.communicate(timeout=20)
+        self.assertEqual(p.returncode, 0, err)
+        self.assertIn(b'x', out)                                                    # the stream went to standard output
+        self.assertIn(b'the relay closed its end', err)
+        said = args.read_text(encoding='utf-8')
+        self.assertIn('nice=19 ', said)
+        self.assertIn('-f x11grab', said)
+        self.assertIn('stopped', said)                                              # asked, not killed
+        # the time given
+        p = self.video('--ffmpeg', str(ffmpeg), '--for', '0.5', stdin=subprocess.DEVNULL)
+        out, err = p.communicate(timeout=20)
+        self.assertEqual(p.returncode, 0, err)
+        self.assertIn(b'the time given is over', err)
+        # the session ends
+        p = self.video('--ffmpeg', str(ffmpeg), '--test-pattern', stdin=subprocess.DEVNULL)
+        time.sleep(0.5)
+        s.finish('passed', 'done')
+        out, err = p.communicate(timeout=20)
+        self.assertEqual(p.returncode, 0, err)
+        self.assertIn(b'the session ended (passed)', err)
+        self.assertIn('-f lavfi', args.read_text(encoding='utf-8'))
+        # an ended session, a session without video, one whose video is off: refused before anything runs
+        before = args.read_text(encoding='utf-8')
+        for session, says in (('run-v', b'has ended'), ('run-n', b'without video'), ('run-o', b'has no video')):
+            if session == 'run-n':
+                live_feed.LiveSession(self.live, 'run-n', strict=True).start('m')
+            if session == 'run-o':
+                live_feed.LiveSession(self.live, 'run-o', strict=True).start('m', video={'off': 'a timing run'})
+            p = subprocess.run([sys.executable, '-B', str(ROOT / 'tools' / 'live_feed.py'), 'video', '--live',
+                                str(self.live), '--session', session, '--ffmpeg', str(ffmpeg)], capture_output=True, timeout=20)
+            self.assertEqual(p.returncode, 2, session)
+            self.assertIn(says, p.stderr)
+        self.assertEqual(args.read_text(encoding='utf-8'), before)
+        # ffmpeg that ends by itself: its status
+        video_session(self.live, 'run-z')
+        ffmpeg, _ = self.fake_ffmpeg('exit 3')
+        p = subprocess.run([sys.executable, '-B', str(ROOT / 'tools' / 'live_feed.py'), 'video', '--live',
+                            str(self.live), '--session', 'run-z', '--ffmpeg', str(ffmpeg)], capture_output=True, timeout=20)
+        self.assertEqual(p.returncode, 3)
+        self.assertIn(b'ended by itself', p.stderr)
+
+    def test_the_relay_runs_only_the_encoder_in_the_session_s_container(self):
+        w = {'session': 'run-v', 'container': 'aw-run-1', 'tool': '/out/live_feed.py', 'live': '/live', 'viewers': 1}
+        self.assertEqual(live_feed.relay_command(w), ['docker', 'exec', '-i', 'aw-run-1', 'python3', '/out/live_feed.py',
+                                                      'video', '--live', '/live', '--session', 'run-v', '--lease', 'stdin'])
+        local = live_feed.relay_command(w, 'local')
+        self.assertEqual(local[:2], [sys.executable, str(ROOT / 'tools' / 'live_feed.py')])
+        self.assertEqual(local[2:], ['video', '--live', '/live', '--session', 'run-v', '--lease', 'stdin'])
+        for bad in (dict(w, session='../x'), dict(w, container='a;rm'), dict(w, tool='/out/../../bin/sh'),
+                    dict(w, tool='sh'), dict(w, container=None)):
+            with self.assertRaises(live_feed.Refused, msg=bad):
+                live_feed.relay_command(bad)
+        with self.assertRaises(live_feed.Refused):
+            live_feed.relay_command(w, 'ssh')
+
+
+class VideoHubTests(unittest.TestCase):
+    """The server's live video in memory (tools/live_feed.py VideoHub, WebmFollower) on a WebM stream made here."""
+
+    def test_a_late_viewer_gets_the_header_and_the_stream_from_the_newest_keyframe(self):
+        header, clusters = live_feed.synthetic_webm(8, 3)
+        hub = live_feed.VideoHub()
+        with self.assertRaises(live_feed.Refused):
+            hub.start_feed('run-v')                                                 # nobody watches: no stream
+        a = hub.join('run-v')
+        token = hub.start_feed('run-v')
+        with self.assertRaises(live_feed.Refused):
+            hub.start_feed('run-v')                                                 # one feed per session
+        stream = header + b''.join(clusters[:5])
+        for i in range(0, len(stream), 7):                                          # in pieces that cut elements
+            self.assertTrue(hub.feed(token, stream[i:i + 7]))
+        self.assertEqual(drain(a), stream)                                          # the first viewer: from the start
+        b = hub.join('run-v')
+        got = drain(b)
+        parts = live_feed.WebmFollower().feed(got)
+        self.assertEqual(parts[0], ('header', header, None))
+        self.assertEqual(len(parts), 3)                                             # cluster 3 from its keyframe, then 4
+        first = parts[1][1]
+        self.assertEqual(parts[1][2], first)                                        # it starts at its keyframe
+        kids = cluster_parts(first)
+        self.assertEqual([k for k, _ in kids], [live_feed.TIMECODE_ID, live_feed.SIMPLE_BLOCK_ID])
+        self.assertEqual(int.from_bytes(kids[0][1], 'big'), 750)                    # its time kept
+        self.assertEqual(kids[1][1][0], 0x81)                                       # the video block, track 1
+        self.assertEqual(parts[2][1], clusters[4])
+        hub.feed(token, clusters[5])
+        self.assertEqual((drain(a), drain(b)), (clusters[5], clusters[5]))
+        hub.leave(a)
+        self.assertEqual(hub.info('run-v'), {'viewers': 1, 'feeding': True})
+        self.assertIsNone(a.get(0))
+        hub.end_feed(token, 'the stream ended')
+        self.assertIsNone(b.get(0))                                                 # the viewer's stream ends with it
+        hub.leave(b)
+        self.assertEqual(hub.info('run-v'), {'viewers': 0, 'feeding': False})
+
+    def test_nobody_watching_ends_the_feed_and_limits_hold(self):
+        t = [100.0]
+        hub = live_feed.VideoHub(clock=lambda: t[0])
+        header, clusters = live_feed.synthetic_webm(4, 2)
+        v = hub.join('run-v')
+        token = hub.start_feed('run-v')
+        self.assertEqual(hub.wanted(), {'run-v': {'viewers': 1, 'feeding': True}})
+        hub.leave(v)
+        t[0] += live_feed.LINGER_S - 1
+        self.assertTrue(hub.feed(token, header))                                    # a viewer may come straight back
+        self.assertIn('run-v', hub.wanted())
+        t[0] += 2
+        self.assertFalse(hub.feed(token, clusters[0]))                              # nobody watches: the feed ends
+        hub.end_feed(token, 'nobody watches')
+        self.assertEqual(hub.wanted(), {})
+        self.assertEqual(hub.channels, {})                                          # nothing kept
+        with mock.patch.object(live_feed, 'VIEWER_MAX_BYTES', 1000):
+            slow = hub.join('run-s')
+            token = hub.start_feed('run-s')
+            hub.feed(token, header + b''.join(clusters))
+            for _ in range(10):
+                hub.feed(token, clusters[2])
+            self.assertIsNone(slow.get(0))                                          # too far behind: cut off
+            self.assertIn('behind', slow.closed)
+            hub.leave(slow)
+            hub.end_feed(token)
+        with mock.patch.object(live_feed, 'MAX_VIEWERS', 2):
+            hub.join('run-1'), hub.join('run-2')
+            with self.assertRaises(live_feed.Refused):
+                hub.join('run-3')
+        with self.assertRaises(live_feed.Refused):
+            hub.join('../x')
+        hub2 = live_feed.VideoHub()
+        hub2.join('run-v')
+        token = hub2.start_feed('run-v')
+        with self.assertRaises(ValueError):
+            hub2.feed(token, b'this is not a WebM stream at all')
+
+
+class VideoServerTests(unittest.TestCase):
+    """The live video through a real server on a free port of this machine: /live/video/<session> for the players,
+    /live/wanted.json and POST /live/feed/<session> for the relay, on a WebM stream made here."""
+
+    SAVED = ServerTests.SAVED + ('live_video', 'live_relay_seen')
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp())
+        cls.live = cls.tmp / 'live'
+        cls.live.mkdir()
+        make_fixture(cls.live)
+        video_session(cls.live)
+        H = toolkit_serve.Handler
+        cls.saved = {name: getattr(H, name) for name in cls.SAVED}
+        H.live_dir, H.live_fixed, H.live_settings, H.live_cache = cls.live.resolve(), True, None, (None, 0.0, None)
+        H.live_video, H.live_relay_seen = live_feed.VideoHub(), None
+        cls.server = toolkit_serve.ThreadingHTTPServer(('127.0.0.1', 0), H)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.port = cls.server.server_address[1]
+        cls.base = 'http://127.0.0.1:%d' % cls.port
+        cls.patches = [mock.patch.object(live_feed, 'LINGER_S', 0.6), mock.patch.object(live_feed, 'FEED_WAIT_S', 3.0)]
+        for p in cls.patches:
+            p.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        for p in cls.patches:
+            p.stop()
+        cls.server.shutdown()
+        cls.server.server_close()
+        for name, value in cls.saved.items():
+            setattr(toolkit_serve.Handler, name, value)
+        shutil.rmtree(cls.tmp, True)
+
+    def setUp(self):
+        toolkit_serve.Handler.live_cache = (None, 0.0, None)
+
+    def get_json(self, path):
+        try:
+            with urllib.request.urlopen(self.base + path, timeout=10) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+
+    def until(self, check, what, seconds=10.0):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            got = check()
+            if got:
+                return got
+            time.sleep(0.05)
+        self.fail('not within %gs: %s' % (seconds, what))
+
+    def viewer(self):
+        """A player: its socket (shut down to close the player) and a thread that collects what it gets."""
+        conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=20)
+        conn.connect()
+        box = {'data': b'', 'status': None}
+        sock = conn.sock
+
+        def run():
+            try:
+                conn.request('GET', '/live/video/run-v')
+                r = conn.getresponse()
+                box['status'], box['type'] = r.status, r.getheader('Content-Type')
+                while True:
+                    data = r.read1(65536) if hasattr(r, 'read1') else r.read(1)
+                    if not data:
+                        break
+                    box['data'] += data
+            except OSError:
+                pass
+            box['done'] = True
+        threading.Thread(target=run, daemon=True).start()
+        return sock, box
+
+    @staticmethod
+    def close_player(sock):
+        sock.shutdown(socket.SHUT_RDWR)
+        sock.close()
+
+    def feeder(self, headers=None):
+        headers = headers or {'Content-Type': 'video/webm', 'Transfer-Encoding': 'chunked'}
+        conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=20)
+        conn.putrequest('POST', '/live/feed/run-v', skip_host='Host' in headers, skip_accept_encoding=True)
+        for k, v in headers.items():
+            conn.putheader(k, v)
+        conn.endheaders()
+        return conn
+
+    @staticmethod
+    def send(conn, data):
+        conn.send(b'%x\r\n' % len(data) + data + b'\r\n')
+
+    def test_players_a_late_joiner_and_the_end_when_nobody_watches(self):
+        header, clusters = live_feed.synthetic_webm(12, 3)
+        a_sock, a = self.viewer()
+        wanted = self.until(lambda: self.get_json('/live/wanted.json')[1]['sessions'], 'the session is wanted')
+        self.assertEqual(wanted, [{'session': 'run-v', 'viewers': 1, 'feeding': False, 'container': 'aw-run-1',
+                                   'tool': '/out/live_feed.py', 'live': str(Path('/live').resolve())}])
+        feed = self.feeder()
+        stream = header + b''.join(clusters[:5])
+        for i in range(0, len(stream), 50):
+            self.send(feed, stream[i:i + 50])
+        self.until(lambda: a['data'] == stream, 'the first player gets the stream from its start')
+        self.assertEqual((a['status'], a['type']), (200, 'video/webm'))
+        rows = {r['id']: r for r in self.get_json('/live/sessions.json')[1]['sessions']}
+        self.assertEqual(rows['run-v']['video'], {'on': True, 'audio': True, 'viewers': 1, 'feeding': True})
+        self.assertNotIn('video', rows['run-a'])
+        self.assertEqual(self.get_json('/live/sessions.json')[1]['video_relay']['there'], True)
+        self.assertEqual(self.get_json('/live/wanted.json')[1]['sessions'][0]['feeding'], True)
+        b_sock, b = self.viewer()
+        self.until(lambda: b['data'].startswith(header) and len(live_feed.WebmFollower().feed(b['data'])) == 3,
+                   'the late player gets the header, cluster 3 from its keyframe and cluster 4')
+        late = live_feed.WebmFollower().feed(b['data'])
+        self.assertEqual(int.from_bytes(cluster_parts(late[1][1])[0][1], 'big'), 750)
+        self.send(feed, clusters[5])
+        self.until(lambda: a['data'].endswith(clusters[5]) and b['data'].endswith(clusters[5]), 'both get the next one')
+        # a player closes: its thread ends at the next write
+        self.close_player(a_sock)
+        n = 6
+        while toolkit_serve.Handler.live_video.info('run-v')['viewers'] != 1 and n < 12:
+            self.send(feed, clusters[n])
+            n += 1
+            time.sleep(0.1)
+        self.assertEqual(toolkit_serve.Handler.live_video.info('run-v'), {'viewers': 1, 'feeding': True})
+        # the last one closes: after the linger the server ends the feed, and the relay is told why
+        self.close_player(b_sock)
+        answer = None
+        for _ in range(100):
+            try:
+                self.send(feed, clusters[11])
+            except OSError:
+                break
+            if select.select([feed.sock], [], [], 0.1)[0]:
+                break
+        try:
+            r = feed.getresponse()
+            answer = json.loads(r.read())
+        except (OSError, http.client.HTTPException):
+            answer = None
+        if answer is not None:
+            self.assertEqual((answer['ok'], answer['ended']), (True, 'nobody watches'))
+        feed.close()
+        self.until(lambda: not toolkit_serve.Handler.live_video.info('run-v')['feeding'], 'the feed has ended')
+        self.until(lambda: self.get_json('/live/wanted.json')[1]['sessions'] == [], 'nobody wants it')
+        self.assertEqual(toolkit_serve.Handler.live_video.channels, {})
+
+    def test_what_is_refused(self):
+        H = toolkit_serve.Handler
+        # players: a session that cannot be watched is a 404 at once; with no stream a 503 after the wait
+        for session, says in (('run-a', 'without video'), ('run-c', 'has ended'), ('nope', 'no status')):
+            status, body = self.get_json('/live/video/' + session)
+            self.assertEqual(status, 404, session)
+            self.assertIn(says, body['error'])
+        for path in ('/live/video/%2e%2e', '/live/video/..%2frun-v', '/live/video/'):
+            with self.assertRaises(urllib.error.HTTPError, msg=path) as e:
+                urllib.request.urlopen(self.base + path, timeout=10)
+            self.assertIn(e.exception.code, (400, 404), path)
+        H.live_relay_seen = None
+        started = time.monotonic()
+        status, body = self.get_json('/live/video/run-v')
+        self.assertEqual(status, 503)
+        self.assertIn('no relay', body['error'])
+        self.assertGreaterEqual(time.monotonic() - started, 2.5)
+        self.until(lambda: H.live_video.info('run-v')['viewers'] == 0, 'the waiting player left')
+        self.until(lambda: self.get_json('/live/wanted.json')[1]['sessions'] == [], 'nobody wants it after the linger')
+        # feeds: only a program on this machine, never a page, only for a session someone watches
+        good = {'Content-Type': 'video/webm', 'Transfer-Encoding': 'chunked'}
+        for headers, code in ((dict(good, **{'Content-Type': 'text/plain'}), 415),
+                              (dict(good, Origin='http://127.0.0.1:%d' % self.port), 403),
+                              (dict(good, **{'Sec-Fetch-Site': 'same-origin'}), 403),
+                              (dict(good, Host='example.org'), 403),
+                              ({'Content-Type': 'video/webm'}, 411),
+                              (good, 409)):                                         # nobody watches
+            conn = self.feeder(headers)
+            if 'Transfer-Encoding' in headers:
+                conn.send(b'0\r\n\r\n')
+            r = conn.getresponse()
+            self.assertEqual(r.status, code, headers)
+            r.read()
+            conn.close()
+        for session in ('run-c', 'run-a', 'nope'):
+            conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=10)
+            conn.request('POST', '/live/feed/' + session, body=b'', headers={'Content-Type': 'video/webm'})
+            self.assertEqual(conn.getresponse().status, 409, session)
+            conn.close()
+        status, _ = self.get_json('/live/feed/run-v')
+        self.assertEqual(status, 404)                                               # a GET is no feed
+        self.assertFalse(H.live_video.info('run-v')['feeding'])
+
+
+@unittest.skipUnless(has_vp8(), 'ffmpeg with libvpx and libopus')
+class RelayTests(unittest.TestCase):
+    """The whole way with a real encoder on the test pattern: a player opens, the relay (live_feed.py relay, here
+    running the encoder on this machine) starts live_feed.py video, the player gets a live WebM from a keyframe, and
+    when the player closes, the feed and the encoder end."""
+
+    SAVED = VideoServerTests.SAVED
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.live = self.tmp / 'live'
+        self.live.mkdir()
+        s = live_feed.LiveSession(self.live, 'run-v', strict=True)
+        cap = live_feed.video_capture(self.live, env=CAPTURE, size='640x480', audio='aw.monitor', container='here')
+        s.start('quests/main/one', video=cap)
+        H = toolkit_serve.Handler
+        self.saved = {name: getattr(H, name) for name in self.SAVED}
+        H.live_dir, H.live_fixed, H.live_settings, H.live_cache = self.live.resolve(), True, None, (None, 0.0, None)
+        H.live_video, H.live_relay_seen = live_feed.VideoHub(), None
+        self.server = toolkit_serve.ThreadingHTTPServer(('127.0.0.1', 0), H)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.base = 'http://127.0.0.1:%d' % self.server.server_address[1]
+        self.patch = mock.patch.object(live_feed, 'LINGER_S', 1.0)
+        self.patch.start()
+
+    def tearDown(self):
+        self.patch.stop()
+        self.server.shutdown()
+        self.server.server_close()
+        for name, value in self.saved.items():
+            setattr(toolkit_serve.Handler, name, value)
+        shutil.rmtree(self.tmp, True)
+
+    def test_a_player_opens_the_stream_and_closing_it_ends_the_encoder(self):
+        stop, said = threading.Event(), []
+        relay = threading.Thread(target=live_feed.relay, args=(self.base, 'local'),
+                                 kwargs={'extra': ['--test-pattern'], 'stop': stop, 'poll_s': 0.2, 'log': said.append},
+                                 daemon=True)
+        relay.start()
+        try:
+            opened = time.monotonic()
+            with urllib.request.urlopen(self.base + '/live/video/run-v', timeout=30) as r:
+                self.assertEqual(r.headers['Content-Type'], 'video/webm')
+                data = r.read(4096)
+                first = time.monotonic() - opened
+                while len(live_feed.WebmFollower().feed(data)) < 3 and time.monotonic() - opened < 20:
+                    data += r.read1(65536) if hasattr(r, 'read1') else r.read(4096)
+            parts = live_feed.WebmFollower().feed(data)
+            self.assertEqual(parts[0][0], 'header')
+            self.assertEqual(parts[1][0], 'cluster')
+            self.assertIsNotNone(parts[1][2])                                       # the first cluster has a keyframe
+            self.assertLess(first, 15)
+            # the player is closed: within the linger and the encoder's stop time, nothing runs any more
+            end = time.monotonic() + live_feed.LINGER_S + live_feed.RELAY_STOP_S + 10
+            while time.monotonic() < end and not any('bytes sent' in line for line in said):
+                time.sleep(0.1)
+            done = [line for line in said if 'bytes sent' in line]
+            self.assertTrue(done, said)
+            self.assertIn('nobody watches', done[0])
+            self.assertIn('the relay closed its end', done[0])                     # the encoder ended by its lease
+            self.assertFalse(toolkit_serve.Handler.live_video.info('run-v')['feeding'])
+            self.assertEqual(list(self.live.joinpath('run-v').iterdir()), [self.live / 'run-v' / 'status.json'])   # no file
+        finally:
+            stop.set()
+            relay.join(20)
+
+
 class PageTests(unittest.TestCase):
     def setUp(self):
         self.html = (KIT / 'live.html').read_text(encoding='utf-8')
@@ -831,6 +1371,127 @@ const tiles = () => ids.tiles.children.map(t => t.dataset.id + ':' + t.className
   console.log(JSON.stringify(out));
 })().catch(e => { console.error(e); process.exit(1); });
 '''
+
+    def test_the_page_has_the_live_player(self):
+        html = self.html
+        for needle in ('<video id="v-video" hidden muted playsinline controls preload="none"></video>',
+                       '<button type="button" id="v-sound" hidden', '>Sound on</button>',
+                       '<button type="button" id="v-full"', '>Full screen</button>',
+                       '<button type="button" id="v-live" hidden', '>Back to live</button>',
+                       '<div id="v-over"><div id="v-step"></div><ul id="v-events"></ul></div>',
+                       "'/live/video/'", 'requestFullscreen', '<span class="vid" hidden></span>'):
+            self.assertIn(needle, html)
+        self.assertNotRegex(html, r'(?i)hls|dash\.js|MediaSource|<script src="(?!header\.js|auto-refresh\.js)')
+
+    def test_the_live_player_functions(self):
+        node = shutil.which('node')
+        if not node:
+            self.skipTest('node is not installed')
+        html = self.html
+        part = html[html.index('// ---- the page\'s own text'):html.index('// ---- end of the page\'s own text')]
+        code = 'const POLL_MS = 3000;\n' + part + r'''
+const run = {id: 'run a', state: 'running', video: {on: true, audio: true, viewers: 2, feeding: true},
+  step: {n: 2, of: 4, text: 'walk <in>'}, result: 'door & open', recent: [{at: 950, text: 'one'}, {at: 960, text: 'two'},
+  {at: 970, text: 'three'}, {at: 980, text: '<four>'}]};
+console.log(JSON.stringify({
+  href: videoHref('run a', 3),
+  can: videoNote(run, {seen_s: 0.4, there: true}), noRelay: videoNote(run, {seen_s: null, there: false}),
+  oldRelay: videoNote(run, {seen_s: 75, there: false}),
+  ended: videoNote(Object.assign({}, run, {state: 'passed'}), {there: true}),
+  off: videoNote(Object.assign({}, run, {video: {off: 'a timing run'}}), {there: true}),
+  none: videoNote(Object.assign({}, run, {video: undefined}), {there: true}), nothing: videoNote(null),
+  lag: [lagSeconds({wall: 100, media: 0}, 105, 1), lagSeconds({wall: 100, media: 0}, 105, 5.2), lagSeconds(null, 1, 1)],
+  liveText: liveText(4.4), watch: [watchText(run.video), watchText({on: true})], over: overHtml(run), overNone: overHtml(null)}));
+'''
+        got = json.loads(subprocess.run([node, '-e', code], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(got['href'], '/live/video/run%20a?n=3')
+        self.assertEqual(got['can'], [True, ''])
+        self.assertTrue(got['noRelay'][0])
+        self.assertIn('No relay has asked this server for streams yet', got['noRelay'][1])
+        self.assertIn('for 1 min 15 s', got['oldRelay'][1])
+        self.assertEqual(got['ended'][0], False)
+        self.assertIn('has ended', got['ended'][1])
+        self.assertEqual(got['off'], [False, 'No live video for this session: a timing run. This is its newest still.'])
+        self.assertEqual(got['none'][0], False)
+        self.assertIn('started without a live video', got['none'][1])
+        self.assertEqual(got['nothing'], [False, ''])
+        self.assertEqual(got['lag'], [4, 0, 0])
+        self.assertEqual(got['liveText'], 'Back to live (4 s behind)')
+        self.assertEqual(got['watch'], ['▶ live · 2 watching', '▶ live'])
+        self.assertEqual(got['over'][0], 'Step 2 of 4: walk &lt;in&gt; · last result: door &amp; open')
+        self.assertEqual(got['over'][1].count('<li>'), 3)                         # the newest three, newest first
+        self.assertLess(got['over'][1].index('&lt;four&gt;'), got['over'][1].index('three'))
+        self.assertNotIn('one', got['over'][1])
+        self.assertEqual(got['overNone'], ['', ''])
+
+    def test_the_player_plays_falls_back_to_the_still_and_goes_full_screen(self):
+        node = shutil.which('node')
+        if not node:
+            self.skipTest('node is not installed')
+        script = self.html[self.html.index('<script>\n') + len('<script>\n'):self.html.rindex('</script>')]
+        helpers = self.STAND_IN[:self.STAND_IN.index('(async () => {')]
+        main = r'''
+(async () => {
+  const out = {};
+  const v = ids['v-video'] = el('v-video');
+  Object.assign(v, {plays: 0, currentTime: 0, muted: true, paused: false, play() { v.plays++; return Promise.resolve(); },
+    pause() { v.paused = true; }, load() {}});
+  const box = ids['v-box'] = el('v-box');
+  let full = null;
+  box.requestFullscreen = function () { full = this.id; return Promise.resolve(); };
+  routes['/live/config.json'] = {ok: true, folder: true};
+  routes['/live/sessions.json'] = Object.assign(list([
+    row('run-a', {frame: {v: 'v1'}, video: {on: true, audio: true, viewers: 0, feeding: false},
+                  recent: [{at: 990, text: 'step one'}, {at: 995, text: 'the door opened'}]}),
+    row('run-b', {frame: {v: 'v2'}}),
+    row('run-o', {frame: {v: 'v3'}, video: {off: 'a timing run'}})], 1000), {video_relay: {seen_s: 0.5, there: true}});
+  vm.runInContext(PAGE, ctx);
+  for (let i = 0; i < 10; i++) await tick();
+  ctx.loads.forEach(img => img.onload());
+  const t = ids.tiles.children;
+  out.marks = t.map(x => [x.querySelector('.vid').hidden, x.querySelector('.vid').textContent]);
+  t[0].querySelector('.pic').listeners.click();
+  out.open = [ids.viewer.hidden, v.src, v.muted, v.hidden, ids['v-img'].hidden, ids['v-wait'].hidden, ids['v-sound'].hidden, v.plays];
+  v.listeners.playing();
+  out.playing = [v.hidden, ids['v-img'].hidden, ids['v-wait'].hidden, ids['v-sound'].hidden, ids['v-sound'].textContent];
+  out.over = [ids['v-step'].innerHTML, ids['v-events'].innerHTML];
+  ids['v-sound'].onclick();
+  out.sound = [v.muted, ids['v-sound'].textContent];
+  nowMs += 5000; v.currentTime = 1;
+  vm.runInContext('checkLag()', ctx);
+  out.lag = [ids['v-live'].hidden, ids['v-live'].textContent];
+  ids['v-live'].onclick();
+  out.back = [v.src, v.muted, v.hidden];
+  v.listeners.error();
+  out.failed = [v.hidden, ids['v-img'].hidden, v.src, ids['v-live'].hidden, ids['v-live'].textContent, ids['v-note'].textContent];
+  ids['v-full'].onclick();
+  out.full = full;
+  vm.runInContext('closeViewer()', ctx);
+  out.closed = [ids.viewer.hidden, v.src];
+  t[1].querySelector('.pic').listeners.click();
+  out.still = [ids.viewer.hidden, v.src, ids['v-img'].hidden, ids['v-img'].src, ids['v-note'].textContent];
+  console.log(JSON.stringify(out));
+})().catch(e => { console.error(e); process.exit(1); });
+'''
+        code = 'const PAGE = %s;\n' % json.dumps(script) + helpers + main
+        r = subprocess.run([node, '-e', code], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        got = json.loads(r.stdout)
+        self.assertEqual(got['marks'], [[False, '▶ live'], [True, ''], [True, '']])   # only a watchable session is marked
+        # the player opens on the stream, without sound, and shows the still until the video plays
+        self.assertEqual(got['open'], [False, '/live/video/run-a?n=1', True, True, False, False, True, 1])
+        self.assertEqual(got['playing'], [False, True, True, False, 'Sound on'])
+        self.assertEqual(got['over'][0], 'Step 1 of 3: step of run-a')
+        self.assertLess(got['over'][1].index('the door opened'), got['over'][1].index('step one'))
+        self.assertEqual(got['sound'], [False, 'Sound off'])
+        self.assertEqual(got['lag'], [False, 'Back to live (4 s behind)'])
+        self.assertEqual(got['back'], ['/live/video/run-a?n=2', False, True])         # a new connection; the sound kept
+        self.assertEqual(got['failed'][:5], [True, False, '', False, 'Try the live video again'])
+        self.assertIn('newest still', got['failed'][5])
+        self.assertEqual(got['full'], 'v-box')                                        # the picture with its overlay
+        self.assertEqual(got['closed'], [True, ''])                                   # closing ends the connection
+        self.assertEqual(got['still'][:4], [False, '', False, '/live/frame/run-b?v=v2'])
+        self.assertIn('started without a live video', got['still'][4])
 
     def test_the_page_draws_and_updates_tiles_in_place(self):
         node = shutil.which('node')

@@ -31,6 +31,8 @@ static float sneak_toggle=1;
 static float combat_melee;static char melee_label[48];
 /* Video > Far detail (aw_cull, aw_fog.c; the engine default 4 = Strong). */
 static float far_detail=4;static int far_sets;
+/* Video > Fog pass (aw_fog_rows, aw_fog.c, RENDER-FOG-RAY-SKIP-75: 0 Classic, the default; 1 Rows). */
+static float fog_rows;static int fog_rows_sets;static char fog_rows_label[48];
 /* Video > Tree crowns (aw_tree_crowns, chim_world.c; default 0 = original). */
 static float tree_crowns;
 /* Video > Extra RAM (aw_autoram, chim_world.c; default 1 = automatic). */
@@ -49,6 +51,10 @@ static float plant_pick=1;
 static float fog_indoors=300,fog_large_rooms=1;
 /* Prefs > Difficulty (aw_difficulty, aw_combat.c, COMBAT-DIFFICULTY-NOT-SCALED-69: -100 to 100, 0 by default). */
 static float difficulty;
+/* No Prefs > Reading font row (READ-FONT-OLD-HIDDEN-CONSOLE-ONLY-75): the old reading font is the console's only, so the
+ * menu draws no "Reading font" label and reads or sets no reading font value (Cvar_VariableValue and Cvar_SetValue
+ * below refuse any name they do not know). */
+static int reading_labels;
 /* Prefs > Console stream (console.c, DEBUG-TEXT-STREAM-SWITCH-73: 2 on (the default), 1 off, 0 silent, the console's
  * dbg consolestream). */
 static int console_stream=2,stream_sets;
@@ -61,6 +67,7 @@ float Cvar_VariableValue(char *name){
     if(!strcmp(name,"aw_combat_best_attack"))return best_attack;
     if(!strcmp(name,"aw_plant_pick"))return plant_pick;
     if(!strcmp(name,"aw_cull"))return far_detail;
+    if(!strcmp(name,"aw_fog_rows"))return fog_rows;
     if(!strcmp(name,"aw_autoram"))return autoram;
     if(!strcmp(name,"aw_combat_miss"))return combat_miss;
     if(!strcmp(name,"aw_combat_dice"))return combat_dice;
@@ -85,6 +92,7 @@ void Cvar_SetValue(char *name,float value){cvar_t *rows[]={&volume,&bgmvolume,&e
     if(!strcmp(name,"aw_difficulty")){assert(value>=-100 && value<=100 && value==(float)(int)value);difficulty=value;return;}
     assert(value>=0 && value<=1);
     if(!strcmp(name,"aw_fog_large_rooms")){fog_large_rooms=value;return;}
+    if(!strcmp(name,"aw_fog_rows")){fog_rows=value;fog_rows_sets++;return;}
     if(!strcmp(name,"aw_combat_miss")){combat_miss=value;return;}
     if(!strcmp(name,"aw_autoram")){autoram=value;return;}
     if(!strcmp(name,"aw_combat_dice")){combat_dice=value;return;}
@@ -146,11 +154,13 @@ void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){assert(y>=0 && y+
  if(!strncmp(s,"Plant and mushroom picking",26)){strcpy(plants_label,s);assert(AW_UIWidth(s)<=w-4);}
  if(!strncmp(s,"Difficulty",10)){strcpy(difficulty_label,s);assert(AW_UIWidth(s)<=w-4);}
  if(!strncmp(s,"Console stream",14)){strcpy(stream_label,s);assert(AW_UIWidth(s)<=w-4);}
+ if(!strncmp(s,"Reading font",12))reading_labels++;
  if(!strncmp(s,"Invert Y axis",13))strcpy(invert_label,s);
  if(!strncmp(s,"Melee hits",10) || !strncmp(s,"Hits: ",6)){strcpy(melee_label,s);assert(AW_UIWidth(s)<=w-4);}
  if(x==252)strcpy(sens_value,s); /* the value beside the sensitivity rail */
  if(x==10 && y==176)strcpy(help,s);
  if(!strncmp(s,"Far detail",10)){strcpy(far_label,s);assert(AW_UIWidth(s)<=w-4);}
+ if(!strncmp(s,"Fog pass",8)){strcpy(fog_rows_label,s);assert(AW_UIWidth(s)<=w-4);}
  if(!strncmp(s,"Fog ",4)){if(s[4]=='i')strcpy(room_fog_label,s);else if(!strncmp(s,"Fog distance indoors",20))strcpy(indoor_label,s);
   else if(!strncmp(s,"Fog distance outdoors",21)){strcpy(outdoor_label,s);outdoor_colour=c;}
   else if(!strncmp(s,"Fog distance auto",17))strcpy(fog_auto_label,s);}
@@ -224,7 +234,9 @@ static void check_prefs(void){
  assert(highlight_y==93);
  down(1);M_Keydown(K_ENTER);assert(gold_frame);M_Keydown(K_ENTER);assert(!gold_frame);
  down(1); /* UI font */
- down(1);M_Keydown(K_ENTER);assert(AW_UIVoiceNames());
+ /* READ-FONT-OLD-HIDDEN-CONSOLE-ONLY-75: no Reading font row under the UI font (it was there, Option 1 / Option 2,
+  * from READING-FONT-STYLE-2-AA-75 until the maintainer's decision of 2026-12-21): the voice row follows it */
+ down(1);assert(scroll_top==0 && highlight_y==150);M_Keydown(K_ENTER);assert(AW_UIVoiceNames());
  down(1);M_Keydown(K_RIGHTARROW);assert(AW_UIDialogueMethod()==3);
  /* Text box: type 2 by default (SUBTITLE-BOX-HIDES-STATS-63); Enter or an arrow switches the one saved value */
  down(1);assert(AW_UITextBoxType()==2);M_Keydown(K_ENTER);assert(AW_UITextBoxType()==1);
@@ -247,7 +259,7 @@ static void check_prefs(void){
  M_Keydown(K_ENTER);M_Draw();assert(plant_pick==0 && !strcmp(plants_label,"Plant and mushroom picking: Original"));
  M_Keydown(K_RIGHTARROW);M_Draw();assert(plant_pick==1 && !strcmp(plants_label,"Plant and mushroom picking: AmiWind"));
  plant_pick=0;M_Draw();assert(!strcmp(plants_label,"Plant and mushroom picking: Original"));plant_pick=1;
- down(1);assert(scroll_total==19 && scroll_top==10 && highlight_y==150); /* Autosave history (19 rows: topic colours, name labels, best attack, plant picking, text box, difficulty, console stream) */
+ down(1);assert(scroll_total==19 && scroll_top==10 && highlight_y==150); /* Autosave history (19 rows: topic colours, name labels, best attack, plant picking, text box, difficulty, console stream; no reading font) */
  /* Difficulty (COMBAT-DIFFICULTY-NOT-SCALED-69): 0 by default; Right / Left step 10 (Shift 1) within
   * -100 to 100, Enter back to 0; a console change (aw_difficulty, dbg difficulty) shows at once */
  down(1);assert(!strcmp(difficulty_label,"Difficulty: 0") && difficulty==0 && scroll_top==11 && highlight_y==150);
@@ -273,6 +285,7 @@ static void check_prefs(void){
  for(i=0;i<24;i++)M_Keydown(K_MWHEELUP);
  M_Draw();assert(scroll_top==0 && highlight_y==9 && highlight_w==66);
  M_Keydown(K_ENTER);M_Draw();assert(highlight_y==36); /* Enter on the tabs: the first row */
+ assert(!reading_labels);   /* every Prefs row drawn above, none of them a reading font row */
  click(240,180);assert(key_dest==key_menu && !aw_menu_fullscreen()); /* Back */
  M_Keydown(K_ESCAPE);
 }
@@ -364,19 +377,27 @@ static void check_video(void){
  M_Keydown(K_LEFTARROW);M_Keydown(K_LEFTARROW);assert(far_detail==6);
  far_detail=2;M_Draw();assert(!strcmp(far_label,"Far detail: Custom"));
  M_Keydown(K_RIGHTARROW);assert(far_detail==1);M_Keydown(K_RIGHTARROW);M_Keydown(K_RIGHTARROW);assert(far_detail==4 && far_sets==8);
+ /* Fog pass, beside Far detail (aw_fog_rows, RENDER-FOG-RAY-SKIP-75): Classic (0) by default; Enter and either arrow
+  * switch it, each a write of the saved setting, and the label follows */
+ down(1);assert(!strcmp(fog_rows_label,"Fog pass: Classic") && highlight_y==36+5*19 && !fog_rows_sets);
+ M_Keydown(K_ENTER);M_Draw();assert(fog_rows==1 && !strcmp(fog_rows_label,"Fog pass: Rows"));
+ M_Keydown(K_RIGHTARROW);M_Draw();assert(fog_rows==0 && !strcmp(fog_rows_label,"Fog pass: Classic"));
+ M_Keydown(K_LEFTARROW);assert(fog_rows==1);M_Keydown(K_LEFTARROW);assert(fog_rows==0 && fog_rows_sets==4);
+ fog_rows=1;M_Draw();assert(!strcmp(fog_rows_label,"Fog pass: Rows"));   /* the console's value is read back */
+ fog_rows=0;M_Draw();
  down(1);photo_available=0;M_Draw();assert(!strcmp(photo_label,"Photo mode") && photo_colour==114);
  M_Keydown(K_ENTER);assert(key_dest==key_menu && !photo_sets);
- photo_available=1;M_Draw();assert(photo_colour==210 && highlight_y==36+5*19);
+ photo_available=1;M_Draw();assert(photo_colour==210 && highlight_y==36+6*19);
  M_Keydown(K_ENTER);assert(key_dest==key_game && photo_on && photo_sets==1 && !aw_menu_fullscreen());
- open_options();down(6);assert(!strcmp(photo_label,"Leave photo mode")); /* the page is kept */
+ open_options();down(7);assert(!strcmp(photo_label,"Leave photo mode")); /* the page is kept */
  M_Keydown(K_ENTER);assert(key_dest==key_game && !photo_on && photo_sets==2);
- open_options();down(7);M_Keydown(K_ENTER);assert(!frozen_loading); /* Area loading */
+ open_options();down(8);M_Keydown(K_ENTER);assert(!frozen_loading); /* Area loading */
  M_Keydown(K_LEFTARROW);assert(frozen_loading);M_Keydown(K_RIGHTARROW);assert(!frozen_loading);
- click(100,36+6*19+18);assert(frozen_loading); /* final pixel of the loading row */
+ click(100,36+6*19+18);assert(frozen_loading); /* final pixel of the loading row (the list scrolled by one) */
  down(1);M_Keydown(K_ENTER);M_Draw();assert(AW_CellChangeMethod()==2);
  down(1);M_Keydown(K_ENTER);assert(AW_StreamOption(1,0)==256);
  M_Keydown(K_RIGHTARROW);assert(AW_StreamOption(1,0)==512);
- down(1);M_Keydown(K_ENTER);M_Draw();assert(autoram==0 && scroll_total==11 && scroll_top==3); /* Extra RAM: Off (11 rows: the indoor fog rows and Tree crowns) */
+ down(1);M_Keydown(K_ENTER);M_Draw();assert(autoram==0 && scroll_total==12 && scroll_top==4); /* Extra RAM: Off (12 rows: the indoor fog rows, Fog pass and Tree crowns) */
  M_Keydown(K_RIGHTARROW);assert(autoram==1);M_Keydown(K_LEFTARROW);assert(autoram==0);M_Keydown(K_ENTER);assert(autoram==1);
  /* Tree crowns, the last row (TREES-DEPTH-56): original (0, the default), fast (1), sprite (2), round again */
  down(1);assert(tree_crowns==0);M_Keydown(K_ENTER);assert(tree_crowns==1);M_Keydown(K_RIGHTARROW);assert(tree_crowns==2);

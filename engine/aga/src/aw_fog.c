@@ -37,6 +37,16 @@ static cvar_t aw_terrain_horizon={"aw_terrain_horizon","0",true};
  * results; kept for future improvement. The game config (config/game.cfg)
  * selects 0, the land-outline horizon (HORIZON-FLORA-SPRITES-32). */
 static cvar_t aw_skyline_fill={"aw_skyline_fill","1",true};
+/* Fog rows (RENDER-FOG-RAY-SKIP-75; the pass's cost: RENDER-FOG-PASS-COST-33, 150-210 ms a frame on a slow 68040):
+ * the exterior pass steps a view ray across every pixel (three float adds), but only sky pixels read it. 1: each row's
+ * run of scenery at its right end, past the row's last sky pixel, is fogged from its depth and colour alone, with no
+ * ray steps; the pixels left of it take the loop of 0 unchanged, so every ray a sky pixel reads is the same sum of the
+ * same steps and every pixel the same byte (tests/aga_fog_rows_test.c compares both over every path of the pass). The
+ * skyline fill (aw_skyline_fill 1) marks columns from fogged scenery for the rows below, so with it on the loop of 0
+ * runs whatever this says. 0 (the default until the in-game A/B on the same frames): the loop as it was. Saved;
+ * Options > Video > Fog pass, dbg fog rows. aw_fog_rows_run: the pixels of the last frame passed without the ray. */
+static cvar_t aw_fog_rows={"aw_fog_rows","0",true};
+int aw_fog_rows_run;
 /* Sky haze (FOG-SKY-UNFOGGED-57): with a short draw distance the scenery reaches the full fog colour a few dozen
  * metres away while the sky stayed raw clouds, so fogged buildings stood as flat shapes with clouds between them.
  * OpenMW blends the sky into the fog colour (apps/openmw/mwrender/sky.cpp and the fog shaders: the sky takes the
@@ -281,7 +291,8 @@ static void cycle_distance(void) {
     Con_Printf("View distance: %ld (effective %ld).\n",(long)value,(long)AW_DrawDistance());
 }
 void AW_FogInit(void) { Cvar_RegisterVariable(&aw_land_fill);Cvar_RegisterVariable(&aw_terrain_horizon);Cvar_RegisterVariable(&aw_skyline_fill);Cvar_RegisterVariable(&aw_sky_haze);Cvar_RegisterVariable(&aw_horizon_defaults);Cmd_AddCommand("aw_horizon_migrate",horizon_migrate);Cmd_AddCommand("aw_horizon_stats",AW_HorizonReport);Cvar_RegisterVariable(&aw_fog);Cvar_RegisterVariable(&aw_fog_large_rooms);Cvar_RegisterVariable(&aw_fog_distance_interior);Cvar_RegisterVariable(&aw_cull);Cmd_AddCommand("aw_fog_distance",distance_command);Cmd_AddCommand("aw_viewdistance_cycle",cycle_distance);colours=COM_LoadHunkFile("gfx/fog.lmp");
-    Cvar_RegisterVariable(&aw_drawdistance_auto);Cvar_RegisterVariable(&aw_fog_region_trial);draw_update(NULL,1); }
+    Cvar_RegisterVariable(&aw_drawdistance_auto);Cvar_RegisterVariable(&aw_fog_region_trial);Cvar_RegisterVariable(&aw_fog_rows);
+    draw_update(NULL,1); }
 /* The fog table in use (gfx/fog.lmp, 16 x 256): a palette set (aw_palset.c, PALETTE-PER-AREA-72) reads its own into
  * this same buffer, so the fog pass and every ramp built from it follow the set without a second table. */
 unsigned char *AW_FogColourTable(void);
@@ -498,6 +509,7 @@ void AW_FogDraw(void) {
     int distance,i,x,y,w,h,level,fog,fill,sea;byte *pixels;short *z;
     const byte *environment,*ramp;
     float extent,u,v,step,ray[3],delta[3];int k;
+    aw_fog_rows_run=0;
     if(AW_Interior()){interior_fog_draw();return;}
     interior_depth_key=-1;
     environment=R_DayNightFogColours();ramp=environment?environment:colours;
@@ -520,7 +532,39 @@ void AW_FogDraw(void) {
      * previous picture. One comparison per sky pixel, only on this path. */
     sea=fog && !environment && aw_land_fill.value>0;
     if(fill)memset(skyline,0,w);
-    if(fog || environment)for(y=r_refdef.vrect.y;y<r_refdef.vrect.y+h;y++){
+    /* aw_fog_rows 1 (RENDER-FOG-RAY-SKIP-75): first the row's run of scenery at its right end, right to left, then the
+     * loop below over the pixels left of it (the skyline fill off, so no column mark is read or written). */
+    if((fog || environment) && aw_fog_rows.value>0 && !fill){
+        int end,run=0;
+        for(y=r_refdef.vrect.y;y<r_refdef.vrect.y+h;y++){
+            pixels=vid.buffer+y*vid.rowbytes+r_refdef.vrect.x;
+            z=d_pzbuffer+y*d_zwidth+r_refdef.vrect.x;
+            end=w;
+            if(fog)for(;end>0 && (i=z[end-1])!=AW_SKY_BACKGROUND_DEPTH;end--){
+                if(i<0)i=0;
+                pixels[end-1]=ramp[(depths[i]<<8)+pixels[end-1]];
+            }
+            else while(end>0 && z[end-1]!=AW_SKY_BACKGROUND_DEPTH)end--;   /* fog off: scenery is left as drawn */
+            run+=w-end;
+            if(!end)continue;
+            u=(r_refdef.vrect.x-((int)vid.width>>1))*step;
+            v=(((int)vid.height>>1)-y)*step;
+            for(k=0;k<3;k++)ray[k]=vpn[k]+u*vright[k]+v*vup[k];
+            for(x=0;x<end;x++){
+                i=z[x];
+                if(i==AW_SKY_BACKGROUND_DEPTH){
+                    if(environment)pixels[x]=R_DayNightSkyPixel(pixels[x],ray[0],ray[1],ray[2],fog);
+                    else if(sea && ray[2]<0)pixels[x]=ramp[(15<<8)+pixels[x]];
+                }else if(fog){
+                    if(i<0)i=0;
+                    pixels[x]=ramp[(depths[i]<<8)+pixels[x]];
+                }
+                for(k=0;k<3;k++)ray[k]+=delta[k];
+            }
+        }
+        aw_fog_rows_run=run;
+    }
+    else if(fog || environment)for(y=r_refdef.vrect.y;y<r_refdef.vrect.y+h;y++){
         pixels=vid.buffer+y*vid.rowbytes+r_refdef.vrect.x;
         z=d_pzbuffer+y*d_zwidth+r_refdef.vrect.x;
         u=(r_refdef.vrect.x-((int)vid.width>>1))*step;

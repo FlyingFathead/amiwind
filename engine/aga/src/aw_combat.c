@@ -59,6 +59,9 @@ enum {G_IDLE,G_RUN,G_ATTACK,G_HIT,G_KNOCK,G_DEATH,G_BLOCK,G_DODGEL,G_DODGER,G_CA
  * (40 original) over 0.3 s, a real move through collision. */
 #define DODGE_UNITS 10.0f
 #define DODGE_SECONDS .3f
+/* COMBAT-MISS-SIDESTEP-OFF-LEDGE-75: the player's step ends only on ground he can stand on within a step down (OpenMW
+ * sStepSizeDown 62 original units, sv_phys.c AW_STEP_DOWN) */
+#define DODGE_DROP 15.5f
 /* the action loop (v0.0.74): the kinds of a fighter's next action (OpenMW 0.53 aicombataction.hpp: ActionWeapon,
  * ActionSpell, ActionEnchantedItem, ActionPotion, ActionFlee) */
 enum {ACT_WEAPON,ACT_SPELL,ACT_ITEM,ACT_POTION,ACT_FLEE,ACT_KINDS};
@@ -1509,9 +1512,15 @@ void AW_CombatRecorderSeed(unsigned long seed) {
  * 3 on every boot before). 0 (never set: the host tests) keeps those seeds. aw_combat_seed and the recorder win. */
 static unsigned long boot_seed;
 void AW_CombatBootSeed(unsigned long seed) {boot_seed=seed&0xffffffffUL;}
+/* GYM-SEED-RANDOM-75: the stats gym's encounter observer (aw_gym.c sets it while its log is on or a station runs; NULL:
+ * none, one pointer test an encounter): each encounter's seed once it is set, the count of encounters, and where the seed
+ * came from (0: drawn, a new one this fight; 1: aw_combat_seed; 2: the gameplay recorder). An unseeded gym run
+ * (dbg gym seed random) logs each fight's own seed by it, so any one fight replays with dbg combat seed SEED.
+ * Not in aw_combat.h (the CHIM world's key). */
+void (*aw_combat_encounter_seen)(unsigned long seed,unsigned long encounter,int source);
 static void begin_encounter(void) {
-    unsigned long seed=(unsigned long)seed_cvar.value;
-    if(recorder_seed){recorder_fights++;seed=recorder_fight_seed();}
+    unsigned long seed=(unsigned long)seed_cvar.value;int source=seed?1:0;
+    if(recorder_seed){recorder_fights++;seed=recorder_fight_seed();source=2;}
     /* 24 bits: exact in the float cvar, so a printed seed replays (aw_combat_seed). */
     if(!seed){seed=(0x41c64e6dUL^((boot_seed*2246822519UL)&0xffffffffUL)^((encounters+1)*2654435761UL))&0xffffffUL;if(!seed)seed=1;}
     AW_CombatSeed(&rng,seed);seed_used=seed;encounters++;
@@ -1529,6 +1538,7 @@ static void begin_encounter(void) {
     {edict_t *p=player();
      if(p){retry.valid=1;VectorCopy(p->v.origin,retry.origin);VectorCopy(p->v.v_angle,retry.angles);retry.angles[0]=retry.angles[2]=0;
            retry.you=you;retry.you.health=p->v.health>0?p->v.health:you.health;}}
+    if(aw_combat_encounter_seen)aw_combat_encounter_seen(seed,encounters,source);   /* GYM-SEED-RANDOM-75 */
 }
 /* Make an NPC hostile to the player. fighter: its sheet; layout: frame
  * groups (fighters.txt) or NULL for the model's own frames. */
@@ -1916,14 +1926,28 @@ static void player_react_miss(edict_t *p,const aw_swing_t *out) {
     AngleVectors(p->v.v_angle,f,r,u);
     pv.dodge_dir[0]=r[0];pv.dodge_dir[1]=r[1];pv.dodge_until=(float)sv.time+DODGE_SECONDS;
 }
-/* One frame of the player's dodge slide: a hull-traced move, right, else left. */
+/* COMBAT-MISS-SIDESTEP-OFF-LEDGE-75: may the walking player P's dodge step end at END? Only on walkable ground of the
+ * world (OpenMW's slope, sMaxSlope 46) within a step down under his box there; a swimming or flying player needs none.
+ * The step asked only for a free box before, so a run of misses walked him off a ledge (the dev9 Indoranyon run: six
+ * misses, 10 units each to the right, off Qorwynn's ledge into the water 150 units below, where Qorwynn could no
+ * longer fight him and fled). */
+static int dodge_footing(edict_t *p,vec3_t end) {
+    vec3_t down;trace_t tr;
+    if(p->v.movetype!=MOVETYPE_WALK || p->v.waterlevel>=2)return 1;
+    VectorCopy(end,down);down[2]-=DODGE_DROP;
+    tr=SV_Move(end,p->v.mins,p->v.maxs,down,MOVE_NOMONSTERS,p);
+    return !tr.startsolid && !tr.allsolid && tr.fraction<1 && tr.plane.normal[2]>AW_OPENMW_WALKABLE_Z;
+}
+/* One frame of the player's dodge slide: a hull-traced move, right, else left; never off his footing (dodge_footing). */
 static void player_dodge_step(edict_t *p,float dt) {
     vec3_t end;trace_t tr;int k;float step=DODGE_UNITS*dt/DODGE_SECONDS;
     if(sv.time>=pv.dodge_until)return;
     for(k=0;k<2;k++){
         end[0]=p->v.origin[0]+pv.dodge_dir[0]*step;end[1]=p->v.origin[1]+pv.dodge_dir[1]*step;end[2]=p->v.origin[2];
         tr=SV_Move(p->v.origin,p->v.mins,p->v.maxs,end,MOVE_NORMAL,p);
-        if(!tr.startsolid && !tr.allsolid && tr.fraction==1){VectorCopy(end,p->v.origin);SV_LinkEdict(p,true);return;}
+        if(!tr.startsolid && !tr.allsolid && tr.fraction==1 && dodge_footing(p,end)){
+            VectorCopy(end,p->v.origin);SV_LinkEdict(p,true);return;
+        }
         pv.dodge_dir[0]=-pv.dodge_dir[0];pv.dodge_dir[1]=-pv.dodge_dir[1];
     }
     pv.dodge_until=0;
@@ -4418,8 +4442,19 @@ static int can_fight(edict_t *e,int kinds,float reach,int sight,edict_t *t,int t
  * again at each reaction that finds it still unable (0); else its fight ends (-1: give_up, released after the think). A
  * fight between two actors ends; a target on the player's side, against which the original flees too, is not told apart
  * here. */
+/* COMBAT-ABOVE-BELOW-FLEE-SAME-FLOOR-75: the numbers the verdict of fight_check was taken from, after its line: its place
+ * and its target's (map units), the gap between the bodies and the height of the target's feet over its own (original
+ * units, as the next action's line), its sight at its last test and its attack distance (original units) */
+static void cannot_numbers(slot_t *s,edict_t *p,float reach) {
+    float dz,gap=gap_to(s->e,p,&dz);
+    Con_Printf("Combat: %s's numbers: at %ld %ld %ld, %s at %ld %ld %ld; gap %ld, feet %+ld; in sight %s, its reach %ld\n",
+               s->f.name,(long)s->e->v.origin[0],(long)s->e->v.origin[1],(long)s->e->v.origin[2],
+               s->target_num?"its target":"you",(long)p->v.origin[0],(long)p->v.origin[1],(long)p->v.origin[2],
+               (long)(gap/SCALE),(long)(dz/SCALE),s->sight?"yes":"no",(long)reach);
+}
 static int fight_check(slot_t *s,edict_t *p) {
-    int why=can_fight(s->e,move_kinds(s),attack_distance(s->act,&s->f,s->were),s->sight,p,!s->target_num);
+    float reach=attack_distance(s->act,&s->f,s->were);
+    int why=can_fight(s->e,move_kinds(s),reach,s->sight,p,!s->target_num);
     fight_checks++;
     if(why==CF_YES)return 1;
     cannot[why]++;s->act_until=(float)sv.time;
@@ -4428,15 +4463,21 @@ static int fight_check(slot_t *s,edict_t *p) {
         if(s->tried_with==NUM_FOR_EDICT(p) || player_tried==NUM_FOR_EDICT(s->e)){
             if(s->state!=S_FLEE){
                 cannot_flights++;voice(s->e,AW_VOICE_FLEE);set_state(s,S_FLEE,G_RUN);s->turn_on=0;s->shown=-1;
-                if(readout.value)Con_Printf("Combat: %s cannot fight you (%s) and flees\n",s->f.name,cannot_why[why]);
+                if(readout.value){
+                    Con_Printf("Combat: %s cannot fight you (%s) and flees\n",s->f.name,cannot_why[why]);
+                    cannot_numbers(s,p,reach);
+                }
             }
             s->act=ACT_FLEE;s->act_until=(float)sv.time+FLEE_COOLDOWN;
             return 0;
         }
     }
     cannot_ends++;s->give_up=1;
-    if(readout.value)Con_Printf("Combat: %s cannot fight %s (%s): its fight ends\n",s->f.name,s->target_num?"its target":
-                                "you",cannot_why[why]);
+    if(readout.value){
+        Con_Printf("Combat: %s cannot fight %s (%s): its fight ends\n",s->f.name,s->target_num?"its target":"you",
+                   cannot_why[why]);
+        cannot_numbers(s,p,reach);
+    }
     return -1;
 }
 static void think(slot_t *s,edict_t *p,float dt) {
@@ -4915,7 +4956,10 @@ int AW_CombatWerewolfFightAdd(int npc) {
 }
 /* Aggro on sight (aw_combat.h): OpenMW Actors::engageCombat's check against the player, run by the caller on the
  * engage timer (actor.hpp mEngageCombat: every 1 s, deviating by 0.25 s). A person's rating adds the werewolf's
- * (AW_CombatWerewolfFightAdd, WEREWOLF-FORM-NO-REACTION-71); a creature's never. */
+ * (AW_CombatWerewolfFightAdd, WEREWOLF-FORM-NO-REACTION-71); a creature's never. The rating's line is
+ * AW_CombatAttacksOnSight (aw_combat_rules.c), the same test dbg spawn's Hostile / Not hostile buttons show
+ * (GYM-MENU-SPAR-PICKER-75); declared here, as aw_combat.h is keyed by the CHIM world stage. */
+int AW_CombatAttacksOnSight(int rating);
 int AW_CombatAggro(edict_t *e,const aw_fighter_t *sheet,const char *layout,int disposition,int *rating,float *distance) {
     edict_t *p=player();float d;int r,were;vec3_t from,to;trace_t tr;aw_fighter_t f;
     if(rating)*rating=0;
@@ -4927,7 +4971,7 @@ int AW_CombatAggro(edict_t *e,const aw_fighter_t *sheet,const char *layout,int d
     r=AW_CombatFightRating(&aw_combat_ai,sheet->fight,disposition,d)+were;
     if(rating)*rating=r;
     if(distance)*distance=d;
-    if(r<100 || sheet->dead)return 0;
+    if(!AW_CombatAttacksOnSight(r) || sheet->dead)return 0;
     if((int)p->v.flags&FL_NOTARGET)return 0;
     if(AW_Vanished(p))return 0;   /* DBG-VANISH-72: an invisible player is not seen (OpenMW engageCombat) */
     /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72 (OpenMW 0.51 combat.cpp isAggressionCapable): an actor that cannot fight never

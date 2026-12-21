@@ -1,0 +1,69 @@
+#% macro 1
+#% what: In Vemynal's Hall of Torque, Dagoth Vemyn walked to and fought to his death, his body searched for Sunder, which writes its journal when carried
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rid49923d904 interior base cell "Vemynal, Hall of Torque" local -58.7 -330.8 -74.5 ref 383960 object "dagoth vemyn"
+#% expect: map rid49923d904; item sunder = 1; journal C0_Act_C = 15; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's rung 77 (Morrowind.esm, The Citadels of the Sixth House). Sunder
+# (WEAP sunder) is placed nowhere: Dagoth Vemyn carries it (CREA dagoth vemyn, an ash vampire of level 30, Fight 90,
+# its inventory: sunder 1, artifact_amulet of heartheal 1, amulet of 6th house 1, ingred_ash_salts_01 1; reference
+# 383960 on the lower floor of the Hall of Torque). Stage vemyn, a fight stage holding the whole fight, as rung 36 fights
+# Dagoth Ulen (quests/main/from_kogoruhn_cup_to_kogoruhn_key): a fight already running on arrival is fought there; while
+# he lives, he is walked to over the room's path grid (the engine's walk opens the hall's hinged doors in the way with
+# the use key), awaited as he attacks and fought with the player's own keys (dbg fightallhostiles), anyone still
+# fighting fought again, and he is read dead. The hall holds four others who attack on sight (Dagoth Felmis 383961,
+# Dagoth Soler 383962, a dremora lord 383964, a skeleton 437730, all Fight 90), so a walk they hold up ends with them
+# fought and Vemyn not yet reached: the walk and the fight are played a second time while he lives. Then his body is
+# searched for Sunder (dbg npcloot: walked to,
+# opened with the use key, the hammer taken in its own window). Sunder's own script (ouch_sunder) writes Journal
+# C0_Act_C 15 the first frame the player carries it, Wraithguard worn or not; it hurts only while Sunder is equipped
+# without Wraithguard, and this rung never equips it. His death writes no journal: no script or dialogue result of
+# Morrowind.esm, Tribunal.esm or Bloodmoon.esm sets C0_Act_C below 10 (its "I have slain ..." entries 1 to 7 are
+# never written by the original), and his own script (ashvampire) only weakens Dagoth Ur. Sunder weighs 40.
+echo ladder vemyn: Dagoth Vemyn walked to and fought to his death in the Hall of Torque, his body searched for Sunder
+dbg logtofile r77-vemyn
+assert map rid49923d904
+assert item sunder = 0
+if hostile
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+end
+if alive "dagoth vemyn"
+dbg goto ref 383960 walk path
+waitfor line "goto: done" timeout 600
+dbg screenshot vemyn-seen
+waitfor hostile timeout 30
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+end
+if alive "dagoth vemyn"
+dbg goto ref 383960 walk path
+waitfor line "goto: done" timeout 600
+waitfor hostile timeout 30
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+end
+dbg pos
+sleep 3
+if hostile
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+dbg pos
+end
+waitfor dead "dagoth vemyn" timeout 30
+dbg screenshot dead
+dbg npcloot 383960 sunder
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor line "dbg npcloot: OK" timeout 1
+waitfor item sunder = 1 timeout 10
+waitfor journal C0_Act_C = 15 timeout 10
+dbg screenshot sunder-taken
+assert health > 0

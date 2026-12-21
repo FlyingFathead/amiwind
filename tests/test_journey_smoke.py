@@ -358,8 +358,8 @@ class JourneySmoke(unittest.TestCase):
         walkto = re.compile(r'walkto (-?[0-9.]+) (-?[0-9.]+) \d+')
         # one flight with noclip; every leg of it keeps out of his reach wherever he is on his walk to the plank point
         # (a walk to a point ends up to 12 units short of it, where the next leg starts)
-        noclip = [i for i, l in enumerate(step) if l == 'cmd noclip']
-        self.assertEqual(len(noclip), 2, noclip)
+        noclip = [i for i, l in enumerate(step) if l.startswith('cmd noclip')]
+        self.assertEqual([step[i] for i in noclip], ['cmd noclip on', 'cmd noclip off'])   # ENDGAME-HEART-SESSION-66
         flight = [line(*map(float, m.groups())) for m in map(walkto.fullmatch, step[noclip[0]:noclip[1]]) if m]
         for p, q in zip(flight, flight[1:]):
             self.assertGreater(room(p, q) - stop, reach, (p, q))

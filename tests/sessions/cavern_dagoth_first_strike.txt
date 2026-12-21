@@ -75,7 +75,7 @@ probe door_b_before "akula door b"->getangle z
 probe status_before aw_mwscript_status
 pick turns_before status_before after ; Rotate
 pick turns_missed_before status_before before with no entity); AITravel
-cmd noclip
+cmd noclip on
 cmd aw_view 966 964 3570 90 0
 wait 1
 probe stand dbg unstuck

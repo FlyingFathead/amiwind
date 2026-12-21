@@ -431,8 +431,8 @@ class FullSession(unittest.TestCase):
         seen = end.index('saw 20 dagoth_ur_2 is dead')
         self.assertLess(end.index('mark'), trigger)
         self.assertLess(trigger, seen)
-        self.assertNotIn('cmd noclip', end[trigger:seen])                       # the detector's trigger is walked
-        self.assertEqual(end[seen + 1], 'cmd noclip')
+        self.assertEqual([l for l in end[trigger:seen] if l.startswith('cmd noclip')], [])   # the trigger is walked
+        self.assertEqual(end[seen + 1], 'cmd noclip on')    # by its word (ENDGAME-HEART-SESSION-66)
         views = [l for l in end[seen:end.index('recstop')] if l.startswith('cmd aw_view ')]
         self.assertIn('cmd aw_view -1 420 60 270 25', views)                    # above the bridge, looking down at it
         self.assertIn('cmd aw_view -250 950 -100 0 -10', views)                 # a part of Akulakhan moves in here
@@ -484,9 +484,9 @@ class FullSession(unittest.TestCase):
     def test_the_cell_door_is_used_on_foot(self):
         door = self.steps[12]
         before = door[:door.index('key e')]
-        self.assertEqual(before.count('cmd noclip'), 1)
+        self.assertEqual([l for l in before if l.startswith('cmd noclip')], ['cmd noclip on'])
         stand = before.index('probe door_stand dbg unstuck')
-        self.assertLess(before.index('cmd noclip'), stand)
+        self.assertLess(before.index('cmd noclip on'), stand)
         self.assertLess(stand, before.index('probe door_walk aw_view walk 1196 969'))
         self.assertIn('expect has door_aim focus the load door', before)
 

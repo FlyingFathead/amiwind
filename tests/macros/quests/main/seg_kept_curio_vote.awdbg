@@ -1,0 +1,43 @@
+#% macro 1
+#% what: The journals over the named save hlaalu_hortator and its load in Curio Manor: Crassius Curio's vote (65), the Hlaalu Hortator named (50), the Belt of the Hortator carried
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vhi000 interior base cell "Vivec, Curio Manor" local 123.0 -54.0 -122.7 ref 201055 object "crassius curio"
+#% expect: map vhi000; journal B6_CurioHort = 65; journal B6_HlaaluHort = 50; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: hlaalu_hortator
+#% end
+# The journals of the Hlaalu rungs are read again after the save's load: Crassius Curio's vote (B6_CurioHort read back
+# at 65, active) and the Hortator of House Hlaalu named (B6_HlaaluHort read back at 50, active), the four other votes
+# at 50 (B6_BeroHort, B6_OmaniHort, B6_UlesHort, B6_YnglingHort) and Orvas Dren's, and the Belt of the Hortator carried.
+# The purse is read from the console before the save (the true gold beside the ledger's). The save is the named file
+# saves/files/hlaalu_hortator.aws (mechanics/saves/console_named_save), which the next rung's session loads by its
+# name, in Curio Manor.
+echo ladder curiokept: the journals over the named save hlaalu_hortator and its load in Curio Manor
+dbg logtofile r70-curiokept
+echo the gold ledger carries the purse at the rung's end, less Crassius Curio's 1000
+player->getitemcount gold_001
+call mechanics/saves/console_named_save hlaalu_hortator
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map vhi000
+assert journal B6_CurioHort = 65
+assert journal B6_HlaaluHort = 50
+assert journal B6_BeroHort = 50
+assert journal B6_OmaniHort = 50
+assert journal B6_UlesHort = 50
+assert journal B6_YnglingHort = 50
+assert journal B6_DrenHortator = 50
+assert bounty = 0
+waitfor item hortatorbelt >= 1 timeout 10
+dbg quest B6_CurioHort
+waitfor line "(B6_CurioHort): stage 65 now, active" timeout 10
+dbg quest B6_HlaaluHort
+waitfor line "(B6_HlaaluHort): stage 50 now, active" timeout 10
+assert health > 0

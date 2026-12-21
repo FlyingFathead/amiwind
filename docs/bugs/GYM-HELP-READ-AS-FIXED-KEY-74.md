@@ -37,6 +37,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74](AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74.md): A scripted conversation step stops with topic not found when the topic is offered but sorted below the rows the topic list shows
 - [AW-RESULT-RECIPE-SAVED-36](AW-RESULT-RECIPE-SAVED-36.md): The master builder's result of a failed build from a requested recipe does not validate (recipe.saved left in)
 - [AW-RUN-NAME-LONG-REASON-36](AW-RUN-NAME-LONG-REASON-36.md): aw gate refuses a long --reason after leasing the gate number: the run name, used as the request id, passes 128 characters
+- [BATCH-NEXT-RUNG-ON-SCRIPT-NOT-VERDICT-75](BATCH-NEXT-RUNG-ON-SCRIPT-NOT-VERDICT-75.md): A chain of scripted main quest runs went on to the next step when the step's script finished although its quest verdict failed
 - [BUILD-ACTOR-SPEC-EXPANSIONS-66](BUILD-ACTOR-SPEC-EXPANSIONS-66.md): With the expansions selected, the image stage stopped on the actor spec check: its room counts were not like for like, and the places the build sets aside counted as missing
 - [BUILD-CHECKLIST-JSON-CELLS-39](BUILD-CHECKLIST-JSON-CELLS-39.md): Exterior checklist rejects JSON cell coordinates before scenery conversion
 - [BUILD-DEV1-EMULATOR-PRESETS-39](BUILD-DEV1-EMULATOR-PRESETS-39.md): Version bump omitted the matching dev1 emulator presets
@@ -85,6 +86,8 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [COMPLETENESS-PLAN-TOWN-CELLS-MISSING-68](COMPLETENESS-PLAN-TOWN-CELLS-MISSING-68.md): The plan-time completeness report counts the 61 cells inside the towns' frames and their 556 load doors as missing, which would refuse a release candidate
 - [CONTAINER-COUNT-LOOSE-ROOM-PATH-68](CONTAINER-COUNT-LOOSE-ROOM-PATH-68.md): The build's container count report stops on a room it looks for as a loose file, while the image keeps its rooms in the room store
 - [CONTAINER-READ-ENOMEM-66](CONTAINER-READ-ENOMEM-66.md): In the development container, reads of the repository files sometimes fail with "Cannot allocate memory"; a retry works, so a check that hits it can report an unrelated failure
+- [DBG-INTERACT-BEING-SAME-ID-FALLBACK-75](DBG-INTERACT-BEING-SAME-ID-FALLBACK-75.md): The debug interaction could take another person or creature of the same kind nearby for the one it was given
+- [DBG-INTERACT-REACH-IGNORES-TELEKINESIS-75](DBG-INTERACT-REACH-IGNORES-TELEKINESIS-75.md): The debug interaction judged an object out of reach by the plain use distance while Telekinesis was running
 - [DELIVERY-LEAVES-LINE-UNCLEAN-66](DELIVERY-LEAVES-LINE-UNCLEAN-66.md): A snapshot delivery wrote the cell tracker page into the release line's working copy, so the line's next gate was not clean and could not be published
 - [DELIVERY-RERUN-STOPS-ON-OWN-OUTPUT-66](DELIVERY-RERUN-STOPS-ON-OWN-OUTPUT-66.md): A second delivery of a snapshot stopped on what the first one left: its source package folder, then its Pi image, reported as a failed upload although the upload had gone through
 - [DEV-LINE-HEAD-UNGATED-AFTER-MERGES-74](DEV-LINE-HEAD-UNGATED-AFTER-MERGES-74.md): Two changes that each passed the gate were merged into the development line, and together they left a native test that no longer linked
@@ -107,6 +110,9 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [ENTITY-TRACKER-CELL-CHECK-LAYERS-66](ENTITY-TRACKER-CELL-CHECK-LAYERS-66.md): With the expansions selected, the entity tracker's per-cell loss check is skipped without a word
 - [EXEC-DEATH-EVENT-ON-MAP-LOAD-73](EXEC-DEATH-EVENT-ON-MAP-LOAD-73.md): In the first frames after a map loads, before the player has spawned, a test batch reports the player's death
 - [EXEC-WAITFOR-REPLY-LOST-IN-LOAD-73](EXEC-WAITFOR-REPLY-LOST-IN-LOAD-73.md): A test batch step that waits for the reply of a command which loads a map misses the reply when the load prints more than about 2 KB after it
+- [FLY-PLANNER-NO-RISE-OVER-RIM-75](FLY-PLANNER-NO-RISE-OVER-RIM-75.md): The playtest flight finds no route off a roof walled by a rim higher than the player, such as Tel Naga's walkway
+- [FLY-PLANNER-NO-SHAFT-CLIMB-75](FLY-PLANNER-NO-SHAFT-CLIMB-75.md): Debug flight cannot climb a narrow vertical shaft (Tel Branora, Therana's Chamber)
+- [GALLERY-LINK-FROM-LIVE-FEED-EMPTY-75](GALLERY-LINK-FROM-LIVE-FEED-EMPTY-75.md): The Live Feed's link to a finished run's recording opened the Gallery without finding the run, and the tile showed its version with a doubled v
 - [GATE-EMBERS-31](GATE-EMBERS-31.md): Ember commit broke native torch tests and a header format check
 - [GATE-HOSTPARITY-TEMP-RACE-33](GATE-HOSTPARITY-TEMP-RACE-33.md): Two gates running at once share the host-parity step's log file, so one gate can report the other's error
 - [GATE-NODE-MISSING-31](GATE-NODE-MISSING-31.md): The local gate never runs the inspector JavaScript tests (no Node.js in the Docker images)
@@ -139,6 +145,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [JOURNEY-WALK-DIALOGUE-DESYNC-66](JOURNEY-WALK-DIALOGUE-DESYNC-66.md): The gameplay journey lost its way in the census office: its key presses talked to the clerk and chose Persuasion instead of taking the papers, and every later step ran in that window
 - KIT-CI-JOBS-SPLIT-53 (no report page): The release kit did not know the split CI workflow: its job check refused it and its publisher waited for the old job names
 - [KIT-ROAD-CHECK-NO-TESTS-73](KIT-ROAD-CHECK-NO-TESTS-73.md): The release kit's roadmap check reported the proof test files as missing
+- [LADDER-CONSOLE-ANSWER-CASE-75](LADDER-CONSOLE-ANSWER-CASE-75.md): The main quest ladder's Woad stage expects the effect read with a capitalised command name, which the console never prints, so a real run fails there
 - LINUX-VALID-02 (no report page): Linux test fixtures failed to link (missing stubs)
 - [LOOKBOOK-JOURNEY-PAGE-NEVER-JUDGED-68](LOOKBOOK-JOURNEY-PAGE-NEVER-JUDGED-68.md): The look book's journey page is not judged on the delivered development images, and the result still reads as a full pass
 - [LOOKBOOK-NO-COLOUR-CHECK-68](LOOKBOOK-NO-COLOUR-CHECK-68.md): The look book checks only numbers on its pages, so a palette change that alters the colours of every confirmed look cannot fail any page
@@ -151,6 +158,8 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [OPENING-SWEEP-BEFORE-STAMP-69](OPENING-SWEEP-BEFORE-STAMP-69.md): The image step's opening item check read the prison ship's room maps before their room numbers were written and stopped the build on 79 items the game can take
 - [OPS-GATE-UNLISTED-TESTS-36](OPS-GATE-UNLISTED-TESTS-36.md): The gate runs only the tests listed in the public file list, and nothing checked that every test file is listed
 - [PI-STICK-PUSH-HUNG-NO-DEADLINE-74](PI-STICK-PUSH-HUNG-NO-DEADLINE-74.md): A stalled copy of the playtest image to the Pi test machine ran for two hours with no time limit
+- [PLACE-ROWS-MAP-ORIGIN-75](PLACE-ROWS-MAP-ORIGIN-75.md): Exterior place rows of several main quest macros and tests give local positions that do not match their map's origin
+- [PLACE-ROWS-VIVEC-CELL-FRAME-75](PLACE-ROWS-VIVEC-CELL-FRAME-75.md): Six exterior place rows on Vivec's map give their local position in the cell's own frame instead of the map's
 - [PLAYTEST-SHIPPED-WITHOUT-SMOKE-36](PLAYTEST-SHIPPED-WITHOUT-SMOKE-36.md): The v0.0.36-dev3 private playtest package was published with an engine that dies on every map load: no ship step or gate booted it
 - [PREGATE-C-CHECK-PARTIAL-73](PREGATE-C-CHECK-PARTIAL-73.md): The quick check before a full test run skips engine files past the first forty and never compiles the native test programs
 - PREGATE-GLOBAL-SHADOW-58 (no report page): Pregate C check misses global shadowing; the engine build fails on it
@@ -160,9 +169,12 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [PREGATE-WORDING-ERRORS-HIDDEN-68](PREGATE-WORDING-ERRORS-HIDDEN-68.md): The pregate's public wording step refused a gate with four test errors and printed no error text; the same tests passed on a rerun
 - [PUBLIC-GUARD-SPELLS-TOOL-NAMES-67](PUBLIC-GUARD-SPELLS-TOOL-NAMES-67.md): The public privacy check spells the private words it refuses, split in pieces, in its own code
 - [PUBLIC-PROGRESS-SNAPSHOT-STALE-68](PUBLIC-PROGRESS-SNAPSHOT-STALE-68.md): The public progress tracker still counts Solstheim's land as not in the game, while the build's own tracker counts all of it as built
+- [QUEST-CHART-TELEPORT-RUNS-SHOWN-PASSED-75](QUEST-CHART-TELEPORT-RUNS-SHOWN-PASSED-75.md): The main quest chart shows steps as passed in play whose recorded runs teleported for part of the way
 - [QUEST-LADDER-MAP-IDS-NOT-SHIPPED-74](QUEST-LADDER-MAP-IDS-NOT-SHIPPED-74.md): The main quest's scripted playthrough checks six Vivec rooms by map names the image does not ship
 - [README-REST-LEVELUP-CONDITIONS-68](README-REST-LEVELUP-CONDITIONS-68.md): The front page states the level-up on resting and the attacks on a rest as if they always happen, without their conditions
+- [RECALL-WATCH-NO-BEAT-DURING-SCAN-75](RECALL-WATCH-NO-BEAT-DURING-SCAN-75.md): The local search index stops reporting that it is alive while it rescans, so a long rescan reads as a stopped index
 - [RECORDED-SAMPLE-RUN-BY-ITS-STEPS-74](RECORDED-SAMPLE-RUN-BY-ITS-STEPS-74.md): The macro library runs a recorded macro whose recording holds no save by its own steps, which the recorder refuses without a save
+- [RECORDER-CHECKPOINT-ITEMS-TOTAL-ONLY-75](RECORDER-CHECKPOINT-ITEMS-TOTAL-ONLY-75.md): A recorded macro's checkpoint compared only the total count of carried items, so a different inventory of the same size passed
 - [REGISTER-FIXED-STEP-STALE-PAGES-68](REGISTER-FIXED-STEP-STALE-PAGES-68.md): Recording a fix in both trackers wrote the work list but refused the bug register while another job was writing the register at the same moment
 - [REGISTER-WRITE-EINVAL-67](REGISTER-WRITE-EINVAL-67.md): The register tool stops now and then with "Invalid argument" while it writes docs/BUGS.md, after it has already saved the entry
 - [REGRESSION-GUARD-MISSING-67](REGRESSION-GUARD-MISSING-67.md): Things the maintainer had confirmed working in play come back broken in later builds: no check kept them proven after their fix
@@ -216,6 +228,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [STALL-PROBE-PROMPT-LOG-LINE-66](STALL-PROBE-PROMPT-LOG-LINE-66.md): The stall examination missed the debugger's prompt when an emulator log line followed it on the same line, never resumed the emulator, and the paused session read as a stop of the game
 - [STALL-PROBE-RUNNING-GAME-66](STALL-PROBE-RUNNING-GAME-66.md): The stall examination read a running game as a missing task or as waiting on a file reply: it walked only the ready and waiting task lists and took the wait mask of a task that was not waiting
 - [START-LINES-NOT-IN-SESSION-LOG-72](START-LINES-NOT-IN-SESSION-LOG-72.md): The start-up console lines (the grown game heap's size, the boot hunk line) are missing from the test session's console log
+- [SUITE-NUMPY-MODULE-CRASH-SIGSEGV-75](SUITE-NUMPY-MODULE-CRASH-SIGSEGV-75.md): A test module of the suite crashed once while working out a map picture
 - [SWEEP-DOORS-UNLINKED-MINIWIND-UNIT-72](SWEEP-DOORS-UNLINKED-MINIWIND-UNIT-72.md): The in-play sweep on a MiniWind effects test unit, which has no rooms, reports every one of Balmora's 70 doors as a door without a link and ends with a failing result
 - [TEST-ACTOR-GROUND-SLICED-POOL-LOAD-67](TEST-ACTOR-GROUND-SLICED-POOL-LOAD-67.md): The actor ground fit identity test stopped once with a broken process pool while other test runs and gates loaded the machine; it passed when run again alone
 - [TEST-ACTOR-LIBRARY-OFF-PLAN-48](TEST-ACTOR-LIBRARY-OFF-PLAN-48.md): test_actor_library StageTests.test_on_by_default_off_selectable fails on the interiors line: the actor-library stage stays in the plan with --chim-actor-table off

@@ -10,7 +10,7 @@
 #% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" global 158952.6 -31630.3 2077.7 ref 185901 object flora_kreshweed_01
 #% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" global 158038.4 -31560.9 1717.8 ref 288336 object flora_stoneflower_01
 #% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" global 156686.2 -35029.4 26.7 ref 185922 object flora_saltrice_01
-#% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" local 4675.5 4994.5 99.3 global 160323.5 -35965.5 99.3 ref 295992 object "vevrana aryon"
+#% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" local 144.9 224.6 24.8 global 160323.5 -35965.5 99.3 ref 295992 object "vevrana aryon"
 #% expect: map vf2419; health > 0
 #% budget: 7600
 #% last-pass: unrecorded

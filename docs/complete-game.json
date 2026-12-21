@@ -80,9 +80,11 @@
     "ref": "vvardenfell/terrain"
    },
    "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.74 (b4c5ce19) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
-   "missing": "1 open fault found in play (BALMORA-LF5-CACHE-32MB-73).",
+   "missing": "3 open faults found in play (BALMORA-LF5-CACHE-32MB-73, TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75, WOLVERINE-BANK-LAND-BAKE-75).",
    "bugs": [
-    "BALMORA-LF5-CACHE-32MB-73"
+    "BALMORA-LF5-CACHE-32MB-73",
+    "TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75",
+    "WOLVERINE-BANK-LAND-BAKE-75"
    ],
    "measured": {
     "ready": 1390,
@@ -281,6 +283,7 @@
     "TREE-PILLAR-28",
     "TREE-VIEW-FLOAT-38",
     "VIVEC-DISTANT-BRIDGES-32",
+    "WOLVERINE-STAIRS-FOOT-SOLID-75",
     "WORLD-SHORE-OPEN-GEOMETRY-38"
    ],
    "measured": {},
@@ -935,7 +938,8 @@
     "FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74",
     "FOLLOW-START-SIGHT-FROM-FEET-74",
     "FOLLOWER-ARRIVES-IN-PLAYER-WAY-74",
-    "FOLLOWER-FALLS-BEHIND-ON-WALK-74"
+    "FOLLOWER-FALLS-BEHIND-ON-WALK-74",
+    "NPC-PATH-FLOOD-SEEN-BEFORE-STEP-75"
    ],
    "measured": {},
    "todo": {
@@ -1149,9 +1153,11 @@
     "COLLISION-DISPARITY-WORLDWIDE-64",
     "COLLISION-HULL-CHAINS-33",
     "COLLISION-ICEBERG-CLIPNODE-BUDGET-67",
+    "COLLISION-OPEN-ROOM-CLASS-75",
     "COLLISION-ROUTE-NO-SPLIT-36",
     "COLLISION-TRACE-COST-33",
     "COLLISION-TRACE-LIMIT-ROUTED-ROOM-36",
+    "GHOSTGATE-PASSAGE-SEALED-HULL-75",
     "HOLLOW-COLLISION-PLATE-PER-TRIANGLE-64",
     "PELAGIAD-STAIRS-STUCK-67",
     "PHYSICS-GRAVITY-SCALE-36",
@@ -1551,6 +1557,7 @@
     "INVISIBILITY-NEVER-BROKEN-75",
     "ITEM-SPELL-CASTING-NO-DROP-72",
     "MAGIC-ABSORB-CASTER-GAINS-NOTHING-72",
+    "MAGIC-ACTIVE-EFFECTS-CAP-32-75",
     "MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74",
     "MAGIC-BOUND-ITEMS-NOT-GIVEN-72",
     "MAGIC-COMMAND-ON-PERSON-74",
@@ -1824,7 +1831,9 @@
    "evidence": "tests/aga_dial_test.c (the services row of docs/DIALOGUE_FEATURES.md).",
    "missing": "The original's trade window: an offer the player changes, a running total of both sides, the merchant's gold limit and restocking, haggling; the goods are not shown as item icons; a merchant keeps only 12 item changes.",
    "bugs": [
+    "BARTER-COUNT-BOX-NO-HOW-MANY-LINE-75",
     "BARTER-ESCAPE-CLOSES-WHOLE-TALK-75",
+    "BARTER-MERCHANT-MISC-KINDS-ONE-FLAG-75",
     "BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75",
     "BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75",
     "BARTER-PRICE-WEAR-CAP-CREATURE-75",
@@ -1973,10 +1982,13 @@
    "missing": "In: the journal's pages with the topic names of an entry marked as links to their topic pages, built from the entry's own text. Not in: a check of the links in play; quests run only as far as the scripts do.",
    "bugs": [
     "JOURNAL-HYPERLINKS-QUEST-ENTRIES-67",
+    "JOURNAL-INDEX-LETTERS-OVERLAP-75",
+    "JOURNAL-LOOK-NOT-ORIGINAL-75",
     "JOURNAL-LOWER-INDEX-ENTRY-64",
     "JOURNAL-NOTICE-EMPTY-ENTRY-67",
     "JOURNAL-QUEST-ENTRIES-NOT-SEEN-67",
     "JOURNAL-TOPIC-LETTER-INDEX-68",
+    "JOURNAL-TOPIC-PAGE-HINT-MINUS-ONE-75",
     "JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67",
     "MAP-FOCUS-DRAG-29"
    ],
@@ -2277,6 +2289,8 @@
    "evidence": "tests/aga_security_test.c (the chance and the points; the window line's percent, most and fatigue share), tests/aga_security_glue_test.c (the list, the tries, a tool used up, the window staying open, the sounds), tests/aga_inventory_ui_test.c (the tools' action words), tests/test_inventory_actions.py; since v0.0.70; the struck piece's wear: tests/aga_combat_rules_test.c, tests/aga_combat_test.c, tests/aga_inventory_test.c (since v0.0.73); docs/GAME_FORMULAS.md, docs/INVENTORY.md.",
    "missing": "The repair list is AmiWind's list box, not the original's window with the tool's picture; an item's script does not get its OnPCRepair yet; other beings' armour pieces do not wear, and their weapons and shields start every fight at full condition. Seen in play since v0.0.73-dev2: the repair window mending a worn piece and a carried copy of it apart, and a struck armour piece losing condition; and since v0.0.73-dev9 the repair list shows the same condition as the details box and keeps every point a repair adds.",
    "bugs": [
+    "REPAIR-AMOUNT-EXTENDED-PRECISION-75",
+    "REPAIR-HELD-GEAR-UNDONE-BY-FIGHT-SHEET-75",
     "REPAIR-ROW-CONDITION-POINT-LOST-73"
    ],
    "measured": {},

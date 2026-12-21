@@ -297,7 +297,8 @@ class AlchemySourceContracts(unittest.TestCase):
         glue = code('aw_alchemy.c')
         # a potion acts on the drinker, used up first; an ingredient's meal and a made potion train Alchemy
         self.assertIn('AW_MwscriptLand(NULL,e,m,n,AW_RANGE_SELF,AW_EFFECT_SOURCE_ITEM)', glue)
-        self.assertLess(glue.index('if(!AW_ItemAdd(&aw_state,it->id,-1))return 0;'), glue.index('landed=AW_MwscriptLand'))
+        self.assertLess(glue.index('if(!AW_ItemAdd(&aw_state,it->id,-1)){AW_TX_CAUSE_END();return 0;}'),
+                        glue.index('landed=AW_MwscriptLand'))
         self.assertIn('AW_LevelupUse(SKILL_ALCHEMY,USE_INGREDIENT,1)', glue)
         self.assertIn('AW_LevelupUse(SKILL_ALCHEMY,USE_CREATE_POTION,1)', glue)
         self.assertIn('m.cast_type=AW_MADE_POTION', glue)

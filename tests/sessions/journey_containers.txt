@@ -39,7 +39,7 @@ rec a-step1-ship
 cmd dbg all on
 # DBG-NOCLIP-USE-PROMPT-HIDDEN-75: the use line drawn in noclip too, so the stills of the aimed containers show it
 cmd aw_noclip_use 1
-cmd noclip
+cmd noclip on
 cmd aw_placed container 421299 aim
 wait 2
 boxes
@@ -102,10 +102,10 @@ cmd dbg all on
 # (DBG-CONTAINER-AIM-STALE-ROW-75), so the player stands on the ground on the open north-east side instead: in
 # noclip above the spot (18 units from the crate), the collision back on so the player comes down onto the
 # ground, then faces the crate and the use key takes it from there.
-cmd noclip
+cmd noclip on
 cmd aw_view -245 272 160 225 20
 wait 1
-cmd noclip
+cmd noclip off
 wait 3
 face -258 259 132
 boxes
@@ -130,7 +130,7 @@ cmd map census
 waitfor map 60 census
 wait 6
 cmd dbg all on
-cmd noclip
+cmd noclip on
 cmd aw_placed container 119620 aim
 wait 2
 boxes
@@ -158,7 +158,7 @@ cmd map tradehouse
 waitfor map 60 tradehouse
 wait 6
 cmd dbg all on
-cmd noclip
+cmd noclip on
 cmd aw_placed container 331661 aim
 wait 2
 boxes
@@ -182,16 +182,16 @@ wait 2
 # turning the collision back on to come down onto the floor (noclip is still on from the basket).
 cmd aw_view -34 -1385 -78 0 40
 wait 1
-cmd noclip
+cmd noclip off
 wait 3
 face -17 -1385 -96
 wait 1
 shot a10a-arrille-crate-side-aim-goes-to-stacked-crate
 probe arrille_crate_side_aim aw_placed aim
-cmd noclip
+cmd noclip on
 cmd aw_view -50 -1372 -78 -17 43
 wait 1
-cmd noclip
+cmd noclip off
 wait 3
 face -18 -1382 -100
 boxes
@@ -211,7 +211,7 @@ cmd map eldafire
 waitfor map 60 eldafire
 wait 6
 cmd dbg all on
-cmd noclip
+cmd noclip on
 cmd aw_placed container 321477 aim
 wait 2
 boxes
@@ -272,10 +272,10 @@ expect has street_crate_loaded 0 kinds of item
 cmd dbg all on
 cmd aw_noclip_use 1
 # the same stand on the ground as step 2
-cmd noclip
+cmd noclip on
 cmd aw_view -245 272 160 225 20
 wait 1
-cmd noclip
+cmd noclip off
 wait 3
 face -258 259 132
 boxes

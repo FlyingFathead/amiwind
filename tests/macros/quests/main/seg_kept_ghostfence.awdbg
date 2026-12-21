@@ -1,0 +1,46 @@
+#% macro 1
+#% what: The journal, the kit, the map and the blessings over the named save ghostfence and its load beside the Ghostgate Shrine
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf1185 exterior base cell "2,5" region "Red Mountain Region" local 989.7 61.7 1143.7 global 24438.9 45302.9 4574.8 ref 295108 object "Furn_shrine_Vivec_cure_03"
+#% expect: map vf1185; journal B8_MeetVivec = 55; journal TT_Ghostgate = 100; item wraithguard = 1; item bk_red_mountain_map = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: ghostfence
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the kept stage of rung 76: saved beside the Ghostgate Shrine and loaded back. The
+# blessings are active effects of the save: the shrine's and two of the four the fights use read after the load, so a
+# save that drops them fails here and not at the citadels. Rung 77 walks on from here into the Red Mountain.
+echo ladder fencekept: the journal, the kit, the map and the blessings over the named save ghostfence and its load beside the Ghostgate Shrine
+dbg logtofile r76-fencekept
+echo the gold ledger carries the purse at the rung's end, the reserve kept
+player->getitemcount gold_001
+call mechanics/saves/console_named_save ghostfence
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map vf1185
+assert journal B8_MeetVivec = 55
+assert journal C0_Act_C_Expo = 1
+assert journal TT_Ghostgate = 100
+assert bounty = 0
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item bk_red_mountain_map = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 2
+player->getitemcount gold_001
+dbg quest TT_Ghostgate
+waitfor line "(TT_Ghostgate): stage 100 now" timeout 10
+player->GetSpellEffects "shrine_ghostgate_sp"
+waitfor line "shrine_ghostgate_sp -> 1" timeout 5
+player->GetSpellEffects "vivec's fury"
+waitfor line "vivec's fury -> 1" timeout 5
+player->GetSpellEffects "roris' bloom"
+waitfor line "roris' bloom -> 1" timeout 5
+assert health > 0

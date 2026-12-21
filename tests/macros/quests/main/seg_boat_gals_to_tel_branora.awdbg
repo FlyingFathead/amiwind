@@ -1,0 +1,52 @@
+#% macro 1
+#% what: Sadrith Mora's boat to Tel Branora: the shipmaster Gals Arethi's Travel row, the weapon put away first, the gold read before and after, the fare, the hours and the arrival
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-TRAVEL-SERVICE-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vf2332 exterior base cell "17,4" region "Azura's Coast Region" local -309.9 625.4 69.6 global 142120.3 39365.6 278.5 ref 262172 object "gals arethi"
+#% place: map vf2154 exterior base cell "14,-13" region "Azura's Coast Region" local 92.4 71.0 40.0 global 119153.4 -102116.2 159.8 object "the voyage's arrival at Tel Branora"
+#% expect: map vf2154; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% args: LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the main quest's way from Sadrith Mora to Tel Branora as the player takes it
+# (Morrowind.esm): the boat, never a teleport. Stage boatbranora of quests/main/from_neloth_vote_to_telvanni_named (rung
+# 65), with its console log (LOG: r65-boatbranora), a service step. The shipmaster Gals Arethi (reference 262172, a Dark
+# Elf Shipmaster of no faction, on Sadrith Mora's dock at 142120.3 39365.6 278.5 of cell 17,4, map vf2332) is asked
+# with the weapon put away (fDispWeaponDrawn), the gold read, his Travel row clicked in the conversation, the menu's own
+# row to Tel Branora ridden by its keys (dbg travel ride tel branora: his travel record's destination DODT 119153.4
+# -102116.2 159.8, Tel Branora, cell 14,-13, on the open world's map vf2154: 35 gold from his own place before the
+# barter, 8 hours), the fare taken, the arrival; then the gold read again, lower by the fare (DBG-TRAVEL-SERVICE-75).
+# Tel Branora's dock is where Nireli Farys's boat back to Sadrith Mora leaves.
+echo ladder boatbranora: Gals Arethi's boat from Sadrith Mora to Tel Branora by his Travel service, the gold read before and after the voyage
+dbg logtofile $1
+waitfor alive "gals arethi" timeout 30
+assert map vf2332
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount gold_001
+dbg interact ref 262172 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+assert screen dialogue
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: row 1: " timeout 5
+dbg screenshot travel-menu
+dbg travel ride tel branora
+waitfor line "travel: ride: done: " timeout 10
+waitfor loaded timeout 300
+waitfor map vf2154 timeout 300
+player->getitemcount gold_001
+dbg screenshot arrived
+dbg time
+assert health > 0

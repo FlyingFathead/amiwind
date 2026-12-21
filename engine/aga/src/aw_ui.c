@@ -29,13 +29,52 @@ static void record_text(int x,int y,const char *text) {
     }
 }
 extern int scr_copyeverything;
-static byte font_storage[26624],book_font[26624],skin[4104];
-static byte *font=font_storage;
+/* UI-FONT-BUFFERS-EXACT-75: the menu font (font_storage, gfx/magic<size>.awf or magicclear<size>.awf) and the reading
+ * screens' option 1 font (book_font, gfx/book12.awf or magic12.awf) each live in an allocation of their own file's
+ * length (AW_TryMalloc, read_font). Up to v0.0.75-dev12 both were static 26,624-byte arrays, held all game long
+ * whatever the file's size (53,248 bytes of .bss; the game's own files are 4,932 to 6,873 bytes), and select_font
+ * read each candidate into a third 26,624-byte array on the task stack. An outside review of the engine's memory
+ * pointed this out (December 2026); the measured figures are in the commit that made this change. A new font is read
+ * and checked in its own allocation before the one in use is freed, so a missing, invalid or unallocatable file keeps
+ * the font in use. FONT_MAX_BYTES is AW_UIValidateFont's limit (the 2,056-byte head and the pixels). */
+#define FONT_MAX_BYTES 26624
+static byte *font_storage,*book_font,skin[4104];
+static byte *font;   /* the font drawn now: font_storage, book_font, paper_font or reading.font; NULL with no font */
 static int book_font_bytes,book_font_loaded;
-/* Optional paper-only candidate; allocate its actual size once, not a full
- * second static font bank. No allocation on TTF/original builds. */
+/* Optional paper-only candidate; allocated at its actual size once, like the two fonts above.
+ * No allocation on TTF/original builds. */
 static byte *paper_font;
 static int paper_font_bytes,paper_font_loaded;
+/* READING-FONT-STYLE-2-AA-75: FONT OPTION 2 of books, scrolls, notes and the journal, always the default
+ * (aw_reading_font_session 2). READ-FONT-OLD-HIDDEN-CONSOLE-ONLY-75: option 1 is in no menu and never saved; the
+ * console chooses it for one session only (aw_reading_font 1, dbg ui readingfont 1). The name an earlier build
+ * saved the choice under, aw_reading_font_option, is still registered so a configuration holding it loads without a
+ * console error, but nothing reads it and it is never written again: a saved 1 loads as option 2. gfx/reading12.awp
+ * (tools/reading_font_aa.py) is the reading font above (option 1) at 16 coverage levels: AWF1's layout with 4-bit
+ * pixels, two to a byte (high nibble first), every advance option 1's (checked at load, so no page re-flows and the
+ * journal's link boxes stay where they are). It is drawn through a 16-entry table per paper and ink pair
+ * (reading_text): entry 0 the paper, 15 the ink, the fourteen between the palette's nearest to their mix, so the edges
+ * of brown, gold and blue letters blend into their page as black ones do. READING-PAPER-BACKGROUNDS-75: each pixel
+ * mixes toward the paper under THAT pixel (reading_put), so a letter over a textured page takes each paper pixel's own
+ * table, and a pixel of the same ink already drawn (a letter reaching into the one before it) is composited with it,
+ * never overwritten by a lighter edge; option 1's two edge shades are its levels 5 and 10 through the same tables
+ * (they were two fixed greys, a grey halo on any paper but white). Text is placed by option 1's metrics in both
+ * options (layout_font). Taken from an outside review (its offline 16x rasterizer and these tables), ported to this
+ * renderer. Read once, at the first page, into its own allocation (7,503 bytes from the game's TrueType font, 9,408
+ * from its bitmap font); not in the image: option 1, silently. */
+#define READING_PAIRS 64
+typedef struct {byte bg,fg,lut[16];} reading_pair_t;
+static struct {
+    byte *font;              /* the AWP1 bytes; NULL: option 1 */
+    const byte *base;        /* the option 1 font it was checked against: the layout reads its metrics */
+    int bytes,base_bytes,tried,count,next;
+    long made;               /* tables made since the start (tests/aga_reading_font_test.c: none again on a still page) */
+    byte palette[768];       /* the palette the tables were built from */
+    reading_pair_t pair[READING_PAIRS];
+} reading;
+static int book_mixing;   /* between AW_UIBookBegin and AW_UIBookEnd: the letters mix per pixel (reading_put) */
+static cvar_t reading_font={"aw_reading_font_session","2",false};
+static cvar_t reading_font_retired={"aw_reading_font_option","2",false};   /* an earlier build's saved name: unread */
 static byte background[64776],loading_background[64776];
 static int loading_state,loading_next;
 static cvar_t loading_style={"aw_loading_style","normal",false};
@@ -275,9 +314,17 @@ static const byte *ramp_row(int k){return k<16?ice_ramp[k]:red_ramp[k-16];}
  * are drawn only in the green and yellow bars' bottom rows (gfx/ui.awu rows 45-47; the bars are not drawn behind a
  * window), 236 by no UI art, the title bar art and the cursor use none of the three, and none of the engine's colour
  * picks (its 78 literal AW_UIColor colours) lands on any of them. Item and effect icons do use 240 and 253, so a
- * screen with icons (the Enchanting window) shows the game palette, not its inks. */
+ * screen with icons (the Enchanting window) shows the game palette, not its inks.
+ * JOURNAL-LOOK-NOT-ORIGINAL-75: the journal (aw_worldui.c, a full screen with no icons) shows the original's header red
+ * 153,0,0 and its link blues 37,49,112 and 58,77,175 in the same three entries: the game palette holds no red nearer
+ * than 134,57,29 and no blue at all near them (its nearest to 37,49,112 is a grey, 66,65,61; measured on the
+ * v0.0.75-dev11 image's palette and both palette sets). */
 #define AW_UI_INKS 3
 static const byte ui_ink[AW_UI_INKS]={240,236,253};
+/* READING-PAPER-BACKGROUNDS-75 (the reading paper, below AW_UICursor): while a reading screen shows its paper bank, the
+ * bank's entries (1 each, NULL when none is shown) and the drawn entry of each art pixel (the cursor, the frame) */
+static const byte *paper_bank_mask(void);
+static const byte *paper_remap(void);
 static byte ramp_skip[256],ramp_seen[RAMP_ROWS*3];static const byte *ramp_palette;
 static void ramp_refresh(void) {
     byte now[RAMP_ROWS*3];int k;
@@ -295,20 +342,35 @@ int AW_UIInk(int k){return k>=0 && k<AW_UI_INKS?ui_ink[k]:-1;}
  * exact colours returns from its palette hook while it is open (rebuilt on every call: 768 bytes copied, once a frame);
  * NULL without a palette */
 byte *AW_UIInkPalette(const unsigned long *rgb,int n);
+/* the same into OUT (768 bytes): a window with its own buffer (the journal, aw_worldui.c) so view.c V_UpdatePalette sees
+ * another palette when one such window gives way to another */
+byte *AW_UIInkPaletteInto(byte *out,const unsigned long *rgb,int n);
 static byte ink_palette[768];
-byte *AW_UIInkPalette(const unsigned long *rgb,int n){
+byte *AW_UIInkPaletteInto(byte *out,const unsigned long *rgb,int n){
     int k;byte *p;
-    if(!host_basepal || !rgb)return NULL;
-    memcpy(ink_palette,host_basepal,sizeof(ink_palette));
+    if(!host_basepal || !rgb || !out)return NULL;
+    memcpy(out,host_basepal,768);
     for(k=0;k<n && k<AW_UI_INKS;k++){
-        p=ink_palette+ui_ink[k]*3;p[0]=(byte)(rgb[k]>>16);p[1]=(byte)(rgb[k]>>8);p[2]=(byte)rgb[k];
+        p=out+ui_ink[k]*3;p[0]=(byte)(rgb[k]>>16);p[1]=(byte)(rgb[k]>>8);p[2]=(byte)rgb[k];
     }
-    return ink_palette;
+    return out;
+}
+byte *AW_UIInkPalette(const unsigned long *rgb,int n){return AW_UIInkPaletteInto(ink_palette,rgb,n);}
+/* JOURNAL-LOOK-NOT-ORIGINAL-75: the colours the window inks are shown in by the window drawing now (0xRRGGBB, N of
+ * them; NULL or 0: none). The reading font's tables (reading_ramp) mix a letter's edges toward the colour its ink is
+ * SHOWN in, never toward the game palette's own colour at that entry: the journal sets them before it draws and
+ * clears them when it closes. */
+void AW_UIInksShown(const unsigned long *rgb,int n);
+static unsigned long inks_shown[AW_UI_INKS];static int inks_shown_n;
+void AW_UIInksShown(const unsigned long *rgb,int n){
+    int k;
+    inks_shown_n=rgb && n>0?(n<AW_UI_INKS?n:AW_UI_INKS):0;
+    for(k=0;k<inks_shown_n;k++)inks_shown[k]=rgb[k];
 }
 /* 1 when the UI may pick palette entry I (aw_console.c's background colour asks it too; declared here and by its caller,
  * not in a header a CHIM stage keys) */
 int AW_UIColorUsable(int i);
-int AW_UIColorUsable(int i){ramp_refresh();return i>=0 && i<256 && !ramp_skip[i];}
+int AW_UIColorUsable(int i){const byte *bank;ramp_refresh();bank=paper_bank_mask();return i>=0 && i<256 && !ramp_skip[i] && !(bank && bank[i]);}
 /* PAUSE-MENU-CONTINUE-CONFIRM-68: the game's own text of the game setting KEY (a GMST of the owned master) as
  * tools/prepare_player_view.py writes it into view/settings.txt ('NAME VALUE' lines, a newline written as \n), read
  * from disk when asked (a menu opening or a confirmation, never a frame); FALLBACK, the original's English, when the
@@ -356,12 +418,22 @@ void AW_UIGameTexts(const char *const keys[],const char *const fallbacks[],char 
     }
     fclose(f);
 }
-int AW_UIColor(int r,int g,int b) {
-    int i,best=0,distance=2147483647,dr,dg,db,d;
-    ramp_refresh();
-    for(i=0;i<256;i++){if(ramp_skip[i])continue;dr=host_basepal[i*3]-r;dg=host_basepal[i*3+1]-g;db=host_basepal[i*3+2]-b;
+/* the nearest entry of the palette in use, never a ramp's or (while a reading screen shows it, paper_bank_mask) a paper
+ * bank entry */
+static int ui_nearest(int r,int g,int b) {
+    int i,best=0,distance=2147483647,dr,dg,db,d;const byte *bank;
+    ramp_refresh();bank=paper_bank_mask();
+    for(i=0;i<256;i++){if(ramp_skip[i] || (bank && bank[i]))continue;dr=host_basepal[i*3]-r;dg=host_basepal[i*3+1]-g;db=host_basepal[i*3+2]-b;
         d=dr*dr+dg*dg+db*db;if(d<distance){distance=d;best=i;}}
     return best;
+}
+static int paper_exact(int r,int g,int b);
+/* READING-PAPER-BACKGROUNDS-75: while a reading screen shows the bank, a bank entry only where it shows exactly the
+ * colour asked (the journal's pressed link colour and its index's two reds have one, tools/prepare_reading.py
+ * PAPER_FIXED), never the nearest */
+int AW_UIColor(int r,int g,int b) {
+    int i=paper_exact(r,g,b);
+    return i>=0?i:ui_nearest(r,g,b);
 }
 void AW_UIFill(int x,int y,int w,int h,int color) {
     int bottom=y+h,right=x+w;
@@ -378,15 +450,42 @@ static int read_asset(char *path,byte *out,int capacity) {
     if(n<=0 || n>capacity || fread(out,1,n,f)!=(size_t)n){fclose(f);return 0;}
     fclose(f);return n;
 }
+/* UI-FONT-BUFFERS-EXACT-75: the font file PATH in an allocation of its own length, checked by AW_UIValidateFont;
+ * NULL when it is missing, longer than FONT_MAX_BYTES (refused before anything is allocated), short or invalid, or
+ * there is no memory for it (*NOMEM set). The caller frees it. font_revision moves with every font allocated or
+ * freed: the text bounds cache (text_bounds) is keyed on the font's address, and a freed font's address can come
+ * back for the next one. */
+static byte *read_font(char *path,int *bytes,int *nomem) {
+    FILE *f=NULL;int n=COM_FOpenFile(path,&f);byte *data=NULL;
+    *bytes=0;
+    if(!f)return NULL;
+    if(n>0 && n<=FONT_MAX_BYTES && !(data=(byte *)AW_TryMalloc(n)))*nomem=1;
+    if(data && (fread(data,1,n,f)!=(size_t)n || !AW_UIValidateFont(data,n))){free(data);data=NULL;}
+    fclose(f);
+    if(data){*bytes=n;font_revision++;}
+    return data;
+}
+/* UI-FONT-BUFFERS-EXACT-75: the menu font at SIZE (0: the readable fallback, which draws without a font file and
+ * holds none). The new file is read and checked in its own allocation first; only then is the old font freed. On any
+ * failure the font in use stays as it was. Nothing of the font's size is on the stack (it read into a 26,624-byte
+ * local array up to v0.0.75-dev12). */
 static int select_font(int size) {
-    byte candidate[26624];char path[32];int n;
-    if(!size){font_bytes=0;font_height=8;line_height=10;return 1;}
+    char path[32];byte *candidate=NULL;int n=0,nomem=0;
+    if(!size){
+        if(font==font_storage)font=NULL;
+        free(font_storage);font_storage=NULL;font_revision++;
+        font_bytes=0;font_height=8;line_height=10;return 1;
+    }
     if(size!=12 && size!=14 && size!=16)return 0;
-    n=0;
-    if(ui_readable.value){sprintf(path,"gfx/magicclear%ld.awf",(long)size);n=read_asset(path,candidate,sizeof(candidate));}
-    if(!AW_UIValidateFont(candidate,n)){sprintf(path,"gfx/magic%ld.awf",(long)size);n=read_asset(path,candidate,sizeof(candidate));}
-    if(!AW_UIValidateFont(candidate,n))return 0;
-    memcpy(font,candidate,n);font_revision++;font_bytes=n;font_height=font[4];line_height=font[5];return 1;
+    if(ui_readable.value){sprintf(path,"gfx/magicclear%ld.awf",(long)size);candidate=read_font(path,&n,&nomem);}
+    if(!candidate){sprintf(path,"gfx/magic%ld.awf",(long)size);candidate=read_font(path,&n,&nomem);}
+    if(!candidate){
+        if(nomem)Con_Printf("UI font %ld: no memory for it; the font in use is kept.\n",(long)size);
+        return 0;
+    }
+    if(font==font_storage)font=candidate;
+    free(font_storage);font_storage=candidate;
+    font_bytes=n;font_height=candidate[4];line_height=candidate[5];return 1;
 }
 int AW_UIBackground(void) {
     int x,y;byte *row;
@@ -469,7 +568,11 @@ static const struct {const char *name;float end;} loadbar_steps[]={
     {"after connect local",.86f},{"client: server info",.865f},{"client: models",.87f},{"client: sounds",.88f},
     {"client: new map",.885f},{"client: signon",.99f}};
 #define LOADBAR_STEPS ((int)(sizeof(loadbar_steps)/sizeof(loadbar_steps[0])))
+enum { LB_LABEL, LB_EDGE, LB_EMPTY, LB_LIGHT, LB_BODY, LB_SHADE, LB_COLOURS };
+enum { LB_INSET=8, LB_HEIGHT=5 };
 static struct {
+    const byte *colour_source;
+    byte colours[LB_COLOURS];
     int on,step,steps,drawn,drawn_px,drawn_w,drawn_step,moved_step,still_from,still_to;
     const char *seen;           /* the last step name passed: a new pointer is looked up in loadbar_steps */
     float fill,from,creep;      /* the bar (0..1), where the step began, the share of the model being read */
@@ -627,6 +730,104 @@ static void loadbar_finish(void){
             (long)((now-loadbar.began)*1000+.5),(long)loadbar.steps);
     loadbar.on=0;
 }
+/* LOADING-BAR-GOLD-NOT-PINK-73: the bar as the maintainer chose it (the shaded gold, B), 164 x 5 in the big box: a
+ * one-pixel border, three fill rows (highlight, body, shadow) over the empty track, a one-pixel border; the word above
+ * it in the label gold. Its six colours, in the order of LB_LABEL .. LB_SHADE (tools/prepare_ui.py LOADING_COLOURS
+ * holds the same six; tests/test_loading_shaded_gold.py keeps the two equal). */
+static const byte loadbar_rgb[LB_COLOURS][3]={
+    {229,208,154},{143,119,71},{25,23,17},{233,206,135},{198,160,82},{152,117,53}
+};
+/* Over a held view (a frozen region crossing: aw_region_loading 1, the default) and over the black of a region crossing
+ * the screen is shown through the game palette, which holds none of those golds. Measured on the v0.0.75-dev11 image's
+ * palette, the nearest picks below give the highlight the label's cream 238,221,170, the body 192,122,60 and the shadow
+ * the border's 142,109,71: the three rows no longer read as one shaded gold. Those two screens show all six exactly, in
+ * entries nothing else on the screen uses, chosen once when the crossing begins (held_choose): first the window inks
+ * (240, 236, 253: no UI art, font or colour pick uses them), then the UI bank (252 down to 225), then any other entry;
+ * never one the held frame, the box's frame art, the text inks or black use. The black screen is the game palette with
+ * them written in (held_black_palette, AW_UIMenuPalette); the held frame keeps the palette it was shown in, with only
+ * those entries written (view.c V_UpdatePalette asks AW_UIHeldInks), so no pixel of the world changes colour. A role
+ * left without a free entry keeps its nearest pick. */
+static int held_entry[LB_COLOURS],held_count;
+static byte held_palette[768];
+static void initialize(void);
+static void held_choose(const byte *under,int n){
+    static const byte order[LB_COLOURS]={LB_BODY,LB_LIGHT,LB_SHADE,LB_EDGE,LB_LABEL,LB_EMPTY};
+    byte used[256],tried[256];int i,k,m=0,x,y;
+    for(k=0;k<LB_COLOURS;k++)held_entry[k]=-1;
+    held_count=0;
+    initialize();ramp_refresh();
+    memset(used,0,sizeof(used));
+    for(i=0;i<n;i++)used[under[i]]=1;
+    if(skin_ready)for(y=0;y<24;y++)for(x=0;x<24;x++)used[skin[8+y*64+x]]=1;
+    used[0]=used[255]=used[black]=used[muted]=1;
+    for(k=0;k<3;k++)used[ink[k]]=1;
+    for(k=0;k<AW_UI_INKS;k++)tried[m++]=ui_ink[k];
+    for(i=252;i>=225;i--)if(i!=240 && i!=236)tried[m++]=(byte)i;
+    for(i=254;i>=1;i--)if(i<225 || i>253)tried[m++]=(byte)i;
+    for(k=0,i=0;k<LB_COLOURS && i<m;i++)if(!used[tried[i]]){
+        used[tried[i]]=1;held_entry[order[k++]]=tried[i];held_count++;
+    }
+}
+/* 1 when the box drawn now is over a held view or a region crossing's black, with the bar */
+static int held_screen(void){return loadbar.on && held_count>0 && (loading_frozen || (loading_blank && loading_region));}
+static byte *held_black_palette(void){
+    int k;
+    if(!host_basepal || !held_screen())return host_basepal;
+    memcpy(held_palette,host_basepal,768);
+    for(k=0;k<LB_COLOURS;k++)if(held_entry[k]>=0)memcpy(held_palette+held_entry[k]*3,loadbar_rgb[k],3);
+    return held_palette;
+}
+/* view.c V_UpdatePalette, once when a held view begins: write the bar's colours (through GAMMA, as every shown colour
+ * goes) into PAL, the palette the held frame is shown in, at the entries the frame does not use; the count written */
+int AW_UIHeldInks(byte *pal,const byte *gamma);
+int AW_UIHeldInks(byte *pal,const byte *gamma){
+    int k,c,e,n=0;
+    if(!pal || !AW_LoadingFrozen() || !held_screen())return 0;
+    for(k=0;k<LB_COLOURS;k++)if((e=held_entry[k])>=0){
+        for(c=0;c<3;c++)pal[e*3+c]=gamma?gamma[loadbar_rgb[k][c]]:loadbar_rgb[k][c];
+        n++;
+    }
+    return n;
+}
+static const byte *held_apply(void){
+    int k;
+    if(held_screen())for(k=0;k<LB_COLOURS;k++)if(held_entry[k]>=0)loadbar.colours[k]=(byte)held_entry[k];
+    return loadbar.colours;
+}
+/* Shaded gold. Find the colours in the displayed artwork's own palette.
+ * Fresh loading AWB2s include all six triples (prepare_ui.py).
+ * Old packs use existing colours only. Prefer yellow/brown or neutral shades
+ * over pink for the five warm colours. Over a held view or a crossing's black,
+ * the entries held_choose found replace them (held_apply). */
+static const byte *loading_colours(int top){
+    const byte (*target)[3]=loadbar_rgb;
+    const byte *p=host_basepal;
+    int i,k,r,g,b,dr,dg,db,d,best,world;
+    if(top && loading_frozen)p=loading_background+8;
+    else if(!top && loading_state==1)p=loading_background+8;
+    else if(!top && background_state==1)p=background+8;
+    /* loadbar_begin clears the cache. Held frames retain the source map's
+     * colours even if the destination changes host_basepal during the load. */
+    /* Live palette sets may be replaced in place during a black crossing. */
+    if(p!=host_basepal && loadbar.colour_source==p)return held_apply();
+    world=top || p==host_basepal;
+    if(world)ramp_refresh();
+    for(k=0;k<LB_COLOURS;k++){
+        best=2147483647;
+        for(i=0;i<256;i++){
+            if(world && ramp_skip[i])continue;
+            r=p[i*3];g=p[i*3+1];b=p[i*3+2];
+            dr=r-target[k][0];dg=g-target[k][1];db=b-target[k][2];
+            d=dr*dr+dg*dg+db*db;
+            /* Larger than the maximum squared RGB distance. Keep an
+             * unrestricted nearest match if the palette has no warm tones. */
+            if(k!=LB_EMPTY && (r<g || g<b || 2*(r-g)>3*(g-b)))d+=200000;
+            if(d<best){best=d;loadbar.colours[k]=(byte)i;if(!d)break;}
+        }
+    }
+    loadbar.colour_source=p;
+    return held_apply();
+}
 /* The loading box: TOP the small one over a held or black view (6 pixels from the top, centred), else the one over the
  * loading art (its bottom at 190, where the box always was). With the bar (aw_loading_bar 1, from the load's start) the
  * bar is under the word and, with dbg hud on, the step under the bar; without it the box of before. */
@@ -639,11 +840,12 @@ void AW_UILoadingBox(int top,int *x,int *y,int *w,int *h){
     }
     *w=top?AW_UIWidth("Loading...")+20:180;
     if(*w<(hud?180:120))*w=hud?180:120;
-    *h=AW_UIHeight()+20+(hud?14:0);
-    *x=top?((int)vid.width-*w)/2:70;*y=top?6:190-*h;
+    *h=AW_UIHeight()+12+LB_HEIGHT+(hud?14:0);
+    *x=((int)vid.width-*w)/2;*y=top?6:190-*h;
 }
 static void loading_box(int top){
-    int x,y,w,h,label=AW_UIHeight()+2,bar,px;char line[64];
+    int x,y,w,h,label=AW_UIHeight()+2,bar,px,bx,by;char line[64];
+    const byte *col;
     AW_UILoadingBox(top,&x,&y,&w,&h);
     AW_UIBox(x,y,w,h);
     if(!loadbar.on){
@@ -651,17 +853,22 @@ static void loading_box(int top){
         else AW_UITextBox(74,164,172,22,"Loading...",-1);
         return;
     }
-    AW_UITextBox(x+4,y+4,w-8,label,"Loading...",-1);
-    /* the bar in the menus' colours (the scroll bar's gold; colours the loading art keeps, tools/prepare_ui.py): a
-     * frame, a dark track and the gold fill with a bright top line */
-    bar=w-16;px=loadbar_px(bar);
-    AW_UIFill(x+8,y+label+5,bar,8,AW_UIColor(151,131,87));
-    AW_UIFill(x+9,y+label+6,bar-2,6,AW_UIColor(22,20,18));
-    if(px){AW_UIFill(x+9,y+label+6,px,6,AW_UIColor(210,184,121));AW_UIFill(x+9,y+label+6,px,1,AW_UIColor(223,199,144));}
+    col=loading_colours(top);
+    AW_UITextBox(x+4,y+4,w-8,label,"Loading...",col[LB_LABEL]);
+    /* Both outer margins are LB_INSET, including the four-pixel box skin.
+     * Only the three inner rows grow. The one-pixel border never moves. */
+    bx=x+LB_INSET;by=y+label+5;bar=w-2*LB_INSET;px=loadbar_px(bar);
+    AW_UIFill(bx,by,bar,LB_HEIGHT,col[LB_EDGE]);
+    AW_UIFill(bx+1,by+1,bar-2,LB_HEIGHT-2,col[LB_EMPTY]);
+    if(px){
+        AW_UIFill(bx+1,by+1,px,1,col[LB_LIGHT]);
+        AW_UIFill(bx+1,by+2,px,1,col[LB_BODY]);
+        AW_UIFill(bx+1,by+3,px,1,col[LB_SHADE]);
+    }
     if(AW_DebugOverlaysEnabled()){
         if(loadbar.total>0)Q_snprintf(line,sizeof(line),"%s %ld/%ld",loadbar_steps[loadbar.step].name,loadbar.done,loadbar.total);
         else Q_snprintf(line,sizeof(line),"%s",loadbar_steps[loadbar.step].name);
-        AW_UISmallBegin();AW_UITextBox(x+4,y+label+14,w-8,14,line,-1);AW_UISmallEnd();
+        AW_UISmallBegin();AW_UITextBox(x+4,by+LB_HEIGHT+1,w-8,14,line,-1);AW_UISmallEnd();
     }
     loadbar_mark(px,bar);
 }
@@ -678,6 +885,8 @@ void AW_BeginLoadingStyle(void) {
         if(vid.buffer && vid.width>0 && vid.height>0 && vid.rowbytes>=vid.width &&
            vid.width<=64000/vid.height){
             loading_width=vid.width;loading_height=vid.height;
+            /* The unused AWB2 header area can hold the source base palette. */
+            if(host_basepal)memcpy(loading_background+8,host_basepal,768);
             for(row=0;row<(int)vid.height;row++)memcpy(loading_background+776+row*(int)vid.width,
                 vid.buffer+row*vid.rowbytes,vid.width);
         }else {loading_frozen=0;loading_blank=1;}
@@ -687,9 +896,14 @@ void AW_BeginLoadingStyle(void) {
     loading_started=loading_delay>0?Sys_FloatTime():0;
     next_loading_style=-1;loading_active=1;loading_state=0;
     loadbar_begin();
+    /* LOADING-BAR-GOLD-NOT-PINK-73: the entries a held view or a crossing's black shows the bar's colours in */
+    held_count=0;
+    if(loadbar.on && loading_frozen)held_choose(loading_background+776,loading_width*loading_height);
+    else if(loadbar.on && loading_blank && loading_region)held_choose(NULL,0);
 }
 void AW_EndLoadingStyle(void) {
     loadbar_finish();
+    held_count=0;
     loading_active=loading_blank=loading_state=loading_frozen=0;
     loading_delay=loading_started=next_loading_delay=0;next_loading_style=-1;
     loading_region=next_loading_region=0;
@@ -712,6 +926,7 @@ void AW_UILoading(void) {
         return;
     }
     if(!loading_state){
+        loadbar.colour_source=NULL; /* the same buffer can receive another picture */
         sprintf(path,"gfx/loading%02ld.awb",(long)loading_next);
         n=read_asset(path,loading_background,sizeof(loading_background));
         if(!n && loading_next){loading_next=0;n=read_asset("gfx/loading00.awb",loading_background,sizeof(loading_background));}
@@ -751,10 +966,14 @@ void AW_UIRoomRefused(const char *first,const char *second) {
 /* the dialogue window's palette (aw_dialwin.c sets it at its init; it answers NULL while no conversation shows or the
  * Enchanting window fills the screen; NULL: none, in fixtures without it) */
 byte *(*aw_dialogue_palette)(void);
+/* JOURNAL-LOOK-NOT-ORIGINAL-75: the journal's palette (aw_worldui.c sets it at its init; it answers NULL while the journal
+ * is closed): the game palette with the original's header red and journal link blues in the window inks. The journal
+ * fills the whole screen, so it is asked before the dialogue's. */
+byte *(*aw_journal_palette)(void);
 byte *AW_UIMenuPalette(void){
     if(AW_LoadingScreen()){
         if(AW_LoadingFrozen())return NULL;
-        if(loading_blank)return loading_region?host_basepal:loading_black_palette;
+        if(loading_blank)return loading_region?held_black_palette():loading_black_palette;
         if(loading_state==1)return loading_background+8;
         if(background_state==1)return background+8;
     }
@@ -762,16 +981,22 @@ byte *AW_UIMenuPalette(void){
     /* Indexed AGA colour shifts affect UI pixels too. The settled death
      * prompt uses the scene's unshifted palette over its frozen world. */
     if(death_prompt())return host_basepal;
+    if(aw_journal_palette){byte *p=aw_journal_palette();if(p)return p;}
     /* DIALOGUE-HOVER-COLOURS-MISSING-73: the dialogue window's own palette while it is open (aw_dialwin.c: the game
      * palette with the topic golds in the window inks, AW_UIInkPalette) */
     if(aw_dialogue_palette){byte *p=aw_dialogue_palette();if(p)return p;}
     return background_state==1 && AW_MenuFrontEnd()?background+8:NULL;
 }
+/* the colours the interface keeps picked: made again when a reading screen's paper bank is shown and when it goes
+ * (READING-PAPER-BACKGROUNDS-75: the text gold 223,199,144 is the bank's 227 on the v0.0.75-dev11 palette) */
+static void ui_picks(void) {
+    black=AW_UIColor(0,0,0);muted=AW_UIColor(115,108,89);
+    ink[0]=AW_UIColor(76,67,46);ink[1]=AW_UIColor(151,131,87);ink[2]=AW_UIColor(223,199,144);
+}
 static void initialize(void) {
     if(initialized)return;
     initialized=1;
-    black=AW_UIColor(0,0,0);muted=AW_UIColor(115,108,89);
-    ink[0]=AW_UIColor(76,67,46);ink[1]=AW_UIColor(151,131,87);ink[2]=AW_UIColor(223,199,144);
+    ui_picks();
     skin_ready=read_asset("gfx/ui.awu",skin,sizeof(skin))==sizeof(skin) &&
         !memcmp(skin,"AWU1",4) && u16(skin+4)==64 && u16(skin+6)==64;
     if(!select_font((int)ui_font.value))Con_Printf("Original UI font unavailable; readable fallback active.\n");
@@ -825,15 +1050,199 @@ int AW_UICursorAvailable(void) {
 int AW_UICursorType(void){return cursor_type.value==1?1:2;}
 void AW_UICursorTypeSet(int type){Cvar_SetValue(cursor_type.name,type==1?1:2);scr_copyeverything=1;}
 int AW_UICursor(int x,int y) {
-    int w,h,xx,yy,sx,sy;const byte *src;byte c;
+    int w,h,xx,yy,sx,sy;const byte *src,*remap=paper_remap();byte c;
     if(AW_UICursorType()!=2 || !AW_UICursorAvailable() || !vid.buffer)return 0;
     w=cursor_art[4];h=cursor_art[5];x-=cursor_art[6];y-=cursor_art[7];src=cursor_art+8;
     for(yy=0;yy<h;yy++){
         sy=y+yy;if(sy<0 || sy>=(int)vid.height)continue;
         for(xx=0;xx<w;xx++){
             sx=x+xx;c=src[yy*w+xx];
-            if(c!=255 && sx>=0 && sx<(int)vid.width)vid.buffer[sy*vid.rowbytes+sx]=c;
+            if(c!=255 && sx>=0 && sx<(int)vid.width)vid.buffer[sy*vid.rowbytes+sx]=remap?remap[c]:c;
         }
+    }
+    return 1;
+}
+/* READING-PAPER-BACKGROUNDS-75: THE READING SCREENS' PAPER (docs/PAPER_FONT_OPTIONS.md "The reading screens' paper").
+ * tools/prepare_reading.py writes the original's open book, its index bookmark and its scroll (reading/spread.awi,
+ * index.awi and scroll.awi, AWI1), its word pictures (reading/btn_WORD.awi: idle, over and pressed stacked, the window
+ * ink 240 where the page shows through) and reading/paper-bank.txt: the entries of the status-bar bank (225-253 without
+ * the window inks; the bars are never drawn behind a reading screen) given the paper's own colours, one 'INDEX R G B'
+ * line each. A reading screen opens the paper (AW_UIPaperOpen) and closes it (AW_UIPaperClose, from every way it
+ * closes); while it is open its palette hook shows the palette in use with the bank and its inks written in
+ * (AW_UIPaperPaletteInto), and here:
+ *  - AW_UIColor never picks a bank entry but one that shows exactly the colour asked (the journal's pressed link
+ *    colour and its index's reds, tools/prepare_reading.py PAPER_FIXED: 252 is 112,126,207, 251 170,32,18 and 250
+ *    145,31,21), and the picks the interface keeps (ui_picks)
+ *    are made again on open and on close: the bank's entries show paper, not the colours the palette in use gives them;
+ *  - the reading font's tables mix against the shown palette, bank and inks (reading_palette, reading_pick);
+ *  - the cursor and the window frame art (tile), whose pixels use bank entries (the cursor 227 and 233, the frame 227,
+ *    233 and 243 on the v0.0.75-dev11 image), draw each such pixel as the nearest entry outside the bank to the colour
+ *    it has in the palette in use (remap, made on open), so they look as they do on every other screen.
+ * The bank and its remap are read when the screen opens, each picture the first time it is drawn (tried once), every
+ * one into its own allocation (AW_TryMalloc), all freed on close: AW_UIPaperBytes gives the live and the peak bytes. A
+ * file that is missing, bad or finds no memory leaves its part to the caller: a missing or bad bank shows no art at
+ * all (the art's colours are the bank's), a picture the screen's flat page or text button. The palette in use is the
+ * one the screen opened on (a palette set or the sky overlay changes it only across a load, which closes the screen). */
+#define PAPER_BANK_MAX 26            /* 225-253 without the three window inks */
+#define PAPER_BANK_TEXT 1024         /* the file: 26 lines of at most 16 bytes */
+#define PAPER_SPREADS 3              /* spread, index, scroll: then the words */
+#define PAPER_PICTURES 14
+#define PAPER_BUTTON_KEY 240         /* tools/prepare_reading.py READING_BUTTON_KEY: the page shows there */
+typedef struct {
+    int n;
+    byte index[PAPER_BANK_MAX],rgb[PAPER_BANK_MAX][3];
+    byte in_bank[256];               /* 1 for a bank entry */
+    byte remap[256];                 /* the entry an art pixel of entry i is drawn as (i but for the bank) */
+} paper_bank_t;
+static const char *const paper_names[PAPER_PICTURES]={"spread","index","scroll","prev","next","close","take","journal",
+    "topics","quests","cancel","options","quests_active","quests_all"};
+static struct {
+    int open;                        /* between AW_UIPaperOpen and AW_UIPaperClose */
+    paper_bank_t *bank;              /* NULL: none in the image, bad, or no memory */
+    byte *picture[PAPER_PICTURES];   /* the AWI1 files as read */
+    long size[PAPER_PICTURES];
+    byte tried[PAPER_PICTURES];
+    long bytes,peak;                 /* held now; the most held since the screen opened */
+} paper;
+static const byte *paper_bank_mask(void){return paper.open && paper.bank?paper.bank->in_bank:NULL;}
+static const byte *paper_remap(void){return paper.open && paper.bank?paper.bank->remap:NULL;}
+/* the bank entry showing exactly R,G,B while the bank is shown, else -1 */
+static int paper_exact(int r,int g,int b){
+    int k;const paper_bank_t *p=paper.open?paper.bank:NULL;
+    if(p)for(k=0;k<p->n;k++)if(p->rgb[k][0]==r && p->rgb[k][1]==g && p->rgb[k][2]==b)return p->index[k];
+    return -1;
+}
+static void *paper_alloc(long n){
+    void *p=AW_TryMalloc((unsigned long)n);
+    if(p){paper.bytes+=n;if(paper.bytes>paper.peak)paper.peak=paper.bytes;}
+    return p;
+}
+static void paper_release(void *p,long n){if(p){free(p);paper.bytes-=n;}}
+/* one decimal of at most 3 digits after spaces at *S, moved past */
+static int paper_number(const char **s,int *out){
+    const char *p=*s;int n=0,digits=0;
+    while(*p==' ' || *p=='\t')p++;
+    while(*p>='0' && *p<='9' && digits<3){n=n*10+*p++-'0';digits++;}
+    if(!digits || (*p>='0' && *p<='9'))return 0;
+    *s=p;*out=n;return 1;
+}
+/* TEXT's 'INDEX R G B' lines into B: each index a bank entry (225-253, not a window ink) once, each value 0-255 */
+static int paper_bank_parse(const char *text,paper_bank_t *b){
+    const char *p=text;int v[4],k;
+    memset(b,0,sizeof(*b));
+    while(*p){
+        for(k=0;k<4;k++)if(!paper_number(&p,&v[k]))return 0;
+        while(*p==' ' || *p=='\t' || *p=='\r')p++;
+        if(*p && *p!='\n')return 0;
+        if(*p)p++;
+        if(v[0]<225 || v[0]>253 || v[1]>255 || v[2]>255 || v[3]>255 || b->n>=PAPER_BANK_MAX || b->in_bank[v[0]])return 0;
+        for(k=0;k<AW_UI_INKS;k++)if(v[0]==ui_ink[k])return 0;
+        b->in_bank[v[0]]=1;b->index[b->n]=(byte)v[0];
+        b->rgb[b->n][0]=(byte)v[1];b->rgb[b->n][1]=(byte)v[2];b->rgb[b->n][2]=(byte)v[3];b->n++;
+    }
+    return b->n>0;
+}
+/* Opens the paper for a reading screen (once: again while open does nothing); 1 when its bank is shown */
+int AW_UIPaperOpen(void);
+int AW_UIPaperOpen(void){
+    FILE *f=NULL;char text[PAPER_BANK_TEXT];int n,k,ok;paper_bank_t *b;const byte *c;
+    if(paper.open)return paper.bank!=NULL;
+    initialize();
+    paper.open=1;paper.peak=paper.bytes;
+    if(!host_basepal)return 0;
+    n=COM_FOpenFile("reading/paper-bank.txt",&f);
+    if(!f)return 0;   /* an image made before the paper: the screens keep their plain pages, silently */
+    ok=n>0 && n<(int)sizeof(text) && fread(text,1,n,f)==(size_t)n;
+    fclose(f);
+    b=ok?(paper_bank_t *)paper_alloc(sizeof(*b)):NULL;
+    if(!b || (text[n]=0,!paper_bank_parse(text,b))){
+        Con_Printf(ok && !b?"Reading paper: no memory for its colours; the plain pages are drawn.\n":
+            "Reading paper: reading/paper-bank.txt unreadable; the plain pages are drawn.\n");
+        paper_release(b,sizeof(*b));
+        return 0;
+    }
+    paper.bank=b;   /* from here AW_UIColor skips the bank (but for a colour it shows exactly) */
+    /* the art's own colours never onto the bank, not even onto an entry that happens to show the same colour */
+    for(k=0;k<256;k++)b->remap[k]=(byte)k;
+    for(k=0;k<b->n;k++){c=host_basepal+3*b->index[k];b->remap[b->index[k]]=(byte)ui_nearest(c[0],c[1],c[2]);}
+    ui_picks();
+    return 1;
+}
+static void letters_release(void);
+/* Closes it: everything freed (0 bytes held; the reading letters at 13 to 15 too, READING-FONT-SIZES-75), the bank's
+ * entries the interface's again */
+void AW_UIPaperClose(void);
+void AW_UIPaperClose(void){
+    int k,shown=paper.open && paper.bank;
+    for(k=0;k<PAPER_PICTURES;k++){paper_release(paper.picture[k],paper.size[k]);paper.picture[k]=NULL;paper.size[k]=0;paper.tried[k]=0;}
+    paper_release(paper.bank,sizeof(*paper.bank));paper.bank=NULL;
+    letters_release();
+    paper.open=0;
+    if(shown && host_basepal && initialized)ui_picks();
+}
+/* the live bytes of the paper now; *PEAK (when given) the most held since the screen opened */
+long AW_UIPaperBytes(long *peak);
+long AW_UIPaperBytes(long *peak){if(peak)*peak=paper.peak;return paper.bytes;}
+/* the palette a reading screen shows: the palette in use with the window inks RGB (N of them, AW_UIInkPaletteInto) and
+ * the paper bank written in, into OUT (768 bytes); NULL while no bank is shown (the screen shows its inks alone) */
+byte *AW_UIPaperPaletteInto(byte *out,const unsigned long *rgb,int n);
+byte *AW_UIPaperPaletteInto(byte *out,const unsigned long *rgb,int n){
+    int k;
+    if(!paper_bank_mask() || !AW_UIInkPaletteInto(out,rgb,n))return NULL;
+    for(k=0;k<paper.bank->n;k++)memcpy(out+3*paper.bank->index[k],paper.bank->rgb[k],3);
+    return out;
+}
+/* picture NAME (paper_names: a page when WORD is 0, a word picture when 1) as read, NULL when there is none: no bank
+ * shown, the file missing, bad or without memory (tried once while the screen is open; a bad or unallocated one says
+ * so in one console line) */
+static const byte *paper_picture(const char *name,int word){
+    FILE *f=NULL;char path[48];int k,n,w,h,sized;byte *p=NULL;
+    if(!paper_bank_mask() || !name)return NULL;
+    for(k=0;k<PAPER_PICTURES && strcmp(paper_names[k],name);k++);
+    if(k==PAPER_PICTURES || (k>=PAPER_SPREADS)!=(word!=0))return NULL;
+    if(paper.picture[k] || paper.tried[k])return paper.picture[k];
+    paper.tried[k]=1;
+    sprintf(path,"reading/%s%s.awi",k<PAPER_SPREADS?"":"btn_",name);
+    n=COM_FOpenFile(path,&f);
+    if(!f)return NULL;
+    sized=n>8 && n<=8+320*200;
+    if(sized)p=(byte *)paper_alloc(n);
+    if(!p || fread(p,1,n,f)!=(size_t)n || memcmp(p,"AWI1",4) || (w=u16(p+4))<1 || (h=u16(p+6))<1 || w>320 || h>200 ||
+       n!=8+w*h || (k>=PAPER_SPREADS && h%3)){
+        Con_Printf(sized && !p?"Reading paper: no memory for %s.\n":"Reading paper: %s unreadable.\n",path);
+        fclose(f);paper_release(p,n);
+        return NULL;
+    }
+    fclose(f);paper.picture[k]=p;paper.size[k]=n;
+    return p;
+}
+/* Draws picture NAME ("spread", "index" or "scroll") with its top left at X,Y; 0 (nothing drawn) when there is none:
+ * the caller draws its flat page */
+int AW_UIPaperArt(const char *name,int x,int y);
+int AW_UIPaperArt(const char *name,int x,int y){
+    const byte *p=paper_picture(name,0);int w,h,row,x0,x1;
+    if(!p || !vid.buffer)return 0;
+    w=u16(p+4);h=u16(p+6);x0=x<0?-x:0;x1=x+w>(int)vid.width?(int)vid.width-x:w;
+    for(row=0;row<h && x1>x0;row++)if(y+row>=0 && y+row<(int)vid.height)
+        memcpy(vid.buffer+(y+row)*vid.rowbytes+x+x0,p+8+row*w+x0,(size_t)(x1-x0));
+    return 1;
+}
+/* Word picture NAME ("prev", "next", "close", "take", "journal", "topics", "quests", "cancel", "options",
+ * "quests_active", "quests_all") in STATE (0 idle, 1 under the pointer, 2 pressed) with its top left at X,Y, the page
+ * left where the picture leaves it; STATE -1 draws nothing. Its size in *W and *H (when given); 0 when there is none:
+ * the caller draws its text button. */
+int AW_UIPaperButton(const char *name,int state,int x,int y,int *w,int *h);
+int AW_UIPaperButton(const char *name,int state,int x,int y,int *w,int *h){
+    const byte *p=paper_picture(name,1),*src;int pw,ph,i,j;byte c,*dst;
+    if(!p)return 0;
+    pw=u16(p+4);ph=u16(p+6)/3;
+    if(w)*w=pw;
+    if(h)*h=ph;
+    if(state<0 || state>2 || !vid.buffer)return 1;
+    for(j=0;j<ph;j++){
+        if(y+j<0 || y+j>=(int)vid.height)continue;
+        src=p+8+(state*ph+j)*pw;dst=vid.buffer+(y+j)*vid.rowbytes;
+        for(i=0;i<pw;i++)if(x+i>=0 && x+i<(int)vid.width && (c=src[i])!=PAPER_BUTTON_KEY)dst[x+i]=c;
     }
     return 1;
 }
@@ -880,10 +1289,253 @@ int AW_UIWidth(const char *text) {
     while(*text){if(*text=='\n'){if(width>best)best=width;width=0;text++;}else width+=advance((unsigned char)*text++);}
     return width>best?width:best;
 }
+/* READING-PAPER-BACKGROUNDS-75 (journal v5): the rows from a line's top (AW_UIText's Y) to the font's baseline, the
+ * last ink row of its x (where the maintainer's mockup puts a line's baseline), in the font drawn now; 7 without one */
+int AW_UIBaseline(void);
+int AW_UIBaseline(void) {
+    const byte *m;
+    initialize();
+    if(!font_bytes)return 7;
+    m=font+8+'x'*8;
+    return m[3]?(signed char)m[5]+m[3]-1:font_height-2;
+}
+/* READING-FONT-STYLE-2-AA-75: font option 2 (see reading above). A file is used only when it is an AWP1 font of
+ * 12-pixel glyphs on 14-pixel lines, every glyph inside its 32-pixel box and the file, and every advance equal to
+ * BASE's, the option 1 font it is drawn beside. */
+static int reading_valid(const byte *p,int n,const byte *base) {
+    int i;const byte *m;
+    if(!base || n<2056 || n>FONT_MAX_BYTES || memcmp(p,"AWP1",4) || p[4]!=12 || p[5]!=14 || u16(p+6)!=n-2056)
+        return 0;
+    for(i=0;i<256;i++){
+        m=p+8+8*i;
+        if(m[2]>32 || m[3]>32 || m[6]!=base[8+8*i+6] || m[7] || (signed char)m[4]<-32 || (signed char)m[4]>32 ||
+           (signed char)m[5]<-32 || (signed char)m[5]>32 || u16(m)+(m[2]*m[3]+1)/2>n-2056)return 0;
+    }
+    return 1;
+}
+static void reading_load(const byte *base) {
+    FILE *f=NULL;byte *data=NULL;int n,sized;
+    reading.tried=1;
+    n=COM_FOpenFile("gfx/reading12.awp",&f);
+    if(!f)return;   /* an image made before option 2: option 1 is drawn */
+    sized=n>=2056 && n<=FONT_MAX_BYTES;
+    if(sized)data=(byte *)AW_TryMalloc(n);
+    if(!data || fread(data,1,n,f)!=(size_t)n || !reading_valid(data,n,base)){
+        Con_Printf(sized && !data?"Reading font option 2: no memory for it; option 1 is drawn.\n":
+            "Reading font option 2 unreadable; option 1 is drawn.\n");
+        fclose(f);free(data);
+        return;
+    }
+    fclose(f);reading.font=data;reading.bytes=n;reading.base=base;reading.base_bytes=font_bytes;
+}
+/* In AW_UIBookBegin, both options: the palette the tables are made from, the one the screen shows (the game's, with
+ * the window inks in the colours a window shows them in, AW_UIInksShown, and the reading paper's bank while it is
+ * shown, READING-PAPER-BACKGROUNDS-75); another palette than the last empties the tables. Returns whether the reading
+ * screens' letters mix through them (a palette to mix from and a font). */
+static int reading_palette(void) {
+    byte shown[sizeof(reading.palette)];int k;
+    if(!host_basepal || !font_bytes)return 0;
+    memcpy(shown,host_basepal,sizeof(shown));
+    for(k=0;k<inks_shown_n;k++){
+        byte *q=shown+ui_ink[k]*3;q[0]=(byte)(inks_shown[k]>>16);q[1]=(byte)(inks_shown[k]>>8);q[2]=(byte)inks_shown[k];
+    }
+    if(paper_bank_mask())for(k=0;k<paper.bank->n;k++)memcpy(shown+3*paper.bank->index[k],paper.bank->rgb[k],3);
+    if(memcmp(reading.palette,shown,sizeof(reading.palette))){
+        memcpy(reading.palette,shown,sizeof(reading.palette));reading.count=reading.next=0;
+    }
+    return 1;
+}
+/* In AW_UIBookBegin, the reading font option 1 in place: option 2 instead when it is chosen and in the image. */
+static void reading_select(void) {
+    if((int)reading_font.value==1 || !host_basepal || !font_bytes || font[4]!=12 || (font!=book_font && font!=paper_font))
+        return;
+    if(!reading.tried)reading_load(font);
+    if(!reading.font)return;
+    if(reading.base!=font){
+        if(!reading_valid(reading.font,reading.bytes,font))return;
+        reading.base=font;
+    }
+    reading.base_bytes=font_bytes;
+    font=reading.font;font_bytes=reading.bytes;
+}
+/* the shown palette's (reading.palette) nearest entry to R,G,B that the interface may pick (no ramp entry, no window
+ * ink); a bank entry of the reading paper too while it is shown, by the colour it is shown in
+ * (READING-PAPER-BACKGROUNDS-75: the levels between a letter and its paper are judged in the palette the screen shows;
+ * without the paper this is AW_UIColor's pick) */
+static int reading_pick(int r,int g,int b) {
+    int i,best=0,distance=2147483647,d;const byte *q;
+    ramp_refresh();
+    for(i=0;i<256;i++){
+        if(ramp_skip[i])continue;
+        q=reading.palette+3*i;d=(q[0]-r)*(q[0]-r)+(q[1]-g)*(q[1]-g)+(q[2]-b)*(q[2]-b);
+        if(d<distance){distance=d;best=i;}
+    }
+    return best;
+}
+/* The table of ink FG on paper UNDER: entry 0 the paper, 15 the ink, entry i the palette's nearest to i/15 of the ink
+ * mixed into the paper (reading_pick: the shown palette, the UI's reserved entries skipped). READING_PAIRS (64) are
+ * kept, the oldest made again when one more is needed: a flat page needs one per ink; a new pair costs 14
+ * nearest-colour searches. READING-PAPER-BACKGROUNDS-75 D2: the journal on the original's open book asks for 39 to 43
+ * pairs a frame (its dated pages and index, measured on the game's art, the converter's paper and the v0.0.75-dev11
+ * palette by the real renderer on the host, not in the game); with 32 kept, 43 to 71 tables were made again every
+ * frame, about 600 to 1,000 nearest-colour searches. 64 keep them all (576 bytes more); a host simulation had put the
+ * need at 11 to 21. */
+static const byte *reading_ramp(int under,int fg) {
+    int i,k,rgb[3];reading_pair_t *p;const byte *b,*f;
+    for(i=0;i<reading.count;i++){p=&reading.pair[i];if(p->bg==under && p->fg==fg)return p->lut;}
+    reading.made++;p=&reading.pair[reading.next++];
+    if(reading.next==READING_PAIRS)reading.next=0;
+    if(reading.count<READING_PAIRS)reading.count++;
+    b=reading.palette+3*under;f=reading.palette+3*fg;
+    p->bg=(byte)under;p->fg=(byte)fg;p->lut[0]=(byte)under;p->lut[15]=(byte)fg;
+    for(i=1;i<15;i++){
+        for(k=0;k<3;k++)rgb[k]=((15-i)*b[k]+i*f[k]+7)/15;
+        p->lut[i]=(byte)reading_pick(rgb[0],rgb[1],rgb[2]);
+    }
+    return p->lut;
+}
+/* READING-PAPER-BACKGROUNDS-75: coverage A (1 to 15) of ink FG over the pixel P, mixed toward P's own colour: P is
+ * the paper of the table LAST holds (one comparison on an even page), or a mix of that table (this ink already drawn
+ * there: a letter reaching into the one before it or into the line above), composited (its coverage and A together,
+ * never a lighter edge over a darker one); else P's own table (P the paper). */
+static void reading_put(byte *p,int a,int fg,const byte **last) {
+    const byte *lut=*last;int k;
+    if(lut && lut[0]==*p){*p=lut[a];return;}
+    if(lut && lut[15]==fg)for(k=15;k>0;k--)if(lut[k]==*p){*p=lut[15-((15-k)*(15-a)+7)/15];return;}
+    lut=*last=reading_ramp(*p,fg);
+    *p=lut[a];
+}
+static void reading_text(int x,int y,const char *text,int color) {
+    int start=x,fg=color<0?ink[2]:color,c,w,h,ox,oy,i,j,k,a;const byte *m,*pixels,*lut=NULL;byte *row;
+    while(*text){
+        c=(unsigned char)*text++;
+        if(c=='\n'){x=start;y+=line_height;continue;}
+        if(c==2 || c==3)continue;
+        m=font+8+c*8;w=m[2];h=m[3];ox=x+(signed char)m[4];oy=y+(signed char)m[5];pixels=font+2056+u16(m);
+        for(j=0;j<h;j++)if(oy+j>=0 && oy+j<(int)vid.height){
+            row=vid.buffer+(oy+j)*vid.rowbytes;
+            for(i=0;i<w;i++)if(ox+i>=0 && ox+i<(int)vid.width){
+                k=j*w+i;a=(pixels[k>>1]>>(k&1?0:4))&15;
+                if(a)reading_put(row+ox+i,a,fg,&lut);
+            }
+        }
+        x+=m[6];
+    }
+}
+/* READING-FONT-SIZES-75: the few letters drawn larger than the body, gfx/reading-letters<size>.awr, one file a size
+ * (tools/reading_font_aa.py READING_SETS, the one list of them: the capitals A to Z at 15, the journal index's
+ * "Topics" and "Quests" at 14, "Cancel" and "Back" at 13; pack_letters: option 2's coverage at that size, made from
+ * the same inputs as the body's reading12.awp; 10 bytes of head (AWR1, the size, the count, 0, 0, the pixel bytes),
+ * 8 of metrics a letter in byte order (its byte, width, height, left, top row from the baseline, advance, pixel
+ * offset), 4-bit pixels, each letter's box cut to its ink).
+ * Why letter files and not fonts at these sizes: the journal index of the maintainer's v5 mockup (December 2026) sets
+ * its letters at 15, its tabs at 14 and Cancel / Back at 13, every other text at 12; a whole option 2 font at 15 is
+ * about 9.6 KB (measured on the game's own font, v0.0.75-dev12 converter), the 26 capitals about 1.8 KB, and only
+ * these letters are drawn larger. Each file is its own allocation at its own length (not a part of a font buffer).
+ * Why this lifetime: nothing is held while no reading screen is open, and nothing is read per frame. Any reading screen
+ * with its paper open (AW_UIPaperOpen) may draw them (the journal index; a book's first letter if one is wanted
+ * later); a size's file is read at the first ask for it, held with the screen's paper and let go with it
+ * (AW_UIPaperClose; counted in AW_UIPaperBytes); a file that failed is not asked for again before then. Drawn only
+ * while option 2 draws the body; otherwise, or a text with a letter the file lacks, or the file missing, unreadable or
+ * without memory: nothing, and the screen draws the whole text at 12. */
+#define LETTERS_HEAD 10
+#define READING_LETTER_SIZES 3            /* 13, 14 and 15: tools/reading_font_aa.py SIZES above 12 */
+#define READING_LETTER_FIRST 13
+static struct {byte *data;int bytes,state;} letters[READING_LETTER_SIZES];   /* state 0 not read, 1 held, -1 failed */
+static int letters_valid(const byte *p,int n,int size) {
+    int i,count,pixels;const byte *m;
+    if(n<LETTERS_HEAD || memcmp(p,"AWR1",4) || p[4]!=size || !p[5] || p[6] || p[7])return 0;
+    count=p[5];pixels=u16(p+8);
+    if(n!=LETTERS_HEAD+8*count+pixels)return 0;
+    for(i=0;i<count;i++){
+        m=p+LETTERS_HEAD+8*i;
+        if(m[0]<33 || (i && m[0]<=m[-8]) || !m[1] || !m[2] || m[1]>32 || m[2]>32 || m[5]>32 ||
+           (signed char)m[3]<-32 || (signed char)m[3]>32 || (signed char)m[4]<-32 || (signed char)m[4]>32 ||
+           u16(m+6)+(m[1]*m[2]+1)/2>pixels)return 0;
+    }
+    return 1;
+}
+/* SIZE's letter file, NULL when its letters are not drawn now (the file read at the first ask) */
+static const byte *letters_at(int size) {
+    FILE *f=NULL;byte *data=NULL;int n,sized,s=size-READING_LETTER_FIRST;char name[32];
+    if(s<0 || s>=READING_LETTER_SIZES || !paper.open || !book_mixing || !reading.font || font!=reading.font)return NULL;
+    if(!letters[s].state){
+        letters[s].state=-1;
+        sprintf(name,"gfx/reading-letters%d.awr",size);
+        n=COM_FOpenFile(name,&f);
+        if(f){
+            sized=n>=LETTERS_HEAD && n<=16384;
+            if(sized)data=(byte *)paper_alloc(n);
+            if(!data || fread(data,1,n,f)!=(size_t)n || !letters_valid(data,n,size)){
+                Con_Printf(sized && !data?"Reading letters at %d: no memory for them; 12 is drawn.\n":
+                    "Reading letters at %d unreadable; 12 is drawn.\n",size);
+                paper_release(data,n);
+            }else{letters[s].data=data;letters[s].bytes=n;letters[s].state=1;}
+            fclose(f);
+        }
+    }
+    return letters[s].state>0?letters[s].data:NULL;
+}
+static void letters_release(void){
+    int s;
+    for(s=0;s<READING_LETTER_SIZES;s++){
+        paper_release(letters[s].data,letters[s].bytes);letters[s].data=NULL;letters[s].bytes=letters[s].state=0;
+    }
+}
+static const byte *letter_in(const byte *p,int c){
+    int i;
+    for(i=0;i<p[5];i++)if(p[LETTERS_HEAD+8*i]==c)return p+LETTERS_HEAD+8*i;
+    return NULL;
+}
+/* TEXT at SIZE: its pen width (the advances), and its ink's left from the pen's start and its ink width into INK_LEFT
+ * and INK_WIDTH (either may be NULL); 0 when TEXT is not drawn at SIZE now (empty, a letter not in the file, or the
+ * file not drawn now: the caller sets the whole text at 12) */
+int AW_UIReadingMeasure(int size,const char *text,int *ink_left,int *ink_width);
+int AW_UIReadingMeasure(int size,const char *text,int *ink_left,int *ink_width) {
+    const byte *p=letters_at(size),*m;const char *t;int pen=0,lo=0,hi=0,l;
+    if(!p || !text || !*text)return 0;
+    for(t=text;*t;t++){
+        if(!(m=letter_in(p,(unsigned char)*t)))return 0;
+        l=pen+(signed char)m[3];
+        if(t==text || l<lo)lo=l;
+        if(t==text || l+m[1]>hi)hi=l+m[1];
+        pen+=m[5];
+    }
+    if(ink_left)*ink_left=lo;
+    if(ink_width)*ink_width=hi-lo;
+    return pen>0?pen:1;
+}
+/* TEXT at SIZE in COLOR, the pen from X, its baseline at BASE (the row AW_UIBaseline gives a line of text), mixed into
+ * the paper per pixel as option 2's letters are; its pen width, 0 when nothing was drawn (AW_UIReadingMeasure 0: then
+ * nothing of it is drawn; outside AW_UIBookBegin / AW_UIBookEnd too) */
+int AW_UIReadingText(int size,int x,int base,const char *text,int color);
+int AW_UIReadingText(int size,int x,int base,const char *text,int color) {
+    const byte *p,*m,*pixels,*lut=NULL;int i,j,k,a,w,h,ox,oy,pen;byte *row;
+    if(!(pen=AW_UIReadingMeasure(size,text,NULL,NULL)))return 0;
+    p=letters_at(size);
+    for(;*text;text++){
+        m=letter_in(p,(unsigned char)*text);
+        w=m[1];h=m[2];ox=x+(signed char)m[3];oy=base+(signed char)m[4];pixels=p+LETTERS_HEAD+8*p[5]+u16(m+6);
+        for(j=0;j<h;j++)if(oy+j>=0 && oy+j<(int)vid.height){
+            row=vid.buffer+(oy+j)*vid.rowbytes;
+            for(i=0;i<w;i++)if(ox+i>=0 && ox+i<(int)vid.width){
+                k=j*w+i;a=(pixels[k>>1]>>(k&1?0:4))&15;
+                if(a)reading_put(row+ox+i,a,color<0?ink[2]:color,&lut);
+            }
+        }
+        x+=m[5];
+    }
+    return pen;
+}
+/* The font whose metrics place text: option 1's while option 2 draws, so both options set a page alike. */
+static const byte *layout_font(void){return reading.font && font==reading.font?reading.base:font;}
+static int layout_bytes(void){return reading.font && font==reading.font?reading.base_bytes:font_bytes;}
 void AW_UIText(int x,int y,const char *text,int color) {
-    int start=x,c,xx,yy,w,h,ox,oy,k,shade;const byte *m,*pixels;byte *dst;
+    int start=x,c,xx,yy,w,h,ox,oy,k,shade,mix;const byte *m,*pixels,*lut=NULL;byte *dst;
     initialize();
     if(AW_LayoutRecording)record_text(x,y,text);
+    if(reading.font && font==reading.font){reading_text(x,y,text,color);return;}
+    mix=book_mixing && font_bytes;   /* option 1 on a reading screen: its shades 1 to 3 as levels 5, 10 and 15 */
     while(*text) {
         c=(unsigned char)*text++;
         if(c=='\n'){x=start;y+=line_height;continue;}
@@ -894,7 +1546,8 @@ void AW_UIText(int x,int y,const char *text,int color) {
             dst=vid.buffer+(oy+yy)*vid.rowbytes;
             for(xx=0;xx<w;xx++)if(ox+xx>=0 && ox+xx<(int)vid.width) {
                 k=yy*w+xx;shade=font_bytes?((pixels[k>>2]>>(6-2*(k&3)))&3):(pixels[yy*128+xx]?3:0);
-                if(shade)dst[ox+xx]=color<0?ink[shade-1]:(shade==3?color:(shade==2?ink[1]:ink[0]));
+                if(shade && mix)reading_put(dst+ox+xx,shade*5,color<0?ink[2]:color,&lut);
+                else if(shade)dst[ox+xx]=color<0?ink[shade-1]:(shade==3?color:(shade==2?ink[1]:ink[0]));
             }
         }
         x+=advance(c);
@@ -903,10 +1556,10 @@ void AW_UIText(int x,int y,const char *text,int color) {
 /* Centre the visible glyph bounds, not the font's top bearing. Drawing and
  * mouse hit rectangles can now share exactly the same row geometry. */
 void AW_UITextBox(int x,int y,int w,int h,const char *text,int color) {
-    const unsigned char *p=(const unsigned char *)text;int top=32,bottom=-32,t,b;
-    initialize();
+    const unsigned char *p=(const unsigned char *)text;int top=32,bottom=-32,t,b;const byte *lf;
+    initialize();lf=layout_font();
     while(*p){
-        if(font_bytes){t=(signed char)font[8+*p*8+5];b=t+font[8+*p*8+3];}
+        if(font_bytes){t=(signed char)lf[8+*p*8+5];b=t+lf[8+*p*8+3];}
         else {t=0;b=8;}
         if(t<top)top=t;
         if(b>bottom)bottom=b;
@@ -929,12 +1582,14 @@ static int saved_book_ink[3];
 static void small_font_begin(void) {
     initialize();
     if(!book_font_loaded){
+        /* UI-FONT-BUFFERS-EXACT-75: read once, into an allocation of its file's length (read_font); without it (no
+         * file, an invalid one, or no memory, said once) the menu font is drawn, as with no file before. Not retried:
+         * this runs every frame a reading or small screen is drawn, and a frame never reads the disk. */
+        int nomem=0;
         book_font_loaded=1;
-        book_font_bytes=read_asset("gfx/book12.awf",book_font,sizeof(book_font));
-        if(!AW_UIValidateFont(book_font,book_font_bytes)){
-            book_font_bytes=read_asset("gfx/magic12.awf",book_font,sizeof(book_font));
-            if(!AW_UIValidateFont(book_font,book_font_bytes))book_font_bytes=0;
-        }
+        book_font=read_font("gfx/book12.awf",&book_font_bytes,&nomem);
+        if(!book_font)book_font=read_font("gfx/magic12.awf",&book_font_bytes,&nomem);
+        if(!book_font && nomem)Con_Printf("Book font: no memory for it; the menu font is drawn.\n");
     }
     saved_font_bytes=font_bytes;saved_font_height=font_height;saved_line_height=line_height;
     memcpy(saved_book_ink,ink,sizeof(saved_book_ink));
@@ -946,7 +1601,7 @@ static void load_paper_font(void) {
     paper_font_loaded=1;
     n=COM_FOpenFile("gfx/paper12.awf",&f);
     if(!f)return; /* Normal TTF/original builds intentionally omit this asset. */
-    if(n<2056 || n>(int)sizeof(book_font)){
+    if(n<2056 || n>FONT_MAX_BYTES){
         fclose(f);Con_Printf("Paper font invalid; original reading font retained.\n");return;
     }
     candidate=(byte *)AW_TryMalloc(n);
@@ -959,6 +1614,7 @@ static void load_paper_font(void) {
         free(candidate);Con_Printf("Paper font invalid; original reading font retained.\n");return;
     }
     paper_font=candidate;paper_font_bytes=n;
+    font_revision++;   /* UI-FONT-BUFFERS-EXACT-75: may take a freed menu font's address (read_font) */
 }
 void AW_UIBookBegin(void) {
     small_font_begin();
@@ -966,8 +1622,11 @@ void AW_UIBookBegin(void) {
     ink[0]=AW_UIColor(170,170,170);ink[1]=AW_UIColor(85,85,85);ink[2]=AW_UIColor(0,0,0);
     load_paper_font();
     if(paper_font_bytes){font=paper_font;font_bytes=paper_font_bytes;font_height=12;line_height=14;}
+    book_mixing=reading_palette();   /* READING-PAPER-BACKGROUNDS-75: both options mix per pixel */
+    reading_select();   /* READING-FONT-STYLE-2-AA-75: font option 2, the default */
 }
 void AW_UIBookEnd(void) {
+    book_mixing=0;
     font=font_storage;font_bytes=saved_font_bytes;font_height=saved_font_height;line_height=saved_line_height;
     memcpy(ink,saved_book_ink,sizeof(saved_book_ink));
 }
@@ -976,6 +1635,19 @@ void AW_UISmallBegin(void) {
     small_font_begin();
 }
 void AW_UISmallEnd(void) {AW_UIBookEnd();}
+/* READING-FONT-STYLE-2-AA-75: aw_reading_font (dbg ui readingfont) [1/2]: sets this session's choice
+ * (aw_reading_font_session, not saved: READ-FONT-OLD-HIDDEN-CONSOLE-ONLY-75), then says which font the reading
+ * screens draw. */
+static void reading_command(void) {
+    char *s=Cmd_Argv(1);
+    if(Cmd_Argc()==2 && (!strcmp(s,"1") || !strcmp(s,"2")))Cvar_SetValue(reading_font.name,s[0]-'0');
+    else if(Cmd_Argc()!=1)Con_Printf("dbg ui readingfont 1 the old font, this session only / 2 the reading font (default)\n");
+    if((int)reading_font.value==1){Con_Printf("Reading font: option 1 (this session only)\n");return;}
+    AW_UIBookBegin();AW_UIBookEnd();   /* the file is read at the first page or this ask */
+    if(reading.font)Con_Printf("Reading font: option 2 (gfx/reading12.awp, %ld bytes, %ld colour tables)\n",
+        (long)reading.bytes,(long)reading.count);
+    else Con_Printf("Reading font: option 2 chosen, not in this image or not matching option 1: option 1 is drawn\n");
+}
 /* Returns the unconsumed text. Always consumes at least a byte for a narrow
  * box, and never splits a buffer or writes outside it. Long words are split. */
 const char *AW_UILine(const char *text,int width,char *out,int capacity) {
@@ -992,12 +1664,13 @@ const char *AW_UILine(const char *text,int width,char *out,int capacity) {
     if(*p=='\n')p++;else while(*p==' ')p++;
     return p;
 }
+/* READING-PAPER-BACKGROUNDS-75: a reading screen's bank entries drawn as their own colour's pick (paper_remap) */
 static void tile(int x,int y,int w,int h,int sx,int sy,int tw,int th) {
-    int xx,yy;byte *dst;
+    int xx,yy;byte *dst,c;const byte *remap=paper_remap();
     for(yy=0;yy<h;yy++)if(y+yy>=0 && y+yy<(int)vid.height) {
         dst=vid.buffer+(y+yy)*vid.rowbytes;
         for(xx=0;xx<w;xx++)if(x+xx>=0 && x+xx<(int)vid.width)
-            dst[x+xx]=skin[8+(sy+yy%th)*64+sx+xx%tw];
+            {c=skin[8+(sy+yy%th)*64+sx+xx%tw];dst[x+xx]=remap?remap[c]:c;}
     }
 }
 void AW_UIFrame(int x,int y,int w,int h) {
@@ -1360,18 +2033,19 @@ void AW_UIFocusBox(const char *name,const char *line2,const char *line3,int owne
 }
 /* Cache painted extents for each font selection, including sparse bitmap masks.
  * A bounding rectangle may contain transparent rows after host quantization. */
-static byte *bounds_font;
+static const byte *bounds_font;
 static int bounds_bytes=-1,bounds_height;
 static unsigned bounds_revision;
 static signed char glyph_bounds[256][4];
 static void prepare_bounds(void) {
-    int c,x,y,k,w,h,left,top,right,bottom;const byte *m,*pixels;
-    if(bounds_font==font && bounds_bytes==font_bytes && bounds_height==font_height && bounds_revision==font_revision)return;
-    bounds_font=font;bounds_bytes=font_bytes;bounds_height=font_height;bounds_revision=font_revision;
+    int c,x,y,k,w,h,left,top,right,bottom,lb=layout_bytes();const byte *m,*pixels,*lf=layout_font();
+    /* READING-FONT-STYLE-2-AA-75: option 1's painted extents while option 2 draws, so a centred line sits alike */
+    if(bounds_font==lf && bounds_bytes==lb && bounds_height==font_height && bounds_revision==font_revision)return;
+    bounds_font=lf;bounds_bytes=lb;bounds_height=font_height;bounds_revision=font_revision;
     for(c=0;c<256;c++){
         left=top=32;right=bottom=0;
-        if(font_bytes){
-            m=font+8+c*8;w=m[2];h=m[3];pixels=font+2056+u16(m);
+        if(lb){
+            m=lf+8+c*8;w=m[2];h=m[3];pixels=lf+2056+u16(m);
             for(y=0;y<h;y++)for(x=0;x<w;x++){
                 k=y*w+x;if(!((pixels[k>>2]>>(6-2*(k&3)))&3))continue;
                 if(x<left)left=x;
@@ -1661,11 +2335,26 @@ static void preview(void){AW_UISubtitle("AmiWind","Proportional text, original b
  * black (a blank loading); and the screen it is read on (the open window as the remote state file names it, else menu,
  * game or console). The look book's MENU-COLOURS-GAME-PALETTE page reads it with each menu of a game open. */
 static void palette_command(void){
-    byte *p=AW_UIMenuPalette(),*dialogue=aw_dialogue_palette?aw_dialogue_palette():NULL;
+    byte *p=AW_UIMenuPalette(),*dialogue=aw_dialogue_palette?aw_dialogue_palette():NULL,
+         *journal=aw_journal_palette?aw_journal_palette():NULL;
+    char with_paper[200];
+    /* READING-PAPER-BACKGROUNDS-75 (D2): the journal with its paper shown says so (the look book's
+     * MENU-COLOURS-GAME-PALETTE journal step reads it) */
+    sprintf(with_paper,"game palette (unshifted) with the reading paper's %d entries (225-253) and the journal's header red, "
+        "link blue and link-over blue (window inks 240, 236 and 253)",paper_bank_mask()?paper.bank->n:0);
     Con_Printf("UI palette: %s; screen: %s\n",!p?"game palette":p==host_basepal?"game palette (unshifted)":
+        p==journal && paper_bank_mask()?with_paper:
+        p==journal?"game palette (unshifted) with the journal's header red, link blue and link-over blue (window inks 240, 236 and 253)":
         p==dialogue?"game palette (unshifted) with the dialogue's three golds (window inks 240, 236 and 253)":
+        p==held_palette?"game palette (unshifted) with the loading bar's six colours (a region crossing's black)":
         p==background+8?"title art palette (gfx/menu.awb)":p==loading_background+8?"loading art palette":"black palette (blank loading)",
         AW_WorldUIActive()?AW_WorldUIName():key_dest==key_menu?"menu":key_dest==key_game?"game":"console");
+    /* READING-PAPER-BACKGROUNDS-75: a reading screen's paper, with what it holds */
+    if(paper_bank_mask()){
+        long peak,bytes=AW_UIPaperBytes(&peak);
+        Con_Printf("Reading paper: %ld bank entries shown (reading/paper-bank.txt, 225-253); %ld bytes held, %ld at most\n",
+            (long)paper.bank->n,bytes,peak);
+    }else if(paper.open)Con_Printf("Reading paper: none in this image or unreadable; the plain pages are drawn\n");
 }
 void AW_UIInit(void) {
     Cvar_RegisterVariable(&ui_readable);Cvar_RegisterVariable(&ui_font);Cvar_RegisterVariable(&ui_hud);Cvar_RegisterVariable(&ui_frame);
@@ -1684,6 +2373,9 @@ void AW_UIInit(void) {
     Cvar_RegisterVariable(&button_frame);   /* UI-OK-BUTTON-THIN-FRAME-67 */
     Cvar_RegisterVariable(&pickup_message);   /* PICKUP-NAME-ONLY-BOX-67 */
     Cmd_AddCommand("aw_text_box",text_box_command);
+    Cvar_RegisterVariable(&reading_font);   /* READING-FONT-STYLE-2-AA-75 */
+    Cvar_RegisterVariable(&reading_font_retired);   /* READ-FONT-OLD-HIDDEN-CONSOLE-ONLY-75 */
+    Cmd_AddCommand("aw_reading_font",reading_command);
     Cvar_RegisterVariable(&cursor_type);
     Cmd_AddCommand("aw_dialogue_method",dialogue_command);Cmd_AddCommand("aw_dialogue_layout",layout_command);
     Cmd_AddCommand("aw_ui_ink",ink_command);Cmd_AddCommand("aw_ui_select",font_command);Cmd_AddCommand("aw_ui_preview",preview);

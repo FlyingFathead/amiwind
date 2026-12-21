@@ -10,7 +10,9 @@ offers moves the thing, the gold to the player and out of the merchant's gold, C
 nothing and closes the page; a thing stolen from the merchant is taken back and the conversation ends; a sale that pays
 another sum fails the word. The source checks below hold the glue in aw_dialwin.c to the same: the sale is the Sell
 page's own trade() reached by the window's keys, and the two members the sale adds (why the page leaves a thing out,
-whether a thing is stolen from the speaker) only read, in the order the page and the original ask. Before this change
+whether a thing is stolen from the speaker) only read, in the order the page and the original ask. Since
+BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75 a summoned thing and one the merchant does not buy are cells of the player's
+grid: the word chooses the cell and presses Enter, the window refuses it, the word closes it and says why. Before this change
 `dbg barter` had no sell word: this test fails there (no AW_BarterSell, no dispatch, no members).
 
 Rule source: OpenMW 0.53 apps/openmw/mwgui/tradewindow.cpp 421-426 (the merchant's gold), 428-444 (stolen goods taken
@@ -98,26 +100,44 @@ class WiringTests(unittest.TestCase):
 
     def test_why_the_page_leaves_a_thing_out_is_read_as_the_page_decides(self):
         left = body(code('aw_dialwin.c'), 'static int bw_left_out(void *ctx,const char *item,aw_barter_ware_t *w){')
-        # the original's order: summoned (sBarterDialog9), a kind not bought (sBarterDialog4); then the page's own
-        order = ['AW_InventoryBoundLine(id)', 'trades(it.category,it.enchantment[0]!=0)']
-        at = [left.index(s) for s in order]
-        self.assertEqual(at, sorted(at))
-        self.assertIn('return AW_BARTER_OUT_SUMMONED;', left)
-        self.assertIn('return AW_BARTER_OUT_NOT_BOUGHT;', left)
+        # BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75: a summoned thing, gold and a kind the merchant does not buy are
+        # cells of the player's grid the window refuses when chosen (OpenMW 0.53 inventorywindow.cpp 173 and 304-322),
+        # so they are no reason to leave a thing out any more: only not carried, or the grid's own (another reason)
+        self.assertIn('return AW_BARTER_OUT_NOT_CARRIED;', left)
+        self.assertIn('return AW_BARTER_OUT_OTHER;', left)
+        for gone in ('AW_InventoryBoundLine(', 'trades(', 'AW_BARTER_OUT_SUMMONED', 'AW_BARTER_OUT_NOT_BOUGHT', '"gold_001"'):
+            self.assertNotIn(gone, left)
         # BARTER-SELL-PAGE-HIDES-WORN-KIND-75: a worn copy is a cell of the page (OpenMW 0.53 tradeitemmodel.cpp 197-203
         # hides only the merchant's worn things), so it is no reason any more
         self.assertNotIn('AW_InventoryEquipped', left)
         self.assertNotIn('AW_BARTER_OUT_EQUIPPED', code('aw_barter.h'))
-        # those are the window's own filters: the player's grid (bw_fill, BARTER-UI-ICONS-62) and the wares it lists
+        # the window's own: the player's grid (bw_fill) lists them, refused in the original's order (summoned first)
         page = body(code('aw_dialwin.c'), 'static int bw_fill(int side,')
-        for rule in ('trades(tmp[i].category,tmp[i].enchanted)', 'AW_WERE_ROBE_ID(tmp[i].id)',
-                     'AW_InventoryBoundLine(tmp[i].id)'):
+        for rule in ('AW_BarterWinBuys(services,kind,tmp[i].enchanted,never)', 'AW_WERE_ROBE_ID(tmp[i].id)',
+                     'it->refused=AW_InventoryBoundLine(tmp[i].id)?AW_BW_REFUSE_SUMMONED:!buys?AW_BW_REFUSE_NOT_BOUGHT:'):
             self.assertIn(rule, page)
         wares = body(code('aw_mwhost.c'), 'int AW_MwscriptPlayerWares(aw_dial_ware_t *out,int max){')
         self.assertNotIn('AW_InventoryEquipped(&aw_state,v->id)', wares)
         self.assertIn('worn=AW_InventoryWornCopies(&aw_state,v->id,&wear,&stack);', wares)
-        self.assertIn('"gold_001"', wares)
-        self.assertIn('!Q_strcasecmp((char *)id,"gold_001") || AW_WERE_ROBE_ID(id)', left)
+        self.assertIn('"gold_001"', wares)   # the list's other callers keep the gold out; the window adds it
+        self.assertIn('bw_gold_ware(&tmp[n])', page)
+
+    def test_a_refused_cell_is_pressed_as_the_player_presses_it(self):
+        # BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75: the word chooses the cell and presses Enter; the window refuses it
+        # (no count box, nothing in the offer), then the word closes the window and says why; asked before the count
+        rules = code('aw_barter_rules.c')
+        sell = body(rules, 'static int trade_word(const aw_barter_window_t *w,int selling,const char *item,int count,int offer,'
+                           'int max){')
+        self.assertIn('if(selling && first.refused)return refused_cell(w,r,k,&first,who,ref);', sell)
+        self.assertLess(sell.index('refused_cell('), sell.index('if(first.count<count){'))
+        cell = body(rules, 'static int refused_cell(')
+        order = ['select_row(w,r,why,sizeof(why))', 'w->press(w->ctx,AW_BARTER_KEY_ENTER);', 'w->count_box(w->ctx)',
+                 'y.in_offer>0', 'close_page(w,why,sizeof(why))', '"barter: sell: REFUSED: %s; the Barter page closed"']
+        at = [cell.index(s) for s in order]
+        self.assertEqual(at, sorted(at))
+        self.assertNotIn('AW_BARTER_KEY_OFFER', cell)
+        header = code('aw_barter.h')
+        self.assertIn('int count,asked,in_offer,worn,refused;} aw_barter_ware_t;', header)
         stolen = body(code('aw_dialwin.c'), 'static int bw_stolen(void *ctx,const char *id){')
         self.assertIn('AW_MwscriptStolenFrom(speaker_record,speaker_reference,id)', stolen)
 

@@ -383,6 +383,140 @@ class Ways(unittest.TestCase):
         self.assertIn('no way', plan.why)
 
 
+class Descend(unittest.TestCase):
+    """MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (rung 77): --descend, the way DOWN what the walk does not go up (a ledge
+    dropped off, ground too steep to stand on slid down), one way only, within the height asked for and under the
+    game's fall damage line, each named. On the v0.0.75-dev11 hull the valley from the Ghostgate Shrine meets Citadel
+    Vemynal's valley only over such a band (about -3000 74700, cell -1,9)."""
+
+    @staticmethod
+    def plan(ground, start, goal, descend):
+        scene = Scene(ground)
+        g = W.Ground(scene, lambda x, y: ground(x * W.SCALE, y * W.SCALE) / W.SCALE, (-256, -256, 1280, 256))
+        plan = W.Plan(g, start, goal, descend=descend)
+        return g, plan, plan.way()
+
+    def test_a_ledge_is_dropped_off_one_way_and_only_when_asked(self):
+        def ledge(x, y):                      # a cliff across the whole box, 240 units down, map units, over the water
+            return 200.0 if x < 128.0 else 140.0
+        g, plan, nodes = self.plan(ledge, (0, 0), (1024, 0), 0.0)
+        self.assertIsNone(nodes)                                               # not asked: no way, as before
+        self.assertEqual(g.edge(g.index(496, 0), g.index(528, 0)), 'rise')
+        g, plan, nodes = self.plan(ledge, (0, 0), (1024, 0), 300.0)
+        self.assertIsNotNone(nodes)
+        kept = plan.thin(nodes)
+        down = [(a, b) for a, b in zip(kept, kept[1:]) if (a, b) in plan.descents]
+        self.assertEqual(len(down), 1)
+        lost, slid = plan.descents[down[0]]
+        self.assertAlmostEqual(lost, 240.0, delta=1.0)
+        self.assertEqual(slid, 0)
+        self.assertTrue(all(r[2] == 0 for r in plan.judge(kept)), plan.judge(kept))
+        notes = W.descent_notes(plan, kept)
+        text = ' '.join(notes.values())
+        self.assertIn('DESCENT 240 units down', text)
+        self.assertIn('dropped off a ledge', text)
+        self.assertIn('one way', text)
+        k = min(notes)
+        lines = W.macro_lines([g.at(n) + (g.feet(n),) for n in kept], None, {k: notes[k]})
+        at = lines.index(W.SEG_POINT % (*[round(v) for v in g.at(kept[k])], round(g.feet(kept[k]))))
+        self.assertTrue(lines[at - 1].startswith('# ') and all(len(t) <= 118 for t in lines))
+        self.assertIn('# DESCENT 240', '\n'.join(lines[:at]))
+        self.assertIsNone(self.plan(ledge, (0, 0), (1024, 0), 200.0)[2])      # more than asked for
+        self.assertIsNone(self.plan(ledge, (1024, 0), (0, 0), 300.0)[2])      # never up it
+
+    def test_steep_ground_is_slid_down_but_not_over_a_hump_across_it(self):
+        def slope(x, y, hump=0.0):            # 60 degrees down from x 128 to 168 (map units), 277 units in all
+            h = 200.0 - 1.732 * min(max(x - 128.0, 0.0), 40.0)
+            if 140.0 <= x <= 164.0:           # a hump across the slope, rising over the slid ground before it but
+                h += hump * (1.0 - abs(x - 152.0) / 12.0)   # its crest still under the top's height
+            return h
+        g, plan, nodes = self.plan(slope, (0, 0), (1024, 0), 0.0)
+        self.assertIsNone(nodes)
+        self.assertEqual(g.node(g.index(560, 0))[0], 'steep')
+        g, plan, nodes = self.plan(slope, (0, 0), (1024, 0), 300.0)
+        self.assertIsNotNone(nodes)
+        kept = plan.thin(nodes)
+        down = [plan.descents[(a, b)] for a, b in zip(kept, kept[1:]) if (a, b) in plan.descents]
+        self.assertEqual(len(down), 1)
+        self.assertAlmostEqual(down[0][0], 277.0, delta=2.0)
+        self.assertGreaterEqual(down[0][1], 4)                                 # slid over the steep nodes
+        self.assertIn('slid down', ' '.join(W.descent_notes(plan, kept).values()))
+        self.assertIsNone(self.plan(slope, (1024, 0), (0, 0), 300.0)[2])      # never up it
+        humped = lambda x, y: slope(x, y, 38.0)                                # noqa: E731
+        self.assertLess(humped(152.0, 0.0), 200.0)                             # under the top's height
+        g, plan, nodes = self.plan(humped, (0, 0), (1024, 0), 300.0)
+        self.assertIsNone(nodes)                                               # the hump stops the slide
+
+    def test_the_drop_is_held_under_the_fall_damage_line(self):
+        import contextlib
+        import io
+        self.assertEqual(W.FALL_DAMAGE_MIN, 400.0)
+        for bad in ('400', '-1'):
+            with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                W.main(['--data-files', 'x', '--world', 'y', '--from', '0', '0', '--to', '1', '1', '--descend', bad])
+
+
+class EngineRoute(unittest.TestCase):
+    """GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: the route the engine itself plans for a walk (aw_pathfind_rules.c AW_RoutePlan,
+    engine_route), and the stretches cut where it would leave the line for a grid far off it (engine_split)."""
+    # a grid by a town east of a long walk north: three points in a row, linked both ways (rung 1's leg 5 in cell
+    # -1,-7 on v0.0.75-dev11: its grid's first point 3537 from the walk's start, its last 4280 from its end)
+    TOWN = {(0, 0): ([(4000.0, 4000.0, 0.0), (4000.0, 4200.0, 0.0), (4000.0, 4400.0, 0.0)], [[1], [0, 2], [1]])}
+
+    def test_straight_when_the_line_is_shorter_than_the_way_to_the_grid(self):
+        kind, length, first, n = W.engine_route(self.TOWN, (1000, 1000, 0), (1000, 2000, 0))
+        self.assertEqual((kind, round(length), n), ('straight', 1000, 0))
+        self.assertIsNone(W.engine_detour(self.TOWN, (1000, 1000, 0), (1000, 2000, 0)))
+        # no grid in the cells of the walk: straight, whatever its length
+        self.assertEqual(W.engine_route({}, (0, 0, 0), (0, 7000, 0))[0], 'straight')
+        self.assertEqual(W.engine_route(self.TOWN, (-9000, 100, 0), (-9000, 7000, 0))[0], 'straight')
+
+    def test_a_far_grid_is_walked_to_and_back_and_named_a_detour(self):
+        a, b = (1000, 1000, 0), (1000, 6000, 0)
+        kind, length, first, n = W.engine_route(self.TOWN, a, b)
+        self.assertEqual((kind, n), ('grid', 3))
+        self.assertAlmostEqual(first, math.dist(a, (4000, 4000, 0)))
+        self.assertAlmostEqual(length, first + 400 + math.dist((4000, 4400, 0), b))
+        why = W.engine_detour(self.TOWN, a, b)
+        self.assertIn('by 3 grid points where the line is 5000, its first point 4243 away', why)
+        # a grid beside the walker is a road, not a detour: the town's streets from its gate
+        self.assertIsNone(W.engine_detour(self.TOWN, (3900, 3900, 0), (4100, 5500, 0)))
+        self.assertEqual(W.engine_route(self.TOWN, (3900, 3900, 0), (4100, 5500, 0))[0], 'grid')
+
+    def test_the_cells_of_a_route_and_their_seams(self):
+        # two cells' grids whose points meet across their border: joined, the route ends in the far one
+        two = {(0, 0): ([(7000.0, 100.0, 0.0), (8100.0, 100.0, 0.0)], [[1], [0]]),
+               (1, 0): ([(8250.0, 100.0, 50.0), (9500.0, 100.0, 0.0)], [[1], [0]])}
+        a, b = (6900, 200, 0), (9600, 200, 0)
+        self.assertEqual(W.engine_route(two, a, b)[3], 4)
+        # 200 apart in height: no seam, the route stops at the border and the rest is straight
+        high = dict(two)
+        high[(1, 0)] = ([(8250.0, 100.0, 200.0), (9500.0, 100.0, 0.0)], [[1], [0]])
+        self.assertEqual(W.engine_route(high, a, b)[3], 2)
+        # only the cells of the rectangle from the walker's to the target's are read
+        self.assertEqual(W.engine_route(two, (6900, 200, 0), (7900, 200, 0))[3], 2)
+        # wider than four cells: a window at a time
+        self.assertEqual(W.engine_route(two, (100, 100, 0), (4 * 8192 + 100, 100, 0))[0], 'window')
+
+    def test_a_detour_is_cut_at_a_walked_point_of_its_line(self):
+        # open ground in cell 0,0, a walk 3000 north; a grid 1600 east of it (the engine reads the grids of the
+        # rectangle of cells from the walker's to the target's: the walk and the grid in the same cell)
+        grids = {(0, 0): ([(2600.0, 200.0, 0.0), (2600.0, 2800.0, 0.0)], [[1], [0]])}
+        g, plan, nodes, kept = planned(Scene(), (1000, 0), (1000, 3000), (744, -256, 1256, 3256))
+        self.assertEqual(len(kept), 2)
+        at = [(*g.at(n), g.feet(n)) for n in kept]
+        self.assertIsNotNone(W.engine_detour(grids, *at))
+        out, cut, left = W.engine_split(plan, kept, grids, set(nodes))
+        self.assertEqual((len(out), cut, left), (3, 1, []))
+        self.assertLess(abs(g.at(out[1])[1] - (at[0][1] + at[1][1]) / 2), 64)   # by the middle of the line
+        self.assertLess(abs(g.at(out[1])[0] - 1000), 64)
+        for p, q in zip(out, out[1:]):
+            self.assertEqual(W.engine_route(grids, (*g.at(p), g.feet(p)), (*g.at(q), g.feet(q)))[0], 'straight')
+            self.assertTrue(plan.open(p, q, set(nodes)))
+        # with no grid there, nothing is cut
+        self.assertEqual(W.engine_split(plan, kept, {}, set(nodes))[1:], (0, []))
+
+
 class Output(unittest.TestCase):
     def test_macro_lines_and_their_place_words(self):
         from macro_library import parse_place

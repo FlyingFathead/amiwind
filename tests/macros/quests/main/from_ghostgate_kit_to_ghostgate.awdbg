@@ -1,0 +1,157 @@
+#% macro 1
+#% what: From ghostgate_kit: the road from the Guild of Mages of Balmora to Ghostgate walked and run, north through Balmora and north-east over the West Gash and the Ashlands, into the Tower of Dawn
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file ghostgate_kit from quests/main/from_vivec_plan_to_ghostgate_kit
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -128.0 -96.0 -32.0 ref 41910 object in_hlaalu_loaddoor_01
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local 252.0 764.0 45.8 global -19472 -9232 183 object "gateroad leg 2 end"
+#% place: map vf0865 exterior base cell "-2,0" region "West Gash Region" local 732.0 -772.0 225.5 global -9360 1008 902 object "gateroad leg 3 end"
+#% place: map vf0949 exterior base cell "-1,0" region "West Gash Region" local 380.0 996.0 572.0 global -2576 8080 2288 object "gateroad leg 4 end"
+#% place: map vf1028 exterior base cell "0,1" region "Ashlands Region" local -92.0 868.0 398.2 global 3728 15760 1593 object "gateroad leg 5 end"
+#% place: map vf1107 exterior base cell "1,2" region "Ashlands Region" local -708.0 764.0 180.5 global 9456 23536 722 object "gateroad leg 6 end"
+#% place: map vf1108 exterior base cell "1,3" region "Ashlands Region" local 284.0 348.0 271.5 global 13424 30064 1086 object "gateroad leg 7 end"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 324.0 476.0 306.0 global 21776 38768 1224 object "gateroad leg 8 end"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 320.4 520.8 328.8 global 21761.8 38947.0 1315.2 ref 265533 object ex_velothi_loaddoor_01
+#% place: map rieac01f99fa interior base cell "Ghostgate, Tower of Dawn" local -3.2 -0.1 -6.6 object "the arrival in the Tower of Dawn by its south door"
+#% expect: map rieac01f99fa; journal B8_MeetVivec = 55; item wraithguard = 1; item p_levitation_s >= 2; item sc_ondusisunhinging >= 2; item misc_soulgem_petty >= 1; bounty = 0; health > 0
+#% budget: 9000
+#% last-pass: unrecorded
+#% saves: ghostgate
+#% end
+# Rung 74 of the main quest's ladder (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): the road to Ghostgate, walked and run by the
+# player's own keys, no ride and no teleport. From the named save ghostgate_kit in the Guild of Mages of Balmora: out by
+# the guild's door to the street (41910), north through Balmora along the Odai, then north-east over the West Gash's hills
+# and the Ashlands to the south side of Ghostgate, and in by the Tower of Dawn's door (265533, cell 2,4). The cells
+# between Balmora and Ghostgate have almost no path grid (the master's PGRD: Balmora's, a few points by Moonmoth and
+# Caldera's road, Ghostgate's 32), so the road is a row of road points (quests/main/seg_road_point: the run key to each
+# point, a fight on the way first) planned offline by tools/walk_route.py on the standing hull of the dev11 world (the
+# collision the engine walks against; 84 points, about 74800 units, the steepest step 39 degrees, no swim); the last
+# stretch's end is the Tower of Dawn door's arrival place outside (its floors read, --levels). Kept over the named save
+# ghostgate in the Tower of Dawn. Not seen in play before the image run: the whole road (cells -3,-2 to 2,4 over the
+# open world's maps balmora, vf0865, vf0949, vf1028, vf1107, vf1108, vf1184 and those between), the creatures of the
+# West Gash and the Ashlands met on it, and the blight's weather near Ghostgate.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_ghostgate_kit
+call quests/main/seg_walked_door_leg gateroad 1 9 41910 balmora "the Guild of Mages' door out to the street, reference 41910" r74-gateroad-leg1
+echo ladder gateroad: leg 2 of 9, north through Balmora along the Odai to the town's north end (17 road points)
+dbg logtofile r74-gateroad-leg2
+call quests/main/seg_road_point -22096 -13744 504
+call quests/main/seg_road_point -22128 -13712 504
+call quests/main/seg_road_point -22320 -13680 504
+call quests/main/seg_road_point -22352 -13648 504
+call quests/main/seg_road_point -22352 -13360 504
+call quests/main/seg_road_point -22288 -13264 504
+call quests/main/seg_road_point -22288 -13200 504
+call quests/main/seg_road_point -22224 -13104 504
+call quests/main/seg_road_point -21840 -12784 504
+call quests/main/seg_road_point -21104 -12496 304
+call quests/main/seg_road_point -21040 -12432 277
+call quests/main/seg_road_point -20944 -11696 296
+call quests/main/seg_road_point -20912 -11472 313
+call quests/main/seg_road_point -20784 -11344 299
+call quests/main/seg_road_point -20144 -10416 206
+call quests/main/seg_road_point -20144 -10224 206
+call quests/main/seg_road_point -19472 -9232 183
+dbg screenshot leg2
+assert health > 0
+echo ladder gateroad: leg 3 of 9, north-east over the West Gash hills to cell -2,0 (13 road points)
+dbg logtofile r74-gateroad-leg3
+call quests/main/seg_road_point -17008 -7696 308
+call quests/main/seg_road_point -16176 -6992 284
+call quests/main/seg_road_point -15536 -6576 281
+call quests/main/seg_road_point -15216 -6128 353
+call quests/main/seg_road_point -14544 -5488 353
+call quests/main/seg_road_point -12976 -4208 504
+call quests/main/seg_road_point -12400 -3632 579
+call quests/main/seg_road_point -10352 -1520 651
+call quests/main/seg_road_point -10192 112 664
+call quests/main/seg_road_point -9776 592 662
+call quests/main/seg_road_point -9552 752 767
+call quests/main/seg_road_point -9520 784 788
+call quests/main/seg_road_point -9360 1008 902
+dbg screenshot leg3
+assert health > 0
+echo ladder gateroad: leg 4 of 9, north-east up the West Gash ridges to cell -1,0 (14 road points)
+dbg logtofile r74-gateroad-leg4
+call quests/main/seg_road_point -9296 1552 1043
+call quests/main/seg_road_point -9136 1712 1145
+call quests/main/seg_road_point -9008 3888 1346
+call quests/main/seg_road_point -8016 7024 1394
+call quests/main/seg_road_point -7472 8208 1706
+call quests/main/seg_road_point -7408 8272 1724
+call quests/main/seg_road_point -6928 8464 1934
+call quests/main/seg_road_point -6608 8368 2065
+call quests/main/seg_road_point -6128 8240 2158
+call quests/main/seg_road_point -5424 8144 2218
+call quests/main/seg_road_point -4752 7920 2432
+call quests/main/seg_road_point -3440 7664 2658
+call quests/main/seg_road_point -2992 7696 2422
+call quests/main/seg_road_point -2576 8080 2288
+dbg screenshot leg4
+assert health > 0
+echo ladder gateroad: leg 5 of 9, north-east down into the Ashlands to cell 0,1 (16 road points)
+dbg logtofile r74-gateroad-leg5
+call quests/main/seg_road_point -2544 7664 2034
+call quests/main/seg_road_point -2480 7664 1993
+call quests/main/seg_road_point -1424 8688 1327
+call quests/main/seg_road_point -784 9328 1326
+call quests/main/seg_road_point 48 10736 1567
+call quests/main/seg_road_point 208 10896 1582
+call quests/main/seg_road_point 656 11248 1536
+call quests/main/seg_road_point 1168 11760 1355
+call quests/main/seg_road_point 1520 12272 1167
+call quests/main/seg_road_point 2288 13776 1122
+call quests/main/seg_road_point 2448 13936 1110
+call quests/main/seg_road_point 3664 16048 1501
+call quests/main/seg_road_point 3792 16016 1533
+call quests/main/seg_road_point 3856 15984 1574
+call quests/main/seg_road_point 3824 15856 1599
+call quests/main/seg_road_point 3728 15760 1593
+dbg screenshot leg5
+assert health > 0
+echo ladder gateroad: leg 6 of 9, north-east over the Ashlands to cell 1,2 (11 road points)
+dbg logtofile r74-gateroad-leg6
+call quests/main/seg_road_point 3888 15984 1592
+call quests/main/seg_road_point 3920 16656 1658
+call quests/main/seg_road_point 5072 17872 1578
+call quests/main/seg_road_point 5776 19024 1292
+call quests/main/seg_road_point 6672 20592 1111
+call quests/main/seg_road_point 6736 20720 1085
+call quests/main/seg_road_point 6768 20784 1073
+call quests/main/seg_road_point 7024 21232 1018
+call quests/main/seg_road_point 7632 21840 882
+call quests/main/seg_road_point 7728 21936 851
+call quests/main/seg_road_point 9456 23536 722
+dbg screenshot leg6
+assert health > 0
+echo ladder gateroad: leg 7 of 9, north-east over the Ashlands to cell 1,3 (8 road points)
+dbg logtofile r74-gateroad-leg7
+call quests/main/seg_road_point 11280 26768 1006
+call quests/main/seg_road_point 11568 27376 979
+call quests/main/seg_road_point 11664 27472 974
+call quests/main/seg_road_point 11856 27600 976
+call quests/main/seg_road_point 12272 27760 1019
+call quests/main/seg_road_point 12304 27792 1022
+call quests/main/seg_road_point 12336 27984 1038
+call quests/main/seg_road_point 13424 30064 1086
+dbg screenshot leg7
+assert health > 0
+echo ladder gateroad: leg 8 of 9, north-east to the Tower of Dawn's door below Ghostgate, cell 2,4 (5 road points)
+dbg logtofile r74-gateroad-leg8
+call quests/main/seg_road_point 16464 32848 973
+call quests/main/seg_road_point 19408 35664 793
+call quests/main/seg_road_point 21296 37712 1077
+call quests/main/seg_road_point 21552 38512 1217
+call quests/main/seg_road_point 21776 38768 1224
+dbg screenshot leg8
+assert health > 0
+call quests/main/seg_walked_door_leg gateroad 9 9 265533 rieac01f99fa "the Tower of Dawn's door from the south side of Ghostgate, reference 265533" r74-gateroad-leg9
+call quests/main/seg_kept_ghostgate
+call quests/main/seg_end

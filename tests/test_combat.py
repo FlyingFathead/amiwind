@@ -342,6 +342,29 @@ class CombatSourceContractTests(unittest.TestCase):
         count = int(re.search(r'#define AW_COMBAT_SETTING_COUNT (\d+)', code('aw_combat.h')).group(1))
         self.assertEqual(count, len(names))
 
+    def test_sidestep_keeps_the_player_on_his_footing(self):
+        """COMBAT-MISS-SIDESTEP-OFF-LEDGE-75: the player's sidestep on a missed blow (the AmiWind style, which stays the
+        default) ends only on walkable ground within a step down (sStepSizeDown 62, OpenMW's walkable slope), else it
+        goes the other way, else none; swimming or flying no ground is asked. The behaviour is the combat fixture's
+        ("sidestep on a ledge": it fails on the code before, which walked the player off a ledge); here the wiring. And
+        the cannot-fight lines carry their numbers (COMBAT-ABOVE-BELOW-FLEE-SAME-FLOOR-75)."""
+        combat = code('aw_combat.c')
+
+        def body(head):
+            at = combat.index(head)
+            return combat[at:combat.index('\n}\n', at) + 3]
+        self.assertIn('#define DODGE_DROP 15.5f', combat)
+        foot = body('static int dodge_footing(edict_t *p,vec3_t end) {')
+        self.assertIn('if(p->v.movetype!=MOVETYPE_WALK || p->v.waterlevel>=2)return 1;', foot)
+        self.assertIn('tr=SV_Move(end,p->v.mins,p->v.maxs,down,MOVE_NOMONSTERS,p);', foot)
+        self.assertIn('tr.fraction<1 && tr.plane.normal[2]>AW_OPENMW_WALKABLE_Z', foot)
+        step = body('static void player_dodge_step(edict_t *p,float dt) {')
+        self.assertIn('tr.fraction==1 && dodge_footing(p,end)', step)
+        check = body('static int fight_check(slot_t *s,edict_t *p) {')
+        self.assertEqual(check.count('cannot_numbers(s,p,reach);'), 2)
+        numbers = body('static void cannot_numbers(slot_t *s,edict_t *p,float reach) {')
+        self.assertIn('(long)(gap/SCALE),(long)(dz/SCALE),s->sight?"yes":"no",(long)reach', numbers)
+
     def test_miss_presentation_never_changes_the_resolved_swing(self):
         # docs/ROADMAP.md miss feedback: resolve once at contact, react only from
         # the chase state, no block effects for a cosmetic block, block clip on contact.

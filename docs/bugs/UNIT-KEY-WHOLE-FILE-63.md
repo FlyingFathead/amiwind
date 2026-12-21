@@ -443,6 +443,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 
 Related bugs in other categories:
 
+- [BUILD-RESIDENTS-REKEYED-FLOOR-ROOM-75](BUILD-RESIDENTS-REKEYED-FLOOR-ROOM-75.md): The build would have baked all 2,324 stored characters again because a new world collision setting had come into their keys
 - [BUILD-REUSE-STOP-COUNTS-STORED-GROUP-64](BUILD-REUSE-STOP-COUNTS-STORED-GROUP-64.md): The reuse report counts a stage's whole stored unit group as rebuilt even when the stage makes no units (world-flora: 1931 of 1931 while it converted 0 regions)
 - [BUILD-STAGE-KEY-UNIT-STORE-63](BUILD-STAGE-KEY-UNIT-STORE-63.md): Five stage keys count the unit store code as a whole file, so one reuse table row rebuilds them
 

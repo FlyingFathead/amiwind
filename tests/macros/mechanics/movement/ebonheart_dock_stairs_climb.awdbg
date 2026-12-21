@@ -1,0 +1,51 @@
+#% macro 1
+#% what: Ebonheart's dock stairs run up from the water to the dock by the run key, no jump, the view level: the run ends on the dock's floor within 12 s, by the walk's own checks
+#% feature: movement
+#% register: none
+#% todo: GOTO-POINT-COUNTED-WHILE-BLOCKED-75
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset, teleport, god, waypoint
+#% start: map seyda
+#% place: map vivec_city exterior base cell "2,-13" region "Ascadian Isles Region" global 19867 -102180 -79 facing 91 tilt 0
+#% place: map vivec_city exterior base cell "2,-13" region "Ascadian Isles Region" global 19983.3 -102199.1 -49.6 ref 471821 object "ex_de_docks_steps_01"
+#% place: map vivec_city exterior base cell "2,-13" region "Ascadian Isles Region" global 20130.2 -102193.3 25.8 ref 392893 object "ex_de_docks_steps_01"
+#% place: map vivec_city exterior base cell "2,-13" region "Ascadian Isles Region" global 20296 -102194 140
+#% expect: loaded; map vivec_city; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# A movement check after OpenMW's own regression test of the same stairs (its issue 4247, scripts/data/
+# morrowind_tests: the player put at 19867 -102180 -79 facing 91 degrees, the run key and the forward key held, no
+# jump, for up to 3 s; passed when x > 20296, y within 10 of -102194 and z > 73). Read from Morrowind.esm, cell 2,-13
+# (map vivec_city, Exterior, base game, Ascadian Isles Region): two flights of ex_de_docks_steps_01 run up eastward
+# along y -102195, reference 471821 at 19983.3 -102199.1 -49.6 and reference 392893 at 20130.2 -102193.3 25.8 (both
+# turned 180), to the dock whose path grid points 34 (20282 -102382 71) and 74 (20408 -102244 71) stand at 71; the
+# land under the start is at -121 and the sea at 0, so the start is in the water. dbg tp takes the first surface at or
+# below its Z, which may put the player lower than OpenMW's -79. The run is the walk to a point (dbg goto point ...
+# run): the player's own run and forward keys, the view level and turned to the point, no jump, as OpenMW's test
+# presses them; it stops once the point counts, so it never runs on off the dock's far end. The point is OpenMW's end
+# at the height of a standing player's middle over the dock's floor (global 20296 -102194 140, the debug HUD's
+# global, the fourth place row), and it counts only by the walk's four checks: in reach on the level and in height, the
+# player on the ground (not swimming), on the point's own floor, his move going there; under the dock or in the water
+# it does not. Its done line names the time and the place; OpenMW's numbers are read from it and from dbg pos, not
+# checked by the batch (it has no condition on the position). The wait allows 12 s against OpenMW's 3 s: the run
+# starts by turning to the point, and a new character's run speed is not OpenMW's test character's.
+echo ebonheart dock stairs: from the water west of the stairs up to the dock, by the run key, no jump
+call smoke/hors_new_game
+dbg god on
+dbg tp 19867 -102180 -79
+waitfor loaded timeout 120
+waitfor map vivec_city timeout 30
+sleep 1
+dbg logtofile ebonheart-dock-stairs
+dbg hud on
+dbg pos
+dbg screenshot ebonheart-stairs-start
+dbg goto point 20296 -102194 140 run
+waitfor line "goto: done: reached" timeout 12
+sleep 1
+dbg pos
+dbg screenshot ebonheart-stairs-top
+assert map vivec_city
+assert health > 0

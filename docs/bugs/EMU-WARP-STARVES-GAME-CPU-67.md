@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 3 times before it was closed
 
 - Reported with v0.0.71 at 2026-12-03 21:57 +0200: Thirteen play checks on the v0.0.71 release image, with unlimited warp: once a new area was in play, each frame lasted 13 to 25 game seconds, the check runner never saw the area settle and stopped there; two checks without warp ran to the end.
 - Reported with v0.0.73-dev4 at 2026-12-11 15:25 +0200: Seen again on v0.0.73-dev4: two test sessions in warp mode never settled at Seyda Neen, with frames of 16 to 25 seconds of game time; no warp session in the test records has completed.
+- Reported with v0.0.75-dev11 at 2026-12-20 18:08 +0200: The cause read in FS-UAE 3.1.66's own source: under warp the processor gets no extra time on the lines of a frame (custom.cpp line 8266), and each frame keeps 1/limit second of the host (compute_vsynctime, lines 3853-3861), so the game computes almost only on a frame's last line. The line numbers cited before were those of FS-UAE's later development tree. Two settings that keep the processor's time under a faster emulated clock are to be measured against a run without warp: warp with the processor at the real speed and a throttle, and no warp with the PAL refresh locked above 50 a second.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -13,11 +14,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 17 November 2026, in v0.0.66 |
-| Last checked | 11 December 2026 13:25 UTC, in v0.0.73-dev4, a report |
-| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev4. |
+| Status | Closed, since 20 December 2026, in v0.0.75-dev11 |
+| Last checked | 20 December 2026 16:08 UTC, in v0.0.75-dev11, a report |
+| Status reason | Closed: not a bug. |
 | Filed | By a build check, on 17 November 2026, time not recorded, in v0.0.67-dev1 |
-| Closed | Not closed |
+| Closed | By the maintainer, on 20 December 2026 at 17:38 UTC, in v0.0.75-dev11; not a bug |
 | Where | FS-UAE 3.1.66 warp mode (custom.cpp 1399-1407, fsuae-events.c 399-404) with the JIT preset at the fastest processor setting |
 | Map | not recorded |
 | Coordinates | not recorded |
@@ -48,6 +49,8 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-17 | v0.0.66 | noticed | 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0 | - | - | - | test | - |
 | 2026-12-03 21:57 +0200 | v0.0.71 | seen again | - | - | - | - | - | Thirteen play checks on the v0.0.71 release image, with unlimited warp: once a new area was in play, each frame lasted 13 to 25 game seconds, the check runner never saw the area settle and stopped there; two checks without warp ran to the ... |
 | 2026-12-11 15:25 +0200 | v0.0.73-dev4 | seen again | the stats gym measurement sessions m1a-g17564 and m1a2-g17564 (fsuae_session.py --warp, 32 MB Fast, the dev4 image with the gym branch's engine) | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`) | global -11264 -71680 295; local 0 0 74; facing E 090, tilt P:0; cell Seyda Neen; from a session report | - | developer | Seen again on v0.0.73-dev4: two test sessions in warp mode never settled at Seyda Neen, with frames of 16 to 25 seconds of game time; no warp session in the test records has completed. |
+| 2026-12-20 18:08 +0200 | v0.0.75-dev11 | seen again | - | - | - | - | review | The cause read in FS-UAE 3.1.66's own source: under warp the processor gets no extra time on the lines of a frame (custom.cpp line 8266), and each frame keeps 1/limit second of the host (compute_vsynctime, lines 3853-3861), so the game ... |
+| 2026-12-20T17:38Z | v0.0.75-dev11 | closed | - | - | - | - | the maintainer | not a bug; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -55,6 +58,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-17: v0.0.66: The warp limit measured (the same image and journey): warp_mode = 1 with uae_warp_limit = 100 and the deterministic option.
 - 2026-12-03 21:57 +0200: seen again in v0.0.71: Thirteen play checks on the v0.0.71 release image, with unlimited warp: once a new area was in play, each frame lasted 13 to 25 game seconds, the check runner never saw the area settle and stopped there; two checks without warp ran to the ...
 - 2026-12-11 15:25 +0200: seen again in v0.0.73-dev4: Seen again on v0.0.73-dev4: two test sessions in warp mode never settled at Seyda Neen, with frames of 16 to 25 seconds of game time; no warp session in the test records has completed.
+- 2026-12-20 18:08 +0200: seen again in v0.0.75-dev11: The cause read in FS-UAE 3.1.66's own source: under warp the processor gets no extra time on the lines of a frame (custom.cpp line 8266), and each frame keeps 1/limit second of the host (compute_vsynctime, lines 3853-3861), so the game ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -63,7 +67,7 @@ _Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 3 times before it was closed](#reported-3-times-before-it-was-closed)
 - [Timeline](#timeline)
 - [Status: 17 November 2026](#status-17-november-2026)
 - [Symptom](#symptom)

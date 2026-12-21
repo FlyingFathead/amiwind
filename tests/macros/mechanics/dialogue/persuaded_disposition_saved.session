@@ -11,7 +11,7 @@
 #% place: exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10511 -71218 196 ref 128964 object fargoth
 #% expect: in-play
 #% budget: 700
-#% last-pass: v0.0.75-dev4 c8975d1cd 2026-12-19 2026_12_19_v0.0.75-dev4_full-v0.0.75-dev4_c8975d1
+#% last-pass: v0.0.75-dev11 df0e3eb15 2026-12-20 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb
 #% end
 # TRANSACTIONS-AS-ORIGINAL-75 fix a (the guard of commit d6effab of the trade branch, a native test of the same path):
 # a persuasion's lasting part is the character's own disposition (OpenMW 0.53 NpcStats base disposition, saved), kept

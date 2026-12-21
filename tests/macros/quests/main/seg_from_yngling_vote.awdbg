@@ -1,0 +1,51 @@
+#% macro 1
+#% what: The start of an entry from the named save yngling_vote in Yngling Manor: Yngling Half-Troll's and Dram Bero's votes read, Orvas Dren not yet asked, the purse checked for his bribes, a weapon readied
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map voi025 interior base cell "Vivec, St. Olms Yngling Manor" local 91.4 -75.2 -58.0 ref 359949 object "yngling half-troll"
+#% expect: map voi025; journal B6_YnglingHort = 50; journal B6_BeroHort = 50; journal B6_DrenHortator = 0; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75: the start stage of
+# quests/main/from_yngling_vote_to_dren_vote (rung 68, the second of the Hlaalu Hortator's four). The named save file
+# yngling_vote of rung 67 is loaded in Yngling Manor (the session loads it before the script) and read: the place,
+# Yngling Half-Troll's vote (B6_YnglingHort 50) and Dram Bero's of rung 47 (B6_BeroHort 50), Orvas Dren, Nevena Ules,
+# Velanda Omani and Crassius Curio not yet asked (B6_DrenHortator, B6_UlesHort, B6_OmaniHort and B6_CurioHort 0), no
+# Hlaalu Hortator yet (B6_HlaaluHort 0), the War Axe of Airan-Ammu sold in rung 67, no bounty. Then the player's own
+# gold from the console beside the gold ledger's figure, and one check of it: the purse must hold the worst case Orvas
+# Dren's bribes are allowed to take, 900 gold (tests/quest_ladder_data.py BRIBES_WORST and gold_floor; the
+# coordinator's decision of 2026-12-20: a run that starts with less stops here by name, never halfway through his
+# bribes; QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75: the game's rolls decide how many he takes). The persuasion formula's
+# runs for him from his derived 0 toward the preset character to 70 by Bribe 100: a median of 500 gold (the model's
+# run, BRIBES_PAID), p90 600, p99 700; the purse rung 67 leaves (the ledger's 3412) holds the 900. Then a weapon
+# readied, the level read and the automatic healing set, as at every start.
+echo ladder start: from the named save yngling_vote in Yngling Manor
+dbg logtofile r68-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map voi025
+assert journal B6_YnglingHort = 50
+assert journal B6_BeroHort = 50
+assert journal B6_DrenHortator = 0
+assert journal B6_UlesHort = 0
+assert journal B6_OmaniHort = 0
+assert journal B6_CurioHort = 0
+assert journal B6_HlaaluHort = 0
+assert item war_axe_airan_ammu = 0
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries the purse rung 67 leaves at the rung's start, and Orvas Dren's bribes are allowed up to 900 and take 500 in the model's run
+player->getitemcount gold_001
+waitfor item gold_001 >= 900 timeout 10
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

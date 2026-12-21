@@ -29,7 +29,7 @@ player->additem probe_master 4
 waitfor item probe_master >= 4 timeout 10
 player->setsecurity 100
 waitfor skill security = 100 timeout 10
-noclip
+noclip on
 waitfor line noclip ON timeout 5
 aw_noclip_use 1
 aw_placed container 478707 aim

@@ -43,7 +43,11 @@ static void chosen(void *ctx,int row){
     if(!rows || row<0 || row>=count || !AW_InventoryRead(rows[row].id,&item))return;
     have=AW_StateGet(&aw_state,AW_ITEM,item.id);
     if(have<1){
-        if(!AW_ItemAdd(&aw_state,item.id,1)){
+        int given;
+        AW_TX_CAUSE(("dbg weapon / dbg gear: the list box's choice"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
+        given=AW_ItemAdd(&aw_state,item.id,1);
+        AW_TX_CAUSE_END();
+        if(!given){
             Con_Printf("%s: not given: %s.\n",item.name,AW_ItemRefusalText(&aw_state,AW_ItemRefusal(&aw_state,item.id,1)));return;
         }
         Con_Printf("DIAGNOSTIC gear given: %s (%s).\n",item.name,item.id);

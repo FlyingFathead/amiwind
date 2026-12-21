@@ -72,12 +72,17 @@ class PlayersOwnWay(unittest.TestCase):
     def test_the_teleport_is_dbg_tp_id_awaited_by_its_own_run(self):
         glue = uncommented(code('aw_interact.c'))
         tp = function(glue, 'static void to_teleport(void){')
-        self.assertLess(tp.index('AW_TpIdBusy(&ix.tp_runs);'), tp.index('Cbuf_AddText(line);'))
-        self.assertIn('"aw_tp_id \\"%s\\" %ld\\n",ix.id,ix.copy', tp)
-        self.assertIn('ix.teleported=1;', tp)
+        # a record's: dbg tp id (MSQ-ASSISTED-LANE-75: a point's dbg tp X Y Z comes first in it since 30faf5331, its
+        # own count, tests/test_lane.py; this pin judged the first Cbuf_AddText, now the record's)
+        record = tp[tp.index('if(strchr(ix.id,\'"\')){'):]
+        self.assertLess(record.index('AW_TpIdBusy(&ix.tp_runs);'), record.index('Cbuf_AddText(line);'))
+        self.assertIn('"aw_tp_id \\"%s\\" %ld\\n",ix.id,ix.copy', record)
+        self.assertIn('ix.teleported=1;', record)
         wait = function(glue, 'static void tp_frame(edict_t *p){')
         self.assertIn('if(runs==ix.tp_runs || busy || AW_SceneStarting() || cls.signon!=SIGNONS){', wait)
-        self.assertEqual(glue.count('ix.teleported=1;'), 1)
+        # the two teleports (a record's, a point's) are the only places that set it, both in to_teleport
+        self.assertEqual(glue.count('ix.teleported=1;'), 2)
+        self.assertEqual(tp.count('ix.teleported=1;'), 2)
         self.assertIn('return ix.teleported?"teleport-assisted":ix.fly_debug?"debug-assisted (dbg levitate)":\n'
                       '           ix.route==IX_RK_GRID || ix.grid_used?"waypoint-assisted":"full gameplay";', glue)
         # dbg tp id counts every run before anything else, and is on its way only while its arrival is wanted
@@ -103,10 +108,27 @@ class PlayersOwnWay(unittest.TestCase):
                       '    cmd->forwardmove=cl_forwardspeed.value;cmd->sidemove=0;cmd->upmove=0;\n}', fly)
         self.assertIn('V_StopPitchDrift();cl.viewangles[0]=tilt;cl.viewangles[1]=yaw;cl.viewangles[2]=0;',
                       function(glue, 'static void fly_view(float tilt,float yaw){'))
-        self.assertLess(fly.index('if(!AW_MoveLevitating(&ix.fly_speed,&why)){\n        fail("interrupted","the Levitate '
-                                  'ended in the air'), fly.index('cmd->forwardmove=cl_forwardspeed.value;'))
+        # the Levitate ending in the air ends the run before any key: by name (MSQ-ASSISTED-LANE-75: or, in the
+        # assisted lane alone, the teleport first, fly_falls_back; up to 30faf5331 the fail came right after the test)
+        ended = fly[fly.index('if(!AW_MoveLevitating(&ix.fly_speed,&why)){'):]
+        self.assertLess(ended.index('if(fly_falls_back(how))return;'), ended.index('fail("interrupted","the Levitate '
+                                                                                   'ended in the air'))
+        self.assertLess(ended.index('fail("interrupted","the Levitate ended in the air'),
+                        ended.index('cmd->forwardmove=cl_forwardspeed.value;'))
         self.assertIn('if(AW_MoveDebugLevitate())ix.fly_debug=1;', fly)
         self.assertIn('verdict=AW_InteractJudge(&ix.walk,distance,-1,1,realtime,AW_IX_FLY_SECONDS);', fly)
+        # GOTO-POINT-COUNTED-WHILE-BLOCKED-75: the leg's reach counts a frame at most a tenth of a second (unbounded up
+        # to v0.0.75-dev12); a frame's flight past a point is judged by its own segment, the eye a frame ago to now
+        self.assertLess(fly.index('VectorCopy(ix.fly_last,prev);'), fly.index('VectorCopy(eye,ix.fly_last);'))
+        self.assertIn('if(!last && AW_InteractFlyLegPassed(ix.fly_k,ix.fly_leg,ix.fly_from_z+(eye[2]-p->v.origin[2]),'
+                      'prev,eye,to,reach)){', fly)
+        self.assertIn('|| distance<=reach ||\n'
+                      '                AW_InteractFlySegmentNear(prev,eye,to)<=AW_IX_FLY_REACH_MIN)){', fly)
+        self.assertNotIn('AW_InteractFlyLegFlown(', fly)
+        rules = uncommented(code('aw_interact_rules.c'))
+        self.assertIn('if(!(frame<=AW_IX_FLY_REACH_FRAME_MAX))frame=AW_IX_FLY_REACH_FRAME_MAX;',
+                      function(rules, 'float AW_InteractFlyLegReach(float speed,float frame){'))
+        self.assertIn('#define AW_IX_FLY_REACH_FRAME_MAX 0.1f', code('aw_interact.h'))
         plan = function(glue, 'static void fly_plan_frame(edict_t *p,usercmd_t *cmd){')
         self.assertIn('cmd->forwardmove=cmd->sidemove=cmd->upmove=0;', plan)
         self.assertIn('if(!(n=AW_InteractFlyRoute(eye,goal,stop,ix.fly_k,legs))){', plan)
@@ -374,7 +396,7 @@ class OneReachAndTheDownPlayer(unittest.TestCase):
         self.assertLess(frame.index('if(down_hold(cmd))return;'), frame.index('switch(ix.stage){'))
         hold = function(glue, 'static int down_hold(usercmd_t *cmd){')
         for check in ('if(ix.stage!=IX_WALK && ix.stage!=IX_ROUTE && ix.stage!=IX_FACE && ix.stage!=IX_ORBIT && '
-                      'ix.stage!=IX_FAR &&\n       ix.stage!=IX_DOOR)return 0;',
+                      'ix.stage!=IX_FAR &&\n       ix.stage!=IX_DOOR && ix.stage!=IX_LOCAL)return 0;',
                       'if(ix.stage==IX_DOOR)ix.door_at=realtime;',
                       'cmd->forwardmove=cmd->sidemove=cmd->upmove=0;', 'realtime>ix.down_at+IX_DOWN_WAIT',
                       'fail("interrupted",', 'if(ix.stage==IX_FACE){ix.aim_try=0;stage(IX_FACE);return 1;}',
@@ -397,7 +419,7 @@ class ScriptBoxOverTheWalk(unittest.TestCase):
         self.assertLess(frame.index('if(box_hold(cmd))return;'), frame.index('switch(ix.stage){'))
         hold = function(glue, 'static int box_hold(usercmd_t *cmd){')
         for check in ('int walking=ix.stage==IX_WALK || ix.stage==IX_ROUTE || ix.stage==IX_FAR || ix.stage==IX_DOOR || '
-                      'ix.stage==IX_ORBIT;',
+                      'ix.stage==IX_ORBIT ||\n                ix.stage==IX_LOCAL;',
                       'AW_InteractBoxHold(walking,AW_InteractScreen(AW_RemoteScreen()),!strcmp(sv.name,ix.scene),'
                       '!AW_PlayerDead())',
                       'cmd->forwardmove=cmd->sidemove=cmd->upmove=0;', 'realtime>ix.box_at+AW_IX_BOX_WAIT',
@@ -445,7 +467,9 @@ class HingedDoorInTheWay(unittest.TestCase):
         self.assertIn('if((unsigned long)w.reference==ix.reference || (unsigned long)w.reference==AW_InteractRefOther('
                       'ix.reference))return 0;', nxt)
         self.assertIn('next=AW_InteractDoorNext(w.amount,w.dir,w.passes,w.trapped,ix.door_uses);', nxt)
-        self.assertIn('if(stop && ix.how==AW_IX_AUTO)return 0;', nxt)
+        # auto's stall goes on to its teleport, and a walk's in the assisted lane (MSQ-ASSISTED-LANE-75:
+        # tests/test_lane.py)
+        self.assertIn('if(stop && falls_back())return 0;', nxt)
         self.assertIn('fail("blocked","a %s door in the way, %ld short of the walk\'s next point: %s",', nxt)
         self.assertIn('stage(IX_DOOR);', nxt)
 
@@ -474,7 +498,8 @@ class HingedDoorInTheWay(unittest.TestCase):
         glue = uncommented(code('aw_interact.c'))
         enum = re.search(r'enum \{(IX_OFF,[^}]*)\};', glue).group(1).split(',')
         words = re.search(r'stage_words\[\]=\{(.*?)\};', glue, re.S).group(1)
-        self.assertEqual(enum[-1], 'IX_DOOR')
+        # GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: the local route's stage after it
+        self.assertEqual(enum[-2:], ['IX_DOOR', 'IX_LOCAL'])
         self.assertEqual(len(re.findall(r'"[^"]*"', words)), len(enum))
         self.assertIn('case IX_DOOR:door_frame(p,cmd);break;', function(glue, 'static void ix_frame(usercmd_t *cmd){'))
         self.assertIn('", %d door%s opened on the way"', function(glue, 'static void route_words(char *out,int size){'))
@@ -496,14 +521,17 @@ class OneLineEachEnd(unittest.TestCase):
         glue = uncommented(code('aw_interact.c'))
         finish = function(glue, 'static void finish(const char *outcome,const char *detail){')
         self.assertIn('place_words(p,place,sizeof(place));', finish)
-        self.assertIn('say("%s: done: %s: %s %s; at %s; %s; route %s",verb(),outcome,ix.label,detail,place,run_kind(),'
-                      'route);', finish)
+        # the run's kind; a dbg goto route's done line says teleport-assisted when a point before its last one took
+        # the assisted lane's teleport (MSQ-ASSISTED-LANE-75, since 30faf5331: tests/test_lane.py)
+        self.assertIn('say("%s: done: %s: %s %s; at %s; %s; route %s",verb(),outcome,ix.label,detail,place,\n'
+                      '             rt.r.points && rt.teleported?"teleport-assisted":run_kind(),route);', finish)
         self.assertIn('ix.stage=IX_OFF;aw_interact_frame=NULL;', finish)
         self.assertIn('Q_snprintf(outcome,sizeof(outcome),"failed: %s",reason);',
                       function(glue, 'static void fail(const char *reason,const char *fmt,...){'))
         for reason in REASONS:
             self.assertIn('fail("%s",' % reason, glue, reason)
-        self.assertIn('say("%s: done: failed: not found: %s; at %s"', glue)
+        # ... and the assisted lane after the place when it is set (MSQ-ASSISTED-LANE-75: tests/test_lane.py)
+        self.assertIn('say("%s: done: failed: not found: %s; at %s%s"', glue)
         # the place as the debug HUD writes it: map, Interior or Exterior, cell, region, local and global, facing
         place = function(glue, 'static void place_words(edict_t *p,char *out,int size){')
         for words in ('Exterior, cell %ld,%ld (%s), local %ld %ld %ld, global %ld %ld %ld, facing %s',
@@ -1057,11 +1085,51 @@ class PointOnTheWay(unittest.TestCase):
         self.assertIn('if(verdict==AW_IX_STALLED && door_next(p,ix.aim))return;', spot)
         self.assertIn('if(verdict==AW_IX_STALLED && stall_next(p,ix.aim,what))return;', spot)
         self.assertIn('cmd->forwardmove=walk_speed();cmd->sidemove=0;cmd->upmove=0;', spot)
-        for never in ('to_teleport', 'to_face', 'stall_use', 'press_use', 'front_next', 'AW_IX_AUTO'):
+        for never in ('to_face', 'stall_use', 'press_use', 'front_next', 'AW_IX_AUTO'):
             self.assertNotIn(never, spot, never)
+        # never a teleport in the honest lane: its two teleports sit behind the lane's rule alone, which gives a point
+        # one only in the assisted lane (MSQ-ASSISTED-LANE-75 since 30faf5331: tests/aga_goto_test.c lane_checks,
+        # tests/test_lane.py; up to it no teleport at all here)
+        rest = spot
+        for _ in range(2):
+            a = rest.index('if(falls_back()){')
+            b = rest.index('to_teleport();return;\n', a) + len('to_teleport();return;\n')
+            rest = rest[:a] + rest[b:]
+        self.assertNotIn('to_teleport', rest)
+        self.assertNotIn('falls_back', rest)
         rules = function(uncommented(code('aw_interact_rules.c')), 'int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out){')
         self.assertIn('return !(out->point && (out->how==AW_IX_TP || out->how==AW_IX_AUTO || out->how==AW_IX_FLY || '
                       'out->noorbit));', rules)
+
+    def test_counted_by_the_four_checks_never_on_the_level_alone(self):
+        # GOTO-POINT-COUNTED-WHILE-BLOCKED-75: up to v0.0.75-dev12 the point was "reached" on the level alone, a walk
+        # without path on another floor (its height only said in the line) and in the air over it (a macro's walk off
+        # a bridge). Now the four checks (aw_pathfind.h AW_RoutePointCredit, aga_pathfind_test.c body_checks) decide:
+        # the judge is told no reach (never ARRIVED) for a place not counted
+        spot = function(uncommented(code('aw_interact.c')), 'static void spot_frame(edict_t *p,usercmd_t *cmd){')
+        credit = 'credit=point_credit(p,ix.aim,1,NULL,IX_SPOT_KEY,place_expect(p,ix.aim,1,IX_SPOT_KEY),distance,reach,&c,&diag);'
+        self.assertIn(credit, spot)
+        self.assertLess(spot.index(credit), spot.index('if(!AW_PF_COUNTS(credit))reach=-1;'))
+        self.assertLess(spot.index('if(!AW_PF_COUNTS(credit))reach=-1;'),
+                        spot.index('verdict=AW_InteractPointJudge(&ix.walk,distance,reach,ix.cross,realtime);'))
+        # another floor: a path run plans its way there, then stops by name; a walk without path stops by name when
+        # stalled: "not reached", never "reached"
+        self.assertIn('floor_off=diag==AW_PF_CREDIT_FLOOR || (diag==AW_PF_CREDIT_SURFACE && c.surface==AW_PF_SURF_OTHER);',
+                      spot)
+        stalled = spot.index('if(verdict!=AW_IX_GOING){')
+        self.assertLess(spot.index('if(floor_off && ix.path){'), spot.index('if(verdict==AW_IX_ARRIVED){'))
+        self.assertLess(stalled, spot.index('if(floor_off){\n            fail("not reached"'))
+        self.assertLess(spot.index('if(floor_off){\n            fail("not reached"'),
+                        spot.index('else fail("blocked","the walk to the point stopped'))
+        # in the air or held by an arrival: no stall counted (the walk's limit still runs), the forward key let go over it
+        self.assertIn('landing=diag==AW_PF_CREDIT_STATE && (c.state==AW_BODY_AIRBORNE || c.state==AW_BODY_TRANSITION);',
+                      spot)
+        self.assertIn('if(landing)ix.walk.best_at=realtime;', spot)
+        self.assertLess(spot.index('cmd->forwardmove=walk_speed();cmd->sidemove=0;cmd->upmove=0;'),
+                        spot.index('if(landing && (c.flat<=c.reach || (c.near>=0 && c.near<=c.at))){cmd->forwardmove=0;'
+                                   'return;}'))
+        # the reached line says the height and the state it was counted in
+        self.assertIn('AW_BodyStateName(c.state));', spot)
 
     def test_listed_and_documented(self):
         catalogue = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')

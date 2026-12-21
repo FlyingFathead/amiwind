@@ -68,6 +68,7 @@ void AW_ListBoxFilter(aw_listbox_t *b) {
     b->shown_count=0;
     for(i=0;i<b->count;i++){
         if(b->category && b->chosen>0 && b->category(b->ctx,i)!=b->chosen)continue;
+        if(b->filter && b->filtered>0 && b->filter(b->ctx,i)!=b->filtered)continue;
         if(AW_ListBoxMatches(b->label?b->label(b->ctx,i):"",b->search))b->shown[b->shown_count++]=i;
     }
     /* the same row stays selected while it is still shown, else the first match */
@@ -90,6 +91,16 @@ void AW_ListBoxCategories(aw_listbox_t *b,aw_listbox_category_t category,int cou
 void AW_ListBoxChoose(aw_listbox_t *b,int n) {
     if(!b->category || n<0 || n>=b->categories || n==b->chosen)return;
     b->chosen=n;b->top=0;
+    if(b->shown)AW_ListBoxFilter(b);
+}
+void AW_ListBoxFilters(aw_listbox_t *b,aw_listbox_category_t filter,int count) {
+    if(count>AW_LISTBOX_FILTERS)count=AW_LISTBOX_FILTERS;
+    b->filter=count>0?filter:NULL;b->filters=b->filter?count:0;b->filtered=0;
+    if(b->shown)AW_ListBoxFilter(b);
+}
+void AW_ListBoxFilterChoose(aw_listbox_t *b,int n) {
+    if(!b->filter || n<0 || n>b->filters)return;
+    b->filtered=n==b->filtered?0:n;b->top=0;   /* the one on again: off, every row */
     if(b->shown)AW_ListBoxFilter(b);
 }
 int AW_ListBoxSelected(const aw_listbox_t *b) {
@@ -124,6 +135,14 @@ int AW_ListBoxKey(aw_listbox_t *b,int key) {
         return AW_LB_NONE;
     case AW_LBKEY_RIGHT:
         if(b->categories)AW_ListBoxChoose(b,(b->chosen+1)%b->categories);
+        return AW_LB_NONE;
+    /* the filter row: none, the first, ..., the last, none again (and back the other way); none is the one on chosen
+     * again */
+    case AW_LBKEY_FILTER_PREV:
+        if(b->filters)AW_ListBoxFilterChoose(b,(n=(b->filtered+b->filters)%(b->filters+1))!=0?n:b->filtered);
+        return AW_LB_NONE;
+    case AW_LBKEY_FILTER_NEXT:
+        if(b->filters)AW_ListBoxFilterChoose(b,(n=(b->filtered+1)%(b->filters+1))!=0?n:b->filtered);
         return AW_LB_NONE;
     default:return AW_LB_NONE;
     }

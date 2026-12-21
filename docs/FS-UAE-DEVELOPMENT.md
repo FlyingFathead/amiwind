@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.75-dev8 (20 December 2026)._
+_Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -16,9 +16,12 @@ _Last updated with AmiWind v0.0.75-dev8 (20 December 2026)._
   - [Travelling by script](#travelling-by-script)
   - [Buying by script](#buying-by-script)
   - [Selling by script](#selling-by-script)
+  - [The player's gold and its transactions](#the-players-gold-and-its-transactions)
   - [Using, equipping and selecting by script](#using-equipping-and-selecting-by-script)
+  - [Repairing by script](#repairing-by-script)
   - [Scripted input at a set pace](#scripted-input-at-a-set-pace)
   - [A watchable pace](#a-watchable-pace)
+  - [Am I stuck?](#am-i-stuck)
   - [Character creation by script](#character-creation-by-script)
   - [The macro library](#the-macro-library)
 - [Which interface does what?](#which-interface-does-what)
@@ -569,15 +572,25 @@ player does, for a test script or a quest macro: `dbg goto` and `dbg interact`. 
   (its `local`); the numbers as the HUD or the master writes them (a sign, at most 7 digits, at most 3 after the
   point). The walk is the one to a target (the forward key, `path` over the path grid, over the map borders
   outdoors), and the point is reached when the player stands within a route point's reach of it on the level (1.2
-  times his half width plus two frames of his step, at least 8 units): `goto: done: reached: point X Y Z (walked N
-  units in S s; D from it on the level, within a route point's reach R)`. A point is never faced and never used:
+  times his half width plus two frames of his step, a frame counted at most a tenth of a second, at least 8 units)
+  and the checks of a grid point below pass, its height, his state and its floor (since v0.0.75; up to
+  v0.0.75-dev12 the level alone): `goto: done: reached: point X Y Z (walked N units in S s; D from it on the level,
+  within a route point's reach R, H below|above it, STATE)`. A point more than the player's height above or below
+  him there (and what the slope between gives) is on another floor and not reached: with `path` the local route
+  plans the way to its floor, then the run ends `not reached` and says so; without `path` the walk goes on to it and,
+  stalled there, ends `not reached` the same way (up to v0.0.75-dev12 it ended `reached`, the height only in its
+  line). While the player is in the air (a walk off a bridge or down a shaft) no stall is counted, and over the point
+  the forward key is let go until he lands; then he is judged where he stands. The walk
+  starts where the player stands, wherever that is. A point is never faced and never used:
   `tp`, `auto`, `fly` and `noorbit` are refused with it and `dbg interact` refuses a point, so a run to a point is
-  always a real walk, never a teleport. A stall is met as on the way to a target: a hinged door opened, with `path`
-  once round and a wait for a person or creature in the way, then `blocked` and what is in the way. A macro walks a
+  always a real walk, never a teleport (but in the assisted lane, `dbg lane`, above). A stall is met as on the way to
+  a target: a hinged door opened, with `path` once round and a wait for a person or creature in the way, then
+  `blocked` and what is in the way. A macro walks a
   road by its points where the original's cells have no path grid: up to v0.0.75-dev8 the straight walk from Seyda
   Neen to the Balmora signpost east of it (cell -1,-9, no path grid) went into the rocks north of the road and ended
   `blocked`, where the road bends south round them.
-  The points are planned offline, not in the game (the game spends no memory on a navigator for a debug walk):
+  A road's points are planned offline (in the game a `path` run plans only a little way round what is in its way,
+  the local route below, so a long walk off the road still wants the road's points):
   `tools/walk_route.py --data-files DIR --world BUILD/chim-world --from-ref REF --to-ref REF --macro`, run where the
   game's data and a build are, walks a lattice of 32 units over the build's standing hull (the collision the engine
   traces the player's box through: each chunk's terrain and every placed model's hull, as the builder made them),
@@ -593,7 +606,22 @@ player does, for a test script or a quest macro: `dbg goto` and `dbg interact`. 
   balcony over the land, with the ground still walked under it) is walked with `--levels`, or when an end is given
   with its height (`--from X Y Z`, `--to X Y Z`): each lattice column then holds every floor found by dropping the
   box from high over the land, a step leads between floors of neighbouring columns by the same rule, a floor's edge
-  counts as a wall, and the ends are taken at the floors nearest their heights.
+  counts as a wall, and the ends are taken at the floors nearest their heights. `--descend UNITS` also lets the way go
+  DOWN what the walk does not go up: off a ledge, or down ground too steep to stand on, each such stretch at most
+  UNITS high and under the 400 units the game's fall damage starts at, every one named on the screen and as a
+  comment line in the macro (`DESCENT`), and one way only: the same points walked back do not climb it. A slide
+  stops where the ground rises across it. Whether the engine's walk goes down such a stretch as planned is shown
+  only by a run in the game. On v0.0.75-dev11 the valley from the Ghostgate Shrine meets the valley of Citadel
+  Vemynal only over such a band (cell -1,9).
+- `dbg goto route [walk|run] [path] X Y Z [X Y Z ...]` (since v0.0.75): up to 16 points walked one after the other,
+  each from where the walk to the one before it ended (the first from where the player stands), each as `dbg goto
+  point` walks it; never a teleport (but in the assisted lane, above). Each point reached gives `goto: route: point K
+  of N reached: point X Y Z (route point K of N) ...; on to point K+1`, and the run has one `done` line: the last
+  point's, or the first one
+  not reached, by its number and numbers (`goto: done: failed: blocked: point X Y Z (route point 3 of 5) ...`). The
+  points are on one line, not a block of lines: a batch runs each of its lines as one command (255 characters, about
+  11 points at the widest numbers), so a longer way is several route lines, each waited for (`waitfor line "goto:
+  done: "`). `dbg goto stop` ends the route with the point walked to.
 - `dbg interact ...`: the same words, then the use.
 - `noorbit`, after the target among those words: no orbit round an object (below), for a test of one spot.
 - `dbg goto stop` and `dbg goto status` (and the same with `interact`).
@@ -604,6 +632,34 @@ A person or creature that a script moved to another place (PositionCell, as Caiu
 into the Ministry of Truth's Holding Cells) is looked for where it stands now, never at its placement: in the scene in
 play it is the target where it stands; moved to any other place, the run ends with `not reached`, whatever the way,
 and nothing teleports.
+
+A walk that holds its move keys and stays where it is gets the stuck test ([Am I stuck?](#am-i-stuck), `dbg
+stucktest`, on by default as `auto`): after 3 s without 8 units gained, the player's own keys try a walk, a run and a
+hop in 8 directions. The first try that moves him lets the walk go on from there; when none does, the run ends
+`failed: stuck` with the test's place and body (`goto: done: failed: stuck: ID STUCK: no try moved him more than 8
+units; at PLACE; body STATE`), and the script step waiting for it fails (in the assisted lane, below, the teleport
+instead).
+
+The lane (`dbg lane honest|assisted`, since v0.0.75) sets how every run ends when its walk stops. `honest`, the
+default, is what this section describes: `walk`, `run`, a point and `fly` end by name, a STUCK is a failure, `auto`
+takes its teleport. `assisted` is a second, quick check of what comes after such a walk while it is being fixed: a
+`walk` or `run` that stops, a point's walk that stops (a road's point), a flight that stops (no open route, blocked,
+too long, or the Levitate ending in the air) and a walk the stuck test finds STUCK take the teleport from there: to a
+record exactly as `auto` does (the same lines, the same `dbg tp id`), to a point by `dbg tp X Y Z` to its own numbers
+(a point has no record), where the point's four checks then judge where he landed (`reached` only standing there, else
+`not reached` by name; a `dbg goto route` whose point took it ends `teleport-assisted` too, with how many of its
+points did, whatever its last point did). The STUCK line with his place is printed first either way, the run's lines
+say `stuck (...); teleport-assisted from here`, its done line says `after a STUCK (dbg stucktest)` and carries the
+STUCK's place in its route, and the batch goes on. So each such done line says `teleport-assisted`: the quest ladder
+holds the step only as an intervention, or fails a road's leg it plays as a walk, never a played pass. `tp` is the
+teleport already, and a point in a room's own units keeps its walk (`dbg tp X Y Z` takes the original's global units
+only). A flight that never began (he is not levitating, or the target is in another scene) and a STUCK with no walk
+under way end as in the honest lane. While the lane is `assisted` every start and done line ends with it, after the
+route so the run's kind is read as before (`, in the assisted lane (dbg lane: the teleport where the walk or flight
+stops)`; `tp is the teleport` or `no fallback for a room's point` where none follows), `status` names it, and the
+debug HUD shows `LANE: ASSISTED` (or `ASSISTED` where the whole mark does not fit) beside the cheat marks. A run keeps
+the lane it started in; `dbg lane` alone says the lane now. Nothing saves it: the game always starts in the honest
+lane, and New Game keeps the one set.
 
 How the player gets there is the last word:
 
@@ -618,10 +674,10 @@ How the player gets there is the last word:
 - `path`, beside `walk`, `run` or `auto` (before or after it; refused with `tp`), walks along the scene's path grid,
   the network of waypoints the original game gives the cells and most rooms for its people: from the grid point
   nearest the player to the point it reaches nearest the target, by the shortest way over the grid's links, and
-  then straight to the target. Outdoors the route covers the cells from the player's to the target's (at most 4 by
+  then on to the target (since v0.0.75 by the local route, below). Outdoors the route covers the cells from the player's to the target's (at most 4 by
   4) and crosses a cell border where the two cells' grid points meet (within 256 units of the original's measure,
-  and 128 in height). When the target is nearer than the grid point at either end, the walk goes straight, as the
-  original rules do; when the player already stands past the first point toward the second and the way to the
+  and 128 in height). When the target is nearer than the grid point at either end, the original rules walk straight
+  (since v0.0.75 that way is planned by the local route first, below); when the player already stands past the first point toward the second and the way to the
   second is clear, the first is left out. A load door is planned to by the middle of its use box, the box the use key
   tests for it (`path: planned to its use box's middle, D from its placed point: the door the use key takes`), not by
   its placed point: up to v0.0.75-dev5 the walk to an Ashlander yurt's door, placed at the yurt's middle with its flap
@@ -630,8 +686,9 @@ How the player gets there is the last word:
   Outdoors such a cell is passed over, the player's and the target's as the cells between (since v0.0.75: the
   original leaves most of its wild cells without one, among them the road cells between Seyda Neen and Balmora):
   the route runs over the grids of the cells that have one, and when none of the cells from the player's to the
-  target's has one, the walk goes straight toward the target (`path: no route in MAP toward it (none of the cells
-  ... has a path grid); straight toward it`). A room without one ends the run with `no route` and names it (`auto`
+  target's has one, the walk goes toward the target by the local route, straight on only where the ground ahead is
+  not loaded yet (`path: no route in MAP toward it (none of the cells ... has a path grid); a local route toward it
+  (straight toward it where the ground ahead is not loaded)`). A room without one ends the run with `no route` and names it (`auto`
   teleports instead).
   The grids are the base game's: an expansion's cell or room has none yet. A target more than 4 cells away is walked
   to one window of 4 by 4 cells at a time: the route goes to where the line to the target leaves the window, and the
@@ -641,14 +698,36 @@ How the player gets there is the last word:
   the blessing of the Shrine to Stop the Moon), and the run checks it the way the move itself does: a Levitate effect
   on him, levitation not disabled by a script (`DisableLevitation`) and nothing paralysing him. Otherwise it ends at
   once with `refused` and why (`the player is not levitating: no Levitate effect on him; ...`). Never a fly cheat and
-  never a teleport: the flight is the game's own (a levitating player flies along the view, turned and tilted, at the
-  fly speed his Speed and the effect's magnitude give him), and the run only turns and tilts the view toward the way
+  never a teleport (but where it stops in the assisted lane, above): the flight is the game's own (a levitating
+  player flies along the view, turned and tilted, at the fly speed his Speed and the effect's magnitude give him),
+  and the run only turns and tilts the view toward the way
   and holds the forward key. The way is straight to the target when that line is open for the player's box and no
   steeper than 65 degrees up or 75 down (the view's own 70 and 80, less a margin, so a leg is never flown at the
   view's limit past its point); otherwise up and across by one point beside the target, 2, 4 or 8 stop distances out,
   first on the way back toward the player and then 45 degrees either side and round, level with the target and then
   one stop distance above it, the first whose two legs are open and within that tilt (a few are traced each frame; a
-  person or creature moving does not count as in the way). The flight's end is the target's aim point, raised to a
+  person or creature moving does not count as in the way). When none of those 49 is open, the flight rises first
+  (since v0.0.75): up by one point beside the player himself, 2, 4 or 8 stop distances out, first toward the target
+  and then 45 degrees either side and round, 1, 2 and then 4 stop distances above his eye, and from there down to the
+  target, the first of these 72 whose two legs are open and within the tilt. That is the way off a floor walled by a
+  rim he cannot step over, such as the walkway before Tel Naga's Upper Tower in Sadrith Mora, to a place below it: a
+  levitating player rises before he crosses the rim, where every route before it starts down into the floor or
+  crosses the rim below its top. The routes are tried in that order, so a flight that one of the first 49 can fly
+  keeps its route; the route line then reads `route rise first by local X Y Z, R out from the start, H above it`.
+  Last of all (since v0.0.75), straight up or down first: from where he is to an eighth of a stop distance above
+  the target's height, then a quarter, a half and one stop above it, then its own height (the lowest first: the
+  hall at a shaft's top may be little higher than the player), and from there across to the target. A leg that
+  plumb is flown with the view at its limit (70 up, 80 down) and turned toward the line every frame, so he rises
+  or sinks along it and swings round it by a step at most, as a player in a shaft looks up and flies against its
+  wall; it counts as flown only once his eye is at its height, never the frame or two short of it that ends
+  another leg, so the way across never starts under the rim it was planned over. That is the way up a shaft no
+  wider than the player, such as the shafts up to Therana's Chamber in Tel Branora's Upper Tower, where every
+  route before it leaves the shaft below its top; the route line then reads
+  `route straight up first to local X Y Z, H above the start`.
+  A leg's point counts as reached within two frames of his flight of it, a frame counted at most a tenth of a second
+  (since v0.0.75: a long frame or a hitch never widens it past that), at least 8 units, or when that frame's own flight
+  passed within 8 units of it.
+  The flight's end is the target's aim point, raised to a
   standing player's eye over the target's feet, so that he arrives beside a person standing on a ledge rather than
   under it. Every two seconds a line gives the leg, the distance to its point, the height above the start, the way
   flown and the time, each Levitate effect with its magnitude and the seconds it has left, the speed and the place
@@ -672,7 +751,8 @@ original's measure from where he stood (a teleport or a load); a handoff that di
 ends it with `not reached`. A plan after a window's or a border's is made only when the last one brought the player
 at least 256 units nearer, and at most 64 times in a run; otherwise he walks straight toward the target. Such a walk
 can take minutes: it is never too long while it still gets nearer, and it ends when it stops getting nearer (gone round
-once on a `path` run first). Only `tp` and `auto` ever teleport.
+once on a `path` run first). Only `tp` and `auto` ever teleport (and `walk`, `run`, an outdoor point and `fly` in
+the assisted lane, `dbg lane`, above).
 
 A walk ends at a good place to use the target from, with a clear line to it: the eye within the use reach less 8 units
 (the talk reach of 72 for a person or creature; 56 for a door, as the use key reaches a door, up to v0.0.75-dev5 taken
@@ -772,16 +852,35 @@ after 180 seconds at most; a run that never finds the focus fails with the face'
 The stance the player had is put back at every end. A macro that may need the orbit waits longer than the 120 seconds
 below, `timeout 300`.
 
-A `path` walk reaches each grid point within 1.2 times the player's half width and two frames of his step, by the
-same keys with the view turned to the point. Short of the point itself (more than 8 units from it), it counts only
+A `path` walk goes to each grid point by the same keys with the view turned to the point, and counts it by four
+checks (since v0.0.75). In reach: within 1.2 times the player's half width and two frames of his step on the level (a
+frame counted at most a tenth of a second, at least 8 units), or the frame's move passed within 1.2 half widths of
+it, and within the box's height of it (and what a walkable slope rises over the distance). His state fits what the
+point expects: on the ground, on a slope or wading for a point on land; swimming, in the air, walking on the water,
+held by a load or an arrival, or stuck in a wall never counts there. His floor is the point's: probed from the point
+down and walked to from where he stands by his own movement, only once everything else passed, the answer kept until
+he moves 8 units. And progress: short of the point itself (more than 8 units from it), it counts only
 when the player's box can go straight on to the next point from where he stands; otherwise he walks on to the
 point (the original's points stand round counters, tables and corners, and from a slow frame's reach the straight
-line on can cross them), and it counts once he gets no nearer to it. A person or creature that is not fighting the player and would meet
+line on can cross them). A stall, a time held there or being near it is never by itself a point reached: up to
+v0.0.75-dev12 a point within reach counted after a second with no nearer step, and in the water under Wolverine
+Hall's dock in Sadrith Mora the dock's grid point was counted from below. A point not counted where the player stands
+is said once, with the evidence (`goto: sanity: warning: ...`, below), and the stall that follows goes to the
+recovery below; when that is spent the run ends naming why that place did not count (a swimmer under a dock: no way
+out of the water here). A point with no floor at its own height, while the player's floor reaches its place,
+counts with a warning: the grid's heights are not always the floor's. A plan whose first point the player cannot
+start from as planned says so first (he swims, or the point is higher over his feet than a step and the slope give);
+its first point is left out only while he walks, never from the water or the air, and is never counted as walked.
+The cost: the flags and two content looks each frame, no trace; the way on is one box sweep, in reach only, as
+before; the probe is at most 2 box traces down and 3 for each 8 units of the walk onto it, once a point (kept until
+he moves 8 units); a warning line adds two traces, once a point and reason; nothing is allocated. Not yet measured
+on the Amiga. A person or creature that is not fighting the player and would meet
 him within 2 seconds (looked for within 50 units, the full turn within 25; the original game's rule for its own
 people) is passed by turning the move aside with the strafe key, never backward, at the same speed; a body is
 passed with half the turn, and the target itself is never stepped round. A stretch that gets no 8 units nearer for
-1.5 seconds is gone round once, forward and to the side the player's box can move to (the right first) for a
-second; when it stalls again, the route is planned again without that link, that way only (a wall can be met from one
+1.5 seconds is walked round by a local route to its point (below; up to v0.0.75-dev12 it was gone round once,
+forward and to the side the player's box could move to, judged by one level sweep, the right first even when both
+were shut); when it stalls again, the route is planned again without that link, that way only (a wall can be met from one
 side alone), from the link's first grid point, as a player takes another way (four such links in a run at most). When
 no other way is left, when the new plan no longer reaches the grid point nearest the target (which the plan before it
 reached: the left-out link was the only way there), or the stall is on the way to the route's first point, the run ends with `blocked`, naming the
@@ -791,6 +890,39 @@ are judged past it, by the walls and fixed shapes, away from it first, and a sta
 as a player would: a step back with the back key for half a second, then no key, until it is off the way or has
 moved 8 units, for 8 seconds at most; then the walk goes on and may go round it again. Three such waits at one
 point at most, then `blocked` by name as before. Each stretch ends after 90 seconds.
+
+The local route (since v0.0.75) is how a `path` run walks every way the grid's links do not cover: to the grid
+route's first point, from its last point to the target, toward a target nearer than the grid's points, toward one
+with no grid on the way, and round a stall. Before it is walked, the way is searched on a lattice of points round
+the player (48 by 48 points 8 units apart, 376 units a side; with no way there 72 by 72, then 64 by 64 points 16
+apart, 1,008 units a side), each step between two points judged by the player's own movement: the box dropped at
+the next point to find its floor, a rise within the move's step height (8.5) or the steepest floor it walks (46.4
+degrees), that floor no steeper, not under water, the box carried level from the one point to the other without
+meeting anything (the map's ground and walls, rocks, tree trunks, posts and their ropes, a placed model's hull);
+a diagonal step needs both its side steps open. The way found may lead away from the target first (out of a U of
+rocks, round a fence's end). When the target lies beyond the lattice, the plan walks the part of the way it
+found, and the next plan is searched from its end while the player walks. The search takes at most 16 probes a
+frame (the player stands still while the first plan of a stretch is searched) and 3,000 a plan. The route is
+walked with the forward key, the view on a point 12 units on along it, judged by the way made along the route
+(a way round counts as progress); 24 units off its line, it is planned again from where the player stands. A
+stall on it (no way made along it for 1.5 seconds) is remembered as a failed approach, the place and the way the
+player faced (a person's or creature's for 8 seconds, the map's while the scene lasts): no later plan takes that
+step in that heading again, while the same place from another side stays open; then the way is planned again
+from where he stands, 8 times at most. A grid route is weighed against the local route over the whole way left:
+the grid's length with the ways to its first point and from its last one, against the length the local route
+checked and its estimate of the rest; never against the straight line. A plan with no way on its widest lattice
+goes back to the grid route when there is one, else the run ends `blocked`, naming the lattice, the area searched
+and what closed its steps (`steep`, `solid`, `drop`, `rise`, `water`, `not loaded`, `failed before`) and what
+it met. A hinged door is not seen by the search: it is met when the walk stops at it (above). A room without a
+path grid still ends the run with `no route` (`auto` teleports). Each plan gives a line:
+
+```
+goto: path: local plan N (WHY), lattice S by S points P apart round local X Y Z, toward TARGET at local X Y Z, D away within R: found, K route points, L units of it checked; T probes, E points expanded, F stood on; steps closed: steep A solid B; met: the map, NAME
+goto: path: the grid route, G by estimate (to its first point, along it, on to the target), against the checked way: the local route
+goto: no nearer for a second and a half, in the way: WHAT; this approach (heading NE 045) remembered as failed; a local route round it (stall 1 of 8); at PLACE
+goto: path: local route walked toward ID; at PLACE
+goto: done: reached: ...; route grid, K of N points walked, ..., local route: P plans (T probes, F frames with the keys let go), R re-plans, A failed approaches remembered
+```
 
 Since v0.0.75 a hinged door that stops a walk is met as a player meets one, on a `path` walk or a straight one: it is
 named by its name, reference, pose and lock, never as the map (a room's door is part of its map, with no entity of its
@@ -820,6 +952,9 @@ goto: path: planned to its use box's middle, D from its placed point: the door t
 goto: path: grid route, N points over C cells from X,Y to X,Y (S seams between them), L units of grid from cell X,Y point P (D from the player) to cell X,Y point P (D from the target)
 goto: point K of N (cell X,Y point P, over the cell border) at local X Y Z
 goto: point K of N (the room's point P) D away, within reach, but the way on to the next point is not in sight from here: on to the point itself; at PLACE
+goto: sanity: warning: the plan's first point (cell X,Y point P) is H above the player's feet, D away on the level, the player is SWIMMING: it counts only on its own floor
+goto: sanity: warning: point K of N (cell X,Y point P) expects WALKABLE, the player is SWIMMING, in flat reach yes, at its height yes, on its surface not probed, credited no: the player swims, the point is above him: not out of the water yet: recover or replan; the point local X Y Z, the feet X Y Z, flat D, height H, window R; on the ground no (entity -1), water level 2 (type -3), support none 0 (upright 0 %), up speed 0, levitating no, water walking 0; frame F ms, S s without progress, 0 times round, 0 waits, 0 links left out; at PLACE
+goto: done: failed: blocked: ID the link from the player's place to cell X,Y point P is blocked, in the way: WHAT; no other way over the path grid: ...; not counted at point K of N (cell X,Y point P): the player swims, the point is above him: no way out of the water here; at PLACE; ...
 goto: side step to the left round ID in the way; at PLACE
 goto: no nearer for a second and a half, in the way: WHAT; once round it to the right (right open, left shut); at PLACE
 goto: no nearer for a second and a half, in the way: WHO; again round it to the left (right shut, left open, by the walls; it stands on the left); at PLACE
@@ -861,6 +996,8 @@ interact: done: notice: You have been granted the gift of Erlendr's speed.: Act_
 interact: done: failed: REASON: ID DETAIL; at PLACE; teleport-assisted; route teleport fallback (WHY)
 goto: fly to ID from PLACE: Levitate M for S s, V units/s along the view; the route is chosen
 goto: fly: route up and across by local X Y Z, R from it, H above it (the straight line blocked D short of its end by WHAT), 2 legs, K routes tried; at PLACE
+goto: fly: route rise first by local X Y Z, R out from the start, H above it (the straight line blocked D short of its end by WHAT), 2 legs, K routes tried; at PLACE
+goto: fly: route straight up first to local X Y Z, H above the start (the straight line blocked D short of its end by WHAT), 2 legs, K routes tried; at PLACE
 goto: flying: leg 1 of 2, D from its point, H above the start, L units flown in T s, Levitate M for S s, V units/s; at PLACE
 goto: leg flown: leg 1 of 2, ...; at PLACE
 goto: reached KIND ID: (flew L units in T s, H above the start); D from the eye (use reach R), aimed at ...; PLACE
@@ -931,8 +1068,8 @@ The first `waitfor` holds whatever the outcome; the second fails the step, and w
 another one. The lines print with the debug text switched off too, as the lines of `dbg events` do. While nothing
 runs, the commands cost one test of a pointer in each frame's move; a `path` run reads the grids only when it
 plans its route, and keeps only the route's points while it walks; a `fly` run traces the player's box along the legs of
-at most four routes a frame while it chooses one (49 routes at most, about a dozen frames), then, while it flies, one
-line from the eye a frame once the target is within the stop.
+at most four routes a frame while it chooses one (126 routes at most, about thirty-two frames; the first 49 in about a
+dozen), then, while it flies, one line from the eye a frame once the target is within the stop.
 
 ### Talking by script
 
@@ -941,8 +1078,9 @@ topics, highlighted words, Choice rows and Goodbye, so a test checks the window 
 
 - `dbg autodialogue guided STEP [STEP ...]`: the steps in turn, in the conversation that is open. A step is a target's
   id as the [screen report](DEBUG_SCREEN_REPORT.md) writes it: `topic:NAME` (a row of the topic list), `link:NAME` (a
-  highlighted word in the text), `choice:N` (a Choice row, from 1), `service:NAME` (a row above the topics: Barter,
-  Travel, Training and the others, since v0.0.75; [Travelling by script](#travelling-by-script)), `persuade:ACTION`
+  highlighted word in the text), `choice:N` (a Choice row, N its row on the page from 1, never the script's Choice
+  number), `service:NAME` (a row above the topics: Barter, Travel, Training and the others, since v0.0.75;
+  [Travelling by script](#travelling-by-script)), `persuade:ACTION`
   (tries on the Persuasion page, since v0.0.75; [Persuading by script](#persuading-by-script)) or `goodbye`; a bare
   word is a topic, and `_` in a name stands for a space (`topic:little_secret`). `=ENTRY` after a topic, word or
   Choice row is the INFO entry its answer must be (`ring=22579`, `topic:ring=22579`); a service has no answer to
@@ -1200,13 +1338,17 @@ before and after) and says so.
   roll. Asking more than the window offers may be refused by the haggle (offer refused). The done line names the offer
   made, as a purchase's.
 - `dbg barter` (or `dbg barter status`) with the keys on the player's grid names the things it shows with the price
-  offered for each.
+  offered for each; a thing the merchant does not take with `summoned (sBarterDialog9)` or `not bought here
+  (sBarterDialog4)` in place of its price.
 
 The word ends with one line a script waits for: `done:`, `REFUSED:` or `FAILED:` (as a purchase's). The refusals, by
-kind: no barter, service refusal; not carried (none carried, or fewer than COUNT); and, when the player's grid does not
-show the thing, why: summoned (the game's line sBarterDialog9), not bought here (the merchant's Barter flags leave its
-kind out: sBarterDialog4), not offered (another reason: gold, the werewolf robe, a full grid); then the window's own at
-the Offer: merchant cannot pay (sBarterDialog2),
+kind: no barter, service refusal; summoned (the game's line sBarterDialog9) and not bought here (the merchant's Barter
+flags leave its kind out, or it is a key or gold: sBarterDialog4), asked first: since
+BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75 the player's grid lists such a thing as the original does, and the word
+chooses its cell and presses Enter as a player does; the window refuses it (its line and the thing's put-down sound,
+nothing into the offer, no count box) and the word closes it; not carried (none carried, or fewer than COUNT); not
+offered (the player's grid does not show the thing for another reason: the werewolf robe, a full grid); then the
+window's own at the Offer: merchant cannot pay (sBarterDialog2),
 offer refused (an offer N above the window's price, refused by the haggle), stolen goods (the merchant's line
 sNotifyMessage49 naming the thing, the thing taken back, the theft reported and the conversation ended, so nothing is
 left to close).
@@ -1236,6 +1378,7 @@ barter: sell: REFUSED: offer refused: 400 gold offered for 2 ingred_diamond_01 "
 barter: sell: REFUSED: merchant cannot pay: 2 ingred_diamond_01 "Diamond" sell for 375 gold, Ra'Virr (reference R) has 40 (the window's own refusal, sBarterDialog2); 0 of 2 sold for 0 gold, gold 300 -> 300, carried 2 -> 2, the merchant's gold 40 -> 40; the Barter page closed
 barter: sell: REFUSED: not carried: 2 iron dagger "Iron Dagger" asked, the player carries 2, its first cell holds 1 (worn copies are a cell of their own); the Barter page closed
 barter: sell: REFUSED: not bought here: Jobasha (reference R) does not buy ingred_diamond_01 "Diamond": its Barter flags leave that kind out (the original's sBarterDialog4); the Barter page closed
+barter: sell: REFUSED: summoned: bound_dagger "Bound Dagger" is a summoned thing, never sold (the original's sBarterDialog9); the Barter page closed
 barter: sell: REFUSED: stolen goods: bk_guide_to_balmora "Guide to Balmora" offered to Jobasha (reference R), from whom or whose faction it was stolen: 2 taken back (the original's sNotifyMessage49 and the theft), the conversation ended; 0 of 2 sold for 0 gold, gold 300 -> 300, carried 2 -> 0
 ```
 
@@ -1243,6 +1386,61 @@ The lines above are a pattern (R the merchant's placed reference; the prices and
 the game). The quest verdict (`tools/quest_ladder.py`) reads such a sale as played: a sell stage holds the `done:`
 line, its gold received and its count sold (tests/macros/README.md). The cost is a purchase's: nothing while it is not
 typed; its state is on its stack while it runs (docs/performance/DEBUG_COST.md).
+
+### The player's gold and its transactions
+
+Since v0.0.75 a script reads the player's gold, and every change of what the player carries, from the console log, so
+a trade, a fare, a reward or a hand-over is checked against what moved:
+
+- `dbg gold` prints `Gold: N carried (gold_001)`: the count of `gold_001` in the inventory, the same number a script's
+  `player->GetItemCount gold_001` reads.
+- `dbg transactionlog on` prints, from then on, one line for every change of anything the player carries: the item's
+  id and game name, the count before and after, the change and its cause, with the other side where the game knows it
+  (the merchant, the container, the person, the script). A deal that moves several things at once (a barter offer
+  accepted, a service paid, a dialogue result's reward or hand-over, a gift, potions brewed, an item enchanted) prints
+  one more line when it ends: what the player gave and what he received. `dbg transactionlog off` stops it and gives the
+  sums while it was on; `dbg transactionlog` alone (or `status`) says whether it is on and the sums since it went on:
+  the changes, the deals, the gold gained and lost, the net, and the gold now.
+
+```
+Transaction: ID "NAME": 1 -> 0 (-1); cause: sold to REC (reference R)
+Transaction: gold_001 "Gold": 300 -> 310 (+10); cause: barter with REC (reference R): the offer's balance (ID first); the merchant's gold 5000 -> 4990
+Transaction: deal: barter with REC (reference R): 0 bought, 1 sold; the merchant's gold 5000 -> 4990; the player gave 1 ID "NAME"; received 10 gold_001 "Gold"
+Transaction: gold_001 "Gold": 310 -> 280 (-30); cause: travel fare to Balmora from REC (reference R), 30 gold; the provider's gold 1000 -> 1030
+Transaction: deal: travel fare to Balmora from REC (reference R), 30 gold; the provider's gold 1000 -> 1030; the player gave 30 gold_001 "Gold"; received no item
+Transaction: ID "NAME": 1 -> 0 (-1); cause: RemoveItem 1 by script SCRIPT on reference R
+Transaction: gold_001 "Gold": 280 -> 380 (+100); cause: AddItem 100 by script SCRIPT on reference R
+Transaction: deal: dialogue result: REC (reference R), topic "TOPIC", entry N; the player gave 1 ID "NAME"; received 100 gold_001 "Gold"
+Transaction: ID "NAME": 3 -> 2 (-1); cause: a potion drunk (OpenMW Actor::consume)
+Transaction: ID "NAME": 20 -> 19 (-1); cause: a round shot (OpenMW weaponanimation.cpp releaseArrow)
+Transaction: ID "NAME": 0 -> 1 (+1); cause: pick-up: ID, reference R, owned
+Transaction: gold_001 "Gold": 380 -> 370 (-10); cause unknown, asked from 0x0012ab34 (tools/map_pc.py names it from the link map)
+```
+
+The lines above are a pattern (ID an item id, NAME its game name, left out when the record has none; R a placed
+reference, REC a record id, SCRIPT a script id; the counts an example's). A path inside another adds its words after
+the outer one's ("enchantment, ... from REC ...; enchanting: NAME made of ID with ID"), and a deal inside another is
+part of it: one sum. A deal lists twelve kinds and counts the rest. The causes named: a barter's purchase, sale and
+balance (the merchant and its gold before and after), the merchant taking back what was stolen from it, a bribe, a
+service (a travel fare, training, a spell bought, a spell made, an enchantment, a repair: the speaker and its gold
+before and after), a script's AddItem, RemoveItem, Drop, AddSoulGem, RemoveSoulGem and DropSoulGem (the script named:
+a dialogue result's reward, hand-over or gift, a guard's fine; a line typed at the console runs as a script line too),
+the console's AddItem and RemoveItem, a container's take or put (stolen from its owner when it was), a pick-up (owned
+when it was) or a drop, a plant harvested, a companion's share and a body's search, stolen goods confiscated when a
+fine is paid or in jail, a potion drunk, an ingredient eaten, ingredients used and potions made by alchemy, a scroll
+read, a round shot or a weapon thrown, a light burnt out or put out in the water, a lockpick, probe or repair tool worn
+out, a soul gem spent on an enchantment or a recharge, a bound item given or taken by its spell, the werewolf form's
+robe, the opening's papers, the census captain's reward, the courtyard ring, the starting outfit, and the debug
+commands that give or take things (`dbg give`, `dbg inventory grant` and `wear`, `dbg torch`, `dbg gym`,
+`dbg cycleitems`, `dbg soulgem`, `dbg weapon`). A change made by any other path still prints its line, with the address
+of the code that asked for it: `tools/map_pc.py` names the function from the build's link map. A test walks every call
+in the engine that changes the player's things and fails on one without a cause (tests/test_goldlog.py).
+
+All of them hang on the one place where an item count changes (`engine/aga/src/aw_state.c`), so no path is left out
+by a missing copy of the rule. A load, New Game and the save's own rows set the counts without a line (the next line's
+count before is the loaded one). The switch is not saved; New Game and a load keep it. The lines print with the debug
+text switched off too, as the lines of `dbg events` do. While off it costs one pointer test per change of an item
+count and nothing a frame (docs/performance/DEBUG_COST.md).
 
 ### Using, equipping and selecting by script
 
@@ -1291,6 +1489,56 @@ verdict (`tools/quest_ladder.py`) reads a use or an equip as played: a use stage
 carried or worn (tests/macros/README.md), and a cast stage names the Magic window's selection with the cast. The words
 cost nothing while they are not typed: no frame work, no memory; a word's state is on its stack while it runs
 (docs/performance/DEBUG_COST.md).
+
+### Repairing by script
+
+Since v0.0.75 `dbg inventory repair` repairs every damaged weapon and armour piece the player carries with the repair
+tools the player carries, as a player does it, until each piece is full or no tool has a use left. It takes no item:
+the tools are the player's own (bought, found), never given by the word. Each tool is used from the inventory window
+with its own keys, as `dbg inventory use` does (the window opened by its key, the All tab, the tool's row, the use key),
+which closes the window and opens the tool's repair list; in the list each try is Home, the Down arrow to the piece's
+row (each press checked) and Enter, and Esc closes the list when the tool still has uses. The list's own code does the
+try, as for a player's click: a use of the tool spent first, win or lose; the roll 0 to 99 at or below (0.1 Strength
+plus 0.1 Luck plus Armorer) times the fatigue term repairs the larger of 1 and fRepairAmountMult times the tool's
+quality times the roll points, up to full, and trains Armorer; a failure changes nothing else. A copy used up goes and
+the next copy of the same tool goes on in the same list; with none left the list closes (OpenMW 0.53
+apps/openmw/mwmechanics/repair.cpp 20-113 and apps/openmw/mwgui/repair.cpp; the UESP Armorer and repair-tool pages
+give the same tools and rule, with the fatigue term as a divisor, which OpenMW reads as a product).
+
+The original leaves the choice of tool and piece to the player; the word's order is its own: the weapon in hand first,
+then the other worn pieces, then the carried ones; the tool of the lowest quality first, then the one with the fewest
+uses left. The chance does not depend on the tool and the quality only sets the points of a success, so the cheapest
+tools restore fewer points per use, waste less at the top of the condition, make more successful tries (each an Armorer
+use) and keep the better tools for later.
+
+Before and after every try the word reads the piece's condition, the tool's copies and uses, the list's try and
+success counts, the roll and the chance, and Armorer's value and progress, and checks the try against the rule: no box
+over the list before a key; one try for one Enter; one use spent (at the last use the copy gone and the next one full);
+repaired exactly when the roll is at or below the chance; a failure changes neither the piece nor Armorer; a success
+adds the rule's points up to full (the piece's condition read from the inventory, and the list's row agreeing with it)
+and gives Armorer progress (below 100); the list shut once the tool's last copy is used up. The tool's row is found by
+its record id only. A try that breaks the rule is the word's `FAILED:`. A fight is no reason to refuse: the inventory
+opens in one, and OpenMW 0.53's repair window and rule check for none. Its lines:
+
+```
+dbg inventory repair
+waitfor line "inventory: repair: done: " timeout 30
+```
+
+```
+inventory: repair: start: 3 damaged (1 in hand, 1 worn, 1 carried); tools repair_prongs 2x25 q 0.50, hammer_repair 1x20 q 0.80; Armorer 20+0.150
+inventory: repair: tool: repair_prongs ("Repair Prongs") used with the inventory window's own keys (row 7 of 15, All; E), carried 2; the inventory window closed
+inventory: repair: try 1: iron war axe in hand 31 -> 31/36, repair_prongs (quality 0.50) roll 71 at chance 37.50: failed; uses 2x25 -> 2x24; Armorer 20+0.150 -> 20+0.150
+inventory: repair: try 2: iron war axe in hand 31 -> 36/36, repair_prongs (quality 0.50) roll 12 at chance 37.50: repaired (+5 of the rule's 18); uses 2x24 -> 2x23; Armorer 20+0.150 -> 20+0.174
+inventory: repair: done: all full: 3 repaired to full; 9 tries, 4 repaired, 5 failed; tools repair_prongs 2x25 -> 2x16; Armorer 20+0.150 -> 20+0.245
+inventory: repair: done: out of tools: 1 still damaged (nordic_ringmail_cuirass worn 120/200), no repair tool with a use left; ...
+```
+
+The lines above are a pattern (the counts and numbers an example's, not read from the game). `inventory: repair:
+REFUSED:` is the game's refusal (not now: a window open, the console with the keys, no game; or the inventory window's
+refusal of the tool, its line above); `FAILED:` a key that did not do what it should or a try that broke the rule. The
+word costs nothing while it is not typed (docs/performance/DEBUG_COST.md). The reusable segment
+`tests/macros/mechanics/repair/seg_repair_all` runs it with the reads around it (tests/macros/README.md).
 
 ### Scripted input at a set pace
 
@@ -1349,6 +1597,65 @@ out. The watch profile of `tools/engine_smoke.py` (`--watch`) turns it on togeth
 paces the windows' own keys and the pointer's glides; the two stay separate commands, so a run can use either alone.
 Off, it costs nothing: none of its hooks is set and nothing is allocated; on, one view compare a frame in the move hook
 and a count of the shown words before each scripted press (docs/performance/DEBUG_COST.md).
+
+### Am I stuck?
+
+Since v0.0.75 an automated run that cannot move says so, where, and how hard it tried, instead of ending minutes later
+as a timeout. `dbg stucktest` runs the test: the player's own movement keys, never a teleport, a noclip or a written
+position, in this order: a short walk forward, then forward-right, right and on round the 8 directions of his facing
+(the keys a player would hold, W and D together for forward-right), then the same 8 running (Shift), then the same 8
+with a jump. Each try holds its keys for 1 s (a hop: until he has left the ground and landed again, 1.5 s at most),
+then waits up to 1 s for him to stand, swim or float again. What counts is the furthest he got from where the try
+began, measured only while his body is held (on the ground or a slope, wading, swimming, walking on water,
+levitating): the top of a jump, a fall and a body inside a solid or fallen out of the world never count. The test ends
+at the first try that moves him more than the threshold:
+
+```
+Stuck test: begins (auto: the move keys held 3 s without 8 units) at map vf2380, Exterior, cell 18,3 (Azura's Coast Region), local ..., global ..., facing W 270 P:19: walk, run and hop in 8 directions round the facing, more than 8 units counts, 40 s at most; body GROUND, fatigue 180 of 250
+Stuck test: try 1 of 24, walk forward: 0.4 units, body GROUND, fatigue 180 -> 180
+Stuck test: try 2 of 24, walk forward-right: 9.6 units, body GROUND, fatigue 180 -> 180
+Stuck test: unstuck by try 2 of 24, walk forward-right: 9.6 units (more than 8) after 2.1 s; at ...; the run goes on
+```
+
+and the run goes on from where that try left him. When no try does within the time limit, or all 24 are made, it is
+a failure of its own, never a pass or an intervention:
+
+```
+STUCK: no try moved him more than 8 units in 31.2 s (24 of 24 tries made; begun by auto: ...): at map M, Interior or Exterior, cell C (Region), local X Y Z, global X Y Z, facing W 270 P:19; feet local X Y Z; body STATE; fatigue F of M (F at the start); gains walk F 0.4 FR 0.0 R 0.2 ...; run F ...; hop F ...; the walker's last refusal: TEXT
+```
+
+The line carries what a report needs to find the spot again: the map, Interior or Exterior, the cell and region, the
+local and global position, the facing and tilt (as the debug HUD shows them), the feet, the body's state (traced:
+inside a solid, fallen through, outside the loaded collision), the fatigue (an exhausted runner jumps less), each try's
+gain, and the walk's last refused point when a walk was under way. Then the walk under way ends `failed: stuck`, the
+script step running fails with the line's place and body (`batch ID step K/N failed in ...: ... (STUCK: ...)`) and is
+not tried again, and the batch stops even with `onerror continue`: a body that cannot move fails every step after it.
+The playthrough ledger counts it as its own kind of failure, `stuck`. In the assisted lane (`dbg lane assisted`, [Go
+to and use](#go-to-and-use)) a `dbg goto` or `dbg interact` walk, run, outdoor point or flight under way takes its
+teleport instead, once: the STUCK line is printed the same, the run says `stuck (...); teleport-assisted from here`,
+its done line says `after a STUCK (dbg stucktest)` and `teleport-assisted` with the STUCK's place in its route (an
+intervention for the quest ladder, never a played pass), and the batch goes on. A STUCK with no such walk under way,
+or after its teleport, still stops the batch.
+
+- `dbg stucktest auto` (the default): the test begins by itself when a `dbg goto` or `dbg interact` walk has held the
+  move keys for 3 s without gaining 8 units (longer than the walk's own 1.5 s stall checks, so its recoveries come
+  first). It never begins for a script's own held keys (a collision test pushes into a wall on purpose) or the
+  player's own hands.
+- `dbg stucktest on`: the same, for any held move keys, the player's and a script's too.
+- `dbg stucktest off`: never by itself (a test under way ends without a verdict).
+- `dbg stucktest now`: the test at once, from where he stands.
+- `UNITS` and `SECONDS` after any of them: the threshold (1 to 256 units, 8 by default, the walk's own stall gain)
+  and the time limit (5 to 300 s, 40 by default). A gain of exactly the threshold does not count.
+- `dbg stucktest` alone: the status line, with the tests made and their verdicts since the start.
+
+While the test runs, it holds the frame: the walk, `dbg aim follow` and `dbg view walk` wait, their clocks and the
+script's (a `waitfor`, a `sleep`, the batch's timeout) stand still, and no script step starts until its verdict. When
+the game takes the keys for 2 s in a row (a script's DisablePlayerControls, the opening, a window, a knock-down), the
+test ends without a verdict, `Stuck test: no verdict: the game took the movement keys ...`: that is not his body being
+stuck. A load or New Game during a test ends it without a verdict too. Shift and the jump key are put back as the test
+found them. The setting is not saved. Off, it costs two pointer tests a frame; in auto, one call a frame that looks
+whether a walk runs, and a few compares while one does; during a test, the body's state a frame with two box traces
+(docs/performance/DEBUG_COST.md).
 
 ### Character creation by script
 

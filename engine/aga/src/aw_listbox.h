@@ -16,7 +16,8 @@
 
 /* abstract keys (aw_listbox.c maps the engine's) */
 enum {AW_LBKEY_UP=1,AW_LBKEY_DOWN,AW_LBKEY_PAGEUP,AW_LBKEY_PAGEDOWN,AW_LBKEY_HOME,AW_LBKEY_END,
-      AW_LBKEY_BACKSPACE,AW_LBKEY_CHOOSE,AW_LBKEY_CLOSE,AW_LBKEY_LEFT,AW_LBKEY_RIGHT};
+      AW_LBKEY_BACKSPACE,AW_LBKEY_CHOOSE,AW_LBKEY_CLOSE,AW_LBKEY_LEFT,AW_LBKEY_RIGHT,
+      AW_LBKEY_FILTER_PREV,AW_LBKEY_FILTER_NEXT};   /* the filter row (GYM-MENU-SPAR-PICKER-75): Shift+Left/Right */
 /* what a key did */
 enum {AW_LB_NONE=0,AW_LB_CHOSEN=1,AW_LB_CLOSED=2};
 
@@ -35,13 +36,22 @@ typedef struct {
     char search[AW_LISTBOX_SEARCH+1];
     aw_listbox_category_t category; /* NULL: no category row */
     int categories,chosen;          /* buttons (All included) and the chosen one (0 = All) */
+    aw_listbox_category_t filter;   /* GYM-MENU-SPAR-PICKER-75, NULL: no filter row; a row's filter value (1..filters) */
+    int filters,filtered;           /* the filter buttons (no "All" among them) and the one on (0 = none: every row) */
 } aw_listbox_t;
+#define AW_LISTBOX_FILTERS 4
 
 void AW_ListBoxReset(aw_listbox_t *b,int count,aw_listbox_label_t label,void *ctx,int *shown,int visible);
 /* The category buttons (TP-MENU-CATEGORY-FILTER-66): COUNT buttons (All first), CATEGORY gives each row's; the
  * search filters within the chosen one. AW_ListBoxChoose picks button N (0 = All) and filters again. */
 void AW_ListBoxCategories(aw_listbox_t *b,aw_listbox_category_t category,int count);
 void AW_ListBoxChoose(aw_listbox_t *b,int n);
+/* The filter row (GYM-MENU-SPAR-PICKER-75: dbg spawn's Hostile / Not hostile): COUNT buttons, none on at first; FILTER
+ * gives each row's value (1..COUNT; anything else, as 0 "not known", is in no button). It combines with the category and
+ * the search: a row is shown when all three keep it, so NPCs + Hostile shows the hostile people. FILTER is asked only
+ * while a button is on. AW_ListBoxFilterChoose turns button N (1..COUNT) on, or off when it is the one on (0: off). */
+void AW_ListBoxFilters(aw_listbox_t *b,aw_listbox_category_t filter,int count);
+void AW_ListBoxFilterChoose(aw_listbox_t *b,int n);
 /* 1 when LABEL holds SEARCH, letters and digits only, case ignored ("aldruhn" finds "Ald-ruhn"); "" holds all. */
 int AW_ListBoxMatches(const char *label,const char *search);
 /* 1 when LABEL names TEXT (DBG-TP-EXPANSION-ARRIVALS-66): the label without its trailing " (...)" parts (" (interior)",
@@ -95,9 +105,18 @@ typedef struct {
     const char *(*setting)(void *ctx);
     void (*setting_step)(void *ctx,int delta);
     const char *help;
+    /* optional, GYM-MENU-SPAR-PICKER-75 (zero: none): a second row of buttons under the category buttons, FILTERS of
+     * them named FILTER_NAMES, none on at first; a click on one or Shift+Left/Right turns one on, a click on the one on
+     * turns it off (AW_ListBoxFilters above) */
+    const char *const *filter_names;
+    int filters;
+    aw_listbox_category_t filter;
 } aw_listbox_spec_t;
 int AW_ListBoxOpen(const aw_listbox_spec_t *spec);
 int AW_ListBoxActive(void);
+/* REPAIR-ALL-WORD-75: the open box's selected row (the caller's row), -1 when no box is open or no row is shown; read by
+ * dbg inventory repair (aw_repairall.c), which presses the box's own keys and checks each press here */
+int AW_ListBoxActiveSelected(void);
 /* the open box's rows are now COUNT (at most the count it opened with; 0: the box closes after the choice that said so);
  * the search kept, the same row selected while it is still shown */
 void AW_ListBoxRows(int count);

@@ -7,6 +7,9 @@
  * way, never for a hostile one, nobody behind or out of reach, half the correction for a body); the window of a long
  * way (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the goal of one plan within 4 x 4 cells, Seyda Neen to Balmora among them),
  * and the cells an outdoor route reads (a cell without a grid passed over, the player's and the target's included).
+ * GOTO-POINT-COUNTED-WHILE-BLOCKED-75: the body's state from the engine's flags, what each place expects, and when a
+ * route point counts (the four checks; never a hold, a stall or the proximity alone), Wolverine Hall's dock case, the
+ * expected-state table and the frame rate's window.
  * With two arguments (TABLE EXPECT), the reader agrees with tools/path_grid_lut.py on every row, point and link. */
 #include <assert.h>
 #include <math.h>
@@ -201,29 +204,186 @@ static void route_checks(void){
     at[0]=-10;at[1]=-10;goal[0]=4000;goal[1]=8192+2000;
     assert(AW_RoutePlan(&graph,at,-1,goal,route,3,&plan)==AW_PF_ROUTE_NONE);
 }
-static void walk_checks(void){
-    float self[3]={0,0,0},fwd[2]={0,1},move[2],alive;aw_pf_actor_t o;
-    /* a point is reached within 1.2 half widths and two frames' steps, at least the floor */
+/* GOTO-POINT-COUNTED-WHILE-BLOCKED-75: a walker standing on dry ground, the point beside him on his floor (the probe's
+ * answer SURFACE) unless a check below says otherwise */
+static aw_pf_credit_t credit_on(float flat,float dz,int surface){
+    aw_pf_credit_t c;
+    memset(&c,0,sizeof(c));
+    c.flat=flat;c.near=flat;c.dz=dz;c.reach=27;c.at=AW_RoutePointAt(7.32f);c.next_clear=0;
+    c.state=AW_BODY_GROUND;c.expect=AW_EXPECT_WALKABLE;c.surface=surface;
+    return c;
+}
+static aw_body_t body(int onground,int waterlevel,int water_under,int levitating){
+    aw_body_t b;
+    memset(&b,0,sizeof(b));
+    b.walking=1;b.loaded=1;b.onground=onground;b.waterlevel=waterlevel;b.water_under=water_under;
+    b.levitating=levitating;
+    return b;
+}
+static void body_checks(void){
+    aw_body_t b;aw_pf_credit_t c;
+    /* the states from the flags the engine computed (aw_walk.c, sv_phys.c SV_CheckWater, aw_move.c) */
+    b=body(1,0,0,0);assert(AW_BodyState(&b)==AW_BODY_GROUND);
+    b.support_z=.95f;assert(AW_BodyState(&b)==AW_BODY_GROUND);
+    b.support_z=.75f;assert(AW_BodyState(&b)==AW_BODY_SLOPE);   /* steeper than 35 degrees, still walkable */
+    b=body(1,1,1,0);assert(AW_BodyState(&b)==AW_BODY_WADING);
+    b=body(0,2,1,0);assert(AW_BodyState(&b)==AW_BODY_SWIMMING);
+    b=body(0,3,1,0);assert(AW_BodyState(&b)==AW_BODY_SWIMMING);
+    /* swimming wins over a Levitate (the walk swims first) */
+    b=body(0,2,1,1);assert(AW_BodyState(&b)==AW_BODY_SWIMMING);
+    b=body(0,0,0,1);assert(AW_BodyState(&b)==AW_BODY_LEVITATING);
+    b=body(0,0,0,0);assert(AW_BodyState(&b)==AW_BODY_AIRBORNE);
+    b=body(0,1,1,0);assert(AW_BodyState(&b)==AW_BODY_AIRBORNE);   /* dropping into the water, not on its floor yet */
+    /* Water Walking: aw_walk.c water_walk sets the ground flag and waterlevel 0 on the surface; the flags alone would
+     * read GROUND; the point under the feet is the water */
+    b=body(1,0,1,0);assert(AW_BodyState(&b)==AW_BODY_WATER_WALKING);
+    /* the spell on, standing on a dock over the water: the dock holds him, not the water */
+    b=body(1,0,0,0);b.water_walk=5;assert(AW_BodyState(&b)==AW_BODY_GROUND);
+    /* the invalid ones, kept apart, and a hold or a load first */
+    b=body(1,0,0,0);b.held=1;assert(AW_BodyState(&b)==AW_BODY_TRANSITION);
+    b=body(1,0,0,0);b.loaded=0;assert(AW_BodyState(&b)==AW_BODY_UNLOADED);
+    b=body(1,0,0,0);b.startsolid=1;assert(AW_BodyState(&b)==AW_BODY_STARTSOLID);
+    b=body(1,0,0,0);b.startsolid=1;b.allsolid=1;assert(AW_BodyState(&b)==AW_BODY_ALLSOLID);
+    b=body(0,0,0,0);b.embedded=1;assert(AW_BodyState(&b)==AW_BODY_EMBEDDED);
+    b=body(1,0,0,0);b.walking=0;assert(AW_BodyState(&b)==AW_BODY_UNKNOWN);   /* noclip, dbg vanish */
+    assert(AW_BodyState(NULL)==AW_BODY_UNKNOWN);
+    assert(!strcmp(AW_BodyStateName(AW_BODY_WATER_WALKING),"WATER_WALKING") && !strcmp(AW_BodyStateName(99),"UNKNOWN"));
+    assert(!strcmp(AW_BodyExpectName(AW_EXPECT_SOLID_GROUND),"SOLID_GROUND"));
+    /* what each expectation takes: the air, a hold and the invalid ones never */
+    assert(AW_BodyFits(AW_BODY_GROUND,AW_EXPECT_WALKABLE) && AW_BodyFits(AW_BODY_SLOPE,AW_EXPECT_WALKABLE) &&
+           AW_BodyFits(AW_BODY_WADING,AW_EXPECT_WALKABLE));
+    assert(!AW_BodyFits(AW_BODY_SWIMMING,AW_EXPECT_WALKABLE) && !AW_BodyFits(AW_BODY_WATER_WALKING,AW_EXPECT_WALKABLE) &&
+           !AW_BodyFits(AW_BODY_LEVITATING,AW_EXPECT_WALKABLE) && !AW_BodyFits(AW_BODY_AIRBORNE,AW_EXPECT_WALKABLE));
+    assert(!AW_BodyFits(AW_BODY_WADING,AW_EXPECT_SOLID_GROUND) && AW_BodyFits(AW_BODY_GROUND,AW_EXPECT_SOLID_GROUND));
+    assert(AW_BodyFits(AW_BODY_SWIMMING,AW_EXPECT_SWIM) && !AW_BodyFits(AW_BODY_WADING,AW_EXPECT_SWIM));
+    assert(AW_BodyFits(AW_BODY_WATER_WALKING,AW_EXPECT_WATER_SURFACE) &&
+           AW_BodyFits(AW_BODY_SWIMMING,AW_EXPECT_WATER_SURFACE));
+    assert(AW_BodyFits(AW_BODY_LEVITATING,AW_EXPECT_FLY) && !AW_BodyFits(AW_BODY_AIRBORNE,AW_EXPECT_FLY) &&
+           !AW_BodyFits(AW_BODY_GROUND,AW_EXPECT_FLY));
+    assert(AW_BodyFits(AW_BODY_WATER_WALKING,AW_EXPECT_LAND) && !AW_BodyFits(AW_BODY_SWIMMING,AW_EXPECT_LAND));
+    {   int s,e;
+        for(e=0;e<AW_EXPECTS;e++)
+            for(s=AW_BODY_AIRBORNE;s<AW_BODY_STATES;s++)
+                if(s!=AW_BODY_LEVITATING)assert(!AW_BodyFits(s,e));
+        for(e=0;e<AW_EXPECTS;e++)assert(!AW_BodyFits(AW_BODY_UNKNOWN,e));
+    }
+
+    /* the window: 1.2 half widths and two frames' steps, at least the floor */
     assert(near(AW_RoutePointReach(7.32f,50,.02f),10.784f,.001f));
     assert(near(AW_RoutePointReach(1,1,.001f),AW_PF_REACH_MIN,0));
-    /* ROUTE-POINT-REACH-CUTS-CORNER-74, the Black Shalk Cornerclub's case: the player 26 units short of the room's
-     * point 7 at the bar counter's corner, the reach of a slow frame 27, the way on to point 5 across the counter: not
-     * walked yet (the old rule counted it and walked into the counter); on to the point itself */
-    assert(!AW_RoutePointDone(26.1f,27,0,26.1f,0));
-    /* coming nearer: still not; the way on in sight: walked */
-    assert(!AW_RoutePointDone(15,27,0,15,.5));
-    assert(AW_RoutePointDone(15,27,1,15,0));
-    /* the last point of the route: walked within the reach as before (nothing on to look at) */
-    assert(AW_RoutePointDone(26.1f,27,1,26.1f,0));
-    /* at the point itself: walked whatever is ahead */
-    assert(AW_RoutePointDone(AW_PF_REACH_MIN,27,0,AW_PF_REACH_MIN,0));
-    /* walked by it (now further than the least so far) or held without coming nearer: walked, as before */
-    assert(AW_RoutePointDone(12+AW_PF_PASSED+.1f,27,0,12,0));
-    assert(!AW_RoutePointDone(12+AW_PF_PASSED,27,0,12,0));
-    assert(AW_RoutePointDone(20,27,0,20,AW_PF_HOLD_SECONDS));
-    assert(!AW_RoutePointDone(20,27,0,20,AW_PF_HOLD_SECONDS-.01));
-    /* outside the reach: never */
-    assert(!AW_RoutePointDone(27.5f,27,1,27.5f,5));
+    assert(near(AW_RoutePointAt(7.32f),8.784f,.001f) && AW_RoutePointAt(1)==AW_PF_REACH_MIN);
+    /* F, the frame rate: the window follows the frame up to AW_PF_REACH_FRAME_MAX (10 a second) and no further: at 5
+     * a second, on a single 1 s hitch or a broken frame time it is the same (before: about 48 at 5 a second, about 200
+     * on a 1 s hitch at a run of 100 a second) */
+    assert(near(AW_RoutePointReach(7.32f,100,.05f),18.784f,.001f));                       /* 20 a second */
+    assert(near(AW_RoutePointReach(7.32f,100,AW_PF_REACH_FRAME_MAX),28.784f,.001f));      /* 10 a second */
+    assert(AW_RoutePointReach(7.32f,100,.2f)==AW_RoutePointReach(7.32f,100,AW_PF_REACH_FRAME_MAX));   /* 5 a second */
+    assert(AW_RoutePointReach(7.32f,100,1)==AW_RoutePointReach(7.32f,100,AW_PF_REACH_FRAME_MAX));     /* a hitch */
+    assert(AW_RoutePointReach(7.32f,100,(float)strtod("nan",NULL))==AW_RoutePointReach(7.32f,100,AW_PF_REACH_FRAME_MAX));
+    assert(AW_RoutePointReach(7.32f,100,-1)==AW_RoutePointAt(7.32f));
+    /* the move segment: a step of 20 over the point (5 a second at a run) passes it; one beside it by 12 does not */
+    {   float a[3]={-10,0,0},b2[3]={10,0,0},p[3]={0,0,0},q[3]={0,12,0},r[3]={30,0,0};
+        assert(near(AW_RouteSegmentNear(a,b2,p),0,.001f) && near(AW_RouteSegmentNear(a,b2,q),12,.001f));
+        assert(near(AW_RouteSegmentNear(a,b2,r),20,.001f));                     /* past its end: from the end */
+        assert(near(AW_RouteSegmentNear(a,a,q),(float)sqrt(244.0),.001f));      /* no move: from where he stands */
+    }
+    /* a real overshoot at a low rate still counts: 10 past the point now, the frame's move went over it */
+    c=credit_on(10,0,AW_PF_SURF_SAME);c.near=0;c.at=AW_RoutePointAt(7.32f);
+    assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_REACHED);
+    /* ... but never from beyond the capped window on a hitch: 60 away with the way on in sight */
+    c=credit_on(60,0,AW_PF_SURF_SAME);c.next_clear=1;c.reach=AW_RoutePointReach(7.32f,100,1);
+    assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_OUT);
+
+    /* ROUTE-POINT-REACH-CUTS-CORNER-74 kept, the Black Shalk Cornerclub's case (the room's point 7 at the bar counter's
+     * corner): 26 short in the window of a slow frame, the way on to point 5 across the counter: on to the point itself;
+     * nearer: still not; the way on in sight: counted on its floor */
+    c=credit_on(26.1f,0,AW_PF_SURF_SAME);assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_ON);
+    c=credit_on(15,0,AW_PF_SURF_SAME);assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_ON);
+    c.next_clear=1;assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_REACHED);
+    /* at the point itself: whatever is ahead (the last point: the way on is 1) */
+    c=credit_on(AW_PF_REACH_MIN,0,AW_PF_SURF_SAME);assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_REACHED);
+    /* outside the window: never, the way on in sight or not */
+    c=credit_on(27.5f,0,AW_PF_SURF_SAME);c.next_clear=1;assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_OUT);
+    /* THE ABSOLUTE RULE: a hold, a stall, a timeout or the proximity alone is not arrival. The old rule counted a point
+     * held 1 s in the window without coming nearer (AW_RoutePointDone(20,27,0,20,AW_PF_HOLD_SECONDS) was 1, the test
+     * here required it); "farther than the best" counted it too. Now in the window, short of it, the way on not in sight
+     * is ON (walk on: the stall then starts the recovery) whatever the time held; nothing here takes a time */
+    c=credit_on(20,0,AW_PF_SURF_SAME);assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_ON);
+    c=credit_on(12+AW_PF_PASSED+.1f,0,AW_PF_SURF_SAME);c.near=12;   /* came within 12, now walking away: not passed over */
+    assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_ON);
+    /* every free check passed and nothing probed yet: the probe, at that moment only */
+    c=credit_on(5,0,AW_PF_SURF_UNPROBED);assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_PROBE);
+    assert(!AW_PF_COUNTS(AW_PF_CREDIT_PROBE) && AW_PF_COUNTS(AW_PF_CREDIT_REACHED) && AW_PF_COUNTS(AW_PF_CREDIT_WARNING));
+    assert(!strcmp(AW_RouteCreditName(AW_PF_CREDIT_WARNING),"reached, warning"));
+    assert(!strcmp(AW_RouteSurfaceName(AW_PF_SURF_OTHER),"another floor"));
+
+    /* A, Wolverine Hall's dock (map vf2380, Exterior, base, cell 18,3, Azura's Coast Region), the v0.0.75-dev11 run:
+     * the route's first point, cell 18,3 point 82, at global 148960 27051 41 (local -648 -405 10); the player in the water
+     * south of it at global 148973 26958 -50 (local -644 -428 -12, his feet at -29), facing N 353, tilt 0: 23 from it on
+     * the level, its floor 39 over his feet, the window of that frame about 48, the way on (82 to 81) not in sight. The
+     * old rule counted it after a second held there; now: on to it, and in reach still never from the water */
+    c=credit_on(23.1f,39.4f,AW_PF_SURF_UNPROBED);c.reach=48;c.state=AW_BODY_SWIMMING;
+    assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_ON);
+    c.next_clear=1;assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_STATE);
+    c.flat=c.near=4;assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_STATE);   /* right under the deck's edge */
+    /* water walking beside the raised dock: the surface holds him, not the deck: no */
+    c.state=AW_BODY_WATER_WALKING;c.dz=10;assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_STATE);
+    /* on the deck by any way: its floor, counted */
+    c.state=AW_BODY_GROUND;c.dz=0;c.surface=AW_PF_SURF_SAME;assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_REACHED);
+
+    /* the expected-state table: point | player | counted */
+    /* dock | swimming under it | no */
+    c=credit_on(3,20,AW_PF_SURF_UNPROBED);c.state=AW_BODY_SWIMMING;assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_STATE);
+    /* dock | on the deck | yes */
+    c=credit_on(3,0,AW_PF_SURF_SAME);assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_REACHED);
+    /* shore | still swimming | no */
+    c=credit_on(5,6,AW_PF_SURF_UNPROBED);c.state=AW_BODY_SWIMMING;assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_STATE);
+    /* shore | wading on ground | yes */
+    c=credit_on(5,2,AW_PF_SURF_SAME);c.state=AW_BODY_WADING;assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_REACHED);
+    /* stairs | on a walkable step, the point 20 up the flight 20 on | yes */
+    c=credit_on(20,20,AW_PF_SURF_SAME);c.next_clear=1;c.state=AW_BODY_SLOPE;
+    assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_REACHED);
+    /* balcony | falling past it | no */
+    c=credit_on(2,-5,AW_PF_SURF_UNPROBED);c.near=0;c.state=AW_BODY_AIRBORNE;
+    assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_STATE);
+    /* flight point | levitating there | yes (no floor probed for it) */
+    c=credit_on(3,4,AW_PF_SURF_UNPROBED);c.state=AW_BODY_LEVITATING;c.expect=AW_EXPECT_FLY;
+    assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_REACHED);
+    /* ... and a ground checkpoint levitated over: no */
+    c.expect=AW_EXPECT_WALKABLE;assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_STATE);
+    /* water point | swimming | yes */
+    c=credit_on(3,0,AW_PF_SURF_UNPROBED);c.state=AW_BODY_SWIMMING;c.expect=AW_EXPECT_SWIM;
+    assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_REACHED);
+    /* floor below | straight under the point | no: 64 under (a storey) by the height alone */
+    c=credit_on(0,64,AW_PF_SURF_UNPROBED);assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_FLOOR);
+    c.dz=-64;assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_FLOOR);   /* over a basement's point */
+    /* B, height: a low floor within the height's tolerance is told by the probe: under a balcony 24 over him, under a
+     * staircase, on a roof over a room's point: the probe finds its floor and his walk ends on another one */
+    c=credit_on(5,24,AW_PF_SURF_OTHER);assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_SURFACE);
+    c=credit_on(0,-30,AW_PF_SURF_OTHER);assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_SURFACE);
+    /* the height's line: equal passes, past it not (33.25 + the slope's rise over the level) */
+    c=credit_on(10,AW_PF_POINT_FLOOR+10*AW_PF_SLOPE_RISE,AW_PF_SURF_SAME);c.next_clear=1;
+    assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_REACHED);
+    c.dz+=.01f;assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_FLOOR);
+    /* no walk onto it from here (a wall, a drop, water between), or its ground not loaded: no */
+    c=credit_on(5,0,AW_PF_SURF_NOWAY);assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_SURFACE);
+    c=credit_on(5,0,AW_PF_SURF_UNLOADED);assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_SURFACE);
+    /* G, a warning only: no floor at the grid's own height (its height off) while his own walk reaches its place:
+     * counted, the evidence said */
+    c=credit_on(5,12,AW_PF_SURF_NONE);assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_WARNING);
+    /* C, water and magic: wading ashore counts at a ground point; swimming at it, water walking beside it do not */
+    c=credit_on(4,1,AW_PF_SURF_SAME);c.state=AW_BODY_WADING;assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_REACHED);
+    c.expect=AW_EXPECT_SOLID_GROUND;assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_STATE);
+    c=credit_on(4,1,AW_PF_SURF_UNPROBED);c.state=AW_BODY_WATER_WALKING;c.expect=AW_EXPECT_WATER_SURFACE;
+    assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_REACHED);
+    /* a hold or a load is not a landing yet; nor are the invalid states */
+    c=credit_on(2,0,AW_PF_SURF_SAME);c.state=AW_BODY_TRANSITION;assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_STATE);
+    c.state=AW_BODY_STARTSOLID;assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_STATE);
+    c.state=AW_BODY_UNLOADED;assert(AW_RoutePointCredit(&c)==AW_PF_CREDIT_STATE);
+    assert(AW_RoutePointCredit(NULL)==AW_PF_CREDIT_OUT);
+}
+static void walk_checks(void){
+    float self[3]={0,0,0},fwd[2]={0,1},move[2],alive;aw_pf_actor_t o;
     memset(&o,0,sizeof(o));o.half=7.32f;o.half_z=16;
     /* a person standing ahead, a little to the right: the walker turns left, still forward */
     o.at[0]=3;o.at[1]=30;
@@ -261,8 +421,10 @@ static void walk_checks(void){
      * tilt 0, and at local 72 141 16 facing E 107, tilt 0 (v0.0.75-dev2). Only a drawn one is counted: a disabled one
      * (model 0) never, a living one and a body (both keep their model) as before */
     assert(!AW_RouteActorDrawn(0) && AW_RouteActorDrawn(1) && AW_RouteActorDrawn(37));
-    /* the way round a blocked link: right unless only the left is open */
-    assert(AW_RouteEvadeSide(1,1)==1 && AW_RouteEvadeSide(1,0)==1 && AW_RouteEvadeSide(0,0)==1);
+    /* the way round a blocked link: right unless only the left is open; GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: both shut is
+     * no side (5247ee961 pressed right into the wall: the stall at leg 5 of the first rung's walk on Balmora's hillside
+     * read both sides shut and went right into the slope) */
+    assert(AW_RouteEvadeSide(1,1)==1 && AW_RouteEvadeSide(1,0)==1 && AW_RouteEvadeSide(0,0)==0);
     assert(AW_RouteEvadeSide(0,1)==-1);
 }
 /* INTERACT-WALK-BLOCKED-BY-WANDERER-75: the Hall of Wisdom's case (map vpi008, Interior, Vivec, Hall of Wisdom; the
@@ -305,8 +467,9 @@ static void stall_checks(void){
     assert(AW_RouteEvadeSideRound(0,1,-1)==-1);
     /* away from her when that side is open */
     assert(AW_RouteEvadeSideRound(1,1,-1)==1 && AW_RouteEvadeSideRound(1,1,1)==-1 && AW_RouteEvadeSideRound(1,0,1)==1);
-    /* both walled: AW_RouteEvadeSide's right; no one in the way: AW_RouteEvadeSide itself */
-    assert(AW_RouteEvadeSideRound(0,0,-1)==1 && AW_RouteEvadeSideRound(0,1,0)==-1 && AW_RouteEvadeSideRound(1,1,0)==1);
+    /* both walled: no side (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: a wait for her, or the local route); no one in the way:
+     * AW_RouteEvadeSide itself */
+    assert(AW_RouteEvadeSideRound(0,0,-1)==0 && AW_RouteEvadeSideRound(0,1,0)==-1 && AW_RouteEvadeSideRound(1,1,0)==1);
 }
 
 /* the reader against the builder's own reading (tests/test_path_grid_lut.py): rows "row\tMAP\tCX\tCY\tPOINTS\tLINKS"
@@ -564,6 +727,7 @@ int main(int argc,char **argv){
     graph_build();
     seam_checks();
     route_checks();
+    body_checks();
     walk_checks();
     stall_checks();
     cell_rows_checks();

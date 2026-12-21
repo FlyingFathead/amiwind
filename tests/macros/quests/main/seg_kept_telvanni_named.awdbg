@@ -1,0 +1,54 @@
+#% macro 1
+#% what: Therana's vote, the Telvanni Hortator named and the kit left over the named save telvanni_named and its load on Tel Branora's dock beside Nireli Farys
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf2154 exterior base cell "14,-13" region "Azura's Coast Region" local 114.7 72.9 14.4 global 119242.7 -102108.4 57.5 ref 470780 object "nireli farys"
+#% expect: map vf2154; journal B7_TelvanniHort = 50; journal B7_TheranaHort = 50; item p_levitation_s = 2; bounty = 0; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: telvanni_named
+#% end
+# The state rung 65 leaves, read again after the save's load: Mistress Therana's vote (B7_TheranaHort 50) and the player
+# named Hortator of House Telvanni (B7_TelvanniHort 50; finished, for Tribunal.esm and Bloodmoon.esm mark its 50,
+# 60 and 70 QSTF, merged in load order; Master Aryon's 70 still follows), Master Neloth's vote (B7_NelothHort 50), Gothren dead
+# and his delay (B7_GothrenHort 30), the votes of Aryon and Dratha, the Brown Book, the Moon-and-Star, the War Axe of
+# Airan-Ammu, two Scrolls of Nerusi's Lockjaw, two Standard Rising Force Potions (two carried and one bought from Gils
+# Drelas; one drunk, up the south shaft of Therana's Chamber), no bounty. The purse and the Restore Health potions are
+# read from the console. The save is the named file saves/files/telvanni_named.aws (mechanics/saves/console_named_save),
+# which the next rung's session loads by its name, on Tel Branora's dock beside the shipmaster Nireli Farys (reference
+# 470780, cell 14,-13), whose boat goes to Sadrith Mora (rung 66, Master Aryon's Robe of the Hortator).
+echo ladder namedkept: the Telvanni Hortator and the kit left over the named save telvanni_named and its load on Tel Branora's dock
+dbg logtofile r65-namedkept
+echo the gold ledger carries the purse at the rung's end, the boat, the Levitation and Therana's bribes counted
+player->getitemcount gold_001
+player->getitemcount p_restore_health_s
+call mechanics/saves/console_named_save telvanni_named
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map vf2154
+assert journal A2_3_CorprusCure = 50
+assert journal B4_KillWarLovers = 55
+assert journal B7_GothrenHort = 30
+assert journal B7_NelothHort = 50
+assert journal B7_TheranaHort = 50
+assert journal B7_TelvanniHort = 50
+assert journal B7_AryonHort = 55
+assert journal B7_DrathaHort = 60
+assert journal B7_TelvanniBook = 1
+assert dead "gothren"
+assert item moon_and_star = 1
+assert item war_axe_airan_ammu = 1
+assert item bk_brownbook426 = 1
+assert item sc_nerusislockjaw = 2
+assert item p_levitation_s = 2
+assert bounty = 0
+dbg quest B7_TelvanniHort
+waitfor line "(B7_TelvanniHort): stage 50 now, finished" timeout 10
+dbg quest B7_TheranaHort
+waitfor line "(B7_TheranaHort): stage 50 now, active" timeout 10
+assert health > 0

@@ -1,6 +1,6 @@
 # Magic effects
 
-_Last updated with AmiWind v0.0.75-dev8 (20 December 2026)._
+_Last updated with AmiWind v0.0.75-dev9 (20 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -432,7 +432,12 @@ other.
 - A person or creature that casts a summoning spell calls up its creature too (v0.0.74): it appears in front of its
   caster, follows it, fights the one its caster struck or was struck by at once and the one its caster fights once it
   sees and notices it (the player included), and goes when the effect ends, when its caster dies or when its caster
-  leaves the loaded area. Two of the eight summons at once are always left for the player's own.
+  leaves the loaded area. Two of the eight summons at once are always left for the player's own. A Calm on its caster
+  ends only the caster's own fight. The summon fights on, and once the Calm has ended the caster joins its fight again.
+  OpenMW 0.53's spelleffects.cpp stops only the calmed actor's own fight, and actors.cpp `engageCombat` makes an actor
+  join an ally's fight unless a Calm is on it.
+  Hours passed (a rest, a wait, a training, a paid ride, a jail stay) run its effect out with the caster's other
+  effects, within OpenMW's actors processing range (since v0.0.75; see [RESTING.md](RESTING.md)).
 - The creatures are the game's own records (the summoned scamp, clannfear, daedroth, dremora, golden saint, hunger,
   winged twilight, the flame, frost and storm atronachs, the ancestor ghost, the skeletal minion, the bonewalker and
   the greater bonewalker, the bonelord and the centurion sphere), drawn with the creature library's models of the

@@ -1,6 +1,6 @@
 # The stats gym
 
-_Last updated with AmiWind v0.0.75-dev1 (18 December 2026)._
+_Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -19,6 +19,7 @@ _Last updated with AmiWind v0.0.75-dev1 (18 December 2026)._
 - [The casting station](#the-casting-station)
 - [The ring](#the-ring)
 - [The shooting line](#the-shooting-line)
+- [Sparring](#sparring)
 - [The reference model](#the-reference-model)
 - [The formula check](#the-formula-check)
 - [The measurement session](#the-measurement-session)
@@ -35,8 +36,8 @@ while the player is there. The stations so far: the Security room, the run lane 
 spot and the fall shaft (Acrobatics), the casting spot (the magic schools), the ring (anyone spawned
 to fight) and the shooting line at the ring (Marksman); `dbg gym menu` lists every skill and attribute
 with the station that trains it. At the ring the player and a spawned partner can also be held in place
-for set moves (`dbg gym ring`) or for the player's shots (`dbg gym shoot`). More training types follow
-(the slope station).
+for set moves (`dbg gym ring`) or for the player's shots (`dbg gym shoot`), or fight freely for a set
+time or number of rounds (`dbg gym spar`). More training types follow (the slope station).
 
 The gym is a measuring instrument first and a way to train test characters second. Every
 measurement run writes a log (`dbg gym log on`), and `tools/gym_reference.py` checks that log against
@@ -56,6 +57,7 @@ can check.
 | `dbg gym state [TAG]` | The character's numbers and their checksum; with the log on, a state row tagged TAG. |
 | `dbg gym log on [TAG]` / `off` | The CSV log, one file a session (see below). The console names the file. |
 | `dbg gym seed SEED` | Two seeds at once. The game's rolls (the Security tries, casting and the other rolls of the game's own generator), as `aw_seed SEED`; and the fights' rolls (hits, blocks, damage and knockdowns in the ring, on the shooting line and in any fight after it), which come from their own generator, as `dbg combat seed SEED` (the seed's low 24 bits; 0 counts as 1). So a seeded run repeats its fights. The fight seed stays set after the gym until `dbg combat seed 0`. Without this command each fight draws its own seed, as in play: keep one such run beside the seeded ones. Both seeds are written in the log. |
+| `dbg gym seed random` | The unseeded run on purpose, also after a seeded one: the fight seed back to 0, so each fight draws its own seed as in play, and the game's rolls go on from their generator as it runs (the boot's seed in a session that set none). The console says `Gym: random seed random (as aw_seed): unseeded`, and the macro `gym/gym_enter TAG random` waits for it. Every fight's seed is logged as it begins: a `fight seed` event row (the seed, the game's count of encounters, and where the seed came from: `drawn`, `aw_combat_seed` or `recorder`), and for a drawn seed a console line `Gym: fight seed SEED (encounter N, drawn; dbg combat seed SEED replays it)`. Any one fight of such a run replays with `dbg combat seed SEED`. |
 | `dbg gym security pick LEVEL TRIES [PICK]` | The Security workout on a lock of LEVEL (1 to 100): TRIES tries with a lockpick (the plainest by default). |
 | `dbg gym security probe TRIES [PROBE] [TRAP]` | TRIES tries with a probe on a trapped box (the shock trap by default). |
 | `dbg gym security both LEVEL TRIES [TRAP]` | A locked and trapped box: the probe first, then the pick. |
@@ -66,15 +68,16 @@ can check.
 | `dbg gym kits [WORD]` | The kits by training type; with WORD, the kits it matches and what the one it means holds (see [Kits](#kits)). |
 | `dbg gym give KIT [cond N]` | In the gym: gym copies of a kit, worn where the kit says (N: the condition in percent, 0 to 100). |
 | `dbg gym ditch KIT` / `all` | Takes the kit's gym copies out (all: every gym copy) and puts the player's own gear back on. |
-| `dbg gym spawn [ID [model]]` | In the gym: any person or creature of the game at the ring, its script off (see [Spawning](#spawning)). Without ID: the list box of `dbg spawn`. |
-| `dbg gym menu` | In the gym: every skill and attribute in a list box, with the station that trains it (see [The menu](#the-menu)). |
+| `dbg gym spawn [ID [model]]` | In the gym: any person or creature of the game at the ring, its script off (see [Spawning](#spawning)). Without ID: the list box of `dbg spawn`, with its Hostile and Not hostile buttons. |
+| `dbg gym menu` | In the gym: every skill and attribute in a list box, with the station that trains it; after Enter on a skill, a second box asks how many or how long and starts the station (see [The menu](#the-menu)). |
 | `dbg gym run [LAPS]` | In the gym: Athletics on the run lane, LAPS laps (1 by default), each ending in a recall to the start (see [The movement stations](#the-movement-stations)). |
 | `dbg gym jump [TIMES]` | In the gym: Acrobatics at the jump spot, TIMES jumps in place. |
 | `dbg gym fall [TIMES] [HEIGHT]` | In the gym: Acrobatics in the fall shaft, TIMES falls (3 by default), each from HEIGHT original units, or without it low, middle and high in turn; the player is put back up the shaft after each landing (see [The fall shaft](#the-fall-shaft)). |
 | `dbg gym cast TRIES [rest or potion ID]` | In the gym: the selected spell cast TRIES times at the casting spot, the magicka brought back by resting (the default) or by a gym copy of the potion ID (see [The casting station](#the-casting-station)). |
 | `dbg gym ring strike`, `take` or `block` `[BLOWS]` | In the gym: the player and the one last spawned with `dbg gym spawn`, held in place face to face for BLOWS blows (10 by default): the player strikes, the partner strikes the player's armour, or the partner strikes the player's shield (see [The ring](#the-ring)). |
 | `dbg gym shoot [SHOTS] [bow|crossbow|thrown]` | In the gym: Marksman at the one last spawned with `dbg gym spawn`, held in place at the ring: SHOTS shots (10 by default) with the weapon in the right hand, or with the marksman kit's bow, crossbow or thrown weapons put on first (see [The shooting line](#the-shooting-line)). |
-| `dbg gym stop` | Ends the station that runs: the run, the jumps, the casting, the ring, the shooting, the falls or a Security workout. |
+| `dbg gym spar [ID] [SECONDS] [rounds R] [death]` | In the gym: a free fight at the ring with ID, both moving and fighting as in play, for SECONDS seconds (1 to 3,600) or R rounds (1 to 100), whichever comes first (60 seconds when neither is given); a round ends when a side falls under a third of its health, and nobody dies unless `death` is given. Without ID: the list box of `dbg spawn` to pick the partner (see [Sparring](#sparring)). |
+| `dbg gym stop` | Ends the station that runs: the run, the jumps, the casting, the ring, the shooting, the spar, the falls or a Security workout. |
 | `dbg gym help`, F2 in the gym | The help, on the console and in a message box. |
 
 ## Entering and leaving
@@ -215,6 +218,21 @@ placeholder to look at). The one chosen appears 30 map units in front of the pla
 `dbg spawn`'s own path: the record as the game makes it, with its stats, its behaviour (an aggressive one
 attacks) and its carried items.
 
+A second row of buttons in the list, Hostile and Not hostile (Shift+Right and Shift+Left step through them,
+or a click), keeps only the records that attack the player on sight with nothing else changed, or only
+those that do not. The test is the engine's own, the one its fights start by (OpenMW's isAggressive): the
+record's Fight, plus iFightDistanceBase less fFightDistanceMultiplier times the distance, plus (50 less
+the disposition) times fFightDispMult, attacks at 100 or more. It is taken where `dbg spawn` puts the
+record (30 map units, 120 original units, in front of the player), at the disposition its record holds for
+a person and at 50 for a creature (a creature has none), with the werewolf's Fight added to a person while
+the player is a werewolf. With the original's settings (20, 0.005 and 0.2) a creature attacks on sight from
+Fight 81: the slaughterfish (Fight 100), the golden saint (90) and the blighted rat (85) do, the scrib (50)
+does not; a person of Fight 90 does at disposition 50 and does not at 100. The line under the list says
+`hostile` or `not hostile` after the Fight. The buttons go with All, NPCs and Creatures and with the search.
+The stances are worked out when a button is first pressed (one byte a row, held while the list is open and
+freed with it; the console prints how many there are and the time it took); without the image's aggro
+settings no stance is shown and both buttons keep nothing.
+
 In the gym its script stays off. A record's script can change the quests, the game's global values and the
 journal, and the player takes those back from the gym, so a person or creature spawned there never runs it.
 `dbg spawn` typed in the gym goes the same way. The console line and the log's `spawn` event say so, with the
@@ -252,6 +270,28 @@ Enter puts the player at that station, facing its work, and prints the words tha
 
 An attribute's row lists the skills it governs: an attribute rises only at a level-up, by the raises of
 those skills, so its station is theirs. The menu's labels are made when it opens and freed when it closes.
+
+After Enter on a skill with a station, a second box asks how many or how long: a row for each count from 1
+to 1,000 of each kind the station takes (type the number to find it), with a button for each kind when
+there are several:
+
+| Station | Kinds | Words it runs |
+| --- | --- | --- |
+| the Security room | probe tries, pick tries, tries of both | `dbg gym security probe N`; pick and both ask the lock's level (1 to 100) in one more box: `dbg gym security pick LEVEL N` |
+| the run lane | laps | `dbg gym run N` |
+| the jump spot or the fall shaft | jumps, falls | `dbg gym jump N`, `dbg gym fall N` |
+| the ring | blows in the skill's role, seconds of sparring | `dbg gym ring strike N` (a weapon skill, Hand-to-hand), `take N` (an armour skill, Unarmored), `block N` (Block); `dbg gym spar N` |
+| the casting spot | casts | `dbg gym cast N` |
+| the ring, shooting | shots | `dbg gym shoot N` |
+
+Enter starts the station at once with those words, as if typed on the console, and prints them first after
+`Gym:` (for 20 laps, `dbg gym run 20`), so the same run can be repeated by hand or in a macro; the log has a `menu length`
+event with the skill and the words. Blows and shots need a partner at the ring: when none stands there, the
+list box of `dbg spawn` opens first, and the one picked is put there with `dbg gym spawn ID` (printed as
+well) before the station's words run. Seconds of sparring open the spar's own list to pick the partner (see
+[Sparring](#sparring)). Escape in this box starts nothing: the player stays at the station, and the words
+printed by the menu stay on the console, as before. Nothing of the box is held: each label is made into one
+buffer as the box asks for it.
 
 ## The movement stations
 
@@ -323,8 +363,10 @@ console prints the path) and writes, until `dbg gym log off`:
   use type, the skill and its progress before and after, a raise;
 - `event` rows: enter, arrive, leave, back, reset, give, ditch, spawn, despawn, menu, the workout's start
   and end, a movement station's start, laps, returns and end, the casting station's start, restores and
-  end, the ring's and the shooting line's start, stalls, partner resets and end, the fall shaft's start,
-  drops, restores, stalls and end, a trap sprung or disarmed, the box opened, a load;
+  end, the ring's and the shooting line's start, stalls, partner resets and end, the spar's start, how each
+  round's fight began (`spar fight`, `spar order`), its rounds, restores and end, the menu's length box
+  (`menu length`), the fall shaft's start, drops, restores, stalls and end, a trap sprung or disarmed, the
+  box opened, a load;
 - `cast` rows: one a roll of the player's cast (any cast while the log is on): the school, its skill, the
   spell, its cost, the chance, the roll, the result and the magicka left, before its skill use;
 - `blow` rows: one a melee blow between the player and an actor, either way (any blow while the log is on,
@@ -347,7 +389,8 @@ console prints the path) and writes, until `dbg gym log off`:
   roll (on the floor or a wall: `world`, on nothing, or on something that is not an actor in a fight); a
   shot cleared in flight (far away) has no end row;
 - `state` rows: the level, the attributes, the skills, the Security progress and a checksum, at the
-  log's start, entering, leaving, coming back, at each workout's start and end, on `dbg gym state`;
+  log's start, entering, leaving, coming back, at each workout's and station's start and end, at each
+  round of a spar, on `dbg gym state`;
 - at `log off` an end line with the last checksum and the line count.
 
 Rows are written to the file as they come and flushed once a frame. The log holds the character's
@@ -469,6 +512,48 @@ Marksman use of the line is a hit of its own (a miss and a stop train none); the
 partner's, a blow of its that was already under way when the line began, on the player's armour or
 Unarmored.
 
+## Sparring
+
+`dbg gym spar [ID] [SECONDS] [rounds R] [death]` is a free fight at the ring: the player and one person or
+creature, both moving and fighting as in play. Nobody is held and the station presses no key: the partner
+makes all of its own choices (its weapon, its spells, chasing, fleeing), and the player fights it by hand or
+from a macro. Everything is the game's own combat, with the fights' rolls on the fight seed
+(`dbg gym seed`), so a seeded spar repeats as far as the player's own moves do.
+
+Without ID the list box of `dbg spawn` opens with its Hostile and Not hostile buttons (see
+[Spawning](#spawning)); the one picked runs the spar's own words, printed on the console as they run
+(`dbg gym spar mudcrab 60`). With ID the spar starts at once: the player is put at the ring, the ring's last
+partner is taken away and the new one is spawned 30 map units in front of him, its script off as every
+spawn in the gym.
+
+How its fight starts: a partner that attacks on sight (the Hostile button's rule) gets 3 seconds to start
+its own fight; one that does not, or has not by then, is put in combat with the player as a script's
+StartCombat puts it (the script function's own order and fight, named "the stats gym's spar" as its
+cause). Which of the two happened is a `spar fight` or `spar order` event of the log, so a hostile record
+that never attacks on sight shows there.
+
+The length: SECONDS seconds of the game's time (1 to 3,600; it stops while the console or a window is open)
+or R rounds (1 to 100), whichever comes first; 60 seconds when neither is given, and an hour at most for a
+spar by rounds alone. A round ends when a side falls under a third of its maximum health, the ring's own
+line. Neither side dies in a spar unless `death` is given: then a round ends only at a death. One blow
+larger than the health left above the line can still kill (the line is looked at every frame, and a blow
+lands whole): a dead player ends the spar, a dead partner ends the round.
+
+Between rounds the partner's fight is stopped as StopCombat stops it, a new one of the same id stands in its
+place, and the player's health, magicka and fatigue are given back by `dbg restorestats`' own path. The
+partner is spawned anew rather than healed because an actor's health has one writer in the engine, and a
+new spawn starts from its record whole (health, fatigue, magicka, no spell effect left over), as the ring
+puts a worn partner back. A rest would move the clock eight hours a round and is refused with an enemy near.
+
+The spar ends on its time, on its rounds, with `dbg gym stop`, `dbg gym leave`, `dbg gym reset` or by
+leaving the gym; the partner's fight then stops and the partner is taken away (a hostile one would fight
+on). The log: `spar start` (the partner, its stance, the length, both sides' health), `spar fight` or
+`spar order` for each round, a `round` row at each round's end (its number, its time, the blows each way,
+both sides' health and who fell), `spar restore` when the next round stands, and `spar end` (the rounds,
+the time, the blows each way, both sides' health and why it ended); every blow is a `blow` row, as
+everywhere. The reference model judges the spar as a station of its own (see
+[The reference model](#the-reference-model)).
+
 ## The reference model
 
 `tools/gym_reference.py check LOG --masters Morrowind.esm Tribunal.esm Bloodmoon.esm` reads a log and
@@ -523,7 +608,14 @@ and specialization) and the class in the log's header. It never calls the engine
   and none after a `stopped` shot; no Marksman use without its shot (inside the shooting line no skill use
   at all without one); between the shooting line's start and end each shot loosed ended, or was logged
   lost, before the next, and the end's counts those of the window; the hits against their expectation
-  (|z| at most 3.29).
+  (|z| at most 3.29). Spar: between a spar's start and its end, each blow's outcome from its rolls and the
+  skill uses right after it the original's, by the ring's rules; a use only a melee blow makes (Block, a
+  melee weapon's skill, Hand-to-hand) never without its blow, the player's other skills free as in play;
+  each `round` row numbered in turn, its blows each way those since the round began, the side it names as
+  fallen under the line by its own health numbers and the other not (the log's whole numbers decide only
+  when they are more than half a point from the line; at a death only, with `death`); the end's rounds and
+  blows those of the window, an end on the rounds only after as many rounds as were asked, an end on the
+  time only after as many seconds.
   Each station's skill uses are checked by the progress rule above. A station without rows is
   UNVERIFIED; a failing station fails the log.
 
@@ -577,8 +669,11 @@ look-up, an item read, the frame, an arrival, a key, a landing, a shot) tests on
 used: the visit's hooks (the spawn's among them: one pointer test a `dbg spawn`) are set while a visit lasts, the try, skill-use, cast, blow, landing and shot observers (one pointer test a cast that rolls, one a melee blow, one a landing the game judges, one when the player's shot leaves and one at its end) and the frame's
 work while a workout or a station runs or the log is on; the ring's hold (one pointer test a fighter's
 think) only while the ring runs. The menu's labels (35 rows of 40 bytes) are held
-only while it is open. The gym's own state is about 2 KB (its code and help text
-apart); no file is opened, and no kit table is kept: the kits are a file on the disk.
+only while it is open; its length box holds none (each label is made into one 40-byte buffer as it is
+asked for). The stances of `dbg spawn`'s list are one byte a row, made when Hostile or Not hostile is first
+pressed and freed with the list. The spar and the length box add about 250 bytes to the gym's state, which is
+about 2 KB (its code and help text apart); no file is opened, and no kit table is kept: the kits are a file
+on the disk.
 In the gym: the entry record (a saved game in memory, as the debug galleries keep). With the log on:
 one CSV row a try, skill use or event, flushed once a frame. A kit command reads the kits file (one
 block of about 3.7 KB with today's file) and the item catalogue (and, for a weapon kit, the weapon kit
@@ -637,3 +732,10 @@ the command runs, and nothing of the kits stays in memory. The frame time with t
   30 map units, and how a creature's small body takes the aim, are to be seen in play. A shot while
   `dbg vanish` is on strikes no one and is not logged; a shot cleared in flight has no end row and is
   counted as lost by the station.
+- The spar, the Hostile and Not hostile buttons and the menu's length box are checked by the source tests,
+  by the native rule tests (`tests/aga_gym_rules_test.c`: the spar's words, its length, a round's end at the
+  line and at a death, its end by rounds and time, the length box's kinds, rows, labels and words;
+  `tests/aga_dbgspawn_test.c`: the stance of known records by the engine's rule) and by the reference on logs
+  made by the rules and on broken ones; not yet in a running game. Whether each partner's fight starts on
+  sight or by the order, how the player's restore between rounds shows on screen, and whether a partner
+  killed by one large blow in a spar without `death` counts as a crime are to be seen in play.

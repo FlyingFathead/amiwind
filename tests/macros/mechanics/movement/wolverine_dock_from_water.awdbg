@@ -1,0 +1,55 @@
+#% macro 1
+#% what: From the water under Wolverine Hall's dock to its door over the path grid: the plan warns first, the dock's grid point 82 is never counted from the water, and the walk ends short by name
+#% feature: movement
+#% register: none
+#% todo: GOTO-POINT-COUNTED-WHILE-BLOCKED-75
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset, teleport, god, waypoint
+#% start: map seyda
+#% place: map vf2380 exterior base cell "18,3" region "Azura's Coast Region" local -644 -453 -19 global 148976 26860 -76 facing 0 tilt 0
+#% place: map vf2380 exterior base cell "18,3" region "Azura's Coast Region" global 148960 27051 41
+#% place: map vf2380 exterior base cell "18,3" region "Azura's Coast Region" global 148992 27624 704 ref 47977 object "Ex_imp_loaddoor_02"
+#% expect: loaded; map vf2380; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# GOTO-POINT-COUNTED-WHILE-BLOCKED-75 (the register entry of that name), Wolverine Hall's dock in Sadrith Mora: the
+# player is put in the water south of the dock (dbg tp 148976 26860 0: the first surface at or below; on the
+# v0.0.75-dev11 image he floated at map vf2380, Exterior, base game, cell 18,3, Azura's Coast Region / Wolverine Hall,
+# local -644 -453 -19, global 148976 26860 -76, facing N 000, tilt 0, the first place row) and walks to the hall's door
+# (Ex_imp_loaddoor_02, reference 47977, global 148992 27624 704) over the path grid. Its first point is the dock's grid
+# point 82 (global 148960 27051 41 in Morrowind.esm's path grid of cell 18,3, the second place row), whose deck stands
+# over water 60 to 250 deep (the land under the start is at -220, under point 82 at -63): no step or water jump takes
+# a swimmer onto it. On v0.0.75-dev11 the walker counted point 82 as walked from the water ("goto: point 1 of 7 (cell
+# 18,3 point 82) at local -644 -428 -12", held a second under the deck's edge), then ended blocked on the link from
+# point 82 to point 81. The four checks of a route point (its height, the player's state, its floor, progress) keep a
+# swimmer from it: the plan's first line says the player swims below its first point, point 82 is never counted, and
+# the walk ends short naming why ("no way out of the water here"). The checks, in order: the plan's warning line; the
+# end line with the water's reason (a done or route-stopped line ends "...: no way out of the water here; at map");
+# point 82 never counted while it ran (the if block fails the run when its credit line is seen). The base code fails
+# the first check (it has no such line) and, when it gets there, counts point 82 as above. A later walker that finds
+# its own way out of the water (a beach of the grid) changes the expected end: this entry is then written again.
+echo wolverine dock: from the water south of the dock, reference 47977 the hall's door, over the path grid
+call smoke/hors_new_game
+dbg god on
+dbg tp 148976 26860 0
+waitfor loaded timeout 120
+waitfor map vf2380 timeout 30
+sleep 4
+dbg logtofile wolverine-dock-water
+dbg hud on
+dbg pos
+dbg screenshot wolverine-dock-in-water
+dbg goto ref 47977 run path
+waitfor line "the player is SWIMMING: it counts only on its own floor" timeout 60
+waitfor line "no way out of the water here; at map" timeout 300
+if line "(cell 18,3 point 82) at local"
+echo wolverine dock: point 82 was counted as walked from the water
+assert map point-82-counted-from-the-water
+end
+sleep 1
+dbg pos
+dbg screenshot wolverine-dock-walk-end
+assert map vf2380
+assert health > 0

@@ -1,0 +1,41 @@
+#% macro 1
+#% what: Repair Prongs bought on Dronos Llervu's Barter page below Ghostgate's Tower of Dusk, the weapon put away first, the purse read before and after
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri41ded11d46 interior base cell "Ghostgate, Tower of Dusk Lower Level" local -105.5 375.5 -24.9 ref 271451 object "dronos llervu"
+#% expect: map ri41ded11d46; item repair_prongs >= 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the dronosbuy stage of quests/main/from_ghostgate_to_ghostgate_blessed (rung 75; the
+# maintainer's decision: the player's own gear repaired with tools bought from a smith at the exact price). Dronos Llervu
+# (reference 271451, Ghostgate, Tower of Dusk Lower Level; his record, Morrowind.esm: a Dark Elf Smith of House Redoran,
+# level 14, 1050 gold) carries REPA repair_prongs (Repair Prongs, value 6) x-10, a restocking entry: the cheapest repair
+# tool of his page (the coordinator's decision of 2026-12-21: the purse keeps its reserve). The weapon is put away first
+# (fDispWeaponDrawn); the purse is read before his window and after the buy, and the verdict holds its fall to the page's
+# line and his purse's rise to the same gold from his record's 1050.
+echo ladder dronosbuy: Repair Prongs bought on Dronos Llervu's Barter page, reference 271451
+dbg logtofile r75-dronosbuy
+waitfor alive "dronos llervu" timeout 30
+assert map ri41ded11d46
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount gold_001
+dbg interact ref 271451 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot dronosbuy-talk
+dbg barter status
+dbg barter buy repair_prongs 1
+waitfor line "barter: buy: done: 1 repair_prongs " timeout 30
+dbg screenshot dronosbuy-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+echo the gold ledger carries the purse after the prongs, at Dronos Llervu's own price
+player->getitemcount gold_001
+assert health > 0

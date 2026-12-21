@@ -1,0 +1,32 @@
+#% macro 1
+#% what: Before the War Axe of Airan-Ammu's sale: the silver war axe put on with the inventory window's own keys and readied, so the Airan-Ammu axe comes off the weapon slot
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, DBG-WINDOW-KEYS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vqi012 interior base cell "Vivec, Guild of Fighters" local -62.1 46.7 -41.1 object "the arrival from the Foreign Quarter Plaza's door"
+#% expect: map vqi012; item "silver war axe" >= 1; item war_axe_airan_ammu = 1; health > 0
+#% budget: 120
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75: stage rearm of
+# quests/main/from_telvanni_hortator_to_yngling_vote (rung 67), a use stage (how equip), played, outside the ladder. The
+# Sell page hides a kind of which a copy is worn (BARTER-SELL-PAGE-HIDES-WORN-KIND-75; a sale refused as "equipped"
+# names the thing): the War Axe of Airan-Ammu, worn since rung 59 (WEAP war_axe_airan_ammu, a one-handed axe), comes off
+# when the silver war axe of rung 7 (WEAP silver war axe, one-handed, silver) is put on in the same weapon slot. It is
+# put on with the inventory window's own keys (dbg inventory equip: the window opened by its key, the All tab, the axe's
+# row, the use key, Esc; DBG-WINDOW-KEYS-75) and readied with the player's own key; the next stage puts it away before
+# the smith's window (fDispWeaponDrawn). From here on the run fights with the silver war axe.
+echo ladder rearm: the silver war axe put on with the inventory window's own keys and readied before the sale
+dbg logtofile r67-rearm
+assert map vqi012
+assert item war_axe_airan_ammu = 1
+assert item "silver war axe" >= 1
+dbg inventory equip "silver war axe"
+waitfor line "inventory: equip: done: 1 silver war axe " timeout 10
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+assert health > 0

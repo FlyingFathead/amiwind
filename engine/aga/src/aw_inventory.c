@@ -74,7 +74,11 @@ int AW_DebugTorchGrant(aw_state_t *s,int enabled){
     if(AW_ItemRefusal(s,AW_DEBUG_TORCH_ID,1)!=AW_ITEM_OK || !AW_ItemReserve(s,1))return 0;
     next=*s;
     if(!AW_StateSet(&next,AW_GLOBAL,AW_DEBUG_TORCH_GRANTED,1))return 0;
-    *s=next;AW_ItemAdd(s,AW_DEBUG_TORCH_ID,1);return 1;
+    *s=next;
+    AW_TX_CAUSE(("the debug torch (test only), given at the census exit"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
+    AW_ItemAdd(s,AW_DEBUG_TORCH_ID,1);
+    AW_TX_CAUSE_END();
+    return 1;
 }
 /* An armour type's slot (OpenMW mwclass/armor.cpp getEquipmentSlots), -1 for an unknown type. */
 int AW_InventoryArmourSlot(int type){
@@ -421,7 +425,10 @@ int AW_InventoryLightOut(aw_state_t *s,const aw_inventory_item_t *item){
     if(index<0 || old<1)return -1;
     k=AW_ItemInstFind(s,s->inventory.equipped_serial[AW_SLOT_LEFT]);
     if(k>=0)AW_ItemInstRemove(s,k);
-    if(!AW_ItemAdd(s,item->id,-1))return -1;
+    /* DBG-GOLD-TRANSACTION-LOG-75: the callers say why (burnt out, in the water); this names the rule */
+    AW_TX_CAUSE(("the held light gone (OpenMW actors.cpp updateEquippedLight)"));
+    if(!AW_ItemAdd(s,item->id,-1)){AW_TX_CAUSE_END();return -1;}
+    AW_TX_CAUSE_END();
     /* the hand is empty, as unequipSlot leaves it (no other copy is taken up: the player's slots are never refilled);
      * the last copy's slot went with it, and its script is told as a drop tells it (AW_InventoryDrop) */
     if(!strcmp(s->inventory.equipped[AW_SLOT_LEFT],item->id))slot_clear(s,AW_SLOT_LEFT);
@@ -441,7 +448,13 @@ int AW_InventoryLightBurn(aw_state_t *s,const aw_inventory_item_t *item,float se
     }
     /* burnt out (OpenMW: inventoryStore.remove(*heldIter, 1)); LIGHT-TIME-ZERO-BURNT-OUT-73: a light whose record time
      * is 0 has nothing left (AW_InventoryLightLeft) and goes at its first burn */
-    return AW_InventoryLightOut(s,item);
+    {
+        int out;
+        AW_TX_CAUSE(("a light burnt out"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
+        out=AW_InventoryLightOut(s,item);
+        AW_TX_CAUSE_END();
+        return out;
+    }
 }
 int AW_InventoryDrop(aw_state_t *s,const aw_inventory_item_t *item,int32_t count,
                      const char *scene,const float position[3],float yaw){
@@ -466,7 +479,9 @@ int AW_InventoryDrop(aw_state_t *s,const aw_inventory_item_t *item,int32_t count
     /* AW_ItemAdd is the only fallible mutation. All placement/admission checks
      * precede it; inventory and world ownership commit together afterwards. */
     worn=AW_InventoryEquipped(s,item->id);
-    if(!AW_ItemAdd(s,item->id,-count))return -1;
+    AW_TX_CAUSE(("drop: %ld %s in %s",(long)count,item->id,scene));   /* DBG-GOLD-TRANSACTION-LOG-75 */
+    if(!AW_ItemAdd(s,item->id,-count)){AW_TX_CAUSE_END();return -1;}
+    AW_TX_CAUSE_END();
     if(AW_InventoryEquipped(s,item->id)>old-count)AW_InventoryUnequip(s,item->id);
     /* SCRIPTED-ITEMS-IN-PLAY-70: the last copy, worn, was taken off on its way out (its slots emptied by AW_ItemAdd):
      * its script is told as the window's drop and OpDrop tell it, by unequipping first (OpenMW 0.53
@@ -538,7 +553,10 @@ int AW_InventoryPickup(aw_state_t *s,int index){
     current=AW_ITEM_HAS(s,item_index,AW_ITEM_CONDITION)?COND(s,item_index):1;
     incoming=d->condition_known?d->condition:1;
     if(!(incoming>=0 && incoming<=1))return 0;
-    if(!AW_ItemAdd(s,d->id,d->count))return 0;
+    /* DBG-GOLD-TRANSACTION-LOG-75: dbg transactionlog's words */
+    AW_TX_CAUSE(("pick-up of a drop: %ld %s, drop %lu",(long)d->count,d->id,(unsigned long)d->serial));
+    if(!AW_ItemAdd(s,d->id,d->count)){AW_TX_CAUSE_END();return 0;}
+    AW_TX_CAUSE_END();
     item_index=inv_item_index(s,d->id);
     /* SAVE-ITEM-INSTANCES-ONE-PER-KIND-66: a copy whose condition differs from the carried plain ones is its own
      * instance (under the drop's serial: the same thing it was); the one copy of a kind marks the kind, as before */
@@ -601,10 +619,13 @@ int AW_WeaponKitNeeds(const aw_state_t *s,const aw_kit_row_t *rows,int n){
 int AW_WeaponKitGrant(aw_state_t *s,const aw_kit_row_t *rows,int n){
     int i,need=AW_WeaponKitNeeds(s,rows,n);
     if(need<0 || !AW_ItemReserve(s,need))return 0;
+    AW_TX_CAUSE(("dbg give weapons: the weapon kit"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
     for(i=0;i<n;i++)if(!AW_ItemAdd(s,rows[i].id,rows[i].count)){
         while(--i>=0)AW_ItemAdd(s,rows[i].id,-rows[i].count);   /* not reached after the room check */
+        AW_TX_CAUSE_END();
         return 0;
     }
+    AW_TX_CAUSE_END();
     return 1;
 }
 /* one "label value" token onto the row's lines: a new line (indented two) when it would pass WIDTH */
@@ -1218,7 +1239,11 @@ int AW_InventoryBootstrap(void){
          * the body bake but had no mutable clothing ownership. Reconstruct that
          * known initial possession once; never grant quest loot/gold or regrant
          * an item after its first persistent drop. Existing counts win. */
-        if(j<amount)AW_ItemAdd(&aw_state,(char *)row,amount-j);   /* cannot refuse after the checks and the room */
+        if(j<amount){
+            AW_TX_CAUSE(("the starting outfit"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
+            AW_ItemAdd(&aw_state,(char *)row,amount-j);   /* cannot refuse after the checks and the room */
+            AW_TX_CAUSE_END();
+        }
         if(slot>=0 && !aw_state.inventory.equipped[slot][0] && !AW_InventoryEquipped(&aw_state,(char *)row))
             strcpy(aw_state.inventory.equipped[slot],(char *)row);
     }
@@ -1326,10 +1351,14 @@ static int inv_round(unsigned char chop[2],int *enchanted,int *count){
 /* one round taken off its stack (AW_ItemAdd -1, which empties the slot with the stack's last one, as the original's
  * inv.remove); 1 when done, 0 when there was no round */
 static int inv_spend_round(void){
-    aw_inventory_item_t round;int slot;char id[64];
+    aw_inventory_item_t round;int slot,spent;char id[64];
     if(!inv_round_item(&round,&slot))return 0;
     memcpy(id,aw_state.inventory.equipped[slot],sizeof(id));id[sizeof(id)-1]=0;
-    return AW_ItemAdd(&aw_state,id,-1);
+    /* DBG-GOLD-TRANSACTION-LOG-75 (a round a struck actor keeps comes back by its body's search, share_move) */
+    AW_TX_CAUSE(("%s (OpenMW weaponanimation.cpp releaseArrow)",slot==AW_SLOT_RIGHT?"a weapon thrown":"a round shot"));
+    spent=AW_ItemAdd(&aw_state,id,-1);
+    AW_TX_CAUSE_END();
+    return spent;
 }
 /* PLAYER-SHOT-ROUND-NOT-KEPT-70 (aw_combat.c aw_combat_player_round_id): the id of that round into ID, 1 when there is
  * one and it fits (the one a struck actor may keep) */
@@ -1554,9 +1583,12 @@ int AW_InventoryGive(const char *id,long count){
     before=(long)AW_StateGet(&aw_state,AW_ITEM,item.id);
     if(!Q_strcasecmp(item.id,AW_GOLD_ID) && count>AW_GOLD_MAX-before)count=AW_GOLD_MAX-before;
     if(count<1){Con_Printf("dbg give: your gold is at its limit, %ld.\n",(long)AW_GOLD_MAX);return 0;}
+    AW_TX_CAUSE(("dbg give %s %ld",!Q_strcasecmp(item.id,AW_GOLD_ID)?"money":item.id,count));   /* dbg transactionlog */
     if(!AW_ItemAdd(&aw_state,item.id,(int32_t)count)){
+        AW_TX_CAUSE_END();
         Con_Printf("dbg give refused: %s.\n",AW_ItemRefusalText(&aw_state,AW_ItemRefusal(&aw_state,item.id,(int32_t)count)));return 0;
     }
+    AW_TX_CAUSE_END();
     after=(long)AW_StateGet(&aw_state,AW_ITEM,item.id);
     if(count==1)Q_snprintf(line,sizeof(line),"%s added to your inventory.",item.name[0]?item.name:item.id);
     else Q_snprintf(line,sizeof(line),"%ld %s added to your inventory.",count,item.name[0]?item.name:item.id);
@@ -1694,7 +1726,11 @@ void AW_InventoryGrantCommand(void){
     /* dbg inventory wear "<id>": one of it given (test only) and worn, as the window's E */
     if(cmd_source==src_command && sv.active && svs.maxclients==1 && Cmd_Argc()==3 && !Q_strcasecmp(Cmd_Argv(1),"wear")){
         if(!AW_InventoryRead(Cmd_Argv(2),&item) || !AW_InventoryCanEquip(&item)){Con_Printf("Diagnostic inventory wear refused.\n");return;}
+        /* DBG-GOLD-TRANSACTION-LOG-75; the words name it as its own reply does (Diagnostic inventory wear): with the
+         * command's own spelling in them, tests/test_debug_help_coverage.py takes them for a command with no help row */
+        AW_TX_CAUSE(("the diagnostic inventory wear of %s (test only)",item.id));
         AW_StateSet(&aw_state,AW_ITEM,item.id,AW_StateGet(&aw_state,AW_ITEM,item.id)+1);
+        AW_TX_CAUSE_END();
         AW_CombatEquipmentStore();
         if(!AW_InventoryEquipped(&aw_state,item.id) && !AW_InventoryEquip(&aw_state,&item)){Con_Printf("Diagnostic inventory wear refused.\n");return;}
         AW_CombatEquipmentChanged();Con_Printf("DIAGNOSTIC inventory wear: %s at %.0f ms.\n",item.id,Sys_FloatTime()*1000);return;
@@ -1730,9 +1766,12 @@ void AW_InventoryGrantCommand(void){
     if(cmd_source!=src_command || !sv.active || svs.maxclients!=1 || Cmd_Argc()!=4 || Q_strcasecmp(Cmd_Argv(1),"grant"))return;
     n=Q_atoi(Cmd_Argv(3));
     if(n<1 || n>999 || !AW_InventoryRead(Cmd_Argv(2),&item)){Con_Printf("Diagnostic inventory grant refused: not a catalogue item, or a count outside 1 to 999.\n");return;}
+    AW_TX_CAUSE(("dbg inventory grant %s %d",item.id,n));   /* DBG-GOLD-TRANSACTION-LOG-75 */
     if(!AW_ItemAdd(&aw_state,item.id,n)){
+        AW_TX_CAUSE_END();
         Con_Printf("Diagnostic inventory grant refused: %s.\n",AW_ItemRefusalText(&aw_state,AW_ItemRefusal(&aw_state,item.id,n)));return;
     }
+    AW_TX_CAUSE_END();
     Con_Printf("DIAGNOSTIC inventory grant: %s +%d, now %ld.\n",item.id,n,(long)AW_StateGet(&aw_state,AW_ITEM,item.id));
 }
 /* ENCUMBRANCE-INCOMPLETE-61: a new kind's weight from its record (memory first: the records cache and the area
@@ -1774,8 +1813,12 @@ static void inv_light_frame(float seconds){
     /* DEBUG-TORCH-OUT-IN-WATER-73: the debug torch never goes out, in the water neither; the game's lights still do */
     if(!strcmp(item.id,AW_DEBUG_TORCH_ID))return;
     if(inv_light_wet()){
+        int out;
         AW_CombatEquipmentStore();   /* the hand changes now: the gear's state kept first, as every unequip keeps it */
-        if(!AW_InventoryLightOut(&aw_state,&item)){
+        AW_TX_CAUSE(("a light put out in the water"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
+        out=AW_InventoryLightOut(&aw_state,&item);
+        AW_TX_CAUSE_END();
+        if(!out){
             AW_CombatEquipmentChanged();
             Con_Printf("%s went out in the water.\n",item.name);
             if(aw_inventory_light_out_sound)aw_inventory_light_out_sound();   /* "torch out" (PLAYER-LIGHT-WATER-SOUND-73) */
@@ -3560,11 +3603,14 @@ int AW_ContainerTake(unsigned reference,const char *id,int count,int owned,const
     have=AW_ContainerCount(reference,item.id);if(count>have)count=have;
     TAKE_MARK(2);
     if(count<1){if(why)*why="none";return 0;}
-    if(!AW_ItemAdd(&aw_state,item.id,count)){if(why)*why="capacity";return 0;}
+    /* DBG-GOLD-TRANSACTION-LOG-75: dbg transactionlog's words (a take that did not all move gives back the rest) */
+    AW_TX_CAUSE(("container take: %d %s from reference %u%s",count,item.id,reference,owned?", owned (stolen)":""));
+    if(!AW_ItemAdd(&aw_state,item.id,count)){AW_TX_CAUSE_END();if(why)*why="capacity";return 0;}
     TAKE_MARK(3);
     moved=AW_ContainerChange(reference,item.id,-count,owned);
     TAKE_MARK(4);
     if(moved<count)AW_ItemAdd(&aw_state,item.id,moved-count);
+    AW_TX_CAUSE_END();
     if(!moved){if(why)*why="kept";return 0;}
     aw_state.inventory.initialized=1;AW_CombatEquipmentChanged();
     if(owned){   /* STEAL-WITNESSED-NO-CRIME-61: taken from an owned container: the owner's, a crime when seen */
@@ -3589,7 +3635,9 @@ int AW_ContainerPut(unsigned reference,const char *id,int count,const char **why
     carried=AW_StateGet(&aw_state,AW_ITEM,item.id);
     if(carried<count){if(why)*why="carry";return 0;}
     if(!AW_ContainerChange(reference,item.id,count,0)){if(why)*why="kept";return 0;}
+    AW_TX_CAUSE(("container put: %d %s into reference %u",count,item.id,reference));   /* dbg transactionlog */
     AW_ItemAdd(&aw_state,item.id,-count);
+    AW_TX_CAUSE_END();
     /* the last one put away is no longer worn or held */
     if(carried==count)AW_InventoryUnequip(&aw_state,item.id);
     AW_CombatEquipmentChanged();
@@ -5353,14 +5401,17 @@ static int take_row(focus_row_t *row){
     /* INVISIBILITY-NEVER-BROKEN-75: a pick-up ends the player's Invisibility, before the take and its theft
      * (inventorywindow.cpp 838) */
     if(aw_inventory_invisibility_break)aw_inventory_invisibility_break(NULL,"an item picked up");
-    if(!AW_ItemAdd(&aw_state,item.id,1)){AW_InventoryRefused(row->name,item.id,1);return 1;}
+    /* DBG-GOLD-TRANSACTION-LOG-75: dbg transactionlog's words (a take the world refuses gives it back) */
+    AW_TX_CAUSE(("pick-up: %s, reference %u%s",item.id,(unsigned)row->reference,row->owned?", owned":""));
+    if(!AW_ItemAdd(&aw_state,item.id,1)){AW_TX_CAUSE_END();AW_InventoryRefused(row->name,item.id,1);return 1;}
     /* CELL-CHANGES-59 slice 2: an owned item is stolen from its owner (the reference's owner, else its faction): the
      * pair (item, owner) on the world change list, kept wherever the item goes; STEAL-WITNESSED-NO-CRIME-61: the
      * crime when a witness sees it (aw_crime.c). OWNED-FACTION-RANK-GLOBAL-IGNORED-67: not while its owner lets the
      * player have it (owner_now: a member at or above its rank, its global non-zero) */
     {
         char owner[AW_LEDGER_STOLEN_ID+1];int faction,stolen=row->owned && owner_now(row->reference,owner,&faction);
-        if(!AW_ObjectTake(row->reference,stolen)){AW_ItemAdd(&aw_state,item.id,-1);return 0;}
+        if(!AW_ObjectTake(row->reference,stolen)){AW_ItemAdd(&aw_state,item.id,-1);AW_TX_CAUSE_END();return 0;}
+        AW_TX_CAUSE_END();
         if(stolen && aw_ledger_on)AW_LedgerStolenAdd(&aw_ledger,item.id,owner,faction,1);
         aw_state.inventory.initialized=1;
         /* PICKUP-NAME-ONLY-BOX-67; ITEM-NAMELESS-NOT-TAKEN-69: an item without a name is taken without a notice */

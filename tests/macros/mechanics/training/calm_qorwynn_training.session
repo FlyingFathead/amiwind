@@ -1,8 +1,8 @@
 #% macro 1
-#% what: Qorwynn attacks on sight; a Calm Humanoid scroll ends his fight, the talk opens and a training session in Enchant is bought; once the Calm has run out he attacks again
+#% what: Qorwynn attacks on sight; a Calm Humanoid scroll ends his fight, kept through a save and load; the talk opens, Enchant is trained for his price; with the Calm run out he attacks again
 #% feature: training
 #% register: none
-#% todo: DISPOSITION-MAGIC-IN-PLAY-75, TRANSACTIONS-AS-ORIGINAL-75
+#% todo: DISPOSITION-MAGIC-IN-PLAY-75, TRANSACTIONS-AS-ORIGINAL-75, COMBAT-ABOVE-BELOW-FLEE-SAME-FLOOR-75, REST-HOURS-NPC-EFFECTS-NOT-RUN-75
 #% kind: debug-intervention
 #% level: A
 #% shortcuts: character-preset, give-items, teleport, god, force-target, waypoint
@@ -10,8 +10,8 @@
 #% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
 #% place: map ri695b1f4224 interior base cell "Indoranyon" ref 114400 object qorwynn
 #% expect: in-play
-#% budget: 900
-#% last-pass: unrecorded
+#% budget: 1200
+#% last-pass: v0.0.75-dev7 fdcf9adaf 2026-12-20 2026_12_20_v0.0.75-dev7_full-v0.0.75-dev7_fdcf9ad
 #% end
 # THE HUD AROUND A CAST: with dbg hud on the attack key is the HUD's inspect click (the v0.0.75-dev7 dispmagic_r2 run: "Inspect snapshot (fixed at click)" and no cast), so it is off from the aim to the cast's end
 # DISPOSITION-MAGIC-IN-PLAY-75 (the maintainer's example of 20 December 2026: a trainer who attacks on sight, calmed,
@@ -46,8 +46,34 @@
 # R = 90 + int(22 - 0.005 x D). 2. "Used Scroll of Tevil's Peace", "geteffect sEffectCalmHumanoid -> 1" on him and
 # "Combat: Qorwynn is calmed (Fight 90, the Calm's change -M): its fight ends". 3. the talk opened, the bar 40/100, the
 # training page's three rows at 55 (dbg screen), the gold and Enchant before and after. 4. after the Calm (20 s; and
-# the two hours of the training): "sEffectCalmHumanoid -> 0" and "Combat: Qorwynn attacks on sight" again.
+# the two hours of the training): "Combat: Qorwynn attacks on sight" again, his Summon Skeletal Minion cast anew in that
+# fight, "sEffectCalmHumanoid -> 0" and "sEffectSummonSkeletalMinion -> 1" (the new summon's; THE FIGHT AGAIN below).
 # PLACES: every dbg pos, interact and tp line names the map, the room, the XYZ, the facing and the tilt.
+# THE LEDGE (v0.0.75-dev9 run, COMBAT-MISS-SIDESTEP-OFF-LEDGE-75): the player stands at local 658 1025 -46 on Qorwynn's
+# ledge over the room's water (local -200); his summoned skeleton fights on through the Calm (OpenMW 0.53 spelleffects.cpp
+# 602-606 stops the calmed actor's own fight only), and each blow of it that misses showed as a 10-unit sidestep: six of
+# them walked the player off the ledge into the water, where Qorwynn could not fight him (out of sight, near the point
+# straight over him: the original's last canFight test) and fled again and again. Since v0.0.75 the sidestep ends only
+# on ground the player can stand on, so he stays on the ledge.
+# THE FIGHT AGAIN (OpenMW 0.53): the training rests two hours (trainingwindow.cpp 222), and the rest ages every actor's
+# effects near the player by 2 x 3600 / timescale 30 = 240 s (actors.cpp rest 1903-1935): the 20 s Calm and the 60 s
+# Summon Skeletal Minion both end in it, and with his Fight 90 back he attacks on sight. In v0.0.75-dev9 the engine's
+# rest aged the player's effects alone, so the skeleton was still there and he joined its fight instead ("it joins a
+# fight": actors.cpp engageCombat 646-675, an ally's hit attempt on the player); since REST-HOURS-NPC-EFFECTS-NOT-RUN-75
+# the hours age the effects of every actor within OpenMW's actors processing range, so the check below asks for the
+# original's on-sight attack, read from the mark set before the training is bought, and the Calm at 0.
+# HIS SUMMON IN THE NEW FIGHT (DISPOSITION-MAGIC-IN-PLAY-75, the v0.0.75-dev11 run): his spell list in Morrowind.esm (the
+# record's NPCS rows) holds Summon Skeletal Minion (effect 107 on Self for 60 s) and Summon Scamp among his fifteen
+# spells, and the original's fighter rates a summon above his other effects when none of his summons is out, and at 0
+# while one is (OpenMW spellpriority.cpp rateSpell 159-162: a Self spell still active on the caster rates 0; rateEffect
+# 577-586: one summoned creature at a time, else rated above the rest; engine/aga/src/aw_cast_rules.c 305-307 and
+# 345-347 the same rules). On that run the fight came back as the talk closed and his first action was the summon again
+# (rating 351, cast at 100 %), so at the check his summon effect read 1: the new summon's, not the first one's. That
+# cast is itself the reading of the rest: with the first summon still out (the v0.0.75-dev9 fault) it rates 0 and he
+# never casts it. So the check reads his summon cast after the training's mark
+# and then his summon effect at 1; the old check, 0, could not hold in the original once he fights again.
+# THE SAVE (OpenMW 0.53 creaturestats.cpp writeState 546 and 554: the active spells with their time left and the
+# behaviour settings with the Calm's change are saved): a quick save and a quick load while the Calm holds keep it and his Fight.
 cmd dbg aw hors 0
 wait 5
 until loaded 180
@@ -95,6 +121,24 @@ mark
 cmd qorwynn->GetEffect sEffectCalmHumanoid
 saw 5 sEffectCalmHumanoid -> 1
 mark
+cmd qorwynn->GetFight
+saw 5 getfight ->
+# 2b. the Calm through a quick save and load (THE SAVE above); god mode is not saved
+mark
+cmd dbg quicksave
+saw 120 Saved Quicksave
+mark
+cmd dbg quickload
+saw 300 Game restored
+until loaded 120
+cmd dbg god on
+mark
+cmd qorwynn->GetEffect sEffectCalmHumanoid
+saw 5 sEffectCalmHumanoid -> 1
+mark
+cmd qorwynn->GetFight
+saw 5 getfight ->
+mark
 cmd dbg ready none
 saw 30 dbg ready: none: OK
 cmd dbg pos
@@ -116,9 +160,22 @@ cmd dbg screen
 saw 5 Enchant - 55gp
 shot qorwynn-training-page
 key Home
+mark
 key Return
 wait 8
 waitfor screen 30 game
+# 4. the Calm run out with the training's two hours: the fight back (THE FIGHT AGAIN above), read from the mark before
+# the training was bought
+saw 60 Qorwynn attacks on sight
+saw 30 Summon Skeletal Minion is cast
+cmd dbg pos
+shot qorwynn-attacks-again
+mark
+cmd qorwynn->GetEffect sEffectCalmHumanoid
+saw 5 sEffectCalmHumanoid -> 0
+mark
+cmd qorwynn->GetEffect sEffectSummonSkeletalMinion
+saw 5 sEffectSummonSkeletalMinion -> 1
 mark
 cmd player->getitemcount gold_001
 saw 5 getitemcount gold_001 -> 232
@@ -126,11 +183,3 @@ mark
 cmd player->getenchant
 saw 5 getenchant -> 6
 shot qorwynn-trained
-# 4. the Calm run out: the fight back
-mark
-wait 25
-cmd qorwynn->GetEffect sEffectCalmHumanoid
-saw 5 sEffectCalmHumanoid -> 0
-saw 60 Qorwynn attacks on sight
-cmd dbg pos
-shot qorwynn-attacks-again

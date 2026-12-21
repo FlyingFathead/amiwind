@@ -1,0 +1,192 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * aw_localroute.h: the local route search (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75): the way a walker takes round terrain and
+ * objects near it (a tree on a hillside, a post with a rope, a rock field, a slope too steep, a dead end), judged by
+ * the player's own movement, step by step on a lattice round him, before he walks it. aw_localroute.c has no engine
+ * dependencies (tests/aga_localroute_test.c); the engine answers its probes (aw_pathfind.c lr_floor and lr_sweep: box
+ * traces of the player's standing hull, nothing moved, no trigger touched) and walks the route (aw_interact.c, the
+ * LOCAL stage of `dbg goto ... path` and `dbg interact ... path`).
+ *
+ * THE SEARCH. A lattice of AW_LR_STEP units, SIZE x SIZE points, centred on the player (a way may lead away from the
+ * goal first: a U of rocks, a fence corner). A* over its eight neighbours (no corner cut: a diagonal needs both side
+ * steps open), from the player's own place to the goal's REGION: within REACH of the goal (its height counted when it
+ * is known: another floor above or below is not the goal), or, the goal outside the lattice, every point the plan's
+ * PROGRESS nearer to it. The cost of a step: its run, its climb (AW_LR_CLIMB), half again next to something that
+ * closed a step (AW_LR_NEAR), up to AW_LR_STEEP_COST more on ground steeper than AW_LR_EASY_RISE; the estimate left:
+ * the level distance to the region, counted AW_LR_GREED times (a weighted A*: the route found costs at most that many
+ * times the cheapest, and the search looks along an obstacle for its end instead of filling the ground behind it).
+ *
+ * A STEP from point A (standing, the box's origin at height ZA) to its neighbour B, as tools/walk_route.py Ground.edge
+ * judges it and the player's movement takes it (sv_phys.c SV_WalkMove, STEPSIZE 8.5, quakedef.h AW_WALKABLE_Z 0.69):
+ *   1. the floor at B: the box dropped from ZA + RISE to ZA - RISE (RISE: the step height or the steepest walkable
+ *      slope over the run, the larger, AW_LR_RISE_MARGIN more): none in that range is a drop (or a climb) the walk
+ *      does not take; a floor steeper than AW_LR_WALKABLE_Z is steep; under water at the box's middle, water; outside
+ *      the collision loaded now, not loaded; the box's top in a solid, solid;
+ *   2. the rise ZB - ZA within the step height or the walkable slope over the run (walk_route SLOPE_RISE);
+ *   3. the box raised at the lower point to the higher one's height (+ AW_LR_LIFT), then swept level to the other
+ *      point: anything it meets (the map's walls, rocks and trunks, a brush model, a rope between two posts) closes
+ *      the step. A step met before is not traced again (both ways: the traces are the same).
+ * A point is stood on once a step reaches it; a step refused from one neighbour never closes the point for the others
+ * (a slope refused from below may be reached along it from the side: unlike aw_npcpath.c's flood, which marks a cell
+ * seen before its step is judged).
+ *
+ * THE BUDGET (aw_npcpath.c's precedent): AW_LocalSearchRun traces at most BUDGET probes a call (the engine gives it
+ * AW_LR_FRAME_TRACES a frame; a step's two or three traces may run over by two) and AW_LR_PLAN_TRACES a plan; the
+ * lattice, its queue and the route are one block allocated when the search begins (AW_LocalSearchBytes) and freed at the
+ * run's end; nothing is allocated during the search.
+ *
+ * FAILED APPROACHES (AW_LR_FAILS): a stall on a local route leaves where the player stood and the way he faced; a step
+ * from within AW_LR_FAIL_NEAR of that place in that heading (within 45 degrees) is refused without a trace in every
+ * later plan (the same place from another side stays open). A person's or creature's stall expires after
+ * AW_LR_BEING_SECONDS; the map's or an object's lasts while the scene does. The estimate left from a route's end
+ * counts AW_LR_FAIL_COST for each failed approach its straight line to the goal runs through (never a line through
+ * ground known blocked as if it were open).
+ *
+ * THE ROUTE. The lattice points from the player to the region's point popped first (FOUND), else, when the lattice has
+ * no way there within the plan's traces, the reached point with the least route length plus estimate left that is at
+ * least AW_LR_GAIN nearer the goal (PARTIAL: walked, then the next plan from there), else NONE (a larger lattice, then
+ * the run stops with the area searched and what closed it). Straightened without a trace: a stretch keeps going
+ * straight while the lattice line under it crosses only steps found open. */
+#ifndef AW_LOCALROUTE_H
+#define AW_LOCALROUTE_H
+
+#define AW_LR_STEP 8.0f            /* lattice spacing (map units: tools/walk_route.py LATTICE 32 original units) */
+#define AW_LR_STEP_HEIGHT 8.5f     /* sv_phys.c / sv_move.c STEPSIZE */
+#define AW_LR_WALKABLE_Z 0.69f     /* quakedef.h AW_WALKABLE_Z: a floor whose normal is at least this upright */
+#define AW_LR_SLOPE_RISE 1.0487f   /* sqrt(1 - 0.69^2) / 0.69: the rise per run on the steepest walkable floor */
+#define AW_LR_EASY_RISE 0.7002f    /* tan 35 degrees: steeper, a step costs more (walk_route EASY_RISE) */
+#define AW_LR_RISE_MARGIN 0.5f     /* the floor probe's range past the rise a step may take */
+#define AW_LR_LIFT 0.125f          /* the box's lift over the higher point (walk_route.py's 0.125) */
+#define AW_LR_CLIMB 1.0f           /* the cost of each unit climbed or dropped (walk_route CLIMB_COST) */
+#define AW_LR_NEAR 1.5f            /* a step from a point next to something that closed a step (walk_route NEAR_COST) */
+#define AW_LR_STEEP_COST 2.0f      /* the most a steep step costs more (walk_route STEEP_COST), at the walkable limit */
+#define AW_LR_GREED 2.0f           /* the estimate left counted this many times: the search heads for the goal first and
+                                    * looks along a wall instead of filling the ground behind it (a fence corner); its
+                                    * route then costs at most this many times the cheapest */
+#define AW_LR_SIZES 3              /* lattices tried for one goal, each when the one before had no way */
+#define AW_LR_SIZE0 48             /* points a side, AW_LR_STEP apart: 376 units */
+#define AW_LR_SIZE1 72             /* 568 units */
+#define AW_LR_SIZE2 64             /* AW_LR_STEP_WIDE apart: 1008 units, for a long way round (a fence's end) */
+#define AW_LR_STEP_WIDE 16.0f      /* the widest lattice's spacing: a gap narrower than two of it may be missed there
+                                    * (the first two lattices find it) */
+#define AW_LR_FRAME_TRACES 16      /* probes a frame while a plan is searched (the keys let go meanwhile) */
+#define AW_LR_PLAN_TRACES 3000     /* probes one plan takes at most, then its best point so far */
+#define AW_LR_GAIN 32.0f           /* a partial plan's end at least this much nearer the goal (level) */
+#define AW_LR_POINTS 64            /* a route's points kept (straightened); past them, the next plan */
+#define AW_LR_FAILS 16             /* failed approaches remembered (the oldest replaced) */
+#define AW_LR_FAIL_NEAR 12.0f      /* a step from within this of a failed approach, in its heading, is refused */
+#define AW_LR_FAIL_COST 64.0f      /* the estimate left, more for each failed approach on its straight line */
+#define AW_LR_BEING_SECONDS 8.0    /* a person's or creature's failed approach lasts this long */
+#define AW_LR_REPLANS 8            /* plans again after a stall on a local route, for one goal */
+#define AW_LR_OFF_TRACK 24.0f      /* off the route's line this far (level): plan again from where he stands */
+#define AW_LR_LOOK 12.0f           /* the route followed toward a point this far on along it (at least) */
+
+/* what closed a step (or opened it): the line's counts */
+enum {AW_LR_OPEN,AW_LR_SOLID,AW_LR_STEEP,AW_LR_DROP,AW_LR_RISE,AW_LR_WATER,AW_LR_UNLOADED,AW_LR_FAILED,AW_LR_CORNER,
+      AW_LR_KINDS};
+const char *AW_LocalKindName(int kind);
+
+/* the engine's probes, in the scene's units, the box's origin (its middle) given and answered:
+ * FLOOR: the box dropped at X Y from height TOP to BOTTOM; AW_LR_OPEN with *Z where it stands and *NZ the floor's
+ *        normal's upright part, else AW_LR_SOLID (it starts in a solid), AW_LR_DROP (no floor in the range),
+ *        AW_LR_WATER (the box's middle under water or lava there), AW_LR_UNLOADED (no collision loaded there);
+ *        *BLOCKER what it met: -1 nothing, 0 the map, else an entity number
+ * SWEEP: the box from A to B; 1 when nothing is met, else 0 with *BLOCKER */
+typedef struct {
+    void *context;
+    int (*floor)(void *context,float x,float y,float top,float bottom,float *z,float *nz,int *blocker);
+    int (*sweep)(void *context,const float a[3],const float b[3],int *blocker);
+} aw_lr_io_t;
+
+/* a failed approach (a stall on a local route): where the player stood, the way he faced (a unit vector on the level),
+ * a person or creature's (expires at UNTIL) or the map's (UNTIL 0: kept while the scene lasts) */
+typedef struct {float at[3],dir[2];double until;int used;} aw_lr_fail_t;
+typedef struct {aw_lr_fail_t f[AW_LR_FAILS];int next;} aw_lr_fails_t;
+void AW_LocalFailsClear(aw_lr_fails_t *t);
+/* one more (the oldest replaced when the table is full); BEING: a person's or creature's, kept SECONDS from NOW */
+void AW_LocalFailAdd(aw_lr_fails_t *t,const float at[3],const float dir[2],int being,double now);
+/* 1 when the step from A toward B (level) is one remembered as failed (still alive at NOW) */
+int AW_LocalFailHit(const aw_lr_fails_t *t,const float a[3],const float b[3],double now);
+/* the failed approaches still alive at NOW that the straight line from A to GOAL runs through (within
+ * AW_LR_FAIL_NEAR of it, its heading within 60 degrees of the line's) */
+int AW_LocalFailsOnLine(const aw_lr_fails_t *t,const float a[3],const float goal[3],double now);
+
+enum {AW_LR_RUNNING,AW_LR_FOUND,AW_LR_PARTIAL,AW_LR_NONE};
+typedef struct {
+    /* the plan: lattice, goal, region */
+    int size,cells;
+    float step;                   /* the spacing of its points */
+    float ox,oy,z0;              /* point 0,0 (its x y) and the start's height (the heights kept from it) */
+    float goal[3],reach,region,start_left;
+    int goal_level,goal_inside;
+    const aw_lr_io_t *io;
+    const aw_lr_fails_t *fails;
+    double now;
+    /* the block (AW_LocalSearchBytes): per point its height (1/8 units from z0), its cost, the step it came by, its
+     * flags, its steps found open and its steps judged; the queue (a heap of points) and each point's place in it */
+    void *block;
+    short *z;
+    unsigned long *g;
+    unsigned char *from,*flags,*open,*tried;
+    unsigned short *heap,*at;
+    int heap_n;
+    int current,dir,near;         /* the point being expanded, its next step, something closed one of its steps */
+    int state,end,best;
+    float best_score;
+    /* counts for the plan's line */
+    long traces,expanded,stood;
+    long closed[AW_LR_KINDS];
+    int blockers[4],blocker_n;
+    /* the route: points from the player's place to the end, straightened */
+    float route[AW_LR_POINTS][3];
+    int points;
+    float length;                 /* the route's level length (all of it, past AW_LR_POINTS too) */
+    float left;                   /* the estimate left from its end to the goal, failed approaches counted */
+} aw_lr_search_t;
+
+/* bytes of the block for SIZE points a side */
+unsigned long AW_LocalSearchBytes(int size);
+/* begin a plan in S over BLOCK (AW_LocalSearchBytes(SIZE) bytes) from the box's origin START (the player standing
+ * there) to GOAL (GOAL_LEVEL: its height counts, within AW_LocalLevelOk) within REACH; the lattice SIZE points a side,
+ * STEP apart, round START; FAILS (may be NULL) at NOW. The probes are IO's. */
+void AW_LocalSearchBegin(aw_lr_search_t *s,void *block,int size,float step,const float start[3],const float goal[3],
+                         int goal_level,float reach,const aw_lr_io_t *io,const aw_lr_fails_t *fails,double now);
+/* the search on, BUDGET probes at most (a step's last traces may go past it by two): AW_LR_RUNNING, or its end
+ * (AW_LR_FOUND, AW_LR_PARTIAL, AW_LR_NONE), the route then in S->route */
+int AW_LocalSearchRun(aw_lr_search_t *s,int budget);
+/* the plan's lattice side in units */
+float AW_LocalSearchSpan(const aw_lr_search_t *s);
+/* the size of lattice K (0 .. AW_LR_SIZES-1) and its spacing */
+int AW_LocalSize(int k);
+float AW_LocalSpacing(int k);
+
+/* one step judged on its own, by the search's rules (1 to 3 above), from the box's origin A (standing there) to the
+ * point BX BY: AW_LR_OPEN with B where the box stands there, else what closed it (*BLOCKER as the probes say); the
+ * probes traced added to *TRACES (may be NULL) */
+int AW_LocalStep(const aw_lr_io_t *io,const float a[3],float bx,float by,float b[3],int *blocker,long *traces);
+/* the box walked from A along DIR (a level unit vector) for DISTANCE, in steps of about STEP, each judged so (the
+ * ground followed: up a walkable slope, down one, a step up): AW_LR_OPEN when all of it is, else what closed the first
+ * step refused; END (may be NULL) where the box stood last. aw_pathfind.c AW_PathfindSideOpen's side check */
+int AW_LocalWalk(const aw_lr_io_t *io,const float a[3],const float dir[2],float distance,float step,float end[3],
+                 int *blocker,long *traces);
+
+/* the route's line (aw_interact.c follows it): AT the player's place (level), *SEG the stretch he is on (from point SEG
+ * to SEG + 1; 0 at first), LOOK how far on the steering point lies. The steering point into TO, the way walked along
+ * the route into *ALONG (its count of progress: a detour away from the goal is progress on it), the distance off its
+ * line into *OFF. AW_LR_FOLLOW_GOING, AW_LR_FOLLOW_END (at or past its last point, within REACH) */
+enum {AW_LR_FOLLOW_GOING,AW_LR_FOLLOW_END};
+int AW_LocalFollow(const float (*route)[3],int points,const float at[3],int *seg,float look,float reach,float to[3],
+                   float *along,float *off);
+
+/* another floor (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75, the arrival at a point): the height DZ between the player's box's
+ * middle and the goal's, FLAT apart on the level, is the same floor when within half the box's height (AW_LR_LEVEL) and
+ * the steepest walkable slope over FLAT (a floor 64 above, 30 away on the level, is another one) */
+#define AW_LR_LEVEL 16.625f
+int AW_LocalLevelOk(float dz,float flat);
+
+/* the grid route or the checked way (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (f)): both over the whole journey left. DIRECT:
+ * the local route's checked level length plus its estimate left (failed approaches counted); GRID: the way to the
+ * grid's first point, the grid's length and the way from its last point to the goal (its estimate). 1: the grid
+ * route, when it is cheaper. Never the grid against a bare straight line: only a checked route is compared. */
+int AW_LocalPreferGrid(float direct_checked,float direct_left,float grid_estimate);
+
+#endif

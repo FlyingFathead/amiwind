@@ -1,0 +1,37 @@
+#% macro 1
+#% what: A leg of a played road that uses a switch: walked to over the path grid and used with the player's use key, its scripted movers seen set going, then the time its gate takes to rise
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% args: STAGE N OF REF WHAT LOG
+#% expect: health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 76: call quests/main/seg_lever_leg STAGE N OF REF "WHAT" LOG, a leg of a road
+# stage whose spec names it among its levers (tools/quest_ladder.py stage_road, lever_legs). The switch REF is walked to
+# over the path grid from where the player stands and used with the player's use key (dbg interact ... walk path, never
+# a teleport); the leg ends when the use set the switch's scripted movers going (interact: done: lever moved, its movers
+# away from their start: aw_interact.c AW_IX_LEVER), and fails by name after its tries when it did not. Then 3 s of the
+# game's time: Ghostgate's portcullis rises 70 units a second for 3 s after its switch's press (Morrowind.esm
+# GG_OpenGate1 and GG_OpenGate2), stays up until 18 s and is down again at 21 s, so the next leg runs through it at once.
+# A second press while it moves does nothing (the scripts' GG_Gate1_State and GG_Gate2_State). LOG names the leg's own
+# console log (dbg logtofile).
+echo ladder $1: leg $2 of $3, $5
+dbg logtofile $6
+until line "interact: done: lever moved" tries 3
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref $4 walk path
+waitfor line "interact: done" timeout 300
+end
+sleep 3
+dbg screenshot used
+assert health > 0

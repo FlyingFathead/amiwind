@@ -1,12 +1,21 @@
 # GALLERY-PLACE-START-MAP-73: A test session's gallery entries name the session's start map for stills taken after the session moved to another map
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.73-dev8 at 2026-12-13 08:18 +0200: Seen again on the v0.0.73-dev8 image: stills taken after a teleport to the West Gash shore were filed under the town the session started in.
+- Reported with v0.0.75-dev11 at 2026-12-21 05:09 +0200: Seen again: stills and a clip taken after a teleport inside a scripted batch were filed under the session's start map, because the map change inside the batch was not read
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev2 |
-| Last checked | 13 December 2026 06:18 UTC, in v0.0.73-dev8, a report |
-| Status reason | Seen within the last 3 releases: last seen 13 December 2026, in v0.0.73-dev8. |
+| Last checked | 21 December 2026 03:09 UTC, in v0.0.75-dev11, a report |
+| Status reason | Seen within the last 3 releases: last seen 21 December 2026, in v0.0.75-dev11. |
 | Filed | By a worker, on 11 December 2026 at 05:39 UTC, in v0.0.73-dev3 |
 | Closed | Not closed |
 | Where | the test session runner's gallery entries (the place row of each still) |
@@ -38,13 +47,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-11 | v0.0.73-dev2 | noticed | v0.0.73-dev2 | - | - | - | developer | - |
 | 2026-12-11T05:39Z | v0.0.73-dev3 | filed | - | - | - | - | a worker | - |
 | 2026-12-13 08:18 +0200 | v0.0.73-dev8 | seen again | - | - | - | - | - | Seen again on the v0.0.73-dev8 image: stills taken after a teleport to the West Gash shore were filed under the town the session started in. |
+| 2026-12-21 05:09 +0200 | v0.0.75-dev11 | seen again | 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb | `vf2380` (exterior, the base game) | global 149001 26958 -75; local -637 -428 -18; facing N 352, tilt P:0; cell 18,3; Azura's Coast Region; from a session report | - | - | Seen again: stills and a clip taken after a teleport inside a scripted batch were filed under the session's start map, because the map change inside the batch was not read |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-11: reported in v0.0.73-dev2
 - 2026-12-13 08:18 +0200: seen again in v0.0.73-dev8: Seen again on the v0.0.73-dev8 image: stills taken after a teleport to the West Gash shore were filed under the town the session started in.
+- 2026-12-21 05:09 +0200: seen again in v0.0.75-dev11: Seen again: stills and a clip taken after a teleport inside a scripted batch were filed under the session's start map, because the map change inside the batch was not read
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

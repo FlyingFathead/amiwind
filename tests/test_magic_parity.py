@@ -1441,9 +1441,15 @@ class BoundItemTests(unittest.TestCase):
         self.assertIn('}else if((bound=AW_InventoryBoundLine(e->id))!=NULL){', act)
         self.assertIn('AW_UISubtitle(strip->title,bound,3);', act)
         self.assertLess(act.index('AW_InventoryBoundLine(e->id)'), act.index('share_move(e->id,how?e->count:1,1,&why)'))
-        # the merchant's page of the player's wares leaves it out; the merchant's own stock is not asked
-        sell = c_body((src / 'aw_dialwin.c').read_text(encoding='utf-8'), 'static int bw_fill(')
-        self.assertIn('if(side==AW_BW_PLAYER && AW_InventoryBoundLine(tmp[i].id))continue;', sell)
+        # BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75: the Barter window's player grid lists it, as OpenMW's player side
+        # (inventorywindow.cpp 173, a trade model with no merchant, filters nothing), and refuses it when chosen with
+        # sBarterDialog9 (inventorywindow.cpp 304-310), before any count; the merchant's own stock is not asked
+        dial = (src / 'aw_dialwin.c').read_text(encoding='utf-8')
+        sell = c_body(dial, 'static int bw_fill(')
+        self.assertNotIn('AW_InventoryBoundLine(tmp[i].id))continue;', sell)
+        self.assertIn('it->refused=AW_InventoryBoundLine(tmp[i].id)?AW_BW_REFUSE_SUMMONED:', sell)
+        self.assertIn('bw_word(it->refused==AW_BW_REFUSE_SUMMONED?BWT_SUMMONED:BWT_NOT_BOUGHT)',
+                      c_body(dial, 'static void bw_refuse('))
         # the inventory window's drop says the original's line, not the plain refusal
         drop = c_body((src / 'aw_worldui.c').read_text(encoding='utf-8'), 'static void inventory_action(')
         self.assertIn('if(!ok && (bound=AW_InventoryBoundLine(item->id))!=NULL)', drop)

@@ -1,0 +1,28 @@
+#% macro 1
+#% what: The four pillars of Ghostgate's Temple whose blessings the citadels' fights use, Vivec's Fury, Spirit of Nerevar, Rilm's Grace and Roris' Bloom, each bought
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local 23.1 152.7 -125.3 ref 271156 object "Furn_shrine_Vivec_cure_01"
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local 97.8 93.7 -125.3 ref 271119 object "Furn_shrine_Nerevar_cure_01"
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local 101.0 -83.1 -125.3 ref 271121 object "Furn_shrine_Rilm_cure_01"
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local 84.6 -127.7 -125.3 ref 271122 object "Furn_shrine_Roris_cure_01"
+#% expect: map ri9ec7d20e81; health > 0
+#% budget: 1800
+#% last-pass: unrecorded
+#% args: LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 75 (the coordinator's decision of 2026-12-21: the pillars that matter for the
+# fights are named, and a rung that renews the blessings before the citadels, rung 79, renews these first from what the
+# purse holds then). Morrowind.esm: St. Vivec's pillar (reference 271156) casts Vivec's Fury, Fortify Attack 5; St.
+# Nerevar's (271119) Spirit of Nerevar, Fortify Fatigue 20; St. Rilm's (271121) Rilm's Grace, Fortify Endurance 5; St.
+# Roris' (271122) Roris' Bloom, Fortify Health 5; each for 2880 seconds. In rung 75 they come after the other eight, so
+# that they run longest. The argument: the logs' prefix.
+call quests/main/seg_pillar_blessing vivec 271156 "vivec's fury" "Vivec's Fury" $1
+call quests/main/seg_pillar_blessing nerevar 271119 "spirit of nerevar" "Spirit of Nerevar" $1
+call quests/main/seg_pillar_blessing rilm 271121 "rilm's grace" "Rilm's Grace" $1
+call quests/main/seg_pillar_blessing roris 271122 "roris' bloom" "Roris' Bloom" $1

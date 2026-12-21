@@ -1,12 +1,22 @@
 # COLLISION-CONVEX-LOSS-32: Convex collision proxies lose and invent authored surfaces
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 3 times; something has to be done
+
+- Reported with v0.0.75-dev9 at 2026-12-20 12:43 +0200: Also at Tel Aruhn: where the spiral ramp passes under the great arch (cell 15,5), the collision built from the arch authored collision stands 30 to 55 units above that authored surface, a ledge higher than a step on the way up the ramp; measured on the built collision against the original models, not yet seen in play.
+- Reported with v0.0.75-dev9 at 2026-12-20 13:18 +0200: Measured on the built collision against the original models: about 255 exterior models (some 5,100 placed references) have convex collision parts that rise more than a step over a walkable surface of their own authored collision where a player would have standing room, among them the Tel Aruhn great arch, Dwemer ruin towers, stronghold pylons and forts and the Vivec bridges; not yet seen in play.
+- Reported with v0.0.75 at 2026-12-20 15:32 +0200: Measured with the new floor room rule on for every mesh (a development measure; builds apply it only to Tel Aruhn's great arch): over the ten models whose convex pieces stood highest over their walkable floors, floor samples stood over by more than a step fell from 37,036 to 17 and rests over a step from 28,556 to 87, at 407 to 643 pieces and 5,358 to 14,395 clipnodes. Left: a Stronghold fort (13 samples, 23 rests), a Dwemer bridge (4 samples, 54 rests, 8 stair plates without own faces), a West Gash tree (8 rests), a Stronghold pylon (2 rests). They keep the earlier collision for now.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 8 October 2026, in v0.0.32-dev1 |
-| Last checked | 20 December 2026 10:43 UTC, in v0.0.75-dev9, a report |
-| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75-dev9. |
+| Last checked | 20 December 2026 13:32 UTC, in v0.0.75, a report |
+| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75. |
 | Filed | By the developer, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
 | Where | Convex collision proxies (tools/mesh_geometry.py, collision_parts) |
@@ -36,12 +46,16 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-08 | v0.0.32-dev1 | filed | - | - | - | - | the developer | - |
 | 2026-10-08 | v0.0.32-dev1 | noticed | v0.0.32-dev1 | - | - | - | developer | - |
 | 2026-12-20 12:43 +0200 | v0.0.75-dev9 | seen again | 2026_12_20_v0.0.75-dev9_full-v0.0.75-dev9_750b692 | - | - | - | developer | Also at Tel Aruhn: where the spiral ramp passes under the great arch (cell 15,5), the collision built from the arch authored collision stands 30 to 55 units above that authored surface, a ledge higher than a step on the way up the ramp ... |
+| 2026-12-20 13:18 +0200 | v0.0.75-dev9 | seen again | 2026_12_20_v0.0.75-dev9_full-v0.0.75-dev9_750b692 | - | - | - | developer | Measured on the built collision against the original models: about 255 exterior models (some 5,100 placed references) have convex collision parts that rise more than a step over a walkable surface of their own authored collision where a ... |
+| 2026-12-20 15:32 +0200 | v0.0.75 | seen again | 6e97016 | - | - | - | audit | Measured with the new floor room rule on for every mesh (a development measure; builds apply it only to Tel Aruhn's great arch): over the ten models whose convex pieces stood highest over their walkable floors, floor samples stood over by ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-08: reported in v0.0.32-dev1
 - 2026-10-08: Vivec Arena residents: VIVEC-ARENA-ACTORS-32: cause found and fixed in source (branch v0.0.32-arena-actors).
 - 2026-12-20 12:43 +0200: seen again in v0.0.75-dev9: Also at Tel Aruhn: where the spiral ramp passes under the great arch (cell 15,5), the collision built from the arch authored collision stands 30 to 55 units above that authored surface, a ledge higher than a step on the way up the ramp ...
+- 2026-12-20 13:18 +0200: seen again in v0.0.75-dev9: Measured on the built collision against the original models: about 255 exterior models (some 5,100 placed references) have convex collision parts that rise more than a step over a walkable surface of their own authored collision where a ...
+- 2026-12-20 15:32 +0200: seen again in v0.0.75: Measured with the new floor room rule on for every mesh (a development measure; builds apply it only to Tel Aruhn's great arch): over the ten models whose convex pieces stood highest over their walkable floors, floor samples stood over by ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -50,6 +64,7 @@ _Last updated with AmiWind v0.0.43-dev3 (18 October 2026)._
 <!-- contents start -->
 ## Contents
 
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 8 October 2026](#status-8-october-2026)
 - [Symptom](#symptom)
@@ -155,6 +170,7 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 - [COLLISION-HULL-CHAINS-33](COLLISION-HULL-CHAINS-33.md): 183 brush models across the island collide through standing-hull chains 512 to 31,659 clipnodes deep
 - [COLLISION-ICEBERG-CLIPNODE-BUDGET-67](COLLISION-ICEBERG-CLIPNODE-BUDGET-67.md): The two icebergs of the Mortrag Glacier cannot be converted: their collision is over the clipnode budget
 - [COLLISION-NC-FLAGS-32](COLLISION-NC-FLAGS-32.md): Morrowind no-collision and editor-marker flags (NC, NCC, MRK, AvoidNode) are ignored by the mesh converters
+- [COLLISION-OPEN-ROOM-CLASS-75](COLLISION-OPEN-ROOM-CLASS-75.md): Other models may have open passages or rooms filled in by a single collision piece, as Ghostgate's passage was
 - [COLLISION-RCN-SCOPE-32](COLLISION-RCN-SCOPE-32.md): Authored collision meshes (RootCollisionNode) are used by some converters only
 - [COLLISION-ROUTE-NO-SPLIT-36](COLLISION-ROUTE-NO-SPLIT-36.md): Routed standing hulls of dense flora (kelp, kreshweed) stay one chain 277-305 clipnodes deep: the router finds no cut, so the cell stays hull-pending
 - [COLLISION-SEYDA-PREVIEW-BYPASS-32](COLLISION-SEYDA-PREVIEW-BYPASS-32.md): The legacy Seyda Neen preview builds its own convex collision
@@ -162,6 +178,7 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 - [COLLISION-TRACE-COST-33](COLLISION-TRACE-COST-33.md): Movement traces near large models walk long standing-hull chains: tens of ms per trace on a slow 68040 (emulator-relative)
 - [COLLISION-TRACE-LIMIT-ROUTED-ROOM-36](COLLISION-TRACE-LIMIT-ROUTED-ROOM-36.md): The tool collision tracer stops on the Vivec Arena Pit's routed hull (visit limit), so its start spot cannot be traced
 - [DOOR-USE-COLLISION-EXPANSIONS-68](DOOR-USE-COLLISION-EXPANSIONS-68.md): 13 exterior entrances of Solstheim and Mournhold cannot be reached in the converted collision: no standing spot at the threshold, or the door out of the use reach
+- [GHOSTGATE-PASSAGE-SEALED-HULL-75](GHOSTGATE-PASSAGE-SEALED-HULL-75.md): The collision of Ghostgate's gate building closes the passage between its two gates, so the player cannot walk through it even with both gates raised
 - [HULL-SURFACE-TENT03-MISSING-57](HULL-SURFACE-TENT03-MISSING-57.md): The collision surface table left out one Ashlander yurt (ex_ashl_tent_03): its walkable collision lay 64 units under its convex pieces
 - [PELAGIAD-STAIRS-STUCK-67](PELAGIAD-STAIRS-STUCK-67.md): A stairway up in Pelagiad cannot be climbed: the player gets stuck on it
 - [PENUMBRA-ICE-WALL-NO-PASSAGE-68](PENUMBRA-ICE-WALL-NO-PASSAGE-68.md): After the ice wall of the Halls of Penumbra breaks, the player cannot get past it into the chamber behind it
@@ -184,12 +201,14 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 - [STAIRS-SEYDA-WAREHOUSE-32](STAIRS-SEYDA-WAREHOUSE-32.md): A spiral stair in the Seyda Neen warehouse tower is blocked
 - [STAIRS-VIVEC-ROOMS-JOINT-36](STAIRS-VIVEC-ROOMS-JOINT-36.md): Six flight steps in three Vivec rooms are blocked where one stair piece meets the next
 - [STEP-MOVEMENT-OPENMW-RULES-48](STEP-MOVEMENT-OPENMW-RULES-48.md): The player steps by Quake's rules, not Morrowind's, so stairs are proven by walks instead of by rule
+- [TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75](TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75.md): West of Citadel Vemynal (cell -1,9) the converted ground stands up to 200 units above the original land and is too steep to walk up where the original slope is walkable
 - [TERRAIN-TRAP-29](TERRAIN-TRAP-29.md): v0.0.29-dev1: Player reportedly stuck on rocks beside structures
 - [TREE-COLLISION-ON-PATHGRID-70](TREE-COLLISION-ON-PATHGRID-70.md): A large Bitter Coast tree's collision lies across path grid links the residents walk past it (Seyda Neen)
 - [VIVEC-ARENA-ACTORS-32](VIVEC-ARENA-ACTORS-32.md): Five Vivec Arena residents fail the actor placement gate
 - [VIVEC-ARENA-TP-ARRIVAL-32](VIVEC-ARENA-TP-ARRIVAL-32.md): dbg tp vivec_arena leaves the player at the frame origin under the water
 - [VIVEC-TEMPLE-STAIRS-33](VIVEC-TEMPLE-STAIRS-33.md): Palace steps and High Fane quarter flights fail the stair gate on the CHIM Vivec Temple frame
 - [WALK-TRACE-VISIT-GUARD-FOUNTAIN-68](WALK-TRACE-VISIT-GUARD-FOUNTAIN-68.md): The offline collision tracer gives up on traces through the fountain beside Mournhold's ladder down to Bamz-Amschend: its visit guard ends the trace
+- [WOLVERINE-STAIRS-FOOT-SOLID-75](WOLVERINE-STAIRS-FOOT-SOLID-75.md): At the foot of Wolverine Hall's outer wall stairs, by its water door in Sadrith Mora, the built collision is solid up to about 230 units over a strip about 80 units wide where the original has open floor at 73
 - [WORLD-SLOPE-STUCK-38](WORLD-SLOPE-STUCK-38.md): Player reports being stuck beside Ashlands terrain
 
 Related bugs in other categories:

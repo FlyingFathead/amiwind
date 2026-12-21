@@ -37,6 +37,9 @@
 # original's hit cone over the fighters even when the crosshair's ray does not meet it.
 # The ending's collapse is a known gap today: ENDGAME-CHAMBER-COLLAPSE-63 (Akulakhan and the bridge are part of the room's
 # fixed geometry, so their Death1 finds nothing to play).
+# Every noclip line says the state it wants (`cmd noclip on` before an aw_view placement), never the bare toggle: a dbg
+# unstuck that finds no standing spot leaves noclip on, and the bare toggle after it turned noclip off in the
+# v0.0.75-dev11 run of endgame_whole.txt.
 part A
 # The remote-console folder served on the emulator thread: run1 stopped in step 5 on the emulator's lost wake for a
 # request to that folder (CHIM-SEYDA-BALMORA-LOAD-HANG-43), not on anything of the Heart's.
@@ -165,7 +168,7 @@ step 4 in front of the Heart: its script moves Dagoth Ur to his place and sets h
 # trace), so the view is put 8 units over it and the arrival search (dbg unstuck: ground within 32 units of the point)
 # finds the platform itself. run1 put the view at -12: the search found no ground under it within reach and took the
 # next spot, 16 units on, on top of the solid round the Heart (local 0 964 -17)
-cmd noclip
+cmd noclip on
 cmd aw_view 0 946 -38 90 30
 wait 1
 probe stand dbg unstuck
@@ -329,7 +332,7 @@ cmd aw_mwscript_status call setglobal HeartDestroyed 1
 wait 2
 
 step 8 back by the entrance, within reach of the detector: EndGame advances the quest, kills Dagoth Ur, ends the blight, allows teleporting, rewards the player; the collapse
-cmd noclip
+cmd noclip on
 cmd aw_view -24 320 480 270 0
 wait 1
 cmd dbg unstuck
@@ -374,7 +377,7 @@ boxes
 probe spirit_shown "azura spirit"->getdisabled
 expect spirit_shown == 0
 # to Azura's spirit (425529 at 1009 1325.5 3552): within 250 game units of it
-cmd noclip
+cmd noclip on
 cmd aw_view 1009 1290 3575 90 0
 wait 1
 cmd dbg unstuck

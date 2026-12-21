@@ -1,0 +1,44 @@
+#% macro 1
+#% what: Nevena Ules asked by her topic row Hlaalu Hortator in Ules Manor once Orvas Dren has agreed: her vote (B6_UlesHort 50), no gold taken
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rib63d9f3faf interior base cell "Ules Manor" local 36.0 256.0 -28.0 ref 366334 object "nevena ules"
+#% expect: map rib63d9f3faf; journal B6_UlesHort = 50; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75: stage ules of
+# quests/main/from_dren_vote_to_omani_vote (rung 69, Morrowind.esm, the Hlaalu Hortator). Nevena Ules (NPC nevena ules,
+# reference 366334, Ules Manor; a level 21 Noble of House Hlaalu) answers DIAL "Hlaalu Hortator" in the master's order:
+# the INFOs before need a councilor dead, all five votes in, or her own vote given; with Orvas Dren dead INFO
+# 16740301221458726694; then, for a female player, INFO 2860321710148635724 (HH_WinCamonna 50) and INFO
+# 13695191082559529787 (B6_DrenHortator 50), for a male player INFO 1980088711874710087 (HH_WinCamonna 50) and INFO
+# 625821736798814632 (B6_DrenHortator 50): each sets Journal B6_UlesHort 50, her vote. The preset character is male
+# (Hors, dbg aw hors) and Orvas Dren agreed in rung 68, so her topic row answers with INFO 625821736798814632 at once: no
+# Choice row, no persuasion, no gold (the purse read before and after the conversation, exact: the talk's paid 0).
+echo ladder ules: Nevena Ules asked by her topic row once Orvas Dren has agreed
+dbg logtofile r69-ules
+waitfor alive "nevena ules" timeout 30
+assert map rib63d9f3faf
+assert journal B6_UlesHort = 0
+player->getitemcount gold_001
+dbg interact ref 366334 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:hlaalu_hortator
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B6_UlesHort = 50 timeout 10
+dbg screenshot journal-uleshort-50
+player->getitemcount gold_001
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

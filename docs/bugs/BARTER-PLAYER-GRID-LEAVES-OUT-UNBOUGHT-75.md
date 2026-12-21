@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 20 December 2026, in v0.0.75-dev9 |
 | Last checked | 20 December 2026, in v0.0.75-dev9, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75-dev9. |
+| Status reason | The fix shipped in v0.0.75-dev11 (df0e3eb15, build 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb), 20 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 20 December 2026 at 10:27 UTC, in v0.0.75-dev9 |
 | Closed | Not closed |
 | Where | The Barter window, the player's grid, at a merchant who does not buy every kind |
@@ -26,6 +26,36 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a worker's commit, not gated yet | v0.0.75-dev9 (c4b5207, branch v0.0.75-barterwin3) | 2026-12-20 | tests/aga_barterwin_test.c and tests/aga_barter_test.c (native, both fail on the base 8a2fedf4e), tests/test_barterwin.py, tests/test_barter_sell.py | The player's grid lists every thing the player carries but the werewolf robe, gold and keys included; a thing the merchant does not take is refused when chosen, before any count, with the thing's put-down sound and sBarterDialog9 (summoned) or sBarterDialog4 (anything else), nothing going into the offer and no price shown. |
+| fixed in source | a gated commit | v0.0.75-dev11 (df0e3eb15), commit c4b5207c9 | 2026-12-20 | the Barter window's native tests in gate 18141 | the player's grid lists everything carried but the werewolf's robe, and a thing the merchant does not take is refused when chosen with the game's own line, nothing put into the offer |
+| shipped | the v0.0.75-dev11 snapshot build | v0.0.75-dev11 (df0e3eb15, build 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb) | 2026-12-20 21:09 +0200 | the delivered build's commit df0e3eb15 holds the fix commits c4b5207, df0e3eb15, c4b5207c9 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-20: reported in v0.0.75-dev9
+- 2026-12-20: fixed in source: a worker's commit, not gated yet, v0.0.75-dev9 (c4b5207, branch v0.0.75-barterwin3); tests/aga_barterwin_test.c and tests/aga_barter_test.c (native, both fail on the base 8a2fedf4e), tests/test_barterwin.py, tests/test_barter_sell.py: The player's grid lists every thing the player carries but the werewolf robe, gold and keys included; a thing the merchant does not take is refused when chosen, before any count, with the thing's put-down sound and sBarterDialog9 ...
+- 2026-12-20: fixed in source: a gated commit, v0.0.75-dev11 (df0e3eb15), commit c4b5207c9; the Barter window's native tests in gate 18141: the player's grid lists everything carried but the werewolf's robe, and a thing the merchant does not take is refused when chosen with the game's own line, nothing put into the offer
+- 2026-12-20 21:09 +0200: shipped: the v0.0.75-dev11 snapshot build, v0.0.75-dev11 (df0e3eb15, build 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb); the delivered build's commit df0e3eb15 holds the fix commits c4b5207, df0e3eb15, c4b5207c9 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Possibly related
@@ -43,12 +73,14 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [AW-20260928-09](AW-20260928-09.md): Papers unreadable
 - [AW-20260928-13](AW-20260928-13.md): New Game confirmation defaults to Cancel
 - [AW25-03](AW25-03.md): Map marker reported stale; HUD lacked global/local positions
+- [BARTER-COUNT-BOX-NO-HOW-MANY-LINE-75](BARTER-COUNT-BOX-NO-HOW-MANY-LINE-75.md): The Barter window's count box shows only the thing's name, without the game's question to buy or sell how many, and a stack cannot be traded whole or one at a time without it
 - [BARTER-SELECTED-CELL-NO-ICON-75](BARTER-SELECTED-CELL-NO-ICON-75.md): The Barter window draws the selected item's cell as an empty frame without its icon
 - [BARTER-TABS-HIDE-PLAYER-ITEMS-75](BARTER-TABS-HIDE-PLAYER-ITEMS-75.md): The Barter window's Magic and Misc tabs show nothing on the player's side, and the merchant's scrolls appear under Misc
 - [BARTER-TRADE-WINDOW-MISSING-67](BARTER-TRADE-WINDOW-MISSING-67.md): Missing: the original trade window: an offer the player changes, a running total of both sides, the merchant gold limit and restocking, haggling
 - [BLANK-PAPER-READ-60](BLANK-PAPER-READ-60.md): A blank sheet of paper offers Read although it has no text
 - [BOOK-DAEDRIC-FACE-DRAWN-LATIN-73](BOOK-DAEDRIC-FACE-DRAWN-LATIN-73.md): Text marked for the Daedric font in 137 books and scrolls (the incantation line of most magic scrolls and two letters) is drawn in the ordinary book font
 - [BOOK-PICTURE-MARKER-SHOWN-67](BOOK-PICTURE-MARKER-SHOWN-67.md): A book shows a line with a literal picture marker where the original draws an image (seen in a book on the stars, page 3 of 15)
+- [BOOK-PICTURES-DROPPED-75](BOOK-PICTURES-DROPPED-75.md): Pictures inside books and notes are left out: the reader shows only their text
 - BOOK-TEXT-MACROS-58 (no report page): A book read where it lies shows the text defines as written (Name: %PCName Race: %PCRace Class: %PCClass)
 - CHAR-CONFIRM-BORDER-29 (no report page): Character Go back / Choose actions lack OK-style frames
 - [CHARGEN-ABILITY-DESCRIPTIONS-65](CHARGEN-ABILITY-DESCRIPTIONS-65.md): The birthsign and race menus do not show what an ability or a special power does
@@ -126,9 +158,12 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [ITEM-INFO-ACTION-LABEL-CUT-73](ITEM-INFO-ACTION-LABEL-CUT-73.md): The item details box cuts its action button's label off mid-word: a repair hammer's "Use to repair items" shows as "Use to repair i"
 - [ITEM-VIEW-ENTER-UNEQUIPS-67](ITEM-VIEW-ENTER-UNEQUIPS-67.md): In the inventory's item information view, Enter unequips the item being viewed instead of only closing the view
 - [JOURNAL-HYPERLINKS-QUEST-ENTRIES-67](JOURNAL-HYPERLINKS-QUEST-ENTRIES-67.md): Incomplete: the journal hyperlinks work on topic pages only: the quest entries (the dated pages) carry no link spans
+- [JOURNAL-INDEX-LETTERS-OVERLAP-75](JOURNAL-INDEX-LETTERS-OVERLAP-75.md): The letters of the journal's Topics index touch and overlap the letters above and below them
+- [JOURNAL-LOOK-NOT-ORIGINAL-75](JOURNAL-LOOK-NOT-ORIGINAL-75.md): The journal's day headings, entry links and letter index do not look like the original's
 - [JOURNAL-NOTICE-EMPTY-ENTRY-67](JOURNAL-NOTICE-EMPTY-ENTRY-67.md): Incomplete: the journal updated notice is shown for a new entry with empty text, where OpenMW skips it
 - [JOURNAL-QUEST-ENTRIES-NOT-SEEN-67](JOURNAL-QUEST-ENTRIES-NOT-SEEN-67.md): Incomplete: the quests and their finished and restart marks in the journal book are not seen in a built game
 - [JOURNAL-TOPIC-LETTER-INDEX-68](JOURNAL-TOPIC-LETTER-INDEX-68.md): The journal's Topics view lists every topic in one scrolling list instead of the original's A to Z letter index
+- [JOURNAL-TOPIC-PAGE-HINT-MINUS-ONE-75](JOURNAL-TOPIC-PAGE-HINT-MINUS-ONE-75.md): The journal's line under a topic page shows a quest counter of -1 and the quest list's keys
 - [JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67](JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67.md): Incomplete: the journal topic pages fill the %-values of an entry when the page is read, not when it was said
 - [KEY-ONLY-LOCK-PICK-PROMPT-75](KEY-ONLY-LOCK-PICK-PROMPT-75.md): A lock opened only by its key offers "Pick lock" when a lockpick is readied
 - [LEVEL-UP-MISSING-57](LEVEL-UP-MISSING-57.md): Requested: levelling as in the original: skills rise with use, the level-up box with its text and sound, attributes raised, the new values used by every check
@@ -209,5 +244,9 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [UI-WINDOW-TITLE-BAR-42](UI-WINDOW-TITLE-BAR-42.md): Menu windows lack the original title bar (tiled frame with the window name on a dark plaque)
 - [WAIT-NOCLIP-MESSAGE-32](WAIT-NOCLIP-MESSAGE-32.md): Wait refusal names registration, dry ground and speech together instead of the reason that applied (noclip)
 - [WORLDMAP-LAVA-MISMATCH-36](WORLDMAP-LAVA-MISMATCH-36.md): The in-game map shows a lava band in Molag Amar where the world has grass and no lava
+
+Related bugs in other categories:
+
+- [BARTER-MERCHANT-MISC-KINDS-ONE-FLAG-75](BARTER-MERCHANT-MISC-KINDS-ONE-FLAG-75.md): A merchant with any one miscellaneous Barter flag showed and bought every miscellaneous kind in the Barter window, keys included
 
 <!-- END GENERATED CATEGORY -->

@@ -1,0 +1,42 @@
+#% macro 1
+#% what: The journals and the axes over the named save yngling_vote and its load in Yngling Manor: Yngling Half-Troll's vote (50) and Dram Bero's, the War Axe of Airan-Ammu sold, the silver war axe carried
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, JOURNAL-QUEST-SAVE-CHECK-74, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map voi025 interior base cell "Vivec, St. Olms Yngling Manor" local 91.4 -75.2 -58.0 ref 359949 object "yngling half-troll"
+#% expect: map voi025; journal B6_YnglingHort = 50; journal B6_BeroHort = 50; item war_axe_airan_ammu = 0; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: yngling_vote
+#% end
+# The journals of the Hlaalu rungs are read again after the save's load: Yngling Half-Troll's vote (B6_YnglingHort read
+# back at 50, active) and Dram Bero's of rung 47 (B6_BeroHort 50), the councilors still to ask (Orvas Dren, Nevena
+# Ules, Velanda Omani and Crassius Curio at 0), the War Axe of Airan-Ammu no longer carried (sold in the Guild of
+# Fighters) and the silver war axe carried. The purse is read from the console before the save (QUEST-LADDER-BRIBES-
+# NOT-IN-LEDGER-75: the true gold beside the ledger's). The save is the named file saves/files/yngling_vote.aws
+# (mechanics/saves/console_named_save), which the next rung's session loads by its name, in Yngling Manor.
+echo ladder ynglingkept: the journals and the axes over the named save yngling_vote and its load in Yngling Manor
+dbg logtofile r67-ynglingkept
+echo the gold ledger carries the purse at the rung's end, the two rides, the axe's sale and Yngling Half-Troll's 2000 counted
+player->getitemcount gold_001
+call mechanics/saves/console_named_save yngling_vote
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map voi025
+assert journal B6_YnglingHort = 50
+assert journal B6_BeroHort = 50
+assert journal B6_DrenHortator = 0
+assert journal B6_UlesHort = 0
+assert journal B6_OmaniHort = 0
+assert journal B6_CurioHort = 0
+assert journal B6_HlaaluHort = 0
+assert item war_axe_airan_ammu = 0
+assert item "silver war axe" >= 1
+assert bounty = 0
+dbg quest B6_YnglingHort
+waitfor line "(B6_YnglingHort): stage 50 now, active" timeout 10
+assert health > 0

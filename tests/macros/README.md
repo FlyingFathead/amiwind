@@ -117,7 +117,11 @@ and `dbg inventory equip ITEM` open the inventory window with its own key and pr
 ready magic` and the attack cast it), and `dbg autoheal` drinks its potion the same way as `dbg inventory use`
 (since v0.0.75; its window lines are logged as its own); none of them is a shortcut ([Using, equipping and selecting by
 script](../../docs/FS-UAE-DEVELOPMENT.md#using-equipping-and-selecting-by-script)), and a use stage of the quest
-verdict holds the `inventory: use: done:` or `inventory: equip: done:` line ("items used played: ..."). `dbg goto` and `dbg interact` walk by script (`waypoint`), with `tp` or `auto` also `teleport`.
+verdict holds the `inventory: use: done:` or `inventory: equip: done:` line ("items used played: ...").
+`dbg inventory repair` (since v0.0.75) repairs every damaged weapon and armour piece with the repair tools carried,
+each tool used from the inventory window with its keys and its repair list worked with Home, Down and Enter, and is
+no shortcut either ([Repairing by script](../../docs/FS-UAE-DEVELOPMENT.md#repairing-by-script));
+`call mechanics/repair/seg_repair_all TAG` runs it with the condition and Armorer read before and after. `dbg goto` and `dbg interact` walk by script (`waypoint`), with `tp` or `auto` also `teleport`.
 `dbg interact` presses the use key only when the game's own focus (the one the key itself takes) is the target, and
 fails otherwise, so it forces no target; `dbg autodialogue id`, `aw_aim`, `dbg npcs talk`, an aim set by `aw_placed`
 and a console activate (`->activate`) do (`force-target`), and an interact after such an aim counts with it.
@@ -134,7 +138,7 @@ A run that took any of these never makes a played pass: a goto or interact run w
 `give-items`, `set-stats`, `journal-set`, `god`, `noclip`, `kill`, `kill-hostiles`, `force-cast`, `console-equip`,
 `unlock`, `consume`, `checkpoint`, `character-preset`, `mark-recall`, `time-set`, `calm`, `vanish` or `gym-workout`.
 The quest verdict (`tools/quest_ladder.py`) names each one by its stage and ends `QUEST RESULT INTERVENED`, never
-`PASS`: a teleported leg or approach as `stage S rung 2 by teleport (needs: CAPABILITY)`, the capability the stage's
+`PASS`: a teleported leg or approach as `stage S evidence step 2 by teleport (needs: CAPABILITY)`, the capability the stage's
 `needs` names (the walk across map borders, a silt strider ride, a boat ride, a guild guide, Levitate, a walk off the
 path grid; "no capability named" without it), the others as `stage S by SHORTCUT` (rung 0 in the start stage). A
 travel service ridden through the conversation's Travel row and the travel window, its fare paid from the player's
@@ -166,7 +170,7 @@ creatures near it; `--levels`, or an end with its height, for the floors above t
 deck or a balcony over the land). A leg that still needs the teleport keeps `auto path` in a road stage whose `needs`
 names the capability (`seg_assisted_door_leg`, or the leg written out in its rung).
 
-The main quest's gold is one ledger over the whole ladder (since v0.0.75, `tests/test_quest_ladder.py`
+The main quest's gold is one ledger over the whole ladder (since v0.0.75, `tests/test_quest_ladder_hortator.py`
 `GoldLedgerTests`): from the census office's 87 (the master's answer adds it) through every reward and tribute the
 rungs' stages name, every purchase at the price the merchant's page asks and every ride at the fare the menu asks
 (the engine's own rules for the preset character: the record's terms, the same race, Personality, and the faction term
@@ -312,16 +316,20 @@ python3 tools/quest_ladder.py RUN/logs/console.log
 ```
 
 (`python3 tools/macro_library.py plan quests/main/opening_seyda_to_caius` prints the first command for a farm.) The
-verdict ends with one line, `QUEST RESULT PASS ...` (exit 0), `QUEST RESULT FAIL rung N NAME (stage S): what
-failed` (exit 1) or `QUEST RESULT INTERVENED (not a played pass): ...` (exit 3: every rung has its evidence, but some
+verdict ends with one line, `QUEST RESULT PASS ...` (exit 0), `QUEST RESULT FAIL evidence step N NAME (stage S): what
+failed` (exit 1) or `QUEST RESULT INTERVENED (not a played pass): ...` (exit 3: every evidence step has its evidence, but some
 only through a declared intervention inside the ladder, each row of them marked `INTERVENED`, never `yes`); `--json`
 writes the same as JSON. Above it: each stage's step time, each road leg's outcome, way
 (full gameplay, waypoint-assisted or teleport-assisted), place, time, tries and fights, the dialogue entries picked,
-the events the run met, and the evidence of every rung.
+the events the run met, and the evidence of every evidence step.
 
-The quest failure ladder, in order; the first rung without its evidence is the failure's kind:
+The quest failure ladder, in order; the first evidence step without its evidence is the failure's kind. These are the
+**evidence steps** of one entry; a **rung** is a different thing: one entry of the main quest's chain, from one kept
+save to the next, numbered 0 to the end in `tests/macros/main-chain.json` and drawn rung by rung, with its files and how
+to reproduce it, in [the main quest's page](../../docs/macros/quest-main.md#the-chain-rung-by-rung) (`python3 tools/main_chain.py check`
+holds the chain closed, `list` prints it):
 
-| Rung | Holds when |
+| Evidence step | Holds when |
 | --- | --- |
 | 0 | the start state is there: the character (its command's line), and the journal index and the items the stage begins with, each a completed check after the load |
 | 1 | the NPC (or the item) is present, enabled and in the expected cell (alive, on its map) |
@@ -836,7 +844,9 @@ the bounty read 0 before and after (stage `quartersopen`, `seg_unseen_open`); he
 reader, then taken with the reader's own Take, `dbg reader take` (stage `note`: A2_4_MiloGone 10); the two Levitation
 potions she left beside it (stage `potions`); back through her door and out of the Hall by its south door into the
 canton, cell 4,-13, the leg ending by its scene, the canton's map (stage `hallout`, walked); a potion drunk with
-the inventory window's own use (`dbg inventory use`; the `consume` shortcut before v0.0.75), then up to the Ministry of Truth's top entrance, which floats over the
+the inventory window's own use (`dbg inventory use`; the `consume` shortcut before v0.0.75) on the open walkway 144
+units south of the Hall's door, walked to first because the canton's entrance over the door leaves the flight no route
+from under it (`seg_ministry_ascent`), then up to the Ministry of Truth's top entrance, which floats over the
 canton, by the player's own Levitate (stage `ascent`, `seg_levitate_to`: the view turned and tilted to the way, the
 forward key held; since v0.0.75, up to v0.0.74 the teleport fallback); Alvela Saram told the player is there to visit
 someone, and its Continue (stage `alvela`: the key to the Ministry's entrance, A2_4_MiloGone 15). The journal over the
@@ -1224,7 +1234,7 @@ one of its journals, and the rungs it names itself) and its status: PASSED (ever
 version, build and run), WRITTEN (a rung is written and not every rung has passed yet) or MISSING (no rung covers
 it). A row may hold checks, the parts a journal index alone does not show (Sleepers Awake's dreams, placements
 and attacks; the Dark Brotherhood's attacks at night), each with its own rungs and status. The quest ladder's
-tests (`ChartTests` in tests/test_quest_ladder.py) fail when a journal of the master is in no row or in two, an
+tests (`ChartTests` in tests/test_quest_ladder_hortator.py) fail when a journal of the master is in no row or in two, an
 index a rung sets is not one the master has, a rung covers no row, or a row or a check has no status.
 
 ```
@@ -1396,3 +1406,12 @@ nerevarine`) and never after it (the New Game reset turns it off), a reference t
 page that does not exist, a load of a save made nowhere before it, an undeclared shortcut, a level the shortcuts rule
 out, a name or short name twice, and two entries that run the same test. Every session file of `tests/sessions/` and every look book session page has its
 entry. `tests/test_macro_library.py` runs the check in the gate.
+
+A noclip line says the state it wants: `noclip on` or `noclip off` (`cmd noclip on` in a session, `dbg noclip on`
+too). The checker refuses a bare `noclip` or `dbg noclip`, and `tcl` or `togglecollision` with or without words, in an
+entry and in the session file a pointer runs: each turns noclip the other way whatever it was, so what it does hangs
+on every line before it. `dbg unstuck` leaves noclip only when it finds a standing spot, and `aw_view x y z yaw
+pitch` places the player only in noclip, so after a failed unstuck a bare toggle turns noclip off and every placement
+after it is refused (the end of the main quest's whole run, `quests/main/endgame_whole`, in the v0.0.75-dev11 run).
+The journey check (`tools/journey_smoke.py check`) and the harness (`tools/engine_smoke.py --script` or `--macro`)
+refuse the same lines, and `tests/test_noclip_use.py` holds every placement of the sessions to noclip on.

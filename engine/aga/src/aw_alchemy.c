@@ -192,7 +192,9 @@ static int drink(const aw_inventory_item_t *it){
     aw_spell_effect_t e[AW_INV_ALCHEMY_EFFECTS];aw_mgef_t m[AW_INV_ALCHEMY_EFFECTS];int i,n=it->alchemy_count,landed;data_t *d;
     if(AW_StateGet(&aw_state,AW_ITEM,it->id)<1 || n<1 || n>AW_INV_ALCHEMY_EFFECTS || !AW_MwscriptPlayerRecord())return 0;
     for(i=0;i<n;i++){spell_effect(&it->alchemy[i],&e[i]);if(!AW_ActorMagicEffect(e[i].effect,&m[i]))memset(&m[i],0,sizeof(m[i]));}
-    if(!AW_ItemAdd(&aw_state,it->id,-1))return 0;   /* used up first, as OpenMW Actor::consume */
+    AW_TX_CAUSE(("a potion drunk (OpenMW Actor::consume)"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
+    if(!AW_ItemAdd(&aw_state,it->id,-1)){AW_TX_CAUSE_END();return 0;}   /* used up first, as OpenMW Actor::consume */
+    AW_TX_CAUSE_END();
     /* INVISIBILITY-NEVER-BROKEN-75: the drink ends an Invisibility, the potion's own effects land after it */
     if(aw_alchemy_invisibility_break)aw_alchemy_invisibility_break(NULL,"a potion drunk");
     landed=AW_MwscriptLand(NULL,e,m,n,AW_RANGE_SELF,AW_EFFECT_SOURCE_ITEM);
@@ -207,7 +209,9 @@ static int eat(const aw_inventory_item_t *it){
        it->alchemy[0].effect==AW_ALCHEMY_NO_EFFECT || !AW_MwscriptPlayerRecord())return 0;   /* OpenMW: no first effect, no meal */
     if(!AW_ActorMagicEffect(it->alchemy[0].effect,&m))memset(&m,0,sizeof(m));
     m.flags|=AW_EffectHarmful(it->alchemy[0].effect)?AW_ALCHEMY_MGEF_HARMFUL:0;
-    if(!AW_ItemAdd(&aw_state,it->id,-1))return 0;
+    AW_TX_CAUSE(("an ingredient eaten (OpenMW Actor::consume)"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
+    if(!AW_ItemAdd(&aw_state,it->id,-1)){AW_TX_CAUSE_END();return 0;}
+    AW_TX_CAUSE_END();
     player_stats(&alchemy,&intelligence,&luck);
     roll=AW_Roll(100);
     ok=AW_AlchemyEat(alchemy,intelligence,luck,fatigue_term(),roll,m.flags,m.base_cost,&magnitude,&duration);
@@ -380,7 +384,9 @@ static void use_up(void){
         char id[64];
         if(win->slot[i]<0 || win->slot[i]>=AW_ItemCount(&aw_state))continue;
         Q_strcpy_bounded(id,AW_ITEM_ID(&aw_state,win->slot[i]),sizeof(id));
+        AW_TX_CAUSE(("alchemy: an ingredient used up (OpenMW removeIngredients)"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
         AW_ItemAdd(&aw_state,id,-1);
+        AW_TX_CAUSE_END();
         if(AW_ITEM_ROW(&aw_state,win->slot[i])->value<1)win->slot[i]=-1;
     }
 }
@@ -395,6 +401,7 @@ static int brew(int count){
     if(!win)return 0;
     Q_strcpy_bounded(name,win->name,sizeof(name));
     id[0]=0;
+    AW_TX_DEAL_OPEN();   /* DBG-GOLD-TRANSACTION-LOG-75: the ingredients given, the potions received, one sum */
     for(i=0;i<count && !stop;i++){
         update();slots_of(s);
         ready=AW_AlchemyReady(s,win->quality);
@@ -412,10 +419,13 @@ static int brew(int count){
         record=potion_record(name,weight);
         if(record<0){message("No room for another kind of made potion.");Con_Printf("Alchemy: made items full.\n");break;}
         Q_snprintf(id,sizeof(id),AW_MADE_ITEM_PREFIX "%d",record);
-        if(!AW_ItemAdd(&aw_state,id,1)){message("The potion cannot be carried.");break;}
+        AW_TX_CAUSE(("alchemy: the potion %s made (OpenMW Alchemy::addPotion)",name));
+        if(!AW_ItemAdd(&aw_state,id,1)){AW_TX_CAUSE_END();message("The potion cannot be carried.");break;}
+        AW_TX_CAUSE_END();
         use_up();brews++;made++;
         AW_LevelupUse(SKILL_ALCHEMY,USE_CREATE_POTION,1);
     }
+    AW_TX_DEAL_CLOSE(("alchemy: %d of %d %s made, %d failed",made,count,name,failed));
     if(made){
         int k;
         AW_AlchemyMadeLine(line,sizeof(line),win->d->text[T_SUCCESS],name,made);

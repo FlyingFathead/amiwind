@@ -1,0 +1,297 @@
+#% macro 1
+#% what: From the save neloth_vote: the boat to Tel Branora, up Therana's Chamber's shaft to Gils Drelas's Levitation, Therana bribed to 80 for her vote, named Hortator, saved as telvanni_named
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75, BARTER-STOCK-OWNED-CONTAINERS-MISSING-75, LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file neloth_vote from quests/main/from_gothren_dead_to_neloth_vote
+#% place: map vf2332 exterior base cell "17,4" region "Azura's Coast Region" local -309.9 625.4 69.6 global 142120.3 39365.6 278.5 ref 262172 object "gals arethi"
+#% place: map vf2154 exterior base cell "14,-13" region "Azura's Coast Region" local 92.4 71.0 40.0 global 119153.4 -102116.2 159.8 object "the voyage's arrival at Tel Branora"
+#% place: map vf2218 exterior base cell "15,-13" region "Azura's Coast Region" local -23.6 139.9 600.7 global 126881.5 -101840.5 2402.8 ref 162747 object ex_t_door_01
+#% place: map ri64b7834888 interior base cell "Tel Branora, Upper Tower" local 1004.0 1126.0 3589.7 object "the arrival inside the Upper Tower's door"
+#% place: map ri64b7834888 interior base cell "Tel Branora, Upper Tower" local 1024.0 944.0 3630.6 ref 357792 object in_t_door_small
+#% place: map rie9116b8e34 interior base cell "Tel Branora, Upper Tower: Therana's Chamber" local -43.7 300.9 -284.0 object "the arrival in the lower corridor"
+#% place: map rie9116b8e34 interior base cell "Tel Branora, Upper Tower: Therana's Chamber" local -44.7 254.7 -297.0 object "the south shaft's foot where the climb starts"
+#% place: map rie9116b8e34 interior base cell "Tel Branora, Upper Tower: Therana's Chamber" local -38.6 156.0 -178.0 ref 357798 object "gils drelas"
+#% place: map rie9116b8e34 interior base cell "Tel Branora, Upper Tower: Therana's Chamber" local -44.7 382.7 -180.0 ref 357886 object in_t_s_hall_4way
+#% place: map rie9116b8e34 interior base cell "Tel Branora, Upper Tower: Therana's Chamber" local 47.0 386.2 -172.7 ref 357797 object therana
+#% place: map rie9116b8e34 interior base cell "Tel Branora, Upper Tower: Therana's Chamber" local -45.3 296.3 -179.8 object "the upper hall's south end over the shaft"
+#% place: map rie9116b8e34 interior base cell "Tel Branora, Upper Tower: Therana's Chamber" local -28.0 340.0 -308.0 ref 357918 object in_t_door_small
+#% place: map ri64b7834888 interior base cell "Tel Branora, Upper Tower" local 1002.9 986.8 3655.1 object "the arrival from Therana's Chamber"
+#% place: map ri64b7834888 interior base cell "Tel Branora, Upper Tower" local 1024.0 1160.0 3566.0 ref 357790 object in_t_door_small
+#% place: map vf2218 exterior base cell "15,-13" region "Azura's Coast Region" local -31.1 180.0 591.6 global 126851.7 -101680.2 2366.5 object "the arrival outside the Upper Tower's door"
+#% place: map vf2154 exterior base cell "14,-13" region "Azura's Coast Region" local 114.7 72.9 14.4 global 119242.7 -102108.4 57.5 ref 470780 object "nireli farys"
+#% expect: map vf2154; journal B7_TelvanniHort = 50; journal B7_TheranaHort = 50; item p_levitation_s = 2; bounty = 0; health > 0
+#% budget: 7200
+#% last-pass: unrecorded
+#% saves: telvanni_named
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 65 (Morrowind.esm, the Telvanni Hortator, B7_TheranaHort and B7_TelvanniHort;
+# the coordinator's decisions of 2026-12-20: the councilors bribed on their Persuasion window, D3 Levitation bought on
+# the way, a drop only where it costs under a tenth of the health): the sixth of the seven Telvanni rungs. Mistress
+# Therana of Tel Branora gives her vote at disposition 80 (her "Telvanni Hortator", choice 2, INFO 2343410077202749237:
+# Journal B7_TheranaHort 50); her record's 50 is 37 toward the preset character, so she is bribed first. Her vote is
+# the last the house needs: asked again, her greeting starts CountTelvanniHortator (six votes: Aryon, Dratha, Neloth,
+# Therana, Gothren dead and Master Baladas's) and her answer names the player Hortator of House Telvanni (INFO
+# 7095151171620528009: Journal B7_TelvanniHort 50). The stages: start (seg_from_neloth_vote: the save on Sadrith Mora's
+# dock, the purse checked against all the rung pays, for it has no income); boatbranora (seg_boat_gals_to_tel_branora,
+# the first row of Gals Arethi's travel record); ascent (four legs: the road's 59 points tools/walk_route.py planned on
+# the dev9 build's standing hull from the dock over the map border into cell 15,-13 up round the tower to the Upper
+# Tower's door; the door; the Upper Tower's door down into Therana's Chamber, whose lower corridor it opens on; the walk
+# to the south shaft's foot, a Standard potion drunk and the climb straight up the shaft to the alchemist Gils Drelas in
+# his turret past its top: engine/aga/src/aw_interact_rules.c AW_InteractFlyRoute's straight up first routes,
+# FLY-PLANNER-NO-SHAFT-CLIMB-75); gilsbuy (seg_buy_gils_levitation: one Standard Rising Force Potion from his own
+# chest); hall (two legs on the same potion: the flight north over the shaft along the upper hall to its crossing, the
+# hall piece in_t_s_hall_4way, and on east into Therana's turret); therana (seg_therana_vote: Bribe 100 to 80, her vote);
+# named (seg_telvanni_named: asked again, the count and the naming); down (five legs: the wait until the Levitate has
+# run out and the walk along the upper hall to its south end; off the hole's rim down the south shaft to the lower
+# corridor, a drop of about 470 in the original's units; the chamber's door up into the Upper Tower; its door out onto
+# the tower's top; the road's 59 points down to the dock and the shipmaster Nireli Farys); namedkept
+# (seg_kept_telvanni_named: the named save file telvanni_named, which rung 66's session loads by its name).
+# THE CHAMBER (cell "Tel Branora, Upper Tower: Therana's Chamber", map rie9116b8e34, the master's places over 4): the
+# Upper Tower's doors open on a lower corridor; the upper floor, with Therana's turret (east of the hall's crossing) and
+# Gils's (south, past the south shaft's top), is reached only up the shafts, whose holes split its path grid; a player
+# levitates up one. The shaft pieces measured on their own collision (In_T_S_shaft_01, _6way, _elbow_01): 205 to 210
+# across, the openings at the top 203 high with a lip 11 high round the hole; the player 58 wide and 133 high. The
+# flights: Hors' fly speed on a Standard potion about 52 units a second (aw_move_rules.c AW_MoveMaxSpeed), the climb
+# about 130 and across about 100 to Gils, about 130 to the crossing and 95 on to Therana: some 10 s of the potion's 30.
+# THE TIMER IN THE TALKS: the Levitate stands while Gils's and Therana's windows are open (aw_main.c
+# AW_ModalWorldFrozen, read in the code); where it has run out after Gils's goodbye, the flight on is refused by name
+# ("not levitating") and the run stops there, never a fall. THE DROP: the upper floor at -180 and the shaft's floor at
+# its foot about -297, 117 of ours (468 of the original's): by the fall rule about 1 to 4 of the health, under a tenth;
+# the health is read before and after it.
+# NOT CHECKED in play: Gils's chest on his page (BARTER-STOCK-OWNED-CONTAINERS-MISSING-75 stops the run there by name);
+# the road up round the tower and down (planned on the hull); the climb, the crossing and the flight into Therana's
+# turret (the chamber is a room, whose collision the offline hull does not hold: the engine's planner traces it in play);
+# the Levitate's timer held while the windows are open; the step over the lip and the drop down the shaft.
+# tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_neloth_vote
+call quests/main/seg_boat_gals_to_tel_branora r65-boatbranora
+echo ladder ascent: leg 1 of 4, from Tel Branora's dock up the road's points over the map border into cell 15,-13 round the tower to the Upper Tower's door
+dbg logtofile r65-ascent-leg1
+call quests/main/seg_road_point 119216 -102224 80
+call quests/main/seg_road_point 119184 -102256 99
+call quests/main/seg_road_point 119248 -102320 181
+call quests/main/seg_road_point 119216 -102352 200
+call quests/main/seg_road_point 119248 -102384 241
+call quests/main/seg_road_point 119216 -102480 308
+call quests/main/seg_road_point 119248 -102576 291
+call quests/main/seg_road_point 119216 -102576 291
+call quests/main/seg_road_point 119088 -102704 291
+call quests/main/seg_road_point 119056 -102864 291
+call quests/main/seg_road_point 119184 -103216 291
+call quests/main/seg_road_point 119408 -103760 287
+call quests/main/seg_road_point 120528 -103792 341
+call quests/main/seg_road_point 121616 -103216 638
+call quests/main/seg_road_point 123984 -103312 396
+call quests/main/seg_road_point 124112 -103408 332
+call quests/main/seg_road_point 124240 -103408 327
+call quests/main/seg_road_point 124272 -103312 245
+call quests/main/seg_road_point 124944 -103344 26
+call quests/main/seg_road_point 125008 -103312 50
+call quests/main/seg_road_point 125072 -103248 69
+call quests/main/seg_road_point 125168 -103120 107
+call quests/main/seg_road_point 125200 -103056 126
+call quests/main/seg_road_point 125264 -103056 114
+call quests/main/seg_road_point 125360 -103120 143
+call quests/main/seg_road_point 125744 -103120 405
+call quests/main/seg_road_point 125744 -102928 516
+call quests/main/seg_road_point 125840 -102832 594
+call quests/main/seg_road_point 126128 -102512 764
+call quests/main/seg_road_point 126096 -102448 800
+call quests/main/seg_road_point 126032 -102416 815
+call quests/main/seg_road_point 126000 -102384 820
+call quests/main/seg_road_point 126000 -101872 884
+call quests/main/seg_road_point 126032 -101840 906
+call quests/main/seg_road_point 126032 -101776 922
+call quests/main/seg_road_point 126128 -101680 974
+call quests/main/seg_road_point 126224 -101520 1027
+call quests/main/seg_road_point 126576 -101360 1133
+call quests/main/seg_road_point 127184 -101392 1226
+call quests/main/seg_road_point 127408 -101424 1246
+call quests/main/seg_road_point 127440 -101456 1274
+call quests/main/seg_road_point 127568 -101552 1327
+call quests/main/seg_road_point 127664 -101584 1396
+call quests/main/seg_road_point 127824 -101744 1569
+call quests/main/seg_road_point 127984 -101968 1619
+call quests/main/seg_road_point 127984 -102032 1641
+call quests/main/seg_road_point 127632 -102576 1862
+call quests/main/seg_road_point 127568 -102672 1898
+call quests/main/seg_road_point 127440 -102736 1955
+call quests/main/seg_road_point 127280 -102864 2011
+call quests/main/seg_road_point 126672 -102800 2166
+call quests/main/seg_road_point 126544 -102672 2189
+call quests/main/seg_road_point 126288 -102384 2220
+call quests/main/seg_road_point 126256 -102160 2226
+call quests/main/seg_road_point 126320 -101744 2227
+call quests/main/seg_road_point 126608 -101488 2242
+call quests/main/seg_road_point 126800 -101488 2254
+call quests/main/seg_road_point 126864 -101552 2243
+call quests/main/seg_road_point 126864 -101648 2264
+dbg screenshot arrived
+assert health > 0
+echo ladder ascent: leg 2 of 4, the Upper Tower's door on Tel Branora's top, used, reference 162747
+dbg logtofile r65-ascent-leg2
+until map ri64b7834888 tries 4
+dbg interact ref 162747 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map ri64b7834888 timeout 300
+dbg screenshot arrived
+assert health > 0
+echo ladder ascent: leg 3 of 4, the Upper Tower's door down to Therana's Chamber, used, reference 357792
+dbg logtofile r65-ascent-leg3
+until map rie9116b8e34 tries 4
+dbg interact ref 357792 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map rie9116b8e34 timeout 300
+dbg screenshot arrived
+assert health > 0
+echo ladder ascent: leg 4 of 4, the walk to the south shaft's foot, a Standard Rising Force Potion drunk and the climb up the shaft to Gils Drelas in his turret, reference 357798
+dbg logtofile r65-ascent-leg4
+dbg goto point -45 255 -297 walk
+waitfor line "goto: done" timeout 120
+dbg screenshot shaft-foot
+call quests/main/seg_levitate_to p_levitation_s 357798 gils
+call quests/main/seg_buy_gils_levitation
+echo ladder hall: leg 1 of 2, the flight north over the shaft along the upper hall to its crossing, the hall piece in_t_s_hall_4way, reference 357886
+dbg logtofile r65-hall-leg1
+call quests/main/seg_fly_to 357886 crossing
+echo ladder hall: leg 2 of 2, the flight on east into Mistress Therana's turret, reference 357797
+dbg logtofile r65-hall-leg2
+call quests/main/seg_fly_to 357797 therana
+call quests/main/seg_therana_vote
+call quests/main/seg_telvanni_named
+echo ladder down: leg 1 of 5, the wait until the Levitate has run out, then the walk along the upper hall to its south end over the shaft, local -45 296 -180
+dbg logtofile r65-down-leg1
+player->GetEffect sEffectLevitate
+until line "sEffectLevitate -> 0" tries 30
+sleep 3
+player->GetEffect sEffectLevitate
+end
+sleep 2
+dbg goto point -45 296 -180 walk path
+waitfor line "goto: done" timeout 300
+dbg screenshot hall-end
+assert health > 0
+echo ladder down: leg 2 of 5, over the hole's lip and down the south shaft to its foot by the lower corridor, a drop of about 470, local -45 255 -297
+dbg logtofile r65-down-leg2
+dbg ready weapon
+waitfor line "(war_axe_airan_ammu)" timeout 30
+player->gethealth
+dbg goto point -45 255 -297 walk
+waitfor line "goto: done" timeout 120
+sleep 2
+player->gethealth
+dbg screenshot dropped
+assert health > 0
+echo ladder down: leg 3 of 5, the chamber's door up to the Upper Tower, used, reference 357918
+dbg logtofile r65-down-leg3
+until map ri64b7834888 tries 4
+dbg interact ref 357918 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map ri64b7834888 timeout 300
+dbg screenshot arrived
+assert health > 0
+echo ladder down: leg 4 of 5, the Upper Tower's door out onto Tel Branora's top, used, reference 357790
+dbg logtofile r65-down-leg4
+until map vf2218 tries 4
+dbg interact ref 357790 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map vf2218 timeout 300
+dbg screenshot arrived
+assert health > 0
+echo ladder down: leg 5 of 5, the road's points down round the tower over the map border to the dock and the shipmaster Nireli Farys, reference 470780, cell 14,-13
+dbg logtofile r65-down-leg5
+call quests/main/seg_road_point 126864 -101520 2251
+call quests/main/seg_road_point 126672 -101488 2244
+call quests/main/seg_road_point 126512 -101552 2234
+call quests/main/seg_road_point 126256 -102000 2228
+call quests/main/seg_road_point 126256 -102256 2224
+call quests/main/seg_road_point 126416 -102544 2208
+call quests/main/seg_road_point 126544 -102672 2189
+call quests/main/seg_road_point 126640 -102768 2172
+call quests/main/seg_road_point 127248 -102864 2024
+call quests/main/seg_road_point 127280 -102864 2011
+call quests/main/seg_road_point 127408 -102736 1969
+call quests/main/seg_road_point 127536 -102672 1917
+call quests/main/seg_road_point 127568 -102640 1897
+call quests/main/seg_road_point 127664 -102512 1843
+call quests/main/seg_road_point 127952 -102064 1665
+call quests/main/seg_road_point 127984 -102032 1641
+call quests/main/seg_road_point 127984 -101936 1619
+call quests/main/seg_road_point 127824 -101744 1569
+call quests/main/seg_road_point 127792 -101712 1539
+call quests/main/seg_road_point 127792 -101680 1513
+call quests/main/seg_road_point 127664 -101584 1396
+call quests/main/seg_road_point 127600 -101552 1347
+call quests/main/seg_road_point 127504 -101520 1280
+call quests/main/seg_road_point 127408 -101424 1246
+call quests/main/seg_road_point 126736 -101360 1167
+call quests/main/seg_road_point 126448 -101360 1100
+call quests/main/seg_road_point 126288 -101488 1051
+call quests/main/seg_road_point 126064 -101712 944
+call quests/main/seg_road_point 126000 -101904 877
+call quests/main/seg_road_point 126000 -102384 820
+call quests/main/seg_road_point 126128 -102512 764
+call quests/main/seg_road_point 125808 -102864 568
+call quests/main/seg_road_point 125776 -102960 525
+call quests/main/seg_road_point 125776 -103088 447
+call quests/main/seg_road_point 125744 -103088 424
+call quests/main/seg_road_point 125744 -103120 405
+call quests/main/seg_road_point 125328 -103120 124
+call quests/main/seg_road_point 125264 -103056 114
+call quests/main/seg_road_point 125200 -103056 126
+call quests/main/seg_road_point 125104 -103184 88
+call quests/main/seg_road_point 125008 -103312 50
+call quests/main/seg_road_point 124944 -103344 26
+call quests/main/seg_road_point 124272 -103312 245
+call quests/main/seg_road_point 124208 -103408 332
+call quests/main/seg_road_point 124080 -103408 347
+call quests/main/seg_road_point 123984 -103312 396
+call quests/main/seg_road_point 121424 -103216 549
+call quests/main/seg_road_point 120400 -103792 297
+call quests/main/seg_road_point 119408 -103760 287
+call quests/main/seg_road_point 119184 -103216 291
+call quests/main/seg_road_point 119056 -102832 291
+call quests/main/seg_road_point 119088 -102704 291
+call quests/main/seg_road_point 119152 -102608 291
+call quests/main/seg_road_point 119216 -102576 291
+call quests/main/seg_road_point 119248 -102544 291
+call quests/main/seg_road_point 119216 -102448 290
+call quests/main/seg_road_point 119280 -102384 253
+call quests/main/seg_road_point 119216 -102320 170
+call quests/main/seg_road_point 119248 -102288 152
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 470780 run path
+waitfor line "goto: done" timeout 900
+end
+dbg screenshot arrived
+assert health > 0
+call quests/main/seg_kept_telvanni_named
+call quests/main/seg_end

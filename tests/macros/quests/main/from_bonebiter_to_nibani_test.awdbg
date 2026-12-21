@@ -14,6 +14,22 @@
 #% place: map ri387da53679 interior base cell "Urshilaku, Astral Burial" local 768.1 -465.4 3560.7 ref 371506 object ex_cave_door_01
 #% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 11.9 111.6 -48.0 ref 146607 object "sul-matuul"
 #% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 23.1 60.5 -38.6 ref 130071 object "nibani maesa"
+#% place: exterior base cell "-3,17" region "Ashlands Region" global -22512 139888 836
+#% place: exterior base cell "-3,17" region "Ashlands Region" global -22864 140656 874
+#% place: exterior base cell "-4,17" region "Ashlands Region" global -24816 144240 745
+#% place: exterior base cell "-4,17" region "Ashlands Region" global -25808 145744 876
+#% place: exterior base cell "-4,17" region "Ashlands Region" global -25904 146736 906
+#% place: exterior base cell "-4,18" region "Ashlands Region" global -26640 147472 1021
+#% place: exterior base cell "-4,18" region "Ashlands Region" global -26704 148848 843
+#% place: exterior base cell "-4,18" region "Ashlands Region" global -26512 149584 719
+#% place: exterior base cell "-4,18" region "Ashlands Region" global -26512 150160 704
+#% place: exterior base cell "-4,18" region "Ashlands Region" global -26960 150544 704
+#% place: exterior base cell "-4,18" region "Ashlands Region" global -27248 150544 702
+#% place: exterior base cell "-4,18" region "Ashlands Region" global -27344 150448 702
+#% place: exterior base cell "-4,18" region "Ashlands Region" global -27408 150192 704
+#% place: exterior base cell "-4,18" region "Ashlands Region" global -27408 149968 704
+#% place: exterior base cell "-4,18" region "Ashlands Region" global -27280 149840 704
+#% place: exterior base cell "-4,18" region "Ashlands Region" global -27280 149552 704
 #% expect: journal A2_1_MeetSulMatuul = 60; item bk_a2_1_sevenvisions = 1; health > 0
 #% budget: 2400
 #% last-pass: v0.0.75-dev2 e1f5daf21 2026-12-18 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf
@@ -44,6 +60,33 @@ call quests/main/seg_walked_door_leg ashkhanback 1 7 372475 ri5e46caef95 "from t
 call quests/main/seg_walked_door_leg ashkhanback 2 7 470714 ria024431682 "down through Laterus Burial to its door to Karma Burial, reference 470714" r17-ashkhanback-leg2
 call quests/main/seg_walked_door_leg ashkhanback 3 7 372595 ri387da53679 "through Karma Burial to its door to Astral Burial, reference 372595" r17-ashkhanback-leg3
 call quests/main/seg_walked_door_leg ashkhanback 4 7 371506 vf0814 "up through Astral Burial to the caverns' door out, reference 371506" r17-ashkhanback-leg4
+# GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (since v0.0.75-dev12): leg 5 of ashkhanback, from the caverns' door out (cell
+# -3,16) to the Ashkhan's yurt's door (cell -4,18), runs the points tools/walk_route.py planned on the
+# v0.0.75-dev11 hull first: by the engine's own route rules (aw_pathfind_rules.c AW_RoutePlan) the run went
+# straight over the Ashlands toward Urshilaku camp's path grid, its nearest point 13567 units away where the
+# line is 13919, with no plan round what stands between. The points end at the yurt door's arrival point
+# outside (where its door out, reference 130270, leaves the player), the yurt walked round on its north side,
+# 326 units from the door, which the run key reaches from there. The leg's marker and log stand here, before
+# quests/main/seg_caverns_to_camp: a call's steps, its nested calls included, fit one part of the executor's
+# 64 steps.
+echo ladder ashkhanback: leg 5 of 7, north-northwest over the map borders to the camp and the Ashkhan's yurt's door, reference 124311, cell -4,18
+dbg logtofile r17-ashkhanback-leg5
+call quests/main/seg_road_point -22512 139888 836
+call quests/main/seg_road_point -22864 140656 874
+call quests/main/seg_road_point -24816 144240 745
+call quests/main/seg_road_point -25808 145744 876
+call quests/main/seg_road_point -25904 146736 906
+call quests/main/seg_road_point -26640 147472 1021
+call quests/main/seg_road_point -26704 148848 843
+call quests/main/seg_road_point -26512 149584 719
+call quests/main/seg_road_point -26512 150160 704
+call quests/main/seg_road_point -26960 150544 704
+call quests/main/seg_road_point -27248 150544 702
+call quests/main/seg_road_point -27344 150448 702
+call quests/main/seg_road_point -27408 150192 704
+call quests/main/seg_road_point -27408 149968 704
+call quests/main/seg_road_point -27280 149840 704
+call quests/main/seg_road_point -27280 149552 704
 call quests/main/seg_caverns_to_camp
 call quests/main/seg_sul_matuul_clanfriend
 call quests/main/seg_urshilaku_door_out wisewoman 1 3 130270 "the Ashkhan's yurt's door out to the camp, reference 130270" r17-wisewoman-leg1

@@ -14,6 +14,8 @@ from unittest import mock
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / p) for p in ('tests', 'tools', 'src')]
 import test_quest_ladder as tql  # noqa: E402
+import test_quest_ladder_hortator as tqh  # noqa: E402
+import test_quest_ladder_prophecies as tqp  # noqa: E402
 from test_quest_ladder import (ADONDASI_REF, AHEMMUSA_WISE_DOOR, AZURA, BEHIND, BRIBES_PAID, BRIDE,
                                ERABENIMSUN_NEREVARINE, ERABENIMSUN_TASK,
                                EscortRun, FALURA, GOLD_CHECK, GOLD_FLOORS, KRESH_ISLE, KRESH_SHRINE, MERCHANT_GOLD,
@@ -119,8 +121,8 @@ class ZainabTaskTests(unittest.TestCase):
     (B3_ZainabBride 1), Sonummu Zabamat's counsel (3), the shoes given (4) and his task (5), kept over zainab_task."""
 
     SAVED = {'map': 'vf1997',
-             'journal': dict(tql.EscortTests.SAVED['journal'], B2_AhemmusaSafe=50, B2_AhemmusaWalk=10),
-             'items': dict(tql.EscortTests.SAVED['items'], gold_001=saved_gold(ZAINAB), madstone=1)}
+             'journal': dict(tqh.EscortTests.SAVED['journal'], B2_AhemmusaSafe=50, B2_AhemmusaWalk=10),
+             'items': dict(tqh.EscortTests.SAVED['items'], gold_001=saved_gold(ZAINAB), madstone=1)}
 
     def run_zainab(self, **kw):
         return ZainabTaskRun(quest=ZAINAB, total=ZAINAB_STEPS, saved=kw.pop('saved', self.SAVED), **kw).log()
@@ -568,7 +570,7 @@ class BrideTests(unittest.TestCase):
         return BrideRun(quest=BRIDE, total=BRIDE_STEPS, saved=kw.pop('saved', self.SAVED), **kw).log()
 
     assertFails = tql.LadderTests.assertFails
-    assertFailsOutside = tql.MiloFreedTests.assertFailsOutside
+    assertFailsOutside = tqp.MiloFreedTests.assertFailsOutside
 
     def test_the_waypoint_starts_from_the_named_file_rung_53_leaves(self):
         sys.path.insert(0, str(ROOT / 'tools'))
@@ -820,7 +822,7 @@ class BrideTests(unittest.TestCase):
             'dbg loadgame: loading file saves/files/zainab_bride_asked.aws', 'Game restored: Hors.'])
 
 
-FALURA_STEPS = 478   # tools/macro_library.py expands it to that many steps (each until's body once)
+FALURA_STEPS = 479   # tools/macro_library.py expands it to that many steps (each until's body once)
 # rung 55's places (Morrowind.esm; the maps the dev7 build's world manifest, world doors and room table give): Tel
 # Aruhn's Underground, its stone door above the dock's path (to 0.4 35.7 95.6 inside, facing W) and its door out by the
 # slave market (to -806.3 781.4 247.7 in cell 15,5, facing E); Maren Uvaren's door (to 38 -2 76.9, facing S) and hers
@@ -943,7 +945,7 @@ class FaluraTests(unittest.TestCase):
         return FaluraRun(quest=FALURA, total=FALURA_STEPS, saved=kw.pop('saved', self.SAVED), **kw).log()
 
     assertFails = tql.LadderTests.assertFails
-    assertFailsOutside = tql.MiloFreedTests.assertFailsOutside
+    assertFailsOutside = tqp.MiloFreedTests.assertFailsOutside
 
     def pass_line(self):
         bought = ['musk (%d %s from Bildren Areleth for %d gold)' % (n, item, sum(each))
@@ -1024,7 +1026,7 @@ class FaluraTests(unittest.TestCase):
             'waitfor map vf2251 timeout 300',
             'dbg interact ref %d walk path' % SAVILE_REF,
             'dbg goto ref %d walk path' % MAREN_DOOR, 'dbg interact ref %d walk path' % MAREN_DOOR,
-            'waitfor map %s timeout 300' % MAREN_SHOP,
+            'waitfor map %s timeout 300' % MAREN_SHOP, 'player->getitemcount gold_001',
             'dbg interact ref %d walk path' % MAREN_REF, 'dbg barter status', 'dbg barter sell teeth 1 max',
             'player->getitemcount gold_001',
             'dbg goto ref %d walk path' % MAREN_OUT, 'dbg interact ref %d walk path' % MAREN_OUT,
@@ -1126,15 +1128,18 @@ class FaluraTests(unittest.TestCase):
         self.assertEqual(ups, [30, 35, 40, 45])
         quest = [x for x in lines if x.startswith('Zainab Nerevarine (B3_ZainabBride): stage ')]
         self.assertEqual(quest, ['Zainab Nerevarine (B3_ZainabBride): stage 45 now, active; 6 stages'])
-        # the purse read at the start, before and after the boat, after the sale, the purchase, before and after the
-        # price, and at the end: the ledger's rows
+        # the purse read at the start, before and after the boat, before and after the sale, after the purchase, before
+        # and after the price, and at the end: the ledger's rows
         gold = [int(x.split()[-1]) for x in lines if x.startswith('getitemcount gold_001 -> ')]
         purse = self.SAVED['items']['gold_001']
         points = ledger_points(FALURA)
         rows = dict(ledger(FALURA))[FALURA]
         fare = stage_fare(FALURA, 'boataruhn')
-        self.assertEqual(gold, [purse, purse, purse - fare, points[(FALURA, 'bildren')], points[(FALURA, 'savile')],
-                                points[(FALURA, 'bought')], rows[-1][3], rows[-1][3]])
+        self.assertEqual(gold, [purse, purse, purse - fare, purse - fare, points[(FALURA, 'bildren')],
+                                points[(FALURA, 'savile')], points[(FALURA, 'bought')], rows[-1][3], rows[-1][3]])
+        # the sale read exact in both purses (spec merchant_gold): her 750 to 0, the player's purse up by exactly 750
+        self.assertEqual(ql_stage(FALURA, 'teeth')['merchant_gold'], MERCHANT_GOLD['maren uvaren'])
+        self.assertEqual(points[(FALURA, 'bildren')] - (purse - fare), MERCHANT_GOLD['maren uvaren'])
         self.assertTrue([x for x in lines if x.startswith('barter: sell: done: 1 teeth ("Teeth of the Urshilaku") to '
                                                           'Maren Uvaren') and '(offered 750, the window asked ' in x])
         self.assertIn("Savile's Slavepod Key used to open lock", lines)
@@ -1156,6 +1161,23 @@ class FaluraTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, r'stage teeth: maren uvaren offers \d+ for teeth \(1 of 1\), and '
                                                     r'holds 750: the page refuses it, the merchant cannot pay'):
                 ledger(FALURA)
+
+    def test_a_teeth_sale_short_of_her_750_fails_by_name(self):
+        # Maren Uvaren with less than the master's 750 (a trade before ours): Max Sale pays what she holds, and the
+        # stage fails by name for her purse (merchant_gold), never on at the floor after it; and a purse that rose short
+        # of the line's figure fails the same stage
+        with mock.patch.dict(MERCHANT_GOLD, {'maren uvaren': 700}):
+            lines = self.run_falura()
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage teeth, '), '\n'.join(v.lines()))
+        self.assertIn('the sale did not take the merchant\'s whole purse of 750 gold', line)
+        lines = self.run_falura()
+        sold = [i for i, x in enumerate(lines) if x.startswith('barter: sell: done: 1 teeth ')][0]
+        after = [i for i, x in enumerate(lines) if i > sold and x.startswith('getitemcount gold_001 -> ')][0]
+        lines[after] = 'getitemcount gold_001 -> %d' % (int(lines[after].split()[-1]) - 1)
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage teeth, '), '\n'.join(v.lines()))
+        self.assertIn('the player\'s purse rose by 749 gold', line)
 
     def test_the_pod_door_without_her_key_fails_the_cage(self):
         # the key not given (her answer without its AddItem): the stage of the price fails for its effect, never goes on
@@ -1353,7 +1375,7 @@ class ZainabNerevarineTests(unittest.TestCase):
                                    saved=kw.pop('saved', self.SAVED), **kw).log()
 
     assertFails = tql.LadderTests.assertFails
-    assertFailsOutside = tql.MiloFreedTests.assertFailsOutside
+    assertFailsOutside = tqp.MiloFreedTests.assertFailsOutside
 
     def pass_line(self):
         def escort(stage, legs, crossings):
@@ -1671,7 +1693,7 @@ class ErabenimsunTaskTests(unittest.TestCase):
                                   saved=kw.pop('saved', self.SAVED), **kw).log()
 
     assertFails = tql.LadderTests.assertFails
-    assertFailsOutside = tql.MiloFreedTests.assertFailsOutside
+    assertFailsOutside = tqp.MiloFreedTests.assertFailsOutside
 
     def pass_line(self):
         return held_by([], 'the road 22 legs, 22 without a teleport; services used: %s' % ', '.join(
@@ -1844,7 +1866,7 @@ class ErabenimsunTaskTests(unittest.TestCase):
         lines = self.run_task(change={('dbg goto ref %d run path' % ref, 1): {
             'out': goto(ref, 'reached', 'teleport-assisted')}})
         v, line = judge(lines)
-        self.assertTrue(line.startswith('QUEST RESULT FAIL rung 2 '), '\n'.join(v.lines()))
+        self.assertTrue(line.startswith('QUEST RESULT FAIL evidence step 2 '), '\n'.join(v.lines()))
         self.assertIn('(stage camp)', line)
 
     def test_too_little_gold_for_the_strider_stops_the_ride(self):
@@ -2125,7 +2147,7 @@ class WarLoversTests(unittest.TestCase):
         return WarLoversRun(quest=WAR_LOVERS, total=WAR_LOVERS_STEPS, saved=kw.pop('saved', self.SAVED), **kw).log()
 
     assertFails = tql.LadderTests.assertFails
-    assertFailsOutside = tql.MiloFreedTests.assertFailsOutside
+    assertFailsOutside = tqp.MiloFreedTests.assertFailsOutside
 
     # what rung 60 sells or keeps, carried at the save (msqtelvanni75's start, the coordinator's list of 2026-12-20)
     RUNG60 = {'"chitin war axe"': 1, 'fireblade': 1, 'sc_almsiviintervention': 1, 'sc_divineintervention': 2,
@@ -2471,7 +2493,7 @@ class ErabenimsunNerevarineTests(unittest.TestCase):
                           saved=kw.pop('saved', self.SAVED), **kw).log()
 
     assertFails = tql.LadderTests.assertFails
-    assertFailsOutside = tql.MiloFreedTests.assertFailsOutside
+    assertFailsOutside = tqp.MiloFreedTests.assertFailsOutside
 
     def test_the_waypoint_starts_from_the_named_file_rung_58_leaves(self):
         sys.path.insert(0, str(ROOT / 'tools'))

@@ -191,7 +191,11 @@ int AW_HarvestUse(void)
     if(i<0)return 0;
     for(j=0;j<harvest.nodes;j++)before[j]=AW_StateGet(&aw_state,AW_ITEM,AW_HarvestText(&harvest,harvest.node[j].id));
     level=aw_character.valid?aw_character.level:1;
+    /* DBG-GOLD-TRANSACTION-LOG-75: dbg transactionlog's words (OpenMW actionharvest.cpp: the plant's items taken) */
+    AW_TX_CAUSE(("harvested from %s, plant %d%s%s",AW_HarvestText(&harvest,harvest.plant[i].label),i,
+                 harvest.plant[i].owner?", owned by ":"",harvest.plant[i].owner?AW_HarvestOwner(&harvest,i):""));
     result=AW_HarvestTake(&harvest,i,&aw_state,level,(uint32_t)rand());
+    AW_TX_CAUSE_END();
     if(result>0){
         if(harvest.representation==4)AW_HarvestProxyHide(i);else hide(plants[i]);
         if(result==1){

@@ -58,6 +58,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [BALMORA-STRIDER-TOWN-TABLE-ONLY-75](BALMORA-STRIDER-TOWN-TABLE-ONLY-75.md): Balmora's silt strider offers only the ride back to Seyda Neen, not his own destinations
 - [BAR-FLAP-MELDOR-NO-FOCUS-74](BAR-FLAP-MELDOR-NO-FOCUS-74.md): The counter flap in Meldor's armour shop in Balmora cannot be aimed at: the use key finds nothing on it
 - [BARTER-ESCAPE-CLOSES-WHOLE-TALK-75](BARTER-ESCAPE-CLOSES-WHOLE-TALK-75.md): Escape on a merchant's Barter page ends the whole conversation instead of returning to it
+- [BARTER-MERCHANT-MISC-KINDS-ONE-FLAG-75](BARTER-MERCHANT-MISC-KINDS-ONE-FLAG-75.md): A merchant with any one miscellaneous Barter flag showed and bought every miscellaneous kind in the Barter window, keys included
 - [BARTER-PRICE-WEAR-CAP-CREATURE-75](BARTER-PRICE-WEAR-CAP-CREATURE-75.md): Barter prices ignore an item's wear, have no cap against the base value, and price creature merchants as people
 - [BARTER-SELL-PAGE-HIDES-WORN-KIND-75](BARTER-SELL-PAGE-HIDES-WORN-KIND-75.md): The barter Sell page leaves out a worn thing and every other carried copy of the same kind
 - [BARTER-STOCK-OWNED-CONTAINERS-MISSING-75](BARTER-STOCK-OWNED-CONTAINERS-MISSING-75.md): A merchant's Barter page offers only what the merchant carries, not the things in the containers it owns in its shop
@@ -205,6 +206,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [GETWATERLEVEL-COLUMN-NOT-ROOM-67](GETWATERLEVEL-COLUMN-NOT-ROOM-67.md): GetWaterLevel reads the water in the player's column, not the room's own level, so it reads 0 in Old Mournhold: Temple Sewers West, whose water lies under every placement: the Black Dart gang's script then sets their health to 0 on arrival and the lit torches switch to burned out
 - [GODMODE-COMBAT-DAMAGE-61](GODMODE-COMBAT-DAMAGE-61.md): With god mode on, a fight's blows still take the player's health and kill the player
 - [GODMODE-LAVA-DEATH-62](GODMODE-LAVA-DEATH-62.md): The player can die in a lava pool with god mode on
+- [GOLD-PILE-TAKEN-AS-ONE-ITEM-75](GOLD-PILE-TAKEN-AS-ONE-ITEM-75.md): A pile of gold taken from the world is carried as one item of its own and does not add to the player's gold
 - [GUARD-RESIST-ARREST-NOTHING-61](GUARD-RESIST-ARREST-NOTHING-61.md): Choosing to resist arrest in a guard's conversation does nothing: the guard does not attack
 - [HAND-TO-HAND-NO-HIT-64](HAND-TO-HAND-NO-HIT-64.md): Fists rarely land and do almost nothing, even after the stats are raised during the fight
 - [HANDS-STATE-LOST-THROUGH-DOORS-67](HANDS-STATE-LOST-THROUGH-DOORS-67.md): A readied spell stance turns into a weapon or fists stance after the player goes through a door into a building
@@ -233,6 +235,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [LOADED-ITEMS-NOT-WEIGHED-61](LOADED-ITEMS-NOT-WEIGHED-61.md): After loading a save of another character the carried weight reads 0 until the next place load
 - [LOCKED-CONTAINERS-NEVER-OPEN-67](LOCKED-CONTAINERS-NEVER-OPEN-67.md): Locked containers never open: no key, lockpick or Open spell works on them
 - [MAGIC-ABSORB-CASTER-GAINS-NOTHING-72](MAGIC-ABSORB-CASTER-GAINS-NOTHING-72.md): An Absorb effect takes from its target but gives the one who cast it nothing
+- [MAGIC-ACTIVE-EFFECTS-CAP-32-75](MAGIC-ACTIVE-EFFECTS-CAP-32-75.md): Only 32 magic effects can be active on the player at once: a potion drunk or a lasting spell received beyond them does nothing, without a word
 - [MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74](MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74.md): Damage, Drain and Absorb Magicka cast on another character leave its Magicka unchanged
 - [MAGIC-BOUND-ITEMS-NOT-GIVEN-72](MAGIC-BOUND-ITEMS-NOT-GIVEN-72.md): The Bound spells give no weapon or armour
 - [MAGIC-COMMAND-ON-PERSON-74](MAGIC-COMMAND-ON-PERSON-74.md): The Scroll of Greater Domination is used up without either effect landing on a person, and Command Creature stays on a person
@@ -369,6 +372,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [READY-MAGIC-SHOWS-WEAPON-65](READY-MAGIC-SHOWS-WEAPON-65.md): Readying magic (R by default) raises the equipped weapon instead of the spell-casting hands
 - [REGION-INDEX-BASE-ONLY-68](REGION-INDEX-BASE-ONLY-68.md): In an image with the expansions, a script's ChangeWeather and ModRegion changed another region than the one it names: the end of the main quest changed the Grazelands' weather instead of Red Mountain's, and Mournhold's weather lines did nothing
 - [RENDER-METADATA-29](RENDER-METADATA-29.md): Native renderer metadata warns as an unknown QuakeC field
+- [REPAIR-HELD-GEAR-UNDONE-BY-FIGHT-SHEET-75](REPAIR-HELD-GEAR-UNDONE-BY-FIGHT-SHEET-75.md): A repair of the weapon in hand or the worn shield is undone by the next swing, change of gear or save while the fight's sheet is still kept (in a fight, a weapon readied, or fatigue not yet full)
 - [REPAIR-ROW-CONDITION-POINT-LOST-73](REPAIR-ROW-CONDITION-POINT-LOST-73.md): The repair lists show a piece's condition one point below its information box, and a successful repair can lose a point of what it adds
 - [REPAIR-WORN-COPY-NOT-LISTED-70](REPAIR-WORN-COPY-NOT-LISTED-70.md): With two or more copies of a weapon or armour piece carried, the worn copy's wear is not shown or mended by the repair list
 - [RESIST-NORMAL-WEAPONS-61](RESIST-NORMAL-WEAPONS-61.md): Ghosts and other creatures that resist normal weapons take full damage from ordinary weapons, with no "no effect" message

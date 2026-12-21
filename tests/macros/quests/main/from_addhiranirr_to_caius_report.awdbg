@@ -11,6 +11,9 @@
 #% place: map vivec_city exterior base cell "3,-9" region "Ascadian Isles Region" local -112.3 5007.5 231.8 global 32319.0 -72129.9 927.4 ref 363340 object "adondasi sadalvel"
 #% place: map balmora exterior base cell "-2,-2" region "West Gash Region" local 1305.2 -90.3 141.2 global -15259.1 -12649.1 564.6 ref 32637 object "hlaalu_loaddoor_ 02"
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: exterior base cell "3,-9" region "Ascadian Isles Region" global 31312 -72304 880
+#% place: exterior base cell "3,-9" region "Ascadian Isles Region" global 31440 -72208 912
+#% place: exterior base cell "3,-9" region "Ascadian Isles Region" global 32304 -72144 912
 #% expect: journal A1_V_VivecInformants = 50; health > 0
 #% budget: 4800
 #% last-pass: unrecorded
@@ -35,6 +38,26 @@ on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_addhiranirr
 call quests/main/seg_vivec_portway
+# GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (since v0.0.75-dev12): leg 4 of portway, over the canal walkways to Vivec's
+# silt strider port and its caravaner (cell 3,-9). By the engine's own route rules (aw_pathfind_rules.c
+# AW_RoutePlan) the walk went over Vivec's path grid and from its last point (30414 -73728, 452 up) 2532 units
+# straight over the port's cells, which have no grid, at the platform 475 units higher (steepest 84 degrees
+# where the line meets it); it walks the points tools/walk_route.py planned on the v0.0.75-dev11 hull up the
+# port's ramp first. The leg stands here, after quests/main/seg_vivec_portway (legs 1 to 3): a call's steps,
+# its nested calls included, fit one part of the executor's 64 steps.
+echo ladder portway: leg 4 of 4, over the canal walkways to Vivec's silt strider port and its caravaner Adondasi Sadalvel, reference 363340, cell 3,-9
+call quests/main/seg_road_point 31312 -72304 880
+call quests/main/seg_road_point 31440 -72208 912
+call quests/main/seg_road_point 32304 -72144 912
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 363340 walk path
+waitfor line "goto: done" timeout 900
+end
+assert health > 0
 call quests/main/seg_strider_to_balmora
 call quests/main/seg_caius_vivec_report
 call quests/main/seg_kept_report

@@ -30,7 +30,12 @@ typedef struct {
     const char *blocked;
     int topic_sel,sel[2];
     long gold,merchant,carried[WARES];
-    fake_ware_t ware[2][WARES];int wares[2];int out[WARES],stolen[WARES];   /* [1]: the player's things (COUNT carried) */
+    fake_ware_t ware[2][WARES];int wares[2];int stolen[WARES];   /* [1]: the player's things (COUNT carried) */
+    /* BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75: OUT a cell of the player's the window lists and refuses when chosen
+     * (AW_BARTER_OUT_SUMMONED or NOT_BOUGHT), counted in REFUSALS (its line and the Down sound in the window); HIDDEN
+     * one the grid leaves out for another reason (the werewolf robe); LAZY_REFUSE a broken window that puts a refused
+     * thing into the offer anyway, COUNT_REFUSED one that asks its count first */
+    int out[WARES],hidden[WARES],refusals,lazy_refuse,count_refused;
     unsigned long served;int served_refused;long served_entry;
     int keys[512],nkeys;
     char said[32][AW_BARTER_LINE];int nsaid;
@@ -45,12 +50,12 @@ static int topic_rows(const fake_t *f,int *kind){
     for(k=0;k<TOPICS;k++)kind[n++]=AW_BARTER_ROW_OTHER;
     return n;
 }
-/* a grid's things in view: the tab's, with a count above 0 (the player's: not left out) */
+/* a grid's things in view: the tab's, with a count above 0 (the player's: not left out; a refused one is listed) */
 static int shown(const fake_t *f,int side,int *k){
     int n=0,i;
     for(i=0;i<f->wares[side];i++){
         const fake_ware_t *x=&f->ware[side][i];
-        if(x->count<1 || (side==1 && f->out[i]) || (f->tab && x->tab!=f->tab))continue;
+        if(x->count<1 || (side==1 && f->hidden[i]) || (f->tab && x->tab!=f->tab))continue;
         k[n++]=i;
     }
     return n;
@@ -87,6 +92,7 @@ static int f_ware(void *ctx,int place,aw_barter_ware_t *w){
     if(f->page!=PAGE_WINDOW || !(x=at(f,f->side,place)))return 0;
     memset(w,0,sizeof(*w));strcpy(w->id,x->id);strcpy(w->name,x->name);
     w->count=x->count;w->asked=x->price;w->in_offer=x->in_offer;w->worn=x->worn;
+    if(f->side==1)w->refused=f->out[x-f->ware[1]];
     return 1;
 }
 static int f_in_offer(void *ctx){
@@ -123,7 +129,7 @@ static int f_left_out(void *ctx,const char *item,aw_barter_ware_t *w){
     for(k=0;k<f->wares[1];k++)
         if(f->ware[1][k].count>0 && (same_text(f->ware[1][k].id,item) || same_text(f->ware[1][k].name,item))){
             strcpy(w->id,f->ware[1][k].id);strcpy(w->name,f->ware[1][k].name);w->count=f->ware[1][k].count;
-            return f->out[k]?f->out[k]:AW_BARTER_OUT_OTHER;
+            return AW_BARTER_OUT_OTHER;   /* carried, and not in the grid: its own reason (a refused one is a cell) */
         }
     return AW_BARTER_OUT_NOT_CARRIED;
 }
@@ -229,6 +235,11 @@ static void f_press(void *ctx,int key){
     case AW_BARTER_KEY_ENTER:
         if(!(x=at(f,s,f->sel[s])))return;
         if(x->in_offer){x->in_offer=0;f->bal_set=f->bal_typing=0;return;}
+        /* BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75: the window refuses a thing the merchant does not take before any
+         * count (aw_barterwin.c choose: AW_BW_REFUSE; aw_dialwin.c bw_refuse) */
+        if(s==1 && f->out[x-f->ware[1]] && !f->lazy_refuse && !f->count_refused){f->refusals++;return;}
+        if(s==1 && f->out[x-f->ware[1]] && f->count_refused && x->count>1){
+            f->count_box=1;f->typed=1;f->fresh=1;f->box_side=s;f->box_k=(int)(x-f->ware[s]);return;}
         if(x->count>1){f->count_box=1;f->typed=1;f->fresh=1;f->box_side=s;f->box_k=(int)(x-f->ware[s]);return;}
         put(f,s,x,1);return;
     case AW_BARTER_KEY_OFFER:offer(f);return;
@@ -426,11 +437,48 @@ int main(void){
     setup(&f,&w);f.page=PAGE_WINDOW;f.side=1;f.ware[1][2].worn=1;f.ware[1][0].worn=-1;
     AW_BarterStatus(&w);
     CHECK(said(&f,"\"Silver Ring\" (1), ") && said(&f," gold, worn\n") && said(&f," gold, taken off"));
+    /* BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75: a summoned thing and a thing the merchant does not buy are cells of the
+     * player's grid (OpenMW 0.53: the player's side lists his whole inventory); the word chooses the cell and presses
+     * Enter as a player does, the window refuses it (its line, nothing into the offer, no count box), then the word
+     * closes the window and says why. Before, the grid left them out and the word read the reason beside the window */
     setup(&f,&w);f.out[2]=AW_BARTER_OUT_SUMMONED;
-    CHECK(AW_BarterSell(&w,"silver_ring",1,-1,0)==AW_BARTER_REFUSED && said(&f,"barter: sell: REFUSED: summoned: silver_ring"));
+    CHECK(AW_BarterSell(&w,"silver_ring",1,-1,0)==AW_BARTER_REFUSED && f.refusals==1 && f.page==PAGE_TOPICS);
+    CHECK(said(&f,"barter: sell: REFUSED: summoned: silver_ring \"Silver Ring\" is a summoned thing, never sold (the "
+               "original's sBarterDialog9); the Barter page closed\n"));
+    CHECK(f.ware[1][2].count==1 && f.gold==100 && f.merchant==500 && !pressed(&f,AW_BARTER_KEY_OFFER));
     setup(&f,&w);f.out[2]=AW_BARTER_OUT_NOT_BOUGHT;
-    CHECK(AW_BarterSell(&w,"silver_ring",1,-1,0)==AW_BARTER_REFUSED &&
-          said(&f,"barter: sell: REFUSED: not bought here: Jobasha (reference 12345) does not buy silver_ring"));
+    CHECK(AW_BarterSell(&w,"silver_ring",1,-1,0)==AW_BARTER_REFUSED && f.refusals==1 && f.page==PAGE_TOPICS);
+    CHECK(said(&f,"barter: sell: REFUSED: not bought here: Jobasha (reference 12345) does not buy silver_ring \"Silver "
+               "Ring\": its Barter flags leave that kind out (the original's sBarterDialog4); the Barter page closed\n"));
+    CHECK(f.ware[1][2].count==1 && f.gold==100 && !pressed(&f,AW_BARTER_KEY_OFFER));
+    /* the refusal comes first, before the count (inventorywindow.cpp 304-322 precede the count dialog): two of a thing
+     * carried once, not bought here, is "not bought here", the cell pressed */
+    setup(&f,&w);f.out[1]=AW_BARTER_OUT_NOT_BOUGHT;
+    CHECK(AW_BarterSell(&w,"common_shoes_01",2,-1,0)==AW_BARTER_REFUSED && f.refusals==1);
+    CHECK(said(&f,"barter: sell: REFUSED: not bought here: Jobasha (reference 12345) does not buy common_shoes_01"));
+    /* gold: a stack of the player's grid the merchant never buys (misc.cpp canSell), refused by its cell, no count box */
+    setup(&f,&w);f.ware[1][3]=(fake_ware_t){"gold_001","Gold",100,1,4,0};f.wares[1]=4;f.out[3]=AW_BARTER_OUT_NOT_BOUGHT;
+    CHECK(AW_BarterSell(&w,"gold_001",5,-1,0)==AW_BARTER_REFUSED && f.refusals==1 && !pressed(&f,AW_BARTER_KEY_DIGIT+5));
+    CHECK(said(&f,"barter: sell: REFUSED: not bought here: Jobasha (reference 12345) does not buy gold_001 \"Gold\""));
+    /* a window that does not refuse it fails the word: it went into the offer, or the count box asked how many */
+    setup(&f,&w);f.out[2]=AW_BARTER_OUT_NOT_BOUGHT;f.lazy_refuse=1;
+    CHECK(AW_BarterSell(&w,"silver_ring",1,-1,0)==AW_BARTER_FAILED && !pressed(&f,AW_BARTER_KEY_OFFER));
+    CHECK(said(&f,"barter: sell: FAILED: silver_ring's cell: Enter put a thing the merchant does not take into the offer\n"));
+    setup(&f,&w);f.out[0]=AW_BARTER_OUT_NOT_BOUGHT;f.count_refused=1;
+    CHECK(AW_BarterSell(&w,"iron dagger",1,-1,0)==AW_BARTER_FAILED);
+    CHECK(said(&f,"barter: sell: FAILED: iron dagger's cell: Enter asked how many of a thing the merchant does not take"));
+    /* the status lists a refused cell with its reason in place of a price */
+    setup(&f,&w);f.page=PAGE_WINDOW;f.side=1;f.out[2]=AW_BARTER_OUT_NOT_BOUGHT;f.out[1]=AW_BARTER_OUT_SUMMONED;
+    AW_BarterStatus(&w);
+    CHECK(said(&f,"barter: open: Sell: Jobasha (reference 12345), 3 wares,"));
+    CHECK(said(&f,"barter: ware 2: silver_ring \"Silver Ring\" (1), not bought here (sBarterDialog4)\n"));
+    CHECK(said(&f,"barter: ware 1: common_shoes_01 \"Common Shoes\" (1), summoned (sBarterDialog9)\n"));
+    CHECK(said(&f,"barter: ware 0: iron dagger \"Iron Dagger\" (2), 8 gold, selected\n"));
+    /* a thing the grid leaves out for its own reason (the werewolf robe): not offered, read beside the window */
+    setup(&f,&w);f.hidden[2]=1;
+    CHECK(AW_BarterSell(&w,"silver_ring",1,-1,0)==AW_BARTER_REFUSED && !f.refusals);
+    CHECK(said(&f,"barter: sell: REFUSED: not offered: the player's grid shows no silver_ring (1 carried); the Barter page "
+               "closed\n"));
     setup(&f,&w);f.merchant=20;
     CHECK(AW_BarterSell(&w,"silver_ring",1,-1,0)==AW_BARTER_REFUSED && f.ware[1][2].count==1 && f.page==PAGE_TOPICS);
     CHECK(said(&f,"barter: sell: REFUSED: merchant cannot pay: 1 silver_ring \"Silver Ring\" sell for 30 gold, Jobasha "

@@ -134,8 +134,11 @@ aw-screen 1 {"r":"end","seq":3,"frame":18342,"gen":12,"windows":2,"texts":9,"tar
 ```
 
 The divider row under the service entries is no target. A link inside the answer text is a target of kind `link`
-(`link:ring`), each run of it on screen its own rectangle; a Choice line is `choice:N` (N as the script numbers it, from
-1), and while one waits the topics and Goodbye have `on` false. The persuasion page's rows are of kind `row`
+(`link:ring`), each run of it on screen its own rectangle; a Choice line is `choice:N`, N its row on the page, from 1
+in the order the answer's Choice command lists them, never the number the script gives it (an answer offering only
+its Choice 3 and Choice 4, as Yngling Half-Troll's on the Hlaalu Hortator does, shows them as `choice:1` and
+`choice:2`; `dbg autodialogue guided choice:N` picks the same row), and while one waits the topics and Goodbye have `on`
+false. The persuasion page's rows are of kind `row`
 (`row:admire`, `row:bribe 10 gold`), as are the service pages' rows.
 
 ## Worked example 2: the inventory window

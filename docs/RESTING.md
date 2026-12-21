@@ -1,6 +1,6 @@
 # Resting and waiting
 
-_Last updated with AmiWind v0.0.75-dev8 (20 December 2026)._
+_Last updated with AmiWind v0.0.75-dev9 (20 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -88,7 +88,16 @@ and an interruption planned for that rest still comes. Before v0.0.67 all the ho
 pressed, and a script never saw the player asleep.
 
 Hour by hour the clock moves, and with it the sky and the weather, the magic items recharge and your spell effects
-run out as they would over that time. After the hours, by the game's settings:
+run out as they would over that time. Each hour counts as 3,600 / time scale seconds of effect time (120 at the
+game's time scale 30). Since v0.0.75 the same goes for the effects on every person and creature near you, as in
+OpenMW (`Actors::rest`). That covers a Calm or a Frenzy on them, a damage over time, and a summoner's summon, which
+goes when its effect ends. "Near" is OpenMW's actors processing range: the `actors processing range` setting of its
+`settings-default.cfg`, 7,168 units by default, 1,792 units in the engine's own scale. An actor farther away keeps its
+effects as they were, and a dead one loses them. The other paths that pass hours age effects the same way: a training
+session (two hours, awake), a paid ride (its hours, asleep) and a jail stay (its days, asleep). Before, only your own
+effects aged, so a summoner calmed for twenty seconds was still calmed, and his sixty-second summon still fought,
+after a training's two hours. The others' fatigue does not come back over the hours, nor do their packages move on in that
+time. After the hours, by the game's settings:
 
 | | Rest | Wait |
 | --- | --- | --- |

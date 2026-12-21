@@ -1,0 +1,55 @@
+#% macro 1
+#% what: The Robe of the Hortator, the Telvanni votes and the kit left over the named save telvanni_hortator and its load on Vos' dock beside Sedyni Veran
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf2052 exterior base cell "12,13" region "Azura's Coast Region" local -407.3 899.5 34.2 global 100770.7 114190.0 136.9 ref 262176 object "sedyni veran"
+#% expect: map vf2052; journal B7_TelvanniHort = 70; item hortatorrobe = 1; item p_levitation_s = 0; bounty = 0; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: telvanni_hortator
+#% end
+# The state rung 66 leaves, read again after the save's load: Master Aryon's Robe of the Hortator (B7_TelvanniHort 70;
+# finished, for Tribunal.esm and Bloodmoon.esm mark its 50, 60 and 70 QSTF, merged in load order; the robe carried, not
+# worn), the Telvanni votes (Therana 50, Neloth 50, Aryon 55, Dratha 60), Gothren dead and his delay (30), the Brown Book,
+# the Moon-and-Star, the War Axe of Airan-Ammu, two Scrolls of Nerusi's Lockjaw, no Standard Rising Force Potion left
+# (one drunk for the flight up to Aryon's pod, one for the flight down), no bounty. The purse and the Restore Health
+# potions are read from the console, and the axe's condition (dbg condition weapon: the worn copy's, now and full, as
+# rung 63's end reads it), which a later rung's sale of it is priced by. The save is the named file saves/files/telvanni_hortator.aws
+# (mechanics/saves/console_named_save), which the next rung's session loads by its name, on Vos' dock beside the
+# shipmaster Sedyni Veran (reference 262176, cell 12,13), whose boat goes to Sadrith Mora, Tel Aruhn and Tel Mora.
+echo ladder hortatorkept: the Robe of the Hortator and the kit left over the named save telvanni_hortator and its load on Vos' dock
+dbg logtofile r66-hortatorkept
+echo the gold ledger carries the purse at the rung's end, the three boats' fares counted
+player->getitemcount gold_001
+player->getitemcount p_restore_health_s
+dbg condition weapon
+waitfor line "Condition: war_axe_airan_ammu (worn) " timeout 10
+call mechanics/saves/console_named_save telvanni_hortator
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map vf2052
+assert journal A2_3_CorprusCure = 50
+assert journal B4_KillWarLovers = 55
+assert journal B7_GothrenHort = 30
+assert journal B7_NelothHort = 50
+assert journal B7_TheranaHort = 50
+assert journal B7_TelvanniHort = 70
+assert journal B7_AryonHort = 55
+assert journal B7_DrathaHort = 60
+assert journal B7_TelvanniBook = 1
+assert dead "gothren"
+assert item moon_and_star = 1
+assert item war_axe_airan_ammu = 1
+assert item bk_brownbook426 = 1
+assert item sc_nerusislockjaw = 2
+assert item hortatorrobe = 1
+assert item p_levitation_s = 0
+assert bounty = 0
+dbg quest B7_TelvanniHort
+waitfor line "(B7_TelvanniHort): stage 70 now, finished" timeout 10
+assert health > 0

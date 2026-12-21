@@ -21,6 +21,7 @@
 #include <sys/stat.h>
 
 keydest_t key_dest=key_game;
+viddef_t vid;                                  /* the reader's picture view draws on it (tests/aga_bookpictures_test.c) */
 aw_character_t aw_character;
 aw_class_t aw_classes[32];
 int aw_stats_level_total;
@@ -239,7 +240,7 @@ int main(void)
     assert(AW_ReaderActive() && !strcmp(said,"reader: take: FAILED: \"A Plain Book\" has Close only\n"));
     dbg_reader("close");assert(!AW_ReaderActive());
     assert(!strcmp(said,"reader: close: done: \"A Plain Book\" (bk_plain)\n"));
-    dbg_reader("open");assert(!strcmp(said,"reader: usage: dbg reader [status / take / close]\n"));
+    dbg_reader("open");assert(!strcmp(said,"reader: usage: dbg reader [status / take / close / view N / original / back]\n"));
     assert(!memcmp(&aw_character,&before,sizeof(before)));
     puts("skill books ok: placed and carried reads raise once each, second reads by either route raise nothing; "
          "dbg reader takes and closes as the reader's buttons do");

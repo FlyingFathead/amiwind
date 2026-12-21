@@ -1,0 +1,52 @@
+#% macro 1
+#% what: Neloth's vote and the kit left over the named save neloth_vote and its load on Sadrith Mora's dock beside the shipmaster Gals Arethi
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf2332 exterior base cell "17,4" region "Azura's Coast Region" local -309.9 625.4 69.6 global 142120.3 39365.6 278.5 ref 262172 object "gals arethi"
+#% expect: map vf2332; journal B7_NelothHort = 50; item p_levitation_s = 2; bounty = 0; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: neloth_vote
+#% end
+# The state rung 64 leaves, read again after the save's load: Master Neloth's vote (B7_NelothHort 50, active), Gothren
+# dead and his delay (B7_GothrenHort 30), Mistress Therana's Mouth asked (B7_TheranaHort 5), the votes of Aryon and
+# Dratha, the Brown Book, the Moon-and-Star, the War Axe of Airan-Ammu, two Scrolls of Nerusi's Lockjaw, two Standard
+# Rising Force Potions (four carried and one bought from Arangaer; three drunk: up to Tel Naga's Upper Tower door, inside
+# to Neloth, and down to the root bridge), no bounty. The purse and the Restore Health potions are read from the
+# console. The save is the named file saves/files/neloth_vote.aws (mechanics/saves/console_named_save), which the next
+# rung's session loads by its name, on Sadrith Mora's dock beside the shipmaster Gals Arethi (reference 262172, cell
+# 17,4), whose boat goes to Tel Branora (rung 65, Mistress Therana).
+echo ladder nelothkept: Neloth's vote and the kit left over the named save neloth_vote and its load on Sadrith Mora's dock
+dbg logtofile r64-nelothkept
+echo the gold ledger carries the purse at the rung's end, the boats, the Levitation and Neloth's bribes counted
+player->getitemcount gold_001
+player->getitemcount p_restore_health_s
+call mechanics/saves/console_named_save neloth_vote
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map vf2332
+assert journal A2_3_CorprusCure = 50
+assert journal B4_KillWarLovers = 55
+assert journal B7_GothrenHort = 30
+assert journal B7_NelothHort = 50
+assert journal B7_TheranaHort = 5
+assert journal B7_AryonHort = 55
+assert journal B7_DrathaHort = 60
+assert journal B7_TelvanniBook = 1
+assert dead "gothren"
+assert item moon_and_star = 1
+assert item war_axe_airan_ammu = 1
+assert item bk_brownbook426 = 1
+assert item sc_nerusislockjaw = 2
+assert item p_levitation_s = 2
+assert bounty = 0
+dbg quest B7_NelothHort
+waitfor line "(B7_NelothHort): stage 50 now, active" timeout 10
+dbg quest B7_TheranaHort
+waitfor line "(B7_TheranaHort): stage 5 now, active" timeout 10
+assert health > 0

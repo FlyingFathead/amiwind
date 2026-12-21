@@ -309,6 +309,9 @@ static edict_t edicts[16];static client_t client;static dprograms_t program;stat
 static eval_t fields[16][8];
 static int walled,steps,sounds,music_on,music_off,music_death,results[2],printed;static edict_t *target;
 static int sight_wall;   /* the action loop (v0.0.74): the fighters' sight blocked (SV_Move below) */
+/* COMBAT-MISS-SIDESTEP-OFF-LEDGE-75: a ledge when LEDGE_ON: the level floor (z 0) ends at y LEDGE_EDGE, nothing below it
+ * on the -y side (SV_Move below: a box's trace down through the world finds the floor only while the box is over it) */
+static int ledge_on;static float ledge_edge;
 static char dir[64],last_sound[64];static double clock_now;
 
 static int add_string(const char *s){int at=string_at;strcpy(strings+at,s);string_at+=strlen(s)+1;return at;}
@@ -335,6 +338,16 @@ trace_t SV_Move(vec3_t a,vec3_t mi,vec3_t ma,vec3_t b,int type,edict_t *e){
     if(walled){t.startsolid=1;t.fraction=0;return t;}       /* nowhere to go: no path */
     /* the action loop (v0.0.74): a wall between the fighters' eyes (a point trace through the world only) */
     if(sight_wall && type==MOVE_NOMONSTERS && mi==vec3_origin){t.fraction=.5f;return t;}
+    /* COMBAT-MISS-SIDESTEP-OFF-LEDGE-75: a box going down through the world (the player's footing under a sidestep)
+     * lands on the floor, z 0 under the box's feet; with the ledge only while any of the box is over it, past its edge
+     * it falls through */
+    if(type==MOVE_NOMONSTERS && mi!=vec3_origin && b[2]<a[2]){
+        float from=a[2]+mi[2],to=b[2]+mi[2];
+        if((!ledge_on || b[1]+ma[1]>ledge_edge) && from>=-.01f && to<0){
+            t.fraction=from>0?from/(from-to):0;t.endpos[2]=a[2]-(from>0?from:0);t.plane.normal[2]=1;t.ent=&edicts[0];
+        }
+        return t;
+    }
     /* a shot (a point trace that hits bodies) crossing the player's front, from the +x side */
     if(shot_player && type==MOVE_NORMAL && mi==vec3_origin && a[0]>shot_player->v.origin[0]+7 &&
        b[0]<=shot_player->v.origin[0]+7){t.fraction=.5f;t.ent=shot_player;return t;}
@@ -2427,6 +2440,35 @@ int main(void){
             state[0]?"goes on":"ends",state[1]==1?"goes on":"ends");
      assert(state[0]==0 && state[1]==1);
      AW_CombatClear();p->v.waterlevel=0;kinds_actor=NULL;npc->v.origin[0]=p->v.origin[0]-20;p->v.health=60;}
+    /* COMBAT-MISS-SIDESTEP-OFF-LEDGE-75: the player's sidestep on a missed blow (the AmiWind style, aw_combat_miss 1, the
+     * default) ends only on ground he can stand on within a step down (sStepSizeDown 62). On a ledge whose edge is 9 units
+     * to his right, a run of misses never carries his box off it: the first step is taken, the next stops at the edge and
+     * goes left. The code before asked only for a free box, so the dev9 run in Indoranyon walked him off Qorwynn's ledge
+     * into the water 150 units below in six misses; here he went past the edge at the second miss. */
+    {aw_fighter_t g;int k;float was_at[3],was_view=p->v.v_angle[1],was_move=p->v.movetype,start,lowest;
+     float was_side[2]={p->v.mins[1],p->v.maxs[1]};unsigned long misses;
+     for(k=0;k<3;k++)was_at[k]=p->v.origin[k];
+     AW_CombatClear();aw_combat_scene();p->v.health=100000;p->v.button0=0;
+     p->v.v_angle[1]=0;p->v.movetype=MOVETYPE_WALK;p->v.waterlevel=0;   /* facing +x: his right is -y */
+     p->v.mins[1]=-7.12f;p->v.maxs[1]=7.12f;                           /* the player's box across (world.qc) */
+     start=lowest=p->v.origin[1];ledge_edge=start-9;ledge_on=1;
+     npc->v.solid=SOLID_BBOX;npc->v.origin[0]=p->v.origin[0]-20;npc->v.origin[1]=p->v.origin[1];npc->v.origin[2]=0;
+     assert(AW_CombatActorLoad("mevil molor",&g));g.health=g.health_max=100000;
+     assert(AW_CombatEngage(npc,&g,NULL));
+     misses=AW_CombatStats()->npc_misses;
+     for(k=0;k<200000 && AW_CombatStats()->npc_misses<misses+8;k++){
+         tick(1);if(p->v.origin[1]<lowest)lowest=p->v.origin[1];
+     }
+     misses=AW_CombatStats()->npc_misses-misses;
+     printf("sidestep on a ledge: %lu misses; he went %.2f to his right, his box's side %.2f over the floor's edge "
+            "(over 0: still on it)\n",misses,(double)(start-lowest),(double)(lowest+p->v.maxs[1]-ledge_edge));
+     assert(misses>=8);
+     assert(start-lowest>=9.5f);                       /* the style stays: the first whole step (10) is taken */
+     assert(lowest+p->v.maxs[1]>ledge_edge);           /* never off the ledge */
+     ledge_on=0;AW_CombatClear();p->v.movetype=was_move;p->v.v_angle[1]=was_view;
+     p->v.mins[1]=was_side[0];p->v.maxs[1]=was_side[1];
+     for(k=0;k<3;k++)p->v.origin[k]=was_at[k];
+     npc->v.origin[0]=p->v.origin[0]-20;npc->v.origin[1]=p->v.origin[1];p->v.health=60;}
     /* CREATURE-SHIELD-NEVER-BLOCKS-69: a creature with the weapon-and-shield flag whose row equips a longsword and an
      * iron shield (the daedroth's row here) gets the shield on its sheet: its condition 300 and the catalogue's class
      * (heavy), and it blocks the player's blow as a person does (OpenMW combat.cpp blockMeleeAttack: any blocker with an

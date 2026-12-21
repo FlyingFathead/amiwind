@@ -42,11 +42,25 @@ a{color:#8bd5ff}
 .recent li{overflow-wrap:anywhere}
 .gal{margin-top:2px}
 #errors{margin:0 16px 12px;padding:8px 12px;background:#2a1c22;border:1px solid #8a5a5a;border-radius:6px;font-size:13px}
-#viewer{position:fixed;inset:0;background:#000e;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.vid{position:absolute;left:8px;bottom:8px;background:#000b;border:1px solid #4f9a6a;border-radius:4px;padding:2px 7px;font-size:12px;line-height:1.4;color:#c4f0d0}
+.vid[hidden]{display:none}
+#viewer{position:fixed;inset:0;background:#000e;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px}
 #viewer[hidden]{display:none}
-#viewer img{max-width:96vw;max-height:84vh;background:#000}
+#v-box{position:relative;background:#000;line-height:0;max-width:96vw}
+#v-box img,#v-box video{display:block;max-width:96vw;max-height:78vh;background:#000}
+#v-box img[hidden],#v-box video[hidden]{display:none}
+#v-box:fullscreen{max-width:none;width:100vw;height:100vh;display:flex;align-items:center;justify-content:center}
+#v-box:fullscreen img,#v-box:fullscreen video{max-width:100vw;max-height:100vh;width:100vw;height:100vh;object-fit:contain}
+#v-over{position:absolute;left:0;right:0;bottom:0;padding:6px 10px 8px;background:linear-gradient(transparent,#000d 40%);color:#fff;font-size:13px;line-height:1.35;pointer-events:none}
+#v-over ul{margin:2px 0 0;padding-left:16px;color:#d6e2ee;font-size:12px}
+#v-over[hidden],#v-wait[hidden],#viewer button[hidden]{display:none}
+#v-box video:not([hidden])~#v-over{bottom:48px}
+#v-wait{position:absolute;left:8px;top:8px;background:#000b;color:#fff;border-radius:4px;padding:2px 8px;font-size:12px;line-height:1.4}
 #viewer .cap{color:var(--ink);font-size:13px;max-width:96vw;text-align:center}
+#viewer .vbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 #viewer button{background:#203346;color:var(--ink);border:1px solid #456;border-radius:5px;padding:4px 12px;cursor:pointer;font-size:14px}
+#viewer button.on{border-color:#4f9a6a;color:#c4f0d0}
+#v-note{color:#ffd27a;font-size:12px;max-width:96vw;text-align:center}
 </style>
 </head>
 <body>
@@ -65,11 +79,23 @@ a{color:#8bd5ff}
 <div id="tiles"></div>
 <div id="errors" hidden></div>
 <p class="small" style="padding:0 16px 12px">Nothing on this page loads anything from outside the Toolkit server. The
-  pictures come from the emulator's screen, taken outside the game.</p>
-<div id="viewer" hidden role="dialog" aria-label="A session's picture, full size">
-  <img id="v-img" alt="">
+  pictures come from the emulator's screen, taken outside the game. A running session marked "live" can be watched as a
+  video with its sound: click its picture. The video is made only while a player is open.</p>
+<div id="viewer" hidden role="dialog" aria-label="A session, full size">
+  <div id="v-box">
+    <video id="v-video" hidden muted playsinline controls preload="none"></video>
+    <img id="v-img" alt="">
+    <span id="v-wait" hidden></span>
+    <div id="v-over"><div id="v-step"></div><ul id="v-events"></ul></div>
+  </div>
   <div class="cap" id="v-cap"></div>
-  <button type="button" id="v-close" title="Close (Esc)">Close</button>
+  <div class="vbar">
+    <button type="button" id="v-sound" hidden title="Browsers start a video without sound">Sound on</button>
+    <button type="button" id="v-live" hidden title="Start again from what happens now">Back to live</button>
+    <button type="button" id="v-full" title="The picture full screen, with the step and the newest events over it">Full screen</button>
+    <button type="button" id="v-close" title="Close (Esc)">Close</button>
+  </div>
+  <div id="v-note"></div>
 </div>
 <script src="header.js"></script>
 <script src="auto-refresh.js"></script>
@@ -80,10 +106,18 @@ a{color:#8bd5ff}
 // swapped only once the new one has loaded, so a tile never goes blank; the server sends only whole pictures. A running
 // session whose status has not moved for its stall time is shown as stalled. A run that ended links to its recording and
 // result in the Gallery (gallery.html?who=RUN). Read only: every request is a plain GET to this server.
+// THE LIVE VIDEO: a running session started with video (live_feed.py start --video) is marked "live" on its tile; its
+// player is a plain video element on /live/video/SESSION (a live WebM with sound, which browsers play by themselves). The
+// server starts the stream through a relay when the player opens and ends it when the player closes. The video starts
+// without sound (browsers start videos muted): "Sound on" turns it on. "Full screen" shows the picture with the step and
+// the newest events over it (the video's own control shows the video alone). A viewer who has fallen behind (paused, or
+// a slow line) gets "Back to live", which starts again from what happens now. Without a video the player shows the still.
 window.AmiWindToolkitHeader.mount('Live Feed');
 const POLL_MS = 3000;
+const LAG_S = 3;
 const $ = id => document.getElementById(id);
-const S = {doc: null, skew: 0, open: null};
+const S = {doc: null, skew: 0, open: null, sound: false};
+const P = {n: 0, anchor: null, live: false};
 // ---- the page's own text, without the page (tests/test_toolkit_live.py runs these with node) ----
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch])); }
 function pad(n) { return String(n).padStart(2, '0'); }
@@ -139,7 +173,8 @@ function infoHtml(r) {
   if (r.run && r.run !== r.id) names.push('run ' + r.run);
   if (r.who) names.push('by ' + r.who);
   if (typeof r.started === 'number') names.push('started ' + clock(r.started));
-  if (r.version) names.push('v' + r.version + (r.commit ? ' ' + String(r.commit).slice(0, 9) : ''));
+  // a version recorded as "v0.0.75-dev11" printed as "vv0.0.75-dev11" (seen 2026-12-21): the "v" only when it lacks one
+  if (r.version) names.push((/^v/.test(String(r.version)) ? '' : 'v') + r.version + (r.commit ? ' ' + String(r.commit).slice(0, 9) : ''));
   out.push('<div class="small">' + esc(names.join(' · ')) + '</div>');
   if (r.state === 'passed' || r.state === 'failed') {
     const g = r.gallery || {};
@@ -157,6 +192,30 @@ function statusText(doc, readAt) {
   if (doc.errors && doc.errors.length) parts.push(doc.errors.length + ' cannot be shown');
   return parts.join(', ') + ' · read ' + readAt + ' · updates by itself every ' + POLL_MS / 1000 + ' s';
 }
+// the live video: its address (N: the player's connection count, so "Back to live" is a new connection)
+function videoHref(id, n) { return '/live/video/' + encodeURIComponent(id) + '?n=' + n; }
+// [whether the session can be watched live now, what the player says about it]; RELAY: the listing's video_relay
+function videoNote(r, relay) {
+  if (!r) return [false, ''];
+  if (r.state === 'passed' || r.state === 'failed') return [false, 'The session has ended: this is its last picture; its recording is in the Gallery.'];
+  const v = r.video;
+  if (!v || !v.on) return [false, v && v.off ? 'No live video for this session: ' + v.off + '. This is its newest still.'
+    : 'This session was started without a live video: this is its newest still.'];
+  if (relay && !relay.there) return [true, 'No relay has asked this server for streams ' + (relay.seen_s == null ? 'yet' : 'for ' + ago(relay.seen_s)) +
+    ': the video starts only while one runs (see "Watching a session live" in docs/LIVE_FEED.md).'];
+  return [true, ''];
+}
+// how far behind live the player is: the wall time since it started playing minus the video time played since
+function lagSeconds(anchor, wallNow, mediaNow) { return anchor ? Math.max(0, (wallNow - anchor.wall) - (mediaNow - anchor.media)) : 0; }
+function liveText(lag) { return 'Back to live (' + Math.round(lag) + ' s behind)'; }
+function watchText(v) { return '▶ live' + (v && v.viewers ? ' · ' + v.viewers + ' watching' : ''); }
+// the step and the newest event lines over the player's picture
+function overHtml(r) {
+  if (!r) return ['', ''];
+  const step = stepText(r.step);
+  const head = [step, r.result ? 'last result: ' + r.result : ''].filter(Boolean).join(' · ');
+  return [esc(head), (r.recent || []).slice(-3).reverse().map(x => '<li>' + esc(clock(x.at)) + ' ' + esc(x.text) + '</li>').join('')];
+}
 // ---- end of the page's own text ----
 function nowServer() { return Date.now() / 1000 + S.skew; }
 function makeTile(r) {
@@ -164,7 +223,7 @@ function makeTile(r) {
   el.className = 'tile';
   el.dataset.id = r.id;
   el.innerHTML = '<div class="pic" title="Click for a bigger view"><img alt="" hidden><div class="nopic">No picture yet</div>' +
-    '<span class="badge"></span><span class="age"></span></div><div class="info"></div>';
+    '<span class="badge"></span><span class="age"></span><span class="vid" hidden></span></div><div class="info"></div>';
   el.querySelector('.pic').addEventListener('click', () => openViewer(el.dataset.id));
   return el;
 }
@@ -199,6 +258,10 @@ function updateTile(el, r) {
     if (open && info.querySelector('details')) info.querySelector('details').open = true;
   }
   updatePicture(el, r);
+  const vid = el.querySelector('.vid'), can = videoNote(r, S.doc && S.doc.video_relay)[0];
+  vid.hidden = !can;
+  vid.textContent = can ? watchText(r.video) : '';
+  el.querySelector('.pic').title = can ? 'Click to watch it live, with its sound' : 'Click for a bigger view';
   tickTile(el);
 }
 function tickTile(el) {
@@ -242,23 +305,105 @@ async function poll() {
 function rowOf(id) { return S.doc && (S.doc.sessions || []).find(r => r.id === id); }
 function caption(id) {
   const r = rowOf(id);
+  const over = overHtml(r);
+  if ($('v-step').innerHTML !== over[0]) $('v-step').innerHTML = over[0];
+  if ($('v-events').innerHTML !== over[1]) $('v-events').innerHTML = over[1];
   if (!r) { $('v-cap').textContent = 'This session is no longer listed.'; return; }
-  $('v-cap').textContent = [r.macro, shownState(r, nowServer()), stepText(r.step), r.result ? 'last result: ' + r.result : '', placeText(r.where)]
-    .filter(Boolean).join(' · ');
+  $('v-cap').textContent = [r.macro, shownState(r, nowServer()), placeText(r.where)].filter(Boolean).join(' · ');
 }
 function openViewer(id) {
   const el = [...$('tiles').children].find(t => t.dataset.id === id);
   const img = el && el.querySelector('img');
-  if (!img || img.hidden) return;
+  const can = videoNote(rowOf(id), S.doc && S.doc.video_relay)[0];
+  if (!can && (!img || img.hidden)) return;
   S.open = id;
-  $('v-img').src = img.src;
+  if (img && !img.hidden) $('v-img').src = img.src; else $('v-img').removeAttribute('src');
+  $('v-img').hidden = false;
   caption(id);
   $('viewer').hidden = false;
+  if (can) startVideo(id); else stopVideo(videoNote(rowOf(id), S.doc && S.doc.video_relay)[1]);
 }
-function closeViewer() { $('viewer').hidden = true; $('v-img').removeAttribute('src'); S.open = null; }
+// the player: a new connection to the session's stream; the still stays in view until the video plays
+function startVideo(id) {
+  const v = $('v-video');
+  P.n += 1; P.anchor = null; P.live = true;
+  v.muted = !S.sound;
+  v.src = videoHref(id, P.n);
+  v.hidden = true;
+  $('v-wait').hidden = false; $('v-wait').textContent = 'Starting the live video…';
+  $('v-sound').hidden = true; $('v-live').hidden = true;
+  $('v-note').textContent = videoNote(rowOf(id), S.doc && S.doc.video_relay)[1];
+  const p = v.play && v.play();
+  if (p && p.catch) p.catch(() => {});
+}
+// back to the still: the connection is closed (the server then stops the stream); AGAIN offers to start it again
+function stopVideo(note, again) {
+  const v = $('v-video');
+  P.live = false; P.anchor = null;
+  if (v.pause) v.pause();
+  v.removeAttribute('src');
+  if (v.load) v.load();
+  v.hidden = true; $('v-img').hidden = false;
+  $('v-wait').hidden = true; $('v-sound').hidden = true;
+  $('v-live').hidden = !again; $('v-live').textContent = 'Try the live video again';
+  $('v-note').textContent = note || '';
+}
+function soundButton() {
+  const v = $('v-video');
+  $('v-sound').textContent = v.muted ? 'Sound on' : 'Sound off';
+  $('v-sound').classList.toggle('on', !v.muted);
+}
+// every second: how far behind live the player is
+function checkLag() {
+  const v = $('v-video');
+  if (!P.live || !P.anchor || v.hidden) return;
+  const lag = lagSeconds(P.anchor, Date.now() / 1000, v.currentTime);
+  const behind = v.paused || lag > LAG_S;
+  $('v-live').hidden = !behind;
+  if (behind) $('v-live').textContent = liveText(lag);
+}
+$('v-video').addEventListener('playing', () => {
+  const v = $('v-video'), r = rowOf(S.open);
+  if (!P.live) return;
+  v.hidden = false; $('v-img').hidden = true; $('v-wait').hidden = true;
+  $('v-sound').hidden = !(r && r.video && r.video.audio);
+  if (!P.anchor) P.anchor = {wall: Date.now() / 1000, media: v.currentTime};
+  soundButton();
+});
+$('v-video').addEventListener('waiting', () => { if (P.live && P.anchor) { $('v-wait').hidden = false; $('v-wait').textContent = 'Waiting for the picture…'; } });
+$('v-video').addEventListener('error', () => {
+  if (!P.live) return;
+  const r = rowOf(S.open), note = videoNote(r, S.doc && S.doc.video_relay);
+  stopVideo('The live video did not start or stopped; this is the newest still.' + (note[1] ? ' ' + note[1] : ''), note[0]);
+});
+$('v-video').addEventListener('ended', () => {
+  if (!P.live) return;
+  const r = rowOf(S.open), note = videoNote(r, S.doc && S.doc.video_relay);
+  stopVideo(note[0] ? 'The live video stopped; this is the newest still.' : note[1], note[0]);
+});
+$('v-sound').onclick = () => {
+  const v = $('v-video');
+  v.muted = !v.muted; S.sound = !v.muted;
+  const p = v.play && v.play();
+  if (p && p.catch) p.catch(() => {});
+  soundButton();
+};
+$('v-live').onclick = () => { if (S.open) startVideo(S.open); };
+$('v-full').onclick = () => {
+  const box = $('v-box');
+  if (document.fullscreenElement) { document.exitFullscreen(); return; }
+  const go = box.requestFullscreen || box.webkitRequestFullscreen;
+  if (go) { const p = go.call(box); if (p && p.catch) p.catch(() => {}); }
+};
+document.addEventListener('fullscreenchange', () => { $('v-full').textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; });
+function closeViewer() {
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+  stopVideo('');
+  $('viewer').hidden = true; $('v-img').removeAttribute('src'); S.open = null;
+}
 $('v-close').onclick = closeViewer;
 $('viewer').addEventListener('click', e => { if (e.target === $('viewer')) closeViewer(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('viewer').hidden) closeViewer(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('viewer').hidden && !document.fullscreenElement) closeViewer(); });
 // No live folder yet on a Toolkit started without --live: the page shows the command that sets it in the settings file
 // (tools/live_feed.py settings). The server never writes that file; it reads it again when it changes, so this page asks
 // again every few seconds and shows the folder once it is set.
@@ -293,7 +438,7 @@ function showSettingsCommand(cfg) {
   } catch (_) { $('note').hidden = false; $('note').textContent = 'The Toolkit server does not answer.'; $('status').textContent = ''; return; }
   await poll();
   setInterval(poll, POLL_MS);
-  setInterval(() => { for (const el of $('tiles').children) tickTile(el); }, 1000);
+  setInterval(() => { for (const el of $('tiles').children) tickTile(el); checkLag(); }, 1000);
 })();
 </script>
 </body>

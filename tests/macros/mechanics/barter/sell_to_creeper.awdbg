@@ -1,0 +1,114 @@
+#% macro 1
+#% what: Creeper, the scamp merchant in Caldera's Ghorak Manor: his greeting, his own wares only, a weapon, armour, potion and misc thing sold at base value, a ring refused, his gold down by the sum
+#% feature: barter
+#% register: none
+#% todo: MUDCRAB-MERCHANT-MARK-RECALL-MONEY-75, DBG-GOLD-TRANSACTION-LOG-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, teleport, waypoint
+#% start: map seyda
+#% place: map ri1ebda33a37 interior base cell "Caldera, Ghorak Manor" local -247.7 -136.2 97.4 ref 175909 object scamp_creeper
+#% expect: in-play
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MUDCRAB-MERCHANT-MARK-RECALL-MONEY-75 (v0.0.75): the creature merchants' barter, read against OpenMW 0.53 and the
+# masters on the v0.0.75-dev12 line (5b65ff087) and not yet seen in play; this entry is the play check of that reading.
+# Why Creeper: one of the two creature merchants of the base game (Morrowind.esm CREA scamp_creeper, reference 175909,
+# the only one placed, in "Caldera, Ghorak Manor", map ri1ebda33a37; local -247.7 -136.2 97.4 is his placement
+# -990.7 -544.8 389.4 divided by 4). His record: gold 5000, services Weapon, Armor, Misc, MagicItems and Potions
+# (AIDT 0xa03403), and eleven things carried (an iron shortsword, a drum, eight drinks and potions, a levelled scamp
+# skin). The facing and tilt of the place row come from this entry's first run: the `dbg tp id: facing` and `dbg pos`
+# lines of its log (never written here before a run has printed them).
+# THE CHECKS, and why each is there:
+# - the greeting: his first one, "I'm creeping!" (DIAL Greeting, local scampGreet 0, which a new game starts at), read
+#   from the conversation's text in the screen report (dbg screen), so a creature's greeting is proven drawn;
+# - his own wares only: his potion_ancient_brandy and misc_de_drum_02 are on the Barter page, and Urul gro-Ghorak's
+#   things in the same manor are not (the silver flameblade placed there, the orcish cuirass in crate_01_ghorak, both
+#   owned by Urul): a merchant sells from the containers HE owns (OpenMW 0.53 mwgui/tradewindow.cpp startTrade,
+#   BARTER-STOCK-OWNED-CONTAINERS-MISSING-75), never those of the room's owner;
+# - four sales at base value: a creature merchant trades at the base price, with no Mercantile or disposition in it
+#   (OpenMW 0.53 mwmechanics/mechanicsmanagerimp.cpp 563-568 getBarterOffer returns the base price for a creature;
+#   mwgui/tradewindow.cpp 620-627 pays at least 75 % of it for a thing the player sells, which the base price already
+#   is). Each sale is read off its dbg transactionlog deal line: the thing he took and his gold before and after,
+#   so the price paid is that difference: the iron dagger 10, the iron helmet 30, the Standard Restore Health Potion 35,
+#   the redware pot 5 (the records' values);
+# - a ring refused: clothing is no kind he buys, so the window refuses the cell before any count, the original's
+#   sBarterDialog4 ("I don't buy that item."), and the ring stays carried;
+# - his gold down by the sum: 5000 at the open, 4920 when the Barter page is opened again after the four sales, and the
+#   log's own sums when it is switched off (4 deals, 80 gold gained).
+# A line wait sees the lines of the step just before it only, so every look at the window has a status of its own.
+call smoke/hors_new_game
+player->AddItem "iron dagger" 1
+waitfor item "iron dagger" >= 1 timeout 10
+player->AddItem iron_helmet 1
+waitfor item iron_helmet >= 1 timeout 10
+player->AddItem p_restore_health_s 1
+waitfor item p_restore_health_s >= 1 timeout 10
+player->AddItem misc_de_pot_redware_01 1
+waitfor item misc_de_pot_redware_01 >= 1 timeout 10
+player->AddItem common_ring_01 1
+waitfor item common_ring_01 >= 1 timeout 10
+dbg tp id scamp_creeper 1
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+assert map ri1ebda33a37
+dbg hud on
+dbg pos
+dbg interact ref 175909
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screen
+waitfor line "I'm creeping!" timeout 10
+dbg screenshot creeper_greeting
+dbg autodialogue guided service:barter
+waitfor line "Autodialogue: done" timeout 60
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg barter status
+waitfor line "barter: open: Buy: Creeper (reference 175909), " timeout 10
+dbg barter status
+waitfor line "the merchant's gold 5000, the offer" timeout 10
+dbg barter status
+waitfor line potion_ancient_brandy timeout 10
+dbg barter status
+waitfor line misc_de_drum_02 timeout 10
+dbg barter status
+if line "silver flameblade"
+echo creeper: the Barter page offers the Silver Flameblade of Urul gro-Ghorak
+assert map creeper_offers_the_owners_goods
+end
+dbg barter status
+if line orcish_cuirass
+echo creeper: the Barter page offers the orcish cuirass of Urul gro-Ghorak's crate
+assert map creeper_offers_the_owners_goods
+end
+dbg screenshot creeper_wares
+dbg barter close
+waitfor line "barter: close: done" timeout 30
+dbg transactionlog on
+waitfor line "Transaction log: on" timeout 10
+dbg barter sell "iron dagger" 1
+waitfor line "merchant's gold 5000 -> 4990; the player gave 1 iron dagger " timeout 30
+dbg barter sell iron_helmet 1
+waitfor line "merchant's gold 4990 -> 4960; the player gave 1 iron_helmet " timeout 30
+dbg barter sell p_restore_health_s 1
+waitfor line "merchant's gold 4960 -> 4925; the player gave 1 p_restore_health_s " timeout 30
+dbg barter sell misc_de_pot_redware_01 1
+waitfor line "merchant's gold 4925 -> 4920; the player gave 1 misc_de_pot_redware_01 " timeout 30
+dbg barter sell common_ring_01 1
+waitfor line "not bought here: Creeper (reference 175909) does not buy common_ring_01 " timeout 30
+waitfor item common_ring_01 >= 1 timeout 5
+dbg autodialogue guided service:barter
+waitfor line "Autodialogue: done" timeout 60
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg barter status
+waitfor line "the merchant's gold 4920, the offer" timeout 10
+dbg screenshot creeper_sold
+dbg barter close
+waitfor line "barter: close: done" timeout 30
+dbg transactionlog off
+waitfor line "4 deals; gold gained 80, lost 0, net +80;" timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 60
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 20

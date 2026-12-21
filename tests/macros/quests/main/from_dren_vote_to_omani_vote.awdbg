@@ -1,0 +1,150 @@
+#% macro 1
+#% what: From the named save dren_vote in Dren's Villa: on foot to Ules Manor and Nevena Ules's vote, then by two swims to Omani Manor and Velanda Omani's vote (B6_UlesHort and B6_OmaniHort 50)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file dren_vote from quests/main/from_yngling_vote_to_dren_vote
+#% place: map ri2a1e55f5d3 interior base cell "Dren Plantation, Dren's Villa" local 848.8 823.5 4055.3 ref 179570 object "orvas dren druglord"
+#% place: map ri2a1e55f5d3 interior base cell "Dren Plantation, Dren's Villa" local 896.0 920.0 3952.0 ref 179480 object in_hlaalu_loaddoor_01
+#% place: map vf1383 exterior base cell "5,-7" region "Ascadian Isles Region" local 169.1 940.5 274.1 global 45732.4 -49486.2 1096.5 ref 75808 object hlaal_loaddoor_01
+#% place: map rib63d9f3faf interior base cell "Ules Manor" local 36.0 256.0 -28.0 ref 366334 object "nevena ules"
+#% place: map rib63d9f3faf interior base cell "Ules Manor" local -64.0 128.0 -128.0 ref 194117 object in_hlaalu_loaddoor_01
+#% place: map vf1383 exterior base cell "5,-7" region "Ascadian Isles Region" local 692.0 60.0 2.5 global 47824.0 -53008.0 10.0 object "the first swim's start at the river's edge"
+#% place: map vf1383 exterior base cell "5,-7" region "Ascadian Isles Region" local 788.0 -644.0 63.5 global 48208.0 -55824.0 254.0 object "the first swim's end on the south shore"
+#% place: map vivec_city exterior base cell "6,-11" region "Ascadian Isles Region" local 4860.0 1500.0 12.0 global 52208.0 -86160.0 48.0 object "the second swim's start at the inlet's edge"
+#% place: map vivec_city exterior base cell "6,-11" region "Ascadian Isles Region" local 5156.0 1172.0 14.8 global 53392.0 -87472.0 59.0 object "the second swim's end on the far shore"
+#% place: map vf1493 exterior base cell "7,-12" region "Ascadian Isles Region" local -656.4 376.3 200.0 global 58814.6 -92702.8 800.0 ref 275011 object hlaal_loaddoor_01
+#% place: map ric6f02cfe8a interior base cell "Omani Manor" local 1097.5 822.0 4037.8 ref 275216 object "velanda omani"
+#% expect: map ric6f02cfe8a; journal B6_UlesHort = 50; journal B6_OmaniHort = 50; journal B6_DrenHortator = 50; bounty = 0; health > 0
+#% budget: 9000
+#% last-pass: unrecorded
+#% saves: omani_vote
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75: rung 69 of the main quest's ladder, the third
+# of the Hlaalu Hortator's four (the coordinator's decisions of 2026-12-20: every vote through its own row, no fight
+# started; Nevena Ules reached dry; Velanda Omani by the way over the hills east of Vivec with two swims, each with the
+# combat answer: the weapon readied, the automatic healing on and every fight logged; the load read before each swim).
+# From the named save dren_vote of rung 68 in Dren's Villa: out by its front door (179480) and on the dry way's points
+# (tools/walk_route.py on the dev9 build's standing hull, margin 8192: 36397 units north round the river heads and
+# east; no path grid there, the points are the planner's) to Ules Manor's door in cell 5,-7 (75808), used. Nevena Ules
+# answers her Hlaalu Hortator row with her vote at once, Orvas Dren having agreed (seg_ules_vote: B6_UlesHort 50, no
+# gold). Before the first swim (seg_swim_ready) the load carried and the Strength are read (the verdict holds the load
+# within Strength x 5, the original's capacity), the weapon readied and the automatic healing set at half the health;
+# then out by the manor's door (194117), south to the river's edge, the swim over the river (2139 units in the water; a
+# slaughterfish's list, Morrowind.esm LEVC h2o_slaughterfish reference 391214, placed within 2048 of it: fought by each
+# road point's own fight when it attacks, its lines in the leg's log) and up the south shore into cell 5,-8. Before the
+# second swim the same reads and readiness again; then south over the hills east of Vivec (into Vivec's own map, whose
+# core holds cells 1 to 6 by -14 to -9), down to the inlet's edge in cell 6,-11, the swim over the inlet (1521 units; a
+# levelled creature's list of the Ascadian Isles, reference 391190, placed within 2048 of it) and up to Omani Manor's
+# lower door in cell 7,-12 (275011), used. Velanda Omani, upstairs, answers her row with her vote (seg_omani_vote:
+# B6_OmaniHort 50, no gold). Kept as the named save omani_vote in the manor. Both conversations' purses are read before
+# and after them, exact.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_dren_vote
+call quests/main/seg_walked_door_leg ulesroad 1 3 179480 vf1164 "out of Dren's Villa by its front door, reference 179480" r69-ulesroad-leg1
+echo ladder ulesroad: leg 2 of 3, north on the dry way's points round the river heads and east over the Ascadian Isles to Ules Manor in cell 5,-7
+dbg logtofile r69-ulesroad-leg2
+call quests/main/seg_road_point 22832 -55472 900
+call quests/main/seg_road_point 22960 -55376 907
+call quests/main/seg_road_point 23472 -54896 989
+call quests/main/seg_road_point 23504 -54864 995
+call quests/main/seg_road_point 23472 -52784 895
+call quests/main/seg_road_point 23472 -52752 898
+call quests/main/seg_road_point 25104 -49232 833
+call quests/main/seg_road_point 26064 -45264 786
+call quests/main/seg_road_point 26096 -44656 702
+call quests/main/seg_road_point 26192 -43024 825
+call quests/main/seg_road_point 26672 -41968 592
+call quests/main/seg_road_point 26768 -41872 570
+call quests/main/seg_road_point 26864 -41776 547
+call quests/main/seg_road_point 27216 -41488 468
+call quests/main/seg_road_point 29680 -41488 612
+call quests/main/seg_road_point 29872 -41872 448
+call quests/main/seg_road_point 29904 -41936 442
+call quests/main/seg_road_point 30896 -41872 510
+call quests/main/seg_road_point 34000 -41968 722
+call quests/main/seg_road_point 35408 -42096 779
+call quests/main/seg_road_point 36592 -42800 803
+call quests/main/seg_road_point 39408 -44496 985
+call quests/main/seg_road_point 42160 -46384 746
+call quests/main/seg_road_point 45328 -48944 878
+call quests/main/seg_road_point 45840 -49264 906
+dbg screenshot ules-manor
+assert health > 0
+call quests/main/seg_walked_door_leg ulesroad 3 3 75808 rib63d9f3faf "Ules Manor's door used, reference 75808, cell 5,-7" r69-ulesroad-leg3
+call quests/main/seg_ules_vote
+call quests/main/seg_swim_ready ulesswim r69-ulesswim
+call quests/main/seg_walked_door_leg ulesswim 1 4 194117 vf1383 "out of Ules Manor by its door, reference 194117" r69-ulesswim-leg1
+echo ladder ulesswim: leg 2 of 4, south down to the river's edge in cell 5,-7
+dbg logtofile r69-ulesswim-leg2
+call quests/main/seg_road_point 46032 -49360 898
+call quests/main/seg_road_point 46128 -49456 895
+call quests/main/seg_road_point 46256 -50000 858
+call quests/main/seg_road_point 46608 -50768 638
+call quests/main/seg_road_point 46800 -51376 559
+call quests/main/seg_road_point 47280 -51952 503
+call quests/main/seg_road_point 47472 -52400 353
+call quests/main/seg_road_point 47824 -52784 137
+call quests/main/seg_road_point 47856 -52976 41
+call quests/main/seg_road_point 47824 -53008 10
+echo ladder ulesswim: leg 3 of 4, the swim over the river to its south shore, a slaughterfish's list placed within 2048 of it (reference 391214)
+dbg logtofile r69-ulesswim-leg3
+call quests/main/seg_road_point 48208 -55824 254
+dbg screenshot swum-river
+assert health > 0
+echo ladder ulesswim: leg 4 of 4, up the south shore's points into cell 5,-8
+dbg logtofile r69-ulesswim-leg4
+call quests/main/seg_road_point 47248 -56816 891
+call quests/main/seg_road_point 47696 -60208 848
+call quests/main/seg_road_point 47664 -62416 776
+call quests/main/seg_road_point 47632 -62448 769
+call quests/main/seg_swim_ready omaniswim r69-omaniswim
+echo ladder omaniswim: leg 1 of 5, south over the hills east of Vivec into cell 6,-10
+dbg logtofile r69-omaniswim-leg1
+call quests/main/seg_road_point 47728 -66576 1143
+call quests/main/seg_road_point 48112 -68880 1077
+call quests/main/seg_road_point 48624 -71824 891
+call quests/main/seg_road_point 48752 -71952 916
+call quests/main/seg_road_point 48784 -71984 923
+call quests/main/seg_road_point 49104 -76048 1066
+call quests/main/seg_road_point 49104 -76464 1063
+call quests/main/seg_road_point 49328 -76880 1016
+call quests/main/seg_road_point 49552 -77584 922
+call quests/main/seg_road_point 49648 -77712 940
+call quests/main/seg_road_point 50672 -78832 1352
+echo ladder omaniswim: leg 2 of 5, down to the inlet's edge in cell 6,-11
+dbg logtofile r69-omaniswim-leg2
+call quests/main/seg_road_point 50608 -79376 1328
+call quests/main/seg_road_point 50864 -82640 1209
+call quests/main/seg_road_point 51600 -84240 1052
+call quests/main/seg_road_point 51632 -85104 767
+call quests/main/seg_road_point 51728 -85232 645
+call quests/main/seg_road_point 51696 -85264 623
+call quests/main/seg_road_point 51728 -85296 590
+call quests/main/seg_road_point 51696 -85328 568
+call quests/main/seg_road_point 51856 -85488 396
+call quests/main/seg_road_point 51824 -85520 375
+call quests/main/seg_road_point 51952 -85648 286
+call quests/main/seg_road_point 52112 -86064 102
+call quests/main/seg_road_point 52208 -86160 48
+echo ladder omaniswim: leg 3 of 5, the swim over the inlet, a levelled creature's list of the Ascadian Isles placed within 2048 of it (reference 391190)
+dbg logtofile r69-omaniswim-leg3
+call quests/main/seg_road_point 53392 -87472 59
+dbg screenshot swum-inlet
+assert health > 0
+echo ladder omaniswim: leg 4 of 5, up the far shore's points to Omani Manor in cell 7,-12
+dbg logtofile r69-omaniswim-leg4
+call quests/main/seg_road_point 54288 -87472 429
+call quests/main/seg_road_point 56400 -89424 1032
+call quests/main/seg_road_point 57392 -90928 813
+call quests/main/seg_road_point 58672 -92560 651
+call quests/main/seg_walked_door_leg omaniswim 5 5 275011 ric6f02cfe8a "Omani Manor's lower door used, reference 275011, cell 7,-12" r69-omaniswim-leg5
+call quests/main/seg_omani_vote
+call quests/main/seg_kept_omani_vote
+call quests/main/seg_end

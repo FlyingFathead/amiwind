@@ -2,8 +2,9 @@
  * aw_barter.h: dbg barter (DBG-BARTER-BUY-BY-SCRIPT-75; docs/FS-UAE-DEVELOPMENT.md "Buying by script"): a purchase from a
  * merchant made by a script as a player makes it, through the conversation's Barter entry and the Barter window
  * (BARTER-UI-ICONS-62, aw_barterwin.c: the merchant's things and the player's in two grids, the offer under them):
- *   dbg barter [status]          the open Barter window: the grid the keys are in, its things with their prices, both
- *                                purses, the offer
+ *   dbg barter [status]          the open Barter window: the grid the keys are in, its things with their prices (a
+ *                                thing of the player's the merchant does not take: "summoned (sBarterDialog9)" or "not
+ *                                bought here (sBarterDialog4)" in place of its price), both purses, the offer
  *   dbg barter buy ITEM [COUNT]  the conversation's Barter row chosen (when its topics show), the thing's cell chosen on
  *                                the merchant's grid, COUNT of it put into the offer (the count box answered when he has
  *                                more than one), then the window's Offer
@@ -55,13 +56,16 @@
  *     gold M -> M'
  *   barter: sell: done: N ID ("NAME") to SPEAKER (reference R) for T gold (each P | T for N), gold G -> G', carried
  *     C -> C', the merchant's gold M -> M'; the Barter page closed
- *   barter: sell: REFUSED: KIND: ...  KIND one of: no barter, service refusal (as a purchase); not carried (the player
- *     carries none of ITEM, or fewer than COUNT: asked before any sale); summoned (sBarterDialog9), not bought here (the
- *     speaker's Barter flags leave its kind out: sBarterDialog4), not offered (the grid leaves it out for another
- *     reason): these three read from the window when its grid shows no ITEM, the window closed after (a worn copy is
- *     offered since BARTER-SELL-PAGE-HIDES-WORN-KIND-75; its "equipped" refusal went with it); merchant cannot pay (sBarterDialog2), offer refused (sNotifyMessage9): the window's own refusal at
- *     the Offer, the window closed after; stolen goods (sNotifyMessage49: the thing taken back, the theft reported, the
- *     conversation ended: nothing to close)
+ *   barter: sell: REFUSED: KIND: ...  KIND one of: no barter, service refusal (as a purchase); summoned (sBarterDialog9),
+ *     not bought here (the speaker's Barter flags leave its kind out, a key, gold: sBarterDialog4): the window's own
+ *     refusal when the thing's cell is chosen with Enter (BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75: the player's grid
+ *     lists every thing he carries, as the original's; asked first, before the count), the window closed after; not
+ *     carried (the player carries none of ITEM, or fewer than COUNT: asked before any sale), not offered (the grid
+ *     leaves it out for another reason: the werewolf robe, a full grid): read from the window when its grid shows no
+ *     ITEM, the window closed after (a worn copy is offered since BARTER-SELL-PAGE-HIDES-WORN-KIND-75; its "equipped"
+ *     refusal went with it); merchant cannot pay (sBarterDialog2), offer refused (sNotifyMessage9): the window's own
+ *     refusal at the Offer, the window closed after; stolen goods (sNotifyMessage49: the thing taken back, the theft
+ *     reported, the conversation ended: nothing to close)
  *   barter: sell: FAILED: ...  as a purchase's
  *
  * COST: nothing a frame and nothing allocated: the word runs only when it is typed, inside its one console command, its
@@ -89,14 +93,16 @@ enum {AW_BARTER_KEY_HOME=1,AW_BARTER_KEY_DOWN,AW_BARTER_KEY_ENTER,AW_BARTER_KEY_
 enum {AW_BARTER_DONE=0,AW_BARTER_REFUSED=1,AW_BARTER_FAILED=2};
 /* the forms */
 enum {AW_BARTER_STATUS=1,AW_BARTER_BUY,AW_BARTER_CLOSE,AW_BARTER_SELL};
-/* why the player's grid leaves one of the player's things out (the window's left_out), in the order the original
- * asks: summoned (sBarterDialog9), not bought by the speaker (sBarterDialog4), then the grid's own: worn, another reason */
+/* why a thing of the player's is not sold: not carried and another reason, when the player's grid leaves it out (the
+ * window's left_out); summoned (sBarterDialog9) and not bought by the speaker (sBarterDialog4), in the order the
+ * original asks, for a cell the grid lists and refuses when chosen (the ware's REFUSED) */
 enum {AW_BARTER_OUT_NOT_CARRIED=1,AW_BARTER_OUT_SUMMONED,AW_BARTER_OUT_NOT_BOUGHT,AW_BARTER_OUT_OTHER};
 
 /* a thing of the grid: its record id and name, the count its side has, the merchant's price for one (asked) and how
  * many of it are in the offer; WORN (BARTER-SELL-PAGE-HIDES-WORN-KIND-75): the player's worn copies' cell (above 0 worn,
- * below 0 taken off as offered, aw_barterwin.h aw_bw_item_t worn) */
-typedef struct {char id[AW_BARTER_ID],name[AW_BARTER_NAME];int count,asked,in_offer,worn;} aw_barter_ware_t;
+ * below 0 taken off as offered, aw_barterwin.h aw_bw_item_t worn); REFUSED (BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75):
+ * a cell of the player's the window refuses when chosen, AW_BARTER_OUT_SUMMONED or AW_BARTER_OUT_NOT_BOUGHT, 0 none */
+typedef struct {char id[AW_BARTER_ID],name[AW_BARTER_NAME];int count,asked,in_offer,worn,refused;} aw_barter_ware_t;
 
 /* The conversation's window as the word sees it (aw_dialwin.c fills it). Rows: the topic list's rows while the topics
  * show; the cells of the grid the keys are in (in their order, row by row) while the Barter window is open. */

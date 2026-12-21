@@ -133,8 +133,135 @@ static void check_hud_bars(int health,int magicka,int fatigue) {
 }
 /* LOADING-PROGRESS-BAR-73: the pixels of COLOUR on N pixels of the screen from ROW + X0 */
 static int bar_pixels(int row,int x0,int n,int colour){int i,k=0;for(i=0;i<n;i++)if(vid.buffer[row+x0+i]==colour)k++;return k;}
+/* LOADING-BAR-GOLD-NOT-PINK-73: measure the painted track, its two end caps included, against the box's DRAWN inner
+ * border on every row of the bar: from each outer edge of the box in, the frame art runs up to the first pixel of the
+ * box's black; the black between that border and the bar is the same number of pixels on the left and the right (the
+ * maintainer asked that the bar be equidistant from both sides), and the bar starts 8 pixels in from the box's outer
+ * edge (the shaded gold's layout: a 4-pixel frame and 4 of black with the original's frame art). The gaps are
+ * returned through LEFT and RIGHT (NULL: not wanted). */
+static void bar_gaps(int top,int *left,int *right){
+ int x,y,w,h,i,j,first,last,inner_l,inner_r,dark=AW_UIColor(0,0,0);byte *row;
+ AW_UILoadingBox(top,&x,&y,&w,&h);
+ assert(x==(320-w)/2);
+ for(j=0;j<5;j++){
+  row=vid.buffer+(y+AW_UIHeight()+7+j)*vid.rowbytes+x;
+  for(inner_l=0;inner_l<w && row[inner_l]!=dark;inner_l++){}
+  for(inner_r=w-1;inner_r>=0 && row[inner_r]!=dark;inner_r--){}
+  assert(inner_l>0 && inner_l<w/2 && inner_r<w-1 && inner_r>w/2);   /* a frame drawn on both sides */
+  first=w;last=-1;
+  for(i=inner_l;i<=inner_r;i++)if(row[i]!=dark){if(first==w)first=i;last=i;}
+  assert(first-inner_l>=1 && first-inner_l==inner_r-last);
+  assert(first==8 && w-1-last==8 && last-first+1==w-16);
+  if(left)*left=first-inner_l;
+  if(right)*right=inner_r-last;
+ }
+}
+static void check_bar_insets(int top){bar_gaps(top,NULL,NULL);}
+/* the bar's six colours: label, border, empty, highlight, body, shadow (B, shaded gold) */
+static const byte bar_want[6][3]={
+ {229,208,154},{143,119,71},{25,23,17},{233,206,135},{198,160,82},{152,117,53}
+};
+/* LOADING-BAR-GOLD-NOT-PINK-73: every pixel of the bar as SHOWN through the palette SHOWN (the colours on the screen,
+ * never what AW_UIColor answers): the border all round, the three fill rows highlight, body and shadow over the same
+ * length, the empty track after it; and the word's full-coverage pixels in the label gold. Returns the fill length. */
+static int check_bar_rgb(int top,const byte *shown){
+ int x,y,w,h,i,j,k,n,fill=-1,found=0;byte *row;
+ AW_UILoadingBox(top,&x,&y,&w,&h);
+ row=vid.buffer+(y+AW_UIHeight()+9)*vid.rowbytes+x+9;
+ for(n=0;n<w-18 && !memcmp(shown+3*row[n],bar_want[4],3);n++){}
+ fill=n;assert(fill>0);
+ for(j=0;j<5;j++){
+  row=vid.buffer+(y+AW_UIHeight()+7+j)*vid.rowbytes+x+8;
+  for(i=0;i<w-16;i++){
+   k=(!j || j==4 || !i || i==w-17)?1:(i<=fill?j+2:2);
+   assert(!memcmp(shown+3*row[i],bar_want[k],3));
+  }
+ }
+ for(j=4;j<AW_UIHeight()+6;j++)for(i=4;i<w-4;i++){
+  n=vid.buffer[(y+j)*vid.rowbytes+x+i];
+  if(!memcmp(shown+3*n,bar_want[0],3))found=1;
+ }
+ assert(found);
+ return fill;
+}
+/* 1 when screen pixel I lies inside the loading box TOP */
+static int in_box(int top,int i){
+ int x,y,w,h;AW_UILoadingBox(top,&x,&y,&w,&h);
+ return i%320>=x && i%320<x+w && i/320>=y && i/320<y+h;
+}
+/* test_loading_shaded_gold.py supplies two different real converter packets.
+ * Read through the palette the engine shows. Checking AW_UIColor against
+ * itself would let a salmon fill pass. No game data in this test. */
+/* aw_ui.c, asked by view.c V_UpdatePalette; the weak stand-in (nothing written) only links an engine without it, so
+ * this test also runs, and fails, on the engine before the shaded gold */
+__attribute__((weak)) int AW_UIHeldInks(byte *pal,const byte *gamma){(void)pal;(void)gamma;return 0;}
+static void check_loading_gold(void){
+ int i,j,x,y,w,h,pass,first=-1,fill;byte *shown,*row,saved[768],held[768];
+ for(i=0;i<256;i++)memset(pal+3*i,i,3);
+ pal[233*3]=214;pal[233*3+1]=154;pal[233*3+2]=123; /* the old status-bar salmon */
+ memcpy(saved,pal,768);memset(glyphs,255,sizeof(glyphs));
+ vid.width=320;vid.height=200;vid.rowbytes=320;vid.buffer=frame+2;
+ AW_UIInit();
+ for(pass=0;pass<2;pass++){
+  debug_hud=pass;
+  AW_SetNextLoadingStyle(AW_LOADING_NORMAL);AW_BeginLoadingStyle();
+  AW_LoadBarWork("server: settle frame 1",0);AW_LoadBarWork("server: settle frame 2",0);
+  AW_UILoading();shown=AW_UIMenuPalette();assert(shown && shown!=pal);
+  AW_UILoadingBox(0,&x,&y,&w,&h);
+  assert(x==70 && w==180 && y+h==190 && h==AW_UIHeight()+17+pass*14);
+  check_bar_insets(0);
+  assert(check_bar_rgb(0,shown)==126);
+  row=vid.buffer+(y+AW_UIHeight()+9)*320+x+8;
+  if(!pass)first=row[1];else assert(row[1]!=first);   /* the two pictures give the body different entries */
+  assert(!memcmp(pal,saved,768));AW_EndLoadingStyle();
+ }
+ /* A region crossing's black: the game palette (here a grey ramp and the old salmon, no gold in it) is shown with the
+  * bar's six colours written into entries nothing else on that screen uses; the game palette itself is untouched */
+ for(pass=0;pass<2;pass++){
+  debug_hud=pass;memset(vid.buffer,42,64000);loading_clock=500;
+  AW_SetNextLoadingStyle(AW_LOADING_BLANK);AW_SetNextLoadingDelay();AW_BeginLoadingStyle();
+  AW_LoadBarWork("server: settle frame 1",0);AW_LoadBarWork("server: settle frame 2",0);
+  loading_clock=503;assert(AW_LoadingDelayExpired());AW_UILoading();
+  shown=AW_UIMenuPalette();assert(shown && shown!=pal && !memcmp(pal,saved,768));
+  check_bar_insets(1);AW_UILoadingBox(1,&x,&y,&w,&h);assert(y==6 && w==(pass?180:120));
+  fill=check_bar_rgb(1,shown);assert(fill>0);
+  /* outside the box the screen is black, and only the bar's entries differ from the game palette */
+  for(i=0;i<64000;i++)if(!in_box(1,i))assert(!memcmp(shown+3*vid.buffer[i],"\0\0\0",3));
+  for(j=0,i=0;i<256;i++)if(memcmp(shown+3*i,pal+3*i,3))j++;
+  assert(j>=3 && j<=6);
+  AW_EndLoadingStyle();
+ }
+ /* A held view (a frozen crossing): the frame keeps the palette it was shown in (view.c copies the last shown palette
+  * and asks AW_UIHeldInks); the bar's colours go only into entries the frame does not use. This frame uses window ink
+  * 240 and UI bank entry 252, so neither may take a colour. The target map changing host_basepal during the load does
+  * not move the bar's picks. */
+ for(pass=0;pass<2;pass++){
+  debug_hud=pass;
+  for(i=0;i<64000;i++)vid.buffer[i]=(byte)(1+i%200);
+  vid.buffer[199*320]=240;vid.buffer[199*320+1]=252;
+  AW_SetNextLoadingStyle(AW_LOADING_FROZEN);AW_BeginLoadingStyle();
+  memset(pal+147*3,0,3);
+  AW_LoadBarWork("server: settle frame 1",0);AW_LoadBarWork("server: settle frame 2",0);
+  AW_UILoading();assert(!AW_UIMenuPalette());check_bar_insets(1);
+  AW_UILoadingBox(1,&x,&y,&w,&h);
+  assert(y==6 && w==(pass?180:120));
+  memcpy(held,saved,768);assert(AW_UIHeldInks(held,NULL)==6);
+  fill=check_bar_rgb(1,held);assert(fill>0);
+  /* every pixel of the held frame outside the box keeps its colour (240 and 252 among them) */
+  for(i=0;i<64000;i++)if(!in_box(1,i))assert(!memcmp(held+3*vid.buffer[i],saved+3*vid.buffer[i],3));
+  assert(vid.buffer[199*320]==240 && vid.buffer[199*320+1]==252 && !pal[147*3]);
+  AW_EndLoadingStyle();memcpy(pal,saved,768);
+  assert(!AW_UIHeldInks(held,NULL));   /* no hold: nothing written */
+ }
+ /* a held frame that uses every entry: nothing is written into it (its colours stay), the bar keeps its nearest picks */
+ for(i=0;i<64000;i++)vid.buffer[i]=(byte)i;
+ AW_SetNextLoadingStyle(AW_LOADING_FROZEN);AW_BeginLoadingStyle();
+ AW_UILoading();memcpy(held,saved,768);assert(!AW_UIHeldInks(held,NULL) && !memcmp(held,saved,768));
+ AW_EndLoadingStyle();debug_hud=0;
+}
 int main(int argc,char **argv){
  byte raw[2057],before[3];const char *p;char line[9],temporary[]="aw-ui-XXXXXX",path[128];int i;FILE *f;
+ if(argc==3 && !strcmp(argv[1],"loading-gold")){directory=argv[2];check_loading_gold();return 0;}
  directory=argc>1?argv[1]:".";
  memset(raw,0,sizeof(raw));memcpy(raw,"AWF1",4);raw[4]=16;raw[5]=18;raw[6]=1;
  assert(AW_UIValidateFont(raw,sizeof(raw)));raw[8+2]=32;raw[8+3]=32;assert(!AW_UIValidateFont(raw,sizeof(raw)));
@@ -462,8 +589,13 @@ int main(int argc,char **argv){
   AW_UIThinBox(100,100,2,2,0);assert(vid.buffer[100*320+100]==lit);   /* too small for a line and a face: left alone */
  }
  AW_UIText(20,20,"A",0);memcpy(before,vid.buffer+20*320+20,3);
- AW_UIBookBegin();AW_UIText(20,20,"A",0);
+ /* READING-PAPER-BACKGROUNDS-75: a reading screen's shades 1 to 3 are levels 5, 10 and 15 of the ink mixed toward the
+  * paper under each pixel: over white the old greys 170 and 85, over grey 137 the greys 91 and 46 (the old greys
+  * before) */
+ AW_UIBookBegin();memset(vid.buffer+20*320+20,255,3);AW_UIText(20,20,"A",0);
  assert(vid.buffer[20*320+20]==170 && vid.buffer[20*320+21]==85 && vid.buffer[20*320+22]==0);
+ memset(vid.buffer+20*320+20,137,3);AW_UIText(20,20,"A",0);
+ assert(vid.buffer[20*320+20]==91 && vid.buffer[20*320+21]==46 && vid.buffer[20*320+22]==0);
  AW_UIBookEnd();AW_UIText(20,20,"A",0);assert(!memcmp(before,vid.buffer+20*320+20,3));
  /* Only the small top box changes; padded rows and repeated reconnect plaques
   * preserve the original pixels after the live buffer has been overwritten. */
@@ -478,7 +610,8 @@ int main(int argc,char **argv){
   AW_BeginLoadingStyle();AW_UILoading();assert(!AW_UIMenuPalette());
   /* the small top box, with the loading bar under its word (LOADING-PROGRESS-BAR-73): at least 120 wide, centred */
   AW_UILoadingBox(1,&left,&top,&w,&h);
-  assert(top==6 && h==AW_UIHeight()+20 && w==(AW_UIWidth("Loading...")+20>120?AW_UIWidth("Loading...")+20:120) &&
+  check_bar_insets(1);
+  assert(top==6 && h==AW_UIHeight()+17 && w==(AW_UIWidth("Loading...")+20>120?AW_UIWidth("Loading...")+20:120) &&
          left==(320-w)/2);
   for(y=0;y<200;y++)for(x=0;x<324;x++){
    if(x>=320)assert(vid.buffer[y*324+x]==137);
@@ -500,15 +633,17 @@ int main(int argc,char **argv){
  {
   int bx,by,bw,bh,label,track,edge,dark,gold,bright,x,filled,before;float from;
   assert(bar_parameter && bar_parameter->archive && bar_parameter->value==1);
-  edge=AW_UIColor(151,131,87);dark=AW_UIColor(22,20,18);gold=AW_UIColor(210,184,121);bright=AW_UIColor(223,199,144);
+  /* Nearest greys in this fallback fixture. The AWB2 test checks actual RGB. */
+  edge=111;dark=22;gold=147;bright=191;
   assert(edge!=dark && edge!=gold && dark!=gold && gold!=bright && dark!=bright);
   loading_clock=300;log_lines=0;
   AW_SetNextLoadingStyle(AW_LOADING_NORMAL);AW_BeginLoadingStyle();
-  AW_UILoadingBox(0,&bx,&by,&bw,&bh);label=AW_UIHeight()+2;track=(by+label+8)*320;
-  assert(bx==70 && bw==180 && bh==AW_UIHeight()+20 && by+bh==190);    /* its bottom where the box always was */
+  AW_UILoadingBox(0,&bx,&by,&bw,&bh);label=AW_UIHeight()+2;track=(by+label+7)*320;
+  assert(bx==70 && bw==180 && bh==AW_UIHeight()+17 && by+bh==190);    /* its bottom where the box always was */
   assert(AW_LoadBarDue());                                              /* never drawn yet */
   memset(vid.buffer,137,64000);AW_UILoading();
-  assert(vid.buffer[(by+label+5)*320+bx+8]==edge && vid.buffer[(by+label+12)*320+bx+8+163]==edge);   /* the frame */
+  check_bar_insets(0);
+  assert(vid.buffer[(by+label+5)*320+bx+8]==edge && vid.buffer[(by+label+9)*320+bx+8+163]==edge);   /* the frame */
   assert(bar_pixels(track,bx+9,162,dark)==162);                         /* empty: the dark track all along */
   assert(!AW_LoadBarDue());                                             /* drawn and not moved */
   /* a name the bar knows starts its part and ends the one before with a line; a frame's part or a command does not */
@@ -546,9 +681,9 @@ int main(int argc,char **argv){
    * yet; with dbg hud on the count under the bar changed, so it is drawn, in the taller box */
   AW_LoadBarCount(0,10);loading_clock=302;assert(!AW_LoadBarDue());
   debug_hud=1;assert(AW_LoadBarDue());
-  AW_UILoadingBox(0,&bx,&by,&bw,&bh);assert(bw==180 && bh==AW_UIHeight()+34 && by+bh==190);
+  AW_UILoadingBox(0,&bx,&by,&bw,&bh);assert(bw==180 && bh==AW_UIHeight()+31 && by+bh==190);
   AW_UILoading();assert(!AW_LoadBarDue());
-  assert(bar_pixels((by+label+8)*320,bx+9,162,gold)==filled);
+  assert(bar_pixels((by+label+7)*320,bx+9,162,gold)==filled);
   debug_hud=0;AW_UILoadingBox(0,&bx,&by,&bw,&bh);
   /* on the load's ticks the clock is asked 32 ticks after its last read: half a second after the last draw, 31 ticks
    * move the bar and ask no clock (not drawn yet), the 32nd asks it and is drawn */
@@ -571,7 +706,7 @@ int main(int argc,char **argv){
   {
    int y;
    loading_clock=400;AW_SetNextLoadingStyle(AW_LOADING_NORMAL);AW_BeginLoadingStyle();
-   AW_UILoadingBox(0,&bx,&by,&bw,&bh);track=(by+label+8)*320;
+   AW_UILoadingBox(0,&bx,&by,&bw,&bh);track=(by+label+7)*320;
    AW_LoadBarWork("server: settle frame 1",0);
    for(x=0;x<20000;x++)AW_LoadBarWork("server: settle frame 1",1);
    AW_UILoading();assert(bar_pixels(track,bx+9,162,gold)==120);       /* .78 x 20000 / 21024 of 162 */
@@ -630,7 +765,12 @@ int main(int argc,char **argv){
  AW_SetNextLoadingStyle(AW_LOADING_BLANK);AW_SetNextLoadingDelay();AW_BeginLoadingStyle();
  AW_UILoading();for(i=0;i<64000;i++)assert(vid.buffer[i]==137);
  loading_clock=202;assert(AW_LoadingDelayExpired());AW_UILoading();
- assert(AW_UIMenuPalette()==host_basepal && vid.buffer[150*320+88]==0);
+ check_bar_insets(1);
+ /* LOADING-BAR-GOLD-NOT-PINK-73: the game palette with the bar's colours in entries this black screen does not use */
+ {byte *p=AW_UIMenuPalette();int k,n=0;
+  assert(p && p!=host_basepal && vid.buffer[150*320+88]==0);
+  for(k=0;k<768;k+=3)if(memcmp(p+k,host_basepal+k,3))n++;
+  assert(n>=1 && n<=6);}
  for(i=0;i<64000 && !vid.buffer[i];i++){}assert(i<64000);AW_EndLoadingStyle();
  /* Blank is a complete black frame/palette, then normal art resumes. */
  assert(loading_parameter && !strcmp(loading_parameter->string,"normal"));

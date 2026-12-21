@@ -1,13 +1,14 @@
 #% macro 1
-#% what: Up to the Ministry of Truth over Vivec's Temple canton: a Levitation potion drunk, then the player's own flight to Alvela Saram at its top entrance
+#% what: Up to the Ministry of Truth over Vivec's Temple canton: a walk onto the open walkway, a Levitation potion drunk there, then the player's own flight to Alvela Saram at its top entrance
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75
 #% kind: waypoint-assisted
 #% level: A
 #% shortcuts: waypoint
 #% start: in-play
-#% place: map vivec_city exterior base cell "3,-13" local 7187.9 5146.7 3323.0 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
+#% place: map vivec_city exterior base cell "4,-13" local 286.5 -2779.0 160.8 global 33914.0 -103276.0 643.3 facing 180 tilt 0
+#% place: map vivec_city exterior base cell "3,-13" local -251.0 -2297.3 830.8 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
 #% expect: map vivec_city; item p_levitation_q >= 1; health > 0
 #% budget: 900
 #% last-pass: unrecorded
@@ -20,9 +21,24 @@
 # the inventory's Use drinks it and the player flies up to her by that Levitate (quests/main/seg_levitate_to,
 # levitate75's: the view turned and tilted to the way, the forward key held, never a teleport); up to v0.0.74 the flight
 # was the teleport fallback, declared (its need: Levitate). The other potion stays carried for the way down in rung 29.
+# GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75: the potion is drunk and the flight starts on the open walkway, out from under the
+# canton's entrance (the first place row). On the v0.0.75-dev11 image the flight started where the Hall's south door
+# leaves the player (map vivec_city, Exterior, cell 4,-13, local 286 -2743 160, global 33914 -103132 643, facing N 350,
+# tilt 0): there the Temple canton's entrance over the door (ex_vivec_ent_t_01, reference 137154) hangs about 12 map
+# units over the player's head, and every way the flight planner tries, straight and up and across beside her, meets it
+# in its first units ("goto: done: failed: no route"). So the player first walks south 144 units (the HUD's global)
+# onto the walkway in front of the door: dbg goto point ... walk, his own walk key, straight, never a teleport, tried
+# again from where it stopped if someone passing blocks it. From there, and from every point within 112 units of it
+# (the walk ends within a route point's reach of the point), the planner's up-and-across ways open to her: the first,
+# route 1 (level beside her), 1026 map units; traced offline on that image's world with the engine's standing hull
+# (tools/walk_route.py), the walk from the door's arrival and from the start above clear of everything.
 echo ladder ascent: leg 1 of 1, Alvela Saram at the Ministry of Truth's top entrance, reference 295994
 dbg logtofile r28-ascent
 assert item p_levitation_q >= 2
+until line "goto: done: reached" tries 3
+dbg goto point 33914 -103276 643 walk
+waitfor line "goto: done" timeout 60
+end
 call quests/main/seg_levitate_to p_levitation_q 295994 alvela
 waitfor map vivec_city timeout 30
 assert item p_levitation_q >= 1

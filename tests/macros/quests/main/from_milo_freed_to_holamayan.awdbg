@@ -7,12 +7,12 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: save milo_freed from quests/main/from_ministry_key_to_milo_freed
-#% place: map vivec_city exterior base cell "2,-13" local 4186.1 5180.9 86.3 global 20570.1 -101315.1 86.3 ref 294907 object "blatta hateria"
-#% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" local 4675.5 4994.5 99.3 global 160323.5 -35965.5 99.3 ref 295992 object "vevrana aryon"
+#% place: map vivec_city exterior base cell "2,-13" local -3049.5 -2288.8 21.6 global 20570.1 -101315.1 86.3 ref 294907 object "blatta hateria"
+#% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" local 144.9 224.6 24.8 global 160323.5 -35965.5 99.3 ref 295992 object "vevrana aryon"
 #% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" global 156686.2 -35029.4 26.7 ref 185922 object flora_saltrice_01
 #% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" global 158038.4 -31560.9 1717.8 ref 288336 object flora_stoneflower_01
 #% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" global 158952.6 -31630.3 2077.7 ref 185901 object flora_kreshweed_01
-#% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" local 3457.8 2469.7 2077.2 global 159105.8 -30298.3 2077.2 ref 185886 object ex_velothi_loaddoor_01
+#% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" local -159.5 -406.6 519.3 global 159105.8 -30298.3 2077.2 ref 185886 object ex_velothi_loaddoor_01
 #% place: map ri2b39324e8f interior base cell "Holamayan Monastery" local 21.0 -605.0 -423.0
 #% expect: map ri2b39324e8f; journal A2_4_MiloGone = 22; journal A2_4_Milo_hola_go = 1; health > 0
 #% budget: 9000

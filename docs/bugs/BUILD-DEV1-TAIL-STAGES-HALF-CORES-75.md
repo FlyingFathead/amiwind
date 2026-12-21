@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.75-dev2 at 2026-12-18 10:23 +0200: The development build of v0.0.75-dev2 again ran its image step's finalize part on well under half the cores it was given (about 5 of 24 for over three minutes), while 403 units waited.
 - Reported with v0.0.75-dev5 at 2026-12-19 12:31 +0200: Seen again in the v0.0.75-dev5 build: about 10 of 24 cores for six minutes across the reuse, engine and image stages.
+- Reported with v0.0.75-dev11 at 2026-12-20 19:29 +0200: A development build again ran its engine stage on two cores and its image step on about ten of its 24 cores for several minutes.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,8 +15,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 18 December 2026, in v0.0.75-dev1 |
-| Last checked | 19 December 2026 10:31 UTC, in v0.0.75-dev5, a report |
-| Status reason | Seen within the last 3 releases: last seen 19 December 2026, in v0.0.75-dev5. |
+| Last checked | 20 December 2026 17:29 UTC, in v0.0.75-dev11, a report |
+| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75-dev11. |
 | Filed | By the developer, on 18 December 2026 at 03:40 UTC, in v0.0.75-dev1 |
 | Closed | Not closed |
 | Where | the build: the engine, cell-progress and chim-interiors stages of a build that reuses the earlier world |
@@ -47,19 +48,21 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-18T03:40Z | v0.0.75-dev1 | filed | - | - | - | - | the developer | - |
 | 2026-12-18 10:23 +0200 | v0.0.75-dev2 | seen again | - | - | - | - | - | The development build of v0.0.75-dev2 again ran its image step's finalize part on well under half the cores it was given (about 5 of 24 for over three minutes), while 403 units waited. |
 | 2026-12-19 12:31 +0200 | v0.0.75-dev5 | seen again | - | - | - | - | - | Seen again in the v0.0.75-dev5 build: about 10 of 24 cores for six minutes across the reuse, engine and image stages. |
+| 2026-12-20 19:29 +0200 | v0.0.75-dev11 | seen again | - | - | - | - | - | A development build again ran its engine stage on two cores and its image step on about ten of its 24 cores for several minutes. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-18: reported in v0.0.75-dev1
 - 2026-12-18 10:23 +0200: seen again in v0.0.75-dev2: The development build of v0.0.75-dev2 again ran its image step's finalize part on well under half the cores it was given (about 5 of 24 for over three minutes), while 403 units waited.
 - 2026-12-19 12:31 +0200: seen again in v0.0.75-dev5: Seen again in the v0.0.75-dev5 build: about 10 of 24 cores for six minutes across the reuse, engine and image stages.
+- 2026-12-20 19:29 +0200: seen again in v0.0.75-dev11: A development build again ran its engine stage on two cores and its image step on about ten of its 24 cores for several minutes.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 

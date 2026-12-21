@@ -19,7 +19,12 @@
 # is: DBGSCRIPT-READER-CLOSE-TAKE-75); no save is allowed while it is open. The journal is read after the take, so the
 # rungs come in their order (the item's effects, then the index). Stage potions: the two Levitation potions she left
 # for the player (P_Levitation_Q, references 470814 and 470815, beside the note; no owner), taken one by one; the
-# Ministry of Truth floats over the Temple canton and only levitation reaches it.
+# Ministry of Truth floats over the Temple canton and only levitation reaches it. The potions carried are read from the
+# console before the first take and after the second (player->getitemcount, "getitemcount p_levitation_q -> N"): the
+# verdict (tools/quest_ladder.py, the stage's 'counted') judges the takes against those reads, never against a count
+# the save is assumed to start from (QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75: on the v0.0.75-dev11 image the save
+# caius_recalled carried 3, written by a v0.0.75-dev2 run whose Tel Fyr flights were still the teleport fallback, and
+# the takes logged "now 4" and "now 5").
 echo ladder note: Mehra Milo's note to Amaya read where it lies on her dresser, then taken with the reader's Take
 dbg logtofile r28-note
 assert map vpi012
@@ -38,12 +43,14 @@ dbg screenshot journal-milogone-10
 echo ladder potions: the two Levitation potions Mehra Milo left beside her note taken
 dbg logtofile r28-potions
 assert map vpi012
+player->getitemcount p_levitation_q
 dbg interact ref 470814 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: item taken" timeout 1
 dbg interact ref 470815 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: item taken" timeout 1
+player->getitemcount p_levitation_q
 waitfor item p_levitation_q >= 2 timeout 10
 dbg screenshot potions-taken
 assert health > 0

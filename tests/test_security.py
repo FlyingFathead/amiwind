@@ -234,6 +234,47 @@ class SecuritySourceContracts(unittest.TestCase):
         self.assertIn('AW_InventorySlotSetCondition(&aw_state,row,share)', host)
         self.assertIn('AW_MwscriptMendCopy(wares[k].id,wares[k].row,1)', code('aw_dialwin.c'))
 
+    def test_the_repair_amount_rounds_each_step_as_the_original(self):
+        # REPAIR-AMOUNT-EXTENDED-PRECISION-75: fRepairAmountMult x quality, then x the roll, each step a float (OpenMW 0.53
+        # mwmechanics/repair.cpp 57), through single() as the chances beside it (GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74).
+        # The numbers are tests/aga_security_test.c's (every tool of the masters at every roll); this host's x87 build
+        # cannot show the old cut, as it turns a float into a whole number through a single-precision store, which rounds
+        # first; the emulator's JIT FPU keeps the product in its register, so 3 x 1.3 x 10 came out 38, not 39
+        rules = code('aw_security_rules.c')
+        amount = rules[rules.index('int AW_SecurityRepairAmount('):]
+        amount = amount[:amount.index('\n}\n')]
+        self.assertIn('float y=single(single(s->repair_amount_mult*quality)*(float)roll);', amount)
+
+    def test_a_mend_gives_the_fight_sheet_the_repaired_gear(self):
+        # REPAIR-HELD-GEAR-UNDONE-BY-FIGHT-SHEET-75: the player's fight sheet holds the weapon's and the shield's condition
+        # while it is kept (a fight, a weapon readied, fatigue below full) and writes them back into the worn copies before
+        # every swing's wear, change of gear and save (AW_CombatEquipmentStore, aw_inventory.c inv_store). A mend, the
+        # tools' and the merchant's alike (both go through AW_MwscriptMendCopy), reads the gear into the sheet at once;
+        # before, it did not, so the sheet's old condition undid the repair. No store before the mend: a store could make
+        # a plain worn copy its own instance ahead of a mend of the kind's copies
+        store = code('aw_inventory.c')
+        store = store[store.index('static void inv_store(const aw_fighter_t *sheet){'):]
+        store = store[:store.index('\n}\n')]
+        self.assertIn('current=kind?sheet->shield_health:sheet->weapon_health;', store)
+        self.assertIn('AW_InventorySlotSetCondition(&aw_state,slot,value);', store)
+        host = code('aw_mwhost.c')
+        mend = host[host.index('int AW_MwscriptMendCopy(const char *id,int row,float share){'):]
+        mend = mend[:mend.index('\n}\n')]
+        self.assertLess(mend.index('AW_InventorySlotSetCondition(&aw_state,row,share)'),
+                        mend.index('if(ok)AW_CombatEquipmentChanged();'))
+        self.assertLess(mend.index('AW_InventorySetCondition(id,share)'), mend.index('if(ok)AW_CombatEquipmentChanged();'))
+        self.assertNotIn('AW_CombatEquipmentStore', mend)
+        self.assertIn('AW_MwscriptMendCopy(x->ware.id,x->ware.row,(float)points/(float)x->max);', code('aw_security.c'))
+        self.assertIn('AW_MwscriptMendCopy(wares[k].id,wares[k].row,1)', code('aw_dialwin.c'))
+        self.assertNotIn('AW_InventorySlotSetCondition', code('aw_dialwin.c'))   # the merchant's one way
+        # the sheet's refresh takes the condition and the rating from the inventory again
+        combat = code('aw_combat.c')
+        changed = combat[combat.index('void AW_CombatEquipmentChanged(void) {'):]
+        changed = changed[:changed.index('\n}\n')]
+        self.assertIn('you.weapon_health=changed.weapon_health;', changed)
+        self.assertIn('you.shield_health=changed.shield_health;', changed)
+        self.assertIn('you.armor=changed.armor;', changed)
+
     def test_the_repair_window_stays_and_each_try_asks_for_its_sound(self):
         # GEAR-DURABILITY-REPAIR-PLAY-73: the window stays open between tries (one try per click; before, the list closed
         # and was opened again a frame later through the console, so a quick second click fell on the world), with the

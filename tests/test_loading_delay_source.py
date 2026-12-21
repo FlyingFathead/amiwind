@@ -206,7 +206,10 @@ class LoadingDelaySourceTests(unittest.TestCase):
         ui = source('aw_ui.c')
         draw = body(ui, 'AW_UILoading')
         self.assertRegex(draw, r'if\(loading_blank\)\{\s*AW_UIFill\(.*loading_region\?AW_UIColor\(0,0,0\):0\);\s*if\(loading_region\)\{')
-        self.assertIn('loading_region?host_basepal:loading_black_palette', body(ui, 'AW_UIMenuPalette'))
+        # LOADING-BAR-GOLD-NOT-PINK-73: a region crossing's black is the game palette with the loading bar's colours
+        # written into entries that screen does not use (the game palette itself without the bar)
+        self.assertIn('loading_region?held_black_palette():loading_black_palette', body(ui, 'AW_UIMenuPalette'))
+        self.assertIn('if(!host_basepal || !held_screen())return host_basepal;', body(ui, 'held_black_palette'))
         style = body(ui, 'AW_SetNextLoadingStyle')
         self.assertIn('next_loading_delay=0;next_loading_region=0;', style)
         self.assertNotIn('AW_SetNextLoadingDelay', source('aw_intro.c'))

@@ -12,14 +12,14 @@
 #% budget: 1200
 #% last-pass: unrecorded
 #% end
-# DBG-PLAYTHROUGH-73, the main quest's rung 24 (Morrowind.esm, quest A2_3_CorprusCure). Stage fyrroad, leg 6 of 6: up to
+# DBG-PLAYTHROUGH-73, the main quest's rung 24 (Morrowind.esm, quest A2_3_CorprusCure). Stage fyrroad, leg 7 of 7: up to
 # Divayth Fyr (reference 370589, at 4133.9 4895.7 14842.7 of the Hall of Fyr) on the hall's upper floor, which its path
 # grid does not join to the floor of the door (the nearest parts 542 units apart and 524 up): one of the three
 # Levitation potions Caius gave (p_levitation_q, Rising Force of Quality: Levitate 15 for 45 s) drunk as the inventory's
 # Use drinks it, then the player's own flight to him (quests/main/seg_levitate_to, levitate75's), never a teleport
-# (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75; up to v0.0.74 one teleported leg from Balmora). Legs 1 to 5 are the
-# rung's own calls: out of the Mages Guild of Wolverine Hall and the hall, the swim over Zafirbel Bay to Tel Fyr's door,
-# the Onyx Hall's door to the Hall of Fyr. Stage gift: with the artifact carried, his greeting is Greeting 1
+# (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, since v0.0.75; up to v0.0.74 one teleported leg from Balmora). Legs 1 to 6 are the
+# rung's own calls: out of the Mages Guild of Wolverine Hall, the hall and its Imperial Shrine, the walk down over the
+# hall's bridge to the shore and the swim over Zafirbel Bay to Tel Fyr's door, the Onyx Hall's door to the Hall of Fyr. Stage gift: with the artifact carried, his greeting is Greeting 1
 # INFO 12986238521349227591 (Choice 1 offer it as a gift, 2 show it and put it away); Choice 1 answers from that
 # greeting again: INFO 159141733123312338 (Player->RemoveItem misc_dwrv_artifact50 1, Journal A2_3_CorprusCure 15,
 # SetDisposition 80). Stage corprus: corprus disease, known since Caius's orders named it, from the topic list: INFO
@@ -27,8 +27,13 @@
 # explain the Nerevarine prophecies, 2 know nothing of them). Stage offer: Choice 1 is INFO 22065221482166914792
 # (Choice "Continue" 3), its Continue INFO 2243271898244639 (Journal A2_3_CorprusCure 25: the potion, for Yagrum
 # Bagarn's boots). Each Continue is the window's only button.
-echo ladder fyrroad: leg 6 of 6, up to Divayth Fyr's floor of the Hall of Fyr by a Levitation potion of Caius's, reference 370589
-dbg logtofile r24-fyrroad-leg6
+echo ladder fyrroad: leg 7 of 7, up to Divayth Fyr's floor of the Hall of Fyr by a Levitation potion of Caius's, reference 370589
+dbg logtofile r24-fyrroad-leg7
+# QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75: the FIRST of the three Quality Levitation potions Caius gives at rung 23
+# (p_levitation_q 3 -> 2). The second is drunk at rung 25 (down to the Onyx Hall's door, 2 -> 1), the third at rung 26
+# (up to him again, 1 -> 0), so the save caius_recalled carries none and rung 28's start reads exactly 0. A run that
+# reaches him any other way leaves this potion carried: the v0.0.75-dev2 chain's macros still took the three places
+# by the teleport fallback, its save carried all three, and rung 28 on the v0.0.75-dev11 image counted 3 + 2 potions.
 call quests/main/seg_levitate_to p_levitation_q 370589 divayth
 echo ladder gift: Divayth Fyr asks about the Dwemer artifact, given to him as a gift
 dbg logtofile r24-gift

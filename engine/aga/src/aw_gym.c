@@ -35,6 +35,14 @@
  * Spawning (GYM-SPAWN-ANY-ACTOR-73, dbg gym spawn [ID [model]]): any person or creature of the build at the ring, through
  * dbg spawn's own list box and path, its record's script off in the gym (aw_spawn_seen), taken away on dbg gym leave.
  *
+ * The spar (GYM-MENU-SPAR-PICKER-75, dbg gym spar [ID] [SECONDS] [rounds R] [death]): a free fight at the ring with one
+ * person or creature, both moving and fighting as in play, ended by its time, its rounds, dbg gym stop or dbg gym leave;
+ * no ID: dbg spawn's list (its Hostile / Not hostile buttons: the on-sight rule) picks the partner. Its rules (the words,
+ * the line a round ends at, the end) are aw_gym_rules.c's.
+ *
+ * The menu's length box (GYM-MENU-SPAR-PICKER-75): after Enter on a skill in dbg gym menu, how many or how long; Enter
+ * runs the station's own console words, printed as they ran; Escape starts nothing.
+ *
  * The fall shaft (GYM-FALL-STATION-74, dbg gym fall TIMES [HEIGHT]): Acrobatics by falling, the player put up the shaft
  * at the drop's height and the game's own fall taking him to the floor, each landing logged with what the rule read and
  * gave (aw_move.c aw_move_fall_seen).
@@ -61,6 +69,8 @@
 #include "aw_tryalloc.h"
 #include "aw_inventory.h"
 #include "aw_gym_kits.h"
+#include "aw_gym_rules.h"
+#include "aw_dbgspawn.h"
 #include "aw_security.h"
 #include "aw_hinged_door.h"
 #include "aw_combat.h"
@@ -101,9 +111,12 @@ extern void (*aw_move_fall_seen)(float height,float acrobatics,float jump,float 
                                  int knockdown,float health_before);   /* aw_move.c */
 extern void (*aw_combat_shot_seen)(edict_t *p,edict_t *t,int event,float strength,const aw_swing_t *out,
                                    const aw_fighter_t *a,const aw_fighter_t *v);   /* aw_combat.c */
+extern void (*aw_combat_encounter_seen)(unsigned long seed,unsigned long encounter,int source);   /* aw_combat.c */
 /* the round for the weapon in the right hand (aw_combat.c, set by aw_inventory.c; read here, never set) */
 extern int (*aw_combat_player_round)(unsigned char chop[2],int *enchanted,int *count);
 void AW_CombatEngageCause(const char *cause);                         /* aw_combat.c, declared by its callers */
+int AW_MwscriptStartCombat(edict_t *e,const char *cause);              /* aw_mwhost.c, declared by its callers: */
+void AW_MwscriptStopCombat(edict_t *e);                                /* a script's StartCombat and StopCombat */
 int AW_CombatCannotFight(const aw_fighter_t *f,int stationary);
 float AW_LedgerGameHours(void);                                       /* aw_ledger.c: the game's hours now */
 
@@ -161,9 +174,20 @@ static struct {
     int shoot,flying,strays,lost;     /* the shooting line: the strike role with shots, one in flight, its stops, its losses */
     double until,pressed_at,blow_at,flying_at;unsigned long uses;
     unsigned long marksman;           /* the shooting line: the uses of Marksman among the uses (STATS-GYM-73) */
+    /* the spar (GYM-MENU-SPAR-PICKER-75, ON with SPAR): the partner's stance by the on-sight rule, its fight ordered or
+     * started this round, between two rounds, the rounds ended, the blows it took from you (BLOWS) and gave you
+     * (TAKEN) in all and this round, the length asked, the spar's and the round's start and the order's time (the
+     * game's time, sv.time), the partner's health and maximum last seen */
+    int spar,stance,ordered,fighting,between,rounds,taken,round_blows,round_taken;
+    aw_gym_spar_t length;
+    double began,round_at,order_at;
+    float it_health,it_max;
 } rg;
 static char partner_id[40];           /* the last one spawned in the gym (dbg gym spawn): the ring's partner */
 static int partner_num;               /* its entity's number (0: none) */
+static aw_gym_spar_t spar_asked;      /* dbg gym spar's length without an ID: the one picked from the list spars that long */
+static void spar_frame(void);
+static void spar_end(const char *why);
 
 /* ---- the fall shaft (dropped from a height, put back up after each landing: no climb) ---- */
 enum {FS_SETTLE,FS_READY,FS_AIR,FS_REST};
@@ -367,7 +391,9 @@ static long items_out(const char *only,int exact){
         if(only && (exact?strcmp(x+PREFIX_LEN,only):strncmp(x+PREFIX_LEN,only,strlen(only))))continue;
         snprintf(id,sizeof(id),"%s",x);
         for(k=0;k<AW_INVENTORY_SLOTS;k++)if(!strcmp(aw_state.inventory.equipped[k],id))AW_InventoryUnequip(&aw_state,id);
+        AW_TX_CAUSE(("dbg gym: its copies taken out"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
         if(AW_ItemAdd(&aw_state,id,-c))n+=c;
+        AW_TX_CAUSE_END();
     }
     AW_CombatEquipmentChanged();
     return n;
@@ -384,9 +410,13 @@ static void clean(const char *why){
  * the thrown weapons and both ammunitions; apparatus.cpp has no condition) */
 #define KIT_NO_CONDITION(it) ((it).category==AW_INV_WEAPON && (it).weapon>=12 && (it).weapon<=14)
 static int give(const char *base,int count,float condition){
-    char id[64];aw_inventory_item_t it;
+    char id[64];aw_inventory_item_t it;int given;
     gym_id(base,id,sizeof(id));
-    if(count<1 || !AW_InventoryRead(id,&it) || !AW_ItemAdd(&aw_state,id,count))return 0;
+    if(count<1 || !AW_InventoryRead(id,&it))return 0;
+    AW_TX_CAUSE(("dbg gym: a kit's copies"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
+    given=AW_ItemAdd(&aw_state,id,count);
+    AW_TX_CAUSE_END();
+    if(!given)return 0;
     if(condition>=0 && it.health>0 && !KIT_NO_CONDITION(it))
         AW_InventorySetCondition(id,condition);
     return 1;
@@ -1053,8 +1083,10 @@ static void cast_frame(void){
 #define RING_SAFE 3                   /* the station ends when the player's health falls under a third of its maximum */
 #define RING_WORN 4                   /* the partner is put back under a quarter of its health */
 static const char *const ring_word[4]={"none","strike","take","block"};
+/* the spar (GYM-MENU-SPAR-PICKER-75) holds nobody: 0, the partner's own choices, as in play */
 static int ring_role(edict_t *e){
-    return rg.on && rg.partner && e && NUM_FOR_EDICT(e)==rg.partner?(rg.role==RG_STRIKE?GYM_RING_HOLD:GYM_RING_STRIKE):0;
+    return rg.on && !rg.spar && rg.partner && e && NUM_FOR_EDICT(e)==rg.partner?
+           (rg.role==RG_STRIKE?GYM_RING_HOLD:GYM_RING_STRIKE):0;
 }
 /* the partner: the last one spawned in the gym, while its entity still holds it */
 static edict_t *partner(void){
@@ -1098,6 +1130,7 @@ static int ring_engage(edict_t *e,char *why,int size){
 static void ring_end(const char *why){
     edict_t *e=partner();char d[256];
     if(!rg.on)return;
+    if(rg.spar){spar_end(why);return;}                   /* the spar's own end (GYM-MENU-SPAR-PICKER-75) */
     if(rg.pressed)Cbuf_AddText("-attack\n");
     if(rg.guard)Cbuf_AddText("-aw_alt\n");
     rg.on=0;arm();                                       /* its own choices back, then its fight ends */
@@ -1171,6 +1204,7 @@ static void ring_start(int role,int want,int shoot){
 }
 static void ring_frame(void){
     edict_t *p=player(),*e=partner();const aw_fighter_t *f=NULL;char why[96];
+    if(rg.spar){spar_frame();return;}                    /* the spar's own frame (GYM-MENU-SPAR-PICKER-75) */
     if(!p || !AW_GymActive()){ring_end("out of the gym");return;}
     if(rg.blows>=rg.want){ring_end("done");return;}
     if(aw_character.valid && p->v.health*RING_SAFE<aw_character.maximum[0]){
@@ -1237,11 +1271,28 @@ static void on_blow(edict_t *ae,edict_t *ve,int attack,const aw_swing_t *out,con
              out->block_chance,out->blocked_roll,out->outcome>=0 && out->outcome<=3?outcome[out->outcome]:"?",out->damage,
              out->critical,out->knockdown,out->no_effect,v->shield,v->health,v->fatigue);
     if(!rg.on || !rg.partner)return;
+    if(rg.spar){                                         /* the spar's blows each way, the round's and in all */
+        if(by_you && NUM_FOR_EDICT(ve)==rg.partner){rg.blows++;rg.round_blows++;}
+        else if(ve==p && NUM_FOR_EDICT(ae)==rg.partner){rg.taken++;rg.round_taken++;}
+        return;
+    }
     ours=rg.role==RG_STRIKE?by_you && NUM_FOR_EDICT(ve)==rg.partner:ve==p && NUM_FOR_EDICT(ae)==rg.partner;
     if(!ours)return;
     rg.blows++;rg.blow_at=realtime;rg.stalls=0;
     if(out->outcome==AW_HIT_MISS)rg.misses++;else if(out->outcome==AW_HIT_BLOCKED)rg.blocks++;else rg.hits++;
     if(by_you){Cbuf_AddText("-attack\n");rg.pressed=0;rg.until=realtime+RING_GAP;}
+}
+/* GYM-SEED-RANDOM-75: every fight's seed (aw_combat.c aw_combat_encounter_seen, once the encounter's seed is set): a
+ * "fight seed" event row of the log, the seed, the game's count of encounters and where the seed came from. A drawn seed
+ * (an unseeded run, dbg gym seed random, or no seed command at all) is named on the console too, so the session's own
+ * log holds it beside the csv: any one fight of such a run replays with dbg combat seed SEED. */
+static void on_encounter(unsigned long seed,unsigned long encounter,int source){
+    static const char *const from[3]={"drawn","aw_combat_seed","recorder"};
+    const char *f=source>=0 && source<=2?from[source]:"?";
+    char d[96];
+    snprintf(d,sizeof(d),"%lu; encounter %lu; %s",seed,encounter,f);log_event("fight seed",d);log_flush();
+    if(session && source==0)Con_Printf("Gym: fight seed %lu (encounter %lu, drawn; dbg combat seed %lu replays it).\n",
+                                       seed,encounter,seed);
 }
 /* GYM-MARKSMAN-STATION-74: every shot of the player (aw_combat.c aw_combat_shot_seen): a shot row of the log when it is
  * loosed, when its hit is rolled on an actor (before its skill use) and when it stops without a roll; the shooting line
@@ -1328,6 +1379,162 @@ static void shoot_start(int want,char *kind){
     if(!aw_combat_player_round || !aw_combat_player_round(chop,&enchanted,&count) || count<1){
         Con_Printf("Gym: no round for the %s in hand (dbg gym give marksman).\n",shoot_kind[hand-10]);return;}
     ring_start(RG_STRIKE,want,1);
+}
+
+/* ---- the spar (GYM-MENU-SPAR-PICKER-75; dbg gym spar [ID] [SECONDS] [rounds R] [death], docs/STATS_GYM.md "Sparring"):
+ * a free fight at the ring between the player and one person or creature, both moving and fighting as in play: nobody
+ * held (ring_role gives 0, the partner's own choices), no key pressed for the player, the game's own combat with its
+ * rolls on the fight's seed (dbg gym seed). One hostile by the on-sight rule (the one dbg spawn's Hostile button shows,
+ * aw_dbgspawn.c AW_SpawnStance over aw_combat_rules.c AW_CombatAttacksOnSight, the test aw_combat.c AW_CombatAggro starts
+ * a fight by) is left SPAR_SIGHT seconds to start its own fight; one that is not, or has not, is put in combat with the
+ * player as a script's StartCombat puts it (aw_mwhost.c AW_MwscriptStartCombat: the script function's own order and
+ * fight). Which of the two started each round's fight is a "spar fight" row: a hostile one that never attacks on sight
+ * shows there. A round ends when a side's health falls under a third of its maximum (AW_GYM_SPAR_LINE, the ring's own
+ * line), with death at a death only; then the partner's fight is stopped as StopCombat stops it, a new one of the same id
+ * stands in its place and the player's health, magicka and fatigue are given back by dbg restorestats' own path
+ * (aw_levelup restore, queued). Why a new spawn and not the partner's health given back: an actor's health has one
+ * writer (aw_actorhealth.c, tests/test_actor_health_guard.py), and a new one starts from its record whole (health,
+ * fatigue, magicka, no effect left over), as the ring puts a worn partner back. Why not a rest: it moves the clock eight
+ * hours a round and is refused with an enemy near. Neither side dies in a spar unless death is asked for, save by one
+ * blow bigger than the health left over the line (the line is looked at every frame; a blow lands whole): the spar then
+ * ends ("you died"), or the round does ("it died"). The spar's time is the game's (sv.time: it stops while a window or
+ * the console is open). It ends on its time, its rounds (the first of the two reached), dbg gym stop, dbg gym leave, a
+ * reset or leaving the gym (ring_end gives every one of these to spar_end); then the partner's fight stops and it is
+ * taken away (a hostile one would fight on). The log: "spar start", "spar fight", a "round" row at each round's end,
+ * "spar restore" when the next round stands, "spar end" (the time, the blows each way, both sides' health, why); every
+ * blow a blow row, as everywhere. ---- */
+#define SPAR_SIGHT 3.0                /* seconds a hostile partner has to start its own fight before it is ordered */
+#define SPAR_BETWEEN 3.0              /* seconds the new partner and the health given back may take */
+static float spar_you(void){edict_t *p=player();return p?p->v.health:0;}   /* the player's health */
+static float spar_you_max(void){return aw_character.valid?aw_character.maximum[0]:0;}
+static const char *spar_stance(void){
+    return rg.stance==AW_SPAWN_STANCE_UNKNOWN?"stance not known":AW_SpawnStanceWord(rg.stance);
+}
+/* a round's start: both at the ring face to face, the partner's fight its own on sight or ordered (spar_frame) */
+static void spar_round(edict_t *p,edict_t *e){
+    rg.partner=NUM_FOR_EDICT(e);rg.between=0;rg.ordered=0;rg.fighting=0;rg.round_blows=rg.round_taken=0;
+    rg.round_at=sv.time;rg.order_at=sv.time+(rg.stance==AW_SPAWN_STANCE_HOSTILE?SPAR_SIGHT:0);
+    rg.it_health=rg.it_max=AW_ActorHealth(e);
+    ring_place(p,e);
+}
+static void spar_start(const char *id,const aw_gym_spar_t *length){
+    edict_t *p=player(),*e;char d[256],len[48],words[AW_GYM_SPAR_WORDS];
+    if(!AW_GymActive() || !p){Con_Printf("Gym: the spar is at the ring in the gym (dbg gym first).\n");return;}
+    if(busy()){Con_Printf("Gym: a station runs (dbg gym stop).\n");return;}
+    put_player(p,AW_GYM_RING_X,AW_GYM_RING_Y,AW_GYM_RING_Z,0,0);
+    if(spawned_here)AW_MwscriptDespawnAll();             /* the ring's last partner: the spar's own stands there */
+    spawned_here=0;partner_num=0;partner_id[0]=0;
+    AW_SpawnCommand(id,NULL);                            /* in front of the player, script off (spawn_seen names it) */
+    if(!(e=partner()) || Q_strcasecmp(partner_id,(char *)id)){
+        Con_Printf("Gym: no partner %s at the ring (dbg spawn lists who can be).\n",id);return;}
+    memset(&rg,0,sizeof(rg));
+    rg.spar=1;rg.length=*length;rg.stance=AW_SpawnStanceOf(id);rg.began=sv.time;
+    spar_round(p,e);
+    if(AW_GymSparLength(length,len,sizeof(len))<0)len[0]=0;
+    snprintf(d,sizeof(d),"%s; %s; %s; you %ld of %ld; it %ld of %ld",partner_id,spar_stance(),len,whole(spar_you()),
+             whole(spar_you_max()),whole(rg.it_health),whole(rg.it_max));
+    rg.on=1;
+    log_event("spar start",d);state_row("spar start");log_flush();
+    arm();
+    if(AW_GymSparWords(partner_id,length,words,sizeof(words))<0)words[0]=0;
+    Con_Printf("Gym: the spar, %s; dbg gym stop ends it.%s%s\n",d,words[0]?" Again: ":"",words);
+}
+static void spar_end(const char *why){
+    edict_t *e=partner();char d[256];long t=whole((sv.time-rg.began)*10);
+    if(t<0)t=0;
+    rg.on=0;arm();                                       /* nobody held, no hook left; then its fight ends */
+    if(e)AW_MwscriptStopCombat(e);
+    snprintf(d,sizeof(d),"%d rounds; %ld.%ld s; blows %d by you, %d by it; you %ld of %ld; it %ld of %ld; %s",rg.rounds,t/10,
+             t%10,rg.blows,rg.taken,whole(spar_you()),whole(spar_you_max()),whole(rg.it_health),whole(rg.it_max),why);
+    log_event("spar end",d);state_row("spar end");
+    Con_Printf("Gym: the spar ends: %s.\n",d);
+    rg.spar=0;
+    if(spawned_here && AW_GymActive()){                  /* taken away: a hostile one would fight on */
+        AW_MwscriptDespawnAll();log_event("despawn","the partner taken away at the spar's end");
+        spawned_here=0;partner_num=0;partner_id[0]=0;
+    }
+    log_flush();
+}
+static const char *spar_over_word(int over){
+    return over==AW_GYM_SPAR_ROUNDS?"the rounds":over==AW_GYM_SPAR_TIME?"the time":"an hour without its rounds";
+}
+/* a side fell (DOWN: AW_GYM_SPAR_YOU, AW_GYM_SPAR_IT): the round's row; then the end, or the next round's partner and
+ * the health given back */
+static void spar_round_end(edict_t *e,int down){
+    static const char *const fell[4]={"none","you fell","it fell","both fell"};
+    char d[200];long t=whole((sv.time-rg.round_at)*10);int over;
+    if(t<0)t=0;
+    rg.rounds++;
+    snprintf(d,sizeof(d),"%d; %ld.%ld s; blows %d by you, %d by it; you %ld of %ld; it %ld of %ld; %s",rg.rounds,t/10,t%10,
+             rg.round_blows,rg.round_taken,whole(spar_you()),whole(spar_you_max()),whole(rg.it_health),whole(rg.it_max),
+             spar_you()<=0?"you died":AW_ActorIsDead(e)?"it died":fell[down&3]);
+    log_event("round",d);state_row("round");log_flush();
+    Con_Printf("Gym: spar round %s.\n",d);
+    if(spar_you()<=0){ring_end("you died");return;}
+    if((over=AW_GymSparOver(&rg.length,sv.time-rg.began,rg.rounds))!=0){ring_end(spar_over_word(over));return;}
+    AW_MwscriptStopCombat(e);                            /* its fight and its order end; a new one takes its place */
+    rg.partner=0;rg.between=1;rg.until=sv.time+SPAR_BETWEEN;
+    partner_anew();
+    Cbuf_AddText("aw_levelup restore\n");                /* dbg restorestats: health, magicka and fatigue to their maximum */
+}
+static void spar_frame(void){
+    edict_t *p=player(),*e=partner();const aw_fighter_t *f;char d[160];int down,over;
+    if(!p || !AW_GymActive()){ring_end("out of the gym");return;}
+    if((over=AW_GymSparOver(&rg.length,sv.time-rg.began,rg.rounds))!=0){ring_end(spar_over_word(over));return;}
+    if(rg.between){                                      /* the next round, once the new one stands and the health is back */
+        if(!e){if(sv.time>rg.until)ring_end("no new partner came");return;}
+        if(spar_you()<spar_you_max() && sv.time<=rg.until)return;
+        spar_round(p,e);
+        snprintf(d,sizeof(d),"round %d: you %ld of %ld (dbg restorestats); a new %s at %ld",rg.rounds+1,whole(spar_you()),
+                 whole(spar_you_max()),partner_id,whole(rg.it_health));
+        log_event("spar restore",d);log_flush();
+        return;
+    }
+    if(!e || NUM_FOR_EDICT(e)!=rg.partner){ring_end("the partner is gone");return;}
+    if((f=AW_CombatFighter(e))!=NULL){rg.it_health=f->health;rg.it_max=f->health_max;}
+    else rg.it_health=AW_ActorHealth(e);
+    if(!rg.fighting){
+        if(f){
+            rg.fighting=1;
+            snprintf(d,sizeof(d),"round %d: %s",rg.rounds+1,rg.ordered?"its fight by the order (StartCombat)":
+                     "its own attack on sight");
+            log_event("spar fight",d);log_flush();
+        }else if(!rg.ordered && sv.time>=rg.order_at){
+            rg.ordered=1;
+            snprintf(d,sizeof(d),"round %d: %s, put in combat as StartCombat puts it%s",rg.rounds+1,spar_stance(),
+                     rg.stance==AW_SPAWN_STANCE_HOSTILE?" (no attack on sight in 3 s)":"");
+            if(!AW_MwscriptStartCombat(e,"the stats gym's spar"))
+                snprintf(d+strlen(d),sizeof(d)-strlen(d),"; no fight yet (the order waits)");
+            log_event("spar order",d);log_flush();
+        }
+    }
+    if((down=AW_GymSparDown(spar_you(),spar_you_max(),rg.it_health,rg.it_max,AW_ActorIsDead(e),rg.length.death))!=0)
+        spar_round_end(e,down);
+}
+/* the partner picked from dbg spawn's list (dbg gym spar with no ID): the spar's own words, printed as they run */
+static void spar_picked(const char *id){
+    char words[AW_GYM_SPAR_WORDS],line[AW_GYM_SPAR_WORDS+2];
+    if(AW_GymSparWords(id,&spar_asked,words,sizeof(words))<0){Con_Printf("Gym: %s cannot be put in a command.\n",id);return;}
+    Con_Printf("Gym: %s\n",words);
+    snprintf(line,sizeof(line),"%s\n",words);Cbuf_AddText(line);   /* run after the list closes */
+}
+static void spar_command(int argc){
+    char id[64],len[48],*argv[12];int i,n=argc-2;aw_gym_spar_t s;
+    if(!AW_GymActive() || !player()){Con_Printf("Gym: the spar is at the ring in the gym (dbg gym first).\n");return;}
+    if(n<0)n=0;
+    if(n>12){Con_Printf("Gym: too many words.\n");return;}
+    for(i=0;i<n;i++)argv[i]=Cmd_Argv(2+i);
+    if(!AW_GymSparArgs(n,argv,id,sizeof(id),&s)){
+        Con_Printf("Usage: dbg gym spar [ID] [SECONDS (1 to %d)] [rounds R (1 to %d)] [death]\n",AW_GYM_SPAR_MAX_SECONDS,
+                   AW_GYM_SPAR_MAX_ROUNDS);
+        return;
+    }
+    if(id[0]){spar_start(id,&s);return;}
+    if(busy()){Con_Printf("Gym: a station runs (dbg gym stop).\n");return;}
+    spar_asked=s;
+    if(AW_GymSparLength(&s,len,sizeof(len))<0)len[0]=0;
+    if(AW_SpawnPick("Gym: pick a sparring partner",spar_picked))
+        Con_Printf("Gym: pick a sparring partner for %s (Hostile / Not hostile: who attacks on sight).\n",len);
 }
 
 /* ---- the fall shaft (GYM-FALL-STATION-74, STATS-GYM-73): Acrobatics by falling, through the game's own fall (aw_move.c
@@ -1468,6 +1675,10 @@ static void fall_frame(void){
 
 /* ---- the menu (dbg gym menu, STATS-GYM-73): every skill and attribute, the station that trains it; Enter puts the
  * player at that station and prints its words. The labels are made when the menu opens and freed when it closes. ---- */
+/* GYM-MENU-SPAR-PICKER-75: then its length box (menu_next, after the menu): the skill chosen; the stations below in
+ * aw_gym_rules.h's order (AW_GYM_AT_*), so a station is the rules' own */
+static int length_skill=-1;
+static void menu_next(const char *w);
 enum {ST_NONE,ST_SECURITY,ST_RUN,ST_JUMP,ST_RING,ST_CAST,ST_SHOOT};
 #define MENU_ROWS 35                  /* the 27 skills, then the 8 attributes */
 #define MENU_LABEL 40
@@ -1521,7 +1732,7 @@ static const char *menu_detail(void *ctx,int row){
     return menu_line;
 }
 static void menu_chosen(void *ctx,int row){
-    edict_t *p=player();int st;char d[96];
+    edict_t *p=player();int st,kinds[AW_GYM_LEN_KINDS];char d[96];
     (void)ctx;
     if(!p || !AW_GymActive() || row<0 || row>=MENU_ROWS)return;
     if(row>=27){
@@ -1537,12 +1748,15 @@ static void menu_chosen(void *ctx,int row){
     snprintf(d,sizeof(d),"%s: the %s",AW_StatsSkillName(row),station_name(st));log_event("menu",d);log_flush();
     Con_Printf("Gym: %s %d at the %s: %s\n",AW_StatsSkillName(row),aw_character.skills[row],station_name(st),
                station_words(st));
+    /* GYM-MENU-SPAR-PICKER-75: how many or how long, in its own box once this one has closed (menu_next) */
+    if(AW_GymLengthKinds(st,row,kinds)>0){length_skill=row;Cbuf_AddText("aw_gym menu count\n");}
 }
 static void menu_closed(void *ctx){(void)ctx;free(menu_labels);menu_labels=NULL;menu_line_row=-1;}
 static void menu_command(void){
     static const char *const names[MC_COUNT]={"All","Combat","Magic","Stealth","Attributes"};
     aw_listbox_spec_t s;int i;
     if(!AW_GymActive()){Con_Printf("Gym: the menu is in the gym (dbg gym first).\n");return;}
+    if(Cmd_Argc()>=3){menu_next(Cmd_Argv(2));return;}   /* the length box's own steps (GYM-MENU-SPAR-PICKER-75) */
     if(AW_ListBoxActive()){Con_Printf("Gym: another list is open.\n");return;}
     AW_LevelupLoad();   /* the skills' governing attributes and specializations (levelup/settings.txt) */
     if(!menu_labels && !(menu_labels=(char *)AW_TryMalloc(MENU_ROWS*MENU_LABEL))){Con_Printf("Gym: no memory for the menu.\n");return;}
@@ -1555,6 +1769,86 @@ static void menu_command(void){
     s.title="Gym: train a skill or attribute";s.count=MENU_ROWS;s.label=menu_label;s.chosen=menu_chosen;
     s.closed=menu_closed;s.category_names=names;s.categories=MC_COUNT;s.category=menu_category;s.detail=menu_detail;
     if(!AW_ListBoxOpen(&s)){Con_Printf("Gym: the menu cannot open now.\n");menu_closed(NULL);}
+}
+
+/* ---- the menu's length box (GYM-MENU-SPAR-PICKER-75): after Enter on a skill in the menu, how many or how long, in a
+ * box of its own (one box at a time: queued by menu_chosen as aw_gym menu count, so it opens once the menu has closed).
+ * Its rows are aw_gym_rules.c's: the kinds the skill's station takes (Security: probe, pick, both; Athletics: laps;
+ * Acrobatics: jumps, falls; the ring's skills: blows in their role, and spar seconds; a school: casts; Marksman: shots),
+ * 1 to 1000 of each, a count and kind in turn (type the number to find it), a button a kind. Enter runs the station's own
+ * console words and prints them as they ran, so a macro repeats them (dbg gym run 20); pick and both ask the lock level
+ * in one more box first; the blows and the shots ask for a partner first (dbg spawn's list, then dbg gym spawn ID) when
+ * none stands at the ring; spar seconds open the spar's own list. Escape starts nothing: the menu's place and printed
+ * words stay as they were. Nothing is held: a label is made into one buffer when the box asks for it. ---- */
+static int length_kinds[AW_GYM_LEN_KINDS],length_count,length_kind,length_n;
+static const char *length_buttons[AW_GYM_LEN_KINDS+1];
+static char length_words[48];
+static const char *length_label(void *ctx,int row){
+    static char s[40];int k,c;
+    (void)ctx;
+    if(!AW_GymLengthRow(length_count,row,&k,&c) || AW_GymLengthLabel(length_kinds[k],c,s,sizeof(s))<0)return "";
+    return s;
+}
+static int length_category(void *ctx,int row){
+    int k=0;
+    (void)ctx;
+    return AW_GymLengthRow(length_count,row,&k,NULL)?k+1:0;
+}
+/* the words run as typed on the console (dbg is a command), printed first */
+static void length_run(const char *words){
+    char line[56];
+    Con_Printf("Gym: %s\n",words);
+    snprintf(line,sizeof(line),"%s\n",words);Cbuf_AddText(line);
+    {char d[64];snprintf(d,sizeof(d),"%s: %s",length_skill>=0 && length_skill<27?AW_StatsSkillName(length_skill):"?",
+                       words);log_event("menu length",d);log_flush();}
+}
+/* the partner picked for the blows or the shots: at the ring (dbg gym spawn, its own words), then the station */
+static void length_partner(const char *id){
+    char line[96];
+    if(strpbrk(id,";\"\n\r") || strlen(id)>63){Con_Printf("Gym: %s cannot be put in a command.\n",id);return;}
+    snprintf(line,sizeof(line),strchr(id,' ')?"dbg gym spawn \"%s\"":"dbg gym spawn %s",id);
+    Con_Printf("Gym: %s\n",line);
+    strcat(line,"\n");Cbuf_AddText(line);
+    length_run(length_words);
+}
+static void length_chosen(void *ctx,int row){
+    int k,c;
+    (void)ctx;
+    if(!AW_GymLengthRow(length_count,row,&k,&c))return;
+    length_kind=length_kinds[k];length_n=c;
+    if(AW_GymLengthNeedsLevel(length_kind)){Cbuf_AddText("aw_gym menu level\n");return;}   /* its box, once this one closed */
+    if(AW_GymLengthWords(length_skill,length_kind,c,0,length_words,sizeof(length_words))<0)return;
+    if(AW_GymLengthNeedsPartner(length_kind) && !partner()){Cbuf_AddText("aw_gym menu partner\n");return;}
+    length_run(length_words);
+}
+static const char *level_label(void *ctx,int row){
+    static char s[24];
+    (void)ctx;snprintf(s,sizeof(s),"Lock level %d",row+1);return s;
+}
+static void level_chosen(void *ctx,int row){
+    (void)ctx;
+    if(AW_GymLengthWords(length_skill,length_kind,length_n,row+1,length_words,sizeof(length_words))>0)length_run(length_words);
+}
+static void menu_next(const char *w){
+    aw_listbox_spec_t s;int i;
+    if(length_skill<0 || length_skill>=27){Con_Printf("Gym: pick a skill in dbg gym menu first.\n");return;}
+    if(AW_ListBoxActive()){Con_Printf("Gym: another list is open.\n");return;}
+    memset(&s,0,sizeof(s));
+    if(!Q_strcasecmp((char *)w,"count")){
+        if((length_count=AW_GymLengthKinds(skill_station(length_skill),length_skill,length_kinds))<1)return;
+        for(i=0;i<length_count;i++)length_buttons[i+1]=AW_GymLengthButton(length_kinds[i]);
+        length_buttons[0]="All";
+        s.title="Gym: how many, or how long (type the number)";s.count=length_count*AW_GYM_LEN_ROWS;s.label=length_label;
+        s.chosen=length_chosen;
+        if(length_count>1){s.category_names=length_buttons;s.categories=length_count+1;s.category=length_category;}
+    }else if(!Q_strcasecmp((char *)w,"level") && AW_GymLengthNeedsLevel(length_kind)){
+        s.title="Gym: the lock's level (type the number)";s.count=AW_GYM_LEVELS;s.label=level_label;s.chosen=level_chosen;
+    }else if(!Q_strcasecmp((char *)w,"partner") && length_words[0]){
+        if(AW_SpawnPick("Gym: pick a partner for the ring",length_partner))
+            Con_Printf("Gym: pick a partner for the ring (%s runs after it).\n",length_words);
+        return;
+    }else{Con_Printf("Gym: dbg gym menu opens the menu.\n");return;}
+    if(!AW_ListBoxOpen(&s))Con_Printf("Gym: the box cannot open now (%s).\n",station_words(skill_station(length_skill)));
 }
 
 /* ---- the workout ---- */
@@ -1857,19 +2151,17 @@ static const char help_text[]=
     " leave: back where you came from | reset: as you came in\n"
     " report: entry and now | state [TAG]: numbers, checksum\n"
     " log on [TAG] / off: the CSV log, saves/gym-NNN.csv\n"
-    " seed NUM: the rolls' and fights' seed | pace FRAMES: a step every FRAMES frames\n"
+    " seed NUM|random: the rolls' and fights' seed | pace FRAMES: a step every FRAMES frames\n"
     " security pick LEVEL TRIES [PICK] / probe TRIES [PROBE] [TRAP] / both LEVEL TRIES [TRAP]\n"
-    " security world TRIES [TOOL]: your own tool at a real lock\n"
-    " box LEVEL [TRAP|none]: the box by hand\n"
-    " kits [WORD]: by training type\n"
-    " give KIT [cond N] / ditch KIT|all: gym copies, N % condition\n"
-    " spawn [ID [model]]: anyone at the ring, script off\n"
-    " menu: every skill and attribute, its station | stop: ends a station\n"
-    " run LAPS / jump TIMES: Athletics, Acrobatics\n"
-    " fall TIMES [HEIGHT]: Acrobatics in the shaft\n"
+    " security world TRIES [TOOL]: your tool at a real lock\n"
+    " box LEVEL [TRAP|none]: the box by hand | kits [WORD]: by training type\n"
+    " give KIT [cond N] / ditch KIT|all: gym copies\n"
+    " spawn [ID [model]]: anyone at the ring, script off; Hostile / Not hostile\n"
+    " menu: each skill's station, then how many | stop: ends a station\n"
+    " run LAPS / jump TIMES: Athletics, Acrobatics | fall TIMES [HEIGHT]: in the shaft\n"
     " cast TRIES [rest|potion ID]: the selected spell\n"
-    " ring strike|take|block [BLOWS]: you and the spawned one, held in place\n"
-    " shoot [SHOTS] [bow|crossbow|thrown]: Marksman at the spawned one\n"
+    " ring strike|take|block [BLOWS] / shoot [SHOTS] [bow|crossbow|thrown]: the spawned one, held\n"
+    " spar [ID] [SECONDS] [rounds R] [death]: a free fight\n"
     " F2: this help";
 static void help(int box_too){
     Con_Printf("%s\n",help_text);
@@ -1917,13 +2209,26 @@ static void command(void){
          * aw_combat_rules.c), seeded at each encounter from aw_combat_seed (aw_combat.c; 0: a new seed each fight),
          * never from srand; the arena sets the same cvar for its replays (aw_arena.c). Its low 24 bits, exact in the
          * float cvar (0 as 1: 0 there means a new seed each fight); it stays set after the gym, as dbg combat seed.
-         * Without this command the gym's fights draw their seeds as in play. */
+         * Without this command the gym's fights draw their seeds as in play.
+         * GYM-SEED-RANDOM-75: dbg gym seed random is that unseeded run on purpose, after a seeded one too: the fights'
+         * seed back to 0 (each fight draws its own, logged by on_encounter as a "fight seed" row and a console line), the
+         * game's rolls left on their generator as it runs (the boot's seed in a session that set none). */
         unsigned long fight_seed;
-        seed_set=Q_atoi(Cmd_Argv(2));srand((unsigned)seed_set);
-        fight_seed=(unsigned long)seed_set&0xffffffUL;if(!fight_seed)fight_seed=1;
+        int unseeded=!Q_strcasecmp(Cmd_Argv(2),"random");
+        if(unseeded){seed_set=-1;fight_seed=0;}
+        else{
+            seed_set=Q_atoi(Cmd_Argv(2));srand((unsigned)seed_set);
+            fight_seed=(unsigned long)seed_set&0xffffffUL;if(!fight_seed)fight_seed=1;
+        }
         Cvar_SetValue("aw_combat_seed",(float)fight_seed);
-        {char d[64];snprintf(d,sizeof(d),"%ld; fights %lu",seed_set,fight_seed);log_event("seed",d);log_flush();}
-        Con_Printf("Gym: random seed %ld (as aw_seed); fight seed %lu (as dbg combat seed).\n",seed_set,fight_seed);return;
+        if(unseeded){
+            log_event("seed","random; fights 0: each draws its own, a fight seed row each");log_flush();
+            Con_Printf("Gym: random seed random (as aw_seed): unseeded; fight seed 0, each fight draws its own and logs it.\n");
+        }else{
+            {char d[64];snprintf(d,sizeof(d),"%ld; fights %lu",seed_set,fight_seed);log_event("seed",d);log_flush();}
+            Con_Printf("Gym: random seed %ld (as aw_seed); fight seed %lu (as dbg combat seed).\n",seed_set,fight_seed);
+        }
+        return;
     }
     if(!Q_strcasecmp(w,"pace") && argc>=3){
         int n=Q_atoi(Cmd_Argv(2));pace=n<1?1:n>100?100:n;
@@ -1957,6 +2262,7 @@ static void command(void){
         else shoot_start(10,*a?a:NULL);
         return;
     }
+    if(!Q_strcasecmp(w,"spar")){spar_command(argc);return;}   /* GYM-MENU-SPAR-PICKER-75 */
     if(!Q_strcasecmp(w,"fall")){fall_start(argc>=3?Q_atoi(Cmd_Argv(2)):3,argc>=4?Cmd_Argv(3):NULL);return;}
     if(!Q_strcasecmp(w,"stop")){
         if(mv.on)move_end("stopped");else if(cs.on)cast_end("stopped");else if(rg.on)ring_end("stopped");
@@ -1976,11 +2282,14 @@ static void gym_reset(int new_game){
     memset(&mv,0,sizeof(mv));memset(&cs,0,sizeof(cs));memset(&rg,0,sizeof(rg));partner_num=0;partner_id[0]=0;
     memset(&fl,0,sizeof(fl));
     memset(&wo,0,sizeof(wo));free_record(&entry);free_record(&back);session=returning=0;memset(&box,0,sizeof(box));
-    gear_kept=0;stripped=0;pace=1;spawned_here=0;arm();
+    gear_kept=0;stripped=0;pace=1;spawned_here=0;
+    memset(&spar_asked,0,sizeof(spar_asked));length_skill=-1;length_kind=length_n=length_count=0;length_words[0]=0;
+    arm();
 }
 static unsigned long gym_digest(void){
-    int s[11];s[0]=session;s[1]=returning;s[2]=wo.on;s[3]=box.lock+box.armed;s[4]=pace;s[5]=(int)stripped;s[6]=mv.on;
+    int s[14];s[0]=session;s[1]=returning;s[2]=wo.on;s[3]=box.lock+box.armed;s[4]=pace;s[5]=(int)stripped;s[6]=mv.on;
     s[7]=cs.on;s[8]=rg.on;s[9]=fl.on;s[10]=rg.shoot;
+    s[11]=rg.spar;s[12]=length_skill;s[13]=spar_asked.seconds+spar_asked.rounds+length_words[0];
     return AW_ResetHash(AW_RESET_SEED,s,sizeof(s));
 }
 /* DEBUG COSTS NOTHING BY DEFAULT: every hook is set only while it is needed, so a game that never uses the gym pays the
@@ -2002,7 +2311,7 @@ static void arm(void){
     aw_gym_frame=listen?frame:NULL;
     aw_security_try=listen?on_try:NULL;aw_levelup_use_seen=listen?on_use:NULL;aw_cast_seen=listen?on_cast:NULL;
     aw_combat_blow_seen=listen?on_blow:NULL;aw_combat_ring=rg.on?ring_role:NULL;aw_move_fall_seen=listen?on_fall:NULL;
-    aw_combat_shot_seen=listen?on_shot:NULL;
+    aw_combat_shot_seen=listen?on_shot:NULL;aw_combat_encounter_seen=listen?on_encounter:NULL;
 }
 void AW_GymInit(void){
     Cmd_AddCommand("aw_gym",command);

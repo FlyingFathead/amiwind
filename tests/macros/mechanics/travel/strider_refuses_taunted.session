@@ -11,7 +11,7 @@
 #% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" global -8604.4 -70205.1 831.3 ref 270748 object "darvame hleran"
 #% expect: in-play
 #% budget: 900
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev11 df0e3eb15 2026-12-20 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb
 #% end
 # The original's Service Refusal (Morrowind.esm): the catch-all answer a caravaner gets has a disposition of 20 and no
 # other condition, so a provider whose derived disposition is below 20 refuses the service (OpenMW 0.53

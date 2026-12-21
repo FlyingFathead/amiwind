@@ -47,15 +47,22 @@ static int count_word(const char *s,int *out){
 }
 const char *AW_WinKeysWord(int what){
     return what==AW_WINKEYS_USE?"inventory: use":what==AW_WINKEYS_EQUIP?"inventory: equip":
-           what==AW_WINKEYS_SELECT?"magic: select":"winkeys";
+           what==AW_WINKEYS_SELECT?"magic: select":what==AW_WINKEYS_REPAIR?"inventory: repair":"winkeys";
 }
 int AW_WinKeysArgs(int argc,char **argv,aw_winkeys_args_t *a,char *why,int capacity){
     memset(a,0,sizeof(*a));
-    if(argc<1){snprintf(why,(size_t)capacity,"expected use ITEM [COUNT], equip ITEM or select ITEM");return 0;}
+    if(argc<1){snprintf(why,(size_t)capacity,"expected use ITEM [COUNT], equip ITEM, select ITEM or repair");return 0;}
     if(same(argv[0],"use"))a->what=AW_WINKEYS_USE;
     else if(same(argv[0],"equip"))a->what=AW_WINKEYS_EQUIP;
     else if(same(argv[0],"select"))a->what=AW_WINKEYS_SELECT;
-    else{snprintf(why,(size_t)capacity,"%.40s: expected use ITEM [COUNT], equip ITEM or select ITEM",argv[0]);return 0;}
+    else if(same(argv[0],"repair"))a->what=AW_WINKEYS_REPAIR;
+    else{snprintf(why,(size_t)capacity,"%.40s: expected use ITEM [COUNT], equip ITEM, select ITEM or repair",argv[0]);return 0;}
+    /* REPAIR-ALL-WORD-75: repair takes no item: every damaged piece, the tools the player carries */
+    if(a->what==AW_WINKEYS_REPAIR){
+        if(argc>1){snprintf(why,(size_t)capacity,"repair takes no item (every damaged weapon and armour piece carried, with "
+                            "the repair tools carried)");return 0;}
+        a->count=1;return 1;
+    }
     /* from here a refusal keeps WHAT: the word's lines name it */
     if(argc<2 || !argv[1][0]){
         snprintf(why,(size_t)capacity,"expected the item's record id (or its name; a spell's name)");return 0;}
@@ -140,8 +147,9 @@ int AW_WinKeysInventory(const aw_winkeys_inventory_t *w,int what,const char *ite
     const char *word=AW_WinKeysWord(what),*box,*note;
     char raw[AW_WINKEYS_ID],id[AW_WINKEYS_ID],name[AW_WINKEYS_NAME],why[200],line[AW_WINKEYS_LINE],key[16],said[160],was[160];
     int i,r=-1,n,kind,used=0;long c0=0,c1=0,first=0;
-    if(what!=AW_WINKEYS_USE && what!=AW_WINKEYS_EQUIP){sayf(w->say,w->ctx,"%s: FAILED: not an inventory word",word);return AW_WINKEYS_FAILED;}
-    if(what==AW_WINKEYS_EQUIP)count=1;
+    if(what!=AW_WINKEYS_USE && what!=AW_WINKEYS_EQUIP && what!=AW_WINKEYS_REPAIR){
+        sayf(w->say,w->ctx,"%s: FAILED: not an inventory word",word);return AW_WINKEYS_FAILED;}
+    if(what!=AW_WINKEYS_USE)count=1;
     if(count<1 || count>AW_WINKEYS_COUNT_MAX){
         sayf(w->say,w->ctx,"%s: FAILED: the count is 1 to %d, not %d",word,AW_WINKEYS_COUNT_MAX,count);return AW_WINKEYS_FAILED;}
     if(w->rows(w->ctx)<0){sayf(w->say,w->ctx,"%s: FAILED: the inventory window is not open",word);return AW_WINKEYS_FAILED;}
@@ -164,6 +172,41 @@ int AW_WinKeysInventory(const aw_winkeys_inventory_t *w,int what,const char *ite
         if(!select_row(w,r,why,sizeof(why))){
             snprintf(line,sizeof(line),"%s (%s \"%s\", row %d of %d)",why,id,name,r+1,n);return fail(w,word,line);}
         kind=w->kind(w->ctx);
+        /* REPAIR-ALL-WORD-75: a repair tool's action is the Use that opens its own window (the repair list) */
+        if(what==AW_WINKEYS_REPAIR){
+            /* the tool's row by its record id only, never a row whose name happens to read as the id */
+            if(!same(raw,item)){
+                snprintf(line,sizeof(line),"not a repair tool's record id: %.60s matched row %d by its name \"%s\" (%s)",
+                         item,r+1,name,id);
+                return refuse(w,word,line);
+            }
+            if(kind!=AW_WINKEYS_KIND_USE){
+                snprintf(line,sizeof(line),"not usable: %s (\"%s\")'s action is %s, not the Use that opens a repair list",id,
+                         name,kind_words(kind));
+                return refuse(w,word,line);
+            }
+            if((box=w->box(w->ctx))!=NULL){snprintf(line,sizeof(line),"the %s is over the list (it takes the keys)",box);return fail(w,word,line);}
+            c0=w->carried(w->ctx,raw);
+            note=w->notice?w->notice(w->ctx):NULL;
+            snprintf(was,sizeof(was),"%s",note?note:"");
+            w->press(w->ctx,AW_WINKEYS_KEY_USE);
+            if(w->rows(w->ctx)>=0){   /* its use closes the window and opens the list: still open is the window's no */
+                note=w->notice?w->notice(w->ctx):NULL;
+                snprintf(said,sizeof(said),"%s",note && strcmp(note,was)?note:"");
+                snprintf(line,sizeof(line),"the window refused: %s (\"%s\"): \"%s\" (the use key %s): the inventory window "
+                         "stayed open",id,name,said[0]?said:"no line",key);
+                return refuse(w,word,line);
+            }
+            c1=w->carried(w->ctx,raw);
+            if(c1!=c0){
+                snprintf(line,sizeof(line),"the use of %s changed its count %ld -> %ld before any repair",id,c0,c1);
+                sayf(w->say,w->ctx,"%s: FAILED: %s; the inventory window closed",word,line);
+                return AW_WINKEYS_FAILED;
+            }
+            sayf(w->say,w->ctx,"%s: tool: %s (\"%s\") used with the inventory window's own keys (row %d of %d, All; %s), "
+                 "carried %ld; the inventory window closed",word,id,name,r+1,n,key,c0);
+            return AW_WINKEYS_DONE;
+        }
         if(what==AW_WINKEYS_USE && kind!=AW_WINKEYS_KIND_CONSUME){
             snprintf(line,sizeof(line),"not usable: %s (\"%s\")'s action is %s, not a drink or a meal",id,name,kind_words(kind));
             return refuse(w,word,line);

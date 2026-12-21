@@ -36,6 +36,10 @@ void (*aw_harvest_theft)(const char *owner,const char *id,int count);
 void (*aw_inventory_theft)(const char *owner,int faction,const char *id,int count,int value);
 void (*aw_placed_crime)(void);int (*aw_rest_bed_crime)(unsigned long reference,const char *owner,int faction);
 int (*aw_door_is_marker)(unsigned long ref);
+/* dbg transactionlog's hook (aw_state.c; DBG-GOLD-TRANSACTION-LOG-75): off here, so a confiscation names no cause */
+void (*aw_tx_item)(const char *id,int32_t before,int32_t after,const char *cause,unsigned long caller);
+void AW_TxCause(const char *fmt,...){(void)fmt;}
+void AW_TxCauseEnd(void){}
 int aw_move_werewolf;   /* the player's werewolf form (aw_move.c; WEREWOLF-FORM-NO-REACTION-71) */
 int AW_CrimeWerewolfRefuse(const char *what);   /* aw_crime.c (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69) */
 int (*aw_combat_werewolf)(struct edict_s *e);   /* aw_combat.c: a character a script turned (the host's list) */

@@ -34,7 +34,8 @@ class DbgSpawnRulesNative(unittest.TestCase):
     @unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
     def test_labels_order_details_and_words(self):
         import test_aga_native_source as native
-        native.NativeSourceTests().compile_run('aga_dbgspawn_test.c', [SRC / 'aw_dbgspawn.c'],
+        # the stance by the engine's own on-sight rule (GYM-MENU-SPAR-PICKER-75): aw_combat_rules.c, linked, never copied
+        native.NativeSourceTests().compile_run('aga_dbgspawn_test.c', [SRC / 'aw_dbgspawn.c', SRC / 'aw_combat_rules.c'],
                                                defines=['AW_DBGSPAWN_RULES_ONLY'],
                                                cflags=['-fsanitize=address,undefined', '-fno-sanitize-recover=all'])
 
@@ -106,6 +107,34 @@ class DbgSpawnContracts(unittest.TestCase):
         listbox = code('aw_listbox.c')
         self.assertIn("if(k==' ' && spec.check && spec.checked)*spec.checked=!*spec.checked;", listbox)
         self.assertIn('static int list_h(void){int h=footer_y()-4-extra_h()-list_y();', listbox)
+
+    def test_hostile_and_not_hostile_by_the_one_on_sight_rule(self):
+        # GYM-MENU-SPAR-PICKER-75: the buttons Hostile / Not hostile beside All / NPCs / Creatures, by whether the record
+        # attacks the player on sight with nothing else changed: the rule AW_CombatAggro starts a fight by
+        # (aw_combat_rules.c AW_CombatFightRating judged by AW_CombatAttacksOnSight), never a second copy of its line
+        rules = code('aw_combat_rules.c')
+        self.assertIn('int AW_CombatAttacksOnSight(int rating) {return rating>=100;}', rules)
+        aggro = body(code('aw_combat.c'), 'int AW_CombatAggro(')
+        self.assertIn('if(!AW_CombatAttacksOnSight(r) || sheet->dead)return 0;', aggro)
+        self.assertNotRegex(aggro, r'r\s*<\s*100|r\s*>=\s*100')
+        box = code('aw_dbgspawn.c')
+        stance = body(box, 'int AW_SpawnStance(')
+        self.assertIn('AW_CombatFightRating(ai,fight,kind?AW_SPAWN_STANCE_CREATURE_DISPOSITION:disposition,'
+                      'AW_SPAWN_STANCE_DISTANCE)', stance)
+        self.assertIn('return AW_CombatAttacksOnSight(rating)?AW_SPAWN_STANCE_HOSTILE:AW_SPAWN_STANCE_PEACEFUL;', stance)
+        self.assertNotIn('100', stance)
+        self.assertIn('{"Hostile","Not hostile"}', box)
+        self.assertIn('s.filter_names=stances;s.filters=AW_SPAWN_STANCES-1;s.filter=stance_filter;', box)
+        # the stances made when a button is first pressed, held with the rows and freed with them
+        self.assertIn('if(!rows.stance_tried)stance_make();', body(box, 'static int stance_filter('))
+        self.assertIn('free(rows.stance);', body(box, 'static void rows_free(void){'))
+        # the gym's spar takes the pick (AW_SpawnPick); dbg spawn alone spawns it as ever
+        self.assertIn('if(pick_then)pick_then(id);', box)
+        listbox = code('aw_listbox.c')
+        self.assertIn('AW_LBKEY_FILTER_NEXT', listbox)
+        catalogue = {l.split('|')[1]: l.split('|') for l in (ROOT / 'config' / 'debug-commands.txt').read_text(
+            encoding='utf-8').splitlines() if l.count('|') == 3}
+        self.assertIn('Hostile / Not hostile', catalogue['spawn'][3])
 
     def test_built_into_the_engine_and_the_release(self):
         make = (ROOT / 'engine' / 'aga' / 'Makefile').read_text(encoding='utf-8')

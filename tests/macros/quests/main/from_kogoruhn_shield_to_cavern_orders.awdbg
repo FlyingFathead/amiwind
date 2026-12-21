@@ -14,14 +14,14 @@
 #% place: map riccdc47555b interior base cell "Kogoruhn, Hall of Maki" local 607.8 -304.0 -80.0 ref 381726 object in_strong_vaultdoor00
 #% place: map riccdc47555b interior base cell "Kogoruhn, Hall of Maki" local -96.0 -15.7 16.0 ref 381721 object in_strong_vaultdoor00
 #% place: map rid1c6111857 interior base cell "Kogoruhn, Hall of Phisto" local 280.0 171.0 -56.0 ref 381988 object in_strong_vaultdoor00
-#% place: map vf1051 exterior base cell "0,15" region "Ashlands Region" local 378.4 153.5 -39.9 global 5609.5 127590.1 1376.6 ref 296718 object flora_rm_scathecraw_02
-#% place: map vf0977 exterior base cell "-1,16" region "Ashlands Region" local 543.6 22.6 -82.0 global -1921.5 135258.3 1208.0 ref 296823 object flora_rm_scathecraw_01
-#% place: map vf0977 exterior base cell "-1,16" region "Ashlands Region" local 696.8 428.4 -123.3 global -1309.0 136881.8 1042.7 ref 296836 object tramaroot_05
-#% place: map vf0978 exterior base cell "-1,17" region "Ashlands Region" local 47.4 -949.8 -124.1 global -3906.5 139560.7 1039.6 ref 296791 object flora_rm_scathecraw_01
-#% place: map vf0894 exterior base cell "-2,17" region "Ashlands Region" local 431.5 455.6 -179.1 global -10561.9 145182.4 819.5 ref 297031 object tramaroot_01
-#% place: map vf0822 exterior base cell "-3,18" region "Ashlands Region" local 163.1 -846.6 112.3 global -19827.6 148165.5 961.4 ref 297142 object flora_rm_scathecraw_01
-#% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" local 979.9 -789.7 178.8 global -24752.3 148393.1 1227.1 ref 129977 object tramaroot_02
-#% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" local 5566.0 1781.0 795.0 global -27202.0 149237.0 795.0 ref 124311 object ex_ashl_door_02
+#% place: map vf1051 exterior base cell "0,15" region "Ashlands Region" local 378.4 153.5 344.1 global 5609.5 127590.1 1376.6 ref 296718 object flora_rm_scathecraw_02
+#% place: map vf0977 exterior base cell "-1,16" region "Ashlands Region" local 543.6 22.6 302.0 global -1921.5 135258.3 1208.0 ref 296823 object flora_rm_scathecraw_01
+#% place: map vf0977 exterior base cell "-1,16" region "Ashlands Region" local 696.8 428.5 260.7 global -1309.0 136881.8 1042.7 ref 296836 object tramaroot_05
+#% place: map vf0978 exterior base cell "-1,17" region "Ashlands Region" local 47.4 -949.8 259.9 global -3906.5 139560.7 1039.6 ref 296791 object flora_rm_scathecraw_01
+#% place: map vf0894 exterior base cell "-2,17" region "Ashlands Region" local 431.5 455.6 204.9 global -10561.9 145182.4 819.5 ref 297031 object tramaroot_01
+#% place: map vf0822 exterior base cell "-3,18" region "Ashlands Region" local 163.1 -846.6 240.4 global -19827.6 148165.5 961.4 ref 297142 object flora_rm_scathecraw_01
+#% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" local 979.9 -789.7 306.8 global -24752.3 148393.1 1227.1 ref 129977 object tramaroot_02
+#% place: map vf0747 exterior base cell "-4,18" region "Ashlands Region" local 367.6 -578.9 198.9 global -27201.6 149236.5 795.4 ref 124311 object ex_ashl_door_02
 #% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 11.9 111.6 -48.0 ref 146607 object "sul-matuul"
 #% expect: map ridb50846d67; journal A2_6_Incarnate = 15; item malipu_ataman's_belt = 1; item shadow_shield = 1; item misc_goblet_dagoth = 1; item ingred_corprus_weepings_01 = 1; health > 0
 #% budget: 7800

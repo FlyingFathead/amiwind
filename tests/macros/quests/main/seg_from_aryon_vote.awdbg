@@ -22,7 +22,7 @@
 # Caldera), no bounty; then the player's own gold from the console (QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75: the run's log
 # carries the true purse beside the ledger's figure, which counts Dratha's bribes as the model's runs, where the game's
 # rolls decide them) and one check of it: the purse must hold what the rung's fares and purchases take up to its one
-# income, the Shadow Shield's sale to Verick Gemain (the ledger's floor, tests/test_quest_ladder.py gold_floor: Sedyni
+# income, the Shadow Shield's sale to Verick Gemain (the ledger's floor, tests/quest_ladder_data.py gold_floor: Sedyni
 # Veran's boat, Anis Seloth's Levitation and Iniel's ride); a smaller purse stops the run here, on the dock, never at a
 # page it cannot pay, and the sale's own check stands before the rest. Then a weapon readied, the level read and the
 # automatic healing set, as at every start.

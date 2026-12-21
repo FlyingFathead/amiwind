@@ -22,7 +22,7 @@
 # p_restore_agility_s, value 35) bought for Sharn gra-Muzgob's errand in rung 15, which no filter or script of the
 # masters names, and the Corprus weepings (INGR ingred_corprus_weepings_01, value 50) of rung 23, which only
 # Sul-Matuul's third trial reads (A2_6_Incarnate 10, long past). Neither is read by a later rung of the ladder. The
-# gold check after the sale is the purse the gold ledger carries there (tests/test_quest_ladder.py GoldLedgerTests).
+# gold check after the sale is the purse the gold ledger carries there (tests/test_quest_ladder_hortator.py GoldLedgerTests).
 # dbg barter sell chooses the Barter row, the Buy page's Sell row and the thing's row with the window's own keys, and
 # the page's trade pays its offer (DBG-BARTER-SELL-BY-SCRIPT-75); each sale waits for its done line; Goodbye closes
 # the window.

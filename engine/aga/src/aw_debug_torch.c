@@ -41,7 +41,12 @@ static int debug_equip(void)
     if(item_lit())return 1;
     if(!AW_InventoryRead(AW_DEBUG_TORCH_ID,&item) || !(item.flags&AW_INV_LIGHT))return 0;
     if(AW_StateGet(&aw_state,AW_ITEM,AW_DEBUG_TORCH_ID)<1){
-        if(!aw_debug_torch.value || !AW_ItemAdd(&aw_state,AW_DEBUG_TORCH_ID,1))return 0;
+        int given;
+        if(!aw_debug_torch.value)return 0;
+        AW_TX_CAUSE(("the debug torch (test only), given by V with no light"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
+        given=AW_ItemAdd(&aw_state,AW_DEBUG_TORCH_ID,1);
+        AW_TX_CAUSE_END();
+        if(!given)return 0;
         Con_Printf("%s added to your inventory (debug torch, test only).\n",item.name);
     }
     return AW_InventoryEquip(&aw_state,&item) && item_lit();
@@ -72,7 +77,9 @@ void AW_DebugTorchGive(void)
     if(!AW_InventoryRead(AW_DEBUG_TORCH_ID,&item) || !(item.flags&AW_INV_LIGHT)){
         Con_Printf("Debug torch (test only) unavailable in this image's item catalogue.\n");return;
     }
-    if(!AW_ItemAdd(&aw_state,AW_DEBUG_TORCH_ID,1)){Con_Printf("No room for the debug torch.\n");return;}
+    AW_TX_CAUSE(("dbg torch: the debug torch (test only)"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
+    if(!AW_ItemAdd(&aw_state,AW_DEBUG_TORCH_ID,1)){AW_TX_CAUSE_END();Con_Printf("No room for the debug torch.\n");return;}
+    AW_TX_CAUSE_END();
     Q_snprintf(line,sizeof(line),"%s added to your inventory.",item.name);
     Con_Printf("%s Now %ld carried (never burns out; equip it in the inventory).\n",line,
                (long)AW_StateGet(&aw_state,AW_ITEM,AW_DEBUG_TORCH_ID));

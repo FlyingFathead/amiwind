@@ -1,0 +1,50 @@
+#% macro 1
+#% what: The journal, the kit, the map and the blessings over the named save ghostgate_blessed and its load in Ghostgate's Temple
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local 84.6 -127.7 -125.3 ref 271122 object "Furn_shrine_Roris_cure_01"
+#% expect: map ri9ec7d20e81; journal B8_MeetVivec = 55; journal C0_Act_C_Expo = 1; item wraithguard = 1; item bk_red_mountain_map = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: ghostgate_blessed
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the kept stage of rung 75: saved beside the last pillar and loaded back. The
+# blessings are active effects of the save (each spell's remaining time): read on the player after the load as before
+# it, the four the fights use and the other eight, so a save that drops them fails here and not at the citadels.
+echo ladder blessedkept: the journal, the kit, the map and the blessings over the named save ghostgate_blessed and its load in Ghostgate's Temple
+dbg logtofile r75-blessedkept
+echo the gold ledger carries the purse at the rung's end, the reserve kept
+player->getitemcount gold_001
+call mechanics/saves/console_named_save ghostgate_blessed
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri9ec7d20e81
+assert journal B8_MeetVivec = 55
+assert journal C0_Act_C_Expo = 1
+assert bounty = 0
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item bk_red_mountain_map = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 2
+assert item misc_soulgem_petty >= 1
+player->getitemcount gold_001
+dbg quest C0_Act_C_Expo
+waitfor line "(C0_Act_C_Expo): stage 1 now" timeout 10
+player->GetSpellEffects "vivec's fury"
+waitfor line "vivec's fury -> 1" timeout 5
+player->GetSpellEffects "spirit of nerevar"
+waitfor line "spirit of nerevar -> 1" timeout 5
+player->GetSpellEffects "rilm's grace"
+waitfor line "rilm's grace -> 1" timeout 5
+player->GetSpellEffects "roris' bloom"
+waitfor line "roris' bloom -> 1" timeout 5
+player->GetSpellEffects "veloth's indwelling"
+waitfor line "veloth's indwelling -> 1" timeout 5
+assert health > 0

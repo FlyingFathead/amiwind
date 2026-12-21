@@ -1849,6 +1849,33 @@ static int npc_effects_step(edict_t *e,aw_actor_t *a,uint32_t owner,float dt){
     AW_MwvmStateChanged();
     return 1;
 }
+/* REST-HOURS-NPC-EFFECTS-NOT-RUN-75: the hours of a rest, a wait, a training, a paid ride or a jail stay (aw_wait.c, one
+ * AW_MwscriptEffectsAdvance an hour, 3600 / timescale seconds) age the effects of every person and creature near the
+ * player by the same seconds, as OpenMW 0.53 Actors::rest does (actors.cpp 1903-1935: hours x 3600 / timescale,
+ * adjustMagicEffects on each actor within the actors processing range, 7168 original units, and on a dead one whatever
+ * its distance). Before, only the player's ran: in v0.0.75-dev9 a summoner's 60-second Summon Skeletal Minion still
+ * fought after a training's two hours (240 s at timescale 30), so the summoner, his 20-second Calm ended in OpenMW,
+ * joined its fight instead of attacking on sight. The actors are the frame tick's (npc_effects_tick: a record in the
+ * pool and an edict in the loaded world), each stepped once by the hour's seconds (npc_effects_step: its health to its
+ * fight, its sheet); a dead one's effects go, as at the frame. Not done here: the waking hours' fatigue of the others
+ * (restoreDynamicStats, the player's alone: aw_wait.c AW_RestRestore), their packages' fast forward (fastForwardAi). */
+static unsigned long rest_passes,rest_aged,rest_far;
+static int npc_effects_rest(float seconds){
+    uint32_t owners[AW_EFFECTS_MAX];int n=AW_EffectsOwners(owners,AW_EFFECTS_MAX),i,aged=0;
+    const float range=1792.0f;   /* OpenMW's "actors processing range" (files/settings-default.cfg [Game], default 7168,
+                                  * Settings::game().mActorsProcessingRange in Actors::rest) x 0.25 */
+    if(!sv_player || !(seconds>0))return 0;
+    rest_passes++;
+    for(i=0;i<n;i++){
+        edict_t *e=fx_edict(owners[i]);aw_actor_t *a;vec3_t d;
+        if(!e || !(a=AW_ActorGet(owners[i],AW_ACTOR_NONE,0)))continue;
+        if(a->flags&AWL_DEAD){AW_EffectsForget(owners[i]);continue;}
+        VectorSubtract(e->v.origin,sv_player->v.origin,d);
+        if(DotProduct(d,d)>range*range){rest_far++;continue;}
+        npc_effects_step(e,a,owners[i],seconds);aged++;rest_aged++;
+    }
+    return aged;
+}
 /* the NPCs' and creatures' effects on the game clock: only those whose record is in the pool and whose edict is in
  * the loaded world tick (OpenMW updates the actors of the active cells); their health goes to the fight */
 static void npc_effects_tick(float dt){
@@ -2056,12 +2083,15 @@ static void regen_tick(float dt){
     }
     regen_turn++;
 }
-/* REST-WAIT-59 (aw_wait.c): the player's spell effects over SECONDS of passing time (a rest or a wait), as the frame's
- * tick does (OpenMW Actors::rest: adjustMagicEffects by the elapsed time) */
+/* REST-WAIT-59 (aw_wait.c): the spell effects over SECONDS of passing time (a rest, a wait, a training, a paid ride, a
+ * jail stay), as the frame's tick does (OpenMW Actors::rest: adjustMagicEffects by the elapsed time): the player's, and
+ * since v0.0.75 every person's and creature's within the actors processing range (npc_effects_rest,
+ * REST-HOURS-NPC-EFFECTS-NOT-RUN-75) */
 void AW_MwscriptEffectsAdvance(float seconds){
     aw_actor_t *p;
-    if(!(seconds>0) || !AW_EffectsCount() || !(p=player_record()))return;
-    if(AW_EffectsTick(p,seconds)){player_store(p);AW_MwvmStateChanged();}
+    if(!(seconds>0) || !AW_EffectsCount())return;
+    if((p=player_record()) && AW_EffectsTick(p,seconds)){player_store(p);AW_MwvmStateChanged();}
+    npc_effects_rest(seconds);
 }
 /* CELL-CHANGES-59 slice 4: an NPC's disposition changed by a script (SetDisposition, ModDisposition) or a conversation
  * is kept by its reference on the world change list (OpenMW 0.51 npcstats: the base disposition is the NPC's own
@@ -2322,6 +2352,7 @@ static void item_notice(const char *id,int32_t count,int added){
     line[o]=0;
     AW_DialWindowMessage(line);
 }
+static void script_who(int instance,char *out,int capacity);
 static int32_t host_item(int instance,int target,int verb,int item,int32_t count){
     edict_t *e;aw_actor_t *a=actor_of(instance,target,&e);aw_item_t it;
     actor_calls++;
@@ -2350,16 +2381,26 @@ static int32_t host_item(int instance,int target,int verb,int item,int32_t count
     if(verb && (!AW_ActorItem(item,&it) || it.kind==AWK_UNKNOWN))return 0;   /* an id no record has (OpenMW: refused) */
     if(a->reference==AW_ACTOR_PLAYER_REF){
         /* the player's inventory is the game state the engine keeps (aw_state.c AW_ITEM) */
-        char id[64];int32_t have;
+        char id[64];int32_t have;int named=0;
         folded_item_id(item,id,sizeof(id));
         if(!id[0])return 0;
         have=AW_StateGet(&aw_state,AW_ITEM,id);
         if(count<0)count=(int32_t)(uint16_t)count;
+        /* DBG-GOLD-TRANSACTION-LOG-75: a script's AddItem or RemoveItem names the script (a dialogue result's quest
+         * reward or hand-over, a guard's fine; the console's typed line runs as a script line too; OpenMW
+         * containerextensions.cpp OpAddItem, OpRemoveItem) */
+        if(aw_tx_item && verb && count){
+            char who[96];script_who(instance,who,sizeof(who));
+            AW_TxCause("%s %ld by %s",verb==1?"AddItem":"RemoveItem",(long)count,who);named=1;
+        }
         if(verb==1 && count){AW_StateSet(&aw_state,AW_ITEM,id,have+count);item_notice(id,count,1);}
         else if(verb==2 && count){
             AW_StateSet(&aw_state,AW_ITEM,id,have>count?have-count:0);
             if(have>0)item_notice(id,have>count?count:have,0);   /* only what was removed (numRemoved > 0) */
         }
+        /* only the words it gave: in 5b550223b this end ran for every call, a GetItemCount or a count of 0 included,
+         * and inside a dialogue result or a service that ended the outer words before its own change was logged */
+        if(named)AW_TX_CAUSE_END();
         return AW_StateGet(&aw_state,AW_ITEM,id);
     }
     if(verb==1)return AW_ActorAddItem(a,item,count);
@@ -2511,6 +2552,26 @@ static void host_combat(int instance,int target,int verb,int other){
     if(!e)return;      /* not loaded: no fight to end; its order is gone */
     if(aw_mwscript_combat_end){aw_mwscript_combat_end(e);combat_stops++;}
     else Con_DPrintf("MWScript: StopCombat waits for the combat layer's per-actor end.\n");
+}
+/* GYM-MENU-SPAR-PICKER-75: StartCombat and StopCombat on the player for the actor of edict E, from code (the stats gym's
+ * spar, aw_gym.c): the script functions' own path above, host_combat's: the order on the actor's record (kept until a
+ * StopCombat, its death or the player's, and taken up again once a second while it is not fighting: fight_orders), then
+ * its fight when it can start now; CAUSE names it on the combat layer's line of the move into combat. 1 fighting; 0 not
+ * now (no record, dead, the player dead, no free slot: the order waits). The stop: the order ended, then the fight.
+ * Declared by their callers: the headers they would go in are keyed by the CHIM world stage. */
+int AW_MwscriptStartCombat(edict_t *e,const char *cause);
+int AW_MwscriptStartCombat(edict_t *e,const char *cause){
+    aw_actor_t *a=e && !e->free && e!=sv_player?record_of_edict(e):NULL;int ok;
+    if(!a || (a->flags&AWL_DEAD) || !sv_player || sv_player->v.health<=0)return 0;
+    AW_CombatEngageCause(cause);
+    ok=fight_order(a,e,NULL,NULL);AW_CombatEngageCause(NULL);
+    return ok;
+}
+void AW_MwscriptStopCombat(edict_t *e);
+void AW_MwscriptStopCombat(edict_t *e){
+    aw_actor_t *a=e && !e->free && e!=sv_player?record_of_edict(e):NULL;
+    if(a)AW_ActorOrder(a,0);
+    if(e && !e->free && aw_mwscript_combat_end){aw_mwscript_combat_end(e);combat_stops++;}
 }
 static int32_t host_dead_count(int actor){return AW_MwscriptActors()?AW_ActorDeadCount(actor):0;}
 /* AIWander's arguments as OpenMW's OpAiWander reads them: range, duration, time; then, if there are more, the
@@ -4711,7 +4772,10 @@ static void were_player_change(int set,const aw_mwcell_t *numbers,int count){
     }
     if(count>16)count=16;
     for(i=0;i<count;i++)n[i]=numbers[i].i;
+    /* DBG-GOLD-TRANSACTION-LOG-75: the werewolf form's robe given or taken (aw_were_rules.c) */
+    AW_TX_CAUSE(("the werewolf form %s (its robe, %s)",set?"taken":"left",AW_WERE_ROBE));
     AW_WereChange(&were,set,&aw_state,have_robe?&robe:NULL,p,n,count,&were_last);
+    AW_TX_CAUSE_END();
     if(p)player_store(p);
     aw_move_werewolf=were.player;were_calls++;AW_MwvmStateChanged();
     if((were_seen_last=AW_CrimeWerewolfSeen())>0)crime_set_global("PCKnownWerewolf",1);
@@ -5070,7 +5134,9 @@ static int soul_gems(int function,int target,const char *creature,int count){
         if(!AW_GemAt(i,gem,sizeof(gem),&soul) || soul!=row)continue;
         if(function==AWF_HASSOULGEM){n++;continue;}
         if(n>=count)break;
+        AW_TX_CAUSE(("a script's RemoveSoulGem %s",creature));   /* DBG-GOLD-TRANSACTION-LOG-75 */
         AW_GemRemove(i);AW_ItemAdd(&aw_state,gem,-1);n++;
+        AW_TX_CAUSE_END();
     }
     if(function==AWF_REMOVESOULGEM && n)AW_MwvmStateChanged();
     return n;
@@ -5420,11 +5486,15 @@ static int uncalled_call(int instance,int target,int function,const aw_mwcell_t 
         if(function==AWF_ADDSOULGEM){
             /* AW_GemAdd gives the entry's index (0 for the first filled gem), -1 when refused (ADDSOULGEM-FIRST-GEM-73) */
             if(!gem || AW_GemAdd(gem,row)<0){uncalled_refused++;return 1;}
+            AW_TX_CAUSE(("a script's AddSoulGem %s",creature));   /* DBG-GOLD-TRANSACTION-LOG-75 */
             AW_ItemAdd(&aw_state,gem,1);
+            AW_TX_CAUSE_END();
         }else{
             for(i=0;i<AW_GemCount();i++)if(AW_GemAt(i,id,sizeof(id),&soul) && soul==row)break;
             if(i==AW_GemCount())return 1;
+            AW_TX_CAUSE(("a script's DropSoulGem %s",creature));   /* DBG-GOLD-TRANSACTION-LOG-75 */
             AW_GemRemove(i);AW_ItemAdd(&aw_state,id,-1);
+            AW_TX_CAUSE_END();
         }
         AW_MwvmStateChanged();uncalled_calls++;return 1;}
     case AWF_ENABLELEVELUPMENU:
@@ -5635,7 +5705,9 @@ static int gap_call(int instance,int target,int function,const aw_mwcell_t *numb
         e=n>0?edict_of(n):NULL;
         if(e && !e->free){base[2]+=e->v.mins[2];yaw=e==sv_player?e->v.v_angle[1]:e->v.angles[1];}
         had=host_item(instance,target,0,numbers[1].i,0);
+        AW_TX_CAUSE(("a script's Drop: laid at the actor's feet"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
         left=host_item(instance,target,2,numbers[1].i,numbers[0].i);
+        AW_TX_CAUSE_END();
         n=had-left;if(n>PLACE_COPIES)n=PLACE_COPIES;
         place_spot(base,yaw,0,0,0,local);
         for(k=0;k<n;k++)made+=place_here(numbers[2].i,&r,local,yaw);
@@ -6760,6 +6832,7 @@ int AW_MwscriptPlayerGold(int delta){
     long gold=AW_StateGet(&aw_state,AW_ITEM,"gold_001");
     /* DBG-GIVE-MONEY-62: the sum held at the gold cap (aw_state.h AW_GOLD_MAX) before it could pass 32 bits */
     if(delta){gold=delta>0 && gold>AW_GOLD_MAX-delta?AW_GOLD_MAX:gold+delta;if(gold<0)gold=0;
+              if(aw_tx_item)AW_TxFrom((unsigned long)__builtin_return_address(0));   /* dbg transactionlog */
               AW_StateSet(&aw_state,AW_ITEM,"gold_001",(int32_t)gold);AW_MwvmStateChanged();}
     return (int)AW_StateGet(&aw_state,AW_ITEM,"gold_001");
 }
@@ -7927,6 +8000,9 @@ static void status_counts(void){
     /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 */
     Con_Printf("Calm: fights stopped %lu, fight orders ended %lu, join checks passed over %lu\n",calm_stops,calm_orders,
                calm_joins);
+    /* REST-HOURS-NPC-EFFECTS-NOT-RUN-75 */
+    Con_Printf("Hours passed: %lu hour steps, others' effects aged %lu times, %lu beyond the processing range\n",
+               rest_passes,rest_aged,rest_far);
     Con_Printf("player standing: crime level %d, reputation %d; calls %lu (%lu not carried out)%s; PlayGroup %lu "
                "(%lu with no skeletal actor or group); topics added %lu (of %d, %d bytes kept); cures cast %lu; spell effects "
                "landed %lu, active %d, refused %lu; ForceGreeting %lu (%lu not possible); Rotate %lu (%lu with no entity); AITravel %lu (%lu not possible); AIFollow %lu (%lu not possible); Position %lu (%lu not possible)\n",
@@ -8781,22 +8857,30 @@ static int share_move(unsigned reference,const char *id,int count,int put,const 
     aw_actor_t *a=share_record(reference);aw_inventory_item_t item;int moved,profit;int32_t carried;
     *why="item";
     if(!a || count<1 || !id || !AW_InventoryRead(id,&item))return 0;
+    /* DBG-GOLD-TRANSACTION-LOG-75: dbg transactionlog's words for what moves here, ended once on each way. Why once:
+     * in the gold-only form (5b550223b) the take path ended its words twice (inside the branch and again after it);
+     * harmless with one level of words, but once a cause can sit inside another (a script's or a service's), the second
+     * end took the outer path's words too and the rest of that path printed "cause unknown". One end after the branches;
+     * each early way out ends its own (tests/test_goldlog.py checks every way out of every path) */
+    AW_TX_CAUSE(("%s %s %d %s, reference %u",share_dead(reference)?"a body's search:":"companion share:",
+                   put?"put":"took",count,item.id,reference));
     if(put){
         carried=AW_StateGet(&aw_state,AW_ITEM,item.id);
-        if(carried<count){*why="carry";return 0;}
-        if(!(moved=AW_ActorShareGive(a,reference,item.id,count))){*why="kept";return 0;}
+        if(carried<count){*why="carry";AW_TX_CAUSE_END();return 0;}
+        if(!(moved=AW_ActorShareGive(a,reference,item.id,count))){*why="kept";AW_TX_CAUSE_END();return 0;}
         AW_ItemAdd(&aw_state,item.id,-moved);
         if(carried==moved)AW_InventoryUnequip(&aw_state,item.id);   /* the last one given is no longer worn */
     }else{
         int have=AW_ActorShareCount(a,reference,item.id);
         if(count>have)count=have;
-        if(count<1){*why="none";return 0;}
-        if(!AW_ItemAdd(&aw_state,item.id,count)){*why="capacity";return 0;}
+        if(count<1){*why="none";AW_TX_CAUSE_END();return 0;}
+        if(!AW_ItemAdd(&aw_state,item.id,count)){*why="capacity";AW_TX_CAUSE_END();return 0;}
         moved=AW_ActorShareTake(a,reference,item.id,count);
         if(moved<count)AW_ItemAdd(&aw_state,item.id,moved-count);
-        if(!moved){*why="kept";return 0;}
+        if(!moved){*why="kept";AW_TX_CAUSE_END();return 0;}
         aw_state.inventory.initialized=1;
     }
+    AW_TX_CAUSE_END();
     AW_CombatEquipmentChanged();
     /* the profit is a living companion's share (BODY-SEARCH-NOT-ACTOR-RECORD-70: a body's search moves the same way,
      * without it, as OpenMW's container window over a dead actor does) */
@@ -9856,7 +9940,10 @@ int AW_MwscriptTrade(const char *record,unsigned long reference,const aw_dial_wa
         /* a spare one: it sells nothing it wears; none left on its record, the same thing out of the place (its row
          * stacks the place's: removeItem takes the sources in turn, the merchant's own first) */
         else if(AW_ActorRemoveSpare(a,w->row,1)!=1 && !AW_InventoryOwnedTake(record,w->id))return 0;
+        /* DBG-GOLD-TRANSACTION-LOG-75: dbg transactionlog's words (the window's offer: price 0, its balance after) */
+        AW_TX_CAUSE(("bought from %s (reference %lu)",record,reference));
         AW_ItemAdd(&aw_state,w->id,1);AW_MwscriptPlayerGold(-price);
+        AW_TX_CAUSE_END();
         /* the price into the merchant's gold (OpenMW tradewindow.cpp 473-474: the pool less the balance) */
         if(!AW_MwscriptMerchantPaid(record,reference,price))Con_Printf("Barter: no memory to keep the merchant's gold.\n");
     }else{
@@ -9874,7 +9961,9 @@ int AW_MwscriptTrade(const char *record,unsigned long reference,const aw_dial_wa
             (void)AW_MwscriptMerchantPaid(record,reference,price);
             Con_Printf("Barter: no memory to keep %s at the merchant; it stays with you.\n",w->id);return 0;}
         /* BARTER-SELL-PAGE-HIDES-WORN-KIND-75: the copy taken off as it was offered goes, its own state with it */
+        AW_TX_CAUSE(("sold to %s (reference %lu)",record,reference));   /* DBG-GOLD-TRANSACTION-LOG-75 */
         (void)AW_InventoryRemoveCopy(&aw_state,w->id,(uint32_t)w->serial);AW_MwscriptPlayerGold(price);
+        AW_TX_CAUSE_END();
     }
     AW_MwvmStateChanged();
     return 1;
@@ -9905,7 +9994,12 @@ int AW_MwscriptConfiscate(const char *record,unsigned long reference,const aw_di
             Con_Printf("Barter: no memory to give %s back to the merchant; it is taken all the same.\n",w->id);
     }
     if(n>0){
-        AW_ItemAdd(&aw_state,w->id,-n);AW_LedgerStolenAdd(&aw_ledger,w->id,record,0,-n);
+        /* DBG-GOLD-TRANSACTION-LOG-75: dbg transactionlog's words */
+        AW_TX_CAUSE(("taken back by %s (reference %lu): stolen from it (sNotifyMessage49; OpenMW "
+                     "confiscateStolenItemToOwner)",record,reference));
+        AW_ItemAdd(&aw_state,w->id,-n);
+        AW_TX_CAUSE_END();
+        AW_LedgerStolenAdd(&aw_ledger,w->id,record,0,-n);
         AW_MwvmStateChanged();
     }
     /* the theft at the moment it happens, through the take paths' own hook (aw_crime.c inventory_theft) */
@@ -9959,11 +10053,20 @@ int AW_MwscriptRepairables(aw_dial_ware_t *out,int *maximum,int *durability,int 
 }
 int AW_MwscriptMend(const char *id){return AW_InventorySetCondition(id,1);}
 /* a listed copy's condition set to SHARE (ROW as AW_MwscriptRepairables gives it: -1 the kind's plain copies, else the
- * worn copy of that slot); 1 done */
+ * worn copy of that slot); 1 done. REPAIR-HELD-GEAR-UNDONE-BY-FIGHT-SHEET-75: the fight's sheet of the player, kept
+ * while a fight goes on, a weapon is readied or fatigue is below full (aw_combat.c), holds the weapon's and the shield's
+ * condition and writes them back into the worn copies before every swing's wear, change of gear and save
+ * (AW_CombatEquipmentStore); so the sheet reads the mended gear at once (AW_CombatEquipmentChanged: the condition and the
+ * armour rating), else its old condition undid the repair. OpenMW keeps one state, the item's (repair.cpp 64-66,
+ * merchantrepair.cpp 157). No store before: the rows were read from the inventory, and a store could make a plain worn
+ * copy its own instance before a row -1 mend of the kind's copies (aw_inventory.c AW_InventorySlotSetCondition). */
 int AW_MwscriptMendCopy(const char *id,int row,float share){
+    int ok;
     if(row>=0 && row<AW_INVENTORY_SLOTS)
-        return !strcmp(aw_state.inventory.equipped[row],id) && AW_InventorySlotSetCondition(&aw_state,row,share);
-    return AW_InventorySetCondition(id,share);
+        ok=!strcmp(aw_state.inventory.equipped[row],id) && AW_InventorySlotSetCondition(&aw_state,row,share);
+    else ok=AW_InventorySetCondition(id,share);
+    if(ok)AW_CombatEquipmentChanged();
+    return ok;
 }
 /* Spellmaking (OpenMW SpellCreationDialog / EffectEditorBase::startEditing): the effects the player may use, those of
  * the plain spells he knows and of the spells he made, each effect with its skill or attribute once */
@@ -10014,9 +10117,15 @@ int AW_MwscriptEnchant(const aw_made_item_t *made,int gem){
     if(!made || !AW_GemAt(gem,gem_id,sizeof(gem_id),&creature) || AW_StateGet(&aw_state,AW_ITEM,made->base)<1)return 0;
     if((n=AW_MadeItemAdd(made))<0)return 0;
     Q_snprintf(id,sizeof(id),"%s%d",AW_MADE_ITEM_PREFIX,n);
+    /* DBG-GOLD-TRANSACTION-LOG-75: the item and the gem given, the made item received, one sum (OpenMW enchanting.cpp
+     * create: the soul gem and the old item removed, the new one added) */
+    AW_TX_DEAL_OPEN();
+    AW_TX_CAUSE(("enchanting: %s made of %s with %s",made->name,made->base,gem_id));
     AW_ItemAdd(&aw_state,made->base,-1);AW_ItemAdd(&aw_state,id,1);
     AW_GemRemove(gem);
     if(Q_strcasecmp(gem_id,"misc_soulgem_azura"))AW_ItemAdd(&aw_state,gem_id,-1);
+    AW_TX_CAUSE_END();
+    AW_TX_DEAL_CLOSE(("enchanting: %s (%s)",made->name,id));
     AW_MwvmStateChanged();
     return 1;
 }
@@ -10884,7 +10993,11 @@ static int console_command(const char *target,int command,const aw_mwcon_line_t 
         n=l->args>1?(int)console_number(l->arg[1]):1;
         if(who==AW_MWVM_PLAYER && command==AW_MWCON_ADDITEM && (row=console_item_row(l->arg[0]))<0){
             /* an item no actor carries and no script names: the player's inventory by its id (dbg give's own call) */
-            if(AW_InventoryGive(l->arg[0],n))Q_snprintf(answer,capacity,"%s: %d %s given.\n",name,n,l->arg[0]);
+            int given;
+            AW_TX_CAUSE(("the console's AddItem %d %s",n,l->arg[0]));   /* DBG-GOLD-TRANSACTION-LOG-75 */
+            given=AW_InventoryGive(l->arg[0],n);
+            AW_TX_CAUSE_END();
+            if(given)Q_snprintf(answer,capacity,"%s: %d %s given.\n",name,n,l->arg[0]);
             else Q_snprintf(answer,capacity,"%s: no such item id: %s\n",name,l->arg[0]);
             break;
         }
@@ -10900,7 +11013,9 @@ static int console_command(const char *target,int command,const aw_mwcon_line_t 
             if(command==AW_MWCON_REMOVEITEM && have>0 && n>0){
                 int take=n<have?n:(int)have;
                 if(take>=have)AW_InventoryUnequip(&aw_state,it.id);
+                AW_TX_CAUSE(("the console's RemoveItem %d %s",take,it.id));   /* DBG-GOLD-TRANSACTION-LOG-75 */
                 if(AW_ItemAdd(&aw_state,it.id,-take))have-=take;
+                AW_TX_CAUSE_END();
             }
             Q_snprintf(answer,capacity,"%s %s -> %ld\n",name,l->arg[0],have);
             break;

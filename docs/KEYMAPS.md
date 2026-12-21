@@ -1,6 +1,6 @@
 # Keyboard and command reference
 
-_Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
+_Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -70,8 +70,8 @@ world is not drawn while Options is open.
 ```text
 [ Prefs ]  [ Audio ]  [ Controls ]  [ Video ]
 Prefs     Show crosshairs, Crosshair colour, Crosshair shape, Mouse cursor,
-          Gold frame, UI font, Voice speaker names, Dialogue style, Text box,
-          Topic colours, Aimed NPC names, NPC (name place), Objects (name place),
+          Gold frame, UI font, Voice speaker names, Dialogue style,
+          Text box, Topic colours, Aimed NPC names, NPC (name place), Objects (name place),
           Name labels, Always use best attack, Plant and mushroom picking,
           Autosave history, Difficulty
 Audio     Master, Music, Effects, Dialogue (sliders)
@@ -82,6 +82,12 @@ Video     Fog distance outdoors, Fog distance auto, Fog distance indoors,
           Fog in large rooms, Far detail, Photo mode, Area loading,
           Load method, Read-ahead buffer, Extra RAM, Tree crowns
 ```
+
+Books, scrolls, notes and the journal are always lettered in font option 2, the
+reading font at 16 coverage levels, its edges blended into the page; Prefs has no
+reading font row. The older lettering (font option 1) is kept for comparison in
+the console only, for one session (`dbg ui readingfont 1`, not saved;
+[PAPER_FONT_OPTIONS.md](PAPER_FONT_OPTIONS.md#font-option-2-the-default)).
 
 Video > Fog distance auto is on by default: each region uses its own draw distance
 from the game's region table, 300 in most places. While it is on, the Fog distance
@@ -180,7 +186,7 @@ is tracked in [UI-KEY-HELP-STALE-38](bugs/UI-KEY-HELP-STALE-38.md).
 | Space | `+jump` | Jump |
 | Shift | `+speed` | Run; faster noclip flight |
 | Ctrl | `+aw_sneak` | Sneak (the original's default key, Left Ctrl): one press starts sneaking, the next press stands up (since v0.0.69; Options > Controls "Sneak key: Hold", or `aw_sneak_toggle 0`, sneaks only while the key is held, as the original). Sneaking: slower walking by the game's sneak speed setting, no running, a lower view, sneaking fatigue, the third-person body's sneak groups and the original's sneak indicator beside the HUD boxes; not while swimming (out of the water the sneak goes on). Menus do not end it; New Game does. In debug noclip it is the fast-flight key (twice Shift flight speed) and a press changes no sneak. Older saved key files that bound `+aw_fastflight` get `+aw_sneak` on that key. |
-| E | `+aw_use` | Use / interact; up in noclip. On a book, scroll or letter ("E: Read", red when it belongs to someone) E opens the reader: Left / Right, Up / Down or Page Up / Page Down turn the pages, E takes it ("E: Take", or "E: Steal" in red), Esc closes it; the mouse clicks both buttons. Reading is free. Magic scrolls are taken without reading. The texts come from the game data (build stage `books`, `tools/prepare_books.py`: id1/books.awb, read one book at a time). |
+| E | `+aw_use` | Use / interact; up in noclip. On a book, scroll or letter ("E: Read", red when it belongs to someone) E opens the reader: Left / Right, Up / Down or Page Up / Page Down turn the pages, E takes it ("E: Take", or "E: Steal" in red), Esc closes it; the mouse clicks both buttons. Reading is free. A picture in the text is a card: Tab or a click on it shows the picture full screen (Tab again: a lettered map's original art, arrows or the wheel: move, Esc: back to the page; [BOOK_PICTURES.md](BOOK_PICTURES.md)). Magic scrolls are taken without reading. The texts come from the game data (build stage `books`, `tools/prepare_books.py`: id1/books.awb, read one book at a time). |
 | Q | `+movedown` | Down in noclip |
 | Mouse 1 | `+attack` | Attack |
 | Right mouse (Amiga sends it as `MOUSE3`) | `+aw_alt` | Block: hold to raise your shield (only with `aw_combat_block 1`, an AmiWind extension and an option in Options > Controls; the default is the original automatic block, docs/COMBAT.md "Blocking"). In pick mode (`dbg companion pick`) it picks a companion, like the left button. Older saved key files get it if `MOUSE3` is unbound. |

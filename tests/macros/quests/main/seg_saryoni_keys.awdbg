@@ -1,0 +1,49 @@
+#% macro 1
+#% what: Archcanon Tholer Saryoni asked about the Temple's doctrine in his quarters, the meeting with Lord Vivec agreed: his keys to his back entrance and to the palace (B8_MeetVivec 30)
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vpi009 interior base cell "Vivec, High Fane" local -274.3 150.9 -155.4 ref 215785 object "tholer saryoni"
+#% expect: map vpi009; journal B8_MeetVivec = 30; item key_archcanon_private = 1; item key_vivec_secret = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# His row's result gives both keys to the player and then takes Key_Vivec_secret from himself (removeitem without
+# player->): the player keeps both, read after the goodbye.
+echo ladder saryoni: Archcanon Tholer Saryoni asked about the Temple's doctrine in his quarters, the meeting with Lord Vivec agreed, his two keys
+dbg logtofile r71-saryoni
+waitfor alive "tholer saryoni" timeout 30
+assert map vpi009
+assert journal B8_MeetVivec = 20
+assert bounty = 0
+dbg ready none
+dbg interact ref 215785 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:temple's_doctrine
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot temples-doctrine
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot meet-vivec-asked
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B8_MeetVivec = 30 timeout 10
+waitfor item key_archcanon_private >= 1 timeout 10
+waitfor item key_vivec_secret >= 1 timeout 10
+dbg screenshot journal-meetvivec-30
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert item key_archcanon_private = 1
+assert item key_vivec_secret = 1
+assert health > 0

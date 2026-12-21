@@ -23,7 +23,7 @@
 # in rung 16, which only Sul-Matuul's initiation rite reads (A2_1_MeetSulMatuul 40, long past), and the two Scrolls of
 # Vitality (BOOK sc_vitality, value 112) Sharn gra-Muzgob gives for her errands, which no filter or script of the three
 # masters names. Neither is read by a later rung of the ladder. The House Dagoth cup stays: Sul-Matuul's third trial
-# names it. The gold check after the sale is the purse the gold ledger carries there (tests/test_quest_ladder.py
+# names it. The gold check after the sale is the purse the gold ledger carries there (tests/test_quest_ladder_hortator.py
 # GoldLedgerTests). dbg barter sell chooses the Barter row, the Buy page's Sell row and the thing's row with the window's
 # own keys, and the page's trade pays its offer (DBG-BARTER-SELL-BY-SCRIPT-75); each sale waits for its done line;
 # Goodbye closes the window.

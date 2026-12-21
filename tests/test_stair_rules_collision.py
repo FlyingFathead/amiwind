@@ -196,8 +196,13 @@ class StairRulePlumbingTests(unittest.TestCase):
         stair_mesh_survey.py, stair_mesh_calibrate.py and step_rules_survey.py (STEP-MOVEMENT-OPENMW-RULES-48) measure
         both methods on a finished build, read only.
         authored_ramps.py turns a convex piece that stands over an authored stair ramp into the authored plates of its
-        own triangles (shell_collision_parts), called by method 1 only (stair_mesh.keep_stair_ramps)."""
-        allowed = {'mesh_geometry.py', 'prepare_bsp.py', 'routed_hull.py', 'stair_mesh.py', 'authored_ramps.py'}
+        own triangles (shell_collision_parts), called by method 1 only (stair_mesh.keep_stair_ramps).
+        floor_room.py is the floor-room rule (BAKE-TELARUHN-ARCH-FLOOR-ABOVE-RAMP-75), run only by its own mesh workers
+        (unit kinds 'mesh-floor', 'mesh-stair-floor') for a profile with floor_room: it runs collision_pieces itself
+        with the split test judged by the floor under each piece, every stair rule kept, and turns the triangles a
+        split or the pieces would leave open into their authored plates (shell_collision_parts)."""
+        allowed = {'mesh_geometry.py', 'prepare_bsp.py', 'routed_hull.py', 'stair_mesh.py', 'authored_ramps.py',
+                   'floor_room.py'}
         offenders = []
         for path in sorted((ROOT / 'tools').glob('*.py')):
             text = path.read_text(encoding='utf-8')

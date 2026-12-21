@@ -27,7 +27,8 @@
 # Dagoth cup (MISC, value 500) of rung 35 and the Ring of the Hortator (CLOT, value 658) of rung 46. After the sale the
 # purse is read from the console beside the gold ledger's figure, and its check is the floor the next purchases need
 # (the coordinator, 2026-12-20: the game's rolls decide rung 51's bribes, so a check fails only where the purse cannot
-# pay what the rung buys next; tests/test_quest_ladder.py GOLD_FLOORS, GoldLedgerTests). dbg barter
+# pay what the rung buys next; tests/quest_ladder_data.py GOLD_FLOORS,
+# tests/test_quest_ladder_hortator.py GoldLedgerTests). dbg barter
 # sell chooses the Barter row, the Buy page's Sell row and the thing's row with the window's own keys, and the page's
 # trade pays its offer, which the merchant's gold must cover (DBG-BARTER-SELL-BY-SCRIPT-75); Goodbye closes the window.
 echo ladder sale: four Scrolls of Ondusi's Unhinging, Progress of Truth, the House Dagoth cup and the Ring of the Hortator sold on Berwen's Barter page, reference 361240

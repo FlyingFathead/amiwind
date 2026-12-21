@@ -13,7 +13,7 @@
 #% place: exterior base cell "-3,6" region "Ashlands Region" global -17642.6 54699.1 2865.9
 #% expect: loaded; health > 0
 #% budget: 1500
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev11 df0e3eb15 2026-12-20 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb
 #% end
 # BALMORA-STRIDER-TOWN-TABLE-ONLY-75. Before v0.0.75 the two town striders were served by the town table
 # (engine/aga/src/aw_town_table.h) instead of their own travel records: Seyda Neen's Darvame Hleran listed the town

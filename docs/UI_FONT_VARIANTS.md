@@ -1,6 +1,6 @@
 # Original-font and message-box direction
 
-_Last updated with AmiWind v0.0.42-dev1 (17 October 2026)._
+_Last updated with AmiWind v0.0.75-dev11 (20 December 2026)._
 
 Project decisions, 28 September 2026. In v0.0.21-dev1, 14 px is the default
 and Options cycles through 16, 14, 12 px and fallback. All existing atlases are
@@ -13,6 +13,7 @@ the Morrowind title. Independent dialogue/book size settings remain planned.
 | Magic Cards, 14px, three ink shades plus transparency | Current playtest default |
 | Magic Cards, 12px, three ink shades plus transparency | Use only where space requires it |
 | Magic Cards, 12px, single ink shade | Rejected; retain historical experiment only |
+| Magic Cards, 12px reading font, 16 coverage levels | Font option 2 of books, scrolls, notes and the journal, the default since v0.0.75; font option 1 is the three-shade reading font. Same advances and lines; dialogue, HUD and menus unchanged ([PAPER_FONT_OPTIONS.md](PAPER_FONT_OPTIONS.md#font-option-2-the-default)) |
 
 Keep the original font's character and proportional spacing. Preserve existing
 readable/retro/compact fonts and provide a fallback; no replacement by accident.

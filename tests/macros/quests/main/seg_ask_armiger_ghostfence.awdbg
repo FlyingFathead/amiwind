@@ -1,0 +1,43 @@
+#% macro 1
+#% what: The Buoyant Armiger Enar Dralor below Ghostgate's Tower of Dusk asked about inside the Ghostfence, his map of the citadels given
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri41ded11d46 interior base cell "Ghostgate, Tower of Dusk Lower Level" local -124.9 54.5 -30.3 ref 271456 object "enar dralor"
+#% expect: map ri41ded11d46; journal C0_Act_C_Expo = 1; item bk_red_mountain_map = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the armiger stage of quests/main/from_ghostgate_to_ghostgate_blessed (rung 75). Lord
+# Vivec's plan (rung 72, B8_MeetVivec 50) adds the topic "inside the Ghostfence"; a Buoyant Armiger in a Ghostgate cell
+# answers it (Morrowind.esm DIAL "inside the Ghostfence": INFO 19737113301854929492 for the class Buoyant Armiger in the
+# cell Ghostgate at B8_MeetVivec 50 or more, player->additem bk_red_mountain_map 1 and Journal C0_Act_C_Expo 1; the
+# INFO before it, for C0_Act_C_Expo 1 or more, only repeats the warning). Enar Dralor (reference 271456, a Buoyant
+# Armiger, level 19) stands in the Tower of Dusk's Lower Level, near its stair door.
+echo ladder armiger: the Buoyant Armiger Enar Dralor asked about inside the Ghostfence, his map of the citadels given
+dbg logtofile r75-armiger
+waitfor alive "enar dralor" timeout 30
+assert map ri41ded11d46
+assert journal B8_MeetVivec = 55
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg interact ref 271456 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot armiger-talk
+dbg autodialogue guided topic:inside_the_ghostfence
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal C0_Act_C_Expo = 1 timeout 10
+waitfor item bk_red_mountain_map >= 1 timeout 10
+dbg screenshot journal-expo-1
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert item bk_red_mountain_map = 1
+assert health > 0

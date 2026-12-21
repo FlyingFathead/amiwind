@@ -120,7 +120,8 @@ static int tab,focus;
 /* Prefs and Video rows (Prefs: the HUD and gameplay; Video: view, loading, memory). */
 enum {ROW_CROSSHAIR,ROW_COLOUR,ROW_SHAPE,ROW_FRAME,ROW_FONT,ROW_VOICE,ROW_DIALOGUE,ROW_AIMED,ROW_NPC,ROW_OBJECTS,
     ROW_AUTOSAVE,ROW_FOG,ROW_FOG_AUTO,ROW_FAR,ROW_PHOTO,ROW_AREA,ROW_METHOD,ROW_BUFFER,ROW_MEMORY,ROW_GRAPHICS,ROW_CURSOR,
-    ROW_TOPICS,ROW_LABELS,ROW_BEST,ROW_TEXTBOX,ROW_ROOMFOG,ROW_FOG_INDOORS,ROW_TREES,ROW_PLANTS,ROW_DIFFICULTY,ROW_STREAM};
+    ROW_TOPICS,ROW_LABELS,ROW_BEST,ROW_TEXTBOX,ROW_ROOMFOG,ROW_FOG_INDOORS,ROW_TREES,ROW_PLANTS,ROW_DIFFICULTY,ROW_STREAM,
+    ROW_FOG_ROWS};
 /* Mouse cursor (CURSOR-MW-58): Morrowind's own pointer or AmiWind's, beside the crosshair's choices.
  * Always use best attack (BEST-ATTACK-OPTION-62): the original's Preferences setting, the same saved value as the
  * console's aw_combat_best_attack and dbg combat bestattack (aw_combat.c); on by default (an AmiWind default).
@@ -136,8 +137,11 @@ enum {ROW_CROSSHAIR,ROW_COLOUR,ROW_SHAPE,ROW_FRAME,ROW_FONT,ROW_VOICE,ROW_DIALOG
  * down (On, Off, Silent, On); Left: the other way. */
 int Con_StreamLevel(void);
 void Con_StreamSet(int level);
-static const unsigned char prefs_rows[]={ROW_CROSSHAIR,ROW_COLOUR,ROW_SHAPE,ROW_CURSOR,ROW_FRAME,ROW_FONT,ROW_VOICE,
-    ROW_DIALOGUE,ROW_TEXTBOX,ROW_TOPICS,ROW_AIMED,ROW_NPC,ROW_OBJECTS,ROW_LABELS,ROW_BEST,ROW_PLANTS,ROW_AUTOSAVE,
+/* No reading font row (READ-FONT-OLD-HIDDEN-CONSOLE-ONLY-75, the maintainer's decision of 2026-12-21): books, scrolls,
+ * notes and the journal always draw font option 2, the reading font at 16 coverage levels; the old font (option 1) is
+ * the console's only, for one session (aw_reading_font 1, dbg ui readingfont 1; aw_ui.c), never saved. */
+static const unsigned char prefs_rows[]={ROW_CROSSHAIR,ROW_COLOUR,ROW_SHAPE,ROW_CURSOR,ROW_FRAME,ROW_FONT,
+    ROW_VOICE,ROW_DIALOGUE,ROW_TEXTBOX,ROW_TOPICS,ROW_AIMED,ROW_NPC,ROW_OBJECTS,ROW_LABELS,ROW_BEST,ROW_PLANTS,ROW_AUTOSAVE,
     ROW_DIFFICULTY,ROW_STREAM};
 /* Fog in large rooms and the indoor fog distance (LARGE-ROOM-FOG-SETTING-64): aw_fog_large_rooms (on by default) and
  * aw_fog_distance_interior (arrows 10 units, Shift 1; Enter steps 150, 300, 540, 1000), both saved (aw_fog.c); the
@@ -146,8 +150,11 @@ static const unsigned char prefs_rows[]={ROW_CROSSHAIR,ROW_COLOUR,ROW_SHAPE,ROW_
  * default, each region's own default (300 most places, aw_fog.c); the outdoor row is greyed and inert while it is on,
  * and its value applies everywhere once it is off. The indoor row has no Auto: interiors have no region.
  * Tree crowns (TREES-DEPTH-56): the same saved value as the console's aw_tree_crowns (chim_world.c): original,
- * fast (star crowns) or sprite crowns, taken at the next map load where the image carries the alternative models. */
-static const unsigned char video_rows[]={ROW_FOG,ROW_FOG_AUTO,ROW_FOG_INDOORS,ROW_ROOMFOG,ROW_FAR,ROW_PHOTO,ROW_AREA,ROW_METHOD,
+ * fast (star crowns) or sprite crowns, taken at the next map load where the image carries the alternative models.
+ * Fog pass (RENDER-FOG-RAY-SKIP-75), beside Far detail: the same saved value as the console's aw_fog_rows and dbg fog
+ * rows (aw_fog.c): Classic (0, the default until the in-game comparison) or Rows (1: each row's scenery right of its last
+ * sky pixel fogged without the sky ray, the same picture); any key switches. */
+static const unsigned char video_rows[]={ROW_FOG,ROW_FOG_AUTO,ROW_FOG_INDOORS,ROW_ROOMFOG,ROW_FAR,ROW_FOG_ROWS,ROW_PHOTO,ROW_AREA,ROW_METHOD,
     ROW_BUFFER,ROW_MEMORY,ROW_TREES
 #if defined(AMIWIND_DEBUG_LUMA) && AMIWIND_DEBUG_LUMA
     ,ROW_GRAPHICS
@@ -483,6 +490,7 @@ static void prefs_video_change(int id,int direction,int enter){
         Cvar_SetValue("aw_fog_distance_interior",(float)(d<FOG_MIN?FOG_MIN:d>FOG_INDOORS_MAX?FOG_INDOORS_MAX:d));
         break;}
     case ROW_FAR:far_step(direction);break;
+    case ROW_FOG_ROWS:Cvar_SetValue("aw_fog_rows",Cvar_VariableValue("aw_fog_rows")?0:1);break;
     case ROW_TREES:Cvar_SetValue("aw_tree_crowns",(float)(((int)Cvar_VariableValue("aw_tree_crowns")+(direction<0?2:1))%3));break;
     /* Photo mode needs the running game; the menu closes first so the
      * notice and then the clean frames follow at once. */
@@ -790,6 +798,7 @@ static void prefs_video_line(int id,char *line){
     case ROW_FOG_AUTO:strcpy(line,AW_DrawDistanceAuto()?"Fog distance auto: On":"Fog distance auto: Off");break;
     case ROW_ROOMFOG:strcpy(line,Cvar_VariableValue("aw_fog_large_rooms")?"Fog in large rooms: On":"Fog in large rooms: Off");break;
     case ROW_FAR:if(far_index()<0)strcpy(line,"Far detail: Custom");else sprintf(line,"Far detail: %s",far_names[far_index()]);break;
+    case ROW_FOG_ROWS:strcpy(line,Cvar_VariableValue("aw_fog_rows")?"Fog pass: Rows":"Fog pass: Classic");break;
     case ROW_TREES:{
         static const char *const crowns[3]={"original","fast","sprite"};
         int v=(int)Cvar_VariableValue("aw_tree_crowns");

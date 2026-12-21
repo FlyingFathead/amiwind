@@ -1,0 +1,44 @@
+#% macro 1
+#% what: Mistress Therana asked again once her vote is given: her greeting counts the votes and her Telvanni Hortator names the player Hortator of House Telvanni
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rie9116b8e34 interior base cell "Tel Branora, Upper Tower: Therana's Chamber" local 47.0 386.2 -172.7 ref 357797 object therana
+#% expect: map rie9116b8e34; journal B7_TelvanniHort = 50; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the named stage of quests/main/from_neloth_vote_to_telvanni_named (rung 65). With
+# B7_TheranaHort 50 and B7_TelvanniHort under 50, Mistress Therana's Greeting 1 (INFO 16025235152663195) starts the
+# global script CountTelvanniHortator, which counts one vote for each councilor dead or at 50 or more (Aryon 55, Dratha
+# 60, Gothren dead, Neloth 50, Therana 50) and Master Baladas's free one: six, written to hortatorvotes (global scripts
+# run under a modal window too: engine/aga/src/host.c). Her "Telvanni Hortator" then gives INFO 7095151171620528009 when
+# hortatorvotes is over 5 (Journal B7_TelvanniHort 50: named Hortator of House Telvanni; Goodbye); while the count has
+# not run yet it gives INFO 3265056211926511389 (her vote again, no journal), so the conversation is closed and opened
+# again, three times at most, until the journal reads 50. The answer closes the window itself (its Goodbye); the
+# goodbye below is clicked only where the window still stands.
+echo ladder named: Mistress Therana asked again, her greeting counting the votes, and the player named Hortator of House Telvanni
+dbg logtofile r65-named
+waitfor alive "therana" timeout 30
+assert map rie9116b8e34
+assert journal B7_TheranaHort = 50
+until journal B7_TelvanniHort >= 50 tries 3
+dbg interact ref 357797 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot named-opened
+dbg autodialogue guided topic:telvanni_hortator
+waitfor line "Autodialogue: done" timeout 120
+if screen dialogue
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+end
+waitfor screen game timeout 30
+end
+waitfor journal B7_TelvanniHort = 50 timeout 10
+dbg screenshot journal-telvannihort-50
+assert health > 0

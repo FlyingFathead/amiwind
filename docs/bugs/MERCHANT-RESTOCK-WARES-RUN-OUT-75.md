@@ -4,21 +4,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 18 December 2026, in v0.0.75-dev2 |
-| Last checked | 18 December 2026, in v0.0.75-dev2, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.75-dev3 (02c1afe7b, build 2026_12_18_v0.0.75-dev3_full-v0.0.75-dev3_02c1afe), 19 December 2026; not confirmed in play yet. |
+| Status | Open, since 21 December 2026, in v0.0.75-dev12 |
+| Last checked | 21 December 2026 09:03 UTC, in v0.0.75-dev12, a report |
+| Status reason | Came back (reopened 1 time; last between v0.0.75-dev3 and v0.0.75-dev12). |
 | Filed | By a worker, on 18 December 2026 at 13:24 UTC, in v0.0.75-dev2 |
 | Closed | Not closed |
+| Reopened | &bull; 21 December 2026, 09:03 UTC, version v0.0.75-dev12 |
 | Where | the barter window of every merchant whose stock restocks |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 18 December 2026, in v0.0.75-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.75-dev2 (last seen) |
-| Severity | medium: Supplies a merchant should always have can be bought out for good. |
+| Persists in | v0.0.75-dev12 (last seen) |
+| Severity | high: Regressed in v0.0.75-dev12 (was medium): Supplies a merchant should always have can be bought out for good. |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Feature | Barter (`barter`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.75-dev3 (6cb6eaa) and v0.0.75-dev12 (f808664) |
 | Playtest version | v0.0.75-dev2 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -31,18 +34,29 @@
 
 ## Timeline
 
-Closure steps (how this bug was closed, [the schema](README.md#closure)):
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
-| Stage | Who | Where | When | How | Why |
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-18 | v0.0.75-dev2 | noticed | v0.0.75-dev2 | - | - | - | audit | - |
+| 2026-12-18T13:24Z | v0.0.75-dev2 | filed | - | - | - | - | a worker | - |
+| 2026-12-21 11:03 +0200 | v0.0.75-dev12 | seen again | - | - | - | - | - | A merchant's restocking wares still run out when they lie in a chest the merchant owns: each purchase takes them out of the chest for good, where the original keeps them on sale. |
+| 2026-12-21T09:03Z | v0.0.75-dev12 | came back | v0.0.75-dev12 | - | - | - | a worker | Came back between v0.0.75-dev3 (6cb6eaa) and v0.0.75-dev12 (f808664). |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | worker trade75 | v0.0.75-dev3 (6cb6eaaa1) | 2026-12-18 | fixed in the transactions merge; tests in that merge fail on the code before it | the transactions audit found it different from the original |
-| shipped | the v0.0.75-dev3 snapshot build | v0.0.75-dev3 (02c1afe7b, build 2026_12_18_v0.0.75-dev3_full-v0.0.75-dev3_02c1afe) | 2026-12-19 01:43 +0200 | the delivered build's commit 02c1afe7b holds the fix commit 6cb6eaaa1 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| 1 | 21 December 2026, 09:03 UTC | v0.0.75-dev12 | Came back between v0.0.75-dev3 (6cb6eaa) and v0.0.75-dev12 (f808664) | not recorded | A merchant's restocking wares still run out when they lie in a chest the merchant owns: each purchase takes them out of the chest for good, where the original keeps them on sale. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-18: reported in v0.0.75-dev2
-- 2026-12-18: fixed in source: worker trade75, v0.0.75-dev3 (6cb6eaaa1); fixed in the transactions merge; tests in that merge fail on the code before it: the transactions audit found it different from the original
-- 2026-12-19 01:43 +0200: shipped: the v0.0.75-dev3 snapshot build, v0.0.75-dev3 (02c1afe7b, build 2026_12_18_v0.0.75-dev3_full-v0.0.75-dev3_02c1afe); the delivered build's commit 02c1afe7b holds the fix commit 6cb6eaaa1 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-18: Before the regression: fixed in source, v0.0.75-dev3 (6cb6eaaa1) (worker trade75; fixed in the transactions merge; tests in that merge fail on the code before it: the transactions audit found it different from the original)
+- 2026-12-19 01:43 +0200: Before the regression: shipped, v0.0.75-dev3 (02c1afe7b, build 2026_12_18_v0.0.75-dev3_full-v0.0.75-dev3_02c1afe) (the v0.0.75-dev3 snapshot build; the delivered build's commit 02c1afe7b holds the fix commit 6cb6eaaa1 (in its git history) ...
+- 2026-12-21 11:03 +0200: seen again in v0.0.75-dev12: A merchant's restocking wares still run out when they lie in a chest the merchant owns: each purchase takes them out of the chest for good, where the original keeps them on sale.
+- 2026-12-21 11:03 +0200: v0.0.75-dev12: Came back in v0.0.75-dev12 after its fix (v0.0.75-dev3, closed internally) did not hold: A merchant's restocking wares still run out when they lie in a chest the merchant owns: each purchase takes them out of the chest for good, where the ...
+- 2026-12-21T09:03Z: came back in v0.0.75-dev12 (closed internally in v0.0.75-dev3 before): A merchant's restocking wares still run out when they lie in a chest the merchant owns: each purchase takes them out of the chest for good, where the original keeps them on sale.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -78,6 +92,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [BALMORA-STRIDER-TOWN-TABLE-ONLY-75](BALMORA-STRIDER-TOWN-TABLE-ONLY-75.md): Balmora's silt strider offers only the ride back to Seyda Neen, not his own destinations
 - [BAR-FLAP-MELDOR-NO-FOCUS-74](BAR-FLAP-MELDOR-NO-FOCUS-74.md): The counter flap in Meldor's armour shop in Balmora cannot be aimed at: the use key finds nothing on it
 - [BARTER-ESCAPE-CLOSES-WHOLE-TALK-75](BARTER-ESCAPE-CLOSES-WHOLE-TALK-75.md): Escape on a merchant's Barter page ends the whole conversation instead of returning to it
+- [BARTER-MERCHANT-MISC-KINDS-ONE-FLAG-75](BARTER-MERCHANT-MISC-KINDS-ONE-FLAG-75.md): A merchant with any one miscellaneous Barter flag showed and bought every miscellaneous kind in the Barter window, keys included
 - [BARTER-PRICE-WEAR-CAP-CREATURE-75](BARTER-PRICE-WEAR-CAP-CREATURE-75.md): Barter prices ignore an item's wear, have no cap against the base value, and price creature merchants as people
 - [BARTER-SELL-PAGE-HIDES-WORN-KIND-75](BARTER-SELL-PAGE-HIDES-WORN-KIND-75.md): The barter Sell page leaves out a worn thing and every other carried copy of the same kind
 - [BARTER-STOCK-OWNED-CONTAINERS-MISSING-75](BARTER-STOCK-OWNED-CONTAINERS-MISSING-75.md): A merchant's Barter page offers only what the merchant carries, not the things in the containers it owns in its shop
@@ -225,6 +240,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [GETWATERLEVEL-COLUMN-NOT-ROOM-67](GETWATERLEVEL-COLUMN-NOT-ROOM-67.md): GetWaterLevel reads the water in the player's column, not the room's own level, so it reads 0 in Old Mournhold: Temple Sewers West, whose water lies under every placement: the Black Dart gang's script then sets their health to 0 on arrival and the lit torches switch to burned out
 - [GODMODE-COMBAT-DAMAGE-61](GODMODE-COMBAT-DAMAGE-61.md): With god mode on, a fight's blows still take the player's health and kill the player
 - [GODMODE-LAVA-DEATH-62](GODMODE-LAVA-DEATH-62.md): The player can die in a lava pool with god mode on
+- [GOLD-PILE-TAKEN-AS-ONE-ITEM-75](GOLD-PILE-TAKEN-AS-ONE-ITEM-75.md): A pile of gold taken from the world is carried as one item of its own and does not add to the player's gold
 - [GUARD-RESIST-ARREST-NOTHING-61](GUARD-RESIST-ARREST-NOTHING-61.md): Choosing to resist arrest in a guard's conversation does nothing: the guard does not attack
 - [HAND-TO-HAND-NO-HIT-64](HAND-TO-HAND-NO-HIT-64.md): Fists rarely land and do almost nothing, even after the stats are raised during the fight
 - [HANDS-KEY-LOST-IN-AUTOSAVE-FRAME-74](HANDS-KEY-LOST-IN-AUTOSAVE-FRAME-74.md): The hands-up key pressed while an autosave is written can be lost, so a carried light stays unlit
@@ -254,6 +270,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [LOADED-ITEMS-NOT-WEIGHED-61](LOADED-ITEMS-NOT-WEIGHED-61.md): After loading a save of another character the carried weight reads 0 until the next place load
 - [LOCKED-CONTAINERS-NEVER-OPEN-67](LOCKED-CONTAINERS-NEVER-OPEN-67.md): Locked containers never open: no key, lockpick or Open spell works on them
 - [MAGIC-ABSORB-CASTER-GAINS-NOTHING-72](MAGIC-ABSORB-CASTER-GAINS-NOTHING-72.md): An Absorb effect takes from its target but gives the one who cast it nothing
+- [MAGIC-ACTIVE-EFFECTS-CAP-32-75](MAGIC-ACTIVE-EFFECTS-CAP-32-75.md): Only 32 magic effects can be active on the player at once: a potion drunk or a lasting spell received beyond them does nothing, without a word
 - [MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74](MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74.md): Damage, Drain and Absorb Magicka cast on another character leave its Magicka unchanged
 - [MAGIC-BOUND-ITEMS-NOT-GIVEN-72](MAGIC-BOUND-ITEMS-NOT-GIVEN-72.md): The Bound spells give no weapon or armour
 - [MAGIC-COMMAND-ON-PERSON-74](MAGIC-COMMAND-ON-PERSON-74.md): The Scroll of Greater Domination is used up without either effect landing on a person, and Command Creature stays on a person
@@ -389,6 +406,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [READY-MAGIC-SHOWS-WEAPON-65](READY-MAGIC-SHOWS-WEAPON-65.md): Readying magic (R by default) raises the equipped weapon instead of the spell-casting hands
 - [REGION-INDEX-BASE-ONLY-68](REGION-INDEX-BASE-ONLY-68.md): In an image with the expansions, a script's ChangeWeather and ModRegion changed another region than the one it names: the end of the main quest changed the Grazelands' weather instead of Red Mountain's, and Mournhold's weather lines did nothing
 - [RENDER-METADATA-29](RENDER-METADATA-29.md): Native renderer metadata warns as an unknown QuakeC field
+- [REPAIR-HELD-GEAR-UNDONE-BY-FIGHT-SHEET-75](REPAIR-HELD-GEAR-UNDONE-BY-FIGHT-SHEET-75.md): A repair of the weapon in hand or the worn shield is undone by the next swing, change of gear or save while the fight's sheet is still kept (in a fight, a weapon readied, or fatigue not yet full)
 - [REPAIR-ROW-CONDITION-POINT-LOST-73](REPAIR-ROW-CONDITION-POINT-LOST-73.md): The repair lists show a piece's condition one point below its information box, and a successful repair can lose a point of what it adds
 - [REPAIR-WORN-COPY-NOT-LISTED-70](REPAIR-WORN-COPY-NOT-LISTED-70.md): With two or more copies of a weapon or armour piece carried, the worn copy's wear is not shown or mended by the repair list
 - [RESIST-NORMAL-WEAPONS-61](RESIST-NORMAL-WEAPONS-61.md): Ghosts and other creatures that resist normal weapons take full damage from ordinary weapons, with no "no effect" message

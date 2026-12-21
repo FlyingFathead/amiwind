@@ -1,0 +1,43 @@
+#% macro 1
+#% what: Called with a tag: every damaged weapon and armour piece repaired with the player's own tools through the inventory window and the repair list, condition and Armorer read before and after
+#% feature: repair
+#% register: ARMOUR-PIECE-NO-WEAR-73
+#% todo: REPAIR-ALL-WORD-75
+#% kind: full-gameplay
+#% level: B
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 700
+#% last-pass: unrecorded
+#% args: TAG
+#% end
+# REPAIR-ALL-WORD-75 (docs/FS-UAE-DEVELOPMENT.md "Repairing by script"). $1 a tag for the screenshots. Nothing is given
+# and nothing is set: the tools are the player's own (bought or found) and dbg inventory repair uses each from the
+# inventory window with its keys (I, its row, E), then works its repair list with Home, the Down arrow and Enter, one
+# try a press, as the original's list does it (OpenMW 0.53 mwmechanics/repair.cpp 20-113, mwgui/repair.cpp): a use spent
+# first, win or lose; the roll at or below (0.1 Strength + 0.1 Luck + Armorer) x the fatigue term repairs max(1, 3 x
+# quality x roll) points up to full and gives Armorer a use; a failure changes nothing else; a copy used up goes and the
+# next copy goes on. The word's order: the weapon in hand, then the worn pieces, then the carried ones; the
+# lowest-quality tool first. Each try is read and checked by the word itself (its "try N:" lines: the roll, the chance,
+# the points, the uses, Armorer before and after); a broken rule is its FAILED: line and the wait below then fails.
+# The end line says "all full" or "out of tools" (the tools ran out first: a run with few tools, no fault). The worn
+# pieces' condition (dbg condition) and the skills' progress (dbg skill progress) are printed before and after for
+# the log; the coordinator compares them with the try lines.
+echo repair all $1: the worn pieces' condition and Armorer before
+dbg condition
+waitfor line "Condition: " timeout 10
+dbg skill progress
+waitfor line "level progress" timeout 10
+dbg screenshot $1-repair-before
+dbg inventory repair
+waitfor line "inventory: repair: start: " timeout 10
+waitfor line "inventory: repair: done: " timeout 600
+echo repair all $1: the worn pieces' condition and Armorer after
+dbg condition
+waitfor line "Condition: " timeout 10
+dbg skill progress
+waitfor line "level progress" timeout 10
+dbg screenshot $1-repair-after
+assert health > 0

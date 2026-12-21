@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * dbg inventory use, dbg inventory equip and dbg magic select (aw_winkeys.h, DBG-WINDOW-KEYS-75): the engine's side.
  * The console command aw_winkeys (the console's dbg routes "inventory use", "inventory equip" and "magic select" to it,
- * aw_console.c) opens the window with the key the player bound to it, pressed as the keyboard gives it (Key_Event), and
+ * aw_console.c; "inventory repair" too, which runs AW_RepairAllRun, aw_repairall.h, REPAIR-ALL-WORD-75) opens the window with the key the player bound to it, pressed as the keyboard gives it (Key_Event), and
  * gives the rules (aw_winkeys_rules.c) the open window through what aw_worldui.c and aw_statswin.c show of it; every
  * key the rules press goes through Key_Event as well, so it reaches the window by the way a real key does (the message
  * box over a window first, then the window's key handler, aw_worldui.c AW_WorldUIKey).
@@ -17,6 +17,7 @@
  * kept while a word runs. */
 #include "quakedef.h"
 #include "aw_winkeys.h"
+#include "aw_repairall.h"
 #include "aw_inventory.h"
 #include "aw_character.h"
 #include "aw_statswin.h"
@@ -132,11 +133,12 @@ int AW_WinKeysRun(int what,const char *item,int count,void (*say_line)(void *ctx
 }
 static void winkeys_command(void){
     aw_winkeys_args_t a;char *argv[3],words[3][AW_WINKEYS_NAME+8],why[200],line[AW_WINKEYS_LINE];int argc=0,i;
-    if(Cmd_Argc()-1>3){say(NULL,"winkeys: FAILED: at most three words: use ITEM [COUNT], equip ITEM or select ITEM\n");return;}
+    if(Cmd_Argc()-1>3){say(NULL,"winkeys: FAILED: at most three words: use ITEM [COUNT], equip ITEM, select ITEM or repair\n");return;}
     /* the words copied: the opening key's command below is run through the console's parser, which overwrites them */
     for(i=1;i<Cmd_Argc();i++){Q_strcpy_bounded(words[argc],Cmd_Argv(i),sizeof(words[0]));argv[argc]=words[argc];argc++;}
     if(!AW_WinKeysArgs(argc,argv,&a,why,(int)sizeof(why))){
         Q_snprintf(line,sizeof(line),"%s: FAILED: %s\n",AW_WinKeysWord(a.what),why);say(NULL,line);return;}
+    if(a.what==AW_WINKEYS_REPAIR){(void)AW_RepairAllRun();return;}   /* dbg inventory repair (aw_repairall.h) */
     (void)AW_WinKeysRun(a.what,a.item,a.count,NULL);
 }
 void AW_WinKeysInit(void){Cmd_AddCommand("aw_winkeys",winkeys_command);}

@@ -1,0 +1,55 @@
+#% macro 1
+#% what: Rung 67's start on the save telvanni_hortator at Vos: the Telvanni Hortator and Dram Bero's vote read, the other votes not yet asked, both axes carried, the purse checked before the sale
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf2052 exterior base cell "12,13" region "Azura's Coast Region" local -407.3 899.5 34.2 global 100770.7 114190.0 136.9 ref 262176 object "sedyni veran"
+#% expect: map vf2052; journal B7_TelvanniHort = 70; journal B6_BeroHort = 50; journal B6_YnglingHort = 0; journal B6_HlaaluHort = 0; item war_axe_airan_ammu = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75: the start stage of
+# quests/main/from_telvanni_hortator_to_yngling_vote (rung 67, the first of the Hlaalu Hortator's four): the named save
+# telvanni_hortator of rung 66 (quests/main/from_telvanni_named_to_telvanni_hortator), loaded by its name, read back on
+# Vos' dock beside the shipmaster Sedyni Veran (reference 262176, cell 12,13). Written first on a stated start (the
+# coordinator's decision of 2026-12-20) while the Telvanni rungs 63 to 66 were written; its asserts are the ones rung
+# 66's kept segment reads after the save's load wherever both name the same journal or item (tests/
+# test_quest_ladder_hlaalu.py). It reads: the place, the Telvanni Hortator finished (B7_TelvanniHort 70, rung 66's
+# robe), Dram Bero's vote of rung 47 (B6_BeroHort 50), the other Hlaalu councilors not yet asked (B6_YnglingHort,
+# B6_DrenHortator, B6_UlesHort, B6_OmaniHort and B6_CurioHort 0) and no Hlaalu Hortator yet (B6_HlaaluHort 0), the War
+# Axe of Airan-Ammu of rung 59 (this rung sells it in Vivec) and the silver war axe of rung 7 (put on before the sale),
+# no bounty; then the player's own gold from the console beside the gold ledger's figure for rung 66's end and one check
+# of it: the purse must hold what the rung's two rides take before its one income, the axe's sale to Lorbumol
+# gro-Aglakh (the ledger's floor, tests/test_quest_ladder.py gold_floor: Sedyni Veran's boat and Iniel's ride); a
+# smaller purse stops the run here, on the dock. Then a weapon readied, the level read and the automatic healing set, as
+# at every start.
+echo ladder start: from the named save telvanni_hortator on Vos' dock beside the shipmaster Sedyni Veran
+dbg logtofile r67-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map vf2052
+assert journal B7_TelvanniHort = 70
+assert journal B6_BeroHort = 50
+assert journal B6_YnglingHort = 0
+assert journal B6_DrenHortator = 0
+assert journal B6_UlesHort = 0
+assert journal B6_OmaniHort = 0
+assert journal B6_CurioHort = 0
+assert journal B6_HlaaluHort = 0
+assert item war_axe_airan_ammu = 1
+assert item "silver war axe" >= 1
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries the purse rung 66 leaves, and the rung's rides up to the axe's sale take 38
+player->getitemcount gold_001
+waitfor item gold_001 >= 38 timeout 10
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

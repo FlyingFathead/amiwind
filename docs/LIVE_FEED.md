@@ -1,6 +1,6 @@
 # Live Feed: scripted test sessions as they run
 
-_Last updated with AmiWind v0.0.75 (18 December 2026)._
+_Last updated with AmiWind v0.0.75 (21 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -11,6 +11,7 @@ _Last updated with AmiWind v0.0.75 (18 December 2026)._
 - [The live folder](#the-live-folder)
 - [The status file](#the-status-file)
 - [The picture](#the-picture)
+- [Watching a session live](#watching-a-session-live)
 - [Writing from a script](#writing-from-a-script)
 - [Stalled](#stalled)
 - [The end of a run](#the-end-of-a-run)
@@ -21,7 +22,8 @@ _Last updated with AmiWind v0.0.75 (18 December 2026)._
 The [AmiWind Toolkit](AMIWIND_TOOLKIT.md#live-feed)'s Live Feed page shows every scripted test session that is running
 now, one tile each: the newest picture of its screen, the macro or script it plays, the step it is at, its last result,
 where it is in the game, its state (running, stalled, passed, failed) and how long ago it last moved. A run that ends links
-to its recording and result in your [gallery](GALLERY_INDEX.md).
+to its recording and result in your [gallery](GALLERY_INDEX.md). A running session can also be watched as a video with
+its sound, made only while someone watches ([Watching a session live](#watching-a-session-live)).
 
 Any test harness can feed it: a session writes a small status file and a picture into a folder of its own, and the
 Toolkit server reads that folder. The writer is `tools/live_feed.py` (Python standard library only, one file, so it can be
@@ -38,9 +40,9 @@ from the harness. A game with the Live Feed on and one without it are the same g
 | The live folder | A folder you choose. Each running session has a folder in it, named by its session id. |
 | `status.json` | The session's status (format `amiwind-live`, schema 1), written whole on every update. |
 | `frame.png` or `frame.jpg` | The newest picture of the session's screen. |
-| `tools/live_feed.py` | The writer (a command line and a Python class), the reader the server uses, and the settings command. |
-| `tools/toolkit_serve.py --live DIR` | The Toolkit server: lists the sessions and serves their pictures, read only. |
-| `amiwind-toolkit/live.html` | The page: asks the server every 3 seconds and updates the tiles in place. |
+| `tools/live_feed.py` | The writer (a command line and a Python class), the reader the server uses, the settings command, the live video's encoder (`video`) and its relay (`relay`). |
+| `tools/toolkit_serve.py --live DIR` | The Toolkit server: lists the sessions and serves their pictures, read only, and passes a watched session's live video from the relay to the players, in memory. |
+| `amiwind-toolkit/live.html` | The page: asks the server every 3 seconds and updates the tiles in place; the player for the live video. |
 
 ## Show a live folder in the Toolkit
 
@@ -141,6 +143,7 @@ One JSON object (`config/schemas/amiwind-live-1.json`). Times are seconds since 
 | `stall_after_s` | Seconds without an update after which the page shows a running session as stalled (60 by default). |
 | `seq` | Counts the writes of this file. |
 | `gallery` | Written at the end: `{"run": run id, "ids": [entry ids]}`, or `{"run": ..., "error": why they are not in the gallery}`. |
+| `video` | Written by the start, optional: how the session can be watched live (`display`, `size`, `audio`, `home`, `runtime`, `container`, `tool`, `live`), or `{"off": why}` ([Watching a session live](#watching-a-session-live)). |
 
 Text fields are kept on one line and cut to a few hundred characters.
 
@@ -166,6 +169,98 @@ ffmpeg -f x11grab -framerate 15 -video_size 1024x768 -i :99 \
 ```
 
 `-update 1` keeps writing the same file; `-atomic_writing 1` writes it under a temporary name and renames it into place.
+
+## Watching a session live
+
+The stills are the overview: every tile, every session. To look at one session closely, open its player: a video of its
+screen with its sound, which can be made full screen. Nothing is encoded until a player is open, and nothing of the video
+is ever written to disk; the stills go on as before.
+
+**Watching.** A running session that can be watched is marked **live** on its tile (with how many players are open).
+Click its picture: the player shows the newest still until the video starts (about a second), then the video.
+
+- **Sound on**: browsers start a video without sound; this button turns it on (and off again).
+- **Full screen**: the picture full screen with the step, the last result and the three newest events over it. The
+  video's own full-screen control shows the video alone.
+- **Back to live**: shown when the player has fallen more than 3 seconds behind what the session shows now (paused, or a
+  slow moment); it starts the video again from the newest picture.
+- When the video cannot start or stops, the player goes back to the newest still and says why; when the session ends,
+  the video ends with it.
+- Closing the player (Close, Esc, a click beside the picture) closes the connection; when nobody has watched the session
+  for 8 seconds, its encoder stops.
+
+**What it takes from the session.** The session records how its screen and sound can be captured when it starts:
+
+```sh
+python3 tools/live_feed.py start --live "$LIVE" --session run-42 --macro open-every-door \
+  --video --video-size 1024x768 --video-audio aw.monitor
+```
+
+`--video` reads the session's X display (`DISPLAY`), its sound server's place (`HOME`, `XDG_RUNTIME_DIR`) and where it
+runs (`LIVE_CONTAINER`, else the host name; in a container that is the container's id) from the environment, and
+records them with the writer's own path (`tools/live_feed.py` as the session has it) and the live folder's path in the
+status's `video`. A warp run
+(`WARP=1`) records no video: its picture and sound are not the game's pace. `--video-off WHY` says a session cannot be
+watched (a timing run); the player then shows the still and the reason. Without either, the session has no live video,
+as before.
+
+A scripted session (`tools/engine_smoke.py`'s live lines, with `LIVE_ID` set and the live folder mounted) records video
+when it is started with `LIVE_VIDEO=1` in its environment, and `LIVE_CONTAINER` names its container for the relay. It is
+picture only: a scripted session's sound goes to SDL's dummy driver, so there is no sound server to capture.
+
+**The encoder.** `live_feed.py video --live DIR --session ID` captures the display and the sound with ffmpeg and writes
+a live WebM to its standard output: VP8 video at 25 frames a second and 1 Mbit/s, a keyframe every second, the sound at
+64 kbit/s, a cluster every quarter second. It runs at the lowest priority (`nice` 19) with two encoder threads, so the
+emulator keeps the processor whenever they compete, and it stops when the session ends, when its standard input ends
+(`--lease stdin`), when it is told to stop, or after `--for S` seconds. It refuses a session that has ended, was started
+without video, or has its video off. `--test-pattern` encodes ffmpeg's test picture and a tone instead (a dry run without
+a display).
+
+**The relay.** The Toolkit server never starts a program; something that can reach the sessions does. `live_feed.py
+relay` asks the server every second which sessions someone watches and, for each one nobody feeds yet, runs the encoder
+where the session runs and sends its output to the server:
+
+```sh
+python3 tools/live_feed.py relay --server http://127.0.0.1:8090            # sessions in containers: docker exec -i
+python3 tools/live_feed.py relay --server http://127.0.0.1:8090 --local    # sessions on this machine
+```
+
+In a container it runs `docker exec -i CONTAINER python3 TOOL video --live LIVE --session ID --lease stdin`, the
+names taken from the session's status and checked (a container name, absolute paths, a session id), never a command the
+server sends. A session container on `--network none` stays so: the video leaves it through `docker exec`. Another
+harness can be its own relay; the protocol:
+
+1. `GET /live/wanted.json` every second: `{"ok": true, "sessions": [{"session", "viewers", "feeding", "container",
+   "tool", "live"}], "linger_s": 8}`. The server counts this as the relay being there (the player says when no relay has
+   asked for a while).
+2. For a session with `"feeding": false`: run the encoder where it runs and `POST /live/feed/SESSION` its output, with
+   `Content-Type: video/webm` and `Transfer-Encoding: chunked` (or a `Content-Length`), to the server's own address. A
+   request with an `Origin` or `Sec-Fetch-Site` header (a web page) is refused, as is a feed for a session that nobody
+   watches, that has ended or that another relay feeds.
+3. When nobody has watched the session for `linger_s` seconds, the server answers the POST (`{"ok": true, "ended":
+   "nobody watches"}`) and stops reading. The relay then closes the encoder's standard input and output, and the encoder
+   stops. A session that ends stops its encoder too.
+
+**In the server.** `/live/video/SESSION` answers a player with the stream's header and then the stream from the newest
+keyframe on, as it comes (`video/webm`, no length); a player that joins later starts at the newest keyframe, at most a
+second back. The stream lives in memory only: per session the header and the stream since its last keyframe. A player more
+than about 4 MB behind is cut off (its page offers to go back to live); at most 16 players and 8 streams at once. A
+player waits up to 20 seconds for the stream to start, then gets a 503 saying so. `/live/sessions.json` gives each
+watchable session's `video` (`on`, `audio`, `viewers`, `feeding`) and `video_relay` (`seen_s`, `there`).
+
+**What it costs.** Measured with ffmpeg 6.1 on its test picture at 1024x768 with a tone, 30 seconds each, two encoder
+threads:
+
+| Format | Processor | Data | Delay to the server |
+| --- | --- | --- | --- |
+| VP8 1 Mbit/s with sound, 25 frames a second (the one used) | 0.19 of one core | 8.5 MB a minute | 0.29 s |
+| VP8 800 kbit/s with sound, 15 frames a second | 0.13 of one core | 7.0 MB a minute | |
+| H.264 1 Mbit/s + AAC as fragmented MP4, 25 frames a second | 0.16 of one core | 8.3 MB a minute | 1.0 s |
+
+The delay is from the moment a frame reaches the encoder to the moment its cluster is whole on the pipe (median; 0.30 s
+for nine in ten). The browser's own buffer comes on top. The capture of a real display adds a little processor time; the
+data only crosses the machine's own loopback while someone watches. WebM is used because browsers play a live WebM in a
+plain video element; fragmented MP4 would need Media Source code in the page and arrived a second later.
 
 ## Writing from a script
 
@@ -241,5 +336,6 @@ python3 tools/live_feed.py self-test
 
 The server's read-only endpoints: `/live/config.json` (the folder shown, or the command that sets it),
 `/live/sessions.json` (the listing: running and stalled sessions in the order they started, then the ended ones, newest
-first) and `/live/frame/SESSION` (the newest whole picture). Nothing outside the live folder is served, and nothing can be
-written through them.
+first), `/live/frame/SESSION` (the newest whole picture), `/live/video/SESSION` (the live video) and `/live/wanted.json`
+(for the relay). Nothing outside the live folder is served, and nothing is written through them; the relay's `POST
+/live/feed/SESSION` is kept in memory only.

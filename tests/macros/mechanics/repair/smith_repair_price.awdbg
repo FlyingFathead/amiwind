@@ -1,0 +1,42 @@
+#% macro 1
+#% what: Meldor's Repair window in Balmora read for an iron cuirass at 40 % condition: the price on its row, for the original's formula, with the gold and both sides' stats printed beside it
+#% feature: repair
+#% register: none
+#% todo: REPAIR-ALL-WORD-75, GEAR-DURABILITY-REPAIR-PLAY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint, give-items
+#% start: map seyda
+#% place: map bmmeldor interior base cell "Balmora, Meldor: Armorer" ref 41720 object meldor
+#% expect: loaded; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# The smith's price (OpenMW 0.53 mwgui/merchantrepair.cpp 70-83; engine/aga/src/aw_dial.c AW_DialRepairPrice): the
+# item's value p (at least 1) times the share of its condition missing, at least 1, times fRepairMult, then the barter
+# offer as for a sale (both persons' Mercantile, Luck, Personality, fatigue and the disposition). The cuirass is given
+# and its condition set with dbg condition (a test aid that sets condition only; the macro checker does not count it
+# among the shortcuts, so it is named here): the price itself is the formula's, and this run only reads it. The screen
+# report of the open Repair window (dbg screen) lists its rows with their prices; the stats the formula needs are
+# printed beside it (dbg skill progress for Hors; Meldor's on the UESP page: Mercantile 30). Buying the repair is a
+# click on the row, which no script word gives yet: the run reads the price only, and the window stays open at its end.
+call smoke/hors_new_game
+dbg give iron_cuirass 1
+waitfor item iron_cuirass >= 1 timeout 10
+dbg condition "iron_cuirass" 40
+waitfor line "Condition: iron_cuirass " timeout 10
+dbg tp id "meldor"
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+dbg interact ref 41720
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: dialogue opened" timeout 1
+player->getitemcount gold_001
+sleep 1
+dbg skill progress
+waitfor line "level progress" timeout 10
+dbg autodialogue guided service:repair
+waitfor line "Autodialogue: done" timeout 60
+dbg screen
+waitfor line "aw-screen " timeout 10
+dbg screenshot smith-repair-window

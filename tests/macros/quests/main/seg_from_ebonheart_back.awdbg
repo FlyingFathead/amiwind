@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: none
 #% start: save ebonheart_back from quests/main/from_prophecies_to_ebonheart_back
-#% place: map vivec_city exterior base cell "2,-13" region "Ascadian Isles Region" local 4042.1 5086.9 162.7 global 20426.1 -101409.1 162.7
+#% place: map vivec_city exterior base cell "2,-13" region "Ascadian Isles Region" local -3085.5 -2312.3 40.7 global 20426.1 -101409.1 162.7
 #% expect: map vivec_city; journal A2_4_MiloGone = 50; item bk_thelostprophecy = 1; health > 0
 #% budget: 300
 #% last-pass: unrecorded

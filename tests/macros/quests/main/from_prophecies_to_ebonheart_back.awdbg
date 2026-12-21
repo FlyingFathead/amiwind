@@ -12,8 +12,8 @@
 #% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" global 158952.6 -31630.3 2077.7 ref 185901 object flora_kreshweed_01
 #% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" global 158038.4 -31560.9 1717.8 ref 288336 object flora_stoneflower_01
 #% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" global 156686.2 -35029.4 26.7 ref 185922 object flora_saltrice_01
-#% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" local 4675.5 4994.5 99.3 global 160323.5 -35965.5 99.3 ref 295992 object "vevrana aryon"
-#% place: map vivec_city exterior base cell "2,-13" region "Ascadian Isles Region" local 4042.1 5086.9 162.7 global 20426.1 -101409.1 162.7
+#% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" local 144.9 224.6 24.8 global 160323.5 -35965.5 99.3 ref 295992 object "vevrana aryon"
+#% place: map vivec_city exterior base cell "2,-13" region "Ascadian Isles Region" local -3085.5 -2312.3 40.7 global 20426.1 -101409.1 162.7
 #% expect: map vivec_city; journal A2_4_MiloGone = 50; item bk_thelostprophecy = 1; health > 0
 #% budget: 10300
 #% last-pass: unrecorded

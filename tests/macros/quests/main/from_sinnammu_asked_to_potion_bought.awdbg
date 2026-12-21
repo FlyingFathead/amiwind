@@ -40,7 +40,7 @@
 # reference 408177); boatvos (seg_boat_tonas_to_vos, rung 49's boat); potionkept (seg_kept_potion_bought: the journals
 # and the tokens over the named save file potion_bought, dbg savegame file and dbg loadgame file, which rung 51's
 # session loads by its name). The gold: the two fares (1 gold each before the barter) and the potion are paid from the
-# sale, and the rung leaves Vos with more gold than it came with (tests/test_quest_ladder.py PotionTests, the ledger's
+# sale, and the rung leaves Vos with more gold than it came with (tests/test_quest_ladder_hortator.py PotionTests, the ledger's
 # own figures). NOT CHECKED in play: the run from the camp south to Vos' signpost and dock (rung 49 ran it the other
 # way), the walk up Tel Mora from its dock to the Lower Tower's door and back, the boats' arrival maps (vf2141 and
 # vf2052: the frames the build's world manifest gives those cells), and the potion on her page out of her chest

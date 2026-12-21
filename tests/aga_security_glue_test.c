@@ -32,6 +32,10 @@
 #include <strings.h>
 
 aw_state_t aw_state;
+/* dbg transactionlog's hooks (aw_state.c; DBG-GOLD-TRANSACTION-LOG-75): off here, so a change names no cause */
+void (*aw_tx_item)(const char *id,int32_t before,int32_t after,const char *cause,unsigned long caller);
+void AW_TxCause(const char *fmt,...){(void)fmt;}
+void AW_TxCauseEnd(void){}
 server_t sv;edict_t *sv_player;static edict_t player_edict;
 void (*aw_trap_sound)(unsigned reference,int sprung);   /* aw_hinged_door.c in the engine */
 int (*aw_object_lock)(unsigned reference,int lock,int level);
@@ -466,6 +470,15 @@ int main(void){
     assert(alch_opens==1 && boxes==1 && box.count==2 && !strcmp(box_labels[0],"Iron Cuirass\t40/80"));
     assert(!strcmp(box_labels[1],"Steel Dagger (worn)\t10/20"));
     assert(!strcmp(box_title,"Repair: Apprentice's Armorer's Hammer  Uses 10  Quality 1.50"));
+    /* REPAIR-ALL-WORD-75: what dbg inventory repair reads of the open list: its rows and tool, each row's piece (the
+     * worn dagger its slot), no try yet */
+    {int roll,slot=0,now=0,max=0;float chance;char tool[64],id[40],name[64];
+     assert(!AW_SecurityRepairLast(&roll,&chance));
+     assert(AW_SecurityRepairListRows(tool,sizeof(tool))==2 && !strcmp(tool,"hammer_repair"));
+     assert(AW_SecurityRepairListRow(1,id,sizeof(id),name,sizeof(name),&slot,&now,&max));
+     assert(!strcmp(id,"steel dagger") && !strcmp(name,"Steel Dagger") && slot==16 && now==10 && max==20);
+     assert(AW_SecurityRepairListRow(0,id,sizeof(id),name,sizeof(name),&slot,&now,&max) && slot==-1 && now==40 && max==80);
+     assert(!AW_SecurityRepairListRow(2,id,sizeof(id),name,sizeof(name),&slot,&now,&max));}
     /* GEAR-DURABILITY-REPAIR-PLAY-73: the window stays between tries, and its line says what decides one: Armorer 30,
      * Strength 50, Luck 40, fatigue full; the chance (0.1 x 50 + 0.1 x 40 + 30) x 1.25 = 48.75: the rolls 0..48, 49 %;
      * the most one success restores 3 x 1.5 x 48 = 216 */
@@ -486,13 +499,24 @@ int main(void){
      if(points<80){
          assert(box_rows==2);snprintf(want,sizeof(want),"Iron Cuirass\t%d/80",points);
          assert(!strcmp(box.label(box.ctx,0),want) && !strcmp(box.label(box.ctx,1),"Steel Dagger (worn)\t10/20"));
-     }else assert(box_rows==1 && !strcmp(box.label(box.ctx,0),"Steel Dagger (worn)\t10/20"));}
+     }else assert(box_rows==1 && !strcmp(box.label(box.ctx,0),"Steel Dagger (worn)\t10/20"));
+     /* REPAIR-ALL-WORD-75: the try's roll and chance, the counts, the points by the rule, the rows as written again */
+     {int roll=-1,slot,now,max,amount=(int)(4.5f*(float)r);float chance=0;unsigned long tries=0,won=0;char id[40],name[64];
+      assert(AW_SecurityRepairLast(&roll,&chance) && roll==r && fabsf(chance-48.75f)<1e-3f);
+      AW_SecurityRepairCounts(&tries,&won);assert(tries==1 && won==1);
+      assert(AW_SecurityRepairPoints(1.5f,r)==(amount>1?amount:1) && AW_SecurityRepairPoints(1.3f,10)==39);
+      assert(AW_SecurityRepairListRows(NULL,0)==box_rows);
+      assert(AW_SecurityRepairListRow(box_rows-1,id,sizeof(id),name,sizeof(name),&slot,&now,&max) && slot==16 && now==10);
+      if(box_rows==2)assert(AW_SecurityRepairListRow(0,id,sizeof(id),name,sizeof(name),&slot,&now,&max) && now==points);}}
     /* the next click on the same box: the worn dagger's row; a roll above the chance fails, a use spent */
     {int dagger=box_rows==2?1:0;
      srand(seed_above(49));box.chosen(box.ctx,dagger);
      assert(mends==1 && !strcmp(line,"Your repair failed!") && !strcmp(local_sound,"security/repair_fail.wav"));
      assert(fabsf(hammer_condition-.8f)<1e-4f && trained==1 && boxes==1);
-     assert(!strcmp(box.title,"Repair: Apprentice's Armorer's Hammer  Uses 8  Quality 1.50"));}
+     assert(!strcmp(box.title,"Repair: Apprentice's Armorer's Hammer  Uses 8  Quality 1.50"));
+     {int roll=-1;float chance=0;unsigned long tries=0,won=0;   /* REPAIR-ALL-WORD-75: a failure counted, not won */
+      assert(AW_SecurityRepairLast(&roll,&chance) && roll>=49 && (float)roll>chance);
+      AW_SecurityRepairCounts(&tries,&won);assert(tries==2 && won==1);}}
     /* the console names the open window: its title and line, for a session's log */
     argv1="repair";assert(aw_inventory_command());argv1=NULL;
     /* the last use: that hammer goes, the line names it, the next hammer goes on (full) and the window stays */
@@ -505,6 +529,7 @@ int main(void){
     hammer_condition=AW_SecurityUsesShare(1,10);cbufs=0;srand(seed_above(49));box.chosen(box.ctx,0);
     assert(hammers==0 && cbufs==0 && box_rows==0);
     box.closed(box.ctx);
+    assert(AW_SecurityRepairListRows(NULL,0)==-1);   /* REPAIR-ALL-WORD-75: no list open */
     /* the console's use opens it with the same sound */
     hammers=1;hammer_condition=1;n=local_sounds;
     assert(aw_inventory_use(&hammer) && boxes==2 && local_sounds==n+1 && !strcmp(local_sound,"security/repair_up.wav"));
@@ -513,6 +538,8 @@ int main(void){
     n=boxes;assert(!aw_inventory_use(&hammer) && boxes==n);
     hammers=1;hammer_condition=1;wares_given=0;
     assert(aw_inventory_use(&hammer) && boxes==n+1 && box.count==1 && !strcmp(box_labels[0],"Nothing to repair."));
+    {int slot,now,max;char id[40],name[64];   /* REPAIR-ALL-WORD-75: the row that says so is no piece */
+     assert(AW_SecurityRepairListRows(NULL,0)==1 && !AW_SecurityRepairListRow(0,id,sizeof(id),name,sizeof(name),&slot,&now,&max));}
     box.chosen(box.ctx,0);assert(hammer_condition==1);
     box.closed(box.ctx);
     /* dbg condition (aw_inventory condition SLOT/ID PERCENT): the worn piece of a slot or the carried copies of an item

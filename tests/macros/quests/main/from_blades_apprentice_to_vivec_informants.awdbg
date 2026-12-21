@@ -29,7 +29,7 @@
 # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (since v0.0.75): the bed and Caius are walked to on the house's path grid, never the
 # auto way's teleport, and the levels are earned in play: up to v0.0.74 two declared visits to the stats gym (a
 # teleport there and back, the gym's axe kit given, a mudcrab spawned at the ring) trained Axe, and the result was
-# INTERVENED. A trainer is no way here: the gold the ledger carries into this rung (tests/test_quest_ladder.py
+# INTERVENED. A trainer is no way here: the gold the ledger carries into this rung (tests/quest_ladder_data.py
 # ledger) is below one session of Hors's cheapest major or minor skill (its value times iTrainingMod, then the barter
 # offer), and two levels take twenty. tools/quest_ladder.py has it in QUESTS.
 on death call quests/main/stop_on_event death

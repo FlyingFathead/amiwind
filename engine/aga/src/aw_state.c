@@ -5,6 +5,7 @@
  *
  * INVENTORY-ORIGINAL-LIMITS-61: the item table has no fixed number of kinds (aw_state.h): 24-byte rows in blocks of
  * AW_ITEM_BLOCK from the game heap, the ids once each in a name pool, the carried weight as a running total. */
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -304,6 +305,47 @@ static void row_value(aw_items_t *t,aw_item_row_t *r,int32_t value)
     if(t->burden<0)t->burden=0;
 }
 void (*aw_item_count_changed)(const char *id,int32_t before,int32_t after);   /* aw_state.h, DBG-GAME-EVENT-LINES-73 */
+/* DBG-GOLD-TRANSACTION-LOG-75 (aw_state.h): the hooks, the path's words for the changes it makes, the address that
+ * asked for the change and how deep the open deals are; all kept only while the hook is bound */
+void (*aw_tx_item)(const char *id,int32_t before,int32_t after,const char *cause,unsigned long caller);
+void (*aw_tx_deal)(int open,const char *words);
+#define TX_DEPTH 4
+static char tx_cause[AW_TX_CAUSE_TEXT];
+static unsigned short tx_mark[TX_DEPTH];   /* where each open cause's words start (an inner one after "; ") */
+static int tx_depth;
+static unsigned long tx_from;
+static int tx_deals;
+void AW_TxCause(const char *fmt,...)
+{
+    va_list ap;size_t at=strlen(tx_cause);
+    if(tx_depth<TX_DEPTH)tx_mark[tx_depth]=(unsigned short)at;
+    tx_depth++;
+    if(at && at+2<sizeof(tx_cause)){tx_cause[at++]=';';tx_cause[at++]=' ';tx_cause[at]=0;}
+    va_start(ap,fmt);vsnprintf(tx_cause+at,sizeof(tx_cause)-at,fmt,ap);va_end(ap);
+}
+void AW_TxCauseEnd(void)
+{
+    if(tx_depth<1){tx_cause[0]=0;return;}
+    tx_depth--;
+    if(tx_depth<TX_DEPTH)tx_cause[tx_mark[tx_depth]]=0;   /* the outer path's words again, or none */
+}
+void AW_TxReset(void){tx_cause[0]=0;tx_depth=0;tx_deals=0;tx_from=0;}
+void AW_TxFrom(unsigned long caller){if(!tx_from)tx_from=caller;}
+void AW_TxDealOpen(void){if(!tx_deals++ && aw_tx_deal)aw_tx_deal(1,NULL);}
+void AW_TxDealClose(const char *fmt,...)
+{
+    static char words[AW_TX_CAUSE_TEXT];va_list ap;   /* static: the 68k stack is small */
+    if(tx_deals<1)return;          /* the log was switched on inside the deal: nothing to close */
+    if(--tx_deals)return;          /* an inner deal: part of the outer one */
+    if(!aw_tx_deal)return;
+    va_start(ap,fmt);vsnprintf(words,sizeof(words),fmt,ap);va_end(ap);
+    aw_tx_deal(0,words);
+}
+void AW_TxDealCloseAsCause(void)
+{
+    if(tx_deals<1 || --tx_deals)return;
+    if(aw_tx_deal)aw_tx_deal(0,tx_cause);
+}
 static int item_set(aw_state_t *s,const char *name,int32_t value)
 {
     aw_items_t *t=&s->items;uint32_t hash=item_hash(name);int i=item_find(s,name,hash);aw_item_row_t *r;int32_t before;
@@ -322,6 +364,12 @@ static int item_set(aw_state_t *s,const char *name,int32_t value)
     before=r->value;
     row_value(t,r,value);
     if(before!=value && s==&aw_state && aw_item_count_changed)aw_item_count_changed(name,before,value);   /* dbg events */
+    /* DBG-GOLD-TRANSACTION-LOG-75: dbg transactionlog's one hook, for every thing the player carries. Why here: the
+     * first form (v0.0.75-dev12, 5b550223b) logged gold_001 only, so a barter showed the coins but not the dagger sold
+     * or the potion bought, and a gift or a quest hand-over showed nothing; every count change passes this set, so no
+     * path is left out by a copy of the rule (tests/test_goldlog.py walks the callers for their causes) */
+    if(before!=value && s==&aw_state && aw_tx_item)
+        aw_tx_item(name,before,value,tx_cause[0]?tx_cause:NULL,tx_from);
     return 1;
 }
 void AW_StateReset(void){AW_ItemsFree(&aw_state);memset(&aw_state,0,sizeof(aw_state));}
@@ -338,7 +386,12 @@ int AW_StateSet(aw_state_t *state,int kind,const char *id,int32_t value)
 {
     char name[64];int i;
     if(kind<0 || kind>2 || !key(name,id))return 0;
-    if(kind==AW_ITEM)return item_set(state,name,value);
+    if(kind==AW_ITEM){   /* DBG-GOLD-TRANSACTION-LOG-75: who asked, for the change's line; dropped after the set */
+        int done;
+        if(aw_tx_item)AW_TxFrom((unsigned long)__builtin_return_address(0));
+        done=item_set(state,name,value);tx_from=0;
+        return done;
+    }
     for(i=0;i<state->count[kind];i++)if(!strcmp(state->values[kind][i].id,name))break;
     if(i==state->count[kind]){
         /* a named global past the 32 slots: the world change list's named facts (slice 4) */
@@ -427,6 +480,7 @@ int AW_ItemAdd(aw_state_t *state,const char *id,int32_t count)
     old=AW_StateGet(state,AW_ITEM,id);
     if(count>0 && old>INT32_MAX-count)return 0;
     if(count<0 && count < -old)return 0;
+    if(aw_tx_item)AW_TxFrom((unsigned long)__builtin_return_address(0));   /* dbg transactionlog: who asked */
     if(!AW_StateSet(state,AW_ITEM,id,old+count))return 0;
     if(count>0 && state==&aw_state && aw_item_added)aw_item_added(id,count);
     if(count<0){
@@ -464,7 +518,11 @@ int AW_CaptainDuties(void)
     next=aw_state;
     if(!AW_JournalAdd(&next,"A1_1_FindSpymaster",1))return 0;
     aw_state=next;
+    AW_TX_DEAL_OPEN();
+    AW_TX_CAUSE(("the census captain's duties (A1_1_FindSpymaster 1), %d gold",(int)counts[2]));
     for(i=0;i<3;i++)AW_ItemAdd(&aw_state,ids[i],counts[i]);   /* cannot refuse after items_fit */
+    AW_TX_CAUSE_END();
+    AW_TX_DEAL_CLOSE(("the census captain's duties (A1_1_FindSpymaster 1)"));
     return 1;
 }
 
@@ -481,5 +539,9 @@ int AW_CourtyardTakeRing(void)
     if(!AW_CourtyardRingAvailable() || !items_fit(ids,counts,1))return 0;
     next=aw_state;
     if(!AW_StateSet(&next,AW_GLOBAL,"amiwind:ref:172851:ring_taken",1))return 0;
-    aw_state=next;AW_ItemAdd(&aw_state,ids[0],1);return 1;
+    aw_state=next;
+    AW_TX_CAUSE(("pick-up: %s from the census courtyard (reference 172851)",ids[0]));   /* dbg transactionlog */
+    AW_ItemAdd(&aw_state,ids[0],1);
+    AW_TX_CAUSE_END();
+    return 1;
 }

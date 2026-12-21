@@ -1,0 +1,78 @@
+#% macro 1
+#% what: Armour wear under the Shield effect: the same seeded blows of an armed Hlaalu guard on full medium armour, without and then with Woad's Shield, health lost and wear compared
+#% feature: repair
+#% register: COMBAT-SHIELD-EFFECT-NO-ARMOR-61, ARMOUR-PIECE-NO-WEAR-73
+#% todo: REPAIR-ALL-WORD-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, gym-workout, give-items, set-stats
+#% start: map seyda
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: loaded; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# COMBAT-SHIELD-EFFECT-NO-ARMOR-61, ARMOUR-PIECE-NO-WEAR-73. The rule (OpenMW 0.53 omw/combat/local.lua
+# adjustDamageForArmor, applyArmor; engine/aga/src/aw_combat.c AW_CombatPlayerArmorRating adds the Shield's magnitude to
+# the rating): a blow D on a piece of rating R does D x max(fCombatArmorMinMult, D / (D + R)) to health, and the piece
+# loses what the armour took off. So the Shield spares health and costs the armour more: a 30-point blow on rating 20
+# does 18 and wears 12; with Shield 30 (Woad: Morrowind.esm SPEL woad, the Nord's power, Shield 30 on self for 60 s) it
+# does 11.25 and wears 19 (tests/aga_wear_shield_test.c, by hand on the rules).
+# Both rounds start from the same fight seed (dbg gym seed 7501: hits, blocks, damage and knockdowns in the ring come
+# from it), with the armour at full (the kit ditched and given again) and the health put back. The decisive numbers
+# are the gym log's rows of each round's first blow (the same roll both times: the raw damage equal, the health lost
+# lower and the struck piece's wear higher in round 2); later blows can part as the partner's fatigue differs. The worn
+# pieces' condition (dbg condition) and the health are printed after each round for the log too. Woad is selected in
+# the Magic window with its own keys and cast with the cast button (as quests/main/seg_cast_woad), read with GetEffect.
+call smoke/hors_new_game
+call gym/gym_enter shieldwear 7501
+call gym/kit_give mediumarmor 100
+call gym/ring_partner "hlaalu guard"
+echo shield step 1: five blows without the Shield
+dbg gym seed 7501
+waitfor line "Gym: random seed 7501 (as aw_seed)" timeout 10
+player->GetEffect sEffectShield
+waitfor line "sEffectShield -> 0" timeout 5
+player->gethealth
+waitfor line "gethealth -> " timeout 5
+dbg gym ring take 5
+waitfor line "Gym: the ring, take 5, partner " timeout 10
+waitfor line " partner resets" timeout 300
+player->gethealth
+waitfor line "gethealth -> " timeout 5
+dbg condition
+waitfor line "Condition: " timeout 10
+dbg screenshot shield-round1
+echo shield step 2: the armour at full again, the health back, Woad cast
+call gym/kit_ditch mediumarmor
+call gym/kit_give mediumarmor 100
+dbg restorestats
+dbg magic select woad
+waitfor line "magic: select: done: woad " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+sleep 2
+-attack
+player->GetEffect sEffectShield
+until line "sEffectShield -> 1" tries 5
+sleep 1
+player->GetEffect sEffectShield
+end
+echo shield step 3: the same five blows with the Shield
+dbg gym seed 7501
+waitfor line "Gym: random seed 7501 (as aw_seed)" timeout 10
+player->gethealth
+waitfor line "gethealth -> " timeout 5
+dbg gym ring take 5
+waitfor line "Gym: the ring, take 5, partner " timeout 10
+waitfor line " partner resets" timeout 300
+player->gethealth
+waitfor line "gethealth -> " timeout 5
+dbg condition
+waitfor line "Condition: " timeout 10
+dbg screenshot shield-round2
+call gym/kit_ditch all
+call gym/gym_close shieldwear
+assert health > 0

@@ -37,7 +37,7 @@ static void write_asset(const char *name,const byte *raw,int size) {
 int main(int argc,char **argv) {
     byte raw[26625],before[3],small[3];
     char temporary[]="aw-paper-XXXXXX",path[1024]; int i,valid;
-    assert(argc==2); valid=!strcmp(argv[1],"valid"); allocation_failure=!strcmp(argv[1],"allocation");
+    assert(argc==2); valid=!strcmp(argv[1],"valid");
     assert(mkdtemp(temporary)); directory=temporary;
     sprintf(path,"%s/gfx",directory); assert(!mkdir(path,0700));
     memset(raw,0,sizeof(raw)); memcpy(raw,"AWF1",4); raw[4]=14; raw[5]=16; raw[6]=1;
@@ -55,10 +55,16 @@ int main(int argc,char **argv) {
     AW_UISmallBegin();assert(AW_UIWidth("AA")==6);AW_UIText(20,20,"A",0);
     memcpy(small,vid.buffer+20*320+20,3);AW_UISmallEnd();assert(!paper_opens);
     assert(AW_UIHeight()==16);
+    /* "allocation": no memory from the paper font on. UI-FONT-BUFFERS-EXACT-75: the menu and book fonts are allocations
+     * of their own now (no static arrays), made above, so failing every allocation from the start would test those */
+    allocation_failure=!strcmp(argv[1],"allocation");
     for(i=0;i<3;i++){
-        AW_UIBookBegin();assert(AW_UIHeight()==14);assert(AW_UIWidth("AA")==6);AW_UIText(20,20,"A",0);
-        assert(vid.buffer[20*320+20]==(valid?85:170));
-        assert(vid.buffer[20*320+21]==(valid?0:85));assert(vid.buffer[20*320+22]==0);
+        /* READING-PAPER-BACKGROUNDS-75: on a reading screen the shades 1 to 3 are levels 5, 10 and 15 of the ink mixed
+         * toward the paper under each pixel (here grey 137): 91, 46 and the ink (before: the greys 170 and 85) */
+        AW_UIBookBegin();assert(AW_UIHeight()==14);assert(AW_UIWidth("AA")==6);
+        memset(vid.buffer+20*320+20,137,3);AW_UIText(20,20,"A",0);
+        assert(vid.buffer[20*320+20]==(valid?46:91));
+        assert(vid.buffer[20*320+21]==(valid?0:46));assert(vid.buffer[20*320+22]==0);
         AW_UIBookEnd();assert(AW_UIHeight()==16);
         AW_UISmallBegin();AW_UIText(20,20,"A",0);
         assert(!memcmp(small,vid.buffer+20*320+20,3));AW_UISmallEnd();

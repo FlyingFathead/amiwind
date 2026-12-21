@@ -40,6 +40,9 @@
 # and 1208 992 3538 then. Dagoth Ur's own edict stays at 3527 (the map's actor, stood on the floor). The use key's
 # reach is 48 units from the eye (16 over the origin); an item is aimed within 4 units of the view line. A face turns the
 # view down for a point below the eye (the HUD's P: is positive looking down).
+# Every noclip line says the state it wants (`cmd noclip on` before an aw_view placement, `cmd noclip off` where the
+# view ends), never the bare toggle: a dbg unstuck that finds no standing spot leaves noclip on, and the bare toggle
+# after it turned noclip off in the v0.0.75-dev11 run of endgame_whole.txt (ENDGAME-HEART-SESSION-66).
 part A
 emu deterministic=1
 wait 8
@@ -189,11 +192,11 @@ probe dagoth_fallback chim actors kill 258093
 cmd dbg aim follow off
 # the view stays on his body through its half second; then the spherical doors from closer and above, looking down
 # into them while they turn (4.5 s from his death); the weapon lowered again (step 7 readies it)
-cmd noclip
+cmd noclip on
 cmd aw_view 1120 969 3575 0 40
 wait 6
 cmd impulse 202
-cmd noclip
+cmd noclip off
 wait 2
 boxes
 recstop
@@ -227,7 +230,7 @@ expect plays_after == plays_before
 shot f3-doors-turned
 
 step 4 the Heart Ring inside the turned doors: the player walks in through the opening, looks down at the ring and takes it, and walks on through the doors toward the chamber's cell doors
-cmd noclip
+cmd noclip on
 cmd aw_view 1140 969 3560 0 30
 wait 1
 probe ring_stand dbg unstuck
@@ -293,7 +296,7 @@ expect alive 234371 in list_arrival
 shot f5-chamber-arrival
 
 step 6 in front of the Heart: its script moves Dagoth Ur to his place and sets him on the player; his script holds his health and his first shield
-cmd noclip
+cmd noclip on
 cmd aw_view 0 946 -38 90 30
 wait 1
 probe stand dbg unstuck
@@ -438,12 +441,12 @@ step 9 back by the entrance, within reach of the detector: the end script advanc
 # flown: noclip only after the death line.
 mark
 rec f-collapse
-cmd noclip
+cmd noclip on
 cmd aw_view -24 320 480 90 35
 wait 1
 cmd dbg unstuck
 saw 20 dagoth_ur_2 is dead
-cmd noclip
+cmd noclip on
 cmd aw_view -1 420 60 270 25
 # Akulakhan's Death1 runs 26.6 s and the bridge's 4 s (docs/chim/INTERIOR_STORE.md "Animated objects"): the clip
 # holds the whole collapse
@@ -580,7 +583,7 @@ recstop
 expect has walk_out Walk to: reached
 expect y_out <= y_crank-960
 # the chamber's door to the cavern: from within the use key's reach in front of it when the walk did not get there
-cmd noclip
+cmd noclip on
 cmd aw_view -45.75 238 457 270 20
 wait 1
 probe exit_stand dbg unstuck
@@ -619,7 +622,7 @@ cmd aw_view walk 1009 1290
 wait 15
 cmd aw_view walk off
 probe here_azura state local
-cmd noclip
+cmd noclip on
 cmd aw_view 1009 1290 3575 90 0
 wait 1
 cmd dbg unstuck
@@ -647,7 +650,7 @@ wait 10
 probe spirit_gone "azura spirit"->getdisabled
 expect spirit_gone == 1
 # the ring, turning in the air before her place: from 25 units, looking down at it, taken
-cmd noclip
+cmd noclip on
 cmd aw_view 1010 1295 3560 90 35
 wait 1
 probe azring_stand dbg unstuck
@@ -670,7 +673,7 @@ step 12 the cell door from the Facility Cavern into Akulakhan's Chamber is usabl
 # a load door takes the focus only while the player walks (aw_scene.c door_along): v0.0.72-dev6 run1 stood him in
 # noclip at 1196 944 and E did nothing. From where the spheres stop the walk (x 1155) the doors are within the load
 # doors' reach looking east (probe1, v0.0.72-dev6: "Akulakhan's Chamber" and its use key shown there)
-cmd noclip
+cmd noclip on
 cmd aw_view 1140 969 3560 0 0
 wait 1
 probe door_stand dbg unstuck

@@ -52,6 +52,7 @@
 #include "aw_vanish.h"
 #include "aw_facetrack.h"   /* dbg facetrack (DBG-FACETRACK-73) */        /* dbg vanish, through aw_godmode vanish (DBG-VANISH-72) */
 #include "aw_events.h"        /* dbg events, the game's changes as console lines (DBG-GAME-EVENT-LINES-73) */
+#include "aw_goldlog.h"       /* dbg gold, dbg transactionlog (DBG-GOLD-TRANSACTION-LOG-75) */
 #include "aw_dbgmark.h"       /* dbg mark / dbg recall, the numbered debug marks (DBG-MARK-RECALL-73) */
 #include "aw_fight.h"         /* dbg npcattack / npcloot / fightallhostiles / autoheal (DBG-FIGHTALLHOSTILES-73) */
 void AW_CamInit(void);
@@ -441,6 +442,7 @@ void AW_DebugInit(void) {
     {void AW_ScreenInit(void);AW_ScreenInit();}   /* dbg screen: the screen report, nothing runs until asked (DBG-SCREEN-REPORT-73) */
     {void AW_ActorHealthDbgInit(void);AW_ActorHealthDbgInit();}   /* dbg actorstate: nothing runs until asked (ACTOR-HEALTH-STATES-74) */
     AW_EventsInit();  /* dbg events: the command; every hook NULL until it is on (DBG-GAME-EVENT-LINES-73) */
+    AW_GoldLogInit(); /* dbg gold, dbg transactionlog: the commands; the gold hook NULL until on (DBG-GOLD-TRANSACTION-LOG-75) */
     {void AW_InteractInit(void);AW_InteractInit();}   /* dbg goto / interact: nothing runs until asked (DBG-INTERACT-ROUTES-73) */
     AW_FightInit();   /* dbg npcattack, npcloot, fightallhostiles, autoheal: the commands; the frame hook NULL until one is on */
     {void AW_AutodialInit(void);AW_AutodialInit();}   /* dbg autodialogue: the command; the frame hook NULL until a run (DBG-AUTODIALOGUE-73) */
@@ -472,6 +474,7 @@ void AW_DebugInit(void) {
     {void AW_MenuDelayInit(void);AW_MenuDelayInit();}   /* dbg menudelay (DBG-MENUSPEED-75): after them, it chains the load hook */
     {void AW_CharMenuInit(void);AW_CharMenuInit();}   /* dbg charactermenu (OPENING-PLAYED-FROM-RESTART-75): keys through dbg menudelay */
     {void AW_WatchPaceInit(void);AW_WatchPaceInit();}   /* dbg watchpace (TOOLKIT-LIVE-TEST-VIEW-73): after dbg menudelay, it chains the load hook */
+    {void AW_StuckTestInit(void);AW_StuckTestInit();}   /* dbg stucktest (DBG-STUCK-TEST-75): auto from the start */
     aw_save_entry_refuse=AW_SceneSaveEntryRefuse;   /* a save in a 32 MB place on less Fast RAM (CHIM-32MB-SAVE-ENTRY-48) */
     /* a bad sprite (r_sprite.c) names the CHIM streamed static it belongs to (SPRITE-BAD-TYPE-THREADED-56) */
     {extern const char *(*aw_sprite_describe)(const entity_t *,char *,int);

@@ -1,0 +1,41 @@
+#% macro 1
+#% what: A Scroll of Summon Golden Saint read with the Magic window's own keys and the cast button, the War Axe of Airan-Ammu taken up again after
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-WINDOW-KEYS-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MAGIC-SELECT-ITEM-NOT-EQUIPPED-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rifd12d81921 interior base cell "Tel Aruhn, Upper Tower" local 126.9 -108.6 16.0 ref 315154 object gothren
+#% expect: health > 0
+#% budget: 120
+#% last-pass: unrecorded
+#% args: STAGE LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 63 (the coordinator's D2 and D5: the Golden Saint scrolls read before the
+# fight). BOOK sc_summongoldensaint (Scroll of Summon Golden Saint, value 520, cast once: Summon Golden Saint, effect
+# 113, on self, 60 s): the two carried, Dratha's of rung 60 and Folms Mirel's of rung 62, read one after the other
+# (STAGE saintone, sainttwo; LOG r63-saintone, r63-sainttwo) in the Upper Tower before the first blow, so both saints
+# fight beside the player for their 60 s. The scroll is selected in the Magic window with its own keys (dbg magic select)
+# and cast as the cast button casts it with magic ready (+attack), as quests/main/seg_divine_exit reads its scroll;
+# the item's selection puts the weapon away (MAGIC-SELECT-ITEM-NOT-EQUIPPED-75), so the axe is taken in hand again with
+# the inventory window's equip key, its done line or its "already worn", and readied.
+echo ladder $1: a Scroll of Summon Golden Saint read beside Archmagister Gothren
+dbg logtofile $2
+assert map rifd12d81921
+assert item sc_summongoldensaint >= 1
+dbg magic select sc_summongoldensaint
+waitfor line "magic: select: done: sc_summongoldensaint " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Summon Golden Saint (cast once): " timeout 30
+-attack
+dbg screenshot saint
+dbg inventory equip war_axe_airan_ammu
+waitfor line "inventory: equip: " timeout 30
+dbg ready weapon
+waitfor line "(war_axe_airan_ammu)" timeout 30
+assert health > 0

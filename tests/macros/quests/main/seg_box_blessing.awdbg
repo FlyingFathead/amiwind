@@ -1,0 +1,57 @@
+#% macro 1
+#% what: A blessing's boxes answered as the player answers them, Yes to the donation and the saint's blessing on the fourth button, each found under the pointer and pressed
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 75: the message box handler of a rung that buys blessings (on messagebox call
+# quests/main/seg_box_blessing; one handler an event for the whole script, engine/aga/src/aw_script.c HANDLERS). A
+# pillar of Ghostgate's Temple (Morrowind.esm, its script shrineAralor and the eleven like it) asks first "Would you
+# like to make a donation of N and receive a blessing?" with Yes and No, then "What blessing do you ask for?" with Cure
+# Disease, Cure Blight, Cure Poison and the saint's own blessing, the fourth button (St. Veloth's pillar adds a fifth,
+# Almsivi Restoration). The pointer sweeps down a column of the open box with the mouse's own input path (dbg pointer)
+# and the screen report (dbg screen, docs/DEBUG_SCREEN_REPORT.md) names the button under it: Yes is pressed by its
+# label, the blessing by its place, the fourth button (its key 4, lit and selected under the pointer, engine/aga/src/
+# aw_msgbox.c). The buttons of the first box stand in one row centred on the screen (Yes left of the middle), those of
+# the second one under another, centred (aw_msgbox_rules.c AW_MsgBoxPlan); the sweep takes the column x 130 and, if it
+# reaches the bottom without a press, the column x 190, in case a box lays its buttons out in two columns. A timed box
+# (a notice without a button, as a repair's sRepairSuccess: engine/aga/src/aw_security.c say, AW_MsgBoxShow with no
+# button; the screen reads messagebox while it shows, engine/aga/src/aw_remote.c screen_name) closes by itself and
+# ends the loop. Any other box with buttons (the script's "You do not have enough gold to make a donation." with its OK,
+# a box no rung expects) is never answered: the tries run out and the handler fails, which stops the run with the
+# box's own Event lines in the log.
+echo a blessing's boxes answered as the player answers them: Yes to the donation, then the saint's blessing, the fourth button, each found under the pointer by the screen report and pressed, until the game screen is back
+dbg pointer to 130 20
+until screen game tries 99
+if screen messagebox
+dbg pointer move 0 6
+if line "Pointer at 130 199 ("
+dbg pointer to 190 20
+end
+dbg pointer where
+if line "Pointer at 190 199 ("
+dbg pointer to 130 20
+end
+dbg screen
+if line "label":"Yes","rec":null,"on":true,"hover":true
+dbg pointer down
+dbg pointer up
+sleep 1
+dbg pointer to 130 20
+end
+dbg screen
+if line "hover":true,"sel":true,"key":"4"
+dbg pointer down
+dbg pointer up
+sleep 1
+end
+end
+end

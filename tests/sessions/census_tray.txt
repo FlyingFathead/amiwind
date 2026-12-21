@@ -14,9 +14,9 @@ cmd dbg god on
 cmd dbg scene census
 wait 15
 state map
-cmd dbg noclip
+cmd dbg noclip on
 cmd aw_view 145 200 74 270 39
-cmd dbg noclip
+cmd dbg noclip off
 wait 4
 state local
 shot t1-aim-crabmeat
@@ -30,9 +30,9 @@ cmd aw_mwscript_status call getpccrimelevel
 cmd aw_placed ledger
 cmd aw_mwscript_status
 wait 2
-cmd dbg noclip
+cmd dbg noclip on
 cmd aw_view 145 200 74 90 35
-cmd dbg noclip
+cmd dbg noclip off
 wait 3
 cmd aw_inventory drop misc_imp_silverware_plate_01
 wait 3
@@ -46,9 +46,9 @@ key Return
 key Return
 wait 15
 state map
-cmd dbg noclip
+cmd dbg noclip on
 cmd aw_view 145 200 74 90 35
-cmd dbg noclip
+cmd dbg noclip off
 wait 4
 cmd aw_placed ledger
 shot t4-after-load

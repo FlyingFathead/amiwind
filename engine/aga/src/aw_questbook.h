@@ -69,11 +69,15 @@ int32_t AW_QuestBookStage(const aw_ledger_t *l,const char *id);
  * with its own. No entry or page limit: the text, lines and pages grow as needed. */
 typedef const char *(*aw_jv_wrap_fn)(const char *text,int width,char *out,int capacity);
 typedef struct {uint32_t start;uint16_t len;uint8_t heading,blank;} aw_jv_line_t;
+/* A page's links (JOURNAL-LOOK-NOT-ORIGINAL-75): the link marks opened before its first line, and whether a link runs
+ * on into it from the page before (the marks: AW_JV_LINK_OPEN / AW_JV_LINK_CLOSE below). */
+typedef struct {uint32_t opens;uint8_t inside;} aw_jv_links_t;
 typedef struct {
     char *text;uint32_t used,cap;          /* paragraphs, each ending with a NUL */
     uint32_t *para;uint8_t *para_kind;int paras,para_cap;   /* kind 0 text, 1 heading, 2 blank */
     aw_jv_line_t *line;int lines,line_cap;
     int *page;int pages;                   /* the first line of each page */
+    aw_jv_links_t *page_links;             /* per page, the links before it */
     int32_t last_day;int entries;
 } aw_journalview_t;
 /* The original's date heading of DAYS into OUT; the length, 0 when it does not fit. */
@@ -100,8 +104,39 @@ void AW_DateNamesEnsure(void);   /* the game's (aw_wait.c): the image's names, r
 /* Adds one entry (DAYS < 0: a kept stage without a date, no heading) with its text; 1 added, 0 out of memory. */
 int AW_JournalViewAdd(aw_journalview_t *v,int32_t days,const char *text);
 /* Wraps every paragraph to WIDTH and pages the lines, PAGE_LINES a page: a page never starts with a blank line and a
- * heading never ends one. 1 laid out, 0 out of memory. */
+ * heading never ends one; each page's links before it (page_links) counted from the lines' link marks. 1 laid out, 0
+ * out of memory. */
 int AW_JournalViewLayout(aw_journalview_t *v,aw_jv_wrap_fn wrap,int width,int page_lines);
+/* READING-PAPER-BACKGROUNDS-75 (the v5 margins): the pages set by pixels (the maintainer's mockup sets the journal by
+ * baselines: a heading, then the text 19 under it, 14 apart, 9 more between paragraphs). A page's first line at
+ * FIRST_HEADING (a heading) or FIRST_TEXT (text); each next line BLANK below a blank line, HEADING below the last line
+ * of a heading (the first text under it), else TEXT (a text line, and a heading's own next line when it wraps); a page
+ * holds its lines while the last is at LAST or above. The same rules as AW_JournalViewLayout (which is this with every
+ * step 1 and LAST PAGE_LINES - 1): never a blank line at a page's top, a heading moved to the next page when it and the
+ * first line under it do not fit. */
+typedef struct {short first_heading,first_text,last,text,heading,blank;} aw_jv_spacing_t;
+int AW_JournalViewLayoutSpaced(aw_journalview_t *v,aw_jv_wrap_fn wrap,int width,const aw_jv_spacing_t *s);
+/* the place of LINE on its page: S's first place for its kind when PREV is NULL (LINE starts the page), else PREV's
+ * place PREV_Y and the step from PREV to LINE */
+int AW_JournalViewLineY(const aw_jv_spacing_t *s,const aw_jv_line_t *prev,int prev_y,const aw_jv_line_t *line);
+
+/* ---- The journal's links (JOURNAL-LOOK-NOT-ORIGINAL-75, JOURNAL-HYPERLINKS-QUEST-ENTRIES-67) ----
+ * The journal's topic names in an entry's text, found as OpenMW 0.53 finds them (mwdialogue/keywordsearch.cpp
+ * highlightKeywords and parseHyperText, mwgui/journalviewmodel.cpp: the search is seeded with the journal's topics;
+ * read, not copied): a name is found where it starts the text (or the text after an explicit link) or follows one of
+ * newline, return, space, tab, ' " ( [ ; in any case; no word end is needed after it ("Balmora's" holds Balmora).
+ * Overlapping names: the matches in order of their start (then length); in each run of overlapping neighbours the
+ * longest wins (the first of the longest), the ones it overlaps go, until none is left. An explicit link "@Name#"
+ * shows as "Name" (trailing 127s dropped), a link when Name is one of the names (any case).
+ * Writes TEXT into OUT with the dialogue's link marks around each link (AW_JV_LINK_OPEN before, AW_JV_LINK_CLOSE after:
+ * no width, never drawn, aw_ui.c advance) and into TOPICS (up to MAX) the index in NAMES (N names, the first
+ * AW_JV_LINK_NAMES looked at) each mark stands for, in mark order. Returns the links marked (past MAX the words stay
+ * plain); -1 when OUT (CAPACITY bytes) cannot hold it (OUT then empty). */
+#define AW_JV_LINK_OPEN 2
+#define AW_JV_LINK_CLOSE 3
+#define AW_JV_LINK_NAMES 256
+#define AW_JV_LINK_MATCHES 96   /* matches of one stretch of text weighed at once; past it the rest stay plain */
+int AW_JournalLinksMark(const char *text,const char *const *names,int n,char *out,int capacity,short *topics,int max);
 /* The left page of the last spread (the book opens there), 0 when empty. */
 int AW_JournalViewNewest(const aw_journalview_t *v);
 void AW_JournalViewFree(aw_journalview_t *v);

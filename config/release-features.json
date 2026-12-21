@@ -102,7 +102,8 @@
    "id": "reading",
    "description": "Readable papers and birthsign pages",
    "steps": ["reading"],
-   "patterns": ["id1/reading/*", "id1/gfx/paper-font-conversion.json"]
+   "patterns": ["id1/reading/*", "id1/gfx/paper-font-conversion.json", "id1/gfx/reading12.awp",
+                "id1/gfx/reading-letters*.awr"]
   },
   {
    "id": "media",
@@ -226,10 +227,10 @@
   {
    "id": "books",
    "builder": "chim",
-   "description": "Book texts (AWB1, v0.0.58): the readable books, scrolls and letters of the game data as plain text, read on demand by the book reader",
+   "description": "Book texts (AWB1, v0.0.58): the readable books, scrolls and letters of the game data as plain text, read on demand by the book reader; their pictures (v0.0.75: each picture's original art, and a lettered view of a map its label table names, read when the reader shows it)",
    "steps": ["books", "image"],
    "image_options": ["--books"],
-   "patterns": ["id1/books.awb"]
+   "patterns": ["id1/books.awb", "id1/bookart/*.awi", "id1/bookart/*.awm"]
   },
   {
    "id": "item-models",

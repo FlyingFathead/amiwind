@@ -12,7 +12,7 @@
 #% place: map balmora exterior base cell "-3,-3" region "West Gash Region" global -21226.6 -18292.2 1097.3
 #% expect: in-play
 #% budget: 1500
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev11 df0e3eb15 2026-12-20 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb
 #% end
 # THE HUD AROUND A CAST: with dbg hud on the attack key is the HUD's inspect click (the v0.0.75-dev7 dispmagic_r2 run: "Inspect snapshot (fixed at click)" and no cast), so it is off from the aim to the cast's end
 # DISPOSITION-MAGIC-IN-PLAY-75 (the maintainer's ask of 20 December 2026: a scripted run that does something to a

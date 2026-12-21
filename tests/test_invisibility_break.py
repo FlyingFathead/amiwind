@@ -216,7 +216,8 @@ class EachAct(unittest.TestCase):
         alchemy = uncommented(code('aw_alchemy.c'))
         drink = function(alchemy, 'static int drink(const aw_inventory_item_t *it){')
         call = 'if(aw_alchemy_invisibility_break)aw_alchemy_invisibility_break(NULL,"a potion drunk");'
-        self.assertLess(drink.index('if(!AW_ItemAdd(&aw_state,it->id,-1))return 0;'), drink.index(call))
+        self.assertLess(drink.index('if(!AW_ItemAdd(&aw_state,it->id,-1)){AW_TX_CAUSE_END();return 0;}'),
+                        drink.index(call))
         self.assertLess(drink.index(call), drink.index('landed=AW_MwscriptLand('))   # the potion's own effects stay
         eat = function(alchemy, 'static int eat(const aw_inventory_item_t *it){')
         call = 'if(aw_alchemy_invisibility_break)aw_alchemy_invisibility_break(NULL,"an ingredient eaten");'

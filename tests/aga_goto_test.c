@@ -288,10 +288,12 @@ static int fly_swept(const float *from,const float *to,const fly_box_t *b,int n)
     return 0;
 }
 /* the route the engine flies (aw_interact.c fly_plan_frame): the first of AW_InteractFlyRoute's in order whose legs
- * keep within the tilt and are open (the last traced to the stop short of its end); its index, -1 none */
-static int fly_plan(const float *eye,const float *aim,const fly_box_t *b,int n,float legs[AW_IX_FLY_LEGS][3],int *count){
+ * keep within the tilt and are open (the last traced to the stop short of its end), of its first LIMIT routes; its
+ * index, -1 none */
+static int fly_plan_upto(const float *eye,const float *aim,const fly_box_t *b,int n,float legs[AW_IX_FLY_LEGS][3],
+                         int *count,int limit){
     int k,i,c,ok;float from[3],end[3],d[3],length;
-    for(k=0;(c=AW_InteractFlyRoute(eye,aim,FLY_STOP,k,legs))>0;k++){
+    for(k=0;k<limit && (c=AW_InteractFlyRoute(eye,aim,FLY_STOP,k,legs))>0;k++){
         memcpy(from,eye,sizeof(from));ok=1;
         for(i=0;i<c && ok;i++){
             if(!AW_InteractFlyTilt(from,legs[i])){ok=0;break;}
@@ -308,11 +310,17 @@ static int fly_plan(const float *eye,const float *aim,const fly_box_t *b,int n,f
     }
     return -1;
 }
-/* the flight, frame by frame as aw_interact.c fly_frame flies it; 1 arrived (within the stop, the line to the aim open)
- * with the seconds taken in *TOOK, 0 stalled or too long */
+static int fly_plan(const float *eye,const float *aim,const fly_box_t *b,int n,float legs[AW_IX_FLY_LEGS][3],int *count){
+    return fly_plan_upto(eye,aim,b,n,legs,count,AW_IX_FLY_ROUTES);
+}
+/* the flight, frame by frame as aw_interact.c fly_frame flies it, route ROUTE (its legs' end rule,
+ * AW_InteractFlyLegFlown), a frame of fly_dt seconds; 1 arrived (within the stop, the line to the aim open) with the
+ * seconds taken in *TOOK, 0 stalled or too long */
+static float fly_dt=.05f;
 static int fly_sim(float *eye,const float *aim,const fly_box_t *b,int n,float legs[AW_IX_FLY_LEGS][3],int count,
-                   float speed,double *took){
-    aw_ix_walk_t w;double t=0;float yaw=0,pitch=0,d[3],dist,next[3],o[3];int leg=0,k,v;const float dt=.05f;
+                   float speed,int route,double *took){
+    aw_ix_walk_t w;double t=0;float yaw=0,pitch=0,d[3],next[3],o[3],from_z=eye[2];int leg=0,k,v;const float dt=fly_dt;
+    float dist;
     AW_InteractWalkStart(&w,t);
     for(;;){
         for(k=0;k<3;k++)d[k]=aim[k]-eye[k];
@@ -321,7 +329,9 @@ static int fly_sim(float *eye,const float *aim,const fly_box_t *b,int n,float le
         }
         for(k=0;k<3;k++)d[k]=legs[leg][k]-eye[k];
         dist=(float)sqrt(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]);
-        if(leg<count-1 && dist<=AW_InteractFlyLegReach(speed,dt)){leg++;AW_InteractWalkStart(&w,t);continue;}
+        if(leg<count-1 && AW_InteractFlyLegFlown(route,leg,from_z,eye,legs[leg],AW_InteractFlyLegReach(speed,dt))){
+            leg++;AW_InteractWalkStart(&w,t);continue;
+        }
         if((v=AW_InteractJudge(&w,dist,-1,1,t,AW_IX_FLY_SECONDS))!=AW_IX_GOING)return 0;
         AW_InteractView(eye,legs[leg],&yaw,&pitch);
         /* along the view (Quake's pitch: down is +), the box refused where it would overlap */
@@ -341,8 +351,13 @@ static void fly_checks(void){
     to[2]=100*2.15f;assert(!AW_InteractFlyTilt(eye,to));
     to[2]=-100*3.73f;assert(AW_InteractFlyTilt(eye,to));
     to[2]=-100*3.74f;assert(!AW_InteractFlyTilt(eye,to));
-    to[0]=0;to[2]=50;assert(!AW_InteractFlyTilt(eye,to));          /* straight up: no view tilts that far */
-    to[2]=0;assert(AW_InteractFlyTilt(eye,to));
+    /* FLY-PLANNER-NO-SHAFT-CLIMB-75: straight up or down (plumb, within 1 unit of the line) is flown at the view's limit
+     * turned round the line each frame; just off it is past the tilt */
+    to[0]=0;to[2]=50;assert(AW_InteractFlyTilt(eye,to));
+    to[2]=-50;assert(AW_InteractFlyTilt(eye,to));
+    to[0]=AW_IX_FLY_PLUMB;to[2]=50;assert(AW_InteractFlyTilt(eye,to));
+    to[0]=2;assert(!AW_InteractFlyTilt(eye,to));
+    to[0]=0;to[2]=0;assert(AW_InteractFlyTilt(eye,to));
     /* the routes: the straight line first; then a point beside the aim, the first on the way back to the player, 2 stop
      * distances out and level with it, then 45 degrees either side, round, then further out, then one stop higher */
     aim[0]=0;aim[1]=600;aim[2]=560;
@@ -357,21 +372,110 @@ static void fly_checks(void){
            near(legs[0][1],600-96,.01f) && legs[0][2]==560+FLY_STOP);
     assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,AW_IX_FLY_ROUTES-1,legs)==2);
     assert(!AW_InteractFlyRoute(eye,aim,FLY_STOP,AW_IX_FLY_ROUTES,legs) && !AW_InteractFlyRoute(eye,aim,FLY_STOP,-1,legs));
-    /* every point is the stop's multiple out from the aim */
-    for(k=1;k<AW_IX_FLY_ROUTES;k++){
+    /* every up and across point is the stop's multiple out from the aim */
+    assert(AW_IX_FLY_ACROSS==49);
+    for(k=1;k<AW_IX_FLY_ACROSS;k++){
         float dx,dy,r;
         assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,k,legs)==2);
         dx=legs[0][0]-aim[0];dy=legs[0][1]-aim[1];r=(float)sqrt(dx*dx+dy*dy);
         assert(near(r,96,.05f) || near(r,192,.05f) || near(r,384,.05f));
     }
+    /* FLY-PLANNER-NO-RISE-OVER-RIM-75: after them, rise first: a point beside the START, the way toward the aim first,
+     * then 45 degrees either side and round, 2, 4 and 8 stops out from the eye and 1, 2 and 4 stops over it; then the
+     * aim point */
+    assert(AW_IX_FLY_PLUMB_FIRST==AW_IX_FLY_ACROSS+AW_IX_FLY_RISES*AW_IX_FLY_RADII*AW_IX_FLY_TURNS &&
+           AW_IX_FLY_PLUMB_FIRST==121 && AW_IX_FLY_ROUTES==AW_IX_FLY_PLUMB_FIRST+AW_IX_FLY_PLUMBS && AW_IX_FLY_ROUTES==126);
+    assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,AW_IX_FLY_ACROSS,legs)==2 && near(legs[0][0],0,.01f) &&
+           near(legs[0][1],96,.01f) && legs[0][2]==48 && legs[1][0]==0 && legs[1][1]==600 && legs[1][2]==560);
+    assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,AW_IX_FLY_ACROSS+1,legs)==2 && near(legs[0][1],96*.70710678f,.01f) &&
+           near((float)fabs(legs[0][0]),96*.70710678f,.01f) && legs[0][2]==48);
+    assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,AW_IX_FLY_ACROSS+AW_IX_FLY_TURNS,legs)==2 && near(legs[0][1],192,.01f) &&
+           legs[0][2]==48);
+    assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,AW_IX_FLY_ACROSS+AW_IX_FLY_TURNS*AW_IX_FLY_RADII,legs)==2 &&
+           near(legs[0][1],96,.01f) && legs[0][2]==96);
+    assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,AW_IX_FLY_ACROSS+2*AW_IX_FLY_TURNS*AW_IX_FLY_RADII,legs)==2 &&
+           near(legs[0][1],96,.01f) && legs[0][2]==192);
+    assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,AW_IX_FLY_PLUMB_FIRST-1,legs)==2 && near(legs[0][0],0,.01f) &&
+           near(legs[0][1],-384,.01f) && legs[0][2]==192);           /* the last of them: the way back, 8 out, 4 up */
+    for(k=AW_IX_FLY_ACROSS;k<AW_IX_FLY_PLUMB_FIRST;k++){
+        float dx,dy,r,up;
+        assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,k,legs)==2 && legs[1][1]==600 && legs[1][2]==560);
+        dx=legs[0][0]-eye[0];dy=legs[0][1]-eye[1];r=(float)sqrt(dx*dx+dy*dy);up=legs[0][2]-eye[2];
+        assert(near(r,96,.05f) || near(r,192,.05f) || near(r,384,.05f));
+        assert(up==48 || up==96 || up==192);
+    }
+    /* FLY-PLANNER-NO-SHAFT-CLIMB-75: last, straight up first from the START, an eighth, a quarter, a half and one stop
+     * over the aim's height and its own, then the aim point; each first leg plumb, so within the tilt */
+    {static const float over_aim[AW_IX_FLY_PLUMBS]={6,12,24,48,0};
+     for(k=0;k<AW_IX_FLY_PLUMBS;k++){
+         assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,AW_IX_FLY_PLUMB_FIRST+k,legs)==2 && legs[0][0]==eye[0] &&
+                legs[0][1]==eye[1] && near(legs[0][2],560+over_aim[k],.01f) && legs[1][1]==600 && legs[1][2]==560);
+         assert(AW_InteractFlyTilt(eye,legs[0]));
+     }
+     assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,AW_IX_FLY_PLUMB_FIRST,legs)==2);
+     AW_InteractFlyRouteWordsFrom(AW_IX_FLY_PLUMB_FIRST,eye,(const float (*)[3])legs,2,aim,words,(int)sizeof(words));
+     assert(!strcmp(words,"straight up first to local 0 0 566, 566 above the start"));
+     to[0]=0;to[1]=0;to[2]=-500;
+     assert(AW_InteractFlyRoute(eye,to,FLY_STOP,AW_IX_FLY_ROUTES-1,legs)==2);
+     AW_InteractFlyRouteWordsFrom(AW_IX_FLY_ROUTES-1,eye,(const float (*)[3])legs,2,to,words,(int)sizeof(words));
+     assert(!strcmp(words,"straight down first to local 0 0 -500, 500 below the start"));}
+    /* right over or under the aim: east first */
+    {float over[3]={0,600,900};
+     assert(AW_InteractFlyRoute(over,aim,FLY_STOP,AW_IX_FLY_ACROSS,legs)==2 && near(legs[0][0],96,.01f) &&
+            near(legs[0][1],600,.01f) && legs[0][2]==948);}
     /* the words */
     assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,0,legs)==1);
     AW_InteractFlyRouteWords((const float (*)[3])legs,1,aim,words,(int)sizeof(words));assert(!strcmp(words,"straight"));
     assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,1+AW_IX_FLY_TURNS*AW_IX_FLY_RADII,legs)==2);
     AW_InteractFlyRouteWords((const float (*)[3])legs,2,aim,words,(int)sizeof(words));
     assert(!strcmp(words,"up and across by local 0 504 608, 96 from it, 48 above it"));
+    /* the same words by route number for the routes before the rise first ones; theirs name the start */
+    AW_InteractFlyRouteWordsFrom(1+AW_IX_FLY_TURNS*AW_IX_FLY_RADII,eye,(const float (*)[3])legs,2,aim,words,
+                                 (int)sizeof(words));
+    assert(!strcmp(words,"up and across by local 0 504 608, 96 from it, 48 above it"));
+    assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,0,legs)==1);
+    AW_InteractFlyRouteWordsFrom(0,eye,(const float (*)[3])legs,1,aim,words,(int)sizeof(words));
+    assert(!strcmp(words,"straight"));
+    assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,AW_IX_FLY_ACROSS+2*AW_IX_FLY_TURNS*AW_IX_FLY_RADII,legs)==2);
+    AW_InteractFlyRouteWordsFrom(AW_IX_FLY_ACROSS+2*AW_IX_FLY_TURNS*AW_IX_FLY_RADII,eye,(const float (*)[3])legs,2,aim,
+                                 words,(int)sizeof(words));
+    assert(!strcmp(words,"rise first by local 0 96 192, 96 out from the start, 192 above it"));
     /* a leg's end is reached within two frames' flight, 8 units at least */
     assert(AW_InteractFlyLegReach(42,.05f)==8 && near(AW_InteractFlyLegReach(200,.1f),40,.01f));
+    /* FLY-PLANNER-NO-SHAFT-CLIMB-75: so is every leg's but the climb's (or the sink's) of a straight up (down) first
+     * route, which is flown only once the eye is at its point's height too */
+    {float pt[3]={0,0,100},at[3]={0,0,95};
+     assert(AW_InteractFlyLegFlown(1,0,0,at,pt,8) && AW_InteractFlyLegFlown(AW_IX_FLY_PLUMB_FIRST,1,0,at,pt,8));
+     assert(!AW_InteractFlyLegFlown(AW_IX_FLY_PLUMB_FIRST,0,0,at,pt,8));           /* the climb, 5 short of its height */
+     at[2]=100;assert(AW_InteractFlyLegFlown(AW_IX_FLY_PLUMB_FIRST,0,0,at,pt,8));
+     at[2]=103;assert(AW_InteractFlyLegFlown(AW_IX_FLY_ROUTES-1,0,0,at,pt,8));      /* a frame past it */
+     at[2]=103;assert(!AW_InteractFlyLegFlown(AW_IX_FLY_PLUMB_FIRST,0,200,at,pt,8)); /* the sink, 3 over its depth */
+     at[2]=100;assert(AW_InteractFlyLegFlown(AW_IX_FLY_PLUMB_FIRST,0,200,at,pt,8));
+     at[2]=91;assert(!AW_InteractFlyLegFlown(1,0,0,at,pt,8) && !AW_InteractFlyLegFlown(AW_IX_FLY_PLUMB_FIRST,1,0,at,pt,8));
+     at[0]=9;at[2]=100;assert(!AW_InteractFlyLegFlown(AW_IX_FLY_PLUMB_FIRST,0,0,at,pt,8));   /* out of its reach */
+     assert(!AW_InteractFlyLegFlown(AW_IX_FLY_PLUMB_FIRST,0,0,NULL,pt,8));}
+    /* GOTO-POINT-COUNTED-WHILE-BLOCKED-75: the frame counted at most a tenth of a second (up to v0.0.75-dev12 a 1 s
+     * hitch at 200 units/s counted a leg flown 400 short of its point); a long frame's flight past the point is judged
+     * by its own segment, within 8, never by a wider window */
+    assert(near(AW_InteractFlyLegReach(200,1.0f),40,.01f) && near(AW_InteractFlyLegReach(200,.5f),40,.01f));
+    assert(near(AW_InteractFlyLegReach(200,(float)NAN),40,.01f));                  /* no frame time: the cap */
+    assert(AW_InteractFlyLegReach(200,-1)==AW_IX_FLY_REACH_MIN && AW_InteractFlyLegReach(0,1)==AW_IX_FLY_REACH_MIN);
+    {float pt[3]={0,100,0},from[3]={0,0,0},eye[3]={0,200,0},side[3]={5,100,0},off[3]={20,100,0};
+     float reach=AW_InteractFlyLegReach(200,1.0f);
+     /* a 1 s frame at 200 units/s from 100 short of the point to 100 past it: not within the capped reach now, but its
+      * flight went through it */
+     assert(!AW_InteractFlyLegFlown(1,0,0,eye,pt,reach) && AW_InteractFlyLegPassed(1,0,0,from,eye,pt,reach));
+     assert(near(AW_InteractFlySegmentNear(from,eye,pt),0,.01f));
+     assert(near(AW_InteractFlySegmentNear(from,eye,side),5,.01f));
+     assert(AW_InteractFlyLegPassed(1,0,0,from,eye,side,reach));                    /* 5 beside its flight */
+     assert(!AW_InteractFlyLegPassed(1,0,0,from,eye,off,reach));                    /* 20 beside it: not flown */
+     eye[1]=50;assert(!AW_InteractFlyLegPassed(1,0,0,from,eye,pt,reach));          /* stopped 50 short: not flown */
+     assert(!AW_InteractFlyLegPassed(1,0,0,NULL,eye,pt,reach));                      /* the eye alone, 50 short */
+     /* the climb of a straight up first route: through its height, the eye over it, flown; under it, not */
+     {float climb[3]={0,0,100},low[3]={0,0,0},high[3]={0,0,300},mid[3]={0,0,96};
+      assert(AW_InteractFlyLegPassed(AW_IX_FLY_PLUMB_FIRST,0,0,low,high,climb,reach));
+      assert(!AW_InteractFlyLegPassed(AW_IX_FLY_PLUMB_FIRST,0,0,low,mid,climb,8));   /* 4 short of its height */
+      assert(near(AW_InteractFlySegmentNear(low,low,climb),100,.01f));}}
     /* the flight's own time limit: 300 s, where the walk's is 90 */
     AW_InteractWalkStart(&w,0);
     for(k=0;k<299;k++)assert(AW_InteractJudge(&w,(float)(100000-k*100),-1,1,k,AW_IX_FLY_SECONDS)==AW_IX_GOING);
@@ -387,21 +491,94 @@ static void fly_checks(void){
      assert(fly_swept(eye,aim,&rock,1));
      k=fly_plan(eye,aim,&rock,1,legs,&count);
      assert(k==1 && count==2 && near(legs[0][1],504,.01f) && legs[0][2]==560);
-     assert(fly_sim(eye,aim,&rock,1,legs,count,42,&took) && took<30 && eye[2]-FLY_EYE-24>=512-1 && eye[1]<560+16);
+     assert(fly_sim(eye,aim,&rock,1,legs,count,42,k,&took) && took<30 && eye[2]-FLY_EYE-24>=512-1 && eye[1]<560+16);
      /* without the route, straight at her: the box meets the rock's edge and the flight stalls there */
      memcpy(eye,start,sizeof(eye));
      assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,0,legs)==1);
-     assert(!fly_sim(eye,aim,&rock,1,legs,1,42,&took));}
-    /* straight above, 400 up: no view tilts there, and 2 stops out is past 65 degrees; 4 stops out is taken */
+     assert(!fly_sim(eye,aim,&rock,1,legs,1,42,0,&took));}
+    /* straight above, 400 up: the straight line is plumb (FLY-PLANNER-NO-SHAFT-CLIMB-75), flown at the view's 70 up
+     * turned round its line each frame; it arrives, the swing under a unit either way */
     {fly_box_t none={{9000,9000,9000},{9001,9001,9001}};
      eye[0]=eye[1]=0;eye[2]=FLY_EYE;aim[0]=0;aim[1]=0;aim[2]=FLY_EYE+400;
      k=fly_plan(eye,aim,&none,1,legs,&count);
-     assert(k==1+AW_IX_FLY_TURNS && count==2 && near(legs[0][0],192,.01f));
-     assert(fly_sim(eye,aim,&none,1,legs,count,42,&took) && took<20);}
+     assert(k==0 && count==1 && legs[0][0]==0 && legs[0][1]==0);
+     assert(fly_sim(eye,aim,&none,1,legs,count,42,k,&took) && took<20 && fabs(eye[0])<1 && fabs(eye[1])<1);}
     /* nothing open: a lid over the player; no route */
     {fly_box_t lid={{-2000,-2000,80},{2000,2000,120}};
      eye[0]=eye[1]=0;eye[2]=FLY_EYE;aim[0]=0;aim[1]=300;aim[2]=400;
      assert(fly_plan(eye,aim,&lid,1,legs,&count)==-1);}
+    /* FLY-PLANNER-NO-RISE-OVER-RIM-75, Tel Naga's walkway in small (Sadrith Mora, map vf2384, cell 18,4: the walkway
+     * before the Upper Tower's door, its floor 3388 and the rim round it 3522 in the original's units, the ground some
+     * 1900 below; a levitating player there rises before he crosses the rim, as a player would): a deck 200 across with
+     * a rim 10 thick and 56 over its floor, higher than his step, the player on it, a stone on the ground 470 below and
+     * 316 out past the rim. The straight line starts down into the deck, every up and across point is below the rim,
+     * so none of today's 49 is open; the rise first route goes up beside the start and down over the rim, and the
+     * flight arrives beside the stone without the box ever overlapping the rim (fly_sim refuses such a move) */
+    {fly_box_t naga[]={{{-100,-100,-64},{100,100,0}},                   /* the deck, its floor at 0 */
+                       {{-110,-110,-64},{-100,110,56}},{{100,-110,-64},{110,110,56}},   /* the rim, west and east */
+                       {{-110,-110,-64},{110,-100,56}},{{-110,100,-64},{110,110,56}},   /* south and north */
+                       {{-2000,-2000,-1000},{2000,2000,-471}}};          /* the ground */
+     const int nn=(int)(sizeof(naga)/sizeof(naga[0]));
+     start[0]=0;start[1]=0;start[2]=24+FLY_EYE;memcpy(eye,start,sizeof(eye));   /* standing on the deck */
+     aim[0]=-300;aim[1]=-100;aim[2]=-471+24+FLY_EYE+2;                   /* fly_goal: his eye over the stone's feet */
+     assert(!fly_swept(eye,eye,naga,nn));
+     assert(fly_plan_upto(eye,aim,naga,nn,legs,&count,AW_IX_FLY_ACROSS)==-1);   /* today: no route */
+     k=fly_plan(eye,aim,naga,nn,legs,&count);
+     assert(k==AW_IX_FLY_ACROSS+2*AW_IX_FLY_TURNS*AW_IX_FLY_RADII && count==2);  /* toward it, 2 out, 4 stops up */
+     assert(legs[0][2]-FLY_EYE-24>56 && legs[1][0]==aim[0] && legs[1][2]==aim[2]);
+     AW_InteractFlyRouteWordsFrom(k,eye,(const float (*)[3])legs,count,aim,words,(int)sizeof(words));
+     assert(!strcmp(words,"rise first by local -91 -30 238, 96 out from the start, 192 above it"));
+     assert(fly_sim(eye,aim,naga,nn,legs,count,42,k,&took) && took<60 && eye[0]<-110 && eye[2]-FLY_EYE-24>-471);
+     /* a person on the same walkway: today's straight line is still the one flown */
+     memcpy(eye,start,sizeof(eye));aim[0]=60;aim[1]=40;aim[2]=24+FLY_EYE+2;
+     assert(fly_plan(eye,aim,naga,nn,legs,&count)==0 && count==1 && legs[0][0]==60);
+     /* and the Ministry's route above (up and across, route 1) is unchanged with the rise first ones after it */
+     {fly_box_t rock={{-300,560,-200},{300,1200,512}};
+      eye[0]=eye[1]=0;eye[2]=FLY_EYE;aim[0]=0;aim[1]=600;aim[2]=560;
+      assert(fly_plan(eye,aim,&rock,1,legs,&count)==1 && count==2);}}
+    /* FLY-PLANNER-NO-SHAFT-CLIMB-75, Tel Branora's Upper Tower in small (Therana's Chamber, map rie9116b8e34: the south
+     * shaft from the lower corridor's end up to the upper floor, 512 in the original's units, the alchemist Gils Drelas
+     * in his turret past the shaft's top, measured on the pieces' own collision: the shaft 205 to 210 across, the
+     * hall's openings at its top 203 high with a lip 11 high round the hole, the player 58 wide and 133 high): a
+     * corridor 100 high runs north from the shaft's foot; the shaft is 80 across and rises to the upper floor at 600,
+     * a lip 5 high round its hole; the hall over it is 75 high (the shaft's own top 100); the player stands at the
+     * shaft's foot, the person 300 south on the upper floor. The straight line meets the shaft's south wall, every up
+     * and across point is past the tilt or in the rock, every rise first point is in the rock beside the shaft or over
+     * the corridor's ceiling; straight up first, an eighth of a stop over his height, and across is open (a half stop
+     * or more meets the hall's ceiling, none the lip), and the flight arrives beside him over the floor without the box
+     * ever overlapping a wall (fly_sim refuses such a move), at a frame of a twentieth of a second and of a fifth */
+    {fly_box_t tower[]={{{-2000,-2000,-64},{2000,2000,0}},                /* the ground under it all */
+                        {{-2000,-2000,0},{-40,2000,600}},{{40,-2000,0},{2000,2000,600}},   /* rock west and east */
+                        {{-40,-2000,0},{40,-40,600}},                       /* rock south of the shaft */
+                        {{-40,40,100},{40,2000,600}},                       /* over the corridor, north of it */
+                        {{-40,-46,600},{40,-40,605}},{{-40,40,600},{40,46,605}},   /* the lip, south and north */
+                        {{-2000,-2000,600},{-40,2000,800}},{{40,-2000,600},{2000,2000,800}},   /* the hall's walls */
+                        {{-40,-2000,675},{40,-40,800}},{{-40,40,675},{40,2000,800}},   /* its ceiling, south and north */
+                        {{-40,-40,700},{40,40,800}}};                       /* the shaft's own top */
+     const int nt=(int)(sizeof(tower)/sizeof(tower[0]));
+     start[0]=0;start[1]=0;start[2]=24+FLY_EYE;memcpy(eye,start,sizeof(eye));   /* standing at the shaft's foot */
+     aim[0]=0;aim[1]=-300;aim[2]=600+24+FLY_EYE+2;                            /* fly_goal: his eye over the feet */
+     assert(!fly_swept(eye,eye,tower,nt) && fly_swept(eye,aim,tower,nt));
+     assert(fly_plan_upto(eye,aim,tower,nt,legs,&count,AW_IX_FLY_PLUMB_FIRST)==-1);   /* before: no route */
+     k=fly_plan(eye,aim,tower,nt,legs,&count);
+     assert(k==AW_IX_FLY_PLUMB_FIRST && count==2 && legs[0][0]==0 && legs[0][1]==0 && near(legs[0][2],aim[2]+6,.01f));
+     AW_InteractFlyRouteWordsFrom(k,eye,(const float (*)[3])legs,count,aim,words,(int)sizeof(words));
+     assert(!strcmp(words,"straight up first to local 0 0 654, 608 above the start"));
+     {float half[AW_IX_FLY_LEGS][3],none[AW_IX_FLY_LEGS][3];                  /* a half stop: the ceiling; none: the lip */
+      assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,AW_IX_FLY_PLUMB_FIRST+2,half)==2 && fly_swept(half[0],half[1],tower,nt));
+      assert(AW_InteractFlyRoute(eye,aim,FLY_STOP,AW_IX_FLY_ROUTES-1,none)==2 && fly_swept(none[0],none[1],tower,nt));}
+     assert(fly_sim(eye,aim,tower,nt,legs,count,42,k,&took) && took<60 && eye[1]<-40 && eye[2]-FLY_EYE-24>=600 &&
+            fabs(eye[0])<1);
+     /* a slow frame, a fifth of a second (the leg's reach 16.8): the climb ends at its height, the box over the lip */
+     fly_dt=.2f;memcpy(eye,start,sizeof(eye));
+     assert(fly_sim(eye,aim,tower,nt,legs,count,42,k,&took) && eye[1]<-40 && eye[2]-FLY_EYE-24>=600);
+     /* flown by the reach alone (the rule of the other legs) the climb ends 16.8 short, and the box meets the lip */
+     memcpy(eye,start,sizeof(eye));
+     assert(!fly_sim(eye,aim,tower,nt,legs,count,42,1,&took));
+     fly_dt=.05f;
+     /* the corridor's own end, short of the shaft: straight up meets its ceiling, and no route is open */
+     eye[0]=0;eye[1]=80;eye[2]=24+FLY_EYE;
+     assert(fly_plan(eye,aim,tower,nt,legs,&count)==-1);}
 }
 
 /* ---- where the player may stand to use it (INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74) ---- */
@@ -1595,8 +1772,91 @@ static void point_checks(void){
     for(t=0,d=100000;t<=AW_IX_WALK_SECONDS+60;t+=.5,d-=100)assert(AW_InteractPointJudge(&w,d,reach,1,t)==AW_IX_GOING);
 }
 
+/* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: dbg goto route [walk|run] [path] X Y Z [X Y Z ...]: walked, one point after the
+ * other; at most AW_IX_ROUTE_POINTS on one line */
+static int route_parse(const char *line,aw_ix_route_t *r){
+    static char text[1024];char *words[AW_IX_ROUTE_WORDS+4];int n=0;char *w;
+    snprintf(text,sizeof(text),"%s",line);
+    for(w=strtok(text," ");w && n<AW_IX_ROUTE_WORDS+4;w=strtok(NULL," "))words[n++]=w;
+    return AW_InteractRouteArgs(n,words,r);
+}
+static void route_checks(void){
+    aw_ix_route_t r;char line[1024];int k;
+    assert(route_parse("route run path -4720 -52144 889 -5136 -51088 1119 -5520 -48048 419 -5648 -45488 323",&r));
+    assert(r.how==AW_IX_RUN && r.path && r.points==4);
+    assert(near(r.at[0][0],-4720,.01f) && near(r.at[0][1],-52144,.01f) && near(r.at[0][2],889,.01f));
+    assert(near(r.at[3][0],-5648,.01f) && near(r.at[3][2],323,.01f));
+    assert(route_parse("ROUTE path walk 1.5 -2.25 3",&r) && r.how==AW_IX_WALK && r.path && r.points==1 &&
+           near(r.at[0][0],1.5f,.001f) && near(r.at[0][1],-2.25f,.001f));
+    assert(route_parse("route 0 0 0 10 10 10",&r) && r.how==AW_IX_WALK && !r.path && r.points==2);
+    /* refused: no point, a point short of its numbers, a word among the numbers, a teleport, a flight, an orbit's
+     * switch, a way twice, path twice, not a route */
+    assert(!route_parse("route",&r) && !route_parse("route run path",&r) && !route_parse("route 1 2",&r));
+    assert(!route_parse("route 1 2 3 4",&r) && !route_parse("route 1 2 3 run",&r) && !route_parse("route 1 2 x",&r));
+    assert(!route_parse("route tp 1 2 3",&r) && !route_parse("route auto 1 2 3",&r) && !route_parse("route fly 1 2 3",&r));
+    assert(!route_parse("route noorbit 1 2 3",&r) && !route_parse("route run walk 1 2 3",&r));
+    assert(!route_parse("route path path 1 2 3",&r) && !route_parse("point 1 2 3",&r));
+    assert(!AW_InteractRouteArgs(1,NULL,&r) && !route_parse("route 1 2 3",NULL));
+    /* AW_IX_ROUTE_POINTS on one line, one more refused */
+    snprintf(line,sizeof(line),"route run path");
+    for(k=0;k<AW_IX_ROUTE_POINTS;k++)snprintf(line+strlen(line),sizeof(line)-strlen(line)," %d %d %d",k,-k,k*2);
+    assert(route_parse(line,&r) && r.points==AW_IX_ROUTE_POINTS && near(r.at[AW_IX_ROUTE_POINTS-1][2],
+           (float)(2*(AW_IX_ROUTE_POINTS-1)),.01f));
+    snprintf(line+strlen(line),sizeof(line)-strlen(line)," 1 2 3");
+    assert(!route_parse(line,&r));
+}
+
+/* MSQ-ASSISTED-LANE-75: dbg lane honest|assisted. Honest (the default, 0): only auto, to a record, takes the teleport
+ * where its walk stops; walk, run, a point and fly end by name, and a STUCK is a failure, auto's included, as before.
+ * Assisted: a walk, a run, an outdoor point's walk and a flight take the teleport too, and a STUCK walk takes it once.
+ * tp is the teleport already; a point in a room's own units has no dbg tp form: neither changes in either lane */
+static void lane_checks(void){
+    int how,target,lane,teleported,want;
+    assert(AW_IX_LANE_HONEST==0);   /* the engine's lane is a static, 0 at start: the game always starts honest */
+    assert(AW_InteractLaneWord("honest")==AW_IX_LANE_HONEST && AW_InteractLaneWord("ASSISTED")==AW_IX_LANE_ASSISTED);
+    assert(AW_InteractLaneWord("assist")<0 && AW_InteractLaneWord("")<0 && AW_InteractLaneWord("on")<0 &&
+           AW_InteractLaneWord(NULL)<0);
+    assert(!strcmp(AW_InteractLaneName(AW_IX_LANE_HONEST),"honest") &&
+           !strcmp(AW_InteractLaneName(AW_IX_LANE_ASSISTED),"assisted") &&
+           !strcmp(AW_InteractLaneName(AW_IX_LANES),"?"));
+    /* the whole table: every way, every target, both lanes; and the STUCK's, with and without a teleport taken */
+    for(lane=0;lane<AW_IX_LANES;lane++)for(target=AW_IX_TO_RECORD;target<=AW_IX_TO_ROOM_POINT;target++)
+        for(how=0;how<AW_IX_HOWS;how++){
+            if(lane==AW_IX_LANE_HONEST)want=how==AW_IX_AUTO && target==AW_IX_TO_RECORD;
+            else want=how!=AW_IX_TP && target!=AW_IX_TO_ROOM_POINT;
+            assert(AW_InteractTeleportFallback(how,target,lane)==want);
+            for(teleported=0;teleported<2;teleported++)
+                assert(AW_InteractStuckFallback(how,target,lane,teleported)==
+                       (lane==AW_IX_LANE_ASSISTED && !teleported && want));
+        }
+    /* the walk that stops: honest walk and run fail by name, assisted ones teleport as auto does */
+    assert(!AW_InteractTeleportFallback(AW_IX_WALK,AW_IX_TO_RECORD,AW_IX_LANE_HONEST) &&
+           !AW_InteractTeleportFallback(AW_IX_RUN,AW_IX_TO_RECORD,AW_IX_LANE_HONEST));
+    assert(AW_InteractTeleportFallback(AW_IX_WALK,AW_IX_TO_RECORD,AW_IX_LANE_ASSISTED) &&
+           AW_InteractTeleportFallback(AW_IX_RUN,AW_IX_TO_RECORD,AW_IX_LANE_ASSISTED));
+    /* a road point (dbg goto point ... run path) and a flight: by name in the honest lane, the teleport in the assisted
+     * one (a point: dbg tp X Y Z to its numbers); a room's point never (dbg tp takes the original's global units) */
+    assert(!AW_InteractTeleportFallback(AW_IX_RUN,AW_IX_TO_POINT,AW_IX_LANE_HONEST) &&
+           !AW_InteractTeleportFallback(AW_IX_FLY,AW_IX_TO_RECORD,AW_IX_LANE_HONEST));
+    assert(AW_InteractTeleportFallback(AW_IX_RUN,AW_IX_TO_POINT,AW_IX_LANE_ASSISTED) &&
+           AW_InteractTeleportFallback(AW_IX_FLY,AW_IX_TO_RECORD,AW_IX_LANE_ASSISTED));
+    assert(!AW_InteractTeleportFallback(AW_IX_WALK,AW_IX_TO_ROOM_POINT,AW_IX_LANE_ASSISTED) &&
+           !AW_InteractTeleportFallback(AW_IX_TP,AW_IX_TO_RECORD,AW_IX_LANE_ASSISTED));
+    /* a STUCK: a failure in the honest lane, auto's walk too; in the assisted lane the teleport, never a second one */
+    assert(!AW_InteractStuckFallback(AW_IX_AUTO,AW_IX_TO_RECORD,AW_IX_LANE_HONEST,0) &&
+           !AW_InteractStuckFallback(AW_IX_WALK,AW_IX_TO_RECORD,AW_IX_LANE_HONEST,0));
+    assert(AW_InteractStuckFallback(AW_IX_WALK,AW_IX_TO_RECORD,AW_IX_LANE_ASSISTED,0) &&
+           AW_InteractStuckFallback(AW_IX_RUN,AW_IX_TO_POINT,AW_IX_LANE_ASSISTED,0) &&
+           !AW_InteractStuckFallback(AW_IX_WALK,AW_IX_TO_RECORD,AW_IX_LANE_ASSISTED,1));
+    /* the far way the run asks for in the assisted lane is auto's: a room's target, or the player in a room, by the
+     * teleport, never a walk through a door; the open world still walked */
+    assert(AW_InteractFarWay(AW_IX_AUTO,0,1)==AW_IX_FAR_TP && AW_InteractFarWay(AW_IX_AUTO,1,1)==AW_IX_FAR_WALK);
+}
+
 int main(void){
     words_checks();
+    route_checks();
+    lane_checks();
     point_checks();
     reference_checks();
     moved_checks();

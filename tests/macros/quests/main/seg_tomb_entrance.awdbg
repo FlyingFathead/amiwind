@@ -29,7 +29,9 @@
 # doorway held the player 42 from it (local 2612 1368 184, facing SW 219), while the use key took the door from leg
 # 1's stand (local 2623 1374 182, 50 from the point). Since INTERACT-AIMS-UNMEASURED-PLACED-POINT-74's load door box,
 # it measures the door by the box the use key tests for it and uses it from where leg 1 leaves the player.
-echo ladder tombroad: leg 1 of 5, the door of Andrano Ancestral Tomb, reference 148757, cell -1,-9
+# The leg's marker (leg 1 of 5) and its road points are its caller's since v0.0.75-dev12
+# (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75): a call's steps, its nested calls included, fit one part of the
+# executor's 64 steps.
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once

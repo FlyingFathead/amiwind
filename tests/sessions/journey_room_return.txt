@@ -33,13 +33,13 @@ waitfor map 90 intro_docks
 until loaded 60
 cmd dbg all on
 boxes
-cmd noclip
+cmd noclip on
 walkto 0 -170 30
 walkto 444.1 -315.8 30
 boxes
 walkto 595.5 -413.1 30
 walkto 636.6 -386.0 20
-cmd noclip
+cmd noclip off
 wait 3
 boxes
 walkto 661.9 -402.3 20

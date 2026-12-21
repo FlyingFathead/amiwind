@@ -141,6 +141,7 @@ src/aw_gym.c leave health 1 | the player
 src/aw_gym.c on_fall health 1 | the player
 src/aw_gym.c reset health 1 | the player
 src/aw_gym.c ring_frame health 1 | the player
+src/aw_gym.c spar_you health 1 | the player (the spar's line and its log rows; the partner's is AW_ActorHealth or its sheet)
 src/aw_gym.c state_row health 1 | the player
 src/aw_hands.c AW_HandsTick health 1 | the player
 src/aw_inspect.c pin_target health 1 | an entity with no actor values (no record id: not a person or creature of the game data): its own fields printed as they are; an actor's line is actor_health (sheet, record, table)
@@ -155,6 +156,7 @@ src/aw_move.c AW_MoveSneaking health 1 | the player
 src/aw_move.c paralyzed health 1 | the player
 src/aw_move.c player_fall health 3 | the player
 src/aw_move.c rules_on health 1 | the player
+src/aw_mwhost.c AW_MwscriptStartCombat health 1 | the player as the fight's target (StartCombat from code: the gym's spar)
 src/aw_mwhost.c absorb_caster health 1 | the player as an Absorb's caster
 src/aw_mwhost.c crime_attack health 1 | the player
 src/aw_mwhost.c fight_orders health 1 | the player as an order's target

@@ -2,7 +2,10 @@
 #include "quakedef.h"
 #include <assert.h>
 #include "aw_inspect.h"
+#include "aw_interact.h"
 static int hud_draws,label_draws;
+/* MSQ-ASSISTED-LANE-75: dbg lane (aw_interact.c's; here the test's switch) */
+static int lane_on;int AW_InteractLaneAssisted(void){return lane_on;}
 void AW_UIHud(void){hud_draws++;}
 void AW_NpcLodDrawLabels(void){label_draws++;}
 /* DIALOGUE-BACKDROP-HUD-60: aw_ui.c's hook, set by aw_dialwin.c while the dialogue window is open */
@@ -147,6 +150,18 @@ int main(void) {
         strstr(local_line,"NOCLIP: ON GOD: ON") || strstr(global_line,"NOCLIP: ON GOD: ON"));
  player.v.movetype=MOVETYPE_NONE;player.v.flags=0;Sbar_Draw();
  assert(!strstr(global_line,"NOCLIP") && !strstr(local_line,"NOCLIP") && !strstr(local_line,"GOD") && !strstr(global_line,"GOD"));
+ /* MSQ-ASSISTED-LANE-75: the assisted lane marked on the same rows, "LANE: ASSISTED" where it fits whole; with noclip
+  * and god on too, all three still shown (one text with the cheats' would fit neither row: "NOCLIP GOD ASSISTED"
+  * beside the 39 characters of the global row is 59 of the strip's 56); the honest lane, no mark */
+ assert(strlen(global_line)==39 && strlen(local_line)==43);
+ lane_on=1;Sbar_Draw();
+ assert(strstr(global_line," LANE: ASSISTED") && !strstr(local_line,"ASSISTED"));
+ player.v.movetype=MOVETYPE_NOCLIP;player.v.flags=FL_GODMODE;Sbar_Draw();
+ assert(strstr(global_line," NOCLIP GOD") && strstr(local_line," ASSISTED") && !strstr(local_line,"LANE:"));
+ lane_on=0;Sbar_Draw();
+ assert(strstr(global_line," NOCLIP GOD") && !strstr(global_line,"ASSISTED") && !strstr(local_line,"ASSISTED"));
+ player.v.movetype=MOVETYPE_NONE;player.v.flags=0;Sbar_Draw();
+ assert(!strstr(global_line,"ASSISTED") && !strstr(local_line,"ASSISTED") && !strstr(global_line,"NOCLIP"));
  /* V2 carries the clock and all eight compass headings even if the separate
   * compass is disabled; V1 retains its legacy raw engine yaw and no clock. */
  {

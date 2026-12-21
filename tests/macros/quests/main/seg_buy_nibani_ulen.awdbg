@@ -21,7 +21,7 @@
 # page holds one at a time (the record's count), so the ten are ten buys of one, each waited for by its own done line
 # (a wait sees the lines of the step before it only: engine/aga/src/aw_exec.c LINE_PREV). Her page asks about 39 gold
 # each of the preset character (engine/aga/src/aw_dial.c AW_DialTradePrice at her derived disposition 40, no faction
-# term; tests/test_quest_ladder.py TokensTests holds the ten against the gold the ladder carries into this rung, about
+# term; tests/test_quest_ladder_prophecies.py TokensTests holds the ten against the gold the ladder carries into this rung, about
 # 690 at the asked prices). The fights on the way drink any Restore Health potion
 # carried (engine/aga/src/aw_fight.c, picked by the health missing), so rung 36 starts with the ten less what Dagoth
 # Girer's fight drank, and checks that some are still carried. The walk to her is on the yurt's path grid; dbg barter

@@ -11,7 +11,7 @@
 #% place: map bmmeldor interior base cell "Balmora, Meldor: Armorer" ref 41720 object meldor
 #% expect: loaded; health > 0
 #% budget: 400
-#% last-pass: v0.0.74-dev4 7b698c2c0 2026-12-15 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2
+#% last-pass: v0.0.75-dev11 df0e3eb15 2026-12-20 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb
 #% end
 # MACRO-LIBRARY-73. Why Meldor: the armourer on the main quest's way into Balmora (Morrowind.esm, AIDT services: repair
 # and barter), reference 41720, the only one placed; his shop holds the bar flap of mechanics/bar-flaps. The repair

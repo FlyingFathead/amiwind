@@ -25,6 +25,9 @@
  *    record_onto_sheet), a Damage or an Absorb of its magicka or fatigue takes its magnitude every second and a Drain's
  *    end gives back what it took (OpenMW 0.53 spelleffects.cpp 697-722, 777-807, 1359-1371). Against the engine before
  *    the change the step is the old loop's own body (below) and E2-E6 and E8 fail.
+ * R  the hours of a rest, a wait, a training, a paid ride or a jail stay age every actor's effects near the player, as
+ *    OpenMW 0.53 Actors::rest does (REST-HOURS-NPC-EFFECTS-NOT-RUN-75): AW_MwscriptEffectsAdvance and npc_effects_rest
+ *    cut from aw_mwhost.c. Against the engine before it only the player's age and R2, R3, R5 and R6 fail.
  *
  * The calls new with the change are weak here, so this file also builds against the engine before it
  * (AMIWIND_RUNTIME_SOURCE) and fails there by its checks, not by its link. */
@@ -96,6 +99,15 @@ void AW_MwvmStateChanged(void){state_changes++;}
 #define field_ref(e) GetEdictFieldValue((e),"aw_ref")
 static uint32_t ref_of_edict(edict_t *e){eval_t *v=e?field_ref(e):NULL;return v && v->_float>0?(uint32_t)v->_float:0;}
 static int row_of_edict(edict_t *e){return e && ref_of_edict(e)?11:AW_ACTOR_NONE;}
+/* R: the player's record and its store (aw_mwhost.c, around the cut AW_MwscriptEffectsAdvance), and the edict of an
+ * actor whose effects tick (aw_mwhost.c fx_edict: record k's is edict k, while it is in the loaded world) */
+static aw_actor_t player_rec;static unsigned long player_stores;
+static aw_actor_t *player_record(void){return player_rec.reference?&player_rec:NULL;}
+static void player_store(aw_actor_t *a){(void)a;player_stores++;}
+static __attribute__((unused)) edict_t *fx_edict(uint32_t ref){
+    int k=(int)ref-1000;
+    return k>0 && k<RECORDS && !edicts[k].free && records[k].reference==ref?&edicts[k]:NULL;
+}
 #include "fight_sync_slice.c"
 #ifndef AW_NPC_EFFECTS_STEP
 /* the engine before MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74 has no step of its own: npc_effects_tick's body for one actor
@@ -389,6 +401,50 @@ int main(void){
         show("E8 Damage Fatigue 10 for 2 s in a fight",10);s=sheet_of(10);
         CHECK(s && about(s->fatigue,130) && about(a->dyn_cur[2],130),"E8 a fighter's Damage Fatigue 10 for 2 s takes 20 (150 to 130)");
         AW_EffectsReset();
+    }
+
+    /* R (REST-HOURS-NPC-EFFECTS-NOT-RUN-75): the hours of a rest, a wait, a training, a paid ride or a jail stay, as
+     * aw_wait.c AW_RestPass runs them: one AW_MwscriptEffectsAdvance an hour, 3600 / timescale 30 = 120 s. OpenMW 0.53
+     * Actors::rest (actors.cpp 1903-1935) ages every actor within the actors processing range (7168 original units,
+     * 1792 here) by the same seconds, a dead one whatever its distance. The case is the dev9 run's: Qorwynn (a sorcerer,
+     * Fight 90) calmed by a Calm Humanoid of 20 s with his Summon Skeletal Minion of 60 s fighting on, then a training's
+     * two hours. */
+    printf("=== R: the hours of a rest age the effects of every actor near the player ===\n");
+    {   int h;uint32_t me=AW_ACTOR_PLAYER_REF;
+        clear();AW_EffectsReset();
+        p->v.origin[0]=0;p->v.origin[1]=0;
+        memset(&player_rec,0,sizeof(player_rec));player_rec.reference=me;player_rec.flags=AWL_USED;
+        place(3,200,0);    /* the summoner, calmed, beside the player */
+        place(4,2000,0);   /* another, beyond the processing range */
+        place(5,300,0);    /* one under a long Calm */
+        place(6,250,0);rec(6)->flags|=AWL_DEAD;rec(6)->dyn_cur[0]=0;   /* a body with an effect left on it */
+        AW_EffectsLand(&player_rec,41,AW_EFFECT_NO_ARG,10,20,AW_EFFECT_NO_SOURCE);    /* Light 20 s */
+        AW_EffectsLand(&player_rec,43,AW_EFFECT_NO_ARG,10,300,AW_EFFECT_NO_SOURCE);   /* Night Eye 300 s */
+        AW_EffectsLand(rec(3),49,AW_EFFECT_NO_ARG,50,20,AW_EFFECT_NO_SOURCE);         /* Calm Humanoid 20 s */
+        AW_EffectsLand(rec(3),107,AW_EFFECT_NO_ARG,1,60,AW_EFFECT_NO_SOURCE);         /* Summon Skeletal Minion 60 s */
+        AW_EffectsLand(rec(4),49,AW_EFFECT_NO_ARG,50,20,AW_EFFECT_NO_SOURCE);
+        AW_EffectsLand(rec(5),49,AW_EFFECT_NO_ARG,50,600,AW_EFFECT_NO_SOURCE);
+        AW_EffectsLand(rec(6),49,AW_EFFECT_NO_ARG,50,20,AW_EFFECT_NO_SOURCE);
+        printf("  R before: player Light %d Night Eye %d; 1003 Calm %d Summon %d; 1004 Calm %d; 1005 Calm %d; 1006 effects %d\n",
+               AW_EffectsHasOn(me,41),AW_EffectsHasOn(me,43),AW_EffectsHasOn(1003,49),AW_EffectsHasOn(1003,107),
+               AW_EffectsHasOn(1004,49),AW_EffectsHasOn(1005,49),AW_EffectsCountOn(1006));
+        for(h=0;h<2;h++)AW_MwscriptEffectsAdvance(3600.0f/30);   /* the training's two hours (aw_dialwin.c AW_RestPass(2,0)) */
+        printf("  R after two hours: player Light %d Night Eye %d; 1003 Calm %d Summon %d; 1004 Calm %d; 1005 Calm %d; "
+               "1006 effects %d\n",AW_EffectsHasOn(me,41),AW_EffectsHasOn(me,43),AW_EffectsHasOn(1003,49),
+               AW_EffectsHasOn(1003,107),AW_EffectsHasOn(1004,49),AW_EffectsHasOn(1005,49),AW_EffectsCountOn(1006));
+        CHECK(!AW_EffectsHasOn(me,41) && AW_EffectsHasOn(me,43),
+              "R1 control: the player's own effects age once by the two hours (Light 20 s ended, Night Eye 300 s runs on)");
+        CHECK(!AW_EffectsHasOn(1003,49),"R2 the summoner beside the player: his Calm Humanoid 20 s has ended with the training's two hours");
+        CHECK(!AW_EffectsHasOn(1003,107),"R3 his Summon Skeletal Minion 60 s has ended too (the summon goes at the next frame)");
+        CHECK(AW_EffectsHasOn(1004,49),"R4 an actor beyond the actors processing range keeps its Calm (not aged)");
+        {   int on_after_two=AW_EffectsHasOn(1005,49);
+            for(h=0;h<3;h++)AW_MwscriptEffectsAdvance(3600.0f/30);
+            printf("  R5: the 600 s Calm on after two hours %d, after five %d\n",on_after_two,AW_EffectsHasOn(1005,49));
+            CHECK(on_after_two && !AW_EffectsHasOn(1005,49),
+                  "R5 a Calm of 600 s runs on after the two hours (240 s) and ends after three hours more (360 s)");
+        }
+        CHECK(!AW_EffectsCountOn(1006),"R6 a dead actor's effects go with the hours");
+        memset(&player_rec,0,sizeof(player_rec));AW_EffectsReset();
     }
     clear();
     for(k=3;k<=10;k++)edicts[k].free=1;

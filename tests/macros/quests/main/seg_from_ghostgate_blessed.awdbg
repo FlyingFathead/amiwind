@@ -1,0 +1,46 @@
+#% macro 1
+#% what: The start from the named save ghostgate_blessed in Ghostgate's Temple: the Armigers' map, Wraithguard and the kit carried, the blessings read running, the purse and the level read
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local 84.6 -127.7 -125.3 ref 271122 object "Furn_shrine_Roris_cure_01"
+#% expect: map ri9ec7d20e81; journal B8_MeetVivec = 55; journal C0_Act_C_Expo = 1; item wraithguard = 1; item bk_red_mountain_map = 1; item misc_soulgem_petty >= 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage start of quests/main/from_ghostgate_blessed_to_ghostfence (rung 76). The save
+# rung 75 keeps: Ghostgate's Temple beside the pillar of St. Roris, B8_MeetVivec 55, C0_Act_C_Expo 1 with the map of the
+# citadels, Wraithguard, Vivec's plan, the palace's key and the kit of the last rungs, the twelve blessings running, no
+# bounty. The rung pays no gold (the shrine takes a soul gem): the purse is read, never checked. Two of the blessings the
+# fights use are read running from the save (the four of them, the last the Temple gave, run longest).
+echo ladder start: from the named save ghostgate_blessed in Ghostgate's Temple
+dbg logtofile r76-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg screenshot start
+assert map ri9ec7d20e81
+assert journal B8_MeetVivec = 55
+assert journal C0_Act_C_Expo = 1
+assert journal B8_All_Hortator >= 50
+assert journal B8_All_Nerevarine >= 50
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item bk_red_mountain_map = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 2
+assert item misc_soulgem_petty >= 1
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries the purse rung 75 leaves, the rung pays no gold
+player->getitemcount gold_001
+player->GetSpellEffects "vivec's fury"
+waitfor line "vivec's fury -> 1" timeout 5
+player->GetSpellEffects "roris' bloom"
+waitfor line "roris' bloom -> 1" timeout 5

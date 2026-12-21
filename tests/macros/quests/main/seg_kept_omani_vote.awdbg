@@ -1,0 +1,42 @@
+#% macro 1
+#% what: The journals over the named save omani_vote and its load in Omani Manor: Nevena Ules's and Velanda Omani's votes (50), Orvas Dren's, Yngling Half-Troll's and Dram Bero's, Crassius Curio not yet asked
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ric6f02cfe8a interior base cell "Omani Manor" local 1097.5 822.0 4037.8 ref 275216 object "velanda omani"
+#% expect: map ric6f02cfe8a; journal B6_UlesHort = 50; journal B6_OmaniHort = 50; journal B6_DrenHortator = 50; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: omani_vote
+#% end
+# The journals of the Hlaalu rungs are read again after the save's load: Nevena Ules's and Velanda Omani's votes
+# (B6_UlesHort and B6_OmaniHort read back at 50, active), Orvas Dren's of rung 68 (B6_DrenHortator 50), Yngling
+# Half-Troll's of rung 67 (B6_YnglingHort 50) and Dram Bero's of rung 47 (B6_BeroHort 50), Crassius Curio still to ask
+# (B6_CurioHort 0) and no Hlaalu Hortator yet. The purse is read from the console before the save (the true gold beside
+# the ledger's). The save is the named file saves/files/omani_vote.aws (mechanics/saves/console_named_save), which the
+# next rung's session loads by its name, in Omani Manor.
+echo ladder omanikept: the journals over the named save omani_vote and its load in Omani Manor
+dbg logtofile r69-omanikept
+echo the gold ledger carries the purse at the rung's end, unchanged by its two votes
+player->getitemcount gold_001
+call mechanics/saves/console_named_save omani_vote
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ric6f02cfe8a
+assert journal B6_UlesHort = 50
+assert journal B6_OmaniHort = 50
+assert journal B6_DrenHortator = 50
+assert journal B6_YnglingHort = 50
+assert journal B6_BeroHort = 50
+assert journal B6_CurioHort = 0
+assert journal B6_HlaaluHort = 0
+assert bounty = 0
+dbg quest B6_UlesHort
+waitfor line "(B6_UlesHort): stage 50 now, active" timeout 10
+dbg quest B6_OmaniHort
+waitfor line "(B6_OmaniHort): stage 50 now, active" timeout 10
+assert health > 0

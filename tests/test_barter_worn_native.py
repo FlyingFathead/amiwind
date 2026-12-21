@@ -7,8 +7,8 @@ The fixture (tests/aga_barter_worn_test.c) runs the engine's own inventory rules
 catalogue the real builder stage wrote from a synthetic master, and the script host's list of the player's wares cut out
 of aw_mwhost.c as it is. The source checks below hold the wiring the fixture cannot reach: the window takes a worn copy
 off as it is offered (aw_dialwin.c bw_put), the sale removes the copy it took off (aw_mwhost.c AW_MwscriptTrade), the
-worn cell's picture is the inventory's worn one, and a summoned thing and a kind the merchant does not buy are still
-left out as before.
+worn cell's picture is the inventory's worn one, and a summoned thing and a kind the merchant does not buy keep the
+original's refusals (since BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75 as cells the window refuses when chosen).
 
 Rule source: OpenMW 0.53 apps/openmw/mwgui/inventoryitemmodel.cpp update (an equipped stack is its own row,
 Type_Equipped), tradeitemmodel.cpp 197-203 (only the merchant's worn things are hidden), inventorywindow.cpp 304-322
@@ -120,8 +120,9 @@ class WornWaresNativeTests(unittest.TestCase):
     def test_the_grid_keeps_the_original_refusals_and_the_worn_picture(self):
         dial = code('aw_dialwin.c')
         fill = body(dial, 'static int bw_fill(int side,')
-        for rule in ('trades(tmp[i].category,tmp[i].enchanted)', 'AW_InventoryBoundLine(tmp[i].id)'):
-            self.assertIn(rule, fill)                                       # sBarterDialog4, sBarterDialog9
+        # BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75: listed and refused when chosen (sBarterDialog9, sBarterDialog4)
+        self.assertIn('it->refused=AW_InventoryBoundLine(tmp[i].id)?AW_BW_REFUSE_SUMMONED:!buys?AW_BW_REFUSE_NOT_BOUGHT:',
+                      fill)
         self.assertIn('it->worn=tmp[i].worn;', fill)
         icon = body(dial, 'static int bw_item_icon(')
         self.assertIn('AW_IconLoadItemWorn(t,id)', icon)

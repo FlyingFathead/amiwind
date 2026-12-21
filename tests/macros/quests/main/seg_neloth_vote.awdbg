@@ -1,0 +1,59 @@
+#% macro 1
+#% what: Master Neloth bribed on the Persuasion window up to disposition 70, then asked about the Telvanni Hortator: his careless vote
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri3c078b99a5 interior base cell "Sadrith Mora, Tel Naga Upper Tower" local 63.9 333.3 265.4 ref 273867 object neloth
+#% expect: map ri3c078b99a5; journal B7_NelothHort = 50; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the neloth stage of quests/main/from_gothren_dead_to_neloth_vote (rung 64; the
+# coordinator's decision of 2026-12-20: the councilors bribed on their own Persuasion window). Master Neloth
+# (reference 273867, Tel Naga's councilor, a Dark Elf of House Telvanni, level 23, his record's disposition 30) answers
+# "Telvanni Hortator" by his disposition: at 70 or more INFO 99232018159223730 gives his vote (Journal B7_NelothHort 50,
+# no Goodbye); at 40 INFO 2910731691890924831 and below it INFO 309326522465923765 shout him off (Journal B7_NelothHort
+# 30). His record's 30 is 17 toward the preset character (test_quest_ladder trade_terms: the Personality term and his
+# House's reaction to the player's factions), so he is bribed first on the game's own Persuasion window with the weapon
+# put away (a drawn weapon costs 5 more, fDispWeaponDrawn): dbg autodialogue guided persuade:bribe100 until 70 max 25
+# clicks Bribe 100 Gold until his disposition reads 70 or more, at most 25 times (each success pays him 100 of the
+# player's gold, a failure nothing and lowers it a little; engine/aga/src/aw_autodial_rules.c persuade_find,
+# aw_dialwin.c persuade), then the page's Back; the persuasion formula's runs for him from 17 (tools/dialogue_lut.py
+# persuade, his autocalc terms): a success 82 % of the time, 11 a try on average, a median of 5 tries and 400 gold, p90
+# 6 tries and 500. Then the topic, his vote, and goodbye. He is reached in flight on a
+# Standard Rising Force Potion (the stage before): the Levitate's timer stands while his window is open (the world
+# frozen behind a modal window, aw_main.c AW_ModalWorldFrozen; read in the code), so what is left of its 30 s takes the
+# player back to the Upper Tower's door after the goodbye. NOT CHECKED in play: the bribes' rolls, the gold they took
+# (the console's purse is read before and after), the topic in his list after the Persuasion page, and the timer held
+# while his window is open.
+echo ladder neloth: Master Neloth bribed to disposition 70, then his vote asked
+dbg logtofile r64-neloth
+waitfor alive "neloth" timeout 30
+assert map ri3c078b99a5
+assert journal B7_NelothHort = 5
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount gold_001
+dbg interact ref 273867 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided persuade:bribe100 until 70 max 25
+waitfor line "Autodialogue: done" timeout 600
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot persuaded
+player->getitemcount gold_001
+dbg autodialogue guided topic:telvanni_hortator
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B7_NelothHort = 50 timeout 10
+dbg screenshot journal-nelothhort-50
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

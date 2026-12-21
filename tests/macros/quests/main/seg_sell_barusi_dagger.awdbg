@@ -1,0 +1,49 @@
+#% macro 1
+#% what: Gothren's Daedric Dagger sold by Max Sale on Barusi Venim's Barter page in Tel Aruhn's Tower Living Quarters
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ried9eb954bf interior base cell "Tel Aruhn, Tower Living Quarters" local 1246.7 1105.6 3587.6 ref 315344 object "barusi venim"
+#% expect: item daedric dagger = 0; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 63 (the coordinator's decisions of 2026-12-20: Gothren's loot sold to Barusi
+# Venim; only the dagger, by Max Sale, the Dremora guards' weapons left on their bodies: theirs is a levelled list, a
+# dwarven war axe from level 10, an ebony longsword from 15, a daedric war axe from 20, which the macro cannot name
+# before play). Barusi Venim (reference 315344, a Dark Elf of House Telvanni, class Enchanter Service, Barter flags for
+# weapons, armour, clothing, books, miscellaneous and magic items, 1200 gold) on the Living Quarters' lower floor buys
+# WEAP "daedric dagger" (Daedric Dagger, value 10000), taken from Gothren's body, which no INFO condition or script of
+# the three masters names. Its offer is far over his 1200, so the original's Max Sale sells it for his whole purse.
+# The trade is the release criterion of v0.0.75, so both purses are read: his on the page before the sale (dbg barter
+# status) and in the trade's own line (his gold 1200 -> 0), the player's by getitemcount before and after it; the
+# daggersale stage passes only when the player's purse rose by exactly his 1200 and his fell by the same (tools/
+# quest_ladder.py stage_sell, spec merchant_gold). The weapon is put away first (fDispWeaponDrawn), taken up after.
+echo ladder daggersale: Gothren's Daedric Dagger sold by Max Sale on Barusi Venim's Barter page, reference 315344
+dbg logtofile r63-daggersale
+waitfor alive "barusi venim" timeout 30
+assert map ried9eb954bf
+assert item "daedric dagger" = 1
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount gold_001
+dbg interact ref 315344 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot daggersale-talk
+dbg barter status
+dbg barter sell "daedric dagger" 1 max
+waitfor line "barter: sell: done: 1 daedric dagger " timeout 30
+echo the gold ledger carries the purse after the dagger's sale, the rung's last income, and nothing after it costs gold
+player->getitemcount gold_001
+dbg screenshot daggersale-sold
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+assert item "daedric dagger" = 0
+dbg ready weapon
+waitfor line "(war_axe_airan_ammu)" timeout 30
+assert health > 0

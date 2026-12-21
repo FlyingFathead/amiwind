@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 18 December 2026, in v0.0.75-dev3 |
-| Last checked | 18 December 2026, in v0.0.75-dev3, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.75-dev3. |
+| Last checked | 20 December 2026 17:26 UTC, in v0.0.75-dev11, a report |
+| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75-dev11. |
 | Filed | By the developer, on 18 December 2026 at 21:55 UTC, in v0.0.75-dev3 |
 | Closed | Not closed |
 | Where | the builder's engine stage (tools/build_aga.py engine) |
@@ -26,6 +26,25 @@
 | Platform or emulator | not in game (the builder's own stage timing, read from the build's profile and the container's processes) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-18 | v0.0.75-dev3 | noticed | 2026_12_18_v0.0.75-dev3_full-v0.0.75-dev3_02c1afe | - | - | - | audit | - |
+| 2026-12-18T21:55Z | v0.0.75-dev3 | filed | - | - | - | - | the developer | - |
+| 2026-12-20 19:26 +0200 | v0.0.75-dev11 | seen again | - | - | - | - | - | The engine stage of a development build again compiled with two compiler jobs and ran on two of its cores for about six minutes. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-18: reported in v0.0.75-dev3
+- 2026-12-20 19:26 +0200: seen again in v0.0.75-dev11: The engine stage of a development build again compiled with two compiler jobs and ran on two of its cores for about six minutes.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

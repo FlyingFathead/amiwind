@@ -404,6 +404,15 @@ your own master file when the image is built.
   of a hidden player uses the roll kept for five seconds, where the original rolls anew. `dbg combat` counts the
   reasons on its "Can fight" line. Before v0.0.74 nothing asked this: a water creature went after a player on land,
   anyone after an invisible player, until its route gave up.
+  The attack distance is the original's: with a spell readied (any spell, a summoning too) 1000 units, with fists or a
+  melee weapon 128 units times the weapon's reach. "Straight above or below" is the original's last test: the distance
+  between the two less the height between them is no more than the two bodies' half depths together (about 57), so
+  for a player 600 units below a fighter's feet it holds within about 270 units of the point straight under it.
+  A caster above a swimmer therefore casts while it sees him; out of sight, near the edge over him, it cannot fight him
+  and flees, comes back once the flight's 3 seconds are over and may flee again: the original's rule, not a fault.
+  Since v0.0.75 each such line ("cannot fight you ... and flees", "... its fight ends") is followed by a line with its
+  numbers: its place and its target's, the gap between the bodies and the height of the target's feet over its own
+  (original units, as the next action's line), whether it saw its target at its last test and its attack distance.
 - A creature whose Fight cannot reach 100 at any distance never attacks on sight, as in the original
   (Fight plus 20 near you, less with distance): a scrib (Fight 50) goes on with its wandering when
   you come near, as it does in the original.
@@ -505,7 +514,12 @@ Two switches, both in Options > Controls and saved with the game settings:
   roll missed); otherwise it dodges: the original game has no dodge
   animation, so the dodge is a quick step aside, a few frames of the side
   walk plus a real 10-unit move through the collision (no warp). Your own
-  dodge slides the view aside the same way. The swing is resolved once, at
+  dodge slides the view aside the same way, to your right, else to your left,
+  and since v0.0.75 only onto ground you can stand on within a step down (the
+  original's step down, 62 units, and its steepest walkable slope): at a
+  ledge's edge the slide stops or goes the other way, so a run of misses never
+  carries you off a ledge (before, six misses in a row could walk you off one;
+  swimming or flying, no ground is asked). The swing is resolved once, at
   its contact time; the reaction only presents that result (no second roll,
   no block skill or shield effects for a cosmetic block) and starts at the
   same moment, the block clip at its hit key so the shield is up on contact.

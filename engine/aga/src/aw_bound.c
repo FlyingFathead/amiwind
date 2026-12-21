@@ -136,6 +136,8 @@ static int take(aw_state_t *s,const aw_bound_host_t *h,int i);
  * refused: how many items the refusal took back (Bound Gloves' other gauntlet) */
 static int give(aw_state_t *s,const aw_bound_host_t *h,int i){
     aw_inventory_item_t it;char prev[64];int slot,ok,j,taken=0;
+    /* DBG-GOLD-TRANSACTION-LOG-75: dbg transactionlog's words (OpenMW spelleffects.cpp addBoundItem / removeBoundItem) */
+    AW_TX_CAUSE(("a bound item given by its spell (magic effect %d)",AW_BoundEffect(i)));
     if(!h->read(AW_BoundId(h,i),&it) || (slot=first_slot(&it))<0 || !AW_ItemAdd(s,it.id,1)){
         ok=0;prev[0]=0;
     }else{
@@ -147,6 +149,7 @@ static int give(aw_state_t *s,const aw_bound_host_t *h,int i){
         if(!ok)AW_ItemAdd(s,it.id,-1);
         if(h->changing)h->changing(1);
     }
+    AW_TX_CAUSE_END();
     if(!ok){
         bound.refused[i]=1;bound.counts[2]++;
         /* the effect ends at once; Bound Gloves' other gauntlet goes with it (taken when given already) */
@@ -175,7 +178,9 @@ static int take(aw_state_t *s,const aw_bound_host_t *h,int i){
     worn=slot>=0 && !strcmp(s->inventory.equipped[slot],it.id);
     if(h->changing)h->changing(0);
     if(worn && AW_StateGet(s,AW_ITEM,it.id)<2)AW_InventoryUnequip(s,it.id);
+    AW_TX_CAUSE(("a bound item taken: its spell ended (magic effect %d)",AW_BoundEffect(i)));   /* dbg transactionlog */
     AW_ItemAdd(s,it.id,-1);
+    AW_TX_CAUSE_END();
     if(worn && last && prev[0] && AW_StateGet(s,AW_ITEM,it.id)<1 && h->read(prev,&back) &&
        AW_StateGet(s,AW_ITEM,back.id)>0 && (!h->can_equip || h->can_equip(&back)) && AW_InventoryEquip(s,&back))
         bound.counts[3]++;

@@ -924,6 +924,8 @@ void V_UpdatePalette (void)
     VID_ShiftPalette (pal);
 }
 #else	// !GLQUAKE
+/* aw_ui.c (LOADING-BAR-GOLD-NOT-PINK-73), declared here and there, not in a header a CHIM stage keys */
+int AW_UIHeldInks(byte *pal,const byte *gamma);
 void V_UpdatePalette (void)
 {
     int		i, j;
@@ -933,13 +935,24 @@ void V_UpdatePalette (void)
     static qboolean previous_menu;
     static qboolean frozen_palette;
     static int previous_serial;
+    static byte shown_palette[768];   /* the palette last shown (gamma and shifts in) */
+    static qboolean shown_valid;
     byte	pal[768];
     int		r,g,b;
     qboolean force;
 
     /* The framebuffer retains its already displayed water/damage/gamma colours
-     * until the destination is ready. Force a fresh world palette on release. */
-    if(AW_LoadingFrozen()){frozen_palette=true;return;}
+     * until the destination is ready. Force a fresh world palette on release.
+     * LOADING-BAR-GOLD-NOT-PINK-73: once, as the held frame begins, the loading
+     * bar's colours go into entries the frame does not use (aw_ui.c
+     * AW_UIHeldInks); every other entry keeps the colour it was shown in. */
+    if(AW_LoadingFrozen()){
+        if(!frozen_palette && shown_valid){
+            memcpy(pal,shown_palette,sizeof(pal));
+            if(AW_UIHeldInks(pal,gammatable))VID_ShiftPalette(pal);
+        }
+        frozen_palette=true;return;
+    }
     V_HitHue ();
     V_CalcPowerupCshift ();
     V_ScreenFadeUpdate ();
@@ -1003,6 +1016,7 @@ void V_UpdatePalette (void)
         newpal += 3;
     }
 
+    memcpy(shown_palette,pal,sizeof(pal));shown_valid=true;
     VID_ShiftPalette (pal);
 }
 #endif	// !GLQUAKE

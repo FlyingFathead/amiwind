@@ -1,0 +1,44 @@
+#% macro 1
+#% what: The journal and the kit over the named save ghostgate and its load in Ghostgate's Tower of Dawn: B8_MeetVivec 55, Wraithguard, the Rising Force potions, the Open scrolls, the Petty Soul Gem
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rieac01f99fa interior base cell "Ghostgate, Tower of Dawn" local -3.2 -0.1 -6.6 object "the arrival in the Tower of Dawn by its south door"
+#% expect: map rieac01f99fa; journal B8_MeetVivec = 55; item wraithguard = 1; item p_levitation_s >= 2; item sc_ondusisunhinging >= 2; item misc_soulgem_petty >= 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: ghostgate
+#% end
+# The journal and the kit are read again after the save's load, in the Tower of Dawn of Ghostgate where the road from
+# Balmora ends: Lord Vivec's plan (B8_MeetVivec read back at 55, active), the Hortator's and the Nerevarine's journals,
+# Wraithguard, his plan, and the kit rung 73 bought (the Rising Force potions, the Open scrolls, the Petty Soul Gem): the
+# road uses none of it. The purse is read from the console before the save. The save is the named file
+# saves/files/ghostgate.aws (mechanics/saves/console_named_save), which the next rung's session loads by its name.
+echo ladder gatekept: the journal and the kit over the named save ghostgate and its load in Ghostgate's Tower of Dawn
+dbg logtofile r74-gatekept
+echo the gold ledger carries the purse at the rung's end, the road bought nothing
+player->getitemcount gold_001
+call mechanics/saves/console_named_save ghostgate
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map rieac01f99fa
+assert journal B8_MeetVivec = 55
+assert journal B8_All_Hortator >= 50
+assert journal B8_All_Nerevarine >= 50
+assert bounty = 0
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 2
+assert item misc_soulgem_petty >= 1
+player->getitemcount p_levitation_s
+player->getitemcount sc_ondusisunhinging
+player->getitemcount misc_soulgem_petty
+dbg quest B8_MeetVivec
+waitfor line "(B8_MeetVivec): stage 55 now, active" timeout 10
+assert health > 0

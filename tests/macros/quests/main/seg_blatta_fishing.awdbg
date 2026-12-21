@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint
 #% start: in-play
-#% place: map vivec_city exterior base cell "2,-13" local 4186.1 5180.9 86.3 global 20570.1 -101315.1 86.3 ref 294907 object "blatta hateria"
+#% place: map vivec_city exterior base cell "2,-13" local -3049.5 -2288.8 21.6 global 20570.1 -101315.1 86.3 ref 294907 object "blatta hateria"
 #% expect: map vivec_city; journal A2_4_Milo_hola_go = 1; health > 0
 #% budget: 1200
 #% last-pass: unrecorded

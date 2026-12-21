@@ -112,6 +112,58 @@ int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out){
     return !(out->point && (out->how==AW_IX_TP || out->how==AW_IX_AUTO || out->how==AW_IX_FLY || out->noorbit));
 }
 
+/* MSQ-ASSISTED-LANE-75 (aw_interact.h): the lanes. Why: the main quest's rungs are played honestly by the walker, and
+ * where a walk stops (a leg blocked, a link of the path grid closed) every later rung goes unchecked until that walk is
+ * fixed; the assisted lane checks them meanwhile, its teleports declared on each done line so that the quest ladder
+ * holds those steps as interventions, never as a played pass. Its fallback is auto's own (the same lines, the same
+ * dbg tp id), never a new shortcut; tp is the teleport already. A point, a flight and a STUCK walk: up to 30faf5331
+ * (v0.0.75-dev12) they kept their honest end in the assisted lane too (a road point blocked, a flight stopped, a walk
+ * found STUCK stopped the batch), so a rung after a road point or a flight stayed unchecked in the very pass meant to
+ * reach it (the lane's limits read in its source and reported, no run in play); since then they fall back too, a
+ * point by dbg tp X Y Z to its own numbers (it has no record), a flight by its record's dbg tp id, a STUCK walk by its
+ * own way's teleport once. A point in a room's own units keeps its walk: dbg tp X Y Z takes the original's global
+ * units only, and a new form of teleport would be a new shortcut. */
+static const char *const lanes[AW_IX_LANES]={"honest","assisted"};
+int AW_InteractLaneWord(const char *word){
+    int i;
+    if(!word)return -1;
+    for(i=0;i<AW_IX_LANES;i++)if(same_word(word,lanes[i]))return i;
+    return -1;
+}
+const char *AW_InteractLaneName(int lane){return lane>=0 && lane<AW_IX_LANES?lanes[lane]:"?";}
+int AW_InteractTeleportFallback(int how,int target,int lane){
+    if(how==AW_IX_TP || target==AW_IX_TO_ROOM_POINT)return 0;
+    if(lane!=AW_IX_LANE_ASSISTED)return how==AW_IX_AUTO && target==AW_IX_TO_RECORD;   /* honest: auto's alone */
+    return how==AW_IX_WALK || how==AW_IX_RUN || how==AW_IX_AUTO || how==AW_IX_FLY;
+}
+/* a STUCK (dbg stucktest) is a failure of its own in the honest lane, auto's walk included; in the assisted lane the
+ * run's teleport, once: a STUCK after it would only send him back where he stands */
+int AW_InteractStuckFallback(int how,int target,int lane,int teleported){
+    return lane==AW_IX_LANE_ASSISTED && !teleported && AW_InteractTeleportFallback(how,target,lane);
+}
+
+/* GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: dbg goto route [walk|run] [path] X Y Z [X Y Z ...] */
+int AW_InteractRouteArgs(int argc,char **argv,aw_ix_route_t *out){
+    int i=1,way=0,h,k;
+    if(!out)return 0;
+    memset(out,0,sizeof(*out));
+    out->how=AW_IX_WALK;
+    if(argc<1 || !argv || !argv[0] || !same_word(argv[0],"route"))return 0;
+    /* the way and path, each once, before the numbers; only walk or run: a route is walked */
+    for(;i<argc && argv[i];i++){
+        if(same_word(argv[i],"path")){if(out->path)return 0;out->path=1;continue;}
+        if((h=how_word(argv[i]))<0)break;
+        if(way || (h!=AW_IX_WALK && h!=AW_IX_RUN))return 0;
+        out->how=h;way=1;
+    }
+    if(i>=argc || (argc-i)%3 || (argc-i)/3>AW_IX_ROUTE_POINTS)return 0;
+    for(k=0;i<argc;k++,i+=3)
+        if(!coord_word(argv[i],&out->at[k][0]) || !coord_word(argv[i+1],&out->at[k][1]) ||
+           !coord_word(argv[i+2],&out->at[k][2]))return 0;
+    out->points=k;
+    return 1;
+}
+
 /* ---- the reference ---- */
 unsigned long AW_InteractRefOther(unsigned long r){
     if(r>=(1ul<<22) && r<(3ul<<22))return ((r>>22)<<20)|(r&0x3FFFFFul);
@@ -201,6 +253,7 @@ int AW_InteractPointJudge(aw_ix_walk_t *w,float flat,float reach,int long_walk,d
 /* ---- the flight (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, aw_interact.h) ---- */
 int AW_InteractFlyTilt(const float from[3],const float to[3]){
     float dx=to[0]-from[0],dy=to[1]-from[1],dz=to[2]-from[2],flat=(float)sqrt(dx*dx+dy*dy);
+    if(flat<=AW_IX_FLY_PLUMB)return 1;   /* FLY-PLANNER-NO-SHAFT-CLIMB-75: plumb, flown at the view's limit round its line */
     if(dz>0)return dz<=flat*AW_IX_FLY_UP_TAN;
     return -dz<=flat*AW_IX_FLY_DOWN_TAN;
 }
@@ -210,16 +263,40 @@ int AW_InteractFlyRoute(const float eye[3],const float aim[3],float stop,int k,f
     static const float turn_cos[AW_IX_FLY_TURNS]={1,.70710678f,.70710678f,0,0,-.70710678f,-.70710678f,-1};
     static const float turn_sin[AW_IX_FLY_TURNS]={0,.70710678f,-.70710678f,1,-1,.70710678f,-.70710678f,0};
     static const float radius[AW_IX_FLY_RADII]={2,4,8};
-    float ux,uy,len,r,c,s;int t,i,h;
+    static const float rise[AW_IX_FLY_RISES]={1,2,4};
+    float ux,uy,len,r,c,s,st;int t,i,h;
     if(k<0 || k>=AW_IX_FLY_ROUTES || !eye || !aim || !legs)return 0;
     if(k==0){legs[0][0]=aim[0];legs[0][1]=aim[1];legs[0][2]=aim[2];return 1;}
+    st=stop>8?stop:8;
+    if(k>=AW_IX_FLY_PLUMB_FIRST){
+        /* FLY-PLANNER-NO-SHAFT-CLIMB-75: straight up (or down) first from the START to an eighth of a stop over the aim's
+         * height, a quarter, a half, one stop over it (the lowest first: the hall at a shaft's top may be little higher
+         * than the player, and a frame's flight past the point lifts the box), the aim's own height; then across */
+        static const float plumb[AW_IX_FLY_PLUMBS]={.125f,.25f,.5f,1,0};
+        h=k-AW_IX_FLY_PLUMB_FIRST;
+        legs[0][0]=eye[0];legs[0][1]=eye[1];legs[0][2]=aim[2]+plumb[h]*st;
+        legs[1][0]=aim[0];legs[1][1]=aim[1];legs[1][2]=aim[2];
+        return 2;
+    }
+    if(k>=AW_IX_FLY_ACROSS){
+        /* FLY-PLANNER-NO-RISE-OVER-RIM-75: rise first, by a point beside and over the START (the way toward the aim
+         * first, then 45 degrees either side, round; 2, 4 and 8 stops out; 1, 2 and 4 stops up), then down to the aim */
+        k-=AW_IX_FLY_ACROSS;
+        t=k%AW_IX_FLY_TURNS;i=(k/AW_IX_FLY_TURNS)%AW_IX_FLY_RADII;h=k/(AW_IX_FLY_TURNS*AW_IX_FLY_RADII);
+        ux=aim[0]-eye[0];uy=aim[1]-eye[1];len=(float)sqrt(ux*ux+uy*uy);
+        if(len<0.01f){ux=1;uy=0;}else{ux/=len;uy/=len;}   /* right under or over it: east first */
+        c=turn_cos[t];s=turn_sin[t];r=radius[i]*st;
+        legs[0][0]=eye[0]+(ux*c-uy*s)*r;legs[0][1]=eye[1]+(ux*s+uy*c)*r;legs[0][2]=eye[2]+rise[h]*st;
+        legs[1][0]=aim[0];legs[1][1]=aim[1];legs[1][2]=aim[2];
+        return 2;
+    }
     k--;
     t=k%AW_IX_FLY_TURNS;i=(k/AW_IX_FLY_TURNS)%AW_IX_FLY_RADII;h=k/(AW_IX_FLY_TURNS*AW_IX_FLY_RADII);
     ux=eye[0]-aim[0];uy=eye[1]-aim[1];len=(float)sqrt(ux*ux+uy*uy);
     if(len<0.01f){ux=1;uy=0;}else{ux/=len;uy/=len;}   /* right under or over it: east first */
     c=turn_cos[t];s=turn_sin[t];
-    r=radius[i]*(stop>8?stop:8);
-    legs[0][0]=aim[0]+(ux*c-uy*s)*r;legs[0][1]=aim[1]+(ux*s+uy*c)*r;legs[0][2]=aim[2]+(h?(stop>8?stop:8):0);
+    r=radius[i]*st;
+    legs[0][0]=aim[0]+(ux*c-uy*s)*r;legs[0][1]=aim[1]+(ux*s+uy*c)*r;legs[0][2]=aim[2]+(h?st:0);
     legs[1][0]=aim[0];legs[1][1]=aim[1];legs[1][2]=aim[2];
     return 2;
 }
@@ -234,9 +311,58 @@ int AW_InteractFlyRouteWords(const float legs[AW_IX_FLY_LEGS][3],int count,const
     }
     return n<0?0:n>=size?size-1:n;
 }
+int AW_InteractFlyRouteWordsFrom(int k,const float eye[3],const float legs[AW_IX_FLY_LEGS][3],int count,
+                                 const float aim[3],char *out,int size){
+    float dx,dy;int n;
+    if(k<AW_IX_FLY_ACROSS || count<2 || !eye || !legs)return AW_InteractFlyRouteWords(legs,count,aim,out,size);
+    if(!out || size<1)return 0;
+    if(k>=AW_IX_FLY_PLUMB_FIRST){
+        dy=legs[0][2]-eye[2];
+        n=snprintf(out,(size_t)size,"straight %s first to local %ld %ld %ld, %ld %s the start",dy<0?"down":"up",
+                   (long)legs[0][0],(long)legs[0][1],(long)legs[0][2],(long)(fabs(dy)+.5),dy<0?"below":"above");
+        return n<0?0:n>=size?size-1:n;
+    }
+    dx=legs[0][0]-eye[0];dy=legs[0][1]-eye[1];
+    n=snprintf(out,(size_t)size,"rise first by local %ld %ld %ld, %ld out from the start, %ld above it",(long)legs[0][0],
+               (long)legs[0][1],(long)legs[0][2],(long)(sqrt(dx*dx+dy*dy)+.5),(long)(legs[0][2]-eye[2]+.5));
+    return n<0?0:n>=size?size-1:n;
+}
 float AW_InteractFlyLegReach(float speed,float frame){
-    float step=speed*frame*2;
-    return step>8?step:8;
+    float step;
+    /* GOTO-POINT-COUNTED-WHILE-BLOCKED-75 (aw_interact.h): uncapped up to v0.0.75-dev12, a 1 s hitch at 200 units/s
+     * counted a leg flown 400 short of its point; the frame counted at most AW_IX_FLY_REACH_FRAME_MAX (NaN too) */
+    if(!(frame<=AW_IX_FLY_REACH_FRAME_MAX))frame=AW_IX_FLY_REACH_FRAME_MAX;
+    if(!(frame>=0))frame=0;
+    step=speed*frame*2;
+    return step>AW_IX_FLY_REACH_MIN?step:AW_IX_FLY_REACH_MIN;
+}
+float AW_InteractFlySegmentNear(const float from[3],const float eye[3],const float to[3]){
+    float d[3],w[3],len2,t=0,x,y,z;int k;
+    for(k=0;k<3;k++){d[k]=eye[k]-from[k];w[k]=to[k]-from[k];}
+    len2=d[0]*d[0]+d[1]*d[1]+d[2]*d[2];
+    if(len2>0)t=(w[0]*d[0]+w[1]*d[1]+w[2]*d[2])/len2;
+    if(t<0)t=0;
+    if(t>1)t=1;
+    x=from[0]+d[0]*t-to[0];y=from[1]+d[1]*t-to[1];z=from[2]+d[2]*t-to[2];
+    return (float)sqrt(x*x+y*y+z*z);
+}
+int AW_InteractFlyLegFlown(int k,int leg,float from_z,const float eye[3],const float to[3],float reach){
+    float dx,dy,dz;
+    if(!eye || !to)return 0;
+    dx=to[0]-eye[0];dy=to[1]-eye[1];dz=to[2]-eye[2];
+    if(!(dx*dx+dy*dy+dz*dz<=reach*reach))return 0;
+    if(k<AW_IX_FLY_PLUMB_FIRST || k>=AW_IX_FLY_ROUTES || leg!=0)return 1;
+    return to[2]>=from_z?eye[2]>=to[2]:eye[2]<=to[2];   /* the climb at its height, the sink at its depth */
+}
+int AW_InteractFlyLegPassed(int k,int leg,float from_z,const float from[3],const float eye[3],const float to[3],
+                            float reach){
+    if(AW_InteractFlyLegFlown(k,leg,from_z,eye,to,reach))return 1;
+    if(!from || !eye || !to)return 0;
+    /* GOTO-POINT-COUNTED-WHILE-BLOCKED-75 (aw_interact.h): past it within a frame: its own segment, never a wider
+     * window */
+    if(!(AW_InteractFlySegmentNear(from,eye,to)<=AW_IX_FLY_REACH_MIN))return 0;
+    if(k<AW_IX_FLY_PLUMB_FIRST || k>=AW_IX_FLY_ROUTES || leg!=0)return 1;
+    return to[2]>=from_z?eye[2]>=to[2]:eye[2]<=to[2];
 }
 int AW_InteractLongWalkJudge(aw_ix_walk_t *w,float distance,float stop,int clear,double now){
     int verdict=AW_InteractWalkJudge(w,distance,stop,clear,now);

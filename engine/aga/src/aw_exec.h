@@ -25,6 +25,9 @@ int AW_ExecActive(void);                            /* 1 while a batch runs */
 int AW_ExecConditionLook(const aw_exec_batch_t *b,int step,char *seen,int size);
 int AW_ExecEnded(void);                             /* the running batch's steps ended so far (0: none runs) */
 void AW_ExecCancel(const char *why);                /* the running batch stops: its step cancelled, the rest not run */
+/* DBG-STUCK-TEST-75 (aw_stucktest.c): the player is stuck: the running step fails with LINE, never retried, and the
+ * batch stops whatever its onerror (between steps: an event line, the batch failed) */
+void AW_ExecStuck(const char *line);
 /* dbgscript (aw_script.c) listens: each step's end line (not-run ones too, and every try of a repeated step: its last
  * line is its result), and the batch's end with its "done" line */
 extern void (*AW_ExecStepHook)(const aw_exec_batch_t *b,int step,const char *line);

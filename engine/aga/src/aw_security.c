@@ -185,7 +185,9 @@ static void use_spent(const aw_inventory_item_t *it){
     k=AW_ItemInstFind(&aw_state,aw_state.inventory.equipped_serial[AW_SLOT_RIGHT]);
     if(k>=0)AW_ItemInstRemove(&aw_state,k);   /* its copy plain again (the slot naming it cleared) */
     AW_InventoryUnequip(&aw_state,it->id);
+    AW_TX_CAUSE(("a lockpick or probe worn out (OpenMW security.cpp)"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
     AW_ItemAdd(&aw_state,it->id,-1);
+    AW_TX_CAUSE_END();
     AW_CombatEquipmentChanged();
     used_up++;
 }
@@ -472,6 +474,7 @@ typedef struct {aw_dial_ware_t ware;int max,now;char label[REPAIR_LABEL];} repai
 static repair_row_t *repair_rows;static int repair_count;
 static char repair_tool[64],repair_title[128],repair_line[96],repair_pending[64];
 static unsigned long repairs,repaired,repair_tools_used_up;
+static int repair_last_roll=-1;static float repair_last_chance;   /* REPAIR-ALL-WORD-75: the last try's, for its check */
 static void player_body(float *strength,float *luck,float *armorer){
     aw_actor_t *p=AW_MwscriptPlayerRecord();
     if(p){*strength=AW_ActorStat(p,AWA_ATTRIBUTE+0);*luck=AW_ActorStat(p,AWA_ATTRIBUTE+7);
@@ -545,7 +548,7 @@ static void repair_chosen(void *ctx,int row){
     AW_InventorySetCondition(tool.id,AW_SecurityUsesShare(left,uses));
     player_body(&strength,&luck,&armorer);
     chance=AW_SecurityRepairChance(strength,luck,armorer,fatigue_term());
-    r=AW_Roll(100);repairs++;points=x->now;
+    r=AW_Roll(100);repairs++;points=x->now;repair_last_roll=r;repair_last_chance=chance;
     if((float)r<=chance){
         points=AW_SecurityRepaired(x->now,AW_SecurityRepairAmount(&data.set,tool.tool_quality,r),x->max);
         AW_MwscriptMendCopy(x->ware.id,x->ware.row,(float)points/(float)x->max);
@@ -556,7 +559,9 @@ static void repair_chosen(void *ctx,int row){
     Con_Printf("Repair: %s%s roll %d, chance %.2f: %s, %d/%d; %s %d uses left.\n",x->ware.id,x->ware.row>=0?" (worn)":"",
                r,chance,(float)r<=chance?"repaired":"failed",points,x->max,tool.id,left);
     if(left<=0){                                           /* used up: the copy goes, the next one goes on (95-111) */
+        AW_TX_CAUSE(("a repair tool worn out on %s (OpenMW repair.cpp)",x->ware.id));   /* DBG-GOLD-TRANSACTION-LOG-75 */
         AW_ItemAdd(&aw_state,tool.id,-1);repair_tools_used_up++;
+        AW_TX_CAUSE_END();
         say_used_up(tool.name[0]?tool.name:tool.id);
         if(AW_StateGet(&aw_state,AW_ITEM,tool.id)>0){AW_InventorySetCondition(tool.id,1);ui_sound(S_REPAIR_UP);}
         else{AW_ListBoxRows(0);return;}                    /* no tool left: the window closes after this try */
@@ -585,6 +590,26 @@ static int repair_open(const char *id){
     if(!AW_ListBoxOpen(&s)){repair_closed(NULL);return 0;}
     ui_sound(S_REPAIR_UP);return 1;                        /* Item Repair Up as the window opens */
 }
+/* REPAIR-ALL-WORD-75 (aw_security.h): what dbg inventory repair reads of the open list (aw_repairall.c); nothing set */
+int AW_SecurityRepairListRows(char *tool,int size){
+    if(!repair_rows)return -1;
+    if(tool && size>0)snprintf(tool,(size_t)size,"%s",repair_tool);
+    return repair_count;
+}
+int AW_SecurityRepairListRow(int r,char *id,int idsize,char *name,int namesize,int *slot,int *now,int *max){
+    const repair_row_t *x;
+    if(!repair_rows || r<0 || r>=repair_count || repair_rows[r].max<=0)return 0;
+    x=&repair_rows[r];
+    snprintf(id,(size_t)idsize,"%s",x->ware.id);snprintf(name,(size_t)namesize,"%s",x->ware.name);
+    *slot=x->ware.row;*now=x->now;*max=x->max;
+    return 1;
+}
+void AW_SecurityRepairCounts(unsigned long *tries,unsigned long *won){*tries=repairs;*won=repaired;}
+int AW_SecurityRepairLast(int *roll,float *chance){
+    if(repair_last_roll<0)return 0;
+    *roll=repair_last_roll;*chance=repair_last_chance;return 1;
+}
+int AW_SecurityRepairPoints(float quality,int roll){load();return AW_SecurityRepairAmount(&data.set,quality,roll);}
 /* the hooks the inventory's use goes through (aw_alchemy.c set them first: kept, and asked for every other item) */
 static int (*use_before)(const aw_inventory_item_t *it);
 static int (*worldui_use_before)(const aw_inventory_item_t *it);

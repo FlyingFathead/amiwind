@@ -30,17 +30,31 @@ writes in place is never served half written either.
                         [--gallery INDEX --media-root DIR [--what TEXT] [--going-on TEXT] [--repo CHECKOUT]]
   live_feed.py list     --live DIR [--json]           the sessions as the Toolkit lists them
   live_feed.py settings --live DIR [--settings FILE]  the folder a Toolkit server started without --live shows
+  live_feed.py video    --live DIR --session ID [--lease stdin] [--test-pattern] [--for S]
+                        the session's screen and sound as a live WebM stream on stdout, while someone watches
+  live_feed.py relay    [--server URL] [--docker [DOCKER] | --local]
+                        feed a Toolkit server the streams its players want (runs `video` where each session runs)
   live_feed.py self-test
+
+LIVE VIDEO (docs/LIVE_FEED.md "Watching a session live"): a session started with `start --video` records how its screen
+and sound can be captured (its X display, its PulseAudio source, the machine or container it runs in). Nothing is encoded
+until someone opens the session's player in the Toolkit: the Toolkit server then lists the session as wanted
+(/live/wanted.json), a relay that can reach the session (`live_feed.py relay`) runs `live_feed.py video` there and sends
+its output to the server (POST /live/feed/ID), and the server passes it to the viewers in memory. The last viewer
+leaving ends the feed, which ends the encoder. No video file is written anywhere.
 
 Writes are best effort: a status or a picture that cannot be written is said on stderr and the run goes on (exit 0;
 --strict makes it exit 1). A wrong argument (a session id, a state, a session that has not started) is refused with
 exit 2. finish exits 3 when the run's end is written but its files could not be added to the gallery.
 """
 import argparse
+import collections
 import json
 import os
 import re
 import shutil
+import signal
+import socket
 import struct
 import subprocess
 import sys
@@ -68,7 +82,8 @@ RECENT = 12                   # the update lines a status keeps, each with its t
 SHOWN_RECENT = 5              # the update lines a listing row carries
 TEXT_MAX = {'macro': 200, 'run': 200, 'who': 120, 'title': 300, 'text': 400, 'version': 80, 'commit': 80, 'build': 200}
 TOP_KEYS = ('format', 'schema', 'session', 'run', 'macro', 'who', 'title', 'state', 'step', 'result', 'where', 'why',
-            'recent', 'version', 'commit', 'build', 'started', 'updated', 'ended', 'stall_after_s', 'seq', 'gallery')
+            'recent', 'version', 'commit', 'build', 'started', 'updated', 'ended', 'stall_after_s', 'seq', 'gallery',
+            'video')
 REQUIRED = ('format', 'schema', 'session', 'run', 'macro', 'state', 'started', 'updated', 'seq')
 PNG_SIG, PNG_END = b'\x89PNG\r\n\x1a\n', b'IEND\xaeB`\x82'
 JPEG_SOI, JPEG_EOI = b'\xff\xd8\xff', b'\xff\xd9'
@@ -185,9 +200,14 @@ def status_problems(doc, session=None):
     step = doc.get('step')
     if step is not None and not (isinstance(step, dict) and all(step.get(k) is None or _number(step[k]) for k in ('n', 'of'))):
         out.append('step is {"n", "of", "text"}')
-    for k in ('where', 'why', 'gallery'):
+    for k in ('where', 'why', 'gallery', 'video'):
         if doc.get(k) is not None and not isinstance(doc[k], dict):
             out.append('%s is an object' % k)
+    if isinstance(doc.get('video'), dict):
+        try:
+            clean_video(doc['video'])
+        except Refused as e:
+            out.append(str(e))
     if doc.get('recent') is not None and not (isinstance(doc['recent'], list)
                                               and all(isinstance(x, dict) for x in doc['recent'])):
         out.append('recent is a list of {"at", "text"}')
@@ -247,6 +267,9 @@ def session_row(folder, now):
         name, st = frame
         row['frame'] = {'name': name, 'at': round(st.st_mtime, 3), 'bytes': st.st_size,
                         'v': '%x-%x' % (st.st_size, st.st_mtime_ns)}
+    video = doc.get('video')
+    if isinstance(video, dict):     # only whether it can be watched; where it runs is for the relay (/live/wanted.json)
+        row['video'] = {'off': video['off']} if video.get('off') else {'on': True, 'audio': video.get('audio') != 'none'}
     return row
 
 
@@ -392,9 +415,11 @@ class LiveSession:
             return self._fail(exc)
 
     def start(self, macro, run=None, who=None, title=None, steps=None, stall_after=STALL_AFTER_S, version=None,
-              commit=None, build=None, why=None):
+              commit=None, build=None, why=None, video=None):
         """The session starts (running): its macro or script, the run id the gallery files it under (default: the
-        session id), who runs it, how many steps it has. An earlier status of the same session is written over."""
+        session id), who runs it, how many steps it has, and with VIDEO (video_capture()) how its screen and sound can be
+        watched live. An earlier status of the same session is written over."""
+        video = clean_video(video) if video else None
         macro = one_line(macro or '', TEXT_MAX['macro'])
         if not macro:
             raise Refused('a session names its macro or script')
@@ -415,6 +440,8 @@ class LiveSession:
                 doc[k] = one_line(v, TEXT_MAX[k])
         if why:
             doc['why'] = _clean_why(why)
+        if video:
+            doc['video'] = video
         with self.lock:
             self.doc = doc
             self._note(now, 'started: %s' % macro)
@@ -649,6 +676,714 @@ def grab(session, ffmpeg, source, input_format='x11grab', width=None, size=None,
         time.sleep(max(0.0, float(every) - (time.monotonic() - started)))
 
 
+# ---- live video: a session's screen and sound while someone watches -------------------------------------------------
+# Measured in a trial (docs/LIVE_FEED.md "What it costs"): VP8 at 1024x768, 25 frames a second and 1 Mbit/s with sound
+# at 64 kbit/s takes about 0.2 of one core and 8.5 MB a minute; a cluster is complete on the pipe about 0.3 s after its
+# first frame was captured. Fragmented MP4 (H.264 and AAC) cost about the same but arrived a second later, and needs
+# Media Source code in the page; a WebM stream plays in a plain video element.
+
+VIDEO_FPS = 25                # frames a second (half the PAL display's 50)
+VIDEO_KBPS = 1000             # VP8 video, kbit/s
+AUDIO_KBPS = 64               # libopus sound, kbit/s
+VIDEO_THREADS = 2             # the encoder's threads: it never takes more than about two cores
+VIDEO_NICE = 19               # the encoder runs at the lowest priority: where it shares processors with the emulator (a
+                              # container's CPU limit counts both), the emulator comes first and the stream drops frames
+CLUSTER_MS = 250              # a WebM cluster every quarter second: past the encoder, what a viewer waits for at most
+VIDEO_STOP_S = 3.0            # the encoder's time to end by itself before it is ended hard
+VIDEO_KEYS = ('display', 'size', 'audio', 'home', 'runtime', 'container', 'tool', 'live', 'off')
+DISPLAY_RE = re.compile(r'^:[0-9]{1,4}(\.[0-9]{1,3})?$')
+SIZE_RE = re.compile(r'^[1-9][0-9]{1,4}x[1-9][0-9]{1,4}$')
+AUDIO_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,127}$')
+CONTAINER_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$')
+ABS_PATH_RE = re.compile(r'^/[A-Za-z0-9._+/-]{0,400}$')
+
+
+def clean_video(video):
+    """A status's "video" (how the session can be watched live), checked: {"off": why}, or the capture: display (an X
+    display such as :61, required), size (WIDTHxHEIGHT), audio (a PulseAudio source, or "none"), home and runtime (the
+    session's HOME and XDG_RUNTIME_DIR, where its sound server's socket and cookie are), container (the container or
+    machine the session runs in, as a relay names it), tool (this file's path there) and live (the live folder's path
+    there). Refused naming the field."""
+    if not isinstance(video, dict):
+        raise Refused('video is an object')
+    unknown = sorted(set(video) - set(VIDEO_KEYS))
+    if unknown:
+        raise Refused('video has no field %s (fields: %s)' % (', '.join(unknown), ', '.join(VIDEO_KEYS)))
+    if video.get('off'):
+        if len(video) != 1:
+            raise Refused('video is {"off": why} alone, or the capture without "off"')
+        return {'off': one_line(video['off'], TEXT_MAX['text'])}
+    rules = (('display', DISPLAY_RE, True), ('size', SIZE_RE, False), ('audio', AUDIO_RE, False),
+             ('home', ABS_PATH_RE, False), ('runtime', ABS_PATH_RE, False), ('container', CONTAINER_RE, False),
+             ('tool', ABS_PATH_RE, False), ('live', ABS_PATH_RE, False))
+    out = {}
+    for k, rule, needed in rules:
+        v = video.get(k)
+        if v in (None, ''):
+            if needed:
+                raise Refused('video.%s is missing' % k)
+            continue
+        if not isinstance(v, str) or not rule.match(v) or '..' in v.split('/'):
+            raise Refused('video.%s is not a valid value: %r' % (k, v))
+        out[k] = v
+    return out
+
+
+def video_capture(live, env=None, size=None, audio=None, container=None, tool=None):
+    """The "video" that start --video records: the session's X display and sound server from this process's environment
+    (DISPLAY, HOME, XDG_RUNTIME_DIR), the container it runs in (the CONTAINER argument, else LIVE_CONTAINER from the
+    environment, else this machine's host name, which in a container is its id), this file's own path and the live
+    folder's. {"off": why} for a warp run
+    (WARP=1: the emulator runs as fast as it can, so its picture and sound are not the game's pace, and every processor
+    second goes to it), when there is no display, or when a value cannot be recorded, so a session never fails over it."""
+    env = os.environ if env is None else env
+    if env.get('WARP') == '1':
+        return {'off': 'a warp run (the emulator runs as fast as it can): no live video'}
+    display = env.get('DISPLAY') or ''
+    if not DISPLAY_RE.match(display):
+        return {'off': 'no X display to capture (DISPLAY is %s)' % (repr(display) if display else 'not set')}
+    rec = {'display': display, 'size': size, 'audio': audio or 'default', 'home': env.get('HOME'),
+           'runtime': env.get('XDG_RUNTIME_DIR'),
+           'container': container or env.get('LIVE_CONTAINER') or socket.gethostname(),
+           'tool': tool or str(Path(__file__).resolve()), 'live': str(Path(live).resolve())}
+    try:
+        return clean_video({k: v for k, v in rec.items() if v})
+    except Refused as e:
+        return {'off': 'the capture cannot be recorded: %s' % e}
+
+
+def video_command(video, ffmpeg='ffmpeg', test_pattern=False, fps=VIDEO_FPS, kbps=VIDEO_KBPS, audio_kbps=AUDIO_KBPS,
+                  threads=VIDEO_THREADS, seconds=None, out='pipe:1'):
+    """The ffmpeg command that captures a session's screen (x11grab of its display, the whole screen unless the capture
+    names a size) and sound (its PulseAudio source; "none": no sound) and writes them as a live WebM to OUT (standard
+    output by default): VP8 and libopus, a keyframe every second, a cluster every CLUSTER_MS. TEST_PATTERN: ffmpeg's test
+    picture and a tone instead, at the capture's size (1024x768 when it names none) and at real time."""
+    video = clean_video(video)
+    if video.get('off'):
+        raise Refused('the session has no video: %s' % video['off'])
+    audio = video.get('audio') or 'default'
+    fps, kbps, audio_kbps, threads = int(fps), int(kbps), int(audio_kbps), int(threads)
+    if not (1 <= fps <= 60 and 50 <= kbps <= 20000 and 8 <= audio_kbps <= 512 and 1 <= threads <= 16):
+        raise Refused('the rate is 1-60 frames a second, 50-20000 kbit/s of video, 8-512 of sound, 1-16 threads')
+    cmd = [ffmpeg, '-hide_banner', '-loglevel', 'error', '-nostdin']
+    if test_pattern:
+        cmd += ['-re', '-f', 'lavfi', '-i', 'testsrc2=size=%s:rate=%d' % (video.get('size') or '1024x768', fps)]
+        if audio != 'none':
+            cmd += ['-re', '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000']
+    else:
+        cmd += ['-f', 'x11grab', '-draw_mouse', '0', '-framerate', str(fps)]
+        if video.get('size'):
+            cmd += ['-video_size', video['size']]
+        cmd += ['-i', video['display']]
+        if audio != 'none':
+            cmd += ['-f', 'pulse', '-thread_queue_size', '1024', '-i', audio]
+    if seconds:
+        cmd += ['-t', '%g' % float(seconds)]
+    cmd += ['-map', '0:v'] + (['-map', '1:a'] if audio != 'none' else [])
+    cmd += ['-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '8', '-b:v', '%dk' % kbps,
+            '-minrate', '%dk' % (kbps // 4), '-maxrate', '%dk' % kbps, '-bufsize', '%dk' % kbps, '-g', str(fps),
+            '-keyint_min', str(fps), '-lag-in-frames', '0', '-error-resilient', '1', '-auto-alt-ref', '0',
+            '-threads', str(threads), '-pix_fmt', 'yuv420p']
+    if audio != 'none':
+        cmd += ['-c:a', 'libopus', '-b:a', '%dk' % audio_kbps, '-ar', '48000']
+    return cmd + ['-f', 'webm', '-live', '1', '-write_crc32', '0', '-cluster_time_limit', str(CLUSTER_MS),
+                  '-cluster_size_limit', '1000000', '-flush_packets', '1', out]
+
+
+def _stop(proc, wait_s=VIDEO_STOP_S):
+    """End ffmpeg: asked first (SIGINT: it writes what it holds and ends), ended hard after WAIT_S."""
+    if proc.poll() is not None:
+        return
+    try:
+        proc.send_signal(signal.SIGINT)
+        proc.wait(timeout=wait_s)
+    except (OSError, subprocess.TimeoutExpired):
+        proc.kill()
+        proc.wait()
+
+
+def run_video(session, ffmpeg='ffmpeg', lease=None, test_pattern=False, seconds=None, nice=VIDEO_NICE, poll_s=1.0,
+              **opts):
+    """The encoder for SESSION (a LiveSession of a running session started with --video), until the first of: the
+    session ends (its status says passed or failed), LEASE (a binary stream: the relay's end of the pipe) reaches its
+    end, SECONDS pass, this process is told to stop (SIGTERM, SIGINT, SIGHUP), or ffmpeg itself ends. ffmpeg writes to
+    this process's standard output, runs NICE below this process's priority (the lowest, 19, by default) and gets
+    VIDEO_STOP_S to end by itself. Nothing is written to disk. Returns (exit status, why it ended): 0 when it was stopped
+    here, ffmpeg's own status when it ended by itself. Refused when the session has ended or has no video."""
+    doc = session._load()
+    if doc['state'] in ENDED:
+        raise Refused('the session %s has ended (%s): there is nothing to watch live' % (session.session, doc['state']))
+    if not isinstance(doc.get('video'), dict):
+        raise Refused('the session %s was started without video (live_feed.py start --video)' % session.session)
+    video = clean_video(doc['video'])
+    if video.get('off'):
+        raise Refused('the session %s has no video: %s' % (session.session, video['off']))
+    cmd = video_command(video, ffmpeg, test_pattern, **opts)
+    env = dict(os.environ)
+    if not test_pattern:
+        env['DISPLAY'] = video['display']
+        env.update({name: video[k] for k, name in (('home', 'HOME'), ('runtime', 'XDG_RUNTIME_DIR')) if video.get(k)})
+    stop, why = threading.Event(), ['']
+
+    def end(reason):
+        if not stop.is_set():
+            why[0] = reason
+            stop.set()
+
+    def lower():
+        if nice and hasattr(os, 'nice'):
+            os.nice(int(nice))
+
+    saved = {}
+    if threading.current_thread() is threading.main_thread():
+        for sig in (signal.SIGTERM, signal.SIGINT, getattr(signal, 'SIGHUP', None)):
+            if sig is not None:
+                saved[sig] = signal.signal(sig, lambda s, f: end('told to stop (signal %d)' % s))
+
+    def watch_lease():
+        try:
+            while lease.read(4096):
+                pass
+        except (OSError, ValueError):
+            pass
+        end('the relay closed its end: nobody watches')
+
+    began = time.monotonic()
+    proc = None
+    try:
+        try:                    # started before any thread of ours, so nothing is held while it forks
+            proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, env=env,
+                                    preexec_fn=lower if os.name == 'posix' else None)
+        except OSError as e:
+            return 127, 'ffmpeg cannot start: %s' % e
+        if lease is not None:
+            threading.Thread(target=watch_lease, name='live-video-lease', daemon=True).start()
+        while proc.poll() is None:
+            if stop.wait(poll_s):
+                break
+            if seconds and time.monotonic() - began >= float(seconds):
+                end('the time given is over (%gs)' % float(seconds))
+                break
+            try:
+                state = json.loads((session.folder / STATUS).read_text(encoding='utf-8')).get('state')
+            except (OSError, ValueError):
+                state = None
+            if state in ENDED:
+                end('the session ended (%s)' % state)
+                break
+        if not stop.is_set() and not stop.wait(0.3):    # the relay closing both ends: its lease is the reason
+            return proc.returncode, 'ffmpeg ended by itself (exit %s)' % proc.returncode
+        _stop(proc)
+        return 0, why[0]
+    finally:
+        if proc is not None and proc.poll() is None:
+            proc.kill()
+            proc.wait()
+        for sig, old in saved.items():
+            signal.signal(sig, old)
+
+
+# The WebM stream as viewers get it. ffmpeg's webm muxer with -live 1 writes the EBML header, the Segment (its size
+# unknown), Info and Tracks, then the clusters, each one whole. A viewer who joins late gets that header and then the
+# stream from the newest video keyframe on: the cluster that holds it, cut to start at that block (its Timecode kept, so
+# every block keeps its time), then every later cluster as it comes.
+EBML_ID, SEGMENT_ID, CLUSTER_ID, TRACKS_ID, TRACK_ENTRY_ID = 0x1A45DFA3, 0x18538067, 0x1F43B675, 0x1654AE6B, 0xAE
+TRACK_NUMBER_ID, TRACK_TYPE_ID, TIMECODE_ID = 0xD7, 0x83, 0xE7
+SIMPLE_BLOCK_ID, BLOCK_GROUP_ID, BLOCK_ID, REFERENCE_BLOCK_ID = 0xA3, 0xA0, 0xA1, 0xFB
+MAX_HEADER = 256 * 1024             # the most a stream's header may take before its first cluster
+MAX_CLUSTER = 8 * 1024 * 1024       # the largest cluster taken
+
+
+def read_vint(buf, i, keep_marker=False):
+    """The EBML number at BUF[I]: (value, its length), or (None, 0) when BUF ends first. KEEP_MARKER (an element id)
+    keeps the length marker in the value; a size of all ones (unknown) is -1."""
+    if i >= len(buf):
+        return None, 0
+    first, n, mask = buf[i], 1, 0x80
+    while n <= 8 and not first & mask:
+        n, mask = n + 1, mask >> 1
+    if n > 8:
+        raise ValueError('not an EBML number at byte %d' % i)
+    if i + n > len(buf):
+        return None, 0
+    v = first if keep_marker else first & (mask - 1)
+    for k in range(1, n):
+        v = (v << 8) | buf[i + k]
+    if not keep_marker and v == (1 << (7 * n)) - 1:
+        v = -1
+    return v, n
+
+
+def ebml_element(eid, body):
+    """An element: its id, its size as an eight-byte EBML number, its body."""
+    return eid.to_bytes((eid.bit_length() + 7) // 8, 'big') + b'\x01' + len(body).to_bytes(7, 'big') + bytes(body)
+
+
+def ebml_children(buf, start, end):
+    """(id, start, body start, end) of each element in BUF[START:END]; ValueError on a broken one."""
+    i = start
+    while i < end:
+        eid, n1 = read_vint(buf, i, True)
+        size, n2 = read_vint(buf, i + n1, False) if eid is not None else (None, 0)
+        if eid is None or size is None or size < 0 or i + n1 + n2 + size > end:
+            raise ValueError('a broken element at byte %d' % i)
+        yield eid, i, i + n1 + n2, i + n1 + n2 + size
+        i += n1 + n2 + size
+
+
+class WebmFollower:
+    """Reads a live WebM stream piece by piece: feed(DATA) gives back what is now whole, in order: ('header', bytes)
+    once, then ('cluster', bytes, join) for each cluster, JOIN being the cluster cut to start at its first video keyframe
+    (where a late viewer starts) or None when it holds none. Elements after the header other than clusters (Cues, Tags,
+    Void) are passed over. ValueError on a stream that is not such a WebM."""
+
+    def __init__(self):
+        self.buf = bytearray()
+        self.header = None
+        self.video_track = None
+        self.clusters = 0
+
+    def feed(self, data):
+        self.buf += data
+        out = []
+        while True:
+            part = self._header() if self.header is None else self._cluster()
+            if part is None:
+                return out
+            if part[0] != 'other':
+                out.append(part)
+
+    def _header(self):
+        b = self.buf
+        eid, n1 = read_vint(b, 0, True)
+        if eid is None:
+            return None
+        if eid != EBML_ID:
+            raise ValueError('not a WebM stream: it does not start with an EBML header')
+        size, n2 = read_vint(b, n1, False)
+        if size is None:
+            return None
+        i = n1 + n2 + size
+        sid, m1 = read_vint(b, i, True)
+        if sid is None:
+            return None
+        if sid != SEGMENT_ID:
+            raise ValueError('not a WebM stream: no Segment after the EBML header')
+        ssize, m2 = read_vint(b, i + m1, False)
+        j = i + m1 + m2
+        while ssize is not None:
+            cid, k1 = read_vint(b, j, True)
+            if cid is None:
+                break
+            if cid == CLUSTER_ID:
+                if self.video_track is None:
+                    raise ValueError('the stream has no video track')
+                self.header = bytes(b[:j])
+                del self.buf[:j]
+                return ('header', self.header, None)
+            csize, k2 = read_vint(b, j + k1, False)
+            if csize is None:
+                break
+            if csize < 0:
+                raise ValueError('an element of unknown size before the first cluster')
+            if j + k1 + k2 + csize > len(b):
+                break
+            if cid == TRACKS_ID:
+                self.video_track = self._video_track(b, j + k1 + k2, j + k1 + k2 + csize)
+            j += k1 + k2 + csize
+        if len(b) > MAX_HEADER:
+            raise ValueError('no cluster within the first %d bytes' % MAX_HEADER)
+        return None
+
+    @staticmethod
+    def _video_track(b, start, end):
+        for eid, _, body, stop in ebml_children(b, start, end):
+            if eid != TRACK_ENTRY_ID:
+                continue
+            number = kind = None
+            for cid, _, cbody, cend in ebml_children(b, body, stop):
+                if cid == TRACK_NUMBER_ID:
+                    number = int.from_bytes(bytes(b[cbody:cend]), 'big')
+                elif cid == TRACK_TYPE_ID:
+                    kind = int.from_bytes(bytes(b[cbody:cend]), 'big')
+            if kind == 1 and number:
+                return number
+        return None
+
+    def _cluster(self):
+        b = self.buf
+        eid, n1 = read_vint(b, 0, True)
+        if eid is None:
+            return None
+        size, n2 = read_vint(b, n1, False)
+        if size is None:
+            return None
+        if size < 0:
+            raise ValueError('an element of unknown size after the header (a live WebM writes whole clusters)')
+        if size > MAX_CLUSTER:
+            raise ValueError('a cluster of %d bytes, over %d' % (size, MAX_CLUSTER))
+        end = n1 + n2 + size
+        if end > len(b):
+            return None
+        data = bytes(b[:end])
+        del self.buf[:end]
+        if eid != CLUSTER_ID:
+            return ('other', data, None)
+        self.clusters += 1
+        return ('cluster', data, self.join_part(data, n1 + n2))
+
+    def _is_video_key(self, data, eid, body, end):
+        if eid == SIMPLE_BLOCK_ID:
+            track, t = read_vint(data, body, False)
+            return track == self.video_track and body + t + 2 < end and bool(data[body + t + 2] & 0x80)
+        if eid == BLOCK_GROUP_ID:        # a block group's block is a keyframe when it refers to no other block
+            block = ref = None
+            for gid, _, gbody, _ in ebml_children(data, body, end):
+                if gid == BLOCK_ID:
+                    block = gbody
+                elif gid == REFERENCE_BLOCK_ID:
+                    ref = True
+            if block is not None and not ref:
+                return read_vint(data, block, False)[0] == self.video_track
+        return False
+
+    def join_part(self, data, body_start):
+        """The cluster DATA cut to start at its first video keyframe (its Timecode first), or None without one."""
+        timecode = None
+        for eid, start, body, end in ebml_children(data, body_start, len(data)):
+            if eid == TIMECODE_ID:
+                timecode = data[start:end]
+            elif self._is_video_key(data, eid, body, end):
+                return ebml_element(CLUSTER_ID, timecode + data[start:]) if timecode is not None else None
+        return None
+
+
+LINGER_S = 8.0                      # the feed goes on this long after the last viewer left (one who comes straight back)
+FEED_WAIT_S = 20.0                  # how long a new viewer waits for the stream to start
+VIEWER_MAX_BYTES = 4 * 1024 * 1024  # a viewer this far behind is cut off (about half a minute; its page offers to go live)
+JOIN_MAX_BYTES = 8 * 1024 * 1024    # the most kept from the newest keyframe on, for viewers who join
+MAX_VIEWERS = 16                    # viewers at once, every session together
+MAX_FEEDS = 8                       # feeds at once
+
+
+class Viewer:
+    """One open player: what the stream has brought it and not yet sent. get() waits for the next bytes."""
+
+    def __init__(self, session):
+        self.session = session
+        self.parts = collections.deque()
+        self.queued = 0
+        self.cond = threading.Condition()
+        self.started = False
+        self.closed = None              # why it ended, or None while it runs
+        self.sent = 0
+
+    def put(self, data):
+        with self.cond:
+            if self.closed is not None:
+                return False
+            if self.queued + len(data) > VIEWER_MAX_BYTES:
+                self.closed = 'the viewer fell too far behind'
+                self.cond.notify_all()
+                return False
+            self.parts.append(data)
+            self.queued += len(data)
+            self.cond.notify_all()
+            return True
+
+    def close(self, why):
+        with self.cond:
+            if self.closed is None:
+                self.closed = why
+            self.cond.notify_all()
+
+    def get(self, timeout):
+        """The next bytes; b'' when none came within TIMEOUT; None when the stream ended for this viewer (what was
+        queued before that is given first, unless it fell behind)."""
+        with self.cond:
+            if not self.parts and self.closed is None:
+                self.cond.wait(timeout)
+            if self.parts and self.closed != 'the viewer fell too far behind':
+                data = self.parts.popleft()
+                self.queued -= len(data)
+                self.sent += len(data)
+                return data
+            return None if self.closed is not None else b''
+
+
+class VideoHub:
+    """The Toolkit server's live video, all in memory: per session the viewers who have its player open and the one
+    feed (a relay sending the session's stream) that serves them all. A session is wanted while it has a viewer, and for
+    LINGER_S after the last one left; a feed for a session nobody wants ends. Nothing is written to disk."""
+
+    class _Channel:
+        def __init__(self):
+            self.viewers = set()
+            self.left_at = None
+            self.feed = None
+            self.follower = None
+            self.since_key = []
+            self.since_key_bytes = 0
+
+    def __init__(self, clock=time.monotonic):
+        self.lock = threading.Lock()
+        self.channels = {}
+        self.clock = clock
+        self.relay_seen = None          # when a relay last asked what is wanted (seconds since 1970)
+        self.feeds = 0
+
+    def _channel(self, session):
+        ch = self.channels.get(session)
+        if ch is None:
+            ch = self.channels[session] = VideoHub._Channel()
+        return ch
+
+    def _wanted(self, ch, now):
+        return bool(ch.viewers) or (ch.left_at is not None and now - ch.left_at < LINGER_S)
+
+    def join(self, session):
+        """A player opens: its Viewer. When the stream already runs, the viewer gets its header and the stream from
+        the newest keyframe at once."""
+        check_session(session)
+        with self.lock:
+            if sum(len(c.viewers) for c in self.channels.values()) >= MAX_VIEWERS:
+                raise Refused('%d viewers already watch' % MAX_VIEWERS)
+            ch = self._channel(session)
+            v = Viewer(session)
+            ch.viewers.add(v)
+            ch.left_at = None
+            if ch.follower is not None and ch.follower.header and ch.since_key:
+                v.started = v.put(ch.follower.header + b''.join(ch.since_key))
+            return v
+
+    def leave(self, viewer):
+        viewer.close('the viewer left')
+        with self.lock:
+            ch = self.channels.get(viewer.session)
+            if ch is not None and viewer in ch.viewers:
+                ch.viewers.discard(viewer)
+                if not ch.viewers:
+                    ch.left_at = self.clock()
+                self._forget(viewer.session, ch)
+
+    def _forget(self, session, ch):
+        if not ch.viewers and ch.feed is None and not self._wanted(ch, self.clock()):
+            self.channels.pop(session, None)
+
+    def wanted(self):
+        """{session: {"viewers": n, "feeding": bool}} of the sessions a relay should feed now."""
+        now = self.clock()
+        with self.lock:
+            for s, ch in list(self.channels.items()):
+                self._forget(s, ch)
+            return {s: {'viewers': len(ch.viewers), 'feeding': ch.feed is not None}
+                    for s, ch in self.channels.items() if self._wanted(ch, now)}
+
+    def info(self, session):
+        with self.lock:
+            ch = self.channels.get(session)
+            return {'viewers': len(ch.viewers) if ch else 0, 'feeding': bool(ch and ch.feed is not None)}
+
+    def start_feed(self, session):
+        """A relay starts sending SESSION's stream: a token for feed() and end_feed(). Refused when nobody wants it,
+        when it is fed already, or when MAX_FEEDS feeds run."""
+        check_session(session)
+        with self.lock:
+            ch = self.channels.get(session)
+            if ch is None or not self._wanted(ch, self.clock()):
+                raise Refused('nobody watches %s' % session)
+            if ch.feed is not None:
+                raise Refused('%s is fed already' % session)
+            if self.feeds >= MAX_FEEDS:
+                raise Refused('%d feeds already run' % MAX_FEEDS)
+            self.feeds += 1
+            ch.feed = object()
+            ch.follower, ch.since_key, ch.since_key_bytes = WebmFollower(), [], 0
+            return (session, ch.feed)
+
+    def feed(self, token, data):
+        """Bytes of the stream: every whole cluster goes to the viewers. False when the feed should end: nobody has
+        watched for LINGER_S. ValueError when the bytes are not a live WebM."""
+        session, mark = token
+        with self.lock:
+            ch = self.channels.get(session)
+            if ch is None or ch.feed is not mark:
+                return False
+            for kind, part, join in ch.follower.feed(data):
+                if kind == 'header':
+                    continue
+                if join is not None:
+                    ch.since_key, ch.since_key_bytes = [join], len(join)
+                elif ch.since_key:
+                    ch.since_key.append(part)
+                    ch.since_key_bytes += len(part)
+                    if ch.since_key_bytes > JOIN_MAX_BYTES:
+                        ch.since_key, ch.since_key_bytes = [], 0     # no place to join until the next keyframe
+                for v in list(ch.viewers):
+                    if v.started:
+                        v.put(part)
+                    elif join is not None:
+                        v.started = v.put(ch.follower.header + join)
+            return self._wanted(ch, self.clock())
+
+    def end_feed(self, token, why='the stream ended'):
+        session, mark = token
+        with self.lock:
+            ch = self.channels.get(session)
+            if ch is None or ch.feed is not mark:
+                return
+            self.feeds -= 1
+            ch.feed, ch.follower, ch.since_key, ch.since_key_bytes = None, None, [], 0
+            for v in list(ch.viewers):
+                v.close(why)
+            self._forget(session, ch)
+
+
+# THE RELAY: between the Toolkit server and the sessions. It asks the server every RELAY_POLL_S which sessions someone
+# watches (GET /live/wanted.json) and, for each one nobody feeds yet, runs `live_feed.py video` where the session runs
+# and sends its output to the server (POST /live/feed/SESSION, chunked, Content-Type video/webm). The server ends the
+# POST when nobody has watched for LINGER_S; the relay then closes the encoder's standard input (its lease) and output,
+# which ends it. The relay runs only this command, built from checked names, never a command it is given.
+RELAY_POLL_S = 1.0
+RELAY_STOP_S = 8.0          # how long an encoder gets to end after its lease is closed, before it is ended hard
+
+
+def relay_command(wanted, how='docker', docker='docker', python='python3', extra=()):
+    """The command that runs the encoder for one row of /live/wanted.json: HOW "docker": `docker exec -i CONTAINER
+    PYTHON TOOL video ...` in the session's container (the tool and live folder there, from the session's status);
+    "local": this file, run by this Python, on this machine (the session runs here). Refused when a name is not valid."""
+    session = check_session(wanted.get('session'))
+    v = {}
+    for k, rule in (('container', CONTAINER_RE), ('tool', ABS_PATH_RE), ('live', ABS_PATH_RE)):
+        value = wanted.get(k)
+        if value in (None, ''):
+            continue
+        if not isinstance(value, str) or not rule.match(value) or '..' in value.split('/'):
+            raise Refused('%s: its %s is not a valid value: %r' % (session, k, value))
+        v[k] = value
+    tail = ['video', '--live', v.get('live') or '', '--session', session, '--lease', 'stdin'] + list(extra)
+    if how == 'local':
+        if not v.get('live'):
+            raise Refused('%s: its status names no live folder' % session)
+        return [sys.executable, str(Path(__file__).resolve())] + tail
+    if how != 'docker':
+        raise Refused('the relay runs the encoder by docker or locally, not %r' % how)
+    if not (v.get('container') and v.get('tool') and v.get('live')):
+        raise Refused('%s: its status names no container, tool or live folder (live_feed.py start --video)' % session)
+    return [docker, 'exec', '-i', v['container'], python, v['tool']] + tail
+
+
+def _feed_one(server, session, argv, log):
+    """Run ARGV and send its standard output to SERVER as SESSION's stream until either side ends."""
+    import http.client
+    from urllib.parse import quote, urlsplit as split
+    u = split(server)
+    try:
+        proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    except OSError as e:
+        log('relay: %s: the encoder cannot start: %s' % (session, e))
+        return
+    import select
+    sent, said = 0, ''
+    conn = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=30)
+    try:
+        conn.putrequest('POST', '/live/feed/' + quote(session), skip_accept_encoding=True)
+        conn.putheader('Content-Type', 'video/webm')
+        conn.putheader('Transfer-Encoding', 'chunked')
+        conn.endheaders()
+        fd = proc.stdout.fileno()
+        while True:
+            data = os.read(fd, 65536)
+            if not data:
+                conn.send(b'0\r\n\r\n')
+                break
+            conn.send(b'%x\r\n' % len(data) + data + b'\r\n')
+            sent += len(data)
+            if select.select([conn.sock], [], [], 0)[0]:
+                break                           # the server answered before the end: nobody watches any more
+        r = conn.getresponse()
+        said = '%s %s' % (r.status, r.read(2000).decode('utf-8', 'replace'))
+    except (OSError, http.client.HTTPException) as e:
+        said = 'the server ended the stream (%s)' % e.__class__.__name__
+    finally:
+        conn.close()
+        for pipe in (proc.stdin, proc.stdout):
+            try:
+                pipe.close()                    # the lease ends: the encoder stops
+            except OSError:
+                pass
+        try:
+            proc.wait(timeout=RELAY_STOP_S)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+        err = proc.stderr.read(4000).decode('utf-8', 'replace').strip().splitlines()
+        proc.stderr.close()
+        log('relay: %s: %d bytes sent; %s; the encoder: %s' % (session, sent, said, err[-1] if err else 'exit %s' % proc.returncode))
+
+
+def relay(server, how='docker', docker='docker', python='python3', extra=(), stop=None, poll_s=RELAY_POLL_S, log=None):
+    """Feed SERVER (http://127.0.0.1:8090) the sessions its players want, until STOP (a threading.Event) is set; each
+    stream runs in its own thread and ends by itself. Returns the number of streams started."""
+    import urllib.request
+    stop = stop or threading.Event()
+    log = log or (lambda line: print(line, file=sys.stderr, flush=True))
+    running, started, last_error = {}, 0, None
+    while not stop.is_set():
+        try:
+            with urllib.request.urlopen(server.rstrip('/') + '/live/wanted.json', timeout=5) as r:
+                wanted = json.loads(r.read(1 << 20)).get('sessions') or []
+            last_error = None
+        except (OSError, ValueError) as e:
+            if str(e) != last_error:
+                log('relay: the server does not answer: %s' % e)
+                last_error = str(e)
+            wanted = []
+        for session, t in list(running.items()):
+            if not t.is_alive():
+                del running[session]
+        for w in wanted:
+            session = w.get('session') if isinstance(w, dict) else None
+            if session is None or w.get('feeding') or session in running:
+                continue
+            try:
+                argv = relay_command(w, how, docker, python, extra)
+            except Refused as e:
+                log('relay: not fed: %s' % e)
+                continue
+            t = threading.Thread(target=_feed_one, args=(server, session, argv, log), name='live-relay-' + session, daemon=True)
+            running[session] = t
+            started += 1
+            log('relay: %s: someone watches; the encoder starts: %s' % (session, ' '.join(argv)))
+            t.start()
+        stop.wait(poll_s)
+    for t in running.values():
+        t.join(RELAY_STOP_S + 2)
+    return started
+
+
+def synthetic_webm(clusters=6, key_every=3, payload=64):
+    """A small live WebM made here (the self-test's and the tests' stream): (header, [clusters]). Track 1 is video,
+    track 2 sound; every cluster holds one video block (a keyframe in every KEY_EVERY-th cluster, from the first) and
+    one sound block, 40 ms apart."""
+    def el(eid, body):
+        return ebml_element(eid, body)
+
+    def uint(eid, v):
+        return el(eid, v.to_bytes(max(1, (v.bit_length() + 7) // 8), 'big'))
+    ebml = el(EBML_ID, uint(0x4286, 1) + el(0x4282, b'webm') + uint(0x4287, 4) + uint(0x4285, 2))
+    tracks = el(TRACKS_ID, el(TRACK_ENTRY_ID, uint(TRACK_NUMBER_ID, 1) + uint(TRACK_TYPE_ID, 1) + el(0x86, b'V_VP8'))
+                + el(TRACK_ENTRY_ID, uint(TRACK_NUMBER_ID, 2) + uint(TRACK_TYPE_ID, 2) + el(0x86, b'A_OPUS')))
+    header = ebml + SEGMENT_ID.to_bytes(4, 'big') + b'\x01\xff\xff\xff\xff\xff\xff\xff' + el(0x1549A966, uint(0x2AD7B1, 1000000)) + tracks
+    out = []
+    for n in range(clusters):
+        key = 0x80 if n % key_every == 0 else 0x00
+        video = el(SIMPLE_BLOCK_ID, b'\x81\x00\x00' + bytes([key]) + bytes([n % 256]) * payload)
+        sound = el(SIMPLE_BLOCK_ID, b'\x82\x00\x28\x80' + bytes([0xA0 + n % 16]) * 16)
+        out.append(el(CLUSTER_ID, uint(TIMECODE_ID, n * 250) + sound + video if n % 2 else uint(TIMECODE_ID, n * 250) + video + sound))
+    return header, out
+
+
 # ---- the command line ----------------------------------------------------------------------------------------------
 
 def self_test():
@@ -713,6 +1448,32 @@ def _self_test(tmp):
         want(False, 'a session id with a path is refused')
     except Refused:
         want(True, '')
+    # live video: the capture a session records, the encoder's command, and a stream passed to a viewer who joins late
+    v = LiveSession(live, 'run-v', strict=True)
+    cap = video_capture(live, env={'DISPLAY': ':61', 'HOME': '/out/home', 'XDG_RUNTIME_DIR': '/out/home/run'},
+                        size='1024x768', audio='aw.monitor', container='aw-run-1', tool='/out/live_feed.py')
+    want(v.start('m', video=cap) and list_sessions(live)['sessions'][0]['video'] == {'on': True, 'audio': True},
+         'a session started with video says it can be watched: %r' % cap)
+    want(video_capture(live, env={'DISPLAY': ':61', 'WARP': '1'}).get('off'), 'a warp run has no live video')
+    cmd = video_command(cap)
+    want(cmd[cmd.index('-f') + 1] == 'x11grab' and ':61' in cmd and 'aw.monitor' in cmd and cmd[-1] == 'pipe:1',
+         'the encoder reads the display and the sound')
+    hub = VideoHub()
+    header, clusters = synthetic_webm(6, 3)
+    early = hub.join('run-v')
+    token = hub.start_feed('run-v')
+    want(hub.feed(token, header + clusters[0] + clusters[1][:5]) and hub.feed(token, clusters[1][5:] + clusters[2]),
+         'the stream is taken while someone watches')
+    want(early.get(0) == header + clusters[0], 'the first viewer gets the header and the first cluster')
+    hub.feed(token, clusters[3] + clusters[4])
+    late = hub.join('run-v')
+    got = late.get(0)
+    want(got.startswith(header) and len(got) < len(header) + len(clusters[3]) + len(clusters[4]),
+         'a late viewer gets the header and the stream from the newest keyframe on')
+    hub.leave(early)
+    hub.leave(late)
+    want(hub.info('run-v') == {'viewers': 0, 'feeding': True}, 'the viewers left')
+    hub.end_feed(token)
     return checks[0]
 
 
@@ -742,6 +1503,15 @@ def main(argv=None):
                                                'with tools/gallery_index.py beside this file)')
     st.add_argument('--why-todo', action='append', help='a task ID (repeat for more)')
     st.add_argument('--why-register', action='append', help='a bug ID (repeat for more)')
+    st.add_argument('--video', action='store_true',
+                    help='the session can be watched live: record its X display (DISPLAY), its sound server (HOME, '
+                         'XDG_RUNTIME_DIR) and where it runs (LIVE_CONTAINER, else the host name), so a relay can '
+                         'start live_feed.py video there while someone watches')
+    st.add_argument('--video-size', help='with --video: the display size, WIDTHxHEIGHT (default: the whole screen)')
+    st.add_argument('--video-audio', help='with --video: the PulseAudio source to hear (default: the default source; '
+                                          '"none": no sound)')
+    st.add_argument('--video-off', metavar='WHY', help='the session cannot be watched live, and why (a timing or '
+                                                       'warp run); the player says so')
     sp = session_cmd('step', 'the step the run is at')
     sp.add_argument('--n', required=True, type=int)
     sp.add_argument('--of', type=int)
@@ -787,6 +1557,21 @@ def main(argv=None):
     ls.add_argument('--live', required=True, type=Path)
     ls.add_argument('--keep-hours', type=float, default=KEEP_HOURS)
     ls.add_argument('--json', action='store_true')
+    vd = session_cmd('video', 'the session\'s screen and sound as a live WebM stream on standard output (a relay '
+                              'runs this while someone watches; docs/LIVE_FEED.md "The relay")')
+    vd.add_argument('--lease', choices=('stdin',), help='stdin: stop when standard input reaches its end (the relay '
+                                                         'keeps it open while someone watches: docker exec -i)')
+    vd.add_argument('--test-pattern', action='store_true', help='ffmpeg\'s test picture and a tone instead of the screen')
+    vd.add_argument('--for', dest='for_s', type=float, help='stop after this many seconds')
+    vd.add_argument('--ffmpeg', default=None, help='the ffmpeg to run (default: on the PATH)')
+    rl = sub.add_parser('relay', help='feed a Toolkit server the live video of the sessions its players want')
+    rl.add_argument('--server', default='http://127.0.0.1:8090', help='the Toolkit server (default %(default)s)')
+    how = rl.add_mutually_exclusive_group()
+    how.add_argument('--docker', metavar='DOCKER', nargs='?', const='docker', default='docker',
+                     help='run the encoder in each session\'s container (docker exec -i; the default)')
+    how.add_argument('--local', action='store_true', help='run the encoder here (the sessions run on this machine)')
+    rl.add_argument('--python', default='python3', help='the Python in the session containers (default python3)')
+    rl.add_argument('--test-pattern', action='store_true', help='the encoders send a test picture and a tone (a dry run)')
     se = sub.add_parser('settings', help='the live folder a Toolkit server started without --live shows')
     se.add_argument('--live', required=True, help='the live folder, its full path')
     se.add_argument('--settings', type=Path, metavar='FILE', help='the settings file (default ~/.amiwind-toolkit/settings.json)')
@@ -814,6 +1599,15 @@ def main(argv=None):
             print('live list: %d shown, %d hidden (older than %g h), %d errors' % (len(doc['sessions']), doc['hidden'],
                                                                                     doc['keep_hours'], len(doc['errors'])))
             return 0
+        if a.cmd == 'relay':
+            print('live relay: feeding %s (%s); stop with Ctrl+C' % (a.server, 'here' if a.local else 'docker exec'),
+                  file=sys.stderr, flush=True)
+            try:
+                relay(a.server, 'local' if a.local else 'docker', a.docker, a.python,
+                      ['--test-pattern'] if a.test_pattern else [])
+            except KeyboardInterrupt:
+                pass
+            return 0
         if a.cmd == 'settings':
             path, folder = write_settings(a.live, a.settings)
             print('live settings: the live folder %s is kept in %s (a running Toolkit shows it within seconds)' % (folder, path))
@@ -826,8 +1620,13 @@ def main(argv=None):
                 import gallery_index
                 version = version or gallery_index.repo_version(a.repo)
                 commit = commit or gallery_index.repo_head(a.repo)
+            video = None
+            if a.video_off:
+                video = {'off': a.video_off}
+            elif a.video:
+                video = video_capture(a.live, size=a.video_size, audio=a.video_audio)
             ok = s.start(a.macro, a.run, a.who, a.title, a.steps, a.stall_after, version, commit, a.build,
-                         why if why['todo'] or why['register'] else None)
+                         why if why['todo'] or why['register'] else None, video)
         elif a.cmd == 'step':
             ok = s.step(a.n, a.text, a.of)
         elif a.cmd == 'result':
@@ -849,6 +1648,14 @@ def main(argv=None):
             made = grab(s, ffmpeg, a.input, a.input_format, a.width, a.size, a.every, until)
             print('live grab: %d still(s) written for %s' % (made, a.session))
             ok = made > 0
+        elif a.cmd == 'video':
+            ffmpeg = a.ffmpeg or shutil.which('ffmpeg')
+            if not ffmpeg:
+                raise Refused('no ffmpeg on the PATH (--ffmpeg PATH)')
+            lease = sys.stdin.buffer if a.lease == 'stdin' else None
+            rc, why = run_video(s, ffmpeg, lease=lease, test_pattern=a.test_pattern, seconds=a.for_s)
+            print('live video: %s: %s' % (a.session, why), file=sys.stderr)     # standard output is the stream
+            return rc
         elif a.cmd == 'stalled':
             ok = s.stalled(a.text)
         else:

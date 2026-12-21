@@ -35,7 +35,10 @@ dbg goto ref 114038 walk
 waitfor line "goto: done: reached" timeout 300
 call quests/main/seg_levitate_to p_levitation_c 268734 lighthouse-top
 dbg goto ref 363698 fly
-waitfor line "goto: fly: route " timeout 30
+# the planner's answer either way (quests/main/seg_fly_to, QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75): a run with no route
+# ends at once on its failure line instead of waiting 30 s more for a route line
+waitfor line " routes " timeout 30
+assert line "goto: fly: route "
 waitfor line "the Levitate ended in the air (no Levitate effect on him)" timeout 60
 dbg screenshot levitate-ended-in-air
 sleep 6

@@ -333,9 +333,17 @@ int AW_OpeningTick(void)
     if(!AW_StoryRestricted())return 0;
     result=AW_ReaderResult();
     if(result==1 && aw_story.stage==AW_STAGE_PAPERS){
-        AW_ItemAdd(&aw_state,"chargen statssheet",1);AW_StoryTransition(AW_STAGE_COURTYARD);AW_OpeningSpawn();
+        AW_TX_CAUSE(("the opening: the release papers given"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
+        AW_ItemAdd(&aw_state,"chargen statssheet",1);
+        AW_TX_CAUSE_END();
+        AW_StoryTransition(AW_STAGE_COURTYARD);AW_OpeningSpawn();
     }else if(result==2 && aw_story.stage==AW_STAGE_CAPTAIN){
-        if(AW_Papers()){AW_ItemAdd(&aw_state,"chargen statssheet",-1);aw_story.captain=-1;}
+        if(AW_Papers()){
+            AW_TX_CAUSE(("the opening: the release papers handed to the captain"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
+            AW_ItemAdd(&aw_state,"chargen statssheet",-1);
+            AW_TX_CAUSE_END();
+            aw_story.captain=-1;
+        }
         AW_ReaderOpen("captain_duties",AW_StateGet(&aw_state,AW_JOURNAL,"A1_1_FindSpymaster")==0?3:0);return 1;
     }else if(result==3 && aw_story.stage==AW_STAGE_CAPTAIN && AW_CaptainDuties()){
         AW_UISubtitle("","Package, directions and 87 gold received.",5);

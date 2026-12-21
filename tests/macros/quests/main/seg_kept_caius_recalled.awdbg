@@ -16,6 +16,13 @@
 # Every journal stage set so far is read back by an assert, his gifts carried (the ring, 750 more gold), and the
 # quests' status by dbg quest: A2_3_CorprusCure finished at 50, A2_4_MiloGone active at 1. The quicksave is the waypoint
 # save caius_recalled (slot 0 of the run's character): to the Hall of Wisdom in Vivec next, for Mehra Milo's note.
+# QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75: none of the three Quality Levitation potions Caius gives at rung 23 is left.
+# The played route drinks one at each of rungs 24 (up to Divayth Fyr's floor of the Hall of Fyr, 3 -> 2), 25 (down
+# to the Onyx Hall's door, 2 -> 1) and 26 (up to him again, 1 -> 0), and nothing else gives or takes one, so the count
+# here is exact: p_levitation_q = 0. The save rung 28 loaded on the v0.0.75-dev11 image carried all three: it was
+# written by a v0.0.75-dev2 run of this rung whose chain still took those three places by the teleport fallback, and
+# with no count read here it passed this stage and rung 28's start unnoticed (rung 28 then took Mehra Milo's two and
+# counted 5).
 echo ladder recalledkept: the journal over a quicksave and its load in Caius's house, the waypoint save caius_recalled
 dbg logtofile r27-recalledkept
 call mechanics/saves/console_quicksave
@@ -30,6 +37,7 @@ assert journal A2_3_CorprusCure = 50
 assert journal A2_4_MiloCaiusGone = 5
 assert journal A2_4_MiloGone = 1
 assert item caius_ring = 1
+assert item p_levitation_q = 0
 assert item gold_001 >= 1852
 dbg quest A2_3_CorprusCure
 waitfor line "stage 50 now, finished" timeout 10

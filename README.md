@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.75-dev10 (20 December 2026)._
+_Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -67,8 +67,10 @@ Raspberry Pi 4B the prison ship, the docks and the towns run slower than in v0.0
 
 ## Current development version
 
-The development line is **v0.0.75-dev10**, the tenth snapshot of v0.0.75, made after the v0.0.74 release
-([its notes](docs/releases/notes/RELEASE-v0.0.75-dev10.md); earlier snapshots:
+The development line is **v0.0.75-dev12**, the twelfth snapshot of v0.0.75, made after the v0.0.74 release
+([its notes](docs/releases/notes/RELEASE-v0.0.75-dev12.md); earlier snapshots:
+[v0.0.75-dev11](docs/releases/notes/RELEASE-v0.0.75-dev11.md),
+[v0.0.75-dev10](docs/releases/notes/RELEASE-v0.0.75-dev10.md),
 [v0.0.75-dev9](docs/releases/notes/RELEASE-v0.0.75-dev9.md),
 [v0.0.75-dev8](docs/releases/notes/RELEASE-v0.0.75-dev8.md),
 [v0.0.75-dev7](docs/releases/notes/RELEASE-v0.0.75-dev7.md),
@@ -77,17 +79,50 @@ The development line is **v0.0.75-dev10**, the tenth snapshot of v0.0.75, made a
 [v0.0.75-dev4](docs/releases/notes/RELEASE-v0.0.75-dev4.md),
 [v0.0.75-dev3](docs/releases/notes/RELEASE-v0.0.75-dev3.md),
 [v0.0.75-dev2](docs/releases/notes/RELEASE-v0.0.75-dev2.md) and
-[v0.0.75-dev1](docs/releases/notes/RELEASE-v0.0.75-dev1.md)). Trading has a window of its own, as in the original game:
-the merchant's wares and the player's as item pictures, tabs for each kind, an information box beside the item pointed at
-and an offer box where the player names a price and the merchant accepts or refuses it. Water Walking holds every person
-and creature on the water, a rest is refused while an aggressive actor is near, Personality and Luck count at their
-modified values in how people treat the player, and a person's disposition and own reputation are read and changed by
-scripts as in the original. Seen in play by automated runs on the v0.0.75-dev9 image: the Barter window by its keys, a
-merchant's gold running out and coming back, silt strider fares under a Charm and an Admire and the ride refused to a
-taunting player, the gold of a bribe, a training session and a bought spell, and persuasion kept through a save. The
-main quest's automated playthrough has rungs written up to 62, the first Telvanni votes; they are checked by the tests
-and not yet run on an image. Its emulator presets are `AmiWind-v0.0.75-dev10-FS-UAE.fs-uae` and
-`AmiWind-v0.0.75-dev10-WinUAE.uae`, both with 32 MB of Fast RAM.
+[v0.0.75-dev1](docs/releases/notes/RELEASE-v0.0.75-dev1.md)). Its emulator presets are
+`AmiWind-v0.0.75-dev12-FS-UAE.fs-uae` and `AmiWind-v0.0.75-dev12-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+**What v0.0.75 is for.** Money that works as in the original game: trading with haggling and the Mercantile skill, silt
+strider fares that follow the caravaner's disposition, and services that charge their gold. Beside it, the main quest
+played through to its end by the automated playthrough, using the player's own keys and windows, and the journal and
+the reading screens looking as the original's do.
+
+**New in v0.0.75 so far**, snapshot by snapshot:
+- Trading has a window of its own, as in the original: the merchant's wares and the player's as item pictures, tabs for
+  each kind, an information box beside the item pointed at, and an offer box where the player names a price and the
+  merchant accepts or refuses it. The player's side lists everything carried, a thing the merchant does not buy is refused
+  with the game's own line, and a stack's count box asks the game's question.
+- The hours of a rest age the spell effects of the people nearby, so a calm runs out with them. Water Walking holds every
+  person and creature on the water, and a rest is refused while an aggressive actor is near.
+- Personality and Luck count at their modified values in how people treat the player, and a person's disposition and
+  own reputation are read and changed by scripts as in the original.
+- Books, scrolls, notes and the journal use a new reading font by default: the game's book lettering with smoothed edges
+  in the page's own colours. Pictures in books are shown again, on the page and in a picture view of their own.
+- The journal draws its headings, topic names and quest names in the original's red, with the topic links in the
+  original's colours.
+- Repair works out its amount as the original does. The loading bar is a thinner bar in shaded gold.
+- Tel Aruhn's arch floor is solid, and the passage through Ghostgate's gate building is open again.
+- The automated walk searches a short way round rocks, fences and steep ground. `dbg gold` prints the player's gold and
+  `dbg transactionlog` lists every change of it. The Toolkit's Live Feed can show a scripted session as video while
+  someone watches it.
+- The main quest's automated playthrough is written to rung 76, Ghostgate and its blessings.
+
+**Seen working in play**, by automated runs on the snapshots' images: the Barter window by its keys, a haggled offer and
+a sale; a merchant's gold running out and coming back; the merchant's price under Charm, Fortify Personality and Fortify
+Mercantile; silt strider fares under a Charm and an Admire, and the ride refused to a taunting player; paid services and
+their gold, the gold of a bribe, a training session and a bought spell; persuasion kept through a save; the end lines of
+a rest and a wait. On the v0.0.75-dev11 image, 18 of the 19 trade, travel and service checks passed. In the main
+quest's automated playthrough, two of the 28 rungs up to Caius Cosades' recall have passed in play with no teleport and
+no debug step: from Mehra Milo to Huleeya, and from the Souls' Rattle to Dagoth Gares. Eighteen more passed on earlier
+snapshots only through a declared intervention (seventeen with a teleport standing in for part of the way, one with debug
+steps); they count as intervened, not played, and are being played again. The climb to the Ministry of Truth has not passed, and the rungs
+after it are written and checked by the tests but not yet played on an image
+([the main quest: tries and outcomes](docs/macros/quest-main.md)).
+
+**Being worked on now:** the main quest's last rungs (the citadels of Red Mountain, Dagoth Ur and the Heart) and every
+written rung run in play on the next image; the journal's index page laid out anew, with larger capitals, and the same
+page margins for the journal, books and scrolls; the creature merchants' trading; and the transaction log covering every
+item, not only gold.
 
 ## Earlier releases
 
@@ -169,7 +204,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.75**, in development as the snapshot v0.0.75-dev10; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.75**, in development as the snapshot v0.0.75-dev12; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind
@@ -216,9 +251,9 @@ never started over:** do not delete the build folder, run the same command again
 finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
-The emulator presets of the current development version, v0.0.75-dev10, are
-[`AmiWind-v0.0.75-dev10-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.75-dev10-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.75-dev10-WinUAE.uae`](resources/emulators/AmiWind-v0.0.75-dev10-WinUAE.uae); those of the newest release are
+The emulator presets of the current development version, v0.0.75-dev12, are
+[`AmiWind-v0.0.75-dev12-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.75-dev12-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.75-dev12-WinUAE.uae`](resources/emulators/AmiWind-v0.0.75-dev12-WinUAE.uae); those of the newest release are
 [`AmiWind-v0.0.74-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.74-FS-UAE.fs-uae) and
 [`AmiWind-v0.0.74-WinUAE.uae`](resources/emulators/AmiWind-v0.0.74-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything

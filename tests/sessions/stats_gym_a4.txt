@@ -188,7 +188,7 @@ waitfor loaded timeout 120
 assert bounty = 0
 player->additem pick_apprentice_01 6
 sleep 2
-noclip
+noclip on
 aw_noclip_use 1
 aw_placed container 276407 aim
 waitfor line Aimed at timeout 10
@@ -205,7 +205,7 @@ assert bounty = 0
 end
 shot a12-world-after
 batch a13 timeout 60
-noclip
+noclip off
 assert bounty = 0
 dbg gym state world-end
 waitfor line Gym state world-end timeout 10

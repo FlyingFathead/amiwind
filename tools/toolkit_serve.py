@@ -77,6 +77,10 @@ Live Feed (amiwind-toolkit/live.html), read-only: scripted test sessions as they
                file names ("live", set by tools/live_feed.py settings), read again when it changes. A picture is served
                only when it is a whole PNG or JPEG, so one caught half written is never shown
   --live-keep-hours H  a session whose status has not moved for H hours (an ended run) is no longer listed (12)
+  A running session started with video (live_feed.py start --video) can be watched live with its sound: the player
+  asks /live/video/SESSION; a relay that can reach the session (docs/LIVE_FEED.md "Watching a session live") reads
+  /live/wanted.json and sends the session's stream as POST /live/feed/SESSION; the server passes it to the players in
+  memory and writes nothing. No player open, no stream.
 
 Faces (amiwind-toolkit/faces.html): the NPC gallery's stills of many characters, ranked and marked by hand.
   --faces SET        a set folder holding faces.json (tools/face_gallery.py collect) and the stills under it; the page
@@ -922,6 +926,69 @@ def faces_write_refusal(headers, bound, length):
     return None
 
 
+LIVE_FEED_TYPE = 'video/webm'
+LIVE_FEED_IDLE_S = 30.0       # a feed that sends nothing for this long is ended
+LIVE_RELAY_FRESH_S = 10.0     # a relay that asked for what is wanted within this many seconds is shown as there
+
+
+def live_feed_refusal(headers, bound):
+    """(status, reason) when a POST of a session's stream (a relay's, /live/feed/SESSION) is not taken, else None. Only a
+    program on this machine sends one, never a page: the body is video/webm (a page of another site cannot send that type
+    without asking first, and this server never says yes), the Host is this server's own address (127.0.0.1, localhost,
+    ::1 or the --bind address), a browser's Origin or Sec-Fetch-Site headers are refused (a page never feeds), and the body
+    comes chunked or with its length."""
+    ctype = (headers.get('Content-Type') or '').split(';')[0].strip().lower()
+    if ctype != LIVE_FEED_TYPE:
+        return 415, 'a stream is sent as %s' % LIVE_FEED_TYPE
+    host = headers.get('Host') or ''
+    try:
+        name = urlsplit('//' + host).hostname
+    except ValueError:
+        name = None
+    if not name or name not in LOOPBACK_NAMES + ((bound,) if bound else ()):
+        return 403, 'not addressed to this server by its own address'
+    if headers.get('Origin') is not None or headers.get('Sec-Fetch-Site'):
+        return 403, 'a page does not send streams'
+    chunked = 'chunked' in (headers.get('Transfer-Encoding') or '').lower()
+    if not chunked and not (headers.get('Content-Length') or '').strip().isdigit():
+        return 411, 'the stream comes chunked (Transfer-Encoding: chunked) or with its length'
+    return None
+
+
+def read_body_parts(rfile, headers, most=1 << 20):
+    """The pieces of a request body as they come: a chunked body chunk by chunk (each at most MOST bytes; a larger chunk
+    comes in pieces), else Content-Length bytes in pieces of at most MOST. ValueError on a broken chunk."""
+    if 'chunked' in (headers.get('Transfer-Encoding') or '').lower():
+        while True:
+            line = rfile.readline(1024)
+            if not line:
+                return
+            try:
+                size = int(line.split(b';')[0].strip() or b'x', 16)
+            except ValueError:
+                raise ValueError('a broken chunk size')
+            if size < 0:
+                raise ValueError('a broken chunk size')
+            if size == 0:
+                while rfile.readline(1024) not in (b'\r\n', b'\n', b''):      # the trailer, read and dropped
+                    pass
+                return
+            while size:
+                data = rfile.read(min(size, most))
+                if not data:
+                    return
+                size -= len(data)
+                yield data
+            rfile.readline(8)                                                   # the chunk's line end
+    left = int(headers.get('Content-Length') or 0)
+    while left > 0:
+        data = rfile.read1(min(left, most)) if hasattr(rfile, 'read1') else rfile.read(min(left, most))
+        if not data:
+            return
+        left -= len(data)
+        yield data
+
+
 def faces_references(folder):
     """{record id: file name} of the reference stills in FOLDER, each named by its record id (casefolded; an id's
     spaces may be written as _): fargoth.png, dralcea_arethi.png."""
@@ -977,6 +1044,8 @@ class Handler(SimpleHTTPRequestHandler):
     live_lock = threading.Lock()
     live_cache = (None, 0.0, None)   # (folder, when made (time.monotonic()), the listing): one listing per LIVE_CACHE_S
     LIVE_CACHE_S = 1.0
+    live_video = live_feed.VideoHub()   # the players and the relay's streams, in memory (/live/video, /live/feed)
+    live_relay_seen = None   # when a relay last asked /live/wanted.json (time.time()), or None
 
     @staticmethod
     def use_gallery(g, files):
@@ -1578,11 +1647,35 @@ class Handler(SimpleHTTPRequestHandler):
                 Handler.live_cache = (folder, now, doc)
             return doc
 
+    @staticmethod
+    def live_relay():
+        """{"seen_s": seconds since a relay last asked what is wanted, or None; "there": within LIVE_RELAY_FRESH_S}."""
+        seen = Handler.live_relay_seen
+        age = round(max(0.0, time.time() - seen), 1) if seen is not None else None
+        return {'seen_s': age, 'there': age is not None and age <= LIVE_RELAY_FRESH_S}
+
+    @staticmethod
+    def live_watchable(folder, session):
+        """The status of SESSION when it can be watched live now (running or stalled, started with video), else
+        live_feed.Refused saying why."""
+        live_feed.check_session(session)
+        doc = live_feed.read_status(Path(folder) / session)
+        if doc['state'] in live_feed.ENDED:
+            raise live_feed.Refused('the session has ended (%s)' % doc['state'])
+        video = doc.get('video')
+        if not isinstance(video, dict):
+            raise live_feed.Refused('the session was started without video (live_feed.py start --video)')
+        if video.get('off'):
+            raise live_feed.Refused('the session has no video: %s' % video['off'])
+        return doc
+
     def live_view(self, parts):
-        """The Live Feed's read-only endpoints (GET only): /live/config.json (whether a folder is shown, and without one
-        the command that sets it), /live/sessions.json (the sessions, tools/live_feed.py list_sessions: running and
-        stalled ones in the order they started, then the ended ones, newest first), /live/frame/<session> (its newest
-        picture, only when it is a whole PNG or JPEG; with an ETag, so an unchanged one is a 304)."""
+        """The Live Feed's endpoints (GET only): /live/config.json (whether a folder is shown, and without one the command
+        that sets it), /live/sessions.json (the sessions, tools/live_feed.py list_sessions: running and stalled ones in
+        the order they started, then the ended ones, newest first; with each session's players and whether a relay is
+        there), /live/frame/<session> (its newest picture, only when it is a whole PNG or JPEG; with an ETag, so an
+        unchanged one is a 304), /live/video/<session> (the session's live stream: live_video_view) and
+        /live/wanted.json (for the relay: live_wanted)."""
         folder = Handler.live_folder()
         if parts == ['config.json']:
             can_set = Handler.live_settings is not None and not Handler.live_fixed
@@ -1590,12 +1683,20 @@ class Handler(SimpleHTTPRequestHandler):
                                    'keep_hours': Handler.live_keep_hours, 'can_set': can_set,
                                    'set_command': live_settings_command(Handler.live_settings) if can_set else None,
                                    'settings': str(Handler.live_settings) if Handler.live_settings else None,
-                                   'settings_error': Handler.live_error})
+                                   'settings_error': Handler.live_error, 'video_relay': Handler.live_relay()})
         if folder is None:
             return self.send_json({'ok': False, 'error': 'no live folder (start the server with --live DIR)'}, 404)
         if parts == ['sessions.json']:
             doc = Handler.live_list(folder)
+            if doc.get('ok'):           # the cached listing stays as it is: the players are added to a copy
+                rows = [dict(r, video=dict(r['video'], **Handler.live_video.info(r['id'])))
+                        if (r.get('video') or {}).get('on') else r for r in doc['sessions']]
+                doc = dict(doc, sessions=rows, video_relay=Handler.live_relay())
             return self.send_json(doc, 200 if doc.get('ok') else 404)
+        if parts == ['wanted.json']:
+            return self.live_wanted(folder)
+        if len(parts) == 2 and parts[0] == 'video':
+            return self.live_video_view(folder, parts[1])
         if len(parts) == 2 and parts[0] == 'frame':
             try:
                 data, ctype = live_feed.read_frame(folder, parts[1])
@@ -1620,6 +1721,115 @@ class Handler(SimpleHTTPRequestHandler):
             self.wfile.write(data)
             return None
         return self.send_json({'ok': False, 'error': 'unknown'}, 404)
+
+    def live_wanted(self, folder):
+        """GET /live/wanted.json, the relay's question (docs/LIVE_FEED.md "The relay"): the sessions someone watches now
+        (a player open, or closed less than live_feed.LINGER_S ago), each with what its status says about where it runs:
+        the container or machine, the writer's path there and the live folder's path there. A session that cannot be
+        watched (ended, started without video) is left out. The relay runs only live_feed.py video there, never a
+        command it is given."""
+        Handler.live_relay_seen = time.time()
+        out = []
+        for session, n in sorted(Handler.live_video.wanted().items()):
+            try:
+                video = live_feed.clean_video(Handler.live_watchable(folder, session)['video'])
+            except (live_feed.Refused, OSError):
+                continue
+            out.append({'session': session, 'viewers': n['viewers'], 'feeding': n['feeding'],
+                        'container': video.get('container'), 'tool': video.get('tool'), 'live': video.get('live')})
+        return self.send_json({'ok': True, 'sessions': out, 'linger_s': live_feed.LINGER_S})
+
+    def live_video_view(self, folder, session):
+        """GET /live/video/<session>: the session's live stream (WebM, VP8, libopus) for a player. The viewer joins the
+        session's channel; a relay starts the stream when it sees the session wanted; the viewer gets the stream's header
+        and then everything from the newest keyframe on, as it comes. The answer has no length and ends with the
+        stream: the session ends, its feed ends, or nothing comes for live_feed.FEED_WAIT_S. A viewer that closes its
+        player ends its own thread at the next write. 404 (JSON) when the session cannot be watched, 503 when no stream
+        came."""
+        try:
+            Handler.live_watchable(folder, session)
+            viewer = Handler.live_video.join(session)
+        except live_feed.Refused as e:
+            return self.send_json({'ok': False, 'error': str(e)}, 404)
+        except OSError:
+            return self.send_json({'ok': False, 'error': 'unreadable'}, 404)
+        self.close_connection = True
+        try:
+            waited, data = 0.0, b''
+            while not data and waited < live_feed.FEED_WAIT_S:
+                data = viewer.get(1.0)
+                if data is None:
+                    break
+                waited += 1.0
+            if not data:
+                relay = Handler.live_relay()
+                return self.send_json({'ok': False, 'error': 'no stream came within %gs%s' % (
+                    live_feed.FEED_WAIT_S, '' if relay['there'] else ' (no relay asks this server for streams)')}, 503)
+            self.send_response(200)
+            self.send_header('Content-Type', 'video/webm')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.end_headers()
+            idle = 0.0
+            while data is not None:
+                if data:
+                    self.wfile.write(data)
+                    self.wfile.flush()
+                    idle = 0.0
+                else:
+                    idle += 1.0
+                    if idle >= live_feed.FEED_WAIT_S:
+                        break                                       # the stream stopped without ending: let go
+                data = viewer.get(1.0)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError, OSError):
+            pass                                                    # the player was closed
+        finally:
+            Handler.live_video.leave(viewer)
+        return None
+
+    def live_feed_take(self, session):
+        """POST /live/feed/<session>: a relay sends the session's stream (live_feed.py video's output) while someone
+        watches. Checked by live_feed_refusal; the session must be watchable and wanted, and fed by no other relay. The
+        body is read as it comes and passed to the players in memory; the answer comes when the stream ends or when
+        nobody has watched for live_feed.LINGER_S (the relay then stops the encoder)."""
+        refused = live_feed_refusal(self.headers, self.server.server_address[0])
+        self.close_connection = True
+        if refused:
+            return self.send_json({'ok': False, 'error': refused[1]}, refused[0])
+        folder = Handler.live_folder()
+        if folder is None:
+            return self.send_json({'ok': False, 'error': 'no live folder (start the server with --live DIR)'}, 404)
+        try:
+            Handler.live_watchable(folder, session)
+            token = Handler.live_video.start_feed(session)
+        except live_feed.Refused as e:
+            return self.send_json({'ok': False, 'error': str(e)}, 409)
+        except OSError:
+            return self.send_json({'ok': False, 'error': 'unreadable'}, 404)
+        took, why, status = 0, 'the stream ended', 200
+        try:
+            self.connection.settimeout(LIVE_FEED_IDLE_S)
+            for data in read_body_parts(self.rfile, self.headers):
+                took += len(data)
+                if not Handler.live_video.feed(token, data):
+                    why = 'nobody watches'
+                    break
+        except ValueError as e:
+            why, status = 'not a live WebM stream: %s' % e, 400
+        except (OSError, TimeoutError):
+            why = 'the relay stopped sending'
+        finally:
+            Handler.live_video.end_feed(token, why)
+        try:
+            self.send_json({'ok': status == 200, 'ended': why, 'bytes': took}, status)
+            if why == 'nobody watches':     # what the relay sent before it read the answer is read and dropped, so the
+                self.connection.settimeout(1.0)     # answer is not lost to a reset when the connection closes
+                until = time.monotonic() + 2.0
+                while time.monotonic() < until and self.rfile.read1(65536):
+                    pass
+        except OSError:
+            pass
+        return None
 
     def mesh(self, parts, query):
         """Mesh Compare's endpoints (GET only): /mesh/config.json, /mesh/list.json, /mesh/file/<name>.obj|.mtl (a file of
@@ -1741,11 +1951,14 @@ class Handler(SimpleHTTPRequestHandler):
         return self.send_json({'ok': True, 'id': body['id'], 'who': who, 'when': when, 'entry': entry})
 
     def do_POST(self):
-        """The server's one write: the Faces page's ranking (POST /faces/rankings.json, with --faces). Any other POST is
-        refused (405); PUT, DELETE and the other methods are not served at all."""
+        """The server's one write: the Faces page's ranking (POST /faces/rankings.json, with --faces). Besides it, a
+        relay's live stream (POST /live/feed/<session>), kept in memory only. Any other POST is refused (405); PUT, DELETE
+        and the other methods are not served at all."""
         parts = [p for p in unquote(urlsplit(self.path).path).split('/') if p]
         if parts == ['faces', 'rankings.json']:
             return self.faces_save()
+        if len(parts) == 3 and parts[:2] == ['live', 'feed']:
+            return self.live_feed_take(parts[2])
         return self.send_json({'ok': False, 'error': 'read only: the one write is the Faces page\'s ranking'}, 405)
 
     def do_GET(self):

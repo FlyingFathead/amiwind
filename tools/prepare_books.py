@@ -5,11 +5,16 @@
 Every live BOOK record of the base master WITHOUT an enchantment (a magic scroll is taken, never read; the focus
 table marks it, tools/prepare_focus.py ACT_MAGIC_SCROLL): its display name and its TEXT. The game's HTML-like markup
 is reduced to plain text: <BR> ends a line, <P> and </P> start a paragraph (a blank line), <DIV> starts a line,
-<FONT> and other tags are dropped, character references are decoded, and a picture (<IMG>) becomes the line
-"[picture]". Runs of blank lines are cut to one and spaces inside a line to one. The engine lays the text out into
-pages (aw_reader.c); a form feed (12) in the text would start a new page (not written by this stage today).
+<FONT> and other tags are dropped, character references are decoded. A picture (<IMG>, BOOK-PICTURE-MARKER-SHOWN-67)
+becomes a card line of its own (tools/book_pictures.py card: its number and its card's text) when its texture is in the
+game data, and is left out when it is not or its tag has no size, as the original leaves it out; its texture is written
+at its own size as bookart/NNN.awr beside the texts, with its map table's key when config/book-map-labels.json names
+the texture (the image step puts it on the game palette and letters the map: tools/build_aga.py install_books). Runs of
+blank lines are cut to one and spaces inside a line to one. The engine lays the text out into pages (aw_reader.c); a
+form feed (12) in the text would start a new page (not written by this stage today).
 
-The output is private game text: id1/books.awb, read on demand by record id; only the open book is held in memory.
+The output is private game text and art: id1/books.awb, read on demand by record id, and the pictures; only the open
+book and the picture shown full screen are held in memory.
 
 Format AWB1 (little-endian):
   "AWB1" u32 books
@@ -26,23 +31,39 @@ import argparse, hashlib, html, json, re, struct, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-from mwad.esm import records, subrecords, string, first
+from mwad.esm import records, subrecords, string, first, read_bsa_asset
 from mwad.paths import resolve_data_files, child_ci
 from mwad.masters import master_path
 sys.path.insert(0, str(ROOT / 'tools'))
 import text_defines   # tools/text_defines.py
+import book_pictures  # tools/book_pictures.py (BOOK-PICTURE-MARKER-SHOWN-67)
 
 IDENT = 32
 MAX_TEXT = 40000        # bytes per book: the engine's bound (aw_reader.c BOOK_TEXT; the longest is about 39 KB)
 TITLE = 95              # the reader's title line (aw_reader.c title[96])
-PICTURE = '[picture]'
 
 _TAG = re.compile(r'<\s*(/?)\s*([a-zA-Z]+)[^>]*>')
+_ATTRIBUTE = re.compile(r'([a-zA-Z]+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))')
+_HOLD = 0xE000          # a card's place while the text is reduced: private-use characters, never in a book's text
+_STARTS, _ENDS = '\uf8fe', '\uf8ff'     # the card's own line start and end, kept only where the markup has none
 
 
-def reduce_markup(source):
-    """The book's markup as plain text with line breaks; returns (text, pictures)."""
-    parts, pictures, at = [], 0, 0
+def attributes(tag):
+    """{NAME: value} of a tag's attributes, names in upper case."""
+    return {m.group(1).upper(): next(v for v in m.groups()[1:] if v is not None) for m in _ATTRIBUTE.finditer(tag)}
+
+
+def number(value):
+    """A tag's number as the original reads it (MyGUI utility::parseInt): its leading digits, 0 when none."""
+    m = re.match(r'\s*([0-9]+)', value or '')
+    return int(m.group(1)) if m else 0
+
+
+def reduce_markup(source, picture=None):
+    """The book's markup as plain text with line breaks; returns (text, pictures), PICTURES the number of IMG tags.
+    PICTURE(src, width, height) gives an IMG's card line (tools/book_pictures.py card), or None to leave it out;
+    without PICTURE every picture is left out."""
+    parts, pictures, at, held = [], 0, 0, []
     source = source.replace('\r\n', '\n').replace('\r', '\n').replace('\n', ' ')
     for match in _TAG.finditer(source):
         parts.append(html.unescape(source[at:match.start()]))
@@ -56,11 +77,21 @@ def reduce_markup(source):
             parts.append('\n')
         elif tag == 'img':
             pictures += 1
-            parts.append('\n' + PICTURE + '\n')
+            found = attributes(match.group(0))
+            line = picture(found.get('SRC', ''), number(found.get('WIDTH')), number(found.get('HEIGHT'))) \
+                if picture else None
+            if line:
+                parts.append(_STARTS + chr(_HOLD + len(held)) + _ENDS)
+                held.append(line)
     parts.append(html.unescape(source[at:]))
-    lines = [re.sub(r'[ \t\xa0]+', ' ', line).strip() for line in ''.join(parts).split('\n')]
+    # a card is a line of its own: it starts one unless the markup just did, and ends it unless the markup does next
+    joined = re.sub(r'\n([ \t\xa0]*)' + _STARTS, r'\n\1', ''.join(parts)).replace(_STARTS, '\n')
+    joined = re.sub(_ENDS + r'([ \t\xa0]*)\n', r'\1\n', joined).replace(_ENDS, '\n')
+    lines = [re.sub(r'[ \t\xa0]+', ' ', line).strip() for line in joined.split('\n')]
     text = re.sub(r'\n{3,}', '\n\n', '\n'.join(lines)).strip('\n')
     text = ''.join(c for c in text if c == '\n' or ord(c) >= 32)
+    for k, line in enumerate(held):
+        text = text.replace(chr(_HOLD + k), line)
     return text, pictures
 
 
@@ -89,8 +120,38 @@ def labels_of(raw):
     return out
 
 
-def books_of(raw):
-    """[(folded id, title, text, pictures)] of every readable book (no enchantment), and the magic scroll count."""
+class Pictures:
+    """The pictures of the books (BOOK-PICTURE-MARKER-SHOWN-67): each IMG resolved as the original resolves it,
+    numbered by its texture in the order the books name them, its card from the map table (TABLES, the
+    config/book-map-labels.json of tools/book_pictures.py map_tables) by the texture's SHA-256. ART: exists(path) and
+    read(path) for a normalized asset path."""
+    def __init__(self, art, tables):
+        self.art, self.tables = art, tables
+        self.numbers, self.books, self.missing, self.cards, self.hashes, self.lines = {}, {}, {}, {}, {}, 0
+
+    def for_book(self, ident):
+        def picture(src, width, height):
+            if width <= 0 or height <= 0:
+                return None             # the original skips such a tag (OpenMW formatting.cpp: no width or height)
+            path = book_pictures.resolve(src, width, height, self.art.exists)
+            if path is None:
+                self.missing.setdefault(src, []).append(ident)
+                return None
+            if path not in self.numbers:
+                if len(self.numbers) >= book_pictures.NUMBERS:
+                    raise ValueError('More book pictures than the card line can number')
+                self.numbers[path] = len(self.numbers)
+                self.hashes[path] = book_pictures.digest(self.art.read(path))
+                self.cards[path] = book_pictures.card_text(book_pictures.map_entry(self.tables, self.hashes[path]))
+            self.books.setdefault(path, []).append(ident)
+            self.lines += 1
+            return book_pictures.card(self.numbers[path], self.cards[path])
+        return picture
+
+
+def books_of(raw, pictures=None):
+    """[(folded id, title, text, pictures)] of every readable book (no enchantment), and the magic scroll count.
+    PICTURES: a Pictures table that numbers each book's pictures (None: every picture is left out)."""
     out, scrolls = [], 0
     for tag, flags, payload in records(raw):
         if tag != 'BOOK':
@@ -104,9 +165,9 @@ def books_of(raw):
         ident = string(first(fields, 'NAME'), 'NAME', errors='replace').casefold()
         title = string(first(fields, 'FNAM'), 'FNAM', errors='replace') if first(fields, 'FNAM') else ''
         source = string(first(fields, 'TEXT'), 'TEXT', errors='replace') if first(fields, 'TEXT') else ''
-        text, pictures = reduce_markup(source)
+        text, count = reduce_markup(source, pictures.for_book(ident) if pictures else None)
         text, _ = text_defines.encode(text)     # %PCName ... as the engine's codes (BOOK-TEXT-MACROS-58)
-        out.append((ident, title.strip(), text, pictures))
+        out.append((ident, title.strip(), text, count))
     return out, scrolls
 
 
@@ -135,20 +196,57 @@ def encode(books, words=None):
             b''.join(index) + b''.join(blobs)), left
 
 
+class GameArt:
+    """The game's book art as the original's file system sees it: the loose files of the data folder's BookArt
+    folder over the selected masters' archives (mwad.archives.layered_bsa)."""
+    def __init__(self, data):
+        from mwad.archives import layered_bsa
+        from mwad.audit import normpath
+        self.bsa = layered_bsa(data)
+        folder = child_ci(data, 'BookArt', required=False)
+        self.loose = {}
+        if folder is not None and folder.is_dir():
+            self.loose = {normpath('bookart/' + p.relative_to(folder).as_posix()): p
+                          for p in sorted(folder.rglob('*')) if p.is_file()}
+
+    def exists(self, path):
+        return path in self.loose or path in self.bsa.entries
+
+    def read(self, path):
+        return self.loose[path].read_bytes() if path in self.loose else read_bsa_asset(self.bsa, path)
+
+
 def build(data_files):
+    """(the AWB1 file, {number: AWR1 picture}, the receipt)."""
     data = resolve_data_files(Path(data_files))
     master = master_path(data).read_bytes()
-    books, scrolls = books_of(master)
+    art, tables = GameArt(data), book_pictures.map_tables()
+    pictures = Pictures(art, tables)
+    books, scrolls = books_of(master, pictures)
     words = labels_of(master)
     payload, left = encode(books, words)
     longest = max((len(t.encode('cp1252', 'replace')) for _, _, t, _ in books), default=0)
+    files, rows = {}, []
+    for path, n in sorted(pictures.numbers.items(), key=lambda item: item[1]):
+        raw = book_pictures.art(art.read(path))
+        entry = book_pictures.map_entry(tables, pictures.hashes[path])
+        files[n] = raw
+        rows.append({'number': n, 'file': 'bookart/%03d.awr' % n, 'texture': path,
+                     'texture_sha256': pictures.hashes[path], 'width': struct.unpack_from('<H', raw, 4)[0],
+                     'height': struct.unpack_from('<H', raw, 6)[0], 'card': pictures.cards[path],
+                     'map': entry['key'] if entry and 'labels' in entry else None, 'bytes': len(raw),
+                     'sha256': book_pictures.digest(raw), 'books': sorted(set(pictures.books[path]))})
     report = {'format': 'AWB1', 'books': len(books) - len(left), 'left_out': left,
               'magic_scrolls_not_read': scrolls, 'words': words,
               'books_with_pictures': sum(1 for b in books if b[3]),
               'pictures': sum(b[3] for b in books), 'longest_text': longest,
               'bytes': len(payload), 'sha256': hashlib.sha256(payload).hexdigest(),
-              'master_sha256': hashlib.sha256(master).hexdigest()}
-    return payload, report
+              'master_sha256': hashlib.sha256(master).hexdigest(),
+              # BOOK-PICTURE-MARKER-SHOWN-67: the cards in the texts, their pictures, and the pictures whose texture the
+              # game data does not hold (left out, as the original leaves them out)
+              'picture_lines': pictures.lines, 'picture_files': rows,
+              'pictures_missing': {src: sorted(set(ids)) for src, ids in sorted(pictures.missing.items())}}
+    return payload, files, report
 
 
 def main():
@@ -156,12 +254,20 @@ def main():
     p.add_argument('--data-files', required=True, type=Path)
     p.add_argument('--out', required=True, type=Path)
     a = p.parse_args()
-    payload, report = build(a.data_files)
+    payload, files, report = build(a.data_files)
     (a.out / 'id1').mkdir(parents=True, exist_ok=True)
     (a.out / 'id1/books.awb').write_bytes(payload)
+    if files:
+        (a.out / 'bookart').mkdir(exist_ok=True)
+    for n, raw in files.items():
+        (a.out / ('bookart/%03d.awr' % n)).write_bytes(raw)
     (a.out / 'books-receipt.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8', newline='\n')
     print('[books] %d readable books (%d with pictures, %d left out), %d bytes' %
           (report['books'], report['books_with_pictures'], len(report['left_out']), report['bytes']), flush=True)
+    print('[books] %d cards in the texts for %d pictures (%d bytes, %d of them lettered maps); %d picture names not in '
+          'the game data' % (report['picture_lines'], len(files), sum(len(r) for r in files.values()),
+                             sum(1 for r in report['picture_files'] if r['map']), len(report['pictures_missing'])),
+          flush=True)
 
 
 if __name__ == '__main__':

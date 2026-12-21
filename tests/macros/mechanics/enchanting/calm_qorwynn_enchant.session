@@ -1,0 +1,98 @@
+#% macro 1
+#% what: Qorwynn, the one enchanter who attacks on sight, is calmed with a Calm Humanoid scroll; the talk opens and his Enchanting service opens its window, the gold unchanged
+#% feature: enchanting
+#% register: none
+#% todo: DISPOSITION-MAGIC-IN-PLAY-75, COMBAT-ABOVE-BELOW-FLEE-SAME-FLOOR-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, teleport, god, force-target, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map ri695b1f4224 interior base cell "Indoranyon" ref 114400 object qorwynn
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# THE MAINTAINER'S ENCHANTER EXAMPLE (DISPOSITION-MAGIC-IN-PLAY-75, 20 December 2026): an enchanter who attacks on sight,
+# calmed, then his service. Read from the three masters (every NPC with the Enchanting service, its Fight and where it
+# stands): QORWYNN, reference 114400 (Morrowind.esm: Sorcerer, level 25, Fight 90, Hello 30, services Training and
+# Enchanting; placed only in Indoranyon, the room map ri695b1f4224, local 626 995 -64) is the only one whose Fight can
+# start a fight on sight (Fight 80 or more); every other enchanter of the base game, Tribunal and Bloodmoon has Fight 30.
+# So the example is the same person as mechanics/training/calm_qorwynn_training, here with his other service.
+# THE RULES: as in that entry (the on-sight rating 90 + int(22 - 0.005 x distance) at disposition 40 makes him attack;
+# the Scroll of Tevil's Peace, Calm Humanoid and Calm Creature 20 to 50 points on Touch for 20 s, stops his fight and
+# lowers his Fight by its magnitude: OpenMW 0.53 spelleffects.cpp 595-606). The Enchanting row opens the enchanting
+# window (docs/ENCHANTING_WINDOW.md, screen report "Dial window: enchanting"); nothing is bought (that needs a filled
+# soul gem, which no console command gives), so the gold stays 287 (87 from the start, 200 given).
+# DECLARED: character-preset, give-items (the scrolls and the gold), teleport and god (dbg tp id qorwynn god),
+# force-target (aw_aim follow holds the view on him for the touch), waypoint (dbg interact's walk by the path grid).
+# PLACES: every dbg pos, interact and tp line names the map, the room, the XYZ, the facing and the tilt.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+boxes
+cmd dbg hud on
+cmd dbg events on dialogue
+cmd player->additem gold_001 200
+cmd player->additem sc_tevilspeace 2
+wait 2
+# 1. hostile on sight
+mark
+cmd dbg tp id qorwynn god
+saw 180 dbg tp id: facing
+until loaded 120
+cmd dbg pos
+saw 30 Qorwynn attacks on sight
+shot qorwynn-attacks
+# 2. the Calm, cast as the player casts it
+mark
+cmd dbg magic select sc_tevilspeace
+saw 30 magic: select: done
+mark
+cmd dbg ready magic
+saw 30 dbg ready: magic: OK
+cmd dbg hud off
+mark
+cmd aw_aim follow qorwynn
+saw 10 aw_aim follow: Qorwynn
+wait 1
+mark
+cmd +attack
+saw 10 Used Scroll of Tevil
+cmd -attack
+wait 2
+cmd +attack
+wait 2
+cmd -attack
+saw 20 Qorwynn is calmed
+cmd aw_aim follow off
+cmd dbg hud on
+mark
+cmd qorwynn->GetEffect sEffectCalmHumanoid
+saw 5 sEffectCalmHumanoid -> 1
+mark
+cmd qorwynn->GetFight
+saw 5 getfight ->
+mark
+cmd dbg ready none
+saw 30 dbg ready: none: OK
+cmd dbg pos
+shot qorwynn-calmed
+# 3. the talk and the Enchanting service
+mark
+cmd dbg interact ref 114400 walk path
+saw 60 interact: done: dialogue opened
+mark
+cmd player->getitemcount gold_001
+saw 5 getitemcount gold_001 -> 287
+topic Enchanting
+wait 2
+mark
+cmd dbg dialrows
+saw 5 Dial window: enchanting
+shot qorwynn-enchanting
+key Escape
+wait 2
+mark
+cmd player->getitemcount gold_001
+saw 5 getitemcount gold_001 -> 287

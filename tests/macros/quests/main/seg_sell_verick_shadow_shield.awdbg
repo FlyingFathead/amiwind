@@ -25,7 +25,7 @@
 # the Guild of Mages whose gold covers his offer: Irgola the pawnbroker, nearer, holds 500, and the page refuses an offer
 # the merchant cannot pay (sBarterDialog2). The purse is read from the console before the conversation and after the
 # sale beside the gold ledger's words, and the check after it is the floor the rung's costs after it need, up to its
-# end: Folms Mirel's scrolls, the three Levitations and the three guides' rides (tests/test_quest_ladder.py
+# end: Folms Mirel's scrolls, the three Levitations and the three guides' rides (tests/quest_ladder_data.py
 # GOLD_FLOORS, gold_floor). dbg barter sell chooses the Barter row, the Buy page's Sell row and the thing's row with the
 # window's own keys, and the page's trade pays its offer (DBG-BARTER-SELL-BY-SCRIPT-75); Goodbye closes the window.
 echo ladder shieldsale: the Shadow Shield sold on Verick Gemain's Barter page, reference 278269

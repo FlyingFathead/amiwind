@@ -1,5 +1,5 @@
 #% macro 1
-#% what: The Barter window by its keys: Arrille's window, its five tabs, the info box, a dagger put into the offer, two gold over his offer refused, his offer taken, Escape to the topics, Escape out
+#% what: The Barter window by keys and pointer: Arrille's tabs, the info box by both, a dagger offered, two gold over refused, his offer taken, the player's gold refused, Escape to the topics, Escape out
 #% feature: barter
 #% register: BARTER-TRADE-WINDOW-MISSING-67, BARTER-ESCAPE-CLOSES-WHOLE-TALK-75
 #% todo: BARTER-UI-ICONS-62, BARTER-ESCAPE-CLOSES-WHOLE-TALK-75
@@ -11,7 +11,7 @@
 #% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331473 object arrille
 #% expect: in-play
 #% budget: 900
-#% last-pass: unrecorded
+#% last-pass: v0.0.75-dev11 df0e3eb15 2026-12-20 2026_12_20_v0.0.75-dev11_full-v0.0.75-dev11_df0e3eb
 #% end
 # BARTER-UI-ICONS-62 (docs/BARTER_WINDOW.md): since v0.0.75-dev8 the Barter topic opens the trade window as the original
 # and OpenMW 0.53 draw it (mwgui/tradewindow.cpp, sortfilteritemmodel.cpp): the title "Barter: Arrille", the merchant's
@@ -27,6 +27,15 @@
 # with the window still open on the Sell grid; the second (his own offer) "no roll; accepted" and the topics again;
 # then BARTER-ESCAPE-CLOSES-WHOLE-TALK-75: Escape in the window leaves the conversation on its topics, a second
 # Escape ends it. Arrille, reference 331473; the facing and tilt are the "dbg pos" line of the log.
+# THE POINTER (1b and 2b): dbg pointer moves the window's pointer through the mouse's own input path (as a real mouse;
+# docs/FS-UAE-DEVELOPMENT.md), and the info box then describes the thing under it, as the original's tooltip. The cells
+# are those of docs/BARTER_WINDOW.md "The layout": 33 x 32 each from x 9 (the merchant's grid) and x 165 (the player's),
+# y 43 (the frame's edge 4 and one clear pixel inside each pane). dbg dialrows names the cell the pointer is on by its
+# rectangle ("9 43 33 32 hover"); dbg screen reads the info box's lines back. 1b points at the merchant's second thing (not
+# the keys' first), 2b at the player's first thing of the Weapons tab, Hors's iron dagger.
+# THE GOLD (6b, BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75): the player's gold is a cell of his grid, as OpenMW's trade
+# window lists it (inventorywindow.cpp 173), refused when chosen with the thing's put-down sound and the game's line
+# sBarterDialog4 before any count (inventorywindow.cpp 304-322); dbg barter sell chooses that cell and presses Enter.
 cmd dbg aw hors 0
 wait 5
 until loaded 180
@@ -68,6 +77,19 @@ cmd dbg screen
 saw 5 "kind":"info"
 saw 5 "text":"Price:
 shot barter-window-info-box
+# 1b. the pointer on the merchant's second thing: the cell under it lit, its info box with its lines and his price
+mark
+cmd dbg pointer to 58 59
+saw 5 Pointer at 58 59 (window open
+wait 1
+mark
+cmd dbg dialrows
+saw 5 : 42 43 33 32 hover
+mark
+cmd dbg screen
+saw 5 "kind":"info"
+saw 5 "text":"Price:
+shot barter-hover-merchant
 # 2. Tab through the tabs in the original's order, each named by the status line
 key Tab
 wait 1
@@ -99,6 +121,19 @@ wait 1
 mark
 cmd dbg barter status
 saw 10 the Weapons tab
+# 2b. the pointer on the player's first thing of the Weapons tab, Hors's iron dagger: its info box and the price offered
+mark
+cmd dbg pointer to 181 59
+saw 5 Pointer at 181 59 (window open
+wait 1
+mark
+cmd dbg dialrows
+saw 5 : 165 43 33 32 hover
+mark
+cmd dbg screen
+saw 5 "text":"Iron Dagger"
+saw 5 "text":"Price:
+shot barter-hover-player
 # 3. Right across the merchant's four columns into the player's grid: Hors's iron dagger, its info box
 key Right
 key Right
@@ -148,6 +183,15 @@ mark
 cmd dbg barter status
 saw 10 shows its topics; it offers Barter
 shot barter-sold-topics
+# 6b. the player's gold: chosen, refused (sBarterDialog4) before any count, nothing offered; the word closes the window
+mark
+cmd dbg barter sell gold_001 1
+saw 10 barter: sell: REFUSED: not bought here
+wait 1
+shot barter-gold-refused
+mark
+cmd dbg barter status
+saw 10 shows its topics; it offers Barter
 # 7. BARTER-ESCAPE-CLOSES-WHOLE-TALK-75: Escape in the window, the topics again; a second Escape ends the talk
 topic Barter
 wait 2

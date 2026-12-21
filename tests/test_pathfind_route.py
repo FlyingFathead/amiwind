@@ -57,7 +57,7 @@ class Rules(unittest.TestCase):
         # gives the project's own files (engine/aga/Makefile OWN_WARN_FLAGS), none allowed
         with tempfile.TemporaryDirectory() as tmp:
             native.tree_project_version().generate_native(ROOT / 'VERSION', Path(tmp))
-            for name in ('aw_pathfind.c', 'aw_pathfind_rules.c', 'aw_interact.c', 'aw_interact_rules.c'):
+            for name in ('aw_pathfind.c', 'aw_pathfind_rules.c', 'aw_interact.c', 'aw_interact_rules.c', 'aw_body.c'):
                 r = subprocess.run(['cc', '-fsyntax-only', '-std=gnu89', '-Wall', '-Wextra', '-Wno-unused-parameter',
                                     '-Wno-missing-field-initializers', '-Wsign-compare', '-Wshadow',
                                     '-Wmissing-prototypes', '-include', str(ROOT / 'tests/aga_test_files.h'),
@@ -83,15 +83,19 @@ class PlansOnce(unittest.TestCase):
         straight = plan[plan.index('if(kind==AW_PF_ROUTE_NONE && (ix.far'):plan.index('if(kind==AW_PF_ROUTE_NONE){')]
         self.assertIn('straight toward it', straight)
         self.assertNotIn('to_teleport', straight)
-        # no route: named, or the teleport for auto; never a guessed walk
+        # no route: named, or the teleport for auto (and for a walk in the assisted lane, MSQ-ASSISTED-LANE-75:
+        # tests/test_lane.py); never a guessed walk
         none = plan[plan.index('if(kind==AW_PF_ROUTE_NONE){'):plan.index('if(kind==AW_PF_ROUTE_STRAIGHT){')]
         self.assertIn('ix.route=IX_RK_NONE;', none)
-        self.assertIn('if(ix.how==AW_IX_AUTO){say("%s: no route: %s; teleport-assisted",verb(),ix.route_why);'
+        self.assertIn('if(falls_back()){say("%s: no route: %s; teleport-assisted",verb(),ix.route_why);'
                       'to_teleport();return;}', none)
         self.assertIn('fail("no route","%s",ix.route_why);return;', none)
-        # the first point left out only when the player is past it and the way to the second is clear (OpenMW)
-        self.assertIn('if(a && b && AW_RoutePastFirst(feet,a->at,b->at) && AW_PathfindLineClear(p,b->at))ix.leg=1;',
-                      plan)
+        # the first point left out only when the player is past it and the way to the second is clear (OpenMW);
+        # GOTO-POINT-COUNTED-WHILE-BLOCKED-75: only while he walks (a swimmer's sweep can be clear), and counted apart,
+        # never as walked
+        self.assertIn('if(a && b && AW_BodyFits(state,AW_EXPECT_WALKABLE) && AW_RoutePastFirst(feet,a->at,b->at) &&\n'
+                      '           AW_PathfindLineClear(p,b->at)){ix.leg=1;ix.bypassed++;}', plan)
+        self.assertNotIn('ix.points_walked++', plan)
         self.assertIn('stage(IX_ROUTE);', plan)
 
     def test_no_grid_outdoors_is_passed_over_and_in_a_room_named(self):
@@ -144,31 +148,81 @@ class PlayersOwnKeys(unittest.TestCase):
         # corner) counted as walked 21 to 26 units short of it, and the straight line on to point 5 crossed the
         # counter: the walk stopped there, "the link from the room's point 7 to the room's point 5 is blocked". A
         # point within the reach counts only when the player's box goes straight on to the next point from where he
-        # stands; otherwise he walks on to the point itself, and a hold without coming nearer counts it as before
+        # stands; otherwise he walks on to the point itself.
+        # GOTO-POINT-COUNTED-WHILE-BLOCKED-75: and the hold that counted it after a second without coming nearer is
+        # gone (it counted Wolverine Hall's dock point from the water): the four checks of AW_RoutePointCredit
+        # (aga_pathfind_test.c body_checks), the stall's recovery after it
         glue = uncommented(code('aw_interact.c'))
         route = function(glue, 'static void route_frame(edict_t *p,usercmd_t *cmd){')
-        within = route[route.index('if(distance<=reach){'):route.index('if(going_round(p,s->at,cmd))return;')]
-        self.assertIn('const aw_pf_step_t *n=AW_PathfindStep(ix.leg+1);', within)
-        self.assertIn('if(!AW_RoutePointDone(distance,reach,!n || AW_PathfindLineClear(p,n->at),ix.hold_best,'
-                      'realtime-ix.hold_at)){', within)
-        held = within[within.index('if(!AW_RoutePointDone('):within.index('ix.leg++;')]
-        self.assertIn('face_way(p,s->at);\n            cmd->forwardmove=walk_speed();cmd->sidemove=0;cmd->upmove=0;\n'
-                      '            steer(p,s->at,flat_to(p,ix.aim),cmd);\n            return;', held)
+        within = route[route.index('credit=point_credit('):route.index('if(going_round(p,s->at,cmd))return;')]
+        self.assertIn('const aw_pf_step_t *n=AW_PathfindStep(ix.leg+1);', route)
+        self.assertIn('credit=point_credit(p,s->at,0,n?n->at:NULL,ix.leg+1,place_expect(p,s->at,0,ix.leg+1),distance,'
+                      'reach,&c,&diag);', flat(route))
         self.assertIn('within reach, but the way on to the next point is not in sight from here: on to the point '
-                      'itself', flat(held))
-        # the held point is checked before it counts; a new route starts with none held
-        self.assertLess(within.index('AW_RoutePointDone('), within.index('ix.leg++;ix.points_walked++;'))
-        plan = function(glue, 'static void plan_route(edict_t *p){')
-        self.assertIn('ix.leg=0;ix.points_walked=0;ix.hold_leg=0;', plan)
+                      'itself', flat(within))
+        # counted only by the credit, before the leg moves on
+        self.assertIn('if(AW_PF_COUNTS(credit)){', within)
+        self.assertLess(within.index('if(AW_PF_COUNTS(credit)){'), within.index('ix.leg++;ix.points_walked++;'))
+        # not counted: walked on to and judged by the stall (never ARRIVED there), so the recovery follows
+        self.assertIn('verdict=AW_InteractWalkJudge(&ix.walk,distance,-1,0,realtime);', route)
+        for gone in ('hold_leg', 'hold_best', 'hold_at', 'AW_RoutePointDone', 'AW_PF_HOLD_SECONDS'):
+            self.assertNotIn(gone, glue, gone)
         rules = uncommented(code('aw_pathfind_rules.c'))
-        done = function(rules, 'int AW_RoutePointDone(')
-        self.assertIn('if(distance<=AW_PF_REACH_MIN)return 1;', done)
-        self.assertIn('return next_clear || distance>best+AW_PF_PASSED || still>=AW_PF_HOLD_SECONDS;', done)
+        self.assertNotIn('AW_RoutePointDone', rules)
+        self.assertNotIn('AW_PF_HOLD_SECONDS', code('aw_pathfind.h'))
+        credit = function(rules, 'int AW_RoutePointCredit(')
+        self.assertIn('if(!at && !c->next_clear)return AW_PF_CREDIT_ON;', credit)
+        self.assertIn('if(!AW_BodyFits(c->state,c->expect))return AW_PF_CREDIT_STATE;', credit)
+        # the surface probe only when every free check passed; the probe's answer is the engine's
+        point = function(glue, 'static int point_credit(')
+        self.assertLess(point.index('AW_RoutePointCredit(c)'), point.index('AW_PathfindPointSurface('))
+        self.assertIn('if(v!=AW_PF_CREDIT_PROBE)return v;', point)
+        # a new route's points are judged afresh
+        plan = function(glue, 'static void plan_route(edict_t *p){')
+        self.assertIn('ix.said_leg=ix.expect_leg=ix.probe_leg=ix.refused_key=0;', plan)
+
+    def test_a_refused_point_says_why_and_the_run_ends_by_name(self):
+        # GOTO-POINT-COUNTED-WHILE-BLOCKED-75: a refusal is said once a point and reason ("sanity: warning: ...
+        # credited no: recover or replan"); the stall then goes round it, waits, plans a local route, leaves the link
+        # out, and only then ends blocked, the refusal's reason in its words (a swimmer: no way out of the water here),
+        # also when the end comes from the new plan (the link left out: plan_route's blocked end)
+        glue = uncommented(code('aw_interact.c'))
+        route = function(glue, 'static void route_frame(edict_t *p,usercmd_t *cmd){')
+        self.assertIn('sanity_line(p,what,s->at,&c,diag,0);', route)
+        self.assertIn('credit_reason(&c,diag,1));', route)
+        self.assertIn('Q_snprintf(ix.end_why,sizeof(ix.end_why),"%s",ix.refusal);', route)
+        self.assertLess(route.index('credit_reason(&c,diag,1));'), route.index('Q_snprintf(ix.end_why'))
+        # walked on: an earlier refusal is no reason for a later end
+        counted = route.index('if(AW_PF_COUNTS(credit)){')
+        self.assertLess(counted, route.index('ix.end_why[0]=0;'))
+        self.assertLess(route.index('ix.end_why[0]=0;'), route.index('ix.leg++;ix.points_walked++;'))
+        ends = function(glue, 'static void fail(const char *reason,const char *fmt,...){')
+        self.assertIn('if(ix.end_why[0] && (!strcmp(reason,"blocked") || !strcmp(reason,"not reached") || '
+                      '!strcmp(reason,"no route")))', ends)
+        self.assertLess(ends.index('ix.end_why'), ends.index('finish(outcome,detail);'))
+        # a new plan keeps it (only the keys of the old plan's points are cleared)
+        plan = function(glue, 'static void plan_route(edict_t *p){')
+        self.assertNotIn('end_why', plan)
+        line = flat(function(glue, 'static void sanity_line('))
+        self.assertIn('%s: sanity: warning: %s expects %s, the player is %s, in flat reach %s, at its height %s, on its '
+                      'surface %s, credited %s: %s: %s;', line)
+        # never a word a macro's success pattern waits for
+        for word in ('done', 'reached', 'level progress'):
+            self.assertNotIn(word, line.split('say(')[1].split('",')[0], word)
+        reason = flat(function(glue, 'static const char *credit_reason('))
+        self.assertIn('no way out of the water here', reason)
+        # while the walk goes on, the swimmer is "not out of the water yet"; the end alone says there is no way out
+        self.assertIn('return end?"the player swims, the point is above him: no way out of the water here":'
+                      '"the player swims, the point is above him: not out of the water yet";', reason)
+        self.assertIn('credit_reason(c,diag,0)', line)
 
     def test_once_round_then_blocked_by_name(self):
         glue = uncommented(code('aw_interact.c'))
         go = function(glue,
-                      'static void go_round(edict_t *p,const float *to,const char *what,int being,int being_side){')
+                      'static int go_round(edict_t *p,const float *to,const char *what,int being,int being_side){')
+        # GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: both sides shut is no side step (5247ee961 pressed right into the wall)
+        self.assertIn('if(!ix.evade_side){', go)
+        self.assertLess(go.index('if(!ix.evade_side){'), go.index('ix.evade_until=realtime+AW_PF_EVADE_SECONDS;'))
         self.assertIn('right=AW_PathfindSideOpen(p,to,1,being);left=AW_PathfindSideOpen(p,to,-1,being);', go)
         self.assertIn('ix.evade_side=AW_RouteEvadeSideRound(right,left,being_side);', go)
         self.assertIn('ix.evade_until=realtime+AW_PF_EVADE_SECONDS;ix.retried++;ix.retries++;', go)
@@ -218,9 +272,12 @@ class PlayersOwnKeys(unittest.TestCase):
             self.assertIn(words, ahead)
         side = function(uncommented(code('aw_pathfind.c')),
                         'int AW_PathfindSideOpen(edict_t *p,const float to[3],int side,int past){')
-        self.assertIn('tr=SV_Move(p->v.origin,p->v.mins,p->v.maxs,end,MOVE_NORMAL,p);\n    if(tr.fraction>=1)return 1;\n'
-                      '    if(past<=0 || past>=sv.num_edicts || tr.ent!=EDICT_NUM(past))return 0;', side)
-        self.assertIn('tr=SV_Move(p->v.origin,p->v.mins,p->v.maxs,end,MOVE_NOMONSTERS,p);', side)
+        # GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: the side walked by the step rule (the ground followed), not one level sweep
+        self.assertIn('lr_probes(p,MOVE_NORMAL);\n    kind=AW_LocalWalk(&lr_io,p->v.origin,dir,AW_PF_SIDE_LOOK,AW_LR_STEP,'
+                      'end,&blocker,NULL);\n    if(kind==AW_LR_OPEN)return 1;\n'
+                      '    if(kind!=AW_LR_SOLID || past<=0 || past>=sv.num_edicts || blocker!=past)return 0;', side)
+        self.assertIn('lr_probes(p,MOVE_NOMONSTERS);', side)
+        self.assertNotIn('SV_Move(', side)
 
     def test_nothing_but_keys_moves_the_player(self):
         for name in ('aw_interact.c', 'aw_pathfind.c'):
@@ -382,8 +439,9 @@ class OneLineEachEnd(unittest.TestCase):
     def test_the_done_line_ends_with_the_route(self):
         glue = uncommented(code('aw_interact.c'))
         finish = function(glue, 'static void finish(const char *outcome,const char *detail){')
-        self.assertIn('say("%s: done: %s: %s %s; at %s; %s; route %s",verb(),outcome,ix.label,detail,place,run_kind(),'
-                      'route);', finish)
+        # (MSQ-ASSISTED-LANE-75, since 30faf5331: a dbg goto route whose earlier point teleported says so, its kind)
+        self.assertIn('say("%s: done: %s: %s %s; at %s; %s; route %s",verb(),outcome,ix.label,detail,place,\n'
+                      '             rt.r.points && rt.teleported?"teleport-assisted":run_kind(),route);', finish)
         self.assertIn('AW_PathfindFree();', finish)
         words = function(glue, 'static void route_words(char *out,int size){')
         for kind in ('"teleport"', '"teleport fallback (%s%s)"', '"none"',
@@ -408,7 +466,8 @@ class OverTheMapBorders(unittest.TestCase):
         glue = uncommented(code('aw_interact.c'))
         keys = function(glue, 'static void keys_frame(edict_t *p){')
         self.assertIn('ix.cross=!ix.map[0] && outdoors();', keys)
-        self.assertIn('way=AW_InteractFarWay(ix.how,!ix.map[0],ix.cross);', keys)
+        # a walk in the assisted lane asks auto's way (MSQ-ASSISTED-LANE-75: tests/test_lane.py)
+        self.assertIn('way=AW_InteractFarWay(falls_back()?AW_IX_AUTO:ix.how,!ix.map[0],ix.cross);', keys)
         self.assertIn('if(way==AW_IX_FAR_WALK){far_start(p);return;}', keys)
         # the teleport only where the way is the teleport (tp, or auto where no walk goes)
         far_tp = keys[keys.index('if(way==AW_IX_FAR_TP){'):keys.index('fail("not reached","is in another scene')]
@@ -450,7 +509,8 @@ class OverTheMapBorders(unittest.TestCase):
         self.assertIn('face_way(p,at);\n    cmd->forwardmove=walk_speed();cmd->sidemove=0;cmd->upmove=0;\n'
                       '    if(ix.path)steer(p,at,distance,cmd);', far)
         self.assertEqual(far.count('to_teleport('), 1)
-        auto = far[far.index('if(ix.how==AW_IX_AUTO){'):]
+        # auto's teleport (and a walk's in the assisted lane, MSQ-ASSISTED-LANE-75: tests/test_lane.py)
+        auto = far[far.index('if(falls_back()){'):]
         self.assertLess(auto.index('to_teleport('), auto.index('}'))
         self.assertIn('if(verdict==AW_IX_STALLED && stall_next(p,at,what))return;', far)
         start = function(glue, 'static void far_start(edict_t *p){')
@@ -521,8 +581,9 @@ class ListedAndDocumented(unittest.TestCase):
         makefile = (ROOT / 'engine' / 'aga' / 'Makefile').read_text(encoding='utf-8')
         self.assertIn('aw_interact_rules.c aw_interact.c aw_pathfind_rules.c aw_pathfind.c', makefile)
         files = json.loads((ROOT / 'tools' / 'release-files.json').read_text(encoding='utf-8'))
+        self.assertIn('aw_pathfind.c aw_localroute.c aw_body.c', makefile)
         for name in ('engine/aga/src/aw_pathfind.c', 'engine/aga/src/aw_pathfind.h', 'engine/aga/src/aw_pathfind_rules.c',
-                     'tests/aga_pathfind_test.c', 'tests/test_pathfind_route.py'):
+                     'engine/aga/src/aw_body.c', 'tests/aga_pathfind_test.c', 'tests/test_pathfind_route.py'):
             self.assertIn(name, files)
 
     def test_help_rows_page_docs_and_cost(self):

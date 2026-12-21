@@ -1,0 +1,45 @@
+#% macro 1
+#% what: One leg through a locked, trapped load door with its key carried (stage, leg, count, door, key, trap, map behind, words, log name): the trap read armed, the health read before and after the use
+#% feature: quest-main
+#% register: none
+#% todo: MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% args: STAGE N OF REF KEY SPELL MAP WHAT LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (rung 72: the Palace of Vivec's door 137153, lock 100, its key Key_Vivec_secret,
+# trapped with trap_shock00): a locked load door with a trap, opened as the player opens it, with its key KEY carried.
+# The door walked to over the path grid until it is in focus and dbg door security reads its trap SPELL (read only:
+# the lock's level, its key, its trap; engine/aga/src/aw_security.c AW_SecurityCommand), the player's health read from
+# the console (player->gethealth), the door used with the use key: the door's lock rule lets the player who carries its
+# key through ("<the key's name> used to open lock", GMST sKeyUsed), takes the lock off for good and disarms its trap
+# (engine/aga/src/aw_hinged_door.c lock_rule; OpenMW door.cpp: using a key disarms the trap), and the player is set down
+# in MAP behind it, where the health is read again. The ladder's verdict (a road stage's spec 'trap') holds the trap read
+# armed before the use and the health after no lower than before. No pick, no spell, no god mode. The trap's read is
+# the loop's last step (its line is read by the loop's end: aw_exec.c LINE CONDITIONS).
+echo ladder $1: leg $2 of $3, $8
+dbg logtofile $9
+assert item $5 = 1
+until line ", trapped: $6" tries 4
+dbg goto ref $4 walk path
+waitfor line "goto: done" timeout 600
+dbg door security
+end
+player->gethealth
+until map $7 tries 4
+dbg interact ref $4 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map $7 timeout 300
+player->gethealth
+dbg screenshot arrived
+assert health > 0

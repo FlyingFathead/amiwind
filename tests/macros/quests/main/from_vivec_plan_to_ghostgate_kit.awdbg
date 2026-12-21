@@ -1,0 +1,89 @@
+#% macro 1
+#% what: From vivec_plan: the sheet read first, the kit of the last rungs bought in Vivec (two Rising Force potions, two Ondusi's Unhinging scrolls, a Petty Soul Gem), the guild guide's ride to Balmora
+#% feature: quest-main
+#% register: BARTER-STOCK-OWNED-CONTAINERS-MISSING-75
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file vivec_plan from quests/main/from_saryoni_keys_to_vivec_plan
+#% place: map vpi015 interior base cell "Vivec, Palace of Vivec" local 0.1 3.6 -97.8 ref 405515 object vivec_god
+#% place: map vpi015 interior base cell "Vivec, Palace of Vivec" local -15.0 -169.7 -96.3 ref 197202 object in_velothismall_ndoor_01
+#% place: map vivec_city exterior base cell "4,-13" region "Ascadian Isles Region" local 24.0 -3160.0 180.2 global 32864.0 -104800.0 721.0 object "faneroad leg 2 road point 1 at the palace stair's foot"
+#% place: map vivec_city exterior base cell "4,-13" region "Ascadian Isles Region" local 24.0 -2704.5 147.2 global 32864.0 -102978.0 589.0 object "faneroad leg 2 road point 2 at the palace bridge's north end"
+#% place: map vivec_city exterior base cell "4,-13" region "Ascadian Isles Region" local 173.5 -1915.9 287.4 global 33462.1 -99823.7 1149.4 ref 117166 object ex_velothi_loaddoor_01
+#% place: map vpi009 interior base cell "Vivec, High Fane" local 54.9 70.7 -116.1 ref 215787 object "dileno lloran"
+#% place: map vpi009 interior base cell "Vivec, High Fane" local -271.9 -95.1 -160.0 ref 186909 object in_velothismall_ndoor_01
+#% place: map vivec_city exterior base cell "5,-11" region "Ascadian Isles Region" local 2320.3 1952.9 471.8 global 42049.1 -84348.3 1887.3 ref 171585 object ex_velothi_loaddoor_01
+#% place: map vti015 interior base cell "Vivec, Telvanni Waistworks" local -304.0 -96.0 -32.0 ref 203746 object in_velothismall_ndoor_01
+#% place: map vti004 interior base cell "Vivec, Telvanni Enchanter" local 21.8 -68.4 -22.9 ref 204308 object "audenian valius"
+#% place: map vti004 interior base cell "Vivec, Telvanni Enchanter" local 25.6 -45.7 -15.9 ref 204345 object chest_small_01_soulgem
+#% place: map vti004 interior base cell "Vivec, Telvanni Enchanter" local -16.0 32.0 -32.0 ref 204333 object in_velothismall_ndoor_01
+#% place: map vti015 interior base cell "Vivec, Telvanni Waistworks" local 112.0 224.0 -32.0 ref 203672 object in_velothismall_ndoor_01
+#% place: map vivec_city exterior base cell "3,-10" region "Ascadian Isles Region" local -1088.0 3104.0 862.9 global 28416.0 -79744.0 3451.5 ref 466163 object Ex_V_cantondoor_01
+#% place: map vqi008 interior base cell "Vivec, Foreign Quarter Plaza" local -205.9 122.8 80.7 ref 466268 object ex_velothi_loaddoor_01
+#% place: map vqi013 interior base cell "Vivec, Guild of Mages" local 72.0 -16.0 -64.0 ref 214973 object "janand maulinie"
+#% place: map vqi013 interior base cell "Vivec, Guild of Mages" local 24.2 358.2 -119.7 ref 214969 object "flacassia fauseius"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -189.0 -250.7 -161.2 object "the guide's arrival in the Guild of Mages of Balmora"
+#% expect: map bmmages; journal B8_MeetVivec = 55; item wraithguard = 1; item p_levitation_s >= 2; item sc_ondusisunhinging >= 2; item misc_soulgem_petty >= 1; bounty = 0; health > 0
+#% budget: 6000
+#% last-pass: unrecorded
+#% saves: ghostgate_kit
+#% end
+# Rung 73 of the main quest's ladder (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): the kit of the last rungs, bought where the
+# original sells it, every price from the purse (the coordinator's decisions of 2026-12-20). First the character's sheet
+# read (dbg levelup: the level, the level progress and each major and minor skill, measured, not modelled). Out of the
+# Palace of Vivec by its door (197202) to the Temple canton (cell 4,-14) and the run north to the High Fane's door
+# (117166, cell 4,-13); Dileno Lloran's two Standard Rising Force Potions (the Levitate of the Ghostgate's road and the
+# citadels, each walked out to open sky before it is drunk). Out by the Fane's door (186909), the run north-east to the
+# Telvanni canton's west door into its Waistworks (171585, cell 5,-11), through the Waistworks to the Telvanni Enchanter
+# (203746); Audenian Valius's Scroll of Ondusi's Unhinging (the Keening's reserve) and a Petty Soul Gem from his own
+# chest (the Ghostgate shrine's donation). Back out to the Waistworks (204333), its west door out (203672) and the run
+# north-west to the Foreign Quarter's canton top (466163, cell 3,-10), the Plaza's door to the Mages Guild (466268);
+# Janand Maulinie's Scroll of Ondusi's Unhinging (the Keening's door); Flacassia Fauseius's ride to the Guild of Mages of
+# Balmora; kept over the named save ghostgate_kit. Not seen in play before the image run: the palace's stair and
+# bridge by road points (leg 2 of faneroad, below), the Telvanni
+# canton's west door stands 420 units from its nearest grid point, and Audenian Valius's Hunger (reference 440489, fight
+# 80) waits behind the shop's inner door.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_vivec_plan
+call quests/main/seg_walked_door_leg faneroad 1 3 197202 vivec_city "out of the Palace of Vivec by its door to the Temple canton, reference 197202" r73-faneroad-leg1
+# Leg 2: the path grid has two points by the palace door that join no other and none on the palace's stair or its
+# bridge, so the route from the door is a straight line toward the Fane; on the dev11 world's standing hull that line
+# meets the side of the bridge (ex_vivec_b_wb_01, reference 82700) near global 33125 -103674, about 2950 units out. Two
+# road points instead, down the centre stair and over the bridge (walked clean on the same hull, 3635 units, no fall),
+# then the run from the bridge's north end, where the grid's start (cell 4,-13 point 203) joins the Fane door's point.
+echo ladder faneroad: leg 2 of 3, from the palace's door down its centre stair and over its bridge to the Temple canton (two road points), then the run north to the High Fane's door, reference 117166, cell 4,-13
+dbg logtofile r73-faneroad-leg2
+call quests/main/seg_road_point 32864 -104800 721
+call quests/main/seg_road_point 32864 -102978 589
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 117166 run path
+waitfor line "goto: done" timeout 1800
+end
+dbg screenshot arrived
+assert health > 0
+call quests/main/seg_walked_door_leg faneroad 3 3 117166 vpi009 "the High Fane's door used, into the Fane, reference 117166" r73-faneroad-leg3
+call quests/main/seg_buy_dileno_levitation
+call quests/main/seg_walked_door_leg telvanniroad 1 4 186909 vivec_city "the High Fane's door back out to the Temple canton, reference 186909" r73-telvanniroad-leg1
+call quests/main/seg_logged_run_leg telvanniroad 2 4 171585 "from the High Fane's door north-east over the bridges to the Telvanni canton's west door into its Waistworks, reference 171585, cell 5,-11" r73-telvanniroad-leg2
+call quests/main/seg_walked_door_leg telvanniroad 3 4 171585 vti015 "the Telvanni canton's west door used, into its Waistworks, reference 171585" r73-telvanniroad-leg3
+call quests/main/seg_walked_door_leg telvanniroad 4 4 203746 vti004 "through the Waistworks to the Telvanni Enchanter's door, used, reference 203746" r73-telvanniroad-leg4
+call quests/main/seg_buy_audenian_kit
+call quests/main/seg_walked_door_leg guildroad 1 5 204333 vti015 "the Telvanni Enchanter's door back out to the Waistworks, reference 204333" r73-guildroad-leg1
+call quests/main/seg_walked_door_leg guildroad 2 5 203672 vivec_city "through the Waistworks to its west door out to the canton's side, reference 203672" r73-guildroad-leg2
+call quests/main/seg_logged_run_leg guildroad 3 5 466163 "from the Telvanni canton west over the bridges and up to the Foreign Quarter's canton top door, reference 466163, cell 3,-10" r73-guildroad-leg3
+call quests/main/seg_walked_door_leg guildroad 4 5 466163 vqi008 "the Foreign Quarter's canton top door used, into its Plaza, reference 466163" r73-guildroad-leg4
+call quests/main/seg_walked_door_leg guildroad 5 5 466268 vqi013 "through the Plaza to the Guild of Mages' door, used, reference 466268" r73-guildroad-leg5
+call quests/main/seg_buy_janand_scroll
+call quests/main/seg_logged_walk_leg guideroad 1 1 214969 "the guild guide Flacassia Fauseius in the guild hall of Vivec, reference 214969" r73-guideroad-leg1
+call quests/main/seg_guide_flacassia_to_balmora r73-guide
+call quests/main/seg_kept_ghostgate_kit
+call quests/main/seg_end

@@ -1067,10 +1067,16 @@ class SettingsTests(unittest.TestCase):
         self.assertNotIn('<form', html)
         source = (ROOT / 'tools' / 'toolkit_serve.py').read_text(encoding='utf-8')
         self.assertNotRegex(source, r'def do_(PUT|DELETE|PATCH)\b')
-        # the one POST the server takes is the Faces page's ranking; every other path answers 405 and writes nothing
+        # the POSTs the server takes: the Faces page's ranking, and a relay's live stream (POST /live/feed/<session>),
+        # which is kept in memory only; every other path answers 405 and writes nothing. The live stream route came with
+        # the Live Feed's video relay and this count was left at 2 (it failed on the dev12 line from then on).
         post = inspect.getsource(toolkit_serve.Handler.do_POST)
         self.assertIn("if parts == ['faces', 'rankings.json']:", post)
-        self.assertEqual(post.count('return self.'), 2)
+        self.assertIn("parts[:2] == ['live', 'feed']", post)
+        self.assertEqual(post.count('return self.'), 3)
+        take = inspect.getsource(toolkit_serve.Handler.live_feed_take)
+        for write in ('write_text', 'write_bytes', "open(", 'os.replace'):
+            self.assertNotIn(write, take, 'the live stream is kept in memory, never written to disk')
 
 
 class LocalOnlyTests(unittest.TestCase):

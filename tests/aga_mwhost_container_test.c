@@ -93,6 +93,8 @@ static int actor_read(void *context,uint32_t offset,void *o,uint32_t bytes){
 static aw_actor_t *actor_of(int instance,int target,edict_t **edict){(void)instance;(void)target;*edict=NULL;return NULL;}
 static unsigned long actor_calls,actor_misses,notices;
 static void item_notice(const char *id,int32_t count,int added){(void)id;(void)count;(void)added;notices++;}
+/* aw_mwhost.c's script_who, which host_item asks only while dbg transactionlog is on (DBG-GOLD-TRANSACTION-LOG-75) */
+static void script_who(int instance,char *out,int capacity){snprintf(out,capacity,"script instance %d",instance);}
 #include "item_slice.c"
 
 static int attach(void){

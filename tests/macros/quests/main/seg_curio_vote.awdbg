@@ -1,0 +1,64 @@
+#% macro 1
+#% what: Crassius Curio asked by his topic row Hlaalu Hortator once the four other votes are in, the story told and his 1000 drakes paid: his vote and the Belt of the Hortator
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vhi000 interior base cell "Vivec, Curio Manor" local 123.0 -54.0 -122.7 ref 201055 object "crassius curio"
+#% expect: map vhi000; journal B6_CurioHort = 65; journal B6_HlaaluHort = 50; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MSQ-HLAALU-HORTATOR-NOT-ON-LADDER-75: stage curio of
+# quests/main/from_omani_vote_to_hlaalu_hortator (rung 70, Morrowind.esm, the Hlaalu Hortator). Crassius Curio
+# (reference 201055, Vivec, Curio Manor, downstairs; a level 21 Noble of House Hlaalu) is walked to and asked by his
+# topic row, as a player asks. DIAL "Hlaalu Hortator", speaker crassius curio, in the master's order: the INFOs before
+# need a councilor dead (B6_CurioHort 5), B6_CurioHort at 50 or more, or a choice; with A2_6_Incarnate at 50 or more
+# INFO 2089622807173174404 answers with two Choice rows, "Ask how a Hortator is chosen." (Choice 6) and "Tell your
+# story and ask to be confirmed as Hortator." (Choice 8). A choice step names the row on the page, from 1, so the story
+# is choice:2. Of its rows the first needs the player in House Hlaalu (DNAM Hlaalu, INFO 15422150411862316812) and the
+# second his disposition at 70 or more (INFO 22928265603157032515, the kiss's way); toward the preset character his
+# derived disposition is 34 (his record's 50, the Personality term and House Hlaalu's reaction toward the Ashlanders,
+# -2: tests/test_quest_ladder_hlaalu.py curio_start), so INFO 225594024133316094 answers: two Choice rows, "Give Curio
+# 1000 drakes." (Choice 1, row 1) and "Stall for time." (Choice 5). Row 1 is picked (choice:1): with 1000 gold or more
+# carried and Dram Bero's, Velanda Omani's, Nevena Ules's and Yngling Half-Troll's votes at 50, INFO
+# 974621737323148380 takes the 1000 (Player->RemoveItem Gold_001 1000), sets Journal B6_CurioHort 65, his vote, and
+# Journal B6_HlaaluHort 50, the Hortator named, and gives the Belt of the Hortator (Player->AddItem hortatorbelt 1). The
+# payment is checked exact (the coordinator's decision of 2026-12-20): the purse read before his window and after his
+# vote falls by exactly the row's 1000 (the stage's paid), beside the RemoveItem's Event line. The weapon is put away
+# before his window (fDispWeaponDrawn).
+echo ladder curio: Crassius Curio asked about the Hlaalu Hortator in his manor, the story told and his 1000 drakes paid: his vote and the Belt of the Hortator
+dbg logtofile r70-curio
+waitfor alive "crassius curio" timeout 30
+assert map vhi000
+assert journal B6_CurioHort = 0
+dbg ready none
+player->getitemcount gold_001
+dbg interact ref 201055 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:hlaalu_hortator
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot hlaalu-hortator
+dbg autodialogue guided choice:2
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot curio-1000-asked
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal B6_CurioHort = 65 timeout 10
+waitfor journal B6_HlaaluHort = 50 timeout 10
+waitfor item hortatorbelt >= 1 timeout 10
+player->getitemcount gold_001
+dbg screenshot journal-hlaaluhort-50
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

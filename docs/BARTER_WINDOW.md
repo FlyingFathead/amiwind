@@ -41,7 +41,7 @@ buttons), the player's inventory beside it as the original shows it.
 | Tabs | from 6, 19; 11 high | All, Weapons, Apparel, Magic, Misc (the game's sAllTab ... sMiscTab), the one shown lit; one filter for both grids |
 | Keys | 162, 22 | the window's own keys in one line |
 | The merchant's grid | 4, 31, 156, 114 | the merchant's name, then his things: 4 columns by 3 rows of 32 x 32 pictures, a scroll bar when there are more |
-| The player's grid | 160, 31, 156, 114 | "Inventory", then the player's things the merchant trades in, the same way |
+| The player's grid | 160, 31, 156, 114 | "Inventory", then every thing the player carries (his gold and keys too), the same way |
 | + and - | 6, 147 and 6, 160; 15 x 11 | one gold more or less of the offer (the original's IncreaseButton and DecreaseButton) |
 | The total | 25, 150 | Total Cost while the player pays, Total Sold while he is paid (sTotalCost, sTotalSold) |
 | The offer | 25, 160, 52, 11 | the offer itself, the amount of the balance, typed with the digits (a cursor after it while typed) |
@@ -62,9 +62,18 @@ equipped backdrop), valued and described by the worn copy's own condition; the k
 Put into the offer, a worn copy is taken off at once, as the original does (an arrow stack in its slot only when all of
 it is offered, the rest staying worn otherwise); it stays off when it comes back out of the offer or the window is
 cancelled, and its cell then shows the plain picture in the same place. The copy taken off, with its own condition, is
-the one sold. Only the merchant's worn things are never offered. A summoned thing and a kind the merchant does not buy
-are left out as before (the game's lines sBarterDialog9 and sBarterDialog4 when a script asks for them). Each part is a target of
-the screen report (`dbg dialrows` while the window is open: `tab:weapons`, `merchant:<name>`, `player:<name>`,
+the one sold. Only the merchant's worn things are never offered.
+
+The two grids are filled as the original fills them (since v0.0.75, BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75; before,
+the player's grid left out every thing the merchant would not take, his gold and keys among them). The merchant's grid
+holds only what his Barter flags buy: weapons, armour, clothing and books by their own flag, or by Magic Items when
+enchanted; potions, ingredients, apparatus, lights, lockpicks, probes and repair tools by their own flag only; other
+things by Misc, and never a key or gold. The player's grid holds every thing he carries but the werewolf's robe: his
+gold as a stack among his other things, his keys, the things the merchant does not buy and his summoned weapons and
+armour. Choosing one of those (Enter or a click) refuses it before any count is asked: the thing's own put-down sound
+and the game's line over the window, sBarterDialog9 for a summoned thing, sBarterDialog4 for anything the merchant does
+not buy (gold and keys included); nothing goes into the offer. Its info box shows its lines without a price. Each part
+is a target of the screen report (`dbg dialrows` while the window is open: `tab:weapons`, `merchant:<name>`, `player:<name>`,
 `bar:merchant`, `button:offer`, `button:cancel`), the same rectangles its clicks are tested against.
 
 ## The info box
@@ -82,7 +91,8 @@ is more than one), then by kind
 the weapon's type and damage, the armour rating (by the player's skill of its class), the condition or uses, the
 quality, the weight and the value, an enchantment's kind, its effects (each with its effect's icon, left-aligned) and
 its charge, a potion's or an ingredient's effects, a soul gem's souls; then the merchant's price for one at the current
-disposition and Mercantile (what he asks on his grid, what he gives on the player's). A thing on the player's grid shows
+disposition and Mercantile (what he asks on his grid, what he gives on the player's; none for a thing of the player's
+he does not take). A thing on the player's grid shows
 the condition and charge of the player's own copy, one on the merchant's its full condition. No book text: the original's
 tooltip shows none. The record is read when the box moves to another thing (one record read, its lines, its effects'
 icons in one read of the effect file), never in a frame of its own. Lines that would reach the frame's edge are left out
@@ -92,13 +102,19 @@ The categories are the original's: Weapons the weapons; Apparel armour and cloth
 anything enchanted (an enchanted weapon shows under Weapons and Magic); Misc the rest (apparatus, books, lights, keys,
 lockpicks, probes, repair tools and other things). A scroll is a book: it shows under Misc, and under Magic too when it
 is enchanted; a note (a book of no value) under Misc. The same rule picks both grids' things. Within a grid the things
-are sorted as OpenMW sorts them: by kind (weapons, armour, clothing, potions, ingredients, books, then the rest), then by name, an enchanted thing before a plain
-one of the same name, the dearer first.
+are sorted as OpenMW sorts them: by kind (weapons, armour, clothing, potions, ingredients, apparatus, books, lights,
+other things, lockpicks, repair tools, probes), then by name, an enchanted thing before a plain one of the same name,
+the dearer first. Before v0.0.75 apparatus, lights, lockpicks, probes and repair tools were sorted among the other
+things by name.
 
 ## Trading
 
 A thing is put into the offer by clicking it or by Enter on it; when there is more than one, the inventory's count box
-asks how many. Chosen again it comes out of the offer. Things of both sides may be in one offer: the merchant's offer is
+asks how many, laid out as the original's count dialog: the game's question centred on its first line (sQuanityMenuMessage02
+while buying, sQuanityMenuMessage01 while selling), the thing's name under it, then the number, the slider and the
+buttons (since v0.0.75, BARTER-COUNT-BOX-NO-HOW-MANY-LINE-75; before, the box showed the name alone). Ctrl held takes one
+and Shift held the whole stack, without the box, as in the original. Chosen again it comes out of the offer. A thing of the player's the merchant does not take is refused
+instead (see [The layout](#the-layout)). Things of both sides may be in one offer: the merchant's offer is
 what he asks for the things bought less what he gives for the things sold, each stack priced as a whole as the original
 does, and the offer starts at it. The player may change the offer before offering it, as in the original: + asks one
 gold more (or pays one more while buying), - one less, the digits type the amount over the one shown (its sign kept:
@@ -113,8 +129,9 @@ try; an accepted one moves every thing and the gold, sounds "Item Gold Up", rais
 when a haggle was won, and closes the window. Cancel or Esc closes it with the offer dropped; either way the
 conversation's topics are back, and the next Esc ends the conversation.
 
-Sounds: a thing's own pick-up sound when it goes into the offer or comes out of it, the menu click on a tab or a button,
-"Item Gold Up" on an accepted offer; the count box keeps its own.
+Sounds: a thing's own pick-up sound when it goes into the offer or comes out of it, its put-down sound when the
+merchant does not take it, the menu click on a tab or a button, "Item Gold Up" on an accepted offer; the count box keeps
+its own.
 
 ## Keys
 
@@ -124,7 +141,8 @@ Sounds: a thing's own pick-up sound when it goes into the offer or comes out of 
 | W, S | up and down, as in every list window |
 | Home, End, Page Up, Page Down | the first and last thing of the grid, a page of twelve |
 | Mouse wheel | scrolls the grid under the pointer |
-| Enter, a click | the thing into the offer, or out of it |
+| Enter, a click | the thing into the offer, or out of it; a thing the merchant does not take is refused |
+| Ctrl or Shift with Enter or a click | one of a stack, or the whole stack, into the offer without the count box |
 | Tab, a click on a tab | the next category |
 | = (or +), -, the small buttons | the offer one gold more or less |
 | 0 to 9, Backspace | type the offer, take its last digit off |
@@ -137,7 +155,8 @@ Sounds: a thing's own pick-up sound when it goes into the offer or comes out of 
 Nothing is resident: the window, its view, both grids' things (256 each), their pictures' places (24) and the window's
 words and the info box's last lines and icons (about 3 KB) are allocated when it opens and freed when it closes, about
 91 KB at most. The window's words, the game's barter
-lines and the two disposition settings are read in one pass of the game's settings file when it opens; an offer reads
+lines (the refusals sBarterDialog4 and sBarterDialog9 and the count box's questions sQuanityMenuMessage01 and 02 among
+them) and the two disposition settings are read in one pass of the game's settings file when it opens; an offer reads
 no file (before, each line was read from the file at the offer: a frame of about two seconds in the v0.0.75-dev7 run,
 BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75 in the register). A frame reads at most four
 pictures; a cell whose picture is not read yet shows an empty frame until its turn, so an open, a tab or a scroll that
@@ -149,15 +168,22 @@ not measured on the target machine yet.
 `dbg barter buy ITEM [COUNT] [offer N]`, `dbg barter sell ITEM [COUNT] [offer N | max]`, `dbg barter close` and `dbg
 barter status` work this window with its own keys (Home, the arrows, Enter, the count box's digits, the offer's digits,
 M, O, Esc), so a script's purchase or sale is the window's own, its offer haggled as a player's: [FS-UAE-DEVELOPMENT.md](FS-UAE-DEVELOPMENT.md) "Buying by script" and "Selling by script".
-`dbg barter status` names the window's tab and lists the things that tab shows on the grid the keys are in.
+`dbg barter status` names the window's tab and lists the things that tab shows on the grid the keys are in; a thing of
+the player's the merchant does not take is listed with "summoned (sBarterDialog9)" or "not bought here
+(sBarterDialog4)" in place of its price. `dbg barter sell` of such a thing chooses its cell and presses Enter as a player
+does: the window refuses it, the word closes the window and reports the refusal.
 
 ## The window's own macro
 
 `mechanics/barter/barter_window_keys` ([MACROS.md](MACROS.md)) works the window by the keys a player presses, at
 Arrille in Seyda Neen: the Barter topic opens it; the screen report shows its title, tabs, buttons and Seller Gold; Tab
 steps through the five tabs, each named by the status line; the info box of the keys' thing shows its lines and its
-price; the arrows cross into the player's grid to an iron dagger, Enter puts it into the offer, = and - set the offer two
-gold over the merchant's, O offers it and the haggle refuses it, the window staying open; two presses of - bring it back
-to his offer, O sells it without a roll and the window closes to the topics; a second opening is closed by Escape back to
-the topics, and a second Escape ends the conversation. Its stills are named by those steps (`barter-window-opened`,
-`barter-tab-weapons`, `barter-dagger-info-box`, `barter-offer-refused`, `barter-escape-topics` and the others).
+price; the pointer (`dbg pointer to X Y`, the mouse's own input path) is put on the merchant's second thing and on the
+player's iron dagger in turn, `dbg dialrows` names the cell under it by its rectangle and the screen report reads the
+info box's lines back; the arrows cross into the player's grid to the dagger, Enter puts it into the offer, = and - set
+the offer two gold over the merchant's, O offers it and the haggle refuses it, the window staying open; two presses of -
+bring it back to his offer, O sells it without a roll and the window closes to the topics; the player's gold, chosen in
+his grid by `dbg barter sell`, is refused with sBarterDialog4 before any count; a second opening is closed by Escape back
+to the topics, and a second Escape ends the conversation. Its stills are named by those steps (`barter-window-opened`,
+`barter-hover-merchant`, `barter-hover-player`, `barter-tab-weapons`, `barter-dagger-info-box`, `barter-offer-refused`,
+`barter-gold-refused`, `barter-escape-topics` and the others).

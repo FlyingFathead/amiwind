@@ -1,0 +1,44 @@
+#% macro 1
+#% what: The start from the named save hlaalu_hortator in Curio Manor: three Hortators, four Nerevarines and the two journals their scripts set read, the scrolls' price in the purse, a weapon readied
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vhi000 interior base cell "Vivec, Curio Manor" local 123.0 -54.0 -122.7 ref 201055 object "crassius curio"
+#% expect: map vhi000; journal B8_All_Hortator = 50; journal B8_All_Nerevarine = 50; journal B8_MeetVivec = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# The global scripts All_Hortator and All_Nerevarine (Morrowind.esm, started by MoonAndStar's script) set
+# B8_All_Hortator 50 once B5_RedoranHort, B6_HlaaluHort and B7_TelvanniHort are at 50 or more, and B8_All_Nerevarine
+# 50 once B1_UnifyUrshilaku, B2_AhemmusaSafe, B3_ZainabBride and B4_KillWarLovers are; a start without them is a fault
+# of the game kept over the save, never stated here.
+echo ladder start: from the named save hlaalu_hortator in Curio Manor
+dbg logtofile r71-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map vhi000
+assert journal B5_RedoranHort >= 50
+assert journal B6_HlaaluHort = 50
+assert journal B7_TelvanniHort >= 50
+assert journal B1_UnifyUrshilaku >= 50
+assert journal B2_AhemmusaSafe >= 50
+assert journal B3_ZainabBride >= 50
+assert journal B4_KillWarLovers >= 50
+assert journal B8_All_Hortator >= 50
+assert journal B8_All_Nerevarine >= 50
+assert journal B8_MeetVivec = 1
+assert bounty = 0
+waitfor item hortatorbelt >= 1 timeout 10
+echo the gold ledger carries the purse rung 70 leaves at the rung's start, and Miun-Gei's page takes the six scrolls' price from it
+player->getitemcount gold_001
+waitfor item gold_001 >= 470 timeout 10
+dbg ready weapon
+waitfor line "dbg ready: weapon: OK" timeout 30
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg autoheal 50 any

@@ -1,0 +1,224 @@
+#% macro 1
+#% what: From the save telvanni_kit: boats to Tel Aruhn, a Levitation bought, the climb, Gothren asked, then killed once he attacks, his dagger sold, back to the dock, saved as gothren_dead
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75, BARTER-STOCK-OWNED-CONTAINERS-MISSING-75, MAGIC-SELECT-ITEM-NOT-EQUIPPED-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file telvanni_kit from quests/main/from_aryon_vote_to_telvanni_kit
+#% place: map rib0a7ba650e interior base cell "Sadrith Mora, Wolverine Hall: Mage's Guild" local 113.0 14.0 48.0 ref 369092 object in_impsmall_loaddoor_01
+#% place: map ri1fde52a8fa interior base cell "Sadrith Mora, Wolverine Hall" local 640.0 1056.0 3568.0 ref 361236 object in_impsmall_loaddoor_01
+#% place: map ri3b3af8cbbc interior base cell "Sadrith Mora, Wolverine Hall: Imperial Shrine" local 14.9 -9.2 0.0 ref 479561 object in_impsmall_door_01
+#% place: map vf2384 exterior base cell "18,4" region "Azura's Coast Region" local -962.1 -704.3 210.1 global 147703.7 34047.0 840.2 ref 13359 object ex_t_door_02
+#% place: map vf2332 exterior base cell "17,4" region "Azura's Coast Region" local -309.9 625.4 69.6 global 142120.3 39365.6 278.5 ref 262172 object "gals arethi"
+#% place: map vf2141 exterior base cell "13,14" region "Azura's Coast Region" local -880.6 -410.4 47.9 global 107069.7 117142.4 191.7 ref 408177 object "tonas telvani"
+#% place: map vf2251 exterior base cell "15,5" region "Azura's Coast Region" local -179.7 435.9 226.0 global 126257.2 46799.5 904.1 ref 315091 object ex_t_door_01
+#% place: map rif574b0a4d5 interior base cell "Tel Aruhn, Tower Entry" local 954.2 1068.7 3405.8 ref 315228 object "brarayni sarys"
+#% place: map rif574b0a4d5 interior base cell "Tel Aruhn, Tower Entry" local 1026.9 863.7 3374.2 ref 315342 object in_t_door_small_load
+#% place: map vf2251 exterior base cell "15,5" region "Azura's Coast Region" local -227.2 153.6 536.2 global 126067.2 45670.4 2144.9 ref 162590 object ex_t_door_01
+#% place: map vf2251 exterior base cell "15,5" region "Azura's Coast Region" global 125376 46488 1679 object "the spiral ramp's step up to the great gate"
+#% place: map rif574b0a4d5 interior base cell "Tel Aruhn, Tower Entry" local 1123.4 992.0 3596.0 ref 315292 object in_t_door_small_load
+#% place: map ried9eb954bf interior base cell "Tel Aruhn, Tower Living Quarters" local 1040.0 992.0 3712.0 ref 315459 object in_t_door_small
+#% place: map vf2251 exterior base cell "15,5" region "Azura's Coast Region" local -168.1 246.1 947.2 global 126303.6 46040.3 3788.8 ref 162606 object ex_t_door_01
+#% place: map rifd12d81921 interior base cell "Tel Aruhn, Upper Tower" local 126.9 -108.6 16.0 ref 315154 object gothren
+#% place: map rifd12d81921 interior base cell "Tel Aruhn, Upper Tower" local 99.5 -111.9 19.0 ref 482893 object dremora_gothren_guard1
+#% place: map rifd12d81921 interior base cell "Tel Aruhn, Upper Tower" local 130.2 -135.6 19.7 ref 482894 object dremora_gothren_guard2
+#% place: map rifd12d81921 interior base cell "Tel Aruhn, Upper Tower" local 38.2 -346.2 -25.4 ref 315159 object ex_t_door_01
+#% place: map vf2251 exterior base cell "15,5" region "Azura's Coast Region" local -204.8 196.9 824.7 global 126156.8 45843.4 3298.8 ref 273853 object ex_t_door_02
+#% place: map ried9eb954bf interior base cell "Tel Aruhn, Tower Living Quarters" local 1024 1088 3712 object "the gallery's edge over the open shaft"
+#% place: map ried9eb954bf interior base cell "Tel Aruhn, Tower Living Quarters" local 1246.7 1105.6 3587.6 ref 315344 object "barusi venim"
+#% place: map ried9eb954bf interior base cell "Tel Aruhn, Tower Living Quarters" local 1136.0 1056.0 3581.9 ref 315454 object in_t_door_small
+#% place: map rif574b0a4d5 interior base cell "Tel Aruhn, Tower Entry" local 1012.0 1160.2 3557.7 ref 315230 object ex_t_door_01
+#% place: map vf2251 exterior base cell "15,4" region "Azura's Coast Region" local -948.6 -1067.2 19.3 global 123181.6 40787.1 77.3 ref 404164 object "daynas darys"
+#% expect: map vf2251; journal B7_GothrenHort = 30; dead "gothren"; item "daedric dagger" = 0; item p_levitation_s = 4; bounty = 0; health > 0
+#% budget: 7200
+#% last-pass: unrecorded
+#% saves: gothren_dead
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 63 (Morrowind.esm, the Telvanni Hortator; the coordinator's decisions of
+# 2026-12-20: D-A the ramp, D-B the fight, the dagger's sale): the fourth of the seven Telvanni rungs. Archmagister
+# Gothren of Tel Aruhn answers the story with a delay (B7_GothrenHort 30); Master Aryon's advice (rung 61) is to kill
+# him, and his death is what counts for the vote (his script TelvanniCouncilor: TelvanniDead + 1, no journal). The
+# stages: start (seg_from_telvanni_kit: the save, the purse checked against the rung's costs before its one income);
+# armour (seg_telvanni_armour: the Bonemold Boots and Tower Shield put on and the War Axe of Airan-Ammu, one-handed,
+# taken in hand, its condition read); wharf (five legs: the guild's door out to Wolverine Hall, the door to the Imperial
+# Shrine, the shrine's outer door, the run north over the map border to Hleras Gidren's door and west to the dock:
+# rung 62's way backwards); boatmora (seg_boat_gals_to_tel_mora, rung 60's boat; the weapon put away); boataruhn
+# (seg_boat_tonas_to_tel_aruhn, the fourth row of Tonas Telvani's travel record); towerroad (two legs: the road's 25
+# points tools/walk_route.py planned on the dev9 build's standing hull from the dock round the towers' foot to the
+# Tower Entry's low door, then that door); braraynibuy (seg_buy_brarayni_levitation: one Standard Rising Force Potion
+# from her own chest, the coordinator's decision of 2026-12-20, more Levitation bought on the way); climb (five legs:
+# the Tower Entry's low door out; up the spiral ramp to its middle door, a grid walk on cell 15,5's own path grid; the
+# upper floor to the door into the Tower Living Quarters; a Standard Rising Force Potion drunk there and the flight up
+# to the balcony door, the walk on once the Levitate has run out; the balcony's walk up round the tower to the Upper
+# Tower's door); gothrentalk (seg_telvanni_gothren_talk: B7_GothrenHort 30); saintone and sainttwo
+# (seg_cast_golden_saint: both scrolls read beside him); woad (seg_cast_woad: the Nord's power, its Shield read on the
+# player); gothren (seg_slay_gothren: the first blow on his guard, his attack waited for, a Lockjaw scroll read at him,
+# the fight, the guards after, his dagger taken; the bounty read 0 after the first blow and at the end); down (four legs:
+# the Upper Tower's door out; down the balcony's walk to the Living Quarters' balcony door; off the gallery's edge over
+# the open shaft and the drop to the floor; the walk to Barusi Venim); daggersale (seg_sell_barusi_dagger: the dagger by
+# Max Sale for his whole purse); back (four legs: the Living Quarters' door back to the Tower Entry; its middle door out;
+# down the spiral ramp to the low door's ground; the 25 points backwards to the dock and the shipmaster Daynas Darys);
+# deadkept (seg_kept_gothren_dead: the named save file gothren_dead, which rung 64's session loads by its name).
+# THE BOUNTY: the first blow falls on the guard dremora_gothren_guard1 (a creature: no crime); UESP's Telvanni Hortator
+# page says that attacking either Dremora makes all three attack, so Gothren attacks first and his killing is no
+# murder. A bounty after the first blow or at the end stops the run by name with its figure (assert bounty = 0).
+# THE DROP: from the Living Quarters' balcony door's arrival (master 14934.1 high) off the gallery's edge over the open
+# shaft (local 1024 1088, master 4096 4352) to the floor (the door from the Tower Entry sets the player down at 14416.5):
+# about 512 master units; by the fall rule (fFallDamageDistanceMin 400, 1.5 x Acrobatics off, fFallDistanceMult 0.07,
+# fFallAcroBase 0.25 and fFallAcroMult 0.01) about 2.8 to 3.3 health at Acrobatics 35, under a tenth of the health
+# (the coordinator's decision of 2026-12-20: a drop under 10 % of the health is taken, this one approved; no second
+# Levitation and no Divine Intervention).
+# THE RAMP (the coordinator's decision of 2026-12-20, D-A): the climb's second leg walks cell 15,5's own path grid up
+# the spiral ramp. On the dev9 build's baked hull the grid's link from point 51 to 53 has no way: at global x 125376,
+# y 46488 to 46528 the ramp's floor (ex_t_spiralramp, reference 162519) is at 1679 and the great gate's
+# (ex_t_gateway_great, reference 162509) at 1734, a step of 55, where the walk steps at most 34; grid point 53 is at
+# 1690. That is measured on the baked hull only: the ramp is not measured on the hull (walk_route's deck limit), and
+# whether the original's collision rises there too is being measured (worker ladderfix75); a stop there is named by
+# the leg's done line. The balcony's walks (climb leg 5, down leg 2) need the planner's walk on floors above the ground
+# (v0.0.75-ladderfix 5a4d78b84, for dev10: the balcony's grid from point 89 to 70 plans 12 points).
+# NOT CHECKED in play: the ramp's step; Brarayni Sarys's chest on her Barter page (it holds one Levitation, her other
+# chest none: BARTER-STOCK-OWNED-CONTAINERS-MISSING-75 stops the run there by name); the flight in the Living
+# Quarters; the balcony's walks; the drop; Gothren's attack after the first blow on his guard; the dagger's offer on
+# Barusi Venim's page (value 10000, over his 1200: Max Sale).
+# tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_telvanni_kit
+call quests/main/seg_telvanni_armour
+call quests/main/seg_walked_door_leg wharf 1 5 369092 ri1fde52a8fa "the Mages Guild's door out to Wolverine Hall, used, reference 369092" r63-wharf-leg1
+call quests/main/seg_walked_door_leg wharf 2 5 361236 ri3b3af8cbbc "down Wolverine Hall's south-west tower to the door to the Imperial Shrine, used, reference 361236" r63-wharf-leg2
+call quests/main/seg_walked_door_leg wharf 3 5 479561 vf2380 "the shrine's outer door used, out to Wolverine Hall's grounds, reference 479561" r63-wharf-leg3
+call quests/main/seg_logged_run_leg wharf 4 5 13359 "north over the map border into Sadrith Mora to Hleras Gidren's House's door, reference 13359, cell 18,4" r63-wharf-leg4
+call quests/main/seg_logged_run_leg wharf 5 5 262172 "west through the town over the map border to the dock and the shipmaster Gals Arethi, reference 262172, cell 17,4" r63-wharf-leg5
+call quests/main/seg_boat_gals_to_tel_mora r63-boatmora
+call quests/main/seg_boat_tonas_to_tel_aruhn r63-boataruhn
+echo ladder towerroad: leg 1 of 2, from Tel Aruhn's dock up the road's points round the towers' foot to the Tower Entry's low door, reference 315091, cell 15,5
+dbg logtofile r63-towerroad-leg1
+call quests/main/seg_road_point 123600 41296 154
+call quests/main/seg_road_point 123824 41360 140
+call quests/main/seg_road_point 124336 41456 113
+call quests/main/seg_road_point 124400 41488 130
+call quests/main/seg_road_point 124592 41776 153
+call quests/main/seg_road_point 124592 41936 134
+call quests/main/seg_road_point 124496 42384 86
+call quests/main/seg_road_point 124464 42480 65
+call quests/main/seg_road_point 124336 42480 57
+call quests/main/seg_road_point 124304 42448 62
+call quests/main/seg_road_point 124304 42416 95
+call quests/main/seg_road_point 124240 42480 74
+call quests/main/seg_road_point 124176 42608 81
+call quests/main/seg_road_point 124048 42672 46
+call quests/main/seg_road_point 125616 43632 234
+call quests/main/seg_road_point 126192 43984 405
+call quests/main/seg_road_point 126448 44016 468
+call quests/main/seg_road_point 127024 44624 980
+call quests/main/seg_road_point 127152 45936 1208
+call quests/main/seg_road_point 127056 46224 1158
+call quests/main/seg_road_point 126800 46480 890
+call quests/main/seg_road_point 126704 46576 810
+call quests/main/seg_road_point 126608 46704 756
+call quests/main/seg_road_point 126512 46800 746
+call quests/main/seg_road_point 126320 46992 780
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 315091 run path
+waitfor line "goto: done" timeout 900
+end
+dbg screenshot arrived
+assert health > 0
+call quests/main/seg_walked_door_leg towerroad 2 2 315091 rif574b0a4d5 "the Tower Entry's low door used, reference 315091" r63-towerroad-leg2
+call quests/main/seg_buy_brarayni_levitation
+call quests/main/seg_walked_door_leg climb 1 5 315342 vf2251 "from Brarayni Sarys to the Tower Entry's low door, used, out to the ground below the towers, reference 315342" r63-climb-leg1
+call quests/main/seg_walked_door_leg climb 2 5 162590 rif574b0a4d5 "up the spiral ramp round the tower to its middle door, used, into the Tower Entry's upper floor, reference 162590" r63-climb-leg2
+call quests/main/seg_walked_door_leg climb 3 5 315292 ried9eb954bf "over the upper floor to the door into the Tower Living Quarters, used, reference 315292" r63-climb-leg3
+echo ladder climb: leg 4 of 5, the Standard Rising Force Potion drunk and the flight up from the Living Quarters' floor to its balcony door, used, reference 315459
+dbg logtofile r63-climb-leg4
+call quests/main/seg_levitate_to p_levitation_s 315459 balconydoor
+until map vf2251 tries 4
+dbg interact ref 315459 walk path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map vf2251 timeout 300
+dbg screenshot arrived
+echo the walk on the balcony waits until the Levitate has run out (Standard, 30 s)
+player->GetEffect sEffectLevitate
+until line "sEffectLevitate -> 0" tries 30
+sleep 3
+player->GetEffect sEffectLevitate
+end
+dbg screenshot landed
+assert health > 0
+call quests/main/seg_walked_door_leg climb 5 5 162606 rifd12d81921 "up the balcony's walk round the tower to the Upper Tower's door, used, reference 162606" r63-climb-leg5
+call quests/main/seg_telvanni_gothren_talk
+call quests/main/seg_cast_golden_saint saintone r63-saintone
+call quests/main/seg_cast_golden_saint sainttwo r63-sainttwo
+call quests/main/seg_cast_woad
+call quests/main/seg_slay_gothren
+call quests/main/seg_walked_door_leg down 1 4 315159 vf2251 "the Upper Tower's door out onto the balcony's walk, used, reference 315159" r63-down-leg1
+call quests/main/seg_walked_door_leg down 2 4 273853 ried9eb954bf "down the balcony's walk to the Living Quarters' balcony door, used, reference 273853" r63-down-leg2
+echo ladder down: leg 3 of 4, off the gallery's edge over the open shaft, local 1024 1088 3712, and the drop of about 512 to the Living Quarters' floor
+dbg logtofile r63-down-leg3
+player->gethealth
+dbg goto point 1024 1088 3712 walk
+waitfor line "goto: done" timeout 120
+sleep 2
+player->gethealth
+dbg screenshot dropped
+assert health > 0
+call quests/main/seg_logged_walk_leg down 4 4 315344 "over the Living Quarters' floor to the enchanter Barusi Venim, reference 315344" r63-down-leg4
+call quests/main/seg_sell_barusi_dagger
+call quests/main/seg_walked_door_leg back 1 4 315454 rif574b0a4d5 "the Living Quarters' door back into the Tower Entry's upper floor, used, reference 315454" r63-back-leg1
+call quests/main/seg_walked_door_leg back 2 4 315230 vf2251 "over the upper floor to the Tower Entry's middle door, used, out onto the spiral ramp, reference 315230" r63-back-leg2
+echo ladder back: leg 3 of 4, down the spiral ramp on cell 15,5's path grid to the ground by the Tower Entry's low door
+dbg logtofile r63-back-leg3
+call quests/main/seg_road_point 126320 46992 780
+dbg screenshot arrived
+assert health > 0
+echo ladder back: leg 4 of 4, the road's points backwards down round the towers' foot to Tel Aruhn's dock and the shipmaster Daynas Darys, reference 404164
+dbg logtofile r63-back-leg4
+call quests/main/seg_road_point 126512 46800 746
+call quests/main/seg_road_point 126608 46704 756
+call quests/main/seg_road_point 126704 46576 810
+call quests/main/seg_road_point 126800 46480 890
+call quests/main/seg_road_point 127056 46224 1158
+call quests/main/seg_road_point 127152 45936 1208
+call quests/main/seg_road_point 127024 44624 980
+call quests/main/seg_road_point 126448 44016 468
+call quests/main/seg_road_point 126192 43984 405
+call quests/main/seg_road_point 125616 43632 234
+call quests/main/seg_road_point 124048 42672 46
+call quests/main/seg_road_point 124176 42608 81
+call quests/main/seg_road_point 124240 42480 74
+call quests/main/seg_road_point 124304 42416 95
+call quests/main/seg_road_point 124304 42448 62
+call quests/main/seg_road_point 124336 42480 57
+call quests/main/seg_road_point 124464 42480 65
+call quests/main/seg_road_point 124496 42384 86
+call quests/main/seg_road_point 124592 41936 134
+call quests/main/seg_road_point 124592 41776 153
+call quests/main/seg_road_point 124400 41488 130
+call quests/main/seg_road_point 124336 41456 113
+call quests/main/seg_road_point 123824 41360 140
+call quests/main/seg_road_point 123600 41296 154
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 404164 run path
+waitfor line "goto: done" timeout 900
+end
+dbg screenshot arrived
+assert health > 0
+call quests/main/seg_kept_gothren_dead
+call quests/main/seg_end

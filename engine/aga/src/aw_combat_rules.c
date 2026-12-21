@@ -442,6 +442,12 @@ static float distance_bias(const aw_combat_ai_t *a,float distance) {
 int AW_CombatFightRating(const aw_combat_ai_t *a,int fight,int disposition,float distance) {
     return fight+(int)(distance_bias(a,distance)+(50.0f-(float)disposition)*a->fFightDispMult);
 }
+/* GYM-MENU-SPAR-PICKER-75: the line of that rating (isAggressive: getFightTerm >= 100): 1 when an actor of RATING attacks
+ * the player on sight. The one test of it: aw_combat.c AW_CombatAggro starts a fight on sight by it, and dbg spawn's
+ * Hostile / Not hostile buttons show a record's stance by it (aw_dbgspawn.c AW_SpawnStance). Declared by its callers:
+ * aw_combat.h is keyed by the CHIM world stage. */
+int AW_CombatAttacksOnSight(int rating);
+int AW_CombatAttacksOnSight(int rating) {return rating>=100;}
 /* ACTOR-MECHANICS-USE-STATS-66 row 16 (vanillaRateFlee): the werewolf case: an NPC (not a creature) below
  * iWereWolfLevelToAttack facing an enemy in werewolf form rates iWereWolfFleeMod; -1 when the case does not apply
  * (LEVEL_TO_ATTACK 0: the settings are not in the image, they come from the expansions' masters) */

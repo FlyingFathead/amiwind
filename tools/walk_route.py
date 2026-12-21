@@ -35,6 +35,13 @@ The plan, on a lattice of LATTICE original units (32: 8 map units) over the stre
     each stretch that swims is named with its length in the water, from and to where, and the creatures the master
     places within SWIM_NEAR of it (CREA records and leveled creature lists), or that none is, on the screen and as
     comment lines before its point in the macro;
+  - GOING DOWN, only with --descend UNITS: besides the steps below, from a node stood on the way may go DOWN what is
+    not walked up: along each of the eight ways, over up to DESCEND_REACH - 1 nodes of ground too steep to stand on
+    (slid down) or off a ledge, to the first node stood on, lower by at most UNITS (under FALL_DAMAGE_MIN, where a
+    fall starts to hurt), with nothing in the way at the top's height (Plan.descents_from); one way only, at the cost
+    of a step steeper than the walk takes; never silent: the way line says DESCENDS, and each such stretch is named
+    with its height lost and its ends on the screen and as a comment line before its point in the macro (rung 77 of
+    the main quest's ladder: the valley from the Ghostgate Shrine meets Citadel Vemynal's only over such a band);
   - a node leads to a neighbour (eight, no corner cut) when both are stood on, the rise between them is at most a step
     (STEP_HEIGHT, 8.5 map units) or the walkable slope over their distance, and the box moves clear at the higher of
     the two heights (the same two traces as audit_walkability.scan);
@@ -44,7 +51,14 @@ The plan, on a lattice of LATTICE original units (32: 8 map units) over the stre
     --to-ref reference from which the straight walk toward it is stopped by nothing but the reference itself (within
     a lattice cell of a --to point);
   - then thinned to the points where it turns: a point is dropped while the straight line past it crosses only nodes
-    stood on, steps that lead on, no new node next to a blocked one, at most SEGMENT a stretch.
+    stood on, steps that lead on, no new node next to a blocked one, at most SEGMENT a stretch;
+  - then each stretch judged as the ENGINE walks it (engine_route, aw_pathfind_rules.c AW_RoutePlan over the master's
+    path grids, the same the build's id1/path-grids.lut holds): `dbg goto point ... path` leaves the line for the grid
+    of the cells it crosses whenever the line is no shorter than the way to the grid's nearest point, so a stretch
+    whose grid route starts more than DETOUR_FIRST away (and DETOUR_SHARE of the line) is cut at a walked point of its
+    line until the engine walks each part straight (engine_split; GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: on v0.0.75-dev11
+    rung 1's leg 5, 5699 units in cell -1,-7, went 3537 units east to the grid by Pelagiad's west side and 4280 back);
+    a stretch no point splits is named on an 'engine: DETOUR' line.
 
 It prints each point (global X Y Z, Z the ground under it; its cell; the stretch's length, its steepest step or slope,
 its stops and its nodes next to a blocked one) and, with --macro, the lines for a macro: a `#% place:` line per point
@@ -56,7 +70,7 @@ by the reference). Run where the game's data and the build are (a container with
 
   python3 -B tools/walk_route.py --data-files DIR --world BUILD/chim-world (--from X Y [Z] | --from-ref REF)
                                  (--to X Y [Z] | --to-ref REF) [--lattice 32] [--margin 1024] [--segment 4096]
-                                 [--macro] [--compare X Y X Y ...] [--swim] [--levels]
+                                 [--macro] [--compare X Y X Y ...] [--swim] [--levels] [--descend UNITS]
 
 Docs: docs/FS-UAE-DEVELOPMENT.md "Go to and use", tests/macros/README.md "Quest runs"."""
 import argparse
@@ -101,8 +115,15 @@ NEAR_COST = 1.5         # next to a blocked node
 CLIMB_COST = 1.0        # each unit climbed or dropped
 STEEP_COST = 2.0
 EXPAND_MAX = 400000
+ENGINE_CELLS = 4        # engine/aga/src/aw_pathfind.h AW_PF_CELLS_SIDE: an outdoor route covers at most 4 x 4 cells
+ENGINE_SEAM = 256.0     # AW_PF_SEAM: two neighbouring cells' grid points this near (flat) are joined
+ENGINE_SEAM_Z = 128.0   # AW_PF_SEAM_Z: ... and this near in height
+DETOUR_FIRST = 1024.0   # a grid route whose first point lies farther than it from the walker
+DETOUR_SHARE = 0.25     # ... and farther than this share of the line is a detour (engine_detour)
 SEG_POINT = 'call quests/main/seg_road_point %d %d %d'
 NEIGHBOURS = ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))
+DESCEND_REACH = 16      # --descend: a slide or a drop is looked for this many lattice steps along each of the 8 ways
+FALL_DAMAGE_MIN = 400.0  # the game's fall damage starts at this drop (Morrowind.esm GMST fFallDamageDistanceMin)
 
 
 class Ground:
@@ -118,6 +139,29 @@ class Ground:
         self.nx = int(math.ceil((box[2] - self.x0) / step))
         self.ny = int(math.ceil((box[3] - self.y0) / step))
         self.nodes, self.edges, self.traces = {}, {}, 0
+        self.slopes = {}
+
+    def slope_top(self, n):
+        """--descend: the box's height (map units) on node N's ground where that is too steep to stand on (slid down):
+        node() 'steep', or 'blocked' inside the terrain itself (the hull's ground lies over the master's land there,
+        so the first drop starts in it), the first surface met dropping the box from DECK above the land, when that is
+        steep; else None. On the v0.0.75-dev11 hull north-west of Red Mountain's crater (about -3000 74700) the
+        terrain's hull lies 90 to 140 units over the master's land and is steep there."""
+        if n in self.slopes:
+            return self.slopes[n]
+        got = None
+        status, _, ref = self.node(n)
+        if status == 'steep' or status == 'blocked' and str(ref).startswith('chunk'):
+            x, y = self.at(n)
+            land = self.land(x, y)
+            if land is not None:
+                top = (land + DECK) * SCALE - MINS[2]
+                f = self.scene.floor((*self.local(x, y), top), DECK * SCALE + 2 * STEP_HEIGHT + DROP)
+                self.traces += 1
+                if f['status'] == 'steep' and f.get('height') is not None:
+                    got = f['height']
+        self.slopes[n] = got
+        return got
 
     @staticmethod
     def local(x, y):
@@ -349,12 +393,54 @@ class Plan:
     (on_grid); START_Z, GOAL_Z: the ends' heights (original units), whose floors are taken (--levels)."""
 
     def __init__(self, ground, start, goal, goal_ref=None, grid=(), escape=ESCAPE, start_radius=None, start_z=None,
-                 goal_z=None):
+                 goal_z=None, descend=0.0):
         self.g, self.start, self.goal, self.goal_ref = ground, start, goal, goal_ref
         self.grid, self.escape = grid if isinstance(grid, dict) else set(grid), escape
         self.start_radius = start_radius or escape
         self.start_z, self.goal_z, self.goals = start_z, goal_z, None
         self.expanded, self.why = 0, ''
+        # --descend (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 77): the most height (original units) one slide or drop
+        # may lose; 0, none. {(top node, bottom node): (height lost, steep nodes slid over)} of the way's descents
+        self.descend, self.descents = descend, {}
+
+    def descents_from(self, n):
+        """[(node, height lost, steep nodes slid over)]: where the player goes DOWN from node N (ground, stood on) by
+        what he could not walk up, with --descend: along each of the eight ways, over at most DESCEND_REACH - 1 nodes
+        too steep to stand on (Ground.slope_top), each no higher than the one before it by more than a step (he slides
+        down them; a rock or a hump that rises across the slope ends the way there), the first node stood on, no
+        higher than the last slid over by more than a step and lower than N by at most self.descend, when the step to
+        it is no ordinary one (Ground.edge) and nothing stands in the way at N's height (a trace from N's box to over
+        it). Never up: the search takes no such step the other way. MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: on the
+        v0.0.75-dev11 hull the walk from the Ghostgate Shrine reaches Citadel Vemynal only so: north-west of the
+        crater (about -3000 74700, cell -1,9) the valley from the south ends over a band of steep ground above the
+        valley north of it, the citadel's, walked up from neither side (planned in stretches for rung 77, the
+        stretch from -16 71664 and every target round -1408 73216: no way within the lattice)."""
+        g, out = self.g, []
+        if not self.descend or len(n) != 2 or not g.stood(n):
+            return out
+        hn = g.node(n)[1]
+        for di, dj in NEIGHBOURS:
+            slid, h = 0, hn
+            for k in range(1, DESCEND_REACH + 1):
+                m = (n[0] + k * di, n[1] + k * dj)
+                if not g.inside(m):
+                    break
+                status = g.node(m)[0]
+                if status in STOOD:
+                    hm = g.node(m)[1]
+                    lost = (hn - hm) / SCALE
+                    if status != 'swim' and (k > 1 or g.edge(n, m) is not None) and 0 < lost <= self.descend \
+                            and hm <= h + STEP_HEIGHT:
+                        z = hn + 0.125
+                        g.traces += 1
+                        if not g.scene.trace((*g.local(*g.at(n)), z), (*g.local(*g.at(m)), z)):
+                            out.append((m, lost, slid))
+                    break
+                top = g.slope_top(m)
+                if top is None or top > h + STEP_HEIGHT:
+                    break
+                slid, h = slid + 1, top
+        return out
 
     def on_grid(self, m):
         """True when node M lies on a path grid link: in GRID's nodes, or (heights given) M's column has a link over
@@ -437,6 +523,16 @@ class Plan:
                         best[m], back[m] = cost, n
                         heapq.heappush(heap, (cost + self._h(m), seq, m))
                         seq += 1
+            for m, lost, slid in self.descents_from(n):     # --descend: down what is not walked up, one way
+                if m in done:
+                    continue
+                run = math.hypot(m[0] - n[0], m[1] - n[1]) * g.step
+                cost = best[n] + (1.0 + STEEP_COST) * run + CLIMB_COST * lost
+                if cost < best.get(m, math.inf):
+                    best[m], back[m] = cost, n
+                    self.descents[(n, m)] = (lost, slid)
+                    heapq.heappush(heap, (cost + self._h(m), seq, m))
+                    seq += 1
         self.why = 'no way within the lattice (%d nodes tried%s); a larger --margin or a point between' % (
             self.expanded, ', the limit' if self.expanded > limit else '')
         return None
@@ -532,6 +628,8 @@ class Plan:
             for p, q in zip(line, line[1:]):
                 if g.edge(p, q) is not None:
                     stops += not (self.near_end(p) and self.near_end(q))
+            if (a, b) in self.descents:       # a slide or a drop of the way (--descend): no stop, named apart
+                stops = 0
             steep = math.degrees(math.atan(self.line_steepest(line)))
             near = sum(1 for n in line if not self.near_end(n) and g.near_block(n))
             length = math.hypot(b[0] - a[0], b[1] - a[1]) * g.step
@@ -558,6 +656,23 @@ def swim_notes(ground, kept, rows, creatures, near=SWIM_NEAR):
     return out
 
 
+def descent_notes(plan, kept):
+    """{index of the stretch's end in KEPT: the line naming its descent} for each stretch of KEPT that is a slide or a
+    drop of the way (--descend, Plan.descents): the height lost, over how far, the steep nodes slid over, from and to
+    where, and the game's fall damage line it stays under."""
+    g, out = plan.g, {}
+    for k, (a, b) in enumerate(zip(kept, kept[1:])):
+        if (a, b) not in plan.descents:
+            continue
+        lost, slid = plan.descents[(a, b)]
+        out[k + 1] = 'DESCENT %.0f units down over %.0f units, %s, from %.0f %.0f %.0f to %.0f %.0f %.0f; not walked ' \
+            'up, so the way is one way; under the %.0f units a fall starts to hurt at' % (
+                lost, math.hypot(b[0] - a[0], b[1] - a[1]) * g.step,
+                'slid down %d lattice cells of ground too steep to stand on' % slid if slid else 'dropped off a ledge',
+                *g.at(a), g.feet(a), *g.at(b), g.feet(b), FALL_DAMAGE_MIN)
+    return out
+
+
 def dry_first(planned, swim):
     """(ground, plan, nodes, what it says): PLANNED(swim) gives (ground, plan, its way or None); the dry way first,
     one that swims only when SWIM is asked and no dry way exists."""
@@ -567,6 +682,110 @@ def dry_first(planned, swim):
     why = plan.why
     ground, plan, nodes = planned(True)
     return ground, plan, nodes, 'no dry way (%s); planned one that swims' % why
+
+
+# ---------------------------------------------------------------------- the engine's own choice of route (GOTO-AVOIDANCE-
+# ONE-SIDE-ONLY-75): a `dbg goto point ... path` walks straight or along the path grids by aw_pathfind_rules.c's rules,
+# whatever this plan's line was; a stretch the engine would leave for a grid far off its line is cut shorter here
+def engine_route(grids, a, b):
+    """The route engine/aga/src/aw_pathfind.c plans for a walk from A to B (original global x, y, z) over GRIDS
+    ({cell: ([global points], [[links]]}, read_master's GRIDS_OUT): the grids of the rectangle of cells from A's to
+    B's (AW_RouteCellRows; wider or taller than ENGINE_CELLS cells: 'window', walked a window at a time), joined at
+    their seams (AW_RouteSeams: points within ENGINE_SEAM flat and ENGINE_SEAM_Z high across a shared side, both ways),
+    the start at the point nearest A (AW_RouteNearest), the cheapest ways from it (AW_RouteSearch), the end at the
+    reached point nearest B (AW_RouteNearestReached), then AW_RouteStraightRule: straight when the line is shorter
+    than the way to the first point or from the last. Distances in three dimensions, as the engine's dist2.
+    (kind 'straight', 'grid' or 'window', the route's length, the way to its first point, its grid points)."""
+    line = math.dist(a, b)
+    (cx, cy), (gx, gy) = [(math.floor(p[0] / CELL), math.floor(p[1] / CELL)) for p in (a, b)]
+    x0, x1, y0, y1 = min(cx, gx), max(cx, gx), min(cy, gy), max(cy, gy)
+    if x1 - x0 >= ENGINE_CELLS or y1 - y0 >= ENGINE_CELLS:
+        return 'window', line, 0.0, 0
+    pts, adj, base = [], [], {}
+    for x in range(x0, x1 + 1):
+        for y in range(y0, y1 + 1):
+            if (x, y) in grids:
+                base[(x, y)] = len(pts)
+                own, links = grids[(x, y)]
+                pts += own
+                adj += [[base[(x, y)] + t for t in to] for to in links]
+    if not pts:
+        return 'straight', line, 0.0, 0
+    for (ax, ay), ba in base.items():
+        for (bx, by), bb in base.items():
+            if abs(ax - bx) + abs(ay - by) != 1:
+                continue
+            axis = 0 if ax != bx else 1
+            border = max((ax, ay)[axis], (bx, by)[axis]) * CELL
+            for i, p in enumerate(grids[(ax, ay)][0]):
+                if abs(p[axis] - border) > ENGINE_SEAM:
+                    continue
+                for j, q in enumerate(grids[(bx, by)][0]):
+                    if abs(q[axis] - border) <= ENGINE_SEAM and math.hypot(p[0] - q[0], p[1] - q[1]) <= ENGINE_SEAM \
+                            and abs(p[2] - q[2]) <= ENGINE_SEAM_Z:
+                        adj[ba + i].append(bb + j)
+    start = min(range(len(pts)), key=lambda i: (math.dist(pts[i], a), i))
+    cost, back, heap = {start: 0.0}, {start: None}, [(0.0, start)]
+    while heap:
+        c, u = heapq.heappop(heap)
+        if c > cost[u]:
+            continue
+        for v in adj[u]:
+            nc = c + math.dist(pts[u], pts[v])
+            if nc < cost.get(v, math.inf):
+                cost[v], back[v] = nc, u
+                heapq.heappush(heap, (nc, v))
+    end = min(cost, key=lambda i: (math.dist(pts[i], b), i))
+    first, last = math.dist(pts[start], a), math.dist(pts[end], b)
+    if line < first or line < last:
+        return 'straight', line, first, 0
+    n, u = 0, end
+    while u is not None:
+        n, u = n + 1, back[u]
+    return 'grid', first + cost[end] + last, first, n
+
+
+def engine_detour(grids, a, b):
+    """None, or the words for the detour the engine walks from A to B: a grid route whose first point lies more than
+    DETOUR_FIRST away and more than DETOUR_SHARE of the line (rung 1's leg 5 on v0.0.75-dev11: from the signpost west
+    of Pelagiad, cell -1,-7, 5699 units to the next, the grid's first point 3537 away to the east, by the town, and
+    from its last 4280 back west: 7883 units where the line is 5699)."""
+    kind, length, first, n = engine_route(grids, a, b)
+    line = math.dist(a, b)
+    if kind == 'grid' and first > DETOUR_FIRST and first > DETOUR_SHARE * line:
+        return 'the engine would walk %.0f units by %d grid points where the line is %.0f, its first point %.0f ' \
+               'away' % (length, n, line, first)
+    return None
+
+
+def engine_split(plan, kept, grids, along=(), limit=64):
+    """KEPT with a point added on each stretch the engine would leave for a far grid (engine_detour), until none would:
+    the walked node of the stretch's straight line nearest its middle from which both halves are walked (Plan.open, no
+    steeper than THIN_RISE or the stretch), so the engine walks each half straight. (the points, the stretches cut,
+    the words of each detour left: a stretch no point of whose line splits it)."""
+    g, out, cut, left, k = plan.g, list(kept), 0, [], 0
+
+    def at(n):
+        return (*g.at(n), g.feet(n))
+    while k < len(out) - 1 and cut < limit:
+        a, b = out[k], out[k + 1]
+        why = engine_detour(grids, at(a), at(b))
+        if why is None:
+            k += 1
+            continue
+        line = g.line(a, b)[0]
+        rise = max(THIN_RISE, plan.line_steepest(line))
+        mid = len(line) // 2
+        order = sorted(range(1, len(line) - 1), key=lambda i: abs(i - mid))
+        m = next((line[i] for i in order if g.stood(line[i]) and plan.open(a, line[i], along, rise=rise) and
+                  plan.open(line[i], b, along, rise=rise)), None)
+        if m is None:
+            left.append('%.0f %.0f to %.0f %.0f: %s' % (*g.at(a), *g.at(b), why))
+            k += 1
+            continue
+        out.insert(k + 1, m)
+        cut += 1
+    return out, cut, left
 
 
 def seg_dist(p, a, b):
@@ -612,12 +831,14 @@ class MasterLand:
         return h[0] * (1 - a) * (1 - b) + h[1] * a * (1 - b) + h[2] * (1 - a) * b + h[3] * a * b
 
 
-def read_master(data_files, box, refs=()):
+def read_master(data_files, box, refs=(), grids_out=None):
     """(MasterLand, [(global x y z, global x y z)] path grid links, {cell: region name}, {ref: position}, {ref: (object
     id, position, 'creature' or 'leveled creature')}) of the exterior cells over BOX (and one round it): the last the
     creatures placed there (CREA records and leveled creature lists, LEVC); the positions of the references REFS
     wherever they stand outdoors. The selected masters are read (mwad.masters.master_bytes: the base game alone unless
-    AMIWIND_MASTERS names the expansions too, as the build that made the world)."""
+    AMIWIND_MASTERS names the expansions too, as the build that made the world). GRIDS_OUT, a dict when given, gets
+    each of those cells' grids as the engine reads them, {cell: ([global (x, y, z)], [[the points each links to]])}
+    (engine_route)."""
     from mwad.audit import cell_data, decode_heights, records, subrecords
     from mwad.masters import master_bytes
     want = {(cx, cy) for cx in range(math.floor(box[0] / CELL) - 1, math.floor(box[2] / CELL) + 2)
@@ -657,14 +878,16 @@ def read_master(data_files, box, refs=()):
     for (gx, gy), (pts, conns) in sorted(grids.items()):
         points = [struct.unpack_from('<iii', pts, k * 16) for k in range(len(pts) // 16)]
         to = struct.unpack('<%dI' % (len(conns) // 4), conns)
-        at = 0
+        at, each = 0, []
         for k, p in enumerate(points):
             n = pts[k * 16 + 13]
-            for m in to[at:at + n]:
-                if m < len(points):
-                    links.append(((gx * CELL + p[0], gy * CELL + p[1], p[2]),
-                                  (gx * CELL + points[m][0], gy * CELL + points[m][1], points[m][2])))
+            each.append([m for m in to[at:at + n] if m < len(points)])
+            for m in each[-1]:
+                links.append(((gx * CELL + p[0], gy * CELL + p[1], p[2]),
+                              (gx * CELL + points[m][0], gy * CELL + points[m][1], points[m][2])))
             at += n
+        if grids_out is not None and points:
+            grids_out[(gx, gy)] = ([(gx * CELL + p[0], gy * CELL + p[1], float(p[2])) for p in points], each)
     names = {k: regions.get(v.lower(), v) for k, v in cell_region.items()}
     creatures = {r['number']: (r.get('id', ''), tuple(r['position']), kinds[r.get('id', '').lower()])
                  for r in placed if r.get('id', '').lower() in kinds}
@@ -779,7 +1002,13 @@ def main(argv=None):
     ap.add_argument('--levels', action='store_true', help='walk floors above the ground too (a ramp, a deck or a '
                     'balcony over the land), the ends at the floors nearest their heights; on when --from or --to '
                     'gives a Z')
+    ap.add_argument('--descend', type=float, default=0.0, metavar='UNITS',
+                    help='go down what is not walked up as well, one way: ground too steep to stand on slid down, a '
+                    'ledge dropped off, at most UNITS lost in one (original units; a fall hurts from %d, the master\'s '
+                    'fFallDamageDistanceMin), each named with a DESCENT line' % FALL_DAMAGE_MIN)
     a = ap.parse_args(argv)
+    if a.descend < 0 or a.descend >= FALL_DAMAGE_MIN:
+        ap.error('--descend takes 0 (none) up to under %d, where a fall starts to hurt' % FALL_DAMAGE_MIN)
     for name, v in (('--from', a.start), ('--to', a.goal)):
         if v is not None and len(v) not in (2, 3):
             ap.error('%s takes X Y or X Y Z' % name)
@@ -806,7 +1035,8 @@ def main(argv=None):
     hand = [(a.compare[i], a.compare[i + 1]) for i in range(0, len(a.compare or ()) - 1, 2)]
     xs, ys = [p[0] for p in [start, goal] + hand], [p[1] for p in [start, goal] + hand]
     box = (min(xs) - a.margin, min(ys) - a.margin, max(xs) + a.margin, max(ys) + a.margin)
-    land, links, region, _, creatures = read_master(data, box)
+    grids = {}
+    land, links, region, _, creatures = read_master(data, box, grids_out=grids)
     world = world_folder(a.world)
     baked = Baked(world)
 
@@ -823,7 +1053,7 @@ def main(argv=None):
                 for k, c in enumerate(cols):
                     grid.setdefault(c, []).append(p[2] + (q[2] - p[2]) * k / max(1, len(cols) - 1))
         plan = Plan(ground, start, goal, a.to_ref, grid, start_radius=2 * a.lattice if a.start else ESCAPE,
-                    start_z=start_z, goal_z=goal_z)
+                    start_z=start_z, goal_z=goal_z, descend=a.descend)
         return ground, plan, plan.way()
     ground, plan, nodes, said = dry_first(planned, a.swim)
     if said:
@@ -834,16 +1064,33 @@ def main(argv=None):
                                          'with their Z), the floors above the ground: a ramp, a deck over the land'))
         return 1
     kept = plan.thin(nodes, a.segment)
+    # GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: each stretch as the engine walks it (engine_route), cut where it would detour
+    kept, cut, left = engine_split(plan, kept, grids, set(nodes))
+    if a.to_ref:
+        last = (*ground.at(kept[-1]), ground.feet(kept[-1]))
+        why = engine_detour(grids, last, tuple(places[a.to_ref][:3]))
+        if why:
+            left.append('the last point to the reference %d: %s' % (a.to_ref, why))
     rows = plan.judge(kept)
     swum = [r[4] for r in rows if r[4] > 0]
     ups = sum(1 for n in kept if len(n) == 3)
-    print('way: %d points, %.0f units (%.0f straight)%s%s; the standing hull of %s, frames %s; %d nodes tried, %d '
+    down = descent_notes(plan, kept)
+    print('way: %d points, %.0f units (%.0f straight)%s%s%s; the standing hull of %s, frames %s; %d nodes tried, %d '
           'traces; %d path grid links' % (
               len(kept), sum(r[0] for r in rows), math.dist(start, goal),
               ', SWIMS %.0f units in %d stretches' % (sum(swum), len(swum)) if swum else '',
-              ', %d on floors above the ground' % ups if ups else '', world,
+              ', %d on floors above the ground' % ups if ups else '',
+              ', DESCENDS in %d stretch%s' % (len(down), '' if len(down) == 1 else 'es') if down else '', world,
               ' '.join(baked.names()), plan.expanded, ground.traces, len(links)))
+    print('engine: %s by the engine\'s own route rules%s' % (
+        '%d stretch%s still DETOUR' % (len(left), '' if len(left) == 1 else 'es') if left else
+        'each stretch walked straight or along a near path grid',
+        '; %d cut where it would leave the line for a grid far off it' % cut if cut else ''))
+    for words in left:
+        print('engine: DETOUR %s' % words)
     notes = swim_notes(ground, kept, rows, creatures)
+    for k, words in down.items():
+        notes[k] = notes[k] + '; ' + words if k in notes else words
     points = [(*ground.at(n), ground.feet(n)) for n in kept]
     print('  %7.0f %7.0f %6.0f  cell %d,%d  the start, within %d of %.0f %.0f%s' % (
         *points[0], math.floor(points[0][0] / CELL), math.floor(points[0][1] / CELL), plan.start_radius, *start,

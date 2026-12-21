@@ -558,6 +558,29 @@ a room's models past the next model's mark.
 The black loading screen (the opening movie, `aw_loading_style blank`) shows no
 bar; the small top box of an area crossing has one.
 
+The bar is 5 pixels tall and starts 8 pixels in from both sides of its box, so
+the black between the box's drawn border and the bar is the same on the left and
+the right (4 pixels inside the 4-pixel frame art), and the box is 3 pixels
+shorter than the 8-pixel bar's box of v0.0.75-dev12. It is drawn in six fixed
+antique golds: a 1-pixel frame (143,119,71) around a dark track (25,23,17); the
+filled part has three rows, a lighter top (233,206,135), the gold body
+(198,160,82) and a darker bottom (152,117,53); the word above it is
+(229,208,154). These colours are shown exactly on every loading screen:
+
+- the loading pictures: the converter keeps the six colours in each picture's
+  own palette, in entries the picture does not need;
+- the area crossing over the held view: the colours go into six palette
+  entries the held picture does not use (nor the box's frame art, the font's
+  inks, black, or entries 0 and 255); every other pixel keeps its colour;
+- the area crossing over black: the game palette with the six colours in
+  entries that black screen does not use.
+
+Before this the bar asked for its golds by the nearest colour of the game
+palette, which gave a salmon fill (214,154,123) on every loading screen. When a
+held picture uses every palette entry, the bar falls back to the nearest
+colours rather than change the picture. `aw_ui_palette` names the crossing's
+black palette as the game palette with the loading bar's six colours.
+
 Each step that ends writes one console line: its name, its count done of its total
 (a room's models) and its ticks (reads, file calls and entities), its time, how
 much of that time went to file calls and how many files it looked up, and the bar

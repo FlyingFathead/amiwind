@@ -80,7 +80,8 @@ class TorchFuelTests(unittest.TestCase):
         self.assertNotIn('AW_ITEM_CHARGE', burn)
         # burnt out: the light goes out (PLAYER-LIGHT-WATER-NOT-OUT-73 made it one function with the water's): the worn
         # copy itself goes first, then one of the kind; the hand empty
-        self.assertIn('return AW_InventoryLightOut(s,item);', burn)
+        self.assertIn('out=AW_InventoryLightOut(s,item);\n        AW_TX_CAUSE_END();', burn)   # its transaction cause
+        self.assertIn('return out;', burn[burn.index('out=AW_InventoryLightOut(s,item);'):])
         out = body(inv, 'int AW_InventoryLightOut(aw_state_t *s,const aw_inventory_item_t *item){')
         self.assertLess(out.index('AW_ItemInstRemove(s,k);'), out.index('AW_ItemAdd(s,item->id,-1)'))
         self.assertIn('slot_clear(s,AW_SLOT_LEFT);', out)
@@ -133,7 +134,8 @@ class TorchFuelTests(unittest.TestCase):
         inv = code('aw_inventory.c')
         frame = body(inv, 'static void inv_light_frame(float seconds){')
         wet = frame[frame.index('if(inv_light_wet()){'):frame.index('item.light_time==AW_LIGHT_INFINITE)return;')]
-        self.assertLess(wet.index('if(!AW_InventoryLightOut(&aw_state,&item)){'),
+        self.assertLess(wet.index('out=AW_InventoryLightOut(&aw_state,&item);'), wet.index('if(!out){'))
+        self.assertLess(wet.index('if(!out){'),
                         wet.index('if(aw_inventory_light_out_sound)aw_inventory_light_out_sound();'))
         self.assertEqual(inv.count('aw_inventory_light_out_sound()'), 1)   # the burnt-out light plays none (OpenMW)
         self.assertIn('void (*aw_inventory_light_out_sound)(void);', inv)

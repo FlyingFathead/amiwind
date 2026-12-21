@@ -1,0 +1,33 @@
+#% macro 1
+#% what: The journals over the named save saryoni_keys and its load in the archcanon's quarters: B8_MeetVivec 30, both keys carried, no bounty
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vpi009 interior base cell "Vivec, High Fane" local -274.3 150.9 -155.4 ref 215785 object "tholer saryoni"
+#% expect: map vpi009; journal B8_MeetVivec = 30; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% saves: saryoni_keys
+#% end
+echo ladder saryonikept: the journals over the named save saryoni_keys and its load in the archcanon's quarters
+dbg logtofile r71-saryonikept
+echo the gold ledger carries the purse at the rung's end, less the six scrolls
+player->getitemcount gold_001
+call mechanics/saves/console_named_save saryoni_keys
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map vpi009
+assert journal B8_MeetVivec = 30
+assert journal B8_All_Hortator >= 50
+assert journal B8_All_Nerevarine >= 50
+assert journal B6_HlaaluHort = 50
+assert bounty = 0
+assert item key_archcanon_private = 1
+assert item key_vivec_secret = 1
+dbg quest B8_MeetVivec
+waitfor line "(B8_MeetVivec): stage 30 now, active" timeout 10
+assert health > 0

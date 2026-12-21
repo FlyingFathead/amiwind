@@ -221,7 +221,7 @@ class TryTests(unittest.TestCase):
         self.assertEqual(f['call'], 'dbg autodialogue guided topic:report_to_caius_cosades (%s:151)' % AT)
         self.assertEqual(f['line'], REFUSED)
         self.assertEqual(f['still'], 'shots/script-quests-main-opening_seyda_to_caius-fail.png')
-        self.assertTrue(r['ladder'].startswith('QUEST RESULT FAIL rung 3 dialogue window open (stage report)'))
+        self.assertTrue(r['ladder'].startswith('QUEST RESULT FAIL evidence step 3 dialogue window open (stage report)'))
         self.assertEqual(r['place'], CAIUS)
         self.assertEqual(r['path'], [{'speaker': 'caius cosades', 'ref': '67647', 'topic': 'report to caius cosades',
                                       'after': [], 'step': 'topic:report to caius cosades', 'label': '',
@@ -349,7 +349,7 @@ class TryTests(unittest.TestCase):
         self.assertIn('- `MS_FargothRing`: index 10 (PASS', side)
         main = pages['docs/macros/quest-main.md']
         self.assertIn('- topic "report to caius cosades": TRIED AND FAILED in v0.0.74-dev3 (2026-12-15, %s, run '
-                      'quest_opening): REFUSED; rung 3 dialogue window open (stage report); timed-out at step 31/64 '
+                      'quest_opening): REFUSED; evidence step 3 dialogue window open (stage report); timed-out at step 31/64 '
                       '(%s:152)' % (QUEST, AT), main)
         self.assertIn('`%s`' % REFUSED, main)
         self.assertIn('None listed yet: a run that lists', main)
@@ -686,6 +686,134 @@ class RealLedgerTests(unittest.TestCase):
     def test_the_help_says_how(self):
         self.assertIn('try NAME RUN_FOLDER', ml.__doc__)
         self.assertIn('untried QUEST|NAME', ml.__doc__)
+
+
+# QUEST-CHART-TELEPORT-RUNS-SHOWN-PASSED-75: four PASS rows of v0.0.75-dev2's ledger (rungs 23, 24, 26 and 27 of the main
+# quest's ladder, their fields as the ledger holds them), each with a road leg teleported. The ladder of that day
+# (tools/quest_ladder.py at e1f5daf21) refused a teleport only on a road leg at or after its stage's walk_from and wrote
+# PASS; their entries' headers say waypoint-assisted today, and the chart labelled the passes with that kind
+DEV2_BUILD = '2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf'
+
+
+def dev2_row(name, time, road):
+    return {'entry': 'quests/main/' + name, 'version': 'v0.0.75-dev2', 'build': DEV2_BUILD,
+            'run': 'quests__main__' + name, 'date': '2026-12-18', 'time': time, 'result': 'PASS',
+            'ladder': 'QUEST RESULT PASS: rungs 0 to 9 held; ' + road}
+
+
+DEV2_TELEPORTED = (dev2_row('from_dagoth_gares_to_corprus_orders', '10:46', 'the road 1 legs, 0 without a teleport'),
+                   dev2_row('from_corprus_orders_to_divayth_fyr', '10:49', 'the road 1 legs, 0 without a teleport'),
+                   dev2_row('from_yagrum_boots_to_corprus_cured', '10:59', 'the road 4 legs, 3 without a teleport'),
+                   dev2_row('from_corprus_cured_to_caius_recalled', '11:02', 'the road 1 legs, 0 without a teleport'))
+# the same day's rows a debug intervention or a whole road walked decides (rungs 13, 20 and 21 of the ladder)
+DEV2_BONEBITER = dev2_row('from_bonebiter_orders_to_bonebiter', '09:51', 'the road 1 legs, 0 without a teleport; debug '
+                          'interventions: bowkit, restorekit; fights played: wraith (1 of 1 foes fought)')
+DEV2_HULEEYA = dev2_row('from_mehra_milo_to_huleeya', '08:52', 'the road 7 legs, 7 without a teleport; fights played: '
+                        'thugs (3 of 3 foes fought)')
+DEV2_GARES = dev2_row('from_souls_rattle_to_dagoth_gares', '10:43', 'the road 0 legs, 0 without a teleport')
+DEV5_GYM = {'entry': 'quests/main/from_blades_apprentice_to_vivec_informants', 'version': 'v0.0.74-dev5',
+            'build': '2026_12_15_v0.0.74-dev5_full-v0.0.74-dev5_de10711',
+            'run': 'from_blades_apprentice_to_vivec_informants_r6', 'date': '2026-12-15', 'time': '19:06',
+            'result': 'PASS', 'ladder': 'QUEST RESULT PASS: rungs 0 to 9 held; the road 0 legs, 0 without a teleport; '
+                                        'debug interventions: gymtwo, gymthree; level-ups played: boxtwo (level 2, 2 '
+                                        'woken first), boxthree (level 3, 1 woken first)'}
+
+
+class StoredRunsByTodaysRuleTests(unittest.TestCase):
+    """QUEST-CHART-TELEPORT-RUNS-SHOWN-PASSED-75: every stored try is judged by today's rule, from its own ladder line:
+    a PASS whose road counts show a leg teleported, which names debug interventions or which is INTERVENED is no played
+    pass, and the chart shows it passed only through a declared intervention, with the kind its run shows."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.lib = ml.Library(ROOT)
+
+    def where(self, row):
+        return '%s, build %s, run %s, %s' % (row['version'], row['build'], row['run'], row['date'])
+
+    def test_the_dev2_rungs_that_teleported_their_road_are_no_played_pass(self):
+        for row in DEV2_TELEPORTED:
+            with self.subTest(entry=row['entry']):
+                self.assertFalse(ml.played_pass(row))
+                road = row['ladder'].split('; ', 1)[1]
+                self.assertEqual(ml.run_kind(row), ('assisted', 'teleport-assisted', road))
+
+    def test_the_chart_shows_them_intervened_with_the_kind_their_run_shows(self):
+        for row in DEV2_TELEPORTED:
+            name = row['entry']
+            with self.subTest(entry=name):
+                # the header says waypoint-assisted today; the run teleported, and the label is the run's
+                self.assertEqual(self.lib.get(name)['header']['kind'], 'waypoint-assisted')
+                state, text = ml.rung_state(self.lib, ml.last_of([row], passed=True), name)
+                self.assertEqual(state, 'intervened')
+                self.assertEqual(text, '`%s` (assisted, teleport-assisted: %s) passed only through a declared '
+                                       'intervention (%s)' % (name, row['ladder'].split('; ', 1)[1], self.where(row)))
+                self.assertEqual(ml.chart_state(self.lib, ml.last_of([row], passed=True), [name])[0], 'WRITTEN')
+
+    def test_a_debug_intervention_named_by_the_verdict_is_no_played_pass(self):
+        self.assertEqual(ml.run_kind(DEV5_GYM), ('assisted', 'debug-intervention', 'the road 0 legs, 0 without a '
+                                                 'teleport; debug interventions: gymtwo, gymthree'))
+        self.assertFalse(ml.played_pass(DEV5_GYM))
+        # a teleported leg and a debug intervention: the teleport names the kind, both are said
+        self.assertEqual(ml.run_kind(DEV2_BONEBITER), ('assisted', 'teleport-assisted', 'the road 1 legs, 0 without a '
+                                                       'teleport; debug interventions: bowkit, restorekit'))
+        state, text = ml.rung_state(self.lib, ml.last_of([DEV5_GYM], passed=True), DEV5_GYM['entry'])
+        self.assertEqual(state, 'intervened')
+        self.assertIn('(assisted, debug-intervention: the road 0 legs, 0 without a teleport; debug interventions: '
+                      'gymtwo, gymthree) passed only through a declared intervention', text)
+
+    def test_an_intervened_verdict_names_its_kind_by_its_shortcuts(self):
+        line = ('QUEST RESULT INTERVENED (not a played pass): stage bowels rung 2 by teleport (the walk is played); the '
+                'other rungs 0 to 9 held; the road 2 legs, 1 without a teleport')
+        self.assertEqual(ml.run_kind(dict(DEV2_HULEEYA, ladder=line)), (
+            'assisted', 'teleport-assisted', 'its verdict INTERVENED by teleport; the road 2 legs, 1 without a teleport'))
+        line = ('QUEST RESULT INTERVENED (not a played pass): stage kit by give-items (a step that stands in for the '
+                'player); the other rungs 0 to 9 held; the road 3 legs, 3 without a teleport')
+        self.assertEqual(ml.run_kind(dict(DEV2_HULEEYA, ladder=line))[:2], ('assisted', 'debug-intervention'))
+        self.assertEqual(ml.run_kind(dict(DEV2_HULEEYA, ladder='QUEST RESULT INTERVENED (stage box): box'))[:2],
+                         ('assisted', 'debug-intervention'))
+
+    def test_a_road_walked_whole_stays_a_played_pass(self):
+        for row, road in ((DEV2_HULEEYA, 'the road 7 legs, 7 without a teleport'),
+                          (DEV2_GARES, 'the road 0 legs, 0 without a teleport')):
+            with self.subTest(entry=row['entry']):
+                self.assertTrue(ml.played_pass(row))
+                self.assertEqual(ml.run_kind(row), ('played', None, road))
+                state, text = ml.rung_state(self.lib, ml.last_of([row], passed=True), row['entry'])
+                self.assertEqual((state, text), ('passed', '`%s` (played: %s) passed in play (%s)' % (
+                    row['entry'], road, self.where(row))))
+        # a try of no quest the ladder knows has no ladder line: played by its words, unlabelled
+        self.assertEqual(ml.run_kind(dict(DEV2_GARES, ladder='')), ('played', None, ''))
+        self.assertFalse(ml.played_pass(dict(DEV2_GARES, result='FAILED')))
+
+    def test_the_last_try_cells_say_intervened_for_an_assisted_pass(self):
+        # the chain at a glance, the branches and the entries tables (main_chain._last, macro_library's tables) read
+        # last_try_text: a PASS whose run teleported or named debug interventions is INTERVENED with its kind there
+        # too, never PASS (on the parent the cell said PASS beside a chart that said intervened)
+        for row in tuple(DEV2_TELEPORTED) + (DEV5_GYM, DEV2_BONEBITER):
+            row = dict({'failure': None}, **row)   # the fixtures hold a pass's fields only; a pass has no failure
+            with self.subTest(entry=row['entry']):
+                cell = ml.last_try_text(row, True)
+                kind, said = ml.run_kind(row)[1:]
+                self.assertTrue(cell.startswith('INTERVENED (%s: %s) in %s (' % (kind, said, row['version'])), cell)
+                self.assertNotIn('PASS', cell)
+        for row in (DEV2_HULEEYA, DEV2_GARES):
+            row = dict({'failure': None}, **row)
+            with self.subTest(entry=row['entry']):
+                self.assertTrue(ml.last_try_text(row, True).startswith('PASS in %s (' % row['version']))
+
+    def test_no_row_of_the_ledger_with_a_teleported_leg_counts_as_played(self):
+        rows, bad = ml.ledger(self.lib)
+        self.assertEqual(bad, [])
+        teleported = [r for r in rows if r['result'] == 'PASS' and any(
+            int(m.group(2)) < int(m.group(1)) for m in [ml.ROAD_COUNTS.search(r['ladder'])] if m)]
+        self.assertTrue(teleported)
+        self.assertEqual([r['entry'] for r in teleported if ml.played_pass(r)], [])
+        for it in ml.chart_rows(self.lib, rows):
+            for state, text in it['rung_states']:
+                if state == 'passed':
+                    m = ml.ROAD_COUNTS.search(text)
+                    self.assertFalse(m and int(m.group(2)) < int(m.group(1)), text)
 
 
 if __name__ == '__main__':

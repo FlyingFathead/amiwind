@@ -9,7 +9,8 @@
  *    weighs it by its straight length, so the route is the shortest one walked. When the straight line to the target
  *    is shorter than the way to either end's grid point, the walk goes straight (the same rule). When the player
  *    already stands past the first point toward the second (and the line to the second is clear, the engine's test),
- *    the first is left out (the same rule).
+ *    the first is left out (the same rule; GOTO-POINT-COUNTED-WHILE-BLOCKED-75: only while he walks, never from the
+ *    water or the air; a point left out is never counted as walked).
  *  - an exterior route may cross cells: the grids of the cells between the player's and the target's (at most
  *    AW_PF_CELLS_SIDE a side) are joined where two neighbouring cells' grids have points within AW_PF_SEAM flat units
  *    and AW_PF_SEAM_Z height of each other across their border (the original's grids end at the cell borders; the
@@ -27,6 +28,7 @@
 #define AW_PATHFIND_H
 
 #include <stdio.h>
+#include "aw_localroute.h"   /* the local route search (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75) */
 
 /* ---- the table (big-endian): header AW_PG_HEADER bytes "AWPG", u16 version 1, u16 0, u32 grids, u32 points,
  * u32 links, u32 0; grid rows x AW_PG_ROW: map[16] (a room's map name, NUL-padded; empty for an exterior cell),
@@ -119,22 +121,124 @@ typedef struct {
 int AW_RoutePlan(aw_pf_graph_t *g,const float start[3],int start_point,const float goal[3],unsigned short *route,int max,
                 aw_pf_plan_t *out);
 
+/* ---- the body's physical state (GOTO-POINT-COUNTED-WHILE-BLOCKED-75) ----
+ * What holds a walker now, read from what the engine computed already (aw_body.c AW_BodyStateOf reads it off an
+ * edict; any caller may ask, the walker at a credit and a debug diagnostic of a landing alike). Nothing here moves
+ * anyone or changes a movement rule. The states:
+ *   GROUND / SLOPE: on the ground flag (FL_ONGROUND), dry feet, a walkable floor under the box (SLOPE: steeper than
+ *     AW_BODY_SLOPE_Z, still walkable; a floor not traced counts as GROUND);
+ *   WADING: on the ground flag with the feet in the water and the waist out (waterlevel 1);
+ *   SWIMMING: the waist under the water (waterlevel 2 or 3: sv_phys.c SV_CheckWater, the walk swims);
+ *   WATER_WALKING: on the ground flag with dry feet over water: the point just under the feet is water. aw_walk.c
+ *     water_walk lifts the player onto the surface and sets FL_ONGROUND, the world as his ground and waterlevel 0, so
+ *     the flags alone read GROUND there; the point under the feet tells the two apart. A Water Walking magnitude over
+ *     0 is not the same: on a dock with the spell on he stands on the dock (GROUND);
+ *   AIRBORNE: off the ground, out of the water, not flying (a jump, a fall);
+ *   LEVITATING: the move's own flight (aw_move.c AW_MoveLevitating: a Levitate magnitude while the scripts allow it and
+ *     nothing paralyses him), out of the water (the walk swims first);
+ *   TRANSITION: held by a load, a placement or an arrival hold (not walking yet: aw_scene.c arrival_hold_begin sets
+ *     MOVETYPE_NONE) or no game running: no landing to judge yet;
+ *   UNKNOWN: not moved by the walk (noclip, dbg vanish's or the debug flight's movement);
+ * and, kept apart, the invalid ones: STARTSOLID (his box starts in a solid), ALLSOLID (wholly in one), UNLOADED (the
+ * collision does not hold the ground there yet), EMBEDDED (his feet under the terrain's lowest height with no
+ * support: fallen through). */
+enum {AW_BODY_UNKNOWN,AW_BODY_GROUND,AW_BODY_SLOPE,AW_BODY_WADING,AW_BODY_SWIMMING,AW_BODY_WATER_WALKING,
+      AW_BODY_AIRBORNE,AW_BODY_LEVITATING,AW_BODY_TRANSITION,AW_BODY_STARTSOLID,AW_BODY_ALLSOLID,AW_BODY_UNLOADED,
+      AW_BODY_EMBEDDED,AW_BODY_STATES};
+#define AW_BODY_SLOPE_Z 0.8192f   /* cos 35 degrees (aw_localroute.h AW_LR_EASY_RISE): a floor less upright is a slope */
+typedef struct {
+    /* what the state is judged from */
+    int walking;          /* moved by the walk (MOVETYPE_WALK) */
+    int held;             /* a load, a placement or an arrival hold has him (MOVETYPE_NONE), or no game runs */
+    int loaded;           /* the collision holds the ground where he is (1 when the engine cannot tell) */
+    int startsolid,allsolid;   /* his box where it stands, traced (0 when not traced) */
+    int embedded;         /* under the terrain's lowest height with no support (0 when not traced) */
+    int onground;         /* FL_ONGROUND */
+    int waterlevel;       /* 0 dry, 1 the feet, 2 the waist, 3 the eyes (SV_CheckWater) */
+    int water_under;      /* the point just under the feet is water or slime */
+    int levitating;       /* the move's own flight test */
+    float support_z;      /* the supporting floor's normal's upright part; 0: none found or not traced */
+    /* the evidence said with it (never judged from) */
+    float feet[3];        /* the feet (the box's bottom middle) */
+    float vz;             /* the up speed */
+    float water_walk;     /* the Water Walking magnitude (0 none) */
+    float support_height; /* the supporting floor's height (support_z 0: none) */
+    int watertype;        /* the contents at the feet (sv_phys.c: CONTENTS_WATER -3, SLIME -4, LAVA -5; EMPTY -1) */
+    int ground;           /* the ground entity's number (0 the world, -1 none) */
+    int traced;           /* the box traces were run (AW_BodyStateOf with TRACE) */
+    int state;            /* AW_BodyState's answer, set by AW_BodyStateOf */
+} aw_body_t;
+int AW_BodyState(const aw_body_t *b);
+const char *AW_BodyStateName(int state);   /* "GROUND", "SWIMMING", ... */
+/* What a place expects of a walker there: ANY_VALID (any valid state but the air: a place of no kind given),
+ * WALKABLE (standing on it, wading counts: a path grid point), SOLID_GROUND (standing, dry), SWIM (in the water),
+ * WATER_SURFACE (on the water: swimming or held by it), FLY (levitating: a flight point), LAND (anything a fall can end
+ * on: ground, a slope, wading, the water's surface), INTERACT (the reference used by the normal rules: judged by its
+ * own reach and focus, any valid state here), TRANSFER (a door, travel, a spell or a script moved him: any valid state
+ * once settled) */
+enum {AW_EXPECT_ANY_VALID,AW_EXPECT_WALKABLE,AW_EXPECT_SOLID_GROUND,AW_EXPECT_SWIM,AW_EXPECT_WATER_SURFACE,
+      AW_EXPECT_FLY,AW_EXPECT_LAND,AW_EXPECT_INTERACT,AW_EXPECT_TRANSFER,AW_EXPECTS};
+const char *AW_BodyExpectName(int expect);   /* "WALKABLE", ... */
+/* 1 when STATE is one EXPECT takes; 0 not (yet: AIRBORNE, TRANSITION and the invalid states are never one) */
+int AW_BodyFits(int state,int expect);
+
 /* ---- walking it ---- */
-/* a route point is reached within this flat distance of the player's feet: 1.2 of his half width and two frames of
- * his step (OpenMW aipackage.cpp getPointTolerance), at least AW_PF_REACH_MIN */
+/* a route point's window: 1.2 of the walker's half width and two frames of his step (OpenMW aipackage.cpp
+ * getPointTolerance), at least AW_PF_REACH_MIN; GOTO-POINT-COUNTED-WHILE-BLOCKED-75: the frame counted at most
+ * AW_PF_REACH_FRAME_MAX seconds (a long frame, a hitch, a slow rate never widens it past that: on the v0.0.75-dev11
+ * image the window was about 48 at Wolverine Hall's dock; a 1 s hitch at a run made it about 200). A longer frame's
+ * step past the point is judged by its move segment (AW_RouteSegmentNear) */
 #define AW_PF_REACH_MIN 8.0f
+#define AW_PF_REACH_FRAME_MAX 0.1f
 float AW_RoutePointReach(float half,float speed,float frame_seconds);
-/* ROUTE-POINT-REACH-CUTS-CORNER-74: a route point within REACH of the player's feet (DISTANCE, flat) counts as walked
- * only when the way on is in sight from where he stands: NEXT_CLEAR (his box goes straight to the next point; 1 when
- * the point is the route's last), or he stands within AW_PF_REACH_MIN of it, or he gets no nearer to it: DISTANCE past
- * BEST (the least so far within the reach) by AW_PF_PASSED (walked by it), or STILL seconds without coming
- * AW_PF_PASSED nearer (AW_PF_HOLD_SECONDS: held; then it counts as before). Otherwise he walks on to the point itself.
- * The original's points stand round counters, tables and corners; with the reach of a slow frame (26 units at the
- * emulator's rate) the straight line on from short of a corner point can cross what the grid goes round (OpenMW
- * pathfinding.cpp skips a point early only after its navigator's shortcut check, isValidShortcut). 1 walked, 0 not */
+/* AT the point: 1.2 of the walker's half width, at least AW_PF_REACH_MIN (the window without its frames) */
+float AW_RoutePointAt(float half);
+/* the least level distance from POINT to the walker's move this frame, from FROM to TO (his feet then and now) */
+float AW_RouteSegmentNear(const float from[3],const float to[3],const float point[3]);
+/* progress along a local route (aw_interact.c local_frame): more than this along it is progress */
 #define AW_PF_PASSED 1.0f
-#define AW_PF_HOLD_SECONDS 1.0
-int AW_RoutePointDone(float distance,float reach,int next_clear,float best,double still);
+/* GOTO-POINT-COUNTED-WHILE-BLOCKED-75: when a route point (or a dbg goto point) counts. ROUTE-POINT-REACH-CUTS-CORNER-74
+ * kept: within the window the point counts early only when the way on is in sight. Four checks, all of them:
+ *   1. PROXIMITY on the level AND in height: AT the point (FLAT, or this frame's move segment NEAR, within AT) or within
+ *      the window REACH with the way on in sight; and the point's height over the feet (DZ) within the player's height
+ *      (AW_PF_POINT_FLOOR) and what the steepest walkable slope rises over FLAT;
+ *   2. the PHYSICAL STATE is one the point EXPECTS (AW_BodyFits; a grid point expects WALKABLE, a flight point FLY);
+ *   3. the SURFACE: the point's floor is the one the walker stands on, or a walkable floor his walk reaches it on
+ *      (SURFACE, the engine's probe at the credit's moment: AW_PathfindPointSurface); not probed for a flight or a
+ *      water place;
+ *   4. PROGRESS: at the point, or the way on in sight (NEXT_CLEAR; 1 for the route's last point).
+ * A stall, a timeout, a hold without coming nearer or the proximity alone is never one of them: on the v0.0.75-dev11
+ * image the walk counted Wolverine Hall's dock point 82 (map vf2380, Exterior, cell 18,3, Azura's Coast Region, global
+ * 148960 27051 41) from the water 23 short of it and 39 under its floor after a second held there (the old rule's
+ * hold), then stopped blocked at its next link. A point not counted is walked on to; its stall starts the recovery
+ * (round it, a wait, a local route, the route again without it) and only then the run stops, by name.
+ * The verdicts: OUT (not in the window), ON (in the window, the way on not in sight: walk on to the point itself),
+ * STATE (not in the state it expects), FLOOR (another floor: too far above or below), PROBE (every free check passed:
+ * the surface is to be probed now), SURFACE (the probe says it is not his floor, or no walk reaches it), REACHED, and
+ * WARNING (counted: no floor at the point's own height, his floor reaching its place; the grid's heights are not
+ * always exact: counted with the evidence said). */
+#define AW_PF_POINT_FLOOR 33.25f   /* the player's height (2 x AW_LR_LEVEL) */
+#define AW_PF_SLOPE_RISE 1.0487f   /* the steepest walkable floor's rise per run (aw_localroute.h AW_LR_SLOPE_RISE) */
+enum {AW_PF_SURF_UNPROBED,AW_PF_SURF_SAME,AW_PF_SURF_OTHER,AW_PF_SURF_NONE,AW_PF_SURF_NOWAY,AW_PF_SURF_UNLOADED,
+      AW_PF_SURFS};
+#define AW_PF_SURF_SAME_Z 2.0f    /* the walk's end and the point's floor found at one place: the same floor within it */
+#define AW_PF_PROBE_MOVE 8.0f     /* a probe's answer kept for its point until the walker moves this far (level) */
+const char *AW_RouteSurfaceName(int surface);
+typedef struct {
+    float flat;        /* the level distance from the feet to the point now */
+    float near;        /* the least level distance of this frame's move to it (AW_RouteSegmentNear; >= 0) */
+    float dz;          /* the point's height over the feet */
+    float reach,at;    /* AW_RoutePointReach, AW_RoutePointAt */
+    int next_clear;    /* the way on in sight (1: the route's last point) */
+    int state,expect;  /* AW_BodyState's, what the point expects (AW_EXPECT_) */
+    int surface;       /* AW_PF_SURF_: the probe's answer, UNPROBED before it ran */
+} aw_pf_credit_t;
+enum {AW_PF_CREDIT_OUT,AW_PF_CREDIT_ON,AW_PF_CREDIT_STATE,AW_PF_CREDIT_FLOOR,AW_PF_CREDIT_PROBE,AW_PF_CREDIT_SURFACE,
+      AW_PF_CREDIT_REACHED,AW_PF_CREDIT_WARNING,AW_PF_CREDITS};
+int AW_RoutePointCredit(const aw_pf_credit_t *c);
+const char *AW_RouteCreditName(int verdict);   /* "out of reach", "on to it", ..., "reached", "reached, warning" */
+/* 1 when VERDICT counts the point (REACHED or WARNING) */
+#define AW_PF_COUNTS(v) ((v)==AW_PF_CREDIT_REACHED || (v)==AW_PF_CREDIT_WARNING)
 /* stepping aside: the look ahead (engine units, the original's 10, 200 and 100 x 0.25) */
 #define AW_PF_GAP 2.5f
 #define AW_PF_LOOK 50.0f
@@ -154,7 +258,8 @@ int AW_RouteAvoid(const float self[3],const float fwd[2],float speed,float half,
  * keeps its model and is passed as before. */
 int AW_RouteActorDrawn(float modelindex);
 /* the way round a blocked link, tried once (OpenMW obstacle.cpp's evasion): forward and to the side for
- * AW_PF_EVADE_SECONDS; the side RIGHT_OPEN / LEFT_OPEN says is free (right when both or neither): +1 right, -1 left */
+ * AW_PF_EVADE_SECONDS; the side RIGHT_OPEN / LEFT_OPEN says is free (right when both): +1 right, -1 left; 0 when both
+ * are shut (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75: no side step into a wall; the local route plans round it instead) */
 #define AW_PF_EVADE_SECONDS 1.0
 int AW_RouteEvadeSide(int right_open,int left_open);
 /* INTERACT-WALK-BLOCKED-BY-WANDERER-75: a person or creature that is not fighting stands in the way, on BEING_SIDE of it
@@ -267,8 +372,9 @@ int AW_PathfindLeaveOutStart(void);
  * creature it would meet (not SKIP, the target's edict; never a hostile one); that one's edict and WHO its id, -1
  * none */
 int AW_PathfindAvoid(struct edict_s *p,const float to[3],float goal_distance,int skip,float move[2],char *who,int size);
-/* 1 when the player's box can move AW_PF_SIDE_LOOK to the SIDE (+1 right, -1 left) of the way to TO; PAST (an edict
- * number, 0 none): the one in the way, met first on that side, is looked past (the walls and fixed shapes decide) */
+/* 1 when the player's box can move AW_PF_SIDE_LOOK to the SIDE (+1 right, -1 left) of the way to TO, its ground
+ * followed as his movement takes it (aw_localroute.h AW_LocalWalk); PAST (an edict number, 0 none): the one in the
+ * way, met first on that side, is looked past (the walls and fixed shapes decide) */
 int AW_PathfindSideOpen(struct edict_s *p,const float to[3],int side,int past);
 /* INTERACT-WALK-BLOCKED-BY-WANDERER-75: the person or creature the player's box meets right ahead on the way to TO (the
  * walk's stall: 24 units on), when it is not SKIP (the target's edict), not a body and not fighting the player: its
@@ -276,5 +382,45 @@ int AW_PathfindSideOpen(struct edict_s *p,const float to[3],int side,int past);
 int AW_PathfindBeingAhead(struct edict_s *p,const float to[3],int skip,int *side);
 /* 1 when the player's box goes straight to the ground point TO (the past-the-first-point rule's test) */
 int AW_PathfindLineClear(struct edict_s *p,const float to[3]);
+/* GOTO-POINT-COUNTED-WHILE-BLOCKED-75 (aw_body.c): the body state of E (any edict; the Levitate test is the player's
+ * own, 0 for another), into B, and its AW_BODY_ state. The flags and two point contents always (no trace: cheap enough
+ * for every frame); TRACE also its box where it stands and the floor under it (two box traces: STARTSOLID, ALLSOLID,
+ * the floor's slope and height, EMBEDDED). Read only: nothing is moved, nothing touched. Callable from anywhere a game
+ * runs (the walker's credit, a debug diagnostic of a landing). */
+int AW_BodyStateOf(struct edict_s *e,aw_body_t *b,int trace);
+/* GOTO-POINT-COUNTED-WHILE-BLOCKED-75: the place of POINT against where the player P stands, probed at the moment it
+ * would count (aw_pathfind.h AW_RoutePointCredit's SURFACE): its floor found by P's box dropped at its x y (POINT a
+ * floor's height; MIDDLE: a box middle's, as the HUD gives a place, the range then a box height wider; a point the box
+ * cannot stand on, by a counter or in a corner, keeps its own height), and P's box walked from where he stands toward
+ * its x y by the walk's step rule (aw_localroute.h AW_LocalWalk: each step up or down a walkable slope or a step, swept;
+ * the people and creatures not counted) up to the point's window (AW_RoutePointAt) short of it, the rest counted at the
+ * steepest walkable rise and a step. SAME: the walk ends on that floor; OTHER: on another one (under a balcony, a
+ * staircase, on the floor below); NONE: no floor near its height and the walk reaches its place (the grid's height
+ * off); NOWAY: no walk from here onto it (a wall, a drop, water between); UNLOADED. *FLOOR_Z (may be NULL): the floor's
+ * height found (the feet's), *KIND (may be NULL): what closed the walk (aw_localroute.h AW_LR_). At most
+ * 2 + 3 x (its level distance / AW_LR_STEP + 1) box traces. */
+int AW_PathfindPointSurface(struct edict_s *p,const float point[3],int middle,float *floor_z,int *kind);
+
+/* ---- the local route (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75, aw_localroute.h): the engine's half ----
+ * AW_PathfindLocalBegin: a plan for the player P from FROM (NULL: where his box stands now; a route's end, to plan the
+ * next one while he walks this one) to GOAL (his box's middle there; GOAL_LEVEL: its height counts) within REACH, on
+ * lattice K (0 .. AW_LR_SIZES-1); the run's block is allocated at its first plan (AW_PathfindLocalBytes bytes), 0 when
+ * it cannot be. AW_PathfindLocalRun: AW_LR_FRAME_TRACES probes more of it, its state (AW_LR_RUNNING or its end).
+ * AW_PathfindLocal: the plan (NULL none). AW_PathfindLocalTake: its route becomes the one followed (its points);
+ * AW_PathfindLocalRoute: the route followed. AW_PathfindLocalFree: the block freed (the run's end, New Game).
+ * The failed approaches of the scene in play (aw_localroute.h AW_LocalFailAdd): AW_PathfindFailAdd at AT heading DIR
+ * (BEING: a person's or creature's, it expires), AW_PathfindFails the ones alive, AW_PathfindFailsClear (New Game; a
+ * scene change clears them by itself). AW_PathfindBlockerName: the words of a probe's blocker (0 the map). */
+unsigned long AW_PathfindLocalBytes(void);
+int AW_PathfindLocalBegin(struct edict_s *p,const float goal[3],int goal_level,float reach,int k,const float *from);
+int AW_PathfindLocalRun(void);
+const aw_lr_search_t *AW_PathfindLocal(void);
+int AW_PathfindLocalTake(void);
+const float (*AW_PathfindLocalRoute(int *points))[3];
+void AW_PathfindLocalFree(void);
+void AW_PathfindFailAdd(const float at[3],const float dir[2],int being);
+int AW_PathfindFails(void);
+void AW_PathfindFailsClear(void);
+void AW_PathfindBlockerName(int blocker,char *out,int size);
 
 #endif

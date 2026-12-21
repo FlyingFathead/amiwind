@@ -2,13 +2,14 @@
 #% what: Mehra Milo's Levitation potion drunk outside the Hall of Wisdom, the flight up to Alvela Saram at the Ministry of Truth's top entrance; the effect runs out there and he walks to her
 #% feature: spell-effects
 #% register: none
-#% todo: LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% todo: LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75
 #% kind: teleport-assisted
 #% level: A
 #% shortcuts: teleport, waypoint, give-items
 #% start: save caius_recalled from quests/main/from_corprus_cured_to_caius_recalled
 #% place: map vivec_city exterior base cell "4,-13" global 33872.9 -103138.5 672.4 facing 180 tilt 0 ref 117196 object ex_velothi_loaddoor_01
-#% place: map vivec_city exterior base cell "3,-13" local 7187.9 5146.7 3323.0 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
+#% place: map vivec_city exterior base cell "4,-13" local 286.5 -2779.0 160.8 global 33914.0 -103276.0 643.3 facing 180 tilt 0
+#% place: map vivec_city exterior base cell "3,-13" local -251.0 -2297.3 830.8 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
 #% expect: map vivec_city; item p_levitation_q >= 1; health > 0
 #% budget: 3000
 #% last-pass: unrecorded
@@ -28,7 +29,9 @@
 # only the waypoint steering. The flight ends beside her with his feet at hers; the effect is read as the scripts read
 # it (GetEffect sEffectLevitate: 1 while it acts), it runs out there (0 after 35 s more), and a walk to her over the
 # ground (dbg goto ... walk) proves he stands on the Ministry: from the canton below, no walk reaches her. Each still's
-# line carries its place.
+# line carries its place. The potion is drunk on the open walkway 144 units south of the door's arrival (the second
+# place row), walked to first: at the arrival the canton's entrance over the door hangs over the player's head and the
+# flight finds no route (GOTO-FLY-NO-ROUTE-MINISTRY-ASCENT-75; quests/main/seg_ministry_ascent has the numbers).
 echo levitate ministry: the rung 28 road to the Hall of Wisdom's south door, then the potion and the flight to Alvela Saram
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
@@ -46,6 +49,10 @@ call quests/main/seg_wisdom_out_south hallout 2 2 r28-hallout-leg2
 dbg logtofile levitate-ministry
 dbg hud on
 assert item p_levitation_q >= 2
+until line "goto: done: reached" tries 3
+dbg goto point 33914 -103276 643 walk
+waitfor line "goto: done" timeout 60
+end
 dbg screenshot ministry-below
 call quests/main/seg_levitate_to p_levitation_q 295994 ministry
 player->GetEffect sEffectLevitate

@@ -57,6 +57,12 @@ pass.
                  and none after a shot stopped without a roll; no Marksman use without its shot, inside the shooting line
                  no use at all without one; between the line's start and end each shot loosed ended or was logged lost
                  before the next, the end's counts the window's; the hits against their expectation, |z| at most 3.29);
+                 spar (GYM-MENU-SPAR-PICKER-75, between a spar start and its end, a free fight: each blow row's outcome
+                 from its rolls and the uses right after it the original's, by the ring's rules, other uses free (the
+                 player runs, jumps, casts as in play); each round row numbered in turn, its blows each way the window's
+                 since the last round, the side it names as fallen the one its own health numbers put under a third of
+                 its maximum (at a death only, to the death); the end's rounds and blows the window's, its reason the
+                 length asked: the rounds when as many rounds were logged, the time when as many seconds had gone);
                  each station's skill uses checked by the mechanical rule above. A station with no rows is unverified; a
                  failing station fails the log
 
@@ -700,7 +706,7 @@ def mechanical(log, values):
 def windows(rows, kind_word):
     """[(rows of the window, its end event or None)]: the rows between a 'move start' or 'cast start' event whose detail
     starts with KIND_WORD and the next end event of that station. 'ring': every role of the ring but the shooting line;
-    'shoot': the shooting line (the ring's start whose detail starts with shoot)."""
+    'shoot': the shooting line (the ring's start whose detail starts with shoot). The spar has its own (spar_windows)."""
     start_what, end_what = {'cast': ('cast start', 'cast end'), 'ring': ('ring start', 'ring end'),
                             'shoot': ('ring start', 'ring end'),
                             'fall': ('fall start', 'fall end')}.get(kind_word, ('move start', 'move end'))
@@ -976,6 +982,157 @@ def shoot_station(rows, bad):
     return report
 
 
+# the spar (GYM-MENU-SPAR-PICKER-75; engine/aga/src/aw_gym.c spar_start, spar_round_end, spar_end): its length as
+# aw_gym_rules.c AW_GymSparLength says it, its round and end rows, and the line a side falls under (AW_GYM_SPAR_LINE:
+# a third of its maximum health; whole numbers in the log, so a side within one point of the line may be either)
+SPAR_LENGTH = re.compile(r'^(?:(?P<seconds>\d+) s)?(?: or )?(?:(?P<rounds>\d+) rounds?)?(?P<death> to the death)?$')
+SPAR_SIDES = r'blows (?P<by_you>\d+) by you, (?P<by_it>\d+) by it; you (?P<you>-?\d+) of (?P<you_max>-?\d+); ' \
+             r'it (?P<it>-?\d+) of (?P<it_max>-?\d+); (?P<why>.+)$'
+SPAR_ROUND = re.compile(r'^(?P<round>\d+); (?P<time>\d+\.\d) s; ' + SPAR_SIDES)
+SPAR_END = re.compile(r'^(?P<rounds>\d+) rounds; (?P<time>\d+\.\d) s; ' + SPAR_SIDES)
+SPAR_LINE = 3
+SPAR_FELL = {'you fell': ('you',), 'it fell': ('it',), 'both fell': ('you', 'it'), 'you died': ('you',),
+             'it died': ('it',)}
+# the skills only a melee blow trains (use 0): Block and the melee weapons' and Hand-to-hand (Blunt Weapon, Long Blade,
+# Axe, Spear, Short Blade; components/esm3/loadskil.hpp); in a spar a use of one without its blow is a fault, every other
+# skill the player trains as in play (an armour skill too: a partner's arrow lands without a blow row)
+SPAR_BLOW_SKILLS = (BLOCK, 4, 5, 6, 7, 22, 26)
+
+
+def spar_down(health, maximum, death):
+    """aw_gym_rules.c AW_GymSparDown for one side from the log's whole numbers (each rounded half away from 0, so within
+    half a point of the engine's): (surely down, surely up). At a death only when the spar is to the death; else under a
+    third of the maximum; a side whose numbers allow either side of the line is neither."""
+    if death:
+        return health <= 0, health > 0
+    return (health + 0.5) * SPAR_LINE <= maximum - 0.5, (health - 0.5) * SPAR_LINE >= maximum + 0.5
+
+
+def spar_windows(rows):
+    """[(the spar start row, the rows after it, its end row or None)]: a start with no end (a cut log, or a start after
+    it) is judged as far as it goes."""
+    out, start, inside = [], None, []
+    for row in rows:
+        if row['kind'] == 'event' and row['what'] == 'spar start':
+            if start is not None:
+                out.append((start, inside, None))
+            start, inside = row, []
+        elif start is not None and row['kind'] == 'event' and row['what'] == 'spar end':
+            out.append((start, inside, row))
+            start = None
+        elif start is not None:
+            inside.append(row)
+    if start is not None:
+        out.append((start, inside, None))
+    return out
+
+
+def spar_station(rows, bad):
+    """The spar's verdict (GYM-MENU-SPAR-PICKER-75): a free fight, so no blow count is asked; between its start and end
+    each blow row's outcome from its rolls and the skill uses right after it the original's (blow_outcome, blow_uses, the
+    ring's rules), a use only a blow makes (SPAR_BLOW_SKILLS) never without its blow, the other skills free (the player
+    moves and casts as in play), each by the mechanical rule; each round row numbered in turn, its blows each way the
+    blow rows since the round began (the start or the last "spar restore": the partner of the round before is gone
+    between them), the side it names as fallen under the line by its own health numbers and the other not (or dead, at
+    a death); the end's rounds and blows the window's, its reason the length asked at the start: "the rounds" only when
+    as many rounds were logged as asked, "the time" only when the seconds asked had gone."""
+    faults, counts = [], {'stations': 0, 'rounds': 0, 'blows': 0, 'by_you': 0, 'by_it': 0, 'skilluses': 0}
+    for start, inside, end in spar_windows(rows):
+        counts['stations'] += 1
+        told = start['detail'].split('; ')
+        length = SPAR_LENGTH.match(told[2]) if len(told) > 2 else None
+        if length is None or not (length['seconds'] or length['rounds']):
+            faults.append('line %d: the spar\'s length is not one aw_gym_rules.c says: %s' % (start['line'], start['detail']))
+            continue
+        seconds, rounds, death = int(length['seconds'] or 0), int(length['rounds'] or 0), bool(length['death'])
+        blow, expected, counting = None, [], True
+        mine = theirs = all_mine = all_theirs = rounds_seen = 0
+        for row in inside + [None]:
+            if row is None or row['kind'] == 'blow':
+                if blow is not None and expected:
+                    faults.append('line %d: the blow made no %s use (skill %s)' % (
+                        blow['line'], expected[0][0], 'of the armour' if expected[0][1] is None else expected[0][1]))
+                if row is None:
+                    break
+                blow, expected = row, blow_uses(row)
+                counts['blows'] += 1
+                want = blow_outcome(row)
+                got = 'landed' if row['outcome'] in ('fatigue', 'health') else row['outcome']
+                if want is not None and want != got:
+                    faults.append('line %d: roll %d against chance %d, block roll %d against %d: %s, logged %s' % (
+                        row['line'], row['roll'], row['chance'], row['blocked_roll'], row['block_chance'], want,
+                        row['outcome']))
+                if counting and row['attacker'] == 'you' and row['victim'] != 'you':
+                    mine += 1
+                elif counting and row['victim'] == 'you' and row['attacker'] != 'you':
+                    theirs += 1
+            elif row['kind'] == 'skilluse':
+                if row['line'] in bad:
+                    faults.append('line %d: its progress does not follow the rule (mechanical)' % row['line'])
+                match = next((k for k, (_, skill) in enumerate(expected) if row['use'] == 0 and (
+                    row['skill'] == skill if skill is not None else row['skill'] in ARMOUR_SKILLS)), None)
+                if match is not None:
+                    expected.pop(match)
+                    counts['skilluses'] += 1
+                elif row['skill'] in SPAR_BLOW_SKILLS:
+                    faults.append('line %d: skill %d use %d without a blow that makes it' % (
+                        row['line'], row['skill'], row['use']))
+            elif row['kind'] == 'event' and row['what'] == 'spar restore':
+                counting, mine, theirs = True, 0, 0
+            elif row['kind'] == 'event' and row['what'] == 'round':
+                rounds_seen += 1
+                got = SPAR_ROUND.match(row['detail'])
+                if got is None:
+                    faults.append('line %d: a round row not as the engine writes it: %s' % (row['line'], row['detail']))
+                    continue
+                if int(got['round']) != rounds_seen:
+                    faults.append('line %d: round %s, the %d. of the spar' % (row['line'], got['round'], rounds_seen))
+                if (int(got['by_you']), int(got['by_it'])) != (mine, theirs):
+                    faults.append('line %d: the round counts blows %s by you, %s by it; its window %d and %d' % (
+                        row['line'], got['by_you'], got['by_it'], mine, theirs))
+                fell = SPAR_FELL.get(got['why'])
+                if fell is None:
+                    faults.append('line %d: a round that ends with nobody down (%s)' % (row['line'], got['why']))
+                else:
+                    died = got['why'].endswith('died')
+                    for side in ('you', 'it'):
+                        health, maximum = int(got[side]), int(got[side + '_max'])
+                        if died and side == 'it':
+                            continue                                     # its death is the game's (AW_ActorIsDead)
+                        down, up = (health <= 0, health > 0) if died else spar_down(health, maximum, death)
+                        if side in fell and up:
+                            faults.append('line %d: %s, at %d of %d: over the line' % (
+                                row['line'], got['why'], health, maximum))
+                        elif side not in fell and down and not died:
+                            faults.append('line %d: %s, while %s at %d of %d is under it too' % (
+                                row['line'], got['why'], side, health, maximum))
+                all_mine, all_theirs = all_mine + mine, all_theirs + theirs
+                counting, mine, theirs = False, 0, 0
+        counts['rounds'] += rounds_seen
+        counts['by_you'] += all_mine + (mine if counting else 0)
+        counts['by_it'] += all_theirs + (theirs if counting else 0)
+        told = SPAR_END.match(end['detail']) if end is not None else None
+        if end is not None and told is None:
+            faults.append('line %d: a spar end not as the engine writes it: %s' % (end['line'], end['detail']))
+        if told is None:
+            continue
+        total = (all_mine + (mine if counting else 0), all_theirs + (theirs if counting else 0))
+        if int(told['rounds']) != rounds_seen:
+            faults.append('line %d: the end counts %s rounds, the window %d' % (end['line'], told['rounds'], rounds_seen))
+        if (int(told['by_you']), int(told['by_it'])) != total:
+            faults.append('line %d: the end counts blows %s by you, %s by it; the window %d and %d' % (
+                (end['line'], told['by_you'], told['by_it']) + total))
+        if told['why'] == 'the rounds' and (not rounds or rounds_seen != rounds):
+            faults.append('line %d: ended on the rounds after %d of %d' % (end['line'], rounds_seen, rounds))
+        if told['why'] == 'the time' and (not seconds or float(told['time']) < seconds):
+            faults.append('line %d: ended on the time at %s s of %d' % (end['line'], told['time'], seconds))
+        if rounds and rounds_seen > rounds:
+            faults.append('line %d: %d rounds fought of %d asked' % (end['line'], rounds_seen, rounds))
+    report = dict(counts)
+    report.update({'faults': faults[:FIRST_FAULTS], 'verdict': station_verdict(faults, counts['stations'])})
+    return report
+
+
 ACROBATICS = 20
 FALL_USE = 1                  # Acrobatics_Fall (components/esm3/loadskil.hpp 65-77)
 LOSS_TOLERANCE = 0.002        # the log keeps the health lost to 5 decimals and its inputs to 3; the engine adds in
@@ -1163,6 +1320,7 @@ def stations(log, mech, stat, values=None):
     out['ring'] = ring_station(rows, bad)
     out['fall'] = fall_station(rows, values or {}, bad)
     out['shoot'] = shoot_station(rows, bad)
+    out['spar'] = spar_station(rows, bad)
     return out
 
 

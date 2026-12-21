@@ -1,0 +1,305 @@
+#% macro 1
+#% what: Main quest rung 77 from the save ghostfence: on foot to Citadel Vemynal, down to its Hall of Torque, Dagoth Vemyn fought and Sunder taken from his body, and out again
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file ghostfence from quests/main/from_ghostgate_blessed_to_ghostfence
+#% place: map vf1186 exterior base cell "2,6" region "Red Mountain Region" local -60.0 -900.0 1508.2 global 20240 49648 6033 object "citadelroad leg 1 end"
+#% place: map vf1186 exterior base cell "2,6" region "Red Mountain Region" local -412.0 -356.0 1967.8 global 18832 51824 7871 object "citadelroad leg 2 end"
+#% place: map vf1112 exterior base cell "1,7" region "Red Mountain Region" local -220.0 -900.0 2234.5 global 11408 57840 8938 object "citadelroad leg 3 end"
+#% place: map vf1041 exterior base cell "0,8" region "Red Mountain Region" local 860.0 -676.0 2656.0 global 7536 66928 10624 object "citadelroad leg 4 end"
+#% place: map vf1041 exterior base cell "0,8" region "Red Mountain Region" local -92.0 476.0 2048.8 global 3728 71536 8195 object "citadelroad leg 5 end"
+#% place: map vf0966 exterior base cell "-1,8" region "Red Mountain Region" local 652.0 692.0 1838.0 global -1488 72400 7352 object "citadelroad leg 6 end"
+#% place: map vf0967 exterior base cell "-1,9" region "Red Mountain Region" local 364.0 -788.0 1810.8 global -2640 74672 7243 object "citadelroad leg 7 end"
+#% place: map vf0967 exterior base cell "-1,9" region "Red Mountain Region" local 92.0 -716.0 1549.8 global -3728 74960 6199 object "citadelroad leg 8 end"
+#% place: map vf0967 exterior base cell "-1,9" region "Red Mountain Region" local -76.0 908.0 690.0 global -4400 81456 2760 object "citadelroad leg 9 end"
+#% place: map vf0968 exterior base cell "-1,10" region "Red Mountain Region" local 876.0 276.0 1654.0 global -592 87120 6616 object "citadelroad leg 10 end"
+#% place: map vf1043 exterior base cell "0,10" region "Red Mountain Region" local -468.0 652.0 2092.8 global 2224 88624 8371 object "citadelroad leg 11 end"
+#% place: map vf1043 exterior base cell "0,10" region "Red Mountain Region" local -236.0 460.0 2325.5 global 3152 87856 9302 object "citadelroad leg 12 end"
+#% place: map vf1043 exterior base cell "0,10" region "Red Mountain Region" local -171.1 404.8 2342.5 global 3411.7 87635.3 9369.8 ref 248708 object "door_dwrv_load00"
+#% place: map ri0e3bc3bcf1 interior base cell "Vemynal, Outer Fortress" local 0.9 -10.9 21.0 object "the arrival in the Outer Fortress from the citadel's door"
+#% place: map ri0e3bc3bcf1 interior base cell "Vemynal, Outer Fortress" local 0.0 -1176.0 -120.0 ref 258178 object "door_dwrv_load00"
+#% place: map rid49923d904 interior base cell "Vemynal, Hall of Torque" local 2.0 -9.1 20.1 object "the arrival in the Hall of Torque from the Outer Fortress"
+#% place: map rid49923d904 interior base cell "Vemynal, Hall of Torque" local -58.7 -330.8 -74.5 ref 383960 object "dagoth vemyn"
+#% place: map rid49923d904 interior base cell "Vemynal, Hall of Torque" local 0.0 24.0 24.0 ref 383967 object "door_dwrv_load00"
+#% place: map ri0e3bc3bcf1 interior base cell "Vemynal, Outer Fortress" local 0.0 -1136.0 -128.0 object "the arrival in the Outer Fortress from the Hall of Torque"
+#% place: map ri0e3bc3bcf1 interior base cell "Vemynal, Outer Fortress" local 0.0 24.0 24.0 ref 258177 object "door_dwrv_load00"
+#% place: map vf1043 exterior base cell "0,10" region "Red Mountain Region" local -228.8 458.0 2349.4 global 3180.7 87848.0 9397.6 object "the arrival outside Citadel Vemynal from its Outer Fortress"
+#% expect: map vf1043; journal C0_Act_C = 15; item sunder = 1; item wraithguard = 1; health > 0
+#% budget: 12000
+#% last-pass: unrecorded
+#% saves: sunder
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 77 (Morrowind.esm, The Citadels of the Sixth House: Sunder). From the named
+# save ghostfence beside the Ghostgate Shrine (cell 2,5), every leg walked and run by the player's own keys, no
+# Levitation, no ride and no teleport. The road to Citadel Vemynal (cell 0,10) is twelve legs of road points
+# (quests/main/seg_road_point), 189 points over about 68,700 units, planned offline by tools/walk_route.py on the
+# standing hull of the dev11 world in 34 stretches (one plan over the whole road gave no answer in 22 minutes,
+# WALK-ROUTE-LONG-PLAN-NO-ANSWER-75): north-west round the mountain inside the Ghostfence and over the crater's west
+# flank, west into cell -1,8, up the valley west of the crater, down a steep band into the valley that leads to the
+# citadel, north down that valley and east up to the citadel's door. On that hull the two valleys meet only over the
+# band (about -3000 74700, cell -1,9): ground too steep to stand on, which the walk goes down but never up, so the
+# planner's --descend 300 planned it, and each slide down it (282 and 218 units, under the 400 units the game's fall
+# damage starts at; and one of 35 units in leg 6) is named in a DESCENT comment above its point. Whether the engine's
+# walk goes down the band as planned is shown only by this run. Then the citadel's door (248708) into the Outer
+# Fortress, the fortress walked over its path grid to its door down to the Hall of Torque (258178), its creatures fought
+# on the way; Dagoth Vemyn fought to his death and Sunder taken from his body (quests/main/seg_dagoth_vemyn); back up by
+# the hall's door (383967) and out by the fortress's (258177) to the citadel's front; kept over the named save sunder.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_ghostfence
+echo ladder citadelroad: leg 1 of 13, north-west up the mountain inside the Ghostfence to cell 2,6 (20 road points)
+dbg logtofile r77-citadelroad-leg1
+call quests/main/seg_road_point 24144 45264 4633
+call quests/main/seg_road_point 23984 45424 4774
+call quests/main/seg_road_point 23984 45456 4797
+call quests/main/seg_road_point 23600 45456 5007
+call quests/main/seg_road_point 23600 45520 5055
+call quests/main/seg_road_point 23568 45520 5069
+call quests/main/seg_road_point 23568 45552 5094
+call quests/main/seg_road_point 23216 45552 5264
+call quests/main/seg_road_point 22160 46640 5244
+call quests/main/seg_road_point 22128 46768 5267
+call quests/main/seg_road_point 22128 46896 5311
+call quests/main/seg_road_point 22032 47216 5394
+call quests/main/seg_road_point 21328 47856 5260
+call quests/main/seg_road_point 21232 47952 5224
+call quests/main/seg_road_point 21136 48048 5176
+call quests/main/seg_road_point 20880 48304 5127
+call quests/main/seg_road_point 20528 48752 5325
+call quests/main/seg_road_point 20496 49616 5871
+call quests/main/seg_road_point 20464 49648 5904
+call quests/main/seg_road_point 20240 49648 6033
+dbg screenshot leg1
+assert health > 0
+echo ladder citadelroad: leg 2 of 13, north-west on up the slope of cell 2,6 (19 road points)
+dbg logtofile r77-citadelroad-leg2
+call quests/main/seg_road_point 20208 49808 6124
+call quests/main/seg_road_point 20112 50000 6247
+call quests/main/seg_road_point 19984 50288 6437
+call quests/main/seg_road_point 19984 51184 6840
+call quests/main/seg_road_point 19856 51312 6996
+call quests/main/seg_road_point 19728 51184 7084
+call quests/main/seg_road_point 19696 51216 7123
+call quests/main/seg_road_point 19664 51184 7145
+call quests/main/seg_road_point 19632 51216 7184
+call quests/main/seg_road_point 19600 51184 7206
+call quests/main/seg_road_point 19408 51376 7383
+call quests/main/seg_road_point 19408 51440 7401
+call quests/main/seg_road_point 19280 51536 7469
+call quests/main/seg_road_point 19248 51600 7524
+call quests/main/seg_road_point 19248 51664 7563
+call quests/main/seg_road_point 19184 51728 7610
+call quests/main/seg_road_point 18960 51760 7741
+call quests/main/seg_road_point 18928 51728 7763
+call quests/main/seg_road_point 18832 51824 7871
+dbg screenshot leg2
+assert health > 0
+echo ladder citadelroad: leg 3 of 13, west round the mountain's west side to cell 1,7 (13 road points)
+dbg logtofile r77-citadelroad-leg3
+call quests/main/seg_road_point 18992 52208 7812
+call quests/main/seg_road_point 18992 52720 7837
+call quests/main/seg_road_point 17904 53776 8330
+call quests/main/seg_road_point 16880 54288 8591
+call quests/main/seg_road_point 16656 54384 8663
+call quests/main/seg_road_point 16176 54736 8840
+call quests/main/seg_road_point 15984 54768 8909
+call quests/main/seg_road_point 14704 56176 9089
+call quests/main/seg_road_point 14704 56304 9085
+call quests/main/seg_road_point 14608 56400 9160
+call quests/main/seg_road_point 14480 56560 9239
+call quests/main/seg_road_point 11984 57264 8826
+call quests/main/seg_road_point 11408 57840 8938
+dbg screenshot leg3
+assert health > 0
+echo ladder citadelroad: leg 4 of 13, north over the crater's west flank to cell 0,8 (20 road points)
+dbg logtofile r77-citadelroad-leg4
+call quests/main/seg_road_point 10832 58384 9168
+call quests/main/seg_road_point 10256 58960 9417
+call quests/main/seg_road_point 10256 59312 9571
+call quests/main/seg_road_point 9712 60016 9938
+call quests/main/seg_road_point 9616 60400 9998
+call quests/main/seg_road_point 9168 60912 10094
+call quests/main/seg_road_point 9200 63088 10791
+call quests/main/seg_road_point 9328 63216 10850
+call quests/main/seg_road_point 9136 64016 11144
+call quests/main/seg_road_point 8944 64240 11339
+call quests/main/seg_road_point 8944 65264 11495
+call quests/main/seg_road_point 9072 65392 11605
+call quests/main/seg_road_point 8880 65520 11420
+call quests/main/seg_road_point 8816 65456 11365
+call quests/main/seg_road_point 8752 65520 11300
+call quests/main/seg_road_point 8720 65488 11272
+call quests/main/seg_road_point 7856 66320 10823
+call quests/main/seg_road_point 7760 66416 10781
+call quests/main/seg_road_point 7696 66608 10734
+call quests/main/seg_road_point 7536 66928 10624
+dbg screenshot leg4
+assert health > 0
+echo ladder citadelroad: leg 5 of 13, west and down in cell 0,8 (15 road points)
+dbg logtofile r77-citadelroad-leg5
+call quests/main/seg_road_point 7152 67088 10493
+call quests/main/seg_road_point 6832 67696 10348
+call quests/main/seg_road_point 6160 68336 10078
+call quests/main/seg_road_point 5200 67632 9690
+call quests/main/seg_road_point 5072 67600 9611
+call quests/main/seg_road_point 5104 68912 9153
+call quests/main/seg_road_point 5360 70384 9041
+call quests/main/seg_road_point 4528 70672 8612
+call quests/main/seg_road_point 4048 70736 8435
+call quests/main/seg_road_point 4048 70800 8405
+call quests/main/seg_road_point 3952 70896 8296
+call quests/main/seg_road_point 3952 71184 8185
+call quests/main/seg_road_point 3856 71280 8175
+call quests/main/seg_road_point 3760 71376 8161
+call quests/main/seg_road_point 3728 71536 8195
+dbg screenshot leg5
+assert health > 0
+echo ladder citadelroad: leg 6 of 13, west to cell -1,8, a short drop on the way (20 road points)
+dbg logtofile r77-citadelroad-leg6
+call quests/main/seg_road_point 3536 71440 8025
+call quests/main/seg_road_point 3216 71440 7863
+call quests/main/seg_road_point 3120 71344 7770
+call quests/main/seg_road_point 2992 71248 7671
+call quests/main/seg_road_point 2736 71056 7491
+call quests/main/seg_road_point 2064 70928 7335
+call quests/main/seg_road_point 1648 70992 7366
+call quests/main/seg_road_point 1360 71088 7439
+call quests/main/seg_road_point 1008 71120 7513
+call quests/main/seg_road_point 656 71152 7639
+call quests/main/seg_road_point -16 71632 7825
+call quests/main/seg_road_point -16 71664 7818
+call quests/main/seg_road_point -496 71664 7679
+# DESCENT 35 units down over 91 units, slid down 1 lattice cells of ground too steep to stand on, from -496 71664 7679
+# to -560 71728 7644; not walked up, so the way is one way; under the 400 units a fall starts to hurt at
+call quests/main/seg_road_point -560 71728 7644
+call quests/main/seg_road_point -1008 71728 7608
+call quests/main/seg_road_point -1072 71792 7583
+call quests/main/seg_road_point -1104 72144 7418
+call quests/main/seg_road_point -1168 72208 7372
+call quests/main/seg_road_point -1488 72272 7358
+call quests/main/seg_road_point -1488 72400 7352
+dbg screenshot leg6
+assert health > 0
+echo ladder citadelroad: leg 7 of 13, north-west up the valley to the steep band's top in cell -1,9 (10 road points)
+dbg logtofile r77-citadelroad-leg7
+call quests/main/seg_road_point -1616 72656 7298
+call quests/main/seg_road_point -1680 72720 7250
+call quests/main/seg_road_point -2032 72720 7156
+call quests/main/seg_road_point -2032 72752 7157
+call quests/main/seg_road_point -2096 72784 7148
+call quests/main/seg_road_point -2192 73296 7082
+call quests/main/seg_road_point -2640 73776 6949
+call quests/main/seg_road_point -2672 74096 6969
+call quests/main/seg_road_point -2640 74320 7012
+call quests/main/seg_road_point -2640 74672 7243
+dbg screenshot leg7
+assert health > 0
+echo ladder citadelroad: leg 8 of 13, down the steep band, two slides, into the valley of the citadel (20 road points)
+dbg logtofile r77-citadelroad-leg8
+call quests/main/seg_road_point -2672 74608 7179
+call quests/main/seg_road_point -2704 74608 7157
+call quests/main/seg_road_point -2704 74576 7136
+call quests/main/seg_road_point -2736 74576 7114
+call quests/main/seg_road_point -2736 74544 7093
+call quests/main/seg_road_point -2768 74544 7071
+call quests/main/seg_road_point -2768 74512 7050
+call quests/main/seg_road_point -2800 74512 7028
+call quests/main/seg_road_point -2800 74480 7007
+call quests/main/seg_road_point -2832 74480 6985
+call quests/main/seg_road_point -2832 74448 6964
+call quests/main/seg_road_point -2864 74448 6942
+call quests/main/seg_road_point -2864 74416 6921
+call quests/main/seg_road_point -2896 74416 6899
+# DESCENT 282 units down over 224 units, slid down 6 lattice cells of ground too steep to stand on, from -2896 74416
+# 6899 to -3120 74416 6617; not walked up, so the way is one way; under the 400 units a fall starts to hurt at
+call quests/main/seg_road_point -3120 74416 6617
+call quests/main/seg_road_point -3184 74608 6605
+call quests/main/seg_road_point -3216 74640 6602
+# DESCENT 218 units down over 226 units, slid down 4 lattice cells of ground too steep to stand on, from -3216 74640
+# 6602 to -3376 74800 6384; not walked up, so the way is one way; under the 400 units a fall starts to hurt at
+call quests/main/seg_road_point -3376 74800 6384
+call quests/main/seg_road_point -3600 74800 6227
+call quests/main/seg_road_point -3728 74960 6199
+dbg screenshot leg8
+assert health > 0
+echo ladder citadelroad: leg 9 of 13, north down that valley to its floor in cell -1,9 (13 road points)
+dbg logtofile r77-citadelroad-leg9
+call quests/main/seg_road_point -3728 75120 6109
+call quests/main/seg_road_point -3856 75248 5991
+call quests/main/seg_road_point -3792 75440 5851
+call quests/main/seg_road_point -3792 76336 5305
+call quests/main/seg_road_point -3792 77616 4628
+call quests/main/seg_road_point -3632 77872 4426
+call quests/main/seg_road_point -3632 78352 4162
+call quests/main/seg_road_point -3760 78896 3917
+call quests/main/seg_road_point -3760 80176 3444
+call quests/main/seg_road_point -4080 80496 3199
+call quests/main/seg_road_point -4080 80784 3096
+call quests/main/seg_road_point -4336 81040 2920
+call quests/main/seg_road_point -4400 81456 2760
+dbg screenshot leg9
+assert health > 0
+echo ladder citadelroad: leg 10 of 13, north and east up out of the valley in cell -1,10 (17 road points)
+dbg logtofile r77-citadelroad-leg10
+call quests/main/seg_road_point -4176 82736 2865
+call quests/main/seg_road_point -4112 82896 2970
+call quests/main/seg_road_point -4176 82992 3068
+call quests/main/seg_road_point -4144 83024 3090
+call quests/main/seg_road_point -4272 83152 3232
+call quests/main/seg_road_point -4016 83440 3424
+call quests/main/seg_road_point -4016 84016 3720
+call quests/main/seg_road_point -4048 85296 3999
+call quests/main/seg_road_point -3920 85840 4211
+call quests/main/seg_road_point -3152 86448 4885
+call quests/main/seg_road_point -1872 86832 5665
+call quests/main/seg_road_point -1680 86960 5802
+call quests/main/seg_road_point -1552 87056 5902
+call quests/main/seg_road_point -1392 87056 6022
+call quests/main/seg_road_point -1232 87088 6151
+call quests/main/seg_road_point -1072 87120 6280
+call quests/main/seg_road_point -592 87120 6616
+dbg screenshot leg10
+assert health > 0
+echo ladder citadelroad: leg 11 of 13, east up to the foot of Citadel Vemynal in cell 0,10 (11 road points)
+dbg logtofile r77-citadelroad-leg11
+call quests/main/seg_road_point -48 87632 6978
+call quests/main/seg_road_point 16 87696 7022
+call quests/main/seg_road_point 688 87728 7277
+call quests/main/seg_road_point 1328 88208 7667
+call quests/main/seg_road_point 1392 88240 7706
+call quests/main/seg_road_point 1552 88304 7804
+call quests/main/seg_road_point 1616 88336 7857
+call quests/main/seg_road_point 1776 88336 7949
+call quests/main/seg_road_point 1840 88368 8002
+call quests/main/seg_road_point 1968 88368 8100
+call quests/main/seg_road_point 2224 88624 8371
+dbg screenshot leg11
+assert health > 0
+echo ladder citadelroad: leg 12 of 13, up to the citadel's door, cell 0,10 (11 road points)
+dbg logtofile r77-citadelroad-leg12
+call quests/main/seg_road_point 2384 88720 8518
+call quests/main/seg_road_point 2512 88624 8601
+call quests/main/seg_road_point 2928 88496 8918
+call quests/main/seg_road_point 2928 88336 8984
+call quests/main/seg_road_point 2960 88336 9011
+call quests/main/seg_road_point 2960 88304 9025
+call quests/main/seg_road_point 2992 88304 9052
+call quests/main/seg_road_point 2992 88240 9079
+call quests/main/seg_road_point 3024 88240 9106
+call quests/main/seg_road_point 3152 87888 9302
+call quests/main/seg_road_point 3152 87856 9302
+dbg screenshot leg12
+assert health > 0
+call quests/main/seg_walked_door_leg citadelroad 13 13 248708 ri0e3bc3bcf1 "Citadel Vemynal's door into its Outer Fortress, reference 248708" r77-citadelroad-leg13
+call quests/main/seg_walked_door_leg torqueroad 1 1 258178 rid49923d904 "the Outer Fortress's door down to the Hall of Torque, reference 258178" r77-torqueroad-leg1
+call quests/main/seg_dagoth_vemyn
+call quests/main/seg_walked_door_leg fortressout 1 2 383967 ri0e3bc3bcf1 "the Hall of Torque's door up to the Outer Fortress, reference 383967" r77-fortressout-leg1
+call quests/main/seg_walked_door_leg fortressout 2 2 258177 vf1043 "the Outer Fortress's door out to the citadel's front, reference 258177" r77-fortressout-leg2
+call quests/main/seg_kept_sunder
+call quests/main/seg_end

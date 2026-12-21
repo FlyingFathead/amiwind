@@ -22,7 +22,7 @@
 # line (a wait sees the lines of the step before it only: engine/aga/src/aw_exec.c LINE_PREV). Six leave all of them
 # failing about 1 run in 86 ((10/21) to the sixth). His page asks about 80 gold each of the preset character
 # (engine/aga/src/aw_dial.c AW_DialTradePrice at his disposition 50, no faction; each trade raises it by one for the
-# next; tests/test_quest_ladder.py BeroTests holds the six against the gold the ladder carries into this rung). The
+# next; tests/test_quest_ladder_hortator.py BeroTests holds the six against the gold the ladder carries into this rung). The
 # walk to him is on the shop's path grid; dbg barter buy chooses the Barter row and the ware's row with the window's own
 # keys and the page's trade takes the gold (DBG-BARTER-BUY-BY-SCRIPT-75); Goodbye closes the window.
 echo ladder scrollbuy: six Scrolls of Ondusi's Unhinging bought two at a time on Llether Vari's Barter page in Ald-ruhn, reference 31900

@@ -384,6 +384,13 @@ CL_SendMove
 ==============
 */
 void (*aw_walkto_move)(usercmd_t *);	/* the aw_walkto test aid (aw_debug.c) */
+/* DBG-STUCK-TEST-75: dbg stucktest (aw_stucktest.c). TAKE, while its test runs: the frame is the test's, its keys the
+ * player's own, so the move hook above (the walk, aw_aim follow, dbg view walk, dbg watchpace's pace) waits, its
+ * clocks held, and nothing else presses a key under it; NULL while no test runs (here, not in aw_debug.c walkto_move,
+ * whose first test stays aw_aim follow's one flag test). SENT: the move as sent, after the game's locks: whether held
+ * keys reached the move (its auto watch, its test's keys); NULL while it is off and no test runs. NULL in fixtures */
+int (*aw_stucktest_take)(usercmd_t *);
+void (*aw_stucktest_sent)(const usercmd_t *);
 void CL_SendMove (usercmd_t *cmd)
 {
 	int		i;
@@ -397,9 +404,12 @@ void CL_SendMove (usercmd_t *cmd)
 	buf.data = data;
 	buf.allowoverflow = true;	/* every message buffer says it; an overflowed one is not sent (NET-VIVEC-ENTITY-PACKET-OVERFLOW-66) */
 
-	if (aw_walkto_move)
+	/* dbg stucktest's test, while it runs, has the frame (aw_stucktest.c); else the move hook */
+	if (!(aw_stucktest_take && aw_stucktest_take(cmd)) && aw_walkto_move)
 		aw_walkto_move(cmd);	/* aw_walkto test aid (aw_debug.c); NULL in fixtures */
 	AW_IntroMove(cmd);
+	if (aw_stucktest_sent)
+		aw_stucktest_sent(cmd);	/* dbg stucktest: the move as sent (aw_stucktest.c) */
 	cl.cmd = *cmd;
 
 //

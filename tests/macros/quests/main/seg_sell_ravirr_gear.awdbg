@@ -22,7 +22,7 @@
 # the thugs' gear searched on their bodies in rung 10 (quests/main/seg_huleeya_thugs; values 2 to 40), the iron battle
 # axe bought in rung 2 (value 50; the silver war axe replaced it in rung 7) and the two Scrolls of Taldam's Scorcher
 # Sharn gra-Muzgob gives for her errand (value 74), which no rung reads. The gold check after the sale is the purse the
-# gold ledger carries there (tests/test_quest_ladder.py GoldLedgerTests). dbg barter sell chooses the Barter row, the
+# gold ledger carries there (tests/test_quest_ladder_hortator.py GoldLedgerTests). dbg barter sell chooses the Barter row, the
 # Buy page's Sell row and the thing's row with the window's own keys, and the page's trade pays its offer
 # (DBG-BARTER-SELL-BY-SCRIPT-75); each sale waits for its done line; Goodbye closes the window.
 echo ladder gearsale: the thugs' gear and the spare things sold on Ra'Virr's Barter page, reference 132059

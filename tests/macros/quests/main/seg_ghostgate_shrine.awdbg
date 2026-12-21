@@ -1,0 +1,42 @@
+#% macro 1
+#% what: The Ghostgate Shrine inside the Ghostfence used as the player uses it: its box answered Yes, a Petty Soul Gem given, the Grace of Pride read on the player
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vf1185 exterior base cell "2,5" region "Red Mountain Region" local 989.7 61.7 1143.7 global 24438.9 45302.9 4574.8 ref 295108 object "Furn_shrine_Vivec_cure_03"
+#% expect: map vf1185; journal TT_Ghostgate = 100; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the shrine stage of rung 76. The Ghostgate Shrine (Morrowind.esm, reference 295108,
+# its script shrineGhostgate) asks one who carries a soul gem "Would you like to donate a Soul Gem and ask for a
+# blessing?" with Yes and No; the run's message box handler, quests/main/seg_box_blessing, presses Yes by its label.
+# Yes takes the Petty Soul Gem, shows "The Grace of Pride: ..." in a box without buttons (the handler waits it out),
+# casts shrine_ghostgate_sp on the player (Fortify Magicka 50 and Shield 25 for 2880 s) and sets Journal TT_Ghostgate
+# 100. The script has no else: the same Yes takes one gem of every other kind carried as well, each with its box and
+# cast, so the rung carries none of them (asserted first). The gems are read before and after (player->getitemcount),
+# the spell (player->GetSpellEffects, the original's function: 1 while one of its effects runs) too.
+echo ladder shrine: the Ghostgate Shrine inside the Ghostfence, reference 295108, used, its blessing the Grace of Pride for a Petty Soul Gem
+dbg logtofile r76-shrine
+assert map vf1185
+assert item misc_soulgem_petty >= 1
+assert item misc_soulgem_lesser = 0
+assert item misc_soulgem_common = 0
+assert item misc_soulgem_greater = 0
+assert item misc_soulgem_grand = 0
+player->getitemcount misc_soulgem_petty
+player->GetSpellEffects "shrine_ghostgate_sp"
+dbg interact ref 295108 walk path
+waitfor line "interact: done" timeout 300
+waitfor screen game timeout 120
+sleep 1
+player->getitemcount misc_soulgem_petty
+player->GetSpellEffects "shrine_ghostgate_sp"
+waitfor line "shrine_ghostgate_sp -> 1" timeout 5
+waitfor journal TT_Ghostgate >= 100 timeout 10
+dbg screenshot blessed
+assert health > 0

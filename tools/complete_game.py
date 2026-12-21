@@ -1214,8 +1214,14 @@ def state_cell(f, st):
     return '%s: %s since %s' % (label, STAGE_LABEL[stage], last['version'])
 
 
+# the main quest's row names the page that numbers its chain rung by rung (MSQ-RUNG-MAP-PAGE-75; tools/main_chain.py)
+CHAIN_LINKS = {'quest-main': ('the chain, rung by rung', 'macros/quest-main.md#the-chain-rung-by-rung')}
+
+
 def name_cell(f, beyond=()):
-    return cell(f['name']) + (' *(beyond the original)*' if f['key'] in beyond else '')
+    link = CHAIN_LINKS.get(f['key'])
+    return (cell(f['name']) + (' ([%s](%s))' % link if link else '') +
+            (' *(beyond the original)*' if f['key'] in beyond else ''))
 
 
 def block_beyond(doc, moves):

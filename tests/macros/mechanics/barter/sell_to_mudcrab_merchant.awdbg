@@ -1,0 +1,116 @@
+#% macro 1
+#% what: The Mudcrab merchant in cell 9,-10: its greeting, its own wares only, a weapon, armour, potion, brandy and skooma sold at base value, a pot refused, its gold down by the sum
+#% feature: barter
+#% register: none
+#% todo: MUDCRAB-MERCHANT-MARK-RECALL-MONEY-75, DBG-GOLD-TRANSACTION-LOG-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, teleport, waypoint
+#% start: map seyda
+#% place: map vf1649 exterior base cell "9,-10" region "Azura's Coast Region" local -655.7 87.5 47.4 global 75201.4 -77474.0 189.5 ref 404350 object mudcrab_unique
+#% expect: in-play
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MUDCRAB-MERCHANT-MARK-RECALL-MONEY-75 (v0.0.75): the creature merchants' barter, read against OpenMW 0.53 and the
+# masters on the v0.0.75-dev12 line (5b65ff087) and not yet seen in play; this entry is the play check of that reading.
+# Why the Mudcrab: the other creature merchant of the base game (Morrowind.esm CREA mudcrab_unique, reference 404350,
+# the only one placed, in the open water of cell 9,-10 on Azura's Coast). Its record: gold 10000, services Weapon, Armor
+# and Potions (AIDT 0xa02003), a levelled crab meat and four restocking drinks (Mazte, Sujamma, Shein, Greef).
+# THE PLACE: cell 9,-10 is one CHIM region divided in four rows of the world directory (vf1649 to vf1652, the same
+# origin, core and coverage); the engine takes the first row whose core holds a point, so the other three are aliases
+# with no map of their own (tools/chim/frame_map.py alias_rows, CHIM-REGION-DIVIDED-CELLS-36) and the Mudcrab is on map
+# vf1649 (world-terrain/world-regions.json of the v0.0.75-dev9 build). The local point is its placement divided by 4
+# less the cell's origin 19456 -19456 0, as the other rows on divided cells are. The facing and tilt of the place row
+# come from this entry's first run: the `dbg tp id: facing` and `dbg pos` lines of its log.
+# THE CHECKS, and why each is there:
+# - the greeting: "'How dry I am... how dry I am... nobody knows... how dry I am....' SHAY! ..." (DIAL Greeting, its
+#   only entry), read from the conversation's text in the screen report (dbg screen);
+# - its own wares only: its Greef (potion_comberry_brandy_01) is on the Barter page and its crab meat is not (an
+#   ingredient, a kind it does not trade: the page lists only the kinds the merchant's services name, OpenMW 0.53
+#   mwgui/tradeitemmodel.cpp 172-190, canSell against the merchant's services; a levelled crab meat can also come out
+#   as none, so its absence alone proves the filter only when the record gave one);
+# - five sales at base value: a creature merchant trades at the base price, with no Mercantile or disposition in it
+#   (OpenMW 0.53 mwmechanics/mechanicsmanagerimp.cpp 563-568; mwgui/tradewindow.cpp 620-627 pays at least 75 % of it
+#   for a thing the player sells, which the base price already is). Each sale is read off its dbg transactionlog deal
+#   line, the thing it took and its gold before and after: the steel dagger 20, the iron left gauntlet 14, the Standard
+#   Restore Magicka Potion 35, a Cyrodiilic Brandy 100 and a Skooma 500 (the records' values). A creature merchant
+#   never refuses its barter over contraband: the original's Service Refusal entries for moon sugar and skooma are
+#   written for NPC classes, and no creature is one;
+# - a redware pot refused: misc things are no kind it buys, so the window refuses the cell before any count, the
+#   original's sBarterDialog4 ("I don't buy that item."), and the pot stays carried;
+# - its gold down by the sum: 10000 at the open, 9331 when the Barter page is opened again after the five sales, and
+#   the log's own sums when it is switched off (5 deals, 669 gold gained).
+# A line wait sees the lines of the step just before it only, so every look at the window has a status of its own.
+call smoke/hors_new_game
+player->AddItem "steel dagger" 1
+waitfor item "steel dagger" >= 1 timeout 10
+player->AddItem iron_gauntlet_left 1
+waitfor item iron_gauntlet_left >= 1 timeout 10
+player->AddItem p_restore_magicka_s 1
+waitfor item p_restore_magicka_s >= 1 timeout 10
+player->AddItem potion_cyro_brandy_01 1
+waitfor item potion_cyro_brandy_01 >= 1 timeout 10
+player->AddItem potion_skooma_01 1
+waitfor item potion_skooma_01 >= 1 timeout 10
+player->AddItem misc_de_pot_redware_01 1
+waitfor item misc_de_pot_redware_01 >= 1 timeout 10
+dbg tp id mudcrab_unique 1
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+assert map vf1649
+dbg hud on
+dbg pos
+dbg interact ref 404350
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screen
+waitfor line "How dry I am" timeout 10
+dbg screenshot mudcrab_greeting
+dbg autodialogue guided service:barter
+waitfor line "Autodialogue: done" timeout 60
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg barter status
+waitfor line "barter: open: Buy: Mudcrab (reference 404350), " timeout 10
+dbg barter status
+waitfor line "the merchant's gold 10000, the offer" timeout 10
+dbg barter status
+waitfor line potion_comberry_brandy_01 timeout 10
+dbg barter status
+if line ingred_crab_meat_01
+echo mudcrab: the Barter page offers its crab meat, a kind it does not trade
+assert map mudcrab_offers_a_kind_it_does_not_trade
+end
+dbg screenshot mudcrab_wares
+dbg barter close
+waitfor line "barter: close: done" timeout 30
+dbg transactionlog on
+waitfor line "Transaction log: on" timeout 10
+dbg barter sell "steel dagger" 1
+waitfor line "merchant's gold 10000 -> 9980; the player gave 1 steel dagger " timeout 30
+dbg barter sell iron_gauntlet_left 1
+waitfor line "merchant's gold 9980 -> 9966; the player gave 1 iron_gauntlet_left " timeout 30
+dbg barter sell p_restore_magicka_s 1
+waitfor line "merchant's gold 9966 -> 9931; the player gave 1 p_restore_magicka_s " timeout 30
+dbg barter sell potion_cyro_brandy_01 1
+waitfor line "merchant's gold 9931 -> 9831; the player gave 1 potion_cyro_brandy_01 " timeout 30
+dbg barter sell potion_skooma_01 1
+waitfor line "merchant's gold 9831 -> 9331; the player gave 1 potion_skooma_01 " timeout 30
+dbg barter sell misc_de_pot_redware_01 1
+waitfor line "not bought here: Mudcrab (reference 404350) does not buy misc_de_pot_redware_01 " timeout 30
+waitfor item misc_de_pot_redware_01 >= 1 timeout 5
+dbg autodialogue guided service:barter
+# one wait, on the outcome: the executor's 64-step part is cut here, and a second wait in the next part would never see
+# the line (tools/macro_library.py check refuses that)
+waitfor line "Autodialogue: done: OK" timeout 60
+dbg barter status
+waitfor line "the merchant's gold 9331, the offer" timeout 10
+dbg screenshot mudcrab_sold
+dbg barter close
+waitfor line "barter: close: done" timeout 30
+dbg transactionlog off
+waitfor line "5 deals; gold gained 669, lost 0, net +669;" timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 60
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 20

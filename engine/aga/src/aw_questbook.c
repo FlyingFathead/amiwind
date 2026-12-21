@@ -224,8 +224,19 @@ static int jv_line(aw_journalview_t *v,uint32_t start,int len,int heading,int bl
     return 1;
 }
 int AW_JournalViewLayout(aw_journalview_t *v,aw_jv_wrap_fn wrap,int width,int page_lines){
-    int i,on_page=0,*pages;char out[256];const char *p,*before;
-    if(!v || !wrap || page_lines<2)return 0;
+    aw_jv_spacing_t s;
+    if(page_lines<2)return 0;
+    s.first_heading=s.first_text=0;s.last=(short)(page_lines-1);s.text=s.heading=s.blank=1;
+    return AW_JournalViewLayoutSpaced(v,wrap,width,&s);
+}
+int AW_JournalViewLineY(const aw_jv_spacing_t *s,const aw_jv_line_t *prev,int prev_y,const aw_jv_line_t *line){
+    if(!prev)return line->heading?s->first_heading:s->first_text;
+    return prev_y+(prev->blank?s->blank:prev->heading && !line->heading?s->heading:s->text);
+}
+int AW_JournalViewLayoutSpaced(aw_journalview_t *v,aw_jv_wrap_fn wrap,int width,const aw_jv_spacing_t *s){
+    int i,y=0,top=1,*pages;char out[256];const char *p,*before;
+    if(!v || !wrap || !s || s->text<1 || s->heading<1 || s->blank<1 || s->first_heading+s->heading>s->last ||
+       s->first_text>s->last)return 0;
     v->lines=v->pages=0;
     for(i=0;i<v->paras;i++){
         if(v->para_kind[i]==2){if(!jv_line(v,v->para[i],0,0,1))return 0;continue;}
@@ -242,22 +253,142 @@ int AW_JournalViewLayout(aw_journalview_t *v,aw_jv_wrap_fn wrap,int width,int pa
     if(!pages)return 0;
     v->page=pages;
     for(i=0;i<v->lines;i++){
-        if(on_page==0 && v->line[i].blank)continue;            /* never a blank line at the top of a page */
-        if(on_page==page_lines){on_page=0;if(v->line[i].blank)continue;}
-        /* a heading starts a page when it and the first line under it do not fit on this one */
-        if(on_page && v->line[i].heading && (i==0 || !v->line[i-1].heading)){
-            int h=0;while(i+h<v->lines && v->line[i+h].heading)h++;
-            if(h+1<=page_lines && on_page+h+1>page_lines)on_page=0;
+        int at;
+        if(top && v->line[i].blank)continue;                   /* never a blank line at the top of a page */
+        at=top?AW_JournalViewLineY(s,NULL,0,&v->line[i]):AW_JournalViewLineY(s,&v->line[i-1],y,&v->line[i]);
+        if(!top && at>s->last){top=1;if(v->line[i].blank)continue;at=AW_JournalViewLineY(s,NULL,0,&v->line[i]);}
+        /* a heading starts a page when it and the first line under it do not fit on this one (and would on a new one) */
+        if(!top && v->line[i].heading && (i==0 || !v->line[i-1].heading)){
+            int h=0,below;while(i+h<v->lines && v->line[i+h].heading)h++;
+            below=(h-1)*s->text+s->heading;   /* the first line under the heading's H lines */
+            if(s->first_heading+below<=s->last && at+below>s->last){
+                top=1;at=AW_JournalViewLineY(s,NULL,0,&v->line[i]);
+            }
         }
-        if(!on_page)v->page[v->pages++]=i;
-        on_page++;
+        if(top)v->page[v->pages++]=i;
+        top=0;y=at;
     }
+    /* each page's links before it: the marks of the lines before its first (the spaces a wrap skips hold none) */
+    free(v->page_links);
+    v->page_links=(aw_jv_links_t *)AW_TryMalloc((unsigned long)(v->pages+1)*sizeof(aw_jv_links_t));
+    if(!v->page_links)return 0;
+    {uint32_t opens=0;uint8_t inside=0;int pg=0,j;
+     for(i=0;i<v->lines;i++){
+         const char *t=v->text+v->line[i].start;
+         while(pg<v->pages && v->page[pg]==i){v->page_links[pg].opens=opens;v->page_links[pg].inside=inside;pg++;}
+         for(j=0;j<v->line[i].len;j++){
+             if(t[j]==AW_JV_LINK_OPEN){opens++;inside=1;}else if(t[j]==AW_JV_LINK_CLOSE)inside=0;
+         }
+     }}
     return 1;
 }
 int AW_JournalViewNewest(const aw_journalview_t *v){return v && v->pages>0?((v->pages-1)&~1):0;}
 void AW_JournalViewFree(aw_journalview_t *v){
     if(!v)return;
-    free(v->text);free(v->para);free(v->para_kind);free(v->line);free(v->page);memset(v,0,sizeof(*v));
+    free(v->text);free(v->para);free(v->para_kind);free(v->line);free(v->page);free(v->page_links);memset(v,0,sizeof(*v));
+}
+/* ---- the journal's links (aw_questbook.h AW_JournalLinksMark) ---- */
+static int jl_lower(int c){return c>='A' && c<='Z'?c-'A'+'a':c;}
+static int jl_separator(int c){return c=='\n' || c=='\r' || c==' ' || c=='\t' || c=='\'' || c=='"' || c=='(' || c=='[';}
+typedef struct {int beg,end,name;} jl_match_t;
+typedef struct {const char *const *names;short head[64],next[AW_JV_LINK_NAMES];} jl_index_t;
+/* the length of NAME when TEXT[at..to) starts with it in any case, else 0 */
+static int jl_prefix(const char *text,int at,int to,const char *name){
+    int k;
+    for(k=0;name[k];k++)if(at+k>=to || jl_lower((unsigned char)text[at+k])!=jl_lower((unsigned char)name[k]))return 0;
+    return k;
+}
+/* The links of TEXT[from..to) (no explicit link in it) into KEPT (by start); their count. */
+static int jl_find(const jl_index_t *x,const char *text,int from,int to,jl_match_t *kept){
+    static jl_match_t m[AW_JV_LINK_MATCHES];   /* off the engine's stack: one text is marked at a time */
+    int count=0,nkept=0,i,k,len,j;
+    for(i=from;i<to;i++){
+        if(i>from && !jl_separator((unsigned char)text[i-1]))continue;
+        for(k=x->head[jl_lower((unsigned char)text[i])&63];k>=0;k=x->next[k]){
+            if(!(len=jl_prefix(text,i,to,x->names[k])))continue;
+            /* in order of start, then length; one name for one start and length (the first of the names, as the
+             * search's tree keeps the first of equal names) */
+            for(j=count;j>0 && m[j-1].beg==i && m[j-1].end-m[j-1].beg>len;j--);
+            if(j>0 && m[j-1].beg==i && m[j-1].end-m[j-1].beg==len){if(k<m[j-1].name)m[j-1].name=k;continue;}
+            if(count==AW_JV_LINK_MATCHES)continue;
+            memmove(m+j+1,m+j,(size_t)(count-j)*sizeof(m[0]));
+            m[j].beg=i;m[j].end=i+len;m[j].name=k;count++;
+        }
+    }
+    /* the overlaps: in the first run of overlapping neighbours the longest wins, the ones it overlaps go; again */
+    while(count>0){
+        int best=0,size=0,b;
+        for(j=0;j<count;j++){
+            if(m[j].end-m[j].beg>size){size=m[j].end-m[j].beg;best=j;}
+            if(j+1==count || m[j].end<=m[j+1].beg)break;
+        }
+        kept[nkept]=m[best];b=nkept++;
+        for(j=k=0;j<count;j++)if(!(m[j].beg<kept[b].end && m[j].end>kept[b].beg))m[k++]=m[j];
+        count=k;
+    }
+    for(i=1;i<nkept;i++){   /* by start (few: an insertion sort) */
+        jl_match_t t=kept[i];
+        for(j=i;j>0 && kept[j-1].beg>t.beg;j--)kept[j]=kept[j-1];
+        kept[j]=t;
+    }
+    return nkept;
+}
+typedef struct {char *out;int used,capacity,links,max;short *topics;} jl_out_t;
+static int jl_put(jl_out_t *o,const char *s,int n){
+    if(o->used+n>=o->capacity)return 0;
+    memcpy(o->out+o->used,s,(size_t)n);o->used+=n;return 1;
+}
+/* S (N bytes) as a link to name K, or plain past MAX */
+static int jl_link(jl_out_t *o,const char *s,int n,int k){
+    char open=AW_JV_LINK_OPEN,close=AW_JV_LINK_CLOSE;
+    if(o->links>=o->max)return jl_put(o,s,n);
+    if(!jl_put(o,&open,1) || !jl_put(o,s,n) || !jl_put(o,&close,1))return 0;
+    if(o->topics)o->topics[o->links]=(short)k;
+    o->links++;return 1;
+}
+static int jl_stretch(jl_out_t *o,const jl_index_t *x,const char *text,int from,int to){
+    static jl_match_t kept[AW_JV_LINK_MATCHES];int n,i,at=from;
+    n=jl_find(x,text,from,to,kept);
+    for(i=0;i<n;i++){
+        if(!jl_put(o,text+at,kept[i].beg-at) || !jl_link(o,text+kept[i].beg,kept[i].end-kept[i].beg,kept[i].name))return 0;
+        at=kept[i].end;
+    }
+    return jl_put(o,text+at,to-at);
+}
+int AW_JournalLinksMark(const char *text,const char *const *names,int n,char *out,int capacity,short *topics,int max){
+    static jl_index_t x;   /* 640 bytes off the stack; the journal marks one text at a time */
+    jl_out_t o;int len,at=0,k;
+    if(!text || !out || capacity<1)return -1;
+    out[0]=0;
+    if(n>AW_JV_LINK_NAMES)n=AW_JV_LINK_NAMES;
+    if(!names || n<0)n=0;
+    x.names=names;
+    for(k=0;k<64;k++)x.head[k]=-1;
+    for(k=n-1;k>=0;k--){   /* each name under its first letter, the first names first */
+        int c;
+        if(!names[k] || !names[k][0]){x.next[k]=-1;continue;}
+        c=jl_lower((unsigned char)names[k][0])&63;x.next[k]=x.head[c];x.head[c]=(short)k;
+    }
+    o.out=out;o.used=0;o.capacity=capacity;o.links=0;o.max=max>0?max:0;o.topics=topics;
+    len=(int)strlen(text);
+    for(;;){
+        const char *b=strchr(text+at,'@'),*e=b?strchr(b,'#'):NULL;
+        if(!b || !e){
+            if(!jl_stretch(&o,&x,text,at,len)){out[0]=0;return -1;}
+            break;
+        }
+        if(!jl_stretch(&o,&x,text,at,(int)(b-text))){out[0]=0;return -1;}
+        {   /* the explicit link: its name shown, a link when it is one of the names */
+            int shown=(int)(e-b)-1,found=-1;
+            while(shown>0 && (unsigned char)b[shown]==127)shown--;
+            for(k=0;k<n && found<0;k++)
+                if(names[k] && (int)strlen(names[k])==shown && jl_prefix(b+1,0,shown,names[k])==shown)found=k;
+            if(!(found>=0?jl_link(&o,b+1,shown,found):jl_put(&o,b+1,shown))){out[0]=0;return -1;}
+        }
+        at=(int)(e-text)+1;
+    }
+    out[o.used]=0;
+    return o.links;
 }
 int AW_QuestBookShown(const aw_questbook_t *b,int all,int *out,int max){
     int g,n=0;

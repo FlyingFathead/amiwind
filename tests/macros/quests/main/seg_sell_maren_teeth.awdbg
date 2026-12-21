@@ -19,13 +19,17 @@
 # faction, Enchanter Service, Barter flags 0x1140f with clothing). Her own 750 gold is less than her offer, and the
 # Barter page refuses an offer the merchant cannot pay (sBarterDialog2), so the sale is the original's Max Sale, the
 # offer set to her gold: dbg barter sell teeth 1 max, worker barterui75's word (branch v0.0.75-barterui, not on this
-# base until the coordinator merges it; the base's page refuses the fourth word). After the sale the purse is read from
-# the console beside the gold ledger's figure, and its check is the floor the rung's next purchases need, the musk and
-# Savile Imayn's 1200 (GOLD_FLOORS); Goodbye closes the window.
+# base until the coordinator merges it; the base's page refuses the fourth word). The purse is read from the console
+# before her window and after the sale: the sale is checked exact (the coordinator's decision of 2026-12-20, trade being
+# the release criterion): the stage's merchant_gold (tools/quest_ladder.py stage_sell) holds the done line to her gold
+# before it at the master's 750, all of it paid and none left, and the purse read after the sale to exactly 750 over the
+# read before it. The check after it, beside the gold ledger's figure, is the floor the rung's next purchases need, the
+# musk and Savile Imayn's 1200 (GOLD_FLOORS); Goodbye closes the window.
 echo ladder teeth: the Teeth of the Urshilaku sold by Max Sale on Maren Uvaren's Barter page, reference 176759
 dbg logtofile r55-teeth
 waitfor alive "maren uvaren" timeout 30
 assert map ria85b7afa0d
+player->getitemcount gold_001
 dbg interact ref 176759 walk path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1

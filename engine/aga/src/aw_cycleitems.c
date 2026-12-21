@@ -200,7 +200,11 @@ static int hold(void)
     if(!AW_InventoryRead(item.id,&it)){Con_Printf("CYCLEITEMS %d/%d %s: not in this image's catalogue.\n",current,total,item.id);return 0;}
     granted=0;
     if(AW_StateGet(&aw_state,AW_ITEM,it.id)<1){
-        if(!AW_ItemAdd(&aw_state,it.id,1)){Con_Printf("CYCLEITEMS %d/%d %s: no room for it.\n",current,total,item.id);return 0;}
+        int given;
+        AW_TX_CAUSE(("dbg cycleitems: the test grant"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
+        given=AW_ItemAdd(&aw_state,it.id,1);
+        AW_TX_CAUSE_END();
+        if(!given){Con_Printf("CYCLEITEMS %d/%d %s: no room for it.\n",current,total,item.id);return 0;}
         granted=1;
     }
     if(!item.equips || !AW_InventoryCanEquip(&it)){
@@ -219,7 +223,11 @@ static void let_go(void)
     int32_t n=AW_StateGet(&aw_state,AW_ITEM,item.id);
     empty_hands();
     /* the test grant taken back (only one the tester gave): the player's own items stay, the inventory stays small */
-    if(granted && n>0)AW_StateSet(&aw_state,AW_ITEM,item.id,n-1);
+    if(granted && n>0){
+        AW_TX_CAUSE(("dbg cycleitems: the test grant taken back"));   /* DBG-GOLD-TRANSACTION-LOG-75 */
+        AW_StateSet(&aw_state,AW_ITEM,item.id,n-1);
+        AW_TX_CAUSE_END();
+    }
     granted=0;
 }
 static int hand_of(void){return !strcmp(item.hands,"left")?AW_HAND_LEFT:AW_HAND_RIGHT;}

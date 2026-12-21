@@ -11,7 +11,9 @@
  *                  corner, a scroll bar when there are more; sorted as OpenMW's SortFilterItemModel: by kind
  *                  (AW_BW_KIND_*), then by name, then an enchanted one first, then the dearer first
  *   the offer      a thing chosen (Enter or a click) goes into the offer, marked in its cell with how many; chosen
- *                  again it comes out. Under the grids, as openmw_trade_window.layout: the total's word (sTotalCost
+ *                  again it comes out; a thing of the player's the merchant does not take (summoned, a kind his Barter
+ *                  flags leave out, a key, gold) is listed all the same and refused when chosen (AW_BW_REFUSE).
+ *                  Under the grids, as openmw_trade_window.layout: the total's word (sTotalCost
  *                  while the player pays, sTotalSold while he is paid), the offer itself (the balance, OpenMW
  *                  mCurrentBalance), Your Gold (sYourGold) and Seller Gold (sSellerGold); the buttons Offer
  *                  (sBarterDialog8) and Cancel
@@ -64,7 +66,34 @@ typedef struct {
                                     a cell of their own, sorted first (sortfilteritemmodel.cpp Compare: Type_Equipped
                                     before the others); above 0 drawn with the inventory's worn picture (item_icon
                                     WORN), below 0 all of them taken off as offered (the plain picture, the place kept) */
+    int refused;                 /* BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75: a thing of the player's the merchant does
+                                    not take (AW_BW_REFUSE_*): listed in his grid as any other, chosen it gives
+                                    AW_BW_REFUSE and never goes into the offer; 0 for every other thing */
 } aw_bw_item_t;
+/* why the merchant does not take a thing of the player's, in the order the original asks (OpenMW 0.53
+ * mwgui/inventorywindow.cpp onItemSelectedFromSourceModel 304-322, before any count box): a summoned thing (the
+ * game's sBarterDialog9), then a thing his Barter flags do not buy (AW_BarterWinBuys: sBarterDialog4) */
+enum {AW_BW_REFUSE_NONE,AW_BW_REFUSE_SUMMONED,AW_BW_REFUSE_NOT_BOUGHT};
+/* THE MERCHANT'S BARTER FLAGS (the NPC or creature record's services; OpenMW components/esm3/loadnpc.hpp) and what
+ * they buy, by the thing's kind: OpenMW 0.53 Class::canSell of each mwclass (weapon.cpp, armor.cpp, clothing.cpp and
+ * book.cpp: its own flag, or Magic Items when it is enchanted; ingredient, potion, apparatus, light, lockpick, probe and
+ * repair: their own flag only; misc.cpp: Misc, never a key, never gold). NEVER: the thing is a key or gold. The same
+ * rule fills both grids: the merchant's shows only what he buys (tradeitemmodel.cpp update 168-219), the player's shows
+ * everything and refuses the rest when chosen. 1 when he buys it. */
+#define AW_BW_BUYS_WEAPON 0x1UL
+#define AW_BW_BUYS_ARMOR 0x2UL
+#define AW_BW_BUYS_CLOTHING 0x4UL
+#define AW_BW_BUYS_BOOKS 0x8UL
+#define AW_BW_BUYS_INGREDIENTS 0x10UL
+#define AW_BW_BUYS_PICKS 0x20UL
+#define AW_BW_BUYS_PROBES 0x40UL
+#define AW_BW_BUYS_LIGHTS 0x80UL
+#define AW_BW_BUYS_APPARATUS 0x100UL
+#define AW_BW_BUYS_REPAIR 0x200UL
+#define AW_BW_BUYS_MISC 0x400UL
+#define AW_BW_BUYS_MAGIC_ITEMS 0x1000UL
+#define AW_BW_BUYS_POTIONS 0x2000UL
+int AW_BarterWinBuys(unsigned long services,int kind,int enchanted,int never);
 
 /* the caller's view of the trade */
 typedef struct {
@@ -144,9 +173,13 @@ enum {AW_BW_NONE,          /* nothing for the caller (the window may have change
       AW_BW_RETURN,        /* SIDE INDEX: out of the offer again */
       AW_BW_OFFER,         /* the Offer button */
       AW_BW_TAB,           /* VALUE: the tab shown now (the caller sounds the click) */
-      AW_BW_BALANCE};      /* VALUE: the offer as the window set it in v->balance (+ or -, a digit typed, Backspace,
+      AW_BW_BALANCE,       /* VALUE: the offer as the window set it in v->balance (+ or -, a digit typed, Backspace,
                               Max Sale: OpenMW onIncreaseButtonTriggered, onDecreaseButtonTriggered,
                               onBalanceValueChanged, onMaxSaleButtonClicked) */
+      AW_BW_REFUSE};       /* SIDE INDEX, VALUE its AW_BW_REFUSE_*: a thing the merchant does not take was chosen;
+                              the caller plays the thing's Down sound and shows the game's line (OpenMW 0.53
+                              inventorywindow.cpp 304-322: playSound(getDownSoundId), messageBox sBarterDialog9 or
+                              sBarterDialog4); nothing goes into the offer, no count box asks */
 typedef struct {int kind,side,index,value,click;} aw_bw_action_t;   /* click: a button or a tab was pressed */
 
 void AW_BarterWinOpen(aw_barterwin_t *w,aw_bw_view_t *v);
