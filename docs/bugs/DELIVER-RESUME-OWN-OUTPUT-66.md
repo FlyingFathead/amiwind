@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 16 November 2026, in v0.0.66-dev12, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66-dev12 (8 releases); the last look: first noticed, 16 November 2026. Its last fix step: fixed in source, v0.0.66-dev12 (the delivery tooling), 16 November 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev12 (9 releases); the last look: first noticed, 16 November 2026. Its last fix step: fixed in source, v0.0.66-dev12 (the delivery tooling), 16 November 2026. |
 | Filed | By a build check, on 17 November 2026, time not recorded, in v0.0.67-dev1 |
 | Closed | Not closed |
 | Where | the delivery's resume path: the check of taken output names |

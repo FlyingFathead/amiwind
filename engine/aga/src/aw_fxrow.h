@@ -19,7 +19,7 @@
 #define AW_FX_HUD_STEP 13     /* icon and a one-pixel gap */
 #define AW_FX_LIST_ICON 16    /* the list box's icon: the original's own size */
 #define AW_FX_HUD_MAX 48      /* HUD places at most (the resident picture cache holds this many) */
-#define AW_FX_ENTRIES 96      /* effect entries collected: the pool's 32 on the player and the always-active spells' */
+#define AW_FX_ENTRIES 96      /* effect entries collected: the pool's 64 on the player and the always-active spells' 32 */
 #define AW_FX_EFFECTS 143     /* the game's magic effect numbers 0..142 (aw_effects.h AW_EFFECT_COUNT) */
 
 /* Where an entry comes from (OpenMW's source kinds: a cast spell, a potion or used item, a worn item's constant

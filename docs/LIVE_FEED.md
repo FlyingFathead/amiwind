@@ -189,6 +189,9 @@ Click its picture: the player shows the newest still until the video starts (abo
 - Closing the player (Close, Esc, a click beside the picture) closes the connection; when nobody has watched the session
   for 8 seconds, its encoder stops.
 
+`live.html?session=ID` shows one session's player alone, filling the page; the [Playtest page](PLAYTEST_PAGE.md) shows
+its run in it.
+
 **What it takes from the session.** The session records how its screen and sound can be captured when it starts:
 
 ```sh

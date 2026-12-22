@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 18 November 2026, in v0.0.67-dev2 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026 14:32 UTC, in v0.0.72-dev1, a report |
-| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev1. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (3 releases); the last look: a sighting, 4 December 2026. |
 | Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | the player body in third person with a common robe worn: a cut at the waist between the upper part and the skirt; likely the same for dresses and every robe or dress kind of clothing that covers the body from the legs to the upper torso |
@@ -185,6 +185,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DAGOTH-IDLE-BASE-CHECK-66](DAGOTH-IDLE-BASE-CHECK-66.md): The image stage stopped on Dagoth Ur: its actor-frames check took his idle at frames 30 to 37 for a fault, though his map entity loops exactly that span
 - [DAGOTH-UR-CAVERN-VANISHES-72](DAGOTH-UR-CAVERN-VANISHES-72.md): Dagoth Ur moves past the player and disappears from the Facility Cavern after his greeting
 - [DAGOTH-UR-NO-ANIMATIONS-65](DAGOTH-UR-NO-ANIMATIONS-65.md): Dagoth Ur in Akulakhan's Chamber has no running and no attack animations
+- [DAGOTH-UR-NO-ATTACK-NO-FOLLOW-75](DAGOTH-UR-NO-ATTACK-NO-FOLLOW-75.md): In Akulakhan's Chamber Dagoth Ur does not attack the player and does not follow the player onto the bridge to the Heart
 - DANCER-OWN-ANIM-IGNORED-53 (no report page): The Suran dancers only idle: an NPC's own animation file (anim_dancingGirl.nif) was ignored by the skeletal actors
 - [DEAD-BODY-NO-SLOT-READS-ALIVE-74](DEAD-BODY-NO-SLOT-READS-ALIVE-74.md): A dead character can be treated as alive once its fight has ended
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 21 December 2026, in v0.0.75-dev11 |
 | Last checked | 21 December 2026, in v0.0.75-dev11, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 21 December 2026, in v0.0.75-dev11. |
+| Status reason | The fix shipped in v0.0.75-dev13 (923a95755, build 2026_12_21_v0.0.75-dev13_full-v0.0.75-dev13_923a957), 21 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 21 December 2026 at 07:25 UTC, in v0.0.75-dev11 |
 | Closed | Not closed |
 | Where | engine: the model cache (the animation pre-send and the NPC detail-level scan) |
@@ -26,6 +26,25 @@
 | Platform or emulator | not in game (found by reading the engine source; not yet seen or measured in a game session) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.75-dev13 (923a9575) | 2026-12-21 | gate 18153 | The passes over every actor look at a model without marking it as the newest, so a drawn model is not dropped for an unseen one (commit 50b1965ae). |
+| shipped | the v0.0.75-dev13 snapshot build | v0.0.75-dev13 (923a95755, build 2026_12_21_v0.0.75-dev13_full-v0.0.75-dev13_923a957) | 2026-12-21 20:20 +0200 | the delivered build's commit 923a95755 holds the fix commit 923a9575 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-21: reported in v0.0.75-dev11
+- 2026-12-21: fixed in source: a gated commit, v0.0.75-dev13 (923a9575); gate 18153: The passes over every actor look at a model without marking it as the newest, so a drawn model is not dropped for an unseen one (commit 50b1965ae).
+- 2026-12-21 20:20 +0200: shipped: the v0.0.75-dev13 snapshot build, v0.0.75-dev13 (923a95755, build 2026_12_21_v0.0.75-dev13_full-v0.0.75-dev13_923a957); the delivered build's commit 923a95755 holds the fix commit 923a9575 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

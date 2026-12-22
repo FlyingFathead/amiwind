@@ -128,9 +128,16 @@ if ( !(in_mlook.state&1) &&  lookspring.value)
 }
 void IN_UpDown(void) {KeyDown(&in_up);}
 void IN_UpUp(void) {KeyUp(&in_up);}
+/* DBG-INTERACT-FIND-LADDER-75, the send check (aw_interact.c use_gate): set only between dbg interact's face putting
+ * the use key's command in the buffer and that command running, a frame later; NULL otherwise, and in fixtures */
+int (*aw_use_gate)(void);
 /* One paired button: never append an impulse to a +command binding. Quake
  * replays the minus form on key release, including releases in the console. */
 void IN_AWUseDown(void) {
+    /* DBG-INTERACT-FIND-LADDER-75: first, before any lock: the run reads the scene, the keys and the focus again at the
+     * instant its key's command runs, and a refusal drops the key (a person stepped in front, a load, the Debug Gym
+     * visit ended); a player's own key meets it only in that one frame, and only the run's reading is refused */
+    if (aw_use_gate && !aw_use_gate()) return;
     if (key_dest != key_game) return;
     if (AW_IntroUse()) return;
     /* MAGIC-PARALYZE-DOES-NOT-HOLD-72: knocked down or out, or paralysed: no activation (OpenMW 0.53 player.cpp 195:

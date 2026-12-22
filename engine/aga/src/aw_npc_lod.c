@@ -41,6 +41,9 @@
 #include "aw_rcount.h"
 #include "aw_tryalloc.h"
 
+/* zone.c (MODEL-CACHE-LRU-PROMOTED-BY-UNSEEN-ACTORS-75; declared here, not in zone.h: a header a world stage keys) */
+void *Cache_Resident(cache_user_t *c);
+
 static cvar_t aw_npc_lod = {"aw_npc_lod", "1"};
 static cvar_t aw_npc_lod_bands = {"aw_npc_lod_bands", "64 256 512"};
 static cvar_t aw_npc_lod_levels = {"aw_npc_lod_levels", "0123"};
@@ -524,11 +527,14 @@ void AW_NpcLodFrame(void)
     mask = allowed_levels();
     budget = (int)aw_npc_lod_budget.value;
     near_cap = (int)aw_npc_lod_max.value;
-    /* Level models the Cache evicted: their actors fall back below. */
+    /* Level models the Cache evicted: their actors fall back below. Looked at without making each the most recently
+     * used (zone.c Cache_Resident, aw_cache_peek 1; MODEL-CACHE-LRU-PROMOTED-BY-UNSEEN-ACTORS-75): every resident
+     * level, planned or idle, was made the newest each frame, ahead of the models the view draws; the ones drawn are
+     * made the newest when they are drawn. */
     for (r = 0; r < row_count; r++)
         for (k = 0; k < AW_NPC_LOD_LEVELS; k++) {
             rows[r].planned[k] = 0;
-            if (rows[r].model[k] && (!owned(&rows[r], k) || !Cache_Check(&rows[r].model[k]->cache))) {
+            if (rows[r].model[k] && (!owned(&rows[r], k) || !Cache_Resident(&rows[r].model[k]->cache))) {
                 rows[r].model[k] = NULL;    /* evicted (or its slot reused): nothing to free */
                 n_evicted++;
             }

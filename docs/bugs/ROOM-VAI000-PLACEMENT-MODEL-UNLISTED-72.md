@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 6 December 2026, in v0.0.72-dev6 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 6 December 2026, in v0.0.72-dev6, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.72-dev6 (985eaf955), 6 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.72-dev6 (3 releases); the last look: first noticed, 6 December 2026. Its last fix step: shipped, v0.0.72-dev6 (985eaf955), 6 December 2026. |
 | Filed | By a build check, on 6 December 2026, time not recorded, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | Vivec, Arena Pit (map vai000, interior, base game); found by the delivery hop test; the room record is written by the build's CHIM room stages |

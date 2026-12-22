@@ -51,6 +51,10 @@ owner is whom it is stolen from (the reference's owner ANAM, else its owning fac
 mwmechanics/mechanicsmanagerimp.cpp itemTaken), kept by the engine's world change list as (item, owner).
 A new stage of its own: no other stage's input or cache key changes.
 """
+# MERCHANT-RESTOCK-WARES-RUN-OUT-75: in AWC1 above a restocking entry's count is no longer made positive: it stays negative,
+# as the record has it (container_items), and the engine takes the sign off where it counts (aw_inventory.c
+# AW_ContainerContents). Said here because the text above is part of the keys of the stages that import this module
+# (mwscript, item-models), which this rule does not touch.
 import argparse, hashlib, json, math, re, struct, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
@@ -672,8 +676,10 @@ def record_id(ident):
 def container_items(fields, items, levelled=()):
     """A CONT, NPC_ or CREA record's NPCO list: [(folded id, count)] of the entries ITEMS (the item records) or
     LEVELLED (the levelled item lists, CONTAINER-LEVELLED-CONTENTS-60: kept by their list id, rolled by the engine on
-    the first open) knows, restocking counts made positive; and the flags (1: an entry restocks, 2: an entry naming
-    neither was left out)."""
+    the first open) knows, a restocking count kept negative as the record has it (MERCHANT-RESTOCK-WARES-RUN-OUT-75:
+    each entry carries its own mark; before, the counts were made positive and one flag stood for the whole container,
+    so the engine could not tell which things restock); and the flags (1: an entry restocks, 2: an entry naming neither
+    was left out)."""
     out, flags = [], 0
     for key, value in fields:
         if key != 'NPCO' or len(value) < 36:
@@ -681,7 +687,7 @@ def container_items(fields, items, levelled=()):
         count = struct.unpack_from('<i', value)[0]
         ident = value[4:36].split(b'\0', 1)[0].decode('ascii', 'replace').casefold()
         if count < 0:
-            flags |= 1; count = -count
+            flags |= 1
         if ident not in items and ident not in levelled:
             flags |= 2 if ident else 0
             continue

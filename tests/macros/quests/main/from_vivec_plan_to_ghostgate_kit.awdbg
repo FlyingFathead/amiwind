@@ -1,7 +1,7 @@
 #% macro 1
-#% what: From vivec_plan: the sheet read first, the kit of the last rungs bought in Vivec (two Rising Force potions, two Ondusi's Unhinging scrolls, a Petty Soul Gem), the guild guide's ride to Balmora
+#% what: From vivec_plan: the sheet read first, the kit of the last rungs bought in Vivec, Caldera and Balmora (the scrolls of Open, Mark and Leaguestep, healing, a Petty Soul Gem) from two gifts sold
 #% feature: quest-main
-#% register: BARTER-STOCK-OWNED-CONTAINERS-MISSING-75
+#% register: BARTER-STOCK-OWNED-CONTAINERS-MISSING-75, MERCHANT-RESTOCK-WARES-RUN-OUT-75
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
 #% kind: waypoint-assisted
 #% level: A
@@ -23,10 +23,15 @@
 #% place: map vivec_city exterior base cell "3,-10" region "Ascadian Isles Region" local -1088.0 3104.0 862.9 global 28416.0 -79744.0 3451.5 ref 466163 object Ex_V_cantondoor_01
 #% place: map vqi008 interior base cell "Vivec, Foreign Quarter Plaza" local -205.9 122.8 80.7 ref 466268 object ex_velothi_loaddoor_01
 #% place: map vqi013 interior base cell "Vivec, Guild of Mages" local 72.0 -16.0 -64.0 ref 214973 object "janand maulinie"
+#% place: map vqi013 interior base cell "Vivec, Guild of Mages" local 240.0 176.0 -120.0 ref 214970 object "craeita jullalian"
 #% place: map vqi013 interior base cell "Vivec, Guild of Mages" local 24.2 358.2 -119.7 ref 214969 object "flacassia fauseius"
-#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -189.0 -250.7 -161.2 object "the guide's arrival in the Guild of Mages of Balmora"
-#% expect: map bmmages; journal B8_MeetVivec = 55; item wraithguard = 1; item p_levitation_s >= 2; item sc_ondusisunhinging >= 2; item misc_soulgem_petty >= 1; bounty = 0; health > 0
-#% budget: 6000
+#% place: map ri57c6758922 interior base cell "Caldera, Guild of Mages" local 204.2 187.4 103.1 ref 175839 object "folms mirel"
+#% place: map ri57c6758922 interior base cell "Caldera, Guild of Mages" local 181.3 72.3 39.6 ref 175836 object "ernand thierry"
+#% place: map ri57c6758922 interior base cell "Caldera, Guild of Mages" local 107.7 56.9 100.2 ref 470784 object "emelia duronia"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -188.7 -251.6 -160.1 object "the guide's arrival in the Guild of Mages of Balmora"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 122.0 -419.0 -181.8 ref 67617 object "sharn gra-muzgob"
+#% expect: map bmmages; journal B8_MeetVivec = 55; item wraithguard = 1; item p_levitation_s >= 2; item sc_mark >= 1; item sc_leaguestep >= 1; item p_restore_health_s >= 6; item p_restore_health_q >= 5; bounty = 0; health > 0
+#% budget: 7800
 #% last-pass: unrecorded
 #% saves: ghostgate_kit
 #% end
@@ -35,16 +40,20 @@
 # read (dbg levelup: the level, the level progress and each major and minor skill, measured, not modelled). Out of the
 # Palace of Vivec by its door (197202) to the Temple canton (cell 4,-14) and the run north to the High Fane's door
 # (117166, cell 4,-13); Dileno Lloran's two Standard Rising Force Potions (the Levitate of the Ghostgate's road and the
-# citadels, each walked out to open sky before it is drunk). Out by the Fane's door (186909), the run north-east to the
+# citadels, each walked out to open sky before it is drunk) and six of the healing potions the last fights take. Out by
+# the Fane's door (186909), the run north-east to the
 # Telvanni canton's west door into its Waistworks (171585, cell 5,-11), through the Waistworks to the Telvanni Enchanter
-# (203746); Audenian Valius's Scroll of Ondusi's Unhinging (the Keening's reserve) and a Petty Soul Gem from his own
-# chest (the Ghostgate shrine's donation). Back out to the Waistworks (204333), its west door out (203672) and the run
-# north-west to the Foreign Quarter's canton top (466163, cell 3,-10), the Plaza's door to the Mages Guild (466268);
-# Janand Maulinie's Scroll of Ondusi's Unhinging (the Keening's door); Flacassia Fauseius's ride to the Guild of Mages of
-# Balmora; kept over the named save ghostgate_kit. Not seen in play before the image run: the palace's stair and
-# bridge by road points (leg 2 of faneroad, below), the Telvanni
-# canton's west door stands 420 units from its nearest grid point, and Audenian Valius's Hunger (reference 440489, fight
-# 80) waits behind the shop's inner door.
+# (203746); the Belt of the Hortator, which nothing reads after its giving, sold to Audenian Valius, whose Scroll of
+# Ondusi's Unhinging (the Keening's reserve) and a Petty Soul Gem from his own chest (the Ghostgate shrine's donation).
+# Back out to the Waistworks (204333), its west door out (203672) and the run north-west to the Foreign Quarter's canton
+# top (466163, cell 3,-10), the Plaza's door to the Mages Guild (466268); Janand Maulinie's Scroll of Ondusi's Unhinging
+# (the Keening's door) and Craetia Jullalian's two Quality Restore Health; Flacassia Fauseius's ride to the Guild of
+# Mages of Caldera, where the Thong of Zainab is sold to Folms Mirel and his Scrolls of Mark and Leaguestep are bought
+# for the way back from Odrosal, and Ernand Thierry's two Quality; Emelia Duronia's ride to the Guild of Mages of
+# Balmora, where rung 74 starts, and Sharn gra-Muzgob's four Standard and two Quality; kept over the named save
+# ghostgate_kit. Not seen in play before the image run: the palace's stair and bridge by road points (leg 2 of faneroad,
+# below), the Telvanni canton's west door stands 420 units from its nearest grid point, and Audenian Valius's Hunger
+# (reference 440489, fight 80) waits behind the shop's inner door.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
@@ -76,6 +85,7 @@ call quests/main/seg_walked_door_leg telvanniroad 1 4 186909 vivec_city "the Hig
 call quests/main/seg_logged_run_leg telvanniroad 2 4 171585 "from the High Fane's door north-east over the bridges to the Telvanni canton's west door into its Waistworks, reference 171585, cell 5,-11" r73-telvanniroad-leg2
 call quests/main/seg_walked_door_leg telvanniroad 3 4 171585 vti015 "the Telvanni canton's west door used, into its Waistworks, reference 171585" r73-telvanniroad-leg3
 call quests/main/seg_walked_door_leg telvanniroad 4 4 203746 vti004 "through the Waistworks to the Telvanni Enchanter's door, used, reference 203746" r73-telvanniroad-leg4
+call quests/main/seg_sell_audenian_belt
 call quests/main/seg_buy_audenian_kit
 call quests/main/seg_walked_door_leg guildroad 1 5 204333 vti015 "the Telvanni Enchanter's door back out to the Waistworks, reference 204333" r73-guildroad-leg1
 call quests/main/seg_walked_door_leg guildroad 2 5 203672 vivec_city "through the Waistworks to its west door out to the canton's side, reference 203672" r73-guildroad-leg2
@@ -83,7 +93,13 @@ call quests/main/seg_logged_run_leg guildroad 3 5 466163 "from the Telvanni cant
 call quests/main/seg_walked_door_leg guildroad 4 5 466163 vqi008 "the Foreign Quarter's canton top door used, into its Plaza, reference 466163" r73-guildroad-leg4
 call quests/main/seg_walked_door_leg guildroad 5 5 466268 vqi013 "through the Plaza to the Guild of Mages' door, used, reference 466268" r73-guildroad-leg5
 call quests/main/seg_buy_janand_scroll
+call quests/main/seg_buy_craeita_heal
 call quests/main/seg_logged_walk_leg guideroad 1 1 214969 "the guild guide Flacassia Fauseius in the guild hall of Vivec, reference 214969" r73-guideroad-leg1
-call quests/main/seg_guide_flacassia_to_balmora r73-guide
+call quests/main/seg_guide_flacassia_to_caldera r73-guidecaldera
+call quests/main/seg_sell_folms_thong
+call quests/main/seg_buy_folms_recall
+call quests/main/seg_buy_ernand_quality
+call quests/main/seg_guide_emelia_to_balmora r73-guidebalmora
+call quests/main/seg_buy_sharn_heal
 call quests/main/seg_kept_ghostgate_kit
 call quests/main/seg_end

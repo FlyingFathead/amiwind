@@ -13,9 +13,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 8 October 2026, in v0.0.32-dev |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026 02:18 UTC, in v0.0.72-dev1, a report |
-| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev1. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (3 releases); the last look: a sighting, 4 December 2026. |
 | Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
 | Where | Interior light bake, Addamasartus cave |

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 5 December 2026, in v0.0.72-dev5 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 5 December 2026, in v0.0.72-dev5, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 5 December 2026, in v0.0.72-dev5. |
+| Status reason | Not seen or checked since v0.0.72-dev5 (3 releases); the last look: first noticed, 5 December 2026. |
 | Filed | By the maintainer, on 5 December 2026, time not recorded, in v0.0.72-dev6 |
 | Closed | Not closed |
 | Where | the release notes' in-game checks (docs/releases/notes/RELEASE-v0.0.72-dev5.md) |

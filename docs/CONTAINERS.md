@@ -1,6 +1,18 @@
 # Town containers and inventory plan
 
-_Last updated with AmiWind v0.0.70-dev4 (29 November 2026)._
+_Last updated with AmiWind v0.0.75-dev13 (21 December 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Status: 13 November 2026](#status-13-november-2026)
+- [The original plan](#the-original-plan)
+- [Host mapping](#host-mapping)
+- [Small implementation stages](#small-implementation-stages)
+- [Memory, lookup tables and tests](#memory-lookup-tables-and-tests)
+- [Refresh policy and safer behavior](#refresh-policy-and-safer-behavior)
+
+<!-- contents end -->
 
 ## Status: 13 November 2026
 
@@ -50,6 +62,12 @@ A trapped container or door casts its trap spell on the player when used and doe
 (saved), and the key that opens its lock disarms it (since v0.0.64). Levelled entries are rolled once, on the first
 open, at the player's level then, by the list's flags (chance none, every level or the highest at or below, a roll
 for each or one for the count), and kept on the world change list.
+
+An entry with a negative count in the game's data restocks: a merchant who owns the container sells it without it
+leaving ([BARTER_WINDOW.md](BARTER_WINDOW.md), "Trading"). Each entry keeps its own mark through the build (the count's
+sign in the focus table and in the area tables), and what a restocking levelled entry gave carries a mark beside it on
+the world change list, saved with the game. In a saved game made before v0.0.75-dev13 a ware already bought stays gone,
+and what a levelled entry had given by then does not restock.
 
 A script's AddItem, RemoveItem and GetItemCount on a placed container change and read its contents (the data's list with
 the world change list's changes, kept and saved; a script's change is never theft), however the line names the

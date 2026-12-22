@@ -263,7 +263,9 @@ class FocusTableTests(unittest.TestCase):
                 ref(40, 'chest_a', (1, 1, 1), sub('ANAM', z('clerk'))), ref(41, 'chest_a', (2, 2, 2)))])
         objects = focus.objects_of(master)
         self.assertEqual(objects['chest_a'][0], 'C')
-        self.assertEqual(objects['chest_a'][5:7], ([('test_cup', 2), ('test_dagger', 3)], 3))
+        # MERCHANT-RESTOCK-WARES-RUN-OUT-75: each entry carries its own mark: the restocking dagger's count stays
+        # negative beside the cup's (before, both were positive and only the chest's flag said one of them restocks)
+        self.assertEqual(objects['chest_a'][5:7], ([('test_cup', 2), ('test_dagger', -3)], 3))
         rows = {r[2]: r for r in focus.placements(master, objects, {'store': 9})[9]}
         self.assertEqual((rows[40][0], rows[40][1], rows[40][11]), ('C', 1, ('clerk', 0, 0, '')))
         self.assertEqual(rows[41][1], 0)
@@ -274,6 +276,8 @@ class FocusTableTests(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<I', tail, 32)[0], 4)
         self.assertEqual(tail[36:68].rstrip(b'\0'), b'test_cup')
         self.assertEqual(struct.unpack_from('<i', tail, 68)[0], 2)
+        self.assertEqual(tail[72:104].rstrip(b'\0'), b'test_dagger')
+        self.assertEqual(struct.unpack_from('<i', tail, 104)[0], -3)
         inventory = (SRC / 'aw_inventory.c').read_text(encoding='utf-8')
         # CONTAINER-STRIP-TAKE-STALL-59: the file reader is container_base_read (container_base serves a held container)
         self.assertIn('"AWC1"', body(inventory, 'static int container_base_read('))

@@ -31,6 +31,9 @@
  *   vd  entities refused for a full cl_visedicts (MAX_VISEDICTS)
  *   ne  entities in cl_visedicts / sprites drawn (render cost per entity)
  *   fn  see-through faces / texels visited / texels written / us (d_fence.c, aw_fence 1)
+ *   mc  alias models read from their files / cache blocks thrown out for room, in the line's second (totals, not
+ *       per frame; MODEL-CACHE-LRU-PROMOTED-BY-UNSEEN-ACTORS-75): a still view that keeps reading models has a
+ *       cache throwing out what it draws
  *   chim ... the CHIM world streamer's fields, on a CHIM map only
  */
 #include "quakedef.h"
@@ -62,11 +65,17 @@ void AW_RCountInit(void) {Cvar_RegisterVariable(&aw_rcount_cvar);aw_timedemo_don
 extern int aw_pose_hits, aw_pose_misses;
 static double skel_poses, skel_hits;
 static int skel_seen_hits, skel_seen_misses;
+/* MODEL-CACHE-LRU-PROMOTED-BY-UNSEEN-ACTORS-75: the alias models read (model.c) and the cache's evictions (zone.c),
+ * cumulative there and never reset: the "mc" field is their change since this line's window began */
+extern unsigned long aw_alias_reads, aw_cache_evicted;
+static unsigned long reads_seen, evicted_seen;
 static void clear(void)
 {
     skel_poses = skel_hits = 0;
     skel_seen_hits = aw_pose_hits;
     skel_seen_misses = aw_pose_misses;
+    reads_seen = aw_alias_reads;
+    evicted_seen = aw_cache_evicted;
     memset(sum, 0, sizeof sum);
     memset(time_sum, 0, sizeof time_sum);
     frame_sum = frame_peak = 0;
@@ -341,7 +350,7 @@ static void format_line(double seconds)
         "%ld frames fps10 %ld | bm %ld/%ld/%ld/%ld/%ld bf %ld/%ld cf %ld frag %ld/%ld lf %ld wf %ld"
         " | q %ld/%ld/%ld e %ld/%ld/%ld s %ld sp %ld | sc %ld/%ld scb %ld/%ld al %ld"
         " | us %ld/%ld/%ld/%ld/%ld/%ld/%ld pk %ld | vd %ld ne %ld/%ld | at %ld ln %ld/%ld/%ld"
-        " | ft %ld/%ld/%ld %ld/%ld/%ld/%ld sk %ld/%ld kp %ld/%ld %ld/%ld hd %ld fn %ld/%ld/%ld/%ld",
+        " | ft %ld/%ld/%ld %ld/%ld/%ld/%ld sk %ld/%ld kp %ld/%ld %ld/%ld hd %ld fn %ld/%ld/%ld/%ld | mc %ld/%ld",
         frames, seconds > 0 ? (long)(frames * 10.0 / seconds) : 0L,
         avg(sum[RC_BM_PASSES]), avg(sum[RC_BM_VISIBLE]), avg(sum[RC_BM_INVIEW]),
         avg(sum[RC_BM_CLIPPED]), avg(sum[RC_BM_ONELEAF]),
@@ -359,7 +368,8 @@ static void format_line(double seconds)
         avg(sum[RC_FAR_FOG_ON]), avg(sum[RC_FAR_FOG_DEPTH]), avg(sum[RC_FAR_FOG_WHY]), avg(sum[RC_FAR_FOG_MODELS]), avg(sum[RC_FAR_FOG_FACES]), avg(sum[RC_FAR_SIZE]), avg(sum[RC_FAR_DETAIL]),
         us(time_sum[RT_SKY]), us(time_sum[RT_FOG]),
         us(time_sum[RT_SKELPOSE]), us(time_sum[RT_SKELVERTS]), avg(skel_poses), avg(skel_hits), us(time_sum[RT_HANDS]),
-        avg(sum[RC_FENCE_FACES]), avg(sum[RC_FENCE_VISITED]), avg(sum[RC_FENCE_WRITTEN]), us(time_sum[RT_FENCE]));
+        avg(sum[RC_FENCE_FACES]), avg(sum[RC_FENCE_VISITED]), avg(sum[RC_FENCE_WRITTEN]), us(time_sum[RT_FENCE]),
+        (long)(aw_alias_reads - reads_seen), (long)(aw_cache_evicted - evicted_seen));
     if (aw_chim_rcount) {
         int used = (int)strlen(line);
         aw_chim_rcount(line + used, (int)sizeof line - used, frames);

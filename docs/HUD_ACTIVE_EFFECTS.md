@@ -76,7 +76,8 @@ with no end). A script's resistance change (SetResistFire and the like) changes 
 
 **The switch.** `aw_hud_effects 1` (the default, in the game's default settings) shows the icons; `dbg hudeffects off`
 hides them under the view and on the Stats window, and V still lists everything. The setting is saved. `dbg effects`
-prints what is active, the pictures held and read, and the strip lines the debug HUD gives the icons.
+prints what is active, how many of the places for active effects the player and the others take and how many effects were
+refused for want of one, the pictures held and read, and the strip lines the debug HUD gives the icons.
 
 **The pictures.** The build converts each magic effect record's small icon (its ITEX) from the player's own game data
 into `gfx/effects.awe`, at 12 × 12 for the HUD and 16 × 16 for the list, together with the effect's description; one
@@ -93,7 +94,7 @@ Measured numbers come from the in-game check (pending); the sizes below are the 
 | HUD picture cache | 48 icons, 7,296 bytes | allocated on the first effect shown, kept |
 | Active list, icons, always-active entries | 4,096 bytes resident | static |
 | The list behind V | about 52 KB | while it is open, freed on closing |
-| Per frame | one pass over the 64-entry effect pool, a sort of at most 96 entries, 144 bytes copied per icon | while the HUD shows |
+| Per frame | one pass over the effect pool (96 entries at most, 64 of them the player's), a sort of at most 96 entries, 144 bytes copied per icon | while the HUD shows |
 | Disk in play | one open of `gfx/effects.awe` for the icons new in that frame (144 bytes each); the always-active spells' effects read again only when the player's spell list changes | when an effect first shows |
 | Disk on V | one open, the 16 × 16 icons (256 bytes each) and the descriptions of the effects listed | when the list opens |
 | Image | `gfx/effects.awe`, about 80 KB (143 rows, two pictures and a description per effect) | build |

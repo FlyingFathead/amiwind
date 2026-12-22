@@ -21,7 +21,10 @@ Format AWB1 (little-endian):
   char take[16], char close[16]   the reader's button words, GMST sTake and sClose (NUL-padded printable ASCII;
                                   empty when the game data has none: the engine then says "Take" and "Close")
   books x { char id[32] (the record id, folded, NUL-padded), u32 offset (from the file start), u32 length }
-          ascending id (byte order)
+          ascending id (byte order); the length's top bit (SCROLL_FLAG) set for a scroll or letter (the record's
+          BKDT scroll flag, its third 32-bit field): the reader shows it on the original's scroll, a book on its open
+          book (READING-PAPER-BACKGROUNDS-75). A file written before the flag has the bit clear in every entry (a
+          text is at most MAX_TEXT bytes), and the engine reads it as all books.
   the texts: cp1252, each "title\\n" then the body; no NUL; a text define the engine knows is written as byte 1 and
   1 + its number (tools/text_defines.py, engine/aga/src/aw_textdef.c), the rest as written
 A book whose id does not fit 32 printable bytes, or whose text is longer than MAX_TEXT, is left out (reported).
@@ -41,6 +44,7 @@ import book_pictures  # tools/book_pictures.py (BOOK-PICTURE-MARKER-SHOWN-67)
 IDENT = 32
 MAX_TEXT = 40000        # bytes per book: the engine's bound (aw_reader.c BOOK_TEXT; the longest is about 39 KB)
 TITLE = 95              # the reader's title line (aw_reader.c title[96])
+SCROLL_FLAG = 0x80000000   # an index entry's length bit: a scroll (aw_reader.c AWB_SCROLL)
 
 _TAG = re.compile(r'<\s*(/?)\s*([a-zA-Z]+)[^>]*>')
 _ATTRIBUTE = re.compile(r'([a-zA-Z]+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))')
@@ -120,6 +124,11 @@ def labels_of(raw):
     return out
 
 
+def is_scroll(bkdt):
+    """1 when a BKDT (weight, value, scroll, skill, enchantment points: five 32-bit fields) marks a scroll"""
+    return 1 if len(bkdt) >= 12 and struct.unpack_from('<i', bkdt, 8)[0] else 0
+
+
 class Pictures:
     """The pictures of the books (BOOK-PICTURE-MARKER-SHOWN-67): each IMG resolved as the original resolves it,
     numbered by its texture in the order the books name them, its card from the map table (TABLES, the
@@ -150,8 +159,9 @@ class Pictures:
 
 
 def books_of(raw, pictures=None):
-    """[(folded id, title, text, pictures)] of every readable book (no enchantment), and the magic scroll count.
-    PICTURES: a Pictures table that numbers each book's pictures (None: every picture is left out)."""
+    """[(folded id, title, text, pictures, scroll)] of every readable book (no enchantment), and the magic scroll
+    count. PICTURES: a Pictures table that numbers each book's pictures (None: every picture is left out); the fourth
+    field counts the book's IMG tags. SCROLL: 1 for a scroll or letter (is_scroll, READING-PAPER-BACKGROUNDS-75)."""
     out, scrolls = [], 0
     for tag, flags, payload in records(raw):
         if tag != 'BOOK':
@@ -167,15 +177,18 @@ def books_of(raw, pictures=None):
         source = string(first(fields, 'TEXT'), 'TEXT', errors='replace') if first(fields, 'TEXT') else ''
         text, count = reduce_markup(source, pictures.for_book(ident) if pictures else None)
         text, _ = text_defines.encode(text)     # %PCName ... as the engine's codes (BOOK-TEXT-MACROS-58)
-        out.append((ident, title.strip(), text, count))
+        out.append((ident, title.strip(), text, count, is_scroll(first(fields, 'BKDT') or b'')))
     return out, scrolls
 
 
 def encode(books, words=None):
-    """The AWB1 file and what was left out: {id: reason}. WORDS: {GMST name: value} for the button words."""
+    """The AWB1 file and what was left out: {id: reason}. BOOKS: books_of's rows (a row without its fifth field, the
+    scroll flag, is a book). WORDS: {GMST name: value} for the button words."""
     words = words or {}
     rows, left = [], {}
-    for ident, title, text, _ in books:
+    for book in books:
+        ident, title, text = book[:3]
+        scroll = len(book) > 4 and book[4]
         key = ident.encode('ascii', 'replace')
         if not key or len(key) > IDENT or any(b < 32 or b > 126 for b in key):
             left[ident] = 'id'
@@ -184,12 +197,12 @@ def encode(books, words=None):
         if len(body) > MAX_TEXT:
             left[ident] = 'length %d' % len(body)
             continue
-        rows.append((key, body))
+        rows.append((key, body, SCROLL_FLAG if scroll else 0))
     rows.sort()
     head = 8 + 2 * LABEL + len(rows) * (IDENT + 8)
     index, blobs, offset = [], [], head
-    for key, body in rows:
-        index.append(key + b'\0' * (IDENT - len(key)) + struct.pack('<II', offset, len(body)))
+    for key, body, flag in rows:
+        index.append(key + b'\0' * (IDENT - len(key)) + struct.pack('<II', offset, len(body) | flag))
         blobs.append(body)
         offset += len(body)
     return (b'AWB1' + struct.pack('<I', len(rows)) + label(words.get('sTake')) + label(words.get('sClose')) +
@@ -225,7 +238,7 @@ def build(data_files):
     books, scrolls = books_of(master, pictures)
     words = labels_of(master)
     payload, left = encode(books, words)
-    longest = max((len(t.encode('cp1252', 'replace')) for _, _, t, _ in books), default=0)
+    longest = max((len(b[2].encode('cp1252', 'replace')) for b in books), default=0)
     files, rows = {}, []
     for path, n in sorted(pictures.numbers.items(), key=lambda item: item[1]):
         raw = book_pictures.art(art.read(path))
@@ -237,6 +250,7 @@ def build(data_files):
                      'map': entry['key'] if entry and 'labels' in entry else None, 'bytes': len(raw),
                      'sha256': book_pictures.digest(raw), 'books': sorted(set(pictures.books[path]))})
     report = {'format': 'AWB1', 'books': len(books) - len(left), 'left_out': left,
+              'scrolls': sum(1 for b in books if b[4] and b[0] not in left),
               'magic_scrolls_not_read': scrolls, 'words': words,
               'books_with_pictures': sum(1 for b in books if b[3]),
               'pictures': sum(b[3] for b in books), 'longest_text': longest,
@@ -262,8 +276,9 @@ def main():
     for n, raw in files.items():
         (a.out / ('bookart/%03d.awr' % n)).write_bytes(raw)
     (a.out / 'books-receipt.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8', newline='\n')
-    print('[books] %d readable books (%d with pictures, %d left out), %d bytes' %
-          (report['books'], report['books_with_pictures'], len(report['left_out']), report['bytes']), flush=True)
+    print('[books] %d readable books (%d scrolls, %d with pictures, %d left out), %d bytes' %
+          (report['books'], report['scrolls'], report['books_with_pictures'], len(report['left_out']), report['bytes']),
+          flush=True)
     print('[books] %d cards in the texts for %d pictures (%d bytes, %d of them lettered maps); %d picture names not in '
           'the game data' % (report['picture_lines'], len(files), sum(len(r) for r in files.values()),
                              sum(1 for r in report['picture_files'] if r['map']), len(report['pictures_missing'])),

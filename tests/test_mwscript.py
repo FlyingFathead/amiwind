@@ -2498,7 +2498,7 @@ int main(void){
     printf("restore %.1f\n",a.dyn_cur[0]);
     for(i=0;i<5;i++)AW_EffectsTick(&a,1.0f);
     printf("end %.1f %.1f %d\n",a.dyn_cur[0],a.dyn_base[0],AW_EffectsCount());
-    for(i=0;i<40;i++)AW_EffectsAdd(&a,AW_FX_FORTIFY,AWA_SKILL+3,1,60);
+    for(i=0;i<72;i++)AW_EffectsAdd(&a,AW_FX_FORTIFY,AWA_SKILL+3,1,60);
     printf("full %d %lu\n",AW_EffectsCount(),AW_EffectsRefused());
     ok=AW_EffectsImport(block,n-1);
     printf("bad %d %d\n",ok,AW_EffectsCount());
@@ -2909,9 +2909,9 @@ class EffectTests(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
         # Fortify Strength +10 and Fortify Health +20 at once, Drain Magicka -15; Damage Health 2 a second for 3 s;
         # after 6 s the Fortify Strength and the Drain have ended and are undone, the Fortify Health still holds
-        # v0.0.61: the save block is version 2 (16 bytes an effect); the player holds up to 32 of the 64 entries
+        # v0.0.61: the save block is version 2 (16 bytes an effect); the player holds up to 64 of the 96 entries
         self.assertEqual(out, ['start 10 70.0 70.0 25.0 40.0', 'has 1 1 1 0', 'after6 0 64.0 70.0 40.0 1', 'saved 22 1 1',
-                               'restore 70.0', 'end 50.0 50.0 0', 'full 32 8', 'bad 0 0'])
+                               'restore 70.0', 'end 50.0 50.0 0', 'full 64 8', 'bad 0 0'])
 
     def test_weapon_resistance_magnitudes(self):
         tmp = Path(tempfile.mkdtemp(prefix='aw-effects3-'))

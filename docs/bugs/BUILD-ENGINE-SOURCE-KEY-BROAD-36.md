@@ -34,7 +34,7 @@
 | Severity | critical: Regressed in v0.0.62 (was high): Regressed in v0.0.59-dev6 (was medium): An engine-only edit reruns the CHIM world stages again (came back in v0.0.54-dev1),... |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-17: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74) |
+| Deferred by the maintainer | 2026-12-21: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.54-dev1 (commit not recorded) and v0.0.59-dev6 (commit not recorded)<br>Came back between v0.0.59-dev7 (commit not recorded) and v0.0.62 (commit not recorded)<br>Came back between v0.0.63 (commit not recorded) and v0.0.72-dev5 (commit not recorded) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
@@ -87,8 +87,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-09 07:19 +0200: seen again in v0.0.63-dev1: aw_combat.c edits re-keyed chim, chim-town-balmora, chim-town-seyda, chim-town-vivec_city and world-flora
 - 2026-11-11 00:29 +0200: seen again in v0.0.64-dev4: The chim stage key moved between v0.0.64-dev3 and dev4 although no converted area changed: the engine memory census added a free() wrapper macro and prototypes in the target-only branch of aw_tryalloc.h, kept because the word "free" ...
 - 2026-12-05T09:37Z: came back in v0.0.72-dev5 (fixed in v0.0.63 before): Seen again in v0.0.72-dev5: one new QuakeC spawn function for the room effect rows was enough to rebuild the CHIM world, the CHIM towns, Mournhold, Solstheim and the world flora in the reuse plan.
-- 2026-12-17: deferred by the maintainer: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74)
 - 2026-12-17 14:42 +0200: seen again in v0.0.74: Seen again in the v0.0.74 release build: two engine source files that only the debug screenshot and log commands use re-keyed five world stages (their units came from the cache).
+- 2026-12-21: deferred by the maintainer: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75)
 
 <!-- END GENERATED TIMELINE -->
 
@@ -428,6 +428,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [PERF-GUARD-RESIDENT-BASELINE-STALE-72](PERF-GUARD-RESIDENT-BASELINE-STALE-72.md): The performance guard judged the towns' resident bake against seven-week-old measurements and failed a build that was faster than the recent ones
 - [PERF-GUARD-RESIDENT-BUSY-HOST-57](PERF-GUARD-RESIDENT-BUSY-HOST-57.md): The dev5 full build's perf guard failed chim-town-balmora and chim-town-vivec_city build_resident as slower (129 s, was 52 s; 147 s, was 62 s) while two other builds ran beside it: contention, not code
 - [PERF-GUARD-TORCH-BASIS-SERIAL-73](PERF-GUARD-TORCH-BASIS-SERIAL-73.md): The performance guard fails the image step's torch guards on CPU per model against a baseline from before their candidate bakes ran in parallel, though the step now finishes faster
+- [PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76](PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76.md): The image step bakes the Ten Pace Boots' two player body parts again in every build, though they always fail the same way and are listed as known missing
 - [PLAYER-VIEW-SKIN-ROWS-STOP-62](PLAYER-VIEW-SKIN-ROWS-STOP-62.md): The image step's player view stopped the v0.0.62 final build after 1 h 13 min: an Alias skin rows overflow ended it instead of trying the next smaller body
 - [PLAYER-VIEW-STAGE-ONE-CORE-74](PLAYER-VIEW-STAGE-ONE-CORE-74.md): The first-person parts stage runs for about a minute and a half on one core when one of its models changes
 - [RELEASE-GUARD-SLOW-CLONE-51](RELEASE-GUARD-SLOW-CLONE-51.md): The release guard, the fail-fast first step of a release, took 6 minutes on about 0.14 of a core: its release check clones the whole repository through the Windows-mounted drive

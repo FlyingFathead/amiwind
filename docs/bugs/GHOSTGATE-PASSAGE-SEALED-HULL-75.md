@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 21 December 2026, in v0.0.75-dev11 |
 | Last checked | 21 December 2026, in v0.0.75-dev11, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.75-dev12 (5ac036c4), 21 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 21 December 2026 at 00:11 UTC, in v0.0.75-dev11 |
 | Closed | Not closed |
 | Where | Ghostgate (exterior cell 2,4, Ashlands Region), the passage through the gate building ex_gg_01 (reference 248212) between the portcullises; its south mouth at global 20736 38998 1323, facing north, tilt 0; reproduced by the automated run of the macro mechanics/levers/ghostgate_switch (tests/macros/mechanics/levers/ghostgate_switch.awdbg, the step at line 1; page docs/macros/features.md) |
@@ -37,11 +37,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.75-dev12 (5ac036c4) | 2026-12-21 | gate 18146 | The collision of Ghostgate's gate building leaves its passage open, so it can be walked through (commit 803e077f5). |
+| shipped | the v0.0.75-dev12 snapshot build | v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b) | 2026-12-21 15:53 +0200 | the delivered build's commit 193c24b3d holds the fix commit 5ac036c4 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-21: reported in v0.0.75-dev11
 - 2026-12-21: fixed in source: a gated commit, v0.0.75-dev12 (5ac036c4); gate 18146: The collision of Ghostgate's gate building leaves its passage open, so it can be walked through (commit 803e077f5).
+- 2026-12-21 15:53 +0200: shipped: the v0.0.75-dev12 snapshot build, v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b); the delivered build's commit 193c24b3d holds the fix commit 5ac036c4 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -88,6 +90,7 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 - [COLLISION-TRACE-COST-33](COLLISION-TRACE-COST-33.md): Movement traces near large models walk long standing-hull chains: tens of ms per trace on a slow 68040 (emulator-relative)
 - [COLLISION-TRACE-LIMIT-ROUTED-ROOM-36](COLLISION-TRACE-LIMIT-ROUTED-ROOM-36.md): The tool collision tracer stops on the Vivec Arena Pit's routed hull (visit limit), so its start spot cannot be traced
 - [DOOR-USE-COLLISION-EXPANSIONS-68](DOOR-USE-COLLISION-EXPANSIONS-68.md): 13 exterior entrances of Solstheim and Mournhold cannot be reached in the converted collision: no standing spot at the threshold, or the door out of the use reach
+- [HEART-CHAMBER-FLOOR-FALL-THROUGH-75](HEART-CHAMBER-FLOOR-FALL-THROUGH-75.md): Akulakhan's Chamber: the player falls through the ground beside the Heart when crossing the rope bridge to it
 - [HULL-SURFACE-TENT03-MISSING-57](HULL-SURFACE-TENT03-MISSING-57.md): The collision surface table left out one Ashlander yurt (ex_ashl_tent_03): its walkable collision lay 64 units under its convex pieces
 - [PELAGIAD-STAIRS-STUCK-67](PELAGIAD-STAIRS-STUCK-67.md): A stairway up in Pelagiad cannot be climbed: the player gets stuck on it
 - [PENUMBRA-ICE-WALL-NO-PASSAGE-68](PENUMBRA-ICE-WALL-NO-PASSAGE-68.md): After the ice wall of the Halls of Penumbra breaks, the player cannot get past it into the chamber behind it

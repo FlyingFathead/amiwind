@@ -242,10 +242,11 @@ The player casts the spells and powers he knows and the spells he made at a spel
 - **The effects** land through the active effects (each magnitude rolled once between its low and high, the
   duration on the game clock, kept in saved games; docs/MWSCRIPT_BYTECODE.md "Spell effects"). A harmful spell on an
   actor is an attack: it joins the fight, and its health falls with the damage until it dies as by a blow.
-- **The effect system**: any of the 143 effects can be applied to any actor by reference (a table of 64 entries, 32 of
+- **The effect system**: any of the 143 effects can be applied to any actor by reference (a table of 96 entries, 64 of
   them for the player), over time or once as the original does, with harmful effects told apart. The effects are kept
   in saved games (a block of their own; saves of before it still load, and since v0.0.61-dev3 the block is read at
-  its real size, which dev2 got wrong and so lost the effects and the blocks stored after them on a load). The effects
+  its real size, which dev2 got wrong and so lost the effects and the blocks stored after them on a load; a save with
+  more than 32 effects on the player needs v0.0.75-dev13 or later, docs/SAVEGAME_PLAN.md). The effects
   of non-player actors run while they are loaded and their damage feeds the fight. Creatures ignore skill effects.
   Light lights the player; Resist Normal Weapons and Weakness to Normal Weapons are read by the combat code; Burden
   and Feather feed the carry weight (docs/INVENTORY.md).
@@ -446,7 +447,7 @@ other.
 
 What it costs: one creature model while it stands (445 to 589 triangles; its model file 183 to 316 KB, the walking
 model 358 to 472 KB when the same kind of creature is not already loaded nearby), about 2 KB of the engine's own
-memory, a look over the 64 active effect entries each frame while any effect is active, and a look over the eight
+memory, a look over the active effect entries (96 at most) each frame while any effect is active, and a look over the eight
 summon slots four times a second while one stands (its foe; no scan of the world's actors) and at each blow, shot or
 harmful spell that reaches an actor.
 

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 3 December 2026, in v0.0.71, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.71 (3 releases); the last look: first noticed, 3 December 2026. Its last fix step: shipped, v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.71 (4 releases); the last look: first noticed, 3 December 2026. Its last fix step: shipped, v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2), 4 December 2026. |
 | Filed | By the developer, on 4 December 2026, time not recorded, in v0.0.72-dev1 |
 | Closed | Not closed |
 | Where | the residents' recipe tables written by the build (tools/npc_recipes.py), used by the residents drawn from parts |
@@ -185,6 +185,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [DAGOTH-IDLE-BASE-CHECK-66](DAGOTH-IDLE-BASE-CHECK-66.md): The image stage stopped on Dagoth Ur: its actor-frames check took his idle at frames 30 to 37 for a fault, though his map entity loops exactly that span
 - [DAGOTH-UR-CAVERN-VANISHES-72](DAGOTH-UR-CAVERN-VANISHES-72.md): Dagoth Ur moves past the player and disappears from the Facility Cavern after his greeting
 - [DAGOTH-UR-NO-ANIMATIONS-65](DAGOTH-UR-NO-ANIMATIONS-65.md): Dagoth Ur in Akulakhan's Chamber has no running and no attack animations
+- [DAGOTH-UR-NO-ATTACK-NO-FOLLOW-75](DAGOTH-UR-NO-ATTACK-NO-FOLLOW-75.md): In Akulakhan's Chamber Dagoth Ur does not attack the player and does not follow the player onto the bridge to the Heart
 - DANCER-OWN-ANIM-IGNORED-53 (no report page): The Suran dancers only idle: an NPC's own animation file (anim_dancingGirl.nif) was ignored by the skeletal actors
 - [DEAD-BODY-NO-SLOT-READS-ALIVE-74](DEAD-BODY-NO-SLOT-READS-ALIVE-74.md): A dead character can be treated as alive once its fight has ended
 - [DIALOGUE-FIGHT-DISPOSITION-57](DIALOGUE-FIGHT-DISPOSITION-57.md): Requested: disposition drives combat as in the original: a low-disposition NPC turns hostile (effective Fight from disposition), Taunt can start a fight

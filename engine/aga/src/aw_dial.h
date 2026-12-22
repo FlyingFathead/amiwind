@@ -424,7 +424,8 @@ int AW_MwscriptSpeakerGold(const char *record,unsigned long reference);
 int AW_MwscriptStock(const char *record,unsigned long reference,aw_dial_ware_t *out,int max);
 int AW_MwscriptPlayerWares(aw_dial_ware_t *out,int max);
 /* one item changes hands at PRICE gold: BUY from the merchant (the price into its gold), else sold to it (out of its
- * gold: 0 when it cannot pay, nothing changed); 1 done */
+ * gold: 0 when it cannot pay, nothing changed); 1 done. A restocking ware stays with the merchant, on its record or in
+ * its container (MERCHANT-RESTOCK-WARES-RUN-OUT-75); buying, W's SERIAL is how many of it this offer has moved already */
 int AW_MwscriptTrade(const char *record,unsigned long reference,const aw_dial_ware_t *w,int buy,int price);
 /* TRANSACTIONS-AS-ORIGINAL-75 (aw_actorstate.h AW_GoldPool*): the speaker's gold to pay the player with. Restock: a
  * conversation opens (OpenMW 0.53 mwgui/dialogue.cpp restock: the record's gold again fBarterGoldResetDelay hours

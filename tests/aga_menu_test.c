@@ -31,8 +31,11 @@ static float sneak_toggle=1;
 static float combat_melee;static char melee_label[48];
 /* Video > Far detail (aw_cull, aw_fog.c; the engine default 4 = Strong). */
 static float far_detail=4;static int far_sets;
-/* Video > Fog pass (aw_fog_rows, aw_fog.c, RENDER-FOG-RAY-SKIP-75: 0 Classic, the default; 1 Rows). */
-static float fog_rows;static int fog_rows_sets;static char fog_rows_label[48];
+/* Video > Fog pass (aw_fog_rows, aw_fog.c, RENDER-FOG-RAY-SKIP-75: 1 Rows, the default; 0 Classic). */
+static float fog_rows=1;static int fog_rows_sets;static char fog_rows_label[48];
+/* Video > Model cache (aw_cache_peek, zone.c, MODEL-CACHE-LRU-PROMOTED-BY-UNSEEN-ACTORS-75: 1 Drawn first, the default;
+ * 0 Classic). */
+static float cache_peek=1;static int cache_peek_sets;static char cache_peek_label[48];
 /* Video > Tree crowns (aw_tree_crowns, chim_world.c; default 0 = original). */
 static float tree_crowns;
 /* Video > Extra RAM (aw_autoram, chim_world.c; default 1 = automatic). */
@@ -68,6 +71,7 @@ float Cvar_VariableValue(char *name){
     if(!strcmp(name,"aw_plant_pick"))return plant_pick;
     if(!strcmp(name,"aw_cull"))return far_detail;
     if(!strcmp(name,"aw_fog_rows"))return fog_rows;
+    if(!strcmp(name,"aw_cache_peek"))return cache_peek;
     if(!strcmp(name,"aw_autoram"))return autoram;
     if(!strcmp(name,"aw_combat_miss"))return combat_miss;
     if(!strcmp(name,"aw_combat_dice"))return combat_dice;
@@ -93,6 +97,7 @@ void Cvar_SetValue(char *name,float value){cvar_t *rows[]={&volume,&bgmvolume,&e
     assert(value>=0 && value<=1);
     if(!strcmp(name,"aw_fog_large_rooms")){fog_large_rooms=value;return;}
     if(!strcmp(name,"aw_fog_rows")){fog_rows=value;fog_rows_sets++;return;}
+    if(!strcmp(name,"aw_cache_peek")){cache_peek=value;cache_peek_sets++;return;}
     if(!strcmp(name,"aw_combat_miss")){combat_miss=value;return;}
     if(!strcmp(name,"aw_autoram")){autoram=value;return;}
     if(!strcmp(name,"aw_combat_dice")){combat_dice=value;return;}
@@ -161,6 +166,7 @@ void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){assert(y>=0 && y+
  if(x==10 && y==176)strcpy(help,s);
  if(!strncmp(s,"Far detail",10)){strcpy(far_label,s);assert(AW_UIWidth(s)<=w-4);}
  if(!strncmp(s,"Fog pass",8)){strcpy(fog_rows_label,s);assert(AW_UIWidth(s)<=w-4);}
+ if(!strncmp(s,"Model cache",11)){strcpy(cache_peek_label,s);assert(AW_UIWidth(s)<=w-4);}
  if(!strncmp(s,"Fog ",4)){if(s[4]=='i')strcpy(room_fog_label,s);else if(!strncmp(s,"Fog distance indoors",20))strcpy(indoor_label,s);
   else if(!strncmp(s,"Fog distance outdoors",21)){strcpy(outdoor_label,s);outdoor_colour=c;}
   else if(!strncmp(s,"Fog distance auto",17))strcpy(fog_auto_label,s);}
@@ -377,27 +383,35 @@ static void check_video(void){
  M_Keydown(K_LEFTARROW);M_Keydown(K_LEFTARROW);assert(far_detail==6);
  far_detail=2;M_Draw();assert(!strcmp(far_label,"Far detail: Custom"));
  M_Keydown(K_RIGHTARROW);assert(far_detail==1);M_Keydown(K_RIGHTARROW);M_Keydown(K_RIGHTARROW);assert(far_detail==4 && far_sets==8);
- /* Fog pass, beside Far detail (aw_fog_rows, RENDER-FOG-RAY-SKIP-75): Classic (0) by default; Enter and either arrow
+ /* Fog pass, beside Far detail (aw_fog_rows, RENDER-FOG-RAY-SKIP-75): Rows (1) by default; Enter and either arrow
   * switch it, each a write of the saved setting, and the label follows */
- down(1);assert(!strcmp(fog_rows_label,"Fog pass: Classic") && highlight_y==36+5*19 && !fog_rows_sets);
- M_Keydown(K_ENTER);M_Draw();assert(fog_rows==1 && !strcmp(fog_rows_label,"Fog pass: Rows"));
- M_Keydown(K_RIGHTARROW);M_Draw();assert(fog_rows==0 && !strcmp(fog_rows_label,"Fog pass: Classic"));
- M_Keydown(K_LEFTARROW);assert(fog_rows==1);M_Keydown(K_LEFTARROW);assert(fog_rows==0 && fog_rows_sets==4);
- fog_rows=1;M_Draw();assert(!strcmp(fog_rows_label,"Fog pass: Rows"));   /* the console's value is read back */
- fog_rows=0;M_Draw();
+ down(1);assert(!strcmp(fog_rows_label,"Fog pass: Rows") && highlight_y==36+5*19 && !fog_rows_sets);
+ M_Keydown(K_ENTER);M_Draw();assert(fog_rows==0 && !strcmp(fog_rows_label,"Fog pass: Classic"));
+ M_Keydown(K_RIGHTARROW);M_Draw();assert(fog_rows==1 && !strcmp(fog_rows_label,"Fog pass: Rows"));
+ M_Keydown(K_LEFTARROW);assert(fog_rows==0);M_Keydown(K_LEFTARROW);assert(fog_rows==1 && fog_rows_sets==4);
+ fog_rows=0;M_Draw();assert(!strcmp(fog_rows_label,"Fog pass: Classic"));   /* the console's value is read back */
+ fog_rows=1;M_Draw();
+ /* Model cache, below Fog pass (aw_cache_peek, MODEL-CACHE-LRU-PROMOTED-BY-UNSEEN-ACTORS-75): Drawn first (1) by
+  * default; Enter and either arrow switch it, each a write of the saved setting, and the label follows */
+ down(1);assert(!strcmp(cache_peek_label,"Model cache: Drawn first") && highlight_y==36+6*19 && !cache_peek_sets);
+ M_Keydown(K_ENTER);M_Draw();assert(cache_peek==0 && !strcmp(cache_peek_label,"Model cache: Classic"));
+ M_Keydown(K_RIGHTARROW);M_Draw();assert(cache_peek==1 && !strcmp(cache_peek_label,"Model cache: Drawn first"));
+ M_Keydown(K_LEFTARROW);assert(cache_peek==0);M_Keydown(K_LEFTARROW);assert(cache_peek==1 && cache_peek_sets==4);
+ cache_peek=0;M_Draw();assert(!strcmp(cache_peek_label,"Model cache: Classic"));   /* the console's value is read back */
+ cache_peek=1;M_Draw();
  down(1);photo_available=0;M_Draw();assert(!strcmp(photo_label,"Photo mode") && photo_colour==114);
  M_Keydown(K_ENTER);assert(key_dest==key_menu && !photo_sets);
- photo_available=1;M_Draw();assert(photo_colour==210 && highlight_y==36+6*19);
+ photo_available=1;M_Draw();assert(photo_colour==210 && highlight_y==36+6*19);   /* the list scrolled by one */
  M_Keydown(K_ENTER);assert(key_dest==key_game && photo_on && photo_sets==1 && !aw_menu_fullscreen());
- open_options();down(7);assert(!strcmp(photo_label,"Leave photo mode")); /* the page is kept */
+ open_options();down(8);assert(!strcmp(photo_label,"Leave photo mode")); /* the page is kept */
  M_Keydown(K_ENTER);assert(key_dest==key_game && !photo_on && photo_sets==2);
- open_options();down(8);M_Keydown(K_ENTER);assert(!frozen_loading); /* Area loading */
+ open_options();down(9);M_Keydown(K_ENTER);assert(!frozen_loading); /* Area loading */
  M_Keydown(K_LEFTARROW);assert(frozen_loading);M_Keydown(K_RIGHTARROW);assert(!frozen_loading);
- click(100,36+6*19+18);assert(frozen_loading); /* final pixel of the loading row (the list scrolled by one) */
+ click(100,36+6*19+18);assert(frozen_loading); /* final pixel of the loading row (the list scrolled by two) */
  down(1);M_Keydown(K_ENTER);M_Draw();assert(AW_CellChangeMethod()==2);
  down(1);M_Keydown(K_ENTER);assert(AW_StreamOption(1,0)==256);
  M_Keydown(K_RIGHTARROW);assert(AW_StreamOption(1,0)==512);
- down(1);M_Keydown(K_ENTER);M_Draw();assert(autoram==0 && scroll_total==12 && scroll_top==4); /* Extra RAM: Off (12 rows: the indoor fog rows, Fog pass and Tree crowns) */
+ down(1);M_Keydown(K_ENTER);M_Draw();assert(autoram==0 && scroll_total==13 && scroll_top==5); /* Extra RAM: Off (13 rows: the indoor fog rows, Fog pass, Model cache and Tree crowns) */
  M_Keydown(K_RIGHTARROW);assert(autoram==1);M_Keydown(K_LEFTARROW);assert(autoram==0);M_Keydown(K_ENTER);assert(autoram==1);
  /* Tree crowns, the last row (TREES-DEPTH-56): original (0, the default), fast (1), sprite (2), round again */
  down(1);assert(tree_crowns==0);M_Keydown(K_ENTER);assert(tree_crowns==1);M_Keydown(K_RIGHTARROW);assert(tree_crowns==2);
@@ -408,7 +422,9 @@ static void check_video(void){
 /* The title screen: the same panel; Photo mode greyed and inert. */
 static void check_title_options(void){
  front();M_Keydown(K_DOWNARROW);M_Keydown(K_DOWNARROW);M_Keydown(K_ENTER);M_Draw();assert(aw_menu_fullscreen());
- down(4);assert(photo_colour==114);M_Keydown(K_ENTER);assert(photo_sets==2 && key_dest==key_menu);
+ /* the Video page is kept, the focus on its tab: the 8th row down is Photo mode (the list scrolled by one to show it;
+  * a greyed row has no highlight of its own), greyed, and Enter does nothing */
+ photo_colour=0;down(8);assert(scroll_top==1 && photo_colour==114);M_Keydown(K_ENTER);assert(photo_sets==2 && key_dest==key_menu);
  M_Keydown(K_ESCAPE);M_Draw();assert(!aw_menu_fullscreen() && key_dest==key_menu);
  M_Keydown(K_ENTER);M_Draw();assert(aw_menu_fullscreen()); /* Options stays selected on the title */
  AW_MenuMouse(10000,10000);M_Draw();AW_MenuMouse(-10000,-10000);M_Draw(); /* the pointer stays on the screen */

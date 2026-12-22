@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 7 December 2026, in v0.0.72-dev6 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026, in v0.0.72-dev6, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.72-meshguard (9cb04cf3f, tests a5f9be1af), 7 December 2026; not in a release yet. |
+| Status reason | Not seen or checked since v0.0.72-dev6 (3 releases); the last look: first noticed, 7 December 2026. Its last fix step: fixed in source, v0.0.72-meshguard (9cb04cf3f, tests a5f9be1af), 7 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 11:53 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | tools/actor_verdict.py (part_failures, the ends of a limb, END_MAX) |
@@ -55,6 +55,7 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [ACTOR-HULL-CHECK-UNREAD-PASSES-72](ACTOR-HULL-CHECK-UNREAD-PASSES-72.md): The actor model check after a stage lets a model it cannot read through even in its strictest mode, and by default does not measure a model that has no recorded baseline
 - [ACTOR-MODELS-WORSE-THAN-V067-72](ACTOR-MODELS-WORSE-THAN-V067-72.md): 60 reduced actor models measure worse in the outer-hull check than in v0.0.67: more open edges, more of their joins open, thinner limbs or a changed extent
 - [ACTOR-VERDICT-END-OTHER-SURFACE-72](ACTOR-VERDICT-END-OTHER-SURFACE-72.md): The whole-model check can count another surface near a part as that part's end, and pass a shortened part in one pose
+- [AKULAKHAN-PALE-PANELS-TEXTURE-75](AKULAKHAN-PALE-PANELS-TEXTURE-75.md): In Akulakhan's Chamber some faces of Akulakhan's frame show flat pale grey-pink panels instead of their texture
 - [ASH-TREE-HOLES-62](ASH-TREE-HOLES-62.md): The reduced-polygon ash tree in the Ashlands shows holes in its surface
 - [ASTIUS-STAIRS-VERTICAL-PLANE-69](ASTIUS-STAIRS-VERTICAL-PLANE-69.md): Astius Hanotepelus' House, Balmora: a dark vertical plane stands across the staircase where the steps should be
 - [ATRONACH-FLAME-MESH-62](ATRONACH-FLAME-MESH-62.md): The flame atronach's reduced mesh is broken and it has no flames

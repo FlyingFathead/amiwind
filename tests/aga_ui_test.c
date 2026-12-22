@@ -20,6 +20,11 @@ byte *AW_UIInkPalette(const unsigned long *rgb,int n);
 extern byte *(*aw_dialogue_palette)(void);
 static int dialogue_open;static const unsigned long *dialogue_golds;
 static byte *test_dialogue_palette(void){return dialogue_open?AW_UIInkPalette(dialogue_golds,AW_DIAL_INKS):NULL;}
+/* READING-PAPER-BACKGROUNDS-75 (D3): the book and scroll reader's palette hook (aw_reader.c reader_palette: its paper's
+ * palette while a text is open, NULL otherwise) */
+extern byte *(*aw_reader_palette)(void);
+static byte *reader_shown;
+static byte *test_reader_palette(void){return reader_shown;}
 const char *AW_UIGameText(const char *key,const char *fallback,char *out,int size);   /* aw_ui.c (PAUSE-MENU-CONTINUE-CONFIRM-68) */
 void AW_UIGameTexts(const char *const keys[],const char *const fallbacks[],char *out,int stride,int count);
 static char *directory;
@@ -355,6 +360,15 @@ int main(int argc,char **argv){
   assert(AW_UIColor(238,221,170)!=e);
   /* the conversation closed (or the Enchanting window over it, whose icons use those entries): not the inks' palette */
   dialogue_open=0;assert(AW_UIMenuPalette()!=shown);
+  /* READING-PAPER-BACKGROUNDS-75 (D3): the reader's palette, asked before the dialogue's (up to v0.0.75-dev12 nothing
+   * asked the reader, so its paper would have shown the status bar's colours): while a text is open it is the screen's;
+   * closed, the next hook's (the conversation's here) */
+  {static byte reader_palette[768];
+   dialogue_open=1;aw_reader_palette=test_reader_palette;reader_shown=reader_palette;
+   assert(AW_UIMenuPalette()==reader_palette);
+   reader_shown=NULL;shown=AW_UIMenuPalette();assert(shown && shown!=reader_palette);
+   e=ink[AW_DIAL_INK_OVER];assert(shown[e*3]==238 && shown[e*3+1]==221 && shown[e*3+2]==170);
+   aw_reader_palette=NULL;dialogue_open=0;}
   aw_dialogue_palette=NULL;dialogue_golds=NULL;
   memcpy(pal,saved,sizeof(saved));
  }

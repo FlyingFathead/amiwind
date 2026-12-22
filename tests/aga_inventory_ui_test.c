@@ -66,7 +66,14 @@ static char *test_book_text(const char *id){
     return t;
 }
 static int cast_calls,read_calls;static char cast_id[64],read_id[64];
-static int test_cast(const aw_inventory_item_t *it){cast_calls++;strcpy(cast_id,it->id);return 1;}
+/* aw_cast.c inventory_cast's answer for dbg inventory use (DBG-INVENTORY-USE-SCROLL-75): its refusal's words, or "" and
+ * the scroll used up (cast_takes) */
+static const char *cast_refusal,*cast_answer;static int cast_takes;
+static int test_cast(const aw_inventory_item_t *it){
+    cast_calls++;strcpy(cast_id,it->id);cast_answer=cast_refusal?cast_refusal:"";
+    if(cast_takes && !cast_refusal)AW_ItemAdd(&aw_state,it->id,-1);
+    return !cast_refusal;
+}
 static int test_read(const char *id){read_calls++;strcpy(read_id,id);return 1;}
 /* SCRIPTED-ITEMS-IN-PLAY-70: the item script's hook as aw_mwhost.c equip_script answers a book's use (1: its
  * PCSkipEquip takes it) */
@@ -267,6 +274,7 @@ static const char *wk_box(void *c){(void)c;return AW_InventoryWindowBox();}
 static long wk_carried(void *c,const char *id){(void)c;return (long)AW_StateGet(&aw_state,AW_ITEM,id);}
 static int wk_worn(void *c,const char *id){(void)c;return AW_InventoryEquipped(&aw_state,id)>0;}
 static const char *wk_notice(void *c){(void)c;return AW_InventoryWindowNotice();}
+static const char *wk_cast_answer(void *c){const char *a=cast_answer;(void)c;cast_answer=NULL;return a;}
 static const char *wk_use_key(void *c){(void)c;return wk_use_name;}
 static void wk_key(int k){AW_WorldUIKey(k,1);AW_WorldUIKey(k,0);}
 static void wk_press(void *c,int which){
@@ -279,6 +287,7 @@ static void wk_fill(aw_winkeys_inventory_t *w){
     memset(w,0,sizeof(*w));wk_said[0]=0;
     w->rows=wk_rows;w->row=wk_row;w->selected=wk_selected;w->category=wk_category;w->kind=wk_kind;w->box=wk_box;
     w->carried=wk_carried;w->worn=wk_worn;w->notice=wk_notice;w->use_key=wk_use_key;w->press=wk_press;w->say=wk_say;
+    w->cast_answer=wk_cast_answer;
     wk_use_code=AW_InventoryWindowUseKey(wk_use_name,sizeof(wk_use_name));
 }
 /* INVENTORY-APPARATUS-ALCHEMY-WORD-74: the alchemy glue's use as aw_alchemy.c use_item answers it (a carried piece of
@@ -759,7 +768,8 @@ int main(void){
     }
     /* DBG-WINDOW-KEYS-75: dbg inventory use and dbg inventory equip work this window with its own keys (the rules of
      * aw_winkeys_rules.c over the window's code): a potion drunk twice from another tab (Tab back to All), a ring put on
-     * by its name and then refused as worn, a root eaten, the scroll left to the Magic window, the window's own refusal,
+     * by its name and then refused as worn, a root eaten, a scroll cast by its hook (DBG-INVENTORY-USE-SCROLL-75: refused by
+     * its script with the window kept, refused by the cast, cast and used up), the window's own refusal,
      * a thing not carried; the window closed after each. And the reason a shut window gives, the opening's own checks */
     {
         aw_winkeys_inventory_t w;int i;char id[40],name[64],key[16];unsigned long asks;
@@ -798,8 +808,19 @@ int main(void){
         assert(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"G Root",1)==AW_WINKEYS_DONE && AW_StateGet(&aw_state,AW_ITEM,"g_root")==1);
         assert(strstr(wk_said,"carried 2 -> 1; the window said \"Ate G Root\""));
         AW_InventoryOpen();wk_fill(&w);
+        aw_worldui_equip_script=test_book_script;script_takes=1;
         assert(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"d_scroll",1)==AW_WINKEYS_REFUSED && !cast_calls && !AW_InventoryActive());
-        assert(strstr(wk_said,"REFUSED: not usable: d_scroll (\"D Scroll\")'s action is a scroll's cast"));
+        assert(strstr(wk_said,"the window refused: d_scroll (\"D Scroll\"): \"no line\" (the use key E): the inventory window "
+                              "stayed open, the scroll was not cast"));
+        script_takes=0;aw_worldui_equip_script=NULL;cast_refusal="the player is paralysed";AW_InventoryOpen();wk_fill(&w);
+        assert(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"d_scroll",1)==AW_WINKEYS_REFUSED && cast_calls==1 && !AW_InventoryActive());
+        assert(!strcmp(wk_said,"inventory: use: REFUSED: not cast: d_scroll (\"D Scroll\"): the player is paralysed (the use key "
+                               "E), carried 1 -> 1; the inventory window closed\n"));
+        cast_refusal=NULL;cast_takes=1;AW_InventoryOpen();wk_fill(&w);
+        assert(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"d_scroll",1)==AW_WINKEYS_DONE && cast_calls==2 && !strcmp(cast_id,"d_scroll"));
+        assert(!strcmp(wk_said,"inventory: use: done: 1 d_scroll (\"D Scroll\") with the inventory window's own keys (row 4 of 7, "
+                               "All; E), carried 1 -> 0; the scroll was cast; the inventory window closed\n"));
+        assert(!AW_InventoryActive() && key_dest==key_game);cast_takes=0;
         AW_InventoryOpen();wk_fill(&w);use_refused=1;
         assert(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"c_potion",1)==AW_WINKEYS_REFUSED && AW_StateGet(&aw_state,AW_ITEM,"c_potion")==1);
         assert(strstr(wk_said,"the window refused: c_potion (\"C Potion\"): \"Cannot use this item now.\" (the use key E)"));
@@ -807,7 +828,7 @@ int main(void){
         assert(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"misc_skooma",1)==AW_WINKEYS_REFUSED && strstr(wk_said,"not carried: misc_skooma"));
         assert(!AW_InventoryActive() && key_dest==key_game);
         aw_worldui_use=NULL;aw_worldui_read=NULL;aw_worldui_cast=NULL;aw_worldui_werewolf=NULL;kinds_mode=0;
-        puts("dbg inventory use and equip over the window's own code: drunk, put on, eaten, refused by kind; the shut window's reasons");
+        puts("dbg inventory use and equip over the window's own code: drunk, put on, eaten, a scroll cast, refused by kind; the shut window's reasons");
     }
     /* INVENTORY-APPARATUS-ALCHEMY-WORD-74: the inventory says what an alchemy row's Use does, from the one word table
      * (aw_inventory.c AW_InventoryItemActionWord): a potion "Drink", an ingredient "Eat", a piece of apparatus "Alchemy",

@@ -1,6 +1,6 @@
 # The Barter window
 
-_Last updated with AmiWind v0.0.75-dev9 (20 December 2026)._
+_Last updated with AmiWind v0.0.75-dev13 (21 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -128,6 +128,15 @@ without a roll). A refused offer says the game's line (sNotifyMessage9), lowers 
 try; an accepted one moves every thing and the gold, sounds "Item Gold Up", raises the disposition, trains Mercantile
 when a haggle was won, and closes the window. Cancel or Esc closes it with the offer dropped; either way the
 conversation's topics are back, and the next Esc ends the conversation.
+
+A merchant sells his own things, what lies in the containers he owns in the place he stands in, and the loose things he
+owns there. The things that restock in the original restock here, wherever they lie: a container entry with a negative
+count in the game's data is such a thing, and buying it leaves it where it is, so five Standard Restore Health in Nilvyn
+Drothan's chest at Ghostgate are five at the next visit too. An entry without that mark leaves the container for good.
+What a restocking levelled list put into the container restocks as well. One offer never holds more than there is: an
+offer for more than the restocking copies takes the rest from the copies that do not restock. Taking a thing out of the
+container by hand is not a trade: it is gone, and theft (since v0.0.75, MERCHANT-RESTOCK-WARES-RUN-OUT-75; before, only
+the things the merchant carried himself restocked, and every ware of his containers ran out).
 
 Sounds: a thing's own pick-up sound when it goes into the offer or comes out of it, its put-down sound when the
 merchant does not take it, the menu click on a tab or a button, "Item Gold Up" on an accepted offer; the count box keeps

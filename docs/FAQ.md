@@ -1,6 +1,6 @@
 # AmiWind FAQ
 
-_Last updated with AmiWind v0.0.75-dev1 (18 December 2026)._
+_Last updated with AmiWind v0.0.75 (21 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -37,8 +37,8 @@ _Last updated with AmiWind v0.0.75-dev1 (18 December 2026)._
 
 *Harry Horsperg's perspective as the project's author.*
 
-**Latest release:** v0.0.74, In Good Company (17 December 2026, CHIM Engine v0.2.2, 32 MB of
-Fast RAM) ([release notes](releases/notes/RELEASE-v0.0.74.md)). 1,121 of the 1,123 base-game interiors of
+**Latest release:** v0.0.75, Waiting For The Nerevarine (21 December 2026, CHIM Engine v0.2.2, 32 MB of
+Fast RAM) ([release notes](releases/notes/RELEASE-v0.0.75.md)). 1,121 of the 1,123 base-game interiors of
 Vvardenfell are CHIM rooms with the actors standing in them (the other two are room maps of our own), and every room of
 the three game files is in the game; since v0.0.50 every door leads in and back out.
 Since v0.0.43 every exterior cell of Vvardenfell is on the CHIM engine: 1,409 cells, 1,348 in one-cell region
@@ -579,8 +579,8 @@ result are substantial parts of that work. The current scope is described below.
 
 ## How much of Morrowind is currently working?
 
-As of **18 December 2026**, the latest release is **v0.0.74: In Good Company** (CHIM Engine
-v0.2.2, 32 MB of Fast RAM; [release notes](releases/notes/RELEASE-v0.0.74.md)). Since
+As of **21 December 2026**, the latest release is **v0.0.75: Waiting For The Nerevarine** (CHIM Engine
+v0.2.2, 32 MB of Fast RAM; [release notes](releases/notes/RELEASE-v0.0.75.md)). Since
 v0.0.43 (**Let There Be CHIM: Vvardenfell's Outdoors, All of It**) every exterior cell of Vvardenfell runs on the CHIM
 engine (1,409 cells: 1,292 land cells, 98 sea-floor cells and 19 open-sea cells; [what these numbers count](chim/CELL_TRACKER.md#what-we-count)), from Seyda Neen, Balmora and the whole city of Vivec to Ald-ruhn, Maar Gan, Suran and Red
 Mountain; no classic region maps are left outdoors. 1,121 of Vvardenfell's 1,123 interiors are CHIM

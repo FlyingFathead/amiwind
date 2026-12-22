@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 22 November 2026, in v0.0.68-dev5 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 5 December 2026, in v0.0.72-dev5, a test, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.68-dev6 (95a3d6e3, build 2026_11_22_v0.0.68-dev6_full-v0.0.68-dev6_95a3d6e), 22 November 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.72-dev5 (3 releases); the last look: a confirmation (confirmed by a test), 5 December 2026. Its last fix step: shipped, v0.0.68-dev6 (95a3d6e3, build 2026_11_22_v0.0.68-dev6_full-v0.0.68-dev6_95a3d6e), 22 November 2026. |
 | Filed | By a build check, on 22 November 2026, time not recorded, in v0.0.68-dev6 |
 | Closed | Not closed |
 | Where | the builder's stage order (test images with named Solstheim cells) |

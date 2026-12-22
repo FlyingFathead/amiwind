@@ -38,6 +38,12 @@ int AW_GymSparDown(float you,float you_max,float it,float it_max,int it_dead,int
 #define AW_GYM_SPAR_LIMIT 3
 int AW_GymSparOver(const aw_gym_spar_t *s,double seconds,int rounds);
 
+/* ---- the gym's own things (DBG-INTERACT-FIND-LADDER-75) ---- */
+/* the row among COUNT focus rows of 96 bytes at ROWS (aw_gym.c own_rows: the reference little-endian at 4, the record id
+ * at 64, 32 bytes) that REFERENCE names, or ID (A-Z folded) when REFERENCE is 0; -1 none */
+#define AW_GYM_ROW_BYTES 96
+int AW_GymRowOf(const unsigned char *rows,int count,unsigned long reference,const char *id);
+
 /* ---- the menu's length box: after Enter on a skill, how many or how long; the station then starts ---- */
 /* the stations of the menu (aw_gym.c ST_*, in the same order) */
 enum {AW_GYM_AT_NONE,AW_GYM_AT_SECURITY,AW_GYM_AT_RUN,AW_GYM_AT_JUMP,AW_GYM_AT_RING,AW_GYM_AT_CAST,AW_GYM_AT_SHOOT};

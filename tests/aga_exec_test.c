@@ -418,6 +418,16 @@ static void rules(void)
      assert(!AW_ExecAddStep(&c,"if hostile now",why,sizeof why) && !strcmp(why,"if hostile takes no word after it"));
      assert(!AW_ExecAddStep(&c,"if dead",why,sizeof why) && contains(why,"need the word or text"));
      assert(!strcmp(AW_ExecOpName(AW_EXEC_OP_NE),"!=") && !strcmp(AW_ExecCondName(AW_EXEC_W_TARGET),"target"));
+     /* DBG-INTERACT-FIND-LADDER-75: the use key's own focus, by a record id of more words or one placement's number */
+     {aw_exec_batch_t d;AW_ExecBatchInit(&d,"c6","script");
+      assert(AW_ExecAddStep(&d,"waitfor focus caius cosades timeout 10",why,sizeof why) && d.steps[0].cond==AW_EXEC_W_FOCUS &&
+             d.steps[0].seconds==10 && !strcmp(AW_ExecStepArg(&d,0),"caius cosades"));
+      assert(AW_ExecAddStep(&d,"assert focus ref 117172",why,sizeof why) && d.steps[1].cond==AW_EXEC_W_FOCUS &&
+             !strcmp(AW_ExecStepArg(&d,1),"ref 117172"));
+      assert(!AW_ExecAddStep(&d,"if focus",why,sizeof why) && contains(why,"target and focus need the word"));
+      assert(!AW_ExecAddStep(&d,"if focus ref",why,sizeof why) && contains(why,"focus ref takes a reference number"));
+      assert(!AW_ExecAddStep(&d,"if focused fargoth",why,sizeof why) && contains(why,"hostile, target, focus)"));
+      assert(!strcmp(AW_ExecCondName(AW_EXEC_W_FOCUS),"focus") && AW_EXEC_W_FOCUS+1==AW_EXEC_CONDS);}
      assert(AW_ExecCompare(40,AW_EXEC_OP_LT,50) && !AW_ExecCompare(50,AW_EXEC_OP_LT,50) && AW_ExecCompare(50,AW_EXEC_OP_LE,50) &&
             AW_ExecCompare(3,AW_EXEC_OP_NE,4) && !AW_ExecCompare(3,AW_EXEC_OP_EQ,4) && AW_ExecCompare(5,AW_EXEC_OP_GT,4.5));}
     assert(!strcmp(AW_ExecCondName(AW_EXEC_W_CLOCK),"clock") && !strcmp(AW_ExecStateName(AW_EXEC_TIMED_OUT),"timed-out"));
@@ -872,6 +882,20 @@ static void lines_after_loads(void)
      {static const char *const st[]={"echo other","sleep 0.25"};AW_ExecSubmit(stage_steps("ld7",st,2,0));}
      run_until("ld7",5);
      line_check(AW_ExecConditionLook(&until,0,seen,sizeof seen)==0,"the recorder's line: not seen in a batch without it");}
+
+    /* 7. a look that was true at once does not cut the look back (DBGSCRIPT-LINE-LOST-AFTER-INSTANT-WAIT-75): three
+     * looks at one reply all find it; the next command does cut it, and so does a sleep */
+    {static const char *const st[]={"echo chain-reply","waitfor line chain-reply timeout 1","waitfor line chain-re timeout 1",
+                                    "assert line chain-reply","echo between","assert line chain-reply",
+                                    "echo sleep-reply","assert line sleep-reply","sleep 0.25","assert line sleep-reply"};
+     AW_ExecSubmit(stage_steps("ld8",st,10,1));}
+    run_until("ld8",10);
+    line_check(step_said("ld8",2,10,"completed",NULL),"the first look at a reply");
+    line_check(step_said("ld8",3,10,"completed",NULL),"the second look, after one that was true at once");
+    line_check(step_said("ld8",4,10,"completed",NULL),"the third look, after two that were true at once");
+    line_check(step_said("ld8",6,10,"failed",NULL),"the reply is not seen after the next command");
+    line_check(step_said("ld8",8,10,"completed",NULL),"the look before the sleep");
+    line_check(step_said("ld8",10,10,"failed",NULL),"the reply is not seen after a sleep");
 
     if(line_fails)printf("line conditions: %d check(s) failed\n",line_fails);
     fflush(stdout);   /* the checks' lines reach the test's report before the assert ends the program */

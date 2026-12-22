@@ -129,7 +129,7 @@ class StreakWiringTests(unittest.TestCase):
                       body('aw_atmos.c', 'static void atmos_migrate(int level)'))
         self.assertIn('aw_atmos_migrate=atmos_migrate;', body('aw_atmos.c', 'void AW_AtmosInit(void)'))
         fog = code('aw_fog.c')
-        self.assertIn('#define DEFAULTS_LEVEL 4', fog)
+        self.assertIn('#define DEFAULTS_LEVEL 5', fog)
         self.assertIn('if(level<4 && aw_atmos_migrate)aw_atmos_migrate(level);', body('aw_fog.c',
                                                                                        'static void horizon_migrate(void) {'))
         row = [l for l in (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8').splitlines()

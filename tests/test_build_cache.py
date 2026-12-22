@@ -1756,6 +1756,8 @@ class DiagnosticOutputTests(unittest.TestCase):
             'tools/build_profile.py': 'the builder heartbeat (Heartbeat.check) only stats the size of a stage log under RUN/logs (run-private) to see whether it is silent; it never reads it',
             'tools/build_progress.py': 'the live progress (in the builder, not a stage) reads the last counted progress line of a running stage log under RUN/logs (run-private) for the ETA; never a stage input or output',
             'tools/toolkit_serve.py':'the Toolkit Monitor (not a builder stage) shows logs to a person, read-only',
+            'tools/playtest_folder.py': 'the Toolkit Playtest page (not a builder stage) shows the game log of its own '
+                                        'playtest to a person, read-only (TOOLKIT-PLAYTEST-LAUNCHER-75)',
             'tools/monitor_read.py': 'the Toolkit Monitor reader (not a builder stage) shows logs to a person, read-only',
             'tools/resource_plan.py': 'the resource plan (in the builder before the first stage, not a stage) reads '
                                       'the stair gate worker line in the log of an EARLIER run for its memory model; '

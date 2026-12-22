@@ -927,6 +927,35 @@ static void orbit_rules_checks(void){
            !strcmp(a.id,"misc_dwrv_ark_cube00"));
     assert(parse("ref 369136 NOORBIT run",&a) && a.noorbit && a.reference==369136ul && a.how==AW_IX_RUN);
     assert(!parse("fargoth noorbit noorbit",&a) && !parse("noorbit",&a));
+    /* the jump, asked by its word beside the others, once; never at a point; a word of an id ("jump" alone) is no id */
+    assert(parse("fargoth",&a) && !a.jump);
+    assert(parse("caius cosades jump path run",&a) && a.jump && a.path && a.how==AW_IX_RUN &&
+           !strcmp(a.id,"caius cosades"));
+    assert(parse("ref 117172 noorbit JUMP",&a) && a.jump && a.noorbit && a.reference==117172ul);
+    assert(!parse("fargoth jump jump",&a) && !parse("jump",&a) && !parse("point 1 2 3 jump",&a));
+    /* his own magic (DBG-INTERACT-FIND-LADDER-75): active unless the word says more; any, or up to three names, kept
+     * whole; never both, never the word alone, never at a point; "magic" first is an id like any other */
+    assert(parse("fargoth",&a) && a.magic.policy==AW_OM_ACTIVE && !a.magic_said && !a.magic.n);
+    assert(parse("fargoth magic active run",&a) && a.magic.policy==AW_OM_ACTIVE && a.magic_said==1 && a.how==AW_IX_RUN);
+    assert(parse("caius cosades MAGIC Any jump path",&a) && a.magic.policy==AW_OM_ANY && a.jump && a.path &&
+           !strcmp(a.id,"caius cosades"));
+    assert(parse("fargoth 2 magic levitate magic p_levitation_s run",&a) && a.magic.policy==AW_OM_NAMED && a.magic.n==2 &&
+           !strcmp(a.magic.name[0],"levitate") && !strcmp(a.magic.name[1],"p_levitation_s") && a.copy==2 &&
+           a.how==AW_IX_RUN);
+    {
+        char *quoted[]={"fargoth","magic","Rising Force Potion","magic","run"};
+        char *longest[]={"fargoth","magic","a123456789b123456789c123456789d12345678"};
+        char *longer[]={"fargoth","magic","a123456789b123456789c123456789d123456789"};
+        assert(AW_InteractArgs(5,quoted,&a) && a.magic.n==2 && !strcmp(a.magic.name[0],"Rising Force Potion") &&
+               !strcmp(a.magic.name[1],"run") && a.how!=AW_IX_RUN);   /* the word after magic is always its name */
+        assert(AW_InteractArgs(3,longest,&a) && strlen(a.magic.name[0])==AW_OM_NAME-1);
+        assert(!AW_InteractArgs(3,longer,&a));                        /* never cut into another's name */
+    }
+    assert(parse("fargoth magic a magic b magic c",&a) && a.magic.n==AW_OM_NAMES);
+    assert(!parse("fargoth magic a magic b magic c magic d",&a) && !parse("fargoth magic",&a) &&
+           !parse("fargoth magic any magic levitate",&a) && !parse("fargoth magic levitate magic any",&a) &&
+           !parse("fargoth magic any magic any",&a) && !parse("point 1 2 3 magic any",&a) && !parse("magic",&a) ==
+           !parse("jump",&a));
     /* the rings: where it stands kept within the band, then further out, then nearer in; none apart from another */
     assert(AW_InteractOrbitRings(31.4f,4.06f,34.5f,20.5f,radius)==2 && near(radius[0],31.4f,.01f) &&
            near(radius[1],22.5f,.01f));
@@ -1213,6 +1242,43 @@ static void notice_checks(void){
     AW_InteractNoticeWords(NULL,out,(int)sizeof(out));
     assert(!out[0]);
 }
+/* DBG-INTERACT-SECOND-SAME-EFFECT-NOT-NEW-75: entries alike (the same effect, attribute or skill and source) are paired
+ * one to one between the two looks; before, a second one was the first one's */
+static void same_effect_checks(void){
+    aw_ix_seen_t b=seen(AW_IX_SCREEN_GAME,"sl0066",-1,0,0,-1),n;int which[4],i;
+    /* one, then two alike, the first with as much time left as the second (a paused world, or both in one frame): 1 new */
+    b.fx_count=1;b.fx[0]=fx(75,-1,500,10,5);
+    n=b;n.fx_count=2;n.fx[1]=fx(75,-1,500,10,5);
+    assert(AW_InteractNewEffects(&b,&n,which,4)==1 && AW_InteractChanges(&b,&n)==AW_IX_EFFECT);
+    /* the first run down: the new one is the one with the more time, wherever it stands in the list */
+    n.fx[0].left=4;assert(AW_InteractNewEffects(&b,&n,which,4)==1 && which[0]==1);
+    n.fx[0].left=5;n.fx[1].left=4;assert(AW_InteractNewEffects(&b,&n,which,4)==1 && which[0]==0);
+    /* two, then two, both running down, in either order: none new */
+    b.fx_count=2;b.fx[1]=fx(75,-1,500,10,3);
+    n=b;assert(!AW_InteractNewEffects(&b,&n,which,4));
+    n.fx[0].left=4;n.fx[1].left=2;assert(!AW_InteractNewEffects(&b,&n,which,4) && !AW_InteractChanges(&b,&n));
+    n.fx[0].left=2;n.fx[1].left=4;assert(!AW_InteractNewEffects(&b,&n,which,4));
+    n.fx[0].left=3;n.fx[1].left=3;assert(!AW_InteractNewEffects(&b,&n,which,4));
+    n.fx[0].left=4;n.fx[1].left=4;assert(AW_InteractNewEffects(&b,&n,which,4)==1);   /* 4 and 4 of 5 and 3: one is new */
+    /* two, then three with the first run down: 1 new, the one with the most time left */
+    n=b;n.fx_count=3;n.fx[0].left=4;n.fx[1].left=2;n.fx[2]=fx(75,-1,500,10,5);
+    assert(AW_InteractNewEffects(&b,&n,which,4)==1 && which[0]==2);
+    /* the first over (gone) and one more taken: 1 new, though there are as many as before */
+    n=b;n.fx[0].left=2;n.fx[1].left=5;assert(!AW_InteractNewEffects(&b,&n,which,4));   /* 5 may still be the first */
+    b.fx[0].left=4;assert(AW_InteractNewEffects(&b,&n,which,4)==1 && which[0]==1);
+    /* fifteen potions of a kind after two: thirteen new, each index once */
+    b.fx[0].left=5;n=b;n.fx_count=15;for(i=0;i<15;i++)n.fx[i]=fx(75,-1,500,10,i<2?1.f:5.f);
+    assert(AW_InteractNewEffects(&b,&n,which,4)==13 && which[0]==2 && which[1]==3 && which[2]==4 && which[3]==5);
+    /* constant ones the same: a second ring of a kind is new; a constant one and one that runs out are never a pair */
+    b.fx_count=1;b.fx[0]=fx(79,4,77,5,-1);n=b;n.fx_count=2;n.fx[1]=fx(79,4,77,5,-1);
+    assert(AW_InteractNewEffects(&b,&n,which,4)==1);
+    n.fx_count=1;assert(!AW_InteractNewEffects(&b,&n,which,4));
+    n.fx[0].left=30;assert(AW_InteractNewEffects(&b,&n,which,4)==1);
+    /* full lists of alike effects, both looks: none new, nothing read past the end */
+    for(i=0;i<AW_IX_FX;i++){b.fx[i]=fx(75,-1,500,10,(float)(i+1));n.fx[AW_IX_FX-1-i]=fx(75,-1,500,10,(float)i+.5f);}
+    b.fx_count=n.fx_count=AW_IX_FX+9;assert(!AW_InteractNewEffects(&b,&n,which,4));
+    b.fx_count=0;assert(AW_InteractNewEffects(&b,&n,NULL,0)==AW_IX_FX);
+}
 static void change_checks(void){
     aw_ix_seen_t b=seen(AW_IX_SCREEN_GAME,"seyda-chim",-1,0,0,-1),n;unsigned bits;
     /* the screen names of the remote console */
@@ -1263,6 +1329,7 @@ static void change_checks(void){
     b.door=1;n.door=0;bits=AW_InteractChanges(&b,&n);
     assert(bits==AW_IX_CLOSED && !strcmp(AW_InteractOutcome(bits),"door closed"));
     b.door=-1;n.door=1;assert(!AW_InteractChanges(&b,&n));
+    b.door=1;assert(!AW_InteractChanges(&b,&n));b.door=n.door=0;assert(!AW_InteractChanges(&b,&n));   /* as it was */
     /* a load in progress: nothing yet */
     b=seen(AW_IX_SCREEN_GAME,"seyda-chim",-1,0,0,-1);
     n=b;n.scene=AW_InteractHash("bmcaius");n.loading=1;assert(!AW_InteractChanges(&b,&n));
@@ -1291,6 +1358,7 @@ static void change_checks(void){
     assert(!AW_InteractFinal(AW_IX_ITEM|AW_IX_LEVER|AW_IX_OPENED|AW_IX_CLOSED) && !AW_InteractFinal(0));
     assert(!strcmp(AW_InteractOutcome(3),"nothing happened"));                     /* two bits: no one outcome */
     notice_checks();
+    same_effect_checks();
     /* INTERACT-DOOR-WINDOW-LONG-FRAME-74: the watch counts a frame at most AW_IX_FRAME_CAP. A use whose own frame
      * took 4.307 s (one script tick on a 64 MB replay) has spent 0.1 s of the watch, and the frames after it still
      * get the rest: at 50 frames a second, 195 more; the clock's rule had ended it at the first look */
@@ -1439,6 +1507,24 @@ static void stall_use_checks(void){
      * creature's 72 (USE_ACTOR_REACH), anything else the activate distance (the original's 192, 48 in map units) */
     door=AW_InteractUseReach(0,1,48);thing=AW_InteractUseReach(0,0,48);being=AW_InteractUseReach(1,0,48);
     assert(door==56 && door==AW_IX_DOOR_REACH && thing==48 && being==72 && being==AW_IX_TALK_REACH);
+    /* DBG-INTERACT-REACH-IGNORES-TELEKINESIS-75: 5 feet of the player's Telekinesis add 27.5 (aw_activate.h, 22 game
+     * units a foot, a quarter) to a thing's reach and a locked door's, never to a person's or an open load door's; no
+     * effect, no change */
+    {
+        float extra=5*22.0f*.25f,far_thing=AW_InteractReachNow(0,0,thing,extra);
+        assert(far_thing==75.5f && AW_InteractReachNow(0,0,door,extra)==83.5f);
+        assert(AW_InteractReachNow(1,0,being,extra)==72 && AW_InteractReachNow(0,1,door,extra)==56);
+        assert(AW_InteractReachNow(0,0,thing,0)==48 && AW_InteractReachNow(0,0,thing,-3)==48);
+        /* a book 60 over the eye: no place on this level without the effect, a stand under the shelf with it; out of
+         * the longer reach (80 over) it stays out */
+        assert(AW_InteractStand(30,4,60,thing,32)!=AW_IX_STAND_OK && !AW_InteractStandBand(4,60,thing,32,&eye[0],&eye[1]));
+        assert(AW_InteractStand(30,4,60,far_thing,32)==AW_IX_STAND_OK);
+        assert(AW_InteractStand(30,4,80,far_thing,32)!=AW_IX_STAND_OK);
+        /* a walk stopped 60 short: the focus asked there counts with the effect, never without it */
+        assert(AW_InteractStallUse(AW_IX_STALLED,60,far_thing,1) && !AW_InteractStallUse(AW_IX_STALLED,60,thing,1) &&
+               !AW_InteractStallUse(AW_IX_STALLED,60,far_thing,0) && !AW_InteractStallUse(AW_IX_STALLED,76,far_thing,1));
+        eye[0]=298;eye[1]=-1358;
+    }
     /* the walk there: the line blocked, no nearer for a second and a half: stalled, never arrived (as the run went) */
     AW_InteractWalkStart(&w,0);
     for(k=0,t=0;t<1.45;k++,t=k*.1)assert(AW_InteractWalkJudge(&w,at,-1,0,t)==AW_IX_GOING);
@@ -1819,6 +1905,11 @@ static void lane_checks(void){
     assert(!strcmp(AW_InteractLaneName(AW_IX_LANE_HONEST),"honest") &&
            !strcmp(AW_InteractLaneName(AW_IX_LANE_ASSISTED),"assisted") &&
            !strcmp(AW_InteractLaneName(AW_IX_LANES),"?"));
+    /* dbg npcaim's words */
+    assert(AW_InteractSwitchWord("on")==1 && AW_InteractSwitchWord("TRUE")==1 && AW_InteractSwitchWord("1")==1);
+    assert(!AW_InteractSwitchWord("off") && !AW_InteractSwitchWord("False") && !AW_InteractSwitchWord("0"));
+    assert(AW_InteractSwitchWord("status")==2 && AW_InteractSwitchWord("")==-1 && AW_InteractSwitchWord("2")==-1 &&
+           AW_InteractSwitchWord("o")==-1 && AW_InteractSwitchWord("offf")==-1 && AW_InteractSwitchWord(NULL)==-1);
     /* the whole table: every way, every target, both lanes; and the STUCK's, with and without a teleport taken */
     for(lane=0;lane<AW_IX_LANES;lane++)for(target=AW_IX_TO_RECORD;target<=AW_IX_TO_ROOM_POINT;target++)
         for(how=0;how<AW_IX_HOWS;how++){
@@ -1852,11 +1943,446 @@ static void lane_checks(void){
      * teleport, never a walk through a door; the open world still walked */
     assert(AW_InteractFarWay(AW_IX_AUTO,0,1)==AW_IX_FAR_TP && AW_InteractFarWay(AW_IX_AUTO,1,1)==AW_IX_FAR_WALK);
 }
+/* DBG-INTERACT-FIND-LADDER-75 (aw_interact.h "the find ladder"): the height line, the ladder's words, the send check's
+ * verdict and LOOK's words. The cases are the ones a player meets: a book on a high shelf, a coin under a table, a
+ * hand-sized handle beyond a guard, a target behind a pane of glass, a person who steps in front before the key */
+static void ladder_checks(void){
+    char out[640],small[24],id[AW_IX_ID];unsigned long ref;aw_ix_ladder_t l;int v;
+    /* above, in reach and in view: the book on the high shelf, 41 over the eye */
+    AW_InteractHeightWords(41,60,72,1,NULL,0,out,(int)sizeof(out));
+    assert(!strcmp(out,"its aim point 41 above the eye, 60 from the eye, within the use reach 72; in view (the view tilts "
+                       "to it within its range, the line from the eye is clear)"));
+    /* below and beyond the reach: the coin under the table */
+    AW_InteractHeightWords(-30.4f,90,72,1,"",0,out,(int)sizeof(out));
+    assert(!strcmp(out,"its aim point 30 below the eye, 90 from the eye, beyond the use reach 72 by 18; in view (the view "
+                       "tilts to it within its range, the line from the eye is clear)"));
+    /* level within 8, both sides of the line; just past it is no longer level */
+    AW_InteractHeightWords(0,40,48,1,NULL,0,out,(int)sizeof(out));
+    assert(strstr(out,"its aim point level with the eye (level within 8), 40 from the eye")==out);
+    AW_InteractHeightWords(-5,40,48,1,NULL,0,out,(int)sizeof(out));
+    assert(strstr(out,"its aim point level with the eye (5 below it, level within 8)")==out);
+    AW_InteractHeightWords(8,40,48,1,NULL,0,out,(int)sizeof(out));
+    assert(strstr(out,"its aim point level with the eye (8 above it")==out);
+    AW_InteractHeightWords(9,40,48,1,NULL,0,out,(int)sizeof(out));
+    assert(strstr(out,"its aim point 9 above the eye")==out);
+    /* the reach itself is within it (the face fails only past it) */
+    AW_InteractHeightWords(0,72,72,1,NULL,0,out,(int)sizeof(out));
+    assert(strstr(out,"72 from the eye, within the use reach 72;"));
+    /* not in view: the pane in the line, the view past its range, and both */
+    AW_InteractHeightWords(3,50,72,1,"a glass pane",12,out,(int)sizeof(out));
+    assert(strstr(out,"; not in view (the line from the eye meets a glass pane 12 short of it)") &&
+           !strstr(out,"tilt past"));
+    AW_InteractHeightWords(200,150,72,0,NULL,0,out,(int)sizeof(out));
+    assert(strstr(out,"; not in view (the view would tilt past its range, 70 up and 80 down)"));
+    AW_InteractHeightWords(200,150,72,0,"the guard",20,out,(int)sizeof(out));
+    assert(strstr(out,"; not in view (the view would tilt past its range, 70 up and 80 down; the line from the eye meets "
+                      "the guard 20 short of it)"));
+    /* never past its buffer, always ended */
+    memset(small,'x',sizeof(small));
+    assert(AW_InteractHeightWords(41,60,72,1,NULL,0,small,(int)sizeof(small))==(int)sizeof(small)-1 &&
+           small[sizeof(small)-1]==0);
+    /* the view's own range: 80 down, 70 up, and no more */
+    assert(AW_InteractTiltOk(80) && !AW_InteractTiltOk(80.5f) && AW_InteractTiltOk(-70) && !AW_InteractTiltOk(-70.5f) &&
+           AW_InteractTiltOk(0));
+    /* the ladder: the orbit ran round the coin under the table, crouched */
+    memset(&l,0,sizeof(l));
+    l.measured=1;l.aims=5;l.orbit=AW_IX_LADDER_ORBIT_RAN;l.rings=3;l.stands=36;l.positions=324;l.crouched=1;
+    l.jump_why=AW_IX_JUMP_UNASKED;
+    AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(!strcmp(out,"the crosshair on 5 points over its box; the view tilted to it within its range; no step back "
+                       "needed; the orbit: 3 rings, 36 stands, 324 crosshair positions, standing and crouched; no jump "
+                       "(the word jump not given); the player's own magic: none of it serves here"));
+    /* its time ran out; the walk had stopped short and the focus was asked there */
+    l.crouched=0;l.stall=1;l.orbit_why="its time ran out";
+    AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(strstr(out,"; the use key's focus asked where the walk stopped short; the orbit: 3 rings, 36 stands, 324 "
+                      "crosshair positions, standing (its time ran out); no jump (the word jump not given); the player's "
+                      "own magic: "));
+    /* a person behind the guard: his heights (dbg npcaim), no orbit, the view past its range, the step back taken; the
+     * jump asked, but he stands level with the player */
+    memset(&l,0,sizeof(l));
+    l.being=AW_AIMPOINT_PERSON;l.heights=AW_AIMPOINT_HEIGHTS;
+    l.orbit=AW_IX_LADDER_ORBIT_BEING;l.tilt_past=1;l.backed=1;l.jump_why=AW_IX_JUMP_NOT_ABOVE;
+    AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(!strcmp(out,"the crosshair on 4 heights of its body (0.75, 0.83, 0.90 and 0.70 of its height); the view to it "
+                       "tilted past its range where the walk ended; a step back taken; no orbit (not for a person or "
+                       "creature); no jump (it is not above the eye); the player's own magic: none of it serves here"));
+    /* switched off, or not tried (never told as tried); a creature: its body's middle, no height of a person's */
+    l.heights=1;l.heights_off=1;AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(!strncmp(out,"the crosshair on its one aim point, 0.75 of its height (dbg npcaim off); the view",80));
+    l.heights_off=0;AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(!strncmp(out,"the crosshair on its one aim point, 0.75 of its height; the view",63) && !strstr(out,"npcaim"));
+    l.being=AW_AIMPOINT_CREATURE;AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(!strncmp(out,"the crosshair on the middle of its drawn body; the view",55) && !strstr(out,"placed point"));
+    /* a person on the floor above: two jumps, the fatigue read before the first and after the last (the maintainer: the
+     * stamina noted), the highest rise of the two; the focus never it, or the ladder's line would not have come */
+    l.jumps=2;l.rise=37.6f;l.fatigue_before=152.4f;l.fatigue_after=141;l.fatigue_max=200;
+    AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(strstr(out,"; the jump: 2 tries, the feet 38 up at most, fatigue 152 -> 141 of 200, the focus never it; the "
+                      "player's own magic"));
+    l.jumps=1;AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(strstr(out,"; the jump: 1 try, ") && !strstr(out,"no jump"));
+    /* the view past its range and no step back: said, never left out */
+    l.backed=0;
+    AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(strstr(out,"where the walk ended; no step back; no orbit"));
+    /* a door's handle: its crosshair positions; the orbit's other ends, each by name */
+    memset(&l,0,sizeof(l));
+    l.hinges=12;l.orbit=AW_IX_LADDER_ORBIT_DOOR;
+    AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(strstr(out,"(no box of it measured); 12 crosshair positions on the door;") &&
+           strstr(out,"no orbit (not for a door)"));
+    l.hinges=0;l.orbit=AW_IX_LADDER_ORBIT_NOORBIT;AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(strstr(out,"no orbit (the word noorbit)") && !strstr(out,"crosshair positions on the door"));
+    l.orbit=AW_IX_LADDER_ORBIT_HELD;AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(strstr(out,"no orbit (the use key's focus cannot hold it here)"));
+    l.orbit=AW_IX_LADDER_ORBIT_BEGIN;l.orbit_why="no place on this level is within its use reach";
+    AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(strstr(out,"; the orbit could not begin (no place on this level is within its use reach); no jump (not "
+                      "judged); the player's own magic"));
+    l.measured=1;l.aims=1;AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(strstr(out,"the crosshair on 1 point over its box;")==out);
+    /* every ladder line says what became of his own magic, so its absence is never read as a try */
+    for(v=0;v<AW_IX_LADDER_ORBITS;v++){
+        l.orbit=v;AW_InteractLadderWords(&l,out,(int)sizeof(out));
+        assert(strstr(out,"; the player's own magic: none of it serves here"));
+    }
+    /* his own magic: each effect that serves the target, by what became of it, the policy named */
+    {
+        signed char mg[AW_IX_MAGICS];
+        memset(mg,0,sizeof(mg));l.magics=mg;l.magic="active";
+        AW_InteractLadderWords(&l,out,(int)sizeof(out));
+        assert(strstr(out,"; the player's own magic: none of it serves here"));
+        mg[AW_IX_MAGIC_LEVITATE]=AW_IX_MG_UNASKED;AW_InteractMagicWords("active",mg,out,(int)sizeof(out));
+        assert(!strcmp(out,"; the player's own magic (active): Levitate: does not run on him"));
+        mg[AW_IX_MAGIC_TELEKINESIS]=AW_IX_MG_LACKING;mg[AW_IX_MAGIC_LEVITATE]=AW_IX_MG_STOPPED;
+        AW_InteractMagicWords("any",mg,out,(int)sizeof(out));
+        assert(!strcmp(out,"; the player's own magic (any): Telekinesis: nothing of it he may use, Levitate: ran, its "
+                           "flight stopped"));
+        mg[AW_IX_MAGIC_TELEKINESIS]=AW_IX_MG_FAILED;mg[AW_IX_MAGIC_LEVITATE]=AW_IX_MG_NONE;
+        mg[AW_IX_MAGIC_JUMP]=AW_IX_MG_RAN;
+        AW_InteractMagicWords("named",mg,out,(int)sizeof(out));
+        assert(!strcmp(out,"; the player's own magic (named): Telekinesis: used, it never took, Jump: ran, the focus "
+                           "never it"));
+        memset(small,'x',sizeof(small));
+        assert(AW_InteractMagicWords("named",mg,small,(int)sizeof(small))==(int)sizeof(small)-1);
+        l.magics=NULL;
+    }
+    /* which effect serves, the reach's before the flight's, each once: Telekinesis in plain sight past the reach (a cup
+     * across the gap), never for a person nor an open load door, which it does not reach, nor through a wall */
+    {
+        aw_ix_magic_t m;
+        memset(&m,0,sizeof(m));m.clear=1;m.distance=90;m.reach=72;m.dz=2;
+        assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_TELEKINESIS);
+        m.being=1;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_NONE);
+        m.being=0;m.open_way=1;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_NONE);
+        m.open_way=0;m.clear=0;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_NONE);
+        m.clear=1;m.distance=72;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_NONE);   /* the reach itself is in it */
+        /* a ledge above: Levitate for a person past the reach, or for a thing in reach behind the ledge's edge; not for
+         * one level with him or below, nor for one in reach and in sight (the focus is another's: no flight helps) */
+        m.dz=60;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_NONE);
+        m.clear=0;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_LEVITATE);
+        m.clear=1;m.being=1;m.distance=100;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_LEVITATE);
+        m.dz=AW_IX_LEVEL;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_NONE);
+        m.dz=-60;m.clear=0;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_NONE);
+        /* the walk to it stalled short of it, a cup across a gap: Telekinesis, then the flight over it, level with him
+         * or below as well; a person there has the flight only; in reach already, or no stall: neither */
+        m.blocked=1;m.clear=1;m.being=0;m.dz=2;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_TELEKINESIS);
+        m.tried=1u<<AW_IX_MAGIC_TELEKINESIS;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_LEVITATE);
+        m.tried=0;m.being=1;m.dz=-30;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_LEVITATE);
+        m.clear=0;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_LEVITATE);
+        m.distance=70;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_NONE);
+        m.distance=100;m.blocked=0;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_NONE);
+        m.being=0;
+        /* Telekinesis first, then the flight, each once */
+        m.dz=60;m.clear=1;m.being=0;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_TELEKINESIS);
+        m.tried=1u<<AW_IX_MAGIC_TELEKINESIS;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_LEVITATE);
+        m.tried|=1u<<AW_IX_MAGIC_LEVITATE;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_NONE);
+        /* the jump's two, only with its word: Feather when his load held him down, Jump when his jumps were too low */
+        m.jump_why=AW_IX_JUMP_CANNOT;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_NONE);
+        m.jump=1;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_FEATHER);
+        m.tried|=1u<<AW_IX_MAGIC_FEATHER;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_NONE);
+        m.jump_why=AW_IX_JUMP_SPENT;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_JUMP);
+        m.tried|=1u<<AW_IX_MAGIC_JUMP;assert(AW_InteractMagicNext(&m)==AW_IX_MAGIC_NONE);
+        for(v=AW_IX_JUMP_UNASKED;v<AW_IX_JUMPS;v++){   /* any other reason: neither would help */
+            m.tried=(1u<<AW_IX_MAGIC_TELEKINESIS)|(1u<<AW_IX_MAGIC_LEVITATE);m.jump_why=v;
+            assert((AW_InteractMagicNext(&m)!=AW_IX_MAGIC_NONE)==(v==AW_IX_JUMP_CANNOT || v==AW_IX_JUMP_SPENT));
+        }
+        assert(AW_InteractMagicNext(NULL)==AW_IX_MAGIC_NONE);
+        /* their numbers and names; the feet Telekinesis must give, whole feet up (5.5 map units each) */
+        assert(AW_InteractMagicEffect(AW_IX_MAGIC_TELEKINESIS)==59 && AW_InteractMagicEffect(AW_IX_MAGIC_LEVITATE)==10 &&
+               AW_InteractMagicEffect(AW_IX_MAGIC_FEATHER)==8 && AW_InteractMagicEffect(AW_IX_MAGIC_JUMP)==9 &&
+               AW_InteractMagicEffect(AW_IX_MAGIC_NONE)==-1 && AW_InteractMagicEffect(AW_IX_MAGICS)==-1);
+        assert(!strcmp(AW_InteractMagicName(AW_IX_MAGIC_LEVITATE),"Levitate") &&
+               !strcmp(AW_InteractMagicName(99),"none"));
+        assert(AW_InteractMagicNeed(AW_IX_MAGIC_TELEKINESIS,83,72)==2 &&
+               AW_InteractMagicNeed(AW_IX_MAGIC_TELEKINESIS,83.2f,72)==3 &&
+               AW_InteractMagicNeed(AW_IX_MAGIC_TELEKINESIS,72,72)==0 &&
+               AW_InteractMagicNeed(AW_IX_MAGIC_LEVITATE,500,72)==0);
+    }
+    /* the half round of a person or a door: what it reached, or why there was none; an object's line has no words of it
+     * (its orbit's are there), so no reader takes one for the other */
+    memset(&l,0,sizeof(l));
+    l.orbit=AW_IX_LADDER_ORBIT_BEING;AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(l.side_why==AW_IX_SIDE_ORBIT && !strstr(out,"half round"));
+    l.side_why=AW_IX_SIDE_RUN;l.side_right=3;l.side_left=1;l.side_positions=4;
+    AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(strstr(out,"; no orbit (not for a person or creature); the half round: 3 stands to the right and 1 to the left, "
+                      "30 degrees apart, 4 crosshair positions; no jump ("));
+    l.side_right=1;l.side_left=0;l.side_positions=1;AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(strstr(out,"; the half round: 1 stand to the right and 0 to the left, 30 degrees apart, 1 crosshair position; "));
+    l.side_why=AW_IX_SIDE_SPOT;AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(strstr(out,"; no half round (the word noorbit); "));
+    l.side_why=AW_IX_SIDE_FAR;AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(strstr(out,"; no half round (past the use reach, which it does not bring nearer); "));
+    l.side_why=AW_IX_SIDE_OVER;AW_InteractLadderWords(&l,out,(int)sizeof(out));
+    assert(strstr(out,"; no half round (it is right above or below); "));
+    /* its stands: a quarter to the right, then a quarter to the left, each side from the spot outward; no more */
+    {
+        static const int stands[]={1,2,3,-1,-2,-3,0,0};
+        float right=0,forward=0,middle[2]={0,0},pos[2]={-56,0},last[2],face[2],turned=0,left,far=0;int k,n;
+        for(k=0;k<8;k++)assert(AW_InteractSideStand(k)==stands[k]);
+        assert(AW_InteractSideStand(-1)==0 && AW_IX_SIDE_STEPS*AW_IX_ORBIT_STEP==90);
+        /* a wall on the right costs the rest of the right only; on the left, the rest of all */
+        assert(AW_InteractSideNext(0,0)==1 && AW_InteractSideStand(AW_InteractSideNext(0,1))==-1 &&
+               AW_InteractSideStand(AW_InteractSideNext(2,1))==-1 && AW_InteractSideStand(AW_InteractSideNext(2,0))==-1 &&
+               !AW_InteractSideStand(AW_InteractSideNext(3,1)) && !AW_InteractSideStand(AW_InteractSideNext(5,0)) &&
+               !AW_InteractSideStand(AW_InteractSideNext(99,0)));
+        /* walked with the orbit's own strafe at the distance the face stood, 56 from a person: every stand is reached (a
+         * strafe measured along the first right could never pass 56 to a side), the distance kept within a use reach of
+         * 72 and the middle always ahead */
+        for(k=0;(n=AW_InteractSideStand(k))!=0;k=AW_InteractSideNext(k,0)){
+            int frames=0;
+            for(;;){
+                left=(float)(n*AW_IX_ORBIT_STEP)-turned;face[0]=middle[0]-pos[0];face[1]=middle[1]-pos[1];
+                if(AW_InteractOrbitKeys(middle,56,pos,face,left,&forward,&right)<=AW_IX_ORBIT_REACHED)break;
+                assert(++frames<400);
+                last[0]=pos[0];last[1]=pos[1];
+                {float len=(float)sqrt(face[0]*face[0]+face[1]*face[1]);   /* a frame of 6 units along the keys */
+                 pos[0]+=6*(forward*face[0]+right*face[1])/len;pos[1]+=6*(forward*face[1]-right*face[0])/len;}
+                turned+=AW_InteractTurned(middle,last,pos);
+                left=(float)sqrt(pos[0]*pos[0]+pos[1]*pos[1]);if(left>far)far=left;
+            }
+            assert(turned>n*AW_IX_ORBIT_STEP-4 && turned<n*AW_IX_ORBIT_STEP+4);
+        }
+        assert(far<62);
+    }
+    /* every line whole in the engine's own buffer: the longest words of every way together, the half round of a person or
+     * a door or the orbit of an object, never both */
+    {
+        static char room[2048];int o,s,j,n,most=0,both;signed char mg[AW_IX_MAGICS];
+        memset(mg,AW_IX_MG_LACKING,sizeof(mg));mg[0]=AW_IX_MG_NONE;
+        for(o=0;o<AW_IX_LADDER_ORBITS;o++)for(s=0;s<AW_IX_SIDES;s++)for(j=0;j<=AW_IX_JUMPS;j++){
+            both=o==AW_IX_LADDER_ORBIT_BEING || o==AW_IX_LADDER_ORBIT_DOOR;
+            if((s!=AW_IX_SIDE_ORBIT)!=both)continue;
+            memset(&l,0,sizeof(l));
+            l.being=o==AW_IX_LADDER_ORBIT_BEING?AW_AIMPOINT_PERSON:0;l.heights=AW_AIMPOINT_HEIGHTS;
+            l.hinges=o==AW_IX_LADDER_ORBIT_BEING?0:12;l.tilt_past=1;l.backed=1;l.stall=1;l.orbit=o;l.rings=3;l.stands=36;
+            l.positions=324;l.crouched=1;l.orbit_why=o==AW_IX_LADDER_ORBIT_RAN?"its time ran out":
+                "on this level its use reach ends 100 from its middle, nearer than the player's box beside it allows (100)";
+            l.side_why=s;l.side_right=3;l.side_left=3;l.side_positions=78;
+            if(j==AW_IX_JUMPS)l.jumps=2;else l.jump_why=j;
+            l.headroom=15;l.rise=100;l.fatigue_before=1000;l.fatigue_after=1000;l.fatigue_max=1000;
+            l.magic="active";l.magics=mg;
+            n=AW_InteractLadderWords(&l,room,(int)sizeof(room));
+            if(n>most)most=n;
+            assert(strstr(room,"; the player's own magic (active): Telekinesis: nothing of it he may use, Levitate: ") &&
+                   strstr(room,", Jump: nothing of it he may use"));
+        }
+        if(most+1>AW_IX_LADDER_SIZE)printf("the longest ladder words: %d\n",most);
+        assert(most>300 && most+1<=AW_IX_LADDER_SIZE);
+    }
+    /* whether it runs, the first reason named in this order: an object has the orbit; the word; past the reach (going
+     * round keeps the distance); right over or under it */
+    assert(AW_InteractSideVerdict(1,0,40,72,56)==AW_IX_SIDE_RUN && AW_InteractSideVerdict(1,0,72,72,56)==AW_IX_SIDE_RUN);
+    assert(AW_InteractSideVerdict(0,1,90,72,0)==AW_IX_SIDE_ORBIT && AW_InteractSideVerdict(1,1,90,72,0)==AW_IX_SIDE_SPOT &&
+           AW_InteractSideVerdict(1,0,72.5f,72,0)==AW_IX_SIDE_FAR && AW_InteractSideVerdict(1,0,40,72,7.9f)==
+           AW_IX_SIDE_OVER && AW_InteractSideVerdict(1,0,40,72,AW_IX_SIDE_LEAST)==AW_IX_SIDE_RUN);
+    /* the jump: asked for, for a target above, from the ground, standing, able and with room, twice at most; the first
+     * reason named, in that order */
+    assert(AW_InteractJumpVerdict(0,0,60,0,1,0,300,32)==AW_IX_JUMP_UNASKED);
+    assert(AW_InteractJumpVerdict(1,0,60,0,1,0,300,32)==AW_IX_JUMP_OK && AW_InteractJumpVerdict(1,1,60,0,1,0,300,32)==
+           AW_IX_JUMP_OK && AW_InteractJumpVerdict(1,AW_IX_JUMP_TRIES,60,0,1,0,300,32)==AW_IX_JUMP_SPENT);
+    assert(AW_InteractJumpVerdict(1,0,AW_IX_LEVEL,0,1,0,300,32)==AW_IX_JUMP_NOT_ABOVE &&
+           AW_InteractJumpVerdict(1,0,-60,0,1,0,300,32)==AW_IX_JUMP_NOT_ABOVE &&
+           AW_InteractJumpVerdict(1,0,AW_IX_LEVEL+.5f,0,1,0,300,32)==AW_IX_JUMP_OK);
+    assert(AW_InteractJumpVerdict(1,0,60,1,1,0,300,32)==AW_IX_JUMP_BOOSTED &&
+           AW_InteractJumpVerdict(1,0,60,0,0,0,300,32)==AW_IX_JUMP_FOOTING &&
+           AW_InteractJumpVerdict(1,0,60,0,1,1,300,32)==AW_IX_JUMP_CROUCHED &&
+           AW_InteractJumpVerdict(1,0,60,0,1,0,0,32)==AW_IX_JUMP_CANNOT &&
+           AW_InteractJumpVerdict(1,0,60,0,1,0,300,AW_IX_JUMP_ROOM-.5f)==AW_IX_JUMP_ROOMLESS &&
+           AW_InteractJumpVerdict(1,0,60,0,1,0,300,AW_IX_JUMP_ROOM)==AW_IX_JUMP_OK);
+    /* a debug move is said before the footing it takes away (a noclip flyer is not on the ground either) */
+    assert(AW_InteractJumpVerdict(1,0,60,1,0,1,0,0)==AW_IX_JUMP_BOOSTED &&
+           AW_InteractJumpVerdict(0,9,-60,1,0,1,0,0)==AW_IX_JUMP_UNASKED);
+    AW_InteractJumpWords(AW_IX_JUMP_ROOMLESS,11.6f,out,(int)sizeof(out));
+    assert(!strcmp(out,"no room above the head: 12 clear, 16 needed"));
+    for(v=AW_IX_JUMP_UNASKED;v<AW_IX_JUMPS;v++){
+        AW_InteractJumpWords(v,0,out,(int)sizeof(out));
+        assert(out[0] && strcmp(out,"not judged"));
+    }
+    /* one jump's line: its rise and the fatigue it cost, the focus at its top; a jump that never left the ground says so */
+    AW_InteractJumpTryWords(1,2,37.6f,152,147,200,"nothing",1,out,(int)sizeof(out));
+    assert(!strcmp(out,"jump 1 of 2: the feet 38 up at the top, fatigue 152 -> 147 of 200, the focus at the top: nothing"));
+    AW_InteractJumpTryWords(2,2,0,147,147,200,"",0,out,(int)sizeof(out));
+    assert(!strcmp(out,"jump 2 of 2: the feet never left the ground in 0.5 s, fatigue 147 -> 147 of 200, the focus there: "
+                       "nothing"));
+    AW_InteractJumpTryWords(1,2,20,152,147,200,"it",1,out,(int)sizeof(out));
+    assert(strstr(out,"the focus at the top: it"));
+    memset(small,'x',sizeof(small));
+    assert(AW_InteractJumpTryWords(1,2,37,152,147,200,"nothing",1,small,(int)sizeof(small))==(int)sizeof(small)-1 &&
+           !small[sizeof(small)-1]);
+    memset(small,'x',sizeof(small));
+    assert(AW_InteractLadderWords(&l,small,(int)sizeof(small))==(int)sizeof(small)-1 && small[sizeof(small)-1]==0);
+    assert(AW_InteractLadderWords(NULL,out,(int)sizeof(out))==0 && !out[0]);
+    /* the send check: the key goes on only in the scene the face looked in, with the game's keys and the focus on it;
+     * the gym visit ending (another scene) is named before anything else */
+    assert(AW_InteractSendVerdict(1,1,1)==AW_IX_SEND_OK);
+    assert(AW_InteractSendVerdict(0,1,1)==AW_IX_SEND_SCENE && AW_InteractSendVerdict(0,0,0)==AW_IX_SEND_SCENE);
+    assert(AW_InteractSendVerdict(1,0,1)==AW_IX_SEND_KEYS && AW_InteractSendVerdict(1,0,0)==AW_IX_SEND_KEYS);
+    assert(AW_InteractSendVerdict(1,1,0)==AW_IX_SEND_FOCUS);
+    assert(strstr(AW_InteractSendWords(AW_IX_SEND_SCENE),"the gym visit ended") &&
+           strstr(AW_InteractSendWords(AW_IX_SEND_FOCUS),"no longer it") &&
+           strstr(AW_InteractSendWords(AW_IX_SEND_KEYS),"the console") &&
+           strcmp(AW_InteractSendWords(AW_IX_SEND_OK),AW_InteractSendWords(AW_IX_SEND_FOCUS)));
+    /* LOOK's words: one placement by its number, or a record id of more words */
+    assert(AW_InteractFocusWords("ref 117172",&ref,id) && ref==117172 && !id[0]);
+    assert(AW_InteractFocusWords("REF 5",&ref,id) && ref==5);
+    assert(AW_InteractFocusWords("ref 4294967295",&ref,id) && ref==4294967295ul);
+    assert(!AW_InteractFocusWords("ref",&ref,id) && !AW_InteractFocusWords("ref 0",&ref,id) &&
+           !AW_InteractFocusWords("ref x1",&ref,id) && !AW_InteractFocusWords("ref 12345678901",&ref,id) &&
+           !AW_InteractFocusWords("ref 1 2",&ref,id));
+    assert(AW_InteractFocusWords("  caius   cosades ",&ref,id) && !ref && !strcmp(id,"caius cosades"));
+    assert(AW_InteractFocusWords("refuge",&ref,id) && !ref && !strcmp(id,"refuge"));   /* an id, never a ref */
+    assert(!AW_InteractFocusWords("",&ref,id) && !AW_InteractFocusWords("   ",&ref,id) &&
+           !AW_InteractFocusWords(NULL,&ref,id));
+    memset(out,'a',AW_IX_ID-1);out[AW_IX_ID-1]=0;
+    assert(AW_InteractFocusWords(out,&ref,id) && strlen(id)==AW_IX_ID-1);
+    out[AW_IX_ID-1]='a';out[AW_IX_ID]=0;
+    assert(!AW_InteractFocusWords(out,&ref,id));
+}
+
+/* DBG-INTERACT-FIND-LADDER-75 (aw_interact.h "the proof"): ready, used and verified never told as one another; for each
+ * kind its own result proven, and the same change by another's hand not */
+static void proof_checks(void){
+    aw_ix_seen_t b,n;char why[AW_IX_PROOF_TEXT],small[12];unsigned long r=0;int k;
+    static const int beings[2]={AW_TPI_PERSON,AW_TPI_CREATURE},things[2]={AW_TPI_ITEM,AW_TPI_LIGHT};
+    assert(!strcmp(AW_InteractProofWord(AW_IX_PROOF_NEVER),"never READY") &&
+           !strcmp(AW_InteractProofWord(AW_IX_PROOF_READY),"READY, not used") &&
+           !strcmp(AW_InteractProofWord(AW_IX_PROOF_USED),"USED, not verified") &&
+           !strcmp(AW_InteractProofWord(AW_IX_PROOF_VERIFIED),"VERIFIED") &&
+           !strcmp(AW_InteractProofWord(99),"never READY"));       /* never the best word for an unknown one */
+#define PROOF(kind) AW_InteractProof(kind,&b,&n,why,(int)sizeof(why))
+#define BOTH() do{memset(&b,0,sizeof(b));b.items=-1;b.door=-1;b.scene=7;n=b;}while(0)
+    /* a person or a creature: its own dialogue or the strip of its own things; another's window never, and then the run
+     * is told as interrupted; a window that does not tell whose it is: used, not verified, and not interrupted */
+    for(k=0;k<2;k++){
+        BOTH();n.screen=AW_IX_SCREEN_DIALOGUE;n.whose=AW_IX_WHOSE_IT;
+        assert(PROOF(beings[k])==AW_IX_PROOF_VERIFIED && !strcmp(why,"the dialogue window is its own"));
+        assert(!AW_InteractWrongWindow(beings[k],&b,&n));
+        n.whose=AW_IX_WHOSE_OTHER;
+        assert(PROOF(beings[k])==AW_IX_PROOF_USED && strstr(why,"another's") && AW_InteractWrongWindow(beings[k],&b,&n));
+        n.whose=AW_IX_WHOSE_UNKNOWN;
+        assert(PROOF(beings[k])==AW_IX_PROOF_USED && strstr(why,"does not tell") && !AW_InteractWrongWindow(beings[k],&b,&n));
+        n.screen=AW_IX_SCREEN_CONTAINER;n.whose=AW_IX_WHOSE_IT;
+        assert(PROOF(beings[k])==AW_IX_PROOF_VERIFIED && strstr(why,"strip"));
+        n.whose=AW_IX_WHOSE_OTHER;
+        assert(PROOF(beings[k])==AW_IX_PROOF_USED && AW_InteractWrongWindow(beings[k],&b,&n));
+        /* a message box, a book or nothing at all is no talk */
+        n.screen=AW_IX_SCREEN_MESSAGEBOX;n.whose=AW_IX_WHOSE_NONE;
+        assert(PROOF(beings[k])==AW_IX_PROOF_USED && strstr(why,"no dialogue window"));
+        n.screen=AW_IX_SCREEN_BOOK;n.whose=AW_IX_WHOSE_IT;assert(PROOF(beings[k])==AW_IX_PROOF_USED);
+        BOTH();assert(PROOF(beings[k])==AW_IX_PROOF_USED);
+        /* a window open before the use already is not what the use did */
+        b.screen=n.screen=AW_IX_SCREEN_DIALOGUE;n.whose=AW_IX_WHOSE_IT;assert(PROOF(beings[k])==AW_IX_PROOF_USED);
+        n.whose=AW_IX_WHOSE_OTHER;assert(!AW_InteractWrongWindow(beings[k],&b,&n));
+    }
+    /* a container: its own strip; another's interrupts; a dialogue a script starts there does not, and proves nothing */
+    BOTH();n.screen=AW_IX_SCREEN_CONTAINER;n.whose=AW_IX_WHOSE_IT;
+    assert(PROOF(AW_TPI_CONTAINER)==AW_IX_PROOF_VERIFIED);
+    n.whose=AW_IX_WHOSE_OTHER;assert(PROOF(AW_TPI_CONTAINER)==AW_IX_PROOF_USED && AW_InteractWrongWindow(AW_TPI_CONTAINER,&b,&n));
+    n.screen=AW_IX_SCREEN_DIALOGUE;
+    assert(PROOF(AW_TPI_CONTAINER)==AW_IX_PROOF_USED && strstr(why,"no strip") && !AW_InteractWrongWindow(AW_TPI_CONTAINER,&b,&n));
+    n.whose=AW_IX_WHOSE_IT;assert(PROOF(AW_TPI_CONTAINER)==AW_IX_PROOF_USED);
+    /* an item or a light: gone AND carried one more; each alone is told as what it is */
+    for(k=0;k<2;k++){
+        BOTH();b.items=2;n.items=3;n.gone=1;
+        assert(PROOF(things[k])==AW_IX_PROOF_VERIFIED && !strcmp(why,"its placement is gone and 3 carried, was 2"));
+        n.items=2;assert(PROOF(things[k])==AW_IX_PROOF_USED && strstr(why,"not up (2, was 2)"));
+        n.items=3;n.gone=0;assert(PROOF(things[k])==AW_IX_PROOF_USED && strstr(why,"still there"));
+        n.items=1;n.gone=1;assert(PROOF(things[k])==AW_IX_PROOF_USED);
+        b.gone=1;n.items=3;assert(PROOF(things[k])==AW_IX_PROOF_USED);     /* gone before the use: not this take */
+        BOTH();n.gone=1;assert(PROOF(things[k])==AW_IX_PROOF_USED);        /* no count to compare */
+        BOTH();b.items=n.items=0;n.screen=AW_IX_SCREEN_BOOK;n.whose=AW_IX_WHOSE_IT;
+        assert(PROOF(things[k])==AW_IX_PROOF_VERIFIED && strstr(why,"reader"));
+        n.whose=AW_IX_WHOSE_UNKNOWN;assert(PROOF(things[k])==AW_IX_PROOF_USED);   /* a carried book's reader */
+        n.whose=AW_IX_WHOSE_OTHER;assert(PROOF(things[k])==AW_IX_PROOF_USED && !AW_InteractWrongWindow(things[k],&b,&n));
+        BOTH();b.items=n.items=0;assert(PROOF(things[k])==AW_IX_PROOF_USED && strstr(why,"neither"));
+    }
+    /* a door: its own turn, or its own load (into another map or the same one again); another's load proves nothing,
+     * whatever its row then says */
+    BOTH();b.door=0;n.door=1;assert(PROOF(AW_TPI_DOOR)==AW_IX_PROOF_VERIFIED && !strcmp(why,"it stands open now, was closed"));
+    b.door=1;n.door=0;assert(PROOF(AW_TPI_DOOR)==AW_IX_PROOF_VERIFIED && !strcmp(why,"it stands closed now, was open"));
+    n.door=1;assert(PROOF(AW_TPI_DOOR)==AW_IX_PROOF_USED && strstr(why,"did not move"));
+    n.door=-1;assert(PROOF(AW_TPI_DOOR)==AW_IX_PROOF_USED);
+    BOTH();n.scene=8;n.by_it=1;assert(PROOF(AW_TPI_DOOR)==AW_IX_PROOF_VERIFIED);
+    n.by_it=0;assert(PROOF(AW_TPI_DOOR)==AW_IX_PROOF_USED && strstr(why,"not by this door"));
+    b.door=0;n.door=1;assert(PROOF(AW_TPI_DOOR)==AW_IX_PROOF_USED);
+    BOTH();n.loaded=1;n.by_it=1;assert(PROOF(AW_TPI_DOOR)==AW_IX_PROOF_VERIFIED);
+    BOTH();n.by_it=1;assert(PROOF(AW_TPI_DOOR)==AW_IX_PROOF_USED);         /* its load of before the use */
+    /* an activator (and any other kind) has no result of its own: never verified, whatever changed */
+    BOTH();n.scene=8;n.loaded=n.by_it=n.gone=1;n.movers=3;n.items=9;n.screen=AW_IX_SCREEN_DIALOGUE;n.whose=AW_IX_WHOSE_IT;
+    assert(PROOF(AW_TPI_ACTIVATOR)==AW_IX_PROOF_USED && PROOF(AW_TPI_NONE)==AW_IX_PROOF_USED && strstr(why,"done line"));
+    n.whose=AW_IX_WHOSE_OTHER;
+    assert(!AW_InteractWrongWindow(AW_TPI_ACTIVATOR,&b,&n) && !AW_InteractWrongWindow(AW_TPI_DOOR,&b,&n));
+    /* no look, no room: never verified; the words are cut, never written past */
+    assert(AW_InteractProof(AW_TPI_PERSON,NULL,&n,why,(int)sizeof(why))==AW_IX_PROOF_USED && !why[0]);
+    BOTH();memset(small,'x',sizeof(small));
+    assert(AW_InteractProof(AW_TPI_PERSON,&b,&n,small,(int)sizeof(small))==AW_IX_PROOF_USED && !small[sizeof(small)-1]);
+    BOTH();b.items=2147483646l;n.items=2147483646l;n.gone=1;(void)PROOF(AW_TPI_ITEM);assert(strlen(why)<sizeof(why)-1);
+#undef PROOF
+#undef BOTH
+    /* the gym's box (the outside review's cases): the three counts up by one each, and nothing less or more. A second
+     * open for the one use, a token given and not carried, one carried from elsewhere, counts of before the use, or its
+     * visit over: not verified; no window of anyone's proves it or ends it as interrupted */
+#define GYM(o,t,c) do{n=b;n.gym_opens+=(unsigned long)(o);n.gym_tokens+=(unsigned long)(t);n.gym_carried+=(c);}while(0)
+#define BOX() AW_InteractProof(AW_TPI_CONTAINER,&b,&n,why,(int)sizeof(why))
+    memset(&b,0,sizeof(b));b.items=-1;b.door=-1;b.scene=7;b.gym=1;b.gym_opens=4;b.gym_tokens=4;b.gym_carried=3;
+    GYM(1,1,1);
+    assert(BOX()==AW_IX_PROOF_VERIFIED &&
+           !strcmp(why,"its opens (5), its tokens (5) and the tokens carried (4) are each up by one"));
+    assert(AW_InteractChanges(&b,&n)==AW_IX_CONTAINER);
+    GYM(0,0,0);
+    assert(BOX()==AW_IX_PROOF_USED && strstr(why,"up by 0") && !AW_InteractChanges(&b,&n));   /* a stale success line */
+    GYM(2,2,2);assert(BOX()==AW_IX_PROOF_USED && strstr(why,"opens are up by 2") && strstr(why,"one each"));
+    GYM(2,1,1);assert(BOX()==AW_IX_PROOF_USED);
+    GYM(1,0,0);assert(BOX()==AW_IX_PROOF_USED && strstr(why,"tokens by 0"));
+    GYM(1,1,0);assert(BOX()==AW_IX_PROOF_USED && strstr(why,"carried by 0"));
+    GYM(1,1,2);assert(BOX()==AW_IX_PROOF_USED);
+    GYM(0,0,1);assert(BOX()==AW_IX_PROOF_USED && !AW_InteractChanges(&b,&n));
+    GYM(1,1,1);n.gym=0;assert(BOX()==AW_IX_PROOF_USED && strstr(why,"visit"));
+    assert(!AW_InteractChanges(&b,&n));
+    GYM(0,0,0);n.screen=AW_IX_SCREEN_CONTAINER;n.whose=AW_IX_WHOSE_IT;assert(BOX()==AW_IX_PROOF_USED);
+#undef GYM
+#undef BOX
+    /* the load's own record: a load door's number and nothing after it; anything else is no door of ours */
+    assert(AW_InteractViaDoor("door 182002",&r) && r==182002 && AW_InteractViaDoor("door 5",NULL));
+    assert(!AW_InteractViaDoor("door",&r) && !AW_InteractViaDoor("door ",&r) && !AW_InteractViaDoor("door 0",&r) &&
+           !AW_InteractViaDoor("door 12x",&r) && !AW_InteractViaDoor("script Position",&r) &&
+           !AW_InteractViaDoor("dbg tp ref 5",&r) && !AW_InteractViaDoor("",&r) && !AW_InteractViaDoor(NULL,&r) && r==182002);
+    /* the coin piles that are money when taken; gold_001 itself is the count already */
+    assert(AW_InteractCoins("gold_005") && AW_InteractCoins("Gold_010") && AW_InteractCoins("GOLD_025") &&
+           AW_InteractCoins("gold_100"));
+    assert(!AW_InteractCoins("gold_001") && !AW_InteractCoins("gold_1000") && !AW_InteractCoins("gold_") &&
+           !AW_InteractCoins("gol") && !AW_InteractCoins("") && !AW_InteractCoins(NULL) && !AW_InteractCoins("silver_005"));
+}
 
 int main(void){
+    proof_checks();
     words_checks();
     route_checks();
     lane_checks();
+    ladder_checks();
     point_checks();
     reference_checks();
     moved_checks();

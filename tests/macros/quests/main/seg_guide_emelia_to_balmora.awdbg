@@ -1,0 +1,47 @@
+#% macro 1
+#% what: The Mages Guild guide of Caldera to Balmora: Emelia Duronia's Travel row, the gold read before and after, the fare and the arrival in the Guild of Mages of Balmora
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-TRAVEL-SERVICE-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri57c6758922 interior base cell "Caldera, Guild of Mages" local 107.7 56.9 100.2 ref 470784 object "emelia duronia"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -188.7 -251.6 -160.1 object "the guide's arrival in the Guild of Mages of Balmora"
+#% expect: map bmmages; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% args: LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the guild guide of Caldera to Balmora: stage guidebalmora of
+# quests/main/from_vivec_plan_to_ghostgate_kit (rung 73), with its console log (LOG: r73-guidebalmora), a service step
+# (the form of quests/main/seg_guide_flacassia_to_balmora): the gold read, Emelia Duronia's Travel row (reference
+# 470784) clicked in the conversation, the menu's own row to the Guild of Mages of Balmora ridden by its keys (her
+# travel record's DODT -754.7 -1006.2 -640.2, 10 gold from her own place before the barter, no hours), the fare taken,
+# the fade and the arrival; then the gold read again, lower by the fare (DBG-TRAVEL-SERVICE-75).
+echo ladder guidebalmora: Emelia Duronia, the guild guide, and her Travel service to the Guild of Mages of Balmora, the gold read before and after
+dbg logtofile $1
+waitfor alive "emelia duronia" timeout 30
+assert map ri57c6758922
+player->getitemcount gold_001
+dbg interact ref 470784 walk path
+waitfor line "interact: done" timeout 600
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+assert screen dialogue
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: row 1: " timeout 5
+dbg screenshot travel-menu
+dbg travel ride balmora guild of mages
+waitfor line "travel: ride: done: " timeout 10
+waitfor loaded timeout 300
+waitfor map bmmages timeout 300
+player->getitemcount gold_001
+dbg screenshot arrived
+dbg time
+assert health > 0

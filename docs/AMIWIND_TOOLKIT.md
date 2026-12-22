@@ -25,6 +25,7 @@ _Last updated with AmiWind v0.0.75 (21 December 2026)._
 - [Monitor](#monitor)
 - [Gallery](#gallery)
 - [Live Feed](#live-feed)
+- [Playtest](#playtest)
 - [Faces](#faces)
 - [Mesh Compare](#mesh-compare)
 - [Seam Check](#seam-check)
@@ -934,7 +935,8 @@ written entry is put over it later, the row says it was first indexed by the aut
 
 The main page's buttons are **Game** (the game's features as a tree; in this version the page says the tree comes
 later), World, Local, 3D Inspector, **Build Monitor** (the Monitor above), Mesh Compare, Seam Check, Gallery,
-[**Faces**](#faces) and [**Live Feed**](#live-feed) (scripted test sessions as they run, one tile each).
+[**Faces**](#faces), [**Live Feed**](#live-feed) (scripted test sessions as they run, one tile each) and
+[**Playtest**](#playtest) (start an automated playtest and follow it).
 A page opened on its own shows the same list of pages under its header, back to the main page. In a narrow window the list folds behind a three-line
 menu button that opens it.
 
@@ -955,7 +957,8 @@ python3 tools/toolkit_serve.py --gallery INDEX --gallery-media DIR
   The command checks the paths, keeps the file's other settings as they were and refuses to touch a settings file it
   cannot read. The server reads the file again when it changes, so a running server serves the new gallery within a few
   seconds and the page opens it by itself; it opens it again at every start. The server never writes the file: every
-  gallery endpoint is read only (the server's one write is the [Faces](#faces) page's rankings file). A server started
+  gallery endpoint is read only (the server's only writes are the [Faces](#faces) page's rankings file and the
+  [Playtest](#playtest) page's two requests). A server started
   with `--gallery` keeps that gallery and does not read the file's. The other tabs are unchanged.
 - `--gallery-media DIR`: the folder the stills and clips are in, served read only (no symbolic links followed, plain
   file names only). Every still or clip there without an entry, changed in the last `--gallery-days` days (3), is listed
@@ -1042,6 +1045,25 @@ POST is the relay's stream, `/live/feed/<session>`, passed to the players in mem
 served. `tests/test_toolkit_live.py` checks them with a live folder holding two running sessions and one that ended, and
 a session with video fed a stream made in the test.
 
+## Playtest
+
+The **Playtest** tab (`amiwind-toolkit/playtest.html`) starts one automated playtest at a time and shows it as it plays:
+its picture and sound (the Live Feed's own player), the script that is running and its step, and the game's log line by
+line with a **Follow** switch. Before the start you pick the build, what to play (each entry says honest or assisted),
+whether to record it, and the pace: fast, or a human view that waits while a text can be read and pauses before each
+choice. **Stop** ends only the run shown; its result, log and recording stay linked, and earlier runs are listed.
+
+```sh
+python3 tools/toolkit_serve.py --playtest DIR --live LIVE
+```
+
+- `--playtest DIR`: the folder the server shares with a starter, a program of your own on the machine that can run the
+  emulator. The server starts nothing itself: it writes what the page asks for there, only ids out of the starter's own
+  list and numbers inside their ranges, behind the same guard as the [Faces](#faces) saves. Without it the page says that
+  no starter is set up.
+
+The page, the folder's format and what a starter does: [PLAYTEST_PAGE.md](PLAYTEST_PAGE.md).
+
 ## Faces
 
 The **Faces** tab (`amiwind-toolkit/faces.html`) shows the NPC gallery's stills of many characters, one card per
@@ -1095,7 +1117,8 @@ file, its size, where the game's screen is in it and its whole camera record; wh
 `--faces-who` and when is the server's clock (the page cannot set either). A mark saved before keeps its first who and
 when, and gets a `changed` time when it changes. The page reads the file back and draws every mark again when it opens.
 
-This is the Toolkit server's one write, and only with `--faces`: the server takes it only as JSON
+This is one of the Toolkit server's two writes (the other is the [Playtest](#playtest) page's), and only with `--faces`:
+the server takes it only as JSON
 (`Content-Type: application/json`, which another site's page cannot send to it without asking first), addressed to
 the server by its own address (127.0.0.1, localhost, ::1 or the `--bind` address), from a page of the server itself
 (its `Origin` and `Sec-Fetch-Site` when the browser sends them), at most 1 MiB; anything else is refused and writes

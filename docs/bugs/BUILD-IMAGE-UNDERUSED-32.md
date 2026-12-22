@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 40 times; something has to be done
+## PERSISTING: reported 41 times; something has to be done
 
 - Reported with v0.0.32-dev at 2026-10-08 (time not recorded): BUILD-IMAGE-UNDERUSED-32: parts of the image step still serial
 - Reported with v0.0.36-dev3 at 2026-10-11 00:43 +0300: audio payload and CHIM maps serial, stats on one core
@@ -44,6 +44,7 @@
 - Reported with v0.0.72-dev4 at 2026-12-04 22:36 +0200: The image stage of a development snapshot build that changed only the version ran on about one of its 24 planned cores for six minutes while it reused the first-person parts.
 - Reported with v0.0.72-dev4 at 2026-12-05 09:28 +0200: Seen again in the v0.0.72-dev4 build: 746.5 s for the image step at an average of 5.75 cores. Passes below half the cores, longest first: the contact check of placed people (70 s, fixed on a branch since), the CHIM world read (51 s), disk layout and partitions (36 s), player body parts all reused (30 s), the actor record check (28 s), world interface tables (26 s), the partition tool (24 s), room door links and world doors (23 s), two payload preflights (23 s, 30 s), CHIM region frames from cache (19 s). The room heap check now runs on about 19 cores.
 - Reported with v0.0.75-dev8 at 2026-12-20 06:47 +0200: Seen again in the v0.0.75-dev8 build: the image step ran on about one core for over five minutes before its worker pool started; over the last five builds it averaged about 5.5 of 24 cores for 10 to 15 minutes.
+- Reported with v0.0.75 at 2026-12-22 01:43 +0200: Seen again in the v0.0.75 release build: the image step took 14.5 minutes, a quarter longer than the build before, at an average of 5.5 of 24 cores.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -52,7 +53,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 7 November 2026, in v0.0.62-dev1 |
-| Last checked | 20 December 2026 04:47 UTC, in v0.0.75-dev8, a report |
+| Last checked | 21 December 2026 23:43 UTC, in v0.0.75, a report |
 | Status reason | Came back (reopened 1 time; last between v0.0.48 and v0.0.62-dev1). |
 | Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
@@ -67,7 +68,7 @@
 | Severity | high: Regressed in v0.0.62-dev1 (was medium): Several image passes run serially or leave most CPUs idle, slowing builds. |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-17: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74) |
+| Deferred by the maintainer | 2026-12-21: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.48 (commit not recorded) and v0.0.62-dev1 (commit not recorded) |
 
@@ -124,6 +125,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-04 22:36 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | The image stage of a development snapshot build that changed only the version ran on about one of its 24 planned cores for six minutes while it reused the first-person parts. |
 | 2026-12-05 09:28 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | Seen again in the v0.0.72-dev4 build: 746.5 s for the image step at an average of 5.75 cores. |
 | 2026-12-20 06:47 +0200 | v0.0.75-dev8 | seen again | - | - | - | - | - | Seen again in the v0.0.75-dev8 build: the image step ran on about one core for over five minutes before its worker pool started; over the last five builds it averaged about 5.5 of 24 cores for 10 to 15 minutes. |
+| 2026-12-22 01:43 +0200 | v0.0.75 | seen again | - | - | - | - | - | Seen again in the v0.0.75 release build: the image step took 14.5 minutes, a quarter longer than the build before, at an average of 5.5 of 24 cores. |
 | unknown | v0.0.48 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
@@ -178,8 +180,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04 19:25 +0200: seen again in v0.0.72-dev3: The early image steps ran one after another again (world UI alone took 22 seconds on one core), keeping the image step on about 7 of 24 cores for six minutes.
 - 2026-12-04 22:36 +0200: seen again in v0.0.72-dev4: The image stage of a development snapshot build that changed only the version ran on about one of its 24 planned cores for six minutes while it reused the first-person parts.
 - 2026-12-05 09:28 +0200: seen again in v0.0.72-dev4: Seen again in the v0.0.72-dev4 build: 746.5 s for the image step at an average of 5.75 cores.
-- 2026-12-17: deferred by the maintainer: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74)
 - 2026-12-20 06:47 +0200: seen again in v0.0.75-dev8: Seen again in the v0.0.75-dev8 build: the image step ran on about one core for over five minutes before its worker pool started; over the last five builds it averaged about 5.5 of 24 cores for 10 to 15 minutes.
+- 2026-12-21: deferred by the maintainer: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75)
+- 2026-12-22 01:43 +0200: seen again in v0.0.75: Seen again in the v0.0.75 release build: the image step took 14.5 minutes, a quarter longer than the build before, at an average of 5.5 of 24 cores.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -188,7 +191,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 40 times; something has to be done](#persisting-reported-40-times-something-has-to-be-done)
+- [PERSISTING: reported 41 times; something has to be done](#persisting-reported-41-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Seen again: 7 November 2026 (v0.0.62-dev1)](#seen-again-7-november-2026-v0062-dev1)
 - [Status: 23 October 2026 (v0.0.48)](#status-23-october-2026-v0048)
@@ -575,6 +578,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [PERF-GUARD-RESIDENT-BASELINE-STALE-72](PERF-GUARD-RESIDENT-BASELINE-STALE-72.md): The performance guard judged the towns' resident bake against seven-week-old measurements and failed a build that was faster than the recent ones
 - [PERF-GUARD-RESIDENT-BUSY-HOST-57](PERF-GUARD-RESIDENT-BUSY-HOST-57.md): The dev5 full build's perf guard failed chim-town-balmora and chim-town-vivec_city build_resident as slower (129 s, was 52 s; 147 s, was 62 s) while two other builds ran beside it: contention, not code
 - [PERF-GUARD-TORCH-BASIS-SERIAL-73](PERF-GUARD-TORCH-BASIS-SERIAL-73.md): The performance guard fails the image step's torch guards on CPU per model against a baseline from before their candidate bakes ran in parallel, though the step now finishes faster
+- [PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76](PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76.md): The image step bakes the Ten Pace Boots' two player body parts again in every build, though they always fail the same way and are listed as known missing
 - [PLAYER-VIEW-SKIN-ROWS-STOP-62](PLAYER-VIEW-SKIN-ROWS-STOP-62.md): The image step's player view stopped the v0.0.62 final build after 1 h 13 min: an Alias skin rows overflow ended it instead of trying the next smaller body
 - [PLAYER-VIEW-STAGE-ONE-CORE-74](PLAYER-VIEW-STAGE-ONE-CORE-74.md): The first-person parts stage runs for about a minute and a half on one core when one of its models changes
 - [RELEASE-GUARD-SLOW-CLONE-51](RELEASE-GUARD-SLOW-CLONE-51.md): The release guard, the fail-fast first step of a release, took 6 minutes on about 0.14 of a core: its release check clones the whole repository through the Windows-mounted drive

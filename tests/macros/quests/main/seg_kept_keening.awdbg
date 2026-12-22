@@ -1,0 +1,58 @@
+#% macro 1
+#% what: Keening, Sunder, Wraithguard, the kit, the load and the journal over the named save keening and its load in Odrosal's Dwemer Training Academy
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri868b2e2c18 interior base cell "Odrosal, Dwemer Training Academy" local -176.4 -13.0 -33.5 ref 258067 object "dwemer_cuirass"
+#% expect: map ri868b2e2c18; journal C0_Act_C = 15; item keening = 1; item sunder = 1; item wraithguard = 1; item dwemer_cuirass = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: keening
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the kept stage of rung 78: saved in Odrosal's Dwemer Training Academy beside the
+# cuirass's table, on the far side of the inner door left open, and loaded back. Up to commit ed7f00d14 (v0.0.75-dev12)
+# it was saved in Ghostgate's courtyard after the walk home; now rung 79 starts with the way home (by the Scroll of
+# Leaguestep, or on foot). The Leaguestep is not read here: only the entry that casts it needs it. Keening, Sunder and
+# Wraithguard are read carried, so a save that drops a tool fails here and not at the Heart.
+# THE LOAD is read as rung 77's kept stage reads it (dbg inventory kinds, the Strength): Keening adds 9 and the cuirass
+# 30 to Sunder's 40, the heaviest the run ever is, and a load over Strength x 5 would root the player to the spot.
+# C0_Act_C is read back at 15: Keening's own
+# script (ouch_keening) writes Journal C0_Act_C 10 when it is first carried, and the engine keeps the higher index
+# while it adds the entry at 10 (engine/aga/src/aw_mwhost.c host_journal_set, JOURNAL-LOWER-INDEX-ENTRY-64), so the
+# entry at 10 is read as its Event line in the keening stage and the index stays 15. One Open scroll is spent in this
+# rung (at least one is left); no Rising Force potion is drunk (the road is walked), so the two or more of the start
+# are still carried. The Dwemer Cuirass taken in the Academy is read carried: rung 79 sells it.
+echo ladder keeningkept: Keening, Sunder, Wraithguard, the kit and the journal over the named save keening and its load in Odrosal's Academy
+dbg logtofile r78-keeningkept
+echo the gold ledger carries the purse at the rung's end, the rung pays no gold
+player->getitemcount gold_001
+call mechanics/saves/console_named_save keening
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri868b2e2c18
+assert journal B8_MeetVivec = 55
+assert journal C0_Act_C_Expo = 1
+assert journal TT_Ghostgate = 100
+assert journal C0_Act_C = 15
+assert bounty = 0
+assert item keening = 1
+assert item sunder = 1
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item bk_red_mountain_map = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 1
+assert item dwemer_cuirass = 1
+assert item "amulet of 6th house" = 1
+assert item "artifact_amulet of heartheal" = 1
+dbg inventory kinds
+player->getstrength
+player->getitemcount gold_001
+dbg quest C0_Act_C
+waitfor line "(C0_Act_C): stage 15 now" timeout 10
+assert health > 0

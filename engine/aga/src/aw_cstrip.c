@@ -57,6 +57,10 @@ static int strip_dirty;
 static int strip_pictures_pending;   /* AREA-TABLES-59: the next drawn frame's picture loads are measured */
 extern int scr_copyeverything;
 int AW_CStripActive(void){return strip!=NULL;}
+/* DBG-INTERACT-FIND-LADDER-75: whose things the open strip shows, 0 none open (aw_interact.c: a container opened is
+ * proven by its own reference, not by a strip being open) */
+unsigned AW_CStripReference(void);
+unsigned AW_CStripReference(void){return strip?strip->reference:0;}
 int AW_CStripShareActive(void){return strip && strip->share;}
 const aw_cstrip_list_t *AW_CStripList(void){return strip?&strip->list:NULL;}
 static int strip_open(unsigned reference,const char *name,int owned);

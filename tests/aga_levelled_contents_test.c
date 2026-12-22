@@ -5,7 +5,9 @@
  * (ChimActors_LevelledPick) on the first open: the player's level picks the entry (highest at or below it), "Each"
  * rolls one per count, a list inside a list, chance none 100 gives nothing; the result stays on the world change list
  * (a second open rolls nothing), a respawn refill drops it and the next open rolls again at the level then; an actor's
- * inventory is its NPCO list plus its rolled entries, and a take from it is no theft. */
+ * inventory is its NPCO list plus its rolled entries, and a take from it is no theft.
+ * MERCHANT-RESTOCK-WARES-RUN-OUT-75: what a restocking levelled entry of a merchant's container gave restocks as well
+ * (OpenMW 0.53 mwworld/containerstore.cpp addInitialItemImp 753-778), kept with the rolled things through a save. */
 #include "quakedef.h"
 #include "aw_inventory.h"
 #include "aw_ledger.h"
@@ -114,6 +116,27 @@ int main(int argc,char **argv){
      assert(AW_InventoryRead("lev_high",&item) && !strcmp(item.name,"Lev_High"));
      AW_AreaStats(t);
      assert(AW_AreaFallbacks()==fb && t[3]==s[3]+1);}
+    {   /* the clerk's crate: its own item (2) and the first list's (1) restock, the second list's three gems do not */
+        static unsigned char saved[1<<16];int bytes;
+        level=1;expect(1003,3,"base_item",2,"lev_low",1,"gem",3);
+        assert(AW_LedgerContentDelta(&aw_ledger,1003,"*lev_low")==1 && !AW_LedgerContentDelta(&aw_ledger,1003,"*gem"));
+        assert(AW_InventoryOwnedTake("clerk","lev_low",0)==2 && AW_InventoryOwnedTake("clerk","base_item",0)==2);
+        assert(AW_InventoryOwnedTake("clerk","gem",0)==1);
+        expect(1003,3,"base_item",2,"lev_low",1,"gem",2);
+        bytes=AW_LedgerEncode(&aw_ledger,saved,(int)sizeof(saved));assert(bytes>0);
+        AW_LedgerClear(&aw_ledger);assert(AW_LedgerDecode(saved,bytes,&aw_ledger));
+        enter(10);level=10;rolls=aw_levelled_rolls;
+        expect(1003,3,"base_item",2,"lev_low",1,"gem",2);assert(aw_levelled_rolls==rolls);
+        assert(AW_InventoryOwnedTake("clerk","lev_low",0)==2 && AW_InventoryOwnedTake("clerk","gem",0)==1);
+        assert(!AW_InventoryOwnedTake("clerk","lev_low",1));      /* one offer of two: there is one */
+        expect(1003,3,"base_item",2,"lev_low",1,"gem",1);
+        /* a save made before the mark: what was rolled then goes with its purchase, as it did */
+        assert(AW_LedgerContentAdd(&aw_ledger,1003,"*lev_low",-1)==0);
+        assert(AW_InventoryOwnedTake("clerk","lev_low",0)==1);
+        expect(1003,2,"base_item",2,"gem",1);
+        /* an actor's own inventory gets no mark (its restock is its record's: AW_ActorItemRestocks) */
+        assert(!AW_LedgerContentDelta(&aw_ledger,1002,"*gem"));
+    }
     AW_LedgerClear(&aw_ledger);
     puts("aga_levelled_contents_test ok");
     return 0;

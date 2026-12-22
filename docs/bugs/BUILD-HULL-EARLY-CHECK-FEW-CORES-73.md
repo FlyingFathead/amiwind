@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.75-dev4 at 2026-12-19 07:07 +0200: Seen again in the v0.0.75-dev4 build check: the early checks ran on four processes for about six minutes while the build held every core.
 - Reported with v0.0.75-dev5 at 2026-12-19 12:20 +0200: Seen again in the v0.0.75-dev5 build: the early check ran on four processes while the build host had many more cores free.
 - Reported with v0.0.75-dev10 at 2026-12-20 15:08 +0200: Seen again in a v0.0.75 development build: the early checks of reused actor models ran on four processes for about six minutes while the rest of the machine stood idle.
+- Reported with v0.0.75 at 2026-12-22 01:09 +0200: Seen again in the v0.0.75 release build: the early check of the reused models ran on four processes for over six minutes.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -15,8 +16,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev5 |
-| Last checked | 20 December 2026 13:08 UTC, in v0.0.75-dev10, a report |
-| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75-dev10. |
+| Last checked | 21 December 2026 23:09 UTC, in v0.0.75, a report |
+| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.75. |
 | Filed | By the developer, on 11 December 2026 at 19:10 UTC, in v0.0.73-dev5 |
 | Closed | Not closed |
 | Where | the builder's early checks of stored stage outputs (the actor outer-hull check), in a build check and in a build |
@@ -50,6 +51,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-19 07:07 +0200 | v0.0.75-dev4 | seen again | - | - | - | - | - | Seen again in the v0.0.75-dev4 build check: the early checks ran on four processes for about six minutes while the build held every core. |
 | 2026-12-19 12:20 +0200 | v0.0.75-dev5 | seen again | - | - | - | - | - | Seen again in the v0.0.75-dev5 build: the early check ran on four processes while the build host had many more cores free. |
 | 2026-12-20 15:08 +0200 | v0.0.75-dev10 | seen again | - | - | - | - | - | Seen again in a v0.0.75 development build: the early checks of reused actor models ran on four processes for about six minutes while the rest of the machine stood idle. |
+| 2026-12-22 01:09 +0200 | v0.0.75 | seen again | - | - | - | - | - | Seen again in the v0.0.75 release build: the early check of the reused models ran on four processes for over six minutes. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -57,13 +59,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-19 07:07 +0200: seen again in v0.0.75-dev4: Seen again in the v0.0.75-dev4 build check: the early checks ran on four processes for about six minutes while the build held every core.
 - 2026-12-19 12:20 +0200: seen again in v0.0.75-dev5: Seen again in the v0.0.75-dev5 build: the early check ran on four processes while the build host had many more cores free.
 - 2026-12-20 15:08 +0200: seen again in v0.0.75-dev10: Seen again in a v0.0.75 development build: the early checks of reused actor models ran on four processes for about six minutes while the rest of the machine stood idle.
+- 2026-12-22 01:09 +0200: seen again in v0.0.75: Seen again in the v0.0.75 release build: the early check of the reused models ran on four processes for over six minutes.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)
@@ -319,6 +322,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [PERF-GUARD-RESIDENT-BASELINE-STALE-72](PERF-GUARD-RESIDENT-BASELINE-STALE-72.md): The performance guard judged the towns' resident bake against seven-week-old measurements and failed a build that was faster than the recent ones
 - [PERF-GUARD-RESIDENT-BUSY-HOST-57](PERF-GUARD-RESIDENT-BUSY-HOST-57.md): The dev5 full build's perf guard failed chim-town-balmora and chim-town-vivec_city build_resident as slower (129 s, was 52 s; 147 s, was 62 s) while two other builds ran beside it: contention, not code
 - [PERF-GUARD-TORCH-BASIS-SERIAL-73](PERF-GUARD-TORCH-BASIS-SERIAL-73.md): The performance guard fails the image step's torch guards on CPU per model against a baseline from before their candidate bakes ran in parallel, though the step now finishes faster
+- [PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76](PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76.md): The image step bakes the Ten Pace Boots' two player body parts again in every build, though they always fail the same way and are listed as known missing
 - [PLAYER-VIEW-SKIN-ROWS-STOP-62](PLAYER-VIEW-SKIN-ROWS-STOP-62.md): The image step's player view stopped the v0.0.62 final build after 1 h 13 min: an Alias skin rows overflow ended it instead of trying the next smaller body
 - [PLAYER-VIEW-STAGE-ONE-CORE-74](PLAYER-VIEW-STAGE-ONE-CORE-74.md): The first-person parts stage runs for about a minute and a half on one core when one of its models changes
 - [RELEASE-GUARD-SLOW-CLONE-51](RELEASE-GUARD-SLOW-CLONE-51.md): The release guard, the fail-fast first step of a release, took 6 minutes on about 0.14 of a core: its release check clones the whole repository through the Windows-mounted drive

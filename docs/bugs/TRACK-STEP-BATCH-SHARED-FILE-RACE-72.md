@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 6 December 2026, in v0.0.72-dev7 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 6 December 2026, in v0.0.72-dev7, a test, the fault not seen (time not recorded) |
-| Status reason | Reported, not seen at the last check: 6 December 2026, in v0.0.72-dev7, a test, the fault not seen (time not recorded). |
+| Status reason | Not seen or checked since v0.0.72-dev7 (3 releases); the last look: a confirmation (confirmed by a test), 6 December 2026. |
 | Filed | By the developer, on 6 December 2026, time not recorded, in v0.0.72-dev6 |
 | Closed | Not closed |
 | Where | the private tracker tooling (the intake's batch of register closure steps) |

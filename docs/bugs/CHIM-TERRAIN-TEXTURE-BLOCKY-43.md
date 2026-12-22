@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
 | Last checked | 18 October 2026 17:05 UTC, in v0.0.43-dev2, a report |
-| Status reason | Not seen or checked since v0.0.43-dev2 (31 releases); the last look: a sighting, 18 October 2026. |
+| Status reason | Not seen or checked since v0.0.43-dev2 (32 releases); the last look: a sighting, 18 October 2026. |
 | Filed | By the maintainer, on 19 October 2026, time not recorded, in v0.0.43 |
 | Closed | Not closed |
 | Where | Ascadian Isles, cell 1,-4 (global 15133 -31424 931): roads and paths island-wide |
@@ -117,6 +117,7 @@ Family: Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`). Fa
 - [CHIM-STAR-TREES-POP-64](CHIM-STAR-TREES-POP-64.md): Star trees (crossed-plane crowns) pop in and out of view while the camera moves
 - [FOG-TOWN-HEAVY-32](FOG-TOWN-HEAVY-32.md): Heavy fog at the Vivec Arena and in Balmora in v0.0.32-dev1
 - GEO-02 (no report page): Seyda Neen ground ends before the world terrain handoff
+- [HEART-CHAMBER-FPS-NO-FOG-75](HEART-CHAMBER-FPS-NO-FOG-75.md): Akulakhan's Chamber runs at about 6 frames a second on a Raspberry Pi 4B since the room's fog distance was raised to 900 units
 - [HORIZON-FLORA-SPRITES-32](HORIZON-FLORA-SPRITES-32.md): Horizon silhouetting: not yet perfect
 - [HORIZON-HOLES-31](HORIZON-HOLES-31.md): Distant buildings break up against the sky
 - [HORIZON-POP-29](HORIZON-POP-29.md): Ashlands horizon pops or breaks up while turning

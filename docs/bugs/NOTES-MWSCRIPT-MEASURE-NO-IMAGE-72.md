@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 6 December 2026, in v0.0.72-dev7 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 6 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 6 December 2026, in v0.0.72-dev7. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (3 releases); the last look: first noticed, 6 December 2026. |
 | Filed | By the developer, on 6 December 2026 at 20:54 UTC, in v0.0.72-dev6 |
 | Closed | Not closed |
 | Where | the development snapshot's notes step (the script feature measurement) |

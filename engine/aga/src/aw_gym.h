@@ -13,6 +13,7 @@
 /* the gym's box: its reference lies above every reference of the three masters (master index x 2^22 + its own number:
  * below 12,582,912), so it is no object of the game; the map's func_wall carries it (aw_ref) */
 #define AW_GYM_BOX_REF 16776960u
+#define AW_GYM_BOX_ID "aw_gym_box"
 /* the box's place in the map (tools/build_gym.py BOX and STATION: map units) and the player's station before it */
 #define AW_GYM_BOX_X 0
 #define AW_GYM_BOX_Y 0

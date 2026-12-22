@@ -599,7 +599,8 @@ WARES = {'jobasha': {'bk_progressoftruth': ('Progress of Truth', 150, 1)},
          'ajira': {'p_restore_agility_s': ('Standard Restore Agility', 35, 1),   # her chest (rung 62's Levitation too)
                    'p_levitation_s': ('Standard Rising Force Potion', 35, 1)},
          'sharn gra-muzgob': {'p_restore_agility_s': ('Standard Restore Agility', 35, 3),   # her chest
-                              'p_restore_health_s': ('Standard Restore Health Potion', 35, 5)},
+                              'p_restore_health_s': ('Standard Restore Health Potion', 35, 5),
+                              'p_restore_health_q': ('Quality Restore Health', 80, 2)},
          'thorek': {'iron battle axe': ('Iron Battle Axe', 50, 1)},   # his shelf
          'mebestian ence': {'silver war axe': ('Silver War Axe', 120, 1)},   # his chest
          'galbedir': {'sc_ondusisunhinging': ('Scroll of Ondusi\'s Unhinging', 73, 2),
@@ -621,9 +622,12 @@ WARES = {'jobasha': {'bk_progressoftruth': ('Progress of Truth', 150, 1)},
          'bildren areleth': {'potion_t_bug_musk_01': ('Telvanni Bug Musk', 100, 1, RESTOCKS)},
          # rung 62: Folms Mirel's record (x-5, x-1, restocking); the others' owned chests chest_01_v_potion_al_*
          'folms mirel': {'sc_nerusislockjaw': ('Scroll of Nerusi\'s Lockjaw', 112, 5, RESTOCKS),
-                         'sc_summongoldensaint': ('Scroll of Summon Golden Saint', 520, 1, RESTOCKS)},
+                         'sc_summongoldensaint': ('Scroll of Summon Golden Saint', 520, 1, RESTOCKS),
+                         'sc_mark': ('Scroll of Mark', 85, 5, RESTOCKS),
+                         'sc_leaguestep': ('Scroll of Leaguestep', 85, 5, RESTOCKS)},
          'anis seloth': {'p_levitation_s': ('Standard Rising Force Potion', 35, 1)},
-         'ernand thierry': {'p_levitation_s': ('Standard Rising Force Potion', 35, 1)},
+         'ernand thierry': {'p_levitation_s': ('Standard Rising Force Potion', 35, 1),
+                            'p_restore_health_q': ('Quality Restore Health', 80, 2)},
          'anarenen': {'p_levitation_s': ('Standard Rising Force Potion', 35, 1)},
          # rung 63: her owned chest de_r_chest_01_potion_al (reference 346764, lock 75) in Tel Aruhn's Tower Entry
          'brarayni sarys': {'p_levitation_s': ('Standard Rising Force Potion', 35, 1)},
@@ -636,11 +640,25 @@ WARES = {'jobasha': {'bk_progressoftruth': ('Progress of Truth', 150, 1)},
          # rung 73: Dileno Lloran's record's p_levitation_s x-2 and Janand Maulinie's sc_ondusisunhinging x-1 (both
          # restocking); Audenian Valius's record's sc_ondusisunhinging x-2 (restocking) and his owned chest
          # chest_small_01_soulgem (reference 204345, lock 10): three Misc_SoulGem_Petty
-         'dileno lloran': {'p_levitation_s': ('Standard Rising Force Potion', 35, 2, RESTOCKS)},
+         # and the healing potions of the owned chests of Dileno Lloran (409134), Craeita Jullalian (338696), Ernand
+         # Thierry (333452) and Sharn gra-Muzgob (332054), bought once each: a chest's wares run out in this build
+         # (MERCHANT-RESTOCK-WARES-RUN-OUT-75); Folms Mirel's record's sc_mark and sc_leaguestep x-5 (restocking)
+         'dileno lloran': {'p_levitation_s': ('Standard Rising Force Potion', 35, 2, RESTOCKS),
+                           'p_restore_health_s': ('Standard Restore Health Potion', 35, 5),
+                           'p_restore_health_q': ('Quality Restore Health', 80, 2)},
+         'craeita jullalian': {'p_restore_health_q': ('Quality Restore Health', 80, 2)},
          'audenian valius': {'sc_ondusisunhinging': ('Scroll of Ondusi\'s Unhinging', 73, 2, RESTOCKS),
                              'misc_soulgem_petty': ('Petty Soul Gem', 10, 3)},
          'janand maulinie': {'sc_ondusisunhinging': ('Scroll of Ondusi\'s Unhinging', 73, 1, RESTOCKS)},
-         # rung 75: Dronos Llervu's record's repair_prongs x-10 (restocking)
+         # rung 75: Dronos Llervu's record's repair_prongs x-10 (restocking); the Standard Restore Health of Rilvase
+         # Avani's chest (reference 341076, x-2) and Nilvyn Drothan's (409115, x-5): restocking in the masters, but a
+         # chest's wares run out in this build (MERCHANT-RESTOCK-WARES-RUN-OUT-75), so no RESTOCKS mark
+         'rilvase avani': {'p_restore_health_s': ('Standard Restore Health Potion', 35, 2)},
+         'nilvyn drothan': {'p_restore_health_s': ('Standard Restore Health Potion', 35, 5),
+                            'p_restore_health_q': ('Quality Restore Health Potion', 80, 2)},
+         'faras thirano': {'sc_warriorsblessing': ('Scroll of Warrior\'s Blessing', 152, 2, RESTOCKS),
+                           'sc_purityofbody': ('Scroll of Purity of Body', 119, 1, RESTOCKS)},
+         'galore salvi': {'potion_local_liquor_01': ('Sujamma', 30, 5, RESTOCKS)},
          'dronos llervu': {'repair_prongs': ('Repair Prongs', 6, 10, RESTOCKS)}}
 # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the trade terms of every merchant and guide of the main quest's ladder, read from
 # their NPC_ records in Morrowind.esm (2026-12-19): (the record's disposition, its race, (Mercantile, Luck, Personality)).
@@ -711,9 +729,14 @@ TRADERS = {'adondasi sadalvel': (50, 'Dark Elf', (33, 40, 37), AUTO), 'ajira': (
            # Valius a level 10 Imperial Enchanter Service of House Telvanni, tools/prepare_combat.py autocalc: Mercantile
            # 16, Luck 40, Personality 58)
            'dileno lloran': (50, 'Dark Elf', (10, 40, 67)), 'janand maulinie': (50, 'Breton', (10, 40, 45)),
+           'craeita jullalian': (50, 'Imperial', (10, 50, 58)),
            'audenian valius': (50, 'Imperial', (16, 40, 58), AUTO),
            # rung 75's smith in Ghostgate (his record's stats: Dronos Llervu a Dark Elf Smith of House Redoran, level 14)
-           'dronos llervu': (50, 'Dark Elf', (10, 40, 38))}
+           # and its healers (Rilvase Avani a Dark Elf Healer Service of the Temple, level 9, Nilvyn Drothan a Dark Elf
+           # Priest Service of the Temple, level 12)
+           'rilvase avani': (50, 'Dark Elf', (10, 40, 64)), 'nilvyn drothan': (50, 'Dark Elf', (10, 40, 60)),
+           'dronos llervu': (50, 'Dark Elf', (10, 40, 38)), 'faras thirano': (50, 'Dark Elf', (10, 40, 54)),
+           'galore salvi': (50, 'Dark Elf', (10, 40, 79))}
 # iBarterSuccessDisposition (Morrowind.esm GMST): what each accepted trade adds to the merchant's disposition for the
 # rest of the conversation (engine/aga/src/aw_dialwin.c barter_disposition)
 BARTER_SUCCESS = 1
@@ -770,14 +793,27 @@ SOLD = {'sc_taldamsscorcher': ('Scroll of Taldam\'s Scorcher', 74),
         # rung 67's sale in Vivec (the coordinator's decision of 2026-12-20): the Erabenimsun Ashkhan's axe of rung 59,
         # which no INFO condition or script of the three masters names after Han-Ammu's naming, sold to Lorbumol
         # gro-Aglakh by Max Sale (his gold is less than his offer): the gold of the Hlaalu votes bought by their rows
-        'war_axe_airan_ammu': ('War Axe of Airan-Ammu', 14500)}
+        'war_axe_airan_ammu': ('War Axe of Airan-Ammu', 14500),
+        # rung 73's sales (the coordinator's decision of 2026-12-21): the Belt of the Hortator (Crassius Curio's) to
+        # Audenian Valius in Vivec and the Thong of Zainab (Ashkhan Kaushad's) to Folms Mirel in Caldera. Outside the
+        # INFO results that hand them out ("Hlaalu Hortator" and "Telvanni bride") no script, INFO condition or INFO
+        # result of the three masters names either: the gold of the Scrolls of Mark and Leaguestep and of the healing
+        # potions
+        'hortatorbelt': ('Belt of the Hortator', 1460), 'thong': ('Thong of Zainab', 2400),
+        # rung 79's sale below Ghostgate's Tower of Dusk (the declared side rung): the Dwemer Cuirass taken in Odrosal's
+        # Dwemer Training Academy in rung 78 (reference 258067, no owner), which no INFO condition or result and no script
+        # of the three masters names: the gold of the pillars and prongs before the last fights
+        'dwemer_cuirass': ('Dwemer Cuirass', 1050),
+        'amulet of 6th house': ('6th House Amulet', 2000)}
 # the merchants' own gold (NPC_ NPDT), which a sale takes from; the model's other merchants hold 1000
 MERCHANT_GOLD = {"ra'virr": 600, 'heifnir': 700, 'daynali dren': 3999, 'berwen': 600, 'elegnan': 300,
                  'sonummu zabamat': 200, 'maren uvaren': 750, 'bildren areleth': 325, 'vasesius viciulus': 1000,
                  'hakar the candle': 1300, 'folms mirel': 1050, 'ernand thierry': 300, 'anarenen': 400,
                  'anis seloth': 800, 'verick gemain': 1100, 'brarayni sarys': 450, 'barusi venim': 1200,
                  'arangaer': 500, 'gils drelas': 600, 'lorbumol gro-aglakh': 4000, 'miun_gei': 1500,
-                 'dileno lloran': 500, 'audenian valius': 850, 'janand maulinie': 650, 'dronos llervu': 1050}
+                 'dileno lloran': 500, 'audenian valius': 850, 'janand maulinie': 650, 'dronos llervu': 1050,
+                 'rilvase avani': 350, 'nilvyn drothan': 150, 'craeita jullalian': 400,
+                 'faras thirano': 1400, 'galore salvi': 650}
 # the faction of each ladder speaker who has one (NPC_ ANAM), and the reactions the faction term reads (FACT ANAM/INTV:
 # each speaker's faction toward the factions the player joins on the main quest, the Blades and the Ashlanders, and
 # their own), from Morrowind.esm (2026-12-19)
@@ -790,7 +826,9 @@ SPEAKER_FACTION = {'ajira': 'mages guild', 'flacassia fauseius': 'mages guild', 
                    'anis seloth': 'telvanni', 'brarayni sarys': 'telvanni', 'barusi venim': 'telvanni',
                    'neloth': 'telvanni', 'gils drelas': 'telvanni', 'therana': 'telvanni',
                    'lorbumol gro-aglakh': 'fighters guild', 'dileno lloran': 'temple', 'audenian valius': 'telvanni',
-                   'janand maulinie': 'mages guild', 'dronos llervu': 'redoran'}
+                   'janand maulinie': 'mages guild', 'craeita jullalian': 'mages guild', 'dronos llervu': 'redoran',
+                   'rilvase avani': 'temple',
+                   'nilvyn drothan': 'temple', 'faras thirano': 'temple', 'galore salvi': 'redoran'}
 FACTIONS = ('ashlanders', 'blades', 'fighters guild', 'mages guild', 'redoran', 'temple', 'telvanni')
 REACTIONS = {('ashlanders', 'ashlanders'): 3, ('ashlanders', 'blades'): -1, ('blades', 'blades'): 3,
              ('blades', 'ashlanders'): -1, ('mages guild', 'ashlanders'): -1, ('redoran', 'ashlanders'): -2,
@@ -902,6 +940,12 @@ def ranks_at(quest):
                 ranks.update(rank_changes(spec))
         _RANKS[quest] = ranks
     return dict(_RANKS[quest])
+
+
+def speaker_id(shown):
+    """The record id behind the name SHOWN (ql.SHOWN_NAMES turned round; else the name in lower case), the key of the
+    merchant tables."""
+    return {v: k for k, v in ql.SHOWN_NAMES.items()}.get(shown, shown.lower())
 
 
 def prices(speaker, value, count=1, ranks=None, after=0, buying=True):
@@ -1075,8 +1119,16 @@ GHOSTGATE = 'quests/main/from_ghostgate_kit_to_ghostgate'
 BLESSED = 'quests/main/from_ghostgate_to_ghostgate_blessed'
 # Rung 76: through Ghostgate by its switches to the Ghostgate Shrine (a soul gem, no gold)
 GHOSTFENCE = 'quests/main/from_ghostgate_blessed_to_ghostfence'
+# its fallback without the Mark (MARK-RECALL-73 not seen in play yet), over the same save
+GHOSTFENCE_UNMARKED = GHOSTFENCE + '_unmarked'
 # Rung 77: on foot to Citadel Vemynal, Dagoth Vemyn fought and Sunder taken from his body (no gold)
 SUNDER = 'quests/main/from_ghostfence_to_sunder'
+# Rung 78: on foot from Citadel Vemynal to Citadel Odrosal, Keening taken in its Tower (no gold)
+KEENING = 'quests/main/from_sunder_to_keening'
+# Rung 79: home by the Scroll of Leaguestep, the amulet and the cuirass sold, the last fights' things bought at
+# Ghostgate; its fallback on foot (MARK-RECALL-73 not seen in play yet) over the same save
+KEENING_SOLD = 'quests/main/from_keening_to_keening_sold'
+KEENING_SOLD_ON_FOOT = KEENING_SOLD + '_on_foot'
 BRIBES_PAID = {('quests/main/from_potion_bought_to_ald_daedroth_safe', 'hlireni'): 5,
                ('quests/main/from_war_lovers_to_erabenimsun_nerevarine', 'hanammu'): 7,
                ('quests/main/from_erabenimsun_nerevarine_to_dratha_vote', 'dratha'): 3,
@@ -1100,7 +1152,7 @@ GOLD_FLOORS = {'quests/main/from_ahemmusa_nerevarine_to_zainab_task',
                'quests/main/from_gothren_dead_to_neloth_vote',
                'quests/main/from_neloth_vote_to_telvanni_named',
                'quests/main/from_telvanni_named_to_telvanni_hortator', YNGLING, DREN, CURIO, SARYONI, GHOSTGATE_KIT,
-               'quests/main/from_ghostgate_to_ghostgate_blessed'}
+               'quests/main/from_ghostgate_to_ghostgate_blessed', KEENING_SOLD, KEENING_SOLD_ON_FOOT}
 
 
 def gold_floor(quest, sid):
@@ -1336,7 +1388,7 @@ class MadeRun:
         trade raises the speaker's disposition for the next (price); a ware not on the page, more than its count or too
         little gold is refused, nothing bought; a restocking ware keeps its count; a thing not carried is refused."""
         g = self.game
-        who = (g.get('speaker') or '').lower()
+        who = speaker_id(g.get('speaker') or '')
         ref = g.get('speaker_ref', 0)
         wares = WARES.get(who, {}) if g['screen'] == 'dialogue' and (who in WARES or who in TRADERS) else None
         sold = g.setdefault('sold', {})
@@ -1396,7 +1448,7 @@ class MadeRun:
         barterui75's word, not on this base yet) an offer over the merchant's gold is set to that gold, the done line
         saying both ("offered 750, the window asked 765")."""
         g = self.game
-        who, ref = g['speaker'].lower(), g.get('speaker_ref', 0)
+        who, ref = speaker_id(g['speaker']), g.get('speaker_ref', 0)
         trades, purse = g['trades'], g['merchant_gold']
         gold, have = g['items'].get('gold_001', 0), g['items'].get(item, 0)
         merchant = purse.get(who, MERCHANT_GOLD.get(who, 1000))
@@ -1502,7 +1554,8 @@ class MadeRun:
                 done = 'interact: done: lever moved: %s (scripted movers away from their start: 3, were 0); at %s; ' \
                        '%s; route %s' % (oid, self.place(ref), how, route)
             else:
-                g['screen'], g['speaker'], g['speaker_ref'] = 'dialogue', oid.title(), ref
+                # the shown name, as the engine prints it (QUEST-VERDICT-MERCHANT-ID-AS-NAME-75: ql.SHOWN_NAMES)
+                g['screen'], g['speaker'], g['speaker_ref'] = 'dialogue', ql.SHOWN_NAMES.get(oid, oid.title()), ref
                 done = 'interact: done: dialogue opened: %s (%s, disposition 50); at %s; full gameplay; ' \
                        'route straight' % (oid, g['speaker'], self.place(ref))
             return [start, done]
@@ -3911,7 +3964,8 @@ LOCKED = {KEEP_DOOR: 10, CELL_DOOR: 15}     # the inner doors' lock levels (thei
 # Mehra Milo in her cell (Caius's orders moved her there, rung 27: PLACES keeps her first place, the Library of Vivec)
 MEHRA_CELL = ('person', 'mehra milo', 'vpi001', None, None, '-680 -363 88', None)
 SCROLLS = {'sc_ondusisunhinging': "Scroll of Ondusi's Unhinging",
-           'sc_divineintervention': 'Scroll of Divine Intervention'}
+           'sc_divineintervention': 'Scroll of Divine Intervention',
+           'sc_mark': 'Scroll of Mark', 'sc_leaguestep': 'Scroll of Leaguestep'}
 # the waypoint run from ministry_key: Mehra Milo's topic by its link (a scroll carried) and its Continue (Choice 1),
 # goodbye
 FREED_TALKS = (

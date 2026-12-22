@@ -2307,10 +2307,15 @@ static aw_mwcell_t host_actor(int instance,int target,int verb,int stat,aw_mwcel
         return out;
     }
     from_fighter(a,f);   /* a change: the fight's live values onto the record, the change, then back onto the sheet */
-    /* the original's endgame scripts change dagoth_ur_1 from afar after he is gone: ignored, as OpenMW does
-     * (statsextensions.cpp OpModDynamic) */
+    /* the ash vampires' script takes 50 health, 50 fatigue and 250 magicka from dagoth_ur_1 at each of their deaths,
+     * from afar and after he is gone: ModHealth, ModFatigue and ModMagicka on him are ignored while he is not loaded,
+     * as OpenMW does (statsextensions.cpp OpModDynamic), or six deaths leave him with no health before the player
+     * meets him. Only those three: OpenMW's OpModAttribute has no such exception, so his Strength, Willpower and Speed
+     * fall by 5 a death. Up to v0.0.75-dev12 every stat's change was dropped here, found by reading OpenMW's source
+     * for DAGOTH-UR-HEALTH-RULE-TEST-75 (tests/test_actor_health_native.py holds both halves) */
     if(dagoth_ur_1==-2)dagoth_ur_1=AW_ActorFind("dagoth_ur_1");
-    if(target>=0 && !e && a->base==(uint16_t)dagoth_ur_1)return out;
+    if(target>=0 && !e && verb==AWV_MOD && stat>=AWA_HEALTH && stat<=AWA_FATIGUE && a->base==(uint16_t)dagoth_ur_1)
+        return out;
     v=whole?(float)value.i:value.f;
     was_dead=(a->flags&AWL_DEAD)!=0;before=a->dyn_cur[0];
     if(verb==AWV_SET)AW_ActorSetStat(a,stat,v);
@@ -3726,7 +3731,7 @@ static void summons_tick(void){
         }
     }
     for(i=0;i<SUMMONS;i++)used+=summons[i].used;
-    for(k=0;AW_EffectsAt(k,&fx);k++){
+    for(k=0;AW_EffectsNext(&k,&fx);){   /* each frame: one pass (MAGIC-ACTIVE-EFFECTS-CAP-32-75) */
         int free_slot=-1;edict_t *o=NULL;
         if(!AW_EffectSummon(fx.effect))continue;
         /* an NPC's own summoning effect (v0.0.74): its summoner alive in the loaded world, and two slots kept free for
@@ -6350,7 +6355,7 @@ static int host_call(int instance,int target,int function,const aw_mwcell_t *num
         if(target==AW_MWVM_PLAYER){a=AW_MwscriptActors()?player_record():NULL;owner=AW_ACTOR_PLAYER_REF;}
         else if((a=actor_of(instance,target,&e))!=NULL)owner=a->reference;
         else return AW_MWVM_CALL_READ;
-        for(k=0;k<AW_EffectsCount() && AW_EffectsAt(k,&fx);k++)
+        for(k=0;AW_EffectsNext(&k,&fx);)
             if(fx.owner==owner && fx.source==numbers[0].i){result->i=1;break;}
         /* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68: an ability, disease, blight or curse of the actor's list is always
          * active (OpenMW activespells.cpp update keeps it so), whether it acts once or each second */
@@ -9246,7 +9251,7 @@ static void actors_import(const unsigned char *data,int bytes){
                      * (v0.0.61); read as 10, every save with an effect active lost its effects and the blocks after */
                     int fx=AW_EffectsBlockBytes(p+rest,tail-rest);
                     if(fx<0 || !AW_EffectsImport(p+rest,fx))Con_Printf("Saved spell effects unreadable: none active.\n");
-                    else rest+=(unsigned long)fx;
+                    if(fx>0)rest+=(unsigned long)fx;   /* not taken, its size known: what is saved after it still loads */
                 }
                 if(rest+6<=tail && !memcmp(p+rest,"AWSL",4)){   /* things sold to merchants (v0.0.58) */
                     int k=AW_SoldImport(p+rest,(int)(tail-rest));
@@ -9924,22 +9929,40 @@ int AW_MwscriptMerchantPaid(const char *record,unsigned long reference,int delta
     if(delta)AW_MwvmStateChanged();
     return 1;
 }
+/* MERCHANT-RESTOCK-WARES-RUN-OUT-75: how many of A's own spare copies of ITEM a purchase leaves alone (its record's entry
+ * restocks: AW_ActorItemRestocks; the page lists as many, AW_MwscriptStock), 0 when it does not restock */
+static int trade_restocks(const aw_actor_t *a,int item){
+    int items[64],counts[64],equipped[64],n,i;
+    if(!AW_ActorItemRestocks(a,item))return 0;
+    n=AW_ActorItems(a,items,counts,equipped,64);
+    for(i=0;i<n;i++)if(items[i]==item)return counts[i]-equipped[i];
+    return AW_ActorItemCount(a,item);   /* past the first 64 kinds */
+}
+/* W->serial, buying: how many of the ware this offer has moved already (0 the first); trade_left: how many of those a
+ * restocking entry gave and kept. OpenMW 0.53 mwgui/containeritemmodel.cpp removeItem 122-161 takes the offer's whole
+ * count over the merchant's own things, its containers and its shelves in turn, and a restocking entry covers as many as
+ * it holds and stays: an offer for more goes on into the next place, whose things do leave. */
 int AW_MwscriptTrade(const char *record,unsigned long reference,const aw_dial_ware_t *w,int buy,int price){
-    aw_actor_t *a=speaker_actor(record,reference);int gold=AW_MwscriptPlayerGold(0);
+    static int trade_left;
+    aw_actor_t *a=speaker_actor(record,reference);int gold=AW_MwscriptPlayerGold(0),own,got;
     if(!a)return 0;
     if(buy){
         if(gold<price)return 0;
+        if(!w->serial)trade_left=0;
         if(w->row==-2){if(!AW_SoldAdd((uint32_t)reference,w->id,-1))return 0;}
-        /* BARTER-STOCK-OWNED-CONTAINERS-MISSING-75: a ware of the place only: out of the merchant's container, or off
-         * the shelf (aw_inventory.c AW_InventoryOwnedTake; saved), never marked stolen */
-        else if(w->row==AW_DIAL_WARE_PLACE){if(!AW_InventoryOwnedTake(record,w->id))return 0;}
-        else if(w->row<0)return 0;
+        else if(w->row<0 && w->row!=AW_DIAL_WARE_PLACE)return 0;
         /* TRANSACTIONS-AS-ORIGINAL-75: a restocking ware is never used up (OpenMW 0.53 mwgui/containeritemmodel.cpp
          * removeItem 133-138: "If this is a restocking quantity, just don't remove it"); before, it ran out */
-        else if(AW_ActorItemRestocks(a,w->row)){if(AW_ActorItemCount(a,w->row)<1)return 0;}
+        else if((own=w->row<0?0:trade_restocks(a,w->row))>trade_left)trade_left++;
         /* a spare one: it sells nothing it wears; none left on its record, the same thing out of the place (its row
-         * stacks the place's: removeItem takes the sources in turn, the merchant's own first) */
-        else if(AW_ActorRemoveSpare(a,w->row,1)!=1 && !AW_InventoryOwnedTake(record,w->id))return 0;
+         * stacks the place's: removeItem takes the sources in turn, the merchant's own first).
+         * BARTER-STOCK-OWNED-CONTAINERS-MISSING-75: a ware of the place, only there or after its own: out of the
+         * merchant's container, or off the shelf (aw_inventory.c AW_InventoryOwnedTake; saved), never marked stolen; a
+         * container's restocking things stay (2) */
+        else if(w->row<0 || own || AW_ActorRemoveSpare(a,w->row,1)!=1){
+            if(!(got=AW_InventoryOwnedTake(record,w->id,trade_left-own)))return 0;
+            if(got==2)trade_left++;
+        }
         /* DBG-GOLD-TRANSACTION-LOG-75: dbg transactionlog's words (the window's offer: price 0, its balance after) */
         AW_TX_CAUSE(("bought from %s (reference %lu)",record,reference));
         AW_ItemAdd(&aw_state,w->id,1);AW_MwscriptPlayerGold(-price);

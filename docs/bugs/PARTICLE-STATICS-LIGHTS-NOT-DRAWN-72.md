@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 7 December 2026, in v0.0.72-dev7 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (3 releases); the last look: first noticed, 7 December 2026. Its last fix step: shipped, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 18:06 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | Rooms: 249 mist statics (furn_mist256 reference 316475 in Aharnabi, map ri77e24388f9, at 1686.5 967.7 -91.0, master placement), 76 censers, 61 spark lamps of Sotha Sil (light_sotha_sparks), 20 blue fires of Castle Karstaag, one lava spark static |

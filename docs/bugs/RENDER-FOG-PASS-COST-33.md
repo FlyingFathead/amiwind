@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
 | Last checked | 30 October 2026 16:55 UTC, in v0.0.57-dev3, a report |
-| Status reason | Not seen or checked since v0.0.57-dev3 (17 releases); the last look: a sighting, 30 October 2026. |
+| Status reason | Not seen or checked since v0.0.57-dev3 (18 releases); the last look: a sighting, 30 October 2026. |
 | Filed | By the developer, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | engine aw_fog.c AW_FogDraw and r_sky.c R_DayNightSkyPixel, every exterior frame |
@@ -103,6 +103,7 @@ Family: Distance drawing (horizon, fog, sky, far edges) (`distance-drawing`). Fa
 - [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): Roads and paths on the ground look blocky: each texture square is drawn with hard edges instead of blending into its neighbours
 - [FOG-TOWN-HEAVY-32](FOG-TOWN-HEAVY-32.md): Heavy fog at the Vivec Arena and in Balmora in v0.0.32-dev1
 - GEO-02 (no report page): Seyda Neen ground ends before the world terrain handoff
+- [HEART-CHAMBER-FPS-NO-FOG-75](HEART-CHAMBER-FPS-NO-FOG-75.md): Akulakhan's Chamber runs at about 6 frames a second on a Raspberry Pi 4B since the room's fog distance was raised to 900 units
 - [HORIZON-FLORA-SPRITES-32](HORIZON-FLORA-SPRITES-32.md): Horizon silhouetting: not yet perfect
 - [HORIZON-HOLES-31](HORIZON-HOLES-31.md): Distant buildings break up against the sky
 - [HORIZON-POP-29](HORIZON-POP-29.md): Ashlands horizon pops or breaks up while turning
@@ -121,5 +122,6 @@ Related bugs in other categories:
 
 - [CHIM-SLOWCPU-FRAMETIME-33](CHIM-SLOWCPU-FRAMETIME-33.md): Balmora on CHIM runs at about 1 frame per second on a slow 68040 (cycle-exact emulation)
 - INTERIOR-FOG-UNUSED-51 (no report page): Interiors have no fog: the cell's fog colour and density are never used, so misty caves and tinted rooms show none
+- [RCOUNT-TIMEREFRESH-SUMMED-AS-ONE-FRAME-75](RCOUNT-TIMEREFRESH-SUMMED-AS-ONE-FRAME-75.md): The renderer counters count a whole timerefresh turn (128 views) as one frame, and go on showing their last line after they are turned off
 
 <!-- END GENERATED CATEGORY -->

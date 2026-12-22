@@ -1,26 +1,31 @@
 #% macro 1
-#% what: Two Standard Rising Force Potions bought one at a time on Dileno Lloran's Barter page in the High Fane of Vivec, the weapon put away first, the purse read before and after
+#% what: Two Standard Rising Force Potions, five Standard and a Quality Restore Health bought on Dileno Lloran's Barter page in the High Fane of Vivec, the purse read before and after
 #% feature: quest-main
-#% register: none
+#% register: MERCHANT-RESTOCK-WARES-RUN-OUT-75
 #% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75
 #% kind: waypoint-assisted
 #% level: A
 #% shortcuts: waypoint
 #% start: in-play
 #% place: map vpi009 interior base cell "Vivec, High Fane" local 54.9 70.7 -116.1 ref 215787 object "dileno lloran"
-#% expect: map vpi009; item p_levitation_s >= 2; health > 0
+#% expect: map vpi009; item p_levitation_s >= 2; item p_restore_health_s >= 5; item p_restore_health_q >= 1; health > 0
 #% budget: 600
 #% last-pass: unrecorded
 #% end
-# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the dilenobuy stage of quests/main/from_vivec_plan_to_ghostgate_kit (rung 73). Dileno
-# Lloran (reference 215787, Vivec, High Fane; his record, Morrowind.esm: a Dark Elf Priest Service of the Temple, level
-# 20, 500 gold, services with potions) carries ALCH p_levitation_s (Standard Rising Force Potion, value 35, Levitate 10
-# for 30 s) x-2, a restocking entry: two on his page. They are bought one at a time, each waited for by its own done
-# line (a wait sees the lines of the step before it only), so each trade raises his disposition for the next as the
-# ledger counts it (iBarterSuccessDisposition). The weapon is put away first (fDispWeaponDrawn); the purse is read before
-# his window and after the two, and the verdict holds its fall to the page's lines and his purse's rise to the same gold
-# from his record's 500.
-echo ladder dilenobuy: two Standard Rising Force Potions bought one at a time on Dileno Lloran's Barter page, reference 215787
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the dilenobuy stage of quests/main/from_vivec_plan_to_ghostgate_kit (rung 73).
+# Dileno Lloran (reference 215787, Vivec, High Fane; his record, Morrowind.esm: a Dark Elf Priest Service of the Temple,
+# level 20, 500 gold, services with potions) carries ALCH p_levitation_s (Standard Rising Force Potion, value 35,
+# Levitate 10 for 30 s) x-2, a restocking entry: two on his page. They are bought one at a time, each waited for by its
+# own done line (a wait sees the lines of the step before it only), so each trade raises his disposition for the next as
+# the ledger counts it (iBarterSuccessDisposition). The weapon is put away first (fDispWeaponDrawn); the purse is read
+# before his window and after the trades, and the verdict holds its fall to the page's lines and his purse's rise to the
+# same gold from his record's 500. Since v0.0.75 also healing for Dagoth Ur's two fights: his chest
+# chest_01_v_potion_p_03 (reference 409134) holds five p_restore_health_s (value 35, Restore Health 10 for 5 s) and two
+# p_restore_health_q (value 80, 20 for 5 s). Ghostgate's chests hold seven Standard and two Quality in all, and a
+# chest's wares run out for good in this build (MERCHANT-RESTOCK-WARES-RUN-OUT-75), so the last fights' potions are
+# bought on the way. One Quality is left here: the rung has no income before this page, and the start's floor must stay
+# under the smallest purse the earlier rungs' bribes can leave.
+echo ladder dilenobuy: two Standard Rising Force Potions, five Standard and a Quality Restore Health bought on Dileno Lloran's Barter page, reference 215787
 dbg logtofile r73-dilenobuy
 waitfor alive "dileno lloran" timeout 30
 assert map vpi009
@@ -37,9 +42,15 @@ waitfor line "barter: buy: done: 1 p_levitation_s " timeout 30
 dbg barter buy p_levitation_s 1
 waitfor line "barter: buy: done: 1 p_levitation_s " timeout 30
 waitfor item p_levitation_s >= 2 timeout 10
+dbg barter buy p_restore_health_s 5
+waitfor line "barter: buy: done: 5 p_restore_health_s " timeout 30
+waitfor item p_restore_health_s >= 5 timeout 10
+dbg barter buy p_restore_health_q 1
+waitfor line "barter: buy: done: 1 p_restore_health_q " timeout 30
+waitfor item p_restore_health_q >= 1 timeout 10
 dbg screenshot dilenobuy-bought
 dbg autodialogue guided goodbye
 waitfor line "Autodialogue: done" timeout 120
-echo the gold ledger carries the purse after the two potions, each at Dileno Lloran's own price
+echo the gold ledger carries the purse after the eight potions, each at Dileno Lloran's own price
 player->getitemcount gold_001
 assert health > 0

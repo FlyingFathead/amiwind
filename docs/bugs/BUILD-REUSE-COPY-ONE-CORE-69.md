@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 28 November 2026 01:31 UTC, in v0.0.69-dev8, a report |
-| Status reason | Not seen or checked since v0.0.69-dev8 (5 releases); the last look: a sighting, 28 November 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev8 (6 releases); the last look: a sighting, 28 November 2026. |
 | Filed | By a build check, on 27 November 2026, time not recorded, in v0.0.69-dev7 |
 | Closed | Not closed |
 | Where | The builder: the reuse of finished stages from an earlier run |

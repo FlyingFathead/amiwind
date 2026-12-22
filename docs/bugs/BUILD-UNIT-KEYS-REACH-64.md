@@ -19,9 +19,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 11 November 2026, in v0.0.64-dev5 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026 14:34 UTC, in v0.0.72-meshguard, a report |
-| Status reason | The fix shipped in v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.72-meshguard (3 releases); the last look: a sighting, 7 December 2026. Its last fix step: shipped, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64 |
 | Closed | Not closed |
 | Where | unit cache keys: tools/unit_store.py, tools/actor_units.py, tools/mesh_geometry_env.py |
@@ -34,7 +34,7 @@
 | Severity | high: The v0.0.64-dev5 build stopped at its reuse check: about 3 hours of bakes would have run again; no effect on the game. |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-17: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74) |
+| Deferred by the maintainer | 2026-12-21: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 8a36dfa |
 | CHIM engine version | none: legacy engine |
@@ -82,7 +82,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07: fixed in source: the development line, v0.0.72-dev8 (2c417edf4); unit keys now count only what each unit reads: tests/test_row_keyed_tables.py and tests/test_entry_keyed_tables.py, plus a lookup-only proof against the v0.0.72-dev7 build's stored units (commit 8583979e8, gate 16901): an unrelated change to a shared table or tool file no longer gives every unit a new key, so stored units are reused; a real v0.0.72-dev8 build still has to show it finds every stored unit
 - 2026-12-07 16:34 +0200: seen again in v0.0.72-meshguard: With the actor verdict off, the creature, NPC appearance and resident unit keys and the stage keys that bake them still counted 57 of the verdict's code units, so an edit of the verdict would re-key about 2,950 bakes that never ran it.
 - 2026-12-08 05:39 +0200: shipped: the v0.0.72-dev8 snapshot build, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); the delivered build's commit 8a34799a8 holds the fix commits 875fe7b87, cc0dc10d4, 2c417edf4 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
-- 2026-12-17: deferred by the maintainer: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74)
+- 2026-12-21: deferred by the maintainer: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75)
 
 <!-- END GENERATED TIMELINE -->
 
@@ -386,6 +386,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [PERF-GUARD-RESIDENT-BASELINE-STALE-72](PERF-GUARD-RESIDENT-BASELINE-STALE-72.md): The performance guard judged the towns' resident bake against seven-week-old measurements and failed a build that was faster than the recent ones
 - [PERF-GUARD-RESIDENT-BUSY-HOST-57](PERF-GUARD-RESIDENT-BUSY-HOST-57.md): The dev5 full build's perf guard failed chim-town-balmora and chim-town-vivec_city build_resident as slower (129 s, was 52 s; 147 s, was 62 s) while two other builds ran beside it: contention, not code
 - [PERF-GUARD-TORCH-BASIS-SERIAL-73](PERF-GUARD-TORCH-BASIS-SERIAL-73.md): The performance guard fails the image step's torch guards on CPU per model against a baseline from before their candidate bakes ran in parallel, though the step now finishes faster
+- [PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76](PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76.md): The image step bakes the Ten Pace Boots' two player body parts again in every build, though they always fail the same way and are listed as known missing
 - [PLAYER-VIEW-SKIN-ROWS-STOP-62](PLAYER-VIEW-SKIN-ROWS-STOP-62.md): The image step's player view stopped the v0.0.62 final build after 1 h 13 min: an Alias skin rows overflow ended it instead of trying the next smaller body
 - [PLAYER-VIEW-STAGE-ONE-CORE-74](PLAYER-VIEW-STAGE-ONE-CORE-74.md): The first-person parts stage runs for about a minute and a half on one core when one of its models changes
 - [RELEASE-GUARD-SLOW-CLONE-51](RELEASE-GUARD-SLOW-CLONE-51.md): The release guard, the fail-fast first step of a release, took 6 minutes on about 0.14 of a core: its release check clones the whole repository through the Windows-mounted drive

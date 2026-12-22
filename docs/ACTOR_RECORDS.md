@@ -453,7 +453,7 @@ OpenMW save file keeps the value.
 | Movement flags, fall height | | P N C | yes | The player's movement layer only |
 | Last object that hit it, last object that tried to hit it | ids | P N C | yes | Not yet |
 | Spell list: known spells, the selected spell, powers used and when, permanent effects | lists | P N C | yes | Known spells: the table's list plus play's changes, saved. The rest: not yet |
-| Active spells (each with source, caster, item, flags and per-effect magnitude, duration and time left) | list | P N C | yes | A pool of 64 entries (32 of them for the player) for any of the 143 effects applied to an actor by reference, with the time left, saved in a block of their own; the effects of non-player actors run while they are loaded (v0.0.61). Sources, casters and the effects of actors that are not loaded: not yet |
+| Active spells (each with source, caster, item, flags and per-effect magnitude, duration and time left) | list | P N C | yes | A pool of 96 entries (64 of them for the player) for any of the 143 effects applied to an actor by reference, with the time left, saved in a block of their own; the effects of non-player actors run while they are loaded (v0.0.61). Sources, casters and the effects of actors that are not loaded: not yet |
 | Magic effects total (base and modifier per effect, the source of resistances and Fortify values) | map | P N C | yes | Not yet (resistances and weaknesses wait for it; see [GAME_FORMULAS.md](GAME_FORMULAS.md)) |
 | Corprus spells (worsenings and the next worsening time) | list | P N C | yes | Not yet |
 | Summoned creatures and the summon graveyard | maps | P N C | yes | Not yet |

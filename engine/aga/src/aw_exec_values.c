@@ -3,9 +3,9 @@
  * only what a player can see or learn in the game: the bars (health, magicka, fatigue of the character sheet), the
  * bounty (the stats window), an item's count (the inventory), a quest's stage (the journal), a skill or an attribute
  * as the stats window shows it (its own sheet, aw_statswin.c AW_StatsSheet), whether an actor is dead,
- * whether someone fights the player, and the name of the actor under the crosshair (and the events a script's handlers
- * answer, at the end). Each answer says what it read. No
- * float formatting (ENGINE-FPU-UNIMPL-31): numbers are written with integers. */
+ * whether someone fights the player, the name of the actor under the crosshair, and what the use key would take
+ * (focus, DBG-INTERACT-FIND-LADDER-75; and the events a script's handlers answer, at the end). Each answer says what it
+ * read. No float formatting (ENGINE-FPU-UNIMPL-31): numbers are written with integers. */
 #include <ctype.h>
 #include <stdlib.h>
 #include "quakedef.h"
@@ -16,6 +16,7 @@
 #include "aw_pcstanding.h"
 #include "aw_statswin.h"
 #include "aw_exec.h"
+#include "aw_interact.h"
 
 /* V with one decimal when it has one ("37", "37.5") */
 static const char *number_text(char *out,int size,double v)
@@ -108,6 +109,10 @@ static int game_value(int cond,const char *arg,double *value,char *seen,int size
         *value=e && has(pr_strings+e->v.netname,arg);
         snprintf(seen,size,"target %s",e?pr_strings+e->v.netname:"none");
         return 1;
+    case AW_EXEC_W_FOCUS:
+        /* DBG-INTERACT-FIND-LADDER-75 (aw_interact.h AW_InteractFocusIs): the use key's own focus in its own order, the
+         * same reading dbg focus prints; "target" above reads a person's name only */
+        return AW_InteractFocusIs(arg,value,seen,size);
     default:
         return 0;
     }

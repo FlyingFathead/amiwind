@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 21 December 2026, in v0.0.75-dev12 |
 | Last checked | 21 December 2026, in v0.0.75-dev12, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 21 December 2026, in v0.0.75-dev12. |
+| Status reason | The fix shipped in v0.0.75-dev13 (923a95755, build 2026_12_21_v0.0.75-dev13_full-v0.0.75-dev13_923a957), 21 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 21 December 2026 at 10:23 UTC, in v0.0.75-dev12 |
 | Closed | Not closed |
 | Where | the quest checker, tools/quest_ladder.py stage_buy and stage_sell; the macro quests/main/from_hlaalu_hortator_to_saryoni_keys, scrolls bought in Vivec, Miun-Gei: Enchanter; found by reading the source, not in a run; no HUD in the picture (no picture) |
@@ -26,6 +26,25 @@
 | Platform or emulator | not in game (an offline tool that reads the console log of a session) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.75-dev13 (923a9575) | 2026-12-21 | gate 18153 | The playthrough's trade verdicts know a merchant by the name the game shows (commit 57a830cb4). |
+| shipped | the v0.0.75-dev13 snapshot build | v0.0.75-dev13 (923a95755, build 2026_12_21_v0.0.75-dev13_full-v0.0.75-dev13_923a957) | 2026-12-21 20:20 +0200 | the delivered build's commit 923a95755 holds the fix commit 923a9575 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-21: reported in v0.0.75-dev12
+- 2026-12-21: fixed in source: a gated commit, v0.0.75-dev13 (923a9575); gate 18153: The playthrough's trade verdicts know a merchant by the name the game shows (commit 57a830cb4).
+- 2026-12-21 20:20 +0200: shipped: the v0.0.75-dev13 snapshot build, v0.0.75-dev13 (923a95755, build 2026_12_21_v0.0.75-dev13_full-v0.0.75-dev13_923a957); the delivered build's commit 923a95755 holds the fix commit 923a9575 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -84,10 +103,12 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - DBG-TP-SAME-MAP-54 (no report page): dbg tp X Y finds no map for a point on a MiniWind CHIM frame
 - [DBG-TP-TOWN-STARTS-NEW-GAME-72](DBG-TP-TOWN-STARTS-NEW-GAME-72.md): In a session started without a character, a debug teleport to a town creates the quick character and starts a new game: the clock goes back to 09:00 and the day/night cycle setting is lost, while a teleport to a named place keeps the game as it is
 - [DBG-TP-WHILE-DEAD-NO-MAP-71](DBG-TP-WHILE-DEAD-NO-MAP-71.md): A debug teleport typed while the player is dead is refused with a message that no map holds the place, for places the image holds
+- [DBGSCRIPT-LINE-LOST-AFTER-INSTANT-WAIT-75](DBGSCRIPT-LINE-LOST-AFTER-INSTANT-WAIT-75.md): A debug script at the watchable pace timed out waiting for a result line that had already been printed
 - [DBGSCRIPT-LINE-UNSEEN-SILENT-74](DBGSCRIPT-LINE-UNSEEN-SILENT-74.md): A debug script run with the console silent never sees a console line its waits and checks name
 - [DBGSCRIPT-WAITFOR-LINE-LOST-IN-HANDLER-75](DBGSCRIPT-WAITFOR-LINE-LOST-IN-HANDLER-75.md): A script's wait for a console line misses the line when it is printed while an event handler runs
 - [DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74](DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74.md): A debug script's wait for a console line misses the reply of a command that loads a place
 - DEBUG-ALIASES-29 (no report page): Discoverable video-player aliases and disk-backed help
+- [DEBUG-CAMERA-END-RESTORES-BODY-PITCH-75](DEBUG-CAMERA-END-RESTORES-BODY-PITCH-75.md): After a debug camera orbit, pan or face track ends, the player's view can come back tilted the other way when the player was looking up or down
 - [DEBUG-GOD-LOCKED-DOORS-51](DEBUG-GOD-LOCKED-DOORS-51.md): Requested: in god mode a locked door opens, with a framed notice God mode used to enter a locked door
 - [DEBUG-KILL-DEATH-LATE-TO-RECORD-73](DEBUG-KILL-DEATH-LATE-TO-RECORD-73.md): The debug kill of someone not fighting leaves their death unrecorded for scripts until a script reads that actor
 - [DEBUG-POSE-AFTER-RELOAD-52](DEBUG-POSE-AFTER-RELOAD-52.md): After a map reload a scripted check cannot return to the same view: aw_view does not take and dbg tp seyda lands on a different spot each time

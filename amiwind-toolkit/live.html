@@ -61,6 +61,10 @@ a{color:#8bd5ff}
 #viewer button{background:#203346;color:var(--ink);border:1px solid #456;border-radius:5px;padding:4px 12px;cursor:pointer;font-size:14px}
 #viewer button.on{border-color:#4f9a6a;color:#c4f0d0}
 #v-note{color:#ffd27a;font-size:12px;max-width:96vw;text-align:center}
+/* one session only (?session=ID): the player fills the page */
+body.only>:not(#viewer):not(#note),body.only #v-close,body.only #v-cap{display:none}
+body.only #viewer{background:#000;padding:4px}
+body.only #v-box img,body.only #v-box video{max-height:calc(100vh - 64px)}
 </style>
 </head>
 <body>
@@ -112,7 +116,12 @@ a{color:#8bd5ff}
 // without sound (browsers start videos muted): "Sound on" turns it on. "Full screen" shows the picture with the step and
 // the newest events over it (the video's own control shows the video alone). A viewer who has fallen behind (paused, or
 // a slow line) gets "Back to live", which starts again from what happens now. Without a video the player shows the still.
+// ONE SESSION (live.html?session=ID): the Playtest page shows its run in this same player, in a frame. Only that
+// session's player is shown, from its first picture on; it stays open, and a video that did not start (the session's
+// screen was not there yet) is tried again every AGAIN_S seconds.
 window.AmiWindToolkitHeader.mount('Live Feed');
+const ONLY = (/[?&]session=([A-Za-z0-9][A-Za-z0-9._-]*)(?:&|$)/.exec(location.search || '') || [])[1] || null;
+const AGAIN_S = 8;
 const POLL_MS = 3000;
 const LAG_S = 3;
 const $ = id => document.getElementById(id);
@@ -290,6 +299,14 @@ function render() {
   $('errors').innerHTML = errs.map(e => '<div>Session <b>' + esc(e.id) + '</b> cannot be shown: ' + esc(e.error) + '</div>').join('');
   $('status').textContent = statusText(doc, clock(Date.now() / 1000));
   if (S.open) caption(S.open);
+  if (ONLY) showOnly();
+}
+function showOnly() {
+  const r = rowOf(ONLY);
+  $('note').hidden = !!(r || S.open);
+  if (!r) { $('note').textContent = 'No picture yet: the session has not started.'; return; }
+  const wait = !P.live && videoNote(r, S.doc.video_relay)[0] && Date.now() / 1000 - (P.tried || 0) > AGAIN_S;
+  if (S.open !== ONLY || wait) openViewer(ONLY);
 }
 async function getJSON(path) { const r = await fetch(path, {cache: 'no-store'}); return {status: r.status, body: await r.json()}; }
 async function poll() {
@@ -326,7 +343,7 @@ function openViewer(id) {
 // the player: a new connection to the session's stream; the still stays in view until the video plays
 function startVideo(id) {
   const v = $('v-video');
-  P.n += 1; P.anchor = null; P.live = true;
+  P.n += 1; P.anchor = null; P.live = true; P.tried = Date.now() / 1000;
   v.muted = !S.sound;
   v.src = videoHref(id, P.n);
   v.hidden = true;
@@ -397,6 +414,7 @@ $('v-full').onclick = () => {
 };
 document.addEventListener('fullscreenchange', () => { $('v-full').textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; });
 function closeViewer() {
+  if (ONLY) return;
   if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
   stopVideo('');
   $('viewer').hidden = true; $('v-img').removeAttribute('src'); S.open = null;
@@ -421,6 +439,7 @@ function showSettingsCommand(cfg) {
   }, POLL_MS);
 }
 (async () => {
+  if (ONLY) document.body.classList.add('only');
   if (!/^https?:$/.test(location.protocol)) {
     $('note').hidden = false; $('status').textContent = '';
     $('note').textContent = 'Open the Live Feed through the Toolkit server (tools/toolkit_serve.py --live DIR). No live feed is running on a page opened from a file.';

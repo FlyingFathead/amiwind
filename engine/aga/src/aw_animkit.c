@@ -70,6 +70,16 @@ static const aw_skel_table_t *table_of(edict_t *e) {
     h=(const aliashdr_t *)Mod_Extradata(m);
     return h && h->aw_skel?(const aw_skel_table_t *)h->aw_skel_table:NULL;
 }
+/* MODEL-CACHE-LRU-PROMOTED-BY-UNSEEN-ACTORS-75: the send's look at every actor's model, seen or not. zone.c
+ * Cache_Resident (declared here, not in zone.h: a header a world stage keys) and, at aw_cache_peek 1, the table read
+ * from the header in memory at once: nothing made the most recently used, nothing loaded. At 0 the send asks as before
+ * (Cache_Check, then table_of's Mod_Extradata: twice the most recently used). */
+void *Cache_Resident(cache_user_t *c);
+extern cvar_t aw_cache_peek;
+static const aw_skel_table_t *resident_table(const model_t *m) {
+    const aliashdr_t *h=(const aliashdr_t *)m->cache.data;
+    return h && h->aw_skel?(const aw_skel_table_t *)h->aw_skel_table:NULL;
+}
 static const char *table_name(const aw_skel_table_t *t) {
     if(t && t->prefix[0] && t->prefix[0]!='f')return "own animation";  /* progs/humanoid.awsk|d(|f): DANCER-OWN-ANIM-IGNORED-53 */
     if(t && t->prefix[0]=='f')return "female";        /* the view progs/humanoid.awsk|f */
@@ -874,9 +884,11 @@ void AW_AnimPickPreSend(void) {
         else{
             if(!picking)continue;
             /* only a model already in the cache: Mod_Extradata would load an evicted one from disk, every frame, for
-             * every actor (a stall on a loaded scene); the renderer brings it back when it draws it */
-            if(!(m=sv.models[mi]) || m->type!=mod_alias || !Cache_Check(&m->cache))continue;
-            if(!(t=table_of(e)) || forced_now(e))continue;
+             * every actor (a stall on a loaded scene); the renderer brings it back when it draws it. Looked at without
+             * making it the most recently used (aw_cache_peek 1, MODEL-CACHE-LRU-PROMOTED-BY-UNSEEN-ACTORS-75): an
+             * actor behind a wall no longer keeps its model ahead of the ones the view draws */
+            if(!(m=sv.models[mi]) || m->type!=mod_alias || !Cache_Resident(&m->cache))continue;
+            if(!(t=aw_cache_peek.value>0?resident_table(m):table_of(e)) || forced_now(e))continue;
         }
         a=AW_AnimOf(e);
         g=a->from_layout?engine_group_of(a,(int)e->v.frame):-1;
@@ -1269,6 +1281,9 @@ void AW_AnimPickInit(void) {
     aw_items_spawned=pick_spawned;   /* CREATURE-SHIELD-ON-STRIKING-HAND-69: an actor's spawn drops its edict's picks */
     aw_items_storm_frame=storm_of_number;   /* ACTOR-STORM-POSE-51: the drawn pose and the held items */
     aw_combat_shot_release=shot_release;    /* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70: the player's shot at its key */
+    /* zone.c's setting (MODEL-CACHE-LRU-PROMOTED-BY-UNSEEN-ACTORS-75), registered by its first user: the cache itself
+     * starts before the zone the cvar system copies its strings into. Until then its value is 0: Cache_Check, as before */
+    Cvar_RegisterVariable(&aw_cache_peek);
 }
 
 /* ---- the combat playground (aw_arena.c animation mode; aw_animkit.h) ---- */

@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 4 December 2026, in v0.0.72-dev1 |
-| Last checked | 18 December 2026 00:50 UTC, in v0.0.74, a report |
-| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.74. |
+| Status | Fixed, since 22 December 2026, in v0.0.75 |
+| Last checked | 22 December 2026, in v0.0.75-dev13, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by the maintainer, v0.0.75-dev13 (923a95755), 22 December 2026. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
-| Closed | Not closed |
-| Where | Akulakhan's Chamber, between the start of the end fight and Dagoth Ur's death |
+| Closed | By the maintainer, on 22 December 2026 at 01:34 UTC, in v0.0.75; fixed (923a957, gate 16320) |
+| Where | Akulakhan's Chamber, between the start of the end fight and Dagoth Ur's death; reproduced by the automated run of the macro quests/main/endgame_whole (tests/macros/quests/main/endgame_whole.session, the step at line 1; page docs/macros/quest-main.md) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 4 December 2026, in v0.0.72-dev1 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev1 (last seen) |
+| Persists in | fixed in v0.0.72-dev6 |
 | Severity | low: The chamber loses its red light and colour; the game goes on |
 | Family | Lighting, lamps and night (`lighting-night`) |
 | Feature | The fight in the chamber of the Heart (`quest-main-ending-chamber-fight`) |
@@ -31,6 +31,15 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| shipped | the v0.0.72-dev6 development snapshot | v0.0.72-dev6 (f09d943) | 2026-12-06 | the published v0.0.72-dev6 snapshot holds the fix commit 6c79743e6, merged at gate 16320 | the red ramp in the scene palette and the red tint floor of Akulakhan's Chamber reached players in that snapshot |
+| confirmed by the maintainer | the maintainer | v0.0.75-dev13 (923a95755) | 2026-12-22 | his own play of Akulakhan's Chamber on the dev13 image; reproduction macro quests/main/endgame_whole | the chamber keeps its crimson red through the visit, as in the original |
+| fixed in source | a gated commit | v0.0.72-dev6 (f5783b1e) | 2026-12-22 | gate 16320 | Akulakhan's Chamber keeps its dark red: a red ramp in the scene palette and a red tint floor (6c79743e6); confirmed in play by the maintainer on v0.0.75-dev13. |
+| confirmed by the maintainer | the maintainer | v0.0.75-dev13 (923a95755) | 2026-12-22 | play on the Raspberry Pi 4B in Akulakhan's Chamber | the chamber keeps its dark red with no brown hue |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -38,11 +47,16 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-04 | v0.0.72-dev3 | filed | - | - | - | - | the maintainer | - |
 | 2026-12-04 | v0.0.72-dev1 | noticed | v0.0.72-dev1 | - | - | - | maintainer | - |
 | 2026-12-18 02:50 +0200 | v0.0.74 | seen again | 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1 | `rifa4ef181ed` (interior, the base game; map file `Morrowind.esm`) | local -24 320 449; facing N 002, tilt P:-12; cell Akulakhan's Chamber; Red Mountain Region; from a session report | - | journey | Seen again on v0.0.74 at 32 MB in the whole-ending journey. |
+| 2026-12-22T01:34Z | v0.0.75 | fixed | 923a957 | - | - | - | the maintainer | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-04: reported in v0.0.72-dev1
+- 2026-12-06: shipped: the v0.0.72-dev6 development snapshot, v0.0.72-dev6 (f09d943); the published v0.0.72-dev6 snapshot holds the fix commit 6c79743e6, merged at gate 16320: the red ramp in the scene palette and the red tint floor of Akulakhan's Chamber reached players in that snapshot
 - 2026-12-18 02:50 +0200: seen again in v0.0.74: Seen again on v0.0.74 at 32 MB in the whole-ending journey.
+- 2026-12-22: confirmed by the maintainer: the maintainer, v0.0.75-dev13 (923a95755); his own play of Akulakhan's Chamber on the dev13 image; reproduction macro quests/main/endgame_whole: the chamber keeps its crimson red through the visit, as in the original
+- 2026-12-22: fixed in source: a gated commit, v0.0.72-dev6 (f5783b1e); gate 16320: Akulakhan's Chamber keeps its dark red: a red ramp in the scene palette and a red tint floor (6c79743e6); confirmed in play by the maintainer on v0.0.75-dev13.
+- 2026-12-22: confirmed by the maintainer: the maintainer, v0.0.75-dev13 (923a95755); play on the Raspberry Pi 4B in Akulakhan's Chamber: the chamber keeps its dark red with no brown hue
 
 <!-- END GENERATED TIMELINE -->
 

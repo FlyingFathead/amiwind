@@ -55,8 +55,13 @@ class ExecutorWiringTests(unittest.TestCase):
         values = code('aw_exec_values.c')
         self.assertIn('void AW_ExecValuesInit(void){aw_exec_value=game_value;aw_exec_events=game_events;}', values)
         self.assertIn('AW_ExecValuesInit();', code('aw_exec.c'))
-        for cond in ('HEALTH', 'MAGICKA', 'FATIGUE', 'BOUNTY', 'ITEM', 'JOURNAL', 'SKILL', 'ATTRIBUTE', 'DEAD', 'ALIVE', 'HOSTILE', 'TARGET'):
+        for cond in ('HEALTH', 'MAGICKA', 'FATIGUE', 'BOUNTY', 'ITEM', 'JOURNAL', 'SKILL', 'ATTRIBUTE', 'DEAD', 'ALIVE',
+                     'HOSTILE', 'TARGET', 'FOCUS'):
             self.assertIn('case AW_EXEC_W_%s:' % cond, values)
+        # DBG-INTERACT-FIND-LADDER-75: the game's state runs from HEALTH to the last condition, FOCUS (aw_exec.c
+        # condition); a condition past the range would never be read and its step would fail as not readable
+        self.assertIn('s->cond>=AW_EXEC_W_HEALTH && s->cond<=AW_EXEC_W_FOCUS', code('aw_exec.c'))
+        self.assertIn('return AW_InteractFocusIs(arg,value,seen,size);', values)
         # the events a script's handlers answer (aw_exec.h EVENTS): every one is looked at; the arrest is a guard's
         # arrest talk (aw_crime.c pursuers counts it where aw_crime_greet opened the conversation)
         for event in ('MESSAGEBOX', 'LEVELUP', 'DIALOGUE', 'DEATH', 'ARREST'):

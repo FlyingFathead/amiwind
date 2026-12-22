@@ -106,12 +106,20 @@ static int drive_path(const char *name,char *out,int capacity){
     if(!AW_TestDrive(out,capacity) || strlen(out)+strlen(name)>=(size_t)capacity)return 0;
     strcat(out,name);return 1;
 }
+/* ENGINE-STATIC-BUFFER-AUDIT-75: ONE buffer for the drive's two command files. test.cfg (AW_TestBootExec, once, at
+ * start-up from aw_movie.c) and cmd.cfg (AW_TestPollFrame, from the host frame) each had a static copy of their own,
+ * 8,224 + 8,192 bytes of .bss held for the whole game (the m68k build's objects, nm). The two never run inside one
+ * another, and each hands its text to the command buffer (Cbuf_InsertText and Cbuf_AddText copy it at once) before
+ * it returns, so the buffer is free again when either is called. Both reads keep the AW_TEST_FILE limit; the 32 bytes
+ * past it are room for the start-up continuation line (21 bytes and the end). */
+static char drive_text[AW_TEST_FILE+32];
 int AW_TestBootExec(void){
-    static char text[AW_TEST_FILE+32];int n;
-    if((n=drive_read("test.cfg",text,AW_TEST_FILE))<0)return 0;
+    static const char next[]="\naw_startup_continue\n";int n;
+    if((n=drive_read("test.cfg",drive_text,AW_TEST_FILE))<0)return 0;
+    strcat(drive_text,next);
+    Cbuf_InsertText(drive_text);
+    /* printed after the text is handed over: nothing that printing may run can find the shared buffer in use */
     Con_Printf("Test drive: running AWTEST:test.cfg (%ld bytes).\n",(long)n);
-    strcat(text,"\naw_startup_continue\n");
-    Cbuf_InsertText(text);
     return 1;
 }
 int AW_TestBootSkipLogo(void){
@@ -121,12 +129,12 @@ int AW_TestBootSkipLogo(void){
     return 0;
 }
 void AW_TestPollFrame(void){
-    static char text[AW_TEST_FILE];char path[64];
+    char path[64];
     if(test_poll.value<1 || ++poll_count<(int)test_poll.value)return;
     poll_count=0;
-    if(drive_read("cmd.cfg",text,sizeof(text))<=0)return;
+    if(drive_read("cmd.cfg",drive_text,AW_TEST_FILE)<=0)return;   /* the shared buffer, the same limit as before */
     if(drive_path("cmd.cfg",path,sizeof(path)))remove(path);
-    Cbuf_AddText(text);Cbuf_AddText("\n");
+    Cbuf_AddText(drive_text);Cbuf_AddText("\n");
 }
 /* aw_test_write TEXT...: one line (frame number, text) appended to AWTEST:results.txt. */
 static void write_command(void){

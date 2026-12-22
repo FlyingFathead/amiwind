@@ -193,6 +193,7 @@
   {"path": "docs/PI_BOOT_IMAGE.md", "kind": "reference"},
   {"path": "docs/PLAYER_BODY.md", "kind": "reference"},
   {"path": "docs/PLAYER_MOVEMENT.md", "kind": "reference"},
+  {"path": "docs/PLAYTEST_PAGE.md", "kind": "reference"},
   {"path": "docs/POI_CHECKLIST.md", "kind": "reference"},
   {"path": "docs/POLYCOUNT_INSPECTOR.md", "kind": "reference"},
   {"path": "docs/POLYGON_HEATMAP.md", "kind": "reference"},

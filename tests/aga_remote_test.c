@@ -22,8 +22,23 @@ static int frame_source(const char *n,const float *l,float *w){
     if(strcmp(n,"seyda"))return 0;w[0]=l[0]*4+1000;w[1]=l[1]*4-2000;w[2]=l[2]*4;return 1;}
 int COM_FOpenFile(char *name,FILE **out){(void)name;*out=NULL;return -1;}   /* no region table, no region names */
 int AW_SceneMapSize(const char *n,char *p,int s){(void)n;if(p && s>0)p[0]=0;return -1;}
-void Con_Printf(char *fmt,...){(void)fmt;}
 #endif
+/* the console: the last line printed and how many */
+static char said[256];static int nsaid;
+void Con_Printf(char *fmt,...){va_list ap;va_start(ap,fmt);vsnprintf(said,sizeof said,fmt,ap);va_end(ap);nsaid++;}
+/* the C library's malloc and free as the fixture sees them (linked with --wrap=malloc,--wrap=free): the blocks of
+ * 4 KiB or more taken and given back, and a switch that refuses every request (ENGINE-STATIC-BUFFER-AUDIT-75) */
+void *__real_malloc(size_t n);void __real_free(void *p);
+static void *big[8];static size_t big_size;static int big_live,big_asked,refusing;
+void *__wrap_malloc(size_t n){
+    void *p;int i;
+    if(n>=4096)big_asked++;
+    if(refusing)return NULL;
+    p=__real_malloc(n);
+    if(p && n>=4096)for(i=0;i<8;i++)if(!big[i]){big[i]=p;big_live++;big_size=n;break;}
+    return p;
+}
+void __wrap_free(void *p){int i;for(i=0;p && i<8;i++)if(big[i]==p){big[i]=NULL;big_live--;}__real_free(p);}
 const char *AW_SceneName(void){return "vf0573";}   /* aw_scene.c: the scene the player stands in (type 1 crossings) */
 int AW_ClockEnsure(void){return 1;}
 void AW_ClockDate(int *y,int *mo,int *d,int *h,int *mi){*y=427;*mo=8;*d=16;*h=1;*mi=19;}
@@ -143,6 +158,40 @@ int main(void){
         f=fopen(logp,"r");n=fread(text,1,sizeof text-1,f);fclose(f);text[n]=0;assert(!strcmp(text,"kept\n"));
         remove(logp);
         puts("remote console log: collected, one append a poll, heartbeat, full buffer and exit");
+    }
+    /* ENGINE-STATIC-BUFFER-AUDIT-75: the log's buffer and the command text are one block (8,192 + 4,098 bytes), held
+     * only while aw_remote is on. Off: the last collected text goes out first, then the block is given back, and an off
+     * frame takes nothing. Without the memory nothing is lost: each print is its own append, a command file waits
+     * (read and removed by no poll) and the console says so once; the block is asked for again only at a poll; with the
+     * memory back the file runs. */
+    {
+        char logp[300];double t0=realtime;int asked;
+        snprintf(logp,sizeof logp,"%sconsole.log",dir);remove(logp);
+        assert(big_live==1 && big_size==8192+4096+2);              /* on: the one block */
+        AW_RemoteLog("last words\n");Cvar_Set("aw_remote","0");
+        realtime=t0+.1;AW_RemotePoll();                             /* off: flushed, then given back */
+        f=fopen(logp,"r");n=fread(text,1,sizeof text-1,f);fclose(f);text[n]=0;
+        assert(!strcmp(text,"last words\n") && big_live==0);
+        asked=big_asked;realtime=t0+.7;AW_RemotePoll();AW_RemotePoll();AW_RemoteLogFlush();
+        assert(big_asked==asked && big_live==0);                    /* off frames take nothing */
+        Cvar_Set("aw_remote","1");refusing=1;lt_n=0;aw_loadtrace_on=1;
+        AW_RemoteLog("one\n");AW_RemoteLog("two\n");AW_RemoteLog("three\n");
+        assert(lt_n==12 && big_asked==asked+1);                     /* three appends; the block asked once */
+        aw_loadtrace_on=0;
+        f=fopen(logp,"r");n=fread(text,1,sizeof text-1,f);fclose(f);text[n]=0;
+        assert(!strcmp(text,"last words\none\ntwo\nthree\n"));
+        buffer[0]=0;nsaid=0;f=fopen(cmd,"w");fputs("dbg waited\n",f);fclose(f);
+        realtime=t0+1.3;AW_RemotePoll();                            /* asked again at the poll, refused: the file waits */
+        assert(big_asked==asked+2 && exists(cmd) && !buffer[0] && nsaid==1 && strstr(said,"no memory") && strstr(said,"12290"));
+        realtime=t0+1.9;AW_RemotePoll();
+        assert(big_asked==asked+3 && exists(cmd) && !buffer[0] && nsaid==1);   /* said once */
+        refusing=0;realtime=t0+2.5;AW_RemotePoll();                  /* the memory is back: the file runs */
+        assert(!exists(cmd) && !strcmp(buffer,"aw_remote_asked 1\ndbg waited\naw_remote_asked 0\n") && big_live==1);
+        AW_RemoteLog("collected again\n");realtime=t0+3.1;AW_RemotePoll();
+        f=fopen(logp,"r");n=fread(text,1,sizeof text-1,f);fclose(f);text[n]=0;
+        assert(!strcmp(text,"last words\none\ntwo\nthree\ncollected again\n"));   /* (this console prints to no log) */
+        remove(logp);buffer[0]=0;
+        puts("remote console buffers: held while on, given back off, nothing lost without memory");
     }
     /* CONTAINER-WINDOW-SURVIVES-PLACE-CHANGE-67: the container window over the game is "container" (it read "game", so
      * a check could not tell it open); under the console, the console; closed, the game again */

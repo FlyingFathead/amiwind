@@ -7,11 +7,35 @@
 #include "aw_skel16.h"
 #include "aw_player_parts.h"
 #define HEAD_FACES 480
-static byte mesh[2][6+HEAD_FACES*82];
+#define HEAD_SLOT (6+HEAD_FACES*82)          /* one slot's largest file */
+#define HEAD_DEPTH (108*122)                 /* the preview box's largest size */
+#define HEAD_WORK ((long)(HEAD_DEPTH*sizeof(short))+2L*HEAD_SLOT)
+/* ENGINE-STATIC-BUFFER-AUDIT-75: the preview's workspace (its depth buffer, then the head's and the hair's mesh) is
+ * one block, taken by the first load after a clear and kept while the screen cycles faces and hair (a load with it
+ * held never allocates, so cycling never loses the preview shown to memory), given back by AW_HeadClear, which every
+ * way out of the character screen calls. It was static: 26,352 + 78,732 = 105,084 bytes of .bss for the whole game
+ * (the m68k build's objects, nm), for a screen seen at the start of a game. Without the memory the load says so and
+ * fails as a missing preview does; nothing held changes. NULL while no preview is held. */
+static short *depth;
+static byte *mesh[2];
 static int faces[2],loaded[2]={-1,-1};
-static short depth[108*122];
 static int u16(const byte *p){return p[0]+(p[1]<<8);}
-void AW_HeadClear(void){faces[0]=faces[1]=0;loaded[0]=loaded[1]=-1;}
+static int head_work(void)
+{
+    byte *block;
+    if(depth)return 1;
+    if(!(block=(byte *)AW_TryMalloc((unsigned long)HEAD_WORK))){
+        Con_Printf("Head preview: no memory for its %ld-byte workspace.\n",HEAD_WORK);
+        return 0;
+    }
+    depth=(short *)block;mesh[0]=block+HEAD_DEPTH*sizeof(short);mesh[1]=mesh[0]+HEAD_SLOT;
+    return 1;
+}
+void AW_HeadClear(void)
+{
+    faces[0]=faces[1]=0;loaded[0]=loaded[1]=-1;
+    free(depth);depth=NULL;mesh[0]=mesh[1]=NULL;
+}
 int AW_HeadDecode(int slot,const byte *raw,int size)
 {
     int n;
@@ -19,7 +43,7 @@ int AW_HeadDecode(int slot,const byte *raw,int size)
     faces[slot]=0;loaded[slot]=-1;
     if(size<6 || memcmp(raw,"AWH1",4))return 0;
     n=u16(raw+4);
-    if(n<1 || n>HEAD_FACES || size!=6+n*82)return 0;
+    if(n<1 || n>HEAD_FACES || size!=6+n*82 || !head_work())return 0;
     memmove(mesh[slot],raw,size);faces[slot]=n;return 1;
 }
 int AW_HeadLoad(int head,int hair)
@@ -29,11 +53,12 @@ int AW_HeadLoad(int head,int hair)
     for(slot=0;slot<2;slot++){
         if(ids[slot]<0 || ids[slot]>=384){faces[slot]=0;return 0;}
         if(loaded[slot]==ids[slot])continue;
+        if(!head_work())return 0;           /* nothing held without it, so nothing shown is lost */
         faces[slot]=0;loaded[slot]=-1;f=NULL;
         sprintf(path,"character/h%03ld.awh",(long)ids[slot]);size=COM_FOpenFile(path,&f);
         if(!f)return 0;
         n=0;
-        if(size>=6 && size<=(int)sizeof(mesh[slot])){
+        if(size>=6 && size<=HEAD_SLOT){
             int offset=0,take;
             /* These UI meshes use fixed slots, independent of the model/SFX
              * cache. Keep ordinary music and DMA serviced between bounded reads. */
@@ -56,7 +81,8 @@ void AW_HeadDraw(int x,int y,int width,int height,float angle)
     int slot,i,j,k,xx,yy,x0,y0,x1,y1,ix,iy,z;
     byte *p;float points[3][3],low[3],high[3],centre[3],scale,cs,snv,a,b,c,area,dx,dy,dz;
     if(width<1 || width>108 || height<1 || height>122 || x<0 || y<0 || x+width>(int)vid.width || y+height>(int)vid.height)return;
-    if(!faces[0] || !faces[1]){AW_UITextBox(x,y,width,height,"Preview unavailable",-1);return;}
+    /* a face in both slots means the workspace is held (a clear empties both) */
+    if(!depth || !faces[0] || !faces[1]){AW_UITextBox(x,y,width,height,"Preview unavailable",-1);return;}
     for(i=0;i<3;i++){low[i]=32768;high[i]=-32768;}
     for(slot=0;slot<2;slot++)for(i=0;i<faces[slot];i++){
         p=mesh[slot]+6+i*82;

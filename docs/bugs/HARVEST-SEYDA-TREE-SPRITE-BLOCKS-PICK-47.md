@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 30 November 2026 10:00 UTC, in v0.0.70-dev7, a report |
-| Status reason | Not seen or checked since v0.0.70-dev7 (4 releases); the last look: a sighting, 30 November 2026. Its last fix step: shipped, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8), 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.70-dev7 (5 releases); the last look: a sighting, 30 November 2026. Its last fix step: shipped, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8), 5 December 2026. |
 | Filed | By the maintainer, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
 | Closed | Not closed |
 | Where | Every sprite (billboard) tree with harvest plants beside it; first seen near Seyda Neen |

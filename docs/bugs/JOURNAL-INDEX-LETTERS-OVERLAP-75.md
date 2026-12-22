@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 21 December 2026, in v0.0.75-dev12 |
 | Last checked | 21 December 2026, in v0.0.75-dev12, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.75-dev12 (5ac036c4), 21 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 21 December 2026 at 00:31 UTC, in v0.0.75-dev11 |
 | Closed | Not closed |
 | Where | the journal, Topics view: the letter index on the right page (the letter rows from screen row 12 to 155, columns at x 170 and 240 on the 320x200 screen) |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.75-dev12 (5ac036c4) | 2026-12-21 | gate 18146 | The journal's letter index draws its letters in four rows, each in a cell of its own, so none overlaps another (commit 8188054d2). |
+| shipped | the v0.0.75-dev12 snapshot build | v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b) | 2026-12-21 15:53 +0200 | the delivered build's commit 193c24b3d holds the fix commit 5ac036c4 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-21: reported in v0.0.75-dev12
 - 2026-12-21: fixed in source: a gated commit, v0.0.75-dev12 (5ac036c4); gate 18146: The journal's letter index draws its letters in four rows, each in a cell of its own, so none overlaps another (commit 8188054d2).
+- 2026-12-21 15:53 +0200: shipped: the v0.0.75-dev12 snapshot build, v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b); the delivered build's commit 193c24b3d holds the fix commit 5ac036c4 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -49,6 +51,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fonts and messages. See [families](README.md#families).
 
+- [ACTIVE-EFFECTS-BOX-320-LINES-CUT-75](ACTIVE-EFFECTS-BOX-320-LINES-CUT-75.md): With about 64 different effects active, the last lines of the Active Effects list can be missing without a word
 - [AIM-BOX-NO-WEIGHT-VALUE-72](AIM-BOX-NO-WEIGHT-VALUE-72.md): Aiming at an item shows only its name and the Take or Steal hint, not its weight and value
 - [ARRIVAL-LONG-FRAME-DEV6-59](ARRIVAL-LONG-FRAME-DEV6-59.md): Arriving in Seyda Neen, the first frame of play lasts about 13 to 15 seconds; v0.0.59-dev6 test sessions stopped on it as a stall
 - [AW-20260928-09](AW-20260928-09.md): Papers unreadable
@@ -124,6 +127,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - HUD-WEAPON-BOX-EMPTY-59 (no report page): HUD weapon box stays empty after equipping a weapon from the console
 - [HUD-WEAPON-BOX-FIST-WITH-PICK-75](HUD-WEAPON-BOX-FIST-WITH-PICK-75.md): The HUD's weapon box shows the fist while a lockpick or probe is equipped in the right hand
 - [INFO-BOX-TEXT-CUT-62](INFO-BOX-TEXT-CUT-62.md): The name of an aimed door or object is drawn in a box over the view that cuts its text; before, the name was shown only below the view
+- [INTERIOR-MAP-SPLIT-INTO-GRID-75](INTERIOR-MAP-SPLIT-INTO-GRID-75.md): The map in interiors is split into a visible grid of squares
 - [INVENTORY-ARROWS-SCROLL-62](INVENTORY-ARROWS-SCROLL-62.md): The arrow keys do not move through any list window: dialogue topics, bartering, the inventory, containers and spells
 - [INVENTORY-BURDEN-TEXT-UNREADABLE-61](INVENTORY-BURDEN-TEXT-UNREADABLE-61.md): The carried and maximum weight on the inventory burden bar cannot be read
 - [INVENTORY-EQUIPPED-LABEL-67](INVENTORY-EQUIPPED-LABEL-67.md): An item the player already wears or holds still shows "E/Enter equip" in the inventory, and nothing marks it as equipped
@@ -144,6 +148,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [JOURNAL-NOTICE-EMPTY-ENTRY-67](JOURNAL-NOTICE-EMPTY-ENTRY-67.md): Incomplete: the journal updated notice is shown for a new entry with empty text, where OpenMW skips it
 - [JOURNAL-QUEST-ENTRIES-NOT-SEEN-67](JOURNAL-QUEST-ENTRIES-NOT-SEEN-67.md): Incomplete: the quests and their finished and restart marks in the journal book are not seen in a built game
 - [JOURNAL-TOPIC-LETTER-INDEX-68](JOURNAL-TOPIC-LETTER-INDEX-68.md): The journal's Topics view lists every topic in one scrolling list instead of the original's A to Z letter index
+- [JOURNAL-TOPIC-LETTERS-NOT-CLICKABLE-75](JOURNAL-TOPIC-LETTERS-NOT-CLICKABLE-75.md): The journal's Topics letter index does not react to the mouse: no letter highlights under the pointer and a click opens nothing
 - [JOURNAL-TOPIC-PAGE-HINT-MINUS-ONE-75](JOURNAL-TOPIC-PAGE-HINT-MINUS-ONE-75.md): The journal's line under a topic page shows a quest counter of -1 and the quest list's keys
 - [JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67](JOURNAL-TOPIC-PAGES-VALUES-AT-READ-67.md): Incomplete: the journal topic pages fill the %-values of an entry when the page is read, not when it was said
 - [KEY-ONLY-LOCK-PICK-PROMPT-75](KEY-ONLY-LOCK-PICK-PROMPT-75.md): A lock opened only by its key offers "Pick lock" when a lockpick is readied

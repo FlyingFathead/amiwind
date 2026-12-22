@@ -144,6 +144,11 @@ DRANK = ('inventory: use: done: 1 p_restore_agility_s ("Restore Agility") with t
          '12, All; E), carried 5 -> 4; the window said "Drank Restore Agility"; the inventory window closed')
 WORN = ('inventory: equip: done: 1 chitin_cuirass ("Chitin Cuirass") with the inventory window\'s own keys (row 2 of 12, '
         'All; E), worn 0 -> 1; the window said "Equipped Chitin Cuirass"; the inventory window closed')
+# DBG-INVENTORY-USE-SCROLL-75: a scroll cast by the window's own Use, and the cast's refusal
+CAST = ('inventory: use: done: 1 sc_ondusisunhinging ("Ondusi\'s Unhinging") with the inventory window\'s own keys (row 9 '
+        'of 12, All; E), carried 1 -> 0; the scroll was cast; the inventory window closed')
+NOT_CAST = ('inventory: use: REFUSED: not cast: sc_ondusisunhinging ("Ondusi\'s Unhinging"): the player is paralysed (the '
+            'use key E), carried 1 -> 1; the inventory window closed')
 SHUT = ('inventory: use: REFUSED: window shut: the inventory key (I) opened nothing: the player is a werewolf (the '
         'inventory stays shut)')
 CHOSEN = ('magic: select: done: sc_ondusisunhinging ("Ondusi\'s Unhinging"), a magic item, with the Magic window\'s own '
@@ -193,6 +198,34 @@ class LadderTests(unittest.TestCase):
         self.assertEqual(v.result(), 'PASS', v.lines())
         self.assertEqual(v.uses, [('agility', 'equip 1 chitin_cuirass')])
 
+    def test_a_scroll_used_with_the_window_is_played(self):
+        spec = dict(USE, item='sc_ondusisunhinging')
+        steps = drunk(said=[CAST])
+        steps[2] = ('dbg inventory use sc_ondusisunhinging', 'completed', [CAST])
+        steps[3] = ('waitfor line "inventory: use: done: 1 sc_ondusisunhinging " timeout 10', 'completed', [])
+        v = verdict(steps, spec)
+        self.assertEqual(v.result(), 'PASS', v.lines())
+        self.assertEqual(v.uses, [('agility', 'use 1 sc_ondusisunhinging')])
+        steps[2] = ('dbg inventory use sc_ondusisunhinging', 'completed', [NOT_CAST])
+        steps[3] = ('waitfor line "inventory: use: done: 1 sc_ondusisunhinging " timeout 10', 'failed', [])
+        v = verdict(steps, spec)
+        self.assertEqual(v.result(), 'FAIL')
+        self.assertIn('not cast: sc_ondusisunhinging', v.result_line())
+
+    def test_the_scrolls_word_reads_the_players_own_cast(self):
+        # the word presses the key; the cast's own function answers, each refusal named before it is asked, "" once cast
+        cast = body(code('aw_cast.c'), 'static int inventory_cast(const aw_inventory_item_t *it){')
+        for why, asked in (('scroll_answer="magic is off (', 'if(!AW_ControlAllowed(AW_CONTROL_PLAYER|AW_CONTROL_MAGIC))'),
+                           ('scroll_answer="the player is paralysed";', 'AW_EFFECT_PARALYZE)>0'),
+                           ('scroll_answer="a cast is still under way";', 'if(sv.time<lock_until || pending)return 0;'),
+                           ('scroll_answer="its magic has no effect in this build";', 'return use_item(it);')):
+            self.assertLess(cast.index(why), cast.index(asked))
+            self.assertNotIn('return', cast[cast.index(why):cast.index(asked)].replace('return 0;}', ''))
+        self.assertIn('item_uses++;scroll_answer="";', body(code('aw_cast.c'), 'static int use_item('))
+        self.assertIn('return AW_CastScrollAnswer();', code('aw_winkeys.c'))
+        rules = joined(code('aw_winkeys_rules.c'))
+        self.assertIn('carried %ld -> %ld; the scroll was cast; the inventory window closed"', rules)
+
     def test_dbg_consume_in_the_stage_stays_an_intervention(self):
         v = verdict(drunk(extra=[('dbg consume p_restore_agility_s', 'completed',
                                   ['dbg consume: OK (kind: the consume shortcut: the inventory window\'s Use without '
@@ -230,9 +263,9 @@ class LadderTests(unittest.TestCase):
                       '%ld -> %ld; the window said \\"%s\\"; the inventory window closed"', rules)
         self.assertIn('"%s: done: %s (\\"%s\\"), %s, with the Magic window\'s own keys (row %d of %d; Enter); the window '
                       'says \\"%s\\"; the Magic window closed"', rules)
-        for line in (DRANK, WORN):
+        for line in (DRANK, WORN, CAST):
             self.assertTrue(ql.USE_DONE.match(line), line)
-        self.assertTrue(ql.WINDOW_FAILED.match(SHUT))
+        self.assertTrue(ql.WINDOW_FAILED.match(SHUT) and ql.WINDOW_FAILED.match(NOT_CAST))
         self.assertTrue(ql.WINDOW_FAILED.match('magic: select: FAILED: the Magic window is not open'))
         self.assertTrue(ql.WINDOW_FAILED.match('winkeys: FAILED: at most three words'))
 

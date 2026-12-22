@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 28 November 2026, in v0.0.70-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.70-dev2 (4 releases); the last look: first noticed, 28 November 2026. Its last fix step: shipped, v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7), 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.70-dev2 (5 releases); the last look: first noticed, 28 November 2026. Its last fix step: shipped, v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7), 29 November 2026. |
 | Filed | By a build check, on 29 November 2026, time not recorded, in v0.0.70-dev3 |
 | Closed | Not closed |
 | Where | the model gallery's 360 turn (the debug camera) |
@@ -102,10 +102,12 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - DBG-TP-SAME-MAP-54 (no report page): dbg tp X Y finds no map for a point on a MiniWind CHIM frame
 - [DBG-TP-TOWN-STARTS-NEW-GAME-72](DBG-TP-TOWN-STARTS-NEW-GAME-72.md): In a session started without a character, a debug teleport to a town creates the quick character and starts a new game: the clock goes back to 09:00 and the day/night cycle setting is lost, while a teleport to a named place keeps the game as it is
 - [DBG-TP-WHILE-DEAD-NO-MAP-71](DBG-TP-WHILE-DEAD-NO-MAP-71.md): A debug teleport typed while the player is dead is refused with a message that no map holds the place, for places the image holds
+- [DBGSCRIPT-LINE-LOST-AFTER-INSTANT-WAIT-75](DBGSCRIPT-LINE-LOST-AFTER-INSTANT-WAIT-75.md): A debug script at the watchable pace timed out waiting for a result line that had already been printed
 - [DBGSCRIPT-LINE-UNSEEN-SILENT-74](DBGSCRIPT-LINE-UNSEEN-SILENT-74.md): A debug script run with the console silent never sees a console line its waits and checks name
 - [DBGSCRIPT-WAITFOR-LINE-LOST-IN-HANDLER-75](DBGSCRIPT-WAITFOR-LINE-LOST-IN-HANDLER-75.md): A script's wait for a console line misses the line when it is printed while an event handler runs
 - [DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74](DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74.md): A debug script's wait for a console line misses the reply of a command that loads a place
 - DEBUG-ALIASES-29 (no report page): Discoverable video-player aliases and disk-backed help
+- [DEBUG-CAMERA-END-RESTORES-BODY-PITCH-75](DEBUG-CAMERA-END-RESTORES-BODY-PITCH-75.md): After a debug camera orbit, pan or face track ends, the player's view can come back tilted the other way when the player was looking up or down
 - [DEBUG-GOD-LOCKED-DOORS-51](DEBUG-GOD-LOCKED-DOORS-51.md): Requested: in god mode a locked door opens, with a framed notice God mode used to enter a locked door
 - [DEBUG-KILL-DEATH-LATE-TO-RECORD-73](DEBUG-KILL-DEATH-LATE-TO-RECORD-73.md): The debug kill of someone not fighting leaves their death unrecorded for scripts until a script reads that actor
 - [DEBUG-POSE-AFTER-RELOAD-52](DEBUG-POSE-AFTER-RELOAD-52.md): After a map reload a scripted check cannot return to the same view: aw_view does not take and dbg tp seyda lands on a different spot each time

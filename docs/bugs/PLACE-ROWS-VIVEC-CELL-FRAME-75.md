@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 20 December 2026, in v0.0.75-dev10 |
 | Last checked | 20 December 2026 14:17 UTC, in v0.0.75-dev10, a report |
-| Status reason | Fixed in source in v0.0.75-dev10 (16a669c, branch v0.0.75-msqvivec, not gated), 20 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b), 21 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 20 December 2026 at 14:07 UTC, in v0.0.75-dev10 |
 | Closed | Not closed |
 | Where | the main quest macros at Ebonheart's dock (cell 2,-13) and the Foreign Quarter's canton door (cell 3,-10), and the ladder model's canton door row; reproduced by the automated run of the macro quests/main/from_prophecies_to_ebonheart_back (tests/macros/quests/main/from_prophecies_to_ebonheart_back.awdbg, the step at line 16; page docs/macros/quest-main.md); macro quests/main/from_ebonheart_back_to_prophecies_told (tests/macros/quests/main/from_ebonheart_back_to_prophecies_told.awdbg, the step at line 10; page docs/macros/quest-main.md); macro quests/main/seg_from_ebonheart_back (tests/macros/quests/main/seg_from_ebonheart_back.awdbg, the step at line 10; page docs/macros/quest-main.md); macro quests/main/seg_kept_ebonheart_back (tests/macros/quests/main/seg_kept_ebonheart_back.awdbg, the step at line 10; page docs/macros/quest-main.md); macro quests/main/seg_vevrana_boat (tests/macros/quests/main/seg_vevrana_boat.awdbg, the step at line 10; page docs/macros/quest-main.md) |
@@ -36,6 +36,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker's commit | v0.0.75-dev10 (16a669c, branch v0.0.75-msqvivec, not gated) | 2026-12-20 | tests/test_quest_ladder_vivec.py VivecOriginTests, each Vivec row of the macro library and of the ladder models read against the map's origin; place_refs --check | the 26 rows of the macro library and the 5 rows of the models that counted their local from the cell's corner are written again from their globals; the origin test holds every Vivec row and lists none by name, and fails when the parent's dock row is put back |
+| shipped | the v0.0.75-dev12 snapshot build | v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b) | 2026-12-21 15:53 +0200 | the delivered build's commit 193c24b3d holds the fix commit 16a669c (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -50,6 +51,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-20: reported in v0.0.75-dev10
 - 2026-12-20: fixed in source: a worker's commit, v0.0.75-dev10 (16a669c, branch v0.0.75-msqvivec, not gated); tests/test_quest_ladder_vivec.py VivecOriginTests, each Vivec row of the macro library and of the ladder models read against the map's origin; place_refs --check: the 26 rows of the macro library and the 5 rows of the models that counted their local from the cell's corner are written again from their globals; the origin test holds every Vivec row and lists none by name, and fails when the parent's ...
 - 2026-12-20 16:17 +0200: seen again in v0.0.75-dev10: The same frame mix-up holds for 26 place rows at nine places on Vivec's map, not six, and for five rows of the ladder's models; all are written again from their global positions.
+- 2026-12-21 15:53 +0200: shipped: the v0.0.75-dev12 snapshot build, v0.0.75-dev12 (193c24b3d, build 2026_12_21_v0.0.75-dev12_full-v0.0.75-dev12_193c24b); the delivered build's commit 193c24b3d holds the fix commit 16a669c (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -263,6 +265,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [SMOKE-PROBE-ARRIVAL-LOAD-NOT-STARTED-64](SMOKE-PROBE-ARRIVAL-LOAD-NOT-STARTED-64.md): The session probe reports a MiniWind as never started while the preset's own arrival step is loading a room, and runs none of the session script
 - SMOKE-SEYDA-AGAIN-NOT-IN-PLAY-58 (no report page): The boot smoke failed once with 'seyda again (before load 3 of 3) is not in play'; the rerun on the same commit passed
 - [SMOKE-STALL-LABEL-INFERRED-60](SMOKE-STALL-LABEL-INFERRED-60.md): The boot smoke names a stop an emulator disk stall without checking the pending disk request
+- [SMOKE-STANCE-SAMPLE-CATCHES-BLOW-75](SMOKE-STANCE-SAMPLE-CATCHES-BLOW-75.md): The smoke test's stance check can sample the end of the blow instead of the crouched walk
 - [SMOKE-TALK-BOX-BLOCKS-REMOTE-57](SMOKE-TALK-BOX-BLOCKS-REMOTE-57.md): The boot smoke failed with a talk box (Yes?) open in Seyda Neen right after the load: the remote commands went unanswered and the music check read nothing
 - [SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71](SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71.md): The boot smoke failed at its first open-country stop because a fight that creatures started on arrival held the map change's autosave
 - [SMOKE-WILD-STOP-IN-TOWN-71](SMOKE-WILD-STOP-IN-TOWN-71.md): The smoke check's wild stop lands in the Seyda Neen town map and counts every creature of that map, so it passes while the wild has no creatures near the player

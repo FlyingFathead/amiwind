@@ -44,9 +44,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-READER_LINES = 8              # aw_reader.c READER_LINES: lines on a page
 MARK = '\x1c'                 # the card line's first byte (aw_reader.c READER_CARD)
-CARD_LINES = 2                # the lines a card takes (aw_reader.c CARD_LINES)
+CARD_LINES = 2                # the lines a card takes, rows of its page (aw_reader.c CARD_LINES; since v0.0.75-dev13
+                              # the paper's pages are counted in the journal's rows, not 8 lines: READING-PAPER-
+                              # BACKGROUNDS-75)
 CARD_TEXT = 40                # the card's text, bytes (aw_reader.c CARD_TEXT)
 NUMBERS = 1000
 ART_SIDE = 1024               # the largest side of an original the reader reads (aw_reader.c VIEW_SIDE)

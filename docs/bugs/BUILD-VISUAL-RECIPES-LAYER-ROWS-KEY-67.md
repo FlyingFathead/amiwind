@@ -13,9 +13,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 18 November 2026, in v0.0.67-dev2 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026 06:29 UTC, in v0.0.72-dev2, a report |
-| Status reason | The fix shipped in v0.0.72-dev2 (0d6771758, the merge of 11c5f9905), 4 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.72-dev2 (3 releases); the last look: a sighting, 4 December 2026. Its last fix step: shipped, v0.0.72-dev2 (0d6771758, the merge of 11c5f9905), 4 December 2026. |
 | Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | tools/build_cache.py LAYER_ROW_TABLES and layer_table_view; config/visual-recipes.json |

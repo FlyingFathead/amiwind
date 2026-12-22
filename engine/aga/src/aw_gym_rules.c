@@ -149,6 +149,26 @@ int AW_GymLengthLabel(int kind,int count,char *out,int size){
     if(n<0 || n>=size){out[0]=0;return -1;}
     return n;
 }
+int AW_GymRowOf(const unsigned char *rows,int count,unsigned long reference,const char *id){
+    const unsigned char *r;int i,k,a,b;
+    if(!rows || (!reference && (!id || !*id)))return -1;
+    for(i=0;i<count;i++){
+        r=rows+i*AW_GYM_ROW_BYTES;
+        if(reference){
+            if(((unsigned long)r[4]|(unsigned long)r[5]<<8|(unsigned long)r[6]<<16|(unsigned long)r[7]<<24)==reference)
+                return i;
+            continue;
+        }
+        for(k=0;k<32;k++){
+            a=r[64+k];b=(unsigned char)id[k];
+            if(a>='A' && a<='Z')a+=32;
+            if(b>='A' && b<='Z')b+=32;
+            if(a!=b || !a)break;
+        }
+        if(k==32?!id[32]:!r[64+k] && !id[k])return i;
+    }
+    return -1;
+}
 int AW_GymLengthRow(int kinds,int row,int *kind_index,int *count){
     if(kinds<1 || kinds>AW_GYM_LEN_KINDS || row<0 || row>=kinds*AW_GYM_LEN_ROWS)return 0;
     if(kind_index)*kind_index=row%kinds;

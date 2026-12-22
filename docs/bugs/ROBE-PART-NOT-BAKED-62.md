@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 18 November 2026, in v0.0.67-dev2, in play, the fault not seen (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (7 releases); the last look: a confirmation (confirmed by the maintainer), 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev2 (8 releases); the last look: a confirmation (confirmed by the maintainer), 18 November 2026. |
 | Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
 | Closed | Not closed |
 | Where | Player parts stage: the third-person chest part of c_m_robe_extrav_1t |
@@ -155,5 +155,9 @@ Family: Content silently missing from a build (`build-content-missing`). Every o
 - [VIVEC-CANTONS-NOT-DRAWN-32](VIVEC-CANTONS-NOT-DRAWN-32.md): In a v0.0.32 development build the Vivec cantons are not drawn: in St. Olms, in St. Delyn and looking at the city from the south and east only a flat grey plane is shown
 - [VIVEC-HOVER-VERIFY-48](VIVEC-HOVER-VERIFY-48.md): Vivec (the god) floats in meditation: verify whether it is his animation over a grounded collision origin or an active effect
 - [WORLD-SURVEY-EXPANSION-ATLAS-66](WORLD-SURVEY-EXPANSION-ATLAS-66.md): With both expansions selected the build stops in its world survey: a terrain subdivision outside the island's atlas
+
+Related bugs in other categories:
+
+- [PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76](PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76.md): The image step bakes the Ten Pace Boots' two player body parts again in every build, though they always fail the same way and are listed as known missing
 
 <!-- END GENERATED CATEGORY -->

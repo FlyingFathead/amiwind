@@ -1,5 +1,5 @@
 #% macro 1
-#% what: Main quest rung 76 from the save ghostgate_blessed: out under Ghostgate, both switches used and each raised portcullis run through, up to the Ghostgate Shrine's blessing for a Petty Soul Gem
+#% what: Main quest rung 76 from the save ghostgate_blessed: out below Ghostgate, the Scroll of Mark cast there, through both portcullises by their switches, up to the Ghostgate Shrine's blessing
 #% feature: quest-main
 #% register: none
 #% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
@@ -39,6 +39,9 @@
 # stands (ex_gg_gatetriolith_01, 296006 and 296003) and on the line through each portcullis: the build's hull there is
 # closed across the passage (GHOSTGATE-PASSAGE-SEALED-HULL-75), so walk_route finds no way and the run stops at leg 2
 # until the builder's fix; then the points are planned again on the fixed hull.
+# THE MARK (since v0.0.75-dev12): outside the tower's door the Scroll of Mark of rung 73 is cast
+# (quests/main/seg_mark_ghostgate), and rung 79's Scroll of Leaguestep comes back to it. Where that stage fails,
+# quests/main/from_ghostgate_blessed_to_ghostfence_unmarked plays the same rung without it, over the same save.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/seg_box_blessing
@@ -46,6 +49,7 @@ on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_ghostgate_blessed
 call quests/main/seg_walked_door_leg towerroad 1 2 271126 rieac01f99fa "the Temple's door into the Tower of Dawn, reference 271126" r76-towerroad-leg1
 call quests/main/seg_walked_door_leg towerroad 2 2 270858 vf1184 "the Tower of Dawn's door out below the gate, reference 270858" r76-towerroad-leg2
+call quests/main/seg_mark_ghostgate
 call quests/main/seg_lever_leg gatepass 1 4 296005 "the south switch of the gate used, reference 296005: the first portcullis rises" r76-gatepass-leg1
 echo ladder gatepass: leg 2 of 4, under the first portcullis while it is up, to the inner switches (2 road points)
 dbg logtofile r76-gatepass-leg2

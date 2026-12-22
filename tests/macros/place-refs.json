@@ -1327,6 +1327,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 214970,
+   "cell": "Vivec, Guild of Mages",
+   "position": [
+    960.0,
+    704.0,
+    -480.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 214973,
    "cell": "Vivec, Guild of Mages",
    "position": [
@@ -1756,6 +1767,50 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 257997,
+   "cell": "Odrosal, Dwemer Training Academy",
+   "position": [
+    0.0,
+    128.0,
+    96.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 258032,
+   "cell": "Odrosal, Dwemer Training Academy",
+   "position": [
+    -256.0,
+    -336.0,
+    128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 258067,
+   "cell": "Odrosal, Dwemer Training Academy",
+   "position": [
+    -705.7,
+    -52.1,
+    -134.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 258078,
+   "cell": "Odrosal, Dwemer Training Academy",
+   "position": [
+    -1152.0,
+    -448.0,
+    64.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 258177,
    "cell": "Vemynal, Outer Fortress",
    "position": [
@@ -1811,6 +1866,28 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 261874,
+   "cell": "Odrosal, Tower",
+   "position": [
+    200.0,
+    200.0,
+    144.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 261876,
+   "cell": "Odrosal, Tower",
+   "position": [
+    -165.8,
+    -169.0,
+    192.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 262131,
    "cell": "Sadrith Mora, Telvanni Council House, Entry",
    "position": [
@@ -1844,6 +1921,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 270753,
+   "cell": "Ghostgate, Tower of Dawn",
+   "position": [
+    -354.5,
+    1643.7,
+    -119.2
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 270854,
    "cell": "Ghostgate, Tower of Dawn",
    "position": [
@@ -1855,12 +1943,34 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 270856,
+   "cell": "Ghostgate, Tower of Dawn",
+   "position": [
+    896.0,
+    1856.0,
+    -384.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 270858,
    "cell": "Ghostgate, Tower of Dawn",
    "position": [
     -64.0,
     -128.0,
     -128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 270864,
+   "cell": "Ghostgate, Tower of Dusk",
+   "position": [
+    -259.1,
+    531.0,
+    -116.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -1883,6 +1993,17 @@
     1408.0,
     960.0,
     128.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271112,
+   "cell": "Ghostgate, Temple",
+   "position": [
+    -147.5,
+    310.1,
+    -499.9
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -2037,6 +2158,28 @@
     92.5,
     610.6,
     -501.4
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271159,
+   "cell": "Ghostgate, Tower of Dawn Lower Level",
+   "position": [
+    -486.2,
+    -751.0,
+    -80.6
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 271223,
+   "cell": "Ghostgate, Tower of Dawn Lower Level",
+   "position": [
+    128.0,
+    64.0,
+    -128.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"

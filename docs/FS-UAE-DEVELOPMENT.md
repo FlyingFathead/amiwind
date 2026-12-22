@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
+_Last updated with AmiWind v0.0.75-dev13 (21 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -22,6 +22,8 @@ _Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
   - [Scripted input at a set pace](#scripted-input-at-a-set-pace)
   - [A watchable pace](#a-watchable-pace)
   - [Am I stuck?](#am-i-stuck)
+  - [Landing check](#landing-check)
+  - [What the use key would take](#what-the-use-key-would-take)
   - [Character creation by script](#character-creation-by-script)
   - [The macro library](#the-macro-library)
 - [Which interface does what?](#which-interface-does-what)
@@ -164,7 +166,9 @@ step is a console line as typed, or one of two words of the game's own:
   - `screen NAME` reads the same screen names as the state file.
   - `line TEXT` finds TEXT in the console's lines printed while the step before it and this one ran, so the reply of
     the command just before it counts, however much that command printed after it (a map load prints dozens of lines
-    after the reply of the command that started it). A line two steps back is not seen. TEXT is found within one line,
+    after the reply of the command that started it). A line two steps back is not seen, except
+    through steps that were true at once (a `waitfor` already true, an `assert`): several looks in a row all see the
+    same reply, until the next command, `sleep` or real wait. TEXT is found within one line,
     also when the game printed that line in parts, never across two lines. Every line the console prints counts,
     whatever the console stream's level (`dbgscript --quiet` and `--silent` included). The lines are matched as they
     are printed, against the texts the batch's line conditions name; no copy of the console is kept.
@@ -174,8 +178,10 @@ step is a console line as typed, or one of two words of the game's own:
     (the quest's stage), `skill NAME OP N` and `attribute NAME OP N` (the character's, by the stats window's name, its
     words as written, letter case, spaces, `-` and `_` not counted: `skill light armor >= 30`, `attribute strength > 50`),
     with OP one of `<`, `<=`, `=`, `!=`, `>=`, `>`; `dead ID` and `alive ID` (an actor by its
-    record id), `hostile` (someone fights the player) and `target NAME` (the actor under the crosshair, whose name
-    holds NAME). An id with spaces is written in quotes. The step's line names the value it saw (`health 40 of 100`).
+    record id), `hostile` (someone fights the player), `target NAME` (the actor under the crosshair, whose name
+    holds NAME) and, since v0.0.75, `focus ID` or `focus ref N`: the use key would take that record's copy, or that one
+    placement, now, in its own order, and nothing holds the key back (the same reading as `dbg focus`, [What the use
+    key would take](#what-the-use-key-would-take)). An id with spaces is written in quotes. The step's line names the value it saw (`health 40 of 100`).
     A state the game cannot read at that moment (no character yet, no such actor) fails an `if`, `assert` or `until`
     step and names it; it is never taken as false. A `waitfor` keeps waiting on it until its time runs out.
 
@@ -624,6 +630,12 @@ player does, for a test script or a quest macro: `dbg goto` and `dbg interact`. 
   done: "`). `dbg goto stop` ends the route with the point walked to.
 - `dbg interact ...`: the same words, then the use.
 - `noorbit`, after the target among those words: no orbit round an object (below), for a test of one spot.
+- `jump`, after the target among those words, `dbg interact` only (since v0.0.75): when nothing else puts the use key's
+  focus on a target above the eye, the player's own jump, twice at most (below). `dbg goto` refuses it, for a goto uses
+  nothing at its end.
+- `magic active`, `magic any` or `magic NAME`, after the target among those words, `dbg interact` only (since v0.0.75):
+  which of the player's own magic a run may use when nothing else reaches the target (below). Without the word it is
+  `magic active`: nothing is used up, only what already runs on him counts. `magic NAME` may be given three times.
 - `dbg goto stop` and `dbg goto status` (and the same with `interact`).
 
 The target must be in the game now: a person or creature alive in its scene (one that has not joined the scene within
@@ -831,6 +843,14 @@ to its placed point. Up to v0.0.75-dev5 the face looked 62 degrees down at the h
 hall door in Seyda Neen, the focus there was nothing and the use was refused. People, creatures, load doors and every
 other object keep their own aim points.
 
+While the player's own Telekinesis runs, the use reach in all of this is the longer one the use key has then: his own
+reach plus the effect's feet (22 game units a foot, a quarter of that in map units), for objects, hinged doors and locked
+or trapped load doors, never for a person, a creature or an open way, as the game's own focus gives it. The walk still
+goes as near as without the effect; what changes is that a target he cannot come nearer to is asked for and used from
+where he stands. The run says so once: `the player's Telekinesis is running: the use reach 75 is his own 48 and 27
+through it`. The effect is only read, never cast. Up to v0.0.75-dev12 the reach left it out, so a book 60 above the eye
+ended with `out of reach` where the use key could take it (`DBG-INTERACT-REACH-IGNORES-TELEKINESIS-75`).
+
 When the focus is still not an object's after those points, `interact` (and `goto ... auto`, which then reads the
 focus too before it ends) goes round it, as a player steps round a shelf or a table to find the angle the crosshair
 needs: the orbit, on unless the word `noorbit` is given, for an object the use key's focus can hold (not a person,
@@ -851,6 +871,87 @@ is the object, the face holds the view there and uses it; the done line's route 
 after 180 seconds at most; a run that never finds the focus fails with the face's reason and how far the orbit went.
 The stance the player had is put back at every end. A macro that may need the orbit waits longer than the 120 seconds
 below, `timeout 300`.
+
+Since v0.0.75 the face says once a run, when it first reads the focus, where the target is from the eye: its aim
+point above or below the eye by how much (level within 8 units), its distance from the eye against the use key's reach
+for it, and whether it is in view, that is whether the view tilts to it within its range (70 degrees up, 80 down) and
+the line from the eye is clear, or what that line meets and how far short of it (`interact: at ID: its aim point 41
+above the eye, 60 from the eye, within the use reach 72; in view (...); at PLACE`). When none of the ways above gives
+the use key's focus on the target, the run prints one more line just before its done line: `interact: UNREACHABLE:
+ID (KIND, reference R): ` the same height words, then every way tried in their order (the crosshair points over its
+box or its placed point, a person's heights, a hinged door's positions, the view's tilt, the step back, the focus asked where the walk
+stopped short, the orbit with its rings, stands, crosshair positions and stances, or why there was none, the half round
+of a person or a door, the jump or why there was none, the player's own magic with what became of each effect that
+serves) and the place, ending `never a pass`. A target that no place on the player's level reaches has the line too,
+`tried: no place on this level within the use reach`, and so has one the straight walk stopped short of, `tried: the
+walk, which stopped 96 from it`. The done line's own words (`out of reach`, `blocked`, `refused`) stay as before. Up to v0.0.75-dev12 a failed run named only what the focus was and the aim points; whether the tilt, a
+step back or the orbit had been tried was in earlier lines or nowhere.
+
+A person's other heights (`dbg npcaim on|off|status`, since v0.0.75). `dbg interact` looks at a person at 0.75 of the
+drawn height above the feet, the one aim point of every automated aim. When the use key's focus is not that person from
+there (a counter, a table or someone else before the chest), it looks at 0.83 of the same height, then 0.90, then 0.70,
+and reads the focus at each; the height is worked out again every frame, so it follows a person who walks. The half
+round below does the same at each of its stands. The line of the use names the height that gave the focus. `on` is the
+default and `off` keeps the one aim point; `true` and `1`, `false` and `0` are the same words, and `status` or nothing
+says the setting now. A run already going keeps the setting it started with, and nothing saves it. A creature is looked
+at in the middle of its drawn body alone, and the automated fights and `aw_aim` keep the one aim point.
+
+The half round (since v0.0.75) is what a person or a door has in place of the orbit, which goes round objects only: when
+someone or something stands between, `dbg interact` strafes round the target at the distance it stood at, the view held
+on it, to three stands 30 degrees apart on the right and then three on the left, and reads the use key's focus on the
+way and at each stand (over a door the crosshair takes the face's positions there). Where the focus is the target, the
+player stops, the face reads it again and uses it; when it did not hold, the round goes on. A side ends where something
+stops the strafe, named in its line, and never counts as a stand. It ends after 60 seconds at most. It is not made with
+`noorbit`, past the use reach (going round brings nothing nearer) or right over or under the target. Up to
+v0.0.75-dev12 such a run was refused from the one spot it stood on.
+
+The jump (`dbg interact ... jump`, since v0.0.75) comes last of the player's keys, after the orbit, and only for a
+target above the eye: a book on a high shelf, a person on the floor above. The run presses the player's own jump key
+where it stands, holds the view on the aim point and reads the use key's focus every frame in the air; on the target,
+it uses it there and then (the send check below reads the focus once more). Landed without it, a line tells the
+jump: how far the feet rose, the fatigue before and after, and what the focus was at the top. Two jumps at most, never
+a velocity of the debug tool's own: the game's jump rules make it. No jump is made, and the UNREACHABLE line says why,
+when the target is not above the eye, when the player is not on the ground, is crouched, or carries over his limit,
+when less than 16 units above his head are clear, or while superspeed or noclip is on (a jump then is no player's). A
+jump costs fatigue and trains Acrobatics, as a player's does, so it is asked for by its word, never assumed.
+
+The player's own magic (`dbg interact ... magic WORD`, since v0.0.75) comes last of all, before a teleport of `auto` or
+of the assisted lane, and only where an effect serves the target. Telekinesis, for an object, a hinged door or a locked
+load door in plain sight past the use reach (a cup across a gap, where the walk stops). Levitate, for a target above
+the eye that is out of reach or behind the edge it stands on, and for one the walk to it stops short of: the run then
+flies to it as `fly` does, and the face looks from there. With `jump`, Feather when his
+load is what kept him from jumping, and Jump when his two jumps were too low: two more, higher ones. Each is tried
+once a run. Which one it may use is the word's:
+
+| Word | What the run may use |
+|---|---|
+| `magic active` (the default) | Only an effect that already runs on him, whoever cast it. A run takes the longer reach of his Telekinesis as before, and flies to a target above that it cannot reach when he levitates; it casts, drinks and spends nothing |
+| `magic NAME` (up to three times) | Only the spells, magic items, scrolls and potions named, by name or record id (quoted when it has spaces), in that order; the last one of a kind too |
+| `magic any` | Whatever he has: a known or made spell he has the magicka for, a power not used today, a carried item with the charge, a scroll, a potion. Kept back: a quarter of his full magicka, the last scroll or potion of a kind, and everything while he is under a quarter of his health |
+
+What he has is read from the sheet and the things he carries at that moment, and it is used as a player uses it: the
+spell, item or scroll is selected in the Magic window, the hands are raised for magic, the attack key is pressed once,
+and the game's own rules roll the chance and take the magicka, the charge or the scroll; a potion is drunk from the
+Inventory. Nothing is given to him and no effect is added by the debug tool. A cast that fails is tried up to three
+times, and for one effect a run uses five things at most in 45 seconds; it counts only when the effect is on him, and more of it than
+before. Then the spell or item that was selected and the hands are put back as they were. Something that also recalls
+or marks a place is never used. Each use is a line with what it cost (`own magic: the spell Levitate (cost 15 of 60
+magicka) cast, try 1 of it, magicka 60 -> 45`), a refusal is a line with its reason, and the done line's route names
+it. The use itself is still the face's: without the use key's focus on the target nothing is used.
+
+With `fly`, only Levitate is used, at the start, when the player does not levitate yet. When a target above is far off
+and he has something for it, the run first walks nearer on the level, so that the effect is not spent on the way. A
+flight ends at the target, so he stays in the air until the Levitate ends or he goes down; a macro that goes on from a
+ledge should walk him onto it first. Fortify Acrobatics is not used, though it raises a jump: the game's Scroll of
+Icarian Flight gives 1000 points of it for 7 seconds, and the landing after them kills. Up to v0.0.75-dev12 a target on
+a ledge above ended with `out of reach` whatever magic the player had.
+
+The use key's command the face sends runs at the start of the next frame, after the world has moved once more. Since
+v0.0.75 the use key's own handler then reads the run's scene, the game's keys and the focus again before it takes
+anything: when the scene changed (a load, or the Debug Gym visit ended), a window or the console has the keys, or the
+focus is no longer the target (someone stepped in front), the key is dropped and the run ends `failed: refused: ID the
+use key was not sent: WHY; the use key's focus then: FOCUS`. Before, a load that came between was watched as the
+use's outcome and could be told as `door used`. A player's own key is read the same way only in that one frame.
 
 A `path` walk goes to each grid point by the same keys with the view turned to the point, and counts it by four
 checks (since v0.0.75). In reach: within 1.2 times the player's half width and two frames of his step on the level (a
@@ -983,6 +1084,7 @@ goto: done: reached: ID faced, ...; at PLACE; waypoint-assisted; route grid, K o
 goto: done: failed: no route: the room "CELL" (map MAP) has no path grid; ...; at PLACE; full gameplay; route none
 interact: use on ID: the focus is it (KIND), D from the eye; the use key's command
 interact: use on ID: the focus is it (KIND), D from the eye, aimed at its near corner; the use key's command
+interact: use on ID: the focus is it (a person or creature), D from the eye, looked at 0.83 of its height; the use key's command
 interact: use on ID: the focus is it (a hinged door), D from the eye, the crosshair on the door at position N of 12; the use key's command
 interact: reached KIND ID: (in reach where the player stands: no walk); D from the eye (use reach R), aimed at its measured middle; PLACE
 interact: orbit: the focus where the face stands is nothing, not it; round it on 2 rings (31, 22 from its middle; its use reach on this level 4 to 34), a stand every 30 degrees, the left first (from its first stand there the focus is not it), the crosshair on 9 positions at each, standing and crouched (it lies lower than the eye)
@@ -992,8 +1094,31 @@ interact: orbit stand 2 of ring 1 (30 degrees to the left of where the ring star
 interact: use on ID: the focus is it (KIND), D from the eye, found by the orbit at stand 2 of ring 1, standing, strafing round it; the use key's command
 interact: done: item taken: ID (ID carried 1, was 0); at PLACE; full gameplay; route straight, orbit: the focus at stand 2 of ring 1, standing, strafing round it after 9 crosshair positions
 interact: done: dialogue opened: ID (with NAME, reference R, disposition N, was N); at PLACE; full gameplay; route straight
+interact: proof: VERIFIED: ID (person, reference R): the dialogue window is its own
+interact: proof: USED, not verified: ID (item, reference R): its placement is gone, but the count carried is not up (0, was 0)
+interact: proof: READY, not used: ID (person, reference R): its focus was the target, but the use key was not sent
+interact: proof: never READY: ID (container, reference R): the use key's focus was never it
+interact: proof: VERIFIED: aw_gym_box (container, reference 16776960): its opens (2), its tokens (2) and the tokens carried (2) are each up by one
+interact: done: failed: refused: aw_gym_box is locked (level 50): the use key was not sent (dbg gym box 0 none opens it); at PLACE; full gameplay; route straight
+interact: done: failed: interrupted: ID had another's window come up in the use's watch: the dialogue window of NAME (reference R), not its own; at PLACE; full gameplay; route straight
 interact: done: notice: You have been granted the gift of Erlendr's speed.: Act_BM_stone_erlendr (reference 2111068); also magic effect on the player: Fortify Speed 10 for 180 s; at PLACE; teleport-assisted; route teleport
 interact: done: failed: REASON: ID DETAIL; at PLACE; teleport-assisted; route teleport fallback (WHY)
+interact: at ID: its aim point 30 below the eye, 66 from the eye, within the use reach 72; not in view (the line from the eye meets the map (a wall, a floor or a fixed shape) 12 short of it); at PLACE
+interact: UNREACHABLE: ID (thing, reference R): its aim point 30 below the eye, ...; tried: the crosshair on 5 points over its box; the view tilted to it within its range; no step back needed; the orbit: 3 rings, 36 stands, 324 crosshair positions, standing and crouched; no jump (it is not above the eye); the player's own magic: none of it serves here; at PLACE; never a pass
+interact: UNREACHABLE: ID (thing, reference R): its aim point 130 above the eye, ...; tried: no place on this level within the use reach; the player's own magic (active): Levitate: does not run on him; at PLACE; never a pass
+interact: half round: the use key's focus is not ID from here; round it at 56, 3 stands 30 degrees apart to the right, then to the left, the view held on it; at PLACE
+interact: half round: 30 degrees to the right of where the face stood, the focus is a person or creature (NAME) after 4 crosshair positions; at PLACE
+interact: half round: the strafe to the stand 60 degrees to the right stopped 21 short of it, 38 degrees to the right of where the face stood: no nearer for a second and a half, in the way: the map (a wall or a fixed shape); that side is given up; at PLACE
+interact: use on ID: the focus is it (a person or creature), D from the eye, found on the half round, 60 degrees to the left of where the face stood; the use key's command
+interact: jump 1 of 2: the use key's focus is not ID from here and it is 60 above the eye; the player's own jump key, the view held on it, 32 clear above the head, fatigue 152 of 200; at PLACE
+interact: jump 1 of 2: the feet 38 up at the top, fatigue 152 -> 147 of 200, the focus at the top: nothing
+interact: use on ID: the focus is it (KIND), D from the eye, found in the air by jump 2 of 2, the feet 31 up; the use key's command
+interact: own magic (any): Levitate for ID, 150 from the eye (use reach 72), 130 above it
+interact: own magic: the spell NAME (cost 15 of 60 magicka) cast, try 1 of it, magicka 60 -> 45
+interact: own magic: he levitates (Levitate M for S s, V units/s): the flight to ID from PLACE
+interact: own magic: Telekinesis: SPELL, ITEM OR WHY NOTHING OF IT IS USED
+interact: done: item taken: ID (ID carried 1, was 0); at PLACE; full gameplay; route straight, own magic: Levitate: the spell NAME (cost 15 of 60 magicka) cast, try 1 of it, magicka 60 -> 45, 140 units flown by his own Levitate
+interact: done: failed: refused: ID the use key was not sent: the use key's focus was no longer it when its command ran (something came between); the use key's focus then: a person or creature (NAME); at PLACE; full gameplay; route straight
 goto: fly to ID from PLACE: Levitate M for S s, V units/s along the view; the route is chosen
 goto: fly: route up and across by local X Y Z, R from it, H above it (the straight line blocked D short of its end by WHAT), 2 legs, K routes tried; at PLACE
 goto: fly: route rise first by local X Y Z, R out from the start, H above it (the straight line blocked D short of its end by WHAT), 2 legs, K routes tried; at PLACE
@@ -1020,6 +1145,26 @@ walked through. A `fly` run on the Levitate of `dbg levitate` ends
 `debug-assisted (dbg levitate)` in place of `full gameplay`. A person's
 disposition is named when the game holds one.
 
+The proof of a use. Since v0.0.75 every `dbg interact` prints one more line just before its done line,
+`interact: proof: WORD: ID (KIND, reference R): WHY`, which keeps three things apart that the done line's words do not:
+
+| Word | What was seen |
+|---|---|
+| `never READY` | The use key's focus was never the target. Nothing was used |
+| `READY, not used` | The focus was the target, and the use key's command did not go out (the send check above, or the run ended before) |
+| `USED, not verified` | The key went out with the focus on the target, and the target's own result was not seen: the reason follows |
+| `VERIFIED` | The key went out, and the target's own result was seen |
+
+The target's own result is, for a person or a creature, the dialogue window of that very person, or the strip of its
+own things; for a container, its own strip; for a book, scroll or note read where it lies, the reader open on that very
+placement; for anything taken, its placement gone and the carried count up, both; for a hinged door, that it stands the
+other way than before; for a load door, a load that this door started. An activator (a lever, a shrine, a sign) has no
+result of its own that could be expected of all of them, so it is never `VERIFIED`: the done line says what changed.
+The done line's words stay as they are, since the quest ladder reads them, and they name only what changed. One case is
+no longer an outcome at all: when another person's dialogue window, or another's strip, comes up while a talk or a
+container's use is watched, the run ends `failed: interrupted: ID had another's window come up ...`; up to v0.0.75-dev12
+it was told as `dialogue opened` with the target's name.
+
 The outcomes of a use: `dialogue opened`, `door used` (another scene, or the same map loaded again: a load door whose
 destination is in its own room, such as the St. Olms Haunted Manor's door to Dram Bero's rooms in Vivec, is used when
 its load is seen after the use; since v0.0.75), `container opened`, `book opened`, `item
@@ -1028,8 +1173,9 @@ taken`, `lever moved` (one of the map's scripted objects left its place or came 
 outcome and the others follow it after `also`. Since v0.0.74 a notice counts: a line without a speaker shown after the
 use (a script's message box without buttons, which the game shows as a fading notice rather than a window, a pick-up,
 a key used on a lock) is told with its text, cut to 160 characters, and a magic effect new on the player (one cast on
-him, or the same spell cast again with its whole time) with its name as the spell windows write it, its magnitude and
-the seconds it has left. Neither ends the watch: a use whose only result is a notice or an effect is told when the 4
+him, the same spell cast again with its whole time, or a second one of the same kind beside it, such as a second
+potion drunk while the first still runs) with its name as the spell windows write it, its magnitude and the seconds it
+has left. Neither ends the watch: a use whose only result is a notice or an effect is told when the 4
 seconds are over, and a window, another scene, an item or a door that comes within them is still the outcome, with the
 notice and the effect after `also`. A locked door that stayed shut is still `refused`, any notice with it after
 `also`. The Stone of Erlendr on Solstheim, for one, gives its gift this way:
@@ -1444,7 +1590,7 @@ count and nothing a frame (docs/performance/DEBUG_COST.md).
 
 ### Using, equipping and selecting by script
 
-Since v0.0.75 a script uses a carried thing, puts one on, or selects a scroll or a spell to cast the way a player does:
+Since v0.0.75 a script uses a carried thing (a scroll too), puts one on, or selects a scroll or a spell to cast the way a player does:
 through the game's own windows, opened with their own keys. `dbg consume` and `aw_inventory use` stay what they were,
 the inventory's Use without its window (the `consume` shortcut of the macro checker), and `aw_magic select` the
 selection without the Magic window.
@@ -1454,6 +1600,10 @@ selection without the Magic window.
   the inventory, the player's controls, alive, not a werewolf); its All tab (Tab), ITEM's row (its record id, any case,
   or its name; Home and the Down arrow, each press checked), the window's use key (E by default) COUNT times (1 to 20),
   then Esc. A potion is drunk and an ingredient eaten by the window's own action, with its sound and its notice line.
+  A scroll is cast by it, one a word: the use key closes the window and casts it at once, as for the player, with the
+  same refusals, which the word prints (`REFUSED: not cast:` magic is off, the player is paralysed, a cast is still
+  under way: about a second after the last one). Selected in the Magic window instead (below), a scroll waits for the
+  attack.
 - `dbg inventory equip ITEM`: the same with the use key once on a thing that is put on (a weapon, armour, clothing, a
   ring or amulet, a light, a lockpick or probe); the window's own equip, its refusal line (a beast race's boots), its
   sound and the item's script.
@@ -1462,8 +1612,8 @@ selection without the Magic window.
   name), the Up and Down arrows to it, Enter, Esc. `dbg ready magic` and the player's attack then cast it.
 
 Each word ends with one line a script waits for: `done:`, `REFUSED:` (the game's own refusal, by kind: window shut,
-naming the check of the opening that kept it shut; not carried; not usable, naming the item's action; not equippable;
-already worn; the window refused, with the window's own line; not listed; no casting) or `FAILED:` (the window could
+naming the check of the opening that kept it shut; not carried; not usable, naming the item's action; not cast, naming
+why; not equippable; already worn; the window refused, with the window's own line; not listed; no casting) or `FAILED:` (the window could
 not be worked: another window or the console has the keys, no key bound, a box over the list, a key that did not move
 the selection, a window that did not close). The window is closed after a refusal in it, as a player closes it. The
 record id in the lines is in lower case; a spell or power has none (`-`).
@@ -1480,7 +1630,9 @@ dbg ready magic
 inventory: use: done: 1 p_restore_agility_s ("Restore Agility") with the inventory window's own keys (row 4 of 12, All; E), carried 5 -> 4; the window said "Drank Restore Agility"; the inventory window closed
 inventory: equip: done: 1 chitin_cuirass ("Chitin Cuirass") with the inventory window's own keys (row 2 of 12, All; E), worn 0 -> 1; the window said "Equipped Chitin Cuirass"; the inventory window closed
 inventory: use: REFUSED: window shut: the inventory key (I) opened nothing: the player is a werewolf (the inventory stays shut)
-inventory: use: REFUSED: not usable: sc_ondusisunhinging ("Ondusi's Unhinging")'s action is a scroll's cast (dbg magic select selects it to cast, as the original does), not a drink or a meal; the inventory window closed
+inventory: use: done: 1 sc_ondusisunhinging ("Ondusi's Unhinging") with the inventory window's own keys (row 9 of 12, All; E), carried 1 -> 0; the scroll was cast; the inventory window closed
+inventory: use: REFUSED: not cast: sc_ondusisunhinging ("Ondusi's Unhinging"): the player is paralysed (the use key E), carried 1 -> 1; the inventory window closed
+inventory: use: REFUSED: not usable: iron_dagger ("Iron Dagger")'s action is Equip, not a drink, a meal or a scroll's cast; the inventory window closed
 magic: select: done: sc_ondusisunhinging ("Ondusi's Unhinging"), a magic item, with the Magic window's own keys (row 9 of 9; Enter); the window says "Ondusi's Unhinging: cast once, 1 carried"; the Magic window closed
 ```
 
@@ -1656,6 +1808,70 @@ stuck. A load or New Game during a test ends it without a verdict too. Shift and
 found them. The setting is not saved. Off, it costs two pointer tests a frame; in auto, one call a frame that looks
 whether a walk runs, and a few compares while one does; during a test, the body's state a frame with two box traces
 (docs/performance/DEBUG_COST.md).
+
+### Landing check
+
+Since v0.0.75 `dbg landing on` looks at where the player ends up after anything that moves him other than his own
+step: a load (a door, travel, a teleport, a script's Position or PositionCell, Mark and Recall, Divine and Almsivi
+Intervention, a saved game, a region crossing), a jump or a fall, going under to swimming depth or coming up from it,
+and Levitate or Water Walking ending. In the game a player can land anywhere (a roof, a rock, the water, another
+floor), so an unusual landing is never a failure: the check prints a warning with its evidence and the run goes on. It
+never moves the player, puts him on a floor or teleports him, and it never ends a walk or fails a script step.
+
+It waits until his body has settled: held by something (standing, a slope, wading, swimming, the water's surface,
+Levitate) for 0.5 s in a row. A body still held by a load or an arrival (TRANSITION, not a failed landing), in the air,
+or over ground whose collision is still loading is waited for, never judged on the spot; one that has not settled after
+12 s is judged as it is. Noclip, `dbg vanish` and the debug flight are not judged. A newer change takes the place of a
+check under way, except that a load's check runs on through the fall or the swim that follows it. Then one traced look
+(the same body query the walker reads when it counts a point) decides, and only an anomaly prints a line:
+
+```
+Landing: WARNING: fallen through: his feet under the terrain's lowest height, nothing under him, after a load (door REF) into MAP (settled, 0.6 s after it began): at map M, Interior or Exterior, cell C (Region), local X Y Z, global X Y Z, facing W 270 P:19; feet local X Y Z; body EMBEDDED (traced); surface: no floor within a step under the box, ground entity -1; water level 0, contents -1; velocity 0 0 -40; Levitate off, Water Walking 0; the load asked (marker) X Y Z, the spawn placed him at X Y Z: reached; a warning only: nothing moved, the run goes on
+```
+
+The anomalies:
+
+- his box inside a solid (STARTSOLID, or ALLSOLID when wholly inside one);
+- fallen through (EMBEDDED: his feet under the terrain's lowest height with nothing under him);
+- still outside the loaded collision (UNLOADED), still in the air (a fall that does not end) or still held after 12 s;
+- after a load, the arrival it asked for missed: placed more than 48 units across from the asked point (the load's own
+  "placed ... instead" line: the scene's spawn or another fallback); for a door, travel or a room's point, placed more
+  than 32 units above its marker or settled more than 96 below it (its search stands him from 8 above to 88 below);
+  for a teleport with a height (`dbg tp X Y Z`, a script's Position, Recall or an Intervention outdoors), his feet more
+  than 32 above that height or more than 64 below it (the arrival hold's own line); for a door or a teleport without a
+  height, settled more than 64 below where he was placed. A saved game asks for no point (it sets his place itself), a
+  region crossing keeps the very place he had. The step of `dbg tp` to a being, beside it, is measured from where the
+  load placed him, so it is no miss. Exactly on a line is no miss.
+
+An ordinary jump, fall or swim gives no line, only a count. `dbg landing` alone gives the status: on or off, the
+landings judged by kind, the warnings by kind, the last warning and the check under way. `dbg landing now` looks at the
+body where he stands, traced, and prints the same evidence whatever it shows (in the air or held: not settled yet).
+`dbg landing off` stops it. Off is the default and nothing of it is saved: off, it costs one pointer test a frame and
+one at each load; on, the body's flags and two point lookups a frame, the load's arrival copied at each spawn, and one
+traced look (two box traces) for each landing judged (docs/performance/DEBUG_COST.md).
+
+### What the use key would take
+
+Since v0.0.75 `dbg focus` prints, in one line, what the use key would take if it were pressed now, read in the use
+key's own order: whether the game has the keys, whether the opening, a character window or death holds the key,
+whether the player is knocked down or out or paralysed, whether a script's DisablePlayerControls is on, the opening's
+own object, the census office's registration (people only), then the frame's one focus. The line names its kind (a
+person or creature, an item, plant or object, a load door, a hinged door, or nothing), its name, its record id and
+reference, how far along the view it is met against the use key's reach for it, what holds the key back if anything,
+and the place:
+
+```text
+focus: a person or creature: Fargoth (record id fargoth, reference R), 52 along the view, the use reach 72; nothing holds the key: a press takes it; at PLACE
+```
+
+`dbg focus ID` and `dbg focus ref N` add whether that is it (`; record id fargoth: it`, `not it`, or `it, held back`).
+A batch waits for the same reading with the condition `focus ID` or `focus ref N` (`waitfor focus "caius cosades"
+timeout 10`): true only when the use key would take a copy of that record, or that one placement, and nothing holds
+the key back. A record id is matched among its placements in the scene in play (read once for each id and scene, at
+most 64 there and 512 in all; an id with more there is named by `ref N`); a person or creature by its own record id,
+so one a script placed counts too. Before, the only reading was `target NAME`, a person's name under the crosshair:
+no object, no door and no record id, and a key held back still counted. It costs nothing until it is asked; one pass
+over the id table for `dbg focus`'s record id of an object.
 
 ### Character creation by script
 

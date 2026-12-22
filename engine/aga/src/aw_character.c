@@ -885,7 +885,8 @@ int AW_CharacterOpenQuick(int kind,int confirm)
     choice=aw_character;menu=kind;row=page=accepted=review_return=mouse_visible=confirming=stats_open=0;rotation=0;class_top=0;
     mouse_x=100;mouse_y=kind==1?48:176;
     IN_AWClearButtons();
-    if(kind==1 && !AW_HeadLoad(choice.head,choice.hair)){menu=0;return 0;}
+    /* not opened: the head preview's workspace goes too (ENGINE-STATIC-BUFFER-AUDIT-75: held only while the screen is up) */
+    if(kind==1 && !AW_HeadLoad(choice.head,choice.hair)){menu=0;AW_HeadClear();return 0;}
     if(kind==3)sign_spells(choice.birth);
     if(aw_chargen_spells_forget)aw_chargen_spells_forget();   /* read again: a New Game or a load may change the tables */
     class_way=WAY_LIST;quiz_free();class_back=0;generated=-1;

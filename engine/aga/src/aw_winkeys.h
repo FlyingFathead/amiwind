@@ -6,7 +6,9 @@
  *   dbg inventory use ITEM [COUNT]  the inventory window opened with its own key (the key the player bound to
  *                                   aw_inventory, I by default), its All list (Tab), ITEM's row (Home, the Down arrow, each
  *                                   press checked), the window's use key (E by default) COUNT times (1 to
- *                                   AW_WINKEYS_COUNT_MAX): a potion drunk, an ingredient eaten; then Esc
+ *                                   AW_WINKEYS_COUNT_MAX): a potion drunk, an ingredient eaten; then Esc. A scroll
+ *                                   (DBG-INVENTORY-USE-SCROLL-75), once: its use closes the window and casts it, as the
+ *                                   player's does (aw_worldui.c inventory_action, aw_cast.c inventory_cast)
  *   dbg inventory equip ITEM        the same with the use key once on a thing that is put on (a weapon, armour, clothing,
  *                                   a ring, a light, a lockpick or probe)
  *   dbg magic select ITEM           the Magic window opened with its own key (the key bound to aw_magicmenu, O by
@@ -27,13 +29,15 @@
  * footer) and says so in fixed lines a script waits for:
  *   inventory: use: done: N ID ("NAME") with the inventory window's own keys (row R of M, All; E), carried C -> C';
  *     the window said "LINE"; the inventory window closed
+ *     (a scroll: carried 1 -> 0; the scroll was cast; the inventory window closed)
  *   inventory: equip: done: 1 ID ("NAME") with the inventory window's own keys (row R of M, All; E), worn 0 -> 1;
  *     the window said "LINE"; the inventory window closed
  *   magic: select: done: ID ("NAME"), KIND, with the Magic window's own keys (row R of M; Enter); the window says
  *     "FOOTER"; the Magic window closed
  *   ... REFUSED: KIND: ...  the game's own refusal, KIND one of: window shut (the window's key opened nothing: the check
- *     that kept it shut), not carried (no row of ITEM in the window's All list), not usable (its action is not a drink
- *     or a meal: its action named), not equippable, already worn, the window refused (the item's action said no: the
+ *     that kept it shut), not carried (no row of ITEM in the window's All list), not usable (its action is not a drink,
+ *     a meal or a scroll's cast: its action named; a scroll with a COUNT over 1), not cast (the cast's own refusal:
+ *     magic off, the player paralysed, a cast still under way), not equippable, already worn, the window refused (the item's action said no: the
  *     window's own line), not listed (no row of ITEM in the Magic window), no casting (the window lists names only).
  *     The window is closed after a refusal in it, as a player closes it.
  *   ... FAILED: ...  the window could not be worked (another window or the console has the keys, no key bound to it, a
@@ -86,6 +90,8 @@ typedef struct {
     long (*carried)(void *ctx,const char *id);        /* the count of ID the player carries */
     int (*worn)(void *ctx,const char *id);            /* 1 while ID is worn */
     const char *(*notice)(void *ctx);                 /* the window's result line now ("Drank ..."), "" none */
+    const char *(*cast_answer)(void *ctx);            /* a scroll's use since the last ask: "" cast, else its refusal in
+                                                         words; NULL none was used */
     const char *(*use_key)(void *ctx);                /* the use key's name as the window's footer gives it ("E") */
     void (*press)(void *ctx,int key);                 /* AW_WINKEYS_KEY_*: pressed and let go, as the keyboard gives it */
     void (*say)(void *ctx,const char *line);          /* one line of the word, its line end included */
@@ -144,6 +150,9 @@ int AW_MagicWindowRow(int r,int *power,int *index,char *name,int size);
 int AW_MagicWindowCursor(void);
 int AW_MagicWindowSelected(void);
 int AW_MagicWindowCastable(void);
+/* aw_cast.c: what the last scroll used from the inventory met, "" when it was cast, else the refusal in words; NULL when
+ * none was used since the last ask (the answer is taken) */
+const char *AW_CastScrollAnswer(void);
 /* aw_winkeys.c, the engine only. The words' run once their words are read (WHAT, ITEM and COUNT as AW_WinKeysArgs gives
  * them): the window opened with its own key and worked with its own keys, every line said through SAY_LINE (NULL: the
  * console's, as the word's reply). AW_WINKEYS_DONE; AW_WINKEYS_REFUSED, the game's own refusal (the window kept shut by

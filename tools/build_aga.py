@@ -57,6 +57,8 @@ from prepare_music import playlists, unpack_stream
 from check_aga_binary import check_binary
 import check_fpu_unimplemented
 import check_fpcr_store_clobber
+import repeated_tables
+import static_memory
 from amiga_fs import check_image, check_payload_names, check_payload_host_paths
 from project_version import check_native_versions, public_version, require_private_test_version
 VERSION = public_version()   # the image shows it (BUILD-VERSION-GETATTR-TRACE-49: read here, not by project_version)
@@ -688,13 +690,56 @@ def check_fpcr_stores(disassembly,out):
     return {'passed':True,'switches':result['switches'],'report':'fpcr-store-clobber.json'}
 
 
-def check_engine_fpu(binary,map_path,sdk,out,engine_cpu='68040'):
+def check_static_memory(objdir,sdk,out,judged):
+    """ENGINE-STATIC-BUFFER-AUDIT-75: every .bss and .data reservation of 4 KiB or more in the engine objects
+    (tools/static_memory.py) against config/engine-static-memory.json. JUDGED (the default build the baseline
+    describes): a new or grown one, or a row without a reason, stops the build; a shrunk or gone one passes with a
+    note. Any other build records the list without a verdict. The full result goes to out/static-memory.json."""
+    nm=executable_path(Path(sdk).resolve()/'bin/m68k-amigaos-nm')
+    try:
+        rows,totals=static_memory.reservations(static_memory.read_objects(objdir,nm))
+        result=static_memory.check(rows,static_memory.load_baseline(static_memory.BASELINE),judged)
+    except (OSError,ValueError) as error:
+        if judged:raise SystemExit(f'Engine static memory could not be read: {error}')
+        return {'passed':None,'judged':False,'error':str(error)}
+    result.update(rows=rows,totals=totals)
+    (Path(out)/'static-memory.json').write_text(json.dumps(result,indent=1)+'\n',encoding='utf-8',newline='\n')
+    for line in result['messages']:print('Static memory: '+line,flush=True)
+    if judged and not result['passed']:
+        raise SystemExit('Engine static memory: '+'; '.join(static_memory.describe(p,result['threshold'])
+                                                            for p in result['problems'][:10])+' (see static-memory.json)')
+    return {'passed':result['passed'],'judged':result['judged'],'bss':totals['.bss'],'data':totals['.data'],
+            'reservations':len(rows),'problems':len(result['problems']),'notes':len(result['notes']),
+            'report':'static-memory.json'}
+
+
+def check_repeated_tables(objdir,sdk,out,judged):
+    """ENGINE-STATIC-BUFFER-AUDIT-75: a table compiled into more than one unit (tools/repeated_tables.py: 512 or more
+    equal bytes in two objects). JUDGED (the default build): one stops the build; any other build records it without a
+    verdict. The full result goes to out/repeated-tables.json."""
+    objcopy=executable_path(Path(sdk).resolve()/'bin/m68k-amigaos-objcopy')
+    try:
+        result=repeated_tables.check(repeated_tables.read_objects(objdir,objcopy))
+    except (OSError,ValueError) as error:
+        if judged:raise SystemExit(f'Engine tables could not be read: {error}')
+        return {'passed':None,'judged':False,'error':str(error)}
+    if not judged:result['passed']=None
+    (Path(out)/'repeated-tables.json').write_text(json.dumps(result,indent=1)+'\n',encoding='utf-8',newline='\n')
+    for line in result['messages']:print('Repeated tables: '+line,flush=True)
+    if judged and not result['passed']:
+        raise SystemExit('Engine tables: '+'; '.join(result['messages'][:5])+' (see repeated-tables.json)')
+    return {'passed':result['passed'],'judged':bool(judged),'repeated':result['repeated'],'report':'repeated-tables.json'}
+
+
+def check_engine_fpu(binary,map_path,sdk,out,engine_cpu='68040',static_memory_judged=False):
     """ENGINE-FPU-UNIMPL-31: fail when engine code can reach an instruction its target CPU does not
     implement, outside that CPU's allowlist: the 68040's unimplemented FPU instructions
     (tools/fpu-unimplemented-allowlist.json), or for the 68060-targeted build (--engine-cpu 68060,
     docs/68060.md) the 68060's set (tools/fpu-unimplemented-allowlist-68060.json). The full result goes
     to out/fpu-unimplemented.json, a summary into engine-build.json. The 68040 build also records, as
-    information, the 68060 traps it has (out/fpu-unimplemented-68060.json, ENGINE-060-FSCC-41)."""
+    information, the 68060 traps it has (out/fpu-unimplemented-68060.json, ENGINE-060-FSCC-41). Every
+    build also lists its static memory (check_static_memory) and the tables compiled into more than one unit
+    (check_repeated_tables), both judged for the default build only."""
     objdump=executable_path(Path(sdk).resolve()/'bin/m68k-amigaos-objdump')
     disassembly=subprocess.run([str(objdump),'-d','-r','-m','m68k:68040',str(binary)],check=True,capture_output=True,text=True).stdout
     map_text=Path(map_path).read_text(encoding='utf-8',errors='replace')
@@ -708,6 +753,8 @@ def check_engine_fpu(binary,map_path,sdk,out,engine_cpu='68040'):
              'unimplemented_instructions_in_binary':result['unimplemented_instructions'],
              'library_functions':sorted(result['functions_with_unimplemented']),'allowlist_unused':result['allowlist_unused']}
     summary['fpcr_store_clobber']=check_fpcr_stores(disassembly,out)
+    summary['static_memory']=check_static_memory(Path(binary).parent.parent/'obj',sdk,out,static_memory_judged)
+    summary['repeated_tables']=check_repeated_tables(Path(binary).parent.parent/'obj',sdk,out,static_memory_judged)
     if engine_cpu=='68060':
         summary['trap_kinds']=result['trap_kinds']
     else:
@@ -872,7 +919,13 @@ def compile_engine(args,tree,env,jobs,heap,debug_luma,profile,out,variables=None
     if args.cpu=='68040' and link_map.is_file():  # a missing map fails check_engine_fpu below
         problems=engine_profile.check_link_map(link_map.read_text(encoding='utf-8',errors='replace'),profile)
         if problems:raise SystemExit('Engine link map does not match the engine profile: '+'; '.join(problems))
-    fpu_check=(check_engine_fpu(binary,tree/'build/AmiQuakeGCC.map',args.sdk,out,engine_profile.engine_cpu(profile))
+    # The static memory baseline describes one build: the c profile for the 68040 with the plain make command, 3D
+    # hands, the brightness menu compiled in, no experiment or coordinate define (each can change a static's size:
+    # AMIWIND_SPRITE_HANDS, AMIWIND_DEBUG_LUMA). Other builds record their list without a verdict.
+    static_memory_judged=(variables is None and engine_profile.is_default(profile) and args.hands!='sprites'
+                          and bool(debug_luma) and not engine_experiment_variables(args))
+    fpu_check=(check_engine_fpu(binary,tree/'build/AmiQuakeGCC.map',args.sdk,out,engine_profile.engine_cpu(profile),
+                                static_memory_judged=static_memory_judged)
                if args.cpu=='68040' else None)
     return binary,fpu_check
 

@@ -160,12 +160,15 @@ class WhatEndsALoadInsteadOfTheGame(unittest.TestCase):
         hook = phase.index('if(aw_fatal_hook && phase && !strcmp(phase,"fatal-exit"))aw_fatal_hook();')
         self.assertLess(hook, phase.index('if(!hunk_base || hunk_size<=0)return;'))
         # the brush loader's own code stays as it was (its text keys the CHIM world; IMPERATIVE: an engine change never
-        # re-keys the world); Mod_LoadModel marks its brush decodes, and the report leaves the loader as after a
-        # finished load
+        # re-keys the world); Mod_ReadModel, which Mod_LoadModel calls and whose reads it counts
+        # (MODEL-CACHE-LRU-PROMOTED-BY-UNSEEN-ACTORS-75), marks its brush decodes, and the report leaves the loader as
+        # after a finished load
         model = strip_comments(code('model.c'))
         brush = body(model, 'static void AW_BrushError(char *fmt,...)\n{')
         self.assertNotIn('AW_Map', brush)
-        load = body(model, 'model_t *Mod_LoadModel (model_t *mod, qboolean crash)\n{')
+        self.assertIn('model_t *loaded = Mod_ReadModel (mod, crash);',
+                      body(model, 'model_t *Mod_LoadModel (model_t *mod, qboolean crash)\n{'))
+        load = body(model, 'static model_t *Mod_ReadModel (model_t *mod, qboolean crash)\n{')
         self.assertIn('AW_MapDecode(mod);\n    if(AW_TryStreamBrush(mod)){AW_MapDecode(NULL);return mod;}', load)
         self.assertLess(load.index('AW_MapDecode (mod);'), load.index('Mod_LoadBrushModel (mod, buf);'))
         self.assertLess(load.index('Mod_LoadBrushModel (mod, buf);'), load.index('AW_MapDecode (NULL);'))

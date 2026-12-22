@@ -5,7 +5,7 @@
  * each press did is read back from it (the selection, the list's tab, the count carried, worn or not, the window's
  * notice, the Magic window's selection), never set. The windows' own rules decide everything: the inventory's use key
  * does the selected item's one action (aw_worldui.c inventory_use_selected, as the original's and OpenMW 0.53's
- * mwgui/inventorywindow.cpp useItem: a potion drunk, an ingredient eaten, a thing put on), the Magic window's Enter
+ * mwgui/inventorywindow.cpp useItem: a potion drunk, an ingredient eaten, a scroll cast, a thing put on), the Magic window's Enter
  * selects the row's spell or item (aw_statswin.c magic_choose, as OpenMW 0.53 mwgui/spellwindow.cpp onSpellSelected and
  * onEnchantedItemSelected). */
 #include <stdarg.h>
@@ -123,7 +123,7 @@ static const char *kind_words(int kind){
     case AW_WINKEYS_KIND_EQUIP:return "Equip";
     case AW_WINKEYS_KIND_WORN:return "Unequip (it is worn)";
     case AW_WINKEYS_KIND_READ:return "Read";
-    case AW_WINKEYS_KIND_CAST:return "a scroll's cast (dbg magic select selects it to cast, as the original does)";
+    case AW_WINKEYS_KIND_CAST:return "Use (a scroll's cast)";
     }
     return "none";
 }
@@ -142,6 +142,45 @@ static int fail(const aw_winkeys_inventory_t *w,const char *word,const char *lin
     int closed=close_inventory(w);
     sayf(w->say,w->ctx,"%s: FAILED: %s; the inventory window %s",word,line,closed?"closed":"did not close");
     return AW_WINKEYS_FAILED;
+}
+/* DBG-INVENTORY-USE-SCROLL-75: the selected row R of N is a scroll: the use key, once, as the player casts it: the window
+ * closes and the cast's own function casts it or refuses (aw_worldui.c inventory_action, aw_cast.c inventory_cast, whose
+ * answer is read after the key). Before, the word refused every scroll. */
+static int use_scroll(const aw_winkeys_inventory_t *w,const char *word,const char *raw,const char *id,const char *name,
+                      const char *key,int r,int n,int count){
+    char line[AW_WINKEYS_LINE],was[160];const char *box,*note,*answer;long c0,c1;
+    if(count>1){
+        snprintf(line,sizeof(line),"not usable: %s (\"%s\") is a scroll: one a word (its cast closes the window), not %d",id,
+                 name,count);
+        return refuse(w,word,line);
+    }
+    if((box=w->box(w->ctx))!=NULL){snprintf(line,sizeof(line),"the %s is over the list (it takes the keys)",box);return fail(w,word,line);}
+    c0=w->carried(w->ctx,raw);
+    note=w->notice?w->notice(w->ctx):NULL;
+    snprintf(was,sizeof(was),"%s",note?note:"");
+    if(w->cast_answer)(void)w->cast_answer(w->ctx);   /* an older use's answer is not this key's */
+    w->press(w->ctx,AW_WINKEYS_KEY_USE);
+    answer=w->cast_answer?w->cast_answer(w->ctx):NULL;
+    if(w->rows(w->ctx)>=0){   /* its use closes the window: still open, the item's script took it */
+        note=w->notice?w->notice(w->ctx):NULL;
+        snprintf(line,sizeof(line),"the window refused: %s (\"%s\"): \"%.150s\" (the use key %s): the inventory window "
+                 "stayed open, the scroll was not cast",id,name,note && note[0] && strcmp(note,was)?note:"no line",key);
+        return refuse(w,word,line);
+    }
+    c1=w->carried(w->ctx,raw);
+    if(!answer){
+        sayf(w->say,w->ctx,"%s: FAILED: the use key %s closed the window and cast nothing: %s (\"%s\"), carried %ld -> %ld",
+             word,key,id,name,c0,c1);
+        return AW_WINKEYS_FAILED;
+    }
+    if(answer[0]){
+        sayf(w->say,w->ctx,"%s: REFUSED: not cast: %s (\"%s\"): %s (the use key %s), carried %ld -> %ld; the inventory window "
+             "closed",word,id,name,answer,key,c0,c1);
+        return AW_WINKEYS_REFUSED;
+    }
+    sayf(w->say,w->ctx,"%s: done: 1 %s (\"%s\") with the inventory window's own keys (row %d of %d, All; %s), carried "
+         "%ld -> %ld; the scroll was cast; the inventory window closed",word,id,name,r+1,n,key,c0,c1);
+    return AW_WINKEYS_DONE;
 }
 int AW_WinKeysInventory(const aw_winkeys_inventory_t *w,int what,const char *item,int count){
     const char *word=AW_WinKeysWord(what),*box,*note;
@@ -207,8 +246,10 @@ int AW_WinKeysInventory(const aw_winkeys_inventory_t *w,int what,const char *ite
                  "carried %ld; the inventory window closed",word,id,name,r+1,n,key,c0);
             return AW_WINKEYS_DONE;
         }
+        if(what==AW_WINKEYS_USE && kind==AW_WINKEYS_KIND_CAST)return use_scroll(w,word,raw,id,name,key,r,n,count);
         if(what==AW_WINKEYS_USE && kind!=AW_WINKEYS_KIND_CONSUME){
-            snprintf(line,sizeof(line),"not usable: %s (\"%s\")'s action is %s, not a drink or a meal",id,name,kind_words(kind));
+            snprintf(line,sizeof(line),"not usable: %s (\"%s\")'s action is %s, not a drink, a meal or a scroll's cast",id,
+                     name,kind_words(kind));
             return refuse(w,word,line);
         }
         if(what==AW_WINKEYS_EQUIP && kind==AW_WINKEYS_KIND_WORN){

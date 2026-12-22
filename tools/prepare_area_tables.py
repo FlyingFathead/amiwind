@@ -29,7 +29,7 @@ the Amiga file system). Little-endian:
                             8 trapped, 16 its record respawns), u8 lock (0..100), u16 its key: the key's index in
                             the area's items + 1, 0 none (LOCKED-CONTAINERS-NEVER-OPEN-67; 0 in older files) }
                             ascending reference
-    contents   x 8 bytes    { u16 item index, u16 0, i32 count }
+    contents   x 8 bytes    { u16 item index, u16 0, i32 count (negative: the entry restocks, as in focus.awf) }
     items      x 512 bytes  the items.awi rows of every item the area's containers hold, its placed items are, and
                             its doors' and containers' keys (ascending, as items.awi)
     pictures   items x { u32 offset in the area, u32 bytes } (0 0: no picture), then the AWI1 pictures of the strip

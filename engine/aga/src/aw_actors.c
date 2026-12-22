@@ -1802,9 +1802,12 @@ static int CmpFloat (const void *a, const void *b)
 
 static void Hash (const char *label)
 {
-	static float refs[MAX_EDICTS];
-	float *dead;
-	static char lines[MAX_EDICTS][128];
+	/* ENGINE-STATIC-BUFFER-AUDIT-75: the actor lines and their sort keys are taken with the dead list when the command
+	 * runs and freed when it ends. They were static tables, 76,800 + 2,400 bytes of .bss for the whole game (the m68k
+	 * build's objects, nm), for a debug command run a few times in a test session. Without the memory the command says
+	 * so and prints no hash line, so a comparison of two runs never takes it for a match. */
+	char (*lines)[128];
+	float *refs, *dead;
 	int i, j, n = 0, nd = 0, ox, oy, pcx, pcy, ecx, ecy, state, comp;
 	unsigned h = 2166136261u;
 	edict_t *e, *p = Player ();
@@ -1815,11 +1818,15 @@ static void Hash (const char *label)
 		Con_Printf ("hash %s: no player or no CHIM region frame\n", label);
 		return;
 	}
-	if (!(dead = (float *)AW_TryMalloc (sizeof(float) * (unsigned long)(nchanges + MAX_EDICTS))))
+	/* one block: the lines, then their keys, then the dead list (every part a multiple of 4 bytes from the start) */
+	if (!(lines = (char (*)[128])AW_TryMalloc (sizeof(*lines) * MAX_EDICTS +
+			sizeof(float) * (unsigned long)(MAX_EDICTS + nchanges + MAX_EDICTS))))
 	{
 		Con_Printf ("hash %s: no memory\n", label);
 		return;
 	}
+	refs = (float *)(lines + MAX_EDICTS);
+	dead = refs + MAX_EDICTS;
 	pcx = ox + (int)floor ((p->v.origin[0] + 1024) / 2048.0f);
 	pcy = oy + (int)floor ((p->v.origin[1] + 1024) / 2048.0f);
 	for (i=1 ; i<sv.num_edicts && n<MAX_EDICTS ; i++)
@@ -1883,7 +1890,7 @@ static void Hash (const char *label)
 			h = Fnv (h, buf);
 		}
 	Con_Printf ("hash %s = %08lx (%ld actors, player cell %ld %ld)\n", label, (unsigned long)h, (long)n, (long)pcx, (long)pcy);
-	free (dead);
+	free (lines);
 }
 
 static void Command (void)

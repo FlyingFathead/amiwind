@@ -111,6 +111,35 @@ static void words(void){
     assert(AW_AimPointWords(&a,out,0)==0);
 }
 
+/* dbg npcaim's other heights of a person (DBG-INTERACT-FIND-LADDER-75): of the same drawn height above the same feet,
+ * never of the box; following him; none for a creature, an object or a height there is not */
+static void other_heights(void){
+    aw_aimpoint_in_t in;aw_aimpoint_t a;float at[3],tall=33.25f*.9f;int k;
+    static const float share[AW_AIMPOINT_HEIGHTS]={.75f,.83f,.90f,.70f};
+    person(&in,18,"Wood Elf",0,0.90f,1);AW_AimPointRule(&in,&a);
+    for(k=0;k<AW_AIMPOINT_HEIGHTS;k++){
+        assert(near(AW_AimPointShare(k),share[k],.0001f));
+        at[0]=at[1]=at[2]=-999;
+        assert(AW_AimPointHeight(&a,k,at)==1 && at[0]==100 && at[1]==-50 && near(at[2],18+tall*share[k],.001f));
+        assert(at[2]<18+tall);                                          /* on him, never over his head */
+    }
+    assert(AW_AimPointHeight(&a,0,at) && at[2]==a.point[2]);            /* the first is the one aim point */
+    /* he walks down a step: the same height of him, where he is now */
+    in.origin[0]=130;in.origin[2]=10;AW_AimPointRule(&in,&a);
+    assert(AW_AimPointHeight(&a,2,at) && at[0]==130 && near(at[2],10+tall*.90f,.001f));
+    /* a tall one, a box from below the position: his feet, not his position */
+    person(&in,0,"High Elf",1,1.10f,1.5f);in.zmin=-24;in.zmax=9.25f;AW_AimPointRule(&in,&a);
+    assert(AW_AimPointHeight(&a,1,at) && near(at[2],-24+33.25f*1.65f*.83f,.001f));
+    /* untouched where there is none */
+    at[0]=at[1]=at[2]=7;
+    assert(!AW_AimPointHeight(&a,-1,at) && !AW_AimPointHeight(&a,AW_AIMPOINT_HEIGHTS,at) && !AW_AimPointHeight(NULL,1,at));
+    creature(&in,0,0,33.25f,0,1,4.5f);AW_AimPointRule(&in,&a);assert(!AW_AimPointHeight(&a,1,at));
+    memset(&in,0,sizeof(in));in.kind=AW_AIMPOINT_OBJECT;in.zmax=20;AW_AimPointRule(&in,&a);
+    assert(!AW_AimPointHeight(&a,1,at) && at[0]==7 && at[1]==7 && at[2]==7);
+    memset(&a,0,sizeof(a));a.kind=AW_AIMPOINT_PERSON;assert(!AW_AimPointHeight(&a,1,at));   /* never read: no height */
+    assert(AW_AimPointShare(-1)==AW_AIMPOINT_PERSON_SHARE && AW_AimPointShare(99)==AW_AIMPOINT_PERSON_SHARE);
+}
+
 /* the three callers' rules with a box alone are this rule: interact's face, the fight's aim and aw_aim's view */
 static void one_rule(void){
     float o[3]={100,200,10},at[3],eye[3]={0,0,40},y1=0,p1,y2=0,p2,h;aw_aimpoint_in_t in;aw_aimpoint_t a;
@@ -130,6 +159,7 @@ int main(void){
     race_heights();
     creatures();
     words();
+    other_heights();
     one_rule();
     puts("aimpoint rules ok");
     return 0;

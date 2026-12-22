@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 17 November 2026, in v0.0.67-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev1 (7 releases); the last look: first noticed, 17 November 2026. Its last fix step: fixed in source, v0.0.67-dev2 (50a31e97), 3 December 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev1 (8 releases); the last look: first noticed, 17 November 2026. Its last fix step: fixed in source, v0.0.67-dev2 (50a31e97), 3 December 2026. |
 | Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | Toolkit headline (amiwind-toolkit/chim-head.js landRow) against the view switch (expansion-views.js) |

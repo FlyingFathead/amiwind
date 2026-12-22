@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 7 October 2026, in v0.0.31-dev |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026 02:26 UTC, in v0.0.72-dev1, a report |
-| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev1. |
+| Status reason | Not seen or checked since v0.0.72-dev1 (3 releases); the last look: a sighting, 4 December 2026. |
 | Filed | By the developer, on 8 October 2026, time not recorded, in v0.0.31 |
 | Closed | Not closed |
 | Where | interior light bake (tools/interior_lighting.py), Census office fireplace |

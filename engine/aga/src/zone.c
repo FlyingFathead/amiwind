@@ -317,6 +317,11 @@ int		hunk_high_used;
 static int aw_heap_load_peak,aw_heap_largest_request;
 static int aw_cache_bytes,aw_cache_peak,aw_cache_largest_request;
 static unsigned long aw_cache_evictions,aw_cache_moves,aw_heap_transition;
+/* MODEL-CACHE-LRU-PROMOTED-BY-UNSEEN-ACTORS-75: the same blocks as aw_cache_evictions (thrown out for room: the LRU's
+ * victims in Cache_Alloc, and a block a growing hunk found no place to move to), counted from the start and never
+ * reset (aw_cache_evictions starts again at every map load, for heap-audit.log): dbg rcount's "mc" field shows its
+ * change over the line's second, beside the alias models read from their files (model.c aw_alias_reads). */
+unsigned long aw_cache_evicted;
 static int aw_cache_preserve_free;
 static char aw_heap_scene[MAX_QPATH]="startup",aw_heap_phase[32]="startup";
 static char aw_heap_peak_label[32]="baseline",aw_heap_failed_arena[16]="none";
@@ -809,7 +814,7 @@ void Cache_Move ( cache_system_t *c)
 	{
 //		Con_Printf ("cache_move failed\n");
 
-		aw_cache_evictions++;
+		aw_cache_evictions++;aw_cache_evicted++;
 		Cache_Free (c->user);		// tough luck...
 	}
 }
@@ -856,7 +861,7 @@ void Cache_FreeHigh (int new_high_hunk)
 		if ( (byte *)c + c->size <= hunk_base + hunk_size - new_high_hunk)
 			return;		// there is space to grow the hunk
 		if (c == prev) {
-			aw_cache_evictions++;
+			aw_cache_evictions++;aw_cache_evicted++;
 			Cache_Free (c->user);	// didn't move out of the way
         }
 		else
@@ -1202,6 +1207,28 @@ void *Cache_Check (cache_user_t *c)
 	return c->data;
 }
 
+/*
+==============
+Cache_Resident
+
+AmiWind (MODEL-CACHE-LRU-PROMOTED-BY-UNSEEN-ACTORS-75): C's data when its block is in the cache, NULL when it is not,
+for a pass that looks at every actor of the map, seen or not (aw_animkit.c AW_AnimPickPreSend, aw_npc_lod.c
+AW_NpcLodFrame). Cache_Check also makes the block the most recently used: called for every actor every frame it kept
+the models of actors nobody sees at the head of the LRU, so a model the view needed was thrown out first, and a turn
+of the camera read the models it had just drawn from disk again. aw_cache_peek 1 (the default; saved; dbg cache peek;
+Options > Video > Model cache): nothing moves, the block ages by what is drawn (the renderer's own Cache_Check and
+Mod_Extradata); 0: Cache_Check itself, as before. Nothing is ever loaded here: NULL means not in memory. The caller
+reads the data at once, with no call between that could free it.
+==============
+*/
+cvar_t aw_cache_peek = {"aw_cache_peek", "1", true};	/* registered in aw_animkit.c AW_AnimPickInit */
+void *Cache_Resident (cache_user_t *c)
+{
+	if (aw_cache_peek.value <= 0)
+		return Cache_Check (c);
+	return c->data;
+}
+
 
 /*
 ==============
@@ -1241,7 +1268,7 @@ void *Cache_Alloc (cache_user_t *c, int size, char *name)
 			Sys_Error ("Cache_Alloc: out of memory");
 		}
 													// not enough memory at all
-		aw_cache_evictions++;
+		aw_cache_evictions++;aw_cache_evicted++;
 		Cache_Free ( cache_head.lru_prev->user );
 	}
 

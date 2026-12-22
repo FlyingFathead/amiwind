@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 7 December 2026, in v0.0.72-dev7 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026, in v0.0.72-dev7, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (3 releases); the last look: a confirmation (confirmed in play), 7 December 2026. Its last fix step: shipped, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 14:29 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | engine/aga/src/aw_mwhost.c attach_map (the room frame) and its users: drawn placed items, the focus box, GetPos, script placements, sound markers, the water level; seen on the Heart Ring (ref 425530) in Dagoth Ur, Facility Cavern, drawn and aimed at 1175 969 3518 instead of 1175.5 969.2 3533.2 |

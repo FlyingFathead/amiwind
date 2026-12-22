@@ -35,7 +35,12 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #define	PAINTBUFFER_SIZE	512
 portable_samplepair_t paintbuffer[PAINTBUFFER_SIZE];
-int		snd_scaletable[32][256];
+/* ENGINE-STATIC-BUFFER-AUDIT-75: an entry is a sample byte (-128..127) times a volume step (0..31) times 8, from
+ * -31,744 to 31,496, so all 8,192 entries fit a signed 16-bit word. As int the table held 32,768 bytes of .bss for
+ * the whole game; as short it holds 16,384 (the m68k build's objects, nm). The mix still sums in int (the paint
+ * buffer): an entry is widened as it is added, so the mixed output is the same, byte for byte
+ * (tests/test_sound_scaletable.py); on the 68040 the load becomes a word load and a sign extension. */
+short	snd_scaletable[32][256];
 int	*snd_p, snd_linear_count, snd_vol;
 short	*snd_out;
 
@@ -652,7 +657,7 @@ void SND_InitScaletable (void)
 void SND_PaintChannelFrom8 (channel_t *ch, sfxcache_t *sc, int count)
 {
 	int	data;
-	int		*lscale, *rscale;
+	short	*lscale, *rscale;	/* 16-bit entries, widened to int as they are added (ENGINE-STATIC-BUFFER-AUDIT-75) */
 	unsigned char *sfx;
 	int		i;
 

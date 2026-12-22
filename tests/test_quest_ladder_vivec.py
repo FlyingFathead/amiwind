@@ -195,10 +195,12 @@ class SaryoniKeysTests(unittest.TestCase):
 
     assertFailsOutside = tqz.ErabenimsunNerevarineTests.assertFailsOutside
 
+    # QUEST-VERDICT-MERCHANT-ID-AS-NAME-75 (v0.0.75-dev12, read in the source): the Barter page prints his shown name,
+    # Miun-Gei, not his record id; the name is put in after the line, from the checker's own table
     def pass_line(self):
         return ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 12 legs, 12 without a teleport; magic items cast: backopen '
                 '(sc_ondusisunhinging); purchases played: scrollbuy (6 sc_ondusisunhinging from Miun_Gei for %d gold)'
-                % gold_floor(SARYONI, 'start'))
+                % gold_floor(SARYONI, 'start')).replace('Miun_Gei', ql.SHOWN_NAMES['miun_gei'])
 
     def test_the_waypoint_starts_from_rung_70s_save(self):
         sys.path.insert(0, str(ROOT / 'tools'))
@@ -316,6 +318,29 @@ class SaryoniKeysTests(unittest.TestCase):
                 ('B7_TelvanniHort', 70)]
         self.assertEqual(sets, ['robe'])
         self.assertEqual(self.SAVED['journal']['B7_TelvanniHort'], 70)
+
+    def test_the_page_names_miun_gei_by_his_shown_name_and_no_one_else_passes(self):
+        # QUEST-VERDICT-MERCHANT-ID-AS-NAME-75: the page prints the shown name, the stage carries the record id. The
+        # first line of a real page would have failed the verdict; a purchase from another merchant still does
+        self.assertEqual(ql.shown_name('miun_gei'), 'Miun-Gei')
+        self.assertEqual(ql.shown_name('Folms Mirel'), 'Folms Mirel')
+        lines = self.run_saryoni()
+        done = [x for x in lines if x.startswith('barter: buy: done: ')]
+        self.assertTrue(done and all(' from Miun-Gei (reference %d) for ' % MIUN_REF in x for x in done), done[:1])
+        self.assertTrue(judge(lines)[1].startswith('QUEST RESULT PASS'))
+        for other in ('miun_gei', 'Arangaer'):
+            with self.subTest(name=other):
+                v, line = judge([x.replace(' from Miun-Gei (', ' from %s (' % other) for x in lines])
+                self.assertTrue(line.startswith('QUEST RESULT FAIL (stage scrollbuy, '), line)
+                self.assertIn('bought from %s, not Miun-Gei' % other, line)
+
+    def test_every_merchant_id_that_is_no_name_has_its_shown_name(self):
+        # an id with a sign no name of the game has (an underscore, a digit) needs its row in SHOWN_NAMES
+        speakers = {st['speaker'] for q in ql.QUESTS.values() for st in q['stages']
+                    if st.get('kind') in ('buy', 'sell')}
+        self.assertGreater(len(speakers), 20)
+        self.assertEqual([s for s in sorted(speakers) if not re.match(r"^[a-z' -]+$", s) and s not in ql.SHOWN_NAMES],
+                         [])
 
     def test_miun_geis_terms_and_purse_are_his_records(self):
         self.assertEqual(TRADERS['miun_gei'][:3], (50, 'Argonian', (7, 40, 46)))

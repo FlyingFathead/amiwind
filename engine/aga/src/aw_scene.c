@@ -36,6 +36,7 @@
 #include "aw_move.h"       /* the drawn eye while sneaking (DBG-INTERACT-PLACE-POINT-CROUCH-74) */
 #include "aw_mapmarks.h"
 #include "aw_loaderr.h"
+#include "aw_landing.h"    /* what a load asked for, recorded for dbg landing (LANDING-SANITY-75) */
 /* STATS-GYM-73 (aw_gym.c sets it; NULL elsewhere): the gym's arrival and the return from it, after the gallery's */
 void (*aw_gym_spawn)(edict_t *p);
 /* Ordinary hinged doors (aw_hinged_door.c sets these; NULL: none). */
@@ -680,6 +681,15 @@ static void telekinesis_clear(void) {
     use_extra=0;AW_InventoryReachExtra(0);
     if(aw_hinged_reach)aw_hinged_reach(0);
 }
+/* DBG-INTERACT-REACH-IGNORES-TELEKINESIS-75: the map units Telekinesis adds to the use's reach this frame, the focus's
+ * own reading, for dbg interact (aw_interact.c use_reach): it judged a place by the reach without the effect (read on
+ * v0.0.75-dev12), so it could call a target out of reach that the use key has. Declared here and by its caller, not in a
+ * header a CHIM stage keys. */
+float AW_SceneUseExtra(void);
+float AW_SceneUseExtra(void) {
+    if(!sv.active || svs.maxclients!=1 || !svs.clients || !svs.clients[0].edict || cls.state!=ca_connected)return 0;
+    return telekinesis_extra(svs.clients[0].edict);
+}
 /* the kind's own reach (TELEKINESIS-EFFECT-73) */
 static float focus_base(int kind) {
     switch(kind){
@@ -1088,6 +1098,10 @@ void AW_SceneMapBegin(const char *name) {
     if(!pending)snprintf(load_via,sizeof(load_via),"map %s (a saved game, a start or a typed map)",map_loading_name);
 }
 int AW_SceneLoadInFlight(void){return pending || map_loading;}
+/* DBG-INTERACT-FIND-LADDER-75: how the last load started ("door 182002", "script Position", "region crossing", ...;
+ * "" none yet), for aw_interact.c: a load door is proven used by its own load, not by a load */
+const char *AW_SceneLoadVia(void);
+const char *AW_SceneLoadVia(void){return load_via;}
 /* What the map load in flight met (aw_loadfail.c: the memory, a broken file, the time limit; Host_Map_f: the map not
  * found or not spawned); the first one counts. */
 void AW_SceneLoadNote(const aw_loaderr_t *e) {
@@ -2598,6 +2612,31 @@ void (*aw_tp_being_tick)(void);
 static int hors_after_start;
 /* DBG-AW-ENDGAME-START-72: the same for 'dbg aw nerevarine' (nerevarine_command) */
 static int nerevarine_after_start;
+/* LANDING-SANITY-75 (aw_landing.c, dbg landing): each spawn's arrival, as the load asked for it (aw_landing.h
+ * AW_LAND_ASKED_) and where the spawn placed the player (before a being arrival's step beside its being), for the
+ * landing check to judge once he has settled. Why: up to v0.0.75-dev12 a load that set him at the scene's spawn, on a
+ * floor above or far under the asked point said so only in its console line at the spawn ("placed ... instead",
+ * "Arrival blocked"), and nothing looked at where he ended once he had settled; the maintainer decided on 2026-12-21
+ * (v0.0.75-dev11) that an unusual landing is a warning with its place, never a failure. Recorded only while the check
+ * is on (its frame hook set): off, one pointer test a spawn and one a frame. Nothing here moves him. */
+void (*aw_landing_tick)(void);   /* aw_landing.c: each frame (AW_SceneTick) while dbg landing is on, else NULL */
+static struct {unsigned long count;int kind;vec3_t asked,placed;char via[96];} arrived;
+static void arrival_record(edict_t *p,int kind) {
+    if(!aw_landing_tick)return;
+    arrived.count++;arrived.kind=kind;
+    if(kind==AW_LAND_ASKED_NONE){VectorCopy(p->v.origin,arrived.asked);}   /* VectorCopy is a braced macro */
+    else {VectorCopy(next.arrival,arrived.asked);}
+    VectorCopy(p->v.origin,arrived.placed);
+    copy_name(arrived.via,sizeof(arrived.via),load_via[0]?load_via:"no way recorded");
+}
+/* the count of spawns recorded so far, and the last one's arrival (any pointer may be NULL) */
+unsigned long AW_SceneArrival(int *kind,float asked[3],float placed[3],char *via,int size) {
+    if(kind)*kind=arrived.kind;
+    if(asked)VectorCopy(arrived.asked,asked);
+    if(placed)VectorCopy(arrived.placed,placed);
+    if(via && size>0)copy_name(via,size,arrived.via);
+    return arrived.count;
+}
 void AW_SceneSpawn(edict_t *p) {
     int placed=0;float eye;
     arrival_watch.on=0;arrival_hold.on=0;
@@ -2622,6 +2661,11 @@ void AW_SceneSpawn(edict_t *p) {
     crossing_view_ready=0;hand_clock_ready=0;door_ready=0;recall_ready=0;
     if(!region_crossing)AW_UISubtitle("","",0);
     if(pending && !strcmp(sv.name,next.target)) {
+        /* LANDING-SANITY-75: what this load asked for (map_jump is cleared below): a camera mark or a region crossing
+         * the very place, a teleport with a height its first floor at or below, one without the highest floor at x y,
+         * any other load (a door, travel, a room's point) its marker */
+        int asked=map_jump==3 || (!map_jump && region_crossing)?AW_LAND_ASKED_EXACT:map_jump==2?AW_LAND_ASKED_HEIGHT:
+                  map_jump==1?AW_LAND_ASKED_XY:AW_LAND_ASKED_MARKER;
         if(map_jump){
             extern const char *aw_map_place_failure;
             /* 3: a camera mark on its map (AW_SceneShot): the exact point, noclip. */
@@ -2650,6 +2694,7 @@ void AW_SceneSpawn(edict_t *p) {
             VectorCopy(crossing_angles,p->v.angles);VectorCopy(crossing_velocity,p->v.velocity);
             p->v.movetype=crossing_movetype;p->v.fixangle=1;SV_LinkEdict(p,false);placed=1;
         }else placed=arrival_place(p,next.arrival,0);
+        arrival_record(p,asked);   /* dbg landing: where the spawn placed him, before a being arrival's step */
         p->v.angles[0]=0;p->v.angles[1]=next.yaw;p->v.angles[2]=0;p->v.fixangle=1;
         shroompicker_view=shroompicker_view && placed?2:0;
         if(shroompicker_view){
@@ -2694,6 +2739,7 @@ void AW_SceneSpawn(edict_t *p) {
                 aw_character.current[0]:aw_character.maximum[0];
         if(AW_Interior() || AW_TownFlag(sv.name,AW_TOWN_GROUND_PLACE) || AW_TerrainId(sv.name)>=0)AW_InteriorPlace(p,p->v.origin);
         else AW_PlacePlayer(p,p->v.origin);
+        arrival_record(p,AW_LAND_ASKED_NONE);   /* dbg landing: a saved game sets his place after this; nothing asked */
     }
     AW_IntroSpawn();AW_OpeningSpawn();if(aw_hinged_spawn)aw_hinged_spawn();AW_SaveSpawn();AW_InventorySpawn();if(!harvest_follow(p,1))AW_HarvestSpawn();
     if(recover_step==2 && !pending)recover_arrived(p);   /* AW-RECOVER: the autosave's map arrived, its position set */
@@ -2725,6 +2771,7 @@ void AW_SceneTick(void) {
     tp_held_tick();     /* DBG-TP-DURING-LOAD-66: a dbg tp typed during the load runs now that it has arrived */
     arrival_hold_tick();    /* MOURNHOLD-BAZAAR-UNDER-WATER-67: an arrival held until its floor is loaded */
     arrival_clear_tick();   /* DOOR-ARRIVAL-INSIDE-ACTOR-66: an actor that joined onto the arrival point */
+    if(aw_landing_tick)aw_landing_tick();   /* dbg landing (LANDING-SANITY-75): NULL while off, the default */
     if(aw_tp_being_tick)aw_tp_being_tick();   /* dbg tp to a being that joins after the arrival (outdoors) */
     AW_NPCFloorRetry();
     if(!pending && aw_hinged_tick)aw_hinged_tick(host_frametime);   /* nothing unless a door turns */

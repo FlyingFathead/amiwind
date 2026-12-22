@@ -16,6 +16,8 @@
 #% last-pass: unrecorded
 #% args: LOG
 #% end
+# Called by no rung now, as quests/main/seg_temple_blessings_north: rung 75 spends their gold on Restore Health since
+# commit f8086643d (v0.0.75). Kept for a rung that wants one of these blessings.
 # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 75: the other four of the eight pillars whose blessings the fights do not use
 # (after quests/main/seg_temple_blessings_north). Morrowind.esm, each blessing for 2880 seconds: St. Olms' (271120) Olms'
 # Benediction, Resist Common Disease 20; St. Aralor's (271114) Aralor's Intervention, Fortify Personality 5; St. Seryn's

@@ -243,7 +243,7 @@ ROOMS = {
     'telvanni waistworks': 'Vivec, Telvanni Waistworks',
     'telvanni enchanter': 'Vivec, Telvanni Enchanter',
     'tower of dawn': 'Ghostgate, Tower of Dawn',
-    # rung 75: the rest of Ghostgate (the twelve pillars stand in its Temple; Faras Thirano below the Tower of Dawn,
+    # rung 75: the rest of Ghostgate (the pillars stand in its Temple; Faras Thirano below the Tower of Dawn,
     # Dronos Llervu and the Buoyant Armiger Enar Dralor below the Tower of Dusk)
     'ghostgate temple': 'Ghostgate, Temple',
     'dawn lower': 'Ghostgate, Tower of Dawn Lower Level',
@@ -253,6 +253,10 @@ ROOMS = {
     # Vemyn and Sunder)
     'vemynal outer': 'Vemynal, Outer Fortress',
     'vemynal torque': 'Vemynal, Hall of Torque',
+    # rung 78: Citadel Odrosal (its door in cell 3,7 opens on the Dwemer Training Academy; Keening lies in the Tower
+    # behind the Academy's locked inner door)
+    'odrosal academy': 'Odrosal, Dwemer Training Academy',
+    'odrosal tower': 'Odrosal, Tower',
 }
 _ROOM_TABLES = {}
 
@@ -5225,28 +5229,39 @@ QUESTS['quests/main/from_saryoni_keys_to_vivec_plan'] = {
         _HASPHAT[-1]),
 }
 # Rung 73 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75; the coordinator's decisions of 2026-12-20, A, B and C): the kit of the last
-# rungs, bought in Vivec where the original sells it, every price from the purse, then the guild guide to Balmora. First
+# rungs, bought in Vivec, Caldera and Balmora where the original sells it, the gold from the purse and two sales. First
 # the character's sheet read (dbg levelup: the level, the 10-point counter and each major and minor skill of the preset
 # Barbarian, measured, not modelled); out of the Palace of Vivec by its door (197202) and the run north to the High
 # Fane's door (117166, cell 4,-13; the palace's own two grid points join no other and its stair and bridge have none,
 # so the palace's centre stair and its bridge are two road points before the run);
-# Dileno Lloran's two Standard Rising Force Potions (his record's x-2, restocking); out by the Fane's door (186909), the
-# run north-east to the Telvanni canton's west waistworks door (171585, cell 5,-11), through the Waistworks to the
-# Telvanni Enchanter (203746); Audenian Valius's Scroll of Ondusi's Unhinging (his record's x-2, restocking: the
-# Keening's reserve) and a Petty Soul Gem from his owned chest chest_small_01_soulgem (204345: the Ghostgate shrine's
-# donation, one gem of one kind); out by the Waistworks' west door (203672) and the run north-west to the Foreign
-# Quarter's canton top (466163, cell 3,-10, rung 33's door), the Plaza's door to the Mages Guild (466268); Janand
-# Maulinie's Scroll of Ondusi's Unhinging (his record's x-1, restocking: the Keening's door); Flacassia Fauseius's ride
-# to the Guild of Mages of Balmora; kept over the named save ghostgate_kit. Vivec's grid (the master's PGRD of cells 2,-11
-# to 5,-10, joined at their borders by the engine's seam rule) joins the High Fane's door, the canton's west door and the
-# canton top in one part of 924 points; each room's grid joins its door to its merchant and its way out.
+# Dileno Lloran's two Standard Rising Force Potions (his record's x-2, restocking) and six healing potions of his
+# chest; out by the Fane's door (186909), the run north-east to the Telvanni canton's west waistworks door (171585,
+# cell 5,-11), through the Waistworks to the Telvanni Enchanter (203746); the Belt of the Hortator sold to Audenian
+# Valius, his Scroll of Ondusi's Unhinging (his record's x-2, restocking: the Keening's reserve) and a Petty Soul Gem
+# from his owned chest chest_small_01_soulgem (204345: the Ghostgate shrine's donation, one gem of one kind); out by
+# the Waistworks' west door (203672) and the run north-west to the Foreign Quarter's canton top (466163, cell 3,-10,
+# rung 33's door), the Plaza's door to the Mages Guild (466268); Janand Maulinie's Scroll of Ondusi's Unhinging (his
+# record's x-1, restocking: the Keening's door) and Craetia Jullalian's two Quality Restore Health; Flacassia
+# Fauseius's ride to the Guild of Mages of Caldera, the Thong of Zainab sold to Folms Mirel, his Scrolls of Mark and
+# Leaguestep (Recall) and Ernand Thierry's two Quality; Emelia Duronia's ride to the Guild of Mages of Balmora and
+# Sharn gra-Muzgob's four Standard and two Quality; kept over the named save ghostgate_kit. Why the Mark and the
+# Leaguestep (the coordinator's decision of 2026-12-21): from Odrosal the walk home to Ghostgate is 34,054 units over
+# 83 road points, and the two scrolls cost 190 gold. Why the healing here: a chest's wares run out for good in this
+# build (MERCHANT-RESTOCK-WARES-RUN-OUT-75), Ghostgate's hold seven Standard and two Quality, and Dagoth Vemyn alone
+# takes six; Dagoth Ur's two fights take twenty Standard or their worth by the damage model of v0.0.75-dev12, not seen
+# in play yet. Why the two sales: they pay for it, and no script, INFO condition or INFO result of the three masters
+# names the Belt or the Thong but those that hand them out. Vivec's grid (the master's PGRD of cells 2,-11 to 5,-10,
+# joined at their borders by the engine's seam rule) joins the High Fane's door, the canton's west door and the canton
+# top in one part of 924 points; each room's grid joins its door to its merchant and its way out.
 BARBARIAN = {'class': 'Barbarian', 'major': ('Axe', 'Medium Armor', 'Blunt Weapon', 'Athletics', 'Block'),
              'minor': ('Acrobatics', 'Light Armor', 'Armorer', 'Marksman', 'Unarmored')}
 QUESTS['quests/main/from_vivec_plan_to_ghostgate_kit'] = {
     'title': 'the main quest from the named save vivec_plan: the character\'s sheet read, the kit of the last rungs bought '
-             'in Vivec (two Standard Rising Force Potions from Dileno Lloran in the High Fane, a Scroll of Ondusi\'s '
-             'Unhinging and a Petty Soul Gem from Audenian Valius in the Telvanni canton, a second scroll from Janand '
-             'Maulinie in the Mages Guild) and Flacassia Fauseius\'s ride to the Guild of Mages of Balmora',
+             'in Vivec (two Standard Rising Force Potions and six healing potions from Dileno Lloran in the High '
+             'Fane, a Scroll of Ondusi\'s Unhinging and a Petty Soul Gem from Audenian Valius in the Telvanni canton, '
+             'a second scroll from Janand Maulinie in the Mages Guild), the Belt of the Hortator and the Thong of '
+             'Zainab sold, the Scrolls of Mark and of Leaguestep bought in Caldera, more healing potions in the three '
+             'guild halls, and the guild guides\' rides from Vivec to Caldera and on to Balmora',
     'stages': (
         {'id': 'start', 'kind': 'start', 'lines': (), 'sheet': BARBARIAN,
          'state': ((r'^assert map %s$' % MAPS['palace'], 'the save\'s place, the Palace of Vivec beside Lord Vivec'),
@@ -5256,8 +5271,10 @@ QUESTS['quests/main/from_vivec_plan_to_ghostgate_kit'] = {
                    (r'^assert bounty = 0$', 'no bounty'),
                    (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
                                                         'the ledger\'s figure)'),
-                   (r'^waitfor item gold_001 >= \d+ timeout [0-9.]+$', 'the purse holds what the rung\'s purchases and '
-                                                                       'ride take (its floor; the rung has no income)'),
+                   (r'^waitfor item gold_001 >= \d+ timeout [0-9.]+$', 'the purse holds what the rung buys before its '
+                                                                       'first sale (its floor)'),
+                   (r'^assert item hortatorbelt = 1$', 'the Belt of the Hortator carried, sold in this rung'),
+                   (r'^assert item thong = 1$', 'the Thong of Zainab carried, sold in this rung'),
                    (r'^waitfor line "dbg ready: weapon: OK" timeout [0-9.]+$', 'a weapon readied'),
                    (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
          'master': 'the named save file vivec_plan of quests/main/from_saryoni_keys_to_vivec_plan: B8_MeetVivec 55, '
@@ -5267,17 +5284,26 @@ QUESTS['quests/main/from_vivec_plan_to_ghostgate_kit'] = {
         # the palace's door out (197202), the run north to the High Fane's door (117166, cell 4,-13), that door
         {'id': 'faneroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
         {'id': 'dilenobuy', 'kind': 'buy', 'speaker': 'dileno lloran', 'from_map': MAPS['high fane'],
-         'wares': (('p_levitation_s', 2),), 'merchant_gold': 500,
+         'wares': (('p_levitation_s', 2), ('p_restore_health_s', 5), ('p_restore_health_q', 1)), 'merchant_gold': 500,
          'master': 'NPC dileno lloran (reference 215787, Vivec, High Fane), a Dark Elf of the Temple, class Priest '
-                   'Service, level 20, services 0xa818 (books, ingredients, spells, potions, spellmaking), 500 gold; his '
-                   'record carries '
+                   'Service, level 20, services 0xa818 (books, ingredients, spells, potions, spellmaking), 500 gold; '
+                   'his record carries '
                    'ALCH p_levitation_s '
-                   '(Standard Rising Force Potion, value 35, Levitate 10 for 30 s) x-2, a restocking entry'},
+                   '(Standard Rising Force Potion, value 35, Levitate 10 for 30 s) x-2, a restocking entry; his chest '
+                   'chest_01_v_potion_p_03 (reference 409134, his) holds ALCH p_restore_health_s x-5 (value 35, '
+                   'Restore Health 10 for 5 s) and p_restore_health_q x-2 (value 80, Restore Health 20 for 5 s)'},
         # the Fane's door out (186909), the run to the Telvanni canton's west waistworks door (171585, cell 5,-11), that
         # door into the Waistworks, the Telvanni Enchanter's door (203746)
         {'id': 'telvanniroad', 'kind': 'road', 'legs': 4, 'walk_from': 1},
+        # the Belt first: its gold pays for everything after Dileno Lloran's potions, so the start needs only those
+        {'id': 'beltsale', 'kind': 'sell', 'speaker': 'audenian valius', 'from_map': MAPS['telvanni enchanter'],
+         'wares': (('hortatorbelt', 1),),
+         'master': 'NPC audenian valius (reference 204308), whose services take clothing, 850 gold; sold: CLOT '
+                   'hortatorbelt (Belt of the Hortator, value 1460), Crassius Curio\'s gift at his vote, which outside '
+                   'the four INFO results of "Hlaalu Hortator" that hand it out no script, INFO condition or INFO '
+                   'result of the three masters names'},
         {'id': 'audenianbuy', 'kind': 'buy', 'speaker': 'audenian valius', 'from_map': MAPS['telvanni enchanter'],
-         'wares': (('sc_ondusisunhinging', 1), ('misc_soulgem_petty', 1)), 'merchant_gold': 850,
+         'wares': (('sc_ondusisunhinging', 1), ('misc_soulgem_petty', 1)),
          'master': 'NPC audenian valius (reference 204308, Vivec, Telvanni Enchanter), an Imperial of House Telvanni, '
                    'class Enchanter Service, autocalc level 10, services 0x1140f (weapons, armour, clothing, books, '
                    'miscellaneous and magic items, enchanting), 850 gold; his record carries BOOK sc_ondusisunhinging '
@@ -5295,11 +5321,43 @@ QUESTS['quests/main/from_vivec_plan_to_ghostgate_kit'] = {
                    'Enchanter Service, level 7, services 0x1140f (weapons, armour, clothing, books, miscellaneous and magic '
                    'items, enchanting), 650 gold; his record carries BOOK sc_ondusisunhinging (value 73) x-1, a restocking '
                    'entry'},
+        {'id': 'craeitabuy', 'kind': 'buy', 'speaker': 'craeita jullalian', 'from_map': MAPS['vivec mages'],
+         'wares': (('p_restore_health_q', 2),), 'merchant_gold': 400,
+         'master': 'NPC craeita jullalian (reference 214970, Vivec, Guild of Mages; her name reads Craetia Jullalian), '
+                   'an Imperial of the Mages Guild, class Alchemist Service, level 10, services 0x2110 with potions, '
+                   '400 gold; her chest chest_01_v_potion_al_03 (reference 338696, hers) holds two ALCH '
+                   'p_restore_health_q (Quality Restore Health, value 80, Restore Health 20 for 5 s)'},
         {'id': 'guideroad', 'kind': 'road', 'legs': 1, 'walk_from': 1},
-        {'id': 'guide', 'kind': 'travel', 'speaker': 'flacassia fauseius', 'from_map': MAPS['vivec mages'],
+        {'id': 'guidecaldera', 'kind': 'travel', 'speaker': 'flacassia fauseius', 'from_map': MAPS['vivec mages'],
+         'row': 'Caldera, Guild of Mages', 'map': MAPS['caldera mages'], 'hours': 0, 'gold': True,
+         'master': 'NPC flacassia fauseius (reference 214969, Vivec, Guild of Mages), class Guild Guide, her travel '
+                   'record DODT 523.2 335.7 487.9 in Caldera, Guild of Mages; 10 gold before the barter, 0 hours'},
+        {'id': 'thongsale', 'kind': 'sell', 'speaker': 'folms mirel', 'from_map': MAPS['caldera mages'],
+         'wares': (('thong', 1),),
+         'master': 'NPC folms mirel (reference 175839, Caldera, Guild of Mages), a Dark Elf of the Mages Guild, class '
+                   'Enchanter Service, whose services take clothing, 1050 gold; sold: CLOT thong (Thong of Zainab, '
+                   'value 2400), Ashkhan Kaushad\'s gift, which outside the INFO result of "Telvanni bride" that hands '
+                   'it out no script, INFO condition or INFO result of the three masters names'},
+        {'id': 'folmsbuy', 'kind': 'buy', 'speaker': 'folms mirel', 'from_map': MAPS['caldera mages'],
+         'wares': (('sc_mark', 1), ('sc_leaguestep', 1)),
+         'master': 'NPC folms mirel (reference 175839): his record carries BOOK sc_mark (Scroll of Mark, value 85, '
+                   'Mark, cast once) x-5 and sc_leaguestep (Scroll of Leaguestep, value 85, Recall, cast once) x-5, '
+                   'restocking entries'},
+        {'id': 'ernandbuy', 'kind': 'buy', 'speaker': 'ernand thierry', 'from_map': MAPS['caldera mages'],
+         'wares': (('p_restore_health_q', 2),),
+         'master': 'NPC ernand thierry (reference 175836, Caldera, Guild of Mages), a Breton of the Mages Guild, class '
+                   'Alchemist Service, trade services potions, 300 gold; his chest chest_01_v_potion_al_03 (reference '
+                   '333452, his) holds two ALCH p_restore_health_q (value 80)'},
+        {'id': 'guidebalmora', 'kind': 'travel', 'speaker': 'emelia duronia', 'from_map': MAPS['caldera mages'],
          'row': 'Balmora, Guild of Mages', 'map': MAPS['mages'], 'hours': 0, 'gold': True,
-         'master': 'NPC flacassia fauseius (reference 214969, Vivec, Guild of Mages), class Guild Guide, her travel record '
-                   'DODT -755.9 -1002.7 -644.6 in Balmora, Guild of Mages; 10 gold before the barter, 0 hours'},
+         'master': 'NPC emelia duronia (reference 470784, Caldera, Guild of Mages), class Guild Guide, her travel '
+                   'record DODT -754.7 -1006.2 -640.2 in Balmora, Guild of Mages; 10 gold before the barter, 0 hours'},
+        {'id': 'sharnbuy', 'kind': 'buy', 'speaker': 'sharn gra-muzgob', 'from_map': MAPS['mages'],
+         'wares': (('p_restore_health_s', 4), ('p_restore_health_q', 2)),
+         'master': 'NPC sharn gra-muzgob (reference 67617, Balmora, Guild of Mages), trade services potions, 200 gold; '
+                   'her chest chest_01_v_potion_h_03 (reference 332054, hers) holds ALCH p_restore_health_s x-5 (value '
+                   '35) and p_restore_health_q x-2 (value 80); rung 2 bought one of the five, and a chest\'s wares run '
+                   'out in this build (MERCHANT-RESTOCK-WARES-RUN-OUT-75): four are left'},
         # kept as the named save file ghostgate_kit, which rung 74's session loads by its name
         {'id': 'gatekitkept', 'kind': 'kept',
          'lines': ((r'^dbg savegame: saved file saves/files/ghostgate_kit\.aws;',
@@ -5354,9 +5412,10 @@ QUESTS['quests/main/from_ghostgate_kit_to_ghostgate'] = {
 # activator's script (shrineAralor and the eleven like it) asks a donation (35 for one who is not of the Temple, 5 below
 # its rank 2, nothing from rank 2), then offers Cure Disease, Cure Blight, Cure Poison and the saint's blessing, its
 # fourth button, which casts the saint's spell on the player for 2880 seconds and takes the donation. (stage, the
-# pillar's reference, the spell's record id, its name, the label of its button, its effect), in the order rung 75 walks
-# them: the eight others first, then the four the citadels' fights use (FIGHT_PILLARS, the coordinator's decision of
-# 2026-12-21: a rung that renews the blessings renews these first), so that those run longest.
+# pillar's reference, the spell's record id, its name, the label of its button, its effect); the last four are the ones
+# the citadels' fights use (FIGHT_PILLARS), and the only ones a rung buys. Rung 75 bought all twelve up to commit
+# f8086643d (v0.0.75), 420 gold, and no Restore Health, without which rung 77's fight is lost by the damage model (0 to
+# 4 of 100 won): the other eight give nothing the fights use, so their 280 gold pays seven potions since.
 PILLARS = (
     ('delyn', 271115, 'shield of st. delyn', 'Shield of St. Delyn', 'Resist Blight Disease 10'),
     ('felms', 271116, 'felms\' glory', 'Felms\' Glory', 'Fortify Restoration 5'),
@@ -5392,13 +5451,20 @@ def pillar_stages(which=None, donation=35):
 # Rung 75 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75; the maintainer's decisions: Ghostgate's blessings played, each pillar its own
 # checked step, the player's own gear repaired with tools bought at the exact price; the coordinator's of 2026-12-20 and
 # 2026-12-21: the blessing segments callable again, Audenian Valius's 85 kept in reserve, no Intervention scroll bought):
-# from the named save ghostgate in the Tower of Dawn, into the Temple and across it to the Tower of Dusk and its Lower
+# from the named save ghostgate in the Tower of Dawn, two Standard Restore Health from Rilvase Avani there; into the
+# Temple and across it to the Tower of Dusk and its Lower
 # Level; Repair Prongs on Dronos Llervu's page and the gear repaired with them; the Buoyant Armiger Enar Dralor asked
-# about inside the Ghostfence (his map of the citadels, C0_Act_C_Expo 1); back to the Temple and the twelve pillars;
-# kept over the named save ghostgate_blessed, the blessings read back after its load.
+# about inside the Ghostfence (his map of the citadels, C0_Act_C_Expo 1); back to the Temple, five Standard Restore
+# Health from Nilvyn Drothan and the four fight pillars;
+# kept over the named save ghostgate_blessed, the blessings and the potions read back after its load.
+# WHY SEVEN POTIONS FROM TWO MERCHANTS: rung 77's start asks for six (Dagoth Vemyn, 99 of 100 won by the damage model
+# worked out in v0.0.75-dev12, none 0 to 4; not played yet), one more is for the way. Each merchant's chest is asked
+# only for what it holds once, since a chest's restocking wares run out in this build
+# (MERCHANT-RESTOCK-WARES-RUN-OUT-75).
 QUESTS['quests/main/from_ghostgate_to_ghostgate_blessed'] = {
-    'title': 'the main quest from the named save ghostgate: Repair Prongs bought from Dronos Llervu and the gear repaired '
-             'with them, the Buoyant Armigers\' map of the citadels, and the twelve pillars of Ghostgate\'s Temple, each '
+    'title': 'the main quest from the named save ghostgate: seven Restore Health potions bought from Rilvase Avani and '
+             'Nilvyn Drothan, Repair Prongs from Dronos Llervu and the gear repaired with them, the Buoyant Armigers\' '
+             'map of the citadels, and the four pillars of Ghostgate\'s Temple the citadels\' fights use, each '
              'blessing bought with its donation',
     'stages': (
         {'id': 'start', 'kind': 'start', 'lines': (),
@@ -5414,11 +5480,17 @@ QUESTS['quests/main/from_ghostgate_to_ghostgate_blessed'] = {
                    (r'^assert bounty = 0$', 'no bounty'),
                    (r'^player->getitemcount gold_001$', 'the purse read from the console (the game\'s own gold, beside '
                                                         'the ledger\'s figure)'),
-                   (r'^waitfor item gold_001 >= \d+ timeout [0-9.]+$', 'the purse holds what the rung\'s donations and '
-                                                                       'tool take (its floor; the rung has no income)'),
+                   (r'^waitfor item gold_001 >= \d+ timeout [0-9.]+$', 'the purse holds what the rung\'s potions, tool '
+                                                                       'and donations take (its floor; the rung has no '
+                                                                       'income)'),
                    (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
          'master': 'the named save file ghostgate of quests/main/from_ghostgate_kit_to_ghostgate: B8_MeetVivec 55, '
                    'Wraithguard, the plan and the kit of the last rungs, in Ghostgate\'s Tower of Dawn'},
+        {'id': 'rilvasebuy', 'kind': 'buy', 'speaker': 'rilvase avani', 'from_map': MAPS['tower of dawn'],
+         'wares': (('p_restore_health_s', 2),), 'merchant_gold': 350,
+         'master': 'NPC rilvase avani (reference 270753, Ghostgate, Tower of Dawn), a Dark Elf Healer Service of the '
+                   'Temple, level 9, 350 gold (trade services: potions); her chest chest_01_v_potion_h_02 (reference '
+                   '341076) holds p_restore_health_s (Standard Restore Health Potion, value 35) x-2'},
         # the Tower of Dawn's door into the Temple (270854), the Temple's door into the Tower of Dusk (271125), its
         # stair door down to the Lower Level (271078)
         {'id': 'duskroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
@@ -5442,7 +5514,12 @@ QUESTS['quests/main/from_ghostgate_to_ghostgate_blessed'] = {
                    'Ghostgate, Tower of Dusk Lower Level), a Buoyant Armiger, level 19'},
         # the Lower Level's stair door up (271503), the Tower of Dusk's door into the Temple (271109)
         {'id': 'templeroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
-    ) + pillar_stages() + (
+        {'id': 'nilvynbuy', 'kind': 'buy', 'speaker': 'nilvyn drothan', 'from_map': MAPS['ghostgate temple'],
+         'wares': (('p_restore_health_s', 5),), 'merchant_gold': 150,
+         'master': 'NPC nilvyn drothan (reference 271112, Ghostgate, Temple), a Dark Elf Priest Service of the Temple, '
+                   'level 12, 150 gold (trade services: potions); the chest chest_01_v_potion_p_03 (reference 409115) '
+                   'of the same owner holds p_restore_health_s x-5 (value 35) and p_restore_health_q x-2 (value 80)'},
+    ) + pillar_stages(FIGHT_PILLARS) + (
         # kept as the named save file ghostgate_blessed, which rung 76's session loads by its name
         {'id': 'blessedkept', 'kind': 'kept',
          'lines': ((r'^dbg savegame: saved file saves/files/ghostgate_blessed\.aws;',
@@ -5453,9 +5530,7 @@ QUESTS['quests/main/from_ghostgate_to_ghostgate_blessed'] = {
                    (r'(?i)^getspelleffects vivec\'s fury -> 1$', 'Vivec\'s Fury read active after the load'),
                    (r'(?i)^getspelleffects spirit of nerevar -> 1$', 'Spirit of Nerevar read active after the load'),
                    (r'(?i)^getspelleffects rilm\'s grace -> 1$', 'Rilm\'s Grace read active after the load'),
-                   (r'(?i)^getspelleffects roris\' bloom -> 1$', 'Roris\' Bloom read active after the load'),
-                   (r'(?i)^getspelleffects veloth\'s indwelling -> 1$', 'Veloth\'s Indwelling read active after the '
-                                                                        'load'))},
+                   (r'(?i)^getspelleffects roris\' bloom -> 1$', 'Roris\' Bloom read active after the load'))},
         _HASPHAT[-1]),
 }
 
@@ -5489,6 +5564,8 @@ QUESTS['quests/main/from_ghostgate_blessed_to_ghostfence'] = {
                    (r'^assert item wraithguard = 1$', 'Wraithguard carried'),
                    (r'^assert item bk_red_mountain_map = 1$', 'the map of the citadels carried'),
                    (r'^assert item misc_soulgem_petty >= 1$', 'rung 73\'s Petty Soul Gem carried, the shrine\'s gift'),
+                   (r'^assert item p_restore_health_s >= 7$', 'rung 75\'s seven Standard Restore Health carried, for '
+                                                              'Dagoth Vemyn'),
                    (r'^assert item p_levitation_s >= 2$', 'rung 73\'s Rising Force potions carried'),
                    (r'^assert item sc_ondusisunhinging >= 2$', 'rung 73\'s Open scrolls carried'),
                    (r'^assert bounty = 0$', 'no bounty'),
@@ -5498,9 +5575,14 @@ QUESTS['quests/main/from_ghostgate_blessed_to_ghostfence'] = {
                    (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
          'master': 'the named save file ghostgate_blessed of quests/main/from_ghostgate_to_ghostgate_blessed: '
                    'B8_MeetVivec 55, C0_Act_C_Expo 1, Wraithguard, the map of the citadels and the kit of the last '
-                   'rungs, the twelve pillars\' blessings running, in Ghostgate\'s Temple'},
+                   'rungs, the four fight pillars\' blessings running, in Ghostgate\'s Temple'},
         # the Temple's door into the Tower of Dawn (271126), the Tower of Dawn's door out below the gate (270858)
         {'id': 'towerroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        # the Mark for rung 79's Leaguestep: the scroll's use line and the mark the game then keeps
+        {'id': 'mark', 'kind': 'cast', 'item': 'sc_mark', 'name': 'Scroll of Mark', 'map': 'vf1184',
+         'lines': ((r'^The game\'s mark \(the Mark spell\): map vf1184 outdoors, original ',
+                    'the mark kept at Ghostgate, read back (dbg mark spell)'),),
+         'master': 'BOOK sc_mark "Scroll of Mark", Cast Once, Self Mark; bought in rung 73'},
         # the south switch used (leg 1), the passage run through the first portcullis to the inner switches (leg 2), the
         # inner switch of the second portcullis used (leg 3), the passage run out north of it (leg 4)
         {'id': 'gatepass', 'kind': 'road', 'legs': 4, 'walk_from': 1, 'levers': {1: 296005, 3: 437731}},
@@ -5531,6 +5613,15 @@ QUESTS['quests/main/from_ghostgate_blessed_to_ghostfence'] = {
         _HASPHAT[-1]),
 }
 
+# Rung 76's fallback without the Mark: Mark and Recall are not seen in play yet (MARK-RECALL-73), and a fault in them
+# must not stop the main quest. The same stages over the same save; rung 79 then walks home.
+QUESTS['quests/main/from_ghostgate_blessed_to_ghostfence_unmarked'] = {
+    'title': 'rung 76 without the Mark, the fallback: from the named save ghostgate_blessed through Ghostgate by its '
+             'two switches to the Ghostgate Shrine\'s blessing',
+    'stages': tuple(s for s in QUESTS['quests/main/from_ghostgate_blessed_to_ghostfence']['stages']
+                    if s['id'] != 'mark'),
+}
+
 # Rung 77 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, Morrowind.esm, The Citadels of the Sixth House: Sunder): from the named
 # save ghostfence beside the Ghostgate Shrine, north-west over Red Mountain's west flank inside the Ghostfence to
 # Citadel Vemynal, every leg walked and run (no Levitation, no teleport: walk_from 1); the citadel's door in cell 0,10
@@ -5545,6 +5636,9 @@ QUESTS['quests/main/from_ghostgate_blessed_to_ghostfence'] = {
 # 218 units, under the game's fall damage line of 400), each slide named in the macro; leg 8 is that band alone, so a
 # walk the engine does not take down it fails there by name.
 SUNDER_VEMYN = 383960
+# the heavy things carried away from Vemynal (Morrowind.esm WEAP and ARMO weights), named when the load is over
+SUNDER_LOAD = (('sunder', 40), ('silver war axe', 19.2), ('bonemold_boots', 16), ('wraithguard', 15),
+               ('bonemold_towershield', 13))
 _VEMYN = {SUNDER_VEMYN: 'dagoth vemyn'}
 VEMYNAL_ROAD_LEGS = 13   # twelve legs of road points (189 points, about 68,700 units walked), then the citadel's door
 QUESTS['quests/main/from_ghostfence_to_sunder'] = {
@@ -5561,6 +5655,8 @@ QUESTS['quests/main/from_ghostfence_to_sunder'] = {
                    (r'^assert item wraithguard = 1$', 'Wraithguard carried'),
                    (r'^assert item bk_red_mountain_map = 1$', 'the map of the citadels carried'),
                    (r'^assert item sunder = 0$', 'no Sunder yet'),
+                   (r'^assert item p_restore_health_s >= 6$', 'six Standard Restore Health carried for Dagoth Vemyn '
+                                                              '(rung 75 buys seven)'),
                    (r'^assert item p_levitation_s >= 2$', 'rung 73\'s Rising Force potions carried'),
                    (r'^assert item sc_ondusisunhinging >= 2$', 'rung 73\'s Open scrolls carried'),
                    (r'^assert bounty = 0$', 'no bounty'),
@@ -5579,7 +5675,10 @@ QUESTS['quests/main/from_ghostfence_to_sunder'] = {
         {'id': 'torqueroad', 'kind': 'road', 'legs': 1, 'walk_from': 1},
         {'id': 'vemyn', 'kind': 'fight', 'foes': _VEMYN, 'journal': ('C0_Act_C', 15),
          'lines': ((r'^dbg npcloot: OK: .*\(reference %d\) looted ' % SUNDER_VEMYN, 'his body searched (dbg npcloot)'),
-                   (r'^Event: Item added \(id: sunder, count 1\b', 'Sunder taken')),
+                   (r'^Event: Item added \(id: sunder, count 1\b', 'Sunder taken'),
+                   (r'(?i)^Event: Item added \(id: amulet of 6th house, count 1\b', 'his Sixth House Amulet taken'),
+                   (r'(?i)^Event: Item added \(id: artifact_amulet of heartheal, count 1\b',
+                    'his Amulet of Heartheal taken')),
          'what': 'Dagoth Vemyn, the ash vampire in the Hall of Torque who carries Sunder and attacks on sight, walked '
                  'to and fought in this stage',
          'master': 'CREA dagoth vemyn (an ash vampire, level 30, Fight 90; its inventory: sunder 1, artifact_amulet of '
@@ -5590,13 +5689,203 @@ QUESTS['quests/main/from_ghostfence_to_sunder'] = {
         # back up by the Hall of Torque's door (383967) and out by the Outer Fortress's (258177) to cell 0,10
         {'id': 'fortressout', 'kind': 'road', 'legs': 2, 'walk_from': 1},
         # kept as the named save file sunder, which rung 78's session loads by its name
-        {'id': 'sunderkept', 'kind': 'kept',
+        {'id': 'sunderkept', 'kind': 'kept', 'load': SUNDER_LOAD,
          'lines': ((r'^dbg savegame: saved file saves/files/sunder\.aws;', 'the named save file written (the waypoint '
                                                                            'save sunder)'),
                    (r'^dbg loadgame: loading file saves/files/sunder\.aws;', 'the named save file loaded'),
                    (r'^Game restored: ', 'the save restored'),
                    (r'(?i)\(C0_Act_C\): stage 15 now', 'C0_Act_C read back at 15'))},
         _HASPHAT[-1]),
+}
+
+# Rung 78 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, Morrowind.esm, The Citadels of the Sixth House: Keening): from the named
+# save sunder outside Citadel Vemynal, every leg walked and run (walk_from 1, no Levitation, no ride, no teleport), to
+# Citadel Odrosal's door (door_dwrv_load00, reference 243962, cell 3,7) into its Dwemer Training Academy; the Academy's
+# locked inner door (door_dwrv_inner00, reference 258032, lock 20, its key key_odros on Dagoth Odros, who is not fought)
+# opened with one of rung 73's Scrolls of Ondusi's Unhinging and crossed as a hinged door; the Academy's door up into the
+# Tower (258078); Keening taken where it lies (reference 261876), its own script writing the entry at C0_Act_C 10; back
+# down; the Dwemer Cuirass on a table by the way (258067, owned by no one) taken for rung 79's sale; back through the
+# inner door left open, out by the Academy's door (257997) to cell 3,7; on foot to the Ghostgate
+# Shrine and down to Ghostgate's north switch, through the gate by its two switches from the north (296004 raises the
+# second portcullis, 296007 between them the first), kept over the named save keening in Ghostgate's courtyard.
+# The roads' points are tools/walk_route.py's on the dev11 hull, in stretches. On that hull the walk off Vemynal's
+# ledge to the south-west (the way round the crater's west side) finds no way, and the land route back over the steep
+# band rung 77 slid down is not walked up (TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75), so the road goes the other way
+# round: east along the crater's north rim (one slide of 284 units down a step in cell 2,9, leg 5 alone), north-east
+# down into the ashlands, south along them and south-west up to Odrosal (219 points, about 108,000 units, 69 stretches).
+# A flood of the same hull from Vemynal's front with drops of up to 300 units found that way, and the Ghostgate
+# Shrine only through Odrosal; so no potion is drunk for the way. Odrosal to the shrine is 71 points (12 stretches, no
+# slide). The way through the gate needs its passage open in the build's collision, as rung 76's does
+# (GHOSTGATE-PASSAGE-SEALED-HULL-75).
+KEENING_REF, ODROS_DOOR, CUIRASS_REF = 261876, 258032, 258067
+ODROSAL_ROAD_LEGS = 17   # fifteen legs of road points, Odrosal's door, the walk to the Academy's inner door
+# the heavy things carried away from Odrosal, named when the load is over (Morrowind.esm record weights)
+KEENING_LOAD = SUNDER_LOAD + (('dwemer_cuirass', 30), ('keening', 9))
+QUESTS['quests/main/from_sunder_to_keening'] = {
+    'title': 'the main quest from the named save sunder: on foot from Citadel Vemynal round the crater\'s north rim to '
+             'Citadel Odrosal, its inner door opened with an Open scroll, Keening taken in its Tower; kept in its '
+             'Academy',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map vf1043$', 'the save\'s place, outside Citadel Vemynal (cell 0,10)'),
+                   (r'^assert journal B8_MeetVivec = 55$', 'Lord Vivec\'s plan of rung 72, B8_MeetVivec at 55'),
+                   (r'^assert journal C0_Act_C_Expo = 1$', 'the Armigers\' map of rung 75, C0_Act_C_Expo at 1'),
+                   (r'^assert journal TT_Ghostgate = 100$', 'the Ghostgate Shrine\'s blessing of rung 76, TT_Ghostgate at '
+                                                            '100'),
+                   (r'^assert journal C0_Act_C = 15$', 'Sunder\'s entry of rung 77, C0_Act_C at 15'),
+                   (r'^assert item sunder = 1$', 'Sunder carried'),
+                   (r'^assert item wraithguard = 1$', 'Wraithguard carried'),
+                   (r'^assert item bk_red_mountain_map = 1$', 'the map of the citadels carried'),
+                   (r'^assert item keening = 0$', 'no Keening yet'),
+                   (r'^assert item p_levitation_s >= 2$', 'rung 73\'s Rising Force potions carried'),
+                   (r'^assert item sc_ondusisunhinging >= 2$', 'rung 73\'s Open scrolls carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console (the rung pays no gold)'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file sunder of quests/main/from_ghostfence_to_sunder: B8_MeetVivec 55, C0_Act_C_Expo '
+                   '1, TT_Ghostgate 100, C0_Act_C 15, Sunder, Wraithguard, the map of the citadels and the kit of the '
+                   'last rungs, outside Citadel Vemynal'},
+        # the road's legs of points (tools/walk_route.py on the dev11 hull), Odrosal's door 243962, the walk to the
+        # Academy's locked inner door 258032
+        {'id': 'odrosalroad', 'kind': 'road', 'legs': ODROSAL_ROAD_LEGS, 'walk_from': 1},
+        {'id': 'odrosopen', 'kind': 'cast', 'item': 'sc_ondusisunhinging', 'name': 'Scroll of Ondusi\'s Unhinging',
+         'map': MAPS['odrosal academy'],
+         'lines': ((_UNLOCKED, 'the Academy\'s inner door unlocked, the game\'s notice (GMST sMagicOpenSuccess)'),),
+         'master': 'DOOR door_dwrv_inner00 (reference %d, Odrosal, Dwemer Training Academy, a hinged door, not a load '
+                   'door), lock 20, key key_odros (carried by Dagoth Odros, not fought), no owner (no trespass: '
+                   'aw_security.c trespass needs an owner); BOOK sc_ondusisunhinging, Cast Once, Touch Open 40 to 60: '
+                   'every magnitude reaches the lock\'s 20 (aw_security_rules.c AW_SecurityOpen)' % ODROS_DOOR},
+        # through the opened inner door as a hinged door (258032), the Academy's door up into the Tower (258078)
+        {'id': 'towerroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'keening', 'kind': 'take', 'item': 'keening', 'map': MAPS['odrosal tower'],
+         'effects': ((r'^Event: Item added \(id: keening, count 1\b', 'Keening carried'),),
+         'journal': ('C0_Act_C', 10),
+         'master': 'WEAP keening "Keening" (reference %d, Odrosal, Tower), no owner, no lock; its script ouch_keening '
+                   'writes Journal C0_Act_C 10 the first frame the player carries it (Player->GetItemCount "keening", '
+                   'doOnce) and hurts only while it is equipped without Wraithguard; C0_Act_C is at 15 (Sunder), so the '
+                   'entry at 10 is added and the kept index stays 15 (engine/aga/src/aw_mwhost.c host_journal_set, '
+                   'JOURNAL-LOWER-INDEX-ENTRY-64)' % KEENING_REF},
+        # the Tower's door back down (261874)
+        {'id': 'towerdown', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        # the one thing taken for its gold, which pays trainers before Dagoth Ur (why, and what the last fights
+        # really need: the comment of rung 79)
+        {'id': 'cuirass', 'kind': 'take', 'item': 'dwemer_cuirass', 'map': MAPS['odrosal academy'], 'journal': None,
+         'effects': ((r'^Event: Item added \(id: dwemer_cuirass, count 1\b', 'the Dwemer Cuirass carried'),),
+         'master': 'ARMO dwemer_cuirass "Dwemer Cuirass" (reference %d, Odrosal, Dwemer Training Academy), value 1050, 30 '
+                   'pounds; the reference has no owner (ANAM), no owning faction (CNAM) or rank (INDX) and no global '
+                   'variable (BNAM), no lock and no trap: taking it is no theft; no INFO condition or result and no '
+                   'script of the three masters names it' % CUIRASS_REF},
+        # kept as the named save file keening, which rung 79's session loads by its name
+        {'id': 'keeningkept', 'kind': 'kept', 'load': KEENING_LOAD,
+         'lines': ((r'^dbg savegame: saved file saves/files/keening\.aws;', 'the named save file written (the waypoint '
+                                                                            'save keening)'),
+                   (r'^dbg loadgame: loading file saves/files/keening\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(C0_Act_C\): stage 15 now', 'C0_Act_C read back at 15'))},
+        _HASPHAT[-1]),
+}
+
+# Rung 79 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75), a declared side rung: from the named save keening in Odrosal's Academy
+# home by the Scroll of Leaguestep to the Mark of rung 76, then Ghostgate's two towers and its Temple walked once for
+# what the last fights take: Dagoth Vemyn's 6th House Amulet (724 by the page's rule) and the Dwemer Cuirass (376) sold,
+# a Scroll of Warrior's Blessing and one of Purity of Body, two Quality Restore Health and two sujamma bought (554
+# together); kept over keening_sold. The preparations for Dagoth Ur are the four fight pillars renewed (FIGHT_PILLARS,
+# 35 each) and Repair Prongs (6), 146 of the 902 it leaves. This comment first called all twelve pillars needed (commit
+# 63132bca2 for v0.0.75), then the gold training money (f8086643d); neither is needed: by the damage model of
+# v0.0.75-dev12 potions win that fight at the level the run has. The fallback (from_keening_to_keening_sold_on_foot)
+# walks home instead: Mark and Recall are not seen in play yet (MARK-RECALL-73). Neither entry sets a journal, so the
+# chart's row names them by its checks.
+QUESTS['quests/main/from_keening_to_keening_sold'] = {
+    'title': 'the main quest from the named save keening: by the Scroll of Leaguestep from Odrosal to the Mark below '
+             'Ghostgate, the 6th House Amulet and the Dwemer Cuirass sold, and the scrolls, potions and sujamma of the '
+             'last fights bought',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map %s$' % MAPS['odrosal academy'], 'the save\'s place, Odrosal\'s Dwemer Training '
+                                                                    'Academy'),
+                   (r'^assert journal B8_MeetVivec = 55$', 'Lord Vivec\'s plan of rung 72, B8_MeetVivec at 55'),
+                   (r'^assert journal TT_Ghostgate = 100$', 'the Ghostgate Shrine\'s blessing of rung 76, TT_Ghostgate at '
+                                                            '100'),
+                   (r'^assert journal C0_Act_C = 15$', 'Sunder\'s entry of rung 77, C0_Act_C at 15'),
+                   (r'^assert item keening = 1$', 'Keening carried'),
+                   (r'^assert item sunder = 1$', 'Sunder carried'),
+                   (r'^assert item wraithguard = 1$', 'Wraithguard carried'),
+                   (r'^assert item dwemer_cuirass = 1$', 'the Dwemer Cuirass of Odrosal\'s Academy carried'),
+                   (r'^assert item "amulet of 6th house" = 1$', 'Dagoth Vemyn\'s 6th House Amulet carried'),
+                   (r'^assert item "artifact_amulet of heartheal" = 1$', 'his Amulet of Heartheal carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the named save file keening of quests/main/from_sunder_to_keening: C0_Act_C 15, Keening, Sunder, '
+                   'Wraithguard, the Dwemer Cuirass and the kit of the last rungs, in Odrosal\'s Academy'},
+        # the Leaguestep: the mark still kept and teleporting allowed, both read before the scroll is spent, its use
+        # line and the map it lands on
+        {'id': 'recall', 'kind': 'cast', 'item': 'sc_leaguestep', 'name': 'Scroll of Leaguestep',
+         'map': MAPS['odrosal academy'], 'to': 'vf1184',
+         'lines': ((r'^The game\'s mark \(the Mark spell\): map vf1184 outdoors, original ',
+                    'the Mark of rung 76 still kept'),
+                   (r'^Teleporting allowed by the scripts', 'teleporting allowed by the scripts')),
+         'master': 'BOOK sc_leaguestep "Scroll of Leaguestep", Cast Once, Self Recall; bought in rung 73. No script '
+                   'turns teleporting off before Akulakhan\'s Chamber (DagothUrCreature2)'},
+        # the front of the Tower of Dawn, its outer door (265533), its stair door down to the Lower Level (270856)
+        {'id': 'dawnroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        # no 'merchant_gold': on a sell stage that figure claims a Max Sale of his whole purse; this one is at the offer
+        {'id': 'amuletsale', 'kind': 'sell', 'speaker': 'faras thirano', 'from_map': MAPS['dawn lower'],
+         'wares': (('amulet of 6th house', 1),),
+         'master': 'NPC faras thirano (reference 271159, Ghostgate, Tower of Dawn Lower Level), a Dark Elf of the '
+                   'Temple, class Enchanter Service, whose services take clothing, 1400 gold; sold: CLOT amulet of '
+                   '6th house (6th House Amulet, value 2000), from Dagoth Vemyn\'s body in rung 77, which no script, '
+                   'INFO condition, INFO result or text of the three masters names'},
+        {'id': 'scrollbuy', 'kind': 'buy', 'speaker': 'faras thirano', 'from_map': MAPS['dawn lower'],
+         'wares': (('sc_warriorsblessing', 1), ('sc_purityofbody', 1)),
+         'master': 'NPC faras thirano (reference 271159): his record carries BOOK sc_warriorsblessing (value 152, '
+                   'Fortify Attack 10 to 30 for 60 s, cast once) x-2 and sc_purityofbody (value 119, Restore Health '
+                   '200 and Restore Fatigue 200, cast once) x-1, restocking entries'},
+        # back up (271223) and by the Tower of Dawn's door into the Temple (270854)
+        {'id': 'templeroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'qualitybuy', 'kind': 'buy', 'speaker': 'nilvyn drothan', 'from_map': MAPS['ghostgate temple'],
+         'wares': (('p_restore_health_q', 2),),
+         'master': 'NPC nilvyn drothan (reference 271112): his chest chest_01_v_potion_p_03 (reference 409115) holds '
+                   'two p_restore_health_q (value 80) beside the five Standard rung 75 bought'},
+        # the Temple's door into the Tower of Dusk (271125)
+        {'id': 'duskroad', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'sujammabuy', 'kind': 'buy', 'speaker': 'galore salvi', 'from_map': MAPS['tower of dusk'],
+         'wares': (('potion_local_liquor_01', 2),), 'merchant_gold': 650,
+         'master': 'NPC galore salvi (reference 270864, Ghostgate, Tower of Dusk), a Dark Elf Publican of House '
+                   'Redoran, 650 gold: her record carries ALCH potion_local_liquor_01 (Sujamma, value 30, Fortify '
+                   'Strength 50 for 60 s) x-5, a restocking entry'},
+        # the Tower of Dusk's stair door down to its Lower Level (271078)
+        {'id': 'stairroad', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'armoursale', 'kind': 'sell', 'speaker': 'dronos llervu', 'from_map': MAPS['dusk lower'],
+         'wares': (('dwemer_cuirass', 1),),
+         'master': 'NPC dronos llervu (reference 271451, Ghostgate, Tower of Dusk Lower Level), a Dark Elf of House '
+                   'Redoran, class Smith, level 14, 1050 gold, his Barter flags with armour; sold: ARMO dwemer_cuirass '
+                   '(Dwemer Cuirass, value 1050), taken in rung 78 from Odrosal\'s Dwemer Training Academy, owned by no '
+                   'one there'},
+        # kept as the named save file keening_sold, which rung 80's session loads by its name
+        {'id': 'soldkept', 'kind': 'kept',
+         'lines': ((r'^dbg savegame: saved file saves/files/keening_sold\.aws;',
+                    'the named save file written (the waypoint save keening_sold)'),
+                   (r'^dbg loadgame: loading file saves/files/keening_sold\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(C0_Act_C\): stage 15 now', 'C0_Act_C read back at 15'))},
+        _HASPHAT[-1]),
+}
+_SOLD = QUESTS['quests/main/from_keening_to_keening_sold']['stages']
+QUESTS['quests/main/from_keening_to_keening_sold_on_foot'] = {
+    'title': 'rung 79 without the Leaguestep, the fallback: from the named save keening on foot from Odrosal through '
+             'both portcullises to Ghostgate, the same sales and purchases',
+    'stages': _SOLD[:1] + (
+        # back through the inner door left open (258032), the Academy's door out (257997) to cell 3,7
+        {'id': 'academyout', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        # Odrosal's front down the south-west flank to the Ghostgate Shrine (four legs of points), then rung 76's shrine
+        # road the other way round, down to the gate's north switch
+        {'id': 'gateroad', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        # the north switch used (leg 1: ex_gg_gateswitch_02, GG_OpenGate2, the second portcullis), the passage run
+        # through it to the switches between the portcullises (leg 2), the switch of the first portcullis used (leg 3:
+        # ex_gg_gateswitch_01, GG_OpenGate1), the passage run out south of it (leg 4)
+        {'id': 'gatepass', 'kind': 'road', 'legs': 4, 'walk_from': 1, 'levers': {1: 296004, 3: 296007}},
+    ) + _SOLD[2:],
 }
 
 # THE CHART (DBG-PLAYTHROUGH-73, SLEEPERS-AWAKE-IN-PLAY-74): every quest of the main quest's chart as a row, so
@@ -5844,6 +6133,11 @@ CHART = (
      },
     {'id': 'citadels', 'part': 'endgame', 'title': 'The Citadels of the Sixth House',
      'reference': ('Morrowind:The Citadels of the Sixth House', 3636252), 'order': 'last',
+     # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: C3_DestroyDagoth 10 (he was fought and defeated) has a text, but no script and
+     # no dialogue result of Morrowind.esm, Tribunal.esm or Bloodmoon.esm writes it (read 2026-12-21, as
+     # docs/SCRIPTED_ACTORS.md says; the plan of the last rungs had expected it at his first body's death). His talk
+     # writes 5, EndGame 20, AzuraEnd 50. So no rung waits for 10: the first body's death shows in the two stone doors
+     # his script turns (270745, 270746). The index stays here: a row lists every one of the master's.
      'journals': (
          ('C3_DestroyDagoth', (5, 10, 20, 50)),
          ('C0_Act_C', (1, 2, 3, 4, 5, 6, 7, 10, 15, 20)),
@@ -5854,21 +6148,36 @@ CHART = (
      # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the rungs on the way to the citadels that set no journal of their own
      'checks': (
          {'id': 'kit', 'rungs': ('quests/main/from_vivec_plan_to_ghostgate_kit',),
-          'what': 'the kit of the last rungs bought on the merchants\' Barter pages in Vivec, every price from the purse '
-                  '(two Standard Rising Force Potions from Dileno Lloran, a Scroll of Ondusi\'s Unhinging and a Petty Soul '
-                  'Gem from Audenian Valius, a second scroll from Janand Maulinie), the character\'s sheet read first, '
-                  'then Flacassia Fauseius\'s ride to the Guild of Mages of Balmora'},
+          'what': 'the kit of the last rungs bought on the merchants\' Barter pages in Vivec, Caldera and Balmora, '
+                  'every price from the purse and the sale of two gifts no quest asks for again: two Standard '
+                  'Rising Force Potions, two Scrolls of Ondusi\'s Unhinging, a Petty Soul Gem, a Scroll of Mark, a '
+                  'Scroll of Leaguestep and sixteen Restore Health potions; the character\'s sheet read first, the '
+                  'guild guides ridden from Vivec to Caldera and on to Balmora'},
          {'id': 'road', 'rungs': ('quests/main/from_ghostgate_kit_to_ghostgate',),
           'what': 'the road from the Guild of Mages of Balmora to Ghostgate walked and run by the player\'s own keys, '
                   'north through Balmora and north-east over the West Gash and the Ashlands, into the Tower of Dawn'},
          {'id': 'blessings', 'rungs': ('quests/main/from_ghostgate_to_ghostgate_blessed',),
-          'what': 'Ghostgate played: repair prongs on Dronos Llervu\'s Barter page and the worn gear repaired with '
-                  'them, the Buoyant Armigers\' map of the citadels, and the twelve pillars of the Temple, each '
-                  'blessing bought with its donation'},
+          'what': 'Ghostgate played: seven Restore Health potions from Rilvase Avani and Nilvyn Drothan, repair prongs '
+                  'on Dronos Llervu\'s Barter page and the worn gear repaired with them, the Buoyant Armigers\' map of '
+                  'the citadels, and the four pillars of the Temple the fights use, each blessing bought with its '
+                  'donation'},
          {'id': 'gate', 'rungs': ('quests/main/from_ghostgate_blessed_to_ghostfence',),
           'what': 'through Ghostgate as the original opens it: out under the gate by the Tower of Dawn, the south '
                   'switch and the inner one used and the passage run through each raised portcullis, then up the '
                   'mountain inside the Ghostfence to the Ghostgate Shrine, its blessing for a Petty Soul Gem'},
+         {'id': 'mark', 'rungs': ('quests/main/from_ghostgate_blessed_to_ghostfence',
+                                  'quests/main/from_keening_to_keening_sold'),
+          'what': 'the Scroll of Mark cast below Ghostgate, and the Scroll of Leaguestep back to it from Odrosal once '
+                  'Keening is taken'},
+         # needed only where Mark or Recall fails in play (MARK-RECALL-73)
+         {'id': 'onfoot', 'rungs': ('quests/main/from_ghostgate_blessed_to_ghostfence_unmarked',
+                                    'quests/main/from_keening_to_keening_sold_on_foot'),
+          'what': 'the fallback without Mark and Recall, played only when one of them fails: through Ghostgate '
+                  'unmarked, and home from Odrosal on foot and through the gate from the north'},
+         {'id': 'sale', 'rungs': ('quests/main/from_keening_to_keening_sold',),
+          'what': 'before the last fights: Dagoth Vemyn\'s 6th House Amulet and the Dwemer Cuirass of Odrosal\'s '
+                  'Academy sold at Ghostgate, a Scroll of Warrior\'s Blessing, a Scroll of Purity of Body, two '
+                  'Quality Restore Health potions and two sujamma bought'},
      ),
      },
     {'id': 'sleepers', 'part': 'optional', 'title': 'Sleepers Awake',
@@ -6223,6 +6532,21 @@ BUY_DONE = re.compile(r'^barter: buy: done: (?P<n>\d+) (?P<id>.+?) \("(?P<name>[
                       r'carried (?P<c0>-?\d+) -> (?P<c1>-?\d+), the merchant\'s gold (?P<m0>-?\d+) -> (?P<m1>-?\d+); the '
                       r'Barter page closed$')
 BUY_FAILED = re.compile(r'^barter: (?:(?:buy|close): )?(?:REFUSED|FAILED): ')
+# The Barter page's lines print the merchant's shown name (the record's FNAM), while a stage's 'speaker' is the record
+# id that waitfor alive and the merchant tables take. QUEST-VERDICT-MERCHANT-ID-AS-NAME-75: the buy and sell stages
+# compared the two as one word, so rung 71's purchase from miun_gei, whom the page names Miun-Gei, would have failed
+# its verdict after a good trade; found in the source of v0.0.75-dev12 beside Morrowind.esm, before any run, and
+# hidden from the tests because their model built the name from the id. Here every merchant of the ladder whose shown
+# name is not his id (all of the ladder's speakers were compared with the three masters on 2026-12-21); a new one
+# belongs here too.
+SHOWN_NAMES = {'miun_gei': 'Miun-Gei', 'craeita jullalian': 'Craetia Jullalian'}
+
+
+def shown_name(speaker):
+    """The name the game shows for the record id SPEAKER: SHOWN_NAMES' row, else the id itself."""
+    return SHOWN_NAMES.get(speaker.casefold(), speaker)
+
+
 # dbg door security's line for the lock under the crosshair (engine/aga/src/aw_security.c AW_SecurityCommand: its kind
 # "hinged door" or "load door", the reference, the name, the lock in force and the master's, then what holds it: a key
 # alone, the opening's story, a trap, an owner or a faction)
@@ -6262,8 +6586,8 @@ SELL_FAILED = re.compile(r'^barter: (?:(?:sell|close): )?(?:REFUSED|FAILED): ')
 # refusal or failure of the words
 USE_DONE = re.compile(r'^inventory: (?P<how>use|equip): done: (?P<n>\d+) (?P<id>.+?) \("(?P<name>[^"]*)"\) with the '
                       r'inventory window\'s own keys \(row (?P<row>\d+) of (?P<rows>\d+), All; (?P<key>[^)]*)\), '
-                      r'(?P<what>carried|worn) (?P<c0>-?\d+) -> (?P<c1>-?\d+); the window said "(?P<said>[^"]*)"; the '
-                      r'inventory window closed$')
+                      r'(?P<what>carried|worn) (?P<c0>-?\d+) -> (?P<c1>-?\d+); (?:the window said "(?P<said>[^"]*)"|the '
+                      r'scroll was cast); the inventory window closed$')
 SELECT_DONE = re.compile(r'^magic: select: done: (?P<id>\S+) \("(?P<name>[^"]*)"\), (?P<kind>a magic item|a spell|a '
                          r'power), with the Magic window\'s own keys \(row (?P<row>\d+) of (?P<rows>\d+); Enter\); the '
                          r'window says "(?P<said>.*)"; the Magic window closed$')
@@ -8307,8 +8631,9 @@ class Verdict:
                     int(m.group('c1')) - int(m.group('c0')) != int(m.group('n')):
                 return self.no(None, st.id, 'the purchase\'s sums do not hold (the gold paid is not the gold taken, or '
                                             'the count carried did not rise by the count bought): %s' % m.group(0))
-            if spec.get('speaker') and m.group('who').casefold() != spec['speaker'].casefold():
-                return self.no(None, st.id, 'bought from %s, not %s: %s' % (m.group('who'), spec['speaker'], m.group(0)))
+            if spec.get('speaker') and m.group('who').casefold() != shown_name(spec['speaker']).casefold():
+                return self.no(None, st.id, 'bought from %s, not %s: %s' % (m.group('who'), shown_name(spec['speaker']),
+                                                                         m.group(0)))
         if spec.get('merchant_gold') is not None and done:
             problem = self.merchant_purse(spec['merchant_gold'], done, lines)
             if problem:
@@ -8407,8 +8732,9 @@ class Verdict:
                 return self.no(None, st.id, 'the sale\'s sums do not hold (the gold received is not the gold added to '
                                             'the player\'s and taken from the merchant\'s, or the count carried did '
                                             'not fall by the count sold): %s' % m.group(0))
-            if spec.get('speaker') and m.group('who').casefold() != spec['speaker'].casefold():
-                return self.no(None, st.id, 'sold to %s, not %s: %s' % (m.group('who'), spec['speaker'], m.group(0)))
+            if spec.get('speaker') and m.group('who').casefold() != shown_name(spec['speaker']).casefold():
+                return self.no(None, st.id, 'sold to %s, not %s: %s' % (m.group('who'), shown_name(spec['speaker']),
+                                                                         m.group(0)))
         if spec.get('merchant_gold') is not None and done:
             # a sale for the merchant's whole purse (Max Sale over his gold; the trade's sums are the release criterion of
             # v0.0.75): his gold before it is the master's figure, the sale took all of it (his gold after it 0), and the
@@ -8448,7 +8774,7 @@ class Verdict:
 
     def stage_use(self, spec, st, failed):
         """A carried thing used or put on between the rungs, played (DBG-WINDOW-KEYS-75): dbg inventory use opens the
-        inventory window with its own key and drinks a potion or eats an ingredient with the window's use key, dbg
+        inventory window with its own key and drinks a potion, eats an ingredient or casts a scroll with its use key, dbg
         inventory equip puts a thing on the same way, so the window does it with its own code (engine/aga/src/
         aw_worldui.c inventory_action) after the opening's own checks (AW_InventoryOpen). dbg consume and aw_inventory
         use (the consume shortcut) and aw_inventory equip (console-equip) stand in for that window and stay

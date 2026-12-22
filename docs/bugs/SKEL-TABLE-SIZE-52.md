@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
 | Last checked | 27 October 2026 14:41 UTC, in v0.0.54-dev1, a report |
-| Status reason | Not seen or checked since v0.0.54-dev1 (20 releases); the last look: a sighting, 27 October 2026. |
+| Status reason | Not seen or checked since v0.0.54-dev1 (21 releases); the last look: a sighting, 27 October 2026. |
 | Filed | By a build check, on 26 October 2026, time not recorded, in v0.0.52 |
 | Closed | Not closed |
 | Where | tools/skeletal_actor.py build_table; engine/aga/src/aw_skel_load.c (one malloc per table) |
@@ -80,6 +80,7 @@ Family: Map heap and memory budget (`heap-memory`). The heap model must match wh
 - CRASH-01 (no report page): Heap exhaustion on sn012 after Hors travel from Jiub name entry
 - [ENGINE-HEAP-FIXED-SIZE-43](ENGINE-HEAP-FIXED-SIZE-43.md): The game heap is a fixed 11 MiB from the build: with 128 MB of RAM Vivec still runs under the 2 MiB safety gap and loads pause
 - [ESTIMATE-HEAP-STALE-32](ESTIMATE-HEAP-STALE-32.md): World estimate heap coefficients were fitted to the old loader model
+- [FAST-RAM-FALLS-ON-REPEATED-VISITS-75](FAST-RAM-FALLS-ON-REPEATED-VISITS-75.md): Free Fast RAM falls with every repeated visit of the same place, on the Raspberry Pi 4B more than in the emulator
 - [FAST-RAM-MODEL-STALE-32MB-69](FAST-RAM-MODEL-STALE-32MB-69.md): The 32 MB memory checks assume 13 MiB of Fast RAM free after the game heap and a 7 MiB cache bank; the game reports 11 MiB and 5 MiB
 - [HEAP-12MB-FAST-ROOM-33](HEAP-12MB-FAST-ROOM-33.md): A 12 MiB game heap leaves 342 KB of Fast RAM in one block: the guard torch's 1 MiB probe can never pass
 - [HEAP-MODEL-SUM-32](HEAP-MODEL-SUM-32.md): Summing per-object costs overestimates a map's heap (11 % median, 39 % worst)

@@ -1,0 +1,46 @@
+#% macro 1
+#% what: The start from the named save keening in Odrosal's Dwemer Training Academy: Keening, Sunder, Wraithguard and the Dwemer Cuirass carried, the purse and the level read
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri868b2e2c18 interior base cell "Odrosal, Dwemer Training Academy" local -176.4 -13.0 -33.5 ref 258067 object "dwemer_cuirass"
+#% expect: map ri868b2e2c18; journal C0_Act_C = 15; item keening = 1; item sunder = 1; item wraithguard = 1; item dwemer_cuirass = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage start of rung 79's two entries: quests/main/from_keening_to_keening_sold
+# (home by the Scroll of Leaguestep) and quests/main/from_keening_to_keening_sold_on_foot (the walk home). The save rung
+# 78 keeps: Odrosal's Dwemer Training Academy beside the cuirass's table, Keening, Sunder and Wraithguard carried,
+# C0_Act_C kept at Sunder's 15, and the two things this rung sells, the Dwemer Cuirass and Dagoth Vemyn's 6th House
+# Amulet. The purse is read, never checked against a floor here: the rung pays nothing before its first sale.
+echo ladder start: from the named save keening in Odrosal's Academy
+dbg logtofile r79-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg screenshot start
+assert map ri868b2e2c18
+assert journal B8_MeetVivec = 55
+assert journal C0_Act_C_Expo = 1
+assert journal TT_Ghostgate = 100
+assert journal C0_Act_C = 15
+assert item keening = 1
+assert item sunder = 1
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item bk_red_mountain_map = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 1
+assert item dwemer_cuirass = 1
+assert item "amulet of 6th house" = 1
+assert item "artifact_amulet of heartheal" = 1
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries the purse rung 78 leaves
+player->getitemcount gold_001

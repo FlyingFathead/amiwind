@@ -17,6 +17,7 @@ _Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
   - [Larger letters](#larger-letters)
 - [The reading screens' paper](#the-reading-screens-paper)
   - [In the engine](#in-the-engine)
+  - [Books and scrolls on the paper](#books-and-scrolls-on-the-paper)
 - [dev2 maintainer feedback / dev3 recommendation](#dev2-maintainer-feedback--dev3-recommendation)
 
 <!-- contents end -->
@@ -340,8 +341,8 @@ word pictures' size, key, states, Next's cut and a missing picture.
 The interface (`aw_ui.c`, `AW_UIPaperOpen` to `AW_UIPaperClose`) holds the paper
 for a reading screen while it is open. Since v0.0.75-dev13 the journal draws it:
 its open book, the bookmark under its index, and its buttons as the word
-pictures (docs/WORLD_MAP_AND_JOURNAL.md). Books, scrolls and notes still draw
-the plain page until a later step.
+pictures (docs/WORLD_MAP_AND_JOURNAL.md). The book and scroll reader draws it
+too (see "Books and scrolls on the paper" below).
 
 - **Shown palette.** The screen's palette hook returns the palette in use with
   the bank's 26 entries and the screen's window inks written in
@@ -408,6 +409,78 @@ the reading font test) on fixture files, and in `tests/aga_worldui_test.c`:
 - the paper taken when the journal opens and let go however it closes (J,
   Escape, a load or crossing, the console), never by the map;
 - a button acting when let go over it, and not when let go elsewhere.
+
+### Books and scrolls on the paper
+
+Since v0.0.75-dev13 the reader (`aw_reader.c`) lays its text out as the journal
+does. Up to v0.0.75-dev12 a book, a scroll and a note were one white page of 8
+lines, 274 pixels wide, with boxed text buttons.
+
+| Text | Paper | Text area | Lines (baselines) |
+| --- | --- | --- | --- |
+| A book | `spread.awi`, two pages a screen | left page from x 22, 127 pixels wide; right page from x 171, 129 wide | the title at 21 and the text 19 below it; a page's first line at 26; 14 apart, 9 more after a blank line; none below 166 |
+| A scroll, letter or note | `scroll.awi`, one page a screen | from x 25, 271 pixels wide | the title at 26; a page's first line at 31; none below 158 |
+
+A book keeps the journal's margins: 9 pixels inside the left page's paper (x 13
+to 154) and 8 inside the right page's (x 165 to 308). The scroll's paper,
+measured the same way, runs from x 16 to 304 and from row 17 to 166. It is 3
+pixels narrower on the left and 4 on the right than the open book, so its text
+keeps the same 9 and 8 pixel margins from its own edges, and its rows start 5
+pixels lower and end 8 pixels higher, as its paper does. A blank line never
+starts a page, and one that does not fit ends the page.
+
+Whether a text is a scroll is the game record's own flag (the third field of its
+book data). The book stage writes it into `books.awb` as the top bit of the
+index entry's length. A `books.awb` written before has the bit clear, so the
+reader shows all of its texts as books. The opening's notes (the generic reader)
+are always scrolls.
+
+The buttons are the word pictures in the journal's places: Prev at x 14 and Next
+at x 270 while there is a page that way, Take at x 60 and Close at x 196. Each
+is centred in its box and lit under the pointer. Steal, Duties and Accept have
+no picture and are drawn as text, Steal in the index's hover red. A missing
+picture is drawn as its word. A line in the console's letters below names the
+screen ("Page 1/2" counts screens, two book pages each), the use key's Take or
+Steal, and Esc's Close. A click on a button is its key. Elsewhere on the page,
+the left half turns back and the right half turns on. The reader's palette hook
+shows the paper's bank while a text is open, and nothing otherwise. Without the
+paper files the same places are drawn on plain pages of the paper's shape.
+
+A picture in the text is a card ([BOOK_PICTURES.md](BOOK_PICTURES.md)): a frame
+two rows high in its page's text column, as wide as the column, from 2 pixels
+above its first row's letters. Each page of a book shows its own cards, and a
+card that does not fit below a page's last row starts the next page whole. Tab
+shows the first picture of the pages shown, the left page's before the right
+page's, and Page Up and Page Down go through the others. A click on a card shows
+its picture and turns no page. The picture is shown on the game's colours, and
+the paper's are shown again when the reader goes back to the pages. The base
+game's texts carry 40 cards in 29 texts: 6 books and 23 scrolls.
+
+Screen counts against the v0.0.75-dev12 reader (8 lines of 274 pixels a screen,
+a card two lines), measured with the base game's texts, their cards and the
+book font's advances (text defines not filled in):
+
+| Texts | Fewer screens | Same | More | Screens before | Screens after |
+| --- | --- | --- | --- | --- | --- |
+| 299 books | 277 | 22 | 0 | 4,817 | 3,485 |
+| 146 scrolls | 52 | 94 | 0 | 627 | 531 |
+
+The longest, `bk_realbarenziah5`, goes from 123 screens to 88 (176 pages).
+`dbg reader status` still counts pages.
+
+Tested in `tests/aga_reader_paper_test.c` (through
+`tests/test_aga_native_source.py`) with the real reader on synthetic texts:
+
+- each side's place, wrap width and rows, the paragraph gap and the last row;
+- a `books.awb` of before the flag read as books, the flag giving the scroll;
+- the word pictures or their text, Steal's red;
+- the paper opened on every opening and closed on every closing;
+- the palette hook only while a text is open.
+
+`tests/aga_reader_cards_test.c` (through `tests/test_book_pictures.py`) checks
+the cards on the paper: a card on a book's left page, one on its right page, one
+on a scroll, and a click on a card against a click on a page half.
+`tests/test_book_texts.py` checks the flag in the book stage.
 
 
 ## dev2 maintainer feedback / dev3 recommendation

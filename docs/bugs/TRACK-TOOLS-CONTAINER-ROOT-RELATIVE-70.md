@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 29 November 2026, in v0.0.70-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.70-dev5 (4 releases); the last look: first noticed, 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.70-dev5 (5 releases); the last look: first noticed, 29 November 2026. |
 | Filed | By the maintainer, on 29 November 2026, time not recorded, in v0.0.70-dev7 |
 | Closed | Not closed |
 | Where | The tracker tools (the intake library and the pre-action tracker guard) run inside the build tool container |

@@ -58,9 +58,14 @@ def vitals(health, of, magicka, mof, fatigue, fof, dead, source, alive, hurt, is
 class ActorHealthNativeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import test_actorstate
+        import struct
+        import test_actorstate as ta
         from test_aga_native_source import NativeSourceTests
-        _, raw, _ = test_actorstate.build()
+        # DAGOTH-UR-HEALTH-RULE-TEST-75: a creature with the id the rule names, 300 health, and one with another id
+        npdt = struct.pack('<24i', 1, 60, 200, 60, 190, 60, 180, 60, 60, 60, 300, 5000, 900, *([0] * 11))
+        _, raw, _ = ta.build(extra=b''.join(
+            ta.record('CREA', ta.sub('NAME', name), ta.sub('NPDT', npdt), ta.sub('FLAG', struct.pack('<I', 0x48)),
+                      ta.aidt(0, 90, 0, 0)) for name in ('dagoth_ur_1', 'other_ur')))
         with tempfile.TemporaryDirectory(prefix='aw-actorhealth-') as tmp:
             tmp = Path(tmp)
             (tmp / 'a.awm').write_bytes(raw)
@@ -159,6 +164,35 @@ class ActorHealthNativeTests(unittest.TestCase):
         for head, line in expected.items():
             with self.subTest(head):
                 self.assertEqual(self.line(head), line)
+
+    PLACED = 'health 300 of 300 magicka 5000 of 5000 fatigue 900 of 900 strength 200 willpower 190 speed 180 dead 0'
+
+    def test_seven_ash_vampires_dead_leave_dagoth_ur_his_300_health(self):
+        # DAGOTH-UR-HEALTH-RULE-TEST-75: the original's ashvampire script takes 50 health from him at each death. Six
+        # deaths would leave a player who never met him a Dagoth Ur with none
+        self.assertEqual(self.line('far rows'), '1 1')
+        self.assertEqual(self.line('far ur placed'), self.PLACED)
+        self.assertEqual(self.vitals_of('far ur met'), vitals(300, 300, 5000, 5000, 900, 900, 0, 2, 1, 0))
+        self.assertIn('health 300 of 300 magicka 5000 of 5000 fatigue 900 of 900 ', self.line('far ur after-seven'))
+
+    def test_the_same_deaths_lower_his_strength_willpower_and_speed_as_in_openmw(self):
+        # OpenMW's exception is in OpModDynamic alone (health, magicka, fatigue); its OpModAttribute changes an actor
+        # who is not loaded. Up to v0.0.75-dev12 the engine dropped every stat's change on him
+        self.assertTrue(self.line('far ur after-seven').endswith('strength 165 willpower 155 speed 145 dead 0'))
+
+    def test_a_change_while_he_is_loaded_lands_whole(self):
+        self.assertEqual(self.line('far ur loaded-one-more'),
+                         'health 250 of 250 magicka 4750 of 4750 fatigue 850 of 850 strength 160 willpower 150 '
+                         'speed 140 dead 0')
+        # a health SET from afar is no part of the exception (OpenMW OpSetDynamic)
+        self.assertIn('health 120 of 120 ', self.line('far ur set'))
+
+    def test_the_rule_is_his_alone(self):
+        # the control: the same seven deaths on an actor of another id, who is not loaded either, land on every stat, so
+        # the test above fails as soon as the rule is gone
+        self.assertEqual(self.line('far other placed'), self.PLACED)
+        self.assertIn(' of 0 magicka 3250 of 3250 fatigue 550 of 550 strength 165 willpower 155 speed 145 ',
+                      self.line('far other after-seven'))
 
     def test_a_save_and_its_load_keep_health_and_death(self):
         # G: through the engine's own writer and reader of the actor records (aw_mwhost.c actor_records_export and

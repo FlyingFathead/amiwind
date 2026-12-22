@@ -50,8 +50,9 @@ class WerewolfNpcWiring(unittest.TestCase):
         self.assertIn('if(p->table!=t){', send)                  # into or out of the form: the picks start again
         self.assertIn('drive(p,e,t,a,g,storm,were);', send)
         self.assertIn('if(were && p->applied)AW_ViewWereNpcSend(2,i);', send)
-        # the own model's cache check and a forced group are for the other actors only
-        self.assertLess(send.index('if(were)t=wt;'), send.index('!Cache_Check(&m->cache)'))
+        # the own model's cache look (MODEL-CACHE-LRU-PROMOTED-BY-UNSEEN-ACTORS-75: without making it the most recently
+        # used) and a forced group are for the other actors only
+        self.assertLess(send.index('if(were)t=wt;'), send.index('!Cache_Resident(&m->cache)'))
         drive = body(kit, 'static void drive(picker_t *p,edict_t *e,const aw_skel_table_t *t,const aw_anim_t *a,int g,'
                           'int storm,int were) {')
         self.assertIn('p->weapon=were?AW_PW_HANDTOHAND:weapon_of(e);', drive)          # its claws

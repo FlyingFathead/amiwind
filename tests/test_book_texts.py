@@ -20,9 +20,9 @@ def record(tag, *fields, flags=0):
     return tag.encode('ascii') + struct.pack('<IiI', len(body), 0, flags) + body
 
 
-def book(ident, name, text, enchant=b''):
-    fields = [sub('NAME', ident + b'\0'), sub('FNAM', name + b'\0'), sub('BKDT', struct.pack('<fiiii', 1, 5, 0, -1, 0)),
-              sub('TEXT', text)]
+def book(ident, name, text, enchant=b'', scroll=0):
+    fields = [sub('NAME', ident + b'\0'), sub('FNAM', name + b'\0'),
+              sub('BKDT', struct.pack('<fiiii', 1, 5, scroll, -1, 0)), sub('TEXT', text)]
     if enchant:
         fields.append(sub('ENAM', enchant + b'\0'))
     return record('BOOK', *fields)
@@ -32,13 +32,17 @@ def gmst(name, value):
     return record('GMST', sub('NAME', name + b'\0'), sub('STRV', value))
 
 
-def entries(payload):
+def entries(payload, flags=None):
+    """{id: text} of an AWB1 file; FLAGS (a dict, when given) gets each entry's scroll bit"""
     count = struct.unpack_from('<I', payload, 4)[0]
     out = {}
     for i in range(count):
         e = payload[40 + 40 * i: 80 + 40 * i]
         offset, length = struct.unpack_from('<II', e, 32)
-        out[e[:32].rstrip(b'\0').decode()] = payload[offset:offset + length]
+        ident = e[:32].rstrip(b'\0').decode()
+        if flags is not None:
+            flags[ident] = bool(length & 0x80000000)
+        out[ident] = payload[offset:offset + (length & 0x7fffffff)]
     return out
 
 
@@ -73,6 +77,33 @@ class BookStageTests(unittest.TestCase):
         self.assertEqual(list(found), ['bk_alpha', 'bk_zeta'])         # folded, byte order (the engine's search)
         self.assertEqual(found['bk_zeta'], b'Zeta\nZ\ntext')
         self.assertNotIn(b'\0', b''.join(found.values()))
+
+    def test_a_scroll_is_marked_in_its_length(self):
+        # READING-PAPER-BACKGROUNDS-75 (D3): the record's BKDT scroll flag as the index length's top bit, so the reader
+        # shows a scroll or letter on the original's scroll and a book on its open book; a book's entry stays as it was
+        # (a file written before the flag reads as all books: tests/aga_reader_paper_test.c)
+        import prepare_books
+        raw = (record('TES3', sub('HEDR', b'\0' * 300)) + book(b'bk_tome', b'Tome', b'Pages') +
+               book(b'sc_note', b'A Note', b'Meet me<BR>at dusk', scroll=1))
+        books, _ = prepare_books.books_of(raw)
+        self.assertEqual({b[0]: b[4] for b in books}, {'bk_tome': 0, 'sc_note': 1})
+        payload, left = prepare_books.encode(books)
+        self.assertEqual(left, {})
+        flags = {}
+        found = entries(payload, flags)
+        self.assertEqual(flags, {'bk_tome': False, 'sc_note': True})
+        self.assertEqual(found['sc_note'], b'A Note\nMeet me\nat dusk')
+        self.assertEqual(found['bk_tome'], b'Tome\nPages')
+        self.assertEqual(prepare_books.SCROLL_FLAG, 0x80000000)
+        self.assertGreater(prepare_books.SCROLL_FLAG, prepare_books.MAX_TEXT)     # never a length
+        reader = (ROOT / 'engine/aga/src/aw_reader.c').read_text(encoding='utf-8')
+        self.assertIn('#define AWB_SCROLL 0x80000000UL', reader)
+        self.assertIn('scroll=(size&AWB_SCROLL)!=0;size&=~AWB_SCROLL;', reader)
+        # a row without the flag (the four fields of before) is a book
+        payload, _ = prepare_books.encode([('bk_old', 'Old', 'Text', 0)])
+        flags = {}
+        entries(payload, flags)
+        self.assertEqual(flags, {'bk_old': False})
 
     def test_overlong_book_is_left_out(self):
         import prepare_books

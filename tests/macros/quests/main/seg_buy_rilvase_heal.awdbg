@@ -1,0 +1,48 @@
+#% macro 1
+#% what: Two Standard Restore Health potions bought on Rilvase Avani's Barter page in Ghostgate's Tower of Dawn, for the citadels' fights
+#% feature: quest-main
+#% register: MERCHANT-RESTOCK-WARES-RUN-OUT-75
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rieac01f99fa interior base cell "Ghostgate, Tower of Dawn" local -88.6 410.9 -29.8 ref 270753 object "rilvase avani"
+#% expect: map rieac01f99fa; item p_restore_health_s >= 2; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the rilvasebuy stage of quests/main/from_ghostgate_to_ghostgate_blessed (rung 75).
+# WHY POTIONS HERE: Dagoth Vemyn (rung 77) is lost without Restore Health: 0 to 4 fights of 100 won in the damage model
+# worked out in v0.0.75-dev12 (no run in play yet), 99 of 100 with six Standard. Rung 75 buys seven, one over the six
+# rung 77's start asks (quests/main/seg_from_ghostfence): two here and five from Nilvyn Drothan
+# (quests/main/seg_buy_nilvyn_heal). The potions rung 73 bought on its way are for Dagoth Ur's two fights and are not
+# counted on here.
+# WHY TWO MERCHANTS: Rilvase Avani (reference 270753, Ghostgate, Tower of Dawn; a Dark Elf Healer Service of the Temple,
+# 350 gold) owns the chest chest_01_v_potion_h_02 (reference 341076) with two p_restore_health_s (value 35), Nilvyn
+# Drothan's chest holds five. Both are restocking in Morrowind.esm, but in this build a chest's wares run out for good
+# (MERCHANT-RESTOCK-WARES-RUN-OUT-75), so neither page is asked for more than it holds once. The weapon is put away
+# first (fDispWeaponDrawn); the potions carried are read before and after, so the log says how many he really sold.
+echo ladder rilvasebuy: two Standard Restore Health potions bought on Rilvase Avani's Barter page in the Tower of Dawn, reference 270753
+dbg logtofile r75-rilvasebuy
+waitfor alive "rilvase avani" timeout 30
+assert map rieac01f99fa
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount p_restore_health_s
+player->getitemcount gold_001
+dbg interact ref 270753 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot rilvasebuy-talk
+dbg barter status
+dbg barter buy p_restore_health_s 2
+waitfor line "barter: buy: done: 2 p_restore_health_s " timeout 30
+waitfor item p_restore_health_s >= 2 timeout 10
+dbg screenshot rilvasebuy-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+echo the Restore Health potions carried now, then the purse, each at Rilvase Avani's own price
+player->getitemcount p_restore_health_s
+player->getitemcount gold_001
+assert health > 0

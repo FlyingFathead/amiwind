@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 21 December 2026, in v0.0.75-dev11 |
 | Last checked | 21 December 2026, in v0.0.75-dev11, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 21 December 2026, in v0.0.75-dev11. |
+| Status reason | The fix shipped in v0.0.75-dev13 (923a95755, build 2026_12_21_v0.0.75-dev13_full-v0.0.75-dev13_923a957), 21 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 21 December 2026 at 09:20 UTC, in v0.0.75-dev11 |
 | Closed | Not closed |
 | Where | the engine's list of active magic effects |
@@ -26,6 +26,25 @@
 | Platform or emulator | unknown (read in the engine's source, not seen in play; the code is the same on every machine) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.75-dev13 (923a9575) | 2026-12-21 | gate 18153 | The player holds up to 64 active effects, and 96 are held in all; a load keeps the player's and the others' apart (969c1516f) (commit 7cd52a72c). |
+| shipped | the v0.0.75-dev13 snapshot build | v0.0.75-dev13 (923a95755, build 2026_12_21_v0.0.75-dev13_full-v0.0.75-dev13_923a957) | 2026-12-21 20:20 +0200 | the delivered build's commit 923a95755 holds the fix commit 923a9575 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-21: reported in v0.0.75-dev11
+- 2026-12-21: fixed in source: a gated commit, v0.0.75-dev13 (923a9575); gate 18153: The player holds up to 64 active effects, and 96 are held in all; a load keeps the player's and the others' apart (969c1516f) (commit 7cd52a72c).
+- 2026-12-21 20:20 +0200: shipped: the v0.0.75-dev13 snapshot build, v0.0.75-dev13 (923a95755, build 2026_12_21_v0.0.75-dev13_full-v0.0.75-dev13_923a957); the delivered build's commit 923a95755 holds the fix commit 923a9575 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -212,6 +231,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [HAND-TO-HAND-NO-HIT-64](HAND-TO-HAND-NO-HIT-64.md): Fists rarely land and do almost nothing, even after the stats are raised during the fight
 - [HANDS-KEY-LOST-IN-AUTOSAVE-FRAME-74](HANDS-KEY-LOST-IN-AUTOSAVE-FRAME-74.md): The hands-up key pressed while an autosave is written can be lost, so a carried light stays unlit
 - [HANDS-STATE-LOST-THROUGH-DOORS-67](HANDS-STATE-LOST-THROUGH-DOORS-67.md): A readied spell stance turns into a weapon or fists stance after the player goes through a door into a building
+- [HEART-TAKES-NO-BLOW-75](HEART-TAKES-NO-BLOW-75.md): Akulakhan's Chamber: the player's blows do not reach the Heart of Lorkhan, while Dagoth Ur can be struck
 - [INTRO-CAMERA-GATING-38](INTRO-CAMERA-GATING-38.md): Opening vanity and third-person cameras expose an unselected default race
 - [INVENTORY-CATALOG-LOOKUP-40](INVENTORY-CATALOG-LOOKUP-40.md): Inventory catalogue lookup and name sorting use an equality-only comparison
 - [INVENTORY-CATALOGUE-PARTIAL-54](INVENTORY-CATALOGUE-PARTIAL-54.md): The item catalogue holds Morrowind items only: no lockpicks, probes, repair tools, apparatus or carried lights
@@ -242,6 +262,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MAGIC-COMMAND-ON-PERSON-74](MAGIC-COMMAND-ON-PERSON-74.md): The Scroll of Greater Domination is used up without either effect landing on a person, and Command Creature stays on a person
 - [MAGIC-DAMAGE-ATTRIBUTE-SHORT-74](MAGIC-DAMAGE-ATTRIBUTE-SHORT-74.md): A Damage Attribute spell or scroll cast on another character lowers the attribute far less than its magnitude over its duration
 - [MAGIC-DEAD-CASTER-SPELLS-KEEP-ACTING-72](MAGIC-DEAD-CASTER-SPELLS-KEEP-ACTING-72.md): A spell cast by a person or creature keeps acting on its target after the caster dies; only an Absorb ends
+- [MAGIC-EFFECTS-17TH-ACTOR-NOT-AGED-75](MAGIC-EFFECTS-17TH-ACTOR-NOT-AGED-75.md): When more than 16 people and creatures have a spell effect at once, the effects on the 17th and later ones do not run down
 - [MAGIC-PARALYZE-DOES-NOT-HOLD-72](MAGIC-PARALYZE-DOES-NOT-HOLD-72.md): A Paralyze effect does not hold its target: the paralysed player still moves, attacks and casts, and a paralysed person or creature keeps moving and fighting
 - [MAGIC-SELECT-ITEM-NOT-EQUIPPED-75](MAGIC-SELECT-ITEM-NOT-EQUIPPED-75.md): Selecting a Cast When Used item in the Magic window does not put it on
 - [MAGIC-SHELL-ORB-NOT-EGG-67](MAGIC-SHELL-ORB-NOT-EGG-67.md): A spell effect on the player shows the dotted orb instead of the upright egg-shaped shell, and it does not draw properly in first person
@@ -259,7 +280,9 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MWSCRIPT-AIWANDER-NOT-SAVED-68](MWSCRIPT-AIWANDER-NOT-SAVED-68.md): A wander a script gives an actor is not kept in a saved game and is centred on the placed spot; after a follow or escort ends the package reads as travel; Face turns at once
 - [MWSCRIPT-CAST-PARTIAL-68](MWSCRIPT-CAST-PARTIAL-68.md): A script's Cast lands on the player only for stat and cure spells, with no resistance to its damage and no bolt; ExplodeSpell sends no bolt for Target effects
 - [MWSCRIPT-CASTPENALTY-SIGN-74](MWSCRIPT-CASTPENALTY-SIGN-74.md): GetCastPenalty returns the Sound effect's magnitude as a positive value
+- [MWSCRIPT-CELLCHANGED-ON-LOAD-75](MWSCRIPT-CELLCHANGED-ON-LOAD-75.md): After a save is loaded, every script reads CellChanged as 1 on its first run, so an untaken Ring of Azura in the Facility Cavern disables itself on a reload
 - [MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68](MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68.md): CellChanged does not read 1 when the player walks from one outdoor cell into the next within the same map
+- [MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76](MWSCRIPT-CELLCHANGED-STARTSCRIPT-FIRST-RUN-76.md): A script started by another script or a dialogue answer reads CellChanged as 1 on its first run, where the original reads 1 only when the player's cell changed in that frame
 - [MWSCRIPT-CELLCHANGED-VOLATILE-54](MWSCRIPT-CELLCHANGED-VOLATILE-54.md): CellChanged made the sound-marker scripts volatile: 85 percent of Vivec's per-frame script work
 - [MWSCRIPT-COMBAT-MARKS-PLAYER-ONLY-68](MWSCRIPT-COMBAT-MARKS-PLAYER-ONLY-68.md): GetAttacked, HitOnMe, HurtStandingActor and HurtCollidingActor count only what the player does or where the player stands, not other people and creatures
 - [MWSCRIPT-CONSOLE-LOCAL-NAMES-63](MWSCRIPT-CONSOLE-LOCAL-NAMES-63.md): Show and ShowVars cannot name a script's local variables: Show reads globals only, ShowVars lists the locals by slot number, and ToggleScripts flips the saved scripts switch

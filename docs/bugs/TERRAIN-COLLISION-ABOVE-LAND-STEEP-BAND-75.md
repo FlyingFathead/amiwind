@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 21 December 2026, in v0.0.75-dev11 |
-| Last checked | 21 December 2026, in v0.0.75-dev11, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 21 December 2026, in v0.0.75-dev11. |
+| Last checked | 22 December 2026 00:03 UTC, in v0.0.75, a report |
+| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.75. |
 | Filed | By a worker, on 21 December 2026 at 06:34 UTC, in v0.0.75-dev11 |
 | Closed | Not closed |
 | Where | Vvardenfell exterior, map vf0967, cell -1,9: global y 74416 from x -2850 to -3100 (land 6731 to 6569, converted ground 6931 to 6616), and global -3220 74620 to -3380 74780 (land 6453 to 6290, ground 6606 to 6381); no camera tilt (read from the collision, not a picture) |
@@ -26,6 +26,25 @@
 | Platform or emulator | unknown (Not seen on a platform yet: read from the build's collision data against the original land heights, not from a run in an emulator or on hardware.) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-21 | v0.0.75-dev11 | noticed | v0.0.75-dev11 | `vf0967` (exterior, the base game) | - | - | developer | - |
+| 2026-12-21T06:34Z | v0.0.75-dev11 | filed | - | - | - | - | a worker | - |
+| 2026-12-22 02:03 +0200 | v0.0.75 | seen again | 2026_12_22_v0.0.75_full-v0.0.75-release_330a72a | - | - | - | build | Seen again on the v0.0.75 release build, map vf1188 (exterior, cell 2,8), in the crater of Dagoth Ur's citadel: between global 22651 69083 12959 and 21913 70220 12582, where the original path grid runs, the built collision lies about 100 ... |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-21: reported in v0.0.75-dev11
+- 2026-12-22 02:03 +0200: seen again in v0.0.75: Seen again on the v0.0.75 release build, map vf1188 (exterior, cell 2,8), in the crater of Dagoth Ur's citadel: between global 22651 69083 12959 and 21913 70220 12582, where the original path grid runs, the built collision lies about 100 ...
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -70,6 +89,7 @@ Family: Collision shapes and climbing (stairs, ramps, walkways) (`stairs-collisi
 - [COLLISION-TRACE-LIMIT-ROUTED-ROOM-36](COLLISION-TRACE-LIMIT-ROUTED-ROOM-36.md): The tool collision tracer stops on the Vivec Arena Pit's routed hull (visit limit), so its start spot cannot be traced
 - [DOOR-USE-COLLISION-EXPANSIONS-68](DOOR-USE-COLLISION-EXPANSIONS-68.md): 13 exterior entrances of Solstheim and Mournhold cannot be reached in the converted collision: no standing spot at the threshold, or the door out of the use reach
 - [GHOSTGATE-PASSAGE-SEALED-HULL-75](GHOSTGATE-PASSAGE-SEALED-HULL-75.md): The collision of Ghostgate's gate building closes the passage between its two gates, so the player cannot walk through it even with both gates raised
+- [HEART-CHAMBER-FLOOR-FALL-THROUGH-75](HEART-CHAMBER-FLOOR-FALL-THROUGH-75.md): Akulakhan's Chamber: the player falls through the ground beside the Heart when crossing the rope bridge to it
 - [HULL-SURFACE-TENT03-MISSING-57](HULL-SURFACE-TENT03-MISSING-57.md): The collision surface table left out one Ashlander yurt (ex_ashl_tent_03): its walkable collision lay 64 units under its convex pieces
 - [PELAGIAD-STAIRS-STUCK-67](PELAGIAD-STAIRS-STUCK-67.md): A stairway up in Pelagiad cannot be climbed: the player gets stuck on it
 - [PENUMBRA-ICE-WALL-NO-PASSAGE-68](PENUMBRA-ICE-WALL-NO-PASSAGE-68.md): After the ice wall of the Halls of Penumbra breaks, the player cannot get past it into the chamber behind it

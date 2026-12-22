@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.34 (date not recorded) |
 | Last checked | 7 October 2026, in v0.0.31-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.31-dev5 (43 releases); the last look: first noticed, 7 October 2026. |
+| Status reason | Not seen or checked since v0.0.31-dev5 (44 releases); the last look: first noticed, 7 October 2026. |
 | Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.31 |
 | Closed | Not closed |
 | Where | Night lamp lights (aw_lamps.c), Seyda Neen and Balmora |

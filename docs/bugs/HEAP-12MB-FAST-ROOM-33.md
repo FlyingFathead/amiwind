@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.36 (date not recorded) |
 | Last checked | 9 October 2026, in v0.0.33-dev, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.33-dev (41 releases); the last look: first noticed, 9 October 2026. |
+| Status reason | Not seen or checked since v0.0.33-dev (42 releases); the last look: first noticed, 9 October 2026. |
 | Filed | By the developer, on 9 October 2026, time not recorded, in v0.0.33 |
 | Closed | Not closed |
 | Where | Fast RAM outside the game heap (aw_guard_torch.c probe, model.c staging, aw_worldui.c) |
@@ -23,6 +23,22 @@
 <!-- END GENERATED FACTS -->
 
 _Last updated with AmiWind v0.0.43 (19 October 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [Status: 9 October 2026](#status-9-october-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 9 October 2026
 
@@ -117,6 +133,7 @@ Family: Map heap and memory budget (`heap-memory`). The heap model must match wh
 - CRASH-01 (no report page): Heap exhaustion on sn012 after Hors travel from Jiub name entry
 - [ENGINE-HEAP-FIXED-SIZE-43](ENGINE-HEAP-FIXED-SIZE-43.md): The game heap is a fixed 11 MiB from the build: with 128 MB of RAM Vivec still runs under the 2 MiB safety gap and loads pause
 - [ESTIMATE-HEAP-STALE-32](ESTIMATE-HEAP-STALE-32.md): World estimate heap coefficients were fitted to the old loader model
+- [FAST-RAM-FALLS-ON-REPEATED-VISITS-75](FAST-RAM-FALLS-ON-REPEATED-VISITS-75.md): Free Fast RAM falls with every repeated visit of the same place, on the Raspberry Pi 4B more than in the emulator
 - [FAST-RAM-MODEL-STALE-32MB-69](FAST-RAM-MODEL-STALE-32MB-69.md): The 32 MB memory checks assume 13 MiB of Fast RAM free after the game heap and a 7 MiB cache bank; the game reports 11 MiB and 5 MiB
 - [HEAP-MODEL-SUM-32](HEAP-MODEL-SUM-32.md): Summing per-object costs overestimates a map's heap (11 % median, 39 % worst)
 - [HELD-ITEM-NAME-HUNK-GROWS-68](HELD-ITEM-NAME-HUNK-GROWS-68.md): Every held weapon, shield or torch shown takes 32 bytes of level memory that are not given back until the map changes

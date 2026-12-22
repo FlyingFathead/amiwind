@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 26 November 2026 16:00 UTC, in v0.0.69-dev5, a report |
-| Status reason | Not seen or checked since v0.0.69-dev5 (5 releases); the last look: a sighting, 26 November 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (6 releases); the last look: a sighting, 26 November 2026. |
 | Filed | By someone not recorded, on 10 October 2026, time not recorded, in v0.0.34 |
 | Closed | Not closed |
 | Where | Converted terrain and flora/rock collision around harvest placements (Bitter Coast) |

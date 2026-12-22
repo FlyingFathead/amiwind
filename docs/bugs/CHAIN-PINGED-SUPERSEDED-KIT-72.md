@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 4 December 2026, in v0.0.72-dev3 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 4 December 2026, in v0.0.72-dev3, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev3. |
+| Status reason | Not seen or checked since v0.0.72-dev3 (3 releases); the last look: first noticed, 4 December 2026. |
 | Filed | By the maintainer, on 5 December 2026, time not recorded, in v0.0.72-dev4 |
 | Closed | Not closed |
 | Where | the development snapshot delivery chain, its last step |

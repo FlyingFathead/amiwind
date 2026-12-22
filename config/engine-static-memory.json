@@ -1,0 +1,1058 @@
+{
+ "schema": 1,
+ "about": "Every .bss and .data reservation of the default engine build (the c profile for the 68040) of 4096 bytes or more, read from its objects with m68k-amigaos-nm -S by tools/static_memory.py, each with a one-line reason. The engine build refuses a new one, a grown one and a row without a reason; a shrunk or gone one passes, and write-baseline lowers or takes out its row (ENGINE-STATIC-BUFFER-AUDIT-75).",
+ "threshold": 4096,
+ "measured_at": "d84479aafc0ce386feddd9a14c2bbe3ed65576d8",
+ "rows": [
+  {
+   "unit": "src/aw_actorhealth.c",
+   "symbol": "found",
+   "section": ".bss",
+   "bytes": 7200,
+   "reason": "each entity's health record index by entity number (MAX_EDICTS), checked on every read"
+  },
+  {
+   "unit": "src/aw_actors.c",
+   "symbol": "pending",
+   "section": ".bss",
+   "bytes": 20480,
+   "reason": "actor placements waiting for their spawn, filled at every map load"
+  },
+  {
+   "unit": "src/aw_ambient.c",
+   "symbol": "pend",
+   "section": ".bss",
+   "bytes": 10200,
+   "reason": "a loaded save's ambient packages waiting for their actors"
+  },
+  {
+   "unit": "src/aw_ambient.c",
+   "symbol": "placed_at",
+   "section": ".bss",
+   "bytes": 7200,
+   "reason": "where each actor's placement put it, per entity, until the next server spawn"
+  },
+  {
+   "unit": "src/aw_ambient.c",
+   "symbol": "slots",
+   "section": ".bss",
+   "bytes": 34048,
+   "reason": "the ambient actors' behaviour slots, run every frame"
+  },
+  {
+   "unit": "src/aw_anim.c",
+   "symbol": "lazy",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the movers whose animation loads at first use"
+  },
+  {
+   "unit": "src/aw_anim.c",
+   "symbol": "names",
+   "section": ".bss",
+   "bytes": 5120,
+   "reason": "the animation sound names, kept for the precache through the level"
+  },
+  {
+   "unit": "src/aw_anim.c",
+   "symbol": "table",
+   "section": ".bss",
+   "bytes": 89472,
+   "reason": "the animation layouts of the loaded models, read on every animated draw"
+  },
+  {
+   "unit": "src/aw_animkit.c",
+   "symbol": "pickers",
+   "section": ".bss",
+   "bytes": 30528,
+   "reason": "the frame pickers per actor kind, read every animated frame"
+  },
+  {
+   "unit": "src/aw_arealoop.c",
+   "symbol": "sources",
+   "section": ".bss",
+   "bytes": 7296,
+   "reason": "the area's looping sound sources, mixed every frame"
+  },
+  {
+   "unit": "src/aw_character.c",
+   "symbol": "aw_births",
+   "section": ".bss",
+   "bytes": 18528,
+   "reason": "the birthsign table (16), read by the character screen and the player's powers"
+  },
+  {
+   "unit": "src/aw_character.c",
+   "symbol": "aw_parts",
+   "section": ".bss",
+   "bytes": 25728,
+   "reason": "the head and hair part table (384), read by the character screen and the player's body"
+  },
+  {
+   "unit": "src/aw_character.c",
+   "symbol": "aw_races",
+   "section": ".bss",
+   "bytes": 19232,
+   "reason": "the race table (16), read by the character screen and the player's body"
+  },
+  {
+   "unit": "src/aw_combat.c",
+   "symbol": "slots",
+   "section": ".bss",
+   "bytes": 43456,
+   "reason": "the fights' state slots, run every frame"
+  },
+  {
+   "unit": "src/aw_curtain.c",
+   "symbol": "block_own",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the Ghostfence curtain's own texture block"
+  },
+  {
+   "unit": "src/aw_curtain.c",
+   "symbol": "block_tiled",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the Ghostfence curtain's tiled texture block"
+  },
+  {
+   "unit": "src/aw_door_audio.c",
+   "symbol": "pairs",
+   "section": ".bss",
+   "bytes": 5120,
+   "reason": "the door sound pairs"
+  },
+  {
+   "unit": "src/aw_door_audio.c",
+   "symbol": "ref_pair",
+   "section": ".bss",
+   "bytes": 8192,
+   "reason": "each door reference's sound pair (8,192)"
+  },
+  {
+   "unit": "src/aw_door_audio.c",
+   "symbol": "refs",
+   "section": ".bss",
+   "bytes": 32768,
+   "reason": "the door references of the door sound index (8,192), looked up when a door moves"
+  },
+  {
+   "unit": "src/aw_efx_world.c",
+   "symbol": "efx_rows",
+   "section": ".bss",
+   "bytes": 5632,
+   "reason": "the world effect rows, drawn every frame they show"
+  },
+  {
+   "unit": "src/aw_efx_world.c",
+   "symbol": "sees",
+   "section": ".bss",
+   "bytes": 4224,
+   "reason": "the world effects' see-through colours"
+  },
+  {
+   "unit": "src/aw_exec.c",
+   "symbol": "held",
+   "section": ".bss",
+   "bytes": 8416,
+   "reason": "the debug command lines held for the batch"
+  },
+  {
+   "unit": "src/aw_exec.c",
+   "symbol": "run",
+   "section": ".bss",
+   "bytes": 7704,
+   "reason": "the debug command batch running"
+  },
+  {
+   "unit": "src/aw_exec.c",
+   "symbol": "staged",
+   "section": ".bss",
+   "bytes": 7704,
+   "reason": "the debug command batch being made"
+  },
+  {
+   "unit": "src/aw_fog.c",
+   "symbol": "depths",
+   "section": ".bss",
+   "bytes": 32768,
+   "reason": "the fog's depth to level lookup (32,768 entries), read for every fogged pixel"
+  },
+  {
+   "unit": "src/aw_fog.c",
+   "symbol": "far_cache",
+   "section": ".bss",
+   "bytes": 24576,
+   "reason": "the far geometry cache rows (2,048), read every frame the far view is drawn"
+  },
+  {
+   "unit": "src/aw_guard_torch.c",
+   "symbol": "flame_slot",
+   "section": ".bss",
+   "bytes": 10352,
+   "reason": "the window flame slots per cell"
+  },
+  {
+   "unit": "src/aw_guard_torch.c",
+   "symbol": "guard_assets",
+   "section": ".bss",
+   "bytes": 69120,
+   "reason": "C5 of the audit: the carried light registry, 128 records, loaded from gfx/guard-torches.awg (51 at v0.0.48)"
+  },
+  {
+   "unit": "src/aw_guard_torch.c",
+   "symbol": "guards",
+   "section": ".bss",
+   "bytes": 18304,
+   "reason": "the carried lights in view"
+  },
+  {
+   "unit": "src/aw_guard_torch.c",
+   "symbol": "static_flames",
+   "section": ".bss",
+   "bytes": 5120,
+   "reason": "the placed flames of the map"
+  },
+  {
+   "unit": "src/aw_guard_torch.c",
+   "symbol": "window_flames",
+   "section": ".bss",
+   "bytes": 15360,
+   "reason": "the window flames of the map"
+  },
+  {
+   "unit": "src/aw_hand_models.c",
+   "symbol": "appearances",
+   "section": ".bss",
+   "bytes": 6272,
+   "reason": "the first-person hands' appearances"
+  },
+  {
+   "unit": "src/aw_hand_models.c",
+   "symbol": "block_data",
+   "section": ".bss",
+   "bytes": 4464,
+   "reason": "the held shield block view of the first-person hands"
+  },
+  {
+   "unit": "src/aw_hinged_door.c",
+   "symbol": "bases",
+   "section": ".bss",
+   "bytes": 9216,
+   "reason": "hinged door base models (HD_BASES)"
+  },
+  {
+   "unit": "src/aw_hinged_door.c",
+   "symbol": "key_pool",
+   "section": ".bss",
+   "bytes": 6144,
+   "reason": "the key names of locked doors"
+  },
+  {
+   "unit": "src/aw_hinged_door.c",
+   "symbol": "locks",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the locks of the map's doors (HD_LOCKS)"
+  },
+  {
+   "unit": "src/aw_hinged_door.c",
+   "symbol": "movers",
+   "section": ".bss",
+   "bytes": 7680,
+   "reason": "the doors moving now and the adopted ones"
+  },
+  {
+   "unit": "src/aw_hinged_door.c",
+   "symbol": "placed",
+   "section": ".bss",
+   "bytes": 11264,
+   "reason": "the placed hinged doors of the map (HD_PLACED)"
+  },
+  {
+   "unit": "src/aw_hinged_door.c",
+   "symbol": "rows",
+   "section": ".bss",
+   "bytes": 16384,
+   "reason": "hinged door rows of the map (HD_ROWS)"
+  },
+  {
+   "unit": "src/aw_hinged_door.c",
+   "symbol": "traps",
+   "section": ".bss",
+   "bytes": 4608,
+   "reason": "the trapped doors of the map (HD_TRAPS)"
+  },
+  {
+   "unit": "src/aw_icons.c",
+   "symbol": "hud_slot",
+   "section": ".bss",
+   "bytes": 8800,
+   "reason": "the HUD's icon slots"
+  },
+  {
+   "unit": "src/aw_icons.c",
+   "symbol": "row_slot",
+   "section": ".bss",
+   "bytes": 8800,
+   "reason": "the inventory rows' icon slots (8)"
+  },
+  {
+   "unit": "src/aw_icons.c",
+   "symbol": "title_strip",
+   "section": ".bss",
+   "bytes": 5196,
+   "reason": "the window title bar picture"
+  },
+  {
+   "unit": "src/aw_interact.c",
+   "symbol": "ix",
+   "section": ".bss",
+   "bytes": 6204,
+   "reason": "the one goto or interact run's state between frames: its route, door, flight, local route and words; since v0.0.75-dev13 also the find ladder's: the jump, the side steps, the own magic's states and words, and why the target was not reached (DBG-INTERACT-FIND-LADDER-75)"
+  },
+  {
+   "unit": "src/aw_inventory.c",
+   "symbol": "model_names",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the inventory preview's model names"
+  },
+  {
+   "unit": "src/aw_inventory.c",
+   "symbol": "rows",
+   "section": ".bss",
+   "bytes": 4720,
+   "reason": "the magic item rows cached for the inventory"
+  },
+  {
+   "unit": "src/aw_items.c",
+   "symbol": "names",
+   "section": ".bss",
+   "bytes": 16384,
+   "reason": "the item model paths"
+  },
+  {
+   "unit": "src/aw_items.c",
+   "symbol": "table",
+   "section": ".bss",
+   "bytes": 5376,
+   "reason": "the item model table (TABLE)"
+  },
+  {
+   "unit": "src/aw_lamps.c",
+   "symbol": "lamps",
+   "section": ".bss",
+   "bytes": 13312,
+   "reason": "the night lamps' cache"
+  },
+  {
+   "unit": "src/aw_loadtrace.c",
+   "symbol": "ring",
+   "section": ".bss",
+   "bytes": 8216,
+   "reason": "the last loads, for the fault report"
+  },
+  {
+   "unit": "src/aw_log.c",
+   "symbol": "awlog_b_debug",
+   "section": ".bss",
+   "bytes": 8192,
+   "reason": "DEBUG.TXT held in memory, written at exit or a fatal error (C6: stays static)"
+  },
+  {
+   "unit": "src/aw_log.c",
+   "symbol": "awlog_b_heap",
+   "section": ".bss",
+   "bytes": 12288,
+   "reason": "C6 of the audit: heap-audit.log held in memory"
+  },
+  {
+   "unit": "src/aw_log.c",
+   "symbol": "awlog_b_history",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the console history held for the fault report (C6: stays static)"
+  },
+  {
+   "unit": "src/aw_log.c",
+   "symbol": "awlog_b_walk",
+   "section": ".bss",
+   "bytes": 6144,
+   "reason": "C6 of the audit: walk-profile.csv held in memory, filled only while the walk profiler runs"
+  },
+  {
+   "unit": "src/aw_music.c",
+   "symbol": "blocks",
+   "section": ".bss",
+   "bytes": 65536,
+   "reason": "the music stream's blocks, filled while music plays"
+  },
+  {
+   "unit": "src/aw_mwhost.c",
+   "symbol": "edict_refs",
+   "section": ".bss",
+   "bytes": 8192,
+   "reason": "the MWScript host's reference to entity index (1,024)"
+  },
+  {
+   "unit": "src/aw_mwhost.c",
+   "symbol": "loops",
+   "section": ".bss",
+   "bytes": 4992,
+   "reason": "the MWScript host's sound loops"
+  },
+  {
+   "unit": "src/aw_mwhost.c",
+   "symbol": "objects",
+   "section": ".bss",
+   "bytes": 26624,
+   "reason": "the MWScript host's object rows (1,024)"
+  },
+  {
+   "unit": "src/aw_mwhost.c",
+   "symbol": "room_rows",
+   "section": ".bss",
+   "bytes": 6144,
+   "reason": "the MWScript host's room rows"
+  },
+  {
+   "unit": "src/aw_mwhost.c",
+   "symbol": "str_cache",
+   "section": ".bss",
+   "bytes": 4480,
+   "reason": "the MWScript host's string cache"
+  },
+  {
+   "unit": "src/aw_npc_body.c",
+   "symbol": "tile_slot",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the slot of each body tile in the tile cache"
+  },
+  {
+   "unit": "src/aw_npc_body.c",
+   "symbol": "tiles",
+   "section": ".bss",
+   "bytes": 16384,
+   "reason": "the NPC body texture tiles, read every frame people are drawn"
+  },
+  {
+   "unit": "src/aw_npc_lod.c",
+   "symbol": "rows",
+   "section": ".bss",
+   "bytes": 13824,
+   "reason": "the NPC level-of-detail rows, read every frame people are drawn"
+  },
+  {
+   "unit": "src/aw_npc_parts.c",
+   "symbol": "composed",
+   "section": ".bss",
+   "bytes": 13824,
+   "reason": "the composed body models of residents drawn from parts"
+  },
+  {
+   "unit": "src/aw_npc_parts.c",
+   "symbol": "ents",
+   "section": ".bss",
+   "bytes": 78336,
+   "reason": "the part entities of residents drawn from parts, drawn every frame while on; other code keeps pointers into it"
+  },
+  {
+   "unit": "src/aw_objpose.c",
+   "symbol": "rows",
+   "section": ".bss",
+   "bytes": 14592,
+   "reason": "the posed object rows, read when objects are drawn"
+  },
+  {
+   "unit": "src/aw_oil.c",
+   "symbol": "block",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the oil surface's texture block"
+  },
+  {
+   "unit": "src/aw_oil.c",
+   "symbol": "table_bytes",
+   "section": ".bss",
+   "bytes": 9300,
+   "reason": "the oil surface's table"
+  },
+  {
+   "unit": "src/aw_reader.c",
+   "symbol": "sign",
+   "section": ".bss",
+   "bytes": 10760,
+   "reason": "the sign picture being read"
+  },
+  {
+   "unit": "src/aw_reader.c",
+   "symbol": "text",
+   "section": ".bss",
+   "bytes": 8192,
+   "reason": "the book or scroll text being read"
+  },
+  {
+   "unit": "src/aw_region.c",
+   "symbol": "areas",
+   "section": ".bss",
+   "bytes": 39300,
+   "reason": "one region directory per town table row"
+  },
+  {
+   "unit": "src/aw_save.c",
+   "symbol": "candidate",
+   "section": ".bss",
+   "bytes": 30432,
+   "reason": "C4 of the audit: the game recorder's starting save while it is decoded; held for one load only"
+  },
+  {
+   "unit": "src/aw_save.c",
+   "symbol": "other",
+   "section": ".bss",
+   "bytes": 30432,
+   "reason": "C4 of the audit: the second save generation read to find the newest; held for one load only"
+  },
+  {
+   "unit": "src/aw_save.c",
+   "symbol": "pending",
+   "section": ".bss",
+   "bytes": 30432,
+   "reason": "a load's decoded save, waiting for its map's spawn"
+  },
+  {
+   "unit": "src/aw_save.c",
+   "symbol": "world",
+   "section": ".bss",
+   "bytes": 30432,
+   "reason": "the running game's save record (profile, sequence and the state a save writes)"
+  },
+  {
+   "unit": "src/aw_save_codec.c",
+   "symbol": "candidate",
+   "section": ".bss",
+   "bytes": 30432,
+   "reason": "C4 of the audit: a save being decoded before it is accepted; held for one decode only"
+  },
+  {
+   "unit": "src/aw_scene.c",
+   "symbol": "links",
+   "section": ".bss",
+   "bytes": 48128,
+   "reason": "the scene's door links, loaded with the map"
+  },
+  {
+   "unit": "src/aw_script.c",
+   "symbol": "entry",
+   "section": ".bss",
+   "bytes": 7704,
+   "reason": "the debug script's batch"
+  },
+  {
+   "unit": "src/aw_script.c",
+   "symbol": "result",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the debug script's result text"
+  },
+  {
+   "unit": "src/aw_skel_load.c",
+   "symbol": "tables",
+   "section": ".bss",
+   "bytes": 13056,
+   "reason": "the loaded skeletal animation tables, read on every skeletal draw"
+  },
+  {
+   "unit": "src/aw_speech.c",
+   "symbol": "rms",
+   "section": ".bss",
+   "bytes": 6000,
+   "reason": "the voice loudness bins of the lip movement"
+  },
+  {
+   "unit": "src/aw_speech.c",
+   "symbol": "voices",
+   "section": ".bss",
+   "bytes": 12384,
+   "reason": "the four speaking voices' lip movement state, read while people talk"
+  },
+  {
+   "unit": "src/aw_spelllist.c",
+   "symbol": "icon_px",
+   "section": ".bss",
+   "bytes": 4608,
+   "reason": "the spell list window's icons"
+  },
+  {
+   "unit": "src/aw_spelllist.c",
+   "symbol": "list",
+   "section": ".bss",
+   "bytes": 6536,
+   "reason": "the spell list window's rows"
+  },
+  {
+   "unit": "src/aw_spelllist.c",
+   "symbol": "spells",
+   "section": ".bss",
+   "bytes": 10112,
+   "reason": "the spell list window's spells"
+  },
+  {
+   "unit": "src/aw_state.c",
+   "symbol": "aw_state",
+   "section": ".bss",
+   "bytes": 29872,
+   "reason": "the game state that is saved with a game"
+  },
+  {
+   "unit": "src/aw_stormfx.c",
+   "symbol": "storm",
+   "section": ".bss",
+   "bytes": 5420,
+   "reason": "the storm effect's state, drawn every storm frame"
+  },
+  {
+   "unit": "src/aw_talkpack.c",
+   "symbol": "heads",
+   "section": ".bss",
+   "bytes": 16432,
+   "reason": "the dialogue talk pack's head rows"
+  },
+  {
+   "unit": "src/aw_talkpack.c",
+   "symbol": "models",
+   "section": ".bss",
+   "bytes": 20560,
+   "reason": "the dialogue talk pack's model rows"
+  },
+  {
+   "unit": "src/aw_testbox.c",
+   "symbol": "drive_text",
+   "section": ".bss",
+   "bytes": 8224,
+   "reason": "the test drive's command file text, one buffer for both files since this audit"
+  },
+  {
+   "unit": "src/aw_tpplaces.c",
+   "symbol": "names",
+   "section": ".bss",
+   "bytes": 4132,
+   "reason": "the travel place names"
+  },
+  {
+   "unit": "src/aw_trackplay.c",
+   "symbol": "parts",
+   "section": ".bss",
+   "bytes": 9792,
+   "reason": "the parts of the music track that plays"
+  },
+  {
+   "unit": "src/aw_tryalloc.c",
+   "symbol": "owned_block",
+   "section": ".bss",
+   "bytes": 8192,
+   "reason": "the heap audit's record of every block AW_TryMalloc gave (2,048)"
+  },
+  {
+   "unit": "src/aw_tryalloc.c",
+   "symbol": "owned_pc",
+   "section": ".bss",
+   "bytes": 8192,
+   "reason": "the heap audit's caller of every block AW_TryMalloc gave (2,048)"
+  },
+  {
+   "unit": "src/aw_tryalloc.c",
+   "symbol": "owned_size",
+   "section": ".bss",
+   "bytes": 8192,
+   "reason": "the heap audit's size of every block AW_TryMalloc gave (2,048)"
+  },
+  {
+   "unit": "src/aw_ui.c",
+   "symbol": "background",
+   "section": ".bss",
+   "bytes": 64776,
+   "reason": "C3 of the audit: the menu background picture (320 x 200 and its header)"
+  },
+  {
+   "unit": "src/aw_ui.c",
+   "symbol": "loading_background",
+   "section": ".bss",
+   "bytes": 64776,
+   "reason": "C3 of the audit: the loading screen picture (320 x 200 and its header)"
+  },
+  {
+   "unit": "src/aw_ui.c",
+   "symbol": "logo",
+   "section": ".bss",
+   "bytes": 8008,
+   "reason": "the title logo picture"
+  },
+  {
+   "unit": "src/aw_ui.c",
+   "symbol": "pending_text",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the subtitle text waiting to show"
+  },
+  {
+   "unit": "src/aw_ui.c",
+   "symbol": "skin",
+   "section": ".bss",
+   "bytes": 4104,
+   "reason": "the window skin pieces"
+  },
+  {
+   "unit": "src/aw_ui.c",
+   "symbol": "subtitle",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the subtitle text on show"
+  },
+  {
+   "unit": "src/aw_view.c",
+   "symbol": "part_ents",
+   "section": ".bss",
+   "bytes": 4896,
+   "reason": "the player body's part entities, drawn every frame"
+  },
+  {
+   "unit": "src/chim/chim_chunks.c",
+   "symbol": "candidate",
+   "section": ".bss",
+   "bytes": 8192,
+   "reason": "the chunks a release plan considers (CHIM_MAX_CHUNKS), at every streaming decision"
+  },
+  {
+   "unit": "src/chim/chim_chunks.c",
+   "symbol": "release_locks",
+   "section": ".bss",
+   "bytes": 16384,
+   "reason": "the locks a release plan counts (4,096), at every streaming decision"
+  },
+  {
+   "unit": "src/chim/chim_chunks.c",
+   "symbol": "release_order",
+   "section": ".bss",
+   "bytes": 8192,
+   "reason": "the release order of the chunks (CHIM_MAX_CHUNKS), at every streaming decision"
+  },
+  {
+   "unit": "src/chim/chim_graft.c",
+   "symbol": "readd",
+   "section": ".bss",
+   "bytes": 4448,
+   "reason": "entities to link again after a chunk is grafted"
+  },
+  {
+   "unit": "src/chim/chim_models.c",
+   "symbol": "small",
+   "section": ".bss",
+   "bytes": 5440,
+   "reason": "a small turbulent texture tiled to the 64 x 64 the turbulent drawer reads"
+  },
+  {
+   "unit": "src/chim/chim_placed_clip.c",
+   "symbol": "scratch_planes",
+   "section": ".bss",
+   "bytes": 32768,
+   "reason": "the world planes one collision trace expands (2,048 x 4 floats), used on every trace"
+  },
+  {
+   "unit": "src/chim/chim_room.c",
+   "symbol": "frame_copies",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the room frames copied for the frame of the map"
+  },
+  {
+   "unit": "src/chim/chim_thgt.c",
+   "symbol": "arena",
+   "section": ".bss",
+   "bytes": 147456,
+   "reason": "C1 of the audit: the corners of the pieces along one region path while a generated terrain record is expanded (at its load); its peak needs the built terrain"
+  },
+  {
+   "unit": "src/chim/chim_thgt.c",
+   "symbol": "g",
+   "section": ".bss",
+   "bytes": 6740,
+   "reason": "the terrain generator's state while a generated terrain record is expanded (at its load)"
+  },
+  {
+   "unit": "src/chim/chim_world.c",
+   "symbol": "alt_base",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the alternative record bases of the world index (CHIM_ALT_MAX)"
+  },
+  {
+   "unit": "src/chim/chim_world.c",
+   "symbol": "alt_id",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the alternative record ids of the world index (CHIM_ALT_MAX)"
+  },
+  {
+   "unit": "src/cl_main.c",
+   "symbol": "cl_efrags",
+   "section": ".bss",
+   "bytes": 131072,
+   "reason": "entity leaf links (8,192); C7 of the audit: used, dense maps add hunk pages past it (peak logged as efrag_peak)"
+  },
+  {
+   "unit": "src/cl_main.c",
+   "symbol": "cl_entities",
+   "section": ".bss",
+   "bytes": 122400,
+   "reason": "the client copy of every entity (MAX_EDICTS 600), read every frame; C7: tied to the entity limit"
+  },
+  {
+   "unit": "src/cl_main.c",
+   "symbol": "cl_lightstyle",
+   "section": ".bss",
+   "bytes": 4352,
+   "reason": "the light styles (MAX_LIGHTSTYLES), read every frame"
+  },
+  {
+   "unit": "src/cl_main.c",
+   "symbol": "cl_static_entities",
+   "section": ".bss",
+   "bytes": 104448,
+   "reason": "static entities of the map (512); C7: its peak is not yet counted"
+  },
+  {
+   "unit": "src/cl_main.c",
+   "symbol": "cl_visedicts",
+   "section": ".bss",
+   "bytes": 4448,
+   "reason": "the entities drawn this frame (MAX_VISEDICTS pointers)"
+  },
+  {
+   "unit": "src/cl_tent.c",
+   "symbol": "cl_temp_entities",
+   "section": ".bss",
+   "bytes": 13056,
+   "reason": "temporary entities (beams, sparks), used every frame they show"
+  },
+  {
+   "unit": "src/d_fence.c",
+   "symbol": "fence_spans",
+   "section": ".bss",
+   "bytes": 15372,
+   "reason": "fence pass spans, one per screen row (MAXHEIGHT+1); A1 of the audit: sized for 1280 rows, the game draws 200"
+  },
+  {
+   "unit": "src/d_modech.c",
+   "symbol": "d_scantable",
+   "section": ".bss",
+   "bytes": 5120,
+   "reason": "row start offsets of the frame buffer, read for every drawn span (MAXHEIGHT); A1: 1280 rows"
+  },
+  {
+   "unit": "src/d_modech.c",
+   "symbol": "zspantable",
+   "section": ".bss",
+   "bytes": 5120,
+   "reason": "row starts of the depth buffer, read for every drawn span (MAXHEIGHT); A1: 1280 rows"
+  },
+  {
+   "unit": "src/d_sprite.c",
+   "symbol": "spans",
+   "section": ".bss",
+   "bytes": 15372,
+   "reason": "sprite spans, one per screen row (MAXHEIGHT+1), static so sprite_spans never points at a dead frame; A1: 1280 rows"
+  },
+  {
+   "unit": "src/draw.c",
+   "symbol": "menu_cachepics",
+   "section": ".bss",
+   "bytes": 8704,
+   "reason": "the menu pictures cached by name (MAX_CACHED_PICS)"
+  },
+  {
+   "unit": "src/keys.c",
+   "symbol": "key_lines",
+   "section": ".bss",
+   "bytes": 8192,
+   "reason": "the console input history (32 lines)"
+  },
+  {
+   "unit": "src/mathlib.c",
+   "symbol": "sintab",
+   "section": ".bss",
+   "bytes": 4100,
+   "reason": "the sine table of the fast angle functions, read every frame"
+  },
+  {
+   "unit": "src/model.c",
+   "symbol": "mod_known",
+   "section": ".bss",
+   "bytes": 102400,
+   "reason": "every model the engine knows (AW_EDGE_CACHE_MODEL_LIMIT); C7: its peak is not yet counted"
+  },
+  {
+   "unit": "src/pr_exec.c",
+   "symbol": "localstack",
+   "section": ".bss",
+   "bytes": 8192,
+   "reason": "the QuakeC interpreter's local stack, used on every QuakeC call"
+  },
+  {
+   "unit": "src/r_alias.c",
+   "symbol": "aw_posed_kept",
+   "section": ".bss",
+   "bytes": 98512,
+   "reason": "the 8 posed-frame slots every skeletal draw uses when the larger pool is refused; C2 of the audit: idle while the 32-slot pool is held"
+  },
+  {
+   "unit": "src/r_draw.c",
+   "symbol": "intsintable",
+   "section": ".bss",
+   "bytes": 6912,
+   "reason": "the underwater view warp table (SIN_BUFFER_SIZE), read per column and row while warped; A1: 1728 entries for 1600 columns"
+  },
+  {
+   "unit": "src/r_draw.c",
+   "symbol": "sintable",
+   "section": ".bss",
+   "bytes": 6912,
+   "reason": "the water and sky turbulence table (SIN_BUFFER_SIZE), read through CYCLE masks every frame; A1: 1728 entries for 1600 columns"
+  },
+  {
+   "unit": "src/r_edge.c",
+   "symbol": "newedges",
+   "section": ".bss",
+   "bytes": 5120,
+   "reason": "edges starting on each screen row, the edge sort of every frame (MAXHEIGHT); A1: 1280 rows"
+  },
+  {
+   "unit": "src/r_edge.c",
+   "symbol": "removeedges",
+   "section": ".bss",
+   "bytes": 5120,
+   "reason": "edges ending on each screen row, the edge sort of every frame (MAXHEIGHT); A1: 1280 rows"
+  },
+  {
+   "unit": "src/r_sky.c",
+   "symbol": "bottommask",
+   "section": ".bss",
+   "bytes": 16768,
+   "reason": "the sky's lower layer mask (128 x 131), drawn every frame the sky shows"
+  },
+  {
+   "unit": "src/r_sky.c",
+   "symbol": "bottomsky",
+   "section": ".bss",
+   "bytes": 16768,
+   "reason": "the sky's lower layer pixels (128 x 131), drawn every frame the sky shows"
+  },
+  {
+   "unit": "src/r_sky.c",
+   "symbol": "interior_fog_ramp",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "an interior's fog ramp (16 levels x 256 colours), read for every fogged pixel indoors"
+  },
+  {
+   "unit": "src/r_sky.c",
+   "symbol": "newsky",
+   "section": ".bss",
+   "bytes": 32768,
+   "reason": "the sky texture, both layers packed, scrolled every frame the sky shows"
+  },
+  {
+   "unit": "src/r_sky.c",
+   "symbol": "sky_dark",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the sky darkening table, read every frame the sky shows"
+  },
+  {
+   "unit": "src/r_sky.c",
+   "symbol": "sky_fog",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the sky fog ramp, read every frame the sky shows"
+  },
+  {
+   "unit": "src/r_sky.c",
+   "symbol": "sky_gradient",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the sky gradient ramp (16 x 256), read every frame the sky shows"
+  },
+  {
+   "unit": "src/r_sky.c",
+   "symbol": "sky_night_fade",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the night sky fade ramp (16 x 256), read every night frame"
+  },
+  {
+   "unit": "src/r_sky.c",
+   "symbol": "sky_night_pixels",
+   "section": ".bss",
+   "bytes": 27648,
+   "reason": "the night sky bitmap and star mask, drawn every night frame"
+  },
+  {
+   "unit": "src/r_sky.c",
+   "symbol": "sky_rgb",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the 4-bit RGB to palette lookup the sky colours are built through, built once"
+  },
+  {
+   "unit": "src/r_sky.c",
+   "symbol": "warm_table",
+   "section": ".bss",
+   "bytes": 16384,
+   "reason": "the sky's warm tint ramp (64 levels x 256 colours), read while the sky is drawn"
+  },
+  {
+   "unit": "src/snd_dma.c",
+   "symbol": "channels",
+   "section": ".bss",
+   "bytes": 6656,
+   "reason": "the sound channels mixed every frame (MAX_CHANNELS)"
+  },
+  {
+   "unit": "src/snd_mix.c",
+   "symbol": "paintbuffer",
+   "section": ".bss",
+   "bytes": 4096,
+   "reason": "the mixer's paint buffer, filled every mix"
+  },
+  {
+   "unit": "src/snd_mix.c",
+   "symbol": "snd_scaletable",
+   "section": ".bss",
+   "bytes": 16384,
+   "reason": "the 8-bit mix's volume scale table (32 x 256 shorts, 16 bits since this audit), read for every mixed sample"
+  },
+  {
+   "unit": "src/sv_main.c",
+   "symbol": "sv",
+   "section": ".bss",
+   "bytes": 24044,
+   "reason": "the server state of the map that runs"
+  },
+  {
+   "unit": "src/sv_main.c",
+   "symbol": "sv_net_cand",
+   "section": ".bss",
+   "bytes": 4800,
+   "reason": "each entity's update candidate of this frame's message (MAX_EDICTS)"
+  },
+  {
+   "unit": "src/sys_amiga.c",
+   "symbol": "text",
+   "section": ".bss",
+   "bytes": 8192,
+   "reason": "B4 of the audit: config.cfg read once at start-up for the Extra RAM setting; held for the whole game (BOOT-CONFIG-READ-CUT-8K-75: cut past 8,191 bytes)"
+  }
+ ]
+}

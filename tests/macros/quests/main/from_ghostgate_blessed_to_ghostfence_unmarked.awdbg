@@ -1,0 +1,68 @@
+#% macro 1
+#% what: Main quest rung 76 without the Mark, the fallback: out below Ghostgate, both switches used and each raised portcullis run through, up to the Ghostgate Shrine's blessing
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file ghostgate_blessed from quests/main/from_ghostgate_to_ghostgate_blessed
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local 128.0 16.0 -128.0 ref 271126 object "in_velothismall_ndoor_01"
+#% place: map rieac01f99fa interior base cell "Ghostgate, Tower of Dawn" local -319.7 255.0 55.4 object "the arrival in the Tower of Dawn from the Temple"
+#% place: map rieac01f99fa interior base cell "Ghostgate, Tower of Dawn" local -16.0 -32.0 -32.0 ref 270858 object "in_velothismall_ndoor_01"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 322.9 481.9 330.4 global 21771.6 38791.5 1321.8 object "the arrival below Ghostgate from the Tower of Dawn"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 64.0 488.2 331.5 global 20736.0 38817.0 1326.1 ref 296005 object "ex_gg_gateswitch_01"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 64.0 629.0 352.0 global 20736.1 39380.2 1408.0 ref 248226 object "ex_gg_portcullis_01"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 64.0 800.0 512.0 global 20736.0 40064.0 2048.0 ref 248212 object "ex_gg_01"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 64.0 709.0 316.0 global 20736 39700 1264 object "gatepass leg 2 end"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 92.2 741.9 337.9 global 20848.8 39831.5 1351.5 ref 437731 object "ex_gg_gateswitch_02"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 64.0 968.3 352.0 global 20736.1 40737.3 1408.0 ref 248225 object "ex_gg_portcullis_02"
+#% place: map vf1185 exterior base cell "2,5" region "Red Mountain Region" local 92.0 -941.5 329.0 global 20848 41290 1316 object "gatepass leg 4 end"
+#% place: map vf1185 exterior base cell "2,5" region "Red Mountain Region" local 956.0 28.0 1143.2 global 24304 45168 4573 object "shrineroad leg 1 end"
+#% expect: map vf1185; journal TT_Ghostgate = 100; item wraithguard = 1; item bk_red_mountain_map = 1; health > 0
+#% budget: 3000
+#% last-pass: unrecorded
+#% saves: ghostfence
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the fallback of rung 76 (quests/main/from_ghostgate_blessed_to_ghostfence, which says
+# the way and why its points stand where they do): the same stages without the Scroll of Mark, over the same save
+# ghostfence. WHY IT IS HERE: Mark and Recall have not been cast in play yet (MARK-RECALL-73), and a fault in them must
+# not stop the main quest. Run it only when the mark stage of the first entry stopped by name; rung 79 is then
+# quests/main/from_keening_to_keening_sold_on_foot, the walk home, since there is no mark to come back to.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/seg_box_blessing
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_ghostgate_blessed
+call quests/main/seg_walked_door_leg towerroad 1 2 271126 rieac01f99fa "the Temple's door into the Tower of Dawn, reference 271126" r76-towerroad-leg1
+call quests/main/seg_walked_door_leg towerroad 2 2 270858 vf1184 "the Tower of Dawn's door out below the gate, reference 270858" r76-towerroad-leg2
+call quests/main/seg_lever_leg gatepass 1 4 296005 "the south switch of the gate used, reference 296005: the first portcullis rises" r76-gatepass-leg1
+echo ladder gatepass: leg 2 of 4, under the first portcullis while it is up, to the inner switches (2 road points)
+dbg logtofile r76-gatepass-leg2
+call quests/main/seg_road_point 20816 38960 1258
+call quests/main/seg_road_point 20736 39700 1264
+dbg screenshot leg2
+assert health > 0
+call quests/main/seg_lever_leg gatepass 3 4 437731 "the inner switch of the second portcullis used, reference 437731: it rises" r76-gatepass-leg3
+echo ladder gatepass: leg 4 of 4, under the second portcullis while it is up and out north of the gate (2 road points)
+dbg logtofile r76-gatepass-leg4
+call quests/main/seg_road_point 20736 40950 1264
+call quests/main/seg_road_point 20848 41290 1316
+dbg screenshot leg4
+assert health > 0
+echo ladder shrineroad: leg 1 of 1, up the mountain inside the Ghostfence to the Ghostgate Shrine (9 road points)
+dbg logtofile r76-shrineroad-leg1
+call quests/main/seg_road_point 20752 41424 1414
+call quests/main/seg_road_point 20976 42160 1776
+call quests/main/seg_road_point 21008 42544 2010
+call quests/main/seg_road_point 21456 43024 2468
+call quests/main/seg_road_point 21456 43440 2709
+call quests/main/seg_road_point 21488 43472 2742
+call quests/main/seg_road_point 22448 43472 3261
+call quests/main/seg_road_point 23920 44784 4376
+call quests/main/seg_road_point 24304 45168 4573
+dbg screenshot leg1
+assert health > 0
+call quests/main/seg_ghostgate_shrine
+call quests/main/seg_kept_ghostfence
+call quests/main/seg_end

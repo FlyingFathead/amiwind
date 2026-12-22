@@ -59,16 +59,23 @@
       ['The page updates by itself every 3 seconds; click a picture for a bigger view (Esc closes it).',
        'A tile turns amber and says stalled when its session has not moved for its stall time, or when the session says it stalls.',
        'The server shows the folder given with --live DIR, or the one set with tools/live_feed.py settings --live DIR (shown within seconds, no restart).',
-       'Until a session writes to the live folder, the page says that no live feed is running.'], 'LIVE_FEED.md']};
+       'Until a session writes to the live folder, the page says that no live feed is running.'], 'LIVE_FEED.md'],
+    playtest: ['Playtest', 'Start an automated playtest, one at a time, and follow it: its picture and sound, the script and the step it is at, and the game\'s own log line by line.',
+      ['Pick the build and what to play, whether to record it, and the pace. Human view turns and aims at a person\'s rate, waits while text can be read and pauses before each choice; Fast is the scripts\' own speed.',
+       'Honest plays only as a player can; assisted uses debug help on the way. Each entry says which it is.',
+       'Follow keeps the newest log line in view; it lets go when you scroll up, and holds again at the bottom.',
+       'Stop asks once and ends only the run shown. The result, the log and the recording stay linked on the page.',
+       'The server itself starts nothing: a starter on your machine does (--playtest DIR). Without one the page says so.'], 'PLAYTEST_PAGE.md']};
   const KEYS = {'Game': 'game', 'World Map': 'world', 'Local': 'local', '3D Map Inspector': 'inspector', 'Build Monitor': 'monitor', 'Monitor': 'monitor',
-    'Mesh Compare': 'meshes', 'Seam Check': 'seam', 'Gallery': 'gallery', 'Faces': 'faces', 'Live Feed': 'live'};
+    'Mesh Compare': 'meshes', 'Seam Check': 'seam', 'Gallery': 'gallery', 'Faces': 'faces', 'Live Feed': 'live',
+    'Playtest': 'playtest'};
   // Every page of the Toolkit, in the order of the main page's buttons: a page opened on its own shows this list under its header,
   // so every page reaches every other page and the main page (index.html; a page that is a tab of it opens there by its #name).
   // tests/test_toolkit_gallery.py checks that each page here exists and mounts this header, and that index.html has a button for each.
   const PAGES = [['Main page', 'index.html', null], ['Game', 'game.html', 'game'], ['World', 'index.html#world', 'world'], ['Local', 'index.html#local', 'local'],
     ['3D Inspector', 'map-inspector.html', 'inspector'], ['Build Monitor', 'monitor.html', 'monitor'], ['Mesh Compare', 'mesh-compare.html', 'meshes'],
     ['Seam Check', 'seam-check.html', 'seam'], ['Gallery', 'gallery.html', 'gallery'], ['Faces', 'faces.html', 'faces'],
-    ['Live Feed', 'live.html', 'live']];
+    ['Live Feed', 'live.html', 'live'], ['Playtest', 'playtest.html', 'playtest']];
   // In a narrow window (NARROW) the list folds behind a three-line menu button that opens it as a column; the main page's
   // own buttons fold the same way (burger(), used by index.html).
   const NARROW = 760;

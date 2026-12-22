@@ -702,6 +702,12 @@ WEAK int AW_AmbientEnemiesNearby(edict_t *p,char *first,int size)
 /* JOURNAL-LOOK-NOT-ORIGINAL-75: the window inks (aw_ui.c) the journal draws its red and link blues in: a fixture
  * without aw_ui.c gets the three entries, no journal palette asked, and nothing recorded or shown */
 WEAK byte *(*aw_journal_palette)(void);
+/* READING-PAPER-BACKGROUNDS-75 (D3): the book and scroll reader's palette hook (aw_ui.c asks it, aw_reader.c sets it)
+ * and the console letters its line of keys is drawn in (aw_console_glyphs.c): a fixture without them has none and draws
+ * none */
+WEAK byte *(*aw_reader_palette)(void);
+WEAK int AW_ConsoleCharWidth(void){return 8;}
+WEAK void AW_ConsoleCharacter(int x,int y,int c){(void)x;(void)y;(void)c;}
 WEAK int AW_UIInk(int k){static const int entry[3]={240,236,253};return k>=0 && k<3?entry[k]:-1;}
 WEAK void AW_UIInksShown(const unsigned long *rgb,int n){(void)rgb;(void)n;}
 WEAK byte *AW_UIInkPaletteInto(byte *out,const unsigned long *rgb,int n){(void)out;(void)rgb;(void)n;return NULL;}

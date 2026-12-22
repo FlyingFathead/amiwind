@@ -1,0 +1,48 @@
+#% macro 1
+#% what: One leg back through a hinged door opened earlier and left open (stage, leg, count, the door, log name, a point before it, a point past it): walked to, not used again, walked through
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% args: STAGE N OF REF LOG BX BY TX TY
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 79 on foot: call
+# quests/main/seg_open_door_crossing STAGE N OF REF LOG BX BY TX TY,
+# the way back through a hinged door that quests/main/seg_hinged_crossing opened on the way in and that stays open (no
+# script of Odrosal's closes the Academy's inner door, reference 258032). It is not used again: a use closes an open
+# door, and its leaf then swings back through the quarter where the walk from the room's far part leaves the player
+# (the Academy's grid point -316 -451 is 130 units from the hinge at -256 -336, the leaf 112 long; a stand in focus of
+# the door is nearer), and stops while it would meet him (engine/aga/src/aw_hinged_door.c AW_HingedDoorTick), so a
+# second use to open it again could leave it half way. So the door is walked to over the path grid and faced (dbg goto
+# ... walk path, its end "reached"), fighting back as quests/main/seg_hinged_crossing's walk does (every 3 s, while
+# someone fights the player, the walk stopped, the attackers fought, the walk started again), and crossed with the
+# forward key (dbg view walk, ordinary input) to BX BY, on the open half's middle line on the player's side, then
+# along it through the doorway to TX TY, a point the near part of the grid is nearest. X and Y are map units: the
+# master's placement divided by four (the Academy is not moved toward the origin). The leg's outcome is the goto's
+# done line. LOG names the leg's own console log (dbg logtofile), and a still is taken past the door.
+echo ladder $1: leg $2 of $3, back through the hinged door left open, reference $4
+dbg logtofile $5
+dbg goto ref $4 walk path
+until line ": nothing runs" tries 99
+sleep 3
+if hostile
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg goto ref $4 walk path
+end
+dbg goto status
+end
+dbg view walk $6 $7
+waitfor line "Walk to: reached." timeout 30
+dbg view walk $8 $9
+waitfor line "Walk to: reached." timeout 30
+dbg screenshot past-door
+assert health > 0

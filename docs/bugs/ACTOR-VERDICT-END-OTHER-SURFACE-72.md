@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 8 December 2026, in v0.0.72-dev9 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 8 December 2026 14:41 UTC, in v0.0.72-dev9, a report |
-| Status reason | Fixed in source in v0.0.72-hairfix (8a22e3195, on the v0.0.72-dev9 push; not merged), 8 December 2026; not in a release yet. |
+| Status reason | Not seen or checked since v0.0.72-dev9 (3 releases); the last look: a sighting, 8 December 2026. Its last fix step: fixed in source, v0.0.72-hairfix (8a22e3195, on the v0.0.72-dev9 push; not merged), 8 December 2026. |
 | Filed | By the developer, on 8 December 2026 at 07:35 UTC, in v0.0.72-dev8 |
 | Closed | Not closed |
 | Where | the model bake's whole-model check (people and creatures) |
@@ -64,6 +64,7 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [ACTOR-BYTE-GRID-SMALL-PART-FLOOR-72](ACTOR-BYTE-GRID-SMALL-PART-FLOOR-72.md): Creature models: each drawn vertex is rounded to one step of the model's whole pose box (about 0.17 to 0.25 units on the black bear), so a part less than five steps across cannot keep four fifths of its width or depth in every pose, even unreduced
 - [ACTOR-HULL-CHECK-UNREAD-PASSES-72](ACTOR-HULL-CHECK-UNREAD-PASSES-72.md): The actor model check after a stage lets a model it cannot read through even in its strictest mode, and by default does not measure a model that has no recorded baseline
 - [ACTOR-MODELS-WORSE-THAN-V067-72](ACTOR-MODELS-WORSE-THAN-V067-72.md): 60 reduced actor models measure worse in the outer-hull check than in v0.0.67: more open edges, more of their joins open, thinner limbs or a changed extent
+- [AKULAKHAN-PALE-PANELS-TEXTURE-75](AKULAKHAN-PALE-PANELS-TEXTURE-75.md): In Akulakhan's Chamber some faces of Akulakhan's frame show flat pale grey-pink panels instead of their texture
 - [ASH-TREE-HOLES-62](ASH-TREE-HOLES-62.md): The reduced-polygon ash tree in the Ashlands shows holes in its surface
 - [ASTIUS-STAIRS-VERTICAL-PLANE-69](ASTIUS-STAIRS-VERTICAL-PLANE-69.md): Astius Hanotepelus' House, Balmora: a dark vertical plane stands across the staircase where the steps should be
 - [ATRONACH-FLAME-MESH-62](ATRONACH-FLAME-MESH-62.md): The flame atronach's reduced mesh is broken and it has no flames

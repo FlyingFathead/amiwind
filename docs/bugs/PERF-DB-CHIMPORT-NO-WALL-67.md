@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 21 November 2026 04:54 UTC, in v0.0.68-dev3, a report |
-| Status reason | Not seen or checked since v0.0.68-dev3 (6 releases); the last look: a sighting, 21 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev3 (7 releases); the last look: a sighting, 21 November 2026. |
 | Filed | By the developer, on 20 November 2026, time not recorded, in v0.0.68-dev1 |
 | Closed | Not closed |
 | Where | the performance database's feed of the master builder's results of kind chimport-region |

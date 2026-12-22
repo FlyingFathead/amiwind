@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 30 November 2026, in v0.0.70-dev7, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.70-dev7 (4 releases); the last look: first noticed, 30 November 2026. Its last fix step: fixed in source, v0.0.71-dev2 (c21a2cbd), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.70-dev7 (5 releases); the last look: first noticed, 30 November 2026. Its last fix step: fixed in source, v0.0.71-dev2 (c21a2cbd), 4 December 2026. |
 | Filed | By someone not recorded, on 30 November 2026, time not recorded, in v0.0.71-dev1 |
 | Closed | Not closed |
 | Where | tools/engine_smoke.py: the gate's boot smoke and the delivery's 32 MB Fast smoke (the wild stop -13677 -61720 and its creature count) |
@@ -259,6 +259,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [SMOKE-PROBE-ARRIVAL-LOAD-NOT-STARTED-64](SMOKE-PROBE-ARRIVAL-LOAD-NOT-STARTED-64.md): The session probe reports a MiniWind as never started while the preset's own arrival step is loading a room, and runs none of the session script
 - SMOKE-SEYDA-AGAIN-NOT-IN-PLAY-58 (no report page): The boot smoke failed once with 'seyda again (before load 3 of 3) is not in play'; the rerun on the same commit passed
 - [SMOKE-STALL-LABEL-INFERRED-60](SMOKE-STALL-LABEL-INFERRED-60.md): The boot smoke names a stop an emulator disk stall without checking the pending disk request
+- [SMOKE-STANCE-SAMPLE-CATCHES-BLOW-75](SMOKE-STANCE-SAMPLE-CATCHES-BLOW-75.md): The smoke test's stance check can sample the end of the blow instead of the crouched walk
 - [SMOKE-TALK-BOX-BLOCKS-REMOTE-57](SMOKE-TALK-BOX-BLOCKS-REMOTE-57.md): The boot smoke failed with a talk box (Yes?) open in Seyda Neen right after the load: the remote commands went unanswered and the music check read nothing
 - [SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71](SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71.md): The boot smoke failed at its first open-country stop because a fight that creatures started on arrival held the map change's autosave
 - [STALL-PROBE-NAME-BPTR-66](STALL-PROBE-NAME-BPTR-66.md): The stall examination showed no file name for a stuck open, lock or delete: it read the name at the raw BCPL pointer instead of the pointer times 4

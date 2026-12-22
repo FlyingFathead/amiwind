@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 8 times; something has to be done
+## PERSISTING: reported 9 times; something has to be done
 
 - Reported with v0.0.59-dev3 at 2026-11-02 02:43 +0200: Seen again in 2026_11_02_v0.0.59-dev3_full-v0.0.59-dev3_0ce2752: the image step ran 17m19s at 16.4 of 24 cores, under half its cores with units queued twice, longest 2m10s.
 - Reported with v0.0.67-dev2 at 2026-11-18 (time not recorded): Seen again in the v0.0.67-dev2 build of 0d6f7ab7: the image step's finalize phase took 9 min 54 s at 3.9 of 24 cores, with the underuse warning at 7.8 to 8.5 cores while 23 pool workers ran at about 60 percent each. The v0.0.67-dev1 image step took 875 s at 4.2 cores on average.
@@ -12,6 +12,7 @@
 - Reported with v0.0.74-dev4 at 2026-12-15 09:05 +0200: The image step's finalize phase again ran mostly on one core for several minutes (two coverage passes and the frame-map heap one after another) while the other cores sat idle.
 - Reported with v0.0.74-dev5 at 2026-12-15 13:37 +0200: The v0.0.74-dev5 build's image step ran on 9 of 24 cores for 70 seconds in its finalize phase, with 1321 units queued and none running; the warning named no sub-step.
 - Reported with v0.0.74-dev6 at 2026-12-15 21:57 +0200: The image step's finalize phase ran under half its cores for about six minutes again in a development build.
+- Reported with v0.0.75 at 2026-12-22 01:33 +0200: Seen again in the v0.0.75 release build: the image step's disk-writing phase ran on about one of 24 cores for about two minutes with work queued.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -20,7 +21,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
-| Last checked | 15 December 2026 19:57 UTC, in v0.0.74-dev6, a report |
+| Last checked | 21 December 2026 23:33 UTC, in v0.0.75, a report |
 | Status reason | Came back (reopened 2 times; last between v0.0.57 and v0.0.72-dev7). |
 | Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
@@ -35,7 +36,7 @@
 | Severity | critical: Regressed in v0.0.72-dev7 (was high): The image finalize runs on one core again (54 s on 8 allowed cores in v0.0.54-dev1). |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-17: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74) |
+| Deferred by the maintainer | 2026-12-21: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.48 (commit not recorded) and v0.0.54-dev1 (commit not recorded)<br>Came back between v0.0.57 (commit not recorded) and v0.0.72-dev7 (a7fbc68) |
 | Playtest version | 2026_10_22_v0.0.48-dev2_miniwind-balmora-rooms-bsp_1336ba94 |
@@ -66,6 +67,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-15 09:05 +0200 | v0.0.74-dev4 | seen again | - | - | - | - | - | The image step's finalize phase again ran mostly on one core for several minutes (two coverage passes and the frame-map heap one after another) while the other cores sat idle. |
 | 2026-12-15 13:37 +0200 | v0.0.74-dev5 | seen again | - | - | - | - | - | The v0.0.74-dev5 build's image step ran on 9 of 24 cores for 70 seconds in its finalize phase, with 1321 units queued and none running; the warning named no sub-step. |
 | 2026-12-15 21:57 +0200 | v0.0.74-dev6 | seen again | - | - | - | - | - | The image step's finalize phase ran under half its cores for about six minutes again in a development build. |
+| 2026-12-22 01:33 +0200 | v0.0.75 | seen again | - | - | - | - | - | Seen again in the v0.0.75 release build: the image step's disk-writing phase ran on about one of 24 cores for about two minutes with work queued. |
 | unknown | v0.0.48 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
@@ -88,7 +90,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-15 09:05 +0200: seen again in v0.0.74-dev4: The image step's finalize phase again ran mostly on one core for several minutes (two coverage passes and the frame-map heap one after another) while the other cores sat idle.
 - 2026-12-15 13:37 +0200: seen again in v0.0.74-dev5: The v0.0.74-dev5 build's image step ran on 9 of 24 cores for 70 seconds in its finalize phase, with 1321 units queued and none running; the warning named no sub-step.
 - 2026-12-15 21:57 +0200: seen again in v0.0.74-dev6: The image step's finalize phase ran under half its cores for about six minutes again in a development build.
-- 2026-12-17: deferred by the maintainer: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74)
+- 2026-12-21: deferred by the maintainer: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75)
+- 2026-12-22 01:33 +0200: seen again in v0.0.75: Seen again in the v0.0.75 release build: the image step's disk-writing phase ran on about one of 24 cores for about two minutes with work queued.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -97,7 +100,7 @@ _Last updated with AmiWind v0.0.48 (23 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 8 times; something has to be done](#persisting-reported-8-times-something-has-to-be-done)
+- [PERSISTING: reported 9 times; something has to be done](#persisting-reported-9-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 27 October 2026](#status-27-october-2026)
 - [Status: 23 October 2026 (v0.0.48)](#status-23-october-2026-v0048)
@@ -110,6 +113,7 @@ _Last updated with AmiWind v0.0.48 (23 October 2026)._
 - [Repair](#repair)
 - [Verification](#verification)
 - [Prevention](#prevention)
+- [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
 <!-- contents end -->
@@ -223,6 +227,12 @@ xdftool process; the volumes are already written side by side), guard torches an
 maps, which they read), the entity tracker (2.1 cores).
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76](PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76.md) (open): The image step bakes the Ten Pace Boots' two player body parts again in every build, though they always fail the same way and are listed as known missing. Why: both are seconds of the image step's one-core chain of the player view, the player parts and the first-person parts: the two parts that fail every build hold the player parts phase about 13 s
 
 ## Bugs in the same category
 
@@ -465,6 +475,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [PERF-GUARD-RESIDENT-BASELINE-STALE-72](PERF-GUARD-RESIDENT-BASELINE-STALE-72.md): The performance guard judged the towns' resident bake against seven-week-old measurements and failed a build that was faster than the recent ones
 - [PERF-GUARD-RESIDENT-BUSY-HOST-57](PERF-GUARD-RESIDENT-BUSY-HOST-57.md): The dev5 full build's perf guard failed chim-town-balmora and chim-town-vivec_city build_resident as slower (129 s, was 52 s; 147 s, was 62 s) while two other builds ran beside it: contention, not code
 - [PERF-GUARD-TORCH-BASIS-SERIAL-73](PERF-GUARD-TORCH-BASIS-SERIAL-73.md): The performance guard fails the image step's torch guards on CPU per model against a baseline from before their candidate bakes ran in parallel, though the step now finishes faster
+- [PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76](PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76.md): The image step bakes the Ten Pace Boots' two player body parts again in every build, though they always fail the same way and are listed as known missing
 - [PLAYER-VIEW-SKIN-ROWS-STOP-62](PLAYER-VIEW-SKIN-ROWS-STOP-62.md): The image step's player view stopped the v0.0.62 final build after 1 h 13 min: an Alias skin rows overflow ended it instead of trying the next smaller body
 - [PLAYER-VIEW-STAGE-ONE-CORE-74](PLAYER-VIEW-STAGE-ONE-CORE-74.md): The first-person parts stage runs for about a minute and a half on one core when one of its models changes
 - [RELEASE-GUARD-SLOW-CLONE-51](RELEASE-GUARD-SLOW-CLONE-51.md): The release guard, the fail-fast first step of a release, took 6 minutes on about 0.14 of a core: its release check clones the whole repository through the Windows-mounted drive

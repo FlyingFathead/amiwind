@@ -121,7 +121,7 @@ static int tab,focus;
 enum {ROW_CROSSHAIR,ROW_COLOUR,ROW_SHAPE,ROW_FRAME,ROW_FONT,ROW_VOICE,ROW_DIALOGUE,ROW_AIMED,ROW_NPC,ROW_OBJECTS,
     ROW_AUTOSAVE,ROW_FOG,ROW_FOG_AUTO,ROW_FAR,ROW_PHOTO,ROW_AREA,ROW_METHOD,ROW_BUFFER,ROW_MEMORY,ROW_GRAPHICS,ROW_CURSOR,
     ROW_TOPICS,ROW_LABELS,ROW_BEST,ROW_TEXTBOX,ROW_ROOMFOG,ROW_FOG_INDOORS,ROW_TREES,ROW_PLANTS,ROW_DIFFICULTY,ROW_STREAM,
-    ROW_FOG_ROWS};
+    ROW_FOG_ROWS,ROW_CACHE_PEEK};
 /* Mouse cursor (CURSOR-MW-58): Morrowind's own pointer or AmiWind's, beside the crosshair's choices.
  * Always use best attack (BEST-ATTACK-OPTION-62): the original's Preferences setting, the same saved value as the
  * console's aw_combat_best_attack and dbg combat bestattack (aw_combat.c); on by default (an AmiWind default).
@@ -152,9 +152,14 @@ static const unsigned char prefs_rows[]={ROW_CROSSHAIR,ROW_COLOUR,ROW_SHAPE,ROW_
  * Tree crowns (TREES-DEPTH-56): the same saved value as the console's aw_tree_crowns (chim_world.c): original,
  * fast (star crowns) or sprite crowns, taken at the next map load where the image carries the alternative models.
  * Fog pass (RENDER-FOG-RAY-SKIP-75), beside Far detail: the same saved value as the console's aw_fog_rows and dbg fog
- * rows (aw_fog.c): Classic (0, the default until the in-game comparison) or Rows (1: each row's scenery right of its last
- * sky pixel fogged without the sky ray, the same picture); any key switches. */
-static const unsigned char video_rows[]={ROW_FOG,ROW_FOG_AUTO,ROW_FOG_INDOORS,ROW_ROOMFOG,ROW_FAR,ROW_FOG_ROWS,ROW_PHOTO,ROW_AREA,ROW_METHOD,
+ * rows (aw_fog.c): Rows (1, the default: each row's scenery right of its last sky pixel fogged without the sky ray, the
+ * same picture) or Classic (0); any key switches.
+ * Model cache (MODEL-CACHE-LRU-PROMOTED-BY-UNSEEN-ACTORS-75), below Fog pass: the same saved value as the console's
+ * aw_cache_peek and dbg cache peek (zone.c Cache_Resident): Drawn first (1, the default: the animation and detail-level
+ * passes over every actor only look whether a model is in memory, so what is drawn stays and an unseen actor's model
+ * goes first when room is needed) or Classic (0: those passes also keep every actor's model fresh, as before); any key
+ * switches. */
+static const unsigned char video_rows[]={ROW_FOG,ROW_FOG_AUTO,ROW_FOG_INDOORS,ROW_ROOMFOG,ROW_FAR,ROW_FOG_ROWS,ROW_CACHE_PEEK,ROW_PHOTO,ROW_AREA,ROW_METHOD,
     ROW_BUFFER,ROW_MEMORY,ROW_TREES
 #if defined(AMIWIND_DEBUG_LUMA) && AMIWIND_DEBUG_LUMA
     ,ROW_GRAPHICS
@@ -491,6 +496,7 @@ static void prefs_video_change(int id,int direction,int enter){
         break;}
     case ROW_FAR:far_step(direction);break;
     case ROW_FOG_ROWS:Cvar_SetValue("aw_fog_rows",Cvar_VariableValue("aw_fog_rows")?0:1);break;
+    case ROW_CACHE_PEEK:Cvar_SetValue("aw_cache_peek",Cvar_VariableValue("aw_cache_peek")?0:1);break;
     case ROW_TREES:Cvar_SetValue("aw_tree_crowns",(float)(((int)Cvar_VariableValue("aw_tree_crowns")+(direction<0?2:1))%3));break;
     /* Photo mode needs the running game; the menu closes first so the
      * notice and then the clean frames follow at once. */
@@ -799,6 +805,7 @@ static void prefs_video_line(int id,char *line){
     case ROW_ROOMFOG:strcpy(line,Cvar_VariableValue("aw_fog_large_rooms")?"Fog in large rooms: On":"Fog in large rooms: Off");break;
     case ROW_FAR:if(far_index()<0)strcpy(line,"Far detail: Custom");else sprintf(line,"Far detail: %s",far_names[far_index()]);break;
     case ROW_FOG_ROWS:strcpy(line,Cvar_VariableValue("aw_fog_rows")?"Fog pass: Rows":"Fog pass: Classic");break;
+    case ROW_CACHE_PEEK:strcpy(line,Cvar_VariableValue("aw_cache_peek")?"Model cache: Drawn first":"Model cache: Classic");break;
     case ROW_TREES:{
         static const char *const crowns[3]={"original","fast","sprite"};
         int v=(int)Cvar_VariableValue("aw_tree_crowns");

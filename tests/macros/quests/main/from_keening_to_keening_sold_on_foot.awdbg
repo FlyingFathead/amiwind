@@ -1,0 +1,198 @@
+#% macro 1
+#% what: Main quest rung 79 without the Leaguestep, the fallback: on foot from Odrosal through both portcullises to Ghostgate, the same sales and purchases for the last fights
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file keening from quests/main/from_sunder_to_keening
+#% place: map ri868b2e2c18 interior base cell "Odrosal, Dwemer Training Academy" local -176.4 -13.0 -33.5 ref 258067 object "dwemer_cuirass"
+#% place: map ri868b2e2c18 interior base cell "Odrosal, Dwemer Training Academy" local 0.0 32.0 24.0 ref 257997 object "door_dwrv_load00"
+#% place: map vf1264 exterior base cell "3,7" region "Red Mountain Region" local -589.6 -178.0 2817.6 global 26313.5 60728.1 11270.5 object "the arrival outside Citadel Odrosal from its Academy"
+#% place: map vf1187 exterior base cell "2,7" region "Red Mountain Region" local 644.0 -540.0 2614.0 global 23056 59280 10456 object "gateroad leg 1 end"
+#% place: map vf1186 exterior base cell "2,6" region "Red Mountain Region" local 484.0 196.0 2044.5 global 22416 54032 8178 object "gateroad leg 2 end"
+#% place: map vf1185 exterior base cell "2,5" region "Red Mountain Region" local 964.0 900.0 1836.8 global 24336 48656 7347 object "gateroad leg 3 end"
+#% place: map vf1185 exterior base cell "2,5" region "Red Mountain Region" local 948.0 28.0 1143.0 global 24272 45168 4572 object "gateroad leg 4 end"
+#% place: map vf1185 exterior base cell "2,5" region "Red Mountain Region" local 68.0 -908.0 353.5 global 20752 41424 1414 object "gateroad leg 5 end"
+#% place: map vf1185 exterior base cell "2,5" region "Red Mountain Region" local 61.6 -954.3 341.6 global 20726.5 41238.8 1366.4 ref 296004 object "ex_gg_gateswitch_02"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 64.0 968.3 352.0 global 20736.1 40737.3 1408.0 ref 248225 object "ex_gg_portcullis_02"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 64.0 800.0 512.0 global 20736.0 40064.0 2048.0 ref 248212 object "ex_gg_01"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 64.0 709.0 316.0 global 20736 39700 1264 object "gatepass leg 2 end"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 91.9 749.1 337.9 global 20847.5 39860.4 1351.7 ref 296007 object "ex_gg_gateswitch_01"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 64.0 629.0 352.0 global 20736.1 39380.2 1408.0 ref 248226 object "ex_gg_portcullis_01"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 84.0 524.0 314.5 global 20816 38960 1258 object "gatepass leg 4 end"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 324.0 476.0 306.0 global 21776 38768 1224 object "dawnroad leg 1 end"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 320.4 520.8 328.8 global 21761.8 38947.0 1315.2 ref 265533 object ex_velothi_loaddoor_01
+#% place: map rieac01f99fa interior base cell "Ghostgate, Tower of Dawn" local 224.0 464.0 -96.0 ref 270856 object "in_velothismall_ndoor_01"
+#% place: map riad7b8b847b interior base cell "Ghostgate, Tower of Dawn Lower Level" local -121.6 -187.8 -20.2 ref 271159 object "faras thirano"
+#% place: map riad7b8b847b interior base cell "Ghostgate, Tower of Dawn Lower Level" local 32.0 16.0 -32.0 ref 271223 object "in_velothismall_ndoor_01"
+#% place: map rieac01f99fa interior base cell "Ghostgate, Tower of Dawn" local -352.0 240.0 32.0 ref 270854 object "in_velothismall_ndoor_01"
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local -36.9 77.5 -125.0 ref 271112 object "nilvyn drothan"
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local -126.0 -16.0 -128.0 ref 271125 object "in_velothismall_ndoor_01"
+#% place: map ri2e6f186241 interior base cell "Ghostgate, Tower of Dusk" local -64.8 132.8 -29.0 ref 270864 object "galore salvi"
+#% place: map ri2e6f186241 interior base cell "Ghostgate, Tower of Dusk" local -224.0 432.0 -96.0 ref 271078 object "in_velothismall_ndoor_01"
+#% place: map ri41ded11d46 interior base cell "Ghostgate, Tower of Dusk Lower Level" local -1.3 -0.4 -9.1 object "the arrival in the Tower of Dusk's Lower Level"
+#% expect: map ri41ded11d46; journal C0_Act_C = 15; item keening = 1; item sunder = 1; item wraithguard = 1; item dwemer_cuirass = 0; health > 0
+#% budget: 9000
+#% last-pass: unrecorded
+#% saves: keening_sold
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the fallback of rung 79 (quests/main/from_keening_to_keening_sold), on foot. WHY IT
+# IS HERE: Mark and Recall have not been cast in play yet (MARK-RECALL-73), and a fault in them must not stop the main
+# quest. Run it when that entry's recall stage stopped by name, or when rung 76 was played without the Mark
+# (quests/main/from_ghostgate_blessed_to_ghostfence_unmarked). Up to commit ed7f00d14 (v0.0.75-dev12) this way was the
+# end of rung 78; its points are unchanged.
+# THE WAY: back through the inner door left open (quests/main/seg_open_door_crossing; an opened door is kept in the
+# saved game, engine/aga/src/aw_hinged_door.c saved_open), out by the Academy's door (257997), down Odrosal's south-west
+# flank to the Ghostgate Shrine (71 points, 12 stretches of tools/walk_route.py on the dev11 hull, no slide), rung 76's
+# shrine road the other way round down to the gate, and through it from the north by its two switches (296004 raises the
+# second portcullis; 296007, between them, the first). The way through the gate needs its passage open in the build's
+# collision, as rung 76's does (GHOSTGATE-PASSAGE-SEALED-HULL-75): on a build where it is still closed, leg 2 or 4 of
+# gatepass stops by name.
+# THE TRADES, in the order of the way, no step of the quest itself: Dagoth Vemyn's 6th House Amulet sold to Faras
+# Thirano below the Tower of Dawn (quests/main/seg_sell_faras_amulet), his Scrolls of Warrior's Blessing and Purity of
+# Body bought with its gold (seg_buy_faras_scrolls), Nilvyn Drothan's two Quality Restore Health in the Temple
+# (seg_buy_nilvyn_quality), Galore Salvi's two sujamma in the Tower of Dusk (seg_buy_galore_sujamma), and below it the
+# Dwemer Cuirass of rung 78 sold to Dronos Llervu (seg_sell_dronos_cuirass). By the gold ledger the purse goes 356,
+# 1080, 526, 902. Before Dagoth Ur the four fight pillars are renewed (35 each) and the gear is repaired (Repair Prongs,
+# 6); no pillar beyond the four and no training is needed, by the damage model of v0.0.75-dev12 (not played yet) potions
+# win that fight. Kept over the named save keening_sold beside Dronos Llervu, where rung 80 buys the prongs.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_keening
+call quests/main/seg_open_door_crossing academyout 1 2 258032 r79-academyout-leg1 -105 -100 -50 -100
+call quests/main/seg_walked_door_leg academyout 2 2 257997 vf1264 "the Academy's door out to Odrosal's front, reference 257997" r79-academyout-leg2
+echo ladder gateroad: leg 1 of 5, from Odrosal's front west down its flank into cell 2,7 (18 road points)
+dbg logtofile r79-gateroad-leg1
+call quests/main/seg_road_point 26224 60560 11187
+call quests/main/seg_road_point 26192 60528 11195
+call quests/main/seg_road_point 25872 60496 11256
+call quests/main/seg_road_point 25840 60464 11279
+call quests/main/seg_road_point 25808 60368 11297
+call quests/main/seg_road_point 25680 59728 11155
+call quests/main/seg_road_point 25552 59472 11095
+call quests/main/seg_road_point 24592 59504 11367
+call quests/main/seg_road_point 24432 59440 11279
+call quests/main/seg_road_point 24304 59440 11221
+call quests/main/seg_road_point 24176 59408 11145
+call quests/main/seg_road_point 24048 59376 11069
+call quests/main/seg_road_point 24048 59344 11045
+call quests/main/seg_road_point 23504 59344 10743
+call quests/main/seg_road_point 23504 59312 10725
+call quests/main/seg_road_point 23472 59312 10702
+call quests/main/seg_road_point 23472 59280 10683
+call quests/main/seg_road_point 23056 59280 10456
+dbg screenshot leg1
+assert health > 0
+echo ladder gateroad: leg 2 of 5, south-west down into cell 2,6 (19 road points)
+dbg logtofile r79-gateroad-leg2
+call quests/main/seg_road_point 23056 58896 10162
+call quests/main/seg_road_point 23024 58896 10145
+call quests/main/seg_road_point 22512 58384 9658
+call quests/main/seg_road_point 22288 58384 9566
+call quests/main/seg_road_point 21552 58320 9086
+call quests/main/seg_road_point 21552 58288 9063
+call quests/main/seg_road_point 21520 58288 9041
+call quests/main/seg_road_point 21520 57904 8765
+call quests/main/seg_road_point 21488 57904 8744
+call quests/main/seg_road_point 21488 57392 8449
+call quests/main/seg_road_point 21520 57360 8450
+call quests/main/seg_road_point 21520 56720 8018
+call quests/main/seg_road_point 22064 56112 7718
+call quests/main/seg_road_point 22160 55824 7760
+call quests/main/seg_road_point 22192 55760 7799
+call quests/main/seg_road_point 22256 55632 7877
+call quests/main/seg_road_point 22320 55472 7970
+call quests/main/seg_road_point 22448 55088 8111
+call quests/main/seg_road_point 22416 54032 8178
+dbg screenshot leg2
+assert health > 0
+echo ladder gateroad: leg 3 of 5, south down cell 2,6 into cell 2,5 (15 road points)
+dbg logtofile r79-gateroad-leg3
+call quests/main/seg_road_point 22512 53776 8197
+call quests/main/seg_road_point 22544 53744 8230
+call quests/main/seg_road_point 22576 53648 8248
+call quests/main/seg_road_point 22576 53296 8187
+call quests/main/seg_road_point 23344 52496 8232
+call quests/main/seg_road_point 23888 52368 8403
+call quests/main/seg_road_point 23920 52368 8411
+call quests/main/seg_road_point 24432 50448 8406
+call quests/main/seg_road_point 24400 49616 8037
+call quests/main/seg_road_point 24432 49584 8006
+call quests/main/seg_road_point 24240 49392 7802
+call quests/main/seg_road_point 24272 49296 7736
+call quests/main/seg_road_point 24272 48848 7445
+call quests/main/seg_road_point 24400 48720 7375
+call quests/main/seg_road_point 24336 48656 7347
+dbg screenshot leg3
+assert health > 0
+echo ladder gateroad: leg 4 of 5, down to the Ghostgate Shrine (cell 2,5) (19 road points)
+dbg logtofile r79-gateroad-leg4
+call quests/main/seg_road_point 24208 48688 7284
+call quests/main/seg_road_point 23568 48688 6941
+call quests/main/seg_road_point 23568 48656 6921
+call quests/main/seg_road_point 23536 48656 6900
+call quests/main/seg_road_point 23536 48368 6723
+call quests/main/seg_road_point 23504 48368 6700
+call quests/main/seg_road_point 23504 47632 6252
+call quests/main/seg_road_point 23568 47472 6231
+call quests/main/seg_road_point 23664 47184 6196
+call quests/main/seg_road_point 23920 46960 6245
+call quests/main/seg_road_point 23888 46544 5993
+call quests/main/seg_road_point 23536 46544 5784
+call quests/main/seg_road_point 23536 46032 5388
+call quests/main/seg_road_point 23664 45968 5339
+call quests/main/seg_road_point 23568 45520 5069
+call quests/main/seg_road_point 23984 45520 4845
+call quests/main/seg_road_point 23984 45424 4774
+call quests/main/seg_road_point 24080 45328 4680
+call quests/main/seg_road_point 24272 45168 4572
+dbg screenshot leg4
+assert health > 0
+echo ladder gateroad: leg 5 of 5, rung 76's shrine road the other way round, down the mountain to the gate's north switch (8 road points)
+dbg logtofile r79-gateroad-leg5
+call quests/main/seg_road_point 23920 44784 4376
+call quests/main/seg_road_point 22448 43472 3261
+call quests/main/seg_road_point 21488 43472 2742
+call quests/main/seg_road_point 21456 43440 2709
+call quests/main/seg_road_point 21456 43024 2468
+call quests/main/seg_road_point 21008 42544 2010
+call quests/main/seg_road_point 20976 42160 1776
+call quests/main/seg_road_point 20752 41424 1414
+dbg screenshot leg5
+assert health > 0
+call quests/main/seg_lever_leg gatepass 1 4 296004 "the north switch of the gate used, reference 296004: the second portcullis rises" r79-gatepass-leg1
+echo ladder gatepass: leg 2 of 4, under the second portcullis while it is up, to the switches between the portcullises (2 road points)
+dbg logtofile r79-gatepass-leg2
+call quests/main/seg_road_point 20736 40950 1264
+call quests/main/seg_road_point 20736 39700 1264
+dbg screenshot leg2
+assert health > 0
+call quests/main/seg_lever_leg gatepass 3 4 296007 "the switch of the first portcullis used, reference 296007: it rises" r79-gatepass-leg3
+echo ladder gatepass: leg 4 of 4, under the first portcullis while it is up and out south of the gate into its courtyard (2 road points)
+dbg logtofile r79-gatepass-leg4
+call quests/main/seg_road_point 20736 39700 1264
+call quests/main/seg_road_point 20816 38960 1258
+dbg screenshot leg4
+assert health > 0
+echo ladder dawnroad: leg 1 of 3, to the front of the Tower of Dawn's outer door below Ghostgate (cell 2,4) (1 road point)
+dbg logtofile r79-dawnroad-leg1
+call quests/main/seg_road_point 21776 38768 1224
+dbg screenshot leg1
+assert health > 0
+call quests/main/seg_walked_door_leg dawnroad 2 3 265533 rieac01f99fa "the Tower of Dawn's outer door below Ghostgate, reference 265533" r79-dawnroad-leg2
+call quests/main/seg_walked_door_leg dawnroad 3 3 270856 riad7b8b847b "down the Tower of Dawn's stair door to its Lower Level, reference 270856" r79-dawnroad-leg3
+call quests/main/seg_sell_faras_amulet
+call quests/main/seg_buy_faras_scrolls
+call quests/main/seg_walked_door_leg templeroad 1 2 271223 rieac01f99fa "back up to the Tower of Dawn, reference 271223" r79-templeroad-leg1
+call quests/main/seg_walked_door_leg templeroad 2 2 270854 ri9ec7d20e81 "the Tower of Dawn's door into the Temple, reference 270854" r79-templeroad-leg2
+call quests/main/seg_buy_nilvyn_quality
+call quests/main/seg_walked_door_leg duskroad 1 1 271125 ri2e6f186241 "the Temple's door into the Tower of Dusk, reference 271125" r79-duskroad-leg1
+call quests/main/seg_buy_galore_sujamma
+call quests/main/seg_walked_door_leg stairroad 1 1 271078 ri41ded11d46 "down the Tower of Dusk's stair door to its Lower Level, reference 271078" r79-stairroad-leg1
+call quests/main/seg_sell_dronos_cuirass
+call quests/main/seg_kept_keening_sold
+call quests/main/seg_end

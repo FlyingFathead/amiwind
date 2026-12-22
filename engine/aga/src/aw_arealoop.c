@@ -14,9 +14,9 @@ extern void (*S_AreaUpdateHook)(const vec3_t listener,const vec3_t right);
 extern void (*S_AreaSilenceHook)(void);
 extern int (*S_AreaUsesHook)(const sfx_t *sfx);
 extern void (*S_AreaPaintHook)(int start,int end);
-/* the mixer's paint buffer and 8-bit volume table (snd_mix.c) */
+/* the mixer's paint buffer (snd_mix.c); its 8-bit volume table is declared in sound.h, 16-bit entries
+ * (ENGINE-STATIC-BUFFER-AUDIT-75) */
 extern portable_samplepair_t paintbuffer[];
-extern int snd_scaletable[32][256];
 
 static cvar_t area_sounds={"aw_area_sounds","1",true,false,1};
 int AW_AreaLoopOn(void){return area_sounds.value!=0;}
@@ -417,7 +417,7 @@ void AW_AreaLoopUpdate(const vec3_t listener,const vec3_t right,float dt){
 static void paint_span(const sfxcache_t *sc,int pos,int left,int right,int offset,int n){
     int j;
     if(sc->width==1){
-        const int *ls=snd_scaletable[left>>3],*rs=snd_scaletable[right>>3];
+        const short *ls=snd_scaletable[left>>3],*rs=snd_scaletable[right>>3];   /* widened to int as added */
         const unsigned char *data=(const unsigned char *)sc->data+pos;
         portable_samplepair_t *out=paintbuffer+offset;
         for(j=0;j<n;j++){out[j].left+=ls[data[j]];out[j].right+=rs[data[j]];}

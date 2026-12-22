@@ -33,71 +33,106 @@ typedef char aw_town_interior_range_check[AW_TOWN_INTERIOR_COUNT<4096?1:-1];
 typedef char aw_room_batch_range_check[AW_ROOM_BATCH_COUNT<4096?1:-1];
 typedef char aw_tribunal_room_range_check[AW_TRIBUNAL_ROOM_COUNT<=4096?1:-1];
 typedef char aw_bloodmoon_room_range_check[AW_BLOODMOON_ROOM_COUNT<=4096?1:-1];
-static __inline__ const char *AW_InteriorMapName(int n)
+/* ENGINE-STATIC-BUFFER-AUDIT-75: the functions from here to AW_BloodmoonRoomTitle and from AW_MapId to the end hold the
+ * tables of the maps' names and titles. As functions of this header each of the engine's eleven units that asks for one
+ * name carried its own copy of the tables and of every name in them, and the Amiga linker merges neither: 232,464 bytes
+ * of the program, all of it in memory while the game runs. The engine's Makefile sets AW_SHARED_TABLES: there every
+ * unit sees the declarations below and aw_maps.c alone (AW_MAPS_OWNER) holds the functions and their tables. Without
+ * it (the native tests and tools, which compile one or two units) they stay functions of this header. AW_MapName's
+ * text of an open-world map stands until the next call from any unit: read it or copy it at once.
+ * tools/repeated_tables.py refuses an engine build in which a table is compiled into more than one unit again. */
+#ifndef AW_SHARED_TABLES
+#define AW_SHARED_TABLES 0
+#endif
+#if AW_SHARED_TABLES
+const char *AW_InteriorMapName(int n);
+const char *AW_TownExtraName(int n);
+const char *AW_TownExtraTitle(int n);
+const char *AW_TownInteriorName(int n);
+const char *AW_TownInteriorTitle(int n);
+int AW_TownInteriorTown(int n);
+const char *AW_RoomBatchName(int n);
+const char *AW_RoomBatchTitle(int n);
+const char *AW_TribunalRoomName(int n);
+const char *AW_TribunalRoomTitle(int n);
+const char *AW_BloodmoonRoomName(int n);
+const char *AW_BloodmoonRoomTitle(int n);
+int AW_MapId(const char *name);
+const char *AW_MapName(int id);
+const char *AW_MapTitle(int id);
+int AW_MapLogicalId(const char *name);
+int AW_MapInteriorSection(const char *name);
+#define AW_MAPS_FN
+#else
+#define AW_MAPS_FN static __inline__
+#endif
+#if !AW_SHARED_TABLES || defined(AW_MAPS_OWNER)   /* the tables' functions, first part */
+AW_MAPS_FN const char *AW_InteriorMapName(int n)
 {
     static const char *const names[AW_INTERIOR_MAP_COUNT]={"mi5b8154939f7aa","mi5b8154939f7ab"};
     return n>=0 && n<AW_INTERIOR_MAP_COUNT?names[n]:"";
 }
 
-static __inline__ const char *AW_TownExtraName(int n)
+AW_MAPS_FN const char *AW_TownExtraName(int n)
 {
     static const char *const names[AW_TOWN_EXTRA_COUNT>0?AW_TOWN_EXTRA_COUNT:1]=AW_TOWN_EXTRA_NAMES;
     return n>=0 && n<AW_TOWN_EXTRA_COUNT?names[n]:"";
 }
-static __inline__ const char *AW_TownExtraTitle(int n)
+AW_MAPS_FN const char *AW_TownExtraTitle(int n)
 {
     static const char *const titles[AW_TOWN_EXTRA_COUNT>0?AW_TOWN_EXTRA_COUNT:1]=AW_TOWN_EXTRA_TITLES;
     return n>=0 && n<AW_TOWN_EXTRA_COUNT?titles[n]:"Cancel";
 }
 
-static __inline__ const char *AW_TownInteriorName(int n)
+AW_MAPS_FN const char *AW_TownInteriorName(int n)
 {
     static const char *const names[AW_TOWN_INTERIOR_COUNT>0?AW_TOWN_INTERIOR_COUNT:1]=AW_TOWN_INTERIOR_NAMES;
     return n>=0 && n<AW_TOWN_INTERIOR_COUNT?names[n]:"";
 }
-static __inline__ const char *AW_TownInteriorTitle(int n)
+AW_MAPS_FN const char *AW_TownInteriorTitle(int n)
 {
     static const char *const titles[AW_TOWN_INTERIOR_COUNT>0?AW_TOWN_INTERIOR_COUNT:1]=AW_TOWN_INTERIOR_TITLES;
     return n>=0 && n<AW_TOWN_INTERIOR_COUNT?titles[n]:"Cancel";
 }
 /* Table row of the town whose door bank leads into a town interior, or -1. */
-static __inline__ int AW_TownInteriorTown(int n)
+AW_MAPS_FN int AW_TownInteriorTown(int n)
 {
     static const int towns[AW_TOWN_INTERIOR_COUNT>0?AW_TOWN_INTERIOR_COUNT:1]=AW_TOWN_INTERIOR_TOWNS;
     return n>=0 && n<AW_TOWN_INTERIOR_COUNT?towns[n]:-1;
 }
 
-static __inline__ const char *AW_RoomBatchName(int n)
+AW_MAPS_FN const char *AW_RoomBatchName(int n)
 {
     static const char *const names[AW_ROOM_BATCH_COUNT>0?AW_ROOM_BATCH_COUNT:1]=AW_ROOM_BATCH_NAMES;
     return n>=0 && n<AW_ROOM_BATCH_COUNT?names[n]:"";
 }
-static __inline__ const char *AW_RoomBatchTitle(int n)
+AW_MAPS_FN const char *AW_RoomBatchTitle(int n)
 {
     static const char *const titles[AW_ROOM_BATCH_COUNT>0?AW_ROOM_BATCH_COUNT:1]=AW_ROOM_BATCH_TITLES;
     return n>=0 && n<AW_ROOM_BATCH_COUNT && titles[n][0]?titles[n]:"Cancel";
 }
 
-static __inline__ const char *AW_TribunalRoomName(int n)
+AW_MAPS_FN const char *AW_TribunalRoomName(int n)
 {
     static const char *const names[AW_TRIBUNAL_ROOM_COUNT>0?AW_TRIBUNAL_ROOM_COUNT:1]=AW_TRIBUNAL_ROOM_NAMES;
     return n>=0 && n<AW_TRIBUNAL_ROOM_COUNT?names[n]:"";
 }
-static __inline__ const char *AW_TribunalRoomTitle(int n)
+AW_MAPS_FN const char *AW_TribunalRoomTitle(int n)
 {
     static const char *const titles[AW_TRIBUNAL_ROOM_COUNT>0?AW_TRIBUNAL_ROOM_COUNT:1]=AW_TRIBUNAL_ROOM_TITLES;
     return n>=0 && n<AW_TRIBUNAL_ROOM_COUNT?titles[n]:"";
 }
-static __inline__ const char *AW_BloodmoonRoomName(int n)
+AW_MAPS_FN const char *AW_BloodmoonRoomName(int n)
 {
     static const char *const names[AW_BLOODMOON_ROOM_COUNT>0?AW_BLOODMOON_ROOM_COUNT:1]=AW_BLOODMOON_ROOM_NAMES;
     return n>=0 && n<AW_BLOODMOON_ROOM_COUNT?names[n]:"";
 }
-static __inline__ const char *AW_BloodmoonRoomTitle(int n)
+AW_MAPS_FN const char *AW_BloodmoonRoomTitle(int n)
 {
     static const char *const titles[AW_BLOODMOON_ROOM_COUNT>0?AW_BLOODMOON_ROOM_COUNT:1]=AW_BLOODMOON_ROOM_TITLES;
     return n>=0 && n<AW_BLOODMOON_ROOM_COUNT?titles[n]:"";
 }
+#endif
 /* The expansion an ID's range belongs to ("Tribunal", "Bloodmoon"), or NULL for a base ID. */
 static __inline__ const char *AW_MapLayer(int id)
 {
@@ -150,7 +185,8 @@ static __inline__ const char *AW_IslandOf(const char *map)
 {
     return AW_TerrainLand(map?AW_TerrainId(map):-1);
 }
-static __inline__ int AW_MapId(const char *name)
+#if !AW_SHARED_TABLES || defined(AW_MAPS_OWNER)   /* the tables' functions, second part (declared above) */
+AW_MAPS_FN int AW_MapId(const char *name)
 {
     static const char *const names[AW_MAP_COUNT] = {"prison","seyda","census","tradehouse","warehouse","draren","eldafire","erene","fargoth","finemouth","foryn","indrele","lighthouse","terurise","vodunius","addamasartus","balmora","bmastius","bmbalyn","bmcaius","bmclagius","bmcouncil","bmbooks","bmdralasa","bmdralcea","bmdralosa","bmdrarayne","bmstorage","bmdura","bmeastguard","bmeightplates","bmeddie","bmfighters","bmmages","bmhecerinde","bmhlaalo","bmhlaalucouncil","bmitan","bmkarlirah","bmluckylockup","bmmeldor","bmmilie","bmmoragtong","bmnalcarya","bmnerano","bmninetoes","bmravirr","bmrarayn","bmrithleen","bmsouthwall","bmtemple","bmrazorhole","bmtsiya","bmtyermaillin","bmtyravel","bmvorar","bmvori","bmwestnorth","bmwestsouth","tharystomb"};
     int i;
@@ -168,7 +204,7 @@ static __inline__ int AW_MapId(const char *name)
     }
     return -1;
 }
-static __inline__ const char *AW_MapName(int id)
+AW_MAPS_FN const char *AW_MapName(int id)
 {
     static const char *const names[AW_MAP_COUNT] = {"prison","seyda","census","tradehouse","warehouse","draren","eldafire","erene","fargoth","finemouth","foryn","indrele","lighthouse","terurise","vodunius","addamasartus","balmora","bmastius","bmbalyn","bmcaius","bmclagius","bmcouncil","bmbooks","bmdralasa","bmdralcea","bmdralosa","bmdrarayne","bmstorage","bmdura","bmeastguard","bmeightplates","bmeddie","bmfighters","bmmages","bmhecerinde","bmhlaalo","bmhlaalucouncil","bmitan","bmkarlirah","bmluckylockup","bmmeldor","bmmilie","bmmoragtong","bmnalcarya","bmnerano","bmninetoes","bmravirr","bmrarayn","bmrithleen","bmsouthwall","bmtemple","bmrazorhole","bmtsiya","bmtyermaillin","bmtyravel","bmvorar","bmvori","bmwestnorth","bmwestsouth","tharystomb"};
     static char terrain[8];
@@ -181,7 +217,7 @@ static __inline__ const char *AW_MapName(int id)
     if(id>=AW_BLOODMOON_ROOM_BASE && id<AW_LAYER_ROOM_END)return AW_BloodmoonRoomName(id-AW_BLOODMOON_ROOM_BASE);
     return id>=0 && id<AW_MAP_COUNT ? names[id] : "";
 }
-static __inline__ const char *AW_MapTitle(int id)
+AW_MAPS_FN const char *AW_MapTitle(int id)
 {
     static const char *const titles[AW_MAP_COUNT] = {"Imperial Prison Ship","Seyda Neen","Census and Excise Office","Arrille's Tradehouse","Census and Excise Warehouse","Draren Thiralas' House","Eldafire's House","Erene Llenim's Shack","Fargoth's House","Fine-Mouth's Shack","Foryn Gilnith's Shack","Indrele Rathryon's Shack","Lighthouse","Terurise Girvayne's House","Vodunius Nuccius' House","Addamasartus","Balmora","Astius Hanotepelus' House","Balyn Omarel's House","Caius Cosades' House","Clagius Clanler: Outfitter","Council Club","Dorisa Darvel: Bookseller","Dralasa Nithryon: Pawnbroker","Dralcea Arethi's House","Dralosa Athren's House","Drarayne Thelas' House","Drarayne Thelas' Storage","Dura gra-Bol's House","Eastern Guard Tower","Eight Plates","Fast Eddie's House","Guild of Fighters","Guild of Mages","Hecerinde's House","Hlaalo Manor","Hlaalu Council Manor","Itan's House","Karlirah's House","Lucky Lockup","Meldor: Armorer","Milie Hastien: Fine Clothier","Morag Tong Guild","Nalcarya of White Haven: Fine Alchemist","Nerano Manor","Nine Toes' House","Ra'Virr: Trader","Rarayn Radarys' House","Rithleen's House","South Wall Cornerclub","Temple","The Razor Hole","Tsiya's House","Tyermaillin's House","Tyravel Manor","Vorar Helas' House","Vori's House","Western Guard Tower North","Western Guard Tower South","Tharys Ancestral Tomb"};
     if(id>=AW_MAP_COUNT && id<AW_INTERIOR_MAP_BASE)
@@ -198,15 +234,16 @@ static __inline__ const char *AW_MapTitle(int id)
     return id>=0 && id<AW_MAP_COUNT ? titles[id] : "Cancel";
 }
 /* Actor facts use the original cell; save.scene still names the physical section. */
-static __inline__ int AW_MapLogicalId(const char *name)
+AW_MAPS_FN int AW_MapLogicalId(const char *name)
 {
     int id=AW_MapId(name);
     return id>=AW_INTERIOR_MAP_BASE && id<AW_INTERIOR_MAP_END?AW_INTERIOR_MAP_BASE:id;
 }
 /* Physical sections of one sectioned interior (aw_section.c). */
-static __inline__ int AW_MapInteriorSection(const char *name)
+AW_MAPS_FN int AW_MapInteriorSection(const char *name)
 {
     int id=AW_MapId(name);
     return id>=AW_INTERIOR_MAP_BASE && id<AW_INTERIOR_MAP_END;
 }
+#endif   /* the tables' functions, second part */
 #endif

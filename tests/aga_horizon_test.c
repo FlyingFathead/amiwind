@@ -30,16 +30,19 @@ static void migrate_hook(int level){migrate_level=level;}
 extern void (*aw_atmos_migrate)(int level);         /* aw_atmos.c in the game (WEATHER-RAIN-67) */
 static int atmos_level=-1;
 static void atmos_hook(int level){atmos_level=level;}
+static cvar_t *fog_rows_switch;                    /* RENDER-FOG-RAY-SKIP-75: the saved aw_fog_rows */
 static byte fog_colours[4096];static int inside;
 int AW_Interior(void){return inside;}
 void Cvar_RegisterVariable(cvar_t *v){v->value=atof(v->string);if(!strcmp(v->name,"aw_terrain_horizon"))horizon_switch=v;if(!strcmp(v->name,"aw_fog"))fog_switch=v;
     if(!strcmp(v->name,"aw_land_fill"))land_fog_switch=v;
+    if(!strcmp(v->name,"aw_fog_rows"))fog_rows_switch=v;
     if(!strcmp(v->name,"aw_skyline_fill"))skyline_switch=v;if(!strcmp(v->name,"aw_horizon_defaults"))defaults_switch=v;
     if(!strcmp(v->name,"aw_drawdistance_auto"))v->value=0;}   /* this fixture draws at its own aw_drawdistance (Auto off) */
 void Cvar_SetValue(char *name,float value){
     if(!strcmp(name,"aw_skyline_fill"))skyline_switch->value=value;
     else if(!strcmp(name,"aw_horizon_defaults"))defaults_switch->value=value;
     else if(!strcmp(name,"aw_magic_fx"))magic_fx=value;
+    else if(!strcmp(name,"aw_fog_rows"))fog_rows_switch->value=value;
     else aw_drawdistance.value=value;
 }
 void Cmd_AddCommand(char *name,void (*fn)(void)){if(!strcmp(name,"aw_horizon_migrate"))horizon_migrate=fn;}
@@ -181,21 +184,28 @@ int main(void) {
     skyline_switch->value=0;reset();depth[10*80+10]=30;AW_FogDraw();
     assert(screen[10*80+10]==173);for(j=11;j<53;j++)assert(sky_kept(j*80+10));
     /* Migration: a saved 1 becomes 0 once; a later explicit 1 is kept. */
-    skyline_switch->value=1;magic_fx=0;horizon_migrate();assert(skyline_switch->value==0 && defaults_switch->value==4 && magic_fx==1);
+    skyline_switch->value=1;magic_fx=0;horizon_migrate();assert(skyline_switch->value==0 && defaults_switch->value==5 && magic_fx==1);
     skyline_switch->value=1;horizon_migrate();assert(skyline_switch->value==1);
     /* BEST-ATTACK-OPTION-62: the defaults level 2 hands a level-1 configuration to the combat options once */
     aw_defaults_migrate=migrate_hook;defaults_switch->value=1;skyline_switch->value=1;horizon_migrate();
-    assert(skyline_switch->value==1 && defaults_switch->value==4 && migrate_level==1);
+    assert(skyline_switch->value==1 && defaults_switch->value==5 && migrate_level==1);
     migrate_level=-1;horizon_migrate();assert(migrate_level==-1);aw_defaults_migrate=NULL;
     /* CAST-EGG-SYNC-62: a level-2 configuration saved with the cast look off gets it on once; a later 0 stays */
     defaults_switch->value=2;magic_fx=0;skyline_switch->value=1;horizon_migrate();
-    assert(magic_fx==1 && defaults_switch->value==4 && skyline_switch->value==1);
+    assert(magic_fx==1 && defaults_switch->value==5 && skyline_switch->value==1);
     magic_fx=0;horizon_migrate();assert(magic_fx==0);
     /* WEATHER-RAIN-67: a level-3 configuration (the falling weather off by default when it was saved) is handed to the
      * falling weather once (aw_atmos.c turns it on); the levels before 3 keep their own steps untouched */
     aw_atmos_migrate=atmos_hook;defaults_switch->value=3;magic_fx=0;atmos_level=-1;horizon_migrate();
-    assert(atmos_level==3 && defaults_switch->value==4 && magic_fx==0);
-    atmos_level=-1;horizon_migrate();assert(atmos_level==-1);aw_atmos_migrate=NULL;
+    assert(atmos_level==3 && defaults_switch->value==5 && magic_fx==0);
+    atmos_level=-1;horizon_migrate();assert(atmos_level==-1);
+    /* RENDER-FOG-RAY-SKIP-75: a level-4 configuration (the fog pass by rows off by default when v0.0.75-dev12 saved it)
+     * gets it on once, and nothing else of the earlier levels runs again; a later 0 stays */
+    assert(fog_rows_switch && !strcmp(fog_rows_switch->string,"1"));
+    defaults_switch->value=4;fog_rows_switch->value=0;magic_fx=0;skyline_switch->value=1;horizon_migrate();
+    assert(fog_rows_switch->value==1 && defaults_switch->value==5 && magic_fx==0 && skyline_switch->value==1 && atmos_level==-1);
+    fog_rows_switch->value=0;horizon_migrate();assert(fog_rows_switch->value==0);
+    fog_rows_switch->value=1;aw_atmos_migrate=NULL;
     puts("horizon methods: land outline (default) keeps the sky; object silhouetting still fills below far scenery; migration once");
 #endif
     puts("resident LAND: 30 independent ray/plane camera cases; valleys, depth, water/material, closure and bounds gates passed");

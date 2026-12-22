@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 6 December 2026, in v0.0.72-dev7 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 8 December 2026 10:21 UTC, in v0.0.72-dev9, a report |
-| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev9. |
+| Status reason | Not seen or checked since v0.0.72-dev9 (3 releases); the last look: a sighting, 8 December 2026. |
 | Filed | By the developer, on 6 December 2026, time not recorded, in v0.0.72-dev6 |
 | Closed | Not closed |
 | Where | the private search index of the project tooling (recall.py, the copies count of a hit) |

@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
+_Last updated with AmiWind v0.0.75 (21 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -33,61 +33,13 @@ Morrowind, Tribunal and Bloodmoon, AmiWind builds the three game files into one 
 Vvardenfell, take the road from Ebonheart into Tribunal's Mournhold, and cross the sea to Bloodmoon's Solstheim, with
 their people, creatures, doors and scripts around you. It runs on CHIM Engine v0.2.2 with 32 MB of Fast RAM.
 
-**The newest release is v0.0.74: In Good Company.** It is named for the company the player keeps and for alchemy, with no
-new space of its own. Its character and creature models do not pass the model shape check yet and ship as an exception
-(the release notes' Known list). The headlines:
+**The newest release is v0.0.75: Waiting For The Nerevarine.** It is about trade and the main quest, with no new space of its own:
+money works as in the original game, with haggling and the Mercantile skill, silt strider fares that follow the driver's
+disposition and services that charge their gold. The character and creature models do not pass the model shape check yet
+and ship as an exception (the release notes' Known list). The headlines:
 
 *New*
 
-- Company: followers and companions go through load doors with the player and keep following, a summoned creature fights
-  its summoner's foes, fighters drink the potions they carry and use their enchanted items, and people put on the armour
-  and clothing they are given and start dressed as the original dresses them.
-- Alchemy: each item's use is named in the inventory's key line, every apparatus opens the alchemy window, and potions are
-  made several at a time.
-- Fights start from a character's real health and keep every blow, an actor's magicka and fatigue fall in a fight, rests
-  name what ended them, and every spell of the three masters is in the spell table.
-- The werewolf has its own sounds, claws that strike once readied, and the first-person view the original has.
-- The player's own bow, crossbow and thrown weapon are rolled with Marksman, and the weapon skills are trained by every
-  blow that passes the hit chance.
-- Playing by script: a stats gym that measures each skill and attribute against the original's numbers, a dialogue command,
-  walks that use what they reach, the main quest's road to the rank of Blades Apprentice as automated runs, and trackers
-  that measure the spells, powers and scrolls and the original's scripts.
-
-*Fixed*
-
-- Console words and steps reach their command, and a debug script's line condition survives a load.
-- The use key talks again at once after a conversation window, an automated fight no longer swings through an ally, and a
-  wander is centred where the actor stands.
-
-Seen in play during the version: alchemy (a potion drunk, an ingredient eaten, the window opened from a mortar and pestle,
-two potions made and a stronger one made with a retort), Paralyze holding a fighter, the werewolf's claws striking once
-readied, the stats gym's sparring ring, the bow and the crossbow, the macro library (17 of 20 entries), and the main
-quest's road to the rank of Blades Apprentice. The other changes are made and tested but not yet seen in play. On a
-Raspberry Pi 4B the prison ship, the docks and the towns run slower than in v0.0.72 (the release notes' Known list).
-
-## Current development version
-
-The development line is **v0.0.75-dev12**, the twelfth snapshot of v0.0.75, made after the v0.0.74 release
-([its notes](docs/releases/notes/RELEASE-v0.0.75-dev12.md); earlier snapshots:
-[v0.0.75-dev11](docs/releases/notes/RELEASE-v0.0.75-dev11.md),
-[v0.0.75-dev10](docs/releases/notes/RELEASE-v0.0.75-dev10.md),
-[v0.0.75-dev9](docs/releases/notes/RELEASE-v0.0.75-dev9.md),
-[v0.0.75-dev8](docs/releases/notes/RELEASE-v0.0.75-dev8.md),
-[v0.0.75-dev7](docs/releases/notes/RELEASE-v0.0.75-dev7.md),
-[v0.0.75-dev6](docs/releases/notes/RELEASE-v0.0.75-dev6.md),
-[v0.0.75-dev5](docs/releases/notes/RELEASE-v0.0.75-dev5.md),
-[v0.0.75-dev4](docs/releases/notes/RELEASE-v0.0.75-dev4.md),
-[v0.0.75-dev3](docs/releases/notes/RELEASE-v0.0.75-dev3.md),
-[v0.0.75-dev2](docs/releases/notes/RELEASE-v0.0.75-dev2.md) and
-[v0.0.75-dev1](docs/releases/notes/RELEASE-v0.0.75-dev1.md)). Its emulator presets are
-`AmiWind-v0.0.75-dev12-FS-UAE.fs-uae` and `AmiWind-v0.0.75-dev12-WinUAE.uae`, both with 32 MB of Fast RAM.
-
-**What v0.0.75 is for.** Money that works as in the original game: trading with haggling and the Mercantile skill, silt
-strider fares that follow the caravaner's disposition, and services that charge their gold. Beside it, the main quest
-played through to its end by the automated playthrough, using the player's own keys and windows, and the journal and
-the reading screens looking as the original's do.
-
-**New in v0.0.75 so far**, snapshot by snapshot:
 - Trading has a window of its own, as in the original: the merchant's wares and the player's as item pictures, tabs for
   each kind, an information box beside the item pointed at, and an offer box where the player names a price and the
   merchant accepts or refuses it. The player's side lists everything carried, a thing the merchant does not buy is refused
@@ -105,7 +57,13 @@ the reading screens looking as the original's do.
 - The automated walk searches a short way round rocks, fences and steep ground. `dbg gold` prints the player's gold and
   `dbg transactionlog` lists every change of it. The Toolkit's Live Feed can show a scripted session as video while
   someone watches it.
-- The main quest's automated playthrough is written to rung 76, Ghostgate and its blessings.
+- Merchants' restocking wares stay on sale after they are bought, as in the original. Up to 64 magic effects are active
+  on the player at once, where 32 were before.
+- Models that are drawn stay in memory, and the program itself takes less of it: 246,760 bytes smaller, with 312,516
+  bytes less reserved while it runs.
+- Books, scrolls and the journal are laid out on the original's paper with the same margins.
+- The Toolkit has a Playtest page, which starts an automated playtest and follows it with its log.
+- The main quest's automated playthrough is written to rung 79, the way home from Red Mountain's citadels.
 
 **Seen working in play**, by automated runs on the snapshots' images: the Barter window by its keys, a haggled offer and
 a sale; a merchant's gold running out and coming back; the merchant's price under Charm, Fortify Personality and Fortify
@@ -119,20 +77,23 @@ steps); they count as intervened, not played, and are being played again. The cl
 after it are written and checked by the tests but not yet played on an image
 ([the main quest: tries and outcomes](docs/macros/quest-main.md)).
 
-**Being worked on now:** the main quest's last rungs (the citadels of Red Mountain, Dagoth Ur and the Heart) and every
-written rung run in play on the next image; the journal's index page laid out anew, with larger capitals, and the same
-page margins for the journal, books and scrolls; the creature merchants' trading; and the transaction log covering every
-item, not only gold.
+**Being worked on now:** the main quest's last rungs (Dagoth Ur and the Heart) and every written rung run in play on the
+next image; the creature merchants' trading and the restocking seen in play; the frame rate at the opening's docks and
+ship; and the transaction log covering every item, not only gold.
+
+**Known.** While a container's window, the console or the question after the player's death stays open outdoors, the frames
+get longer within about ten seconds; closing it ends that. The fix is made for v0.0.76.
+
+The detail of v0.0.75: the [v0.0.75 release notes](docs/releases/notes/RELEASE-v0.0.75.md), with its thirteen development
+snapshots in the [changelog](docs/CHANGELOG.md). Its emulator presets are `AmiWind-v0.0.75-FS-UAE.fs-uae` and
+`AmiWind-v0.0.75-WinUAE.uae`, both with 32 MB of Fast RAM. Being made next: that fix, a world built again from nothing, a
+smaller use of memory, and the main quest played through end to end by script ([the roadmap](docs/ROADMAP.md)).
 
 ## Earlier releases
 
-The detail of v0.0.74: the [v0.0.74 release notes](docs/releases/notes/RELEASE-v0.0.74.md), with its nine development
-snapshots in the [changelog](docs/CHANGELOG.md). Its emulator presets are `AmiWind-v0.0.74-FS-UAE.fs-uae` and
-`AmiWind-v0.0.74-WinUAE.uae`, both with 32 MB of Fast RAM. Being made next: the character and creature models brought to
-the model shape check, the rest of the werewolf form, the sounds of the original that do not play yet, more rooms in the
-stats gym, and the quests played through end to end by script ([the roadmap](docs/ROADMAP.md)).
-
-The release before it, **v0.0.73: Enchant, Automate And Repair**, brought enchanting with soul gems, wear and repair as in
+The release before it, **v0.0.74: In Good Company**, brought followers who go through load doors with the player, alchemy
+with every apparatus, and fights from a character's real health ([its notes](docs/releases/notes/RELEASE-v0.0.74.md), with
+its nine development snapshots in the changelog). Before it, **v0.0.73: Enchant, Automate And Repair** brought enchanting with soul gems, wear and repair as in
 the original, and a game that can be played by script ([its notes](docs/releases/notes/RELEASE-v0.0.73.md), with its eleven
 development snapshots in the changelog). Before it, **v0.0.72: On The Roadmap Again** brought magic by the original's rules and mended the end of the main
 quest ([its notes](docs/releases/notes/RELEASE-v0.0.72.md), with its ten development snapshots in the changelog). Before it, **v0.0.71: The Wolf Is Loose**, mended the
@@ -204,7 +165,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.75**, in development as the snapshot v0.0.75-dev12; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The newest version is v0.0.75**; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind
@@ -251,11 +212,9 @@ never started over:** do not delete the build folder, run the same command again
 finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
-The emulator presets of the current development version, v0.0.75-dev12, are
-[`AmiWind-v0.0.75-dev12-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.75-dev12-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.75-dev12-WinUAE.uae`](resources/emulators/AmiWind-v0.0.75-dev12-WinUAE.uae); those of the newest release are
-[`AmiWind-v0.0.74-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.74-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.74-WinUAE.uae`](resources/emulators/AmiWind-v0.0.74-WinUAE.uae); both start with 32 MB of Fast
+The emulator presets of the newest release, v0.0.75, are
+[`AmiWind-v0.0.75-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.75-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.75-WinUAE.uae`](resources/emulators/AmiWind-v0.0.75-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).

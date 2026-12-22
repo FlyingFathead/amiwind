@@ -17,7 +17,7 @@
 
 channel_t channels[MAX_CHANNELS];int total_channels=NUM_AMBIENTS+MAX_DYNAMIC_CHANNELS;
 cvar_t effectsvolume={"effectsvolume","1",true,false,1};
-portable_samplepair_t paintbuffer[512];int snd_scaletable[32][256];
+portable_samplepair_t paintbuffer[512];short snd_scaletable[32][256];
 void (*S_AreaUpdateHook)(const vec3_t,const vec3_t);void (*S_AreaSilenceHook)(void);
 int (*S_AreaUsesHook)(const sfx_t *);void (*S_AreaPaintHook)(int,int);
 static cvar_t *area_cvar;static void (*area_command)(void);

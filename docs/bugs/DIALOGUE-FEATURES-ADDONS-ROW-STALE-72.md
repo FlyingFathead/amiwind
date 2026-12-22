@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 8 December 2026, in v0.0.72-dev8 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 8 December 2026, in v0.0.72-dev8, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4), 8 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.72-dev8 (3 releases); the last look: first noticed, 8 December 2026. Its last fix step: shipped, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4), 8 December 2026. |
 | Filed | By a worker, on 8 December 2026 at 09:18 UTC, in v0.0.72-dev8 |
 | Closed | Not closed |
 | Where | docs/DIALOGUE_FEATURES.md, generated from docs/dialogue-features.json: the add-ons row and the last sentence of the choices row |

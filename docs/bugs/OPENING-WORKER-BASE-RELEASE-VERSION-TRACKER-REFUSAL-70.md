@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 28 November 2026 18:28 UTC, in v0.0.70-dev1, a report |
-| Status reason | Not seen or checked since v0.0.70-dev1 (4 releases); the last look: a sighting, 28 November 2026. |
+| Status reason | Not seen or checked since v0.0.70-dev1 (5 releases); the last look: a sighting, 28 November 2026. |
 | Filed | By a build check, on 28 November 2026, time not recorded, in v0.0.70-dev1 |
 | Closed | Not closed |
 | Where | the version opening and the pre-gate tracker check |

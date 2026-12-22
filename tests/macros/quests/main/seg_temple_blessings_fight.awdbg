@@ -20,8 +20,8 @@
 # fights are named, and a rung that renews the blessings before the citadels, rung 79, renews these first from what the
 # purse holds then). Morrowind.esm: St. Vivec's pillar (reference 271156) casts Vivec's Fury, Fortify Attack 5; St.
 # Nerevar's (271119) Spirit of Nerevar, Fortify Fatigue 20; St. Rilm's (271121) Rilm's Grace, Fortify Endurance 5; St.
-# Roris' (271122) Roris' Bloom, Fortify Health 5; each for 2880 seconds. In rung 75 they come after the other eight, so
-# that they run longest. The argument: the logs' prefix.
+# Roris' (271122) Roris' Bloom, Fortify Health 5; each for 2880 seconds. In rung 75 they are the only four bought, and
+# the last errand, so that they run longest. The argument: the logs' prefix.
 call quests/main/seg_pillar_blessing vivec 271156 "vivec's fury" "Vivec's Fury" $1
 call quests/main/seg_pillar_blessing nerevar 271119 "spirit of nerevar" "Spirit of Nerevar" $1
 call quests/main/seg_pillar_blessing rilm 271121 "rilm's grace" "Rilm's Grace" $1

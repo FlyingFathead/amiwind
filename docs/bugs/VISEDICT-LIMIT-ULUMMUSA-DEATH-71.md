@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 11 times; something has to be done
+## PERSISTING: reported 12 times; something has to be done
 
 - Reported with v0.0.71-dev4 at 2026-12-01 17:08 +0200: Seen again right after a death in Mournhold's Royal Palace reception area: the list filled up the moment the player died, as in the Ulummusa mine.
 - Reported with v0.0.72-dev4 at 2026-12-05 04:51 +0200: Seen again in Seyda Neen: the visible entity limit was reached right after a body's loot window opened, twice at the same spot.
@@ -15,6 +15,7 @@
 - Reported with v0.0.74 at 2026-12-18 03:42 +0200: Seen again on v0.0.74 in Urshilaku, Juno Burial, with no death involved: the 1112-entry limit was hit as the wraith of Sul-Senipul's remains were opened for searching, like the Seyda Neen case where a loot window had just opened.
 - Reported with v0.0.75-dev1 at 2026-12-18 11:08 +0200: Seen again in v0.0.75-dev1 during a scripted container check: the visible entity limit (1112) was reached on a Balmora street beside a crate and in the store room of the Seyda Neen tradehouse, and some objects were not drawn.
 - Reported with v0.0.75-dev2 at 2026-12-18 17:55 +0200: Seen again in a one-room house in Seyda Neen (Draren Thiralas' House) by a journey on the v0.0.75-dev2 image: the visible object list filled (1112) as the use key opened a chest there, with the player standing still in front of it.
+- Reported with v0.0.75-dev13 at 2026-12-21 20:49 +0200: Cause found and seen in play in Seyda Neen: while the question after a death, a container's window or the console is open, every drawn view adds the still objects to the list again, from about 130 entries to the limit of 1,112 within about 10 seconds, and the frames get several times longer; a timerefresh turn does the same within one frame
 
 <!-- END GENERATED PERSISTING -->
 
@@ -23,8 +24,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 1 December 2026, in v0.0.71-dev2 |
-| Last checked | 18 December 2026 15:55 UTC, in v0.0.75-dev2, a report |
-| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.75-dev2. |
+| Last checked | 21 December 2026 18:49 UTC, in v0.0.75-dev13, a report |
+| Status reason | Seen within the last 3 releases: last seen 21 December 2026, in v0.0.75-dev13. |
 | Filed | By a build check, on 1 December 2026, time not recorded, in v0.0.71-dev4 |
 | Closed | Not closed |
 | Where | Ulummusa, the player dead after a fight with the mine's people |
@@ -66,6 +67,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-18 03:42 +0200 | v0.0.74 | seen again | b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f | `ri784f882d6d` (interior, the base game; map file `Morrowind.esm`) | local 1134 1787 3126; facing E 107, tilt P:25; cell Urshilaku, Juno Burial; from a session report | - | session | Seen again on v0.0.74 in Urshilaku, Juno Burial, with no death involved: the 1112-entry limit was hit as the wraith of Sul-Senipul's remains were opened for searching, like the Seyda Neen case where a loot window had just opened. |
 | 2026-12-18 11:08 +0200 | v0.0.75-dev1 | seen again | 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d | `balmora` (exterior, the base game; map file `maps/balmora-chim.chim`) | global -21474 -11181 554; local -248 276 138; facing SW 208, tilt P:47; cell -3,-2; West Gash Region; from a picture's debug HUD | - | journey | Seen again in v0.0.75-dev1 during a scripted container check: the visible entity limit (1112) was reached on a Balmora street beside a crate and in the store room of the Seyda Neen tradehouse, and some objects were not drawn. |
 | 2026-12-18 17:55 +0200 | v0.0.75-dev2 | seen again | 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf | `draren` (interior, the base game; map file `maps/draren.chim`) | local -25 -7 -14; facing SE 130, tilt P:40; cell Seyda Neen, Draren Thiralas' House; Bitter Coast Region; from a picture's debug HUD | - | journey | Seen again in a one-room house in Seyda Neen (Draren Thiralas' House) by a journey on the v0.0.75-dev2 image: the visible object list filled (1112) as the use key opened a chest there, with the player standing still in front of it. |
+| 2026-12-21 20:49 +0200 | v0.0.75-dev13 | seen again | 2026_12_21_v0.0.75-dev13_full-v0.0.75-dev13_923a957 | `seyda` (exterior, the base game) | global -10292 -71628 279; local 243 13 70; facing NE 045, tilt P:0; cell Seyda Neen; from a session report | - | - | Cause found and seen in play in Seyda Neen: while the question after a death, a container's window or the console is open, every drawn view adds the still objects to the list again, from about 130 entries to the limit of 1,112 within about ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -81,6 +83,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-18 03:42 +0200: seen again in v0.0.74: Seen again on v0.0.74 in Urshilaku, Juno Burial, with no death involved: the 1112-entry limit was hit as the wraith of Sul-Senipul's remains were opened for searching, like the Seyda Neen case where a loot window had just opened.
 - 2026-12-18 11:08 +0200: seen again in v0.0.75-dev1: Seen again in v0.0.75-dev1 during a scripted container check: the visible entity limit (1112) was reached on a Balmora street beside a crate and in the store room of the Seyda Neen tradehouse, and some objects were not drawn.
 - 2026-12-18 17:55 +0200: seen again in v0.0.75-dev2: Seen again in a one-room house in Seyda Neen (Draren Thiralas' House) by a journey on the v0.0.75-dev2 image: the visible object list filled (1112) as the use key opened a chest there, with the player standing still in front of it.
+- 2026-12-21 20:49 +0200: seen again in v0.0.75-dev13: Cause found and seen in play in Seyda Neen: while the question after a death, a container's window or the console is open, every drawn view adds the still objects to the list again, from about 130 entries to the limit of 1,112 within about ...
 
 <!-- END GENERATED TIMELINE -->
 

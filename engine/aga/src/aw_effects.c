@@ -366,6 +366,13 @@ int AW_EffectsAt(int i,aw_effect_info_t *out){
     }
     return 0;
 }
+int AW_EffectsNext(int *at,aw_effect_info_t *out){
+    while(*at<AW_EFFECTS_MAX){
+        const effect_t *e=&fx[(*at)++];
+        if(e->used){info_of(e,out);return 1;}
+    }
+    return 0;
+}
 /* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68 (aw_effects.h): the always-active spells' effects */
 int AW_EffectsStoreAct(aw_actor_t *a,int effect,int arg,float m,int ability,int sign){
     int group,kind,stat;
@@ -590,7 +597,7 @@ int AW_EffectsBlockBytes(const unsigned char *data,unsigned long available){
     return n>available?-1:(int)n;
 }
 int AW_EffectsImport(const unsigned char *data,int bytes){
-    static const int base[4]={17,22,74,79};int i,n,size;
+    static const int base[4]={17,22,74,79};int i,n,size,mine=0;
     AW_EffectsReset();
     if(bytes<6 || memcmp(data,"AWEF",4) || data[4]<1 || data[4]>4)return 0;
     n=data[5];size=data[4]==1?10:data[4]==2?16:data[4]==3?17:21;
@@ -617,7 +624,10 @@ int AW_EffectsImport(const unsigned char *data,int bytes){
             else{fx[i].flags=(unsigned char)(fx[i].flags|(absorb?FL_CASTER:FL_TRAP));fx[i].caster=c;}
         }
         if(ok && data[4]>=3 && p[16]>(data[4]==3?3:7))ok=0;   /* a kind byte this version does not know */
-        if(!ok){AW_EffectsReset();return 0;}
+        /* MAGIC-ACTIVE-EFFECTS-CAP-32-75: each share by itself, as free_slot keeps them: a list of the player's effects
+         * has room for his share and no more */
+        if(ok && fx[i].owner==AW_ACTOR_PLAYER_REF)mine++;
+        if(!ok || mine>AW_EFFECTS_PLAYER || i+1-mine>AW_EFFECTS_MAX-AW_EFFECTS_PLAYER){AW_EffectsReset();return 0;}
     }
     return 1;
 }

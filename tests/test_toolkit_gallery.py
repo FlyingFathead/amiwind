@@ -1073,7 +1073,9 @@ class SettingsTests(unittest.TestCase):
         post = inspect.getsource(toolkit_serve.Handler.do_POST)
         self.assertIn("if parts == ['faces', 'rankings.json']:", post)
         self.assertIn("parts[:2] == ['live', 'feed']", post)
-        self.assertEqual(post.count('return self.'), 3)
+        # and the Playtest page's start and stop, which write request.json and stop.json into the --playtest folder
+        self.assertIn("if parts in (['playtest', 'start'], ['playtest', 'stop']):", post)
+        self.assertEqual(post.count('return self.'), 4)
         take = inspect.getsource(toolkit_serve.Handler.live_feed_take)
         for write in ('write_text', 'write_bytes', "open(", 'os.replace'):
             self.assertNotIn(write, take, 'the live stream is kept in memory, never written to disk')
@@ -1272,12 +1274,12 @@ console.log(JSON.stringify(out));
         self.assertIn("AmiWindToolkitHeader.mount('Game')", game)
         self.assertIn('Not in this version of the Toolkit yet', game)
         for tab, label in (('monitor', 'Build Monitor'), ('gallery', 'Gallery'), ('live', 'Live Feed'), ('seam', 'Seam Check'),
-                           ('game', 'Game'), ('faces', 'Faces')):
+                           ('game', 'Game'), ('faces', 'Faces'), ('playtest', 'Playtest')):
             self.assertRegex(index, r'<button role="tab" id="tab-%s" aria-selected="false">%s</button>' % (tab, label))
             self.assertIn('<iframe id="%s"' % tab, index)
         header = (KIT / 'header.js').read_text(encoding='utf-8')
         for page in ('index.html', 'map-inspector.html', 'monitor.html', 'mesh-compare.html', 'seam-check.html',
-                     'gallery.html', 'live.html', 'game.html', 'faces.html', 'world-map.html'):
+                     'gallery.html', 'live.html', 'game.html', 'faces.html', 'playtest.html', 'world-map.html'):
             self.assertTrue((KIT / page).is_file(), page)
             self.assertTrue(page in header or page == 'world-map.html', page)
 

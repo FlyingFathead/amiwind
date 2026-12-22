@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 7 December 2026, in v0.0.72-dev7 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev7. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (3 releases); the last look: first noticed, 7 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 18:51 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | tools/actor_units.py (open_cache and reach_environment: the options every actor unit cache is keyed on) |

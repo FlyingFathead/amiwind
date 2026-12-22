@@ -173,7 +173,8 @@ def corner_fixture(id1):
 def levelled_fixture(id1):
     """CONTAINER-LEVELLED-CONTENTS-60 / CORPSE-LOOT-60: a synthetic id1 with one room (10): container 1000 (an item of
     its own and three levelled entries), container 1001 (two levelled entries, one a list inside a list) and an actor
-    1002 with an inventory (an item and a levelled entry); focus.awf with its AWL1 lists, items.awi, areas.awa from
+    1002 with an inventory (an item and a levelled entry); a clerk's container 1003 whose own item and one of its two
+    levelled entries restock (MERCHANT-RESTOCK-WARES-RUN-OUT-75); focus.awf with its AWL1 lists, items.awi, areas.awa from
     tools/prepare_area_tables.py. The answers are in tests/aga_levelled_contents_test.c. Returns the build report."""
     import struct
     sys.path.insert(0, str(ROOT / 'tools'))
@@ -188,15 +189,16 @@ def levelled_fixture(id1):
              'l_none': (0, 100, [('gem', 1)])}
     containers = {1000: ([('base_item', 2), ('l_low_high', 1), ('l_each', 3), ('l_none', 5)], 0),
                   1001: ([('l_low_high', 2), ('l_nested', 1)], 0),
-                  1002: ([('npc_shirt', 1), ('l_each', 2)], 8)}
-    rows = [(ord('C'), 1000, 'Sack'), (ord('C'), 1001, 'Basket'), (ord('A'), 1002, 'Arrille')]
+                  1002: ([('npc_shirt', 1), ('l_each', 2)], 8),
+                  1003: ([('base_item', -2), ('l_low_high', -1), ('l_each', 3)], 1)}
+    rows = [(ord('C'), 1000, 'Sack'), (ord('C'), 1001, 'Basket'), (ord('A'), 1002, 'Arrille'), (ord('C'), 1003, 'Crate')]
     body = []
     for kind, ref, name in rows:
         raw = clean(name)
-        body.append(struct.pack('<BBBBIiiifi', kind, 0, 1 if kind == ord('C') else 3, 0, ref, 0, 0, 16, 0.0, 0) +
+        body.append(struct.pack('<BBBBIiiifi', kind, ref == 1003, 1 if kind == ord('C') else 3, 0, ref, 0, 0, 16, 0.0, 0) +
                     raw + b'\0' * (NAME - len(raw)) + record_id(''))
     focus = (b'AWF3' + struct.pack('<I', 1) + struct.pack('<III', 10, 0, len(body)) + b''.join(body) +
-             owner_list({}) + contents_list(containers) + levelled_section(lists))
+             owner_list({1003: ('clerk', 0, 0, '')}) + contents_list(containers) + levelled_section(lists))
     items = []
     for ident in sorted(('base_item', 'lev_low', 'lev_high', 'gem', 'npc_shirt')):
         row = bytearray(512)
@@ -565,7 +567,7 @@ class NativeSourceTests(unittest.TestCase):
         # default; the loop of 0 stays in the source as it was (the path of 1 is a branch before it).
         src = Path(SOURCE)/'src'
         fog = (src/'aw_fog.c').read_text(encoding='utf-8')
-        self.assertIn('static cvar_t aw_fog_rows={"aw_fog_rows","0",true};', fog)
+        self.assertIn('static cvar_t aw_fog_rows={"aw_fog_rows","1",true};', fog)
         self.assertIn('Cvar_RegisterVariable(&aw_fog_rows);', fog)
         draw = fog[fog.index('void AW_FogDraw(void) {'):]
         draw = draw[:draw.index('\n}\n')]
@@ -1054,8 +1056,25 @@ class NativeSourceTests(unittest.TestCase):
             cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'])
 
     def test_remote_console_command_and_state_files(self):
+        # the fixture sees malloc and free (ENGINE-STATIC-BUFFER-AUDIT-75: the buffers held only while aw_remote is on)
         self.compile_run('aga_remote_test.c', [Path(SOURCE)/'src/aw_remote.c'],
-            cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'])
+            cflags=['-fsanitize=undefined','-fno-sanitize-recover=all','-Wl,--wrap=malloc,--wrap=free'])
+
+    def test_head_preview_workspace_held_only_while_shown(self):
+        # ENGINE-STATIC-BUFFER-AUDIT-75: the character screen's head preview takes its workspace (105,084 bytes) at the
+        # first load after a clear, keeps it while faces and hair are cycled, gives it back at the clear; refused memory
+        # fails the load and says so; the pictures equal the static buffers' (tests/aga_head_work_test.c)
+        self.compile_run('aga_head_work_test.c', [Path(SOURCE)/'src'/n for n in ('aw_head.c', 'mathlib.c')],
+                         cflags=['-Wall', '-Wno-unused-function', '-Werror', '-fsanitize=undefined,float-cast-overflow',
+                                 '-fno-sanitize-recover=all', '-Wl,--wrap=malloc,--wrap=free'])
+
+    def test_npc_parts_table_held_only_while_on(self):
+        # ENGINE-STATIC-BUFFER-AUDIT-75: residents from parts (dbg camera npcs) take their table of 96 assembled
+        # residents when switched on and give it back when switched off; refused memory leaves them off and says so
+        self.compile_run('aga_npc_parts_cache_test.c',
+                         [Path(SOURCE)/'src/aw_npc_parts.c', Path(SOURCE)/'src/aw_player_parts.c'],
+                         cflags=['-Wall', '-Wno-unused-function', '-Werror', '-fsanitize=undefined',
+                                 '-fno-sanitize-recover=all', '-Wl,--wrap=malloc,--wrap=calloc,--wrap=free'])
 
     # CHIM-FRAME-SOURCE-CONVERSION-59: callers on a CHIM frame map, through the real shared conversion (aw_world.c)
     # on a disk without the region table: the lighting kind (night lamps, both directions) and the readout kind (the
@@ -1067,7 +1086,8 @@ class NativeSourceTests(unittest.TestCase):
 
     def test_remote_state_global_line_on_a_chim_frame_map(self):
         self.compile_run('aga_remote_test.c', [Path(SOURCE)/'src/aw_remote.c', Path(SOURCE)/'src/aw_world.c'],
-            defines=['AW_FRAME_MAP'], cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'])
+            defines=['AW_FRAME_MAP'],
+            cflags=['-fsanitize=undefined','-fno-sanitize-recover=all','-Wl,--wrap=malloc,--wrap=free'])
 
     def test_wait_cancel_bounds_calendar_and_debug_time(self):
         self.compile_run('aga_wait_test.c', [Path(SOURCE)/'src'/n for n in
@@ -1242,6 +1262,15 @@ class NativeSourceTests(unittest.TestCase):
         self.compile_run("aga_ui_font_buffers_test.c", [Path(SOURCE)/'src/aw_layout.c'],
             cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all", "-Wl,--wrap=malloc", "-Wl,--wrap=free"],
             argument_sets=[("exact",), ("booknomem",)])
+
+    def test_reader_books_and_scrolls_on_the_paper(self):
+        # READING-PAPER-BACKGROUNDS-75 (D3): the real book and scroll reader (aw_reader.c) with stubs that record what
+        # it draws, on synthetic texts: a book on the open book (x 22 wrapped at 127, x 171 at 129, the journal's
+        # rows), a scroll or a note on the scroll (x 25 at 271), a books.awb of before the scroll flag read as books,
+        # the word pictures or their text, the paper and its palette hook only while a text is open. Fails on
+        # v0.0.75-dev12 (one white page of 8 lines at 274 pixels, no paper).
+        self.compile_run("aga_reader_paper_test.c", [Path(SOURCE)/'src/aw_reader.c'],
+            cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all"])
 
     def test_ui_fonts_neither_static_nor_on_the_stack(self):
         # UI-FONT-BUFFERS-EXACT-75: aw_ui.c compiled alone. font_storage and book_font are pointers (up to v0.0.75-dev12

@@ -15,14 +15,21 @@
  * - effects on an actor whose record is not loaded do not tick (OpenMW updates only the actors in the active cells).
  * A fixed pool, no allocation: AW_EFFECTS_PLAYER entries at most on the player, AW_EFFECTS_MAX in all; a full pool
  * refuses a new effect (counted).
+ * MAGIC-ACTIVE-EFFECTS-CAP-32-75: the original and OpenMW keep a list that grows, with no such limit; it was 32 on the
+ * player here. The last fight alone passes that: Wraithguard 8, Sunder 5, Moon-and-Star 2, two Sujamma 4, the Amulet of
+ * Heartheal 4 and fifteen healing potions 15 are 38, and past the limit a potion did nothing and neither did a
+ * hostile spell that lasts. 64 for the player and still 32 for all the others together.
  *
  * Pure C, no engine headers (native tests: tests/test_mwscript.py EffectTests). */
 #ifndef AW_EFFECTS_H
 #define AW_EFFECTS_H
 #include "aw_actorstate.h"
 
-#define AW_EFFECTS_MAX 64          /* active effects at once, every actor together */
-#define AW_EFFECTS_PLAYER 32       /* of them at most on the player; the rest stay for the NPCs */
+#define AW_EFFECTS_MAX 96          /* active effects at once, every actor together */
+#define AW_EFFECTS_PLAYER 64       /* of them at most on the player; the rest stay for the NPCs */
+#if AW_EFFECTS_PLAYER>=AW_EFFECTS_MAX || AW_EFFECTS_MAX>255
+#error The share of the player must leave places for the others, and a saved game counts the effects in one byte
+#endif
 #define AW_EFFECT_COUNT 143        /* the game's magic effect numbers 0..142 */
 #define AW_EFFECT_NO_ARG 0xFF
 #define AW_EFFECT_NO_SOURCE 0xFFFF
@@ -208,13 +215,16 @@ unsigned long AW_EffectsGeneration(void);
  * actor's list: aw_fxrow.c). */
 typedef struct {uint32_t owner;int effect,arg,source;float magnitude,left;int kind;} aw_effect_info_t;
 int AW_EffectsAt(int i,aw_effect_info_t *out);
+/* the active effects one after the other in one pass of the pool, *AT 0 before the first; 0 after the last. For what
+ * runs each frame: AW_EffectsAt looks from the first entry again at each call. */
+int AW_EffectsNext(int *at,aw_effect_info_t *out);
 /* HUD-ACTIVE-EFFECTS-ROW-64: OWNER's active effects in one pass of the pool (the HUD's icons each frame), up to MAX;
  * their count. */
 int AW_EffectsList(uint32_t owner,aw_effect_info_t *out,int max);
 unsigned long AW_EffectsRefused(void);
 /* Saved games: "AWEF" u8 2 u8 count, then per effect u32 owner u8 effect u8 arg u16 source f32 magnitude f32 seconds
- * left (big-endian), 16 bytes. Export: bytes or -1 too small; Import: 1, or 0 for a bad block (then nothing is
- * active); v0.0.57's version 1 blocks (the player's, 10 bytes an effect) still load. The records' stats were saved
+ * left (big-endian), 16 bytes. Export: bytes or -1 too small; Import: 1, or 0 for a bad block, or one with more
+ * effects on the player or on the others than their shares (then nothing is active); v0.0.57's version 1 blocks (the player's, 10 bytes an effect) still load. The records' stats were saved
  * as they stood, so an import only restores the list; nothing is applied again. v0.0.70: a block that holds an
  * always-active spell's entry is version 3, each effect a byte longer (17): its kind (1 an always-active spell's, 2
  * with it an ability's); a block without one is version 2, the bytes it always was. v0.0.72

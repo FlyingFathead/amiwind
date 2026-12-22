@@ -19,7 +19,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 6 November 2026, in v0.0.61 |
 | Last checked | 31 October 2026 15:10 UTC, in v0.0.58, a report |
-| Status reason | Not seen or checked since v0.0.58 (16 releases); the last look: a sighting, 31 October 2026. |
+| Status reason | Not seen or checked since v0.0.58 (17 releases); the last look: a sighting, 31 October 2026. |
 | Filed | By a build check, on 31 October 2026, time not recorded, in v0.0.57 |
 | Closed | Not closed |
 | Where | boot smoke, music off/on step |
@@ -315,6 +315,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [SMOKE-PROBE-ARRIVAL-LOAD-NOT-STARTED-64](SMOKE-PROBE-ARRIVAL-LOAD-NOT-STARTED-64.md): The session probe reports a MiniWind as never started while the preset's own arrival step is loading a room, and runs none of the session script
 - SMOKE-SEYDA-AGAIN-NOT-IN-PLAY-58 (no report page): The boot smoke failed once with 'seyda again (before load 3 of 3) is not in play'; the rerun on the same commit passed
 - [SMOKE-STALL-LABEL-INFERRED-60](SMOKE-STALL-LABEL-INFERRED-60.md): The boot smoke names a stop an emulator disk stall without checking the pending disk request
+- [SMOKE-STANCE-SAMPLE-CATCHES-BLOW-75](SMOKE-STANCE-SAMPLE-CATCHES-BLOW-75.md): The smoke test's stance check can sample the end of the blow instead of the crouched walk
 - [SMOKE-TALK-BOX-BLOCKS-REMOTE-57](SMOKE-TALK-BOX-BLOCKS-REMOTE-57.md): The boot smoke failed with a talk box (Yes?) open in Seyda Neen right after the load: the remote commands went unanswered and the music check read nothing
 - [SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71](SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71.md): The boot smoke failed at its first open-country stop because a fight that creatures started on arrival held the map change's autosave
 - [SMOKE-WILD-STOP-IN-TOWN-71](SMOKE-WILD-STOP-IN-TOWN-71.md): The smoke check's wild stop lands in the Seyda Neen town map and counts every creature of that map, so it passes while the wild has no creatures near the player

@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 29 November 2026, in v0.0.70, a test, the fault not seen (time not recorded) |
-| Status reason | Not seen or checked since v0.0.70 (4 releases); the last look: a confirmation (confirmed by a test), 29 November 2026. Its last fix step: fixed in source, v0.0.70 (the tracker intake, kept outside the repository: no commit), 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.70 (5 releases); the last look: a confirmation (confirmed by a test), 29 November 2026. Its last fix step: fixed in source, v0.0.70 (the tracker intake, kept outside the repository: no commit), 29 November 2026. |
 | Filed | By the developer, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
 | Closed | Not closed |
 | Where | the tracker intake's update command |

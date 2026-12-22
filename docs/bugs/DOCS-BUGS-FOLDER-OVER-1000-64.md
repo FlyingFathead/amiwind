@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
 | Last checked | 11 November 2026, in v0.0.64, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.64 (10 releases); the last look: first noticed, 11 November 2026. |
+| Status reason | Not seen or checked since v0.0.64 (11 releases); the last look: first noticed, 11 November 2026. |
 | Filed | By the maintainer, on 12 November 2026, time not recorded, in v0.0.65 |
 | Closed | Not closed |
 | Where | docs/bugs/ (one report page per bug, written by tools/bug_register.py render) |

@@ -6,8 +6,9 @@ Browsers do not let a page opened from disk read other local files, so the
 toolkit normally asks you to pick each file. This tiny server, bound to this
 machine only (127.0.0.1) and read-only, serves the toolkit pages plus the files
 you point it at, so the World Map loads everything at once and the Local view
-opens any map without picking a folder. Python standard library only. Its one
-write: the Faces page's rankings file, only when started with --faces SET.
+opens any map without picking a folder. Python standard library only. Its only
+writes: the Faces page's rankings file, only when started with --faces SET, and
+the Playtest page's start and stop requests, only with --playtest DIR.
 
   --data DIR   world-progress.json and the local layers (island.png/.json,
                island-world.png/.json, island-cells.json); missing ones are skipped
@@ -82,10 +83,16 @@ Live Feed (amiwind-toolkit/live.html), read-only: scripted test sessions as they
   /live/wanted.json and sends the session's stream as POST /live/feed/SESSION; the server passes it to the players in
   memory and writes nothing. No player open, no stream.
 
+Playtest (amiwind-toolkit/playtest.html): start one automated playtest at a time and follow it.
+  --playtest DIR     the folder the page and a starter of your own share (tools/playtest_folder.py,
+               docs/PLAYTEST_PAGE.md). The server starts no program: a start and a stop asked for on the page are
+               written there as request.json and stop.json, taken only as JSON from a page of this server itself and
+               only for choices the starter's own list holds and numbers inside their ranges; the starter plays, and
+               its state, game log and recording are shown. Without it the page says that no starter is set up
 Faces (amiwind-toolkit/faces.html): the NPC gallery's stills of many characters, ranked and marked by hand.
   --faces SET        a set folder holding faces.json (tools/face_gallery.py collect) and the stills under it; the page
                ranks each character (good / off / broken, a note) and draws marks on its stills, saved by POST into
-               SET/rankings.json (and every save appended to SET/rankings-log.jsonl): the server's only write, taken
+               SET/rankings.json (and every save appended to SET/rankings-log.jsonl), taken
                only as JSON from a page of this server itself (its own address, never another site's page)
   --faces-reference DIR  optional: reference stills named by record id (fargoth.png), shown beside each character
   --faces-who NAME   who the saved ranks and marks are recorded as (default: reviewer)
@@ -115,6 +122,7 @@ from urllib.parse import unquote, urlsplit
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import toolkit_supervisor  # noqa: E402  (the start-up helpers and the checkout follower)
 import live_feed  # noqa: E402  (the Live Feed's format and its reader)
+import playtest_folder  # noqa: E402  (the folder the Playtest page and a starter share)
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_FILES =('world-progress.json', 'island.png', 'island.json', 'island-world.png', 'island-world.json',
@@ -893,21 +901,22 @@ def int_param(query, name, default, lo, hi):
 
 
 # THE FACES PAGE (amiwind-toolkit/faces.html, tools/face_gallery.py; NPC-FACE-GALLERY-RANKED-73): a set's stills and
-# records read only; its rankings.json the server's one write
+# records read only; its rankings.json written by the page's POST
 FACES_MEDIA = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp'}
 FACES_POST_MAX = 1 << 20      # one character's rank, note and marks: a pen mark of 4,000 points is about 60 KB
 LOOPBACK_NAMES = ('127.0.0.1', 'localhost', '::1')
 
 
-def faces_write_refusal(headers, bound, length):
-    """(status, reason) when a POST of a ranking is not taken, else None. A page of another site can send a POST to this
+def page_write_refusal(headers, bound, length, what='a ranking', most=FACES_POST_MAX):
+    """(status, reason) when a page's POST (WHAT: a ranking of the Faces page, a start or a stop of the Playtest page, at
+    most MOST bytes) is not taken, else None. A page of another site can send a POST to this
     machine (a form, or a fetch with a plain content type) and a renamed address can point at it, so: the body must be
     JSON (another site's page cannot send that type without asking first, and this server never says yes), the Host
     must be this server's own address (127.0.0.1, localhost, ::1 or the --bind address), and an Origin or Sec-Fetch-Site,
     when the browser sends them, this server itself."""
     ctype = (headers.get('Content-Type') or '').split(';')[0].strip().lower()
     if ctype != 'application/json':
-        return 415, 'a ranking is sent as application/json'
+        return 415, '%s is sent as application/json' % what
     host = headers.get('Host') or ''
     try:
         name = urlsplit('//' + host).hostname
@@ -921,8 +930,8 @@ def faces_write_refusal(headers, bound, length):
     site = headers.get('Sec-Fetch-Site')
     if site and site not in ('same-origin', 'none'):
         return 403, 'sent by a page of another site'
-    if length is None or length <= 0 or length > FACES_POST_MAX:
-        return 413, 'a ranking is 1 to %d bytes' % FACES_POST_MAX
+    if length is None or length <= 0 or length > most:
+        return 413, '%s is 1 to %d bytes' % (what, most)
     return None
 
 
@@ -1046,6 +1055,8 @@ class Handler(SimpleHTTPRequestHandler):
     LIVE_CACHE_S = 1.0
     live_video = live_feed.VideoHub()   # the players and the relay's streams, in memory (/live/video, /live/feed)
     live_relay_seen = None   # when a relay last asked /live/wanted.json (time.time()), or None
+    playtest_dir = None   # --playtest DIR: the folder the Playtest page and a starter share, or None
+    playtest_lock = threading.Lock()   # one start or stop at a time: two pages never both get a run
 
     @staticmethod
     def use_gallery(g, files):
@@ -1925,7 +1936,7 @@ class Handler(SimpleHTTPRequestHandler):
             length = int(self.headers.get('Content-Length') or -1)
         except ValueError:
             length = None
-        refused = faces_write_refusal(self.headers, self.server.server_address[0], length)
+        refused = page_write_refusal(self.headers, self.server.server_address[0], length)
         if refused:
             if length and 0 < length <= FACES_POST_MAX:
                 self.rfile.read(length)                 # read and dropped: the answer reaches the page before the close
@@ -1950,16 +1961,84 @@ class Handler(SimpleHTTPRequestHandler):
                                      ensure_ascii=False) + '\n')
         return self.send_json({'ok': True, 'id': body['id'], 'who': who, 'when': when, 'entry': entry})
 
+    # THE PLAYTEST PAGE (amiwind-toolkit/playtest.html, tools/playtest_folder.py; TOOLKIT-PLAYTEST-LAUNCHER-75): the
+    # server reads what the starter writes and writes only the two requests of a page, request.json and stop.json
+    def playtest_view(self, parts, query=''):
+        """The Playtest page's endpoints (GET): /playtest/config.json, /playtest/status.json (the starter's beat and the
+        run waiting, running or ended last), /playtest/choices.json, /playtest/runs.json (the earlier runs),
+        /playtest/log/<run>?from=N (whole lines of its game log from byte N; without it the last part), and the run's two
+        files, /playtest/run/<run>/game.log and /playtest/run/<run>/recording."""
+        folder = Handler.playtest_dir
+        if parts == ['config.json']:
+            return self.send_json({'ok': True, 'folder': folder is not None, 'pause_ms': list(playtest_folder.PAUSE_MS),
+                                   'human_ms': playtest_folder.HUMAN_MS,
+                                   'make': 'python3 tools/toolkit_serve.py --playtest DIR --live LIVE'})
+        if folder is None:
+            return self.send_json({'ok': False, 'error': 'no starter is set up (start the server with --playtest DIR)'}, 404)
+        try:
+            if parts == ['status.json']:
+                return self.send_json(playtest_folder.status(folder, Handler.live_folder()))
+            if parts == ['choices.json']:
+                return self.send_json(dict({'ok': True}, **playtest_folder.read_choices(folder)))
+            if parts == ['runs.json']:
+                return self.send_json({'ok': True, 'runs': playtest_folder.earlier(folder)})
+            if len(parts) == 2 and parts[0] == 'log':
+                return self.send_json(playtest_folder.read_log(folder, parts[1], int_param(query, 'from', None, 0, 1 << 40)))
+            if len(parts) == 3 and parts[0] == 'run' and parts[2] in (playtest_folder.LOG, 'recording'):
+                f = playtest_folder.run_file(folder, parts[1], parts[2])
+                return self.send_ranged(f, playtest_folder.RECORDINGS.get(f.name, 'text/plain; charset=utf-8'))
+        except playtest_folder.Refused as e:
+            return self.send_json({'ok': False, 'error': str(e)}, e.status)
+        except ValueError as e:
+            return self.send_json({'ok': False, 'error': str(e)}, 400)
+        except OSError:
+            return self.send_json({'ok': False, 'error': 'unreadable'}, 503)
+        return self.send_json({'ok': False, 'error': 'unknown'}, 404)
+
+    def playtest_ask(self, what):
+        """POST /playtest/start and /playtest/stop (WHAT), behind the Faces write's own guard (page_write_refusal):
+        playtest_folder checks the body against the starter's list and the ranges and writes request.json or stop.json.
+        Answers the run's id."""
+        try:
+            length = int(self.headers.get('Content-Length') or -1)
+        except ValueError:
+            length = None
+        most = playtest_folder.POST_MAX
+        refused = page_write_refusal(self.headers, self.server.server_address[0], length, 'a ' + what, most)
+        if refused:
+            if length and 0 < length <= most:
+                self.rfile.read(length)                 # read and dropped: the answer reaches the page before the close
+            return self.send_json({'ok': False, 'error': refused[1]}, refused[0])
+        raw = self.rfile.read(length)
+        if Handler.playtest_dir is None:
+            return self.send_json({'ok': False, 'error': 'no starter is set up (start the server with --playtest DIR)'}, 404)
+        try:
+            body = json.loads(raw.decode('utf-8'))
+        except (UnicodeDecodeError, ValueError):
+            return self.send_json({'ok': False, 'error': 'the %s is not JSON' % what}, 400)
+        try:
+            with Handler.playtest_lock:
+                run = {'start': playtest_folder.start, 'stop': playtest_folder.stop}[what](Handler.playtest_dir, body)
+        except playtest_folder.Refused as e:
+            return self.send_json({'ok': False, 'error': str(e)}, e.status)
+        except OSError as e:
+            return self.send_json({'ok': False, 'error': 'the %s could not be written (%s)' % (what, e.strerror)}, 503)
+        return self.send_json({'ok': True, 'run': run})
+
     def do_POST(self):
-        """The server's one write: the Faces page's ranking (POST /faces/rankings.json, with --faces). Besides it, a
-        relay's live stream (POST /live/feed/<session>), kept in memory only. Any other POST is refused (405); PUT, DELETE
-        and the other methods are not served at all."""
+        """The server's writes: the Faces page's ranking (POST /faces/rankings.json, with --faces) and the Playtest page's
+        start and stop (POST /playtest/start and /playtest/stop, with --playtest). Besides them, a relay's live stream
+        (POST /live/feed/<session>), kept in memory only. Any other POST is refused (405); PUT, DELETE and the other
+        methods are not served at all."""
         parts = [p for p in unquote(urlsplit(self.path).path).split('/') if p]
         if parts == ['faces', 'rankings.json']:
             return self.faces_save()
         if len(parts) == 3 and parts[:2] == ['live', 'feed']:
             return self.live_feed_take(parts[2])
-        return self.send_json({'ok': False, 'error': 'read only: the one write is the Faces page\'s ranking'}, 405)
+        if parts in (['playtest', 'start'], ['playtest', 'stop']):
+            return self.playtest_ask(parts[1])
+        return self.send_json({'ok': False, 'error': 'read only: the only writes are the Faces page\'s ranking and the '
+                               'Playtest page\'s start and stop'}, 405)
 
     def do_GET(self):
         split = urlsplit(self.path)
@@ -1979,6 +2058,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.live_view(parts[1:])
         if parts and parts[0] == 'faces':
             return self.faces_view(parts[1:])
+        if parts and parts[0] == 'playtest':
+            return self.playtest_view(parts[1:], split.query)
         if len(parts) == 2 and parts[0] == 'amiwind-toolkit' and parts[1] in INCLUSION_FILES:
             return self.send_inclusion(parts[1])
         if parts == ['amiwind-toolkit', 'version.json']:
@@ -2184,12 +2265,15 @@ def main(argv=None):
     p.add_argument('--gallery-ffmpeg', metavar='PATH', help='the ffmpeg that makes the previews (default: on the PATH)')
     p.add_argument('--faces', type=Path, metavar='SET',
                    help='the Faces page (amiwind-toolkit/faces.html): a set folder holding faces.json (tools/'
-                        'face_gallery.py collect) and its stills; ranks and marks are saved into SET/rankings.json, '
-                        'the server\'s only write')
+                        'face_gallery.py collect) and its stills; ranks and marks are saved into SET/rankings.json')
     p.add_argument('--faces-reference', type=Path, metavar='DIR',
                    help='the Faces page: reference stills named by record id (fargoth.png), shown beside each character')
     p.add_argument('--faces-who', default='reviewer', metavar='NAME',
                    help='the Faces page: who the saved ranks and marks are recorded as (default: reviewer)')
+    p.add_argument('--playtest', type=Path, metavar='DIR',
+                   help='the Playtest page (amiwind-toolkit/playtest.html): the folder it shares with a starter of your own '
+                        '(docs/PLAYTEST_PAGE.md); a start and a stop asked for on the page are written there, and the '
+                        'starter\'s state, game log and recording are shown')
     p.add_argument('--port', type=int, default=8031)
     p.add_argument('--open', action='store_true', help='open the toolkit in your browser')
     p.add_argument('--follow-checkout', action='store_true',
@@ -2290,10 +2374,13 @@ def main(argv=None):
     Handler.faces_dir = a.faces.resolve() if a.faces else None
     Handler.faces_reference = a.faces_reference.resolve() if a.faces_reference else None
     Handler.faces_who = a.faces_who
+    if a.playtest and not a.playtest.is_dir():
+        p.error('--playtest wants an existing folder (the one your starter writes its choices and state into): %s' % a.playtest)
+    Handler.playtest_dir = a.playtest.resolve() if a.playtest else None
     if (not data and not a.build and not monitor and not a.mesh_cache and not worlds and not a.served_build
-            and not a.gallery and not a.faces and not a.live):
+            and not a.gallery and not a.faces and not a.live and not a.playtest):
         p.error('give --data DIR or --build DIR (or --served-build DIR, the Monitor options --builds / --builds-command, '
-                '--mesh-cache DIR, --gallery INDEX, --faces SET or --live DIR)')
+                '--mesh-cache DIR, --gallery INDEX, --faces SET, --live DIR or --playtest DIR)')
     if (a.mesh_data_files or a.mesh_docker) and not a.mesh_cache:
         p.error('--mesh-data-files and --mesh-docker need --mesh-cache DIR (where the exports go)')
     if a.mesh_docker and not a.mesh_data_files:
@@ -2396,6 +2483,9 @@ def main(argv=None):
     if Handler.live_dir:
         print('  Live Feed: %samiwind-toolkit/live.html  folder: %s%s' %
               (url, Handler.live_dir, '' if Handler.live_fixed else ' (from %s)' % Handler.live_settings), flush=True)
+    if Handler.playtest_dir:
+        print('  Playtest: %samiwind-toolkit/playtest.html  folder: %s  (a start and a stop are written there)' %
+              (url, Handler.playtest_dir), flush=True)
     if Handler.faces_dir:
         print('  Faces: %samiwind-toolkit/faces.html  set: %s%s  (ranks and marks saved into its rankings.json as %s)' %
               (url, Handler.faces_dir, '  references: %s' % Handler.faces_reference if Handler.faces_reference else '',

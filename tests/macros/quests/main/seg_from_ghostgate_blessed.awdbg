@@ -14,7 +14,8 @@
 #% end
 # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage start of quests/main/from_ghostgate_blessed_to_ghostfence (rung 76). The save
 # rung 75 keeps: Ghostgate's Temple beside the pillar of St. Roris, B8_MeetVivec 55, C0_Act_C_Expo 1 with the map of the
-# citadels, Wraithguard, Vivec's plan, the palace's key and the kit of the last rungs, the twelve blessings running, no
+# citadels, Wraithguard, Vivec's plan, the palace's key and the kit of the last rungs, seven Standard Restore Health for
+# Dagoth Vemyn, the four fight pillars' blessings running, no
 # bounty. The rung pays no gold (the shrine takes a soul gem): the purse is read, never checked. Two of the blessings the
 # fights use are read running from the save (the four of them, the last the Temple gave, run longest).
 echo ladder start: from the named save ghostgate_blessed in Ghostgate's Temple
@@ -36,6 +37,7 @@ assert item bk_red_mountain_map = 1
 assert item p_levitation_s >= 2
 assert item sc_ondusisunhinging >= 2
 assert item misc_soulgem_petty >= 1
+assert item p_restore_health_s >= 7
 assert bounty = 0
 assert health > 0
 echo the gold ledger carries the purse rung 75 leaves, the rung pays no gold

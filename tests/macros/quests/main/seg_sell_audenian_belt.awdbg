@@ -1,0 +1,48 @@
+#% macro 1
+#% what: The Belt of the Hortator, which nothing reads after its giving, sold to Audenian Valius in Vivec's Telvanni Enchanter on his Barter page
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-SELL-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vti004 interior base cell "Vivec, Telvanni Enchanter" local 21.8 -68.4 -22.9 ref 204308 object "audenian valius"
+#% place: map vti004 interior base cell "Vivec, Telvanni Enchanter" local 104.5 -4.3 -28.0 ref 440489 object hunger_audenian
+#% expect: map vti004; item hortatorbelt = 0; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the beltsale stage of quests/main/from_vivec_plan_to_ghostgate_kit (rung 73), a
+# sell stage. The Belt of the Hortator (CLOT hortatorbelt, value 1460) is Crassius Curio's gift at his vote (rung 70).
+# Before it was sold the three masters were read for it: outside the four INFO results of "Hlaalu Hortator" that hand it
+# out no script, INFO condition or INFO result names it, so no later quest asks for it. Audenian Valius (reference
+# 204308, services with clothing, 850 gold) can pay his whole offer. It is sold before anything is bought from him: its
+# gold carries the rest of the rung, so the start needs only what Dileno Lloran's potions cost, less than the smallest
+# purse the earlier rungs' bribes can leave. His Hunger (hunger_audenian, reference 440489, fight 80) is fought if it
+# comes before his window. The purse is read before and after, and its check is what the rung buys up to its next sale.
+echo ladder beltsale: the Belt of the Hortator sold on Audenian Valius's Barter page, reference 204308
+dbg logtofile r73-beltsale
+waitfor alive "audenian valius" timeout 30
+assert map vti004
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount gold_001
+dbg interact ref 204308 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot beltsale-talk
+dbg barter status
+dbg barter sell hortatorbelt 1
+waitfor line "barter: sell: done: 1 hortatorbelt " timeout 30
+dbg screenshot beltsale-sold
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+echo the gold ledger carries 970 gold here, and what the rung buys up to its next sale takes 372
+player->getitemcount gold_001
+waitfor item gold_001 >= 372 timeout 10
+assert health > 0

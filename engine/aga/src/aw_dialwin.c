@@ -1562,7 +1562,10 @@ static void bw_offer(void){
         aw_bw_item_t *it=&bitem[s][k];
         if(it->offered<1)continue;
         bw_ware_of(s,k,&ware);
-        for(n=0;n<it->offered;n++)if(!AW_MwscriptTrade(speaker_record,speaker_reference,&ware,s==AW_BW_MERCHANT,0))break;
+        for(n=0;n<it->offered;n++){
+            if(s==AW_BW_MERCHANT)ware.serial=(unsigned long)n;   /* the ones of this offer moved already (AW_MwscriptTrade) */
+            if(!AW_MwscriptTrade(speaker_record,speaker_reference,&ware,s==AW_BW_MERCHANT,0))break;
+        }
         if(n<it->offered)all=0;
         if(n>0){   /* what moved, at the merchant's own offer for it (the whole offer's balance when all moved) */
             int price=AW_DialTradePrice(&table,it->value*n,s==AW_BW_MERCHANT,&player,&npc,disposition);
@@ -2800,6 +2803,9 @@ int AW_DialEnchantSelfOpen(int gem){
     return 1;
 }
 int AW_DialWindowActive(void){return active;}
+/* DBG-INTERACT-FIND-LADDER-75: the open window's speaker, NULL none (aw_interact.c: a talk is proven by whose it is) */
+struct edict_s *AW_DialWindowSpeaker(void);
+struct edict_s *AW_DialWindowSpeaker(void){return active?speaker:NULL;}
 /* RankRequirement (FACTION-RANK-58, aw_mwhost.c's live conditions): the faction's requirement row read from the
  * table (the open conversation's file, else opened for the read), the last row kept (116 bytes for the session) so a
  * greeting's or a topic's conditions read the disk once per faction in a row. */

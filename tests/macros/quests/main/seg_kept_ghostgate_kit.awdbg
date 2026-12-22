@@ -1,5 +1,5 @@
 #% macro 1
-#% what: The journal and the kit over the named save ghostgate_kit and its load in the Guild of Mages of Balmora: B8_MeetVivec 55, Wraithguard, two Rising Force potions, two Open scrolls, a Petty Soul Gem
+#% what: The journal and the kit over the named save ghostgate_kit and its load in the Guild of Mages of Balmora: Wraithguard, the scrolls of Open, Mark and Leaguestep, the potions, a Petty Soul Gem
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
@@ -8,7 +8,7 @@
 #% shortcuts: none
 #% start: in-play
 #% place: map bmmages interior base cell "Balmora, Guild of Mages" local -189.0 -250.7 -161.2 object "the guide's arrival in the Guild of Mages of Balmora"
-#% expect: map bmmages; journal B8_MeetVivec = 55; item wraithguard = 1; item p_levitation_s >= 2; item sc_ondusisunhinging >= 2; item misc_soulgem_petty >= 1; health > 0
+#% expect: map bmmages; journal B8_MeetVivec = 55; item wraithguard = 1; item p_levitation_s >= 2; item sc_ondusisunhinging >= 2; item sc_mark >= 1; item sc_leaguestep >= 1; item p_restore_health_s >= 6; item p_restore_health_q >= 5; health > 0
 #% budget: 600
 #% last-pass: unrecorded
 #% saves: ghostgate_kit
@@ -17,13 +17,18 @@
 # active), the Hortator's and the Nerevarine's journals, Wraithguard, his plan and the key of his palace's secret way,
 # and the kit of the last rungs: at least two Standard Rising Force Potions (Dileno Lloran's), at least two Scrolls of
 # Ondusi's Unhinging (Audenian Valius's and Janand Maulinie's; scrolls left over from rung 71's door count as more) and
-# at least one Petty Soul Gem (Audenian Valius's, for the Ghostgate shrine). The purse is read from the console before
-# the save (the true gold beside the ledger's). The save is the named file saves/files/ghostgate_kit.aws
-# (mechanics/saves/console_named_save), which the next rung's session loads by its name, in the guild hall of Balmora
-# where Flacassia Fauseius's ride arrives.
+# at least one Petty Soul Gem (Audenian Valius's, for the Ghostgate shrine), a Scroll of Mark and a Scroll of Leaguestep
+# (Folms Mirel's, for the way back from Odrosal), and the healing for Dagoth Ur's two fights. The rung buys nine
+# Standard and seven Quality Restore Health and the check asks six and five: the automatic healing drinks from the same
+# bag when Audenian Valius's Hunger or the road hurts the player, and a check at the full count would stop a sound run
+# over one potion. Six and five are worth 800 health; the two fights take 1000 by the damage model worked out in
+# v0.0.75-dev12 (no run in play yet), and Ghostgate's chests add 550 against the 300 that Dagoth Vemyn takes. The purse
+# is read from the console before the save (the true gold beside the ledger's). The save is the named file
+# saves/files/ghostgate_kit.aws (mechanics/saves/console_named_save), which the next rung's session loads by its name,
+# in the guild hall of Balmora where Emelia Duronia's ride arrives.
 echo ladder gatekitkept: the journal and the kit over the named save ghostgate_kit and its load in the Guild of Mages of Balmora
 dbg logtofile r73-gatekitkept
-echo the gold ledger carries the purse at the rung's end, every purchase and the guide's fare counted
+echo the gold ledger carries the purse at the rung's end, every purchase, both sales and both guides' fares counted
 player->getitemcount gold_001
 call mechanics/saves/console_named_save ghostgate_kit
 waitfor loaded timeout 300
@@ -39,9 +44,15 @@ assert item key_vivec_secret = 1
 assert item p_levitation_s >= 2
 assert item sc_ondusisunhinging >= 2
 assert item misc_soulgem_petty >= 1
+assert item sc_mark >= 1
+assert item sc_leaguestep >= 1
+assert item p_restore_health_s >= 6
+assert item p_restore_health_q >= 5
 player->getitemcount p_levitation_s
 player->getitemcount sc_ondusisunhinging
 player->getitemcount misc_soulgem_petty
+player->getitemcount p_restore_health_s
+player->getitemcount p_restore_health_q
 dbg quest B8_MeetVivec
 waitfor line "(B8_MeetVivec): stage 55 now, active" timeout 10
 assert health > 0

@@ -17,7 +17,7 @@ int AW_ExecEventFind(const char *name)
 }
 static const char *const cond_names[AW_EXEC_CONDS]={"","loaded","map","screen","line","clock","health","magicka",
                                                    "fatigue","bounty","item","journal","skill","attribute","dead",
-                                                   "alive","hostile","target"};
+                                                   "alive","hostile","target","focus"};
 static const char *const op_names[]={"","<","<=","=","!=",">=",">"};
 
 const char *AW_ExecStateName(int state){return state>=0 && state<AW_EXEC_STATES?state_names[state]:"?";}
@@ -172,7 +172,8 @@ static int waitfor_step(aw_exec_batch_t *b,aw_exec_step_t *s,const char *text,ch
         s->seconds=t;n-=2;
     }
     if(n<2){says(why,size,verb," needs a condition: loaded, map NAME, screen NAME, line TEXT, clock HH:MM, health OP N, "
-                 "item ID OP N, journal QUEST OP N, skill NAME OP N, dead ID, hostile, target NAME, ...");return 0;}
+                 "item ID OP N, journal QUEST OP N, skill NAME OP N, dead ID, hostile, target NAME, focus ID, ...");
+        return 0;}
     last=n-1;
     if(!strcmp(word[1],"loaded")){
         if(n!=2){says(why,size,verb,s->kind!=AW_EXEC_WAITFOR?" loaded takes no word after it":
@@ -205,9 +206,15 @@ static int waitfor_step(aw_exec_batch_t *b,aw_exec_step_t *s,const char *text,ch
     else if(!strcmp(word[1],"dead"))s->cond=AW_EXEC_W_DEAD;
     else if(!strcmp(word[1],"alive"))s->cond=AW_EXEC_W_ALIVE;
     else if(!strcmp(word[1],"target"))s->cond=AW_EXEC_W_TARGET;
+    /* DBG-INTERACT-FIND-LADDER-75: the use key's own focus (aw_exec_rules.h) */
+    else if(!strcmp(word[1],"focus"))s->cond=AW_EXEC_W_FOCUS;
     else{says(why,size,verb,": not a condition (loaded, map, screen, line, clock, health, magicka, fatigue, bounty, item, "
-              "journal, skill, attribute, dead, alive, hostile, target)");return 0;}
-    if(n<3){says(why,size,verb," map, screen, line, dead, alive and target need the word or text to look for");return 0;}
+              "journal, skill, attribute, dead, alive, hostile, target, focus)");return 0;}
+    if(n<3){says(why,size,verb," map, screen, line, dead, alive, target and focus need the word or text to look for");
+        return 0;}
+    /* DBG-INTERACT-FIND-LADDER-75: "focus ref" with no number names nothing; caught here, not each frame */
+    if(s->cond==AW_EXEC_W_FOCUS && n==3 && !strcmp(word[2],"ref")){
+        says(why,size,verb," focus ref takes a reference number");return 0;}
     if((s->cond==AW_EXEC_W_MAP || s->cond==AW_EXEC_W_SCREEN) && n!=3){says(why,size,verb," map and screen take one word");return 0;}
     /* the argument as written (a line's inner spaces kept), one pair of quotes round it taken off */
     from=(int)(word[2]-work);to=(int)(word[last]-work)+(int)strlen(word[last]);

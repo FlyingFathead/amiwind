@@ -179,7 +179,25 @@ static void length_box(void){
             CHECK(AW_GymLengthWords(k==AW_GYM_LEN_BLOWS?5:18,k,c,AW_GYM_LEVELS,out,48)>0,"words fit 48");
         }
 }
+/* DBG-INTERACT-FIND-LADDER-75: the gym's own rows read by reference or by id (aw_gym.c own_rows' 96 bytes each) */
+static void own_things(void){
+    unsigned char rows[2*AW_GYM_ROW_BYTES];
+    memset(rows,0,sizeof(rows));
+    rows[4]=0;rows[5]=0xff;rows[6]=0xff;rows[7]=0;memcpy(rows+64,"aw_gym_box",10);             /* 16776960 */
+    rows[96+4]=1;rows[96+5]=0xff;rows[96+6]=0xff;rows[96+7]=0;
+    memcpy(rows+96+64,"aw_gym_a_name_of_all_32_bytes__x",32);                                  /* no end mark */
+    CHECK(AW_GymRowOf(rows,2,16776960ul,NULL)==0 && AW_GymRowOf(rows,2,16776961ul,NULL)==1,"by reference");
+    CHECK(AW_GymRowOf(rows,2,16776962ul,NULL)==-1 && AW_GymRowOf(rows,1,16776961ul,NULL)==-1,"no such row");
+    CHECK(AW_GymRowOf(rows,2,16776961ul,"aw_gym_box")==1,"a reference before an id");
+    CHECK(AW_GymRowOf(rows,2,0,"aw_gym_box")==0 && AW_GymRowOf(rows,2,0,"AW_Gym_Box")==0,"by id, A-Z folded");
+    CHECK(AW_GymRowOf(rows,2,0,"aw_gym_bo")==-1 && AW_GymRowOf(rows,2,0,"aw_gym_boxes")==-1,"a part is no id");
+    CHECK(AW_GymRowOf(rows,2,0,"aw_gym_a_name_of_all_32_bytes__x")==1,"an id of the field's whole width");
+    CHECK(AW_GymRowOf(rows,2,0,"aw_gym_a_name_of_all_32_bytes__xy")==-1,"one longer than the field");
+    CHECK(AW_GymRowOf(rows,2,0,"")==-1 && AW_GymRowOf(rows,2,0,NULL)==-1 && AW_GymRowOf(rows,0,0,"aw_gym_box")==-1 &&
+          AW_GymRowOf(NULL,2,16776960ul,NULL)==-1,"nothing named, no rows");
+}
 int main(void){
+    own_things();
     spar_words();
     spar_line();
     length_box();

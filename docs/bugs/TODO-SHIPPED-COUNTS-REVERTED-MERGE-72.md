@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 6 December 2026, in v0.0.72-dev6 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 6 December 2026, in v0.0.72-dev6, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 6 December 2026, in v0.0.72-dev6. |
+| Status reason | Not seen or checked since v0.0.72-dev6 (3 releases); the last look: first noticed, 6 December 2026. |
 | Filed | By someone not recorded, on 6 December 2026, time not recorded, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | The internal tracker's shipped marks in a delivery chain (a v0.0.72-dev6 delivery) |

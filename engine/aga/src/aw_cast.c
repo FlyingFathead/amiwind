@@ -47,6 +47,7 @@
 #include "aw_vanish.h"     /* dbg vanish: god for the cost, no one touched or hit (DBG-VANISH-72) */
 #include "aw_sky.h"        /* aw_night_eye_light: the player's Night Eye for the renderer (NIGHT-EYE-DETECT-NO-EFFECT-71) */
 #include "aw_bound.h"      /* the Bound effects' items (MAGIC-BOUND-ITEMS-NOT-GIVEN-72) */
+#include "aw_winkeys.h"    /* AW_CastScrollAnswer (DBG-INVENTORY-USE-SCROLL-75) */
 /* aw_inventory.c: the line that refuses a bound item's drop (MAGIC-BOUND-ITEMS-NOT-GIVEN-72), set below */
 extern const char *(*aw_inventory_bound_refusal)(const char *id);
 
@@ -470,6 +471,20 @@ static int item_magic(const aw_inventory_item_t *it,item_magic_t *out){
     magic_kept[k].v=*out;magic_kept[k].ok=out->n>0;
     return out->n>0;
 }
+/* DBG-INTERACT-FIND-LADDER-75 (aw_ownmagic.c, declared there): the effects of the player's IT into E (MAX at most) and
+ * the charge one use takes from him now (item_cast's own count, by his Enchant skill): a debug run that may use his own
+ * magic must know what a scroll or a ring gives before it uses it up, and read it here, where the use itself reads it,
+ * so the two never differ. How many effects; 0 none or not in this build. Nothing is used */
+int AW_CastItemEffects(const aw_inventory_item_t *it,aw_spell_effect_t *e,int max,int *cost);
+int AW_CastItemEffects(const aw_inventory_item_t *it,aw_spell_effect_t *e,int max,int *cost){
+    item_magic_t mg;aw_actor_t *p=AW_MwscriptPlayerRecord();int i,n;
+    if(cost)*cost=0;
+    if(!p || !item_magic(it,&mg))return 0;
+    n=mg.n>max?max:mg.n;
+    for(i=0;i<n;i++)e[i]=mg.e[i];
+    if(cost)*cost=AW_CastItemCost(mg.cost,AW_ActorStat(p,AWA_SKILL+ENCHANT_SKILL));
+    return n;
+}
 /* INVENTORY-ITEM-INFO-67 (aw_iteminfo.h aw_worldui_enchant_lines): IT's enchantment as the original's tooltip lists
  * it, one line per effect ("Jump 10 pts for 30 secs on Self"; a Constant Effect's without duration and range), the
  * effect's name and the attribute or skill it names as the spell lists build them (aw_spelllist.c); '\n' between;
@@ -582,6 +597,10 @@ extern void (*aw_security_invisibility_break)(struct edict_s *actor,const char *
 extern void (*aw_soulgem_invisibility_break)(struct edict_s *actor,const char *cause);     /* aw_soulgem.c */
 extern void (*aw_scene_invisibility_break)(struct edict_s *actor,const char *cause);       /* aw_scene.c: an activation */
 extern void (*aw_inventory_slot_emptied)(int slot,const char *id);   /* aw_inventory.c slot_clear: a worn item taken off */
+/* DBG-INVENTORY-USE-SCROLL-75 (aw_winkeys.h): what the last scroll used from the inventory met: "" cast, else its refusal in
+ * words (inventory_cast), NULL none since the last ask */
+static const char *scroll_answer;
+const char *AW_CastScrollAnswer(void){const char *a=scroll_answer;scroll_answer=NULL;return a;}
 /* Cast When Used / Cast Once: the selected item, with magic ready (the cast button) or dbg cast now; and (SCROLL-CAST-64,
  * v0.0.67) a Cast Once item used in the inventory window. 1 when it was cast. */
 static int use_item(const aw_inventory_item_t *it){
@@ -591,7 +610,7 @@ static int use_item(const aw_inventory_item_t *it){
     lock_until=(float)sv.time+CAST_SECONDS;
     break_invisibility(NULL,"a magic item used");   /* INVISIBILITY-NEVER-BROKEN-75: its charge too short too */
     if(!item_cast(it,&mg,NULL,1))return 0;
-    item_uses++;
+    item_uses++;scroll_answer="";
     Con_Printf("Used %s (%s): %d effects, %d left.\n",it->name,it->enchant_kind==AW_ENCH_ONCE?"cast once":"when used",mg.n,
                (int)AW_StateGet(&aw_state,AW_ITEM,it->id));
     return 1;
@@ -680,7 +699,7 @@ static void shot_enchant(edict_t *shooter,edict_t *victim,const char *id,int ite
  * rolled it again), else rolled (a New Game; a save whose effects block was unreadable). An item taken off by any route
  * (aw_inventory.c slot_clear, through aw_inventory_slot_emptied) and put on again lands whole and new, both while the
  * game is paused too (the inventory window): worn_emptied. A ring turned to the other hand (a third ring put on) is put
- * on anew here; OpenMW keeps its spell. Cost: 19 + 19 bytes, the entries' copy below (0.9 KB, filled on a load or a New
+ * on anew here; OpenMW keeps its spell. Cost: 19 + 19 bytes, the entries' copy below (1.9 KB, filled on a load or a New
  * Game only), one fact read a slot on a load, one write a broken effect: nothing a frame beyond the id compare. */
 int AW_EffectsHasFrom(uint32_t owner,int effect,int source);   /* aw_effects.c (not in aw_effects.h: world stages key it) */
 static char worn_id[AW_INVENTORY_SLOTS][64];static unsigned long worn_generation;
@@ -920,17 +939,24 @@ static void cast_release(void){
 /* SCROLL-CAST-64 (aw_inventory.h aw_worldui_cast): the inventory window's Use on a Cast Once item, cast at once as the
  * cast button casts a selected magic item (the maintainer's decision of 18 November 2026: a scroll is used, not read),
  * with the cast button's refusals: casting off, no game, dead, a script's DisablePlayerMagic or DisablePlayerControls
- * (OpenMW playercontrols.lua: no spell stance then), a cast still under way. The magic window's Magic Items stay. */
+ * (OpenMW playercontrols.lua: no spell stance then), a cast still under way. The magic window's Magic Items stay.
+ * DBG-INVENTORY-USE-SCROLL-75 (aw_winkeys.h): each refusal is kept in words before it is asked, "" once it was cast, for
+ * dbg inventory use, which presses the same key and reads the answer after it; the player's own use is unchanged. */
 static int inventory_cast(const aw_inventory_item_t *it){
+    scroll_answer=cast_on?"the player cannot cast now":"casting is off (dbg cast casting)";
     if(!it || it->enchant_kind!=AW_ENCH_ONCE || !cast_on || !sv.active || !sv_player || sv_player->v.health<=0)return 0;
+    scroll_answer="magic is off (\"You cannot use magic now.\")";
     if(!AW_ControlAllowed(AW_CONTROL_PLAYER|AW_CONTROL_MAGIC)){say("You cannot use magic now.");return 0;}
     /* MAGIC-PARALYZE-DOES-NOT-HOLD-72: a paralysed player uses no scroll (the original: no casting and no enchanted item
      * or scroll while paralysed; potions and equipping stay), never in god mode (OpenMW 0.53 creaturestats.cpp
      * isParalyzed; dbg vanish counts as god). The cast button is taken by the input lock (aw_combat.c). */
+    scroll_answer="the player is paralysed";
     if(!(AW_VanishFlags(sv_player)&FL_GODMODE) && aw_combat_effect_magnitude &&
        aw_combat_effect_magnitude(sv_player,AW_EFFECT_PARALYZE)>0){paralysed_refused++;return 0;}
     lock_new_map();
+    scroll_answer="a cast is still under way";
     if(sv.time<lock_until || pending)return 0;
+    scroll_answer="its magic has no effect in this build";
     return use_item(it);
 }
 

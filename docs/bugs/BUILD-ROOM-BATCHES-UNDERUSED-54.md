@@ -2,12 +2,13 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## PERSISTING: reported 5 times; something has to be done
 
 - Reported with v0.0.59-dev5 at 2026-11-02 (time not recorded): v0.0.59-dev5 full build at 2026-11-02 16:02 +0200 / 2026-11-02 14:02 UTC (f08583e0, reuse dev4, lease 44 GiB): the resource plan throttles chim-room-batches to 8 of 24 workers (about 894 MiB a worker beside 26.9 GiB the other stages held), wall about 2 min; chim-rooms-vivec_city 10 of 24.
 - Reported with v0.0.62 at 2026-11-08 (time not recorded): Seen again in the v0.0.62 release build: the Vivec rooms stage ran at about 4 of 24 cores for a while.
 - Reported with v0.0.66 at 2026-11-17 (time not recorded): Seen again in the v0.0.66 from-scratch check (commit ac37e80b, 20 cores, 628 minutes): five underuse warnings for chim-room-batches: 2.2 of 5 cores for 142 s with 3 units queued and none running; 1.0 of 7 cores for 61 s with 1,701 queued and 1 running (slowest unit 796 s); 2.5 of 10 cores for 60 s with 1,156 queued and 2 running (598 s); 1.0 of 7 cores for 60 s with 549 queued and 1 running (458 s); 2.1 of 7 cores for 136 s with 549 queued and none running.
 - Reported with v0.0.69-dev6 at 2026-11-28 19:27 +0200: Seen again in the v0.0.69-dev6 build that rebuilt the room batches: 6 h 8 min at 12.5 of 24 cores on average (the v0.0.68 from-scratch build 5 h 25 min at 12.2), with 9 under-half warnings: 1.7 of 8 cores for 192 s with 3 units queued and none running, 2.7 of 8 with 1,946 queued and none running, and 5 to 8 of 24 cores with 23 running and about 560 queued while the slowest unit ran 550 to 750 s.
+- Reported with v0.0.73-dev6 at 2026-12-22 02:49 +0200: Measured again on the last build that built the stage (v0.0.73-dev6): 3 hours 7 minutes on 15.2 of 16.2 allowed cores on average; one stretch of about 3 minutes ran on 2.4 of 8 cores with 3 units queued. Later builds reused the stage.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -15,9 +16,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
-| Last checked | 28 November 2026 17:27 UTC, in v0.0.69-dev6, a report |
-| Status reason | Not seen or checked since v0.0.69-dev6 (5 releases); the last look: a sighting, 28 November 2026. |
+| Status | Open, since 28 October 2026, in v0.0.54-dev2 |
+| Last checked | 22 December 2026 00:49 UTC, in v0.0.73-dev6, a report |
+| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.73-dev6. |
 | Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.55-dev1 |
 | Closed | Not closed |
 | Where | the chim-room-batches stage |
@@ -30,7 +31,7 @@
 | Severity | medium: Rule 6: a stage under half its cores for minutes; the build waits on it. |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-17: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74) |
+| Deferred by the maintainer | 2026-12-21: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75) |
 | Playtest version | 2026_10_28_v0.0.54-dev2_full-dev2-try2_dea1bef |
 | From commit | source dea1bef, engine dea1bef, CHIM world dea1bef |
 | CHIM engine version | CHIM 0.2.2, engine dea1bef, world format 0.13 |
@@ -52,6 +53,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-08 | v0.0.62 | seen again | - | - | - | - | - | Seen again in the v0.0.62 release build: the Vivec rooms stage ran at about 4 of 24 cores for a while. |
 | 2026-11-17 | v0.0.66 | seen again | - | - | - | - | - | Seen again in the v0.0.66 from-scratch check (commit ac37e80b, 20 cores, 628 minutes): five underuse warnings for chim-room-batches: 2.2 of 5 cores for 142 s with 3 units queued and none running; 1.0 of 7 cores for 61 s with 1,701 queued ... |
 | 2026-11-28 19:27 +0200 | v0.0.69-dev6 | seen again | - | - | - | - | - | Seen again in the v0.0.69-dev6 build that rebuilt the room batches: 6 h 8 min at 12.5 of 24 cores on average (the v0.0.68 from-scratch build 5 h 25 min at 12.2), with 9 under-half warnings: 1.7 of 8 cores for 192 s with 3 units queued and ... |
+| 2026-12-22 02:49 +0200 | v0.0.73-dev6 | seen again | - | - | - | - | - | Measured again on the last build that built the stage (v0.0.73-dev6): 3 hours 7 minutes on 15.2 of 16.2 allowed cores on average; one stretch of about 3 minutes ran on 2.4 of 8 cores with 3 units queued. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -60,7 +62,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-08: seen again in v0.0.62: Seen again in the v0.0.62 release build: the Vivec rooms stage ran at about 4 of 24 cores for a while.
 - 2026-11-17: seen again in v0.0.66: Seen again in the v0.0.66 from-scratch check (commit ac37e80b, 20 cores, 628 minutes): five underuse warnings for chim-room-batches: 2.2 of 5 cores for 142 s with 3 units queued and none running; 1.0 of 7 cores for 61 s with 1,701 queued ...
 - 2026-11-28 19:27 +0200: seen again in v0.0.69-dev6: Seen again in the v0.0.69-dev6 build that rebuilt the room batches: 6 h 8 min at 12.5 of 24 cores on average (the v0.0.68 from-scratch build 5 h 25 min at 12.2), with 9 under-half warnings: 1.7 of 8 cores for 192 s with 3 units queued and ...
-- 2026-12-17: deferred by the maintainer: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74)
+- 2026-12-21: deferred by the maintainer: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75)
+- 2026-12-22 02:49 +0200: seen again in v0.0.73-dev6: Measured again on the last build that built the stage (v0.0.73-dev6): 3 hours 7 minutes on 15.2 of 16.2 allowed cores on average; one stretch of about 3 minutes ran on 2.4 of 8 cores with 3 units queued.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -69,7 +72,7 @@ _Last updated with AmiWind v0.0.62 (8 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 8 November 2026](#status-8-november-2026)
 - [Symptom](#symptom)
@@ -364,6 +367,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [PERF-GUARD-RESIDENT-BASELINE-STALE-72](PERF-GUARD-RESIDENT-BASELINE-STALE-72.md): The performance guard judged the towns' resident bake against seven-week-old measurements and failed a build that was faster than the recent ones
 - [PERF-GUARD-RESIDENT-BUSY-HOST-57](PERF-GUARD-RESIDENT-BUSY-HOST-57.md): The dev5 full build's perf guard failed chim-town-balmora and chim-town-vivec_city build_resident as slower (129 s, was 52 s; 147 s, was 62 s) while two other builds ran beside it: contention, not code
 - [PERF-GUARD-TORCH-BASIS-SERIAL-73](PERF-GUARD-TORCH-BASIS-SERIAL-73.md): The performance guard fails the image step's torch guards on CPU per model against a baseline from before their candidate bakes ran in parallel, though the step now finishes faster
+- [PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76](PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76.md): The image step bakes the Ten Pace Boots' two player body parts again in every build, though they always fail the same way and are listed as known missing
 - [PLAYER-VIEW-SKIN-ROWS-STOP-62](PLAYER-VIEW-SKIN-ROWS-STOP-62.md): The image step's player view stopped the v0.0.62 final build after 1 h 13 min: an Alias skin rows overflow ended it instead of trying the next smaller body
 - [PLAYER-VIEW-STAGE-ONE-CORE-74](PLAYER-VIEW-STAGE-ONE-CORE-74.md): The first-person parts stage runs for about a minute and a half on one core when one of its models changes
 - [RELEASE-GUARD-SLOW-CLONE-51](RELEASE-GUARD-SLOW-CLONE-51.md): The release guard, the fail-fast first step of a release, took 6 minutes on about 0.14 of a core: its release check clones the whole repository through the Windows-mounted drive

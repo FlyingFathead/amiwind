@@ -475,6 +475,7 @@ void AW_DebugInit(void) {
     {void AW_CharMenuInit(void);AW_CharMenuInit();}   /* dbg charactermenu (OPENING-PLAYED-FROM-RESTART-75): keys through dbg menudelay */
     {void AW_WatchPaceInit(void);AW_WatchPaceInit();}   /* dbg watchpace (TOOLKIT-LIVE-TEST-VIEW-73): after dbg menudelay, it chains the load hook */
     {void AW_StuckTestInit(void);AW_StuckTestInit();}   /* dbg stucktest (DBG-STUCK-TEST-75): auto from the start */
+    {void AW_LandingInit(void);AW_LandingInit();}   /* dbg landing (LANDING-SANITY-75): off from the start */
     aw_save_entry_refuse=AW_SceneSaveEntryRefuse;   /* a save in a 32 MB place on less Fast RAM (CHIM-32MB-SAVE-ENTRY-48) */
     /* a bad sprite (r_sprite.c) names the CHIM streamed static it belongs to (SPRITE-BAD-TYPE-THREADED-56) */
     {extern const char *(*aw_sprite_describe)(const entity_t *,char *,int);

@@ -15,9 +15,9 @@
 # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage start of quests/main/from_ghostgate_to_ghostgate_blessed (rung 75). The save
 # rung 74 keeps: the Tower of Dawn, entered by its south door, B8_MeetVivec 55, Wraithguard, Vivec's plan, the palace's
 # key and the kit of the last rungs, no bounty. The purse is read (the ledger's echo and the console's gold): the rung
-# pays twelve donations and one tool, and keeps the rest (the coordinator's decision of 2026-12-21: Audenian Valius's
-# 85 for a third Open scroll stays in reserve), so the start checks the purse holds what it pays. The character's level
-# read again (dbg levelup) after the road's fights.
+# pays seven Restore Health potions, four donations and one tool, and keeps the rest (the coordinator's decision of
+# 2026-12-21: Audenian Valius's 85 for a third Open scroll stays in reserve), so the start checks the purse holds what
+# it pays: 418 by the tests' price rule. The character's level read again (dbg levelup) after the road's fights.
 echo ladder start: from the named save ghostgate in Ghostgate's Tower of Dawn
 dbg logtofile r75-start
 dbg events on journal quest topic item faction spell death box dialogue attack
@@ -37,6 +37,6 @@ assert item sc_ondusisunhinging >= 2
 assert item misc_soulgem_petty >= 1
 assert bounty = 0
 assert health > 0
-echo the gold ledger carries the purse rung 74 leaves, the rung pays the twelve donations and the prongs from it
+echo the gold ledger carries the purse rung 74 leaves, the rung pays the potions, the prongs and the four donations from it
 player->getitemcount gold_001
-waitfor item gold_001 >= 426 timeout 5
+waitfor item gold_001 >= 418 timeout 5

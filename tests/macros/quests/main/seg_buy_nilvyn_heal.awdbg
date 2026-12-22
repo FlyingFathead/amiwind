@@ -1,0 +1,42 @@
+#% macro 1
+#% what: Five Standard Restore Health potions bought on Nilvyn Drothan's Barter page in Ghostgate's Temple, for the citadels' fights
+#% feature: quest-main
+#% register: MERCHANT-RESTOCK-WARES-RUN-OUT-75
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local -36.9 77.5 -125.0 ref 271112 object "nilvyn drothan"
+#% expect: map ri9ec7d20e81; item p_restore_health_s >= 7; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the nilvynbuy stage of quests/main/from_ghostgate_to_ghostgate_blessed (rung 75):
+# the other five of the seven Standard Restore Health rung 75 buys for Dagoth Vemyn (why seven, and why from two
+# merchants: quests/main/seg_buy_rilvase_heal). Nilvyn Drothan (reference 271112, Ghostgate, Temple; a Dark Elf Priest
+# Service of the Temple, level 12, 150 gold) owns the chest chest_01_v_potion_p_03 (reference 409115) with five
+# p_restore_health_s (value 35) and two p_restore_health_q (value 80). The five are all the Standard the chest holds: in
+# this build a chest's wares run out for good (MERCHANT-RESTOCK-WARES-RUN-OUT-75). Bought before the pillars, so that
+# the blessings, 2880 seconds each, start after the last errand. The potions carried are read after the buy: at least
+# seven, or the stage fails with the count.
+echo ladder nilvynbuy: five Standard Restore Health potions bought on Nilvyn Drothan's Barter page in Ghostgate's Temple, reference 271112
+dbg logtofile r75-nilvynbuy
+waitfor alive "nilvyn drothan" timeout 30
+assert map ri9ec7d20e81
+player->getitemcount gold_001
+dbg interact ref 271112 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot nilvynbuy-talk
+dbg barter status
+dbg barter buy p_restore_health_s 5
+waitfor line "barter: buy: done: 5 p_restore_health_s " timeout 30
+waitfor item p_restore_health_s >= 7 timeout 10
+dbg screenshot nilvynbuy-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+echo the Restore Health potions carried now, then the purse, each at Nilvyn Drothan's own price
+player->getitemcount p_restore_health_s
+player->getitemcount gold_001
+assert health > 0

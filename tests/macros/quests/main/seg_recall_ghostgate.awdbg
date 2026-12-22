@@ -1,0 +1,60 @@
+#% macro 1
+#% what: The Scroll of Leaguestep cast in Odrosal's Academy, back to the Mark below Ghostgate, the mark and the scripts' leave to teleport read first, stills of both places
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MARK-RECALL-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri868b2e2c18 interior base cell "Odrosal, Dwemer Training Academy" local -176.4 -13.0 -33.5 ref 258067 object "dwemer_cuirass"
+#% expect: map vf1184; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the recall stage of quests/main/from_keening_to_keening_sold (rung 79): the Scroll
+# of Leaguestep of rung 73 (sc_leaguestep, Cast Once, Self Recall) read where Keening's rung ends, back to the Mark that
+# rung 76 cast below Ghostgate (quests/main/seg_mark_ghostgate). It is the first Recall cast in play (MARK-RECALL-73),
+# so the place is read with dbg pos and shown with the inspector's HUD before the cast and at the landing.
+# WHAT IS READ BEFORE THE SCROLL IS SPENT: the mark (kept in the saved game since rung 76, three saves ago) and whether
+# the scripts allow teleporting (engine/aga/src/aw_spellmark.c AW_SpellMarkReport). Each has its own dbg mark spell: a
+# line wait sees only the lines of the step before it. No mark, or teleporting switched off, stops the rung here by name
+# with the scroll unspent, and quests/main/from_keening_to_keening_sold_on_foot goes on from the same save.
+# THE HUD IS OFF WHILE THE SCROLL IS CAST: with it on the attack key picks the thing in the crosshair and casts nothing.
+# THE MAP IS WAITED FOR FIRST, then the load: the spell sounds for a second before the engine loads the marked place
+# (aw_scene.c), and until then the old room still counts as loaded.
+echo ladder recall: the Scroll of Leaguestep cast in Odrosal's Academy, back to the Mark below Ghostgate
+dbg logtofile r79-recall
+assert map ri868b2e2c18
+assert item sc_leaguestep >= 1
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg pos
+dbg hud on
+sleep 1
+dbg screenshot recall-place
+dbg hud off
+dbg mark spell
+waitfor line "The game's mark (the Mark spell): map vf1184 outdoors, original " timeout 10
+dbg mark spell
+waitfor line "Teleporting allowed by the scripts" timeout 10
+dbg magic select sc_leaguestep
+waitfor line "magic: select: done: sc_leaguestep " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Leaguestep (cast once): " timeout 30
+-attack
+waitfor map vf1184 timeout 300
+waitfor loaded timeout 300
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg pos
+dbg hud on
+sleep 1
+dbg screenshot recalled
+dbg hud off
+assert health > 0

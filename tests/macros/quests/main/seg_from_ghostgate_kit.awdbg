@@ -13,11 +13,12 @@
 #% last-pass: unrecorded
 #% end
 # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage start of quests/main/from_ghostgate_kit_to_ghostgate (rung 74). The save rung
-# 73 keeps: the guild hall of Balmora where Flacassia Fauseius's ride arrives, B8_MeetVivec 55, Wraithguard, Vivec's plan
-# and the kit of the last rungs (the Rising Force potions, the Ondusi's Unhinging scrolls, the Petty Soul Gem), no
-# bounty. The rung buys nothing and rides nothing, so the purse is read (the ledger's echo and the console's gold) and
-# not checked against a floor. The character's level read again (dbg levelup) after rung 73's sheet: the road's fights
-# and running count toward it. A weapon readied and the automatic healing on for the road.
+# 73 keeps: the guild hall of Balmora where Emelia Duronia's ride arrives, B8_MeetVivec 55, Wraithguard, Vivec's plan
+# and the kit of the last rungs (the Rising Force potions, the scrolls of Ondusi's Unhinging, Mark and Leaguestep, the
+# healing for Dagoth Ur's two fights, the Petty Soul Gem), no bounty. The rung buys nothing and rides nothing, so the
+# purse is read (the ledger's echo and the console's gold) and not checked against a floor. The character's level read
+# again (dbg levelup) after rung 73's sheet: the road's fights and running count toward it. A weapon readied and the
+# automatic healing on for the road.
 echo ladder start: from the named save ghostgate_kit in the Guild of Mages of Balmora
 dbg logtofile r74-start
 dbg events on journal quest topic item faction spell death box dialogue attack
@@ -35,6 +36,10 @@ assert item key_vivec_secret = 1
 assert item p_levitation_s >= 2
 assert item sc_ondusisunhinging >= 2
 assert item misc_soulgem_petty >= 1
+assert item sc_mark >= 1
+assert item sc_leaguestep >= 1
+assert item p_restore_health_s >= 6
+assert item p_restore_health_q >= 5
 assert bounty = 0
 assert health > 0
 echo the gold ledger carries the purse rung 73 leaves, the rung buys nothing

@@ -100,7 +100,9 @@ class PlayersOwnWay(unittest.TestCase):
         # in the air ends the run; a flight on dbg levitate's own effect is marked, never "full gameplay"
         glue = uncommented(code('aw_interact.c'))
         keys = function(glue, 'static void fly_keys(edict_t *p,int is_here){')
-        self.assertIn('if(!AW_MoveLevitating(&speed,&why)){\n        fail("refused","the player is not levitating: %s;', keys)
+        # DBG-INTERACT-FIND-LADDER-75: only his own Levitate, when the script allows one, comes before the refusal
+        self.assertRegex(keys, r'if\(!AW_MoveLevitating\(&speed,&why\)\)\{\n        if\(magic_on\(p,MG_FLY\)\)return; *\n'
+                               r'        fail\("refused","the player is not levitating: %s;')
         self.assertIn('ix.fly_debug=AW_MoveDebugLevitate();', keys)
         self.assertNotIn('to_teleport', keys)
         fly = function(glue, 'static void fly_frame(edict_t *p,usercmd_t *cmd){')
@@ -159,12 +161,17 @@ class PlayersOwnWay(unittest.TestCase):
         self.assertIn('static void press_use(void){Cbuf_AddText("+aw_use\\n-aw_use\\n");}', glue)
         use = face.index('press_use();')
         # the frame's focus first: a being by the use key's own actor pick, a door and an object by the reference the
-        # focus holds
+        # focus holds. Since DBG-INTERACT-FIND-LADDER-75 that reading is its own function (focus_on_target), which the
+        # face calls before the use and the use key's send check calls again when the key's command runs
+        look = function(glue, 'static int focus_on_target(edict_t *p,const char **name_out,unsigned *opening_out){')
         for check in ('focus=AW_SceneFocusKind();', 'actor=focus==AW_FOCUS_ACTOR?AW_ActivateActor(p,cl.viewangles):NULL;',
                       'if(focus==AW_FOCUS_DOOR)AW_SceneAimedLoadDoor(&aimed,NULL,NULL,0);',
                       'else if(focus==AW_FOCUS_HINGED)AW_HingedDoorAimed(&aimed,NULL,NULL,0,NULL,NULL,NULL);',
-                      'aimed=AW_PlacedAimReference();', 'if(focus>=0){', 'look(&ix.before);'):
+                      'aimed=AW_PlacedAimReference();'):
+            self.assertIn(check, look)
+        for check in ('focus=focus_on_target(p,&name,&opening);', 'if(focus>=0){', 'look(&ix.before);'):
             self.assertLess(face.index(check), use, check)
+        self.assertLess(face.index('focus=focus_on_target(p,&name,&opening);'), face.index('if(focus>=0){'))
         # the view rests on it a few frames first, so the focus is worked out from it; the keys are the game's
         self.assertLess(face.index('if(++ix.frames<IX_FACE_FRAMES || realtime<ix.stage_at+IX_FACE_SECONDS)return;'), use)
         self.assertLess(face.index('if(!game_has_keys()){'), use)
@@ -212,9 +219,11 @@ class PlayersOwnWay(unittest.TestCase):
         self.assertIn('if(ix.measured && !ix.aim_try)box_aim();', aim)
         self.assertIn('in=AW_BoxAim(eye,ix.box_centre,', function(glue, 'static void box_aim(void){'))
         self.assertIn('no box of it in this scene', function(glue, 'static void to_face(edict_t *p,const char *how){'))
-        face = function(glue, 'static void face_frame(edict_t *p){')
-        self.assertLess(face.index('if((!name || !*name) && focus==AW_FOCUS_THING)name=AW_PlacedAimName();'),
-                        face.index('if(ix.being){'))
+        # the face's reading of the focus (focus_on_target since DBG-INTERACT-FIND-LADDER-75, called by face_frame)
+        look = function(glue, 'static int focus_on_target(edict_t *p,const char **name_out,unsigned *opening_out){')
+        self.assertLess(look.index('if((!name || !*name) && focus==AW_FOCUS_THING)name=AW_PlacedAimName();'),
+                        look.index('if(ix.being){'))
+        self.assertIn('focus=focus_on_target(p,&name,&opening);', function(glue, 'static void face_frame(edict_t *p){'))
         # the box the focus tests (placed_target: a named activator's board, an exterior container's box), in the
         # running map's units, a room's shift added as placed_target adds it
         inventory = uncommented(code('aw_inventory.c'))
@@ -396,7 +405,8 @@ class OneReachAndTheDownPlayer(unittest.TestCase):
         self.assertLess(frame.index('if(down_hold(cmd))return;'), frame.index('switch(ix.stage){'))
         hold = function(glue, 'static int down_hold(usercmd_t *cmd){')
         for check in ('if(ix.stage!=IX_WALK && ix.stage!=IX_ROUTE && ix.stage!=IX_FACE && ix.stage!=IX_ORBIT && '
-                      'ix.stage!=IX_FAR &&\n       ix.stage!=IX_DOOR && ix.stage!=IX_LOCAL)return 0;',
+                      # DBG-INTERACT-FIND-LADDER-75: the half round holds too
+                      'ix.stage!=IX_FAR &&\n       ix.stage!=IX_DOOR && ix.stage!=IX_LOCAL && ix.stage!=IX_SIDE)return 0;',
                       'if(ix.stage==IX_DOOR)ix.door_at=realtime;',
                       'cmd->forwardmove=cmd->sidemove=cmd->upmove=0;', 'realtime>ix.down_at+IX_DOWN_WAIT',
                       'fail("interrupted",', 'if(ix.stage==IX_FACE){ix.aim_try=0;stage(IX_FACE);return 1;}',
@@ -419,7 +429,8 @@ class ScriptBoxOverTheWalk(unittest.TestCase):
         self.assertLess(frame.index('if(box_hold(cmd))return;'), frame.index('switch(ix.stage){'))
         hold = function(glue, 'static int box_hold(usercmd_t *cmd){')
         for check in ('int walking=ix.stage==IX_WALK || ix.stage==IX_ROUTE || ix.stage==IX_FAR || ix.stage==IX_DOOR || '
-                      'ix.stage==IX_ORBIT ||\n                ix.stage==IX_LOCAL;',
+                      # DBG-INTERACT-FIND-LADDER-75: the half round holds too
+                      'ix.stage==IX_ORBIT ||\n                ix.stage==IX_LOCAL || ix.stage==IX_SIDE;',
                       'AW_InteractBoxHold(walking,AW_InteractScreen(AW_RemoteScreen()),!strcmp(sv.name,ix.scene),'
                       '!AW_PlayerDead())',
                       'cmd->forwardmove=cmd->sidemove=cmd->upmove=0;', 'realtime>ix.box_at+AW_IX_BOX_WAIT',
@@ -580,8 +591,8 @@ class NoticeAndEffect(unittest.TestCase):
         self.assertIn('(void)AW_UINoticeLatest(&s->notices);', look)
         self.assertIn('n=AW_EffectsList(AW_ACTOR_PLAYER_REF,fx,AW_IX_FX);', look)
         self.assertIn('s->fx[i].left=fx[i].kind?-1.f:fx[i].left;', look)
-        self.assertIn('#define AW_IX_FX 32 ', code('aw_interact.h'))
-        self.assertIn('#define AW_EFFECTS_PLAYER 32 ', code('aw_effects.h'))
+        self.assertIn('#define AW_IX_FX 64 ', code('aw_interact.h'))
+        self.assertIn('#define AW_EFFECTS_PLAYER 64 ', code('aw_effects.h'))
 
     def test_quiet_changes_never_end_or_shorten_the_watch(self):
         glue = uncommented(code('aw_interact.c'))
@@ -716,8 +727,23 @@ class StoppedShortInTheUseReach(unittest.TestCase):
         self.assertIn('#define USE_ACTOR_REACH 72.0f', code('aw_scene.c'))
         self.assertIn('#define HD_REACH 56.f', code('aw_hinged_door.c'))
         glue = uncommented(code('aw_interact.c'))
-        self.assertIn('static float use_reach(void){return AW_InteractUseReach(ix.being,ix.kind==AW_TPI_DOOR,'
+        self.assertIn('static float own_reach(void){return AW_InteractUseReach(ix.being,ix.kind==AW_TPI_DOOR,'
                       'AW_ActivateDistance());}', glue)
+        # DBG-INTERACT-REACH-IGNORES-TELEKINESIS-75: and what the player's Telekinesis adds, by the focus's own reading,
+        # never to an unlocked and untrapped load door (no travel at range) nor a person or creature
+        use = function(glue, 'static float use_reach(void){')
+        self.assertIn('float extra=AW_SceneUseExtra();', use)
+        self.assertIn('ix.kind==AW_TPI_DOOR && !hinged_target() && !AW_DoorFocus((unsigned)ix.reference,NULL)', use)
+        self.assertIn('return AW_InteractReachNow(ix.being,open_way,own_reach(),extra);', use)
+        # that, the line that names the effect, and the feet a Telekinesis of his own must give: no verdict by it
+        self.assertEqual(glue.count('own_reach()'), 6)
+        self.assertEqual(glue.count('AW_InteractMagicNeed(AW_IX_MAGIC_TELEKINESIS,up,own_reach())') +
+                         glue.count('AW_InteractMagicNeed(k,reach_of(eye),own_reach())'), 2)
+        scene = uncommented(code('aw_scene.c'))
+        self.assertIn('return telekinesis_extra(svs.clients[0].edict);', function(scene, 'float AW_SceneUseExtra(void) {'))
+        self.assertIn('return being || open_way || !(extra>0)?own:own+extra;', uncommented(code('aw_interact_rules.c')))
+        self.assertIn('if(kind==AW_FOCUS_ACTOR)return AW_FOCUS_NONE;', uncommented(code('aw_activate_rules.c')))
+        self.assertIn('if(kind==AW_FOCUS_DOOR && open)return AW_FOCUS_NONE;', uncommented(code('aw_activate_rules.c')))
         self.assertNotIn('IX_TALK_REACH 72', glue)
 
     def test_a_stall_asks_the_use_keys_focus_before_going_round(self):
@@ -784,9 +810,11 @@ class StoppedShortInTheUseReach(unittest.TestCase):
         # focus_load), so the scene's focus never holds it; the face asks the opening first, as the use key does
         glue = uncommented(code('aw_interact.c'))
         face = function(glue, 'static void face_frame(edict_t *p){')
-        self.assertLess(face.index('opening=AW_OpeningFocusReference(NULL);'), face.index('}else if(ix.being){'))
-        self.assertIn('focus=is_it(opening)?-1:AW_FOCUS_THING;', face)
-        self.assertLess(face.index('opening=AW_OpeningFocusReference(NULL);'), face.index('press_use();'))
+        # the reading is focus_on_target's since DBG-INTERACT-FIND-LADDER-75, called by the face before the use
+        look = function(glue, 'static int focus_on_target(edict_t *p,const char **name_out,unsigned *opening_out){')
+        self.assertLess(look.index('opening=AW_OpeningFocusReference(NULL);'), look.index('}else if(ix.being){'))
+        self.assertIn('focus=is_it(opening)?-1:AW_FOCUS_THING;', look)
+        self.assertLess(face.index('focus=focus_on_target(p,&name,&opening);'), face.index('press_use();'))
         self.assertIn('opening?"the opening\'s own object, which the use key asks first"', face)
         opening = uncommented(code('aw_opening.c'))
         rule = function(opening, 'unsigned AW_OpeningFocusReference(const float *view)\n{')
@@ -946,10 +974,12 @@ class HingedDoorCrosshairPositions(unittest.TestCase):
         self.assertLess(face.index(rule), face.index(restore))
         self.assertLess(face.index(restore), face.index('if(orbit && orbit_on(p,focus,name))return;'))
         self.assertLess(face.index(restore), face.index('fail("refused",'))
-        # the use only once the focus is that door, by its row (the same check as before)
-        self.assertIn('else if(focus==AW_FOCUS_HINGED)AW_HingedDoorAimed(&aimed,NULL,NULL,0,NULL,NULL,NULL);', face)
-        self.assertLess(face.index('if(aimed && (aimed==ix.reference || aimed==AW_InteractRefOther(ix.reference)))'
-                                   'focus=-1;'), face.index(rule))
+        # the use only once the focus is that door, by its row (the same check as before; focus_on_target's since
+        # DBG-INTERACT-FIND-LADDER-75, read by the face before the positions)
+        look = function(glue, 'static int focus_on_target(edict_t *p,const char **name_out,unsigned *opening_out){')
+        self.assertIn('else if(focus==AW_FOCUS_HINGED)AW_HingedDoorAimed(&aimed,NULL,NULL,0,NULL,NULL,NULL);', look)
+        self.assertIn('if(aimed && (aimed==ix.reference || aimed==AW_InteractRefOther(ix.reference)))focus=-1;', look)
+        self.assertLess(face.index('focus=focus_on_target(p,&name,&opening);'), face.index(rule))
         # its distance stays its placed point's, in the one measure (reach_of)
         reach = function(glue, 'static float reach_of(const float *eye){')
         self.assertIn('return AW_TpReach(eye,!ix.being && ix.hinge_try && here(placed)?placed:ix.aim,ix.half);', reach)

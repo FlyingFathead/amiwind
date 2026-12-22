@@ -37,6 +37,24 @@ def frame_map(actors):
     return b'CHIM' + struct.pack('<ii', 12, len(body)) + body
 
 
+# "chim actors hash" in the fixture's hashrows case, as the base commit 336e02e83 (static rows) printed it
+# (ENGINE-STATIC-BUFFER-AUDIT-75): the lines are sorted by reference, the dead listed apart, the refusal prints no hash
+HASH_LINES = [
+    'hash first actor ref 501 at 60 32 0 state 0 health -1',
+    'hash first actor ref 503 at 35 32 0 state 0 health -1',
+    'hash first dead 502',
+    'hash first = fd9d7a9a (2 actors, player cell 0 0)',
+    'hash rows: 1 block(s) taken, 1 given back',
+    'hash refused: no memory',
+    'hash again actor ref 501 at 60 32 0 state 0 health -1',
+    'hash again actor ref 503 at 35 32 0 state 0 health -1',
+    'hash again dead 502',
+    'hash again = fd9d7a9a (2 actors, player cell 0 0)',
+    'hash noplayer: no player or no CHIM region frame',
+    'hash rows passed',
+]
+
+
 def actor_table():
     from chim import actors as A
     import test_chim_levelled as L
@@ -65,7 +83,9 @@ class ActorsNativeTests(unittest.TestCase):
                str(ROOT / 'tests/aga_actors_test.c'), str(SRC / 'aw_actors.c'), str(SRC / 'chim/chim_actor_table.c'),
                str(SRC / 'chim/chim_format.c'), str(SRC / 'mathlib.c'), str(SRC / 'aw_format.c'),
                str(SRC / 'aw_ledger.c'),   # CELL-CHANGES-59 slice 6: the actors' rows are on the world change list
-               str(ROOT / 'tests/aga_hook_stubs.c'), '-lm', '-o', str(cls.exe)]
+               str(ROOT / 'tests/aga_hook_stubs.c'), '-lm',
+               # ENGINE-STATIC-BUFFER-AUDIT-75: the fixture sees every malloc and free (aga_actors_test.c __wrap_malloc)
+               '-Wl,--wrap=malloc,--wrap=free', '-o', str(cls.exe)]
         result = subprocess.run(cmd, capture_output=True, text=True)
         assert result.returncode == 0, result.stderr
 
@@ -102,6 +122,13 @@ class ActorsNativeTests(unittest.TestCase):
 
     def test_client_lists_keep_movers_lazy(self):
         self.assertIn('lazy mover models passed', self.run_check('lazy'))
+
+    def test_actors_hash_takes_its_rows_when_run(self):
+        # ENGINE-STATIC-BUFFER-AUDIT-75: "chim actors hash" holds its rows only while it runs (they were 79,200 bytes of
+        # static memory on the m68k build): the same lines and hash as the static tables gave (HASH_LINES, the base
+        # commit's output), every block it takes given back, and without memory it says so and prints no hash line
+        out = self.run_check('hashrows')
+        self.assertEqual([line for line in out.splitlines() if line.startswith('hash ')], HASH_LINES)
 
     def test_change_list_survives_a_save(self):
         # the save's export and a load's import (aw_save_changes_export/import): a killed actor stays dead, a moved

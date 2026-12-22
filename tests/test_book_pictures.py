@@ -561,6 +561,34 @@ class ReaderTests(unittest.TestCase):
                                                cflags=['-fsanitize=undefined', '-fno-sanitize-recover=all',
                                                        '-Wl,--wrap=malloc', '-Wl,--wrap=free'])
 
+    # READING-PAPER-BACKGROUNDS-75 (D3) with BOOK-PICTURE-MARKER-SHOWN-67: the cards on the paper (a book's two pages a
+    # screen, a scroll's one), the real reader with stubs that record each line, frame and box
+    # (tests/aga_reader_cards_test.c), one case a test. Up to v0.0.75-dev13 a card had one place, x 40 and 240 wide on
+    # the one white page, which on the open book crosses the gutter, and a click on the page halves turned no page.
+    def paper_case(self, case):
+        import test_aga_native_source as native
+        native.NativeSourceTests().compile_run('aga_reader_cards_test.c', [SRC / 'aw_reader.c'],
+                                               cflags=['-fsanitize=undefined', '-fno-sanitize-recover=all'],
+                                               arguments=[case])
+
+    def test_a_card_on_the_left_page(self):
+        # in the left page's column from 2 pixels above its first row's letters, its two rows taken; Tab shows it on the
+        # game's palette (the paper's palette hook answers none while it is shown), Esc back to the paper
+        self.paper_case('left')
+
+    def test_a_card_on_the_right_page(self):
+        # one whose second row would pass the left page's last row starts the right page whole; Tab and a click show it
+        self.paper_case('right')
+
+    def test_a_card_on_a_scroll(self):
+        # in the scroll's column and rows, one page a screen; one that does not fit starts the next page whole
+        self.paper_case('scroll')
+
+    def test_a_click_on_a_card_is_not_a_page_turn(self):
+        # a click on a card on either page shows it, to its frame's last pixel; one pixel past it, the page half turns
+        # the pages; the buttons keep their clicks
+        self.paper_case('click')
+
     def test_a_held_key_sends_one_press(self):
         # the view takes the key that closes it; the engine drops a held key's repeats before the reader sees them
         # (all but Backspace and Pause), so a key still held when the view closes never takes or closes the book
@@ -577,7 +605,7 @@ class ReaderTests(unittest.TestCase):
         self.assertIn('#define CARD_LINES %d ' % bp.CARD_LINES, reader)
         self.assertIn('#define CARD_TEXT %d ' % bp.CARD_TEXT, reader)
         self.assertIn('#define VIEW_SIDE %d ' % bp.ART_SIDE, reader)
-        self.assertIn('#define READER_LINES %d' % bp.READER_LINES, reader)
+        # READING-PAPER-BACKGROUNDS-75: no READER_LINES since v0.0.75-dev13 (the paper's pages are the journal's rows)
         self.assertIn('sprintf(path,"bookart/%03d.%s",number%1000,lettered?"awm":"awi");', reader)
         self.assertIn('AW_TryMalloc((size_t)n)', reader)        # read when shown, freed when the view or book closes
         self.assertIn('static void book_free(void){view_free();', reader)

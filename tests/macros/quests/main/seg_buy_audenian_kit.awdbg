@@ -25,7 +25,8 @@
 # kind, rung 76). His Hunger (hunger_audenian, reference 440489, fight 80) stands behind the shop's inner door (204319):
 # a fight is played if one comes before his window, never avoided by a debug word. Each ware is waited for by its own
 # done line; the weapon is put away first (fDispWeaponDrawn); the purse is read before his window and after the two, and
-# the verdict holds its fall to the page's lines and his purse's rise to the same gold from his record's 850.
+# the verdict holds its fall to the page's lines. His own gold is not held to his record's 850: he has just paid for the
+# Belt of the Hortator (quests/main/seg_sell_audenian_belt).
 echo ladder audenianbuy: a Scroll of Ondusi's Unhinging and a Petty Soul Gem bought on Audenian Valius's Barter page, reference 204308
 dbg logtofile r73-audenianbuy
 waitfor alive "audenian valius" timeout 30

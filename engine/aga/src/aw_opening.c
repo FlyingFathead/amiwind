@@ -551,16 +551,24 @@ static int own_surface(edict_t *e,trace_t *tr)
  * asks it along the view it would turn to, AW_OpeningFocusReference), opening_target along the view itself */
 static edict_t *opening_target_from(const float *view)
 {
-    int i,ref,role;edict_t *p,*e,*target=NULL;eval_t *v;
+    int i,ref,role;edict_t *p,*e,*target=NULL,*clerk,*captain,*hall_guard;eval_t *v;
     vec3_t eye,delta,forward,right,up,point,angles;float distance,best=57;trace_t tr;
     if(!sv.active || !svs.clients)return NULL;
     p=svs.clients[0].edict;if(!p || p->v.movetype!=MOVETYPE_WALK)return NULL;
     VectorCopy(view,angles);
     VectorAdd(p->v.origin,p->v.view_ofs,eye);AngleVectors(angles,forward,right,up);
+    /* PI4-OPENING-SHIP-DOCKS-FRAME-RATE-DROP-73: the census office's three people (6 the clerk, 7 the captain, 8 the hall
+     * door guard) are looked up once for this call, before the loop. Every AW_IntroRole call checks all nine role slots
+     * against the edict table (aw_intro.c validate_roles), and the loop asked it up to three times for every live edict
+     * with a model, on every map: on an exterior of a few hundred edicts, several hundred lookups each time the prompt or
+     * the use key asks for the target. Nothing in the loop spawns, frees or moves an edict, so one lookup finds the same
+     * three; they are never kept past this call, since a map or region load can free or compact the edicts in between
+     * (tests/aga_opening_roles_test.c). */
+    clerk=AW_IntroRole(6);captain=AW_IntroRole(7);hall_guard=AW_IntroRole(8);
     for(i=1;i<sv.num_edicts;i++){
         e=EDICT_NUM(i);if(e->free || !e->v.modelindex)continue;
         v=GetEdictFieldValue(e,"aw_ref");ref=v?(int)v->_float:0;
-        role=e==AW_IntroRole(6)?6:e==AW_IntroRole(7)?7:e==AW_IntroRole(8)?8:0;
+        role=e==clerk?6:e==captain?7:e==hall_guard?8:0;
         /* the census office's people run their own scripts and talk through the dialogue window (role 7 the captain,
          * 8 the door guard; CENSUS-INTRO-SCRIPTS-62) unless the old path */
         if(role && !AW_CensusLegacy())continue;   /* 6 the clerk too */

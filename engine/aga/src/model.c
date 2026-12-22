@@ -127,6 +127,12 @@ int Mod_TryStreamSprite (model_t *mod);
 void Mod_LoadBrushModel (model_t *mod, void *buffer);
 void Mod_LoadAliasModel (model_t *mod, void *buffer, int bytes);
 int Mod_TryStreamAlias (model_t *mod);
+/* MODEL-CACHE-LRU-PROMOTED-BY-UNSEEN-ACTORS-75: the alias models read from their files and decoded into the cache
+ * since the start, by either loader (counted in Mod_LoadModel, the one caller of both; model_alias_stream.inc keeps its
+ * bytes: the world stages key them, tools/engine_loader_policy.py); never reset. dbg rcount's "mc" field shows its
+ * change over the line's second beside the cache's evictions (zone.c aw_cache_evicted): a still view that keeps
+ * reading models is a cache that throws out what it draws. */
+unsigned long aw_alias_reads;
 /* Small converted aliases use transient host heap for their file image.
  * Holding the file in the high hunk while decoding into the low hunk evicts
  * other visible actors from the cache between them. No resident RAM increase. */
@@ -709,7 +715,20 @@ static int AW_TryStreamBrush(model_t *mod) {
 static model_t *aw_map_decoding;
 static long aw_map_short_bytes=-1;
 static void AW_MapDecode(model_t *mod);
+static model_t *Mod_ReadModel (model_t *mod, qboolean crash);
+/* Every alias model's read goes through here, the stream's and the whole file's: one not in the cache before and in it
+ * after was read from its file, once, however many passes the loader makes (aw_alias_reads, above). */
 model_t *Mod_LoadModel (model_t *mod, qboolean crash)
+{
+    int resident = mod->cache.data != NULL;
+    model_t *loaded = Mod_ReadModel (mod, crash);
+
+    if (loaded && !resident && loaded->type == mod_alias && loaded->cache.data)
+        aw_alias_reads++;
+    return loaded;
+}
+
+static model_t *Mod_ReadModel (model_t *mod, qboolean crash)
 {
     unsigned *buf;
     byte	stackbuf[1024];		// avoid dirtying the cache heap

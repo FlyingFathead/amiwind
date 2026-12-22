@@ -14,9 +14,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 4 December 2026, in v0.0.72-dev1 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026 16:59 UTC, in v0.0.72-dev7, a report |
-| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev7. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (3 releases); the last look: a sighting, 7 December 2026. |
 | Filed | By a build check, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | the actor-library stage and its unit caches (creature-model, npc-appearance) |

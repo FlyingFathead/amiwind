@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 17 November 2026, in v0.0.67-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev1 (7 releases); the last look: first noticed, 17 November 2026. Its last fix step: shipped, v0.0.67-dev2 (0d6f7ab7b, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab), 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev1 (8 releases); the last look: first noticed, 17 November 2026. Its last fix step: shipped, v0.0.67-dev2 (0d6f7ab7b, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab), 18 November 2026. |
 | Filed | By a build check, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | tools/chimport.py convert_cell and cell_status (no check that the cell's build read what its plan holds) |

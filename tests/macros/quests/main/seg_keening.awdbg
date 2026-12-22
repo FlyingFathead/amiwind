@@ -1,0 +1,42 @@
+#% macro 1
+#% what: Keening taken with the use key where it lies in Odrosal's Tower, its own script writing the journal's entry at C0_Act_C 10
+#% feature: quest-main
+#% register: JOURNAL-LOWER-INDEX-ENTRY-64
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri1ca5edfb6c interior base cell "Odrosal, Tower" local -41.5 -42.2 48.1 ref 261876 object "Keening"
+#% expect: map ri1ca5edfb6c; item keening = 1; journal C0_Act_C = 15; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 78 (Morrowind.esm, The Citadels of the Sixth House). The master places
+# Keening once (WEAP keening, reference 261876, in Odrosal, Tower, at -165.8 -169.0 192.6), with no owner and no lock,
+# and no one keeps it. Stage keening: walked to and taken with the use key (dbg interact ... walk path: the game's own
+# focus), a fight on the way fought first. Its script (ouch_keening) writes Journal C0_Act_C 10 the first frame the
+# player carries it, and hurts him only while it is equipped without Wraithguard (it is never equipped here). The
+# player already carries Sunder, whose script wrote C0_Act_C 15 in rung 77, so the Journal at 10 is at or below the
+# kept index: the engine adds its entry with the notice and keeps the index at 15 (engine/aga/src/aw_mwhost.c
+# host_journal_set, JOURNAL-LOWER-INDEX-ENTRY-64; OpenMW's Quest::addEntry likewise raises the index only). The entry's
+# Event line is not waited for here: a line condition sees only its own step's and the step before's lines, and the
+# script writes it a frame after the take, so the 2 s after it are this step's; the verdict (tools/quest_ladder.py
+# stage_take, its spec 'journal') finds the Event line and its notice anywhere in the stage's lines. The index is read
+# back at 15.
+echo ladder keening: Keening taken where it lies in Odrosal's Tower, reference 261876
+dbg logtofile r78-keening
+assert map ri1ca5edfb6c
+assert item keening = 0
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 261876 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: item taken" timeout 1
+waitfor item keening = 1 timeout 10
+sleep 2
+assert journal C0_Act_C = 15
+dbg screenshot keening-taken
+assert health > 0

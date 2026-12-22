@@ -86,6 +86,7 @@
 #include "aw_ambient.h"
 #include "aw_inspect.h"
 #include "aw_vanish.h"
+#include "aw_interact.h"        /* AW_GymThing, AW_GymBoxNow: its box as a target of dbg interact */
 #include "aw_rest.h"
 #include "amiwind_version.h"
 #ifdef AMIGA
@@ -813,7 +814,36 @@ static int own_rows(unsigned char *rows,int max){
      * no room shift) */
     for(i=0;i<3;i++)for(j=0;j<4;j++)r[8+4*i+j]=(unsigned char)((uint32_t)at[i]>>(8*j));
     memcpy(r+28,BOX_NAME,strlen(BOX_NAME));
-    memcpy(r+64,"aw_gym_box",10);           /* a record id in the id field: no measured box (the brush is aimed) */
+    /* a record id in the id field: no measured box (the brush is aimed) */
+    memcpy(r+64,AW_GYM_BOX_ID,strlen(AW_GYM_BOX_ID));
+    return 1;
+}
+/* DBG-INTERACT-FIND-LADDER-75 (aw_interact.h): the gym's own things and its box, for the runs of aw_interact.c */
+static int busy(void);
+#define OWN_ROWS 4                    /* aw_inventory.c FOCUS_OWN_ROWS */
+int AW_GymThing(unsigned long reference,const char *id,aw_gym_thing_t *out){
+    unsigned char rows[OWN_ROWS*ROW_BYTES];const unsigned char *r;int i,j;
+    memset(out,0,sizeof(*out));
+    if(!AW_GymActive()){
+        if(reference?reference!=AW_GYM_BOX_REF:!id || Q_strcasecmp((char *)id,(char *)AW_GYM_BOX_ID))
+            return AW_GYM_THING_NONE;
+        Q_strcpy(out->id,(char *)AW_GYM_BOX_ID);return AW_GYM_THING_AWAY;
+    }
+    if((i=AW_GymRowOf(rows,own_rows(rows,OWN_ROWS),reference,id))<0)return AW_GYM_THING_NONE;
+    r=rows+i*ROW_BYTES;
+    out->reference=(unsigned long)r[4]|(unsigned long)r[5]<<8|(unsigned long)r[6]<<16|(unsigned long)r[7]<<24;
+    for(j=0;j<3;j++)out->at[j]=(int32_t)((uint32_t)r[8+4*j]|(uint32_t)r[9+4*j]<<8|(uint32_t)r[10+4*j]<<16|
+                                         (uint32_t)r[11+4*j]<<24);
+    memcpy(out->id,r+64,32);
+    return busy()?AW_GYM_THING_HELD:AW_GYM_THING_HERE;
+}
+int AW_GymBoxNow(aw_gym_box_now_t *out){
+    char id[64];
+    memset(out,0,sizeof(*out));
+    if(!AW_GymActive())return 0;
+    gym_id(AW_GYM_TOKEN_BASE,id,sizeof(id));
+    out->opens=box.opens;out->tokens=box.tokens;out->carried=(long)AW_StateGet(&aw_state,AW_ITEM,id);
+    out->lock=box.lock;out->armed=box.armed && box.trap[0];
     return 1;
 }
 

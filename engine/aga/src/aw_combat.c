@@ -2761,8 +2761,10 @@ static float ai_resist(void *ctx,int effect) {
     }
     return r;
 }
+/* the lists here and in item_weigh hold every effect the player can have (he may be the enemy) */
 static int ai_active(void *ctx,int who,int spell) {
-    spell_ctx_t *c=(spell_ctx_t *)ctx;aw_effect_info_t fx[32];int i,n=AW_EffectsList(who?c->enemy_ref:c->self->reference,fx,32);
+    spell_ctx_t *c=(spell_ctx_t *)ctx;aw_effect_info_t fx[AW_EFFECTS_PLAYER];
+    int i,n=AW_EffectsList(who?c->enemy_ref:c->self->reference,fx,AW_EFFECTS_PLAYER);
     for(i=0;i<n;i++)if(fx[i].source==spell)return 1;
     return 0;
 }
@@ -2770,7 +2772,8 @@ static int ai_active(void *ctx,int who,int spell) {
  * helpful, of EFFECT, or with EFFECT -1 those of spells (a spell row as the source; the constant entries of
  * abilities, items and scripts never end, so they are left out by the time) */
 static int ai_dispel(void *ctx,int who,int effect,int negative) {
-    spell_ctx_t *c=(spell_ctx_t *)ctx;aw_effect_info_t fx[32];int i,k=0,n=AW_EffectsList(who?c->enemy_ref:c->self->reference,fx,32);
+    spell_ctx_t *c=(spell_ctx_t *)ctx;aw_effect_info_t fx[AW_EFFECTS_PLAYER];
+    int i,k=0,n=AW_EffectsList(who?c->enemy_ref:c->self->reference,fx,AW_EFFECTS_PLAYER);
     for(i=0;i<n;i++){
         if(effect>=0?fx[i].effect!=effect:(fx[i].source<0 || fx[i].source>=AW_EFFECT_SOURCE_ITEM))continue;
         if(!(fx[i].left>3))continue;
@@ -3999,10 +4002,12 @@ static int item_effect_on(const aw_effect_info_t *fx,int n,int effect,float over
  * view is ratePotion's view of S (SELF) with the enemy as enemy_view gives it (since v0.0.74's action loop the player or
  * the actor it fights; before, the player only) */
 static int item_weigh(slot_t *s,aw_actor_t *a,edict_t *p,const aw_spell_ai_t *self,float *top) {
-    aw_spell_ai_t c=*self;aw_effect_info_t mine[32],theirs[32];aw_spell_effect_t e[AW_MADE_EFFECTS];aw_mgef_t m[AW_MADE_EFFECTS];
+    aw_effect_info_t mine[AW_EFFECTS_MAX-AW_EFFECTS_PLAYER],theirs[AW_EFFECTS_PLAYER];   /* S is never the player */
+    aw_spell_ai_t c=*self;aw_spell_effect_t e[AW_MADE_EFFECTS];aw_mgef_t m[AW_MADE_EFFECTS];
     int k,i,ne,best=-1,nm,nt,use;float r;spell_ctx_t *ctx=(spell_ctx_t *)c.ctx;
     enemy_view(s,p,&c,ctx);
-    nm=AW_EffectsList(a->reference,mine,32);nt=ctx->enemy_ref?AW_EffectsList(ctx->enemy_ref,theirs,32):0;
+    nm=AW_EffectsList(a->reference,mine,AW_EFFECTS_MAX-AW_EFFECTS_PLAYER);
+    nt=ctx->enemy_ref?AW_EffectsList(ctx->enemy_ref,theirs,AW_EFFECTS_PLAYER):0;
     for(k=0;k<s->nmitems;k++){
         int self_active=0,enemy_lasts=0,charged=1;
         ne=item_effects(s,k,e,m);

@@ -1,5 +1,5 @@
 #% macro 1
-#% what: In Vemynal's Hall of Torque, Dagoth Vemyn walked to and fought to his death, his body searched for Sunder, which writes its journal when carried
+#% what: In Vemynal's Hall of Torque, Dagoth Vemyn walked to and fought to his death, his body searched for Sunder, which writes its journal when carried, and for his two amulets
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
@@ -8,7 +8,7 @@
 #% shortcuts: waypoint
 #% start: in-play
 #% place: map rid49923d904 interior base cell "Vemynal, Hall of Torque" local -58.7 -330.8 -74.5 ref 383960 object "dagoth vemyn"
-#% expect: map rid49923d904; item sunder = 1; journal C0_Act_C = 15; health > 0
+#% expect: map rid49923d904; item sunder = 1; item "amulet of 6th house" = 1; item "artifact_amulet of heartheal" = 1; journal C0_Act_C = 15; health > 0
 #% budget: 1500
 #% last-pass: unrecorded
 #% end
@@ -28,10 +28,22 @@
 # without Wraithguard, and this rung never equips it. His death writes no journal: no script or dialogue result of
 # Morrowind.esm, Tribunal.esm or Bloodmoon.esm sets C0_Act_C below 10 (its "I have slain ..." entries 1 to 7 are
 # never written by the original), and his own script (ashvampire) only weakens Dagoth Ur. Sunder weighs 40.
+# THE POTIONS LEFT (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): the rung's start stops a run with fewer than six Standard
+# Restore Health (quests/main/seg_from_ghostfence); what the road's and the fortress's fights drank is read here, so
+# that a lost fight's log says with how many it began. It is read and never a stop: four still win 92 to 99 of 100 by
+# the damage model, three 72 to 96, and a stop here would throw the whole road away.
+# HIS TWO AMULETS (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): up to commit eeaba952f (v0.0.75) only Sunder was taken, and the
+# purse before the last fights came out 174 gold short of the blessings, the prongs and five potions, though he carries
+# two things worth taking. The Sixth House Amulet (value 2,000, weight 1) is for a sale in Ghostgate. The Amulet of
+# Heartheal (weight 5, cast when used: Fortify Strength, Hand-to-hand and Shield 10 to 20 each and Levitate 20, all for
+# 30 s) is kept for the Heart and never sold. No script, dialogue condition or result of the three masters names either,
+# so no quest misses them.
 echo ladder vemyn: Dagoth Vemyn walked to and fought to his death in the Hall of Torque, his body searched for Sunder
 dbg logtofile r77-vemyn
 assert map rid49923d904
 assert item sunder = 0
+echo potion check: the Standard Restore Health left for Dagoth Vemyn, of the six the rung's start asked for
+player->getitemcount p_restore_health_s
 if hostile
 dbg fightallhostiles once 2048 600
 waitfor line "killed, " timeout 700
@@ -60,10 +72,12 @@ dbg pos
 end
 waitfor dead "dagoth vemyn" timeout 30
 dbg screenshot dead
-dbg npcloot 383960 sunder
+dbg npcloot 383960 sunder "amulet of 6th house" "artifact_amulet of heartheal"
 waitfor line "dbg npcloot: at map" timeout 120
 waitfor line "dbg npcloot: OK" timeout 1
 waitfor item sunder = 1 timeout 10
+waitfor item "amulet of 6th house" = 1 timeout 10
+waitfor item "artifact_amulet of heartheal" = 1 timeout 10
 waitfor journal C0_Act_C = 15 timeout 10
 dbg screenshot sunder-taken
 assert health > 0

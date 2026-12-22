@@ -213,7 +213,8 @@ static int catalogue_rows(const char *prefix){
  }
  fclose(f);return n;
 }
-static char window_list[80000],console_list[80000];
+/* the whole list twice (this test's own memory, not the game's): config/debug-commands.txt is 90 KB and grows */
+static char window_list[160000],console_list[160000];
 /* the window's command rows as the console lines they come from: " WORDS TEXT", TEXT its rows joined at their spaces */
 static int window_entries(char *out,size_t size){
  int i,kind,space,n=0,rows=AW_HelpWinRows();const char *words;char text[128];size_t used=0;

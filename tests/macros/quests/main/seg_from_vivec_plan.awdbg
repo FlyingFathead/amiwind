@@ -18,9 +18,10 @@
 # real character is measured, not modelled (the coordinator's decision of 2026-12-20); the verdict holds the preset
 # Barbarian's five major and five minor skills (CLAS Barbarian, Morrowind.esm) to their places and reports their values.
 # Then the save's state: the palace, B8_MeetVivec 55, Wraithguard and Vivec's plan, no bounty. The gold: the ledger's
-# echo, the console's purse, and one check, the floor the rung's three Barter pages and the guide's fare take (the rung
-# has no income). The counts the rung buys to are read as the save holds them (scrolls left from rung 71's door count
-# as more, never as fewer). A weapon readied and the automatic healing on for the runs over the cantons.
+# echo, the console's purse, and one check, the floor: what Dileno Lloran's page takes, the rung's one purchase before
+# its first sale. The Belt of the Hortator and the Thong of Zainab, both sold in this rung, are carried. The counts the
+# rung buys to are read as the save holds them (scrolls left from rung 71's door count as more, never as fewer). A
+# weapon readied and the automatic healing on for the runs over the cantons.
 echo ladder start: from the named save vivec_plan in the Palace of Vivec, the character's sheet read first
 dbg logtofile r73-start
 dbg events on journal quest topic item faction spell death box dialogue attack
@@ -37,9 +38,11 @@ assert item bk_vivecs_plan = 1
 assert item key_vivec_secret = 1
 assert bounty = 0
 assert health > 0
-echo the gold ledger carries the purse rung 72 leaves, and the rung's three Barter pages and the guide's fare take 269
+echo the gold ledger carries the purse rung 72 leaves, and the rung's purchases before its first sale take 357
 player->getitemcount gold_001
-waitfor item gold_001 >= 269 timeout 10
+waitfor item gold_001 >= 357 timeout 10
+assert item hortatorbelt = 1
+assert item thong = 1
 player->getitemcount p_levitation_s
 player->getitemcount sc_ondusisunhinging
 player->getitemcount misc_soulgem_petty

@@ -20,9 +20,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 10 November 2026, in v0.0.64-dev3 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 5 December 2026 00:55 UTC, in v0.0.72-dev4, a report |
-| Status reason | Came back (reopened 1 time; last between v0.0.61-dev1 and v0.0.64-dev3). |
+| Status reason | Not seen or checked since v0.0.72-dev4 (3 releases); the last look: a sighting, 5 December 2026. Came back 1 time; last between v0.0.61-dev1 and v0.0.64-dev3. |
 | Filed | By the maintainer, on 4 November 2026, time not recorded, in v0.0.60-dev3 |
 | Closed | Not closed |
 | Reopened | &bull; 10 November 2026, 10:52 UTC, version v0.0.64-dev3 |
@@ -36,7 +36,7 @@
 | Severity | high: Regressed in v0.0.64-dev3 (was medium): Seen in gates 6858 and 6866 on the corpseaim branch; the reruns passed, so each hit costs a gate rerun |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-17: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74) |
+| Deferred by the maintainer | 2026-12-21: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.61-dev1 (commit not recorded) and v0.0.64-dev3 (commit not recorded) |
 | Playtest version | unknown |
@@ -89,7 +89,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-30 16:17 +0200: seen again in v0.0.71-dev1: Seen again in the v0.0.71-dev1 delivery: the smoke at 16 MB, below the game's 32 MB requirement, got no remote control after boot; the 32 MB smoke passed.
 - 2026-12-04 23:12 +0200: seen again in v0.0.72-dev4: Seen again in the v0.0.72-dev4 delivery: the boot smoke at 16 MB Fast, below the game's 32 MB requirement, got no remote control after boot, as in the v0.0.72-dev2 and dev3 deliveries; at 16 MB it now happens every time.
 - 2026-12-05 02:55 +0200: seen again in v0.0.72-dev4: Seen again in a scripted session on a MiniWind effects test build: the game ran but the remote control did not answer within 20 seconds of the boot; the same build answered after 15 seconds in the two runs before.
-- 2026-12-17: deferred by the maintainer: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74)
+- 2026-12-21: deferred by the maintainer: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75)
 
 <!-- END GENERATED TIMELINE -->
 
@@ -348,6 +348,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [SMOKE-PROBE-ARRIVAL-LOAD-NOT-STARTED-64](SMOKE-PROBE-ARRIVAL-LOAD-NOT-STARTED-64.md): The session probe reports a MiniWind as never started while the preset's own arrival step is loading a room, and runs none of the session script
 - SMOKE-SEYDA-AGAIN-NOT-IN-PLAY-58 (no report page): The boot smoke failed once with 'seyda again (before load 3 of 3) is not in play'; the rerun on the same commit passed
 - [SMOKE-STALL-LABEL-INFERRED-60](SMOKE-STALL-LABEL-INFERRED-60.md): The boot smoke names a stop an emulator disk stall without checking the pending disk request
+- [SMOKE-STANCE-SAMPLE-CATCHES-BLOW-75](SMOKE-STANCE-SAMPLE-CATCHES-BLOW-75.md): The smoke test's stance check can sample the end of the blow instead of the crouched walk
 - [SMOKE-TALK-BOX-BLOCKS-REMOTE-57](SMOKE-TALK-BOX-BLOCKS-REMOTE-57.md): The boot smoke failed with a talk box (Yes?) open in Seyda Neen right after the load: the remote commands went unanswered and the music check read nothing
 - [SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71](SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71.md): The boot smoke failed at its first open-country stop because a fight that creatures started on arrival held the map change's autosave
 - [SMOKE-WILD-STOP-IN-TOWN-71](SMOKE-WILD-STOP-IN-TOWN-71.md): The smoke check's wild stop lands in the Seyda Neen town map and counts every creature of that map, so it passes while the wild has no creatures near the player

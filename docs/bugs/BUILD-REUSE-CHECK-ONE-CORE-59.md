@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.62-dev2 at 2026-11-07 21:34 +0200: Seen again in the v0.0.62-dev2 builds (2026_11_07_v0.0.62-dev2_full-v0.0.62-dev2_ca39212 and its -try2): the check phase "Verifying game files, containers and reference hashes" ran on one core (100 % of 1 of 24) for over 2 min 40 s each time, the machine otherwise idle.
 - Reported with v0.0.69-dev4 at 2026-11-25 23:21 +0200: Seen again on v0.0.69-dev4: the first six minutes of a reused build ran on about one core before the image step.
 - Reported with v0.0.72-dev8 at 2026-12-08 03:04 +0200: Seen again on the v0.0.72-dev8 build check: the reuse check ran on one of 24 cores for about five minutes at start-up.
+- Reported with v0.0.75 at 2026-12-22 05:19 +0200: Seen again on the v0.0.75 release build: the check before the build stages ran on four processes for more than six minutes while the other cores waited.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -15,8 +16,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 3 November 2026, in v0.0.59 |
-| Last checked | 8 December 2026 01:04 UTC, in v0.0.72-dev8, a report |
-| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev8. |
+| Last checked | 22 December 2026 03:19 UTC, in v0.0.75, a report |
+| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.75. |
 | Filed | By a build check, on 4 November 2026, time not recorded, in v0.0.60-dev3 |
 | Closed | Not closed |
 | Where | tools/build.py reuse check phase (the check container, before the stages run) |
@@ -49,6 +50,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-07 21:34 +0200 | v0.0.62-dev2 | seen again | - | - | - | - | - | Seen again in the v0.0.62-dev2 builds (2026_11_07_v0.0.62-dev2_full-v0.0.62-dev2_ca39212 and its -try2): the check phase "Verifying game files, containers and reference hashes" ran on one core (100 % of 1 of 24) for over 2 min 40 s each ... |
 | 2026-11-25 23:21 +0200 | v0.0.69-dev4 | seen again | - | - | - | - | - | Seen again on v0.0.69-dev4: the first six minutes of a reused build ran on about one core before the image step. |
 | 2026-12-08 03:04 +0200 | v0.0.72-dev8 | seen again | - | - | - | - | - | Seen again on the v0.0.72-dev8 build check: the reuse check ran on one of 24 cores for about five minutes at start-up. |
+| 2026-12-22 05:19 +0200 | v0.0.75 | seen again | - | - | - | - | - | Seen again on the v0.0.75 release build: the check before the build stages ran on four processes for more than six minutes while the other cores waited. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -56,13 +58,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-07 21:34 +0200: seen again in v0.0.62-dev2: Seen again in the v0.0.62-dev2 builds (2026_11_07_v0.0.62-dev2_full-v0.0.62-dev2_ca39212 and its -try2): the check phase "Verifying game files, containers and reference hashes" ran on one core (100 % of 1 of 24) for over 2 min 40 s each ...
 - 2026-11-25 23:21 +0200: seen again in v0.0.69-dev4: Seen again on v0.0.69-dev4: the first six minutes of a reused build ran on about one core before the image step.
 - 2026-12-08 03:04 +0200: seen again in v0.0.72-dev8: Seen again on the v0.0.72-dev8 build check: the reuse check ran on one of 24 cores for about five minutes at start-up.
+- 2026-12-22 05:19 +0200: seen again in v0.0.75: Seen again on the v0.0.75 release build: the check before the build stages ran on four processes for more than six minutes while the other cores waited.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -311,6 +314,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [PERF-GUARD-RESIDENT-BASELINE-STALE-72](PERF-GUARD-RESIDENT-BASELINE-STALE-72.md): The performance guard judged the towns' resident bake against seven-week-old measurements and failed a build that was faster than the recent ones
 - [PERF-GUARD-RESIDENT-BUSY-HOST-57](PERF-GUARD-RESIDENT-BUSY-HOST-57.md): The dev5 full build's perf guard failed chim-town-balmora and chim-town-vivec_city build_resident as slower (129 s, was 52 s; 147 s, was 62 s) while two other builds ran beside it: contention, not code
 - [PERF-GUARD-TORCH-BASIS-SERIAL-73](PERF-GUARD-TORCH-BASIS-SERIAL-73.md): The performance guard fails the image step's torch guards on CPU per model against a baseline from before their candidate bakes ran in parallel, though the step now finishes faster
+- [PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76](PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76.md): The image step bakes the Ten Pace Boots' two player body parts again in every build, though they always fail the same way and are listed as known missing
 - [PLAYER-VIEW-SKIN-ROWS-STOP-62](PLAYER-VIEW-SKIN-ROWS-STOP-62.md): The image step's player view stopped the v0.0.62 final build after 1 h 13 min: an Alias skin rows overflow ended it instead of trying the next smaller body
 - [PLAYER-VIEW-STAGE-ONE-CORE-74](PLAYER-VIEW-STAGE-ONE-CORE-74.md): The first-person parts stage runs for about a minute and a half on one core when one of its models changes
 - [RELEASE-GUARD-SLOW-CLONE-51](RELEASE-GUARD-SLOW-CLONE-51.md): The release guard, the fail-fast first step of a release, took 6 minutes on about 0.14 of a core: its release check clones the whole repository through the Windows-mounted drive

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 October 2026, in v0.0.54 |
 | Last checked | 25 October 2026, in v0.0.51, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.51 (23 releases); the last look: first noticed, 25 October 2026. |
+| Status reason | Not seen or checked since v0.0.51 (24 releases); the last look: first noticed, 25 October 2026. |
 | Filed | By a build check, on 26 October 2026, time not recorded, in v0.0.52 |
 | Closed | Not closed |
 | Where | engine/aga/src aw_view and dbg tp (debug commands) after a map reload |
@@ -83,10 +83,12 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - DBG-TP-SAME-MAP-54 (no report page): dbg tp X Y finds no map for a point on a MiniWind CHIM frame
 - [DBG-TP-TOWN-STARTS-NEW-GAME-72](DBG-TP-TOWN-STARTS-NEW-GAME-72.md): In a session started without a character, a debug teleport to a town creates the quick character and starts a new game: the clock goes back to 09:00 and the day/night cycle setting is lost, while a teleport to a named place keeps the game as it is
 - [DBG-TP-WHILE-DEAD-NO-MAP-71](DBG-TP-WHILE-DEAD-NO-MAP-71.md): A debug teleport typed while the player is dead is refused with a message that no map holds the place, for places the image holds
+- [DBGSCRIPT-LINE-LOST-AFTER-INSTANT-WAIT-75](DBGSCRIPT-LINE-LOST-AFTER-INSTANT-WAIT-75.md): A debug script at the watchable pace timed out waiting for a result line that had already been printed
 - [DBGSCRIPT-LINE-UNSEEN-SILENT-74](DBGSCRIPT-LINE-UNSEEN-SILENT-74.md): A debug script run with the console silent never sees a console line its waits and checks name
 - [DBGSCRIPT-WAITFOR-LINE-LOST-IN-HANDLER-75](DBGSCRIPT-WAITFOR-LINE-LOST-IN-HANDLER-75.md): A script's wait for a console line misses the line when it is printed while an event handler runs
 - [DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74](DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74.md): A debug script's wait for a console line misses the reply of a command that loads a place
 - DEBUG-ALIASES-29 (no report page): Discoverable video-player aliases and disk-backed help
+- [DEBUG-CAMERA-END-RESTORES-BODY-PITCH-75](DEBUG-CAMERA-END-RESTORES-BODY-PITCH-75.md): After a debug camera orbit, pan or face track ends, the player's view can come back tilted the other way when the player was looking up or down
 - [DEBUG-GOD-LOCKED-DOORS-51](DEBUG-GOD-LOCKED-DOORS-51.md): Requested: in god mode a locked door opens, with a framed notice God mode used to enter a locked door
 - [DEBUG-KILL-DEATH-LATE-TO-RECORD-73](DEBUG-KILL-DEATH-LATE-TO-RECORD-73.md): The debug kill of someone not fighting leaves their death unrecorded for scripts until a script reads that actor
 - [DEBUG-SCREEN-REPORT-CHOICE-NUMBER-DOC-75](DEBUG-SCREEN-REPORT-CHOICE-NUMBER-DOC-75.md): The screen report's page says a Choice row's target number is the dialogue's own Choice number, while the engine numbers the rows by their place on the page

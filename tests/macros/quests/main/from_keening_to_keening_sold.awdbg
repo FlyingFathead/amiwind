@@ -1,0 +1,64 @@
+#% macro 1
+#% what: Main quest rung 79 from the save keening: by the Scroll of Leaguestep home to the Mark below Ghostgate, the amulet and the cuirass sold, the last fights' scrolls, potions and drinks bought
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file keening from quests/main/from_sunder_to_keening
+#% place: map ri868b2e2c18 interior base cell "Odrosal, Dwemer Training Academy" local -176.4 -13.0 -33.5 ref 258067 object "dwemer_cuirass"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 322.9 481.9 330.4 global 21771.6 38791.5 1321.8 object "the Mark below Ghostgate"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 324.0 476.0 306.0 global 21776 38768 1224 object "dawnroad leg 1 end"
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 320.4 520.8 328.8 global 21761.8 38947.0 1315.2 ref 265533 object ex_velothi_loaddoor_01
+#% place: map rieac01f99fa interior base cell "Ghostgate, Tower of Dawn" local 224.0 464.0 -96.0 ref 270856 object "in_velothismall_ndoor_01"
+#% place: map riad7b8b847b interior base cell "Ghostgate, Tower of Dawn Lower Level" local -121.6 -187.8 -20.2 ref 271159 object "faras thirano"
+#% place: map riad7b8b847b interior base cell "Ghostgate, Tower of Dawn Lower Level" local 32.0 16.0 -32.0 ref 271223 object "in_velothismall_ndoor_01"
+#% place: map rieac01f99fa interior base cell "Ghostgate, Tower of Dawn" local -352.0 240.0 32.0 ref 270854 object "in_velothismall_ndoor_01"
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local -36.9 77.5 -125.0 ref 271112 object "nilvyn drothan"
+#% place: map ri9ec7d20e81 interior base cell "Ghostgate, Temple" local -126.0 -16.0 -128.0 ref 271125 object "in_velothismall_ndoor_01"
+#% place: map ri2e6f186241 interior base cell "Ghostgate, Tower of Dusk" local -64.8 132.8 -29.0 ref 270864 object "galore salvi"
+#% place: map ri2e6f186241 interior base cell "Ghostgate, Tower of Dusk" local -224.0 432.0 -96.0 ref 271078 object "in_velothismall_ndoor_01"
+#% place: map ri41ded11d46 interior base cell "Ghostgate, Tower of Dusk Lower Level" local -1.3 -0.4 -9.1 object "the arrival in the Tower of Dusk's Lower Level"
+#% expect: map ri41ded11d46; journal C0_Act_C = 15; item keening = 1; item sunder = 1; item wraithguard = 1; item dwemer_cuirass = 0; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% saves: keening_sold
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 79, a declared side rung: the way home and the shopping before the last
+# fights. From the named save keening in Odrosal's Dwemer Training Academy the Scroll of Leaguestep takes the player to
+# the Mark rung 76 cast outside the Tower of Dawn (quests/main/seg_recall_ghostgate), in place of 81 road points and the
+# gate from the north. When Mark or Recall fails in play (MARK-RECALL-73), that stage stops by name and
+# quests/main/from_keening_to_keening_sold_on_foot plays the rung from the same save on foot.
+# THE TRADES, in the order of the way, no step of the quest itself: Dagoth Vemyn's 6th House Amulet sold to Faras
+# Thirano below the Tower of Dawn (quests/main/seg_sell_faras_amulet), his Scrolls of Warrior's Blessing and Purity of
+# Body bought with its gold (seg_buy_faras_scrolls), Nilvyn Drothan's two Quality Restore Health in the Temple
+# (seg_buy_nilvyn_quality), Galore Salvi's two sujamma in the Tower of Dusk (seg_buy_galore_sujamma), and below it the
+# Dwemer Cuirass of rung 78 sold to Dronos Llervu (seg_sell_dronos_cuirass). By the gold ledger the purse goes 356,
+# 1080, 526, 902. Before Dagoth Ur the four fight pillars are renewed (35 each) and the gear is repaired (Repair Prongs,
+# 6); no pillar beyond the four and no training is needed, by the damage model of v0.0.75-dev12 (not played yet) potions
+# win that fight. Kept over the named save keening_sold beside Dronos Llervu, where rung 80 buys the prongs.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_keening
+call quests/main/seg_recall_ghostgate
+echo ladder dawnroad: leg 1 of 3, to the front of the Tower of Dawn's outer door below Ghostgate (cell 2,4) (1 road point)
+dbg logtofile r79-dawnroad-leg1
+call quests/main/seg_road_point 21776 38768 1224
+dbg screenshot leg1
+assert health > 0
+call quests/main/seg_walked_door_leg dawnroad 2 3 265533 rieac01f99fa "the Tower of Dawn's outer door below Ghostgate, reference 265533" r79-dawnroad-leg2
+call quests/main/seg_walked_door_leg dawnroad 3 3 270856 riad7b8b847b "down the Tower of Dawn's stair door to its Lower Level, reference 270856" r79-dawnroad-leg3
+call quests/main/seg_sell_faras_amulet
+call quests/main/seg_buy_faras_scrolls
+call quests/main/seg_walked_door_leg templeroad 1 2 271223 rieac01f99fa "back up to the Tower of Dawn, reference 271223" r79-templeroad-leg1
+call quests/main/seg_walked_door_leg templeroad 2 2 270854 ri9ec7d20e81 "the Tower of Dawn's door into the Temple, reference 270854" r79-templeroad-leg2
+call quests/main/seg_buy_nilvyn_quality
+call quests/main/seg_walked_door_leg duskroad 1 1 271125 ri2e6f186241 "the Temple's door into the Tower of Dusk, reference 271125" r79-duskroad-leg1
+call quests/main/seg_buy_galore_sujamma
+call quests/main/seg_walked_door_leg stairroad 1 1 271078 ri41ded11d46 "down the Tower of Dusk's stair door to its Lower Level, reference 271078" r79-stairroad-leg1
+call quests/main/seg_sell_dronos_cuirass
+call quests/main/seg_kept_keening_sold
+call quests/main/seg_end

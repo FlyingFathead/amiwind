@@ -1,0 +1,46 @@
+#% macro 1
+#% what: The Dwemer Cuirass on a table of Odrosal's Dwemer Training Academy, owned by no one, taken with the use key to pay for the next rungs
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri868b2e2c18 interior base cell "Odrosal, Dwemer Training Academy" local -176.4 -13.0 -33.5 ref 258067 object "dwemer_cuirass"
+#% expect: map ri868b2e2c18; item dwemer_cuirass = 1; bounty = 0; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage cuirass of quests/main/from_sunder_to_keening (rung 78): the one thing taken
+# for its gold, sold in rung 79 (quests/main/from_keening_to_keening_sold) to the smith below Ghostgate's Tower of Dusk.
+# OWNED BY NO ONE, read from the master (Morrowind.esm, cell Odrosal, Dwemer Training Academy, reference 258067): the
+# reference has no owner (ANAM), no owning faction (CNAM) or rank (INDX) and no global variable that frees it (BNAM),
+# no lock and no trap; no other thing to carry, container or person of that cell has one either (the same reading names
+# the owners of Ghostgate's own things, so it does see them). Taking it is no theft; the bounty is read at 0 after. No INFO
+# condition or result and no script of the three masters names the cuirass (ARMO dwemer_cuirass, value 1050, 30 pounds).
+# WHY ONE THING, AND WHY THIS ONE: its gold pays the preparations for Dagoth Ur. The purse is 166 here (the gold
+# ledger); the Temple's four fight pillars renewed (35 each, 140), Repair Prongs (6) and five Standard Restore Health
+# (194) are 340, so 174 short.
+# On Dronos Llervu's page the room's things near the way sell for 215 (either Dwarven Halberd), 269
+# (the Dwarven Battle Axe), 376 (the cuirass) and 430 (the Dwarven Claymore). The cuirass was picked when this comment
+# called all twelve pillars needed (commit 63132bca2 for v0.0.75); it stays the one thing taken, because it leaves 202:
+# the 85 kept for a spare Scroll of Ondusi's Unhinging and 117 for two sujamma and the Heart's potions.
+# It lies on the table by the path grid's point -841 -69 -192, two grid points north of the way from the Tower's door
+# back to the inner door; walked to and used with the use key (dbg interact ... walk path: the game's own focus), a
+# fight on the way fought first.
+echo ladder cuirass: the Dwemer Cuirass taken from its table in the Academy, reference 258067, owned by no one
+dbg logtofile r78-cuirass
+assert map ri868b2e2c18
+assert item dwemer_cuirass = 0
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 258067 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: item taken" timeout 1
+waitfor item dwemer_cuirass = 1 timeout 10
+assert bounty = 0
+dbg screenshot cuirass-taken
+assert health > 0

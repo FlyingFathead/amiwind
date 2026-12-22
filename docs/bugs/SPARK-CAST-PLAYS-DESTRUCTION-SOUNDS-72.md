@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 7 December 2026, in v0.0.72-dev7 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 7 December 2026 22:02 UTC, in v0.0.72-dev7, a report |
-| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev7. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (3 releases); the last look: a sighting, 7 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 21:15 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | Seyda Neen, the player's own cast of Spark (Shock Damage on target); the cast look and its sounds |

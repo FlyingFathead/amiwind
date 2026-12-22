@@ -5,6 +5,7 @@
  * (DBG-INTERACT-PLACE-POINT-CROUCH-74: its rings, stands, strafe keys, crosshair positions and lines), and what a use
  * changed. */
 #include <math.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 #include "aw_listbox.h"
@@ -79,7 +80,7 @@ int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out){
     }else{
         /* the id: its words up to the first number or way word (Morrowind ids hold spaces: caius cosades) */
         for(;i<argc && argv[i] && !number_word(argv[i],6,&n) && how_word(argv[i])<0 && !same_word(argv[i],"path") &&
-            !same_word(argv[i],"noorbit");i++){
+            !same_word(argv[i],"noorbit") && !same_word(argv[i],"jump") && !same_word(argv[i],"magic");i++){
             int len=(int)strlen(argv[i]);
             if(!len)continue;
             if(used+(used?1:0)+len>=AW_IX_ID)return 0;
@@ -92,7 +93,7 @@ int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out){
             out->copy=(long)n;i++;
         }
     }
-    /* the way, path and noorbit, each once, in any order */
+    /* the way, path, noorbit, jump and magic, each once (magic NAME up to AW_OM_NAMES times), in any order */
     for(way=0;i<argc;i++){
         if(!argv[i])return 0;
         if(same_word(argv[i],"path")){
@@ -103,12 +104,34 @@ int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out){
             if(out->noorbit)return 0;
             out->noorbit=1;continue;
         }
+        /* DBG-INTERACT-FIND-LADDER-75: the jump is asked for, never assumed (it costs fatigue and trains Acrobatics) */
+        if(same_word(argv[i],"jump")){
+            if(out->jump)return 0;
+            out->jump=1;continue;
+        }
+        /* DBG-INTERACT-FIND-LADDER-75: magic and its word: one policy, or names, never both (a name beside any or
+         * active would say two things). A name too long to be kept whole is refused, never cut into another's */
+        if(same_word(argv[i],"magic")){
+            const char *w=i+1<argc && argv[i+1]?argv[i+1]:"";
+            int any=same_word(w,"any"),active=same_word(w,"active");
+            if(!w[0] || strlen(w)>=AW_OM_NAME)return 0;
+            i++;
+            if(any || active){
+                if(out->magic_said)return 0;
+                out->magic_said=1;out->magic.policy=any?AW_OM_ANY:AW_OM_ACTIVE;continue;
+            }
+            if(out->magic_said==1 || out->magic.n>=AW_OM_NAMES)return 0;
+            out->magic_said=2;out->magic.policy=AW_OM_NAMED;strcpy(out->magic.name[out->magic.n++],w);
+            continue;
+        }
         if((h=how_word(argv[i]))<0 || way)return 0;   /* a second number, a word that is no way, a second way */
         out->how=h;way=1;
     }
     /* a teleport walks no route; a flight is in the air, the path grid on the ground (LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75) */
     if(out->path && (out->how==AW_IX_TP || out->how==AW_IX_FLY))return 0;
     /* a point is walked to: never a teleport (tp, auto's fallback), a flight or an orbit (GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75) */
+    if(out->point && (out->jump || out->magic_said))return 0;   /* DBG-INTERACT-FIND-LADDER-75: nothing at a point to
+                                                                 * jump at, or to reach by magic */
     return !(out->point && (out->how==AW_IX_TP || out->how==AW_IX_AUTO || out->how==AW_IX_FLY || out->noorbit));
 }
 
@@ -131,6 +154,13 @@ int AW_InteractLaneWord(const char *word){
     return -1;
 }
 const char *AW_InteractLaneName(int lane){return lane>=0 && lane<AW_IX_LANES?lanes[lane]:"?";}
+int AW_InteractSwitchWord(const char *word){
+    static const char *const words[7]={"off","on","status","false","true","0","1"};static const signed char is[7]={0,1,2,0,1,0,1};
+    int i;
+    if(!word)return -1;
+    for(i=0;i<7;i++)if(same_word(word,words[i]))return is[i];
+    return -1;
+}
 int AW_InteractTeleportFallback(int how,int target,int lane){
     if(how==AW_IX_TP || target==AW_IX_TO_ROOM_POINT)return 0;
     if(lane!=AW_IX_LANE_ASSISTED)return how==AW_IX_AUTO && target==AW_IX_TO_RECORD;   /* honest: auto's alone */
@@ -408,7 +438,10 @@ int AW_InteractStandBand(float half,float dz,float reach,float stop,float *least
 float AW_InteractUseReach(int being,int door,float activate){
     return being?AW_IX_TALK_REACH:door?AW_IX_DOOR_REACH:activate;
 }
-int AW_InteractStallUse(int verdict,float distance,float reach,int focus){
+/* DBG-INTERACT-REACH-IGNORES-TELEKINESIS-75 (aw_interact.h) */
+float AW_InteractReachNow(int being,int open_way,float own,float extra){
+    return being || open_way || !(extra>0)?own:own+extra;
+}int AW_InteractStallUse(int verdict,float distance,float reach,int focus){
     return verdict==AW_IX_STALLED && focus && distance>=0 && distance<=reach;
 }
 /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (aw_interact.h) */
@@ -673,6 +706,8 @@ unsigned AW_InteractChanges(const aw_ix_seen_t *b,const aw_ix_seen_t *n){
         if(n->screen==AW_IX_SCREEN_BOOK)bits|=AW_IX_BOOK;
         if(n->screen==AW_IX_SCREEN_MESSAGEBOX)bits|=AW_IX_MESSAGE;
     }
+    /* DBG-INTERACT-FIND-LADDER-75: the gym's box opens with no strip; its count of opens tells it */
+    if(b->gym && n->gym && n->gym_opens!=b->gym_opens)bits|=AW_IX_CONTAINER;
     if((b->items>=0 && n->items>b->items) || (n->gone && !b->gone))bits|=AW_IX_ITEM;
     if(n->movers!=b->movers)bits|=AW_IX_LEVER;
     if(b->door>=0 && n->door>=0 && n->door!=b->door)bits|=n->door?AW_IX_OPENED:AW_IX_CLOSED;
@@ -681,19 +716,37 @@ unsigned AW_InteractChanges(const aw_ix_seen_t *b,const aw_ix_seen_t *n){
     if(AW_InteractNewEffects(b,n,NULL,0))bits|=AW_IX_EFFECT;
     return bits;
 }
+/* DBG-INTERACT-SECOND-SAME-EFFECT-NOT-NEW-75: each entry of BEFORE stands for one entry of NOW only. What went wrong: up
+ * to 67789ef (v0.0.75-dev12) every entry of NOW was looked for in the whole of BEFORE, so two entries could both be the
+ * same old one, and a second potion of a kind read as no new effect while the first had as much time left as it (the
+ * outside review's case, one healing effect to two; read in the source and run natively, tests/aga_goto_test.c
+ * same_effect_checks, not seen in a run). The use then ended "nothing happened". From the least time left up, each entry
+ * of NOW takes the unpaired old one with the least time that is enough: the most pairs there can be, and what is left
+ * over, the new ones, are those with the most time left, as a dose just taken has. Two passes over at most AW_IX_FX
+ * entries each, 2 x AW_IX_FX bytes of the stack while it runs, nothing kept */
 int AW_InteractNewEffects(const aw_ix_seen_t *b,const aw_ix_seen_t *n,int *which,int max){
-    int i,j,found=0,nb,nn;
+    unsigned char old[AW_IX_FX],now[AW_IX_FX];   /* paired (1); of NOW also: new (2) */
+    int i,j,at,best,found=0,nb,nn;
     if(!b || !n)return 0;
     nb=b->fx_count<0?0:b->fx_count>AW_IX_FX?AW_IX_FX:b->fx_count;
     nn=n->fx_count<0?0:n->fx_count>AW_IX_FX?AW_IX_FX:n->fx_count;
-    for(i=0;i<nn;i++){
-        const aw_ix_fx_t *e=&n->fx[i];
-        for(j=0;j<nb;j++){
+    memset(old,0,sizeof(old));memset(now,0,sizeof(now));
+    for(;;){
+        const aw_ix_fx_t *e;
+        for(i=0,at=-1;i<nn;i++)if(!now[i] && (at<0 || n->fx[i].left<n->fx[at].left))at=i;
+        if(at<0)break;
+        e=&n->fx[at];
+        for(j=0,best=-1;j<nb;j++){
             const aw_ix_fx_t *o=&b->fx[j];
-            if(o->effect==e->effect && o->arg==e->arg && o->source==e->source &&
-               ((o->left<0 && e->left<0) || (o->left>=0 && e->left>=0 && o->left>=e->left)))break;
+            if(!old[j] && o->effect==e->effect && o->arg==e->arg && o->source==e->source &&
+               ((o->left<0 && e->left<0) || (o->left>=0 && e->left>=0 && o->left>=e->left)) &&
+               (best<0 || o->left<b->fx[best].left))best=j;
         }
-        if(j<nb)continue;
+        if(best>=0)old[best]=1;
+        now[at]=best>=0?1:2;
+    }
+    for(i=0;i<nn;i++){
+        if(now[i]!=2)continue;
         if(which && found<max)which[found]=i;
         found++;
     }
@@ -813,4 +866,337 @@ int AW_InteractDoorWords(const aw_ix_door_t *d,char *out,int size){
     n=snprintf(out,(size_t)size,"the hinged door %s (reference %lu), %s, %s%s%s",d->name && d->name[0]?d->name:"Door",
                d->reference,pose,lock,d->trap && d->trap[0]?", trapped: ":"",d->trap && d->trap[0]?d->trap:"");
     return n<0?0:n>=size?size-1:n;
+}
+
+/* ---- the find ladder (DBG-INTERACT-FIND-LADDER-75, aw_interact.h) ---- */
+/* TEXT appended to OUT (SIZE bytes, OUT always ended), as far as it fits */
+static void put(char *out,int size,const char *fmt,...){
+    va_list ap;size_t at=strlen(out);
+    if(size<=0 || at+1>=(size_t)size)return;
+    va_start(ap,fmt);vsnprintf(out+at,(size_t)size-at,fmt,ap);va_end(ap);
+}
+static long units(float v){return (long)(v<0?-v+.5f:v+.5f);}
+int AW_InteractTiltOk(float pitch){return pitch>=-AW_IX_VIEW_UP && pitch<=AW_IX_VIEW_DOWN;}
+int AW_InteractHeightWords(float dz,float distance,float reach,int tilt_ok,const char *blocker,float short_by,char *out,
+                           int size){
+    int clear=!blocker || !blocker[0];
+    if(!out || size<=0)return 0;
+    out[0]=0;
+    if(dz>AW_IX_LEVEL)put(out,size,"its aim point %ld above the eye",units(dz));
+    else if(dz<-AW_IX_LEVEL)put(out,size,"its aim point %ld below the eye",units(dz));
+    else if(units(dz))put(out,size,"its aim point level with the eye (%ld %s it, level within %ld)",units(dz),
+                          dz<0?"below":"above",(long)AW_IX_LEVEL);
+    else put(out,size,"its aim point level with the eye (level within %ld)",(long)AW_IX_LEVEL);
+    /* in reach as the face judges it (aw_interact.c face_frame: out of reach only past the reach) */
+    if(distance<=reach)put(out,size,", %ld from the eye, within the use reach %ld",units(distance),units(reach));
+    else put(out,size,", %ld from the eye, beyond the use reach %ld by %ld",units(distance),units(reach),
+             units(distance-reach));
+    if(tilt_ok && clear){
+        put(out,size,"; in view (the view tilts to it within its range, the line from the eye is clear)");
+        return (int)strlen(out);
+    }
+    put(out,size,"; not in view (");
+    if(!tilt_ok)put(out,size,"the view would tilt past its range, %d up and %d down",AW_IX_VIEW_UP,AW_IX_VIEW_DOWN);
+    if(!clear)put(out,size,"%sthe line from the eye meets %s %ld short of it",tilt_ok?"":"; ",blocker,units(short_by));
+    put(out,size,")");
+    return (int)strlen(out);
+}
+int AW_InteractLadderWords(const aw_ix_ladder_t *l,char *out,int size){
+    const char *why;
+    if(!out || size<=0)return 0;
+    out[0]=0;
+    if(!l)return 0;
+    why=l->orbit_why && l->orbit_why[0]?l->orbit_why:NULL;
+    /* DBG-INTERACT-FIND-LADDER-75, dbg npcaim: a being's own words (aw_interact.h) */
+    if(l->being==AW_AIMPOINT_PERSON && l->heights>1)
+        put(out,size,"the crosshair on %d heights of its body (%.2f, %.2f, %.2f and %.2f of its height)",l->heights,
+            (double)AW_AimPointShare(0),(double)AW_AimPointShare(1),(double)AW_AimPointShare(2),(double)AW_AimPointShare(3));
+    else if(l->being==AW_AIMPOINT_PERSON)
+        put(out,size,"the crosshair on its one aim point, %.2f of its height%s",(double)AW_AimPointShare(0),
+            l->heights_off?" (dbg npcaim off)":"");
+    else if(l->being)put(out,size,"the crosshair on the middle of its drawn body");
+    else if(!l->measured)put(out,size,"the crosshair on its placed point (no box of it measured)");
+    else put(out,size,"the crosshair on %d point%s over its box",l->aims>1?l->aims:1,l->aims>1?"s":"");
+    if(l->hinges>0)put(out,size,"; %d crosshair position%s on the door",l->hinges,l->hinges==1?"":"s");
+    put(out,size,"%s",l->tilt_past?"; the view to it tilted past its range where the walk ended":
+                                   "; the view tilted to it within its range");
+    put(out,size,"%s",l->backed?"; a step back taken":l->tilt_past?"; no step back":"; no step back needed");
+    if(l->stall)put(out,size,"; the use key's focus asked where the walk stopped short");
+    switch(l->orbit){
+    case AW_IX_LADDER_ORBIT_RAN:
+        put(out,size,"; the orbit: %d ring%s, %d stand%s, %d crosshair position%s, standing%s",l->rings,
+            l->rings==1?"":"s",l->stands,l->stands==1?"":"s",l->positions,l->positions==1?"":"s",
+            l->crouched?" and crouched":"");
+        if(why)put(out,size," (%s)",why);
+        break;
+    case AW_IX_LADDER_ORBIT_BEING:put(out,size,"; no orbit (not for a person or creature)");break;
+    case AW_IX_LADDER_ORBIT_DOOR:put(out,size,"; no orbit (not for a door)");break;
+    case AW_IX_LADDER_ORBIT_NOORBIT:put(out,size,"; no orbit (the word noorbit)");break;
+    case AW_IX_LADDER_ORBIT_HELD:put(out,size,"; no orbit (the use key's focus cannot hold it here)");break;
+    default:put(out,size,"; the orbit could not begin%s%s%s",why?" (":"",why?why:"",why?")":"");break;
+    }
+    /* a person's or a door's half round (an object: its orbit above) */
+    switch(l->side_why){
+    case AW_IX_SIDE_RUN:
+        put(out,size,"; the half round: %d stand%s to the right and %d to the left, %d degrees apart, %d crosshair "
+            "position%s",l->side_right,l->side_right==1?"":"s",l->side_left,AW_IX_ORBIT_STEP,l->side_positions,
+            l->side_positions==1?"":"s");break;
+    case AW_IX_SIDE_SPOT:put(out,size,"; no half round (the word noorbit)");break;
+    case AW_IX_SIDE_FAR:put(out,size,"; no half round (past the use reach, which it does not bring nearer)");break;
+    case AW_IX_SIDE_OVER:put(out,size,"; no half round (it is right above or below)");break;
+    default:break;
+    }
+    /* the jump: what it did, or why none was made (a reader never takes its absence for a try) */
+    if(l->jumps>0)
+        put(out,size,"; the jump: %d tr%s, the feet %ld up at most, fatigue %ld -> %ld of %ld, the focus never it",
+            l->jumps,l->jumps==1?"y":"ies",units(l->rise),units(l->fatigue_before),units(l->fatigue_after),
+            units(l->fatigue_max));
+    else{
+        char why_not[96];
+        AW_InteractJumpWords(l->jump_why,l->headroom,why_not,(int)sizeof(why_not));
+        put(out,size,"; no jump (%s)",why_not);
+    }
+    AW_InteractMagicWords(l->magic,l->magics,out+strlen(out),size-(int)strlen(out));
+    return (int)strlen(out);
+}
+/* DBG-INTERACT-FIND-LADDER-75, the player's own magic (aw_interact.h) */
+int AW_InteractMagicNext(const aw_ix_magic_t *m){
+#define MG_LEFT(k) (!(m->tried&(1u<<(k))))
+    int above;
+    if(!m)return AW_IX_MAGIC_NONE;
+    above=m->dz>AW_IX_LEVEL;
+    if(MG_LEFT(AW_IX_MAGIC_TELEKINESIS) && !m->being && !m->open_way && m->clear && m->distance>m->reach)
+        return AW_IX_MAGIC_TELEKINESIS;
+    if(MG_LEFT(AW_IX_MAGIC_LEVITATE) && ((above && !m->clear) || ((above || m->blocked) && m->distance>m->reach)))
+        return AW_IX_MAGIC_LEVITATE;
+    if(MG_LEFT(AW_IX_MAGIC_FEATHER) && m->jump && above && m->jump_why==AW_IX_JUMP_CANNOT)return AW_IX_MAGIC_FEATHER;
+    if(MG_LEFT(AW_IX_MAGIC_JUMP) && m->jump && above && m->jump_why==AW_IX_JUMP_SPENT)return AW_IX_MAGIC_JUMP;
+#undef MG_LEFT
+    return AW_IX_MAGIC_NONE;
+}
+int AW_InteractMagicEffect(int magic){
+    static const signed char effects[AW_IX_MAGICS]={-1,59,10,8,9};   /* aw_effects.h, aw_activate.h */
+    return magic>AW_IX_MAGIC_NONE && magic<AW_IX_MAGICS?effects[magic]:-1;
+}
+const char *AW_InteractMagicName(int magic){
+    static const char *const names[AW_IX_MAGICS]={"none","Telekinesis","Levitate","Feather","Jump"};
+    return names[magic>AW_IX_MAGIC_NONE && magic<AW_IX_MAGICS?magic:AW_IX_MAGIC_NONE];
+}
+float AW_InteractMagicNeed(int magic,float distance,float own){
+    float foot=22.0f*0.25f,feet;   /* aw_activate.h AW_TELEKINESIS_UNITS_PER_FOOT and AW_TELEKINESIS_MAP_SCALE */
+    if(magic!=AW_IX_MAGIC_TELEKINESIS || distance<=own)return 0;
+    feet=(distance-own)/foot;
+    return feet>(float)(long)feet?(float)((long)feet+1):feet;
+}
+int AW_InteractMagicWords(const char *policy,const signed char *state,char *out,int size){
+    static const char *const how[AW_IX_MGS]={"","does not run on him","nothing of it he may use","used, it never took",
+                                             "ran, the focus never it","ran, its flight stopped"};
+    int k,n=0;
+    if(!out || size<=0)return 0;
+    out[0]=0;
+    for(k=1;state && k<AW_IX_MAGICS;k++){
+        if(state[k]<=AW_IX_MG_NONE || state[k]>=AW_IX_MGS)continue;
+        if(!n++)put(out,size,"; the player's own magic (%s)",policy?policy:"active");
+        put(out,size,"%s %s: %s",n==1?":":",",AW_InteractMagicName(k),how[(int)state[k]]);
+    }
+    if(!n)put(out,size,"; the player's own magic: none of it serves here");
+    return (int)strlen(out);
+}
+/* DBG-INTERACT-FIND-LADDER-75, the half round: right first (one order, so a run is the same every time), each side from
+ * the spot outward, so a wall on one side costs that side only */
+int AW_InteractSideStand(int k){
+    if(k<0 || k>=2*AW_IX_SIDE_STEPS)return 0;
+    return (k>=AW_IX_SIDE_STEPS?-1:1)*(k%AW_IX_SIDE_STEPS+1);
+}
+int AW_InteractSideVerdict(int beside,int noorbit,float distance,float reach,float flat){
+    if(!beside)return AW_IX_SIDE_ORBIT;
+    if(noorbit)return AW_IX_SIDE_SPOT;
+    if(distance>reach)return AW_IX_SIDE_FAR;
+    if(flat<AW_IX_SIDE_LEAST)return AW_IX_SIDE_OVER;
+    return AW_IX_SIDE_RUN;
+}
+int AW_InteractSideNext(int k,int blocked){
+    if(k<0)return 0;
+    if(blocked)return k<AW_IX_SIDE_STEPS?AW_IX_SIDE_STEPS:2*AW_IX_SIDE_STEPS;
+    return k+1<2*AW_IX_SIDE_STEPS?k+1:2*AW_IX_SIDE_STEPS;
+}
+int AW_InteractJumpVerdict(int asked,int tries,float dz,int boosted,int on_ground,int crouched,float velocity,
+                           float headroom){
+    if(!asked)return AW_IX_JUMP_UNASKED;
+    if(tries>=AW_IX_JUMP_TRIES)return AW_IX_JUMP_SPENT;
+    if(dz<=AW_IX_LEVEL)return AW_IX_JUMP_NOT_ABOVE;
+    if(boosted)return AW_IX_JUMP_BOOSTED;
+    if(!on_ground)return AW_IX_JUMP_FOOTING;
+    if(crouched)return AW_IX_JUMP_CROUCHED;
+    if(velocity<=0)return AW_IX_JUMP_CANNOT;
+    if(headroom<AW_IX_JUMP_ROOM)return AW_IX_JUMP_ROOMLESS;
+    return AW_IX_JUMP_OK;
+}
+int AW_InteractJumpWords(int verdict,float headroom,char *out,int size){
+    if(!out || size<=0)return 0;
+    out[0]=0;
+    switch(verdict){
+    case AW_IX_JUMP_UNASKED:put(out,size,"the word jump not given");break;
+    case AW_IX_JUMP_SPENT:put(out,size,"its %d tries made",AW_IX_JUMP_TRIES);break;
+    case AW_IX_JUMP_NOT_ABOVE:put(out,size,"it is not above the eye");break;
+    case AW_IX_JUMP_BOOSTED:put(out,size,"superspeed, noclip or a hold is on the player: such a jump is no player's");break;
+    case AW_IX_JUMP_FOOTING:put(out,size,"the player is not standing on the ground");break;
+    case AW_IX_JUMP_CROUCHED:put(out,size,"the player is crouched");break;
+    case AW_IX_JUMP_CANNOT:put(out,size,"the game's jump is 0 now: the load over its limit");break;
+    case AW_IX_JUMP_ROOMLESS:put(out,size,"no room above the head: %ld clear, %ld needed",units(headroom),
+                                 (long)AW_IX_JUMP_ROOM);break;
+    default:put(out,size,"not judged");break;
+    }
+    return (int)strlen(out);
+}
+int AW_InteractJumpTryWords(int k,int tries,float rise,float before,float after,float max,const char *focus,int left,
+                            char *out,int size){
+    if(!out || size<=0)return 0;
+    out[0]=0;
+    put(out,size,"jump %d of %d: ",k,tries);
+    if(!left)put(out,size,"the feet never left the ground in %.1f s",AW_IX_JUMP_TAKEOFF);
+    else put(out,size,"the feet %ld up at the top",units(rise));
+    put(out,size,", fatigue %ld -> %ld of %ld, the focus %s: %s",units(before),units(after),units(max),
+        left?"at the top":"there",focus && focus[0]?focus:"nothing");
+    return (int)strlen(out);
+}
+/* the proof (DBG-INTERACT-FIND-LADDER-75; aw_interact.h "the proof"): what was seen of the target itself, by its kind;
+ * a window, a load or a count that could be another's is never taken for it */
+const char *AW_InteractProofWord(int proof){
+    static const char *const words[AW_IX_PROOFS]={"never READY","READY, not used","USED, not verified","VERIFIED"};
+    return proof>=0 && proof<AW_IX_PROOFS?words[proof]:words[0];
+}
+static int proof_window(const aw_ix_seen_t *b,const aw_ix_seen_t *n){
+    if(n->screen==b->screen)return 0;
+    return n->screen==AW_IX_SCREEN_DIALOGUE || n->screen==AW_IX_SCREEN_CONTAINER || n->screen==AW_IX_SCREEN_BOOK?n->screen:0;
+}
+static const char *proof_whose(int whose){
+    return whose==AW_IX_WHOSE_OTHER?"is another's, not its own":"does not tell whose it is";
+}
+/* the gym's box: the counts' own steps since the use, exactly one each (DBG-INTERACT-FIND-LADDER-75) */
+static int proof_gym(const aw_ix_seen_t *b,const aw_ix_seen_t *n,char *why,int size){
+    long opens,tokens,carried;
+    if(!n->gym){snprintf(why,(size_t)size,"the gym visit it was used in is over");return AW_IX_PROOF_USED;}
+    opens=(long)(n->gym_opens-b->gym_opens);tokens=(long)(n->gym_tokens-b->gym_tokens);
+    carried=n->gym_carried-b->gym_carried;
+    if(opens==1 && tokens==1 && carried==1){
+        snprintf(why,(size_t)size,"its opens (%lu), its tokens (%lu) and the tokens carried (%ld) are each up by one",
+                 n->gym_opens,n->gym_tokens,n->gym_carried);
+        return AW_IX_PROOF_VERIFIED;
+    }
+    snprintf(why,(size_t)size,"its opens are up by %ld, its tokens by %ld and the tokens carried by %ld: one each is "
+             "its result",opens,tokens,carried);
+    return AW_IX_PROOF_USED;
+}
+int AW_InteractProof(int kind,const aw_ix_seen_t *b,const aw_ix_seen_t *n,char *why,int size){
+    int window;const char *name;
+    if(!why || size<1)return AW_IX_PROOF_USED;
+    why[0]=0;
+    if(!b || !n)return AW_IX_PROOF_USED;
+    if(b->gym)return proof_gym(b,n,why,size);
+    window=proof_window(b,n);
+    name=window==AW_IX_SCREEN_DIALOGUE?"the dialogue window":window==AW_IX_SCREEN_BOOK?"the reader":"the strip";
+    switch(kind){
+    case AW_TPI_PERSON:case AW_TPI_CREATURE:case AW_TPI_CONTAINER:
+        if(kind==AW_TPI_CONTAINER?window==AW_IX_SCREEN_CONTAINER:window && window!=AW_IX_SCREEN_BOOK){
+            if(n->whose==AW_IX_WHOSE_IT){
+                snprintf(why,(size_t)size,"%s is its own",window==AW_IX_SCREEN_CONTAINER?"the strip of things open":name);
+                return AW_IX_PROOF_VERIFIED;
+            }
+            snprintf(why,(size_t)size,"%s that opened %s",name,proof_whose(n->whose));
+        }else snprintf(why,(size_t)size,"%s",kind==AW_TPI_CONTAINER?"no strip of its things opened":
+                       "no dialogue window and no strip of its things opened");
+        return AW_IX_PROOF_USED;
+    case AW_TPI_ITEM:case AW_TPI_LIGHT:
+        if(window==AW_IX_SCREEN_BOOK && n->whose==AW_IX_WHOSE_IT){
+            snprintf(why,(size_t)size,"the reader has this very placement open");return AW_IX_PROOF_VERIFIED;
+        }
+        if(n->gone && !b->gone && b->items>=0 && n->items>b->items){
+            snprintf(why,(size_t)size,"its placement is gone and %ld carried, was %ld",n->items,b->items);
+            return AW_IX_PROOF_VERIFIED;
+        }
+        if(n->gone && !b->gone)snprintf(why,(size_t)size,"its placement is gone, but the count carried is not up (%ld, was %ld)",
+                                        n->items,b->items);
+        else if(b->items>=0 && n->items>b->items)
+            snprintf(why,(size_t)size,"%ld carried, was %ld, but its placement is still there",n->items,b->items);
+        else if(window==AW_IX_SCREEN_BOOK)snprintf(why,(size_t)size,"the reader that opened %s",proof_whose(n->whose));
+        else snprintf(why,(size_t)size,"it was neither taken nor opened to read");
+        return AW_IX_PROOF_USED;
+    case AW_TPI_DOOR:
+        /* a load first: after one, the other place has no row of a hinged door to ask */
+        if(n->scene!=b->scene || n->loaded){
+            if(n->by_it){snprintf(why,(size_t)size,"the load was its own");return AW_IX_PROOF_VERIFIED;}
+            snprintf(why,(size_t)size,"a load came, but not by this door");return AW_IX_PROOF_USED;
+        }
+        if(b->door>=0 && n->door>=0 && n->door!=b->door){
+            snprintf(why,(size_t)size,"it stands %s now, was %s",n->door?"open":"closed",n->door?"closed":"open");
+            return AW_IX_PROOF_VERIFIED;
+        }
+        snprintf(why,(size_t)size,"it did not move and no load came");
+        return AW_IX_PROOF_USED;
+    default:
+        snprintf(why,(size_t)size,"nothing of its own to expect from this kind: the done line says what changed");
+        return AW_IX_PROOF_USED;
+    }
+}
+int AW_InteractWrongWindow(int kind,const aw_ix_seen_t *b,const aw_ix_seen_t *n){
+    int window;
+    if(!b || !n || n->whose!=AW_IX_WHOSE_OTHER)return 0;
+    window=proof_window(b,n);
+    if(kind==AW_TPI_PERSON || kind==AW_TPI_CREATURE)return window==AW_IX_SCREEN_DIALOGUE || window==AW_IX_SCREEN_CONTAINER;
+    return kind==AW_TPI_CONTAINER && window==AW_IX_SCREEN_CONTAINER;
+}
+int AW_InteractViaDoor(const char *via,unsigned long *reference){
+    unsigned long r=0;const char *c;
+    if(!via || strncmp(via,"door ",5) || via[5]<'0' || via[5]>'9')return 0;
+    for(c=via+5;*c>='0' && *c<='9';c++)r=r*10+(unsigned long)(*c-'0');
+    if(*c || !r)return 0;
+    if(reference)*reference=r;
+    return 1;
+}
+int AW_InteractCoins(const char *id){
+    static const char *const tail[4]={"005","010","025","100"};static const char head[]="gold_";int i;
+    if(!id)return 0;
+    for(i=0;i<5;i++)if((id[i]>='A' && id[i]<='Z'?id[i]-'A'+'a':id[i])!=head[i])return 0;
+    for(i=0;i<4;i++)if(!strcmp(id+5,tail[i]))return 1;
+    return 0;
+}
+int AW_InteractSendVerdict(int same_scene,int game_keys,int focus_is_it){
+    if(!same_scene)return AW_IX_SEND_SCENE;
+    if(!game_keys)return AW_IX_SEND_KEYS;
+    if(!focus_is_it)return AW_IX_SEND_FOCUS;
+    return AW_IX_SEND_OK;
+}
+const char *AW_InteractSendWords(int verdict){
+    switch(verdict){
+    case AW_IX_SEND_OK:return "the use key's command ran with the focus on it";
+    case AW_IX_SEND_SCENE:return "the scene changed before the use key's command ran (a load, or the gym visit ended)";
+    case AW_IX_SEND_KEYS:return "a window, the console or a load had the keys when the use key's command ran";
+    default:return "the use key's focus was no longer it when its command ran (something came between)";
+    }
+}
+int AW_InteractFocusWords(const char *words,unsigned long *reference,char *id){
+    char w[96];int n=0,i;unsigned long r;
+    if(reference)*reference=0;
+    if(id)id[0]=0;
+    if(!words)return 0;
+    while(*words==' ')words++;
+    for(i=0;words[i] && n<(int)sizeof(w)-1;i++){
+        if(words[i]==' ' && (!n || w[n-1]==' '))continue;   /* one space between words */
+        w[n++]=words[i];
+    }
+    if(words[i])return 0;                                   /* longer than any id or reference */
+    while(n && w[n-1]==' ')n--;
+    w[n]=0;
+    if(!n)return 0;
+    if(n>=3 && lower((unsigned char)w[0])=='r' && lower((unsigned char)w[1])=='e' && lower((unsigned char)w[2])=='f' &&
+       (!w[3] || w[3]==' ')){
+        /* "ref N": one stable reference, as dbg interact ref N takes it (under 2^32, never 0) */
+        if(!w[3] || !number_word(w+4,10,&r) || !r || r>0xFFFFFFFFul)return 0;
+        if(reference)*reference=r;
+        return 1;
+    }
+    if(n>=AW_IX_ID)return 0;
+    if(id)memcpy(id,w,(size_t)n+1);
+    return 1;
 }

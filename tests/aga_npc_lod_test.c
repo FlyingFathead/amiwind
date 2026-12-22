@@ -57,7 +57,12 @@ static void set(const char *name, float value) { find(name)->value = value; }
 static void set_string(const char *name, char *value) { find(name)->string = value; }
 qboolean Mod_CanFindName(const char *name) { (void)name; return slots_free; }
 int Cache_LargestFree(void) { return largest; }
-void *Cache_Check(cache_user_t *c) { return c->data; }
+/* Cache_Check makes a block the most recently used (touches counts it); zone.c Cache_Resident at aw_cache_peek 1
+ * (peek) only looks, at 0 it is Cache_Check (MODEL-CACHE-LRU-PROMOTED-BY-UNSEEN-ACTORS-75; the real pair:
+ * tests/aga_cache_peek_test.c) */
+static int touches, looks, peek = 1;
+void *Cache_Check(cache_user_t *c) { touches++; return c->data; }
+void *Cache_Resident(cache_user_t *c) { looks++; return peek ? c->data : Cache_Check(c); }
 static int sizes[4] = {5000, 4000, 3000, 2000};
 /* (row 0..2, level) of a level file name; asserts on anything else. */
 static void decode(const char *name, int *row, int *level)
@@ -216,6 +221,16 @@ int main(void)
     assert(loads == 1 && drawn(0) == L(0, 0) && drawn(1) == &far_b && drawn(2) == &far_c && drawn(3) == &far_a);
     frame();
     assert(loads == 2 && drawn(1) == L(1, 2) && AW_NpcLodResident(&resident) == 2 && resident == 5000 + 3000 + 2 * 2048);
+    /* The frame's look at its resident levels makes none of them the newest at aw_cache_peek 1; at 0 each one, as
+     * before (MODEL-CACHE-LRU-PROMOTED-BY-UNSEEN-ACTORS-75) */
+    touches = looks = 0;
+    frame();
+    assert(looks == 2 && touches == 0 && AW_NpcLodResident(NULL) == 2);
+    peek = 0;
+    touches = looks = 0;
+    frame();
+    assert(looks == 2 && touches == 2 && AW_NpcLodResident(NULL) == 2);
+    peek = 1;
     /* Far band: level 3 where the appearance has it, else the resident coarse level. */
     place(1, 700);
     frame();

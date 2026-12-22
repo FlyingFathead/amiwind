@@ -18,6 +18,10 @@
 # carried and C0_Act_C read back at 15 after the load, so a save that drops the hammer or the index fails here and not
 # at the Heart. No blessing is read: the shrine's and the Temple's run out in the game's own time, and the citadels'
 # later rungs take them again where they need them. Rung 78 walks on from here to Citadel Odrosal.
+# THE LOAD (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75): Sunder weighs 40, more than anything carried before it, and a load over
+# Strength x 5 roots the player to the spot. So the load (dbg inventory kinds) and the Strength are read here and the
+# verdict fails the rung by name when the load is over. No Strength potion or blessing runs and Sunder is not wielded
+# (it lends 20 Strength while it is), so this is the limit without help, the one the last rungs must plan with.
 echo ladder sunderkept: Sunder, Wraithguard, the kit and the journal over the named save sunder and its load outside Citadel Vemynal
 dbg logtofile r77-sunderkept
 echo the gold ledger carries the purse at the rung's end, the rung pays no gold
@@ -38,6 +42,10 @@ assert item key_vivec_secret = 1
 assert item bk_red_mountain_map = 1
 assert item p_levitation_s >= 2
 assert item sc_ondusisunhinging >= 2
+assert item "amulet of 6th house" = 1
+assert item "artifact_amulet of heartheal" = 1
+dbg inventory kinds
+player->getstrength
 player->getitemcount gold_001
 dbg quest C0_Act_C
 waitfor line "(C0_Act_C): stage 15 now" timeout 10

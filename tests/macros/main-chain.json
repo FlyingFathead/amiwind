@@ -79,13 +79,14 @@
     {"rung": 73, "entry": "quests/main/from_vivec_plan_to_ghostgate_kit"},
     {"rung": 74, "entry": "quests/main/from_ghostgate_kit_to_ghostgate", "planned": {"start": "ghostgate_kit", "keeps": "ghostgate", "covers": "the road from Balmora to Ghostgate and the Tower of Dawn"}},
     {"rung": 75, "entry": "quests/main/from_ghostgate_to_ghostgate_blessed", "planned": {"start": "ghostgate", "keeps": "ghostgate_blessed", "covers": "Ghostgate's services: the scroll by Barter, the gear repaired, the Ghostfence's map, the twelve pillars of the Temple"}},
-    {"rung": 76, "entry": "quests/main/from_ghostgate_blessed_to_ghostfence", "planned": {"start": "ghostgate_blessed", "keeps": "ghostfence", "covers": "out through the north gate to the Ghostgate Shrine past the Ghostfence and its blessing for the Petty Soul Gem"}},
+    {"rung": 76, "entry": "quests/main/from_ghostgate_blessed_to_ghostfence", "variants": [{"entry": "quests/main/from_ghostgate_blessed_to_ghostfence_unmarked", "why": "the same rung without the Scroll of Mark, over the same save: for a run where the Mark fails; rung 79 is then played on foot"}], "planned": {"start": "ghostgate_blessed", "keeps": "ghostfence", "covers": "out through the north gate to the Ghostgate Shrine past the Ghostfence and its blessing for the Petty Soul Gem"}},
     {"rung": 77, "entry": "quests/main/from_ghostfence_to_sunder", "planned": {"start": "ghostfence", "keeps": "sunder", "covers": "the road to Citadel Vemynal, Dagoth Vemyn fought, Sunder taken with Wraithguard worn"}},
     {"rung": 78, "entry": "quests/main/from_sunder_to_keening", "planned": {"start": "sunder", "keeps": "keening", "covers": "the road to Citadel Odrosal, its door opened with the scroll, Keening taken"}},
-    {"rung": 79, "entry": "quests/main/from_keening_to_facility", "planned": {"start": "keening", "keeps": "facility", "covers": "the road to Dagoth Ur's citadel and through the Facility to the Facility Cavern's door"}},
-    {"rung": 80, "entry": "quests/main/from_facility_to_dagoth_ur", "planned": {"start": "facility", "keeps": "dagoth_ur_defeated", "covers": "the Facility Cavern: Dagoth Ur spoken with and fought"}},
-    {"rung": 81, "entry": "quests/main/from_dagoth_ur_to_heart", "planned": {"start": "dagoth_ur_defeated", "keeps": "heart_struck", "covers": "Akulakhan's Chamber: the Heart of Lorkhan struck with Sunder, then with Keening"}},
-    {"rung": 82, "entry": "quests/main/from_heart_to_the_end", "planned": {"start": "heart_struck", "keeps": "mainquest_end", "covers": "the flight from the chamber, Azura's words, the end"}}
+    {"rung": 79, "entry": "quests/main/from_keening_to_keening_sold", "variants": [{"entry": "quests/main/from_keening_to_keening_sold_on_foot", "why": "the same rung walked home through the Ghostfence, from the same save: for a run without the Mark"}]},
+    {"rung": 80, "entry": "quests/main/from_keening_to_facility", "planned": {"start": "keening_sold", "keeps": "facility", "covers": "the road to Dagoth Ur's citadel and through the Facility to the Facility Cavern's door"}},
+    {"rung": 81, "entry": "quests/main/from_facility_to_dagoth_ur", "planned": {"start": "facility", "keeps": "dagoth_ur_defeated", "covers": "the Facility Cavern: Dagoth Ur spoken with and fought"}},
+    {"rung": 82, "entry": "quests/main/from_dagoth_ur_to_heart", "planned": {"start": "dagoth_ur_defeated", "keeps": "heart_struck", "covers": "Akulakhan's Chamber: the Heart of Lorkhan struck with Sunder, then with Keening"}},
+    {"rung": 83, "entry": "quests/main/from_heart_to_the_end", "planned": {"start": "heart_struck", "keeps": "mainquest_end", "covers": "the flight from the chamber, Azura's words, the end"}}
   ],
   "side": [
     {"entry": "quests/main/dream_three_from_mehra_milo", "after": 9, "why": "the third dream of Sleepers Awake, played from the save the rung kept: a branch beside the chain that keeps no save and joins nothing"}

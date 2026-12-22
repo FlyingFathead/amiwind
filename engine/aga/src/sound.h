@@ -194,6 +194,9 @@ sfxcache_t *S_LoadSound (sfx_t *s);
 wavinfo_t GetWavinfo (char *name, byte *wav, int wavlength);
 
 void SND_InitScaletable (void);
+/* the 8-bit mix's scale table (snd_mix.c): 16-bit entries, declared once here so that no unit reads it with another
+ * width (ENGINE-STATIC-BUFFER-AUDIT-75) */
+extern short snd_scaletable[32][256];
 void SNDDMA_Submit(void);
 
 void S_AmbientOff (void);

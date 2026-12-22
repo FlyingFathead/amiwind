@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 20 October 2026, in v0.0.45 |
 | Last checked | 17 October 2026, in v0.0.42-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.42-dev1 (32 releases); the last look: first noticed, 17 October 2026. |
+| Status reason | Not seen or checked since v0.0.42-dev1 (33 releases); the last look: first noticed, 17 October 2026. |
 | Filed | By the developer, on 17 October 2026, time not recorded, in v0.0.42-dev1 |
 | Closed | Not closed |
 | Where | cell_progress.py ingest area_cells per run, not per frame; cell_progress_plan.py resolve |

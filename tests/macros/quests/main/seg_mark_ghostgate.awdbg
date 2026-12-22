@@ -1,0 +1,62 @@
+#% macro 1
+#% what: The Scroll of Mark cast outside the Tower of Dawn below Ghostgate, the game's mark read before and after it, stills of the place
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, MARK-RECALL-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf1184 exterior base cell "2,4" region "Ashlands Region" local 322.9 481.9 330.4 global 21771.6 38791.5 1321.8 object "the arrival below Ghostgate from the Tower of Dawn"
+#% expect: map vf1184; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the mark stage of quests/main/from_ghostgate_blessed_to_ghostfence (rung 76). The
+# Scroll of Mark that rung 73 bought (sc_mark, Cast Once, Self Mark) is read where the Tower of Dawn's door sets the
+# player down, so that rung 79's Scroll of Leaguestep (Recall) brings him back here from Odrosal's Academy. The merchants
+# of both towers are behind that door, and the walk home of about 71 road points and the gate from the north is spared.
+# It is also the first Mark cast in play (MARK-RECALL-73): the place is read with dbg pos and a still is taken with
+# the inspector's HUD on, before the cast and after it.
+# THE HUD IS OFF WHILE THE SCROLL IS CAST: with dbg hud on the attack key picks the thing in the crosshair and casts
+# nothing (docs/AMIWIND_CONSOLE_COMMANDS.md, dbg hud), so it is on for the stills only.
+# THE MARK ITSELF IS READ, not only the scroll's use line: the use line says the scroll was spent, dbg mark spell says
+# what the game keeps (engine/aga/src/aw_spellmark.c AW_SpellMarkReport). Before the cast it must say none, or the line
+# after it would prove nothing; after it, a mark outdoors on this map. No count is checked: its counts are per program
+# run. When the scroll marks nothing, this stage stops the rung by name, and the way on is the entry without it
+# (quests/main/from_ghostgate_blessed_to_ghostfence_unmarked) and the walk home.
+echo ladder mark: the Scroll of Mark cast outside the Tower of Dawn below Ghostgate, for the way back from Odrosal
+dbg logtofile r76-mark
+assert map vf1184
+assert item sc_mark >= 1
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg pos
+dbg hud on
+sleep 1
+dbg screenshot mark-place
+dbg hud off
+dbg mark spell
+waitfor line "The game's mark (the Mark spell): none" timeout 10
+dbg magic select sc_mark
+waitfor line "magic: select: done: sc_mark " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Mark (cast once): " timeout 30
+-attack
+sleep 1
+dbg mark spell
+waitfor line "The game's mark (the Mark spell): map vf1184 outdoors, original " timeout 10
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg pos
+dbg hud on
+sleep 1
+dbg screenshot marked
+dbg hud off
+assert map vf1184
+assert health > 0

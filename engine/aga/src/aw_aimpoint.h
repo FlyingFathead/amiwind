@@ -68,6 +68,16 @@ typedef struct {
 float AW_AimPointPersonHeight(float race_height, float scale);
 /* The aim point of IN (the rule above). */
 void AW_AimPointRule(const aw_aimpoint_in_t *in, aw_aimpoint_t *out);
+/* THE OTHER HEIGHTS of a person (dbg npcaim, DBG-INTERACT-FIND-LADDER-75; asked for by the maintainer, 2026-12-21, with
+ * the outside review's heights): dbg interact looks at the one aim point first; when the use key's focus is not he there
+ * (a counter, a table or another person before his chest), at AW_AimPointShare(1), (2) and (3) of the same drawn height,
+ * head first, then the lower chest. Up to dff4ede (v0.0.75-dev12) the one height was all: the run ended "refused" or
+ * "blocked" with his head in plain sight (read in the source, not seen in a run). K 0: the aim point itself. Worked out
+ * from A as it stands this frame, so it follows him as he moves. 1 with POINT written; 0 (POINT untouched) for no such
+ * height, and for a creature or an object: a creature has no known build, its aim is its drawn body's middle. */
+#define AW_AIMPOINT_HEIGHTS 4
+float AW_AimPointShare(int k);
+int AW_AimPointHeight(const aw_aimpoint_t *a, int k, float point[3]);
 /* The console's words for it, e.g. "person, 3/4 of its height: 22.4 of 29.9 above its feet (Wood Elf male, race
  * height 0.90, scale 1.00)" or "creature, the middle of its drawn body, 5.0 above its position"; the length. */
 int AW_AimPointWords(const aw_aimpoint_t *a, char *out, int size);

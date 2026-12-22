@@ -68,11 +68,11 @@ int Q_strcasecmp(char *a,char *b){
     return tolower((unsigned char)*a)-tolower((unsigned char)*b);
 }
 /* the player's things: a stand-in for aw_state.c's item table (gold_001 and the things sold) */
-static struct {char id[40];int32_t count;} held[8];
+static struct {char id[40];int32_t count;} held[16];
 static int slot(const char *id,int make){
     int i;
-    for(i=0;i<8;i++)if(held[i].id[0] && !Q_strcasecmp(held[i].id,(char *)id))return i;
-    if(make)for(i=0;i<8;i++)if(!held[i].id[0]){snprintf(held[i].id,sizeof(held[i].id),"%s",id);return i;}
+    for(i=0;i<16;i++)if(held[i].id[0] && !Q_strcasecmp(held[i].id,(char *)id))return i;
+    if(make)for(i=0;i<16;i++)if(!held[i].id[0]){snprintf(held[i].id,sizeof(held[i].id),"%s",id);return i;}
     return -1;
 }
 int32_t AW_StateGet(const aw_state_t *state,int kind,const char *id){int i=slot(id,0);(void)state;(void)kind;return i<0?0:held[i].count;}
@@ -96,24 +96,29 @@ int AW_LevelupGameValue(const char *name,float *value){if(strcmp(name,"fBarterGo
  * a stand-in that keeps the fixed NPC's chest and shelf, and the two booksellers' shelves of the main quest's books (the
  * masters' own: Jobasha's Progress of Truth, reference 218312 in "Vivec, Jobasha's Rare Books"; Codus Callonus's Words of
  * the Wind, reference 294914 in "Ald-ruhn, Codus Callonus: Bookseller"; owned loose things, in no record or container),
- * and counts the takes out of them */
-static aw_owned_ware_t place[3];static int places,place_takes;
+ * and counts the takes out of them. MERCHANT-RESTOCK-WARES-RUN-OUT-75: a restocking stack of the place gives and stays
+ * (2) for as many as it holds past PAST, then the next */
+static aw_owned_ware_t place[3];static int places,place_takes,place_restocks[3];static const char *place_owner="fixed_npc";
 static aw_owned_ware_t shelf[2]={{"bk_progressoftruth",1,218312u,1},{"bk_words_of_the_wind",1,294914u,1}};
 static const char *const shelf_owner[2]={"jobasha","codus callonus"};
 int AW_InventoryOwnedWares(const char *owner,aw_owned_ware_t *out,int max){
     int i,n=0;
     for(i=0;i<2 && n<max;i++)if(shelf[i].count>0 && !Q_strcasecmp((char *)owner,(char *)shelf_owner[i]))out[n++]=shelf[i];
-    if(Q_strcasecmp((char *)owner,"fixed_npc"))return n;
+    if(Q_strcasecmp((char *)owner,(char *)place_owner))return n;
     for(i=0;i<places && n<max;i++)if(place[i].count>0)out[n++]=place[i];
     return n;
 }
-int AW_InventoryOwnedTake(const char *owner,const char *id){
+int AW_InventoryOwnedTake(const char *owner,const char *id,int past){
     int i;
     for(i=0;i<2;i++)
         if(shelf[i].count>0 && !Q_strcasecmp((char *)owner,(char *)shelf_owner[i]) && !Q_strcasecmp(shelf[i].id,(char *)id)){
             shelf[i].count--;place_takes++;return 1;}
-    if(Q_strcasecmp((char *)owner,"fixed_npc"))return 0;
-    for(i=0;i<places;i++)if(place[i].count>0 && !Q_strcasecmp(place[i].id,(char *)id)){place[i].count--;place_takes++;return 1;}
+    if(Q_strcasecmp((char *)owner,(char *)place_owner))return 0;
+    for(i=0;i<places;i++)if(place[i].count>0 && !Q_strcasecmp(place[i].id,(char *)id)){
+        if(!place_restocks[i]){place[i].count--;place_takes++;return 1;}
+        if(past<place[i].count)return 2;
+        past-=place[i].count;
+    }
     return 0;
 }
 
@@ -296,6 +301,36 @@ int main(int argc,char **argv){
         for(i=0;i<rows;i++)if(!Q_strcasecmp(page[i].id,"test_ring"))quill=i;
         P("place-other %d\n",quill);
         places=0;AW_GoldPoolReset();
+    }
+    /* MERCHANT-RESTOCK-WARES-RUN-OUT-75: a restocking ware of the merchant's containers stays in them; an offer for more
+     * than the restocking stacks hold takes the rest out of the next place (OpenMW 0.53 containeritemmodel.cpp removeItem
+     * 122-161). The fixed NPC's chest: two potions that restock, its box: three that do not; five in one offer, then five
+     * in another: one was left. Milie Hastien carries one pair of restocking trousers, her chest holds two pairs that do
+     * not: two in one offer leave hers and take one of the chest's; one in each of two offers takes none more. */
+    {
+        int m;
+        at(3,10,0);AW_StateSet(&aw_state,AW_ITEM,"gold_001",1000);place_takes=0;
+        memset(place,0,sizeof(place));snprintf(place[0].id,sizeof(place[0].id),"p_restore_health_s");place[1]=place[0];
+        place[0].count=2;place_restocks[0]=1;place[1].count=3;places=2;
+        ware(&w,"p_restore_health_s",AW_DIAL_WARE_PLACE);
+        a=AW_MwscriptTrade("fixed_npc",1234,&w,1,5);b=AW_MwscriptTrade("fixed_npc",1234,&w,1,5);
+        P("restock-place %d %d left %d %d bought %d\n",a,b,place[0].count,place[1].count,
+          AW_StateGet(&aw_state,AW_ITEM,"p_restore_health_s"));
+        for(i=n=0;i<4;i++){w.serial=(unsigned long)i;n+=AW_MwscriptTrade("fixed_npc",1234,&w,1,5);}
+        P("restock-offer %d left %d %d\n",n,place[0].count,place[1].count);
+        for(i=n=0;i<4;i++){w.serial=(unsigned long)i;n+=AW_MwscriptTrade("fixed_npc",1234,&w,1,5);}
+        P("restock-short %d left %d %d\n",n,place[0].count,place[1].count);
+        place_owner="milie hastien";snprintf(place[0].id,sizeof(place[0].id),"extravagant_pants_02");places=1;
+        place[0].count=2;place_restocks[0]=0;
+        ware(&w,"extravagant_pants_02",row_of("milie hastien",4321,"extravagant_pants_02"));
+        for(i=n=0;i<2;i++){w.serial=(unsigned long)i;n+=AW_MwscriptTrade("milie hastien",4321,&w,1,5);}
+        k=count_of("milie hastien",4321,"extravagant_pants_02");
+        P("restock-own %d own %d chest %d\n",n,k,place[0].count);
+        w.serial=0;
+        a=AW_MwscriptTrade("milie hastien",4321,&w,1,5);b=AW_MwscriptTrade("milie hastien",4321,&w,1,5);
+        m=count_of("milie hastien",4321,"extravagant_pants_02");
+        P("restock-singles %d %d own %d chest %d\n",a,b,m,place[0].count);
+        place_owner="fixed_npc";places=0;AW_GoldPoolReset();
     }
     /* the main quest's two books (tests/test_merchant_gold_native.py adds the two booksellers' records, carrying nothing):
      * each on its owner's Buy page from his shelf, bought, off the shelf, gone from the page; neither on the other's */

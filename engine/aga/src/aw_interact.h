@@ -2,7 +2,8 @@
  * aw_interact.h: dbg goto and dbg interact (DBG-INTERACT-ROUTES-73, DBGSCRIPT-GOTO-NPC-INTERACT-73), the commands a test
  * macro uses to reach a placed person, creature or object and to use it the way a player does:
  *   dbg goto <record id> [N] [walk|run|tp|auto|fly] [path] [noorbit]   dbg goto ref <reference> [walk|run|tp|auto|fly] ...
- *   dbg interact <record id> [N] [walk|run|tp|auto|fly] [path] [noorbit] dbg interact ref <reference> [walk|...|fly] ...
+ *   dbg interact <record id> [N] [walk|run|tp|auto|fly] [path] [noorbit] [jump] [magic active|any|NAME]
+ *   dbg interact ref <reference> ...
  *   dbg goto stop | status                            (dbg interact stop | status: the same)
  *   dbg goto point X Y Z [walk|run] [path]            (GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75: a place, no object)
  * point: a place on the way, as a player picks a point along a road where the original's cells have no path grid (most
@@ -43,6 +44,9 @@
  * crouched (the player's own sneak key: the eye the view is drawn from, lower, which the use key's focus looks from,
  * aw_move.h AW_MoveEyeDrop). Every stand and stance is said in a line; the use runs at the first that gives the focus.
  * dbg goto ... auto does the same for an object the use key's focus can hold.
+ * The jump (DBG-INTERACT-FIND-LADDER-75, dbg interact ... jump): last of the player's keys, for a target above the eye
+ * that nothing before gave the focus on ("the jump" below). His own magic (dbg interact ... magic, the same item): what
+ * the script allows of what he really has, for a target out of reach or above ("the player's own magic" below).
  * Lines (machine-readable; a macro waits for "goto: done" or "interact: done"): "goto: start ...", "goto: cell ...",
  * "goto: walk stopped ...", "goto: reached ...", then one "goto: done: reached ..." or "goto: done: failed: REASON: ...";
  * interact adds "interact: use ..." and ends with "interact: done: OUTCOME: ..." or "interact: done: failed: REASON: ...".
@@ -53,6 +57,7 @@
 #define AW_INTERACT_H
 
 #include <stdio.h>
+#include "aw_ownmagic.h"   /* what a run may use of the player's own magic (DBG-INTERACT-FIND-LADDER-75) */
 
 /* how the player gets there (the command's last word; walk when none) */
 enum {AW_IX_WALK,AW_IX_RUN,AW_IX_TP,AW_IX_AUTO,AW_IX_FLY,AW_IX_HOWS};
@@ -67,6 +72,9 @@ typedef struct {
     int how;                   /* AW_IX_* */
     int path;                  /* path: the way over the path grids (aw_pathfind.h; DBG-PATHFIND-73) */
     int noorbit;               /* noorbit: no orbit round an object the face could not focus (a test's switch) */
+    int jump;                  /* jump: the player's own jump for a target above (dbg interact; DBG-INTERACT-FIND-LADDER-75) */
+    aw_om_allow_t magic;       /* magic active, magic any or magic NAME (up to AW_OM_NAMES of them): aw_ownmagic.h */
+    int magic_said;            /* the word given: 0 no (active), 1 active or any, 2 names */
     /* point X Y Z (GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75): a place on the way, no object: walked to and there within a
      * route point's reach; outdoors the original's global units (the debug HUD's "global"), in a room the room's own
      * (its "local") */
@@ -74,11 +82,14 @@ typedef struct {
     float at[3];
 } aw_ix_args_t;
 /* The words after the command into OUT: [ref NUMBER | point X Y Z | ID WORDS [N]] [walk|run|tp|auto|fly] [path]
- * [noorbit], or stop, or status (the way, path and noorbit in any order). A quoted id is one word. 1 when they parse; 0
- * not (no target, ref without its number, a copy with a reference, a second number, a word after them that is no way of
- * getting there, a way, path or noorbit twice, path with tp: a teleport walks no route; path with fly: the path grid is
- * on the ground; a point without its three numbers (a sign, at most 7 digits, at most 3 after a point), or with tp,
- * auto, fly or noorbit: a point is walked to, never teleported to, flown to or orbited). */
+ * [noorbit] [jump] [magic WORD], or stop, or status (the way, path, noorbit, jump and magic in any order; magic takes
+ * the next word: active, any, or a spell's, item's, scroll's or potion's name or record id, quoted when it has spaces,
+ * and magic NAME again for one more). A quoted id is one word. 1 when
+ * they parse; 0 not (no target, ref without its number, a copy with a reference, a second number, a word after them
+ * that is no way of getting there, a way, path, noorbit or jump twice, path with tp: a teleport walks no route; path
+ * with fly: the path grid is on the ground; a point without its three numbers (a sign, at most 7 digits, at most 3
+ * after a point), or with tp, auto, fly, noorbit or jump: a point is walked to, never teleported to, flown to, orbited
+ * or jumped at, and no magic). dbg goto refuses jump and magic itself (aw_interact.c command): a goto uses nothing. */
 int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out);
 /* dbg goto route [walk|run] [path] X Y Z [X Y Z ...] (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75): a list of points walked one
  * after the other, each from where the walk to the one before it ended, as dbg goto point walks it (the first from
@@ -123,6 +134,8 @@ int AW_InteractStuck(const char *detail);
 enum {AW_IX_LANE_HONEST,AW_IX_LANE_ASSISTED,AW_IX_LANES};
 int AW_InteractLaneWord(const char *word);   /* "honest" or "assisted" (any case): the lane; -1 otherwise */
 const char *AW_InteractLaneName(int lane);   /* "honest" / "assisted" */
+/* a switch's word (dbg npcaim), A-Z folded: 1 on, true, 1; 0 off, false, 0; 2 status; -1 another */
+int AW_InteractSwitchWord(const char *word);
 /* what a run goes to: a record (dbg tp id), a point outdoors (the original's global units: dbg tp X Y Z) or a point
  * in a room's own units (no dbg tp form) */
 enum {AW_IX_TO_RECORD,AW_IX_TO_POINT,AW_IX_TO_ROOM_POINT};
@@ -335,6 +348,15 @@ int AW_InteractStandBand(float half,float dz,float reach,float stop,float *least
 #define AW_IX_TALK_REACH 72.0f
 #define AW_IX_DOOR_REACH 56.0f
 float AW_InteractUseReach(int being,int door,float activate);
+/* DBG-INTERACT-REACH-IGNORES-TELEKINESIS-75: the same with the player's Telekinesis, EXTRA map units (aw_scene.c
+ * AW_SceneUseExtra, the focus's own reading; 0 without the effect), on OWN, the reach above. As the focus gives it
+ * (aw_activate.h AW_FocusTelekinesis): none for a person or creature (BEING), nor for a load door that is unlocked and
+ * untrapped (OPEN_WAY: no travel at range); a thing, a hinged door, a locked or trapped load door have it. An outside
+ * review found, and v0.0.75-dev12's source showed, that dbg interact judged every place by OWN alone: with the effect
+ * running a target 60 over the eye was "out of reach" from everywhere, and a walk stopped 60 short asked no focus, where
+ * the player's own use has it. How near the walk goes is as before (AW_InteractStand's STOP). The effect is the
+ * player's own and already running; nothing here casts it. */
+float AW_InteractReachNow(int being,int open_way,float own,float extra);
 /* A walk stopped short with something in the line from the eye to the aim point (a doorway's frame, a counter's edge):
  * the target is used from where the player stands, as a player presses the use key there, when the walk's VERDICT is
  * AW_IX_STALLED (never TOO_LONG), DISTANCE (from the eye to where the line to the aim point enters its box, the walk's
@@ -522,7 +544,7 @@ int AW_InteractBoxHold(int walking,int screen,int same_scene,int alive);
 /* DBG-INTERACT-NOTICE-READS-NOTHING-74: one of the player's active magic effects as the watch sees it (aw_effects.h
  * aw_effect_info_t): its number 0..142, the attribute or skill it names (-1 none), its source (the spell's row, an
  * item's), its magnitude and the seconds it has left (below 0: constant) */
-#define AW_IX_FX 32           /* the player's effects at most (aw_effects.h AW_EFFECTS_PLAYER) */
+#define AW_IX_FX 64           /* the player's effects at most (aw_effects.h AW_EFFECTS_PLAYER) */
 typedef struct {short effect,arg;int source;float magnitude,left;} aw_ix_fx_t;
 /* one look at the game: the screen, the scene (AW_InteractHash of its name), whether a load is on, the carried count
  * of the target's id (-1: not an item), the target taken or disabled, the movers away from their start, a hinged
@@ -533,7 +555,11 @@ typedef struct {short effect,arg;int source;float magnitude,left;} aw_ix_fx_t;
  * load door whose destination is in the same map, which loads that map again under the same name (aw_scene.c use_link,
  * load_scene: "map voi010" from voi010), is the door used as a door into another map is; look() writes it 0 */
 typedef struct {int screen;unsigned long scene;int loading,loaded;long items;int gone,movers,door;
-                unsigned long notices;int fx_count;aw_ix_fx_t fx[AW_IX_FX];} aw_ix_seen_t;
+                unsigned long notices;int fx_count;aw_ix_fx_t fx[AW_IX_FX];
+                int whose,by_it;   /* DBG-INTERACT-FIND-LADDER-75, "the proof" below */
+                /* the target is the stats gym's box and its visit is in play: its own counts (AW_GymBoxNow) */
+                int gym;unsigned long gym_opens,gym_tokens;long gym_carried;
+               } aw_ix_seen_t;
 unsigned long AW_InteractHash(const char *text);
 /* The changes from BEFORE to NOW as bits, in the order they are told (AW_InteractMain): the scene (another scene, or
  * NOW->loaded: the same one loaded again), a window, the item, a mover, a hinged door, a message box, a notice, a
@@ -554,8 +580,10 @@ const char *AW_InteractOutcome(unsigned bit);
  * AW_IX_SETTLE_SECONDS, aw_interact.c used_frame) */
 int AW_InteractFinal(unsigned bits);
 /* The effects of NOW that are new since BEFORE: no entry of BEFORE with the same effect, attribute or skill and source
- * whose seconds left are at least NOW's (the same spell cast again has its whole time again: new). Their indexes in
- * NOW->fx into WHICH (MAX at most; WHICH may be NULL); how many. */
+ * whose seconds left are at least NOW's (the same spell cast again has its whole time again: new), each entry of BEFORE
+ * standing for one of NOW only (DBG-INTERACT-SECOND-SAME-EFFECT-NOT-NEW-75: a second potion of the same kind is new).
+ * Of several alike the new ones are those with the most time left. Their indexes in NOW->fx into WHICH, lowest first
+ * (MAX at most; WHICH may be NULL); how many. */
 int AW_InteractNewEffects(const aw_ix_seen_t *before,const aw_ix_seen_t *now,int *which,int max);
 /* An effect's words for the done line: the record's NAME with the attribute or skill ARG it names in place of the
  * record's word for it, as the original's spell windows write it ("Fortify Attribute" and Speed: "Fortify Speed";
@@ -634,9 +662,221 @@ typedef struct {
 } aw_ix_door_t;
 int AW_InteractDoorWords(const aw_ix_door_t *d,char *out,int size);
 
+/* ---- the find ladder (DBG-INTERACT-FIND-LADDER-75) ----
+ * The maintainer, 2026-12-21, on dbg interact: once in range, say where the target is from the eye (above or below,
+ * in reach, in view); try the ways a player has, in one bounded order; and end, when none of them gives the use key's
+ * focus, in an UNREACHABLE line that names the target, its height from the eye, every way tried and the place, never a
+ * silent pass. Before, the face's failure named only the focus and the aim points (aw_interact.c face_frame: "out of
+ * reach", "blocked", "refused"); whether the view's tilt, a step back, a crouch or the orbit had been tried was in
+ * earlier lines or nowhere. The outcome words stay as they were (tools/quest_ladder.py reads them); the UNREACHABLE line
+ * comes just before the done line.
+ * THE HEIGHT LINE, once a run, when the face first reads the focus. DZ: the aim point's height over the eye (below 0:
+ * under it), level within AW_IX_LEVEL; DISTANCE from the eye (aw_interact.c reach_of) against the use key's REACH;
+ * TILT_OK: the view to it within the player's own range (AW_IX_VIEW_UP up, AW_IX_VIEW_DOWN down); BLOCKER: what the line
+ * from the eye to it meets SHORT_BY short of it (NULL or "": clear). "its aim point 41 above the eye, 60 from the eye,
+ * within the use reach 72; in view (the view tilts to it within its range, the line from the eye is clear)". */
+#define AW_IX_LEVEL 8.0f
+int AW_InteractHeightWords(float dz,float distance,float reach,int tilt_ok,const char *blocker,float short_by,char *out,
+                           int size);
+/* 1 when PITCH (positive looks down) is within the player's own view range */
+int AW_InteractTiltOk(float pitch);
+/* THE LADDER, in its order, as one run tried it: the crosshair over its box (AIMS points, 1 its aim point alone; with
+ * MEASURED 0 no box was measured: its placed point), a hinged door's positions (HINGES), the view's tilt (TILT_PAST 1:
+ * from where the walk ended the view to it tilted past its range), the step back (BACKED 1 taken), the use key's focus
+ * asked where the walk stopped short (STALL 1), the orbit (ORBIT: AW_IX_LADDER_*; RINGS, STANDS, POSITIONS, CROUCHED
+ * when it ran; ORBIT_WHY its own words, "" none), the jump (JUMPS made, at most AW_IX_JUMP_TRIES; with none, JUMP_WHY
+ * the AW_IX_JUMP_* verdict that held it and HEADROOM the room measured above the head; RISE the highest the feet rose,
+ * FATIGUE_BEFORE and FATIGUE_AFTER the player's fatigue before the first and after the last, of FATIGUE_MAX), and before
+ * it the half round of a person or a door (SIDE_WHY the AW_IX_SIDE_* verdict; when it ran the stands reached SIDE_RIGHT
+ * and SIDE_LEFT and the crosshair positions tried there SIDE_POSITIONS; an object's has no words, the orbit has), and
+ * last the player's own magic (MAGIC the policy, MAGICS each one's AW_IX_MG_*: AW_InteractMagicWords). "the
+ * crosshair on 5 points over its box; the view tilted to it within its range; no step back needed; the orbit: 3 rings,
+ * 36 stands, 324 crosshair positions, standing and crouched; the jump: 2 tries, the feet 38 up at most, fatigue 152 ->
+ * 141 of 200, the focus never it; the player's own magic (active): Telekinesis does not run on him". The length
+ * written. */
+/* A person or creature (BEING: AW_AIMPOINT_PERSON or AW_AIMPOINT_CREATURE, 0 neither) has no points over a box: a person
+ * the HEIGHTS of his body looked at (aw_aimpoint.h "the other heights"; HEIGHTS_OFF 1: dbg npcaim off, the one aim point
+ * alone), a creature the middle of its drawn body. Before, both read "on its placed point (no box of it measured)". */
+enum {AW_IX_LADDER_ORBIT_RAN,AW_IX_LADDER_ORBIT_BEING,AW_IX_LADDER_ORBIT_DOOR,AW_IX_LADDER_ORBIT_NOORBIT,
+      AW_IX_LADDER_ORBIT_HELD,AW_IX_LADDER_ORBIT_BEGIN,AW_IX_LADDER_ORBITS};
+typedef struct {
+    int being,heights,heights_off;
+    int aims,hinges,measured,tilt_past,backed,stall;
+    int orbit,rings,stands,positions,crouched;
+    const char *orbit_why;
+    int jumps,jump_why;
+    float headroom,rise,fatigue_before,fatigue_after,fatigue_max;
+    int side_why,side_right,side_left,side_positions;
+    const char *magic;const signed char *magics;   /* the policy's word; each effect's end */
+} aw_ix_ladder_t;
+/* room for the longest of these words (tests/aga_goto_test.c writes them all): a cut line would lose its last words,
+ * the magic, and read as if it had not been looked for (880 since the magic's words, 704 before) */
+#define AW_IX_LADDER_SIZE 880
+int AW_InteractLadderWords(const aw_ix_ladder_t *l,char *out,int size);
+/* THE JUMP (the maintainer's list, 2026-12-21, with the fatigue it costs told; the outside review's lead: its own
+ * opt-in step with support, headroom and no-boost checks). dbg interact ... jump: when the face, its aim points, the
+ * view's tilt, the step back and the orbit have not given the use key's focus on a target ABOVE the eye, the player's
+ * own jump key at the stand, the view held on its aim point and the focus read every frame in the air; the use key
+ * the moment the focus is it (its send check reads the focus again), else up to AW_IX_JUMP_TRIES jumps, each a line
+ * with the rise and the fatigue before and after. A jump costs fatigue and trains Acrobatics, as a player's does: so
+ * only when the word asks. Never a velocity of ours: the game's own jump rules make it.
+ * The verdict, in this order: UNASKED (no word jump), SPENT (TRIES made), NOT_ABOVE (DZ, the aim point over the eye,
+ * within AW_IX_LEVEL: a jump only lifts the eye), BOOSTED (superspeed, or the player not moved by his own walk: noclip,
+ * a debug flight, an arrival's hold; a jump then is no player's), FOOTING (ON_GROUND 0: falling, swimming or flying),
+ * CROUCHED (the sneak stance), CANNOT (VELOCITY, the game's jump now, 0: the load over its limit), ROOMLESS (HEADROOM,
+ * the player's box's clear rise, under AW_IX_JUMP_ROOM), OK. */
+#define AW_IX_JUMP_TRIES 2
+#define AW_IX_JUMP_ROOM 16.0f       /* a box that cannot rise this far lifts the eye too little to be a try */
+#define AW_IX_JUMP_PROBE 32.0f      /* how far up the room is measured */
+#define AW_IX_JUMP_TAKEOFF 0.5      /* seconds the key may take to leave the ground */
+#define AW_IX_JUMP_AIR 2.0          /* one jump's longest time in the air before it counts as landed */
+enum {AW_IX_JUMP_OK,AW_IX_JUMP_UNASKED,AW_IX_JUMP_SPENT,AW_IX_JUMP_NOT_ABOVE,AW_IX_JUMP_BOOSTED,AW_IX_JUMP_FOOTING,
+      AW_IX_JUMP_CROUCHED,AW_IX_JUMP_CANNOT,AW_IX_JUMP_ROOMLESS,AW_IX_JUMPS};
+int AW_InteractJumpVerdict(int asked,int tries,float dz,int boosted,int on_ground,int crouched,float velocity,
+                           float headroom);
+/* why no jump was made, for the ladder's "no jump (...)" (ROOMLESS with HEADROOM's number; OK, a verdict never taken:
+ * "not judged") */
+int AW_InteractJumpWords(int verdict,float headroom,char *out,int size);
+/* THE PLAYER'S OWN MAGIC (the end of the maintainer's list, 2026-12-21: Levitate, Feather, the jump scrolls and the
+ * other spells that serve; DBG-INTERACT-FIND-LADDER-75): last of the ladder, where the walk finds no place on his level
+ * in reach (aw_interact.c no_stand), and where it stalls short of it: what a player with the spell does. One effect at
+ * a time, each at most once a run:
+ *   Telekinesis  a target in plain sight past the use reach: from where he stands (nearer first when it is far away);
+ *                never for a person or creature or an unlocked load door, which it does not reach (aw_activate.h)
+ *   Levitate     a target above the eye, past the reach or behind an edge, or one past the reach that something keeps
+ *                him from walking to (BLOCKED: a gap, a rail): the flight of dbg goto ... fly ("the
+ *                flight") from where he stands, by his own effect; one that runs already serves with every policy
+ *   Feather      with the word jump, when his load holds him on the ground: then the jump
+ *   Jump         with the word jump, when his jumps were too low: AW_IX_JUMP_TRIES more, higher ones
+ * What it may use is the word magic's (aw_ownmagic.h): active, the default, only what runs on him already; NAME only
+ * the spells, items, scrolls and potions named; any whatever he has, a reserve kept. After it the face reads the use
+ * key's focus again as ever: the magic is never by itself a use, and a run that needed it says so in its done line.
+ * Why it is not in use by itself: it costs magicka, charges and carried things a later rung may need.
+ * AW_InteractMagicNext: the effect to try now (AW_IX_MAGIC_*), AW_IX_MAGIC_NONE when none serves or each was TRIED (a
+ * bit 1 << AW_IX_MAGIC_* each). DZ: the aim point over the eye; DISTANCE from it against the use REACH; CLEAR: nothing
+ * in the line to it; JUMP_WHY: what held the last jump back (AW_IX_JUMP_*). */
+enum {AW_IX_MAGIC_NONE,AW_IX_MAGIC_TELEKINESIS,AW_IX_MAGIC_LEVITATE,AW_IX_MAGIC_FEATHER,AW_IX_MAGIC_JUMP,AW_IX_MAGICS};
+typedef struct {
+    int being,open_way,clear,blocked,jump,jump_why;
+    float dz,distance,reach;
+    unsigned tried;
+} aw_ix_magic_t;
+int AW_InteractMagicNext(const aw_ix_magic_t *m);
+int AW_InteractMagicEffect(int magic);       /* its magic effect's number (Telekinesis 59, Levitate 10 ...), -1 none */
+const char *AW_InteractMagicName(int magic); /* "Telekinesis" ... */
+/* the magnitude it takes: Telekinesis's feet for DISTANCE with the kind's OWN reach, whole feet up; 0 (any) for the
+ * others */
+float AW_InteractMagicNeed(int magic,float distance,float own);
+/* how each one ended, for the ladder's words: NONE (it does not serve this target), UNASKED (the policy active and the
+ * effect not on him), LACKING (nothing of it he may use, its line says why), FAILED (used, the effect never on him),
+ * RAN (on him, the focus still never it), STOPPED (Levitate on him, its flight ended before the target). "; the player's
+ * own magic (any): Telekinesis: nothing of it he may use, Levitate: ran, its flight stopped"; none serving: "; the
+ * player's own magic: none of it serves here". STATE has AW_IX_MAGICS entries, NULL: none */
+enum {AW_IX_MG_NONE,AW_IX_MG_UNASKED,AW_IX_MG_LACKING,AW_IX_MG_FAILED,AW_IX_MG_RAN,AW_IX_MG_STOPPED,AW_IX_MGS};
+int AW_InteractMagicWords(const char *policy,const signed char *state,char *out,int size);
+/* THE HALF ROUND (the maintainer's list: a strafe, a pivot; the outside review's cases: a person behind another, a door's
+ * handle behind a guard). The orbit goes round objects only; a person or a door whose focus was not theirs from where
+ * the face stood (someone or something in the line) was refused there. Now the player's own strafe keys round it, at the
+ * distance the face stood at (the orbit's strafe, AW_InteractOrbitKeys, so the use reach does not change on the way), the
+ * view held on it and the focus read as he goes: AW_IX_SIDE_STEPS stands, AW_IX_ORBIT_STEP degrees apart, to the right
+ * of where the face stood, then as many to the left (a quarter round each way: behind a person or a door's frame there
+ * is nothing more to see). At a stand the crosshair goes over a door as the face moves it; a person has the one aim
+ * point. A side ends early where something blocks it; the use at the first place that gives the focus. The word noorbit
+ * keeps the run at its one spot, as for the orbit.
+ * The stand of step K (0 the first), in stands from where the face stood, right of it above 0: 1, 2, 3, then -1, -2, -3;
+ * 0 after the last. */
+#define AW_IX_SIDE_STEPS 3          /* stands a side */
+#define AW_IX_SIDE_SECONDS 60.0     /* the half round at most; then it ends, said so */
+#define AW_IX_SIDE_LEAST 8.0f       /* nearer than this on the level it is over or under him: no side of it to go to */
+int AW_InteractSideStand(int k);
+/* the step after K: the next, or with BLOCKED the first of the other side (past the last: no step) */
+int AW_InteractSideNext(int k,int blocked);
+/* whether it runs, in this order: ORBIT (BESIDE 0: an object, the orbit's), SPOT (the word noorbit), FAR (DISTANCE past
+ * the use REACH: a step round it comes no nearer), OVER (FLAT, the level distance to it, under AW_IX_SIDE_LEAST), RUN */
+enum {AW_IX_SIDE_ORBIT,AW_IX_SIDE_SPOT,AW_IX_SIDE_FAR,AW_IX_SIDE_OVER,AW_IX_SIDE_RUN,AW_IX_SIDES};
+int AW_InteractSideVerdict(int beside,int noorbit,float distance,float reach,float flat);
+/* one jump's line: try K of TRIES, the feet's RISE, the fatigue BEFORE -> AFTER of MAX, FOCUS what the focus was at its
+ * top ("it" when it was the target), LEFT 1 when it never left the ground. "jump 1 of 2: the feet 38 up at the top,
+ * fatigue 152 -> 147 of 200, the focus at the top: nothing". The length written. */
+int AW_InteractJumpTryWords(int k,int tries,float rise,float before,float after,float max,const char *focus,int left,
+                            char *out,int size);
+/* THE SEND (the outside review's timing case, passed on by the maintainer 2026-12-21): the use key's command the face
+ * puts in the command buffer runs at the next frame's start, after the server has moved the world; a person stepping in
+ * front, a load, or the gym visit ending in between would have the key take something else, or nothing, in another
+ * scene. So the use key's own handler (cl_input.c IN_AWUseDown) asks the run again at that instant: the scene the face
+ * looked in (SAME_SCENE), the game's keys (GAME_KEYS: no window, console or load) and the focus (FOCUS_IS_IT). OK: the
+ * key goes on; otherwise it is dropped and the run ends "refused", named by AW_InteractSendWords. */
+enum {AW_IX_SEND_OK,AW_IX_SEND_SCENE,AW_IX_SEND_KEYS,AW_IX_SEND_FOCUS};
+int AW_InteractSendVerdict(int same_scene,int game_keys,int focus_is_it);
+const char *AW_InteractSendWords(int verdict);
+/* THE PROOF (DBG-INTERACT-FIND-LADDER-75; the outside review's list, passed on by the maintainer 2026-12-21): three
+ * things a run may have seen are never told as one another: READY, the use key's focus was the target; USED, the use
+ * key's command went out with the focus on it; VERIFIED, the target's own expected result was seen. One line says
+ * which, just before the done line of every dbg interact: "interact: proof: VERIFIED: fargoth (reference 119483): the
+ * dialogue window is its own". The done line's outcome words stay (tools/quest_ladder.py reads them), and they name
+ * only what changed: up to 349784d (v0.0.75-dev12 and this ladder's first slices) "dialogue opened" was told for any
+ * dialogue window that came up in the use's watch, another person's own greeting of the player too, "container opened"
+ * for any strip, "door used" for any load and "item taken" for a placement gone with nothing carried (read in the
+ * source, aw_interact.c used_frame and look; none of them seen in a run).
+ * WHOSE (aw_ix_seen_t): whose the window over the game is: NONE no dialogue, strip or reader; IT the target's; OTHER
+ * another's, known; UNKNOWN not told by the window (a carried book, a speaker without a reference). BY_IT: the load
+ * the watch saw was started by the target door (AW_InteractViaDoor of aw_scene.c's own record of the load).
+ * VERIFIED per kind (AW_TPI_*), from the look BEFORE the use and the one that ended the watch:
+ *   person, creature  the dialogue window, or the strip of its things (his pockets, his body), is its own
+ *   container         the strip is its own (a plant picked and a container a script keeps shut open none: not verified)
+ *   the gym's box     it opens no strip: its opens, its tokens and the tokens carried are each up by exactly one, in
+ *                     the visit the use was made in. Two opens for one use, a token given and not carried, or another's
+ *                     token counted in are not that (the outside review's cases: a second press, a stale success line)
+ *   item, light       the reader has that very placement open; or taken: its placement gone AND the carried count up
+ *   door              it stands the other way now (a hinged door); or the load was its own (a load door)
+ *   anything else     nothing: an activator has no result of its own to expect; the done line says what changed
+ * AW_InteractProof: AW_IX_PROOF_VERIFIED or AW_IX_PROOF_USED for a use that went out, the reason in WHY (AW_IX_PROOF_TEXT
+ * holds the longest); the run sets the other two itself. AW_InteractWrongWindow: 1 when a person's, creature's or
+ * container's use ended with another's window and no proof: the run then ends "interrupted" (another's window came
+ * between), never "dialogue opened" or "container opened" on its name. A door, an activator or an item whose script
+ * makes someone speak is not that: its done line stays, not verified. */
+enum {AW_IX_WHOSE_NONE,AW_IX_WHOSE_IT,AW_IX_WHOSE_OTHER,AW_IX_WHOSE_UNKNOWN};
+enum {AW_IX_PROOF_NEVER,AW_IX_PROOF_READY,AW_IX_PROOF_USED,AW_IX_PROOF_VERIFIED,AW_IX_PROOFS};
+#define AW_IX_PROOF_TEXT 160
+int AW_InteractProof(int kind,const aw_ix_seen_t *before,const aw_ix_seen_t *now,char *why,int size);
+int AW_InteractWrongWindow(int kind,const aw_ix_seen_t *before,const aw_ix_seen_t *now);
+const char *AW_InteractProofWord(int proof);   /* "never READY", "READY, not used", "USED, not verified", "VERIFIED" */
+/* 1 and *REFERENCE when VIA, the record of how a load started, is a load door's ("door 182002") */
+int AW_InteractViaDoor(const char *via,unsigned long *reference);
+/* 1 when ID is one of the four coin records beside gold_001 (gold_005, gold_010, gold_025, gold_100; A-Z folded) */
+int AW_InteractCoins(const char *id);
+/* LOOK (dbg focus and the batch condition "focus", shared with DBG-USE-WHEN-FOCUS-75): what the words ask for. WORDS
+ * (the condition's text or the command's words joined): "ref N" (one exact placement, by its stable number) or a record
+ * id (any of its copies). 1 and *REFERENCE (0 for a record id) with the id in ID (AW_IX_ID bytes); 0 for no words, a ref
+ * with no number, or an id of AW_IX_ID characters or more. */
+int AW_InteractFocusWords(const char *words,unsigned long *reference,char *id);
+
 /* ---- aw_interact.c, the engine's half ---- */
 void AW_InteractInit(void);
+/* DBG-INTERACT-FIND-LADDER-75: a thing of the stats gym's own (its box) for dbg goto, dbg interact and the focus
+ * condition. The box's reference lies above the masters' and its id is in no table of placements, so up to
+ * v0.0.75-dev12 "dbg interact aw_gym_box" ended "not found", and only turns of the view by a session file aimed at it
+ * (tests/sessions/trap_probe_gym_box.txt). aw_gym.c answers from the rows the gym gives the focus (own_rows), never from
+ * a second list. Declared here, not in aw_gym.h: that header stays with the gym's own files (tests/test_stats_gym.py).
+ * By REFERENCE, or by ID when it is 0. NONE: no thing of the gym's; AWAY: the gym's, and no visit is in play (its record
+ * is kept on the way out too); HELD: there, and a station runs, whose keys, aim and counts a run beside it would mix
+ * with its own; HERE: there and free. OUT's place is filled for HELD and HERE, its id also for AWAY. */
+enum {AW_GYM_THING_NONE,AW_GYM_THING_AWAY,AW_GYM_THING_HELD,AW_GYM_THING_HERE};
+typedef struct {unsigned long reference;char id[33];int at[3];} aw_gym_thing_t;   /* AT: this map's units */
+int AW_GymThing(unsigned long reference,const char *id,aw_gym_thing_t *out);
+/* the box now: how often it opened and how many tokens it gave this visit, the tokens carried, its lock (0 none) and
+ * its trap (1 set). 1; 0 with no visit in play */
+typedef struct {unsigned long opens,tokens;long carried;int lock,armed;} aw_gym_box_now_t;
+int AW_GymBoxNow(aw_gym_box_now_t *out);
 /* dbg watchpace (aw_watchpace.c, TOOLKIT-LIVE-TEST-VIEW-73): the run's clocks move on by SECONDS it waited for a turn */
 void AW_InteractHold(double seconds);
+/* LOOK for the batch condition "focus WORDS" (aw_exec_values.c; DBG-INTERACT-FIND-LADDER-75, DBG-USE-WHEN-FOCUS-75):
+ * *VALUE 1 when the use key would take what WORDS name now (AW_InteractFocusWords: "ref N" that placement, else any copy
+ * of the record id in the scene in play; a person or creature by its own record id), 0 when it would take something
+ * else, nothing, or is held back (no keys, knocked down or out, paralysed, a script's DisablePlayerControls, the census
+ * office's registration for anything but a person); SEEN what the focus is. 1 read; 0 not readable now (no player in a
+ * world, no id table on the disk, or an id with more placements than are looked through, which is named by ref N): the
+ * step names it, never counted as false. An id with no placement here is read, and false. */
+int AW_InteractFocusIs(const char *words,double *value,char *seen,int size);
 
 #endif

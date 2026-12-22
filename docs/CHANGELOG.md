@@ -1,10 +1,12 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
+_Last updated with AmiWind v0.0.75 (21 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.75: Waiting For The Nerevarine, 21 December 2026](#v0075-waiting-for-the-nerevarine-21-december-2026)
+- [v0.0.75-dev13: thirteenth snapshot of v0.0.75, 21 December 2026](#v0075-dev13-thirteenth-snapshot-of-v0075-21-december-2026)
 - [v0.0.75-dev12: twelfth snapshot of v0.0.75, 21 December 2026](#v0075-dev12-twelfth-snapshot-of-v0075-21-december-2026)
 - [v0.0.75-dev11: eleventh snapshot of v0.0.75, 20 December 2026](#v0075-dev11-eleventh-snapshot-of-v0075-20-december-2026)
 - [v0.0.75-dev10: tenth snapshot of v0.0.75, 20 December 2026](#v0075-dev10-tenth-snapshot-of-v0075-20-december-2026)
@@ -291,6 +293,35 @@ _Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.75: Waiting For The Nerevarine, 21 December 2026
+
+Release ([its notes](releases/notes/RELEASE-v0.0.75.md)), made from the thirteenth snapshot with the version, the documents
+and one change: the floor in front of the Heart of Lorkhan takes in the moving platform's collision. Its emulator presets are `AmiWind-v0.0.75-FS-UAE.fs-uae` and `AmiWind-v0.0.75-WinUAE.uae`, both with
+32 MB of Fast RAM. The changes since v0.0.74 are in the thirteen entries below; in short:
+
+- **Trade, travel and services** follow the original's rules: the Barter window, fares by disposition, paid services,
+  restocking wares.
+- **Books and the journal** have a new reading font, the original's paper, margins and colours, and their pictures.
+- **Saves** are no longer refused for the game's own values, and a load keeps the save's actor changes.
+- **Magic:** up to 64 active effects on the player and 96 in all.
+- **Less memory and less work:** a smaller program, a model cache that keeps what is drawn, outdoor fog by rows.
+- **The main quest's** automated playthrough is written to rung 79; not all of it has been played.
+- **Known:** the frames get longer while a window or the console stays open outdoors; the fix is made for v0.0.76.
+
+## v0.0.75-dev13: thirteenth snapshot of v0.0.75, 21 December 2026
+
+Development snapshot ([its notes](releases/notes/RELEASE-v0.0.75-dev13.md)).
+
+- **Merchants restock as in the original.** Wares marked as restocking stay on sale after they are bought.
+- **Models stay in memory while they are drawn.** The model cache no longer drops a model on the screen to keep one that
+  nobody sees.
+- **Less memory.** The program is 246,760 bytes smaller and reserves 312,516 bytes less while it runs.
+- **Outdoor fog takes less work to draw,** with the same picture. The old way stays in Options > Video > Fog pass.
+- **More active magic effects.** Up to 64 on the player and 96 in all.
+- **Books, scrolls and the journal** are laid out on the original's paper with the same margins.
+- **The Toolkit has a Playtest page.** It starts an automated playtest and follows it with its log.
+- **The main quest.** Its automated playthrough is written to rung 79.
 
 ## v0.0.75-dev12: twelfth snapshot of v0.0.75, 21 December 2026
 

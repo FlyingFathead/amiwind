@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.73-dev6 at 2026-12-12 02:18 +0200: The reuse check of a development build again ran on about three of the cores for several minutes before planning its stages.
 - Reported with v0.0.73-dev8 at 2026-12-13 05:37 +0200: Both v0.0.73-dev8 build checks again spent their start-up on one core before planning any stage: about 12 minutes for the first and about 5 minutes for the second, while reusing the previous snapshot's run.
+- Reported with v0.0.75-dev13 at 2026-12-21 18:22 +0200: The check before a full build took more than 8 minutes before its first stage, on one to four cores: the keys of the earlier builds in the reuse chain, then the comparison of the stored actor models.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,8 +15,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev6 |
-| Last checked | 13 December 2026 03:37 UTC, in v0.0.73-dev8, a report |
-| Status reason | Seen within the last 3 releases: last seen 13 December 2026, in v0.0.73-dev8. |
+| Last checked | 21 December 2026 16:22 UTC, in v0.0.75-dev13, a report |
+| Status reason | Seen within the last 3 releases: last seen 21 December 2026, in v0.0.75-dev13. |
 | Filed | By the developer, on 11 December 2026 at 22:50 UTC, in v0.0.73-dev6 |
 | Closed | Not closed |
 | Where | the builder's reuse check and build start-up, before the first stage |
@@ -48,19 +49,21 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-11T22:50Z | v0.0.73-dev6 | filed | - | - | - | - | the developer | - |
 | 2026-12-12 02:18 +0200 | v0.0.73-dev6 | seen again | - | - | - | - | - | The reuse check of a development build again ran on about three of the cores for several minutes before planning its stages. |
 | 2026-12-13 05:37 +0200 | v0.0.73-dev8 | seen again | - | - | - | - | - | Both v0.0.73-dev8 build checks again spent their start-up on one core before planning any stage: about 12 minutes for the first and about 5 minutes for the second, while reusing the previous snapshot's run. |
+| 2026-12-21 18:22 +0200 | v0.0.75-dev13 | seen again | - | - | - | - | - | The check before a full build took more than 8 minutes before its first stage, on one to four cores: the keys of the earlier builds in the reuse chain, then the comparison of the stored actor models. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-11: reported in v0.0.73-dev6
 - 2026-12-12 02:18 +0200: seen again in v0.0.73-dev6: The reuse check of a development build again ran on about three of the cores for several minutes before planning its stages.
 - 2026-12-13 05:37 +0200: seen again in v0.0.73-dev8: Both v0.0.73-dev8 build checks again spent their start-up on one core before planning any stage: about 12 minutes for the first and about 5 minutes for the second, while reusing the previous snapshot's run.
+- 2026-12-21 18:22 +0200: seen again in v0.0.75-dev13: The check before a full build took more than 8 minutes before its first stage, on one to four cores: the keys of the earlier builds in the reuse chain, then the comparison of the stored actor models.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -309,6 +312,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [PERF-GUARD-RESIDENT-BASELINE-STALE-72](PERF-GUARD-RESIDENT-BASELINE-STALE-72.md): The performance guard judged the towns' resident bake against seven-week-old measurements and failed a build that was faster than the recent ones
 - [PERF-GUARD-RESIDENT-BUSY-HOST-57](PERF-GUARD-RESIDENT-BUSY-HOST-57.md): The dev5 full build's perf guard failed chim-town-balmora and chim-town-vivec_city build_resident as slower (129 s, was 52 s; 147 s, was 62 s) while two other builds ran beside it: contention, not code
 - [PERF-GUARD-TORCH-BASIS-SERIAL-73](PERF-GUARD-TORCH-BASIS-SERIAL-73.md): The performance guard fails the image step's torch guards on CPU per model against a baseline from before their candidate bakes ran in parallel, though the step now finishes faster
+- [PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76](PLAYER-PARTS-KNOWN-FAILURES-REBAKED-76.md): The image step bakes the Ten Pace Boots' two player body parts again in every build, though they always fail the same way and are listed as known missing
 - [PLAYER-VIEW-SKIN-ROWS-STOP-62](PLAYER-VIEW-SKIN-ROWS-STOP-62.md): The image step's player view stopped the v0.0.62 final build after 1 h 13 min: an Alias skin rows overflow ended it instead of trying the next smaller body
 - [PLAYER-VIEW-STAGE-ONE-CORE-74](PLAYER-VIEW-STAGE-ONE-CORE-74.md): The first-person parts stage runs for about a minute and a half on one core when one of its models changes
 - [RELEASE-GUARD-SLOW-CLONE-51](RELEASE-GUARD-SLOW-CLONE-51.md): The release guard, the fail-fast first step of a release, took 6 minutes on about 0.14 of a core: its release check clones the whole repository through the Windows-mounted drive

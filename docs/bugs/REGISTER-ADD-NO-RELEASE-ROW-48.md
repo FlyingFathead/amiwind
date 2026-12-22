@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 1 November 2026, in v0.0.58 |
 | Last checked | 29 October 2026, in v0.0.55-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.55-dev2 (19 releases); the last look: a sighting, 29 October 2026. |
+| Status reason | Not seen or checked since v0.0.55-dev2 (20 releases); the last look: a sighting, 29 October 2026. |
 | Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.49 |
 | Closed | Not closed |
 | Where | tools/bug_register.py add and render; tools/release-files.json; tools/doc_toc.py |

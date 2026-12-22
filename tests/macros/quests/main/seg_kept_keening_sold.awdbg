@@ -1,0 +1,53 @@
+#% macro 1
+#% what: Keening, Sunder, Wraithguard, the kit and the journal over the named save keening_sold and its load below Ghostgate's Tower of Dusk
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri41ded11d46 interior base cell "Ghostgate, Tower of Dusk Lower Level" local -105.5 375.5 -24.9 ref 271451 object "dronos llervu"
+#% expect: map ri41ded11d46; journal C0_Act_C = 15; item keening = 1; item sunder = 1; item wraithguard = 1; item dwemer_cuirass = 0; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: keening_sold
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the kept stage of rung 79: saved beside Dronos Llervu below the Tower of Dusk, his
+# window closed, and loaded back. What the last fights take is read carried: the Heartheal amulet, both scrolls of Faras
+# Thirano, two sujamma and two Quality Restore Health at least; the Standard ones are read, not checked, since the
+# walked roads drink from them. The purse is read before the save and after the load, so a save that drops the sale's
+# gold shows in the log here; rung 80 starts at his page (Repair Prongs) with it.
+echo ladder soldkept: Keening, Sunder, Wraithguard, the kit and the journal over the named save keening_sold and its load below Ghostgate's Tower of Dusk
+dbg logtofile r79-soldkept
+echo the gold ledger carries the purse at the rung's end, the cuirass's gold in it
+player->getitemcount gold_001
+call mechanics/saves/console_named_save keening_sold
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri41ded11d46
+assert journal B8_MeetVivec = 55
+assert journal C0_Act_C_Expo = 1
+assert journal TT_Ghostgate = 100
+assert journal C0_Act_C = 15
+assert bounty = 0
+assert item keening = 1
+assert item sunder = 1
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item bk_red_mountain_map = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 1
+assert item dwemer_cuirass = 0
+assert item "amulet of 6th house" = 0
+assert item "artifact_amulet of heartheal" = 1
+assert item sc_warriorsblessing >= 1
+assert item sc_purityofbody >= 1
+assert item potion_local_liquor_01 >= 2
+assert item p_restore_health_q >= 2
+player->getitemcount p_restore_health_s
+player->getitemcount gold_001
+dbg quest C0_Act_C
+waitfor line "(C0_Act_C): stage 15 now" timeout 10
+assert health > 0

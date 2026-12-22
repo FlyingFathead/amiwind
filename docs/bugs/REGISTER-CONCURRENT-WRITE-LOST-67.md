@@ -19,7 +19,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 26 November 2026 19:14 UTC, in v0.0.69-dev5, a report |
-| Status reason | Not seen or checked since v0.0.69-dev5 (5 releases); the last look: a sighting, 26 November 2026. Its last fix step: shipped, v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c), 27 November 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (6 releases); the last look: a sighting, 26 November 2026. Its last fix step: shipped, v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c), 27 November 2026. |
 | Filed | By the maintainer, on 20 November 2026, time not recorded, in v0.0.67 |
 | Closed | Not closed |
 | Where | the bug register tool (tools/bug_register.py), add and render |

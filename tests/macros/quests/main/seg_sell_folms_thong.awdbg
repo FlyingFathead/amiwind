@@ -1,0 +1,41 @@
+#% macro 1
+#% what: The Thong of Zainab, which nothing reads after its giving, sold to Folms Mirel in Caldera's Guild of Mages on his Barter page
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-SELL-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri57c6758922 interior base cell "Caldera, Guild of Mages" local 204.2 187.4 103.1 ref 175839 object "folms mirel"
+#% expect: map ri57c6758922; item thong = 0; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the thongsale stage of quests/main/from_vivec_plan_to_ghostgate_kit (rung 73), a
+# sell stage. The Thong of Zainab (CLOT thong, value 2400) is Ashkhan Kaushad's gift for his Telvanni bride (rung 56).
+# Before it was sold the three masters were read for it: outside the INFO result of "Telvanni bride" that hands it out
+# no script, INFO condition or INFO result names it, so no later quest asks for it. Folms Mirel (reference 175839, a
+# Dark Elf Enchanter Service of the Mages Guild, services with clothing, 1050 gold) can pay his whole offer. The purse
+# is read before and after, and its check is what the rest of the rung buys.
+echo ladder thongsale: the Thong of Zainab sold on Folms Mirel's Barter page, reference 175839
+dbg logtofile r73-thongsale
+waitfor alive "folms mirel" timeout 30
+assert map ri57c6758922
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount gold_001
+dbg interact ref 175839 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot thongsale-talk
+dbg barter status
+dbg barter sell thong 1
+waitfor line "barter: sell: done: 1 thong " timeout 30
+dbg screenshot thongsale-sold
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+echo the gold ledger carries 1489 gold here, and the rest of the rung takes 715
+player->getitemcount gold_001
+waitfor item gold_001 >= 715 timeout 10
+assert health > 0

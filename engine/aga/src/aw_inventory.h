@@ -556,10 +556,12 @@ int AW_ContainerPut(unsigned reference,const char *id,int count,const char **why
  * world. OwnedWares: one entry per thing and the container or item it lies in (SOURCE its reference, LOOSE 1 a placed
  * item), at most MAX into OUT; how many. OwnedTake: one ID bought out of them, the containers first and then the loose
  * ones, as the original's model takes it (a container's on the world change list, a placed item taken from the world:
- * both saved), never marked stolen; 1 done, 0 none there. */
+ * both saved), never marked stolen; 1 done, 0 none there. MERCHANT-RESTOCK-WARES-RUN-OUT-75: a container's restocking
+ * things are left alone (removeItem 133-138), 2 then; PAST: how many of them this offer has had already, so an offer for
+ * more than they hold takes the rest out of the next place, as removeItem's one count over all the sources does. */
 typedef struct {char id[33];int count;unsigned source;int loose;} aw_owned_ware_t;
 int AW_InventoryOwnedWares(const char *owner,aw_owned_ware_t *out,int max);
-int AW_InventoryOwnedTake(const char *owner,const char *id);
+int AW_InventoryOwnedTake(const char *owner,const char *id,int past);
 /* The strip's hooks (aw_cstrip.c sets them; NULL: E opens nothing, the data's lock stands): open the strip on an
  * aimed, unlocked container (1 opened); the lock level now from the data's (AW_ObjectLockLevel). */
 extern int (*aw_container_open)(unsigned reference,const char *name,int owned);

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 28 November 2026, in v0.0.69-dev8 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 5 December 2026, in v0.0.72-dev5, a test, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557), 3 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.72-dev5 (3 releases); the last look: a confirmation (confirmed by a test), 5 December 2026. Its last fix step: fixed in source, v0.0.71 (5fadedf2), 4 December 2026. |
 | Filed | By a build check, on 28 November 2026, time not recorded, in v0.0.69-dev9 |
 | Closed | Not closed |
 | Where | the build's early check of the expansion stores, after the Mournhold, Solstheim and Solstheim sea stages |

@@ -1,6 +1,6 @@
 # MWScript features
 
-_Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
+_Last updated with AmiWind v0.0.75 (21 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -70,7 +70,7 @@ Dialogue answers that start or change a fight (StartCombat, SetFight, ModFight):
 
 Measured on 21 December 2026 from the three masters (Morrowind, Tribunal, Bloodmoon) with the builder's own compiler (tools/mwscript), 11,171 placed scripted references, 11,542 bindings in the compiled file, 4 start scripts. The states are worked out again from the interpreter's function table (tools/mwscript/functions.py) whenever the page is rendered, so a function carried out later moves its scripts without a new measurement.
 
-The image measured: build v0.0.75-dev11. Its scripts stage bound the own placements of Tribunal, Bloodmoon; the image carries 5 outdoor districts, 1,321 rooms of the interior store and 593 add-on exterior cells, and 2,447 of the 2,447 add-on bindings in the file sit in those cells (Tribunal 1,227, Bloodmoon 1,220). A script placed only in add-on cells outside them is "only in an add-on world".
+The image measured: build v0.0.75-dev13. Its scripts stage bound the own placements of Tribunal, Bloodmoon; the image carries 5 outdoor districts, 1,321 rooms of the interior store and 593 add-on exterior cells, and 2,447 of the 2,447 add-on bindings in the file sit in those cells (Tribunal 1,227, Bloodmoon 1,220). A script placed only in add-on cells outside them is "only in an add-on world".
 
 ## Why the others do not run
 
@@ -213,7 +213,7 @@ Where OpenMW 0.51 deliberately differs from the original engine in what a script
 
 | Fix | Original | OpenMW 0.51 | AmiWind | Scripts | Dialogue |
 | --- | --- | --- | --- | ---: | ---: |
-| dagoth-ur-remote-change | The endgame scripts change dagoth_ur_1's health, magicka or fatigue from afar, after he is gone. | Such a change on dagoth_ur_1 through an explicit reference that finds no loaded actor is ignored, as a workaround for those broken scripts (apps/openmw/mwscript/statsextensions.cpp OpModDynamic). | follows: a change on dagoth_ur_1 with no entity is ignored (engine/aga/src/aw_mwhost.c) | 1 | 0 |
+| dagoth-ur-remote-change | The endgame scripts change dagoth_ur_1's health, magicka or fatigue from afar, after he is gone. | Such a change on dagoth_ur_1 through an explicit reference that finds no loaded actor is ignored, as a workaround for those broken scripts (apps/openmw/mwscript/statsextensions.cpp OpModDynamic). | follows: such a change on dagoth_ur_1 with no entity is ignored, and a change of his attributes lands (engine/aga/src/aw_mwhost.c) | 1 | 0 |
 | showmap-empty-name | ShowMap with an empty name errors out or ends the game. | ShowMap with an empty name stops the script with an error (apps/openmw/mwscript/guiextensions.cpp OpShowMap). | safe, not the same: nothing is revealed and the script goes on (engine/aga/src/aw_mwhost.c) | 0 | 0 |
 | dontsaveobject-ignored | DontSaveObject keeps its object out of the saved game. | DontSaveObject does nothing, a deliberate and marginal difference (apps/openmw/mwscript/miscextensions.cpp OpDontSaveObject). | follows: compiled to no code (tools/mwscript/codegen.py) | 25 | 0 |
 | repairedonme-zero | RepairedOnMe does not work. | RepairedOnMe always reads 0, deliberately (apps/openmw/mwscript/miscextensions.cpp OpRepairedOnMe). | not in the compiler's table: no script of the three masters calls it | 0 | 0 |

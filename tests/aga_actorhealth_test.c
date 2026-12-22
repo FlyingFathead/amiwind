@@ -84,9 +84,13 @@ static int dagoth_ur_1=-2;
 static aw_actor_t *observed;
 static int observed_row;
 static edict_t *observed_e;
+static int far_row[2];static edict_t *far_e[2];   /* DAGOTH-UR-HEALTH-RULE-TEST-75: NULL while he is not loaded */
 static aw_actor_t *actor_of(int instance,int target,edict_t **edict){
     (void)instance;
     if(target==11){*edict=NULL;return AW_ActorGet(1241,observed_row,1);}   /* an actor not loaded, with no record */
+    if(target==12 || target==13){
+        *edict=far_e[target-12];return AW_ActorGet((uint32_t)(1260+target-12),far_row[target-12],1);
+    }
     *edict=observed_e;return observed;
 }
 static int ai_effects_of(const aw_actor_t *a,int mod[2]){(void)a;mod[0]=mod[1]=0;return 0;}
@@ -130,6 +134,39 @@ static void observer(int row){
      fprintf(out,"observer unmade had %d health %.1f made %d reads-made %lu\n",had,h.f,
              AW_ActorGet(1241,AW_ACTOR_NONE,0)!=NULL,actor_reads_made-was_made);}
     fprintf(out,"observer calls %lu misses %lu\n",actor_calls,actor_misses);
+}
+
+/* DAGOTH-UR-HEALTH-RULE-TEST-75: each of the seven ash vampires' deaths takes 50 health, 50 fatigue, 250 magicka and 5
+ * Strength, Willpower and Speed from dagoth_ur_1 (the original's ashvampire script), wherever he is. Seven deaths while
+ * he is not loaded leave his 300 health, his magicka and his fatigue (OpenMW statsextensions.cpp OpModDynamic), and his
+ * three attributes 35 lower, as OpenMW's OpModAttribute has no such exception. One more while he is loaded lands whole.
+ * OTHER, a creature with the same values and another id, is the control: the rule is his alone, and what lands on OTHER
+ * is what would land on him without it. */
+static void ash_vampire(int target){
+    static const struct {int stat;float value;} change[6]={{AWA_HEALTH,-50},{AWA_FATIGUE,-50},{AWA_MAGICKA,-250},
+        {AWA_ATTRIBUTE+0,-5},{AWA_ATTRIBUTE+2,-5},{AWA_ATTRIBUTE+4,-5}};
+    aw_mwcell_t v;int i;
+    for(i=0;i<6;i++){v.f=change[i].value;host_actor(0,target,AWV_MOD,change[i].stat,v);}
+}
+static void far_line(const char *what,int target){
+    aw_actor_t *a=AW_ActorGet((uint32_t)(1260+target-12),far_row[target-12],1);
+    fprintf(out,"%s health %.0f of %.0f magicka %.0f of %.0f fatigue %.0f of %.0f strength %.0f willpower %.0f speed "
+            "%.0f dead %d\n",what,a->dyn_cur[0],a->dyn_base[0],a->dyn_cur[1],a->dyn_base[1],a->dyn_cur[2],
+            a->dyn_base[2],AW_ActorStat(a,AWA_ATTRIBUTE+0),AW_ActorStat(a,AWA_ATTRIBUTE+2),
+            AW_ActorStat(a,AWA_ATTRIBUTE+4),(a->flags&AWL_DEAD)!=0);
+}
+static void far_changes(void){
+    int i,t;aw_mwcell_t v;
+    far_row[0]=AW_ActorFind("dagoth_ur_1");far_row[1]=AW_ActorFind("other_ur");
+    fprintf(out,"far rows %d %d\n",far_row[0]>=0,far_row[1]>=0);
+    far_line("far ur placed",12);far_line("far other placed",13);
+    for(t=12;t<14;t++)for(i=0;i<7;i++)ash_vampire(t);           /* seven deaths, neither of them loaded */
+    far_line("far ur after-seven",12);far_line("far other after-seven",13);
+    far_e[0]=ent(14,"aw_creature",1260,"dagoth_ur_1");         /* the player reaches him: his edict is there */
+    vitals_line("far ur met",far_e[0]);
+    ash_vampire(12);far_line("far ur loaded-one-more",12);     /* a change while he is loaded lands */
+    far_e[0]=NULL;v.f=120;host_actor(0,12,AWV_SET,AWA_HEALTH,v); /* SetHealth from afar: OpenMW has no exception */
+    far_line("far ur set",12);
 }
 
 /* G: a save and its load through the engine's own writer and reader of the actor records (aw_mwhost.c
@@ -257,6 +294,7 @@ int main(int argc,char **argv){
     counts_line("end");
     observer(row);
     save_load(row);
+    far_changes();
     fprintf(out,"done\n");
     fclose(out);
     AW_ActorStateClose();free(file);

@@ -114,6 +114,11 @@ class EngineWiring(unittest.TestCase):
         rules = uncommented(code('aw_aimpoint_rules.c'))
         self.assertIn('out->above=out->height*AW_AIMPOINT_PERSON_SHARE;', rules)
         self.assertIn('return AW_AIMPOINT_PERSON_HEIGHT*race_height*scale;', rules)
+        # dbg npcaim's other heights of a person: here alone, and dbg interact's alone (DBG-INTERACT-FIND-LADDER-75): the
+        # fights and aw_aim keep the one aim point
+        self.assertIn('shares[AW_AIMPOINT_HEIGHTS]={AW_AIMPOINT_PERSON_SHARE,0.83f,0.90f,0.70f};', rules)
+        callers = [p.name for p in sorted(SRC.glob('*.c')) if 'AW_AimPointHeight(' in uncommented(p.read_text(encoding='latin-1'))]
+        self.assertEqual(callers, ['aw_aimpoint_rules.c', 'aw_interact.c'])
         # the callers' box rules are the rule with a box alone
         for name, head_line in (('aw_interact_rules.c', 'void AW_InteractAimPoint('),
                                 ('aw_fight_rules.c', 'float AW_FightAimHeight('),

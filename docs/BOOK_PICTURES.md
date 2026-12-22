@@ -1,6 +1,6 @@
 # Pictures in books, scrolls and notes
 
-_Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
+_Last updated with AmiWind v0.0.75-dev13 (21 December 2026)._
 
 Some books carry pictures: the maps in the guides to the regions and the provinces, the Morag Tong seal on the writs,
 and the drawings in a few illustrated books. The original game draws each picture in the text, stretched to the size
@@ -10,27 +10,32 @@ blur into the drawing), so AmiWind shows a card in its place and opens the pictu
 ## On the page
 
 Where a picture sits in the text, the page shows a framed card of two lines: what the picture is ("Map: The Empire",
-"Picture") and the key that opens it. A card is never split over two pages.
+"Picture") and the key that opens it. The card sits in its page's text column, as wide as the column: on a book's two
+open pages each page shows its own cards, and a scroll or note shows its cards on its one page
+([the paper](PAPER_FONT_OPTIONS.md#books-and-scrolls-on-the-paper)). A card is never split over two pages: one that
+does not fit below a page's last line starts the next page.
 
 | Key | What it does |
 | --- | --- |
-| Tab | shows the page's first picture full screen |
-| a click on a card | shows that picture |
+| Tab | shows the first picture of the pages shown full screen (a book's left page before its right page) |
+| a click on a card | shows that picture; a click elsewhere on a page turns the pages, as without a card |
 
-The page, its number and the book's own buttons (Take, Steal, Close) stay as they were. The view keys are keys the
-reader takes by their names (Tab, Esc, Enter, the arrows, Page Up and Page Down), so no letter key is fixed here.
+With no card on the pages shown, Tab does nothing in the reader, as before the cards. The pages, their number and the
+reader's buttons (Prev, Take or Steal, Close, Next) stay as they were. The view keys are keys the reader takes by
+their names (Tab, Esc, Enter, the arrows, Page Up and Page Down), so no letter key is fixed here.
 
 ## The picture view
 
 | Key | What it does |
 | --- | --- |
-| Esc, Enter or a click | back to the same page, the book still open |
+| Esc, Enter or a click | back to the same pages, the book still open |
 | Tab | a lettered map: switches between the lettered map and the original art |
 | arrow keys, W A S D or the mouse wheel | moves a picture larger than the screen, 40 pixels a step (the original's scroll step) |
-| Page Up / Page Down | the page's other pictures |
+| Page Up / Page Down | the other pictures of the pages shown |
 
 The keys are named at the foot of the screen (on a lettered map for its first moments only, so the map keeps the whole
-screen). A key held down while the view closes does nothing more: the game sends one press for a held key.
+screen). A key held down while the view closes does nothing more: the game sends one press for a held key. The view
+is shown on the game's colours: the paper's own colours are shown again when it goes back to the pages.
 
 **Lettered maps.** A map whose texture has a label table in `config/book-map-labels.json` opens as a lettered map: the
 drawing is reduced once to the screen and its place names are set again at screen resolution, so every name reads.
@@ -75,11 +80,19 @@ reason in its report, when a name lands on the map's ink, on a leader line or on
 measures differently from its recorded box (a changed font). `tools/book_pictures.py measure --id1 FOLDER` records the
 boxes again with an image's fonts.
 
+## Tests
+
+`tests/aga_bookpictures_test.c` runs the real reader with the image's files: the cards laid out whole, the views, the
+keys, the refusals and the allocations. `tests/aga_reader_cards_test.c` runs it on the paper, one case at a time (each
+its own test in `tests/test_book_pictures.py`): a card on a book's left page, one on its right page (a card that does
+not fit below the left page's last line starts the right page), one on a scroll, and a click on a card against a click
+on a page half.
+
 ## Console
 
-`dbg reader status` names the open book's page, a line per picture card on it and the picture shown. `dbg reader view
-N` shows the page's Nth picture, `dbg reader original` a shown map's original art, `dbg reader back` the page again
-([AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md)).
+`dbg reader status` names the open book's page, a line per picture card on the pages shown and the picture shown.
+`dbg reader view N` shows the Nth picture of the pages shown, `dbg reader original` a shown map's original art,
+`dbg reader back` the pages again ([AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md)).
 
 ## Not yet
 

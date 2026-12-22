@@ -1,0 +1,45 @@
+#% macro 1
+#% what: Dagoth Vemyn's 6th House Amulet, which nothing in the game asks for, sold to Faras Thirano below Ghostgate's Tower of Dawn on his Barter page
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-SELL-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map riad7b8b847b interior base cell "Ghostgate, Tower of Dawn Lower Level" local -121.6 -187.8 -20.2 ref 271159 object "faras thirano"
+#% expect: map riad7b8b847b; item "amulet of 6th house" = 0; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the amuletsale stage of rung 79, a sell stage. The 6th House Amulet (CLOT amulet of
+# 6th house, value 2000) was taken from Dagoth Vemyn's body with Sunder (rung 77). Before it was sold the three masters
+# were read for it: no script, INFO condition, INFO result or text of Morrowind.esm, Tribunal.esm or Bloodmoon.esm names
+# it, so no later quest asks for it. His other amulet (artifact_amulet of heartheal) is kept for the Heart chamber.
+# Faras Thirano (reference 271159, Ghostgate, Tower of Dawn Lower Level; a Dark Elf Enchanter Service of the Temple,
+# services with clothing, 1400 gold) offers 724 by the page's rule (engine/aga/src/aw_dial.c AW_DialTradePrice), within
+# his gold, so it is sold at the offer, no Max Sale.
+# THE FIGURE IS NOT TRUSTED: the purse is read after the sale and must hold what the rung buys up to its next sale (the
+# scrolls, the Quality potions and the sujamma, 554); with less it stops here by name, before anything is bought.
+echo ladder amuletsale: Dagoth Vemyn's 6th House Amulet sold on Faras Thirano's Barter page, reference 271159
+dbg logtofile r79-amuletsale
+waitfor alive "faras thirano" timeout 30
+assert map riad7b8b847b
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount gold_001
+dbg interact ref 271159 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot amuletsale-talk
+dbg barter status
+dbg barter sell "amulet of 6th house" 1
+waitfor line "barter: sell: done: 1 amulet of 6th house " timeout 30
+dbg screenshot amuletsale-done
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+echo the gold ledger carries 1080 gold here, and what the rung buys up to its next sale takes 554
+player->getitemcount gold_001
+waitfor item gold_001 >= 554 timeout 10
+assert item "amulet of 6th house" = 0
+assert health > 0

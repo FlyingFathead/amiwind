@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 7 October 2026, in v0.0.31-dev2 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 6 December 2026 23:20 UTC, in v0.0.72-dev6, a report |
-| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev6. |
+| Status reason | Not seen or checked since v0.0.72-dev6 (3 releases); the last look: a sighting, 6 December 2026. |
 | Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.31 |
 | Closed | Not closed |
 | Where | Interior light bake (tools/interior_lighting.py) |

@@ -1,0 +1,416 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AmiWind Toolkit: Playtest</title>
+<style>
+:root{--bg:#101923;--panel:#162433;--ink:#edf3fa;--muted:#9fb3c8;--line:#345;--accent:#ffe28a;
+  --run:#1f5f8b;--stall:#8a6516;--stalledge:#d9a441;--pass:#2f6e47;--passedge:#4f9a6a;--fail:#7d2d35;--failedge:#c0505a}
+/* the browser's own parts (lists, ticks, scroll bars) dark too; the player in the frame keeps its page's own setting */
+html{color-scheme:dark}
+#feed{color-scheme:light}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+a{color:#8bd5ff}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 16px;border-bottom:1px solid var(--line);background:#13202d}
+#bar h2,h3,h4{margin:0;color:var(--accent)}
+#bar h2,h3{font-size:16px}
+h4{font-size:14px}
+#status{color:var(--muted);font-size:12px;margin-left:auto}
+.small{color:var(--muted);font-size:12px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 16px;margin:12px 16px}
+.box pre{margin:6px 0 0;background:#203346;border:1px solid #456;border-radius:5px;padding:6px 9px;font:13px ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+button,select{background:#203346;color:var(--ink);border:1px solid #456;border-radius:5px;padding:7px 12px;font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+#start{display:grid;gap:12px;max-width:46em}
+#start .row{display:grid;gap:4px}
+#start select{width:100%;min-width:0}
+fieldset{border:1px solid var(--line);border-radius:6px;margin:0;padding:8px 12px 10px;display:grid;gap:8px;min-width:0}
+legend{padding:0 4px;color:var(--muted)}
+.opt{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:start;cursor:pointer}
+.opt input{margin:3px 0 0}
+.opt .small{grid-column:2}
+#slider{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding-left:24px}
+#slider input{flex:1 1 180px;min-width:0;max-width:320px}
+#go{justify-self:start;font-weight:600;border-color:var(--accent)}
+.say{color:#ffb3b3}
+.lane,.badge{display:inline-block;border-radius:4px;padding:1px 8px;font-size:12px;font-weight:600;color:#fff;background:#203346;border:1px solid #456}
+.lane.honest{background:var(--pass);border-color:var(--passedge)}.lane.assisted{background:var(--stall);border-color:var(--stalledge)}
+.badge.asked,.badge.waiting,.badge.starting{background:var(--stall);border-color:var(--stalledge)}.badge.running{background:var(--run)}
+.badge.finished{background:var(--pass);border-color:var(--passedge)}.badge.failed{background:var(--fail);border-color:var(--failedge)}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.head h3{overflow-wrap:anywhere;min-width:0}
+#stopbox{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#now{margin:8px 0 0;display:grid;gap:2px}
+#now div{overflow-wrap:anywhere}
+#now b{color:var(--accent)}
+#r-why{margin-top:6px;overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:10px}
+.two.one{grid-template-columns:minmax(0,1fr)}
+#feed,#rec{display:block;width:100%;border:0;border-radius:5px;background:#000}
+#feed{height:min(68vh,620px)}
+#rec,#still{max-height:68vh}
+#still{display:block;max-width:100%;margin:0 auto;border-radius:5px;background:#000}
+#logbox{display:flex;flex-direction:column;min-width:0;height:min(68vh,620px)}
+.loghead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-bottom:4px}
+.loghead label{display:flex;align-items:center;gap:5px;cursor:pointer}
+.loghead a{margin-left:auto}
+#log{flex:1;min-height:0;margin:0;overflow:auto;background:var(--bg);color:#d6e2ee;border:1px solid var(--line);border-radius:5px;padding:6px 9px;font:12px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#runs{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+#runs li{border-top:1px solid var(--line);padding-top:8px;overflow-wrap:anywhere}
+#runs a{margin-right:12px}
+@media (max-width:860px){.two{grid-template-columns:minmax(0,1fr)}#feed{height:min(56vh,86vw)}#logbox{height:50vh}#stopbox{margin-left:0}
+  .box{margin:10px 8px;padding:10px 12px}}
+</style>
+</head>
+<body>
+<div id="bar"><h2>Playtest</h2><span id="status" role="status">Loading...</span></div>
+<div class="box" id="note" hidden><span id="note-text"></span><pre id="note-cmd" hidden></pre></div>
+<section class="box" id="run" hidden aria-labelledby="r-name">
+  <div class="head"><span class="badge" id="r-state"></span><h3 id="r-name"></h3><span class="lane" id="r-lane"></span>
+    <span id="stopbox"><button type="button" id="stop">Stop</button>
+      <span id="sure" hidden><span id="sure-text">Stop this run?</span> <button type="button" id="stop-yes">Stop it</button>
+        <button type="button" id="stop-no">Keep playing</button></span></span></div>
+  <div class="small" id="r-facts"></div>
+  <div id="now"><div id="r-script"></div><div id="r-macro"></div><div id="r-step"></div><div class="small" id="r-result"></div></div>
+  <div id="r-why"></div>
+  <div class="say" id="run-msg" role="alert"></div>
+  <div class="two" id="two">
+    <div id="picture"><iframe id="feed" title="The run's picture and sound" allow="fullscreen; autoplay" hidden></iframe>
+      <img id="still" alt="The run's newest still" hidden>
+      <video id="rec" controls preload="metadata" hidden></video></div>
+    <div id="logbox"><div class="loghead"><h4>Game log</h4>
+        <label><input type="checkbox" id="follow" checked> Follow</label>
+        <a id="log-all" target="_blank" rel="noopener">Whole log</a></div>
+      <pre id="log" tabindex="0" role="log" aria-live="off" aria-label="Game log, the newest line at the bottom"></pre></div>
+  </div>
+</section>
+<form class="box" id="start" hidden aria-labelledby="start-h">
+  <h3 id="start-h">Start an automated playtest</h3>
+  <div class="row" id="machine-row" hidden><label for="machine">Run on</label><select id="machine"></select>
+    <div class="small" id="machine-text"></div></div>
+  <div class="row"><label for="build">Build</label><select id="build"></select></div>
+  <div class="row"><label for="play">What to play</label><select id="play"></select>
+    <div id="about"><span class="lane" id="a-lane"></span> <span class="small" id="a-text"></span></div></div>
+  <label class="opt" id="record-row"><input type="checkbox" id="record"> <span>Record it</span>
+    <span class="small">The recording is linked here when the run has ended.</span></label>
+  <fieldset><legend>Pace</legend>
+    <label class="opt"><input type="radio" name="pace" value="fast"> <span>Fast</span>
+      <span class="small">The scripts' own speed: choices are clicked as soon as they are there.</span></label>
+    <label class="opt"><input type="radio" name="pace" value="human" checked> <span>Human view</span>
+      <span class="small" id="human-text"></span></label>
+    <label class="opt"><input type="radio" name="pace" value="longer"> <span>Human view, with a pause of your own</span>
+      <span class="small">The same, with the pause set here.</span></label>
+    <div id="slider" hidden><label for="pause">Pause before each choice</label>
+      <input type="range" id="pause" min="0" max="10" step="0.5" value="8"><output id="pause-out" for="pause"></output></div>
+    <span class="small">In both human views the time to read a text comes on top of the pause, by the length of the text.</span>
+  </fieldset>
+  <button type="submit" id="go">Start the playtest</button>
+  <div class="say" id="form-msg" role="alert"></div>
+</form>
+<section class="box" id="earlier" hidden aria-labelledby="e-h"><h3 id="e-h">Earlier runs</h3><ul id="runs"></ul></section>
+<script src="header.js"></script>
+<script src="auto-refresh.js"></script>
+<script>
+// The Playtest page: start one automated playtest at a time and follow it (tools/toolkit_serve.py --playtest DIR;
+// tools/playtest_folder.py, docs/PLAYTEST_PAGE.md). The server starts nothing itself: it hands what is asked for to a
+// starter on the machine. The page sends two things only, to this server: POST /playtest/start with the ids of a machine, a
+// build and a play out of the starter's lists, record yes or no and the pace, and POST /playtest/stop with the run's id.
+// It asks /playtest/status.json every POLL_MS. While a run waits or plays the form is closed. The picture and sound are the
+// Live Feed's own player (live.html?session=ID in a frame), or the run's newest still from a machine that gives stills; the game log is read on from where the last answer ended.
+window.AmiWindToolkitHeader.mount('Playtest');
+const POLL_MS = 1500, LOG_LINES = 5000, KEPT = 'amiwind-playtest-form-1';
+const $ = id => document.getElementById(id);
+const S = {cfg: {pause_ms: [0, 10000], human_ms: 3000}, doc: null, choices: null, seen: null, run: null, ended: null, asking: false};
+const L = {run: null, next: null, parts: [], lines: 0, reading: false, done: false, box: ''};
+// ---- the page's own text, without the page (tests/test_toolkit_playtest.py runs these with node) ----
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch])); }
+function pad(n) { return String(n).padStart(2, '0'); }
+function when(epoch) {
+  if (typeof epoch !== 'number') return '';
+  const d = new Date(epoch * 1000);
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function lasting(s) {
+  s = Math.max(0, Math.round(s));
+  if (s < 60) return s + ' s';
+  if (s < 3600) return Math.floor(s / 60) + ' min ' + (s % 60) + ' s';
+  return Math.floor(s / 3600) + ' h ' + Math.floor((s % 3600) / 60) + ' min';
+}
+function seconds(ms) { return (ms / 1000) + ' s'; }
+function humanText(ms) { return 'Turns and aims at a person\'s rate, waits while a text can be read, and pauses ' + seconds(ms) + ' before each choice.'; }
+function paceText(p) {
+  if (!p) return '';
+  return p.mode === 'fast' ? 'fast' : 'human view, ' + (p.choice_pause_ms ? seconds(p.choice_pause_ms) + ' before each choice' : 'no extra pause');
+}
+// what the form sends for the pace: MODE fast, human (the page's own pause) or longer (the slider's seconds)
+function paceOf(mode, sliderS, humanMs) {
+  if (mode === 'fast') return {mode: 'fast', choice_pause_ms: 0};
+  return {mode: 'human', choice_pause_ms: mode === 'longer' ? Math.round(Number(sliderS) * 1000) : humanMs};
+}
+const LANE = {honest: 'plays only as a player can', assisted: 'uses debug help on the way'};
+function aboutText(p) {
+  if (!p) return '';
+  return [LANE[p.lane], p.minutes ? 'about ' + (p.minutes < 1 ? 'a minute' : Math.round(p.minutes) + ' min at the fast pace') : 'length not known',
+    p.script, p.about].filter(Boolean).join(' · ');
+}
+// the plays by group, in the starter's order
+function groups(plays) {
+  const out = [];
+  for (const p of plays) {
+    let g = out.find(x => x[0] === (p.group || 'Other'));
+    if (!g) out.push(g = [p.group || 'Other', []]);
+    g[1].push(p);
+  }
+  return out;
+}
+function playsHtml(plays) {
+  return groups(plays).map(([name, rows]) => '<optgroup label="' + esc(name) + '">' + rows.map(p =>
+    '<option value="' + esc(p.id) + '">' + esc(p.label + ' (' + p.lane + ')') + '</option>').join('') + '</optgroup>').join('');
+}
+function counted(word, st) {
+  if (!st) return '';
+  const n = st.n != null && st.n > 0 ? ' ' + st.n + (st.of ? ' of ' + st.of : '') : '';
+  return word + n + (st.text ? ': ' + st.text : '');
+}
+// what a machine shows of a run, said beside the choice when it is not the live video
+const PICTURE = {video: '', stills: 'Shows its newest still and the game log; nothing is recorded.', none: 'Shows the game log only; nothing is recorded.'};
+const SAYS = {asked: 'asked for', waiting: 'waiting', starting: 'starting', running: 'running', finished: 'finished', stopped: 'stopped', failed: 'failed'};
+const STANDS = {asked: 'Waiting for the starter to take it.', waiting: 'Waiting for a free emulator.', starting: 'Starting the emulator.',
+  finished: 'The run has finished.', stopped: 'The run was stopped.', failed: 'The run failed.'};
+function whyText(r) { return r.why || STANDS[r.state] || ''; }
+// WHERE: say the machine too (there is more than one)
+function factsText(r, now, where) {
+  const time = typeof r.started !== 'number' ? (typeof r.at === 'number' ? 'asked for ' + when(r.at) : '')
+    : 'started ' + when(r.started) + (typeof r.ended === 'number' ? ', took ' + lasting(r.ended - r.started) : ', ' + lasting(now - r.started) + ' so far');
+  return [r.build, where && r.machine ? 'on ' + r.machine : '', paceText(r.pace), r.record ? 'recorded' : 'not recorded', time].filter(Boolean).join(' · ');
+}
+// [what the note says, the command under it] when nothing can be started, else null
+function noteFor(cfg, doc) {
+  if (!cfg.folder) return ['No starter is set up here, so this page cannot start a playtest. A starter is a small program on your machine that ' +
+    'runs the emulator; it shares a folder with this server. docs/PLAYTEST_PAGE.md says how to add one. Then start the server with the folder:', cfg.make || ''];
+  if (doc && !doc.starter.there) return [(doc.starter.seen_s == null ? 'The starter has not been heard from yet'
+    : 'The starter has not been heard from for ' + lasting(doc.starter.seen_s)) + ': ' +
+    (doc.busy ? 'what is shown below may be old.' : 'nothing can be started until it runs.'), ''];
+  return null;
+}
+function headline(doc) {
+  if (!doc) return '';
+  const r = doc.run;
+  if (doc.busy && r) return 'One playtest at a time: ' + (r.play || r.id) + ' is ' + SAYS[r.state] + (r.stop_asked ? ', stopping' : '') + '.';
+  return doc.starter.there ? 'Ready to start a playtest.' : 'No starter is running.';
+}
+function runHref(r, file) { return '/playtest/run/' + encodeURIComponent(r.id) + '/' + file; }
+function rowHtml(r, where) {
+  const out = ['<span class="badge ' + esc(r.state) + '">' + esc(SAYS[r.state]) + '</span> ' + esc(r.play || r.id) + (r.lane ? ' <span class="lane ' + esc(r.lane) + '">' + esc(r.lane) + '</span>' : ''),
+    '<div class="small">' + esc(factsText(r, r.ended, where)) + '</div>', '<div>' + esc(whyText(r)) + '</div>'];
+  const link = (file, text) => '<a href="' + esc(runHref(r, file)) + '" target="_blank" rel="noopener">' + text + '</a>';
+  const links = [r.log != null ? link('game.log', 'Game log') : '', r.recording != null ? link('recording', 'Recording') : ''].join('');
+  if (links) out.push('<div>' + links + '</div>');
+  return '<li>' + out.join('') + '</li>';
+}
+function atBottom(top, view, height) { return height - top - view < 24; }
+// ---- end of the page's own text ----
+function put(id, text) { const el = $(id); if (el.textContent !== text) el.textContent = text; el.hidden = !text; }
+async function getJSON(path) { const r = await fetch(path, {cache: 'no-store'}); return r.json(); }
+async function post(path, body) {
+  const r = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  return r.json();
+}
+// ---- the form ----
+function picked() { return (S.choices ? S.choices.plays : []).find(p => p.id === $('play').value); }
+function machine() { return (S.choices ? S.choices.machines : []).find(m => m.id === $('machine').value); }
+function many() { return !!S.choices && S.choices.machines.length > 1; }
+function canRecord() { const m = machine(); return !!m && m.picture === 'video'; }
+function paceMode() { return (document.querySelector('input[name=pace]:checked') || {}).value || 'human'; }
+function drawForm() {
+  const p = picked(), longer = paceMode() === 'longer';
+  $('a-lane').hidden = !p;
+  if (p) { $('a-lane').className = 'lane ' + p.lane; $('a-lane').textContent = p.lane; }
+  $('a-text').textContent = aboutText(p);
+  $('machine-row').hidden = !many();
+  put('machine-text', machine() ? PICTURE[machine().picture] : '');
+  $('record-row').hidden = !canRecord();
+  $('slider').hidden = !longer;
+  $('pause-out').textContent = seconds(Number($('pause').value) * 1000);
+}
+function keepForm() {
+  drawForm();
+  try { localStorage.setItem(KEPT, JSON.stringify({machine: $('machine').value, build: $('build').value, play: $('play').value, record: $('record').checked, pace: paceMode(), pause: $('pause').value})); } catch (_) { /* not kept */ }
+}
+function fillForm(c) {
+  let kept = {};
+  try { kept = JSON.parse(localStorage.getItem(KEPT)) || {}; } catch (_) { /* nothing kept */ }
+  const first = !S.choices, build = first ? kept.build : $('build').value, play = first ? kept.play : $('play').value;
+  const on = first ? kept.machine : $('machine').value;
+  S.choices = c;
+  $('machine').innerHTML = c.machines.map(m => '<option value="' + esc(m.id) + '">' + esc(m.label) + '</option>').join('');
+  $('machine').value = c.machines.some(m => m.id === on) ? on : c.machines.length ? c.machines[0].id : '';
+  $('build').innerHTML = c.builds.map(b => '<option value="' + esc(b.id) + '">' + esc(b.label) + '</option>').join('');
+  $('play').innerHTML = playsHtml(c.plays);
+  if (c.builds.some(b => b.id === build)) $('build').value = build;
+  if (c.plays.some(p => p.id === play)) $('play').value = play;
+  if (first) {
+    $('record').checked = !!kept.record;
+    const radio = ['fast', 'human', 'longer'].includes(kept.pace) && document.querySelector('input[name=pace][value=' + kept.pace + ']');
+    if (radio) radio.checked = true;
+    if (kept.pause != null && !isNaN(kept.pause)) $('pause').value = kept.pause;
+  }
+  put('form-msg', c.errors && c.errors.length ? 'The starter\'s list has rows that cannot be shown: ' + c.errors.slice(0, 3).join('; ') + '.' : '');
+  drawForm();
+}
+$('start').addEventListener('input', keepForm);
+$('start').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (S.asking) return;
+  S.asking = true; $('go').disabled = true; put('form-msg', '');
+  try {
+    const a = await post('/playtest/start', {machine: $('machine').value, build: $('build').value, play: $('play').value,
+      record: canRecord() && $('record').checked,
+      pace: paceOf(paceMode(), $('pause').value, S.cfg.human_ms)});
+    if (!a.ok) put('form-msg', 'Not started: ' + a.error + '.');
+  } catch (_) { put('form-msg', 'Not started: the Toolkit server does not answer.'); }
+  S.asking = false;
+  await poll();
+});
+// ---- stop: asked once more, then sent for the run shown ----
+function sure(open) { $('sure').hidden = !open; $('stop').hidden = open; }
+$('stop').onclick = () => { sure(true); $('stop-no').focus(); };
+$('stop-no').onclick = () => { sure(false); $('stop').focus(); };
+$('stop-yes').onclick = async () => {
+  sure(false);
+  try {
+    const a = await post('/playtest/stop', {run: S.run});
+    put('run-msg', a.ok ? '' : 'Not stopped: ' + a.error + '.');
+  } catch (_) { put('run-msg', 'Not stopped: the Toolkit server does not answer.'); }
+  await poll();
+};
+// ---- the game log: read on from the byte the last answer ended at ----
+function clearLog(run) { L.run = run; L.next = null; L.parts = []; L.lines = 0; L.done = false; $('log').textContent = ''; }
+function addLog(text) {
+  const box = $('log'), node = document.createTextNode(text), n = text.split('\n').length - 1;
+  box.appendChild(node); L.parts.push([node, n]); L.lines += n;
+  while (L.lines > LOG_LINES && L.parts.length > 1) { const [old, m] = L.parts.shift(); old.remove(); L.lines -= m; }
+  stick();
+}
+// the newest line in view while following. Only the reader's own scrolling lets go: when the log's box has another size
+// than before (the window, a turned phone, the picture beside it), the place it moved to is not the reader's.
+function boxSize() { return $('log').clientWidth + 'x' + $('log').clientHeight; }
+function stick() { L.box = boxSize(); if ($('follow').checked) $('log').scrollTop = $('log').scrollHeight; }
+async function readLog(r) {
+  if (L.run !== r.id) clearLog(r.id);
+  if (r.log == null || L.reading || L.done) return;
+  L.reading = true;
+  try {
+    for (let i = 0; i < 40; i++) {
+      const a = await getJSON('/playtest/log/' + encodeURIComponent(r.id) + (L.next == null ? '' : '?from=' + L.next));
+      if (!a.ok || L.run !== r.id) break;
+      if (a.reset) { const run = L.run; clearLog(run); }
+      if (L.next == null && a.from > 0) addLog('(earlier lines: Whole log)\n');
+      L.next = a.next;
+      if (a.text) addLog(a.text);
+      if (a.ended && a.next >= a.size) L.done = true;
+      if (!a.text || a.next >= a.size) break;
+    }
+  } catch (_) { /* the next round reads on */ }
+  L.reading = false;
+}
+$('log').addEventListener('scroll', () => { const b = $('log'); if (L.box !== boxSize()) stick(); else $('follow').checked = atBottom(b.scrollTop, b.clientHeight, b.scrollHeight); });
+$('follow').addEventListener('change', stick);
+window.addEventListener('resize', stick);
+// ---- the run ----
+function drawPicture(r, busy) {
+  const feed = $('feed'), rec = $('rec'), still = $('still'), kind = r.picture || 'video', recHref = !busy && r.recording != null ? runHref(r, 'recording') : '';
+  const live = kind === 'video' && !recHref && r.session && (busy || feed.dataset.session === r.session) ? r.session : '';
+  if ((feed.dataset.session || '') !== live) {
+    feed.dataset.session = live;
+    if (live) feed.src = 'live.html?session=' + encodeURIComponent(live); else feed.src = 'about:blank';
+  }
+  feed.hidden = !live;
+  if ((rec.dataset.href || '') !== recHref) { rec.dataset.href = recHref; if (recHref) rec.src = recHref; else rec.removeAttribute('src'); }
+  rec.hidden = !recHref;
+  const stillHref = kind === 'stills' && !recHref && r.session && r.still ? '/live/frame/' + encodeURIComponent(r.session) + '?v=' + encodeURIComponent(r.still) : '';
+  if ((still.dataset.href || '') !== stillHref) { still.dataset.href = stillHref; if (stillHref) still.src = stillHref; else still.removeAttribute('src'); }
+  still.hidden = !stillHref;
+  $('picture').hidden = !live && !recHref && !stillHref;
+  $('logbox').hidden = r.log == null;
+  $('two').hidden = $('picture').hidden && $('logbox').hidden;
+  $('two').classList.toggle('one', $('picture').hidden || $('logbox').hidden);
+}
+function drawRun(r, busy, now) {
+  $('run').hidden = !r;
+  if (!r) return;
+  if (S.run !== r.id) { S.run = r.id; sure(false); put('run-msg', ''); }
+  $('r-state').className = 'badge ' + r.state; $('r-state').textContent = SAYS[r.state];
+  $('r-name').textContent = r.play || r.id;
+  $('r-lane').className = 'lane ' + (r.lane || ''); put('r-lane', r.lane || '');
+  put('r-facts', factsText(r, now, many()));
+  const script = r.script || (r.script_name ? {text: r.script_name} : null);
+  $('r-script').innerHTML = script ? '<b>' + esc(counted('Script', script)) + '</b>' : ''; $('r-script').hidden = !script;
+  put('r-macro', r.macro ? 'Macro: ' + r.macro : '');
+  put('r-step', counted('Step', r.step));
+  put('r-result', r.result ? 'Last result: ' + r.result : '');
+  put('r-why', whyText(r));
+  $('stopbox').hidden = !busy;
+  $('stop').disabled = !!r.stop_asked; $('stop').textContent = r.stop_asked ? 'Stopping...' : 'Stop';
+  $('log-all').href = runHref(r, 'game.log');
+  drawPicture(r, busy);
+}
+async function drawEarlier(doc) {
+  const now = doc.busy || !doc.run ? '' : doc.run.id + doc.run.state;
+  if (S.ended === now) return;
+  S.ended = now;
+  const a = await getJSON('/playtest/runs.json');
+  if (!a.ok) { S.ended = null; return; }
+  const rows = a.runs.filter(r => !doc.run || r.id !== doc.run.id);
+  $('earlier').hidden = !rows.length;
+  $('runs').innerHTML = rows.map(r => rowHtml(r, many())).join('');
+}
+async function poll() {
+  let doc;
+  try { doc = await getJSON('/playtest/status.json'); }
+  catch (_) { $('status').textContent = 'The server does not answer; trying again.'; return; }
+  if (!doc.ok) { $('status').textContent = 'The starter\'s folder cannot be read: ' + doc.error + '.'; $('start').hidden = true; return; }
+  S.doc = doc;
+  $('status').textContent = headline(doc);
+  const note = noteFor(S.cfg, doc);
+  $('note').hidden = !note;
+  if (note) { $('note-text').textContent = note[0]; put('note-cmd', note[1]); }
+  drawRun(doc.run, doc.busy, doc.now);
+  if (doc.choices && doc.choices !== S.seen) {
+    try { const c = await getJSON('/playtest/choices.json'); if (c.ok) { S.seen = doc.choices; fillForm(c); } } catch (_) { /* next round */ }
+  }
+  $('start').hidden = doc.busy || !S.choices;
+  $('go').disabled = S.asking || !doc.starter.there || !(S.choices && S.choices.machines.length && S.choices.builds.length && S.choices.plays.length);
+  if (doc.run) await readLog(doc.run);
+  try { await drawEarlier(doc); } catch (_) { /* next round */ }
+}
+(async () => {
+  if (!/^https?:$/.test(location.protocol)) {
+    $('status').textContent = ''; $('note').hidden = false;
+    $('note-text').textContent = 'Open this page through the Toolkit server (tools/toolkit_serve.py). A page opened from a file cannot start a playtest.';
+    return;
+  }
+  try {
+    const cfg = await getJSON('/playtest/config.json');
+    if (cfg.ok) S.cfg = cfg;
+  } catch (_) { $('status').textContent = 'The Toolkit server does not answer.'; return; }
+  $('human-text').textContent = humanText(S.cfg.human_ms);
+  $('pause').min = S.cfg.pause_ms[0] / 1000; $('pause').max = S.cfg.pause_ms[1] / 1000;
+  if (!S.cfg.folder) {
+    const note = noteFor(S.cfg, null);
+    $('status').textContent = 'No starter is set up.'; $('note').hidden = false;
+    $('note-text').textContent = note[0]; put('note-cmd', note[1]);
+    return;
+  }
+  // one round after the other: a slow answer never has a second one beside it
+  for (;;) { await poll(); await new Promise(done => setTimeout(done, POLL_MS)); }
+})();
+</script>
+</body>
+</html>

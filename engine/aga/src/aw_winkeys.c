@@ -43,6 +43,7 @@ static const char *inv_box(void *c){(void)c;return AW_InventoryWindowBox();}
 static long inv_carried(void *c,const char *id){(void)c;return (long)AW_StateGet(&aw_state,AW_ITEM,id);}
 static int inv_worn(void *c,const char *id){(void)c;return AW_InventoryEquipped(&aw_state,id)>0;}
 static const char *inv_notice(void *c){(void)c;return AW_InventoryWindowNotice();}
+static const char *inv_cast_answer(void *c){(void)c;return AW_CastScrollAnswer();}
 static const char *inv_use_key(void *c){(void)c;return use_name;}
 static void inv_press(void *c,int which){
     (void)c;
@@ -127,6 +128,7 @@ int AW_WinKeysRun(int what,const char *item,int count,void (*say_line)(void *ctx
     memset(&w,0,sizeof(w));
     w.rows=inv_rows;w.row=inv_row;w.selected=inv_selected;w.category=inv_category;w.kind=inv_kind;w.box=inv_box;
     w.carried=inv_carried;w.worn=inv_worn;w.notice=inv_notice;w.use_key=inv_use_key;w.press=inv_press;w.say=out;
+    w.cast_answer=inv_cast_answer;
     r=AW_WinKeysInventory(&w,what,item,count);
     use_code=0;
     return r;

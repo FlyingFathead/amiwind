@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 8 December 2026, in v0.0.72 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 8 December 2026, in v0.0.72, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72. |
+| Status reason | Not seen or checked since v0.0.72 (3 releases); the last look: first noticed, 8 December 2026. |
 | Filed | By a worker, on 8 December 2026 at 22:52 UTC, in v0.0.72-dev10 |
 | Closed | Not closed |
 | Where | docs/chim/PROGRESS_TRACKER.md, the generated current-state block, and the tracker data's newest-build label |

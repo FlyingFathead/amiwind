@@ -13,9 +13,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 20 November 2026, in v0.0.67 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 8 December 2026 17:13 UTC, in v0.0.72-dev9, a report |
-| Status reason | The fix shipped in v0.0.72 (9a6902907, build 2026_12_09_v0.0.72_full-v0.0.72-release_9a69029), 9 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.72-dev9 (3 releases); the last look: a sighting, 8 December 2026. Its last fix step: shipped, v0.0.72 (9a6902907, build 2026_12_09_v0.0.72_full-v0.0.72-release_9a69029), 9 December 2026. |
 | Filed | By a build check, on 20 November 2026, time not recorded, in v0.0.68-dev1 |
 | Closed | Not closed |
 | Where | Room load, reading the interiors store |

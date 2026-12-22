@@ -1,6 +1,6 @@
 # The macro library
 
-_Last updated with AmiWind v0.0.75-dev8 (20 December 2026)._
+_Last updated with AmiWind v0.0.75-dev13 (21 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -112,7 +112,8 @@ them. A session's row is not refused that way, as the checker reads its harness 
 (`dbg mwscript summon`, a summoning effect landed with no cast) is `force-cast`. `dbg consume` and `aw_inventory use` are both `consume` (since v0.0.75): each calls the hook the
 inventory window's Use calls without the window, so neither asks what opening it asks (the Inventory window allowed,
 the werewolf form, the player's controls). The played way is the window itself: `dbg inventory use ITEM [COUNT]`
-and `dbg inventory equip ITEM` open the inventory window with its own key and press its use key on the item's row,
+and `dbg inventory equip ITEM` open the inventory window with its own key and press its use key on the item's row (a
+scroll's use casts it at once, as the player's does),
 `dbg magic select ITEM` selects a scroll, a magic item or a spell in the Magic window with its own keys (then `dbg
 ready magic` and the attack cast it), and `dbg autoheal` drinks its potion the same way as `dbg inventory use`
 (since v0.0.75; its window lines are logged as its own); none of them is a shortcut ([Using, equipping and selecting by

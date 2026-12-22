@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 27 November 2026, in v0.0.69-dev6 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 6 December 2026 16:12 UTC, in v0.0.72-dev7, a report |
-| Status reason | Seen within the last 3 releases: last seen 6 December 2026, in v0.0.72-dev7. |
+| Status reason | Not seen or checked since v0.0.72-dev7 (3 releases); the last look: a sighting, 6 December 2026. |
 | Filed | By a build check, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | the tracker intake's fix step and the tracker check |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 19 December 2026, in v0.0.75-dev2 |
 | Last checked | 19 December 2026, in v0.0.75-dev2, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.75-dev8 (3e8a417b), 21 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.75-dev7 (3e8a417bc), 20 December 2026; not confirmed in play yet. |
 | Filed | By a tester, on 19 December 2026 at 13:38 UTC, in v0.0.75-dev5 |
 | Closed | Not closed |
 | Where | the builder (tools/build.py), its preflight's early checks of the inputs, on a machine that has not built before |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
+| shipped | the v0.0.75-dev7 snapshot build | v0.0.75-dev7 (3e8a417bc) | 2026-12-20 04:41 +0200 | the delivered build's commit 3e8a417bc holds the fix commit 3e8a417b (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 | fixed in source | a gated commit | v0.0.75-dev8 (3e8a417b) | 2026-12-21 | gate 18134 | The builder checks every Python package and every program and kit it needs at its start, before it reads any game data; a missing one stops the build at once with what is missing and how to install it, and the quick setup mode installs them first |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-19: reported in v0.0.75-dev2
+- 2026-12-20 04:41 +0200: shipped: the v0.0.75-dev7 snapshot build, v0.0.75-dev7 (3e8a417bc); the delivered build's commit 3e8a417bc holds the fix commit 3e8a417b (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-21: fixed in source: a gated commit, v0.0.75-dev8 (3e8a417b); gate 18134: The builder checks every Python package and every program and kit it needs at its start, before it reads any game data; a missing one stops the build at once with what is missing and how to install it, and the quick setup mode installs ...
 
 <!-- END GENERATED TIMELINE -->

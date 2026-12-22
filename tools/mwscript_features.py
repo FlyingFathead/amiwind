@@ -443,7 +443,8 @@ OPENMW_FIXES = (
      'original': 'The endgame scripts change dagoth_ur_1\'s health, magicka or fatigue from afar, after he is gone.',
      'openmw': 'Such a change on dagoth_ur_1 through an explicit reference that finds no loaded actor is ignored, '
                'as a workaround for those broken scripts (apps/openmw/mwscript/statsextensions.cpp OpModDynamic).',
-     'amiwind': 'follows: a change on dagoth_ur_1 with no entity is ignored (engine/aga/src/aw_mwhost.c)'},
+     'amiwind': 'follows: such a change on dagoth_ur_1 with no entity is ignored, and a change of his attributes lands '
+                '(engine/aga/src/aw_mwhost.c)'},
     {'id': 'showmap-empty-name', 'match': (('showmap',), None, ''),
      'original': 'ShowMap with an empty name errors out or ends the game.',
      'openmw': 'ShowMap with an empty name stops the script with an error (apps/openmw/mwscript/guiextensions.cpp '

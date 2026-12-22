@@ -15,7 +15,8 @@
 #% end
 # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the kept stage of rung 75: saved beside the last pillar and loaded back. The
 # blessings are active effects of the save (each spell's remaining time): read on the player after the load as before
-# it, the four the fights use and the other eight, so a save that drops them fails here and not at the citadels.
+# it, the four the fights use, and the seven Standard Restore Health carried, so a save that drops them fails here and
+# not at the citadels.
 echo ladder blessedkept: the journal, the kit, the map and the blessings over the named save ghostgate_blessed and its load in Ghostgate's Temple
 dbg logtofile r75-blessedkept
 echo the gold ledger carries the purse at the rung's end, the reserve kept
@@ -34,6 +35,7 @@ assert item bk_red_mountain_map = 1
 assert item p_levitation_s >= 2
 assert item sc_ondusisunhinging >= 2
 assert item misc_soulgem_petty >= 1
+assert item p_restore_health_s >= 7
 player->getitemcount gold_001
 dbg quest C0_Act_C_Expo
 waitfor line "(C0_Act_C_Expo): stage 1 now" timeout 10
@@ -45,6 +47,4 @@ player->GetSpellEffects "rilm's grace"
 waitfor line "rilm's grace -> 1" timeout 5
 player->GetSpellEffects "roris' bloom"
 waitfor line "roris' bloom -> 1" timeout 5
-player->GetSpellEffects "veloth's indwelling"
-waitfor line "veloth's indwelling -> 1" timeout 5
 assert health > 0

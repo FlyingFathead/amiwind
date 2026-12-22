@@ -1,0 +1,48 @@
+#% macro 1
+#% what: The start from the named save sunder outside Citadel Vemynal: Sunder, Wraithguard, the map and the kit carried, no Keening yet, the purse and the level read
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf1043 exterior base cell "0,10" region "Red Mountain Region" local -228.8 458.0 2349.4 global 3180.7 87848.0 9397.6 object "the arrival outside Citadel Vemynal from its Outer Fortress"
+#% expect: map vf1043; journal C0_Act_C = 15; item sunder = 1; item wraithguard = 1; item keening = 0; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage start of quests/main/from_sunder_to_keening (rung 78). The save rung 77
+# keeps: outside Citadel Vemynal (cell 0,10, where the Outer Fortress's door out, reference 258177, sets the player
+# down), C0_Act_C 15 with Sunder carried, Wraithguard, Vivec's plan, the palace's key, the map of the citadels, the
+# Rising Force potions and the Open scrolls of rung 73 (two of each at least: one scroll opens the Dwemer Training
+# Academy's inner door in this rung; no potion is drunk, the road is walked; the potions are for the Heart), no
+# bounty. Keening is not carried yet (it
+# lies in Odrosal's Tower, this rung's take). No blessing is read: the shrine's and the Temple's may have run out in
+# the game's own time. The rung pays no gold: the purse is read, never checked.
+echo ladder start: from the named save sunder outside Citadel Vemynal
+dbg logtofile r78-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg screenshot start
+assert map vf1043
+assert journal B8_MeetVivec = 55
+assert journal C0_Act_C_Expo = 1
+assert journal TT_Ghostgate = 100
+assert journal C0_Act_C = 15
+assert item sunder = 1
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item bk_red_mountain_map = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 2
+assert item "amulet of 6th house" = 1
+assert item "artifact_amulet of heartheal" = 1
+assert item keening = 0
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries the purse rung 77 leaves, the rung pays no gold
+player->getitemcount gold_001

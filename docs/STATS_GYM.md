@@ -8,6 +8,7 @@ _Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
 - [Commands](#commands)
 - [Entering and leaving](#entering-and-leaving)
 - [The Security room](#the-security-room)
+  - [The box by script](#the-box-by-script)
   - [Sounds](#sounds)
 - [Kits](#kits)
   - [The kits file](#the-kits-file)
@@ -64,7 +65,7 @@ can check.
 | `dbg gym security world TRIES [TOOL]` | Outside the gym: the same driver at the real lock or trap the player aims at, with the player's own pick or probe (TOOL: one of the player's own, put in the hand as the inventory does). Every try is the game's own, so a try at a lock someone owns is a crime when it is seen, as in the original (see [the measurement session](#the-measurement-session)). |
 | `dbg gym security stop` | Ends the workout. |
 | `dbg gym pace FRAMES` | One try every FRAMES frames (1, the default: every frame; more keeps each try's sound apart). |
-| `dbg gym box LEVEL [TRAP or none]` | Sets the box by hand; E opens it, the attack key picks or probes. |
+| `dbg gym box LEVEL [TRAP or none]` | Sets the box by hand; E opens it, the attack key picks or probes. Since v0.0.75 `dbg goto aw_gym_box`, `dbg interact aw_gym_box` and the script condition `focus aw_gym_box` name it too (see [The box by script](#the-box-by-script)). |
 | `dbg gym kits [WORD]` | The kits by training type; with WORD, the kits it matches and what the one it means holds (see [Kits](#kits)). |
 | `dbg gym give KIT [cond N]` | In the gym: gym copies of a kit, worn where the kit says (N: the condition in percent, 0 to 100). |
 | `dbg gym ditch KIT` / `all` | Takes the kit's gym copies out (all: every gym copy) and puts the player's own gear back on. |
@@ -115,6 +116,18 @@ after `dbg gym pace FRAMES`):
 A workout has a size before it starts (at most 2,000 tries) and prints its plan: the tries, the tools
 given, the lock and the trap. It is never a sweep. Its time is the number of frames at the session's
 speed.
+
+### The box by script
+
+Since v0.0.75 the box is a target of the automated player like any placed object of the game: `dbg goto aw_gym_box`,
+`dbg interact aw_gym_box` (or `ref 16776960`) and the script condition `focus aw_gym_box` find it, in a gym visit only,
+through the same rows the game's own focus reads. No table of the game's placements holds it, so before that a script
+could only turn the view until the box happened to be aimed. A use of it is proven by its own counts
+(`interact: proof: VERIFIED: aw_gym_box`): the times it opened, the tokens it gave and the tokens carried, each up by
+exactly one. A second opening for one use, or a token that is not carried, is `USED, not verified`. `dbg interact` finds a
+locked or trapped box and does not press the use key at it, and it does not start while a station runs. There is no
+teleport to the box: `tp` ends `not reached`, and `auto` and the assisted lane have no fallback for it. The macro
+`mechanics/tooling/find_gym_box` holds both the openings and the refusals.
 
 ### Sounds
 

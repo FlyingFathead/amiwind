@@ -60,6 +60,7 @@ static int end_as;                     /* the batch's own end (cancelled, timed 
 static int marker,step_failed,printing,clock_prev,settle_frames;
 static int jump_to=-1;                 /* the step an if or else goes on at (-1: the next) */
 static int again;                      /* a retry step starts again in the next frame */
+static int at_once;                    /* the step before ended in the frame it started (LINE CONDITIONS) */
 static int frame_steps;                /* steps started in this frame */
 static unsigned batch_ends;            /* batch_end calls so far (a handler's end included) */
 static char frame_place[96];           /* the map and scene when this frame's first step started */
@@ -74,7 +75,11 @@ static char step_why[160],state_line[96];
  * hors` printed "Created Hors: ..." and then, in the same step, the new game's map load printed 20 lines, 2,102 bytes
  * (the heap, memory and loading-step lines, all in one frame of 4.19 s), and the next step's waitfor never saw the
  * reply (DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74); the stats gym's entry line went the same way after 2,191 bytes
- * (EXEC-WAITFOR-REPLY-LOST-IN-LOAD-73). The macro recorder's until (AW_ExecConditionLook with a batch of its own) has
+ * (EXEC-WAITFOR-REPLY-LOST-IN-LOAD-73). A step that was true at once (a waitfor already true, an assert, an if, else,
+ * until or end, ended in the frame it started) took no time of its own, so it does not cut the look back: what it could
+ * see, the step after it sees too, until a command, a sleep or a wait of a frame or more has run. Without that a second
+ * look at the same reply failed whenever the first was true at once (DBGSCRIPT-LINE-LOST-AFTER-INSTANT-WAIT-75).
+ * The macro recorder's until (AW_ExecConditionLook with a batch of its own) has
  * one text more, slot 0, matched from its first look and kept while it is looked at. */
 #define LINE_NOW 1                     /* printed while the running step runs */
 #define LINE_PREV 2                    /* printed while the step before it ran */
@@ -92,6 +97,9 @@ unsigned (*aw_exec_events)(void);
 void (*aw_fight_frame)(void);
 /* DBG-AUTODIALOGUE-73: dbg autodialogue's run (aw_autodial.c) takes its frame beside them; NULL while no run is on */
 void (*aw_autodial_frame)(void);
+/* DBG-INTERACT-FIND-LADDER-75: the player's own magic used for a dbg interact run (aw_ownmagic.c), beside them: its
+ * windows are opened here, between two frames; NULL while none is used */
+void (*aw_ownmagic_frame)(void);
 /* DBG-MENUSPEED-75: dbg menudelay's queue of scripted input (aw_menudelay.c) gives its inputs first; NULL while nothing
  * waits. Its held seconds (only growing; NULL in the fixtures without it): while scripted input waits for the delay, the
  * running step's clock and the batch's stand still, as for a handler (handler_end), so no waitfor and no batch timeout
@@ -479,7 +487,7 @@ static int condition(const aw_exec_step_t *s,const char *arg,char *seen,int size
         snprintf(seen,size,"the game's clock %02d:%02d",m>=0?m/60:0,m>=0?m%60:0);
         return ok;
     default:
-        if(s->cond>=AW_EXEC_W_HEALTH && s->cond<=AW_EXEC_W_TARGET){   /* the game's state (aw_exec.h): -1 unreadable */
+        if(s->cond>=AW_EXEC_W_HEALTH && s->cond<=AW_EXEC_W_FOCUS){   /* the game's state (aw_exec.h): -1 unreadable */
             double v=0;char got[128];
             got[0]=0;
             if(!aw_exec_value || !aw_exec_value(s->cond,arg,&v,got,sizeof(got))){
@@ -601,7 +609,10 @@ static void start_step(int i)
     if(s->tried<255)s->tried++;
     s->state=AW_EXEC_RUNNING;s->started=realtime;s->frame=host_framecount;
     trace(&run,current+1,AW_EXEC_RUNNING,0,shown(current,show,sizeof(show)),NULL);
-    for(k=0;k<=lines;k++)line_seen[k]=line_seen[k]&LINE_NOW?LINE_PREV:0;   /* the step before's text: the one ending */
+    /* the step before's text: the one ending, and all it saw itself when it was true at once
+     * (DBGSCRIPT-LINE-LOST-AFTER-INSTANT-WAIT-75) */
+    for(k=0;k<=lines;k++)line_seen[k]=(at_once?line_seen[k]:line_seen[k]&LINE_NOW)?LINE_PREV:0;
+    at_once=0;
     clock_prev=-1;settle_frames=0;sounds_len=0;sounds_more=0;sounds[0]=0;
     if(s->kind==AW_EXEC_CMD)start_command(AW_ExecStepText(&run,current));
 }
@@ -644,6 +655,7 @@ void AW_ExecFrame(void)
     if(aw_menudelay_frame)aw_menudelay_frame();   /* dbg menudelay's waiting scripted inputs, before those below */
     if(aw_fight_frame)aw_fight_frame();
     if(aw_autodial_frame)aw_autodial_frame();   /* dbg autodialogue's pointer and button, the same way */
+    if(aw_ownmagic_frame)aw_ownmagic_frame();   /* the magic of a dbg interact run, the same way */
     if(aw_charmenu_frame)aw_charmenu_frame();   /* dbg charactermenu's keys, the same way */
     if(aw_menudelay_held){   /* the time scripted input waited for the delay since the last frame: the clocks stand still */
         double h=aw_menudelay_held(),d=h-menudelay_seen;
@@ -680,7 +692,10 @@ void AW_ExecFrame(void)
     }
     else if(!next_step())return;
     /* a waitfor already true, an assert, an if, else or end ends in this frame */
-    if(running() && run.steps[current].kind!=AW_EXEC_CMD && run.steps[current].kind!=AW_EXEC_SLEEP)judge(0);
+    if(running() && run.steps[current].kind!=AW_EXEC_CMD && run.steps[current].kind!=AW_EXEC_SLEEP){
+        judge(0);
+        if(active && !running())at_once=1;   /* the next step sees what this one saw (LINE CONDITIONS) */
+    }
 }
 
 aw_exec_batch_t *AW_ExecStage(const char *id,const char *source)

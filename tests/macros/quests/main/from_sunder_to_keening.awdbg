@@ -1,0 +1,365 @@
+#% macro 1
+#% what: Main quest rung 78 from the save sunder: on foot round the crater's north rim to Citadel Odrosal, its inner door opened with an Open scroll, Keening taken in its Tower, kept in its Academy
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file sunder from quests/main/from_ghostfence_to_sunder
+#% place: map vf1043 exterior base cell "0,10" region "Red Mountain Region" local 948.0 660.0 2693.0 global 7888 88656 10772 object "odrosalroad leg 1 end"
+#% place: map vf1115 exterior base cell "1,10" region "Red Mountain Region" local -524.0 -748.0 2849.0 global 10192 83024 11396 object "odrosalroad leg 2 end"
+#% place: map vf1114 exterior base cell "1,9" region "Red Mountain Region" local 332.0 108.0 3613.5 global 13616 78256 14454 object "odrosalroad leg 3 end"
+#% place: map vf1189 exterior base cell "2,9" region "Red Mountain Region" local -532.0 436.0 3738.0 global 18352 79568 14952 object "odrosalroad leg 4 end"
+#% place: map vf1189 exterior base cell "2,9" region "Red Mountain Region" local -84.0 652.0 3740.2 global 20144 80432 14961 object "odrosalroad leg 5 end"
+#% place: map vf1267 exterior base cell "3,10" region "Red Mountain Region" local -692.0 -244.0 3263.0 global 25904 85040 13052 object "odrosalroad leg 6 end"
+#% place: map vf1267 exterior base cell "3,10" region "Red Mountain Region" local 20.0 532.0 3492.2 global 28752 88144 13969 object "odrosalroad leg 7 end"
+#% place: map vf1268 exterior base cell "3,11" region "Red Mountain Region" local 812.0 -884.0 3499.8 global 31920 90672 13999 object "odrosalroad leg 8 end"
+#% place: map vf1345 exterior base cell "4,11" region "Red Mountain Region" local -884.0 -308.0 3191.2 global 33328 92976 12765 object "odrosalroad leg 9 end"
+#% place: map vf1345 exterior base cell "4,11" region "Red Mountain Region" local -500.0 -244.0 2858.8 global 34864 93232 11435 object "odrosalroad leg 10 end"
+#% place: map vf1345 exterior base cell "4,11" region "Red Mountain Region" local 972.0 -300.0 2624.0 global 40752 93008 10496 object "odrosalroad leg 11 end"
+#% place: map vf1406 exterior base cell "5,10" region "Red Mountain Region" local -300.0 500.0 2286.0 global 43856 88016 9144 object "odrosalroad leg 12 end"
+#% place: map vf1405 exterior base cell "5,9" region "Red Mountain Region" local 108.0 -812.0 2155.5 global 45488 74576 8622 object "odrosalroad leg 13 end"
+#% place: map vf1342 exterior base cell "4,8" region "Red Mountain Region" local -396.0 -908.0 2871.0 global 35280 66000 11484 object "odrosalroad leg 14 end"
+#% place: map vf1264 exterior base cell "3,7" region "Red Mountain Region" local -588.0 -180.0 2793.8 global 26320 60720 11175 object "odrosalroad leg 15 end"
+#% place: map vf1264 exterior base cell "3,7" region "Red Mountain Region" local -593.0 -124.2 2816.9 global 26300.1 60943.2 11267.7 ref 243962 object "door_dwrv_load00"
+#% place: map ri868b2e2c18 interior base cell "Odrosal, Dwemer Training Academy" local 0.0 0.0 16.0 object "the arrival in the Academy from Odrosal's door"
+#% place: map ri868b2e2c18 interior base cell "Odrosal, Dwemer Training Academy" local -64.0 -84.0 32.0 ref 258032 object "door_dwrv_inner00"
+#% place: map ri868b2e2c18 interior base cell "Odrosal, Dwemer Training Academy" local -288.0 -112.0 16.0 ref 258078 object "door_dwrv_loadup00"
+#% place: map ri1ca5edfb6c interior base cell "Odrosal, Tower" local 12.7 11.7 52.5 object "the arrival in the Tower from the Academy"
+#% place: map ri1ca5edfb6c interior base cell "Odrosal, Tower" local -41.5 -42.2 48.1 ref 261876 object "keening"
+#% place: map ri1ca5edfb6c interior base cell "Odrosal, Tower" local 50.0 50.0 36.0 ref 261874 object "door_dwrv_loaddown00"
+#% place: map ri868b2e2c18 interior base cell "Odrosal, Dwemer Training Academy" local -277.5 -113.1 -27.9 object "the arrival in the Academy from the Tower"
+#% place: map ri868b2e2c18 interior base cell "Odrosal, Dwemer Training Academy" local -176.4 -13.0 -33.5 ref 258067 object "dwemer_cuirass"
+#% expect: map ri868b2e2c18; journal C0_Act_C = 15; item keening = 1; item sunder = 1; item wraithguard = 1; item dwemer_cuirass = 1; health > 0
+#% budget: 20000
+#% last-pass: unrecorded
+#% saves: keening
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 78 (Morrowind.esm, The Citadels of the Sixth House: Keening). From the named
+# save sunder outside Citadel Vemynal (cell 0,10), every leg walked and run by the player's own keys: no Levitation, no
+# ride, no teleport, no potion. The road to Citadel Odrosal (cell 3,7) is fifteen legs of road points
+# (quests/main/seg_road_point), 217 points over about 108,000 units, planned offline by tools/walk_route.py on the
+# standing hull of the dev11 world in 69 stretches. Why this way round: on that hull the walk off the citadel's ledge
+# to the south-west (round the crater's west side) finds no way, and rung 77's way in came down a steep band that the
+# walk goes down but never up (about -3000 74700, cell -1,9; TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75), so the way
+# back the same road is shut. A flood of the same hull from the citadel's front (drops of up to 300 units allowed, the
+# box -9000 42000 to 46000 95000) reached Odrosal's door after about 104,000 units by the crater's north rim and the
+# ashlands north-east of it, and the Ghostgate Shrine only through Odrosal; so no Rising Force potion is drunk for the
+# way, and none is needed while that walk stands. The road: east along the citadel's ledge and up the crater's
+# north-west flank (cells 0,10, 1,10, 1,9), east along the north rim (cell 2,9) with the road's one slide (leg 5: 284
+# units down a step of the rim, under the 400 units a fall starts to hurt at, named in its DESCENT comment above its
+# point; the walk goes down it and never up), north-east down into cells 3,10, 3,11 and 4,11, east inside the
+# Ghostfence and south along its inside (cells 5,11, 5,10, 5,9), and south-west up to the citadel's door (cells 5,8,
+# 4,8, 4,7, 3,7). Then Odrosal's door (243962) into its Dwemer Training Academy, the walk to the Academy's locked inner
+# door (258032, lock 20; its key is carried by Dagoth Odros, who is not fought), one of rung 73's Scrolls of Ondusi's
+# Unhinging cast at it (quests/main/seg_open_scroll), the door crossed as a hinged door (quests/main/seg_hinged_crossing),
+# the Academy's door up into the Tower (258078), Keening taken where it lies (reference 261876, quests/main/seg_keening:
+# its own script writes the entry at C0_Act_C 10, and the kept index stays at Sunder's 15). Back down by the Tower's door
+# (261874); the Dwemer Cuirass on a table two path grid points off the way taken, owned by no one, the one thing sold in
+# rung 79 for the last fights (quests/main/seg_dwemer_cuirass). Kept there, over the named save keening.
+# WHERE IT ENDS: up to commit ed7f00d14 (v0.0.75-dev12) this rung walked on to Ghostgate, 79 road points and the gate
+# from the north. Since then rung 79 comes home by the Scroll of Leaguestep to the Mark of rung 76, so the save is made
+# in the Academy, where both ways home start: quests/main/from_keening_to_keening_sold by the scroll, and
+# quests/main/from_keening_to_keening_sold_on_foot on foot, the same road as before, when Mark or Recall fails in play
+# (MARK-RECALL-73). Whether the engine's walk keeps to the planned road (the slide in leg 5 first of all) is shown only
+# by this run.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_sunder
+echo ladder odrosalroad: leg 1 of 17, east from the citadel's front and up, in cell 0,10 (17 road points)
+dbg logtofile r78-odrosalroad-leg1
+call quests/main/seg_road_point 3312 88176 9269
+call quests/main/seg_road_point 3664 88528 9215
+call quests/main/seg_road_point 3728 88592 9216
+call quests/main/seg_road_point 4272 88880 9317
+call quests/main/seg_road_point 5008 89456 9528
+call quests/main/seg_road_point 5552 89584 9778
+call quests/main/seg_road_point 5552 89648 9825
+call quests/main/seg_road_point 7088 89648 10315
+call quests/main/seg_road_point 7280 89520 10346
+call quests/main/seg_road_point 7856 89072 10458
+call quests/main/seg_road_point 7920 89008 10496
+call quests/main/seg_road_point 7920 88912 10583
+call quests/main/seg_road_point 7952 88816 10647
+call quests/main/seg_road_point 7920 88816 10670
+call quests/main/seg_road_point 7920 88688 10733
+call quests/main/seg_road_point 7888 88688 10756
+call quests/main/seg_road_point 7888 88656 10772
+dbg screenshot leg1
+assert health > 0
+echo ladder odrosalroad: leg 2 of 17, south-east into cell 1,10, up the crater's north-west flank (14 road points)
+dbg logtofile r78-odrosalroad-leg2
+call quests/main/seg_road_point 8016 88496 10732
+call quests/main/seg_road_point 8112 88400 10679
+call quests/main/seg_road_point 8208 88304 10619
+call quests/main/seg_road_point 8496 87376 10505
+call quests/main/seg_road_point 8432 87152 10576
+call quests/main/seg_road_point 8528 87056 10526
+call quests/main/seg_road_point 8720 87056 10397
+call quests/main/seg_road_point 8752 87088 10377
+call quests/main/seg_road_point 8912 86832 10393
+call quests/main/seg_road_point 9136 85712 10714
+call quests/main/seg_road_point 9392 84304 11028
+call quests/main/seg_road_point 10192 83504 11216
+call quests/main/seg_road_point 10224 83408 11258
+call quests/main/seg_road_point 10192 83024 11396
+dbg screenshot leg2
+assert health > 0
+echo ladder odrosalroad: leg 3 of 17, on up the flank to the crater's north rim (cell 1,9) (18 road points)
+dbg logtofile r78-odrosalroad-leg3
+call quests/main/seg_road_point 11312 81872 12002
+call quests/main/seg_road_point 11472 81680 12123
+call quests/main/seg_road_point 11504 81584 12177
+call quests/main/seg_road_point 11568 81200 12387
+call quests/main/seg_road_point 11600 80880 12572
+call quests/main/seg_road_point 11568 80848 12594
+call quests/main/seg_road_point 11632 80752 12676
+call quests/main/seg_road_point 11600 80464 12857
+call quests/main/seg_road_point 12336 79760 13455
+call quests/main/seg_road_point 12368 79728 13489
+call quests/main/seg_road_point 12464 79536 13648
+call quests/main/seg_road_point 12464 79312 13781
+call quests/main/seg_road_point 12496 79152 13898
+call quests/main/seg_road_point 12784 78864 14016
+call quests/main/seg_road_point 13072 78320 14196
+call quests/main/seg_road_point 13104 78288 14221
+call quests/main/seg_road_point 13296 78256 14279
+call quests/main/seg_road_point 13616 78256 14454
+dbg screenshot leg3
+assert health > 0
+echo ladder odrosalroad: leg 4 of 17, east along the north rim into cell 2,9 (8 road points)
+dbg logtofile r78-odrosalroad-leg4
+call quests/main/seg_road_point 15024 78512 14669
+call quests/main/seg_road_point 15856 78896 14812
+call quests/main/seg_road_point 16432 78928 15000
+call quests/main/seg_road_point 17584 79792 14835
+call quests/main/seg_road_point 17712 79664 14888
+call quests/main/seg_road_point 18000 79664 14968
+call quests/main/seg_road_point 18096 79600 14976
+call quests/main/seg_road_point 18352 79568 14952
+dbg screenshot leg4
+assert health > 0
+echo ladder odrosalroad: leg 5 of 17, down the rim's step, the road's one slide, and on east along the rim (cell 2,9) (8 road points)
+dbg logtofile r78-odrosalroad-leg5
+call quests/main/seg_road_point 18128 79696 14966
+call quests/main/seg_road_point 18064 79760 14923
+# DESCENT 284 units down over 160 units, slid down 4 lattice cells of ground too steep to stand on, from 18064 79760
+# 14923 to 18064 79920 14638; not walked up, so the way is one way; under the 400 units a fall starts to hurt at
+call quests/main/seg_road_point 18064 79920 14638
+call quests/main/seg_road_point 18448 79920 14345
+call quests/main/seg_road_point 19312 80304 14733
+call quests/main/seg_road_point 19440 80400 14792
+call quests/main/seg_road_point 19472 80432 14799
+call quests/main/seg_road_point 20144 80432 14961
+dbg screenshot leg5
+assert health > 0
+echo ladder odrosalroad: leg 6 of 17, north-east off the rim, down over cell 2,10 into cell 3,10 (9 road points)
+dbg logtofile r78-odrosalroad-leg6
+call quests/main/seg_road_point 21424 80944 15068
+call quests/main/seg_road_point 22576 81840 14396
+call quests/main/seg_road_point 22992 81872 14091
+call quests/main/seg_road_point 23728 82992 13298
+call quests/main/seg_road_point 24880 84144 13067
+call quests/main/seg_road_point 25040 84336 12991
+call quests/main/seg_road_point 25040 84528 12850
+call quests/main/seg_road_point 25584 85040 13002
+call quests/main/seg_road_point 25904 85040 13052
+dbg screenshot leg6
+assert health > 0
+echo ladder odrosalroad: leg 7 of 17, north-east over cell 3,10 (11 road points)
+dbg logtofile r78-odrosalroad-leg7
+call quests/main/seg_road_point 27056 86064 12865
+call quests/main/seg_road_point 28272 86896 13566
+call quests/main/seg_road_point 28336 86960 13625
+call quests/main/seg_road_point 28464 87088 13717
+call quests/main/seg_road_point 28720 87312 13745
+call quests/main/seg_road_point 28720 87440 13799
+call quests/main/seg_road_point 28464 87760 13873
+call quests/main/seg_road_point 28624 88432 13808
+call quests/main/seg_road_point 28816 88432 13861
+call quests/main/seg_road_point 28848 88400 13885
+call quests/main/seg_road_point 28752 88144 13969
+dbg screenshot leg7
+assert health > 0
+echo ladder odrosalroad: leg 8 of 17, on north-east into cell 3,11 (13 road points)
+dbg logtofile r78-odrosalroad-leg8
+call quests/main/seg_road_point 29392 88752 13893
+call quests/main/seg_road_point 29488 88752 13924
+call quests/main/seg_road_point 29648 88880 13864
+call quests/main/seg_road_point 29744 89008 13853
+call quests/main/seg_road_point 29872 89168 13776
+call quests/main/seg_road_point 29968 89264 13701
+call quests/main/seg_road_point 30192 89456 13527
+call quests/main/seg_road_point 30352 89584 13630
+call quests/main/seg_road_point 30480 89584 13734
+call quests/main/seg_road_point 30544 89584 13786
+call quests/main/seg_road_point 30896 89936 13869
+call quests/main/seg_road_point 31216 90160 13977
+call quests/main/seg_road_point 31920 90672 13999
+dbg screenshot leg8
+assert health > 0
+echo ladder odrosalroad: leg 9 of 17, east over cell 3,11 into cell 4,11 (19 road points)
+dbg logtofile r78-odrosalroad-leg9
+call quests/main/seg_road_point 31856 90736 14031
+call quests/main/seg_road_point 31824 90864 14034
+call quests/main/seg_road_point 31888 91216 13919
+call quests/main/seg_road_point 31888 91280 13880
+call quests/main/seg_road_point 31728 91440 13770
+call quests/main/seg_road_point 31760 91472 13741
+call quests/main/seg_road_point 31728 91504 13711
+call quests/main/seg_road_point 31760 91536 13682
+call quests/main/seg_road_point 31728 91568 13652
+call quests/main/seg_road_point 31760 91600 13623
+call quests/main/seg_road_point 31728 91632 13593
+call quests/main/seg_road_point 32176 92080 13420
+call quests/main/seg_road_point 32496 92496 13285
+call quests/main/seg_road_point 32592 92592 13235
+call quests/main/seg_road_point 32688 92688 13189
+call quests/main/seg_road_point 32784 92784 13147
+call quests/main/seg_road_point 33008 93008 12993
+call quests/main/seg_road_point 33104 92944 12910
+call quests/main/seg_road_point 33328 92976 12765
+dbg screenshot leg9
+assert health > 0
+echo ladder odrosalroad: leg 10 of 17, down the slope of cell 4,11, back and forth across it (18 road points)
+dbg logtofile r78-odrosalroad-leg10
+call quests/main/seg_road_point 33520 92880 12603
+call quests/main/seg_road_point 34352 92656 12198
+call quests/main/seg_road_point 34384 92688 12166
+call quests/main/seg_road_point 34416 92656 12135
+call quests/main/seg_road_point 34448 92688 12103
+call quests/main/seg_road_point 34480 92656 12072
+call quests/main/seg_road_point 34512 92688 12040
+call quests/main/seg_road_point 34544 92656 12009
+call quests/main/seg_road_point 34576 92688 11977
+call quests/main/seg_road_point 34608 92656 11946
+call quests/main/seg_road_point 34640 92688 11914
+call quests/main/seg_road_point 34672 92656 11883
+call quests/main/seg_road_point 34704 92688 11851
+call quests/main/seg_road_point 34736 92656 11820
+call quests/main/seg_road_point 34768 92688 11788
+call quests/main/seg_road_point 34800 92656 11757
+call quests/main/seg_road_point 34864 92688 11700
+call quests/main/seg_road_point 34864 93232 11435
+dbg screenshot leg10
+assert health > 0
+echo ladder odrosalroad: leg 11 of 17, east over cell 4,11, inside the Ghostfence that runs north of it (17 road points)
+dbg logtofile r78-odrosalroad-leg11
+call quests/main/seg_road_point 35056 92912 11511
+call quests/main/seg_road_point 35216 92592 11472
+call quests/main/seg_road_point 35248 92560 11457
+call quests/main/seg_road_point 35504 92592 11360
+call quests/main/seg_road_point 35760 92848 11236
+call quests/main/seg_road_point 36784 94000 11304
+call quests/main/seg_road_point 37296 94128 11263
+call quests/main/seg_road_point 37680 94512 11039
+call quests/main/seg_road_point 37776 94608 10974
+call quests/main/seg_road_point 37872 94704 10910
+call quests/main/seg_road_point 38576 94768 10897
+call quests/main/seg_road_point 38832 94928 10880
+call quests/main/seg_road_point 38960 94928 10886
+call quests/main/seg_road_point 39152 94768 10881
+call quests/main/seg_road_point 39568 94352 10891
+call quests/main/seg_road_point 39600 94160 10866
+call quests/main/seg_road_point 40752 93008 10496
+dbg screenshot leg11
+assert health > 0
+echo ladder odrosalroad: leg 12 of 17, south-east over cells 5,11 and 5,10, inside the Ghostfence (18 road points)
+dbg logtofile r78-odrosalroad-leg12
+call quests/main/seg_road_point 41104 92752 10404
+call quests/main/seg_road_point 41264 92592 10360
+call quests/main/seg_road_point 41360 92400 10252
+call quests/main/seg_road_point 41360 92368 10231
+call quests/main/seg_road_point 41424 92304 10184
+call quests/main/seg_road_point 41904 91984 10009
+call quests/main/seg_road_point 42352 91504 9777
+call quests/main/seg_road_point 42352 91376 9772
+call quests/main/seg_road_point 42320 91056 9925
+call quests/main/seg_road_point 42352 91024 9936
+call quests/main/seg_road_point 42544 90704 9913
+call quests/main/seg_road_point 42544 90448 9826
+call quests/main/seg_road_point 43152 89936 9820
+call quests/main/seg_road_point 43280 89808 9833
+call quests/main/seg_road_point 43312 89424 9780
+call quests/main/seg_road_point 43760 89040 9488
+call quests/main/seg_road_point 43856 88816 9383
+call quests/main/seg_road_point 43856 88016 9144
+dbg screenshot leg12
+assert health > 0
+echo ladder odrosalroad: leg 13 of 17, south along the inside of the Ghostfence over cells 5,10 and 5,9 (15 road points)
+dbg logtofile r78-odrosalroad-leg13
+call quests/main/seg_road_point 44720 86736 8673
+call quests/main/seg_road_point 45008 86352 8577
+call quests/main/seg_road_point 45072 86160 8509
+call quests/main/seg_road_point 45136 85968 8476
+call quests/main/seg_road_point 45200 85744 8458
+call quests/main/seg_road_point 45232 85648 8450
+call quests/main/seg_road_point 45232 85328 8423
+call quests/main/seg_road_point 45360 83792 8298
+call quests/main/seg_road_point 45456 83568 8251
+call quests/main/seg_road_point 45488 82256 7932
+call quests/main/seg_road_point 45488 80720 7544
+call quests/main/seg_road_point 45488 79184 7468
+call quests/main/seg_road_point 45488 77648 7752
+call quests/main/seg_road_point 45488 76112 8155
+call quests/main/seg_road_point 45488 74576 8622
+dbg screenshot leg13
+assert health > 0
+echo ladder odrosalroad: leg 14 of 17, south-west up from the fence over cells 5,8 and 4,8 (16 road points)
+dbg logtofile r78-odrosalroad-leg14
+call quests/main/seg_road_point 44880 73168 9040
+call quests/main/seg_road_point 43728 72016 9357
+call quests/main/seg_road_point 43504 71664 9475
+call quests/main/seg_road_point 43408 71568 9544
+call quests/main/seg_road_point 43312 71472 9610
+call quests/main/seg_road_point 42896 71088 9882
+call quests/main/seg_road_point 42576 71088 10127
+call quests/main/seg_road_point 41968 70512 10310
+call quests/main/seg_road_point 41424 70096 10555
+call quests/main/seg_road_point 40272 68944 10814
+call quests/main/seg_road_point 39664 68592 11023
+call quests/main/seg_road_point 38992 68048 11159
+call quests/main/seg_road_point 37840 67280 11242
+call quests/main/seg_road_point 36432 66864 11475
+call quests/main/seg_road_point 35344 66000 11476
+call quests/main/seg_road_point 35280 66000 11484
+dbg screenshot leg14
+assert health > 0
+echo ladder odrosalroad: leg 15 of 17, south-west over cells 4,7 and 3,7 to Citadel Odrosal's door (16 road points)
+dbg logtofile r78-odrosalroad-leg15
+call quests/main/seg_road_point 34000 65104 11062
+call quests/main/seg_road_point 33104 63952 10680
+call quests/main/seg_road_point 33072 63856 10557
+call quests/main/seg_road_point 32848 63920 10486
+call quests/main/seg_road_point 32624 63856 10385
+call quests/main/seg_road_point 31696 62928 10155
+call quests/main/seg_road_point 30544 61776 10802
+call quests/main/seg_road_point 29872 60944 10930
+call quests/main/seg_road_point 29776 60880 10942
+call quests/main/seg_road_point 29488 60816 11020
+call quests/main/seg_road_point 29392 60752 11038
+call quests/main/seg_road_point 28944 60560 11085
+call quests/main/seg_road_point 28304 60528 11142
+call quests/main/seg_road_point 28112 60496 11074
+call quests/main/seg_road_point 26576 60496 11145
+call quests/main/seg_road_point 26320 60720 11175
+dbg screenshot leg15
+assert health > 0
+call quests/main/seg_walked_door_leg odrosalroad 16 17 243962 ri868b2e2c18 "Citadel Odrosal's door into its Dwemer Training Academy, reference 243962" r78-odrosalroad-leg16
+call quests/main/seg_walk_to_door odrosalroad 17 17 258032 "on foot to the Academy's locked inner door, reference 258032" r78-odrosalroad-leg17
+call quests/main/seg_open_scroll odrosopen ri868b2e2c18 "the Scroll of Ondusi's Unhinging cast at the Academy's inner door, reference 258032, lock 20" r78-odrosopen
+# the inner door (a hinged door, its hinge at -256 -336, its leaf pointing south to the doorjamb in the middle of the
+# doorway; its twin 258031 stays shut and locked) opens a quarter turn clockwise seen from above, its leaf then
+# pointing west along y -336: the forward key waits east of the doorway on its open half's middle line (master -200
+# -400) and walks through to -420 -420 on the far side, where the room's far grid part (its points -316 -451 and -833
+# -430) is nearest; map units, the master's over 4 (no Odrosal room is moved toward the origin)
+call quests/main/seg_hinged_crossing towerroad 1 2 258032 r78-towerroad-leg1 -50 -100 -105 -105
+call quests/main/seg_walked_door_leg towerroad 2 2 258078 ri1ca5edfb6c "the Academy's door up into Odrosal's Tower, reference 258078" r78-towerroad-leg2
+call quests/main/seg_keening
+call quests/main/seg_walked_door_leg towerdown 1 1 261874 ri868b2e2c18 "the Tower's door back down to the Academy, reference 261874" r78-towerdown-leg1
+call quests/main/seg_dwemer_cuirass
+call quests/main/seg_kept_keening
+call quests/main/seg_end

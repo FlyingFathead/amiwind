@@ -42,10 +42,21 @@ typedef struct {
     int region_cap,draw_distance,world_slot,flags,travel_return,handoff;
     float origin[3],core[4];
 } aw_town_t;
+/* ENGINE-STATIC-BUFFER-AUDIT-75: in the engine (AW_SHARED_TABLES, its Makefile) the rows are in aw_maps.c, once; as a
+ * table of this header each of the eight units that ask for a town held them and their texts. A native test, which
+ * compiles one or two units, has them here. */
+#ifndef AW_SHARED_TABLES
+#define AW_SHARED_TABLES 0
+#endif
+#if AW_SHARED_TABLES
+extern const aw_town_t aw_town_rows[AW_TOWN_COUNT];
+#endif
 static __inline__ const aw_town_t *AW_Town(int i)
 {
-    static const aw_town_t rows[AW_TOWN_COUNT]=AW_TOWN_ROWS;
-    return i>=0 && i<AW_TOWN_COUNT?&rows[i]:NULL;
+#if !AW_SHARED_TABLES
+    static const aw_town_t aw_town_rows[AW_TOWN_COUNT]=AW_TOWN_ROWS;
+#endif
+    return i>=0 && i<AW_TOWN_COUNT?&aw_town_rows[i]:NULL;
 }
 /* Index of the town whose runtime map (sv.name) is name, or -1. */
 static __inline__ int AW_TownFind(const char *name)

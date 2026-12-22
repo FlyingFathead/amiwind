@@ -4,7 +4,7 @@
  * Tab steps the category tabs, Home and the Down arrow move the selection, the use key does the selected row's one
  * action, Esc closes, a box over the list answers first; aw_statswin.c magic_key: the Up and Down arrows move the cursor,
  * Enter selects the row to cast). The words work them only by their keys: every change below comes from a key the
- * stand-in was given. Checked: a potion drunk COUNT times and a ring put on, by id and by name; every refusal by kind
+ * stand-in was given. Checked: a potion drunk COUNT times, a scroll cast and a ring put on, by id and by name; every refusal by kind
  * (not carried, none left, not usable, not equippable, already worn, the window's own refusal, not listed, no casting)
  * with the window closed after it; a key that does not do what it should, a box over the list and a window that will
  * not close fail the word; the Magic window's selection of a scroll and of a spell; the words' arguments. */
@@ -20,6 +20,7 @@ static int failures;
 typedef struct {const char *id,*name;long count;int kind;} fake_item_t;
 typedef struct {
     int open,selected,category,box,refuse_use,stuck,close_stuck,keys[256],nkeys;
+    const char *cast_refusal,*answer;int script_takes,no_cast;   /* a scroll's use (aw_cast.c inventory_cast) */
     fake_item_t item[ITEMS];char notice[80];
     char said[4096];
 } fake_inv_t;
@@ -54,6 +55,7 @@ static int inv_worn(void *c,const char *id){
     return 0;
 }
 static const char *inv_notice(void *c){return ((fake_inv_t *)c)->notice;}
+static const char *inv_answer(void *c){fake_inv_t *f=(fake_inv_t *)c;const char *a=f->answer;f->answer=NULL;return a;}
 static const char *inv_use_key(void *c){(void)c;return "E";}
 static const char *no_use_key(void *c){(void)c;return "";}
 static void inv_press(void *c,int key){
@@ -77,6 +79,12 @@ static void inv_press(void *c,int key){
         }else if(it->kind==AW_WINKEYS_KIND_EQUIP){
             if(f->refuse_use){strcpy(f->notice,"This item cannot be equipped now.");break;}
             it->kind=AW_WINKEYS_KIND_WORN;snprintf(f->notice,sizeof(f->notice),"Equipped %s",it->name);
+        }else if(it->kind==AW_WINKEYS_KIND_CAST){   /* the window closes, then the cast casts it or says why not */
+            if(f->script_takes)break;
+            f->open=0;
+            if(f->no_cast)break;
+            f->answer=f->cast_refusal?f->cast_refusal:"";
+            if(!f->cast_refusal)it->count--;
         }else if(it->kind==AW_WINKEYS_KIND_WORN){it->kind=AW_WINKEYS_KIND_EQUIP;snprintf(f->notice,sizeof(f->notice),"Unequipped %s",it->name);}
         break;
     }
@@ -98,7 +106,7 @@ static void inv_fill(fake_inv_t *f,aw_winkeys_inventory_t *w){
     memset(w,0,sizeof(*w));
     w->ctx=f;w->rows=inv_rows;w->row=inv_row;w->selected=inv_selected;w->category=inv_category;w->kind=inv_kind;
     w->box=inv_box;w->carried=inv_carried;w->worn=inv_worn;w->notice=inv_notice;w->use_key=inv_use_key;
-    w->press=inv_press;w->say=inv_say;
+    w->press=inv_press;w->say=inv_say;w->cast_answer=inv_answer;
 }
 static int count_keys(const fake_inv_t *f,int key){int i,n=0;for(i=0;i<f->nkeys;i++)n+=f->keys[i]==key;return n;}
 
@@ -127,13 +135,41 @@ static void inventory_tests(void){
     CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"p_restore_agility_s",1)==AW_WINKEYS_REFUSED && f.item[1].count==3 && !f.open);
     CHECK(strstr(f.said,"REFUSED: the window refused: p_restore_agility_s (\"Potion of Restore Agility\"): \"Cannot use this "
                         "item now.\" (the use key E); 0 of 1 used, carried 3 -> 3; the inventory window closed\n"));
-    /* not usable: a ring (Equip), a scroll (its cast), an apparatus (a window of its own); no use key pressed */
+    /* not usable: a ring (Equip), an apparatus (a window of its own); no use key pressed */
     inv_fill(&f,&w);
     CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"a_ring",1)==AW_WINKEYS_REFUSED && !f.open && !count_keys(&f,AW_WINKEYS_KEY_USE));
-    CHECK(strstr(f.said,"inventory: use: REFUSED: not usable: a_ring (\"A Ring\")'s action is Equip, not a drink or a meal"));
+    CHECK(strstr(f.said,"inventory: use: REFUSED: not usable: a_ring (\"A Ring\")'s action is Equip, not a drink, a meal or a scroll's cast"));
+    /* DBG-INVENTORY-USE-SCROLL-75: a scroll: E once, the window closed by its use, the cast's own answer: cast; each
+     * refusal in its words, nothing used up; its script keeping the window; a key that cast nothing; one a word. An older
+     * use's answer is not taken for this key's. Before, every scroll was refused as not usable. */
+    inv_fill(&f,&w);f.answer="the player is paralysed";
+    CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"sc_ondusisunhinging",1)==AW_WINKEYS_DONE && !f.item[2].count && !f.open);
+    CHECK(!strcmp(f.said,"inventory: use: done: 1 sc_ondusisunhinging (\"Ondusi's Unhinging\") with the inventory window's own "
+                         "keys (row 3 of 6, All; E), carried 1 -> 0; the scroll was cast; the inventory window closed\n"));
+    CHECK(count_keys(&f,AW_WINKEYS_KEY_USE)==1 && !count_keys(&f,AW_WINKEYS_KEY_CLOSE) && !f.answer);
+    {
+        static const char *const no[3]={"magic is off (\"You cannot use magic now.\")","the player is paralysed",
+                                        "a cast is still under way"};
+        int i;char want[200];
+        for(i=0;i<3;i++){
+            inv_fill(&f,&w);f.cast_refusal=no[i];
+            CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"Ondusi's Unhinging",1)==AW_WINKEYS_REFUSED && f.item[2].count==1);
+            snprintf(want,sizeof(want),"inventory: use: REFUSED: not cast: sc_ondusisunhinging (\"Ondusi's Unhinging\"): %s (the "
+                     "use key E), carried 1 -> 1; the inventory window closed\n",no[i]);
+            CHECK(!strcmp(f.said,want));
+        }
+    }
+    inv_fill(&f,&w);f.script_takes=1;
+    CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"sc_ondusisunhinging",1)==AW_WINKEYS_REFUSED && f.item[2].count==1 && !f.open);
+    CHECK(strstr(f.said,"the window refused: sc_ondusisunhinging") && strstr(f.said,"stayed open, the scroll was not cast"));
+    inv_fill(&f,&w);f.no_cast=1;
+    CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"sc_ondusisunhinging",1)==AW_WINKEYS_FAILED && strstr(f.said,"cast nothing"));
+    inv_fill(&f,&w);f.item[2].count=3;
+    CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"sc_ondusisunhinging",2)==AW_WINKEYS_REFUSED && f.item[2].count==3 && !f.open);
+    CHECK(strstr(f.said,"is a scroll: one a word") && !count_keys(&f,AW_WINKEYS_KEY_USE));
     inv_fill(&f,&w);
-    CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"sc_ondusisunhinging",1)==AW_WINKEYS_REFUSED);
-    CHECK(strstr(f.said,"a scroll's cast (dbg magic select selects it to cast"));
+    CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_EQUIP,"sc_ondusisunhinging",1)==AW_WINKEYS_REFUSED);
+    CHECK(strstr(f.said,"'s action is Use (a scroll's cast), not Equip"));
     inv_fill(&f,&w);
     CHECK(AW_WinKeysInventory(&w,AW_WINKEYS_USE,"apparatus_a_mortar_01",1)==AW_WINKEYS_REFUSED && strstr(f.said,"a window of its own"));
     /* not carried */

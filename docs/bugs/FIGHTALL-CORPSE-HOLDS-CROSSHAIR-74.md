@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Open, since 17 December 2026, in v0.0.74-dev9 |
 | Last checked | 18 December 2026 10:47 UTC, in v0.0.75-dev2, a report |
-| Status reason | Fixed in source in v0.0.75-dev2 (e1f5daf2), 21 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.75-dev2 (e1f5daf21, build 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf), 18 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 17 December 2026 at 01:47 UTC, in v0.0.74-dev9 |
 | Closed | Not closed |
 | Where | dbg fightallhostiles in the Black Shalk Cornerclub, Vivec (map vqi005, Interior, base game): the dead Favel Gobor in the view, the target Urven Davor at local 109 -69 -15; in the macro quests/main/from_mehra_milo_to_huleeya, the thugs' fight; reproduced by the automated run of the macro quests/main/from_mehra_milo_to_huleeya (tests/macros/quests/main/from_mehra_milo_to_huleeya.awdbg, the step at line 55; page docs/macros/quest-main.md) |
@@ -44,6 +44,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
+| shipped | the v0.0.75-dev2 snapshot build | v0.0.75-dev2 (e1f5daf21, build 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf) | 2026-12-18 14:00 +0200 | the delivered build's commit e1f5daf21 holds the fix commit e1f5daf2 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 | fixed in source | a gated commit | v0.0.75-dev2 (e1f5daf2) | 2026-12-21 | gate 18118 | The automatic fight reaches an enemy past a body lying in the line (seen in play on the v0.0.75-dev2 image, main quest rung 10, Black Shalk Cornerclub: Urven Davor killed with Favel Gobor's body at 127 -76 -15.5, 199 of 199 steps). |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
@@ -62,6 +63,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-18 02:13 +0200: seen again in v0.0.74: Seen again on the v0.0.74 release image in the Black Shalk Cornerclub step of the main quest: the automatic fight stopped at its third enemy while a body lay in the line; the fix waits for the next build.
 - 2026-12-18 10:59 +0200: seen again in v0.0.75-dev2: On the v0.0.75-dev2 development image the automatic fight still stalls in the Black Shalk Cornerclub when a body lies between the player and the last enemy: it refuses every swing and its step aside does not clear the line (map vqi005 ...
 - 2026-12-18 12:47 +0200: seen again in v0.0.75-dev2: Seen in a cave passage during an automated quest run: with three hostile people close together, each one blocked the aim at the next, and the command circled them instead of striking the one in front, so two of them were dropped without a ...
+- 2026-12-18 14:00 +0200: shipped: the v0.0.75-dev2 snapshot build, v0.0.75-dev2 (e1f5daf21, build 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf); the delivered build's commit e1f5daf21 holds the fix commit e1f5daf2 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-21: fixed in source: a gated commit, v0.0.75-dev2 (e1f5daf2); gate 18118: The automatic fight reaches an enemy past a body lying in the line (seen in play on the v0.0.75-dev2 image, main quest rung 10, Black Shalk Cornerclub: Urven Davor killed with Favel Gobor's body at 127 -76 -15.5, 199 of 199 steps).
 
 <!-- END GENERATED TIMELINE -->
@@ -139,10 +141,12 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - DBG-TP-SAME-MAP-54 (no report page): dbg tp X Y finds no map for a point on a MiniWind CHIM frame
 - [DBG-TP-TOWN-STARTS-NEW-GAME-72](DBG-TP-TOWN-STARTS-NEW-GAME-72.md): In a session started without a character, a debug teleport to a town creates the quick character and starts a new game: the clock goes back to 09:00 and the day/night cycle setting is lost, while a teleport to a named place keeps the game as it is
 - [DBG-TP-WHILE-DEAD-NO-MAP-71](DBG-TP-WHILE-DEAD-NO-MAP-71.md): A debug teleport typed while the player is dead is refused with a message that no map holds the place, for places the image holds
+- [DBGSCRIPT-LINE-LOST-AFTER-INSTANT-WAIT-75](DBGSCRIPT-LINE-LOST-AFTER-INSTANT-WAIT-75.md): A debug script at the watchable pace timed out waiting for a result line that had already been printed
 - [DBGSCRIPT-LINE-UNSEEN-SILENT-74](DBGSCRIPT-LINE-UNSEEN-SILENT-74.md): A debug script run with the console silent never sees a console line its waits and checks name
 - [DBGSCRIPT-WAITFOR-LINE-LOST-IN-HANDLER-75](DBGSCRIPT-WAITFOR-LINE-LOST-IN-HANDLER-75.md): A script's wait for a console line misses the line when it is printed while an event handler runs
 - [DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74](DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74.md): A debug script's wait for a console line misses the reply of a command that loads a place
 - DEBUG-ALIASES-29 (no report page): Discoverable video-player aliases and disk-backed help
+- [DEBUG-CAMERA-END-RESTORES-BODY-PITCH-75](DEBUG-CAMERA-END-RESTORES-BODY-PITCH-75.md): After a debug camera orbit, pan or face track ends, the player's view can come back tilted the other way when the player was looking up or down
 - [DEBUG-GOD-LOCKED-DOORS-51](DEBUG-GOD-LOCKED-DOORS-51.md): Requested: in god mode a locked door opens, with a framed notice God mode used to enter a locked door
 - [DEBUG-KILL-DEATH-LATE-TO-RECORD-73](DEBUG-KILL-DEATH-LATE-TO-RECORD-73.md): The debug kill of someone not fighting leaves their death unrecorded for scripts until a script reads that actor
 - [DEBUG-POSE-AFTER-RELOAD-52](DEBUG-POSE-AFTER-RELOAD-52.md): After a map reload a scripted check cannot return to the same view: aw_view does not take and dbg tp seyda lands on a different spot each time

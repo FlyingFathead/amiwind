@@ -1,6 +1,6 @@
 # Interiors on CHIM: CHIM rooms on a shared store
 
-_Last updated with AmiWind v0.0.74 (18 December 2026)._
+_Last updated with AmiWind v0.0.76 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -319,6 +319,11 @@ the objects in `config/object-movers.json` are played as tracks instead:
 - Collision as the original: a model with an authored collision keeps it on its still part and its moving parts are
   nonsolid (Akulakhan); a model without one keeps each part's own faces as its collision (the rope bridge), and the
   engine turns and moves that collision with the part.
+- A part's record box holds its collision as well as its own faces (since v0.0.76, `tools/chim/interior.py`
+  `record_reach`): the engine traces a placement's collision only where a move meets its record box
+  (`chim_room.c` `ChimRoom_Clip`), and Akulakhan's still part draws a small base while its authored collision
+  holds the ground in front of the Heart; with the drawn box alone that ground was never traced and the player fell
+  through it (v0.0.72-dev6 to v0.0.75). Every other placement keeps its drawn box.
 - `rooms/<record>.awt`, beside each record (every type of a room with types): `AWRT`, u16 1, u16 0, u32 rows, then
   per part u32 placement number, u32 object reference, u16 mover (0xFFFF the still part), u16 flags (1: the part
   collides with its own faces); then u32 objects and per object its reference, its record's bytes and the track

@@ -72,15 +72,18 @@ class PageTests(unittest.TestCase):
         self.assertIn('int m=AW_InventoryOwnedWares(record,place,max);', stock)
         self.assertIn('out[k].row=AW_DIAL_WARE_PLACE;', stock)
         trade = body(host, 'int AW_MwscriptTrade(')
-        self.assertIn('else if(w->row==AW_DIAL_WARE_PLACE){if(!AW_InventoryOwnedTake(record,w->id))return 0;}', trade)
-        self.assertIn('else if(AW_ActorRemoveSpare(a,w->row,1)!=1 && !AW_InventoryOwnedTake(record,w->id))return 0;',
-                      trade)
+        self.assertIn('else if(w->row<0 && w->row!=AW_DIAL_WARE_PLACE)return 0;', trade)
+        self.assertIn('else if(w->row<0 || own || AW_ActorRemoveSpare(a,w->row,1)!=1){', trade)
+        self.assertIn('if(!(got=AW_InventoryOwnedTake(record,w->id,trade_left-own)))return 0;', trade)
+        # MERCHANT-RESTOCK-WARES-RUN-OUT-75: the window tells the trade how many of the offer have moved already
+        offer = body(code('aw_dialwin.c'), 'static void bw_offer(void){')
+        self.assertLess(offer.index('if(s==AW_BW_MERCHANT)ware.serial=(unsigned long)n;'), offer.index('AW_MwscriptTrade('))
         # a purchase out of the place is no theft: the container's change without the stolen mark, the shelf's take
         # not stolen
         inv = code('aw_inventory.c')
         take = body(inv, 'int AW_InventoryOwnedTake(')
         self.assertIn('return AW_ObjectTake(row->reference,0);', take)
-        self.assertIn('return AW_ContainerChange(row->reference,id,-1,0)==1;', take)
+        self.assertIn('if(!container_restocks(row->reference,id))return AW_ContainerChange(row->reference,id,-1,0)==1;', take)
         self.assertNotIn('theft(', take)
         self.assertIn('#define AW_DIAL_WARE_PLACE (-3)', code('aw_dial.h'))
 

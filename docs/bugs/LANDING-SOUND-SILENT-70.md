@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 29 November 2026, in v0.0.70-dev4, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.70-dev4 (4 releases); the last look: first noticed, 29 November 2026. Its last fix step: shipped, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026. |
+| Status reason | Not seen or checked since v0.0.70-dev4 (5 releases); the last look: first noticed, 29 November 2026. Its last fix step: shipped, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026. |
 | Filed | By someone not recorded, on 29 November 2026, time not recorded, in v0.0.70-dev5 |
 | Closed | Not closed |
 | Where | Everywhere: the player and every NPC landing from a jump or a fall |

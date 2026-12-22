@@ -111,6 +111,29 @@ fails the engine build on any such store (`fpcr-store-clobber.json` beside
 `fpu-unimplemented.json`); the code is rewritten so the conversion lands in a
 register (a whole-number parse, or a small function returning the value).
 
+The engine's static memory is checked as well. Every static byte is held for
+the whole game and taken before the game heap is sized, so it is a byte the
+heap and the model cache never get. `tools/static_memory.py` lists every
+`.bss` and `.data` reservation of 4 KiB or more in the engine objects
+(`engine/aga/obj` after `make fpu`, read with `m68k-amigaos-nm -S`), and
+`config/engine-static-memory.json` holds each with its size and a one-line
+reason. The default engine build (the c profile for the 68040) fails on a new
+reservation, a grown one or a row without a reason (`static-memory.json` beside
+`fpu-unimplemented.json`); a smaller or removed one passes. A buffer needed only
+while a feature, screen or command runs is allocated then and freed after,
+with its refusal handled; one that stays gets its row. After a change,
+`python3 tools/static_memory.py write-baseline engine/aga/obj --out
+config/engine-static-memory.json --from config/engine-static-memory.json`
+rewrites the sizes and keeps every reason; a new row's reason is written by
+hand.
+
+A table belongs in one unit. One written in a header, or inside an inline
+function of a header, is compiled into every unit that uses it, with every
+text in it, and the linker merges neither. `tools/repeated_tables.py` looks for
+512 or more equal bytes in two engine objects, and the default engine build
+fails on them (`repeated-tables.json`). `engine/aga/src/aw_maps.h` shows how a
+header gives the engine one shared table and a native test its own.
+
 ## Efficiency rule #1: parallelize
 
 Every independent piece of work runs in parallel: builder stages, converters, checks and gates

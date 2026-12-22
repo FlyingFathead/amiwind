@@ -1792,6 +1792,108 @@ static void first_think (void)
 	puts ("first think before a fight passed");
 }
 
+/* ---- the C library's malloc and free as the fixture sees them (linked with --wrap=malloc,--wrap=free): while
+ * WATCHING, every block taken is noted and must be given back; while REFUSING, every request is refused. */
+void *__real_malloc (size_t n);
+void __real_free (void *p);
+static int watching, refusing, taken, given_back;
+static size_t largest;
+static void *watched[16];
+void *__wrap_malloc (size_t n)
+{
+	void *p;
+	if (refusing)
+		return NULL;
+	p = __real_malloc (n);
+	if (watching && p)
+	{
+		assert (taken < 16);
+		watched[taken++] = p;
+		if (n > largest)
+			largest = n;
+	}
+	return p;
+}
+void __wrap_free (void *p)
+{
+	int i;
+	for (i=0 ; p && i<taken ; i++)
+		if (watched[i] == p)
+		{
+			watched[i] = NULL;
+			given_back++;
+		}
+	__real_free (p);
+}
+static void watch (int on)
+{
+	if (on)
+	{
+		memset (watched, 0, sizeof(watched));
+		taken = given_back = 0;
+		largest = 0;
+	}
+	watching = on;
+}
+
+/* ENGINE-STATIC-BUFFER-AUDIT-75: "chim actors hash" takes its rows when it runs and gives them back on every way out,
+ * prints the same lines and hash, and says "no memory" with no hash line when the memory is not there. Three actors
+ * of the player's cell (one dead) and three of the next cell (not in a fight, so left out). */
+static void hash_rows (void)
+{
+	static const float none[2] = {0, 0}, east[2] = {1024, 0};
+	reset_level ();
+	command ("budget", "0");
+	chim_actors_join (0, 0, "frame", none);
+	chim_actors_join (1, 0, "frame2", east);
+	chim_actors_tick ();
+	assert (actors_alive () == 6);
+	{
+		/* the first and the last actor of the cell trade references, so the lines are sorted, not listed in order */
+		eval_t *a = NULL, *b = NULL, *v;
+		int i;
+		float t;
+		for (i=2 ; i<sv.num_edicts ; i++)
+			if ((v = GetEdictFieldValue (&ents[i], "aw_ref")) != NULL)
+			{
+				if (v->_float == 501)
+					a = v;
+				else if (v->_float == 503)
+					b = v;
+			}
+		assert (a && b);
+		t = a->_float; a->_float = b->_float; b->_float = t;
+	}
+	dead_ref = 502;
+	watch (1);
+	command ("hash", "first");
+	watch (0);
+	printf ("hash rows: %d block(s) taken, %d given back\n", taken, given_back);
+	assert (taken >= 1 && given_back == taken);
+	refusing = 1;
+	command ("hash", "refused");
+	refusing = 0;
+	watch (1);
+	command ("hash", "again");		/* the refusal changed nothing: the same lines and hash */
+	watch (0);
+	assert (taken >= 1 && given_back == taken);
+	{
+		/* no player: the command stops before it takes anything */
+		client_t *keep = svs.clients;
+		svs.clients = NULL;
+		svs.maxclients = 0;
+		watch (1);
+		command ("hash", "noplayer");
+		watch (0);
+		svs.clients = keep;
+		svs.maxclients = 1;
+		assert (taken == 0);
+	}
+	dead_ref = 0;
+	command ("budget", "1");
+	puts ("hash rows passed");
+}
+
 int main (int argc, char **argv)
 {
 	static client_t client;
@@ -1860,6 +1962,8 @@ int main (int argc, char **argv)
 		arrival_room ();
 	else if (!strcmp (argv[1], "firstthink"))
 		first_think ();
+	else if (!strcmp (argv[1], "hashrows"))
+		hash_rows ();
 	else if (!strcmp (argv[1], "loadjoin"))
 		load_join ((unsigned)atoi (argv[4]), argc > 6 ? (unsigned)atoi (argv[6]) : 0);
 	else if (!strcmp (argv[1], "reroll"))

@@ -38,6 +38,7 @@ HEADS = ('static int disposition_key_ok(uint32_t ref){',
          'int AW_MwscriptMerchantPaid(const char *record,unsigned long reference,int delta){',
          'static int ware_of(const char *id,aw_dial_ware_t *w){',
          'int AW_MwscriptStock(const char *record,unsigned long reference,aw_dial_ware_t *out,int max){',
+         'static int trade_restocks(const aw_actor_t *a,int item){',
          'int AW_MwscriptTrade(const char *record,unsigned long reference,const aw_dial_ware_t *w,int buy,int price){',
          'int AW_MwscriptStolenFrom(const char *record,unsigned long reference,const char *id){',
          'int AW_MwscriptConfiscate(const char *record,unsigned long reference,const aw_dial_ware_t *w,int count){',
@@ -120,6 +121,18 @@ class MerchantGoldTests(unittest.TestCase):
         # ware, both made, its count stays; a ware that does not restock goes one a purchase
         self.assertEqual(self.line('restocking'), '1 1 left 1 1 bought 2')
         self.assertEqual(self.line('stock'), '2 1 left 1')
+
+    def test_a_restocking_ware_of_its_containers_is_never_used_up(self):
+        # MERCHANT-RESTOCK-WARES-RUN-OUT-75 (OpenMW 0.53 containeritemmodel.cpp removeItem 122-161): two restocking
+        # potions in the chest, three in the box that do not restock. Two offers of one leave both as they were; one
+        # offer of four takes two out of the box; the next offer of four gets three (the chest's two, the box's last)
+        self.assertEqual(self.line('restock-place'), '1 1 left 2 3 bought 2')
+        self.assertEqual(self.line('restock-offer'), '4 left 2 1')
+        self.assertEqual(self.line('restock-short'), '3 left 2 0')
+        # the merchant's own restocking pair, then her chest's two that do not restock: two in one offer take one of
+        # the chest's, two offers of one take none
+        self.assertEqual(self.line('restock-own'), '2 own 1 chest 1')
+        self.assertEqual(self.line('restock-singles'), '1 1 own 1 chest 1')
 
     def test_a_stolen_thing_offered_to_its_owner_is_taken_back(self):
         # row 10 of the audit (OpenMW 0.53 tradewindow.cpp 426-443, mechanicsmanagerimp.cpp isItemStolenFrom 982-1002,

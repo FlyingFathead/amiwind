@@ -1,6 +1,6 @@
 # Hardware benchmark for owners of accelerated Amigas
 
-_Last updated with AmiWind v0.0.66-dev8 (15 November 2026)._
+_Last updated with AmiWind v0.0.75-dev12 (21 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -184,7 +184,10 @@ The game itself reports what its renderer does once a second with the console
 command `dbg rcount 1` (`dbg rcount 0` turns it off): frames and frames per second
 (`fps10` is tenths), brush model, face, fragment, edge and span counts, surface cache
 work, and the time split in microseconds; the last field before `pk` is the average
-frame time and `pk` the slowest frame. The developers' emulator measurements use ten
+frame time and `pk` the slowest frame. `mc` gives two totals for that second, not per
+frame: the models read from disk and the blocks the model cache threw out to make room.
+At a view held still both should stay at 0; numbers that keep coming mean the cache is
+reloading what is drawn. The developers' emulator measurements use ten
 fixed cameras (the `dbg tp` coordinates are original Morrowind positions; the game
 places you on the ground there):
 

@@ -39,7 +39,13 @@ typedef struct {
 /* off by default (the fused models), not saved; dbg camera npcs on/off (aw_view.c): no cvar or command of its own,
  * the resident registry budget (tests/resident_registry_budget.json) */
 static int npc_parts_on=0;
-static np_entry_t cache[NP_CACHE];
+/* ENGINE-STATIC-BUFFER-AUDIT-75: the assembled residents' table is taken when residents from parts are switched on (dbg
+ * camera npcs on) and given back when they are switched off; NULL while off. It was a static table, 96 entries of
+ * 952 bytes = 91,392 bytes of .bss for the whole game (the m68k build's objects, nm), for a method off by default and
+ * not saved. Only the code that runs while it is on reads it (assemble, AW_NpcPartsUpdate past its off test); the
+ * rest asks for it. Without the memory the switch says so and the residents stay fused. ents[] stays static: the
+ * part entities are drawn from it every frame and other code keeps pointers into it while they are listed. */
+static np_entry_t *cache;
 static unsigned clock_tick;
 static entity_t ents[NP_ENTS];
 static entity_t *ent_original[NP_ENTS];   /* the client entity each of ours draws in place of (or beside) */
@@ -245,7 +251,7 @@ static void tables_map_check(void)
 static void forget_unfound(void)
 {
     int i;
-    for(i=0;i<NP_CACHE;i++)if(cache[i].state<0)memset(&cache[i],0,sizeof(cache[i]));
+    for(i=0;cache && i<NP_CACHE;i++)if(cache[i].state<0)memset(&cache[i],0,sizeof(cache[i]));
 }
 
 /* one place's table into fresh memory (NULL when the place has none): a cell's from the pack with one seek and one
@@ -1085,7 +1091,7 @@ void AW_NpcPartsUpdate(void)
 void AW_NpcPartsStatus(void)
 {
     int i,kept=0,none=0;
-    for(i=0;i<NP_CACHE;i++){if(cache[i].state==1)kept++;else if(cache[i].state<0)none++;}
+    for(i=0;cache && i<NP_CACHE;i++){if(cache[i].state==1)kept++;else if(cache[i].state<0)none++;}
     Con_Printf("Body method (aw_npc_body_method): %d (1 fused, 2 fused until what is worn changes).\n",
         (int)body_method_cvar.value);
     Con_Printf("Residents from parts: %s; last frame %d residents from %d parts, %d fused, %d skipped (%.2f ms).\n",
@@ -1138,14 +1144,20 @@ void AW_NpcPartsInit(void)
 /* a new map or dbg camera npcs: the assembled residents go (the recipe tables follow their places) */
 void AW_NpcPartsReset(void)
 {
-    restore_list();memset(cache,0,sizeof(cache));no_file=0;
+    restore_list();if(cache)memset(cache,0,NP_CACHE*sizeof(*cache));no_file=0;
 }
 
-/* dbg camera npcs on/off: on reads the tables of the places in now, off lets them go */
+/* dbg camera npcs on/off: on reads the tables of the places in now, off lets them go (and the assembled table) */
 void AW_NpcPartsSet(int on)
 {
     int i;
     AW_NpcPartsReset();npc_parts_on=on!=0;
+    if(npc_parts_on && !cache && !(cache=(np_entry_t *)AW_TryCalloc(NP_CACHE,sizeof(*cache)))){
+        Con_Printf("Residents from parts: no memory for the table of %d residents (%ld bytes); they stay fused.\n",
+            NP_CACHE,(long)(NP_CACHE*sizeof(*cache)));
+        npc_parts_on=0;
+    }
+    if(!npc_parts_on && cache){free(cache);cache=NULL;}
     if(!sv.active)return;
     tables_map_check();
     if(!npc_parts_on){table_free_all();return;}

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 6 December 2026, in v0.0.72-dev6 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 6 December 2026, in v0.0.72-dev6, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 6 December 2026, in v0.0.72-dev6. |
+| Status reason | Not seen or checked since v0.0.72-dev6 (3 releases); the last look: first noticed, 6 December 2026. |
 | Filed | By a worker, on 6 December 2026 at 19:41 UTC, in v0.0.72-dev6 |
 | Closed | Not closed |
 | Where | the tracker intake's check of a queued form |

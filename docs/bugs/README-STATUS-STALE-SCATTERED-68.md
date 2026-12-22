@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 23 November 2026, in v0.0.68-dev11 |
+| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
 | Last checked | 5 December 2026 12:29 UTC, in v0.0.72-dev4, a report |
-| Status reason | The fix shipped in v0.0.72-dev5 (07affb6a6), 5 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.72-dev4 (3 releases); the last look: a sighting, 5 December 2026. Its last fix step: fixed in source, v0.0.72-dev6 (07affb6a), 7 December 2026. |
 | Filed | By the maintainer, on 24 November 2026, time not recorded, in v0.0.68-dev12 |
 | Closed | Not closed |
 | Where | README.md, the main page of the repository (its status, what works and what comes next sections) |

@@ -12,7 +12,8 @@
  * 231.1 22.6 -32.3, ANAM jobasha), and Words of the Wind, reference 294914 in "Ald-ruhn, Codus Callonus: Bookseller"
  * (map rie9133221ca, local -67.2 -24.4 -26.8); beside the first, containers of every kind in the same room. Before this
  * change no such list existed: a merchant's page offered only what its record carried, so this fixture does not build
- * there. */
+ * there. MERCHANT-RESTOCK-WARES-RUN-OUT-75: Nilvyn Drothan's potion chest in Ghostgate, whose restocking things a
+ * purchase leaves in it (restock). */
 #include "quakedef.h"
 #include "aw_inventory.h"
 #include "aw_ledger.h"
@@ -23,15 +24,16 @@ static edict_t entities[8];
 static model_t world,world2;
 char *pr_strings;
 static char strings[16];
-#define ROOMS 2
-#define ROWS 8
-#define OWNERS 7
-#define POOL 43
-#define CONTAINERS 4
-#define ENTRIES 4
+#define ROOMS 3
+#define ROWS 10
+#define OWNERS 9
+#define POOL 58
+#define CONTAINERS 6
+#define ENTRIES 7
 static byte focus_file[8+ROOMS*12+ROWS*96+12+OWNERS*8+POOL+12+CONTAINERS*12+ENTRIES*36];
 #define JOBASHA_ROOM 1601   /* "Vivec, Jobasha's Rare Books" (vqi016) */
 #define CODUS_ROOM 1602     /* "Ald-ruhn, Codus Callonus: Bookseller" (rie9133221ca) */
+#define TOWER_ROOM 1603     /* MERCHANT-RESTOCK-WARES-RUN-OUT-75: Nilvyn Drothan's room in Ghostgate */
 #define CHEST 500u          /* jobasha's chest: two quills */
 #define GUILD 501u          /* the guild's chest (owned by a faction): five quills */
 #define PLANT 502u          /* jobasha's potted plant (organic): three petals */
@@ -40,6 +42,11 @@ static byte focus_file[8+ROOMS*12+ROWS*96+12+OWNERS*8+POOL+12+CONTAINERS*12+ENTR
 #define LOOSE 506u          /* a pen nobody owns */
 #define TRUTH 218312u       /* Jobasha's Progress of Truth on his shelf (the masters' own reference) */
 #define WIND 294914u        /* Codus Callonus's Words of the Wind on his shelf (the masters' own reference) */
+/* Nilvyn Drothan's chest (chest_01_v_potion_p_03, the masters' own reference): among its eleven entries five Standard
+ * Restore Health, restocking, and two Cheap Fortify Health, not; beside it, made up here, a second box of his with two
+ * more Standard Restore Health that do not restock */
+#define POTIONS 409115u
+#define BOX 409116u
 void Con_Printf(char *format,...){(void)format;}
 void CDAudio_Update(void){}
 void S_ExtraUpdate(void){}
@@ -100,16 +107,19 @@ static void row(int i,char kind,int owned,int action,unsigned reference,int x,in
  * arrille's crate and book, a pen nobody owns. Codus Callonus's room: his book on the shelf. */
 static void tables(void){
     static const struct {unsigned reference;unsigned offset;int faction;} owners[OWNERS]={
-        {CHEST,0,0},{GUILD,8,1},{PLANT,0,0},{OTHER,20,0},{THEIRS,20,0},{TRUTH,0,0},{WIND,28,0}};
+        {CHEST,0,0},{GUILD,8,1},{PLANT,0,0},{OTHER,20,0},{THEIRS,20,0},{TRUTH,0,0},{WIND,28,0},
+        {POTIONS,43,0},{BOX,43,0}};
     static const struct {unsigned reference;int first,items,flags;} conts[CONTAINERS]={
-        {CHEST,0,1,0},{GUILD,1,1,0},{PLANT,2,1,4},{OTHER,3,1,0}};
+        {CHEST,0,1,0},{GUILD,1,1,0},{PLANT,2,1,4},{OTHER,3,1,0},{POTIONS,4,2,1},{BOX,6,1,0}};
     static const struct {const char *id;int count;} entries[ENTRIES]={
-        {"misc_quill",2},{"misc_quill",5},{"ingred_petal",3},{"misc_ladle",1}};
+        {"misc_quill",2},{"misc_quill",5},{"ingred_petal",3},{"misc_ladle",1},
+        {"p_restore_health_s",-5},{"p_fortify_health_c",2},{"p_restore_health_s",2}};
     byte *t;int i;
     memset(focus_file,0,sizeof(focus_file));
     memcpy(focus_file,"AWF3",4);put32(focus_file+4,ROOMS);
-    put32(focus_file+8,JOBASHA_ROOM);put32(focus_file+12,0);put32(focus_file+16,ROWS-1);
-    put32(focus_file+20,CODUS_ROOM);put32(focus_file+24,ROWS-1);put32(focus_file+28,1);
+    put32(focus_file+8,JOBASHA_ROOM);put32(focus_file+12,0);put32(focus_file+16,7);
+    put32(focus_file+20,CODUS_ROOM);put32(focus_file+24,7);put32(focus_file+28,1);
+    put32(focus_file+32,TOWER_ROOM);put32(focus_file+36,8);put32(focus_file+40,2);
     row(0,'C',1,1,CHEST,100,0,0,"Chest",NULL);
     row(1,'C',1,1,GUILD,120,0,0,"Guild Chest",NULL);
     row(2,'C',1,0,PLANT,140,0,0,"Potted Plant",NULL);
@@ -118,9 +128,11 @@ static void tables(void){
     row(5,'I',1,2,THEIRS,180,0,0,"Progress of Truth","bk_progressoftruth");
     row(6,'I',0,1,LOOSE,200,0,0,"Quill Pen","misc_quill");
     row(7,'I',1,2,WIND,-67,-24,-27,"Words of the Wind","bk_words_of_the_wind");
+    row(8,'C',1,1,POTIONS,100,0,0,"Chest",NULL);
+    row(9,'C',1,1,BOX,120,0,0,"Box",NULL);
     t=row_at(ROWS);memcpy(t,"AWO1",4);put32(t+4,OWNERS);
     for(i=0;i<OWNERS;i++){put32(t+8+i*8,owners[i].reference);put16(t+12+i*8,owners[i].offset);t[14+i*8]=(byte)owners[i].faction;}
-    t+=8+OWNERS*8;put32(t,POOL);memcpy(t+4,"jobasha\0mages guild\0arrille\0codus callonus\0",POOL);
+    t+=8+OWNERS*8;put32(t,POOL);memcpy(t+4,"jobasha\0mages guild\0arrille\0codus callonus\0nilvyn drothan\0",POOL);
     t+=4+POOL;memcpy(t,"AWC1",4);put32(t+4,CONTAINERS);
     for(i=0;i<CONTAINERS;i++){
         put32(t+8+i*12,conts[i].reference);put32(t+12+i*12,(unsigned long)conts[i].first);
@@ -148,6 +160,44 @@ static int stolen_row(unsigned reference){
     int k=AW_LedgerFind(&aw_ledger,reference);
     return k>=0 && (aw_ledger.row[k].fields&AW_LEDGER_STOLEN);
 }
+/* MERCHANT-RESTOCK-WARES-RUN-OUT-75: a chest with a restocking entry and one that does not: what is bought of the first
+ * stays (OpenMW 0.53 mwgui/containeritemmodel.cpp removeItem 133-138), of the second leaves; two offers, a save and a
+ * load, two more. Before, every ware left the chest for good, and five Standard Restore Health were five for the game. */
+static void restock(void){
+    static const char health[]="p_restore_health_s",fortify[]="p_fortify_health_c",who[]="Nilvyn Drothan";
+    static unsigned char saved[1<<16];aw_owned_ware_t w[16];int n,k,i,bytes;
+    AW_LedgerClear(&aw_ledger);level(TOWER_ROOM);
+    n=AW_InventoryOwnedWares(who,w,16);
+    assert(n==3 && (k=entry(w,n,health,POTIONS))>=0 && w[k].count==5);   /* the count without the restock sign */
+    assert((k=entry(w,n,fortify,POTIONS))>=0 && w[k].count==2 && (k=entry(w,n,health,BOX))>=0 && w[k].count==2);
+    assert(AW_InventoryOwnedTake(who,health,0)==2 && AW_InventoryOwnedTake(who,health,0)==2);   /* two offers of one */
+    assert(AW_ContainerCount(POTIONS,health)==5 && AW_ContainerCount(BOX,health)==2);
+    assert(!AW_LedgerContentDelta(&aw_ledger,POTIONS,health));           /* nothing for the save to keep */
+    assert(AW_InventoryOwnedTake(who,fortify,0)==1 && AW_ContainerCount(POTIONS,fortify)==1);
+    /* one offer of seven: the chest's five stay, the box's two leave; an eighth is nowhere */
+    for(i=0;i<5;i++)assert(AW_InventoryOwnedTake(who,health,i)==2);
+    assert(AW_InventoryOwnedTake(who,health,5)==1 && AW_ContainerCount(BOX,health)==1);
+    assert(AW_InventoryOwnedTake(who,health,5)==1 && AW_ContainerCount(BOX,health)==0);
+    assert(!AW_InventoryOwnedTake(who,health,5) && AW_ContainerCount(POTIONS,health)==5);
+    /* a save and a load between: the five are there and restock, the one is the last */
+    bytes=AW_LedgerEncode(&aw_ledger,saved,(int)sizeof(saved));assert(bytes>0);
+    AW_LedgerClear(&aw_ledger);assert(AW_LedgerDecode(saved,bytes,&aw_ledger));level(TOWER_ROOM);
+    assert(AW_ContainerCount(POTIONS,health)==5 && AW_ContainerCount(POTIONS,fortify)==1);
+    assert(AW_InventoryOwnedTake(who,health,0)==2 && AW_ContainerCount(POTIONS,health)==5);
+    assert(AW_InventoryOwnedTake(who,fortify,0)==1 && !AW_ContainerCount(POTIONS,fortify));
+    assert(!AW_InventoryOwnedTake(who,fortify,0));
+    n=AW_InventoryOwnedWares(who,w,16);assert(n==1 && w[0].count==5);    /* the page still offers them */
+    /* a hand in the chest is no trade: what it takes is gone, what is left still restocks (container.cpp opens its
+     * model without mTrading; containerstore.cpp subtractItems keeps the sign), and an emptied chest stays empty */
+    assert(AW_ContainerChange(POTIONS,health,-3,1)==3 && AW_ContainerCount(POTIONS,health)==2);
+    assert(AW_InventoryOwnedTake(who,health,0)==2 && AW_ContainerCount(POTIONS,health)==2);
+    assert(AW_ContainerChange(POTIONS,health,-2,1)==2 && !AW_InventoryOwnedTake(who,health,0));
+    /* a save made before: the five bought then are gone in it, as it was; nothing is refilled by the load */
+    AW_LedgerClear(&aw_ledger);assert(AW_LedgerContentAdd(&aw_ledger,POTIONS,health,-3)==-3);
+    assert(AW_ContainerCount(POTIONS,health)==2 && AW_InventoryOwnedTake(who,health,0)==2);
+    assert(AW_ContainerCount(POTIONS,health)==2);
+    AW_LedgerClear(&aw_ledger);
+}
 int main(void){
     aw_owned_ware_t w[16];int n,k,bytes;static unsigned char saved[1<<16];
     aw_ledger_on=1;AW_LedgerClear(&aw_ledger);AW_StateReset();
@@ -167,13 +217,13 @@ int main(void){
     assert(AW_InventoryOwnedWares("jobasha",w,1)==1);                     /* at most MAX */
     /* bought: Progress of Truth off his shelf, a TAKEN row not marked stolen, and gone from his wares; a quill out of
      * his chest on the world change list, not stolen; the plant's petals are not his to sell */
-    assert(AW_InventoryOwnedTake("jobasha","bk_progressoftruth")==1);
+    assert(AW_InventoryOwnedTake("jobasha","bk_progressoftruth",0)==1);
     assert(takes==1 && taken[0]==TRUTH && !taken_stolen[0] && AW_ObjectDisabled(TRUTH) && !stolen_row(TRUTH));
-    assert(!AW_ObjectDisabled(THEIRS) && !AW_InventoryOwnedTake("jobasha","bk_progressoftruth") && takes==1);
-    assert(AW_InventoryOwnedTake("jobasha","misc_quill")==1);
+    assert(!AW_ObjectDisabled(THEIRS) && !AW_InventoryOwnedTake("jobasha","bk_progressoftruth",0) && takes==1);
+    assert(AW_InventoryOwnedTake("jobasha","misc_quill",0)==1);
     assert(AW_ContainerCount(CHEST,"misc_quill")==1 && AW_ContainerCount(GUILD,"misc_quill")==5);
     assert(!aw_ledger.stolen_count && !AW_LedgerStolenCount(&aw_ledger,"misc_quill","jobasha",0));
-    assert(!AW_InventoryOwnedTake("jobasha","ingred_petal") && AW_ContainerCount(PLANT,"ingred_petal")==3);
+    assert(!AW_InventoryOwnedTake("jobasha","ingred_petal",0) && AW_ContainerCount(PLANT,"ingred_petal")==3);
     n=AW_InventoryOwnedWares("jobasha",w,16);
     assert(n==1 && entry(w,n,"misc_quill",CHEST)>=0 && w[0].count==1);
     /* Codus Callonus: Bookseller: his Words of the Wind off his shelf the same way; nothing of Jobasha's here */
@@ -181,7 +231,7 @@ int main(void){
     n=AW_InventoryOwnedWares("codus callonus",w,16);
     assert(n==1 && entry(w,n,"bk_words_of_the_wind",WIND)==0 && w[0].loose);
     assert(!AW_InventoryOwnedWares("jobasha",w,16));
-    assert(AW_InventoryOwnedTake("Codus Callonus","bk_words_of_the_wind")==1);
+    assert(AW_InventoryOwnedTake("Codus Callonus","bk_words_of_the_wind",0)==1);
     assert(takes==2 && taken[1]==WIND && !taken_stolen[1] && !stolen_row(WIND));
     assert(!AW_InventoryOwnedWares("codus callonus",w,16));
     /* kept through a save: the world change list written and read back, each room read again */
@@ -197,8 +247,9 @@ int main(void){
     assert(n==1 && entry(w,n,"misc_quill",CHEST)>=0);
     level(CODUS_ROOM);
     assert(AW_ObjectDisabled(WIND) && !stolen_row(WIND) && !AW_InventoryOwnedWares("codus callonus",w,16));
+    restock();
     /* nothing without a game, an owner or an id */
-    assert(!AW_InventoryOwnedTake("jobasha",NULL) && !AW_InventoryOwnedTake(NULL,"misc_quill"));
+    assert(!AW_InventoryOwnedTake("jobasha",NULL,0) && !AW_InventoryOwnedTake(NULL,"misc_quill",0));
     sv.active=0;assert(!AW_InventoryOwnedWares("jobasha",w,16));
     AW_LedgerClear(&aw_ledger);
     puts("aga_merchant_place_test ok");

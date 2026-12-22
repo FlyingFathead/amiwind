@@ -7,7 +7,7 @@
 #include "aw_testbox.h"
 #include <assert.h>
 server_t sv;client_static_t cls;viddef_t vid;int host_framecount;char com_gamedir[MAX_OSPATH];byte *host_basepal;
-static char queued[4096],inserted[16384];static int miniwind_active,scene_starting,shots;
+static char queued[3*AW_TEST_FILE],inserted[16384];static int miniwind_active,scene_starting,shots;
 static cvar_t *cvars[8];static int cvar_count;
 static const char *argv_now[8];static int argc_now;
 void Cvar_RegisterVariable(cvar_t *v){v->value=(float)atof(v->string);cvars[cvar_count++]=v;}
@@ -37,6 +37,16 @@ void D_DisableBackBufferAccess(void){}
 static void frame(void){AW_TestBoxFrame();AW_TestPollFrame();host_framecount++;}
 static void put(const char *dir,const char *name,const char *text){
     char path[256];FILE *f;sprintf(path,"%s%s",dir,name);f=fopen(path,"wb");assert(f);fputs(text,f);fclose(f);
+}
+static void put_bytes(const char *dir,const char *name,const char *data,size_t n){
+    char path[256];FILE *f;sprintf(path,"%s%s",dir,name);f=fopen(path,"wb");assert(f);assert(fwrite(data,1,n,f)==n);fclose(f);
+}
+static int present(const char *dir,const char *name){
+    char path[256];FILE *f;sprintf(path,"%s%s",dir,name);f=fopen(path,"rb");if(f)fclose(f);return f!=NULL;
+}
+/* n bytes of command text: comment lines of letters, a newline every 60 */
+static void fill(char *out,int n,char first){
+    int k;for(k=0;k<n;k++)out[k]=(char)(k%60==59?'\n':first+k%26);out[n]=0;
 }
 int main(int argc,char **argv){
     char drive[200],path[256];const unsigned char *mem;size_t i,hits=0;FILE *f;
@@ -93,6 +103,40 @@ int main(int argc,char **argv){
     assert(!strcmp(queued,"dbg tp balmora\n"));
     sprintf(path,"%scmd.cfg",drive);assert(!(f=fopen(path,"rb")));
     queued[0]=0;frame();frame();assert(!queued[0]);
+    /* ENGINE-STATIC-BUFFER-AUDIT-75: test.cfg and cmd.cfg are read into ONE buffer (aw_testbox.c drive_text). Back
+     * to back, in either order, each run gets exactly its own file: a shorter file after a longer one carries nothing
+     * of it, the start-up continuation follows test.cfg's own end once, and the AW_TEST_FILE limit holds for both reads
+     * (the longest file that runs here is AW_TEST_FILE-2 bytes: the read asks for AW_TEST_FILE-1 and must meet the
+     * file's end; a file of AW_TEST_FILE bytes, or one with a 0 byte inside, is refused whole and never run). */
+    {
+        static char longest[AW_TEST_FILE+64],want[2*AW_TEST_FILE+64];
+        const char cont[]="\naw_startup_continue\n";
+        fill(longest,AW_TEST_FILE-2,'a');
+        inserted[0]=0;put(drive,"test.cfg",longest);assert(AW_TestBootExec());
+        sprintf(want,"%s%s",longest,cont);assert(!strcmp(inserted,want) && strlen(inserted)==AW_TEST_FILE-2+sizeof(cont)-1);
+        queued[0]=0;put(drive,"cmd.cfg","dbg short");frame();frame();
+        assert(!strcmp(queued,"dbg short\n") && !present(drive,"cmd.cfg"));    /* the short one alone */
+        fill(longest,AW_TEST_FILE-2,'k');
+        queued[0]=0;put(drive,"cmd.cfg",longest);frame();frame();
+        sprintf(want,"%s\n",longest);assert(!strcmp(queued,want));
+        queued[0]=0;put(drive,"cmd.cfg","dbg b");frame();frame();assert(!strcmp(queued,"dbg b\n"));
+        /* the poll's longer text was the last in the buffer: test.cfg after it carries none of it */
+        inserted[0]=0;put(drive,"test.cfg","map prison");assert(AW_TestBootExec());
+        assert(!strcmp(inserted,"map prison\naw_startup_continue\n"));
+        /* a file of AW_TEST_FILE bytes: refused whole, not run, cmd.cfg left where it is */
+        fill(longest,AW_TEST_FILE,'q');
+        inserted[0]=0;put(drive,"test.cfg",longest);assert(!AW_TestBootExec() && !inserted[0]);
+        queued[0]=0;put(drive,"cmd.cfg",longest);frame();frame();assert(!queued[0] && present(drive,"cmd.cfg"));
+        /* a 0 byte inside: refused, not run (and not cut at the 0) */
+        put_bytes(drive,"cmd.cfg","dbg a\0dbg b",11);frame();frame();assert(!queued[0] && present(drive,"cmd.cfg"));
+        put_bytes(drive,"test.cfg","map a\0map b",11);assert(!AW_TestBootExec() && !inserted[0]);
+        /* an empty cmd.cfg runs nothing and is left as it is (the read gives 0 bytes) */
+        put(drive,"cmd.cfg","");frame();frame();assert(!queued[0] && present(drive,"cmd.cfg"));
+        /* the refusals left the buffer usable: the next good files run exactly */
+        put(drive,"cmd.cfg","dbg c");frame();frame();assert(!strcmp(queued,"dbg c\n"));
+        put(drive,"test.cfg","map d");assert(AW_TestBootExec() && !strcmp(inserted,"map d\naw_startup_continue\n"));
+        queued[0]=0;
+    }
     /* Results and screenshots back to the drive; the game directory is restored. */
     { const char *w[]={"aw_test_write","walk ok"};run(2,w); }
     sprintf(path,"%sresults.txt",drive);f=fopen(path,"rb");assert(f);

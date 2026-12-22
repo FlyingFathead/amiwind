@@ -239,6 +239,45 @@ def with_light(record, level, tint=0):
     return bytes(out)
 
 
+def collision_reach(lumps):
+    """HEART-CHAMBER-FLOOR-FALL-THROUGH-75: ((x, y, z), (x, y, z)) in the model frame, the box of the collision pieces a
+    model image carries in its piece table (lump 4, chim.placed.piece_table: what the engine traces first,
+    chim_chunks.c ChimChunks_ClipPlace); None for an image without a table or without pieces (a nonsolid part)."""
+    if not lumps or len(lumps) < 5 or not lumps[4]:
+        return None
+    try:
+        rows = P.read_piece_table(bytes(lumps[4]))
+    except (ValueError, struct.error):
+        return None
+    if not rows:
+        return None
+    return (tuple(min(r[3][0][k] for r in rows) for k in range(3)),
+            tuple(max(r[3][1][k] for r in rows) for k in range(3)))
+
+
+def record_reach(ref, lo, hi, lumps):
+    """The model-frame box a placement's record stores (turned and placed by chim.placed.placed_box): the drawn box
+    LO..HI, and for a mover part also its collision (HEART-CHAMBER-FLOOR-FALL-THROUGH-75).
+
+    The engine moves a box only against the placements whose RECORD box the move meets (chim_room.c ChimRoom_Clip, the
+    collision broadphase; a mover part's box is only widened about its origin in x and y, chim_room.c RoomLoad,
+    ChimChunks_HingeRadius); the record box was the drawn box alone. A whole model draws round its collision, but
+    the cut of an animated object (tools/object_movers.py cut_room, ENDGAME-CHAMBER-COLLAPSE-63, since v0.0.72-dev6)
+    leaves an authored collision whole on the still part, whose own faces are a small part of the object: Akulakhan's
+    still part draws 117 triangles at the base (record box z -1177 to -833 in the room) and holds the whole
+    RootCollisionNode (z -1174 to 885), the ground in front of the Heart included. No move came near its box, so the
+    player fell through the drawn ground beside the Heart. A mover part's record box holds its collision too; every
+    other placement keeps the drawn box (its record unchanged)."""
+    from chim.cut import source_ref
+    from object_movers import MOVER_BASE
+    if source_ref(ref) < MOVER_BASE:
+        return lo, hi
+    reach = collision_reach(lumps)
+    if reach is None:
+        return lo, hi
+    return ([min(float(a), b) for a, b in zip(lo, reach[0])], [max(float(a), b) for a, b in zip(hi, reach[1])])
+
+
 def room_record(bounds, model_ids, records):
     """chimi/rooms/<room>.crm: header (kind ROOM, count = placements), room block, model list, placed records."""
     block = ROOM_BLOCK.pack(*bounds[0], *bounds[1], len(model_ids), 0)
@@ -1029,8 +1068,10 @@ class Store:
             if mid not in ids:
                 ids.append(mid)
             angles = p.get('angles') or (0.0, p['yaw'], 0.0)
-            # the drawn box as every record stores it (chim.world.stored_box: shorts, one unit outward)
-            box = stored_box(*P.placed_box(p['origin'], angles, v['lo'], v['hi']))
+            # the drawn box as every record stores it (chim.world.stored_box: shorts, one unit outward); a mover
+            # part's holds its collision too (record_reach, HEART-CHAMBER-FLOOR-FALL-THROUGH-75)
+            box = stored_box(*P.placed_box(p['origin'], angles,
+                                           *record_reach(p['ref'], v['lo'], v['hi'], v.get('lumps'))))
             rec = P.placement(pid, p['ref'], mid, p['origin'], angles, 0, 0, 0, box, 1, p.get('story_hidden', False))
             records.append(with_light(rec, room['levels'].get(p['ref'], 0), room.get('tints', {}).get(p['ref'], 0)))
             if room.get('poses'):

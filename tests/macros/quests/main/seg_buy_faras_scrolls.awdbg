@@ -1,0 +1,43 @@
+#% macro 1
+#% what: A Scroll of Warrior's Blessing and a Scroll of Purity of Body bought on Faras Thirano's Barter page below Ghostgate's Tower of Dawn, for the last fights
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-BARTER-BUY-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map riad7b8b847b interior base cell "Ghostgate, Tower of Dawn Lower Level" local -121.6 -187.8 -20.2 ref 271159 object "faras thirano"
+#% expect: map riad7b8b847b; item sc_warriorsblessing >= 1; item sc_purityofbody >= 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the scrollbuy stage of rung 79. Faras Thirano (reference 271159) carries both on
+# his own record, restocking entries: BOOK sc_warriorsblessing (value 152, Cast Once, Fortify Attack 10 to 30 for 60 s)
+# x-2 and sc_purityofbody (value 119, Cast Once, Restore Health 200 and Restore Fatigue 200 in one second) x-1.
+# WHY THESE TWO: in the damage model of the Heart chamber (v0.0.75-dev12, not played yet) seven Standard and two Quality
+# Restore Health with one Purity of Body win 89 of 100 fights at the slow pace when the scroll is read by the Magic
+# window and 99 when it is read in the inventory window, and the Blessing takes those to 95 and 100.
+echo ladder scrollbuy: a Scroll of Warrior's Blessing and a Scroll of Purity of Body bought on Faras Thirano's Barter page, reference 271159
+dbg logtofile r79-scrollbuy
+waitfor alive "faras thirano" timeout 30
+assert map riad7b8b847b
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+player->getitemcount gold_001
+dbg interact ref 271159 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot scrollbuy-talk
+dbg barter status
+dbg barter buy sc_warriorsblessing 1
+waitfor line "barter: buy: done: 1 sc_warriorsblessing " timeout 30
+dbg barter buy sc_purityofbody 1
+waitfor line "barter: buy: done: 1 sc_purityofbody " timeout 30
+waitfor item sc_warriorsblessing >= 1 timeout 10
+waitfor item sc_purityofbody >= 1 timeout 10
+dbg screenshot scrollbuy-done
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+player->getitemcount gold_001
+assert health > 0

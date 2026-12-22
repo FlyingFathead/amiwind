@@ -26,6 +26,7 @@
 #include "aw_remote.h"
 #include "aw_rcount.h"
 #include "aw_exec.h"
+#include "aw_tryalloc.h"
 int AW_GuardTorchNight(void);
 #define REMOTE_CMD_MAX 4096
 #define REMOTE_PERIOD .5
@@ -90,7 +91,25 @@ const char *AW_RemoteConsoleLog(void)
  * long-work heartbeat, when the buffer is full, and at exit (Sys_Error flushes right after its
  * fatal-exit heap note). A print larger than the buffer is appended on its own. */
 #define REMOTE_LOG_MAX 8192
-static char log_buf[REMOTE_LOG_MAX];
+/* ENGINE-STATIC-BUFFER-AUDIT-75: the console copy's buffer and the command file's text are one block, taken while
+ * aw_remote is on (at its first print or poll) and given back on the first frame it is off, after the last flush. They
+ * were two static buffers, 8,192 + 4,100 bytes of .bss for the whole game (the m68k build's objects, nm), used only by
+ * test sessions. Without the memory nothing is lost: each print goes out in its own append (the way before the
+ * collecting), a waiting command file stays for a later poll, and the console says so once; the block is asked for
+ * again at the next poll, never on every print. */
+#define REMOTE_BLOCK (REMOTE_LOG_MAX+REMOTE_CMD_MAX+2)
+static char *remote_block;          /* the log's REMOTE_LOG_MAX bytes, then the command text's REMOTE_CMD_MAX+2 */
+static int remote_refused,remote_refusal_said;
+static char *remote_buffers(void)
+{
+    if(!remote_block && !remote_refused && !(remote_block=AW_TryMalloc(REMOTE_BLOCK)))remote_refused=1;
+    return remote_block;
+}
+static void remote_release(void)
+{
+    remote_refused=0;
+    if(remote_block){free(remote_block);remote_block=NULL;}
+}
 static int log_len,log_exit_hook;
 /* CHIM-SEYDA-BALMORA-LOAD-HANG-43 (the repeat2 stop of 15 November 2026): the append is the one remote-folder call the
  * disk wrappers in aw_spike.h do not see (a file descriptor, not a FILE), and that stop fell inside it: the last frame
@@ -128,8 +147,8 @@ void AW_RemoteLogFlush(void)
 {
     int n=log_len;
     log_len=0;
-    if(n<=0 || aw_remote_log.value<=0)return;   /* aw_remote_log 0: what was collected is dropped, no file call */
-    log_append(log_buf,n);
+    if(n<=0 || aw_remote_log.value<=0 || !remote_block)return;   /* aw_remote_log 0: what was collected is dropped, no file call */
+    log_append(remote_block,n);
 }
 void AW_RemoteLog(const char *msg)
 {
@@ -137,16 +156,26 @@ void AW_RemoteLog(const char *msg)
     if(n<=0 || aw_remote_log.value<=0)return;
     if(!log_exit_hook){log_exit_hook=1;atexit(AW_RemoteLogFlush);}
     if(log_len+n>REMOTE_LOG_MAX)AW_RemoteLogFlush();
-    if(n>REMOTE_LOG_MAX){log_append(msg,n);return;}
-    memcpy(log_buf+log_len,msg,n);log_len+=n;
+    if(n>REMOTE_LOG_MAX || !remote_buffers()){log_append(msg,n);return;}   /* no memory: its own append, kept */
+    memcpy(remote_block+log_len,msg,n);log_len+=n;
 }
 /* Run a waiting command file: its text goes to the command buffer as typed; a batch goes to the executor. One byte past
  * the limit is read, so a batch that does not fit is refused whole (a plain file is cut at the limit, as before). */
 static void run_commands(void)
 {
-    char path[MAX_OSPATH];static char text[REMOTE_CMD_MAX+2];FILE *f;size_t n;int over;
+    char path[MAX_OSPATH],*text;FILE *f;size_t n;int over;
     remote_path(path,sizeof path,"cmd.txt");
     f=fopen(path,"rb");if(!f)return;
+    if(!(text=remote_buffers())){
+        fclose(f);   /* not read and not removed: it runs at a poll that has the memory */
+        if(!remote_refusal_said){
+            remote_refusal_said=1;
+            Con_Printf("Remote console: no memory for its %d-byte buffer; the command file waits\n",REMOTE_BLOCK);
+        }
+        return;
+    }
+    remote_refusal_said=0;
+    text+=REMOTE_LOG_MAX;
     n=fread(text,1,REMOTE_CMD_MAX+1,f);fclose(f);
     remove(path);
     over=n>REMOTE_CMD_MAX;if(over)n=REMOTE_CMD_MAX;
@@ -205,10 +234,12 @@ static void write_state(void)
 void AW_RemotePoll(void)
 {
     ticks++;
-    if(aw_remote.value<=0){AW_RemoteLogFlush();return;}   /* switched off: what was collected still goes out */
+    /* switched off: what was collected still goes out, then the block is given back */
+    if(aw_remote.value<=0){AW_RemoteLogFlush();remote_release();return;}
     if(realtime<next_poll)return;
     next_poll=realtime+REMOTE_PERIOD;
     AW_RemoteLogFlush();
+    remote_refused=0;   /* a refused block is asked for again here, at most twice a second */
     {long files=command_files;
     run_commands();
     /* DEBUG-TEXT-STREAM-SWITCH-73: a command file's lines are asked for: their replies print with the console stream

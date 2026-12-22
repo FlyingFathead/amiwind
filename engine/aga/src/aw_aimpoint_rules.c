@@ -50,6 +50,16 @@ void AW_AimPointRule(const aw_aimpoint_in_t *in,aw_aimpoint_t *out){
     out->above=out->point[2]-in->origin[2];
 }
 
+/* DBG-INTERACT-FIND-LADDER-75 (aw_aimpoint.h "the other heights") */
+static const float shares[AW_AIMPOINT_HEIGHTS]={AW_AIMPOINT_PERSON_SHARE,0.83f,0.90f,0.70f};
+float AW_AimPointShare(int k){return shares[k>=0 && k<AW_AIMPOINT_HEIGHTS?k:0];}
+int AW_AimPointHeight(const aw_aimpoint_t *a,int k,float point[3]){
+    if(!a || a->kind!=AW_AIMPOINT_PERSON || k<0 || k>=AW_AIMPOINT_HEIGHTS || !(a->height>0))return 0;
+    point[0]=a->point[0];point[1]=a->point[1];
+    point[2]=a->point[2]-a->above+a->height*shares[k];   /* above his feet, as the aim point is */
+    return 1;
+}
+
 int AW_AimPointWords(const aw_aimpoint_t *a,char *out,int size){
     int n;
     if(!out || size<1)return 0;

@@ -12,7 +12,7 @@
  * someone other than the player fills nothing (no one else carries filled gems here).
  *
  * Cost (the budget sheet): resident about 1.2 KB (the settings, lines and sound paths, read at the first use from the
- * 1.5 KB settings file and kept); per creature death one look at the effect pool (64 entries, in memory), and under a
+ * 1.5 KB settings file and kept); per creature death one look at the effect pool (96 entries at most, in memory), and under a
  * Soultrap one pass over the carried kinds (aw_inventory.c AW_InventoryCarried: the records in memory, or one pass over
  * the item file), one sound and the soul trap's look (one of the looks' slots for its length, nothing resident); per
  * opened information box of a soul gem one read of each soul's record text; a filled

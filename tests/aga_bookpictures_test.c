@@ -9,7 +9,11 @@
  * still open; the picture is read when it is shown and freed when the view or the book closes; a missing picture, a
  * file that is not one and a refused allocation each leave the page shown with the reason on the card; the
  * information box shows a card as its text in brackets; dbg reader status, view, original and back do the same for a
- * script. */
+ * script.
+ * READING-PAPER-BACKGROUNDS-75 (D3): since v0.0.75-dev13 the reader lays a book out on two facing pages a screen, in
+ * the journal's rows (tests/aga_reader_paper_test.c), its title and lines drawn as lines and its keys in the console's
+ * letters, so the text boxes recorded here are the cards' and the view's alone; a click on a page outside the cards
+ * turns the pages (its left half back). The cards on the paper, case by case: tests/aga_reader_cards_test.c. */
 #include "quakedef.h"
 #include "aw_character.h"
 #include "aw_levelup.h"
@@ -94,9 +98,14 @@ static void write_file(const char *name,const void *data,size_t size){
 }
 static void put32(unsigned char *p,unsigned long v){p[0]=v&255;p[1]=(v>>8)&255;p[2]=(v>>16)&255;p[3]=(v>>24)&255;}
 /* books.awb: bk_map (a map, then a picture with no lettered view, on page 1; a third card that no longer fits on the
- * page after seven lines starts page 2, whole), bk_gone (a card whose picture the image does not have) */
+ * page after its lines starts the next page, whole), bk_gone (a card whose picture the image does not have).
+ * READING-PAPER-BACKGROUNDS-75 (D3): on the open book page 1 (the left page) ends at Two (156) and page 2 (the right
+ * page) holds Three to Twelve (26 to 152), so the third card (its rows 166 and 180, past the last row 166) starts page
+ * 3, the next screen's left page, whole: Eight to Twelve were added to fill page 2 as Seven filled it on the one white
+ * page of 8 lines */
 static const char map_text[]="A Map\nIntro line.\n\n\x1c" "000Map: The Empire\n\nAfter the map.\n\x1c" "001Picture\n"
-                             "One\nTwo\nThree\nFour\nFive\nSix\nSeven\n\x1c" "002Map: Balmora\nThe end.";
+                             "One\nTwo\nThree\nFour\nFive\nSix\nSeven\nEight\nNine\nTen\nEleven\nTwelve\n\x1c"
+                             "002Map: Balmora\nThe end.";
 static const char gone_text[]="Gone\n\x1c" "007Picture\nBad\n\x1c" "008Picture";
 static void write_books(void){
     static const char *ids[2]={"bk_gone","bk_map"};
@@ -144,16 +153,17 @@ int main(void)
     assert(aw_book_reader && aw_worldui_read && aw_worldui_book_text);
     before=live;
 
-    /* 1. the pages: page 1 holds both cards of the first part (2 lines each, 8 lines in all); page 2 has seven lines,
-     *    so the third card does not fit after them and starts page 3 whole */
+    /* 1. the pages: page 1 holds both cards of the first part (2 lines each); page 2 is full after its lines, so the
+     *    third card does not fit after them and starts page 3 whole. D3: pages 1 and 2 are one screen, the arrow turns
+     *    both, so the first one shows page 3 and the second has no page to go to */
     assert(aw_worldui_read("bk_map"));
     dbg_reader("status",NULL);assert(!strcmp(said,"reader: picture 2 of the page: \"Picture\" (picture 001)\n"));
-    draw();assert(!strcmp(boxes,"A Map|Map: The Empire|Tab: View|Picture|Tab: View|< 1/3 >  Enter: Close  Esc: close|"));
-    key(K_RIGHTARROW);dbg_reader("status",NULL);
-    assert(!strcmp(said,"reader: open: \"A Map\" (bk_map, reference 0), page 2 of 3; Close only\n"));
+    draw();assert(!strcmp(boxes,"Map: The Empire|Tab: View|Picture|Tab: View|"));
     key(K_RIGHTARROW);dbg_reader("status",NULL);
     assert(!strcmp(said,"reader: picture 1 of the page: \"Map: Balmora\" (picture 002)\n"));
-    draw();assert(!strcmp(boxes,"A Map|Map: Balmora|Tab: View|< 3/3 >  Enter: Close  Esc: close|"));
+    key(K_RIGHTARROW);dbg_reader("status",NULL);
+    assert(!strcmp(said,"reader: picture 1 of the page: \"Map: Balmora\" (picture 002)\n"));
+    draw();assert(!strcmp(boxes,"Map: Balmora|Tab: View|"));
     key(K_LEFTARROW);key(K_LEFTARROW);
 
     /* 2. Tab shows the page's first picture: the map's lettered view, the whole screen, nothing else; its keys named */
@@ -192,15 +202,18 @@ int main(void)
     key(K_TAB);key(K_ENTER);assert(AW_ReaderActive() && live==before+1);
     key('v');assert(AW_ReaderActive() && live==before+1);dbg_reader("status",NULL);assert(strstr(said,"picture 2 of"));
     key(K_TAB);key('v');key('V');assert(live==before+2);key(K_MOUSE1);assert(AW_ReaderActive() && live==before+1);
-    /* a click on the second card shows it; a click on the page outside the cards does what it did */
-    mouse_to(160,37+6*14+10);key(K_MOUSE1);dbg_reader("status",NULL);assert(strstr(said,"shown: picture 001"));
-    key(K_ESCAPE);mouse_to(160,20);key(K_MOUSE1);assert(AW_ReaderActive());
+    /* a click on the second card shows it; a click on the page outside the cards does what it did. D3: the second card
+     *    is on the left page, rows 114 and 128 (its frame 22,102 to 148,127 with this fixture's baseline of 10), and
+     *    a click outside the cards on the left page's half turns back, which on page 1 is nothing */
+    mouse_to(80,112);key(K_MOUSE1);dbg_reader("status",NULL);assert(strstr(said,"shown: picture 001"));
+    key(K_ESCAPE);mouse_to(80,20);key(K_MOUSE1);assert(AW_ReaderActive());
     dbg_reader("status",NULL);assert(!strcmp(said,"reader: picture 2 of the page: \"Picture\" (picture 001)\n"));
     /* closing the book while a picture is shown frees both */
     key(K_TAB);key(K_ESCAPE);key(K_TAB);dbg_reader("close",NULL);assert(!AW_ReaderActive() && live==before);
 
-    /* 4. a placed book: E still takes it, a click on a card shows the picture instead of turning the page */
-    assert(aw_book_reader(1));mouse_to(160,37+2*14+10);key(K_MOUSE1);
+    /* 4. a placed book: E still takes it, a click on a card shows the picture instead of turning the page. D3: the
+     *    first card's rows are 63 and 77 (its frame 22,51 to 148,76) */
+    assert(aw_book_reader(1));mouse_to(80,61);key(K_MOUSE1);
     dbg_reader("status",NULL);assert(strstr(said,"shown: picture 000"));
     key('e');assert(AW_ReaderActive() && !taken);       /* a key the view does not use: nothing */
     key(K_ESCAPE);dbg_reader("status",NULL);assert(strstr(said,"\"Picture\" (picture 001)"));
@@ -209,13 +222,12 @@ int main(void)
     /* 5. refusals: no file, not a picture, no memory: the page stays, the card names why, nothing is held */
     assert(aw_worldui_read("bk_gone"));
     key(K_TAB);assert(AW_ReaderActive() && live==before+1);draw();
-    assert(!strcmp(boxes,"Gone|Picture|Not in this image|Picture|Tab: View|< 1/1 >  Enter: Close  Esc: close|"));
+    assert(!strcmp(boxes,"Picture|Not in this image|Picture|Tab: View|"));   /* D3: the cards' boxes alone */
     dbg_reader("view","2");assert(!strcmp(said,"reader: view: FAILED: picture 008 \"Picture\": not in this image\n"));
     dbg_reader("view","3");assert(!strcmp(said,"reader: view: FAILED: no picture 3 on page 1 (2 there)\n"));
     dbg_reader("close",NULL);
     assert(aw_worldui_read("bk_map"));fail_over=60000;key(K_TAB);assert(AW_ReaderActive() && live==before+1);
-    draw();assert(!strcmp(boxes,"A Map|Map: The Empire|No memory to show it|Picture|Tab: View|< 1/3 >  Enter: Close  Esc: "
-                              "close|"));
+    draw();assert(!strcmp(boxes,"Map: The Empire|No memory to show it|Picture|Tab: View|"));
     dbg_reader("view",NULL);assert(!strcmp(said,"reader: view: FAILED: picture 000 \"Map: The Empire\": no memory to show it\n"));
     /* the lettered view fits, the original does not: Tab keeps the lettered view */
     fail_over=100000;dbg_reader("view","1");assert(!strcmp(said,"reader: view: done: picture 000, lettered map 320x200 at 0,0\n"));

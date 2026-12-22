@@ -970,6 +970,11 @@ byte *(*aw_dialogue_palette)(void);
  * is closed): the game palette with the original's header red and journal link blues in the window inks. The journal
  * fills the whole screen, so it is asked before the dialogue's. */
 byte *(*aw_journal_palette)(void);
+/* READING-PAPER-BACKGROUNDS-75 (D3): the book and scroll reader's palette (aw_reader.c sets it at its first draw; it
+ * answers NULL while no book, scroll or note is open, or the image has no paper): the game palette with the paper's
+ * bank written in. Up to v0.0.75-dev12 the reader asked for none, so its paper would have shown the bank entries'
+ * status-bar colours. Asked after the journal's (both fill the screen; never open together). */
+byte *(*aw_reader_palette)(void);
 byte *AW_UIMenuPalette(void){
     if(AW_LoadingScreen()){
         if(AW_LoadingFrozen())return NULL;
@@ -982,6 +987,7 @@ byte *AW_UIMenuPalette(void){
      * prompt uses the scene's unshifted palette over its frozen world. */
     if(death_prompt())return host_basepal;
     if(aw_journal_palette){byte *p=aw_journal_palette();if(p)return p;}
+    if(aw_reader_palette){byte *p=aw_reader_palette();if(p)return p;}
     /* DIALOGUE-HOVER-COLOURS-MISSING-73: the dialogue window's own palette while it is open (aw_dialwin.c: the game
      * palette with the topic golds in the window inks, AW_UIInkPalette) */
     if(aw_dialogue_palette){byte *p=aw_dialogue_palette();if(p)return p;}
@@ -2336,7 +2342,7 @@ static void preview(void){AW_UISubtitle("AmiWind","Proportional text, original b
  * game or console). The look book's MENU-COLOURS-GAME-PALETTE page reads it with each menu of a game open. */
 static void palette_command(void){
     byte *p=AW_UIMenuPalette(),*dialogue=aw_dialogue_palette?aw_dialogue_palette():NULL,
-         *journal=aw_journal_palette?aw_journal_palette():NULL;
+         *journal=aw_journal_palette?aw_journal_palette():NULL,*reader=aw_reader_palette?aw_reader_palette():NULL;
     char with_paper[200];
     /* READING-PAPER-BACKGROUNDS-75 (D2): the journal with its paper shown says so (the look book's
      * MENU-COLOURS-GAME-PALETTE journal step reads it) */
@@ -2345,6 +2351,7 @@ static void palette_command(void){
     Con_Printf("UI palette: %s; screen: %s\n",!p?"game palette":p==host_basepal?"game palette (unshifted)":
         p==journal && paper_bank_mask()?with_paper:
         p==journal?"game palette (unshifted) with the journal's header red, link blue and link-over blue (window inks 240, 236 and 253)":
+        p==reader?"game palette (unshifted) with the reading paper's entries (225-253): a book or scroll":
         p==dialogue?"game palette (unshifted) with the dialogue's three golds (window inks 240, 236 and 253)":
         p==held_palette?"game palette (unshifted) with the loading bar's six colours (a region crossing's black)":
         p==background+8?"title art palette (gfx/menu.awb)":p==loading_background+8?"loading art palette":"black palette (blank loading)",

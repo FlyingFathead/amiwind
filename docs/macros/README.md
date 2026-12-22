@@ -6,7 +6,7 @@ One page per quest row of docs/complete-game.json that has an entry of the macro
 
 | Quest | Entries | Tries | Branches tried and passed | Tried and failed | Not tried |
 | --- | --- | --- | --- | --- | --- |
-| [The main quest](quest-main.md) (`quest-main`) | 572 | 70 (30 passed, 40 failed) | 63 | 5 | 0 |
+| [The main quest](quest-main.md) (`quest-main`) | 600 | 70 (30 passed, 40 failed) | 63 | 5 | 0 |
 
 206 tries of entries outside the quest rows: their last try is in [MACROS.md](../MACROS.md), and `tools/macro_library.py untried NAME` lists the Choice rows their runs listed and no try took.
 
@@ -83,18 +83,18 @@ Each row of docs/complete-game.json that has a check (its sweep row's entry, an 
 | Skill books: reading one raises a skill (`skill-books`) | 2 | 2 | 0 | 0 |
 | Scrolls to cast (`scrolls`) | 2 | 2 | 0 | 0 |
 | Items whose script acts when taken, read or worn (`scripted-items`) | 1 | 0 | 0 | 1 |
-| The main quest (`quest-main`) | 567 | 4 | 563 | 0 |
+| The main quest (`quest-main`) | 595 | 4 | 591 | 0 |
 | The main quest's ending (`quest-main-ending`) | 3 | 0 | 3 | 0 |
 | The first meeting with Dagoth Ur (`quest-main-ending-first-meeting`) | 1 | 0 | 1 | 0 |
 | The fight in the chamber of the Heart (`quest-main-ending-chamber-fight`) | 1 | 0 | 0 | 1 |
 | The Heart of Lorkhan (`quest-main-ending-heart`) | 2 | 0 | 1 | 1 |
 | The collapse (`quest-main-ending-collapse`) | 1 | 0 | 0 | 1 |
 | The builder, its caches and the gates (`builder`) | 1 | 0 | 1 | 0 |
-| The Toolkit and the project's tools (`tooling`) | 10 | 2 | 7 | 1 |
+| The Toolkit and the project's tools (`tooling`) | 11 | 2 | 8 | 1 |
 | Speed and memory on the Amiga (`performance`) | 10 | 0 | 5 | 5 |
 | Emulators, real Amigas and the Raspberry Pi (`platform`) | 2 | 0 | 0 | 2 |
 | AmiWind's extras: the arena, DemoWind and the other additions of our own (`extras`) | 1 | 0 | 0 | 1 |
 
-**All rows: 947 checks: 99 passed in play, 653 written, 195 missing.**
+**All rows: 976 checks: 99 passed in play, 682 written, 195 missing.**
 
-Proof in play of these checks: 0 approved by the maintainer, 0 confirmed by a reviewer, 99 seen in play by an automated run, 848 not seen in play (each check's level on [features.md](features.md), each claim's on [claims.md](claims.md)).
+Proof in play of these checks: 0 approved by the maintainer, 0 confirmed by a reviewer, 99 seen in play by an automated run, 877 not seen in play (each check's level on [features.md](features.md), each claim's on [claims.md](claims.md)).

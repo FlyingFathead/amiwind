@@ -3296,9 +3296,21 @@ unsigned long aw_levelled_rolls,aw_levelled_items;
 int (*aw_levelled_valid)(const unsigned char *s,unsigned long bytes,unsigned items);
 int (*aw_levelled_pick)(const unsigned char *s,unsigned index,int level,unsigned *state);
 int (*aw_levelled_level)(void);       /* the player's level now (NULL or below 1: 1) */
-static void levelled_roll(const area_t *a,unsigned reference,int list,int count,int *rolled){
+/* MERCHANT-RESTOCK-WARES-RUN-OUT-75: an entry of a container's list with a negative count restocks: it holds that many,
+ * and a purchase never uses it up (OpenMW 0.53 mwgui/containeritemmodel.cpp removeItem 133-138). The data's own entries
+ * keep the sign (container_base gives it, AW_ContainerContents takes it off). What a restocking levelled entry gave
+ * restocks too (mwworld/containerstore.cpp addInitialItemImp 753-778: the rolled item gets the list's own signed count):
+ * its things are on the world change list, so each kind gets a mark beside it there, RESTOCK_MARK and its id, count 1,
+ * saved and dropped with them. A save made before has no such mark: what was rolled then stays as it was. */
+#define RESTOCK_MARK '*'
+static int restock_mark(char *mark,int size,const char *id){
+    if((int)strlen(id)+2>size)return 0;
+    mark[0]=RESTOCK_MARK;strcpy(mark+1,id);return 1;
+}
+static int entry_count(int count){return count>=0?count:count<-0x7FFFFFFF?0x7FFFFFFF:-count;}   /* without the sign */
+static void levelled_roll(const area_t *a,unsigned reference,int list,int count,int restocks,int *rolled){
     unsigned state;int level=aw_levelled_level?aw_levelled_level():1,each,times,i;
-    const byte *l;char id[sizeof(((aw_container_item_t *)0)->id)];
+    const byte *l;char id[sizeof(((aw_container_item_t *)0)->id)],mark[AW_LEDGER_STOLEN_ID+1];
     if(level<1)level=1;
     if(!aw_ledger_on || !a->lev || !aw_levelled_pick || count<1)return;
     if(!*rolled){
@@ -3325,10 +3337,14 @@ static void levelled_roll(const area_t *a,unsigned reference,int list,int count,
             for(j=0;j<*p;j++){int c=p[1+j];id[j]=(char)(c>='A' && c<='Z'?c+32:c);}
             id[j]=0;
         }else if(!area_item_id(a,got,id,sizeof(id)))continue;
-        if(AW_LedgerContentAdd(&aw_ledger,reference,id,each?1:count))aw_levelled_items+=each?1:(unsigned long)count;
+        if(!AW_LedgerContentAdd(&aw_ledger,reference,id,each?1:count))continue;
+        aw_levelled_items+=each?1:(unsigned long)count;
+        if(restocks && restock_mark(mark,sizeof(mark),id) && !AW_LedgerContentDelta(&aw_ledger,reference,mark))
+            AW_LedgerContentAdd(&aw_ledger,reference,mark,1);
     }
 }
-/* a loaded area's container contents (as container_base_read): -2 when no loaded area has REFERENCE */
+/* a loaded area's container contents (as container_base_read, a restocking entry's count negative): -2 when no loaded
+ * area has REFERENCE */
 static int area_contents(unsigned reference,aw_container_item_t *out,int max,int *flags,int *lock){
     const area_t *a;const byte *c=area_container(reference,&a);int first,n,i,k,rolled=0;
     if(!c)return -2;
@@ -3339,9 +3355,10 @@ static int area_contents(unsigned reference,aw_container_item_t *out,int max,int
     for(i=k=0;i<n && k<max;i++){
         const byte *e=a->content+(first+i)*8;
         if(e[2]&1){        /* a levelled list's entry: rolled on the first open, its items on the change list */
+            int count=(int)(int32_t)focus_u32(e+4);   /* negative: what it gives restocks (an actor's own record keeps its) */
             if(a->lev && (unsigned long)(e[0]|(e[1]<<8))<((unsigned long)a->lev[0]<<24|(unsigned long)a->lev[1]<<16|
                                                          (unsigned long)a->lev[2]<<8|a->lev[3]))
-                levelled_roll(a,reference,e[0]|(e[1]<<8),(int)(int32_t)focus_u32(e+4),&rolled);
+                levelled_roll(a,reference,e[0]|(e[1]<<8),entry_count(count),count<0 && !(c[8]&32),&rolled);
             continue;
         }
         if(!area_item_id(a,e[0]|(e[1]<<8),out[k].id,sizeof(out[k].id)))continue;
@@ -3426,7 +3443,8 @@ static int placed_owner(unsigned reference,char *owner,int *faction,own_rule_t *
 /* CELL-CHANGES-59 slice 3: a placed container's contents in the game data, from focus.awf's contents list (after the
  * owners list; tools/prepare_focus.py "AWC1": n x {u32 reference, u32 first, u16 items, u8 flags, u8 0} ascending,
  * u32 items, items x {char id[32], i32 count}). Read on demand (nothing resident); -1 when the file has no list or
- * does not name REFERENCE (not a container), else the entries (at most MAX) in OUT. */
+ * does not name REFERENCE (not a container), else the entries (at most MAX) in OUT, a restocking one's count negative
+ * (MERCHANT-RESTOCK-WARES-RUN-OUT-75; a table made before has none). */
 static int container_base_read(unsigned reference,aw_container_item_t *out,int max,int *flags){
     FILE *f;long base,at,end;unsigned long rooms,n,pool,items,first=0;byte b[12];int lo,hi,mid,found=0,k=-1,i,j;
     if(flags)*flags=0;
@@ -3551,6 +3569,7 @@ int AW_ContainerContents(unsigned reference,aw_container_item_t *out,int max,int
     if(n<0)return -1;
     for(i=k=0;i<n;i++){
         if(!out[i].id[0])continue;
+        out[i].count=entry_count(out[i].count);   /* a restocking entry holds as many as its count without the sign */
         out[i].count+=aw_ledger_on?AW_LedgerContentDelta(&aw_ledger,reference,out[i].id):0;
         if(out[i].count>0)out[k++]=out[i];
     }
@@ -3558,12 +3577,22 @@ int AW_ContainerContents(unsigned reference,aw_container_item_t *out,int max,int
     m=AW_LedgerContentOf(&aw_ledger,reference,&first);
     for(i=first;i<first+m && k<max;i++){
         int j;const aw_ledger_content_t *c=&aw_ledger.content[i];
-        if(c->count<=0 || c->item[0]=='*')continue;     /* LEVELLED_MARK: the rolled mark, no item */
+        if(c->count<=0 || c->item[0]=='*')continue;     /* LEVELLED_MARK, RESTOCK_MARK: a mark, no item */
         for(j=0;j<n;j++)if(same_id_ci(out[j].id,c->item))break;
         if(j<n)continue;            /* a data entry: counted above */
         Q_strcpy_bounded(out[k].id,c->item,sizeof(out[k].id));out[k].count=c->count;k++;
     }
     return k;
+}
+/* MERCHANT-RESTOCK-WARES-RUN-OUT-75: 1 when container REFERENCE's things of the kind ID restock: the data's own entry is a
+ * restocking one, or a restocking levelled entry gave them. All of the kind there do (OpenMW 0.53 containerstore.cpp
+ * addItems 1030-1036: one restocking count makes the whole stack restock). A take by hand does take them, and what is
+ * left still restocks (container.cpp opens its model without mTrading; subtractItems 1038-1044 keeps the sign). */
+static int container_restocks(unsigned reference,const char *id){
+    aw_container_item_t items[AW_CONTAINER_ITEMS];char mark[AW_LEDGER_STOLEN_ID+1];
+    int n=container_base(reference,items,AW_CONTAINER_ITEMS,NULL),i;
+    for(i=0;i<n;i++)if(items[i].count<0 && same_id_ci(items[i].id,id))return 1;
+    return aw_ledger_on && restock_mark(mark,sizeof(mark),id) && AW_LedgerContentDelta(&aw_ledger,reference,mark)>0;
 }
 int AW_ContainerCount(unsigned reference,const char *id){
     aw_container_item_t items[AW_CONTAINER_ITEMS];int n=AW_ContainerContents(reference,items,AW_CONTAINER_ITEMS,NULL),i;
@@ -3954,8 +3983,9 @@ void AW_ContainerCommand(void){
                !row->owned?"":row_owned(row)?" (owned)":" (owned, the player's to take now)",
                n<0?0:n,flags&1?", a merchant's restocking entry":"",flags&2?", a levelled list left as the data has it":"",
                flags&4?", organic (harvested)":"",container_lock(row));
-    for(i=0;i<n;i++)Con_Printf("  %s %d (change %+d)\n",items[i].id,items[i].count,
-                               AW_LedgerContentDelta(&aw_ledger,row->reference,items[i].id));
+    for(i=0;i<n;i++)Con_Printf("  %s %d (change %+d)%s\n",items[i].id,items[i].count,
+                               AW_LedgerContentDelta(&aw_ledger,row->reference,items[i].id),
+                               container_restocks(row->reference,items[i].id)?", restocks":"");
     if(n>=0){
         aw_refs_t *r=AW_PlacedRefs();uint32_t refs_flags=0;
         if(r && AW_RefsFind(r,row->reference,NULL,&refs_flags))
@@ -4012,7 +4042,7 @@ static int refs_lookup(void *context,uint32_t key,uint32_t *record){
 }
 static int item_known(void *context,const char *id){
     aw_inventory_item_t item;(void)context;
-    return id && id[0] && (id[0]=='*' || AW_InventoryRead(id,&item));   /* '*': LEVELLED_MARK */
+    return id && id[0] && (id[0]=='*' || AW_InventoryRead(id,&item));   /* '*': LEVELLED_MARK, RESTOCK_MARK */
 }
 /* A save is written: the record hash of every reference the list names, and the content files (aw_save.c). */
 /* SAVE-EXPORT-FAILURE-ACCEPTED-65: 1 done (or no table: nothing to name), 0 memory refused the idents (the save is
@@ -5564,7 +5594,7 @@ int AW_InventoryOwnedWares(const char *owner,aw_owned_ware_t *out,int max){
     }
     return n;
 }
-int AW_InventoryOwnedTake(const char *owner,const char *id){
+int AW_InventoryOwnedTake(const char *owner,const char *id,int past){
     int i,j,pass,count,flags;char got[FOCUS_ID+1];aw_container_item_t items[AW_CONTAINER_ITEMS];const focus_row_t *row;
     if(!id || !id[0] || !owned_place(owner))return 0;
     for(pass=0;pass<2;pass++)   /* the containers first, then the loose things (containeritemmodel.cpp 126-157) */
@@ -5576,8 +5606,12 @@ int AW_InventoryOwnedTake(const char *owner,const char *id){
             }
             flags=0;
             if((count=AW_ContainerContents(row->reference,items,AW_CONTAINER_ITEMS,&flags))<=0 || (flags&4))continue;
-            for(j=0;j<count;j++)
-                if(items[j].count>0 && same_id_ci(items[j].id,id))return AW_ContainerChange(row->reference,id,-1,0)==1;
+            for(j=0;j<count && !(items[j].count>0 && same_id_ci(items[j].id,id));j++);
+            if(j==count)continue;
+            if(!container_restocks(row->reference,id))return AW_ContainerChange(row->reference,id,-1,0)==1;
+            /* MERCHANT-RESTOCK-WARES-RUN-OUT-75: a restocking thing is sold and stays (before, it left the chest for good) */
+            if(past<items[j].count)return 2;
+            past-=items[j].count;   /* this offer has had them all: the next place */
         }
     return 0;
 }

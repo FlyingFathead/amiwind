@@ -18,6 +18,13 @@
 # scrolls of rung 73, no bounty. Sunder is not carried yet (Dagoth Vemyn carries it, rung 77's fight). The shrine's
 # blessing and two of the four Temple blessings the fights use are read running from the save. The rung pays no gold:
 # the purse is read, never checked.
+# THE POTION CHECK: up to commit f8086643d (v0.0.75) no rung from 72 to 77 bought or checked Restore Health, and Dagoth
+# Vemyn is lost without it. The damage model worked out in v0.0.75-dev12 (not played yet) wins 0 to 4 fights of 100
+# with none left, 72 to 96 with three Standard, 92 to 99 with four, 98 to 99 with five, 99 with six. So the rung asks
+# for six here, before the long road, and a run with fewer stops at once with the count. No one sells any on the way.
+# WHERE MORE COME FROM: the seven of rung 75 are all the Standard that Ghostgate sells in this build, as a chest's wares
+# run out (MERCHANT-RESTOCK-WARES-RUN-OUT-75). Nilvyn Drothan has two Quality beside them (value 80, each heals as much
+# as two Standard). Relms Gilvilo in Vivec's Redoran Temple Shrine carries ten Standard himself and never runs out.
 echo ladder start: from the named save ghostfence beside the Ghostgate Shrine
 dbg logtofile r77-start
 dbg events on journal quest topic item faction spell death box dialogue attack
@@ -38,6 +45,9 @@ assert item sc_ondusisunhinging >= 2
 assert item sunder = 0
 assert bounty = 0
 assert health > 0
+echo potion check: Dagoth Vemyn needs six Standard Restore Health, how many are left comes next and fewer stop the rung here, rung 75 buys seven in Ghostgate
+player->getitemcount p_restore_health_s
+assert item p_restore_health_s >= 6
 echo the gold ledger carries the purse rung 76 leaves, the rung pays no gold
 player->getitemcount gold_001
 player->GetSpellEffects "shrine_ghostgate_sp"

@@ -1,12 +1,12 @@
 {
   "schema": "amiwind-disk-footprint-1",
-  "version": "0.0.74-dev9",
-  "build": "2026_12_16_v0.0.74-dev9_full-v0.0.74-dev9_d80b1a4",
-  "measured": "2026-12-16",
+  "version": "0.0.75-dev13",
+  "build": "2026_12_21_v0.0.75-dev13_full-v0.0.75-dev13_923a957",
+  "measured": "2026-12-21",
   "bytes": {
-    "run": 22421135360,
-    "scratch": 1785217024,
-    "cache": 620343296,
+    "run": 22438776832,
+    "scratch": 1812832256,
+    "cache": 113262592,
     "pool": 0,
     "game_data": 1926893568,
     "builder_image": 2146901118
@@ -14,175 +14,175 @@
   "file_systems": [
     {
       "role": "workspace",
-      "peak_growth": 8232706048,
-      "growth": 6447489024
+      "peak_growth": 7790034944,
+      "growth": 5977202688
     }
   ],
   "stages": {
     "actor-contact": {
-      "workspace": 1433600
+      "workspace": 3379200
     },
     "actor-library": {
-      "workspace": 430080
+      "workspace": 405504
     },
     "actor-methods": {
-      "workspace": 3731456
+      "workspace": 962560
     },
     "area": {
-      "workspace": 6393856
+      "workspace": 5128192
     },
     "balmora-interiors": {
-      "workspace": 7446528
+      "workspace": 11218944
     },
     "bloodmoon-solstheim": {
-      "workspace": 35336192
+      "workspace": 31875072
     },
     "bloodmoon-solstheim-data": {
-      "workspace": 14839808
+      "workspace": 27189248
     },
     "bloodmoon-solstheim-sea": {
-      "workspace": 58380288
+      "workspace": 40468480
     },
     "books": {
-      "workspace": 13754368
+      "workspace": 29626368
     },
     "bsp": {
-      "workspace": 0
+      "workspace": 221184
     },
     "cell-progress": {
-      "workspace": 622592
+      "workspace": 5283840
     },
     "census": {
-      "workspace": 208896
+      "workspace": 98304
     },
     "character": {
-      "workspace": 6463488
+      "workspace": 5230592
     },
     "chargen": {
-      "workspace": 13881344
+      "workspace": 16179200
     },
     "chim": {
-      "workspace": 55533568
+      "workspace": 55468032
     },
     "chim-interiors": {
-      "workspace": 15941632
+      "workspace": 1818624
     },
     "chim-room-batches": {
-      "workspace": 67928064
+      "workspace": 49594368
     },
     "chim-rooms-vivec_city": {
-      "workspace": 3719168
+      "workspace": 3485696
     },
     "chim-town-balmora": {
-      "workspace": 4378624
+      "workspace": 5369856
     },
     "chim-town-seyda": {
-      "workspace": 5070848
+      "workspace": 5386240
     },
     "chim-town-vivec_city": {
-      "workspace": 679936
+      "workspace": 5185536
     },
     "dialogue-lookup": {
-      "workspace": 13402112
+      "workspace": 548864
     },
     "door-audio": {
-      "workspace": 3768320
+      "workspace": 4354048
     },
     "engine": {
-      "workspace": 225472512
+      "workspace": 233775104
     },
     "focus": {
-      "workspace": 3919872
+      "workspace": 25165824
     },
     "hand-catalog": {
-      "workspace": 12922880
+      "workspace": 12181504
     },
     "hands": {
-      "workspace": 241664
+      "workspace": 16228352
     },
     "harvest": {
-      "workspace": 2342912
+      "workspace": 1978368
     },
     "image": {
-      "workspace": 8025333760
+      "workspace": 7576576000
     },
     "interior": {
-      "workspace": 0
+      "workspace": 303104
     },
     "intro": {
-      "workspace": 229376
+      "workspace": 331776
     },
     "item-models": {
-      "workspace": 15904768
+      "workspace": 14667776
     },
     "items-index": {
-      "workspace": 13799424
+      "workspace": 29650944
     },
     "media": {
-      "workspace": 16474112
+      "workspace": 27422720
     },
     "music": {
-      "workspace": 13606912
+      "workspace": 13926400
     },
     "mwscript": {
-      "workspace": 81764352
+      "workspace": 110592
     },
     "npcs": {
-      "workspace": 294912
+      "workspace": 12288
     },
     "opening-references": {
-      "workspace": 5091328
+      "workspace": 3522560
     },
     "player-view": {
-      "workspace": 79323136
+      "workspace": 60153856
     },
     "reading": {
-      "workspace": 4603904
+      "workspace": 3919872
     },
     "scene": {
-      "workspace": 274432
+      "workspace": 172032
     },
     "scenery": {
-      "workspace": 94208
+      "workspace": 110592
     },
     "seam-audit": {
-      "workspace": 13307904
+      "workspace": 3162112
     },
     "setup": {
-      "workspace": 8822784
+      "workspace": 253952
     },
     "talk": {
-      "workspace": 13594624
+      "workspace": 675840
     },
     "terrain": {
-      "workspace": 3903488
+      "workspace": 6311936
     },
     "tribunal-mournhold": {
-      "workspace": 32014336
+      "workspace": 29032448
     },
     "tribunal-mournhold-data": {
-      "workspace": 13996032
+      "workspace": 26894336
     },
     "world-flora": {
-      "workspace": 1273856
+      "workspace": 1191936
     },
     "world-flora-assets": {
-      "workspace": 10600448
+      "workspace": 9388032
     },
     "world-scenery": {
-      "workspace": 1613824
+      "workspace": 806912
     },
     "world-scenery-assets": {
-      "workspace": 13451264
+      "workspace": 6524928
     },
     "world-survey": {
-      "workspace": 15044608
+      "workspace": 27275264
     },
     "world-terrain": {
-      "workspace": 2473984
+      "workspace": 1527808
     },
     "world-ui": {
-      "workspace": 3674112
+      "workspace": 3891200
     }
   },
   "note": "The last known good build's disk figure (tools/disk_need.py, BUILD-DISK-NEED-UNKNOWN-52): bytes on disk, each file once. Written by tools/disk_need.py ship RUN."

@@ -16,7 +16,7 @@
  *
  * The test also checks that 1 takes its path where it can (aw_fog_rows_run counts the pixels it passed without the
  * ray) and the loop of 0 where it must (the fill on, and every run of 0), that the sky and sea paths drew something,
- * and that aw_fog_rows is a saved setting, 0 by default. */
+ * and that aw_fog_rows is a saved setting, 1 by default. */
 #include "quakedef.h"
 #include "aw_sky.h"
 #include "aw_state.h"
@@ -186,7 +186,7 @@ int main(void){
     host_basepal=pal;host_colormap=cmap;vid.colormap=cmap;
     AW_StateReset();AW_FogInit();R_InitDayNight();
     rows=cvar("aw_fog_rows");
-    assert(rows && rows->archive && rows->value==0 && !strcmp(rows->string,"0"));
+    assert(rows && rows->archive && rows->value==1 && !strcmp(rows->string,"1"));
     assert(cvar("aw_fog") && cvar("aw_skyline_fill") && cvar("aw_daynight") && cvar("aw_land_fill") && cvar("aw_cull"));
     memset(&m,0,sizeof m);m.entities="{\"classname\" \"worldspawn\" \"_aw_sky_mode\" \"exterior\"}";R_SetSkyBackground(&m);
     sv.active=1;strcpy(sv.name,"vv0001");

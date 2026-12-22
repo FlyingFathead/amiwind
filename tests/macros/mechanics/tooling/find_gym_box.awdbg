@@ -1,0 +1,66 @@
+#% macro 1
+#% what: The automated player finds the stats gym's box from three sides of its room, opens it once a use, and leaves it alone locked, trapped, while a station runs or once the visit is over
+#% feature: tooling
+#% register: none
+#% todo: DBG-INTERACT-FIND-LADDER-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint, gym-workout
+#% start: map seyda
+#% place: map gym interior local -36 0 17 facing 90 tilt 52
+#% expect: loaded; map seyda; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# DBG-INTERACT-FIND-LADDER-75 (docs/STATS_GYM.md "The box by script"). A controlled target for dbg interact: a solid box
+# in the middle of a bare room (aw_gym_box, reference 16776960, no placement of a master), with counts of its own. Each opening must be told by the box's three counts (its opens,
+# its tokens and the tokens carried, each up by exactly one), never by a line of an earlier use or by a window. The five
+# expected failures are part of the test: a run that opens the box there, or one that presses the use key at it, fails
+# the count of tokens carried after it, or the last opening, which must be the third and no later one.
+call smoke/hors_new_game
+call gym/gym_enter findbox 75
+echo find box 1: from the west end of the run lane, by its id
+dbg goto point -120 -80 17
+waitfor line "goto: done: reached" timeout 60
+dbg interact aw_gym_box
+waitfor line "interact: proof: VERIFIED: aw_gym_box" timeout 60
+waitfor line "interact: done: container opened: aw_gym_box" timeout 5
+assert item aw_gym_misc_dwrv_coin00 = 1
+dbg screenshot find_gym_box_first
+echo find box 2: from the east end of the run lane, by its reference
+dbg goto point 110 -80 17
+waitfor line "goto: done: reached" timeout 60
+dbg interact ref 16776960
+waitfor line "interact: proof: VERIFIED: aw_gym_box" timeout 60
+waitfor line "interact: done: container opened: aw_gym_box" timeout 5
+assert item aw_gym_misc_dwrv_coin00 = 2
+dbg screenshot find_gym_box_second
+echo find box 3: locked, then trapped: found and not pressed
+dbg gym box 50
+waitfor line "Gym: the box: lock 50, trap none." timeout 5
+dbg interact aw_gym_box
+waitfor line "interact: proof: READY, not used: aw_gym_box" timeout 60
+waitfor line "interact: done: failed: refused: aw_gym_box is locked (level 50)" timeout 5
+assert item aw_gym_misc_dwrv_coin00 = 2
+dbg gym box 0 trap_shock00
+waitfor line "Gym: the box: lock 0, trap trap_shock00." timeout 5
+dbg interact aw_gym_box
+waitfor line "interact: done: failed: refused: aw_gym_box is trapped" timeout 60
+assert item aw_gym_misc_dwrv_coin00 = 2
+dbg gym box 0 none
+waitfor line "Gym: the box: lock 0, trap none." timeout 5
+echo find box 4: no second one, and nothing beside a station that runs
+dbg interact aw_gym_box 2
+waitfor line "interact: done: failed: not found: aw_gym_box has 1 placement, not 2" timeout 5
+dbg gym jump 20
+dbg interact aw_gym_box
+waitfor line "interact: done: failed: refused: aw_gym_box: a station of the stats gym runs" timeout 5
+dbg gym stop
+echo find box 5: open again, from the jump spot: the third opening, so no refused run pressed the key
+dbg interact aw_gym_box
+waitfor line "interact: proof: VERIFIED: aw_gym_box (container, reference 16776960): its opens (3)" timeout 60
+assert item aw_gym_misc_dwrv_coin00 = 3
+call gym/gym_close findbox
+echo find box 6: outside the gym it is nowhere
+dbg interact aw_gym_box
+waitfor line "interact: done: failed: not found: aw_gym_box is the stats gym's own" timeout 5

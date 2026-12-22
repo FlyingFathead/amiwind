@@ -4,7 +4,7 @@
  * Cost (HUD-ACTIVE-EFFECTS-ROW-64 budget sheet, docs/HUD_ACTIVE_EFFECTS.md "Cost"):
  * - resident: the effect file's directory (143 rows, read once) and a picture cache of AW_FX_HUD_MAX 12 x 12 icons,
  *   allocated on the first effect shown; nothing per area;
- * - per frame: one pass of the effect pool (64 entries), the always-active spells' entries kept from the last change of
+ * - per frame: one pass of the effect pool (96 entries at most), the always-active spells' entries kept from the last change of
  *   the player's spell list, a sort of at most AW_FX_ENTRIES, and the blits of the icons shown (144 bytes each);
  * - disk: a new effect's icon is read when it first shows (one open of gfx/effects.awe for every icon missing that
  *   frame, one seek and 144 bytes each); the always-active spells' effects are read again only when the spell list
@@ -144,6 +144,10 @@ static void pic_draw(const pic_t *p,int x,int y,int frame){
 /* the spells of the player's list that act always (abilities, diseases, blights, curses): read again when that list
  * changes (OpenMW activespells.cpp keeps them active with no end) */
 #define PASSIVE 32
+/* MAGIC-ACTIVE-EFFECTS-CAP-32-75 */
+#if AW_FX_ENTRIES<AW_EFFECTS_PLAYER+PASSIVE
+#error collect must hold the full share of the player and the effects of every always-active spell
+#endif
 static aw_fx_entry_t passive[PASSIVE];
 static int passive_n;
 static unsigned long passive_sig,passive_reads;
@@ -399,6 +403,9 @@ static void status(void){
     Con_Printf("Active effects: %d icons (%d entries, %d from always-active spells); HUD icons %s; file %s (%d rows)\n",
                n,n?now_g[n-1].first+now_g[n-1].count:0,passive_n,hud_effects.value?"on":"off",
                dir_count>0?"read":dir_count==-2?"not read yet":"none",dir_count>0?dir_count:0);
+    i=AW_EffectsCountOn(AW_ACTOR_PLAYER_REF);   /* MAGIC-ACTIVE-EFFECTS-CAP-32-75: a refused one did nothing */
+    Con_Printf("Effect places: %d of %d on you, %d of %d on the others; refused for want of a place since the start: %lu\n",
+               i,AW_EFFECTS_PLAYER,AW_EffectsCount()-i,AW_EFFECTS_MAX-AW_EFFECTS_PLAYER,AW_EffectsRefused());
     Con_Printf("Pictures: %d of %d held (%ld bytes), %lu read in %lu opens; spell list read %lu times; strip lines %d\n",
                held,AW_FX_HUD_MAX,pics?(long)(AW_FX_HUD_MAX*sizeof(pic_t)):0L,pic_reads,pic_opens,passive_reads,extra_lines);
     for(i=0;i<n;i++){aw_mgef_t mg;AW_ActorMagicEffect(now_g[i].effect,&mg);

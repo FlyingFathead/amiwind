@@ -610,7 +610,11 @@ part that only wanted a bigger block is not a refusal (the block grows first).
   by reference is kept with its time left; the player's constant-effect items are set again from what is worn after a
   load. In v0.0.61-dev2 the block was read at the wrong size, so a save made with an effect active lost the effects,
   and the made spells, enchanted items, soul gems and the other blocks stored after them, when it was loaded; it is read
-  at its real size since v0.0.61-dev3 (`SAVE-EFFECTS-BLOCK-SIZE-61`).
+  at its real size since v0.0.61-dev3 (`SAVE-EFFECTS-BLOCK-SIZE-61`). Since v0.0.75-dev13 the player can have 64 effects
+  at once and all the others together 32 (before, 32 and 32). Older saves load as before, but **a save made with more than
+  32 effects active on the player needs v0.0.75-dev13 or later**: with more than 64 in all, an older version drops the
+  effects and also what is stored after them in the same block (the things sold, the made spells and enchanted items, the
+  soul gems and the rest). Since v0.0.75-dev13 effects that cannot be read no longer take the blocks after them along.
 - **Items.** The item table has no fixed number of kinds: it grows in blocks of 32 rows. A save with more than 32 kinds
   sets a feature bit (512) that older versions refuse rather than lose items; saves of the earlier 128-kind table
   (feature bit 256) still load. The player's items keep their condition and charge, and recharge over time; an NPC
