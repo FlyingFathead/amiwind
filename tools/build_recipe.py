@@ -589,12 +589,16 @@ def mark_checked(document, version, chim_version, commit, run, result_sha256, da
     return document
 
 
-def image_record(record, effective, run):
-    """The compact record the image step writes into image/build.json (build_recipe)."""
+def image_record(record, effective, run, toolchain=None):
+    """The compact record the image step writes into image/build.json (build_recipe). TOOLCHAIN: the toolchain the
+    build runs on (tools/toolchain_parity.py image_record), which the image step moves to build.json's top level."""
     recipe = record or {}
-    return {'name': recipe.get('name'), 'sha256': recipe.get('sha256'), 'status': recipe.get('status'),
-            'checked_with': recipe.get('checked_with'), 'effective_sha256': effective, 'run': run,
-            'overrides': len(recipe.get('overrides') or [])}
+    out = {'name': recipe.get('name'), 'sha256': recipe.get('sha256'), 'status': recipe.get('status'),
+           'checked_with': recipe.get('checked_with'), 'effective_sha256': effective, 'run': run,
+           'overrides': len(recipe.get('overrides') or [])}
+    if toolchain:
+        out['toolchain'] = toolchain
+    return out
 
 
 # --------------------------------------------------------------------------

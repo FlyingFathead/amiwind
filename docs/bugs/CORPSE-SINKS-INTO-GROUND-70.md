@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.70-dev7 at 2026-11-30 13:18 +0200: Seen a second time the same day, indoors this time: a body in the Ulummusa mine also lay partly under the floor, so it is not only outdoor terrain.
 - Reported with v0.0.71-dev2 at 2026-12-01 02:40 +0200: On the v0.0.71-dev2 build a body killed on a slope that rises about 7 units over the 22 its death falls back now lies 6 to 12 units over the ground instead of 8 under it: the rest lifts it too far. Bodies on a cave floor and on flat ground outdoors rest on them (within a unit).
+- Reported with v0.0.75 at 2026-12-22 18:31 +0200: Seen again in v0.0.75 in the Ascadian Isles: a person killed outdoors on a slope came to rest with about half of the body under the terrain. In the original game a body always rests on top of the ground.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -13,22 +14,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
-| Last checked | 1 December 2026 00:40 UTC, in v0.0.71-dev2, a report |
-| Status reason | Not seen or checked since v0.0.71-dev2 (4 releases); the last look: a sighting, 1 December 2026. Its last fix step: shipped, v0.0.71-dev3 (823b45b77, build 2026_12_01_v0.0.71-dev3_full-v0.0.71-dev3_823b45b), 1 December 2026. |
+| Status | Open, since 22 December 2026, in v0.0.75 |
+| Last checked | 22 December 2026 16:31 UTC, in v0.0.75, a report |
+| Status reason | Came back (reopened 1 time; last between v0.0.71-dev3 and v0.0.75). |
 | Filed | By the maintainer, on 30 November 2026, time not recorded, in v0.0.71-dev1 |
 | Closed | Not closed |
+| Reopened | &bull; 22 December 2026, 16:31 UTC, version v0.0.75 |
 | Where | Ascadian Isles, outdoors, the assassin of the night attack after resting |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 30 November 2026, in v0.0.70-dev7 |
 | Reproduction | once |
 | Duplicate of | no |
-| Persists in | v0.0.70-dev7 (last seen) |
-| Severity | medium: the body is hard to see and to aim at for the search, and it looks broken |
+| Persists in | v0.0.75 (last seen) |
+| Severity | high: Regressed in v0.0.75 (was medium): the body is hard to see and to aim at for the search, and it looks broken |
 | Family | Actors and NPCs (`actors-npc`) |
 | Feature | Death and bodies (`death-corpses`) |
 | Regression guard | test `tests/test_corpse_rest.py` ([regression markers](../LOOKBOOK.md#regression-markers)) |
+| Regression window | Came back between v0.0.71-dev3 (c8f15ac) and v0.0.75 (aa70d70) |
 | Playtest version | v0.0.70-dev7 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -41,15 +44,6 @@
 
 ## Timeline
 
-Closure steps (how this bug was closed, [the schema](README.md#closure)):
-
-| Stage | Who | Where | When | How | Why |
-| --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.71-dev2 (28f47fa8c, gate 14813) | 2026-11-30 | tests/test_corpse_rest.py with tests/aga_corpse_rest_test.c, and tests/aga_combat_test.c through tests/test_combat.py (gate 14813). The death root's place is walked over the world from where the actor fell and the body set on the ground there (aw_corpse_rest_rules.c, aw_corpse_rest.c, aw_combat.c body_rest, aw_animkit.c AW_AnimKitDeathPose); dbg combat bodyrest off is the earlier method. The rule as OpenMW plays it: mwmechanics/character.cpp 918-920 and 2753-2756, mwmechanics/actors.cpp 1731-1732, mwphysics/physicssystem.cpp 672-676, mwphysics/movementsolver.cpp 379-409 and 430-443. | A dead body lies on the ground where its death's fall takes it: on a slope rising 7.4 units over the 22 the humanoid death falls back the body rests 10.4 over where the actor fell, where before its drawn root lay 7.4 under the ground; a wall stops it, a ledge drops it, water ends its move. Not yet seen in play. |
-| fixed in source | a gated commit | v0.0.71-dev3 (c8f15ac81, after v0.0.71-dev2) | 2026-12-01 | gate 14796 | A rested body takes its height from the ground under its drawn root, not from its box's uphill corner (aw_corpse_rest_rules.c, a regression marker, tests/test_corpse_rest.py); not yet seen in play |
-| confirmed in play | a play session | v0.0.71-dev3 (c8f15ac81; build 2026_12_01_v0.0.71-dev3_full-v0.0.71-dev3_823b45b) | 2026-12-01 | a scripted session on the dev3 image, FS-UAE JIT 32 MB, first-person stills, aw_placed body look per body with dbg combat bodyrest off then on | Every body rests on the ground under its drawn root: the assassin on the slope lowest point -0.53 (off -5.72, the body under the ground), an alit spawned on the slope -0.63 (stopped short on a rock, origin +0.25), Terenu Uveran on the Ulummusa floor -0.74 (off -3.37), Fargoth +0.22 (off -1.20); 4 bodies in 2 places outdoors and 1 room. |
-| shipped | the v0.0.71-dev3 snapshot build | v0.0.71-dev3 (823b45b77, build 2026_12_01_v0.0.71-dev3_full-v0.0.71-dev3_823b45b) | 2026-12-01 07:11 +0200 | the delivered build's commit 823b45b77 holds the fix commits 28f47fa8c, c8f15ac81 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
-
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -58,23 +52,34 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-30 | v0.0.70-dev7 | noticed | v0.0.70-dev7 | - | - | - | maintainer | - |
 | 2026-11-30 13:18 +0200 | v0.0.70-dev7 | seen again | - | - | - | - | - | Seen a second time the same day, indoors this time: a body in the Ulummusa mine also lay partly under the floor, so it is not only outdoor terrain. |
 | 2026-12-01 02:40 +0200 | v0.0.71-dev2 | seen again | - | - | - | - | - | On the v0.0.71-dev2 build a body killed on a slope that rises about 7 units over the 22 its death falls back now lies 6 to 12 units over the ground instead of 8 under it: the rest lifts it too far. |
+| 2026-12-22 18:31 +0200 | v0.0.75 | seen again | - | - | - | - | - | Seen again in v0.0.75 in the Ascadian Isles: a person killed outdoors on a slope came to rest with about half of the body under the terrain. |
+| 2026-12-22T16:31Z | v0.0.75 | came back | v0.0.75 release | - | global 6700 -68667 695; local 4491 753 173; facing NW 311, tilt P:64; cell 0,-9; Ascadian Isles Region; from a picture's debug HUD | `nels llendo`, Nels Llendo, reference 204678; entity entity 14 (frame bounds pick, class aw_npc); model `progs/a_46dafc51ac2a.mdl` | the maintainer | Came back between v0.0.71-dev3 (c8f15ac) and v0.0.75 (aa70d70). |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 22 December 2026, 16:31 UTC | v0.0.75 | Came back between v0.0.71-dev3 (c8f15ac) and v0.0.75 (aa70d70) | global 6700 -68667 695; local 4491 753 173; facing NW 311, tilt P:64; cell 0,-9; Ascadian Isles Region; from a picture's debug HUD; clicked on `nels llendo`, Nels Llendo, reference 204678; entity entity 14 (frame bounds pick, class aw_npc); model `progs/a_46dafc51ac2a.mdl` | Seen again in v0.0.75 in the Ascadian Isles: a person killed outdoors on a slope came to rest with about half of the body under the terrain. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-30: reported in v0.0.70-dev7
-- 2026-11-30: fixed in source: a gated commit, v0.0.71-dev2 (28f47fa8c, gate 14813); tests/test_corpse_rest.py with tests/aga_corpse_rest_test.c, and tests/aga_combat_test.c through tests/test_combat.py (gate 14813). The death root's place is walked over the world from where the actor fell and the body set on the ground there (aw_corpse_rest_rules.c, aw_corpse_rest.c, aw_combat.c body_rest, aw_animkit.c AW_AnimKitDeathPose); dbg combat bodyrest off is the earlier method. The rule as OpenMW plays it: mwmechanics/character.cpp 918-920 and 2753-2756, mwmechanics/actors.cpp 1731-1732, mwphysics/physicssystem.cpp 672-676, mwphysics/movementsolver.cpp 379-409 and 430-443.: A dead body lies on the ground where its death's fall takes it: on a slope rising 7.4 units over the 22 the humanoid death falls back the body rests 10.4 over where the actor fell, where before its drawn root lay 7.4 under the ground; a ...
+- 2026-11-30: Before the regression: fixed in source, v0.0.71-dev2 (28f47fa8c, gate 14813) (a gated commit; tests/test_corpse_rest.py with tests/aga_corpse_rest_test.c, and tests/aga_combat_test.c through tests/test_combat.py (gate 14813).
 - 2026-11-30 13:18 +0200: seen again in v0.0.70-dev7: Seen a second time the same day, indoors this time: a body in the Ulummusa mine also lay partly under the floor, so it is not only outdoor terrain.
-- 2026-12-01: fixed in source: a gated commit, v0.0.71-dev3 (c8f15ac81, after v0.0.71-dev2); gate 14796: A rested body takes its height from the ground under its drawn root, not from its box's uphill corner (aw_corpse_rest_rules.c, a regression marker, tests/test_corpse_rest.py); not yet seen in play
-- 2026-12-01: confirmed in play: a play session, v0.0.71-dev3 (c8f15ac81; build 2026_12_01_v0.0.71-dev3_full-v0.0.71-dev3_823b45b); a scripted session on the dev3 image, FS-UAE JIT 32 MB, first-person stills, aw_placed body look per body with dbg combat bodyrest off then on: Every body rests on the ground under its drawn root: the assassin on the slope lowest point -0.53 (off -5.72, the body under the ground), an alit spawned on the slope -0.63 (stopped short on a rock, origin +0.25), Terenu Uveran on the ...
+- 2026-12-01: Before the regression: fixed in source, v0.0.71-dev3 (c8f15ac81, after v0.0.71-dev2) (a gated commit; gate 14796: A rested body takes its height from the ground under its drawn root, not from its box's uphill corner ...
+- 2026-12-01: Before the regression: confirmed in play, v0.0.71-dev3 (c8f15ac81; build 2026_12_01_v0.0.71-dev3_full-v0.0.71-dev3_823b45b) (a play session; a scripted session on the dev3 image, FS-UAE JIT 32 MB, first-person stills, aw_placed body look ...
 - 2026-12-01 02:40 +0200: seen again in v0.0.71-dev2: On the v0.0.71-dev2 build a body killed on a slope that rises about 7 units over the 22 its death falls back now lies 6 to 12 units over the ground instead of 8 under it: the rest lifts it too far.
-- 2026-12-01 07:11 +0200: shipped: the v0.0.71-dev3 snapshot build, v0.0.71-dev3 (823b45b77, build 2026_12_01_v0.0.71-dev3_full-v0.0.71-dev3_823b45b); the delivered build's commit 823b45b77 holds the fix commits 28f47fa8c, c8f15ac81 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-01 07:11 +0200: Before the regression: shipped, v0.0.71-dev3 (823b45b77, build 2026_12_01_v0.0.71-dev3_full-v0.0.71-dev3_823b45b) (the v0.0.71-dev3 snapshot build; the delivered build's commit 823b45b77 holds the fix commits 28f47fa8c, c8f15ac81 (in its ...
+- 2026-12-22 18:31 +0200: seen again in v0.0.75: Seen again in v0.0.75 in the Ascadian Isles: a person killed outdoors on a slope came to rest with about half of the body under the terrain.
+- 2026-12-22 18:31 +0200: v0.0.75: Came back in v0.0.75 after its fix (v0.0.71-dev2, v0.0.71-dev3, closed internally) did not hold: Seen again in v0.0.75 in the Ascadian Isles: a person killed outdoors on a slope came to rest with about half of the body under the terrain.
+- 2026-12-22T16:31Z: came back in v0.0.75 (closed internally in v0.0.71-dev3 before): Seen again in v0.0.75 in the Ascadian Isles: a person killed outdoors on a slope came to rest with about half of the body under the terrain.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -138,6 +143,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [ACTOR-WEAPON-ALWAYS-ORDINARY-69](ACTOR-WEAPON-ALWAYS-ORDINARY-69.md): An actor's weapon or round always counts as an ordinary weapon against a target that resists normal weapons
 - [ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69](ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69.md): A drawn weapon appears in the hand on the first frame of the draw and vanishes before the put-away plays, and a first swing can start under the draw pose
 - [AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74](AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74.md): A character told by its script to wander walks back to where it first stood instead of wandering where it is
+- [AIWANDER-DURATION-COUNTED-FROM-SLOT-76](AIWANDER-DURATION-COUNTED-FROM-SLOT-76.md): A script's Wander with a duration ends at once when its actor has been near the player for longer than that duration
 - [AMBIENT-RESIDENTS-NOT-VISIBLE-54](AMBIENT-RESIDENTS-NOT-VISIBLE-54.md): From the matched pose OpenMW shows four residents on the Seyda Neen square, AmiWind one far figure
 - [AMBIENT-TRAVEL-NEAR-END-MISSING-74](AMBIENT-TRAVEL-NEAR-END-MISSING-74.md): A script's travel package never ends when its actor stops just short of a target it cannot reach exactly (a shelf or a wall at the point), so a quest that waits for the walk stalls, as with Mehra Milo at the back of the Library of Vivec
 - [AMBIENT-TRAVEL-STUCK-REPORTS-DONE-74](AMBIENT-TRAVEL-STUCK-REPORTS-DONE-74.md): A walk ordered by a script counts as finished when the walker is stuck on the way, wherever it stands, so a script waiting for the arrival can go on too early
@@ -230,6 +236,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [FIGHT-RELEASE-LOSES-LAST-BLOW-74](FIGHT-RELEASE-LOSES-LAST-BLOW-74.md): A blow landed in the same moment a fight ends can be lost from the character's health
 - [FIGHT-START-HEALS-HURT-RESIDENT-74](FIGHT-START-HEALS-HURT-RESIDENT-74.md): A fight started by a blow, a shot, a spell or being seen starts a hurt character at full health, so earlier damage is lost
 - [FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74](FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74.md): Someone following the player halts about 20 units too close, as the gap is taken from their feet up to the centre of the player's body
+- [FOLLOW-DISTANCE-NARROWER-THAN-ORIGINAL-76](FOLLOW-DISTANCE-NARROWER-THAN-ORIGINAL-76.md): A follower stops closer to the one it follows than in the original: about 152 game units instead of 256 for a person following a person, and later followers keep no extra space
 - [FOLLOW-START-SIGHT-FROM-FEET-74](FOLLOW-START-SIGHT-FROM-FEET-74.md): The sight check that starts a follow package runs from the follower's feet, not its eyes: a low obstacle can stop the follow
 - [FOLLOWER-FIRST-BLOW-HOSTILE-74](FOLLOWER-FIRST-BLOW-HOSTILE-74.md): A follower turns hostile at the first accidental blow
 - [FP-TORCH-OUT-OF-HAND-67](FP-TORCH-OUT-OF-HAND-67.md): In first person a held torch floats away from the left hand: a regression, the torch was held in the hand before

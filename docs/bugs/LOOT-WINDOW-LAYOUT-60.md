@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
-| Last checked | 20 November 2026 12:47 UTC, in v0.0.67, a report |
-| Status reason | Not seen or checked since v0.0.67 (8 releases); the last look: a return, 20 November 2026. Came back 1 time; last between v0.0.61 and v0.0.67. |
+| Status | Open, since 20 November 2026, in v0.0.67 |
+| Last checked | 22 December 2026 18:20 UTC, in v0.0.75, a report |
+| Status reason | Came back (reopened 1 time; last between v0.0.61 and v0.0.67). |
 | Filed | By the maintainer, on 5 November 2026, time not recorded, in v0.0.61-dev1 |
 | Closed | Not closed |
 | Reopened | &bull; 20 November 2026, 12:47 UTC, version v0.0.67 |
@@ -42,6 +42,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-05 | v0.0.61-dev1 | filed | - | - | - | - | the maintainer | - |
 | 2026-11-05 | v0.0.61-dev1 | noticed | v0.0.61-dev1 | - | - | - | maintainer | - |
 | 2026-11-20T12:47Z | v0.0.67 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.61 (commit not recorded) and v0.0.67 (commit not recorded). |
+| 2026-12-22 20:20 +0200 | v0.0.75 | seen again | v0.0.75 | - | - | - | maintainer | Seen again on v0.0.75 in the loot window of an Ash Slave's body: the Take All and Close labels sit on the bottom edge of their buttons. |
 | unknown | v0.0.61 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
@@ -55,6 +56,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-05: reported in v0.0.61-dev1
 - 2026-11-20T12:47Z: came back in v0.0.67 (fixed in v0.0.61 before): Seen again in the v0.0.67 release: the container window's Take All and Close buttons have too little room above and below them; the room to their sides is right.
 - 2026-12-21: deferred by the maintainer: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75)
+- 2026-12-22 20:20 +0200: seen again in v0.0.75: Seen again on v0.0.75 in the loot window of an Ash Slave's body: the Take All and Close labels sit on the bottom edge of their buttons.
 
 <!-- END GENERATED TIMELINE -->
 

@@ -326,17 +326,22 @@ static int Sys_HeapArgument(int argc, char **argv) {
  * the console once it runs; 0: the built size or -heapmb. */
 static int aw_heap_grown;
 
-/* config.cfg's aw_autoram 0 (Options > Video > Extra RAM: Off) keeps the built heap. */
-static int Sys_AutoRamOff(void) {
-    static char text[8192];
+/* config.cfg's aw_autoram 0 (Options > Video > Extra RAM: Off) keeps the built heap.
+ * BOOT-CONFIG-READ-CUT-8K-75: the file is read to its end through 256 bytes on the stack, each piece fed to the rule
+ * (aw_heapsize.c AW_HeapAutoOffFeed, which matches a line cut between two reads), and the read stops at the line.
+ * It was read into an 8 KiB static: a config.cfg longer than 8,191 bytes lost the line when it came later, and the
+ * 8 KiB stayed taken for the whole game. Kept out of line so the buffer is not part of main's frame for the game. */
+static __attribute__((noinline)) int Sys_AutoRamOff(void) {
+    char piece[256];
+    int state = AW_HEAP_AUTOOFF_START, off = 0;
     FILE *f = fopen("PROGDIR:id1/config.cfg", "rb");
     size_t n;
     if (!f)
         return 0;
-    n = fread(text, 1, sizeof(text) - 1, f);
+    while (!off && (n = fread(piece, 1, sizeof(piece), f)) > 0)
+        off = AW_HeapAutoOffFeed(&state, piece, n);
     fclose(f);
-    text[n] = 0;
-    return AW_HeapAutoOff(text);
+    return off;
 }
 
 static void Sys_Init(int heap_mb) {
@@ -344,9 +349,16 @@ static void Sys_Init(int heap_mb) {
 
     Sys_FastRamNote();
     // Allocate memory.
-    if (heap_mb <= 0)
-        heap_mb = AW_HeapAuto(AMIWIND_HEAP_MB, 0, AvailMem(MEMF_FAST|MEMF_LARGEST),
-                              AvailMem(MEMF_FAST|(1L<<19)), Sys_AutoRamOff(), &aw_heap_grown);
+    if (heap_mb <= 0) {
+        /* In this order, one statement each (BOOT-CONFIG-READ-CUT-8K-75): config.cfg is read and closed first, so what
+         * the C library took for the file is given back before the free Fast RAM is measured, then all of it, then
+         * the largest block, which the heap allocation below takes from. The three were arguments of one call, in
+         * an order the compiler chose (it read the file first, then the total, then the largest block). */
+        int off = Sys_AutoRamOff();
+        ULONG total = AvailMem(MEMF_FAST|(1L<<19));
+        ULONG largest = AvailMem(MEMF_FAST|MEMF_LARGEST);
+        heap_mb = AW_HeapAuto(AMIWIND_HEAP_MB, 0, largest, total, off, &aw_heap_grown);
+    }
     if (aw_heap_grown) {
         sprintf(line, "AmiWind: game heap %d MiB (built %d MiB), grown into spare Fast RAM; -heapmb N sets it.\n",
                 heap_mb, AMIWIND_HEAP_MB);

@@ -17,6 +17,8 @@ mvertex_t *r_pcurrentvertbase;
 float xscale=1;
 float aw_far_depth[4],aw_far_down[4],aw_far_view[4],aw_far_detail_pixels=2;
 int aw_far_faces;
+clipplane_t view_clipplanes[4];   /* the view reject (aw_view_reject) stays off here: its value is 0 until registered */
+int r_clipflags;
 extern float entity_rotation[3][3];
 extern int r_bmodel_badfaces;
 static int clipped,leaf,lines;

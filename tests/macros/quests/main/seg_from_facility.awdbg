@@ -1,0 +1,58 @@
+#% macro 1
+#% what: The start from the named save facility inside Dagoth Ur's Outer Facility: the tools and the kit carried, the purse, the load and the level read, the healing reflex set
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri5f88575ca6 interior base cell "Dagoth Ur, Outer Facility" local 0.0 -10.0 24.0 object "the arrival in the Outer Facility from the citadel's door"
+#% expect: map ri5f88575ca6; journal C0_Act_C = 15; journal C3_DestroyDagoth = 0; item keening = 1; item sunder = 1; item wraithguard = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage start of rung 81 (quests/main/from_facility_to_dagoth_ur). The save rung 80
+# keeps: just inside Dagoth Ur's Outer Facility, Keening, Sunder and Wraithguard carried, C0_Act_C kept at Sunder's 15,
+# the four fight blessings of Ghostgate running, and the last fights' kit: the Heartheal amulet, the Scrolls of
+# Warrior's Blessing and Purity of Body, two sujamma and the Restore Health potions. Dagoth Ur not met yet
+# (C3_DestroyDagoth 0). The purse, the potions, the load and the Strength are read for the record (the rung pays
+# nothing). The healing reflex (dbg autoheal: a Restore Health potion drunk, else a known Restore Health spell cast,
+# at half the health) is session state that no save keeps, so it is set here for the Facility's fights and Dagoth Ur's.
+echo ladder start: from the named save facility in Dagoth Ur's Outer Facility
+dbg logtofile r81-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg screenshot start
+assert map ri5f88575ca6
+assert journal B8_MeetVivec = 55
+assert journal C0_Act_C_Expo = 1
+assert journal TT_Ghostgate = 100
+assert journal C0_Act_C = 15
+assert journal C3_DestroyDagoth = 0
+assert bounty = 0
+assert item keening = 1
+assert item sunder = 1
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item bk_red_mountain_map = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 1
+assert item "artifact_amulet of heartheal" = 1
+assert item sc_warriorsblessing >= 1
+assert item sc_purityofbody >= 1
+assert item potion_local_liquor_01 >= 2
+assert item p_restore_health_q >= 2
+assert health > 0
+echo the gold ledger carries the purse rung 80 leaves
+player->getitemcount gold_001
+player->getitemcount p_restore_health_s
+player->getitemcount p_restore_health_q
+dbg inventory kinds
+player->getstrength
+player->gethealth
+dbg autoheal 50 any
+waitfor line "dbg autoheal: on: " timeout 10

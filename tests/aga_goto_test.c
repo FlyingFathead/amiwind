@@ -1131,6 +1131,69 @@ static void high_target_checks(void){
     assert(AW_InteractStand(140,0,300,400,300)==AW_IX_STAND_OK);
     assert(AW_InteractStand(100,0,300,400,300)==AW_IX_STAND_BACK);       /* 71.6 up: past the player's own view */
 }
+/* OPENING-HATCH-OUT-OF-REACH-DEV1-76: the prison ship's hatch (chargen_shipdoor, reference 397569, a load door: the use
+ * reach 56, the walk's stop 32), placed at map prison, Interior, cell "Imperial Prison Ship", local 20 -7 84. The start
+ * state is the new game's own, never a placed one: tests/macros/quests/main/seg_restart_ship.awdbg from dbg
+ * completegamerestart, the player at the new game's spawn in the hold (the runs' "Interior spawn: 0 -35 -9" and
+ * "15 -33 -9"), behind the guard to the hold's far end, and dbg interact chargen_shipdoor walk path (its line 51) from
+ * local 29 64 -9, facing SE 152, P:0 (v0.0.75-dev11: 29 65 -9): the hold's floor, -9. The v0.0.76-dev1 run
+ * (msq_r1_watch, quests/main/opening_restart_to_seyda) took a local route under it on that floor and stood at local
+ * 25 23 -9, facing S 192, P:0: "its aim point 79 above the eye, 81 from the eye, beyond the use reach 56 by 25; not in
+ * view (the view would tilt past its range, 70 up and 80 down; the line from the eye meets func_wall 65 short of it)",
+ * the deck between, and ended "out of reach ... its aim point is 78 above the eye"; the grid route of 11 points up the
+ * stairs ended at the room's point 14, where the v0.0.75-dev11 run (live_msq_r1) from the same start stood at local
+ * 42 8 64, facing SW 246, P:-10, the hatch 14 from the eye, and used it. The path grid's points are at the feet; the eye
+ * is 15 over the HUD's height (the lighthouse's numbers in stand_checks: HUD -24, eye -8.94). */
+static void hatch_floor_checks(void){
+    static const float landing_eye[3]={42,8,64+15.06f};
+    float least,most,yaw=0,pitch,at[3],up=(float)(10*3.14159265358979/180);char words[256];
+    /* on the hold's floor no place is good: 78 over the eye is past the reach 56 less its margin 8. Where the run stood
+     * (80 from the eye, 17.9 on the level: nearer than the 70 degrees up allow, 28.4) and right under it: not usable
+     * from this floor; further off on it, "nearer" (the ground may change), never a good place */
+    assert(!AW_InteractStandBand(0,78,AW_IX_DOOR_REACH,32,&least,&most));
+    assert(!AW_InteractStandBand(0,79,AW_IX_DOOR_REACH,32,&least,&most));
+    assert(AW_InteractStand(0,0,78,AW_IX_DOOR_REACH,32)==AW_IX_STAND_OUT);
+    assert(AW_InteractStand(17.9f,0,78,AW_IX_DOOR_REACH,32)==AW_IX_STAND_OUT);
+    assert(AW_InteractStand(29.4f,0,78,AW_IX_DOOR_REACH,32)==AW_IX_STAND_NEARER);
+    /* on the landing it is: 14 from the eye, the view 10 degrees up (dz 2.4, 13.8 on the level) */
+    at[0]=landing_eye[0]-13.8f*(float)cos(up);at[1]=landing_eye[1];at[2]=landing_eye[2]+14*(float)sin(up);
+    AW_InteractView(landing_eye,at,&yaw,&pitch);assert(near(pitch,-10,.6f));
+    assert(AW_InteractStand(13.8f*(float)cos(up),0,at[2]-landing_eye[2],AW_IX_DOOR_REACH,32)==AW_IX_STAND_OK);
+    assert(AW_InteractStandBand(0,at[2]-landing_eye[2],AW_IX_DOOR_REACH,32,&least,&most) && least<1 && near(most,32,.01f));
+    /* the rule: the hold's floor cannot use it, the landing can: the grid route is kept, never the local route under it
+     * (up to this fix the two were weighed, 785 by the grid against 72 by the local route, and the local route won) */
+    assert(AW_InteractGridToFloor(0,78,0,at[2]-landing_eye[2],AW_IX_DOOR_REACH,32)==1);
+    assert(AW_InteractGridToFloor(0,79,0,at[2]-landing_eye[2],AW_IX_DOOR_REACH,32)==1);
+    /* the eye on the landing 73 over the hold's (64 against -9): the same aim point 5 over it there, still kept */
+    assert(AW_InteractGridToFloor(0,78,0,78-73,AW_IX_DOOR_REACH,32)==1);
+    /* weighed as before: both floors can (a shelf 30 up, the grid ending on the same floor), or neither can (then the
+     * stand at the walk's end names it) */
+    assert(AW_InteractGridToFloor(0,30,0,30,THING_REACH,THING_STOP)==0);
+    assert(AW_InteractGridToFloor(0,-10,0,-10,THING_REACH,THING_STOP)==0);
+    assert(AW_InteractGridToFloor(0,78,0,78,AW_IX_DOOR_REACH,32)==0);
+    assert(AW_InteractGridToFloor(0,78,0,-90,AW_IX_DOOR_REACH,32)==0);
+    /* below as above: a trapdoor 90 under the eye, the grid's last point on the floor under it (20 below the eye there) */
+    assert(AW_InteractGridToFloor(0,-90,0,-20,THING_REACH,THING_STOP)==1);
+    /* the line: the reach less its margin (48 for a door) is the most height any place on a floor can use; 47 up is
+     * closed by the tilt (70 up from 17.1 on the level, the reach ends at 9.7) unless the box's half width reaches */
+    assert(AW_InteractGridToFloor(0,48,0,5,AW_IX_DOOR_REACH,32)==1);
+    assert(AW_InteractGridToFloor(8,48,0,5,AW_IX_DOOR_REACH,32)==1);
+    assert(AW_InteractGridToFloor(0,47,0,5,AW_IX_DOOR_REACH,32)==1);
+    assert(AW_InteractGridToFloor(8,47,0,5,AW_IX_DOOR_REACH,32)==0);
+    /* the words of the end, so a refusal says why no place on this floor fits */
+    AW_InteractBandWords(0,78,AW_IX_DOOR_REACH,32,words,(int)sizeof(words));
+    assert(!strcmp(words,"the stand band on this floor is empty: its aim point 78 above the eye is past the use reach 56 "
+                         "less its margin 8"));
+    AW_InteractBandWords(0,47,AW_IX_DOOR_REACH,32,words,(int)sizeof(words));
+    assert(!strcmp(words,"the stand band on this floor is empty: the view tilts to its aim point 47 above the eye only "
+                         "from 17 away on the level (70 up at most), and the use reach 56 less its margin 8 ends at 10"));
+    AW_InteractBandWords(0,-45,THING_REACH,THING_STOP,words,(int)sizeof(words));
+    assert(!strcmp(words,"the stand band on this floor is empty: its aim point 45 below the eye is past the use reach 48 "
+                         "less its margin 8"));
+    AW_InteractBandWords(0,at[2]-landing_eye[2],AW_IX_DOOR_REACH,32,words,(int)sizeof(words));
+    assert(!strcmp(words,"the stand band on this floor: 1 to 32 from it on the level"));
+    assert(AW_InteractBandWords(0,78,AW_IX_DOOR_REACH,32,words,8)==7 && strlen(words)==7);
+}
 /* DBG-TP-DOOR-REACH-MISMATCH-74, a v0.0.74-dev5 run in Andrano Ancestral Tomb (map ri8c361151ce): after the teleport
  * fallback the player stood at local 220 1430 3456, facing E 090 P:-11, knocked down (his eye near the floor, looking up
  * 11 degrees at the door's point 248 1430 3450). dbg tp id gave the door in_velothismall_ndoor_01 (reference 332331)
@@ -2397,6 +2460,7 @@ int main(void){
     orbit_world_checks();
     orbit_case_checks();
     high_target_checks();
+    hatch_floor_checks();
     door_reach_checks();
     stall_use_checks();
     door_front_checks();

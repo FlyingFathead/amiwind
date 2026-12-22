@@ -204,5 +204,90 @@ class LibraryItemsTests(unittest.TestCase):
         self.assertTrue(out['b'][1])
 
 
+class ResidentTableScan(unittest.TestCase):
+    """BUILD-IMAGE-FINALIZE-UNDERUSED-48: read_anim_build passes over a stage report that cannot hold the key
+    'appearance' without parsing it (2.4 GB of reports in the v0.0.75 release, 16 of them resident tables); the
+    tables it finds, their order and every row are those of parsing every report."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        run = self.run = Path(self.tmp.name) / 'run'
+        progs = run / 'image/boot/id1/progs'
+        progs.mkdir(parents=True)
+        (progs / 'fargoth.anm').write_text('idle:0 walk:1 attack:2\n', encoding='latin-1')
+        (progs / 'guard.anm').write_text('idle:0 death:1\n', encoding='latin-1')
+        (progs / 'later.anm').write_text('idle:0 run:1\n', encoding='latin-1')
+
+        def report(path, raw):
+            path = run / path
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(raw)
+        town = {'models': {'Fargoth': {'appearance': {'race': 'wood elf'}, 'model': 'progs/fargoth.mdl'},
+                           'Vodunius': {'appearance': {}, 'model': 'progs/fargoth.mdl'}}}
+        # Windows line ends between the items: whitespace to the parser
+        report('chim-town-seyda/residents.json', json.dumps(town).replace(', ', ',\r\n').encode('utf-8'))
+        # a key with an escaped letter (no writer of ours makes one, but the text is the same JSON)
+        report('chim-room-batches/scene/room-batches-residents.json',
+               b'{"models": {"Guard": {"\\u0061ppearance": {}, "model": "progs/guard.mdl"},'
+               b' "Fargoth": {"appearance": {}, "model": "progs/guard.mdl"}}}')
+        report('chim-rooms-x/scene/later.json', b'{"models": {"Late": {"appe\\u0041rance": 1, "model": "x"}, '
+               b'"Fargoth": {"appearance": {}, "model": "progs/later.mdl"}}}')
+        report('chim-rooms-y/scene/escaped.json', b'{"models": {"Fully": {"\\u0061\\u0070\\u0070\\u0065\\u0061'
+               b'\\u0072\\u0061\\u006E\\u0063\\u0065": {}, "model": "progs/later.mdl"}}}')
+        # big reports that are no table, the word as a value only, a broken one and one that is not UTF-8
+        report('chim-world/chim-source.json', json.dumps({'frames': [{'cell': n, 'name': 'caf\u00e9'}
+                                                                     for n in range(5000)]}).encode('utf-8'))
+        report('image/world-map-heap.json', json.dumps({'maps': list(range(3000))}).encode())
+        report('image/world-doors.json', json.dumps({'rows': list(range(3000)), 'kind': 'appearance'}).encode())
+        report('intro-scene/broken.json', b'{"models": {"appearance": ')
+        report('npc-scene/latin.json', b'{"models": {"X\xe9": {"appearance": {}, "model": "progs/guard.mdl"}}}')
+        report('actor-library/skipped.json', json.dumps(town).encode('utf-8'))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def scan(self, every):
+        """(read_anim_build's result, the paths it parsed); EVERY: the method before, every report parsed."""
+        from unittest import mock
+        parsed = []
+        real = json.loads
+
+        def loads(text, *args, **kwargs):
+            parsed.append(text[:40])
+            return real(text, *args, **kwargs)
+        test = (lambda raw: True) if every else ara.may_hold_appearance
+        with mock.patch.object(ara.json, 'loads', loads), mock.patch.object(ara, 'may_hold_appearance', test):
+            return ara.read_anim_build(self.run), parsed
+
+    def test_the_same_tables_rows_and_order_as_parsing_every_report(self):
+        found, parsed = self.scan(every=False)
+        every, parsed_every = self.scan(every=True)
+        self.assertEqual(found, every)
+        self.assertEqual(list(found.items()), list(every.items()))
+        # path order: chim-room-batches, chim-rooms-x (no table: 'appeArance' is another key), chim-rooms-y (every
+        # letter of the key escaped), chim-town-seyda (Fargoth already found); the broken and the non-UTF-8 report
+        # are passed over either way
+        self.assertEqual(list(found.items()), [('guard', ('room resident', set())),
+                                               ('fargoth', ('room resident', set())),
+                                               ('fully', ('room resident', set())),
+                                               ('vodunius', ('town resident', set()))])
+        # the two reports that cannot hold the key were read and never parsed; the rest were parsed both times
+        self.assertEqual(len(parsed_every) - len(parsed), 2)
+        self.assertFalse([text for text in parsed if text.startswith(('{"frames"', '{"maps"'))])
+        self.assertEqual(len([text for text in parsed_every if text.startswith(('{"frames"', '{"maps"'))]), 2)
+
+    def test_the_byte_test(self):
+        self.assertTrue(ara.may_hold_appearance(b'{"appearance": 1}'))
+        for letter in 'acenpr':
+            for code in ('%04x' % ord(letter), '%04X' % ord(letter)):
+                text = 'appearance'.replace(letter, '\\u' + code, 1)
+                self.assertTrue(ara.may_hold_appearance(('{"%s": 1}' % text).encode()), text)
+                self.assertEqual(json.loads('{"%s": 1}' % text), {'appearance': 1})
+        self.assertFalse(ara.may_hold_appearance(b'{"models": {"x": {"model": "progs/x.mdl"}}}'))
+        self.assertFalse(ara.may_hold_appearance(json.dumps({'name': 'caf\u00e9 \u00c9'}).encode()))
+        self.assertFalse(ara.may_hold_appearance(b'{"a": "\\n\\t\\"\\\\"}'))
+
+
 if __name__ == '__main__':
     unittest.main()

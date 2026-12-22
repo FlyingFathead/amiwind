@@ -1,5 +1,5 @@
 #% macro 1
-#% what: The start from the named save ghostgate in Ghostgate's Tower of Dawn: B8_MeetVivec 55, Wraithguard and the kit of the last rungs carried, the purse and the level read
+#% what: The start from the named save ghostgate in Ghostgate's Tower of Dawn: B8_MeetVivec 55, Wraithguard and the kit of the last rungs carried, the purse and the level read, the healing reflex set
 #% feature: quest-main
 #% register: none
 #% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
@@ -40,3 +40,8 @@ assert health > 0
 echo the gold ledger carries the purse rung 74 leaves, the rung pays the potions, the prongs and the four donations from it
 player->getitemcount gold_001
 waitfor item gold_001 >= 418 timeout 5
+# the healing reflex (dbg autoheal: a Restore Health potion drunk, else a known Restore Health spell cast, at half
+# the health) is session state that no save keeps and the end of every rung switches off, so it is set here for
+# the rung's walk through Ghostgate's towers and Temple
+dbg autoheal 50 any
+waitfor line "dbg autoheal: on: " timeout 10

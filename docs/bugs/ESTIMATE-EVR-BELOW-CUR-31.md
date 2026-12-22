@@ -156,6 +156,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [DRYRUN-LIBS-LABEL-32](DRYRUN-LIBS-LABEL-32.md): A dry-run image built with --amiga-libs still says it contains no game assets or ROMs only
 - EVIDENCE-STAMPS-TYPED-53 (no report page): Evidence script headers carried hand-typed times instead of copies of the stamp tool
 - [EXPANSION-COUNTS-MISS-FRAME-STORES-68](EXPANSION-COUNTS-MISS-FRAME-STORES-68.md): The build's record of the expansions' actors and the script tracker leave out what the frame stores of the image hold: actors there count as not placed, Solstheim's built cells as missing, its attached scripts as outside the image, and scripts that only declare dialogue variables as not attached
+- [GALLERY-PLACE-MISSES-MACRO-MAP-CHANGE-76](GALLERY-PLACE-MISSES-MACRO-MAP-CHANGE-76.md): A gallery still or clip taken after a macro teleported is labelled with the session's start map instead of the map it shows
 - [GALLERY-PLACE-START-MAP-73](GALLERY-PLACE-START-MAP-73.md): A test session's gallery entries name the session's start map for stills taken after the session moved to another map
 - GATE-NUMBER-RACE-53 (no report page): Two workers started gate 4074 at the same moment: the gate scripts number-is-free check is not atomic
 - HANDOFF-WRAPPER-01 (no report page): Source handoff wrapper reused an existing extraction directory

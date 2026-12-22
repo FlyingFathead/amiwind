@@ -1,6 +1,6 @@
 # MWScript compiled by the builder
 
-_Last updated with AmiWind v0.0.75-dev3 (19 December 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -197,6 +197,17 @@ all 1,231 SCPT records:
   PlayLoopSound3DVP ..."). `GetSoundPlaying` asks only about the script's own sounds: the script acted when it
   started one, and the engine wakes it when a one-shot sound ends (loops restart by themselves). So a sound marker
   runs twice and then sleeps until its object leaves and comes back, instead of running every frame.
+  A loaded save is not a cell change (v0.0.76, MWSCRIPT-CELLCHANGED-ON-LOAD-75): as in the original, which enters
+  the saved cell without the change event, no script reads CellChanged 1 on its first run after a load, so a script
+  that acts on a cell change (the Ring of Azura's disables the untaken ring) does not act on a reload, and a sound
+  marker starts its loop on that first run. A door, a travel, a teleport and a new game still raise it.
+  Outdoors it is raised when the player walks on into the next cell, as in the original (v0.0.76,
+  MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68): the scripts' grid keeps its centre cell while the player is at most half a
+  cell plus 1,024 game units (5,120 game units, 1,280 engine units) from that cell's middle on either axis, and moves
+  to the cell under the player beyond it; that move raises CellChanged for one run on every attached object's script
+  and every running global script. Walking back and forth over a cell's edge raises nothing, a room has no grid, and a
+  load sets the centre again without raising it. A sound marker skips the run that reads 1 and finds its loop still
+  playing on the next one, so a step neither starts it again nor stops it.
 
 ### The squeeze, measured (27 October 2026)
 

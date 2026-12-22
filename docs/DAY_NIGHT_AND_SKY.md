@@ -1,6 +1,6 @@
 # Trees and Grass, Day and Night
 
-_Last updated with AmiWind v0.0.72-dev7 (6 December 2026)._
+_Last updated with AmiWind v0.0.75 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -182,10 +182,24 @@ has a row even when it has no fog (density 0). Flag bits 1 to 7 and bytes 22 and
 them as 0 and refuses a table where any of them is set, and the engine reads flag bit 0 and byte 21 alone. The engine
 still reads an older AWF1 table (20-byte rows), where no room is flagged and every room uses the shared set.
 
+Large rooms' fog ramp (v0.0.75): a large room (`id1/world/large-rooms.txt`, Options > Video > Fog in large rooms)
+fades into its fog colour at its own fog distance and draws nothing past it. By default the fog follows the outdoor
+profile: clear to 44 % of the distance, full at it. `dbg fog room density on` (`aw_fog_room_density 1`, saved; off
+by default) uses the original's rule with the room's own density instead: linear from the distance times
+(255 - density) / 255 to full at the distance, so Akulakhan's Chamber, whose density is the full 255, is fogged from
+the eye in its own dark red. A large room without fog of its own keeps the profile and its dark grey. The distance,
+and with it what is drawn, is the same either way; the setting only changes how much fog the nearer pixels get.
+
 Flickering flames (v0.0.54): the night lamps of class torch, fire and candle and the guards' torches now flicker as
 the baked flame lights already did: their reach follows lightstyle 33, the string `tools/light_sources.py` makes from
 the original's flicker rule (as OpenMW's light controller has it), each light at its own offset, between 80 % and
 100 % of its steady reach. Lanterns burn steady. `dbg torch flame classic` keeps every dynamic light steady.
+
+Placed flames' particle size (v0.0.75): a placed fire, candle or lantern is drawn as rising flame particles, each a
+square of the flame picture that grows as the eye comes closer, up to 64 pixels a side (48 for the small flames of
+three particles). `dbg flame pixels N` (`aw_static_flame_pixels`, saved; 8 to 64, default 64) lowers that largest
+side for every placed flame: close to a hearth its six particles are 24,576 pixel steps a frame at 64 and a quarter
+of that at 32. A flame farther away, smaller on screen than the side, draws the same. A held light keeps its own sizes.
 
 Rain, snow and storm ash (v0.0.54, WEATHER-RAIN, `dbg atmos 3`; on by default since v0.0.73, off before):
 in rain, thunderstorm, snow, blizzard, ash and blight weather, drops, flakes or ash fall in a box around the view

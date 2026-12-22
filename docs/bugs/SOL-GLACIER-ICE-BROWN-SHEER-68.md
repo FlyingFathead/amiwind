@@ -146,6 +146,7 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 
 Related bugs in other categories:
 
+- [BUILD-PALETTE-RAMP-PILLOW-VERSION-75](BUILD-PALETTE-RAMP-PILLOW-VERSION-75.md): A full build with a newer Pillow stops in the image stage after many hours: the scene palette lacks the ice ramp
 - [SOL-ICE-CELLS-RING-OVER-68](SOL-ICE-CELLS-RING-OVER-68.md): Two Solstheim ice coast cells convert but their memory ring is far above the budget: every tilted iceberg shard is stored as a model of its own
 
 <!-- END GENERATED CATEGORY -->

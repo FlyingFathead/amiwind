@@ -1,0 +1,46 @@
+#% macro 1
+#% what: The Ring of Azura carried and the main quest ended, kept over the named save azura_ring and its load in the Facility Cavern: C3_DestroyDagoth 50, A1_SleepersAwake 50, controls on
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1009.8 1320.4 3569.8 object "where the Ring of Azura was placed"
+#% expect: map ri71c3339d8b; journal C3_DestroyDagoth = 50; journal A1_SleepersAwake = 50; item keening = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: azura_ring
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the last kept stage of rung 83 and of the main quest's chain: saved in the Facility
+# Cavern with the Ring of Azura carried, and loaded back. Read again after the load: C3_DestroyDagoth at 50,
+# A1_SleepersAwake at 50, the ring carried (taken, so the inventory is its place now), the three tools, and the
+# player's controls on. The load and the Strength are read, and the verdict fails the rung by name when the load is
+# over Strength x 5.
+echo ladder ringkept: the Ring of Azura carried and the main quest ended over the named save azura_ring and its load in the Facility Cavern
+dbg logtofile r83-ringkept
+echo the gold ledger carries the purse at the rung's end, nothing paid
+player->getitemcount gold_001
+call mechanics/saves/console_named_save azura_ring
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri71c3339d8b
+assert journal C3_DestroyDagoth = 50
+assert journal A1_SleepersAwake = 50
+assert bounty = 0
+assert item "ring of azura" = 1
+assert item keening = 1
+assert item sunder = 1
+assert item wraithguard = 1
+player->getitemcount "ring of azura"
+dbg inventory kinds
+player->getstrength
+player->getitemcount gold_001
+dbg quest C3_DestroyDagoth
+waitfor line "(C3_DestroyDagoth): stage 50 now" timeout 10
+dbg quest A1_SleepersAwake
+waitfor line "(A1_SleepersAwake): stage 50 now" timeout 10
+aw_mwscript_status call getplayercontrolsdisabled
+waitfor line "getplayercontrolsdisabled: done, reads 0 (on)" timeout 5
+assert health > 0

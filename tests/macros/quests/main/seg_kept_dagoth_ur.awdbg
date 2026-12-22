@@ -1,0 +1,61 @@
+#% macro 1
+#% what: The tools, the kit, C3_DestroyDagoth 5 and Dagoth Ur's first body gone over the named save dagoth_ur_defeated and its load in the Facility Cavern
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 966.5 987.9 3541.9 ref 258093 object "dagoth_ur_1"
+#% expect: map ri71c3339d8b; journal C3_DestroyDagoth = 5; item keening = 1; item sunder = 1; item wraithguard = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: dagoth_ur_defeated
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the kept stage of rung 81: saved in the Facility Cavern where Dagoth Ur's first
+# body fell, and loaded back. Keening, Sunder and Wraithguard are read carried, C3_DestroyDagoth read back at 5, his
+# death read again from the save (dead, and his body disabled), and Wraithguard's global wraithguardEquipped read at 1
+# after the load, since Sunder is still in hand and hurts without it: a save that drops any of these fails here and
+# not at the Heart. The potions and the scroll left, the load and the Strength are read too, and the verdict fails the
+# rung by name when the load is over Strength x 5. Rung 82 goes on from here through the doors to Akulakhan's Chamber.
+echo ladder urkept: the tools, the kit and C3_DestroyDagoth 5 over the named save dagoth_ur_defeated and its load in the Facility Cavern
+dbg logtofile r81-urkept
+echo the gold ledger carries the purse at the rung's end, nothing paid
+player->getitemcount gold_001
+call mechanics/saves/console_named_save dagoth_ur_defeated
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri71c3339d8b
+assert journal B8_MeetVivec = 55
+assert journal C0_Act_C_Expo = 1
+assert journal TT_Ghostgate = 100
+assert journal C0_Act_C = 15
+assert journal C3_DestroyDagoth = 5
+assert bounty = 0
+assert item keening = 1
+assert item sunder = 1
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item bk_red_mountain_map = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 1
+assert item "artifact_amulet of heartheal" = 1
+player->getitemcount p_restore_health_s
+player->getitemcount p_restore_health_q
+player->getitemcount sc_purityofbody
+dbg inventory kinds
+player->getstrength
+player->getitemcount gold_001
+dbg quest C3_DestroyDagoth
+waitfor line "(C3_DestroyDagoth): stage 5 now" timeout 10
+waitfor dead "dagoth_ur_1" timeout 10
+"dagoth_ur_1"->getdisabled
+waitfor line "getdisabled -> 1" timeout 5
+aw_mwscript_status call getglobal wraithguardEquipped
+until line " = 1 (data start " tries 5
+sleep 1
+aw_mwscript_status call getglobal wraithguardEquipped
+end
+assert health > 0

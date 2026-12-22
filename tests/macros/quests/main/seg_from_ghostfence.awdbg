@@ -1,5 +1,5 @@
 #% macro 1
-#% what: The start from the named save ghostfence beside the Ghostgate Shrine: the map, Wraithguard and the kit carried, no Sunder yet, three blessings read running, the purse and the level read
+#% what: The start from the named save ghostfence by the Ghostgate Shrine: the map, Wraithguard and the kit carried, no Sunder yet, three blessings read running, the purse and level read, healing reflex set
 #% feature: quest-main
 #% register: none
 #% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
@@ -56,3 +56,8 @@ player->GetSpellEffects "vivec's fury"
 waitfor line "vivec's fury -> 1" timeout 5
 player->GetSpellEffects "roris' bloom"
 waitfor line "roris' bloom -> 1" timeout 5
+# the healing reflex (dbg autoheal: a Restore Health potion drunk, else a known Restore Health spell cast, at half
+# the health) is session state that no save keeps and the end of every rung switches off, so it is set here for
+# the road to Citadel Vemynal and Dagoth Vemyn's hall
+dbg autoheal 50 any
+waitfor line "dbg autoheal: on: " timeout 10

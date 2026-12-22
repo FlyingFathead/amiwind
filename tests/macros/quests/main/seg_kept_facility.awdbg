@@ -1,0 +1,63 @@
+#% macro 1
+#% what: Keening, Sunder, Wraithguard, the kit, the journal and the four fight blessings over the named save facility and its load inside Dagoth Ur's Outer Facility
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri5f88575ca6 interior base cell "Dagoth Ur, Outer Facility" local 0.0 -10.0 24.0 object "the arrival in the Outer Facility from the citadel's door"
+#% expect: map ri5f88575ca6; journal C0_Act_C = 15; item keening = 1; item sunder = 1; item wraithguard = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: facility
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the kept stage of rung 80: saved just inside Dagoth Ur's Outer Facility, where the
+# citadel's door (reference 210892) sets the player down, and loaded back. Keening, Sunder and Wraithguard are read
+# carried and C0_Act_C read back at 15, so a save that drops a tool or the index fails here and not at the Heart. The
+# four fight blessings renewed at Ghostgate in this rung are read active after the load (each spell's remaining time is
+# in the save): rung 81 fights through the Facility to Dagoth Ur with them. THE LOAD: Sunder (40) and Keening (9) are
+# carried with the player's own gear, so the load and the Strength are read here too and the verdict fails the rung by
+# name when the load is over Strength x 5. Rung 81 goes on from here.
+echo ladder facilitykept: Keening, Sunder, Wraithguard, the kit, the journal and the blessings over the named save facility and its load in the Outer Facility
+dbg logtofile r80-facilitykept
+echo the gold ledger carries the purse at the rung's end, the prongs and the four donations paid
+player->getitemcount gold_001
+call mechanics/saves/console_named_save facility
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri5f88575ca6
+assert journal B8_MeetVivec = 55
+assert journal C0_Act_C_Expo = 1
+assert journal TT_Ghostgate = 100
+assert journal C0_Act_C = 15
+assert bounty = 0
+assert item keening = 1
+assert item sunder = 1
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item bk_red_mountain_map = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 1
+assert item "artifact_amulet of heartheal" = 1
+assert item sc_warriorsblessing >= 1
+assert item sc_purityofbody >= 1
+assert item potion_local_liquor_01 >= 2
+assert item p_restore_health_q >= 2
+player->getitemcount p_restore_health_s
+dbg inventory kinds
+player->getstrength
+player->getitemcount gold_001
+dbg quest C0_Act_C
+waitfor line "(C0_Act_C): stage 15 now" timeout 10
+player->GetSpellEffects "vivec's fury"
+waitfor line "vivec's fury -> 1" timeout 5
+player->GetSpellEffects "spirit of nerevar"
+waitfor line "spirit of nerevar -> 1" timeout 5
+player->GetSpellEffects "rilm's grace"
+waitfor line "rilm's grace -> 1" timeout 5
+player->GetSpellEffects "roris' bloom"
+waitfor line "roris' bloom -> 1" timeout 5
+assert health > 0

@@ -2,7 +2,7 @@
  "schema": 1,
  "about": "Every .bss and .data reservation of the default engine build (the c profile for the 68040) of 4096 bytes or more, read from its objects with m68k-amigaos-nm -S by tools/static_memory.py, each with a one-line reason. The engine build refuses a new one, a grown one and a row without a reason; a shrunk or gone one passes, and write-baseline lowers or takes out its row (ENGINE-STATIC-BUFFER-AUDIT-75).",
  "threshold": 4096,
- "measured_at": "d84479aafc0ce386feddd9a14c2bbe3ed65576d8",
+ "measured_at": "31796621a145eb31411a2c61870033d1fe8432df",
  "rows": [
   {
    "unit": "src/aw_actorhealth.c",
@@ -99,8 +99,8 @@
    "unit": "src/aw_combat.c",
    "symbol": "slots",
    "section": ".bss",
-   "bytes": 43456,
-   "reason": "the fights' state slots, run every frame"
+   "bytes": 43616,
+   "reason": "the fights' state slots, run every frame; v0.0.76: 10 more bytes per slot (16 slots) for why and when a fighter last fled from the player and how far, which the battle music's end reads (COMBAT-MUSIC-NEVER-ENDS-65)"
   },
   {
    "unit": "src/aw_curtain.c",
@@ -838,34 +838,6 @@
    "reason": "temporary entities (beams, sparks), used every frame they show"
   },
   {
-   "unit": "src/d_fence.c",
-   "symbol": "fence_spans",
-   "section": ".bss",
-   "bytes": 15372,
-   "reason": "fence pass spans, one per screen row (MAXHEIGHT+1); A1 of the audit: sized for 1280 rows, the game draws 200"
-  },
-  {
-   "unit": "src/d_modech.c",
-   "symbol": "d_scantable",
-   "section": ".bss",
-   "bytes": 5120,
-   "reason": "row start offsets of the frame buffer, read for every drawn span (MAXHEIGHT); A1: 1280 rows"
-  },
-  {
-   "unit": "src/d_modech.c",
-   "symbol": "zspantable",
-   "section": ".bss",
-   "bytes": 5120,
-   "reason": "row starts of the depth buffer, read for every drawn span (MAXHEIGHT); A1: 1280 rows"
-  },
-  {
-   "unit": "src/d_sprite.c",
-   "symbol": "spans",
-   "section": ".bss",
-   "bytes": 15372,
-   "reason": "sprite spans, one per screen row (MAXHEIGHT+1), static so sprite_spans never points at a dead frame; A1: 1280 rows"
-  },
-  {
    "unit": "src/draw.c",
    "symbol": "menu_cachepics",
    "section": ".bss",
@@ -906,34 +878,6 @@
    "section": ".bss",
    "bytes": 98512,
    "reason": "the 8 posed-frame slots every skeletal draw uses when the larger pool is refused; C2 of the audit: idle while the 32-slot pool is held"
-  },
-  {
-   "unit": "src/r_draw.c",
-   "symbol": "intsintable",
-   "section": ".bss",
-   "bytes": 6912,
-   "reason": "the underwater view warp table (SIN_BUFFER_SIZE), read per column and row while warped; A1: 1728 entries for 1600 columns"
-  },
-  {
-   "unit": "src/r_draw.c",
-   "symbol": "sintable",
-   "section": ".bss",
-   "bytes": 6912,
-   "reason": "the water and sky turbulence table (SIN_BUFFER_SIZE), read through CYCLE masks every frame; A1: 1728 entries for 1600 columns"
-  },
-  {
-   "unit": "src/r_edge.c",
-   "symbol": "newedges",
-   "section": ".bss",
-   "bytes": 5120,
-   "reason": "edges starting on each screen row, the edge sort of every frame (MAXHEIGHT); A1: 1280 rows"
-  },
-  {
-   "unit": "src/r_edge.c",
-   "symbol": "removeedges",
-   "section": ".bss",
-   "bytes": 5120,
-   "reason": "edges ending on each screen row, the edge sort of every frame (MAXHEIGHT); A1: 1280 rows"
   },
   {
    "unit": "src/r_sky.c",
@@ -1046,13 +990,6 @@
    "section": ".bss",
    "bytes": 4800,
    "reason": "each entity's update candidate of this frame's message (MAX_EDICTS)"
-  },
-  {
-   "unit": "src/sys_amiga.c",
-   "symbol": "text",
-   "section": ".bss",
-   "bytes": 8192,
-   "reason": "B4 of the audit: config.cfg read once at start-up for the Extra RAM setting; held for the whole game (BOOT-CONFIG-READ-CUT-8K-75: cut past 8,191 bytes)"
   }
  ]
 }

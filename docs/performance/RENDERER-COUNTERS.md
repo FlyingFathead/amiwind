@@ -1,6 +1,6 @@
 # Renderer counters (`dbg rcount`)
 
-_Last updated with AmiWind v0.0.45 (20 October 2026)._
+_Last updated with AmiWind v0.0.75 (22 December 2026)._
 
 Counts are the main currency for comparing builds: they do not depend on the emulator
 profile or the host PC, while frame times do
@@ -35,9 +35,9 @@ All figures are averages per frame over the last second, except `frames`, `fps10
 | --- | --- |
 | `bm` passes/visible/in view/clipped/one leaf | brush model passes considered in `R_DrawBEntitiesOnList` (entities plus render-range views); passed the distance/fog test; not fully outside the view frustum; drawn on the clipped path (box spans world nodes); drawn on the one-leaf path |
 | `bf` tested/front | brush model faces given the backface test, and those facing the camera |
-| `cf` | front faces on the clipped path (`R_DrawSolidClippedSubmodelPolygons`) |
+| `cf` | front faces on the clipped path (`R_DrawSolidClippedSubmodelPolygons`), after the faces off the view are left out ([below](#faces-off-the-view)) |
 | `frag` fragments/nodes | fragments emitted by `R_RecursiveClipBPoly` (calls of `R_RenderBmodelFace`) / world BSP nodes it visited |
-| `lf` | front faces on the one-leaf path (`R_DrawSubmodelPolygons`) |
+| `lf` | front faces on the one-leaf path (`R_DrawSubmodelPolygons`), after the faces off the view are left out |
 | `wf` | world faces sent to `R_RenderFace` |
 | `q` faceclip/poly/drawn | Quake's own `r_speeds` counts: faces clipped, faces that reached the edge list, surfaces drawn |
 | `e` new/cached/used | edges emitted, edges reused from the edge cache, edge records in use |
@@ -55,6 +55,16 @@ All figures are averages per frame over the last second, except `frames`, `fps10
 The counters are plain integer increments, like Quake's `c_faceclip` and
 `r_polycount`; the timers run only while `dbg rcount` is on. The output uses integer
 formatting only.
+
+### Faces off the view
+
+A brush model whose box crosses a side of the view has each front face tested before its edges are copied and
+clipped: a face whose every corner lies more than one unit behind one of those sides is left out (`aw_view_reject`,
+`dbg view reject`, saved, on by default). The clipper would have cut every edge of such a face away, so the picture
+does not change; the work of copying and clipping its edges is saved. A see-through face still goes to its own list
+first, and a face the far test proves hidden is counted under `ft` as before. With the setting on, `cf`, `frag`,
+`lf` and `q` faceclip fall at the same `bf` front count; the difference between `dbg view reject off` and `on` at
+the same spot is the number of faces it left out.
 
 ## The brush-model profile (`dbg rcount 3`)
 

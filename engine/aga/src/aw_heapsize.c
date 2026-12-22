@@ -58,21 +58,43 @@ int AW_HeapAuto (int built_mb, int asked_mb, unsigned long largest, unsigned lon
 }
 
 /* config.cfg turns the extra RAM off with aw_autoram 0 (Options > Video > Extra RAM):
- * the heap is sized before the config runs, so the saved line is read here. */
+ * the heap is sized before the config runs, so the saved line is read here: a line that starts with aw_autoram,
+ * then any spaces, tabs or quotes, then 0.
+ * BOOT-CONFIG-READ-CUT-8K-75: the rule is fed the file as it is read, in pieces of any size, so the start reads the
+ * whole file through a small buffer (sys_amiga.c Sys_AutoRamOff); it read only the first 8,191 bytes into an 8 KiB
+ * static, which lost the line in a longer file and kept the 8 KiB for the whole game. The state carried between
+ * pieces: 0 to 9 the key's characters matched at the start of a line, KEY the key matched (blanks skipped), REST
+ * the rest of a line that is not it, FOUND the line seen. A line cut between two reads is matched the same. */
+#define AUTOOFF_KEY		10
+#define AUTOOFF_REST	11
+#define AUTOOFF_FOUND	12
+int AW_HeapAutoOffFeed (int *state, const char *data, unsigned long n)
+{
+	static const char key[] = "aw_autoram";
+	unsigned long i;
+	int s = *state;
+	for (i = 0; i < n && s != AUTOOFF_FOUND; i++)
+	{
+		char c = data[i];
+		if (c == '\n' || c == '\r')
+			s = 0;					/* a new line */
+		else if (s < AUTOOFF_KEY)
+			s = c == key[s] ? s + 1 : AUTOOFF_REST;
+		else if (s == AUTOOFF_KEY)
+		{
+			if (c == '0')
+				s = AUTOOFF_FOUND;
+			else if (c != ' ' && c != '\t' && c != '"')
+				s = AUTOOFF_REST;
+		}
+	}
+	*state = s;
+	return s == AUTOOFF_FOUND;
+}
+
+/* The whole text at once (to its first 0 byte). */
 int AW_HeapAutoOff (const char *config_text)
 {
-	const char *p = config_text;
-	while (p && (p = strstr (p, "aw_autoram")) != NULL)
-	{
-		const char *v = p + 10;
-		if (p == config_text || p[-1] == '\n' || p[-1] == '\r')
-		{
-			while (*v == ' ' || *v == '\t' || *v == '"')
-				v++;
-			if (*v == '0')
-				return 1;
-		}
-		p = v;
-	}
-	return 0;
+	int state = AW_HEAP_AUTOOFF_START;
+	return config_text ? AW_HeapAutoOffFeed (&state, config_text, strlen (config_text)) : 0;
 }

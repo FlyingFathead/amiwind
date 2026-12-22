@@ -79,7 +79,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/terrain"
    },
-   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.74 (b4c5ce19) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.75 (d4aa564f) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "3 open faults found in play (BALMORA-LF5-CACHE-32MB-73, TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75, WOLVERINE-BANK-LAND-BAKE-75).",
    "bugs": [
     "BALMORA-LF5-CACHE-32MB-73",
@@ -110,11 +110,12 @@
     "tracker": "progress",
     "ref": "vvardenfell/rooms"
    },
-   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.74 (b4c5ce19) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
-   "missing": "3 open faults found in play (HEART-CHAMBER-FLOOR-FALL-THROUGH-75, HEART-TAKES-NO-BLOW-75, ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72).",
+   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.75 (d4aa564f) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "missing": "4 open faults found in play (HEART-CHAMBER-FLOOR-FALL-THROUGH-75, HEART-TAKES-NO-BLOW-75, OPENING-HATCH-OUT-OF-REACH-DEV1-76, ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72).",
    "bugs": [
     "HEART-CHAMBER-FLOOR-FALL-THROUGH-75",
     "HEART-TAKES-NO-BLOW-75",
+    "OPENING-HATCH-OUT-OF-REACH-DEV1-76",
     "ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72"
    ],
    "measured": {
@@ -141,7 +142,7 @@
     "tracker": "progress",
     "ref": "mournhold/terrain"
    },
-   "evidence": "11 of 11 districts in the game on CHIM in v0.0.74 (b4c5ce19) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "11 of 11 districts in the game on CHIM in v0.0.75 (d4aa564f) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -168,7 +169,7 @@
     "tracker": "progress",
     "ref": "mournhold/rooms"
    },
-   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.74 (b4c5ce19) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.75 (d4aa564f) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -186,7 +187,7 @@
    "key": "solstheim-land",
    "area": "worlds",
    "name": "Solstheim: the open land",
-   "state": "plays",
+   "state": "partial",
    "way": [
     "amiwind",
     "original"
@@ -195,9 +196,11 @@
     "tracker": "progress",
     "ref": "solstheim/terrain"
    },
-   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.74 (b4c5ce19) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
-   "missing": "",
-   "bugs": [],
+   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.75 (d4aa564f) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "missing": "1 open fault found in play (SOL-ACTORS-860-DEFERRED-76).",
+   "bugs": [
+    "SOL-ACTORS-860-DEFERRED-76"
+   ],
    "measured": {
     "ready": 150,
     "total": 150
@@ -222,7 +225,7 @@
     "tracker": "progress",
     "ref": "solstheim/rooms"
    },
-   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.74 (b4c5ce19) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.75 (d4aa564f) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -535,6 +538,7 @@
     "BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70",
     "BLIZZARD-NOT-A-STORM-68",
     "MOONS-SHOWN-IN-RAIN-THUNDER-73",
+    "NPC-NO-STORM-FACE-SHIELD-76",
     "RAIN-DROPS-NOT-DRAWN-BY-DEFAULT-73",
     "STORM-WALK-NOT-SLOWED-68",
     "WEATHER-AMBIENT-SUN-UNUSED-51",
@@ -828,6 +832,7 @@
    "missing": "Schedules by time of day, escort and the other packages are not carried out; compiled wander packages are built but off by default. Since v0.0.70-dev6 a walk starts at the path grid point nearest the walker and a step along a wall counts as stuck, checked by tests, not yet seen in play.",
    "bugs": [
     "ACTOR-CONTACT-NEW-BODY-62",
+    "AIWANDER-DURATION-COUNTED-FROM-SLOT-76",
     "AMBIENT-TRAVEL-STUCK-REPORTS-DONE-74",
     "AMBIENT-WANDER-NEAR-START-NEVER-WALKS-75",
     "BALMORA-PEOPLE-FLOATING-65",
@@ -938,6 +943,7 @@
    "bugs": [
     "COMPANION-PICK-RMB-33",
     "FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74",
+    "FOLLOW-DISTANCE-NARROWER-THAN-ORIGINAL-76",
     "FOLLOW-START-SIGHT-FROM-FEET-74",
     "FOLLOWER-ARRIVES-IN-PLAYER-WAY-74",
     "FOLLOWER-FALLS-BEHIND-ON-WALK-74",
@@ -970,6 +976,7 @@
     "ACTOR-ANIM-PICK-SLOTS-RECYCLED-69",
     "ACTOR-HIT-ROOT-TRAVEL-JUMP-71",
     "ACTOR-KNOCKOUT-DRAWN-AWAY-71",
+    "ANIM-TABLE-SLOTS-RUN-OUT-76",
     "CHIM-ANIM-TEXTURES-33",
     "CREATURE-SCALE-KEYS-54",
     "NPC-ANIMATION-OFFSET-40",
@@ -1017,6 +1024,7 @@
     "ACTOR-LEVELLED-NO-WANDER-56",
     "ACTOR-SPAWN-DROPTOFLOOR-49",
     "CHIM-ACTOR-SPAWN-HITCH-54",
+    "LEVELLED-LISTS-NPC-ENTRIES-GIVE-NOTHING-76",
     "LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71",
     "MWVM-INSTANCES-256-66",
     "MWVM-PLACE-COPIES-FOUR-66",
@@ -1269,6 +1277,7 @@
     "REST-ENEMIES-MESSAGE-WORDING-72",
     "REST-HOURS-NPC-EFFECTS-NOT-RUN-75",
     "REST-OWNED-BED-ALWAYS-REFUSED-62",
+    "REST-REFUSED-AT-ANY-DISTANCE-76",
     "WAIT-FEET-IN-WATER-36"
    ],
    "measured": {},
@@ -1807,6 +1816,7 @@
     "CONTAINER-WINDOW-SURVIVES-PLACE-CHANGE-67",
     "CONTAINER-WRITE-EINVAL-69",
     "JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69",
+    "LOOT-STACK-TAKEN-ONE-BY-ONE-76",
     "OUTDOOR-CONTAINER-AIM-66",
     "ROOM-CONTAINER-AXIS-BOX-TAKES-AIM-75",
     "SEYDA-CONTAINERS-NOT-DRAWN-67"

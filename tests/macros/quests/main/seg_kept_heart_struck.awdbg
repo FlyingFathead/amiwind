@@ -1,0 +1,64 @@
+#% macro 1
+#% what: The end begun kept over the named save heart_struck and its load in Akulakhan's Chamber: C3_DestroyDagoth 20, the Heart fallen, DestroyBlight -1, Dagoth Ur's second body dead, the tools
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -104.0 255.0 -3.0 object "the ledge off the bridge's near end"
+#% expect: map rifa4ef181ed; journal C3_DestroyDagoth = 20; item keening = 1; item sunder = 1; item wraithguard = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: heart_struck
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the kept stage of rung 82: saved on the ledge off the bridge in Akulakhan's
+# Chamber, and loaded back. C3_DestroyDagoth read back at 20, the globals HeartDestroyed at 1 and DestroyBlight at -1
+# (EndGame's, which runs once: a save that drops it would leave the end unwritten), Dagoth Ur's second body read dead,
+# Keening, Sunder and Wraithguard carried, and Wraithguard's global wraithguardEquipped at 1 after the load, since
+# Keening is in hand and hurts without it: a save that drops any of these fails here and not on the way out. The
+# potions and the scroll left, the load and the Strength are read too, and the verdict fails the rung by name when the
+# load is over Strength x 5. Rung 83 goes on from here out of the chamber to Azura.
+echo ladder heartkept: the end begun, C3_DestroyDagoth 20 and the tools over the named save heart_struck and its load in Akulakhan's Chamber
+dbg logtofile r82-heartkept
+echo the gold ledger carries the purse at the rung's end, nothing paid
+player->getitemcount gold_001
+call mechanics/saves/console_named_save heart_struck
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map rifa4ef181ed
+assert journal B8_MeetVivec = 55
+assert journal C0_Act_C_Expo = 1
+assert journal TT_Ghostgate = 100
+assert journal C0_Act_C = 15
+assert journal C3_DestroyDagoth = 20
+assert bounty = 0
+assert item keening = 1
+assert item sunder = 1
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item bk_red_mountain_map = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 1
+assert item "artifact_amulet of heartheal" = 1
+player->getitemcount p_restore_health_s
+player->getitemcount p_restore_health_q
+player->getitemcount sc_purityofbody
+dbg inventory kinds
+player->getstrength
+player->getitemcount gold_001
+dbg quest C3_DestroyDagoth
+waitfor line "(C3_DestroyDagoth): stage 20 now" timeout 10
+aw_mwscript_status call getglobal HeartDestroyed
+waitfor line "HeartDestroyed = 1 (data start " timeout 5
+aw_mwscript_status call getglobal DestroyBlight
+waitfor line "DestroyBlight = -1 (data start " timeout 5
+waitfor dead "dagoth_ur_2" timeout 10
+aw_mwscript_status call getglobal wraithguardEquipped
+until line " = 1 (data start " tries 5
+sleep 1
+aw_mwscript_status call getglobal wraithguardEquipped
+end
+assert health > 0

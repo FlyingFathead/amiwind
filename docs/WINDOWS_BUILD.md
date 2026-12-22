@@ -1,6 +1,6 @@
 # Windows build entry points and WSL notes
 
-_Last updated with AmiWind v0.0.71 (3 December 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -171,9 +171,15 @@ dependencies or failed checks still stop setup. Existing source/tool directories
 are not overwritten to resolve a conflict.
 
 The Windows Python default is 3.12.10, the conventional installer used for this
-checkpoint; the Linux reference is 3.12.14. This difference is explicitly warned
-about. This is a compatibility baseline, not a claim that 3.12.10 is the newest
-security release. Likewise, MSYS2 packages are signed rolling packages, not a
+checkpoint; the Linux reference is Python 3.12 (3.12.3 in the builder Docker
+image). Since v0.0.76 an image build compares its whole toolchain with the Linux
+reference at its start ([toolchain parity](BUILD_DEPENDENCIES.md#toolchain-parity)):
+a native Windows toolchain differs from it (its FFmpeg, compilers and package
+builds), so a native image build stops there, unless a development version is
+built with `--allow-toolchain-difference`, whose image no release takes. The
+[Docker builder](DOCKER_BUILD.md) builds on the reference toolchain on Windows.
+The 3.12.10 default is a compatibility baseline, not a claim that it is the
+newest security release. Likewise, MSYS2 packages are signed rolling packages, not a
 globally reproducible lock: setup records their resolved versions and retains
 their package cache. The tested source build reported 78 compiler warning lines.
 

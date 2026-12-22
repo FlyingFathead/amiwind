@@ -412,17 +412,36 @@ void R_RecursiveClipBPoly (bedge_t *pedges, mnode_t *pnode, msurface_t *psurf)
 
 /*
 ================
-R_FarFaceSkipped
+R_FaceSkipped
 
-aw_fog.c far tests of one front face of the current pass (aw_far_faces, set
-by AW_FarPassBegin in model space): bit 0, every vertex beyond the fog-exact
-depth and below the sky ray's horizon (the face would draw only pixels that
-take the same colour without it); bit 1 (aw_cull 5/6), the face's largest
-extent covers fewer than aw_far_detail_pixels pixels at its nearest vertex.
-Every polygon vertex is the first vertex of one of its edges.
+The tests of one front face of the current pass before its edges are copied
+and clipped, in one walk over its vertices (every polygon vertex is the first
+vertex of one of its edges); a test that is off costs nothing.
+
+R_FACE_FAR, the aw_fog.c far tests (aw_far_faces, set by AW_FarPassBegin in
+model space): bit 0, every vertex beyond the fog-exact depth and below the sky
+ray's horizon (the face would draw only pixels that take the same colour
+without it); bit 1 (aw_cull 5/6), the face's largest extent covers fewer than
+aw_far_detail_pixels pixels at its nearest vertex.
+
+R_FACE_OUT, the view (aw_view_reject; HEART-CHAMBER-FPS-NO-FOG-75): VIEW holds
+the sides of the view the model's box crosses (its clip flags; the planes are
+view_clipplanes, in model space after R_TransformFrustum). Every vertex more
+than R_VIEW_MARGIN behind one of them: R_ClipEdge would cut each edge of the
+face away at that plane (both of its ends behind it), and the screen-edge
+pieces too (their ends lie on the face's edges), so no edge is emitted and no
+surface is posted; the face draws no pixel. The margin is far above the
+rounding of the points the clips make on the way (R_RecursiveClipBPoly,
+R_ClipEdge): a face nearer the plane than that is sent as before.
 ================
 */
-static int R_FarFaceSkipped (model_t *pmodel, msurface_t *psurf)
+#define R_FACE_FAR		1
+#define R_FACE_OUT		2
+#define R_VIEW_MARGIN	1.0f
+
+cvar_t aw_view_reject = {"aw_view_reject", "1", true};
+
+static int R_FaceSkipped (model_t *pmodel, msurface_t *psurf, int view)
 {
 	int		j, k, lindex, hidden = aw_far_faces & 1, small = aw_far_faces & 2;
 	float	*p, depth, nearest = 1e30f, lo[3], hi[3], size;
@@ -448,13 +467,17 @@ static int R_FarFaceSkipped (model_t *pmodel, msurface_t *psurf)
 					hi[k] = p[k];
 			}
 		}
-		else if (!hidden)
+		for (k=0 ; view >> k ; k++)
+			if ((view & (1<<k)) && DotProduct (p, view_clipplanes[k].normal) -
+				view_clipplanes[k].dist >= -R_VIEW_MARGIN)
+				view &= ~(1<<k);	// this vertex is not behind side k
+		if (!hidden && !small && !view)
 			return 0;
 	}
 	if (hidden)
 	{
 		AW_RC(RC_FAR_FOG_FACES);
-		return 1;
+		return R_FACE_FAR;
 	}
 	if (small)
 	{
@@ -465,10 +488,10 @@ static int R_FarFaceSkipped (model_t *pmodel, msurface_t *psurf)
 		if (nearest > 1 && size * xscale < aw_far_detail_pixels * nearest)
 		{
 			AW_RC(RC_FAR_DETAIL);
-			return 1;
+			return R_FACE_FAR;
 		}
 	}
-	return 0;
+	return view ? R_FACE_OUT : 0;
 }
 
 
@@ -561,7 +584,7 @@ R_DrawSolidClippedSubmodelPolygons
 */
 void R_DrawSolidClippedSubmodelPolygo (model_t *pmodel)
 {
-	int			i, j, lindex;
+	int			i, j, lindex, skip, view;
 	vec_t		dot;
 	msurface_t	*psurf;
 	int			numsurfaces;
@@ -570,7 +593,8 @@ void R_DrawSolidClippedSubmodelPolygo (model_t *pmodel)
 	bedge_t		bedges[MAX_BMODEL_EDGES], *pbedge;
 	medge_t		*pedge, *pedges;
 
-// FIXME: use bounding-box-based frustum clipping info?
+// the sides of the view the model's box crosses (r_clipflags, R_BmodelCheckBBox): R_FaceSkipped
+	view = aw_view_reject.value ? r_clipflags & 15 : 0;
 
 	psurf = &pmodel->surfaces[pmodel->firstmodelsurface];
 	numsurfaces = pmodel->nummodelsurfaces;
@@ -598,12 +622,14 @@ void R_DrawSolidClippedSubmodelPolygo (model_t *pmodel)
 			(!(psurf->flags & SURF_PLANEBACK) && (dot > BACKFACE_EPSILON)))
 		{
 			AW_RC(RC_BF_FRONT);
-			if (aw_far_faces && R_FarFaceSkipped (pmodel, psurf))
+			skip = aw_far_faces || view ? R_FaceSkipped (pmodel, psurf, view) : 0;
+			if (skip == R_FACE_FAR)
 				continue;
 			if (R_FenceDivert (psurf))
-				continue;
+				continue;	// the fence list clips and draws it itself, as before
+			if (skip == R_FACE_OUT)
+				continue;	// off the view: its edges would all be clipped away
 			AW_RC(RC_CLIP_FACES);
-		// FIXME: use bounding-box-based frustum clipping info?
 
 		// copy the edges to bedges, flipping if necessary so always
 		// clockwise winding
@@ -663,13 +689,14 @@ R_DrawSubmodelPolygons
 */
 void R_DrawSubmodelPolygons (model_t *pmodel, int clipflags)
 {
-	int			i;
+	int			i, skip, view;
 	vec_t		dot;
 	msurface_t	*psurf;
 	int			numsurfaces;
 	mplane_t	*pplane;
 
-// FIXME: use bounding-box-based frustum clipping info?
+// the sides of the view the model's box crosses (clipflags, R_BmodelCheckBBox): R_FaceSkipped
+	view = aw_view_reject.value ? clipflags & 15 : 0;
 
 	psurf = &pmodel->surfaces[pmodel->firstmodelsurface];
 	numsurfaces = pmodel->nummodelsurfaces;
@@ -696,14 +723,16 @@ void R_DrawSubmodelPolygons (model_t *pmodel, int clipflags)
 			(!(psurf->flags & SURF_PLANEBACK) && (dot > BACKFACE_EPSILON)))
 		{
 			AW_RC(RC_BF_FRONT);
-			if (aw_far_faces && R_FarFaceSkipped (pmodel, psurf))
+			skip = aw_far_faces || view ? R_FaceSkipped (pmodel, psurf, view) : 0;
+			if (skip == R_FACE_FAR)
 				continue;
 			if (R_FenceDivert (psurf))
-				continue;
+				continue;	// the fence list clips and draws it itself, as before
+			if (skip == R_FACE_OUT)
+				continue;	// off the view: its edges would all be clipped away
 			AW_RC(RC_LEAF_FACES);
 			r_currentkey = ((mleaf_t *)currententity->topnode)->key;
 
-		// FIXME: use bounding-box-based frustum clipping info?
 			R_RenderFace (psurf, clipflags);
 		}
 	}

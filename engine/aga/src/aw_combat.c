@@ -178,6 +178,10 @@ typedef struct {
     /* the action loop (v0.0.74, slice g): its hit attempt actor (hit_attempt: an edict number, 0 none), the ways
      * it moves as its record says (move_kinds: MOVES_*, 0 not read yet) and 1 once it gives its fight up (fight_check) */
     short tried_with;unsigned char kinds,give_up;
+    /* COMBAT-MUSIC-NEVER-ENDS-65: AWAY, why it last fled from the player (AWAY_*, 0 none since: it reached the player,
+     * started an attack, came nearer, or a blow or shot passed between them), from when (AWAY_AT) and at what gap
+     * (AWAY_GAP, game units); the battle music's hold (music_counts). 12 bytes. */
+    unsigned char away;float away_at,away_gap;
 } slot_t;
 /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72 (dbg combat): passive engages, the combat states refused to them, the fights on
  * sight refused to an actor that cannot fight, and the fight frames a passive slot stood through */
@@ -1051,6 +1055,8 @@ static void set_state(slot_t *s,int state,int group) {
      * block, dodge, flight, hit or knock */
     if(s->passive && !(state==S_DEAD || (state==S_CHASE && group==G_IDLE))){passive_states++;return;}
     s->state=(unsigned char)state;s->group=(unsigned char)group;s->state_time=0;s->hit_under=0;s->rising=0;
+    /* COMBAT-MUSIC-NEVER-ENDS-65: an attack started: a fighter that fled holds the battle music again (music_counts) */
+    if(state==S_SWING || state==S_CAST)s->away=0;
     /* CORPSE-SINKS-INTO-GROUND-70: every death starts its body's rest from where the actor fell (body_rest) */
     if(state==S_DEAD && s->e){VectorCopy(s->e->v.origin,s->rest_base);s->rest=1;s->rest_kind=-1;s->rest_frame=-1;}
     else s->rest=0;
@@ -1404,8 +1410,8 @@ static void sheathes_update(int now) {
  * PLAYER_TRIED (an edict number, 0 none), a fighter's its slot's tried_with. They go with the fight (actors.cpp
  * 1578-1589: the actor dead or no longer fighting; tried_check, release) and with the map. fight_check asks them: a
  * fighter that cannot fight the player flees after such an attempt between them, else its fight ends (aicombat.cpp
- * 233-242). A fighter's spell reaching the player is not counted yet: its landing is the host's, which does not say who
- * cast it. */
+ * 233-242). A fighter's harmful spell is counted where it lands, the host's landing (aw_mwhost.c AW_MwscriptLandFrom,
+ * which knows its caster): AW_CombatHitAttempt below (DAGOTH-UR-NO-ATTACK-NO-FOLLOW-75; until v0.0.76 it was not). */
 static short player_tried;
 static unsigned long hit_attempts;
 static void tried_check(void) {
@@ -1420,10 +1426,24 @@ static void hit_attempt(edict_t *a,edict_t *v) {
     sa=a==p?NULL:slot_of(a);sb=v==p?NULL:slot_of(v);
     if(a!=p && (!sa || (sa->target_num?EDICT_NUM(sa->target_num)!=v:v!=p)))return;   /* A fights V, or is the player */
     tried_check();hit_attempts++;
+    /* COMBAT-MUSIC-NEVER-ENDS-65: a blow, shot or spell between a fighter and the player: it holds the battle music again */
+    if(a==p && sb)sb->away=0;
+    if(v==p && sa)sa->away=0;
     if(v==p){if(!player_tried)player_tried=(short)NUM_FOR_EDICT(a);}
     else if(sb && !sb->tried_with)sb->tried_with=(short)NUM_FOR_EDICT(a);
     if(a==p){if(!player_tried)player_tried=(short)NUM_FOR_EDICT(v);}
     else if(!sa->tried_with)sa->tried_with=(short)NUM_FOR_EDICT(v);
+}
+/* DAGOTH-UR-NO-ATTACK-NO-FOLLOW-75: an actor's harmful spell (its cast, its bolt, its weapon's or its round's
+ * enchantment) reached V, the player or an actor: its hit attempt, as a blow's (OpenMW 0.53 spelleffects.cpp 365-368 calls
+ * onHit, npc.cpp 699-712, creature.cpp 374-387). Called by the host's landing, which knows the caster. Before, only blows
+ * and shots counted: a caster that had fought the player with spells alone and then could not fight him (he dropped
+ * from Dagoth Ur's balcony to the bridge below it, straight under him) ended its fight instead of fleeing and coming back
+ * (fight_check). Declared by its caller: aw_combat.h is keyed by the CHIM world stage. */
+void AW_CombatHitAttempt(edict_t *a,edict_t *v);
+void AW_CombatHitAttempt(edict_t *a,edict_t *v) {
+    if(!a || !v || a->free || v->free || a==player())return;   /* the player's own spell: AW_CombatSpellHit counts it */
+    hit_attempt(a,v);
 }
 static void release(slot_t *s) {
     edict_t *alive=s->e && !s->e->free && s->state!=S_DEAD?s->e:NULL;
@@ -1471,12 +1491,67 @@ int AW_CombatHealthPercent(edict_t *e) {
     if(!s || !(s->f.health_max>0))return -1;
     return s->f.health<=0?0:(int)(s->f.health*100/s->f.health_max);
 }
-/* THE "are we in a fight?" check (WAIT-DURING-COMBAT-36): someone fights the player and the player is alive.
- * The battle music plays exactly while it holds (OpenMW music.lua: the battle playlist while an actor has combat
- * targets), and waiting is refused while it holds (aw_wait.c; OpenMW World::canRest Rest_EnemiesAreNearby). The
+/* THE "are we in a fight?" check (WAIT-DURING-COMBAT-36): someone fights the player near the player and the player
+ * is alive. The battle music follows it (music_counts below, OpenMW music.lua: the battle playlist while an actor has
+ * combat targets), and waiting is refused while it holds (aw_wait.c; OpenMW World::canRest Rest_EnemiesAreNearby). The
  * original's rest test is wider (any aggressive actor within 7168 units, docs/WAIT_AND_REST.md); it comes with the
- * wait/rest work. */
-int AW_PlayerInCombat(void) {return AW_CombatHostiles()>0 && !you.dead;}
+ * wait/rest work.
+ * COMBAT-MUSIC-NEVER-ENDS-65 (v0.0.76), OpenMW's rule (read in OpenMW 0.51: mwworld/player.cpp isInCombat 229-232,
+ * mwmechanics/actors.cpp getActorsFighting 2276-2295, the music's scripts/omw/music/actor.lua 14-22): a fighter counts
+ * while it is alive, its target is the player and it is within the actors processing range of the player, the whole 3D
+ * distance (mwlua/types/actor.cpp isInActorsProcessingRange 388-405) of 7168 original units (settings-default.cfg, the
+ * setting's default and its largest value, components/settings/categories/game.hpp 28-31). Before, a fighter counted
+ * at any distance, so a fighter left far behind (a dbg tp away) held the battle music for good. A fleeing or unreachable
+ * fighter within the range still counts here, as in OpenMW (its combat package stays through the flight, aicombat.cpp
+ * 201-204 and 345-354): books, saves and waiting follow this. The battle music alone has the hold (music_counts). */
+#define PROCESSING_RANGE 7168.0f   /* original units */
+static int fights_you(const slot_t *s,const edict_t *p,int *beyond) {
+    float dx,dy,dz,r=PROCESSING_RANGE*SCALE;
+    if(!s->e || s->e->free || s->f.dead || s->target_num || s->passive)return 0;
+    if(!p)return 1;   /* no player in play: counted as before */
+    dx=s->e->v.origin[0]-p->v.origin[0];dy=s->e->v.origin[1]-p->v.origin[1];dz=s->e->v.origin[2]-p->v.origin[2];
+    if(dx*dx+dy*dy+dz*dz>r*r){if(beyond)(*beyond)++;return 0;}
+    return 1;
+}
+int AW_PlayerInCombat(void) {
+    edict_t *p=player();int i;
+    if(you.dead)return 0;
+    for(i=0;i<FIGHTS;i++)if(fights_you(&slots[i],p,NULL))return 1;
+    return 0;
+}
+/* COMBAT-MUSIC-NEVER-ENDS-65: the battle music's hold, an AmiWind presentation rule on top of OpenMW's (dbg combat music
+ * hold N, not saved; 0 = OpenMW's rule alone). OpenMW plays the battle playlist while any fighter within the processing
+ * range has a combat target (music.lua 55-63 and 122-123), fleeing or not, so a fighter that flees because it cannot
+ * reach or cannot fight the player holds it as long as it stays within 7168 units: a slaughterfish struck from the
+ * shore, a wolf whose path is lost. Here a fighter that fled (away_mark: it cannot reach the player, cannot fight it, or
+ * fled by its Flee rating) stops holding the battle music MUSIC_HOLD seconds after its flight when none of these came
+ * since: it started an attack (set_state), a blow, shot or harmful spell passed between it and the player (hit_attempt),
+ * or it came AWAY_NEARER game units nearer the player than where it fled (think). Its fight goes on as in OpenMW (it
+ * still counts for AW_PlayerInCombat). The explore playlist then returns at once, as OpenMW's does after the last
+ * fighter (music.lua 125-146: no time after it). The cost: the fighters' slots read once a frame, one squared distance
+ * each (fights_you), as AW_PlayerInCombat did before with its count. */
+#define MUSIC_HOLD_DEFAULT 10.0f
+#define AWAY_NEARER 64.0f            /* game units: 256 original units */
+enum {AWAY_NONE,AWAY_UNREACHABLE,AWAY_CANNOT_FIGHT,AWAY_FLEE_RATING};
+static const char *const away_why[]={"","it cannot reach you","it cannot fight you","by its Flee rating"};
+static float music_hold=MUSIC_HOLD_DEFAULT;
+static unsigned long music_hold_ends;   /* dbg combat music: the battle music ended by the hold */
+static void away_mark(slot_t *s,edict_t *p,int why) {
+    float dz;
+    if(s->target_num || s->away)return;
+    s->away=(unsigned char)why;s->away_at=(float)sv.time;s->away_gap=gap_to(s->e,p,&dz);
+}
+static int away_long(const slot_t *s) {return s->away && music_hold>0 && sv.time-s->away_at>=music_hold;}
+/* the fighters that hold the battle music now; BEYOND and AWAY (when not NULL) count the others by why */
+static int music_counts(edict_t *p,int *beyond,int *away) {
+    int i,n=0;
+    for(i=0;i<FIGHTS;i++){
+        if(!fights_you(&slots[i],p,beyond))continue;
+        if(away_long(&slots[i])){if(away)(*away)++;continue;}
+        n++;
+    }
+    return n;
+}
 int AW_CombatHostiles(void) {
     int i,n=0;
     /* COMBAT-ACTOR-VS-ACTOR-62: a slot that fights another actor is no hostile of the player (no battle music, no
@@ -1815,7 +1890,7 @@ int AW_CombatRetry(void) {
         s->f=retry.npc[i].f;s->f.aware=1;
         VectorCopy(retry.npc[i].origin,s->e->v.origin);VectorCopy(retry.npc[i].angles,s->e->v.angles);
         if(s->state==S_DEAD)s->e->v.solid=SOLID_SLIDEBOX;
-        set_state(s,S_CHASE,G_IDLE);s->cooldown=1;s->struck=0;
+        set_state(s,S_CHASE,G_IDLE);s->cooldown=1;s->struck=0;s->away=0;   /* COMBAT-MUSIC-NEVER-ENDS-65 */
         AW_PathReset(&s->path,(int)floor(s->e->v.origin[0]),(int)floor(s->e->v.origin[1]));
         SV_LinkEdict(s->e,false);
     }
@@ -2413,15 +2488,40 @@ static void elemental_shields(edict_t *ae,const aw_fighter_t *a,edict_t *ve) {
 }
 /* ENEMY-HEALTH-BAR-62 / HIT-CHANCE-CHECK-62: the player's hit contact when the crosshair's ray met nobody (OpenMW 0.51
  * combat.cpp getHitContact: the player strikes the nearest actor in the cone in front, not only the one under the
- * crosshair). Only the fighters (the slots) are asked: a resident not fighting is still struck by aiming at it. A
- * flyer's feet may be higher by the same allowance its own strike has. Line of sight as World::getLOS. */
+ * crosshair). The fighters (the slots) are asked: a resident not fighting is still struck by aiming at it. A
+ * flyer's feet may be higher by the same allowance its own strike has. Line of sight as World::getLOS.
+ * HEART-TAKES-NO-BLOW-75: and every actor that cannot fight and moves by no means (passive_still: the Heart of Lorkhan).
+ * Such an actor never starts a fight on sight (AW_CombatAggro, HEART-SWINGS-AFTER-DAGOTH-DEAD-72), so it is in no slot
+ * before its first blow, and only the aim found it; but the crosshair's column and ray take no one while the player
+ * does not walk (aw_scene.c AW_NPCMeleeTarget and AW_NPCTargetReach: noclip, the fly mode), and with the ground in
+ * front of the Heart gone (HEART-CHAMBER-FLOOR-FALL-THROUGH-75) no walking player stood in its reach: the blows found
+ * Dagoth Ur (a fighter) and never the Heart. The original asks every actor in range (getHitContact:
+ * getActorsInRange); a resident that can fight or walk is still left to the aim, as before. */
+static int passive_still(edict_t *p,edict_t *e){
+    eval_t *v;aw_fighter_t sheet;
+    if(e==p || e->free || !e->v.netname || e->v.modelindex<=0 || !e->v.classname ||
+       strcmp(pr_strings+e->v.classname,"aw_npc") || slot_of(e) || !AW_ActorStationary(e))return 0;
+    v=GetEdictFieldValue(e,"aw_source_id");
+    if(!v || !v->string || !*(pr_strings+v->string) || !AW_CombatActorLoad(pr_strings+v->string,&sheet))return 0;
+    /* its record dead (a body whose slot was let go): no blow takes it, as AW_CombatEngage starts no fight on it */
+    if(aw_combat_sheet_load && aw_combat_sheet_load(e,&sheet)<0)return 0;
+    return !sheet.dead && AW_CombatCannotFight(&sheet,1);
+}
 static edict_t *contact_target(edict_t *p,float reach){
-    int i;edict_t *e,*best=NULL;float best_gap=0,gap,dz,eye,to[3],forward[3],right[3],up[3];vec3_t from,at;trace_t tr;
+    int i,n;edict_t *e,*best=NULL;float best_gap=0,gap,dz,eye,to[3],forward[3],right[3],up[3];vec3_t from,at;trace_t tr;
     AngleVectors(p->v.v_angle,forward,right,up);
     eye=p->v.view_ofs[2]>1?p->v.view_ofs[2]-p->v.mins[2]:22-p->v.mins[2];   /* eye over the feet; 22: Quake's eye */
-    for(i=0;i<FIGHTS;i++){
-        e=slots[i].e;
-        if(!e || e->free || slots[i].f.dead || slots[i].state==S_DEAD)continue;
+    /* the fighters, then the edicts in no slot (HEART-TAKES-NO-BLOW-75: an actor that cannot fight and stands still is
+     * taken; its record is read only once it is in the cone and nearer than the best so far) */
+    n=FIGHTS+(sv.num_edicts>1?sv.num_edicts-1:0);
+    for(i=0;i<n;i++){
+        if(i<FIGHTS){
+            e=slots[i].e;
+            if(!e || e->free || slots[i].f.dead || slots[i].state==S_DEAD)continue;
+        }else{
+            e=EDICT_NUM(i-FIGHTS+1);
+            if(e==p || e->free || !e->v.classname || strcmp(pr_strings+e->v.classname,"aw_npc") || slot_of(e))continue;
+        }
         gap=gap_to(p,e,&dz);
         to[0]=e->v.origin[0]-p->v.origin[0];to[1]=e->v.origin[1]-p->v.origin[1];
         to[2]=(e->v.origin[2]+e->v.mins[2])-(p->v.origin[2]+p->v.mins[2]);
@@ -2430,6 +2530,7 @@ static edict_t *contact_target(edict_t *p,float reach){
         if(!AW_CombatContact(&aw_combat_settings,to,eye,AW_CreatureContactHeight(e),gap,dz,reach,
                              (AW_AmbientFlags(e)&AW_AMBIENT_FLYER)?64:0,forward))continue;
         if(best && gap>=best_gap)continue;
+        if(i>=FIGHTS && !passive_still(p,e))continue;
         VectorAdd(p->v.origin,p->v.view_ofs,from);
         VectorCopy(e->v.origin,at);at[2]+=(e->v.mins[2]+e->v.maxs[2])*.5f;
         tr=SV_Move(from,vec3_origin,vec3_origin,at,MOVE_NOMONSTERS,p);
@@ -2510,7 +2611,8 @@ static edict_t *blow_target(edict_t *p,float reach,float *gap,int *way){
     if((t=AW_NPCTargetReach(p,p->v.v_angle,reach+16))!=NULL){   /* from the eye: plus the player's own half width */
         *gap=gap_to(p,t,&dz);*way=3;return t;                     /* an actor without a box: the earlier test */
     }
-    if(contact_on && (t=contact_target(p,reach))!=NULL){         /* the original's hit cone over the fighters */
+    if(contact_on && (t=contact_target(p,reach))!=NULL){         /* the original's hit cone over the fighters and the
+                                                                   * still actors that cannot fight (HEART-TAKES-NO-BLOW-75) */
         *gap=gap_to(p,t,&dz);*way=4;return t;
     }
     return NULL;
@@ -4314,6 +4416,7 @@ static int next_action(slot_t *s,edict_t *p,float gap) {
         s->act_until=(float)sv.time+FLEE_COOLDOWN;
         voice(s->e,AW_VOICE_FLEE);
         set_state(s,S_FLEE,G_RUN);s->turn_on=0;
+        away_mark(s,p,AWAY_FLEE_RATING);   /* COMBAT-MUSIC-NEVER-ENDS-65: the battle music's hold starts */
     }
     if((act==ACT_SPELL || act==ACT_ITEM) && gap>action_range(s))out_of_range++;
     action_said(s,top,weapon,gap);
@@ -4474,6 +4577,7 @@ static int fight_check(slot_t *s,edict_t *p) {
                 }
             }
             s->act=ACT_FLEE;s->act_until=(float)sv.time+FLEE_COOLDOWN;
+            away_mark(s,p,AWAY_CANNOT_FIGHT);   /* COMBAT-MUSIC-NEVER-ENDS-65: the battle music's hold starts */
             return 0;
         }
     }
@@ -4603,6 +4707,9 @@ static void think(slot_t *s,edict_t *p,float dt) {
     }    if(s->state==S_SWING)return;                         /* strike and end: per frame */
     reach=AW_CombatReach(&aw_combat_settings,&s->f)*SCALE;
     gap=gap_to(s->e,p,&dz);
+    /* COMBAT-MUSIC-NEVER-ENDS-65: a fighter that fled came nearer the player than where it fled: it holds the battle
+     * music again (music_counts; only a fighter of the player's is ever away) */
+    if(s->away && gap<s->away_gap-AWAY_NEARER)s->away=0;
     s->casting_item=0;   /* NPC-USE-MAGIC-ITEMS-74: no cast is under way here (S_CAST returned above) */
     /* COMBAT-ATTACK-DELAY-CUT-BY-THINK-74: the attack delay is no longer taken off by the think's time (delay_step) */
     /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72): a bound weapon given or taken (aw_mwhost.c bound_actors_tick through
@@ -4771,6 +4878,7 @@ static void think(slot_t *s,edict_t *p,float dt) {
         voice(s->e,AW_VOICE_FLEE);
         /* the action loop (v0.0.74): as a chosen flight (attack 307-360): its 3 s, then weighed again */
         set_state(s,S_FLEE,G_RUN);s->act=ACT_FLEE;s->act_until=(float)sv.time+FLEE_COOLDOWN;s->turn_on=0;s->shown=-1;
+        away_mark(s,p,AWAY_UNREACHABLE);   /* COMBAT-MUSIC-NEVER-ENDS-65: the battle music's hold starts */
         return;
     }
     if(moved && s->group!=G_RUN)set_state(s,S_CHASE,G_RUN);
@@ -4917,11 +5025,22 @@ void AW_CombatPhysics(void) {
     if(enemy && (enemy->free || sv.time>=enemy_until))enemy=NULL;
     if(fought){t0=Sys_FloatTime();frame_now.part[FP_YOU]=t0-b0;b0=t0;}
     /* Battle music while anyone fights the player (OpenMW music.lua:
-     * the battle playlist is active while an actor has combat targets). */
+     * the battle playlist is active while an actor has combat targets). COMBAT-MUSIC-NEVER-ENDS-65: within the
+     * processing range, and with the hold for a fighter that fled (music_counts); asked every frame, so a teleport ends
+     * it in the next one (a door's new map ends it in AW_CombatSceneSpawn) */
     if(music.value){
-        int want=AW_PlayerInCombat();
+        int want=!you.dead && music_counts(p,NULL,NULL)>0;
         if(you_valid && you.dead){if(!dead_music){dead_music=1;AW_MusicDeath();}}
-        else if(want!=battle){battle=want;AW_MusicCombat(want);}
+        else if(want!=battle){
+            battle=want;AW_MusicCombat(want);
+            if(!want && AW_CombatHostiles()){   /* it ends while fighters remain: why, on the fight's readout */
+                int beyond=0,away=0;music_counts(p,&beyond,&away);
+                if(away)music_hold_ends++;
+                if(readout.value)Con_Printf("Combat: the battle music ends: %d still fighting you, %d beyond %ld units, "
+                    "%d fled %.0f s ago or more with no attack, blow or approach since (dbg combat music)\n",
+                    AW_CombatHostiles(),beyond,(long)PROCESSING_RANGE,away,(double)music_hold);
+            }
+        }
     }
     /* slice 3: the frame's account closes; the worst of the encounter is kept for "dbg combat" */
     if(fought){
@@ -5296,6 +5415,25 @@ static void loadout_command(char *name) {
     aw_combat_player_preset=&world_loadout;you_valid=0;
     Con_Printf("Combat loadout %s: %s, level %ld (test sheet; \"dbg combat loadout off\" ends it).\n",used,world_loadout.name,(long)world_loadout.level);
 }
+/* dbg combat music (COMBAT-MUSIC-NEVER-ENDS-65): the battle music's state and each fighter's part in it; its distance
+ * in original units, and since when and why it fled */
+static void music_report(void) {
+    edict_t *p=player();int i,beyond=0,away=0,n=music_counts(p,&beyond,&away);
+    Con_Printf("Battle music: %s (aw_combat_music %s); %d of the %d fighting you hold it, %d beyond %ld units, %d fled "
+               "long ago; hold %.0f s%s; ended by the hold: %lu\n",battle?"playing":"not playing",
+               music.value?"on":"off",n,AW_CombatHostiles(),beyond,(long)PROCESSING_RANGE,away,(double)music_hold,
+               music_hold>0?"":" (0: OpenMW's rule, every fighter within the range holds it)",music_hold_ends);
+    if(!p)return;
+    for(i=0;i<FIGHTS;i++){
+        slot_t *s=&slots[i];float d;
+        if(!s->e || s->e->free || s->f.dead || s->target_num || s->passive)continue;
+        d=original_distance(s->e,p);
+        Con_Printf("  %s: %ld units away%s",s->f.name,(long)d,d>PROCESSING_RANGE?", beyond the range":"");
+        if(s->away)Con_Printf(", fled %.1f s ago (%s)",sv.time-s->away_at,away_why[s->away]);
+        Con_Printf(": %s\n",!fights_you(s,p,NULL)?"does not hold the music":away_long(s)?"no longer holds the music":
+                   "holds the music");
+    }
+}
 static void command(void) {
     char *a=Cmd_Argv(1);int on;
     if(Cmd_Argc()==1){report();return;}
@@ -5318,6 +5456,12 @@ static void command(void) {
     }
     if(!Q_strcasecmp(a,"readout") && Cmd_Argc()==3 && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){Cvar_SetValue(readout.name,(float)on);return;}
     if(!Q_strcasecmp(a,"music") && Cmd_Argc()==3 && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){Cvar_SetValue(music.name,(float)on);return;}
+    /* dbg combat music [hold N] (COMBAT-MUSIC-NEVER-ENDS-65): alone, the battle music's state; hold N, the hold in
+     * seconds, 0 to 600 (not saved; 0 = OpenMW's rule alone) */
+    if(!Q_strcasecmp(a,"music") && (Cmd_Argc()==2 || (Cmd_Argc()==4 && !Q_strcasecmp(Cmd_Argv(2),"hold")))){
+        if(Cmd_Argc()==4){music_hold=Q_atof(Cmd_Argv(3));if(!(music_hold>0))music_hold=0;if(music_hold>600)music_hold=600;}
+        music_report();return;
+    }
     if(Cmd_Argc()==3 && !Q_strcasecmp(a,"dice") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){Cvar_SetValue(dice_cvar.name,(float)on);
         Con_Printf("Dice rolls %s.\n",on?"on (the original rolls)":"off (AmiWind extension: every swing in reach hits)");return;}
     if(Cmd_Argc()==3 && !Q_strcasecmp(a,"style")){
@@ -5407,7 +5551,7 @@ static void command(void) {
      * script host's, through aw_combat_calmed), so nobody stays marked hostile and no order starts the fight again */
     if(!Q_strcasecmp(a,"calm") && Cmd_Argc()==2){AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();if(battle){battle=0;AW_MusicCombat(0);}Con_Printf("Combat: everyone calms down.\n");return;}
     if((on=AW_CompanionToggleWord(a))>=0 && Cmd_Argc()==2){Cvar_SetValue(combat_on.name,(float)on);if(!on){AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();}return;}
-    Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music on/off | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | melee exact/cone | spells on/off | potions on/off | items on/off | shotpass on/off | bodyrest on/off | knockrest on/off | shotaim straight/raised | loadout NAME/off | slots N | calm | hit [FATIGUE]]\n");
+    Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music [on/off | hold N] | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | melee exact/cone | spells on/off | potions on/off | items on/off | shotpass on/off | bodyrest on/off | knockrest on/off | shotaim straight/raised | loadout NAME/off | slots N | calm | hit [FATIGUE]]\n");
 }
 void AW_CombatInit(void) {
     Cvar_RegisterVariable(&combat_on);Cvar_RegisterVariable(&readout);Cvar_RegisterVariable(&music);

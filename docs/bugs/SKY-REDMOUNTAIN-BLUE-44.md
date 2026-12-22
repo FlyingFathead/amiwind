@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.44-dev1 at 2026-10-19 15:28 +0300: maintainer: inside and near the Ghostfence the horizon should turn mostly red, grey and brown, and the sky more red as the player approaches
 - Reported with v0.0.45 at 2026-10-20 02:30 +0300: still blue in v0.0.45 (no weather table); cause: clear-weather colours only, no region weather written; fixed on branch v0.0.46-sky-pedestal, needs a world build
 - Reported with v0.0.46 at 2026-10-20 21:33 +0300: maintainer, v0.0.46 playtest: inside the Ghostfence the blight sky turns blue at once (time = when the report reached the fix; the report's own time was not passed on)
+- Reported with v0.0.75 at 2026-12-22 20:41 +0200: Seen again on v0.0.75: inside the Ghostfence at Red Mountain (cell 2,5, global 21662 43999 3366, local 295 1783 841, facing SE 142, pitch 27) the sky is clear blue between blight storms, before Dagoth Ur is defeated.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,9 +15,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 24 October 2026, in v0.0.49 |
-| Last checked | 20 October 2026 18:33 UTC, in v0.0.46, a report |
-| Status reason | Not seen or checked since v0.0.46 (29 releases); the last look: a sighting, 20 October 2026. |
+| Status | Open, since 19 October 2026, in v0.0.44-dev1 |
+| Last checked | 22 December 2026 18:41 UTC, in v0.0.75, a report |
+| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.75. |
 | Filed | By the maintainer, on 20 October 2026, time not recorded, in v0.0.45 |
 | Closed | Not closed |
 | Where | Red Mountain region inside the Ghostfence, cell 2,5 (global 20605 47338 4890, game time 15:47) |
@@ -49,6 +50,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-20 02:30 +0300 | v0.0.45 | seen again | - | - | - | - | - | still blue in v0.0.45 (no weather table); cause: clear-weather colours only, no region weather written; fixed on branch v0.0.46-sky-pedestal, needs a world build |
 | 2026-10-20 | v0.0.45 | filed | - | - | - | - | the maintainer | - |
 | 2026-10-20 21:33 +0300 | v0.0.46 | seen again | - | - | - | - | - | maintainer, v0.0.46 playtest: inside the Ghostfence the blight sky turns blue at once (time = when the report reached the fix; the report's own time was not passed on) |
+| 2026-12-22 20:41 +0200 | v0.0.75 | seen again | v0.0.75 | - | global 21662 43999 3366; local 295 1783 841; facing SE 142, tilt P:27; cell 2,5; Red Mountain Region; from a picture's debug HUD | - | maintainer | Seen again on v0.0.75: inside the Ghostfence at Red Mountain (cell 2,5, global 21662 43999 3366, local 295 1783 841, facing SE 142, pitch 27) the sky is clear blue between blight storms, before Dagoth Ur is defeated. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -56,6 +58,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-19 15:28 +0300: seen again in v0.0.44-dev1: maintainer: inside and near the Ghostfence the horizon should turn mostly red, grey and brown, and the sky more red as the player approaches
 - 2026-10-20 02:30 +0300: seen again in v0.0.45: still blue in v0.0.45 (no weather table); cause: clear-weather colours only, no region weather written; fixed on branch v0.0.46-sky-pedestal, needs a world build
 - 2026-10-20 21:33 +0300: seen again in v0.0.46: maintainer, v0.0.46 playtest: inside the Ghostfence the blight sky turns blue at once (time = when the report reached the fix; the report's own time was not passed on)
+- 2026-12-22 20:41 +0200: seen again in v0.0.75: Seen again on v0.0.75: inside the Ghostfence at Red Mountain (cell 2,5, global 21662 43999 3366, local 295 1783 841, facing SE 142, pitch 27) the sky is clear blue between blight storms, before Dagoth Ur is defeated.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -64,7 +67,7 @@ _Last updated with AmiWind v0.0.56 (30 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 20 October 2026](#status-20-october-2026)
 - [Reported again with v0.0.46](#reported-again-with-v0046)
@@ -280,5 +283,6 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 Related bugs in other categories:
 
 - [GHOSTFENCE-NO-ANIMATION-46](GHOSTFENCE-NO-ANIMATION-46.md): The Ghostfence's shimmering curtain does not move: its texture scroll is dropped by the converter
+- [NPC-NO-STORM-FACE-SHIELD-76](NPC-NO-STORM-FACE-SHIELD-76.md): Other people do not shield their faces in a storm; only the player's character does
 
 <!-- END GENERATED CATEGORY -->

@@ -19,5 +19,9 @@
 int AW_HeapAuto (int built_mb, int asked_mb, unsigned long largest, unsigned long total, int off, int *grown);
 /* 1 when config.cfg's text holds aw_autoram 0. */
 int AW_HeapAutoOff (const char *config_text);
+/* The same rule fed config.cfg in pieces of any size, as it is read (BOOT-CONFIG-READ-CUT-8K-75): *state starts at
+ * AW_HEAP_AUTOOFF_START and is carried from one piece to the next; 1 once the line has been seen. */
+#define AW_HEAP_AUTOOFF_START	0
+int AW_HeapAutoOffFeed (int *state, const char *data, unsigned long n);
 
 #endif

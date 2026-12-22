@@ -270,6 +270,19 @@ class VisibleEntityDropContractTests(unittest.TestCase):
         new = tent[tent.index('entity_t *CL_NewTempEntity'):]
         self.assertRegex(new, r'if \(cl_numvisedicts == MAX_VISEDICTS\)\s*\{\s*AW_VisedictDropped \(\);\s*return NULL;')
 
+    def test_a_view_leaves_none_of_its_own_still_objects_in_the_list(self):
+        """VISEDICT-LIMIT-ULUMMUSA-DEATH-71: only CL_RelinkEntities empties cl_visedicts, and not while a window holds the
+        world; timerefresh draws 128 views in one frame. R_RenderView keeps the list's length over the one view it draws
+        (the rule itself runs in aga_visible_entities_test.c), and the readers of the whole list run inside that view."""
+        source = (Path(SOURCE)/'src/r_main.c').read_text()
+        code = re.sub(r'/\*.*?\*/', '', source, flags=re.S)
+        self.assertRegex(code, r'listed = cl_numvisedicts;\s*R_RenderView_ \(\);\s*cl_numvisedicts = listed;\s*\}')
+        callers = [p.name for p in sorted((Path(SOURCE)/'src').glob('*.c'))
+                   for _ in re.findall(r'\bR_RenderView_ \(\);', p.read_text(encoding='utf-8', errors='replace'))]
+        self.assertEqual(callers, ['r_main.c'])
+        inside = code[code.index('void R_RenderView_ (void)'):code.index('void R_RenderView (void)')]
+        self.assertIn('aw_drawlist_hook ();', inside)
+
 
 # Engine sources that write diagnostic logs through aw_log.c.
 LOG_USERS = {"aw_music.c", "keys.c", "aw_stream.c", "model.c", "zone.c", "aw_profile.c",
@@ -815,6 +828,30 @@ class NativeSourceTests(unittest.TestCase):
         self.compile_run('aga_worldui_test.c', [Path(SOURCE)/'src'/n for n in ('aw_worldui.c','aw_mapfog.c','aw_mapmarks.c','aw_listbox_rules.c','aw_msgbox_rules.c','aw_questbook.c','aw_jhist.c','aw_ledger.c','aw_textdef.c','aw_inventory.c','aw_state.c','aw_save_codec.c','mathlib.c')],
             defines=['AW_INVENTORY_RULES_ONLY','AW_TEXTDEF_HOST_TEST'], cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'],
             argument_sets=[('world_first_view',), ('showmap_starts',), ('map_v2',)])
+
+    def test_interior_map_plan_without_grid_and_soft_fog_edge(self):
+        # INTERIOR-MAP-SPLIT-INTO-GRID-75: a room's plan on the local map without the grid: no line where the compiler
+        # cut a floor into pieces (two faces of one plane sharing an edge), a room's brush parts drawn where they stand
+        # (placed and turned, never piled around the room's origin), and the explored edge fading into the fog in
+        # quarter steps from the room's same 32 bytes of explored squares (OpenMW filters its fog picture), never a
+        # hard square step; the plan's picture stays 312 x 154 bytes. Alone, so it fails on its own; the full run above
+        # has it too. Before: every cut drawn (the Census and Excise Office's floor as squares of 224 units), the parts
+        # around the origin, the fog in hard 16 x 16 squares.
+        self.compile_run('aga_worldui_test.c', [Path(SOURCE)/'src'/n for n in ('aw_worldui.c','aw_mapfog.c','aw_mapmarks.c','aw_listbox_rules.c','aw_msgbox_rules.c','aw_questbook.c','aw_jhist.c','aw_ledger.c','aw_textdef.c','aw_inventory.c','aw_state.c','aw_save_codec.c','mathlib.c')],
+            defines=['AW_INVENTORY_RULES_ONLY','AW_TEXTDEF_HOST_TEST'], cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'],
+            argument_sets=[('local_plan',)])
+
+    def test_interior_map_picture_from_above(self):
+        # MAP-LOCAL-PICTURE (INTERIOR-MAP-SPLIT-INTO-GRID-75): a room's local map is its picture from above, as OpenMW's
+        # local map: every face looking up filled with its texture, shaded through the colour map's row for OpenMW's
+        # map light (a floor at 0.899 of its colour), the highest surface on top; no ceiling, wall, sky or see-through
+        # hole drawn; the floor under a water face shown a quarter darker; a CHIM room's placement (an entity linked into
+        # the room map's leaves, not an edict) drawn once where it stands, turned; the picture fading into the fog a
+        # quarter darker a step; aw_map_picture 0 or no colour map: the outline plan as before. Alone, so it fails on
+        # its own; the full run above has it too. Before: the outline plan (the floor's pixel the plan's background).
+        self.compile_run('aga_worldui_test.c', [Path(SOURCE)/'src'/n for n in ('aw_worldui.c','aw_mapfog.c','aw_mapmarks.c','aw_listbox_rules.c','aw_msgbox_rules.c','aw_questbook.c','aw_jhist.c','aw_ledger.c','aw_textdef.c','aw_inventory.c','aw_state.c','aw_save_codec.c','mathlib.c')],
+            defines=['AW_INVENTORY_RULES_ONLY','AW_TEXTDEF_HOST_TEST'], cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'],
+            argument_sets=[('local_picture',)])
 
     def test_count_box_shared_by_the_panels(self):
         # ALCHEMY-NAME-AND-REPEAT-74: the inventory's count box (question, slider, number field, OK and Cancel) opened
@@ -1738,8 +1775,9 @@ class NativeSourceTests(unittest.TestCase):
             sources = [*sources, tree/"src/aw_miniwind.c"]
         if any(p.name == "world.c" for p in sources):
             sources = [*sources, tree/"src/aw_scenery.c"]
-        # the file buffer setting common.c and aw_inventory.c share (TRADEHOUSE-LONG-FRAME-59)
-        if any(p.name in ("common.c", "aw_inventory.c") for p in sources) and \
+        # the file buffer setting common.c, aw_inventory.c and aw_skel_load.c share (TRADEHOUSE-LONG-FRAME-59,
+        # FAST-RAM-FALLS-ON-REPEATED-VISITS-75)
+        if any(p.name in ("common.c", "aw_inventory.c", "aw_skel_load.c") for p in sources) and \
                 not any(p.name == "aw_fopenbuf.c" for p in sources):
             sources = [*sources, tree/"src/aw_fopenbuf.c"]
         # the check command's view of a container (aw_inventory.c aw_placed container aim: AW_AimEye,

@@ -791,7 +791,7 @@ def store_poses(store, out, pending, rows, record_parts):
     records, {reference: (model id, origin, angles, box)})} from Store.add_room. Returns the receipt's 'poses' part."""
     from pathlib import Path
     from chim import placed as P
-    from chim.interior import STORE, room_record
+    from chim.interior import STORE, record_reach, room_record
     from chim.world import stored_box
     import hashlib
     table, summary, added = [], {}, {}
@@ -816,7 +816,10 @@ def store_poses(store, out, pending, rows, record_parts):
                 p = spec['placements'][row['pseudo']]
                 v = spec['variants'][p['variant']]
                 mid = store.model_id(v, spec['textures'])
-                box = stored_box(*P.placed_box(origin, angles, v['lo'], v['hi']))
+                # the box the engine takes for the placement while the pose is shown (chim_room.c ChimRoom_PoseModel):
+                # the end pose's drawn box holding its collision where it reaches past, as every record box
+                # (chim.interior.record_reach, ROOM-COLLISION-OUTSIDE-RECORD-BOX-76)
+                box = stored_box(*P.placed_box(origin, angles, *record_reach(v['lo'], v['hi'], v.get('lumps'))))
                 if mid not in ids and mid not in extra:
                     extra.append(mid)
                 added[mid] = len(store.model_records[mid][1])

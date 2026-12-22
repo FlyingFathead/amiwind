@@ -1497,6 +1497,19 @@
    "evidence": {
     "gallery": "g20261217T144516-0258d5"
    }
+  },
+  {
+   "row": "solstheim-land",
+   "version": "v0.0.75-dev1",
+   "at": "2026-12-22 12:26 UTC",
+   "by": "build-check",
+   "from": "plays",
+   "to": "seen",
+   "kind": "regression",
+   "evidence": {
+    "entry": "SOL-ACTORS-860-DEFERRED-76"
+   },
+   "why": "An open fault found in play holds it back."
   }
  ],
  "works": [
@@ -1531,12 +1544,12 @@
    "title": "Bloodmoon, Solstheim",
    "text": "{solstheim-land.ready} of its {solstheim-land.total} outdoor cells of land and sea and {solstheim-rooms.ready} of its {solstheim-rooms.total} rooms are built; one open sea joins it to Vvardenfell, so you can take the boat from Khuul or swim across, its quest and underwater entrances can be used, and its werewolves, its weathers and its ice are in.",
    "rows": {
-    "solstheim-land": "plays",
+    "solstheim-land": "seen",
     "solstheim-rooms": "plays",
     "expansions": "built"
    },
-   "version": "v0.0.73-dev3",
-   "at": "2026-12-10 21:35 UTC"
+   "version": "v0.0.75-dev1",
+   "at": "2026-12-22 12:26 UTC"
   },
   {
    "key": "play",

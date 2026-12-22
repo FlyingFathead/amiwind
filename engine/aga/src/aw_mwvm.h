@@ -134,6 +134,7 @@ typedef struct {
     unsigned long full_instances,full_cells,full_parked,full_park_cells;
     unsigned long forced_rolls;     /* DBG-DBATTACK-67: Random calls a debug command made sure (AW_MwvmForceRandom) */
     unsigned long main_rolls;       /* MWSCRIPT-MAIN-RANDOM100-NOT-ROLLED-69: Main's rolls of Random100 (AW_MwvmMainRoll) */
+    unsigned long cell_steps;       /* MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68: outdoor grid steps that raised CellChanged */
 } aw_mwvm_stats_t;
 /* DBG-DBATTACK-67: SCRIPT's Random gives its lowest number (0) while set, so its roll succeeds; -1 ends it. A debug
  * command's guarantee (dbg dbattack: Tribunal's dbAttackScript attacks on that one rest), never set by the game. */
@@ -209,6 +210,22 @@ int AW_MwvmSection(const char tag[4],uint32_t *offset,uint32_t *rows,uint32_t *b
 
 /* Map changes: every attached object is parked (its values kept), then the host attaches the new map's objects. */
 void AW_MwvmBeginMap(void);
+/* MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68: the player's outdoor grid step, the original's rule as OpenMW 0.51 keeps it
+ * (mwworld/scene.cpp getNewGridCenter and playerMoved: outdoors the loaded grid follows the player with a margin, and
+ * its change raises the cell change in changeCellGrid; engine.cpp clears it after that frame's scripts). The host
+ * passes the player's position in the original's game units (x, y) once a frame before AW_MwvmTick, or NULL in a room
+ * or with no outdoor position. The grid's centre is the cell the player stood in when it was set; it stays while the
+ * player is at most AW_MWVM_GRID_KEEP game units from that cell's middle on both axes (half a cell plus OpenMW's
+ * mCellLoadingThreshold, 1,024), else it becomes the cell under the player and CellChanged is raised (1 returned). A
+ * room (NULL), a load's reset (AW_MwvmLocalsReset) and a new game (AW_MwvmNewGame) drop the centre: the next outdoor
+ * position sets it without raising, since a door, a travel, a teleport and a new game raise it through the map's
+ * attach and a load raises none. CellStep raises CellChanged for one run on every attached object's instance and every
+ * running global script (a carried item's included), as every script running in the original's next frame reads it;
+ * the count raised. */
+#define AW_MWVM_CELL_UNITS 8192        /* an outdoor cell's side in game units */
+#define AW_MWVM_GRID_KEEP 5120.0f      /* 8192 / 2 + 1024: the centre's margin in game units (1,280 engine units) */
+int AW_MwvmPlayerGrid(const float at[2]);
+int AW_MwvmCellStep(void);
 int AW_MwvmAttach(uint32_t reference,int script,int bind_flags,int entity,const float origin[3]);
 /* A script the host holds is neither attached nor started (CENSUS-INTRO-SCRIPTS-62: the census office's scripts while
  * aw_census_legacy chooses the old hand-written path); at most AW_MWVM_HELD_SCRIPTS. */
@@ -313,7 +330,10 @@ aw_mwcell_t AW_MwvmLocal(int instance,int slot);
  * no parked values, the attached objects' and the global scripts' values 0, only the start scripts running. SET puts one
  * value (BITS) into REFERENCE's locals of SCRIPT (attached, else parked: made when needed); GLOBALSET a global script's
  * running state (its instance made when needed), GLOBALLOCAL one of its values. 1 done, 0 refused (a bad script or
- * slot, an object attached with another script, the instance table or the parking store full). */
+ * slot, an object attached with another script, the instance table or the parking store full). RESET also marks a load:
+ * the next AW_MwvmTick raises no CellChanged on any instance, unless AW_MwvmNewGame follows it before that tick
+ * (MWSCRIPT-CELLCHANGED-ON-LOAD-75; OpenMW clears the flag after a load, a new game raises it); it also drops the
+ * outdoor grid centre (AW_MwvmPlayerGrid), so the loaded position sets it again without a step. */
 void AW_MwvmLocalsEach(void (*fn)(void *user,uint32_t reference,int script,int global,int running,
                                   const aw_mwcell_t *cells,int count),void *user);
 void AW_MwvmLocalsReset(void);

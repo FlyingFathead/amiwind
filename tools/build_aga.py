@@ -4314,6 +4314,9 @@ def finalize_image(args):
         # The build's recipe (tools/build_recipe.py ENV, set by tools/build.py; never part of a stage key): a reused
         # image step keeps the record of the run that made it (its "run" names that run).
         build_json['build_recipe'] = json.loads(recipe_record)
+        # the toolchain the image was made on (tools/toolchain_parity.py image_record): "toolchain" ("reference" or
+        # "not reference") and "toolchain_differences", which the release check reads (tools/release_completeness.py)
+        build_json.update(build_json['build_recipe'].pop('toolchain', None) or {})
     if getattr(args, 'image_debug_torch_record', None):
         build_json['debug_torch'] = args.image_debug_torch_record
     build_json['player_view'] = {'player_body': not getattr(args, 'no_player_body', False),

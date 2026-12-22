@@ -266,13 +266,17 @@ static void FenceGradients (msurface_t *pface, int mip)
 	bbextentt = ((pface->extents[1] << 16) >> mip) - 1;
 }
 
-/* The left edges (D_SpriteScanLeftEdge's walk over fence_pts). */
+/* The left edges (D_SpriteScanLeftEdge's walk over fence_pts). Rows inside the view only and each row once, as
+ * there (ENGINE-STATIC-BUFFER-AUDIT-75 A1): fence_spans has one entry per screen row (MAXHEIGHT+1), so neither a
+ * vertex a rounding step outside the view nor an outline that turns back up fills more entries than the view has
+ * rows. A convex outline inside the view gives the same entries as before. */
 static void FenceScanLeftEdge (void)
 {
 	int		i, v, itop, ibottom, lmaxindex;
 	fencept_t	*pvert, *pnext;
 	sspan_t		*pspan = fence_spans;
 	float		du, dv, vtop, vbottom, slope;
+	float		vfirst = ceil (r_refdef.fvrecty_adj), vlast = ceil (r_refdef.fvrectbottom_adj);
 	fixed16_t	u, u_step;
 
 	i = fence_minindex;
@@ -282,11 +286,15 @@ static void FenceScanLeftEdge (void)
 	if (lmaxindex == 0)
 		lmaxindex = fence_nump;
 	vtop = ceil (fence_pts[i].v);
+	if (vtop < vfirst)
+		vtop = vfirst;
 	do
 	{
 		pvert = &fence_pts[i];
 		pnext = pvert - 1;
 		vbottom = ceil (pnext->v);
+		if (vbottom > vlast)
+			vbottom = vlast;
 		if (vtop < vbottom)
 		{
 			du = pnext->u - pvert->u;
@@ -304,14 +312,15 @@ static void FenceScanLeftEdge (void)
 				pspan++;
 			}
 		}
-		vtop = vbottom;
+		if (vbottom > vtop)		/* down only */
+			vtop = vbottom;
 		i--;
 		if (i == 0)
 			i = fence_nump;
 	} while (i != lmaxindex);
 }
 
-/* The right edges, clamped to the view rectangle (D_SpriteScanRightEdge). */
+/* The right edges, clamped to the view rectangle, down only (D_SpriteScanRightEdge). */
 static void FenceScanRightEdge (void)
 {
 	int		i, v, itop, ibottom;
@@ -363,7 +372,8 @@ static void FenceScanRightEdge (void)
 				pspan++;
 			}
 		}
-		vtop = vbottom;
+		if (vbottom > vtop)		/* down only, as the left edges */
+			vtop = vbottom;
 		vvert = vnext;
 		i++;
 		if (i == fence_nump)

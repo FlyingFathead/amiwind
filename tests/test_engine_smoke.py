@@ -2367,9 +2367,10 @@ class StanceStepTests(unittest.TestCase):
     """PLAYER-READY-MOVEMENT-39: the smoke's third-person stance after a blow. From
     v0.0.66-dev4 to v0.0.71-dev1 a blow on the player left a drawn weapon's walk and crouched walk on their first frame
     (the body glided); the smoke now draws an axe, takes a blow (dbg combat hit), walks and walks crouched in third
-    person and reads dbg camera three times each. Run here against a fake game whose dbg camera answers are fixtures:
-    the fixed engine's answers pass; the glide (one frame), the old way (aw_player_stances 0), a stance picked every
-    frame, an engine without the readout or the blow fail, each naming itself."""
+    person and judges three dbg camera readings each, from the first that shows the body in the gait (at most two
+    before it left out, SMOKE-STANCE-SAMPLE-CATCHES-BLOW-75). Run here against a fake game whose dbg camera answers are
+    fixtures: the fixed engine's answers pass; the glide (one frame), the old way (aw_player_stances 0), a stance picked
+    every frame, an engine without the readout or the blow fail, each naming itself."""
 
     def section(self):
         text = engine_smoke.PROBE
@@ -2470,6 +2471,82 @@ class StanceStepTests(unittest.TestCase):
         self.assertTrue(lines[-1].endswith('the recovery of the blow has not played: Stance clock: walkforward2c at 0.40 s '
                                            '(loop), upper body - (frame -1), legs - (0 layered), hit played no, restarts 0'),
                         lines)
+
+    @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
+    def test_a_reading_before_the_body_is_in_the_gait_is_left_out(self):
+        # SMOKE-STANCE-SAMPLE-CATCHES-BLOW-75: the v0.0.75 release delivery's smoke failed the crouched walk because its
+        # first reading, a second after +forward, still showed the standing crouch (idlesneak, body frame 2697 of
+        # 2679..2700, speed 0); the next two were sneakforward2c 1866 and 1872. The readings go on, and the three
+        # judged start at the first that shows the body in the gait.
+        idle = camera('idlesneak', 2697, 8, frames=(2679, 2700))
+        sneak = [camera('sneakforward2c', f, 9, frames=(1866, 1892)) for f in (1866, 1872, 1878)]
+        lines = self.run_sh(self.good()[:4] + [idle] + sneak)
+        self.assertEqual(lines[-1], 'done, the third-person stance after a blow walks and crouches', lines)
+        self.assertIn('log stance: sneak: the body was in a sneak group from reading 2 on; left out before it: '
+                      'idlesneak frame 2697', lines)
+        self.assertIn('log stance: the crouched walk with an axe drawn after a blow: sneakforward2c frames 1866 1872 1878 '
+                      'of 1866..1892, picks +0, hit played yes', lines)
+        # one reading for the assembled body, three for the walk, four for the crouched walk
+        self.assertEqual(lines.count('rc aw_camera'), 8, lines)
+        # the walk's first reading on the last frame of the blow's group, then the walk
+        blow = camera('hit1', 2210, 12, frames=(2190, 2210))
+        lines = self.run_sh([camera(), blow] + self.good()[1:])
+        self.assertEqual(lines[-1], 'done, the third-person stance after a blow walks and crouches', lines)
+        self.assertIn('log stance: walk: the body was in a walk group from reading 2 on; left out before it: '
+                      'hit1 frame 2210', lines)
+        self.assertIn('log stance: the walk with an axe drawn after a blow: walkforward2c frames 1761 1764 1768 of '
+                      '1760..1770, picks +1, hit played yes', lines)
+        # at most two readings are left out: the gait at the third reading still counts
+        lines = self.run_sh(self.good()[:4] + [idle, camera('idlesneak', 2699, 8, frames=(2679, 2700))] + sneak)
+        self.assertEqual(lines[-1], 'done, the third-person stance after a blow walks and crouches', lines)
+        self.assertIn('log stance: sneak: the body was in a sneak group from reading 3 on; left out before it: '
+                      'idlesneak frame 2697, idlesneak frame 2699', lines)
+        self.assertEqual(lines.count('rc aw_camera'), 9, lines)
+        # a body in the gait from the first reading: three readings, as before, nothing left out
+        lines = self.run_sh(self.good())
+        self.assertEqual(lines.count('rc aw_camera'), 7, lines)
+        self.assertFalse([l for l in lines if 'left out before it' in l], lines)
+
+    @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
+    def test_the_wait_for_the_gait_is_bounded_and_hides_no_fault(self):
+        # SMOKE-STANCE-SAMPLE-CATCHES-BLOW-75: the wait ends at the third reading, and the judged readings keep the rule
+        def sneak_at(frame, picks=9):
+            return camera('sneakforward2c', frame, picks, frames=(1866, 1892))
+        idle = camera('idlesneak', 2697, 8, frames=(2679, 2700))
+        crouched = ('finish FAIL stance: the crouched walk with an axe drawn after a blow (PLAYER-READY-MOVEMENT-39): ')
+        # the stance on the crouched walk but the body never in its frames within the three readings: the failure says so
+        lines = self.run_sh(self.good()[:4] + [sneak_at(2697)] * 5)
+        self.assertEqual(lines[-1], crouched + 'the body frames 2697 2697 2697 are not in the frames 1866..1892 of '
+                         'sneakforward2c: the body did not reach that group in 3 readings about a second apart', lines)
+        self.assertEqual(lines.count('rc aw_camera'), 7, lines)
+        # the body never leaves the blow: the stance on the walk, the body on the blow's frames
+        blow = [camera(frame=f, frames=(1760, 1770)) for f in (2205, 2208, 2210)]
+        lines = self.run_sh([camera()] + blow + self.good()[1:])
+        self.assertEqual(lines[-1], 'finish FAIL stance: the walk with an axe drawn after a blow (PLAYER-READY-MOVEMENT-39): '
+                         'the body frames 2205 2208 2210 are not in the frames 1760..1770 of walkforward2c: the body '
+                         'did not reach that group in 3 readings about a second apart', lines)
+        # the walk frames never reached in any direction: the failure names the group the body stayed in
+        lines = self.run_sh(self.good()[:4] + [idle] * 12)
+        self.assertEqual(lines[-1], crouched + 'the group is idlesneak, not a sneak group', lines)
+        self.assertEqual(len([l for l in lines if l.startswith('rc aw_aim ')]), 4, lines)
+        self.assertEqual(lines.count('rc aw_camera'), 16, lines)
+        # the gait first at the fourth reading is past the bound: the first three are judged as before (here, a wall)
+        lines = self.run_sh(self.good()[:4] + [idle] * 3 + [sneak_at(f) for f in (1866, 1872, 1878)])
+        self.assertEqual(lines[-1], 'done, the third-person stance after a blow walks and crouches', lines)
+        self.assertIn('log stance: sneak: the group is idlesneak, not a sneak group (a wall ahead?): turning to yaw 180.0',
+                      lines)
+        # the glide after a late start still fails: one frame in the three judged readings
+        lines = self.run_sh(self.good()[:4] + [idle] + [sneak_at(1866)] * 3)
+        self.assertEqual(lines[-1], crouched + 'the body showed one frame of sneakforward2c (1866 1866 1866, frames '
+                         '1866..1892) in three readings about a second apart: its clock did not run', lines)
+        # a body that leaves the gait again after reaching it fails: every judged reading must be in it
+        lines = self.run_sh(self.good()[:4] + [sneak_at(1866), sneak_at(2697), sneak_at(1878)])
+        self.assertEqual(lines[-1], crouched + 'the body frames 1866 2697 1878 are not in the frames 1866..1892 of '
+                         'sneakforward2c', lines)
+        # a stance picked again every frame after a late start fails too
+        lines = self.run_sh(self.good()[:4] + [idle] + [sneak_at(f, p) for f, p in ((1866, 100), (1872, 130), (1878, 160))])
+        self.assertEqual(lines[-1], crouched + 'the stance was picked 60 times over the readings: picked again every frame',
+                         lines)
 
     @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
     def test_a_wall_ahead_turns_to_the_next_direction(self):

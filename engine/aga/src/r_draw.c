@@ -242,7 +242,45 @@ void R_EmitEdge (mvertex_t *pv0, mvertex_t *pv1)
 	if (edge->surfs[0])
 		u_check++;	// sort trailers after leaders
 
-	if (!newedges[v] || newedges[v]->u >= u_check)
+	if (r_edge_hint)
+	{
+	// PI4-OPENING-SHIP-DOCKS-FRAME-RATE-DROP-73: the row's first edge keeps the row's last insertion in its prev,
+	// every other edge its left neighbour, so the search starts beside the last edge put in (a model's edges land
+	// near each other) and not at the row's left end. The row is sorted, so both searches end at the same place.
+		pcheck = newedges[v];
+		if (!pcheck || pcheck->u >= u_check)
+		{
+			edge->next = pcheck;
+			if (pcheck)
+				pcheck->prev = edge;
+			edge->prev = edge;
+			newedges[v] = edge;
+		}
+		else
+		{
+			edge_t	*last = pcheck->prev;
+
+			pcheck->prev = edge;	// the walk below never reads it
+			pcheck = last;
+			if (pcheck->u < u_check)
+			{
+				while (pcheck->next && pcheck->next->u < u_check)
+					pcheck = pcheck->next;
+			}
+			else
+			{
+				do		// ends at the row's first edge at the latest: its u < u_check
+					pcheck = pcheck->prev;
+				while (pcheck->u >= u_check);
+			}
+			edge->prev = pcheck;
+			edge->next = pcheck->next;
+			if (pcheck->next)
+				pcheck->next->prev = edge;
+			pcheck->next = edge;
+		}
+	}
+	else if (!newedges[v] || newedges[v]->u >= u_check)
 	{
 		edge->next = newedges[v];
 		newedges[v] = edge;

@@ -1,0 +1,46 @@
+#% macro 1
+#% what: The Scroll of Divine Intervention cast at Tel Fyr bought again on Galbedir's Barter page in the Balmora Guild of Mages, the gold read before and after
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-ALT-ROUTE-DIVINE-INTERVENTION-75, DBG-BARTER-BUY-BY-SCRIPT-75
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -137.4 -18.3 3.4 ref 67621 object "galbedir"
+#% expect: map bmmages; item sc_divineintervention = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-ALT-ROUTE-DIVINE-INTERVENTION-75, stage scrollbuy of quests/main/from_corprus_cured_to_caius_recalled_divine, a buy
+# stage, played. The scroll cast at Tel Fyr was Caius's, and rung 29 needs two (one for Mehra Milo's escape, one for the
+# player's way out of the Ministry of Truth): rung 28 buys the second, so this route buys the one it spent, and the
+# save caius_recalled carries one as the rung's swim leaves it. What the masters say (Morrowind.esm): Galbedir
+# (reference 67621, the Balmora Guild of Mages, class Enchanter Service, gold 900) carries sc_divineintervention x-2 in
+# his own record (value 63; a restocking count, so the purchase leaves rung 28 the same two: OpenMW
+# containeritemmodel.cpp removeItem). The guild guide sets the player down in this guild hall, so the walk to him is on
+# its path grid. The price is the page's (OpenMW mechanicsmanagerimp.cpp getBarterOffer 563-590, at least three
+# quarters of the value: tradewindow.cpp 622-627; engine/aga/src/aw_dial.c AW_DialTradePrice): 71 gold for the
+# ladder's character at this rung by the tests' model, the run's own lines decide. The gold is read before the
+# purchase and after it (player->getitemcount gold_001), and the stage holds the purse's fall to the page's price and
+# the merchant's gold to his record's (tools/quest_ladder.py merchant_purse). Goodbye closes the window.
+echo ladder scrollbuy: Caius's Scroll of Divine Intervention, spent at Tel Fyr, bought again on Galbedir's Barter page, reference 67621
+dbg logtofile r27-scrollbuy
+waitfor alive "galbedir" timeout 30
+assert map bmmages
+assert item sc_divineintervention = 0
+player->getitemcount gold_001
+dbg interact ref 67621 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot scrollbuy-talk
+dbg barter status
+dbg barter buy sc_divineintervention 1
+waitfor line "barter: buy: done: 1 sc_divineintervention " timeout 30
+waitfor item sc_divineintervention >= 1 timeout 10
+dbg screenshot scrollbuy-bought
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+player->getitemcount gold_001
+assert item sc_divineintervention = 1
+assert health > 0

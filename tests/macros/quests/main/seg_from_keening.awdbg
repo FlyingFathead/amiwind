@@ -1,5 +1,5 @@
 #% macro 1
-#% what: The start from the named save keening in Odrosal's Dwemer Training Academy: Keening, Sunder, Wraithguard and the Dwemer Cuirass carried, the purse and the level read
+#% what: The start from the named save keening in Odrosal's Dwemer Training Academy: Keening, Sunder, Wraithguard and the Dwemer Cuirass carried, the purse and the level read, the healing reflex set
 #% feature: quest-main
 #% register: none
 #% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
@@ -44,3 +44,8 @@ assert bounty = 0
 assert health > 0
 echo the gold ledger carries the purse rung 78 leaves
 player->getitemcount gold_001
+# the healing reflex (dbg autoheal: a Restore Health potion drunk, else a known Restore Health spell cast, at half
+# the health) is session state that no save keeps and the end of every rung switches off, so it is set here for
+# the way home to Ghostgate
+dbg autoheal 50 any
+waitfor line "dbg autoheal: on: " timeout 10

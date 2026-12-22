@@ -1,0 +1,62 @@
+#% macro 1
+#% what: The start from the save dagoth_ur_defeated in the Facility Cavern: C3_DestroyDagoth 5, Dagoth Ur's first body dead, the tools, Wraithguard's global, purse, load and level read, healing reflex set
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 966.5 987.9 3541.9 ref 258093 object "dagoth_ur_1"
+#% expect: map ri71c3339d8b; journal C3_DestroyDagoth = 5; item keening = 1; item sunder = 1; item wraithguard = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage start of rung 82 (quests/main/from_dagoth_ur_to_heart). The save rung 81
+# keeps: in the Facility Cavern where Dagoth Ur's first body fell, Keening, Sunder and Wraithguard carried, Sunder in
+# hand and Wraithguard worn, C3_DestroyDagoth at his talk's 5. His death is read from the save (dead), and
+# Wraithguard's global wraithguardEquipped read at 1 (at most five reads a second apart), since Sunder, and Keening
+# after it, hurt without it. The purse, the potions and the scroll left, the load and the Strength are read for the
+# record (the rung pays nothing). The healing reflex (dbg autoheal: a Restore Health potion drunk, else a known
+# Restore Health spell cast, at half the health) is session state that no save keeps, so it is set here for Dagoth
+# Ur's spells and the Dreamer Workers in the chamber.
+echo ladder start: from the named save dagoth_ur_defeated in the Facility Cavern
+dbg logtofile r82-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg screenshot start
+assert map ri71c3339d8b
+assert journal B8_MeetVivec = 55
+assert journal C0_Act_C_Expo = 1
+assert journal TT_Ghostgate = 100
+assert journal C0_Act_C = 15
+assert journal C3_DestroyDagoth = 5
+assert bounty = 0
+assert item keening = 1
+assert item sunder = 1
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item bk_red_mountain_map = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 1
+assert item "artifact_amulet of heartheal" = 1
+waitfor dead "dagoth_ur_1" timeout 10
+aw_mwscript_status call getglobal wraithguardEquipped
+until line " = 1 (data start " tries 5
+sleep 1
+aw_mwscript_status call getglobal wraithguardEquipped
+end
+assert health > 0
+echo the gold ledger carries the purse rung 81 leaves
+player->getitemcount gold_001
+player->getitemcount p_restore_health_s
+player->getitemcount p_restore_health_q
+player->getitemcount sc_purityofbody
+dbg inventory kinds
+player->getstrength
+player->gethealth
+dbg autoheal 50 any
+waitfor line "dbg autoheal: on: " timeout 10

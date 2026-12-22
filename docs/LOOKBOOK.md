@@ -1,6 +1,6 @@
 # The confirmed look book
 
-_Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
+_Last updated with AmiWind v0.0.76 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -151,8 +151,10 @@ The first marked regression is the third-person stance after a blow (PLAYER-READ
 damaging blow left every looping stance of a drawn weapon on its first frame until the fight ended, and nothing
 noticed for five versions. Besides its tests, the delivery's boot smoke now checks it on every image with the
 parts-assembled body: third person, an axe drawn, a test blow (`dbg combat hit`), then a walk and a crouched walk, each
-read three times about a second apart from `dbg camera`. The body's frame must take more than one value inside the
-gait's frames, the stance must not be picked again every frame, and the blow's recovery must have played. An engine
+read about a second apart from `dbg camera` and judged on three readings, counted from the first that shows the body in
+the gait (at most two earlier readings, taken before the move started, are left out and logged). The body's frame must
+take more than one value inside the gait's frames, the stance must not be picked again every frame, and the blow's
+recovery must have played. An engine
 without the stance clock readout, or with `aw_player_stances 0` (the body's own layout), fails it.
 
 ## Pictures

@@ -153,7 +153,10 @@ class Fixture:
         (img / 'cell-numbers.json').write_text(json.dumps({'masters_sha256': self.sha, 'maps': self.room_maps}))
         (img / 'world-doors.json').write_text(json.dumps({'rows': self.door_rows, 'presented': {'built': []}}))
         (img / 'chim-towns.json').write_text('[]')
-        (img / 'build.json').write_text(json.dumps({'version': '0.0.99'}))
+        # made on the reference toolchain (tools/toolchain_parity.py) unless a test gives its own record
+        (img / 'build.json').write_text(json.dumps(self.build_json if self.build_json is not None else
+                                                   {'version': '0.0.99', 'toolchain': 'reference',
+                                                    'toolchain_differences': []}))
         (self.run / 'exterior-checklist.json').write_text(json.dumps({'towns': []}))
         return self
 
@@ -170,6 +173,8 @@ class Fixture:
         self.door(6, 'door_self', 'r' + hashlib.sha256(b'Test Room').hexdigest()[:8])
         return self
 
+    build_json = None
+
     def check(self, kind='final', extra=()):
         out = self.dir / 'out'
         buf = io.StringIO()
@@ -180,6 +185,26 @@ class Fixture:
 
     def ledger(self, entries):
         (self.dir / 'ledger.json').write_text(json.dumps({'format': RC.LEDGER_FORMAT, 'approved': entries}))
+
+
+class TheReleaseRefusesAnImageNotMadeOnTheReferenceToolchain(unittest.TestCase):
+    """tools/toolchain_parity.py: an image built with --allow-toolchain-difference, or made before the toolchain check
+    (no record), is refused for a release candidate or final and listed for a development build."""
+
+    def test_toolchain_records(self):
+        cases = {'not reference': {'version': '0.0.99', 'toolchain': 'not reference',
+                                   'toolchain_differences': ['package Pillow: 13.0.0 (reference 12.3.0)']},
+                 'no record': {'version': '0.0.99'}}
+        for name, build_json in cases.items():
+            for kind, refused in (('final', True), ('rc', True), ('dev', False)):
+                f = Fixture(self).complete()
+                f.build_json = build_json
+                f.write()
+                rc, result, text = f.check(kind)
+                self.assertEqual((rc, result['refused']), (int(refused), refused), (name, kind, text))
+                toolchain = [line for line in result['problems'] if line.startswith('toolchain: ')]
+                self.assertEqual(len(toolchain), 1, (name, kind, result['problems']))
+                self.assertIn('Pillow' if name == 'not reference' else 'no toolchain record', toolchain[0])
 
 
 class TheReleaseRefusesAMissingPlace(unittest.TestCase):

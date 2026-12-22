@@ -62,6 +62,50 @@ static void visible_capacity(void){
  free(frags);free(actors);
 }
 
+/* VISEDICT-LIMIT-ULUMMUSA-DEATH-71: many views in one server frame (timerefresh), or redrawn while a window holds the
+ * world: nothing empties the list between them. A view's own still objects must not stay for the next one. */
+#define VIEW_ACTORS 40
+#define VIEW_STILLS 35
+static int one_view(efrag_t **set,int keep){   /* what R_SetupFrame, the world's leaves and R_RenderView do to the list */
+ int listed=cl_numvisedicts,drawn;
+ r_framecount++;R_StoreEfrags(set);drawn=cl_numvisedicts;
+ if(keep)cl_numvisedicts=listed;
+ return drawn;
+}
+static efrag_t *still_set(efrag_t *frags,entity_t *ents,model_t *model,int n){
+ int i;
+ for(i=0;i<n;i++){ents[i].model=model;frags[i].entity=&ents[i];frags[i].leafnext=i+1<n?&frags[i+1]:NULL;}
+ return frags;
+}
+static void views_in_one_frame(void){
+ static entity_t actors[VIEW_ACTORS],a[VIEW_STILLS],b[VIEW_STILLS+20],many[MAX_VISEDICTS];
+ static efrag_t fa[VIEW_STILLS],fb[VIEW_STILLS+20],fm[MAX_VISEDICTS];
+ model_t model;efrag_t *seta,*setb,*setm;int i,turn,before=warnings;
+ memset(&model,0,sizeof(model));model.type=mod_alias;
+ seta=still_set(fa,a,&model,VIEW_STILLS);setb=still_set(fb,b,&model,VIEW_STILLS+20);setm=still_set(fm,many,&model,MAX_VISEDICTS);
+ R_ClearEfrags(false);aw_visedicts_dropped=aw_visedicts_dropped_frame=0;
+ for(i=0;i<VIEW_ACTORS;i++)cl_visedicts[i]=&actors[i];
+ /* the fault, without the rule: the same 35 objects fill the list, and more are refused at every view */
+ cl_numvisedicts=VIEW_ACTORS;
+ for(i=0;i<128;i++)one_view(&seta,0);
+ assert(cl_numvisedicts==MAX_VISEDICTS && aw_visedicts_dropped>0 && warnings==before+1);
+ /* with it: two turns of 128 views, the same objects at every heading, then two sets by turns */
+ R_ClearEfrags(false);aw_visedicts_dropped=aw_visedicts_dropped_frame=0;cl_numvisedicts=VIEW_ACTORS;
+ for(turn=0;turn<2;turn++)for(i=0;i<128;i++)assert(one_view(&seta,1)==VIEW_ACTORS+VIEW_STILLS);
+ for(i=0;i<128;i++){
+  assert(one_view(i&1?&setb:&seta,1)==VIEW_ACTORS+VIEW_STILLS+(i&1?20:0));
+  assert(cl_visedicts[VIEW_ACTORS]==(i&1?&b[0]:&a[0]));
+ }
+ /* what was listed before the views is all there, in its order */
+ assert(cl_numvisedicts==VIEW_ACTORS);
+ for(i=0;i<VIEW_ACTORS;i++)assert(cl_visedicts[i]==&actors[i]);
+ assert(!aw_visedicts_dropped && warnings==before+1);
+ /* one view that really is too full still refuses, counts and warns, and the next view is whole again */
+ assert(one_view(&setm,1)==MAX_VISEDICTS && aw_visedicts_dropped==VIEW_ACTORS && warnings==before+2);
+ assert(one_view(&seta,1)==VIEW_ACTORS+VIEW_STILLS);
+ R_ClearEfrags(false);cl_numvisedicts=0;aw_visedicts_dropped=aw_visedicts_dropped_frame=0;
+}
+
 #define TEST_LEAVES 512
 #define TEST_STATICS 128
 static mnode_t nodes[TEST_LEAVES-1];
@@ -121,4 +165,4 @@ static void overflow_lifetime(void){
  assert(page_count==1 && aw_efrags_used==17*TEST_LEAVES);
  R_ClearEfrags(true);release_hunk();
 }
-int main(void){visible_capacity();overflow_lifetime();return 0;}
+int main(void){visible_capacity();views_in_one_frame();overflow_lifetime();return 0;}

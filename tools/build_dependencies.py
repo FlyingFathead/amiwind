@@ -29,15 +29,18 @@ Package = namedtuple('Package', 'module distribution requirement needed_for')
 Missing = namedtuple('Missing', 'kind name needed_for detail install')
 
 # Every Python package the builder imports, in the order pip installs them. tools/install_dependencies.py
-# PYTHON_PACKAGES (the --autoinstall and --install-dependencies routes) is made from this table, and
-# tools/build-reference.json records the tested version of each.
+# PYTHON_PACKAGES (the --autoinstall and --install-dependencies routes) is made from this table. Each one is pinned to
+# the version of the reference manifest tools/build-reference.json, which the toolchain check holds every image build
+# to at its start (tools/toolchain_parity.py, TOOLCHAIN-PARITY-NOT-CHECKED-AT-START-76).
 PACKAGES = (
-    Package('setuptools', 'setuptools', 'setuptools>=68', 'PyFFI on Python 3.12 and newer (it provides distutils)'),
+    Package('setuptools', 'setuptools', 'setuptools==84.0.0', 'PyFFI on Python 3.12 and newer (it provides distutils)'),
     Package('pyffi', 'PyFFI', 'PyFFI==2.2.3', "reading the game's NIF models (scenery, people, creatures, items)"),
-    Package('numpy', 'numpy', 'numpy>=1.23', 'nearly every conversion stage (models, terrain, textures, sound)'),
-    Package('PIL', 'Pillow', 'Pillow>=9.1', 'textures, palettes, fonts and every picture the build writes'),
+    Package('numpy', 'numpy', 'numpy==2.5.3', 'nearly every conversion stage (models, terrain, textures, sound)'),
+    # pinned (BUILD-PALETTE-RAMP-PILLOW-VERSION-75): the scene palette is Pillow's quantization of the texture colours,
+    # and only the reference version gives the measured palette (tools/scene_palette_ramps.py REFERENCE_PILLOW)
+    Package('PIL', 'Pillow', 'Pillow==12.3.0', 'textures, palettes, fonts and every picture the build writes'),
     Package('fast_simplification', 'fast-simplification', 'fast-simplification==0.2.0', 'reducing model meshes'),
-    Package('scipy', 'scipy', 'scipy>=1.10', 'mesh, terrain and collision geometry'),
+    Package('scipy', 'scipy', 'scipy==1.18.1', 'mesh, terrain and collision geometry'),
     Package('amitools', 'amitools', 'amitools==0.8.1', 'writing the Amiga hard disk image (its xdftool and rdbtool)'),
 )
 REQUIREMENTS = tuple(package.requirement for package in PACKAGES)

@@ -204,6 +204,9 @@ static char map_name[64];static aw_layout_title_t map_name_fit;
 /* v2 map layers: lava pools on by default; aw_map_format 1 draws a v2 file as v1. */
 static cvar_t aw_map_lava={"aw_map_lava","1",true};
 static cvar_t aw_map_format={"aw_map_format","2",true};
+/* MAP-LOCAL-PICTURE (INTERIOR-MAP-SPLIT-INTO-GRID-75): a room's local map is its picture from above (1, the default,
+ * saved) or the outline plan before it (0, also what shows when the picture cannot be made); read when the map opens */
+static cvar_t aw_map_picture={"aw_map_picture","1",true};
 static const byte *lava_pools,*lava_points;
 static int lava_count,lava_colour,lava_painted;
 static float teleport_point[3];
@@ -226,7 +229,14 @@ static const char *map_hover_name;
 static int map_local,map_local_choice,local_room;
 static byte *local_pixels;static float local_min[2],local_max[2],local_scale,local_ox,local_oy;
 static char local_name[16];
-static void local_free(void){free(local_pixels);local_pixels=NULL;local_room=0;}
+/* INTERIOR-MAP-SPLIT-INTO-GRID-75: the explored squares the plan's fog depths were made from (local_fog_make), and
+ * whether they were made (0: make them at the next draw) */
+static unsigned char local_fog_bits[AW_MAPFOG_ROOM_GRID*AW_MAPFOG_ROOM_GRID/8];static int local_fog_made;
+/* MAP-LOCAL-PICTURE: with the room's picture, local_pixels holds its palette indices and local_shown the same under the
+ * fog, as drawn (NULL: the outline plan, whose local_pixels holds what and how deep in the fog) */
+static byte *local_shown;
+static void local_free(void){
+    free(local_pixels);local_pixels=NULL;free(local_shown);local_shown=NULL;local_room=0;local_fog_made=0;}
 #define BOOK_TOPICS 256       /* the topics the reader lists (sorted by name) */
 #define BOOK_LINKS 512        /* the links one topic page holds (its text is 16 KB; the spans are a few per entry) */
 #define BOOK_HITS 96          /* the link pieces drawn on one spread */
@@ -1675,7 +1685,10 @@ static int fog_open_at(float x,float y){
  * player fill the window, with the doors of the loaded scene. Inside, the room's top-down plan is drawn once when the
  * map opens from the loaded map's own faces (walls bright, floors dim, ceilings left out) into a 312 x 154 picture
  * (48,048 bytes, freed on close; no file read), under the room's own fog (aw_mapfog.c AW_MapFogRoom*), with the
- * room's doors named on mouse-over after where they lead (docs/WORLD_MAP_AND_JOURNAL.md "Local map"). */
+ * room's doors named on mouse-over after where they lead (docs/WORLD_MAP_AND_JOURNAL.md "Local map").
+ * INTERIOR-MAP-SPLIT-INTO-GRID-75: the faces' outlines without the cuts between faces of one plane, a classic room's
+ * brush parts where they stand, and the fog's edge soft (local_fog_make). Since MAP-LOCAL-PICTURE the room is drawn as
+ * its picture from above (local_picture); the outline plan stays as the fallback (aw_map_picture 0). */
 /* MAP-VERSION-2-DEFAULT-68: the plan is the map picture's size of the version open (version 1 312 x 154, version 2
  * 304 x 148), set when it is built */
 static int local_w=312,local_h=154;
@@ -1684,10 +1697,24 @@ static int local_w=312,local_h=154;
 #define LOCALBTN_WORLD_X 168
 #define LOCALBTN_LOCAL_X 208
 #define LOCALBTN_W 38
-static void local_line(int x0,int y0,int x1,int y1,int color){
+/* INTERIOR-MAP-SPLIT-INTO-GRID-75: the plan's picture holds in each pixel WHAT is drawn there (the low two bits: 0 nothing,
+ * LOCAL_WALL, LOCAL_FLOOR) and HOW DEEP in the fog it lies (from LOCAL_FOG_SHIFT: 0 explored to LOCAL_FOG_STEPS
+ * unexplored, local_fog_make); local_lut, made with the plan, turns the two into the colour shown: the thing's colour
+ * mixed toward the fog's in steps of a quarter. Before, the picture held the colours and the fog was the room's 16 x 16
+ * squares copied as hard blocks. */
+#define LOCAL_WALL 1
+#define LOCAL_FLOOR 2
+#define LOCAL_WHAT 3
+#define LOCAL_FOG_SHIFT 2
+#define LOCAL_FOG_STEPS 4
+static byte local_lut[LOCAL_WHAT+1+(LOCAL_FOG_STEPS<<LOCAL_FOG_SHIFT)];
+static void local_line(int x0,int y0,int x1,int y1,int what){
     int dx=abs(x1-x0),sx=x0<x1?1:-1,dy=-abs(y1-y0),sy=y0<y1?1:-1,error=dx+dy,e2,n=0;
     for(;n<2048;n++){
-        if(x0>=0 && x0<LOCAL_W && y0>=0 && y0<LOCAL_H)local_pixels[y0*LOCAL_W+x0]=(byte)color;
+        if(x0>=0 && x0<LOCAL_W && y0>=0 && y0<LOCAL_H){
+            byte *p=local_pixels+y0*LOCAL_W+x0;
+            if(what==LOCAL_WALL || !*p)*p=(byte)what;   /* a wall is never covered by a floor's outline */
+        }
         if(x0==x1 && y0==y1)break;
         e2=2*error;if(e2>=dy){error+=dy;x0+=sx;}if(e2<=dx){error+=dx;y0+=sy;}
     }
@@ -1696,38 +1723,295 @@ static void local_line(int x0,int y0,int x1,int y1,int color){
 static void local_to_screen(float x,float y,int *mx,int *my){
     *mx=view_x+(int)floor(local_ox+(x-local_min[0])*local_scale);*my=view_y+(int)floor(local_oy+(local_max[1]-y)*local_scale);
 }
+/* INTERIOR-MAP-SPLIT-INTO-GRID-75: a classic room (the Census and Excise Office, the prison ship) keeps its walls and
+ * furniture as brush entities, each model's faces around its own origin, placed by the entity's origin and angles; the
+ * world model itself is only the room's backing box. Part I: its brush model, origin and angles; 1 a part, 0 an entity
+ * without one (or hidden), -1 past the last (aw_mwhost.c map_part; NULL in fixtures without parts). Before, the plan
+ * drew every face of the file where it lies in its own model, so all the parts piled up around the room's origin. */
+int (*aw_worldui_part)(int i,model_t **model,float *origin,float *angles);
+/* the faces FIRST .. FIRST+COUNT-1 of M on the plan, placed by ORIGIN and ANGLES (NULL: where they lie). SEAM, when
+ * given, holds -1 for every edge that two faces of one plane share: the compiler cuts a big face into 224-unit pieces
+ * and a mesh's quad into triangles, and those cuts are not drawn (before, they drew the room's floor as a grid) */
+static void local_faces(model_t *m,int first,int count,const float *origin,const float *angles,const int *seam,
+                        int *faces,int *edges){
+    vec3_t forward,right,up,turn;int i,j;
+    if(origin){VectorCopy(angles,turn);AngleVectors(turn,forward,right,up);}
+    for(i=first;i<first+count && i<m->numsurfaces;i++){
+        msurface_t *s=&m->surfaces[i];int what,x0=0,y0=0,last=-1,e=0;float nz;
+        if(!s->plane || s->numedges<2)continue;
+        nz=s->plane->normal[2];
+        if(origin)nz=forward[2]*s->plane->normal[0]-right[2]*s->plane->normal[1]+up[2]*s->plane->normal[2];
+        if(s->flags&SURF_PLANEBACK)nz=-nz;
+        if(nz<-.7f)continue;                                  /* a ceiling: not on a plan */
+        what=nz>-.3f && nz<.3f?LOCAL_WALL:LOCAL_FLOOR;
+        (*faces)++;
+        for(j=0;j<=s->numedges;j++){
+            int se=m->surfedges[s->firstedge+(j<s->numedges?j:0)],x,y;const float *v;float p[3];
+            e=se<0?-se:se;
+            v=m->vertexes[m->edges[e].v[se<0?1:0]].position;
+            if(origin){   /* as the renderer turns a brush model (r_bsp.c R_RotateBmodel), back into the room */
+                p[0]=origin[0]+forward[0]*v[0]-right[0]*v[1]+up[0]*v[2];
+                p[1]=origin[1]+forward[1]*v[0]-right[1]*v[1]+up[1]*v[2];
+                v=p;
+            }
+            x=(int)floor(local_ox+(v[0]-local_min[0])*local_scale);y=(int)floor(local_oy+(local_max[1]-v[1])*local_scale);
+            /* step J draws the face's edge J-1 (the last step closes it at the first corner); an edge two faces of one
+             * plane share is a cut, not drawn */
+            if(j && (!seam || last>=m->numedges || seam[last]>=0)){local_line(x0,y0,x,y,what);(*edges)++;}
+            x0=x;y0=y;last=e;
+        }
+    }
+}
+/* MAP-LOCAL-PICTURE (INTERIOR-MAP-SPLIT-INTO-GRID-75): the room's parts in turn, for the picture and the plan alike: first the parts hook's
+ * (aw_worldui_part: a classic room's brush edicts, aw_mwhost.c map_part), then the brush models linked into the loaded
+ * map's leaves as the renderer draws them (a CHIM room's placements, chim_room.c LinkOne, a taken or disabled one
+ * unlinked; the static brush entities), each entity once at its own first link, and only while the client's map is
+ * the room's (a single game). Before, a CHIM room's placements were drawn nowhere on the map, so 1,032 of the 1,321
+ * rooms showed no plan at all (MAP-LOCAL-ROOM-PLAN-CHIM-ROOMS-68). 1: *PART, ORIGIN and ANGLES hold the next part, 0:
+ * no more. */
+typedef struct{int hook,leaf;efrag_t *link;}local_walk_t;
+static int local_part_next(model_t *m,local_walk_t *walk,model_t **part,float *origin,float *angles){
+    int j;entity_t *e;
+    while(aw_worldui_part && walk->hook>=0){
+        j=aw_worldui_part(walk->hook++,part,origin,angles);
+        if(j<0){walk->hook=-1;break;}
+        if(j && *part && *part!=m && (*part)->type==mod_brush)return 1;
+    }
+    if(cl.worldmodel!=m || !m->leafs)return 0;
+    for(;;){
+        if(walk->link)walk->link=walk->link->leafnext;
+        while(!walk->link){
+            if(++walk->leaf>m->numleafs)return 0;
+            walk->link=m->leafs[walk->leaf].efrags;
+        }
+        e=walk->link->entity;
+        if(e && e->efrag==walk->link && e->model && e->model!=m && e->model->type==mod_brush){
+            *part=e->model;VectorCopy(e->origin,origin);VectorCopy(e->angles,angles);return 1;}
+    }
+}
+/* MAP-LOCAL-PICTURE (INTERIOR-MAP-SPLIT-INTO-GRID-75): the room's picture from above, the way the original's and OpenMW's
+ * local map is made (OpenMW apps/openmw/mwrender/localmap.cpp: an orthographic camera straight down over the room's
+ * box; the room's own surfaces textured, no actors; a fixed light from (-0.3, -0.3, 0.7), diffuse 0.7 and ambient 0.3;
+ * a face turned away from the camera is not drawn). Made when the map opens from the faces the room draws: the world
+ * model's and the room's parts (local_part_next). Every face that looks up is filled with its texture at the mip level
+ * of the picture's scale, shaded through the colour map's row for that light on its slope; the highest surface wins (a
+ * 16-bit height a pixel while the picture is made, freed after). Sky faces are left out, and a see-through texture's
+ * holes (index 255) stay open. */
+#define LOCAL_PAINT_CORNERS 64
+static unsigned short *local_z;        /* the heights while the picture is made */
+static float local_zbase,local_zscale;
+#define LOCAL_FADE_BYTES ((LOCAL_FOG_STEPS+1)*256)
+static byte *local_fade;   /* a palette index under each fog step (local_fog_make), after local_shown in its block */
+static int local_waters;                           /* water faces met in the solid pass */
+/* the whole numbers above and below V, and V in 16.16 or 1/256ths, without a maths library call (on the A1200 floor and
+ * ceil go to the system's maths library: tens of thousands of calls a picture); V within +-1,000,000,000 */
+static int local_ceil(float v){int i=(int)v;return (float)i<v?i+1:i;}
+static int local_floor(float v){int i=(int)v;return (float)i>v?i-1:i;}
+static long local_fix(float v){return v>1e9f?1000000000L:v<-1e9f?-1000000000L:(long)v;}
+/* the faces FIRST .. FIRST+COUNT-1 of M on the picture, placed by ORIGIN and ANGLES (NULL: where they lie); adds the
+ * faces drawn and the pixels written. WATER 0 draws the solid faces, 1 (after every solid face) the water's: what lies
+ * under a water face shows through it a quarter darker, and where nothing lies under it the water's own colour shows
+ * (OpenMW draws its water over the map see-through: the walkways under a channel's water show) */
+static void local_paint(model_t *m,int first,int count,const float *origin,const float *angles,int water,int *faces,
+                        long *written){
+    static const float sun[3]={-.36650f,-.36650f,.85518f};   /* OpenMW's map light (-0.3, -0.3, 0.7), unit length */
+    float px[LOCAL_PAINT_CORNERS],py[LOCAL_PAINT_CORNERS],pz[LOCAL_PAINT_CORNERS],ps[LOCAL_PAINT_CORNERS],
+          pt[LOCAL_PAINT_CORNERS];const float *pv[LOCAL_PAINT_CORNERS];
+    vec3_t forward,right,up,turn;int i,j,c;
+    if(origin){VectorCopy(angles,turn);AngleVectors(turn,forward,right,up);}
+    for(i=first;i<first+count && i<m->numsurfaces;i++){
+        msurface_t *s=&m->surfaces[i];mtexinfo_t *ti=s->texinfo;texture_t *tex;const byte *data,*cmap;
+        float n[3],light,area=0,det,x1,y1,x2,y2,dsx,dsy,dtx,dty,dzx,dzy,tpp,top=1e9f,bottom=-1e9f,leftmost=1e9f,
+              rightmost=-1e9f,shrink,inv_w,inv_h,sign;const float *pn;
+        int k=1,mip,w,h,pow2,fence,y,ya,yb,row;long ds16,dt16,dz8;
+        if(!water && (s->flags&SURF_DRAWTURB))local_waters++;   /* the water pass runs only when there is water */
+        if(!s->plane || s->numedges<3 || s->numedges>LOCAL_PAINT_CORNERS || !ti || !(tex=ti->texture) ||
+           (s->flags&SURF_DRAWSKY) || !(s->flags&SURF_DRAWTURB)!=!water || tex->width<1 || tex->height<1)continue;
+        /* the face's height only, to know whether it looks up (the whole normal is for the faces drawn) */
+        sign=s->flags&SURF_PLANEBACK?-1.0f:1.0f;pn=s->plane->normal;
+        if((origin?forward[2]*pn[0]-right[2]*pn[1]+up[2]*pn[2]:pn[2])*sign<.02f)
+            continue;                                      /* a wall seen edge on, or a face looking down */
+        /* the corners on the picture first: most faces that look up reach no pixel centre, and their texture and
+         * height are never needed */
+        for(j=0;j<s->numedges;j++){
+            int se=m->surfedges[s->firstedge+j],e=se<0?-se:se;const float *v;float x,yy;
+            pv[j]=v=m->vertexes[m->edges[e].v[se<0?1:0]].position;
+            if(origin){x=origin[0]+forward[0]*v[0]-right[0]*v[1]+up[0]*v[2];yy=origin[1]+forward[1]*v[0]-right[1]*v[1]+up[1]*v[2];}
+            else{x=v[0];yy=v[1];}
+            px[j]=local_ox+(x-local_min[0])*local_scale;py[j]=local_oy+(local_max[1]-yy)*local_scale;
+            if(py[j]<top)top=py[j];
+            if(py[j]>bottom)bottom=py[j];
+            if(px[j]<leftmost)leftmost=px[j];
+            if(px[j]>rightmost)rightmost=px[j];
+        }
+        /* off the picture, or between the pixel centres (most of a room's small parts): nothing to draw, found before
+         * the slopes' divisions (a range outside +-1,000,000 pixels, or not a number, is no face) */
+        if(!(top>=-1e6f && bottom<=1e6f && leftmost>=-1e6f && rightmost<=1e6f) || rightmost<.5f ||
+           leftmost>LOCAL_W-.5f)continue;
+        ya=local_ceil(top-.5f);                            /* the first pixel row (column) whose centre is in the face's */
+        if(!((float)ya+.5f<bottom) || !((float)local_ceil(leftmost-.5f)+.5f<rightmost))continue;   /* extent: none */
+        yb=local_ceil(bottom-.5f)-1;
+        if(ya<0)ya=0;
+        if(yb>LOCAL_H-1)yb=LOCAL_H-1;
+        if(ya>yb)continue;
+        for(j=0;j<s->numedges;j++){
+            const float *v=pv[j];
+            ps[j]=DotProduct(v,ti->vecs[0])+ti->vecs[0][3];pt[j]=DotProduct(v,ti->vecs[1])+ti->vecs[1][3];
+            pz[j]=((origin?origin[2]+forward[2]*v[0]-right[2]*v[1]+up[2]*v[2]:v[2])-local_zbase)*local_zscale;
+        }
+        if(origin)for(c=0;c<3;c++)n[c]=(forward[c]*pn[0]-right[c]*pn[1]+up[c]*pn[2])*sign;
+        else for(c=0;c<3;c++)n[c]=pn[c]*sign;
+        /* the texture, height and picture are each a plane over the face: their slopes from its largest corner
+         * triangle on the picture */
+        for(j=1;j+1<s->numedges;j++){
+            det=(px[j]-px[0])*(py[j+1]-py[0])-(px[j+1]-px[0])*(py[j]-py[0]);
+            if(fabs(det)>fabs(area)){area=det;k=j;}
+        }
+        if(fabs(area)<1e-4f)continue;                      /* under a hundredth of a pixel across */
+        x1=px[k]-px[0];y1=py[k]-py[0];x2=px[k+1]-px[0];y2=py[k+1]-py[0];det=area;
+        dsx=((ps[k]-ps[0])*y2-(ps[k+1]-ps[0])*y1)/det;dsy=(x1*(ps[k+1]-ps[0])-x2*(ps[k]-ps[0]))/det;
+        dtx=((pt[k]-pt[0])*y2-(pt[k+1]-pt[0])*y1)/det;dty=(x1*(pt[k+1]-pt[0])-x2*(pt[k]-pt[0]))/det;
+        dzx=((pz[k]-pz[0])*y2-(pz[k+1]-pz[0])*y1)/det;dzy=(x1*(pz[k+1]-pz[0])-x2*(pz[k]-pz[0]))/det;
+        /* the mip level: the smallest whose texels are no finer than about a pixel */
+        tpp=dsx*dsx+dtx*dtx;if(dsy*dsy+dty*dty>tpp)tpp=dsy*dsy+dty*dty;
+        for(mip=0;mip<MIPLEVELS-1 && tpp>1.5f*(float)(1<<(2*mip));mip++){}
+        while(mip>0 && (!tex->offsets[mip] || (tex->width>>mip)<1 || (tex->height>>mip)<1))mip--;
+        w=tex->width>>mip;h=tex->height>>mip;data=(const byte *)tex+tex->offsets[mip];
+        pow2=!(w&(w-1)) && !(h&(h-1));fence=tex->name[0]=='{';shrink=1.0f/(float)(1<<mip);
+        inv_w=1.0f/(float)w;inv_h=1.0f/(float)h;
+        light=DotProduct(n,sun);light=.3f+.7f*(light>0?light:0);
+        row=(int)((1-light)*60+.5f);if(row<0)row=0;else if(row>VID_GRADES-1)row=VID_GRADES-1;
+        cmap=vid.colormap+row*256;
+        ds16=local_fix(dsx*shrink*65536.0f);dt16=local_fix(dtx*shrink*65536.0f);dz8=local_fix(dzx*256.0f);
+        (*faces)++;
+        for(y=ya;y<=yb;y++){
+            float yc=y+.5f,left=1e9f,rightx=-1e9f,su,tv;int xa,xb,x;long s16,t16,z8;
+            byte *pic=local_pixels+y*LOCAL_W;unsigned short *zrow=local_z+y*LOCAL_W;
+            for(j=0;j<s->numedges;j++){
+                int b=j+1<s->numedges?j+1:0;
+                if((py[j]<=yc && yc<py[b]) || (py[b]<=yc && yc<py[j])){
+                    float cross=px[j]+(yc-py[j])*(px[b]-px[j])/(py[b]-py[j]);
+                    if(cross<left)left=cross;
+                    if(cross>rightx)rightx=cross;
+                }
+            }
+            if(left>rightx)continue;
+            xa=local_ceil(left-.5f);xb=local_ceil(rightx-.5f)-1;
+            if(xa<0)xa=0;
+            if(xb>LOCAL_W-1)xb=LOCAL_W-1;
+            if(xa>xb)continue;
+            /* at the first pixel's centre, in texels of the mip level (brought into the texture's first tile so the
+             * 16.16 steps cannot overflow), and the height in 1/256ths */
+            su=(ps[0]+(xa+.5f-px[0])*dsx+(yc-py[0])*dsy)*shrink;
+            tv=(pt[0]+(xa+.5f-px[0])*dtx+(yc-py[0])*dty)*shrink;
+            if(!(su>-1e8f && su<1e8f))su=0;
+            if(!(tv>-1e8f && tv<1e8f))tv=0;
+            su-=(float)local_floor(su*inv_w)*w;tv-=(float)local_floor(tv*inv_h)*h;
+            s16=local_fix(su*65536.0f);t16=local_fix(tv*65536.0f);
+            z8=local_fix((pz[0]+(xa+.5f-px[0])*dzx+(yc-py[0])*dzy)*256.0f);
+            for(x=xa;x<=xb;x++,s16+=ds16,t16+=dt16,z8+=dz8){
+                long z=z8>>8;int u=(int)(s16>>16),v=(int)(t16>>16);byte texel;
+                if(z<1)z=1;else if(z>65535)z=65535;
+                if(z<zrow[x] || (water && z==zrow[x]))continue;
+                if(pow2)texel=data[(v&(h-1))*w+(u&(w-1))];
+                else{u%=w;v%=h;if(u<0)u+=w;if(v<0)v+=h;texel=data[v*w+u];}
+                if(fence && texel==255)continue;
+                if(water && zrow[x])pic[x]=vid.colormap[(VID_GRADES/4)*256+pic[x]];   /* seen through */
+                else pic[x]=cmap[texel];
+                zrow[x]=(unsigned short)z;(*written)++;
+            }
+        }
+    }
+}
+/* the room's picture into local_pixels and local_shown, made from the world model M and the room's parts: 1 made, 0
+ * not (aw_map_picture 0, no colour map, no memory, or no face with a texture: the outline plan is made instead).
+ * FACES, PARTS and WRITTEN count what it drew */
+static int local_picture(model_t *m,int *faces,int *parts,long *written){
+    int i,j,water,background=local_lut[0];model_t *part=NULL;float origin[3],angles[3],height;
+    if(aw_map_picture.value==0 || !vid.colormap)return 0;
+    if(!(local_z=(unsigned short *)AW_TryCalloc((unsigned long)(LOCAL_W*LOCAL_H),sizeof(*local_z))))return 0;
+    /* the room's heights from 256 units under its box into 1 .. 65,535 (at most 16 steps a unit) */
+    height=m->maxs[2]-m->mins[2];if(!(height>=0 && height<1e6f))height=0;
+    local_zbase=m->mins[2]-256;local_zscale=60000.0f/(height+512);if(local_zscale>16)local_zscale=16;
+    memset(local_pixels,background,LOCAL_W*LOCAL_H);local_waters=0;
+    for(water=0;water<2 && (!water || local_waters);water++){   /* the solid faces, then the water's over them */
+        local_walk_t walk={0,0,NULL};
+        local_paint(m,m->firstmodelsurface,m->nummodelsurfaces,NULL,NULL,water,faces,written);
+        while(local_part_next(m,&walk,&part,origin,angles)){
+            local_paint(part,part->firstmodelsurface,part->nummodelsurfaces,origin,angles,water,faces,written);
+            if(!water)(*parts)++;
+        }
+    }
+    free(local_z);local_z=NULL;
+    if(!*written || !(local_shown=(byte *)AW_TryMalloc(LOCAL_W*LOCAL_H+LOCAL_FADE_BYTES))){
+        memset(local_pixels,0,LOCAL_W*LOCAL_H);*faces=*parts=0;*written=0;return 0;}
+    /* the fog's steps: the colour map's rows a quarter darker each, unexplored the fog's colour; the room's empty
+     * background as the plan's (local_lut) */
+    local_fade=local_shown+LOCAL_W*LOCAL_H;
+    for(j=0;j<=LOCAL_FOG_STEPS;j++)for(i=0;i<256;i++)
+        local_fade[j*256+i]=!j?(byte)i:j==LOCAL_FOG_STEPS?local_lut[LOCAL_FOG_STEPS<<LOCAL_FOG_SHIFT]:
+            vid.colormap[(j*VID_GRADES/LOCAL_FOG_STEPS)*256+i];
+    for(j=0;j<=LOCAL_FOG_STEPS;j++)local_fade[j*256+background]=local_lut[j<<LOCAL_FOG_SHIFT];
+    memcpy(local_shown,local_pixels,LOCAL_W*LOCAL_H);
+    return 1;
+}
 static void local_build(void){
-    model_t *m=sv.worldmodel;int i,j,edges=0,faces=0,wall=AW_UIColor(232,214,160),floorc=AW_UIColor(110,92,58);
-    float w,h,nz;double t0=Sys_FloatTime();
+    model_t *m=sv.worldmodel,*part=NULL;int i,j,edges=0,faces=0,parts=0,seams=0,*seam=NULL;long written=0;
+    float w,h,origin[3],angles[3];double t0=Sys_FloatTime();
+    static const unsigned char rgb[LOCAL_WHAT][3]={{15,20,23},{232,214,160},{110,92,58}},fog[3]={20,18,14};
     local_free();
     local_w=view_w;local_h=view_h;   /* MAP-VERSION-2-DEFAULT-68: the picture of the version open */
-    if(!sv.active || !m || m->type!=mod_brush || m->numsurfaces<1 || !AW_Interior())return;
+    /* MAP-LOCAL-PICTURE: a room whose world model has no face of its own (a CHIM room's shell) is still drawn from its
+     * placements; a room with nothing to draw shows no plan, as before */
+    if(!sv.active || !m || m->type!=mod_brush || !AW_Interior())return;
     local_min[0]=m->mins[0];local_min[1]=m->mins[1];local_max[0]=m->maxs[0];local_max[1]=m->maxs[1];
     w=local_max[0]-local_min[0];h=local_max[1]-local_min[1];
     if(!(w>=1 && h>=1 && w<1e6f && h<1e6f))return;
     if(!(local_pixels=(byte *)AW_TryMalloc(LOCAL_W*LOCAL_H)))return;
-    memset(local_pixels,AW_UIColor(15,20,23),LOCAL_W*LOCAL_H);
+    memset(local_pixels,0,LOCAL_W*LOCAL_H);
+    for(i=0;i<LOCAL_WHAT;i++)for(j=0;j<=LOCAL_FOG_STEPS;j++)
+        local_lut[i|(j<<LOCAL_FOG_SHIFT)]=(byte)AW_UIColor(rgb[i][0]+(fog[0]-rgb[i][0])*j/LOCAL_FOG_STEPS,
+            rgb[i][1]+(fog[1]-rgb[i][1])*j/LOCAL_FOG_STEPS,rgb[i][2]+(fog[2]-rgb[i][2])*j/LOCAL_FOG_STEPS);
     local_scale=(LOCAL_W-8)/w<(LOCAL_H-8)/h?(LOCAL_W-8)/w:(LOCAL_H-8)/h;
     local_ox=(LOCAL_W-w*local_scale)*.5f;local_oy=(LOCAL_H-h*local_scale)*.5f;
-    for(i=0;i<m->numsurfaces;i++){
-        msurface_t *s=&m->surfaces[i];int color,x0=0,y0=0,first=1,fx=0,fy=0;
-        if(!s->plane || s->numedges<2)continue;
-        nz=s->plane->normal[2];if(s->flags&SURF_PLANEBACK)nz=-nz;
-        if(nz<-.7f)continue;                                  /* a ceiling: not on a plan */
-        color=nz>.7f?floorc:nz>-.3f && nz<.3f?wall:floorc;
-        faces++;
-        for(j=0;j<s->numedges;j++){
-            int e=m->surfedges[s->firstedge+j];const float *v;int x,y;
-            v=m->vertexes[m->edges[e<0?-e:e].v[e<0?1:0]].position;
-            x=(int)floor(local_ox+(v[0]-local_min[0])*local_scale);y=(int)floor(local_oy+(local_max[1]-v[1])*local_scale);
-            if(first){fx=x;fy=y;first=0;}else{local_line(x0,y0,x,y,color);edges++;}
-            x0=x;y0=y;
-        }
-        local_line(x0,y0,fx,fy,color);edges++;
+    if(local_picture(m,&faces,&parts,&written)){
+        local_room=1;strncpy(local_name,sv.name,sizeof(local_name)-1);local_name[sizeof(local_name)-1]=0;
+        Con_Printf("Local map: %s, a picture of %d faces (%d parts), %ld pixels written, %d bytes (%d while made), %d ms.\n",
+            sv.name,faces,parts,written,2*LOCAL_W*LOCAL_H+LOCAL_FADE_BYTES,3*LOCAL_W*LOCAL_H,
+            (int)((Sys_FloatTime()-t0)*1000));
+        return;
     }
+    /* the seams: every face of the file once (a part placed twice is still one model); an int an edge while the plan is
+     * made (the Census office: 24,547 edges, 98,188 bytes), freed before the map shows; without the memory every edge is
+     * drawn, as before */
+    if(m->numedges>0 && (seam=(int *)AW_TryCalloc((unsigned long)m->numedges,sizeof(int)))!=NULL){
+        for(i=0;i<m->numsurfaces;i++){
+            msurface_t *s=&m->surfaces[i];int key;
+            if(!s->plane || s->numedges<2 || !m->planes)continue;
+            key=(int)(s->plane-m->planes)*2+(s->flags&SURF_PLANEBACK?1:0)+1;
+            for(j=0;j<s->numedges;j++){
+                int se=m->surfedges[s->firstedge+j],e=se<0?-se:se;
+                if(e>=m->numedges)continue;
+                if(!seam[e])seam[e]=key;
+                else if(seam[e]==key){seam[e]=-1;seams++;}
+            }
+        }
+    }
+    local_faces(m,m->firstmodelsurface,m->nummodelsurfaces,NULL,NULL,seam,&faces,&edges);
+    {
+        local_walk_t walk={0,0,NULL};
+        while(local_part_next(m,&walk,&part,origin,angles)){
+            /* a part of this file shares its faces' tables; one of another file is drawn without the seam table */
+            local_faces(part,part->firstmodelsurface,part->nummodelsurfaces,origin,angles,
+                        part->surfedges==m->surfedges && part->edges==m->edges?seam:NULL,&faces,&edges);
+            parts++;
+        }
+    }
+    free(seam);
+    if(m->numsurfaces<1 && !parts){local_free();return;}
     local_room=1;strncpy(local_name,sv.name,sizeof(local_name)-1);local_name[sizeof(local_name)-1]=0;
-    Con_Printf("Local map: %s, %d faces, %d edges, %d bytes, %d ms.\n",sv.name,faces,edges,LOCAL_W*LOCAL_H,
-        (int)((Sys_FloatTime()-t0)*1000));
+    Con_Printf("Local map: %s, %d faces (%d parts), %d edges, %d seams left out, %d bytes, %d ms.\n",sv.name,faces,parts,
+        edges,seams,LOCAL_W*LOCAL_H,(int)((Sys_FloatTime()-t0)*1000));
 }
 /* outdoors: the zoom where about 3 x 3 cells fill the window, centred on the player */
 static void local_zoom(void){
@@ -2999,6 +3283,7 @@ void AW_WorldUIInit(void){aw_journal_entry_exists=journal_entry_exists;AW_Invent
     Cvar_RegisterVariable(&aw_map_markers_max);Cvar_RegisterVariable(&aw_compass);    /* MAP-MULTI-MARKERS-66 */
     Cvar_RegisterVariable(&aw_map_version);   /* MAP-VERSION-2-DEFAULT-68 */
     Cvar_RegisterVariable(&aw_journal_buttons);   /* READING-PAPER-BACKGROUNDS-75 D2b */
+    Cvar_RegisterVariable(&aw_map_picture);   /* MAP-LOCAL-PICTURE (INTERIOR-MAP-SPLIT-INTO-GRID-75) */
     Cmd_AddCommand("aw_map_debug",map_debug_command);Cmd_AddCommand("aw_map_type",map_type_command);
     Cmd_AddCommand("aw_teleport_map",open_teleport_map);Cmd_AddCommand("aw_worldmap",open_normal_map);Cmd_AddCommand("aw_journal",open_journal);Cmd_AddCommand("aw_inventory",inventory_command);
     Cmd_AddCommand("aw_inv_rows",inventory_rows_command);}   /* DBG-WINDOW-TARGETS-73 */
@@ -3518,26 +3803,63 @@ static void detect_mark(int mx,int my,int kind){
     AW_UIFill(mx-1,my-1,3,3,kind==AW_DETECT_KEY?AW_UIColor(240,208,64):kind==AW_DETECT_ENCHANTMENT?AW_UIColor(96,128,255):
                             AW_UIColor(230,64,40));
 }
+/* INTERIOR-MAP-SPLIT-INTO-GRID-75: the fog's depth in every pixel of the plan from the room's explored squares BITS, as
+ * OpenMW filters its fog picture: each pixel lies between the centres of four squares, and their seen or not is mixed by
+ * how near it lies to each (0 unexplored .. 256 explored), in LOCAL_FOG_STEPS steps. Made again only when the squares
+ * changed; the draw is then one table lookup a pixel. Before, a pixel took its one square's seen or not, so the explored
+ * edge was the squares' hard steps and an unexplored room showed the 16 x 16 squares as blocks. */
+/* how far inside the room's box a place T squares from its edge lies, 16 inside, fading to 0 half a square outside it */
+static int local_fog_inside(float t){
+    int k=t<0?(int)(-t*32):t>AW_MAPFOG_ROOM_GRID?(int)((t-AW_MAPFOG_ROOM_GRID)*32):0;
+    return k>16?0:16-k;
+}
+static void local_fog_make(const unsigned char *bits){
+    int x,y,gx,gy,fx,fy,v,top,bottom,inside_y,last=AW_MAPFOG_ROOM_GRID-1;
+    short cx[VIEW_MAX_W],cf[VIEW_MAX_W],ci[VIEW_MAX_W];
+    float w=(local_max[0]-local_min[0])/AW_MAPFOG_ROOM_GRID,h=(local_max[1]-local_min[1])/AW_MAPFOG_ROOM_GRID,t;
+#define LOCAL_SEEN(gx,gy) ((bits[((gy)*AW_MAPFOG_ROOM_GRID+(gx))>>3]>>(((gy)*AW_MAPFOG_ROOM_GRID+(gx))&7))&1)
+    /* in squares from the first square's centre; between the outer centres and the box's edge the edge square holds,
+     * and outside the box the fog closes in over half a square (the margin around the room is unexplored) */
+    for(x=0;x<LOCAL_W;x++){
+        t=((x+.5f-local_ox)/local_scale)/w;ci[x]=(short)local_fog_inside(t);
+        t-=.5f;t=t<0?0:t>last?last:t;
+        gx=(int)t;if(gx>last-1)gx=last-1;
+        cx[x]=(short)gx;cf[x]=(short)((t-gx)*16+.5f);
+    }
+    for(y=0;y<LOCAL_H;y++){
+        byte *p=local_pixels+y*LOCAL_W,*shown=local_shown?local_shown+y*LOCAL_W:NULL;
+        t=(local_max[1]-local_min[1]-(y+.5f-local_oy)/local_scale)/h;inside_y=local_fog_inside(t);
+        t-=.5f;t=t<0?0:t>last?last:t;
+        gy=(int)t;if(gy>last-1)gy=last-1;
+        fy=(int)((t-gy)*16+.5f);
+        for(x=0;x<LOCAL_W;x++){
+            gx=cx[x];fx=cf[x];
+            top=LOCAL_SEEN(gx,gy)*(16-fx)+LOCAL_SEEN(gx+1,gy)*fx;
+            bottom=LOCAL_SEEN(gx,gy+1)*(16-fx)+LOCAL_SEEN(gx+1,gy+1)*fx;
+            v=((top*(16-fy)+bottom*fy)*ci[x]*inside_y)>>8;   /* 0 unexplored .. 256 explored */
+            v=((256-v)*LOCAL_FOG_STEPS+128)>>8;
+            if(shown)shown[x]=local_fade[(v<<8)+p[x]];   /* MAP-LOCAL-PICTURE: the picture keeps its colours */
+            else p[x]=(byte)((p[x]&LOCAL_WHAT)|(v<<LOCAL_FOG_SHIFT));
+        }
+    }
+#undef LOCAL_SEEN
+}
 /* the room's plan under its fog, its doors and the player (stage 3, inside) */
 static void local_draw(int in_game,int *best){
-    int x,y,gx,gy,fog=AW_UIColor(20,18,14),i,mx,my;byte seen[AW_MAPFOG_ROOM_GRID*AW_MAPFOG_ROOM_GRID],*dst;
-    int cols[VIEW_MAX_W];float w=(local_max[0]-local_min[0])/AW_MAPFOG_ROOM_GRID,h=(local_max[1]-local_min[1])/AW_MAPFOG_ROOM_GRID;
+    int x,y,i,mx,my;byte *dst;unsigned char want[sizeof local_fog_bits];
     float point[3];const char *name;
     /* MAP-EXPLORED-ROOMS-CAP-66: the room's bits looked up once a frame (was 256 searches by name) */
     const unsigned char *bits=in_game?AW_MapFogRoomBits(local_name):NULL;
-    for(gy=0;gy<AW_MAPFOG_ROOM_GRID;gy++)for(gx=0;gx<AW_MAPFOG_ROOM_GRID;gx++){
-        int bit=gy*AW_MAPFOG_ROOM_GRID+gx;
-        seen[bit]=!in_game || (bits && ((bits[bit>>3]>>(bit&7))&1));
-    }
-    for(x=0;x<LOCAL_W;x++){
-        gx=(int)floor(((x+.5f-local_ox)/local_scale)/w);cols[x]=gx<0?0:gx>=AW_MAPFOG_ROOM_GRID?AW_MAPFOG_ROOM_GRID-1:gx;
-    }
+    if(!in_game)memset(want,255,sizeof want);                 /* the debug view: the whole plan */
+    else if(bits)memcpy(want,bits,sizeof want);
+    else memset(want,0,sizeof want);
+    if(!local_fog_made || memcmp(want,local_fog_bits,sizeof want)){
+        memcpy(local_fog_bits,want,sizeof want);local_fog_make(want);local_fog_made=1;}
     for(y=0;y<LOCAL_H;y++){
-        const byte *row=local_pixels+y*LOCAL_W,*s;
-        gy=(int)floor((local_max[1]-local_min[1]-(y+.5f-local_oy)/local_scale)/h);
-        gy=gy<0?0:gy>=AW_MAPFOG_ROOM_GRID?AW_MAPFOG_ROOM_GRID-1:gy;
-        s=seen+gy*AW_MAPFOG_ROOM_GRID;dst=vid.buffer+(y+view_y)*vid.rowbytes+view_x;
-        for(x=0;x<LOCAL_W;x++)dst[x]=s[cols[x]]?row[x]:(byte)fog;
+        const byte *row=local_pixels+y*LOCAL_W;
+        dst=vid.buffer+(y+view_y)*vid.rowbytes+view_x;
+        if(local_shown)memcpy(dst,local_shown+y*LOCAL_W,LOCAL_W);   /* MAP-LOCAL-PICTURE: already under its fog */
+        else for(x=0;x<LOCAL_W;x++)dst[x]=local_lut[row[x]];
     }
     for(i=0;(x=AW_SceneMapDoor(i,point,&name))>=0;i++){
         if(!x || (in_game && !AW_MapFogRoomSeen(local_name,point[0],point[1],local_min,local_max)))continue;

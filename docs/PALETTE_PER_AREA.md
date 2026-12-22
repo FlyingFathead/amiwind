@@ -1,6 +1,6 @@
 # Palettes per area: interiors and exterior areas (design study)
 
-_Last updated with AmiWind v0.0.72-dev7 (6 December 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -15,6 +15,7 @@ _Last updated with AmiWind v0.0.72-dev7 (6 December 2026)._
 - [Options](#options)
 - [Proposal](#proposal)
 - [Built: the switch and the first two sets](#built-the-switch-and-the-first-two-sets)
+- [The ramps and the Pillow version](#the-ramps-and-the-pillow-version)
 - [Not checked](#not-checked)
 - [How the numbers were made](#how-the-numbers-were-made)
 
@@ -41,7 +42,8 @@ place today, measures what more palettes would cost, and proposes a first step.
 quantization of the intro scene's textures; 224 to 253 are 30 copies of the fog grey (102,119,136); 254 is the cream of
 the interface text; 255 is black. Two ramps are written over sampled entries when the sampled colours are the measured
 ones: 16 cool whites and blue-greys for Solstheim's ice and snow (config/scene-palette-ramp.json) and 16 dark-to-mid reds
-for Akulakhan's Chamber (config/scene-palette-red-ramp.json). From the palette the builder writes gfx/palette.lmp (768
+for Akulakhan's Chamber (config/scene-palette-red-ramp.json); a build whose palette would lack them stops in its first
+minutes ([the ramps and the Pillow version](#the-ramps-and-the-pillow-version)). From the palette the builder writes gfx/palette.lmp (768
 bytes), gfx/colormap.lmp (64 light rows x 256, 16,384 bytes; row r is the nearest entry to each colour x max(0.15,
 1 - r/63)) and gfx/fog.lmp (16 x 256 toward the fog grey, 4,096 bytes).
 
@@ -336,6 +338,35 @@ tables and a screen of pixels) and checks that a switch to a set equal to the sh
 `aw_palette_sets 0` and a switch back from a set that differs each give the frame byte for byte; the chamber's set,
 broken set files and the older AWF1 table are covered too. tests/test_palette_sets.py covers the config, the file
 the engine reads, the worldspawn key, the room rows and the release list.
+
+## The ramps and the Pillow version
+
+Since v0.0.76 (BUILD-PALETTE-RAMP-PILLOW-VERSION-75). The sampled entries 0 to 223 are Pillow's median cut quantization
+of the scene's texture colours, and the colours themselves pass through Pillow too (the texture decoder, the LANCZOS
+resampling of the scenery textures and the BOX resampling of the ground textures). The two ramps' entries were chosen on
+one sampled palette, the measured one, whose SHA-256 both ramp files record, and the scene step writes them only on it;
+the reference Pillow (12.3.0, the version in tools/build-reference.json) with the reference game data gives it. Another
+Pillow version can resize the textures differently and so give another sampled palette, and the scene step then leaves
+both ramps out. Up to v0.0.75 the build went on and the image step refused the palette at the end of the build, because
+the palette sets need the ramps at their entries.
+
+**What the builder does since v0.0.76:**
+
+- The builder's dependency list (tools/build_dependencies.py) pins Pillow 12.3.0, so a new builder environment,
+  `./build.sh --install-dependencies` (also over another installed version) and the builder Docker image install it.
+- Before any stage (the early check `scene-palette-ramps`, phase inputs, under a second): six Pillow operations the
+  palette passes through (tools/scene_palette_ramps.py) are run on made-up inputs and compared with the reference
+  Pillow's results. A difference stops the build with the version to install, unless the whole palette is given with
+  `--palette` (then nothing is sampled).
+- A scene stage taken from an earlier run is checked before the first stage (phase stored), and the scene stage this
+  build makes is checked right after it (phase after:scene, about three minutes into a build from nothing): its
+  palette must hold every ramp entry, or the build stops there.
+- The build report says which Pillow was in use against the reference and what the start's check found.
+
+With the reference Pillow the palette, the light table and the fog table are the same as before, byte for byte
+(tests/test_scene_palette_ramps.py pins them on made-up colours). No colour sampled from the game is kept in the source
+tree. A build with another Pillow version cannot make the game yet; a palette step that gives the same palette whatever
+the Pillow version is the next step.
 
 ## Not checked
 

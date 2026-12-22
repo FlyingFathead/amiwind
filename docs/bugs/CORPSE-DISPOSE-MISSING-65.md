@@ -2,11 +2,13 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 5 times; something has to be done
 
 - Reported with v0.0.66-dev2 at 2026-11-13 20:39 +0000: PERSISTING: still missing in v0.0.66-dev2 and requested again; planned for v0.0.66-dev3. The original offers "Dispose of Corpse" on bodies without the Corpses Persist flag (those otherwise disappear three in-game days after the cell is left, as in dev2); bodies with the flag never offer it.
 - Reported with v0.0.72-dev1 at 2026-12-04 16:04 +0200: Requested again in v0.0.72-dev1: the loot window of a dead person or creature offers to dispose of the body on its bottom row of keys, as the original does, so items under a body can be reached.
 - Reported with v0.0.73-dev11 at 2026-12-14 01:03 +0200: Still missing on v0.0.73-dev11: a body's loot window has no way to dispose of the body.
+- Reported with v0.0.75 at 2026-12-22 18:37 +0200: Seen again in v0.0.75: a body's loot window still has only the take-all and close buttons, with no way to dispose of the body as in the original game.
+- Reported with v0.0.75 at 2026-12-22 20:27 +0200: Seen again on v0.0.75: the loot window of an Ash Slave's body has no button to dispose of the corpse.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -15,8 +17,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 13 November 2026, in v0.0.65 |
-| Last checked | 13 December 2026 23:03 UTC, in v0.0.73-dev11, a report |
-| Status reason | Seen within the last 3 releases: last seen 14 December 2026, in v0.0.73-dev11. |
+| Last checked | 22 December 2026 18:27 UTC, in v0.0.75, a report |
+| Status reason | Fixed in source in v0.0.76-dev1 (66d6223, branch v0.0.76-lootwin), 22 December 2026; not in a release yet. |
 | Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | The loot window of any dead person or creature |
@@ -41,6 +43,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a worker's branch commit, not yet gated | v0.0.76-dev1 (66d6223, branch v0.0.76-lootwin) | 2026-12-22 | native tests: tests/test_loot_window.py, the dispose part of tests/aga_container_strip_open_test.c, the dispose part of tests/aga_actors_test.c, tests/test_world_ledger.py; all fail on dd856fb57 and pass on 66d6223; engine precheck passed (45 units x 4 variants, no warning) | A dead person's or creature's loot window shows the original's Dispose of Corpse button and its key (X, named on the key line); it takes everything as Take All does, then removes the body for good (dead, cleared, kept gone through a save; death counts unchanged); a Persistent body shows no button and the key gives the game's refusal. Not yet seen in play: macro mechanics/death-corpses/dispose_corpse_gold_carrier at Nels Llendo (cell 0,-9) waits for a run. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -50,6 +58,8 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-15 | v0.0.66-dev4 | filed | - | - | - | - | the maintainer | - |
 | 2026-12-04 16:04 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Requested again in v0.0.72-dev1: the loot window of a dead person or creature offers to dispose of the body on its bottom row of keys, as the original does, so items under a body can be reached. |
 | 2026-12-14 01:03 +0200 | v0.0.73-dev11 | seen again | 2026_12_13_v0.0.73-dev11_full-v0.0.73-dev11_34bafae | - | - | - | maintainer | Still missing on v0.0.73-dev11: a body's loot window has no way to dispose of the body. |
+| 2026-12-22 18:37 +0200 | v0.0.75 | seen again | v0.0.75 release | - | global 6700 -68667 695; local 4491 753 173; facing NW 311, tilt P:64; cell 0,-9; Ascadian Isles Region; from a picture's debug HUD | `nels llendo`, Nels Llendo, reference 204678; entity entity 14 (frame bounds pick, class aw_npc); model `progs/a_46dafc51ac2a.mdl` | maintainer | Seen again in v0.0.75: a body's loot window still has only the take-all and close buttons, with no way to dispose of the body as in the original game. |
+| 2026-12-22 20:27 +0200 | v0.0.75 | seen again | v0.0.75 | - | - | - | maintainer | Seen again on v0.0.75: the loot window of an Ash Slave's body has no button to dispose of the corpse. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -57,13 +67,16 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-13 20:39 +0000: seen again in v0.0.66-dev2: PERSISTING: still missing in v0.0.66-dev2 and requested again; planned for v0.0.66-dev3.
 - 2026-12-04 16:04 +0200: seen again in v0.0.72-dev1: Requested again in v0.0.72-dev1: the loot window of a dead person or creature offers to dispose of the body on its bottom row of keys, as the original does, so items under a body can be reached.
 - 2026-12-14 01:03 +0200: seen again in v0.0.73-dev11: Still missing on v0.0.73-dev11: a body's loot window has no way to dispose of the body.
+- 2026-12-22: fixed in source: a worker's branch commit, not yet gated, v0.0.76-dev1 (66d6223, branch v0.0.76-lootwin); native tests: tests/test_loot_window.py, the dispose part of tests/aga_container_strip_open_test.c, the dispose part of tests/aga_actors_test.c, tests/test_world_ledger.py; all fail on dd856fb57 and pass on 66d6223; engine precheck passed (45 units x 4 variants, no warning): A dead person's or creature's loot window shows the original's Dispose of Corpse button and its key (X, named on the key line); it takes everything as Take All does, then removes the body for good (dead, cleared, kept gone through a save ...
+- 2026-12-22 18:37 +0200: seen again in v0.0.75: Seen again in v0.0.75: a body's loot window still has only the take-all and close buttons, with no way to dispose of the body as in the original game.
+- 2026-12-22 20:27 +0200: seen again in v0.0.75: Seen again on v0.0.75: the loot window of an Ash Slave's body has no button to dispose of the corpse.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -278,6 +291,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [LOAD-JOINS-READ-OLD-LIST-REROLL-75](LOAD-JOINS-READ-OLD-LIST-REROLL-75.md): Loading a saved game during play rolls levelled creature points again: the cells around the player join while the previous game's change list is still in use, so points that gave nothing get creatures whose rolls are not kept
 - [LOADED-ITEMS-NOT-WEIGHED-61](LOADED-ITEMS-NOT-WEIGHED-61.md): After loading a save of another character the carried weight reads 0 until the next place load
 - [LOCKED-CONTAINERS-NEVER-OPEN-67](LOCKED-CONTAINERS-NEVER-OPEN-67.md): Locked containers never open: no key, lockpick or Open spell works on them
+- [LOOT-STACK-TAKEN-ONE-BY-ONE-76](LOOT-STACK-TAKEN-ONE-BY-ONE-76.md): Taking a stack from a body's loot window with the mouse takes the items one at a time
 - [MAGIC-ABSORB-CASTER-GAINS-NOTHING-72](MAGIC-ABSORB-CASTER-GAINS-NOTHING-72.md): An Absorb effect takes from its target but gives the one who cast it nothing
 - [MAGIC-ACTIVE-EFFECTS-CAP-32-75](MAGIC-ACTIVE-EFFECTS-CAP-32-75.md): Only 32 magic effects can be active on the player at once: a potion drunk or a lasting spell received beyond them does nothing, without a word
 - [MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74](MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74.md): Damage, Drain and Absorb Magicka cast on another character leave its Magicka unchanged
@@ -367,6 +381,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [NIGHT-EYE-DETECT-NO-EFFECT-71](NIGHT-EYE-DETECT-NO-EFFECT-71.md): Night Eye and the Detect effects have no effect: the view does not brighten and the map shows nothing detected, also for the werewolf's own vision
 - [NPC-FACTION-REPUTATION-NOT-DERIVED-75](NPC-FACTION-REPUTATION-NOT-DERIVED-75.md): A faction member's reputation is the stored value instead of the one worked out from the faction rank
 - [NPC-GEAR-CONDITION-NOT-KEPT-73](NPC-GEAR-CONDITION-NOT-KEPT-73.md): Other characters' worn armour pieces never lose condition when struck, and their weapon and shield are back at full condition every time they are loaded for a fight
+- [NPC-NO-STORM-FACE-SHIELD-76](NPC-NO-STORM-FACE-SHIELD-76.md): Other people do not shield their faces in a storm; only the player's character does
 - [OBJECT-ENABLE-NOT-DRAWN-65](OBJECT-ENABLE-NOT-DRAWN-65.md): Objects switched back on by a script stay invisible: the release papers in the census office can be read but are not drawn on the table
 - [ONPCEQUIP-NOT-RESET-OFF-SLOT-70](ONPCEQUIP-NOT-RESET-OFF-SLOT-70.md): A worn item's script still reads it as worn after another item takes its slot or it is dropped: only the Unequip action told it
 - [ONPCHITME-PEACEFUL-ACTOR-FIGHTS-BACK-68](ONPCHITME-PEACEFUL-ACTOR-FIGHTS-BACK-68.md): An actor whose script answers the player's blow and whose Fight is 0 fights back when struck, where the original leaves the answer to the script
@@ -430,6 +445,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [REST-CUT-TOO-OFTEN-67](REST-CUT-TOO-OFTEN-67.md): Wilderness rests are cut short by a creature far more often than the original's one in four
 - [REST-HOURS-NPC-EFFECTS-NOT-RUN-75](REST-HOURS-NPC-EFFECTS-NOT-RUN-75.md): The hours of a training (and of a rest, wait, ride or jail stay) run only the player's timed effects: a summoner's 60-second summon still fights after a training's two hours
 - [REST-OWNED-BED-ALWAYS-REFUSED-62](REST-OWNED-BED-ALWAYS-REFUSED-62.md): Someone else's bed was always refused; in the original sleeping in it is a crime only when someone sees it
+- [REST-REFUSED-AT-ANY-DISTANCE-76](REST-REFUSED-AT-ANY-DISTANCE-76.md): Resting is refused while any fighter is anywhere in the area, however far away, where the original only counts enemies nearby
 - [ROOM-AIM-ROWS-OUTDOORS-AFTER-COURTYARD-68](ROOM-AIM-ROWS-OUTDOORS-AFTER-COURTYARD-68.md): After a visit to the courtyard, the Census and Excise Office's back room answers the use key with the town's outdoor rows, so its items have no focus row
 - [ROOM-CONTAINER-AXIS-BOX-TAKES-AIM-75](ROOM-CONTAINER-AXIS-BOX-TAKES-AIM-75.md): In a room, a turned container stacked on another takes the use key and the overlay while the crosshair is on the side of the container below it
 - [ROOM-HALL-OF-MINISTRY-RATS-NOT-DISABLED-67](ROOM-HALL-OF-MINISTRY-RATS-NOT-DISABLED-67.md): Mournhold Temple: Hall of Ministry holds seven Infected Rats at the start of a new game, and one attacks: their script should keep them away until the Crimson Plague quest

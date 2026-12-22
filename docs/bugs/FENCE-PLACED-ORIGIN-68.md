@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.71-dev2 at 2026-12-01 02:43 +0200: Also in the rooms: every see-through face of a room's placed models is drawn from the world origin and so not drawn at all (953 of 1,326 rooms in the v0.0.71-dev2 build); seen as hammocks without their cloth.
 - Reported with v0.0.72-dev1 at 2026-12-04 16:01 +0200: Seen again in v0.0.72-dev1 on Solstheim: the holly bushes of the Hirstaang Forest show solid black sheets around their leaves where the leaf cards should be see-through.
+- Reported with v0.0.76-dev1 at 2026-12-22 17:34 +0200: Seen again in v0.0.76-dev1 in the Hirstaang Forest on Solstheim: the canopy of a spruce about 170 units from the camera is drawn as one solid black shape over half the view, while canopies further away are drawn with their needles.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -13,9 +14,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 21 December 2026, in v0.0.75 |
-| Last checked | 4 December 2026 14:01 UTC, in v0.0.72-dev1, a report |
-| Status reason | Not seen or checked since v0.0.72-dev1 (3 releases); the last look: a sighting, 4 December 2026. |
+| Status | Open, since 22 November 2026, in v0.0.68-dev6 |
+| Last checked | 22 December 2026 15:34 UTC, in v0.0.76-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.76-dev1. |
 | Filed | By the developer, on 23 November 2026, time not recorded, in v0.0.68-dev8 |
 | Closed | Not closed |
 | Where | engine see-through pass (engine/aga/src/d_fence.c), CHIM outdoor placements; seen in the Solstheim forest frame -23,20 |
@@ -48,12 +49,14 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-23 | v0.0.68-dev8 | filed | - | - | - | - | the developer | - |
 | 2026-12-01 02:43 +0200 | v0.0.71-dev2 | seen again | - | - | - | - | - | Also in the rooms: every see-through face of a room's placed models is drawn from the world origin and so not drawn at all (953 of 1,326 rooms in the v0.0.71-dev2 build); seen as hammocks without their cloth. |
 | 2026-12-04 16:01 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev1 on Solstheim: the holly bushes of the Hirstaang Forest show solid black sheets around their leaves where the leaf cards should be see-through. |
+| 2026-12-22 17:34 +0200 | v0.0.76-dev1 | seen again | 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_9c36e5b | `sl0104` (exterior, Bloodmoon; map file `maps/sl0104.chim`) | global -160054 150629 532; local -77 -230 133; facing E 090, tilt P:0; cell -20,18; Hirstaang Forest; from a picture's debug HUD | - | session | Seen again in v0.0.76-dev1 in the Hirstaang Forest on Solstheim: the canopy of a spruce about 170 units from the camera is drawn as one solid black shape over half the view, while canopies further away are drawn with their needles. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-22: reported in v0.0.68-dev6
 - 2026-12-01 02:43 +0200: seen again in v0.0.71-dev2: Also in the rooms: every see-through face of a room's placed models is drawn from the world origin and so not drawn at all (953 of 1,326 rooms in the v0.0.71-dev2 build); seen as hammocks without their cloth.
 - 2026-12-04 16:01 +0200: seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 on Solstheim: the holly bushes of the Hirstaang Forest show solid black sheets around their leaves where the leaf cards should be see-through.
+- 2026-12-22 17:34 +0200: seen again in v0.0.76-dev1: Seen again in v0.0.76-dev1 in the Hirstaang Forest on Solstheim: the canopy of a spruce about 170 units from the camera is drawn as one solid black shape over half the view, while canopies further away are drawn with their needles.
 
 <!-- END GENERATED TIMELINE -->
 

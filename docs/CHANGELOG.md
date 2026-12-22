@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.75 (21 December 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.76-dev1: first snapshot of v0.0.76, 22 December 2026](#v0076-dev1-first-snapshot-of-v0076-22-december-2026)
 - [v0.0.75: Waiting For The Nerevarine, 21 December 2026](#v0075-waiting-for-the-nerevarine-21-december-2026)
 - [v0.0.75-dev13: thirteenth snapshot of v0.0.75, 21 December 2026](#v0075-dev13-thirteenth-snapshot-of-v0075-21-december-2026)
 - [v0.0.75-dev12: twelfth snapshot of v0.0.75, 21 December 2026](#v0075-dev12-twelfth-snapshot-of-v0075-21-december-2026)
@@ -293,6 +294,23 @@ _Last updated with AmiWind v0.0.75 (21 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.76-dev1: first snapshot of v0.0.76, 22 December 2026
+
+The first development snapshot of v0.0.76 ([release notes](releases/notes/RELEASE-v0.0.76-dev1.md)). Emulator presets:
+`AmiWind-v0.0.76-dev1-FS-UAE.fs-uae` and `AmiWind-v0.0.76-dev1-WinUAE.uae`, both with 32 MB of Fast RAM. Each change is tested and
+gated, not yet seen in play.
+
+- **The blow finds the Heart of Lorkhan,** and Dagoth Ur's fight in the Heart chamber goes on when the player drops below
+  his balcony.
+- **Scripts see a change of place** on every step from one outdoor cell to the next, and a loaded save no longer counts as
+  one.
+- **The map of a room is a picture of the room from above,** textured, with a soft edge to the unexplored part, in
+  place of a grid of lines.
+- **The battle music ends when the fight is over:** a fighter far away no longer counts, and one that fled holds it
+  for 10 seconds at most.
+- **Animation tables no model uses are given back at every map change,** so the free Fast RAM no longer falls with every
+  new kind of creature or person met.
 
 ## v0.0.75: Waiting For The Nerevarine, 21 December 2026
 

@@ -1,6 +1,6 @@
 # CHIM Progress Tracker
 
-_Last updated with AmiWind v0.0.75 (21 December 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -46,7 +46,7 @@ _Last updated with AmiWind v0.0.75 (21 December 2026)._
 
 <!-- BEGIN GENERATED CURRENT STATE: from docs/chim/progress-state.json and docs/mwscript-features.json; run python3 tools/cell_progress_state.py render -->
 
-_Counted from the tracker data generated 2026-12-17: newest ingested build **v0.0.74 (b4c5ce19)**, built 2026-12-06; the release, 0.0.75, has no ingested build yet, so these are the figures of the newest ingested one. Every number below is read from that data and from the MWScript tracker when this block is rendered; none is typed by hand._
+_Counted from the tracker data generated 2026-12-22: newest ingested build **v0.0.75 (d4aa564f)**, built 2026-12-21; the version in development, 0.0.76-dev1, has no ingested build yet, so these are the figures of the newest ingested one. Every number below is read from that data and from the MWScript tracker when this block is rendered; none is typed by hand._
 
 ### Ready, per land
 
@@ -65,7 +65,7 @@ Ready = in the game on CHIM, the same for every land. Open terrain: the land's e
 
 ### Exterior cells, per land
 
-The tracker draws the open world as one square per cell. "On CHIM" counts what a frame of the newest build's CHIM world owns; the audit columns count cells by their measured status ("done" is complete, awaiting lighting, passed or empty sea; every figure and definition: [what we count](CELL_TRACKER.md#what-we-count)). Eligible for v0.0.75: 1,390 of 1,390 cells.
+The tracker draws the open world as one square per cell. "On CHIM" counts what a frame of the newest build's CHIM world owns; the audit columns count cells by their measured status ("done" is complete, awaiting lighting, passed or empty sea; every figure and definition: [what we count](CELL_TRACKER.md#what-we-count)). Eligible for v0.0.76: 1,390 of 1,390 cells.
 
 | Land | On CHIM in the newest build | Done (audited) | Fully approved cells | Fully approved terrain | Awaiting lighting | Passed, something deferred | Not started |
 | :-- | --: | --: | --: | --: | --: | --: | --: |
@@ -94,7 +94,7 @@ Rooms that are in the game as room maps of our own, not as CHIM rooms: Imperial 
 
 ### Scripting
 
-Counted from the MWScript tracker ([MWScript features](../MWSCRIPT_FEATURES.md)), measured 21 December 2026 for AmiWind v0.0.75 with the builder's own compiler: 1,074 of the 1,074 scripts the original game uses run as scripts or are AmiWind adaptations (1,066 run, 8 adaptations: AmiWind's own code does every step of the script); 11,542 script records are bound to placed objects.
+Counted from the MWScript tracker ([MWScript features](../MWSCRIPT_FEATURES.md)), measured 22 December 2026 for AmiWind v0.0.76-dev1 with the builder's own compiler: 1,074 of the 1,074 scripts the original game uses run as scripts or are AmiWind adaptations (1,066 run, 8 adaptations: AmiWind's own code does every step of the script); 11,542 script records are bound to placed objects.
 
 | State | Scripts |
 | :-- | --: |
@@ -120,6 +120,21 @@ Cells on CHIM (land + sea) in each ingested build since v0.0.49, from the tracke
 
 | Build | Built | Vvardenfell | Solstheim | Mournhold | All cells on CHIM |
 | :-- | --: | --: | --: | --: | --: |
+| v0.0.75 (d4aa564f) | 2026-12-21 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.75 (330a72a9) | 2026-12-21 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.75-dev13 (923a9575) | 2026-12-21 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.75-dev12 (193c24b3) | 2026-12-21 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.75-dev9 (750b692d) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.75-dev8 (2dbfc146) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.75-dev7 (fdcf9ada) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.75-dev6 (d02ec1eb) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.75-dev5 (450aa34a) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.75-dev4 (c8975d1c) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.75-dev3 (02c1afe7) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.75-dev2 (e1f5daf2) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.75-dev1 (15b584dd) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.75-dev11 (df0e3eb1) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.75-dev10 (fb462cf6) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
 | v0.0.74 (b4c5ce19) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
 | v0.0.74-dev9 (d80b1a4c) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
 | v0.0.74-dev8 (1da81243) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |

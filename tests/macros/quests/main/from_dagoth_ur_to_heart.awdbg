@@ -1,0 +1,58 @@
+#% macro 1
+#% what: Main quest rung 82 from the save dagoth_ur_defeated: into Akulakhan's Chamber and down to the Heart of Lorkhan, struck with Sunder, then with Keening until it falls, and the end begun off the bridge
+#% feature: quest-main
+#% register: HEART-CHAMBER-FLOOR-FALL-THROUGH-75, HEART-TAKES-NO-BLOW-75
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file dagoth_ur_defeated from quests/main/from_facility_to_dagoth_ur
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 966.5 987.9 3541.9 ref 258093 object "dagoth_ur_1"
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1174.0 968.0 3557.5 ref 270745 object "akula door a"
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1174.0 968.0 3557.5 ref 270746 object "akula door b"
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1208.0 944.0 3552.5 ref 258101 object "door_dwrv_double00"
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -24.0 320.0 456.0 object "the arrival in Akulakhan's Chamber from the Facility Cavern"
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -15.2 493.8 437.7 ref 262014 object "dagoth_ur_2"
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -139.8 1805.6 454.5 ref 234367 object "dreamer worker"
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -875.7 1458.7 449.8 ref 234368 object "dreamer worker"
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local 619.7 1613.0 -316.0 ref 234371 object "dreamer worker"
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -0.9 313.4 3.8 ref 197672 object "in_dagoth_bridge00"
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -2.9 967.6 -67.4 ref 197602 object "heart_akulakhan"
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -56.3 61.5 -2.7 ref 262017 object "dagoth destroy detector"
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -104.0 255.0 -3.0 object "the ledge off the bridge's near end"
+#% expect: map rifa4ef181ed; journal C3_DestroyDagoth = 20; item keening = 1; item sunder = 1; item wraithguard = 1; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% saves: heart_struck
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 82 (Morrowind.esm, The Citadels of the Sixth House: the Heart of Lorkhan).
+# From the named save dagoth_ur_defeated in the Facility Cavern, Keening, Sunder and Wraithguard carried, Sunder in
+# hand, every leg walked by the player's own keys: no Levitation, no teleport, no debug fight. THE WAY IN: the door
+# behind the two stone doors Dagoth Ur's first death turned (door_dwrv_double00, reference 258101) into Akulakhan's
+# Chamber, then the chamber's path grid from the arrival up on its rim, round and down to the bridge and over it to
+# the Heart (heart_akulakhan, reference 197602): 37 links of its grid (quests/main/seg_heart_walk). Dagoth Ur's second
+# body (dagoth_ur_2, reference 262014, Fight 100) cannot die while the Heart beats (his script DagothUrCreature2 puts
+# his health back to 1000 each frame), so he is never fought: the healing reflex set at the start answers his spells.
+# A Dreamer Worker (Fight 90, three in the chamber) that stands in the way is fought. When the player comes within 500
+# of the Heart, its script puts Dagoth Ur on the bridge behind him and starts his fight. THE HEART (quests/main/
+# seg_strike_heart): its script LorkhanHeart counts no blow until one of Sunder's, then each blow of Keening's; the
+# fifth plays its death and sets the global HeartDestroyed to 1. The Heart never dies (its script sets its health to
+# 5000 each frame), so the fight is in slices of 5 s and the script's own reads decide: its local 0 (sunderHit) after
+# each slice with Sunder, the global HeartDestroyed after each slice with Keening, put on with the inventory window's
+# own keys. THE END (quests/main/seg_heart_endgame): walked back off the bridge to the ledge where the detector by the
+# bridge (dagoth destroy detector, reference 262017, its script DagothDoorDetector) finds the player within 1200 with
+# the Heart fallen and starts EndGame: C3_DestroyDagoth 20, the bridge and Akulakhan fall, DestroyBlight -1, Dagoth
+# Ur's health set to 0. Kept over the named save heart_struck in the chamber, where rung 83 goes on out of it. Whether
+# the floor before the Heart holds (HEART-CHAMBER-FLOOR-FALL-THROUGH-75) and the Heart takes the blows
+# (HEART-TAKES-NO-BLOW-75) is shown only by the run, on an image with those fixes.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_dagoth_ur_defeated
+call quests/main/seg_walked_door_leg chamberroad 1 2 258101 rifa4ef181ed "the Facility Cavern's door into Akulakhan's Chamber, reference 258101" r82-chamberroad-leg1
+call quests/main/seg_heart_walk
+call quests/main/seg_strike_heart
+call quests/main/seg_heart_endgame
+call quests/main/seg_kept_heart_struck
+call quests/main/seg_end

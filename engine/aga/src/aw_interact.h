@@ -340,6 +340,24 @@ int AW_InteractStand(float flat,float half,float dz,float reach,float stop);
 /* The good band on the level of the same rule: *LEAST to *MOST from the aim point (FLAT within it: OK). 0 when there is
  * none on this level (AW_IX_STAND_OUT everywhere). */
 int AW_InteractStandBand(float half,float dz,float reach,float stop,float *least,float *most);
+/* OPENING-HATCH-OUT-OF-REACH-DEV1-76: whether a path run keeps its grid route without weighing a local route against
+ * it. The local route plans on the player's own floor and ends within the walk's stop of the target on the level, its
+ * height not counted (aw_interact.c lr_target); so a target that no place on his floor can use (the stand band of
+ * AW_InteractStandBand empty there: DZ_HERE, its aim point's height over his eye now, HALF its half width from there)
+ * but a place on the floor of the grid route's last point can (DZ_END, HALF_END: the same over the eye of the player
+ * standing at that point) is reached only by the grid route's way to that floor. 1: the grid route is kept; 0: the two
+ * are weighed as before (both floors can use it, or neither can: then the stand decides where the walk ends).
+ * Origin: on the v0.0.76-dev1 image (and every image since 548ca76b9, the local route in every path walk, first in the
+ * v0.0.75-dev12 line) the opening's walk to the prison ship's hatch (chargen_shipdoor, reference 397569) took a 72-unit
+ * local route under the hatch on the hold's floor (map prison, Interior, cell "Imperial Prison Ship", local 25 22 -9,
+ * facing S 192, P:0; the aim point 78 over the eye, the deck between) over the 785-unit grid route up the stairs to the
+ * landing (local 42 8 64), where up to v0.0.75-dev11 the player looked 10 degrees up at it, 14 from the eye, and used
+ * it; the run ended out of reach and a new game never left the ship. */
+int AW_InteractGridToFloor(float half,float dz_here,float half_end,float dz_end,float reach,float stop);
+/* The stand band on the player's floor in words, for an end with no good place there (aw_interact.c no_stand): "the
+ * stand band on this floor is empty: ..." with what closes it (the height past the use reach less its margin, or the
+ * view's tilt range meeting the reach), or "the stand band on this floor: L to M from it on the level". OUT ended. */
+int AW_InteractBandWords(float half,float dz,float reach,float stop,char *out,int size);
 /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75: the use key's own reach for a target, as its focus measures it (aw_scene.c
  * focus_base): a person or creature (BEING) AW_IX_TALK_REACH (aw_scene.c USE_ACTOR_REACH), a door (DOOR), a load door
  * or a hinged one, AW_IX_DOOR_REACH (aw_scene.c USE_DOOR_REACH, aw_hinged_door.c HD_REACH), anything else ACTIVATE (the

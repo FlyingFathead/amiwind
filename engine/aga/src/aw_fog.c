@@ -24,6 +24,21 @@ static cvar_t aw_fog_large_rooms={"aw_fog_large_rooms","1",true};
  * and its drawing stops; aw_drawdistance stays the outdoor one. Default 300, the shared value before, until measured.
  * Options > Video > Fog distance indoors. */
 static cvar_t aw_fog_distance_interior={"aw_fog_distance_interior","300",true};
+/* A large room's floor from the console (HEART-CHAMBER-FPS-NO-FOG-75; dbg fog room floor; saved), to choose the floor in
+ * play without a new image: -1 (the default; any value under 0) the floor of world/large-rooms.txt, as before; 0 (or
+ * under 100, as the file reads a floor) no floor: the indoor distance alone, as in every other large room; 100..4096
+ * that floor in place of the file's, never past the room's cap. Only a room with a floor of its own in the file takes it
+ * (today Akulakhan's Chamber); every other large room is untouched. Read at each AW_LargeRoomDistance (AW_CullBegin and
+ * the fog pass, once a view each), so a change shows at the next frame; at the default it costs one compare there. */
+static cvar_t aw_fog_room_floor={"aw_fog_room_floor","-1",true};
+/* A large room's fog ramp (HEART-CHAMBER-FPS-NO-FOG-75; dbg fog room density; saved): 0 (the default) the exterior
+ * profile, from 44 % of the room's distance to full at it, as before; 1 the original's rule with the room's own fog
+ * density (OpenMW apps/openmw/mwrender/fogmanager.cpp, read, not copied, as the small rooms below): linear from the
+ * distance x (255 - density) / 255 to full at the distance. Akulakhan's Chamber (density 255) is then fogged from the
+ * eye. A large room without a fog row of its own (the grey) keeps the profile. The fog ends at the distance either
+ * way, so the far tests and the draw distance are the same; only the pixels nearer than it change. The depth table is
+ * rebuilt when the setting or the room's density changes (its key holds both); at 0 it costs one compare a frame. */
+static cvar_t aw_fog_room_density={"aw_fog_room_density","0",true};
 /* Land Fill Independence v1: disabling colour fog must not disable an
  * enabled geometric LAND pass. 0 disables LAND fill for a measured A/B. */
 static cvar_t aw_land_fill={"aw_land_fill","1",true};
@@ -294,7 +309,7 @@ static void cycle_distance(void) {
     AW_SetDrawDistance(value);
     Con_Printf("View distance: %ld (effective %ld).\n",(long)value,(long)AW_DrawDistance());
 }
-void AW_FogInit(void) { Cvar_RegisterVariable(&aw_land_fill);Cvar_RegisterVariable(&aw_terrain_horizon);Cvar_RegisterVariable(&aw_skyline_fill);Cvar_RegisterVariable(&aw_sky_haze);Cvar_RegisterVariable(&aw_horizon_defaults);Cmd_AddCommand("aw_horizon_migrate",horizon_migrate);Cmd_AddCommand("aw_horizon_stats",AW_HorizonReport);Cvar_RegisterVariable(&aw_fog);Cvar_RegisterVariable(&aw_fog_large_rooms);Cvar_RegisterVariable(&aw_fog_distance_interior);Cvar_RegisterVariable(&aw_cull);Cmd_AddCommand("aw_fog_distance",distance_command);Cmd_AddCommand("aw_viewdistance_cycle",cycle_distance);colours=COM_LoadHunkFile("gfx/fog.lmp");
+void AW_FogInit(void) { Cvar_RegisterVariable(&aw_land_fill);Cvar_RegisterVariable(&aw_terrain_horizon);Cvar_RegisterVariable(&aw_skyline_fill);Cvar_RegisterVariable(&aw_sky_haze);Cvar_RegisterVariable(&aw_horizon_defaults);Cmd_AddCommand("aw_horizon_migrate",horizon_migrate);Cmd_AddCommand("aw_horizon_stats",AW_HorizonReport);Cvar_RegisterVariable(&aw_fog);Cvar_RegisterVariable(&aw_fog_large_rooms);Cvar_RegisterVariable(&aw_fog_distance_interior);Cvar_RegisterVariable(&aw_fog_room_floor);Cvar_RegisterVariable(&aw_fog_room_density);Cvar_RegisterVariable(&aw_cull);Cmd_AddCommand("aw_fog_distance",distance_command);Cmd_AddCommand("aw_viewdistance_cycle",cycle_distance);colours=COM_LoadHunkFile("gfx/fog.lmp");
     Cvar_RegisterVariable(&aw_drawdistance_auto);Cvar_RegisterVariable(&aw_fog_region_trial);Cvar_RegisterVariable(&aw_fog_rows);
     draw_update(NULL,1); }
 /* The fog table in use (gfx/fog.lmp, 16 x 256): a palette set (aw_palset.c, PALETTE-PER-AREA-72) reads its own into
@@ -420,6 +435,13 @@ static char large_room_map[16];
  * other room) reads floor 0, and the room behaves as before. Akulakhan's Chamber: its giant stands 450 to 900 units
  * from the ledge, past the default 300; its floor is 900, measured. */
 static int large_room_loaded,large_room_cap,large_room_floor;
+/* The floor this view (aw_fog_room_floor, above): the file's, or the console's in its place for a room with one. */
+static int large_room_least(void) {
+    float want=aw_fog_room_floor.value;
+    if(!large_room_floor || !(want>=0))return large_room_floor;     /* -1, any value under 0: the file's */
+    if(want<100)return 0;                                           /* 0: no floor, as the file reads under 100 */
+    return want>large_room_cap?large_room_cap:(int)want;            /* never past the room's cap */
+}
 static void large_room_load(void) {
     FILE *f=NULL;char line[96],*p;int cap,least,n;
     if(large_room_loaded && !strncmp(large_room_map,sv.name,sizeof large_room_map))return;
@@ -444,15 +466,16 @@ static void large_room_load(void) {
     fclose(f);
 }
 /* The large room's fog and draw distance here, 0 when this is not one (or fog is off): the player's indoor distance,
- * at least the room's floor, at most its cap. */
+ * at least the room's floor (the file's, or aw_fog_room_floor's), at most its cap. */
 int AW_LargeRoomDistance(void) {
-    int d;
+    int d,least;
     if(!sv.active || !AW_Interior() || !aw_fog.value || aw_fog.value>=2 || !aw_fog_large_rooms.value)return 0;
     large_room_load();
     if(!large_room_cap)return 0;
     d=aw_fog_distance_interior.value>=100?(int)aw_fog_distance_interior.value:100;   /* indoors: its own distance */
     if(d>LARGE_ROOM_MAX)d=LARGE_ROOM_MAX;
-    if(d<large_room_floor)d=large_room_floor;
+    least=large_room_least();
+    if(d<least)d=least;
     return d<large_room_cap?d:large_room_cap;
 }
 /* Fog levels 1..15 linear from start to end (local units); nearer than start: none. */
@@ -474,13 +497,21 @@ static void interior_fog_draw(void) {
     interior_fog_load();
     large=AW_LargeRoomDistance();
     if(large){
-        /* The exterior profile (AW_FogDepths: 44 % to 100 % of the distance); the
-         * background past the geometry (z below 1) takes the full fog colour. */
+        /* The exterior profile (AW_FogDepths: 44 % to 100 % of the distance), or with aw_fog_room_density the room's
+         * own density, linear from the distance x (255 - density) / 255 (above); the background past the geometry
+         * (z below 1) takes the full fog colour. The table's keys: the profile -2 - distance (-102..-4098), a density D
+         * -2 - distance - 4097 D (each density's band below the last), a small room's start 0..1792, none -1. */
         ramp=interior_fog_found?R_InteriorFogColours(interior_fog_rgb[0],interior_fog_rgb[1],interior_fog_rgb[2]):
             R_InteriorFogColours(LARGE_ROOM_GREY,LARGE_ROOM_GREY,LARGE_ROOM_GREY);
         if(!ramp)return;
-        key=-2-large;
-        if(key!=interior_depth_key){interior_depth_key=key;old_distance=-1;AW_FogDepths(depths,large);}
+        if(aw_fog_room_density.value && interior_fog_found){
+            start=large-large*interior_fog_density/255;
+            key=-2-large-4097*interior_fog_density;
+            if(key!=interior_depth_key){interior_depth_key=key;old_distance=-1;AW_FogDepthRange(depths,start,large);}
+        }else{
+            key=-2-large;
+            if(key!=interior_depth_key){interior_depth_key=key;old_distance=-1;AW_FogDepths(depths,large);}
+        }
         w=r_refdef.vrect.width;h=r_refdef.vrect.height;
         for(y=r_refdef.vrect.y;y<r_refdef.vrect.y+h;y++){
             pixels=vid.buffer+y*vid.rowbytes+r_refdef.vrect.x;

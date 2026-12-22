@@ -1,0 +1,45 @@
+#% macro 1
+#% what: Wraithguard put on with the inventory window's own keys and its global read at 1, then Sunder taken in hand and readied, the health read before and after
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-WINDOW-KEYS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri5f88575ca6 interior base cell "Dagoth Ur, Outer Facility" local 0.0 -10.0 24.0 object "the arrival in the Outer Facility from the citadel's door"
+#% expect: item wraithguard = 1; item sunder = 1; health > 0
+#% budget: 120
+#% last-pass: unrecorded
+#% args: STAGE MAP LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 81. ARMO wraithguard (Wraithguard, a right gauntlet) carries the script
+# wraithguardScript, which sets the global wraithguardEquipped to 1 each frame it is worn (OnPCEquip) and to 0 otherwise;
+# WEAP sunder (Sunder) carries ouch_sunder, which, while Sunder is held and that global is 0, takes 50 to 125 health
+# from the player each second and shows the box "Sunder has dealt you a mortal wound." So Wraithguard goes on first with
+# the inventory window's equip key, the global is read (aw_mwscript_status call getglobal, a read) until it is 1, at
+# most five reads a second apart, and only then is Sunder taken in hand the same way and readied; a global that stays 0
+# stops the stage there, before Sunder can hurt. The health is read before and three seconds after, for the record.
+# STAGE names the ladder stage, MAP the room it is done in, LOG the log file.
+echo ladder $1: Wraithguard put on and its global read set, then Sunder taken in hand with the inventory window's own keys
+dbg logtofile $3
+assert map $2
+assert item wraithguard = 1
+assert item sunder = 1
+player->gethealth
+dbg inventory equip wraithguard
+waitfor line "inventory: equip: done: 1 wraithguard " timeout 30
+sleep 1
+aw_mwscript_status call getglobal wraithguardEquipped
+until line " = 1 (data start " tries 5
+sleep 1
+aw_mwscript_status call getglobal wraithguardEquipped
+end
+dbg inventory equip sunder
+waitfor line "inventory: equip: done: 1 sunder " timeout 30
+dbg ready weapon
+waitfor line "(sunder)" timeout 30
+sleep 3
+player->gethealth
+dbg screenshot armed
+assert health > 0

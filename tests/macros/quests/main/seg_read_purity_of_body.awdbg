@@ -1,0 +1,32 @@
+#% macro 1
+#% what: The Scroll of Purity of Body read in the middle of a fight with the Magic window's own keys and the cast button, Sunder taken in hand again after
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-WINDOW-KEYS-75, MAGIC-SELECT-ITEM-NOT-EQUIPPED-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 966.5 987.9 3541.9 ref 258093 object "dagoth_ur_1"
+#% expect: health > 0
+#% budget: 60
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 81. BOOK sc_purityofbody (Scroll of Purity of Body, value 119, cast once:
+# Restore Health 200 and Restore Fatigue 200, on self), Faras Thirano's of rung 79, read by quests/main/
+# seg_slay_dagoth_ur between two slices of the fight once the player's health is under 25 (one copy, read once). It is
+# selected in the Magic window with its own keys and cast with the cast button (+attack, magic ready); the selection
+# puts the weapon away (MAGIC-SELECT-ITEM-NOT-EQUIPPED-75), so Sunder is taken in hand again with the inventory
+# window's equip key and readied. No ladder mark: the fight's stage goes on.
+dbg magic select sc_purityofbody
+waitfor line "magic: select: done: sc_purityofbody " timeout 10
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Purity of Body (cast once): " timeout 30
+-attack
+dbg inventory equip sunder
+waitfor line "inventory: equip: " timeout 30
+dbg ready weapon
+waitfor line "(sunder)" timeout 30
+player->gethealth

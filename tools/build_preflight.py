@@ -432,6 +432,14 @@ EARLY_CHECKS = [
     # the stores it names, as the image step's last part reads them (tools/palette_sets.py early); the ramp entries
     # against the image's own palette and the frame maps' marks need the image
     ('palette-sets', 'inputs', 'palette_sets:early'),
+    # the scene palette's ice and dark red ramps (tools/scene_palette_ramps.py, BUILD-PALETTE-RAMP-PILLOW-VERSION-75: a
+    # build with another Pillow made a palette without them and stopped in the image step after 58 hours): before any
+    # stage, the Pillow operations the palette passes through against the reference Pillow's results; the scene stage's
+    # own palette.lmp holds every ramp entry, before the first stage when the stage is taken from an earlier build,
+    # right after it (about three minutes into a build from nothing) when this build makes it
+    ('scene-palette-ramps', 'inputs', 'scene_palette_ramps:early'),
+    ('scene-palette-ramps', 'stored', 'scene_palette_ramps:stored'),
+    ('scene-palette-ramps', AFTER + 'scene', 'scene_palette_ramps:after'),
     # every CHIM frame map the image step writes names the shared exterior sky, as open_world_worldspawn writes it
     # (tools/frame_sky_check.py): the frame maps exist only from the image step on
     ('frame-map-sky', AFTER + 'image', 'frame_sky_check:frame_map_sky_after'),
@@ -444,6 +452,9 @@ EARLY_CHECKS = [
     ('lock-parity', AFTER + 'focus', 'lock_parity:after'),
     ('lock-parity', AFTER + 'door-audio', 'lock_parity:after'),
     ('lock-parity', AFTER + 'image', 'lock_parity:after'),
+    # a stage taken from a run made on a toolchain that is not the reference (tools/toolchain_parity.py,
+    # TOOLCHAIN-PARITY-NOT-CHECKED-AT-START-76): a build on the reference toolchain builds it again
+    ('toolchain-parity', 'stored', 'toolchain_parity:stored'),
 ]
 
 

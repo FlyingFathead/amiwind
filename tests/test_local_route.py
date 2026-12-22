@@ -190,6 +190,77 @@ class Engine(unittest.TestCase):
         self.assertIn('not measured on the Amiga', row[0])
 
 
+class OverheadTarget(unittest.TestCase):
+    """OPENING-HATCH-OUT-OF-REACH-DEV1-76: the local route plans on the player's floor and ends within the walk's stop of
+    the target on the level, its height not counted. Since 548ca76b9 (the local route in every path walk, first in the
+    v0.0.75-dev12 line) the opening's walk to the prison ship's hatch, from a new game (the spawn in the hold, behind the
+    guard to local 29 64 -9, then seg_restart_ship.awdbg line 51), weighed a 72-unit local route under the hatch on the
+    hold's floor (map prison, Interior; it stood at local 25 23 -9, facing S 192, P:0, the aim point 78 over the eye, the
+    deck between) against the 785-unit grid route up the stairs to the landing (local 42 8 64, where on v0.0.75-dev11
+    the player looked 10 degrees up at it and used it), and took the local route: the run ended out of reach and a new
+    game never left the ship. A target that no place on the player's floor can use, but the grid route's last floor
+    can, keeps the grid route (natively: tests/aga_goto_test.c hatch_floor_checks)."""
+
+    def setUp(self):
+        self.glue = uncommented(code('aw_interact.c'))
+
+    def test_the_grid_route_is_kept_for_a_target_this_floor_cannot_use(self):
+        plan = function(self.glue, 'static void plan_route(edict_t *p){')
+        tail = plan[plan.index('stage(IX_ROUTE);'):]
+        kept = 'if(!cut && floor_grid(p,b->at,last))return;'
+        self.assertIn(kept, tail)
+        self.assertLess(tail.index('ix.lr_grid_estimate=flat_to(p,a->at)+plan.length+'), tail.index(kept))
+        self.assertLess(tail.index(kept), tail.index('lr_target(p,"weighed against the grid route");'))
+        floor = function(self.glue, 'static int floor_grid(edict_t *p,const float *at,const char *last){')
+        self.assertIn('if(ix.far || ix.window || ix.spot || !at)return 0;', floor)
+        # the height over the eye here and over the eye standing on the grid's last point, the box's point nearest each
+        self.assertIn('dz_here=ix.aim[2]-eye[2];', floor)
+        self.assertIn('in=AW_BoxAim(end,ix.box_centre,(const float (*)[3])ix.box_axis,aim);', floor)
+        self.assertIn('if(!AW_InteractGridToFloor(ix.half,dz_here,half_end,dz_end,use_reach(),stop_distance()))return 0;',
+                      floor)
+        self.assertLess(floor.index('AW_InteractGridToFloor('), floor.index('grid_go(p);'))
+        self.assertIn('the grid route to that floor, never a local route on this one', floor)
+        # nothing but the grid route: no teleport, no failure, no local route from here
+        for word in ('to_teleport', 'fail(', 'lr_target(', 'lr_start(', 'falls_back('):
+            self.assertNotIn(word, floor, word)
+        rules = uncommented(code('aw_interact_rules.c'))
+        rule = function(rules, 'int AW_InteractGridToFloor(float half,float dz_here,float half_end,float dz_end,'
+                               'float reach,float stop){')
+        self.assertIn('if(AW_InteractStandBand(half,dz_here,reach,stop,&least,&most))return 0;', rule)
+        self.assertIn('return AW_InteractStandBand(half_end,dz_end,reach,stop,&least,&most);', rule)
+
+    def test_the_end_on_this_floor_says_its_stand_band(self):
+        stand = function(self.glue, 'static void no_stand(edict_t *p){')
+        self.assertIn('AW_InteractBandWords(ix.half,ix.aim[2]-eye[2],use_reach(),stop_distance(),band,'
+                      '(int)sizeof(band));', stand)
+        self.assertLess(stand.index('AW_InteractBandWords('), stand.index('fail("out of reach",'))
+        self.assertIn('"the view tilted at most %d down or %d up (%s)"', stand)
+
+    def test_the_rows_and_the_page_say_it(self):
+        rows = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
+        aim = [l for l in rows.splitlines() if l.startswith('WORLD / TRAVEL|aim|aw_aim|')][0]
+        self.assertIn('PITCH -70 (up)..80 (down), the player\'s whole range', aim)
+        use = [l for l in rows.splitlines() if l.startswith('PLAYTESTING|interact|aw_goto_use|')][0]
+        self.assertIn('; aimed as dbg aim on a floor in reach;', use)
+        for row in (aim, use):   # the game's catalogue line (tools/console_commands_doc.py LINE_MAX)
+            self.assertLessEqual(len(row.encode('utf-8')), 382)
+        page = (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8')
+        self.assertIn('PITCH -70 (up)..80 (down), the player\'s whole range', page)
+        self.assertIn('; aimed as dbg aim on a floor in reach;', page)
+        doc = ' '.join((ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8').split())
+        self.assertIn('the grid route is kept and no local route is weighed against it', doc)
+        self.assertIn('the stand band on this floor is empty', doc)
+        # the in-game help says it too: dbg interact's usage, and dbg aim's range, said when a pitch is past it
+        usage = function(self.glue, 'static void usage(int use){')
+        self.assertIn('the view: turned and tilted onto the target as dbg aim turns it, %d up to %d down', usage)
+        self.assertIn('the grid route to that floor (up the stairs), never a local route on the floor under it', usage)
+        self.assertIn('AW_IX_TILT_UP,\n               AW_IX_TILT_DOWN);', usage)
+        aim = function(uncommented(code('aw_debug.c')), 'static void aim(void) {')
+        self.assertIn('pitch -70 up to 80 down, the player\'s own view range)\\n"', aim)
+        self.assertIn('"aw_aim: not turned: yaw 0..359 and pitch -70 (up) to 80 (down), the player\'s own view range\\n"',
+                      aim)
+
+
 class Lists(unittest.TestCase):
     def test_the_build_and_release_lists(self):
         makefile = (ROOT / 'engine' / 'aga' / 'Makefile').read_text(encoding='utf-8')

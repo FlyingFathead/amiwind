@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 58 times; something has to be done
+## PERSISTING: reported 59 times; something has to be done
 
 - Reported with v0.0.54 at 2026-10-27 18:21 +0200: Seen first in v0.0.54 (not registered then): the tests of gates 4250 and 4252 failed with "Cannot allocate memory" in the gate's compiler wrapper while several gates, builds and an emulator session ran.
 - Reported with v0.0.66-dev10 at 2026-11-16 (time not recorded): Seen again under load: a pregate run failed every check with "Cannot allocate memory" while a long build check ran.
@@ -62,6 +62,7 @@
 - Reported with v0.0.75-dev3 at 2026-12-18 15:37 +0200: A read or write of a page in a working copy failed once with an invalid argument error from the build container while the machine was under heavy load; a retry passed.
 - Reported with v0.0.75-dev3 at 2026-12-18 21:07 +0200: Seen again on the third development snapshot's line: rewriting a generated page in the shared folder failed with an invalid-argument error four to five times in a row before it succeeded.
 - Reported with v0.0.75-dev11 at 2026-12-20 19:09 +0200: A copy from a shared folder into a work container failed once with an out-of-memory read error while the system's file cache held most of the memory; the copy was repeated and verified.
+- Reported with v0.0.76-dev1 at 2026-12-22 19:06 +0200: Seen again during a full build with many side containers running: a container read failed for lack of free memory while most of the memory was page cache; dropping the cache freed it and the reads worked again.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -70,8 +71,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 16 November 2026, in v0.0.66-dev10 |
-| Last checked | 20 December 2026 17:09 UTC, in v0.0.75-dev11, a report |
-| Status reason | Seen within the last 3 releases: last seen 20 December 2026, in v0.0.75-dev11. |
+| Last checked | 22 December 2026 17:06 UTC, in v0.0.76-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.76-dev1. |
 | Filed | By the developer, on 16 November 2026, time not recorded, in v0.0.66-dev11 |
 | Closed | Not closed |
 | Where | the development container: file reads of the register tool, the pregate and the native tests |
@@ -160,6 +161,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-18 15:37 +0200 | v0.0.75-dev3 | seen again | - | - | - | - | - | A read or write of a page in a working copy failed once with an invalid argument error from the build container while the machine was under heavy load; a retry passed. |
 | 2026-12-18 21:07 +0200 | v0.0.75-dev3 | seen again | - | - | - | - | - | Seen again on the third development snapshot's line: rewriting a generated page in the shared folder failed with an invalid-argument error four to five times in a row before it succeeded. |
 | 2026-12-20 19:09 +0200 | v0.0.75-dev11 | seen again | - | - | - | - | - | A copy from a shared folder into a work container failed once with an out-of-memory read error while the system's file cache held most of the memory; the copy was repeated and verified. |
+| 2026-12-22 19:06 +0200 | v0.0.76-dev1 | seen again | - | - | - | - | - | Seen again during a full build with many side containers running: a container read failed for lack of free memory while most of the memory was page cache; dropping the cache freed it and the reads worked again. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -223,6 +225,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-18 15:37 +0200: seen again in v0.0.75-dev3: A read or write of a page in a working copy failed once with an invalid argument error from the build container while the machine was under heavy load; a retry passed.
 - 2026-12-18 21:07 +0200: seen again in v0.0.75-dev3: Seen again on the third development snapshot's line: rewriting a generated page in the shared folder failed with an invalid-argument error four to five times in a row before it succeeded.
 - 2026-12-20 19:09 +0200: seen again in v0.0.75-dev11: A copy from a shared folder into a work container failed once with an out-of-memory read error while the system's file cache held most of the memory; the copy was repeated and verified.
+- 2026-12-22 19:06 +0200: seen again in v0.0.76-dev1: Seen again during a full build with many side containers running: a container read failed for lack of free memory while most of the memory was page cache; dropping the cache freed it and the reads worked again.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -231,7 +234,7 @@ _Last updated with AmiWind v0.0.66-dev11 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 58 times; something has to be done](#persisting-reported-58-times-something-has-to-be-done)
+- [PERSISTING: reported 59 times; something has to be done](#persisting-reported-59-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 16 November 2026](#status-16-november-2026)
 - [Symptom](#symptom)
@@ -353,6 +356,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - CI-TAG-RUN-DUPLICATE-54 (no report page): The release tag push ran the whole CI test suite again on a commit main had already passed
 - [CI-TEST-SHARD-ONE-SLOW-53](CI-TEST-SHARD-ONE-SLOW-53.md): The first test shard of the v0.0.53 GitHub run took six times as long as the others
 - [CI-TEST-SHARDS-UNBALANCED-73](CI-TEST-SHARDS-UNBALANCED-73.md): The six parallel test suite parts are unbalanced: one part takes three times its earlier time and the slowest runs three times as long as the fastest
+- [CI-TOOLS-FROM-NOTHING-BOOTSTRAP-HANG-75](CI-TOOLS-FROM-NOTHING-BOOTSTRAP-HANG-75.md): The release CI job that bootstraps every public tool from nothing hung for its whole 60-minute limit on the v0.0.75 tag
 - [CLIP-CAPTION-WALKING-WHILE-IDLE-73](CLIP-CAPTION-WALKING-WHILE-IDLE-73.md): A 10-second test clip captioned as a resident walking shows him standing; he walked in 10 of 65 sampled seconds
 - [COMPLETE-GAME-CHECK-MISSES-PRIVATE-IDS-70](COMPLETE-GAME-CHECK-MISSES-PRIVATE-IDS-70.md): The roadmap data's check passed a feature line that named an internal work item; only the gate's test caught it
 - [COMPLETE-GAME-SYNC-ERRNO22-74](COMPLETE-GAME-SYNC-ERRNO22-74.md): The feature table's refresh after a register change can fail with an invalid-argument error when two changes are filed at the same time
@@ -556,6 +560,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - TOOLS-UNPINNED-WRITER-ATMOS-54 (no report page): tools/particle_emitters.py wrote JSON without pinned line endings
 - TRACKER-BUGS-PAGE-SIZE-58 (no report page): docs/BUGS.md lists every bug with its whole status, archived ones too, so the archive rotation cannot keep it under its size limit: it reached 95.06 % of 1 MiB
 - [VERSION-BUMP-TOOLKIT-HEADER-67](VERSION-BUMP-TOOLKIT-HEADER-67.md): A version opening leaves the Toolkit header, the previous-release pin and the size baseline at the old release, and the gate checks none of them
+- [WORKER-PRECHECK-SKIPS-STATIC-MEMORY-76](WORKER-PRECHECK-SKIPS-STATIC-MEMORY-76.md): A branch's engine pre-check passes while the gate's engine build refuses the same branch for a grown static buffer
 
 Related bugs in other categories:
 

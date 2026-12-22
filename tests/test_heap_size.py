@@ -543,8 +543,139 @@ class AutoHeapTests(unittest.TestCase):
 
     def test_wired_into_the_start(self):
         text = (ROOT / 'engine/aga/src/sys_amiga.c').read_text(encoding='utf-8')
-        self.assertIn('heap_mb = AW_HeapAuto(AMIWIND_HEAP_MB, 0, AvailMem(MEMF_FAST|MEMF_LARGEST),', text)
+        # BOOT-CONFIG-READ-CUT-8K-75: one statement each, in this order: config.cfg read and closed, then the free
+        # Fast RAM measured (all of it, then the largest block), then the rule
+        start = text.index('static void Sys_Init(int heap_mb) {')
+        steps = ['int off = Sys_AutoRamOff();', 'ULONG total = AvailMem(MEMF_FAST|(1L<<19));',
+                 'ULONG largest = AvailMem(MEMF_FAST|MEMF_LARGEST);',
+                 'heap_mb = AW_HeapAuto(AMIWIND_HEAP_MB, 0, largest, total, off, &aw_heap_grown);',
+                 'aw_heap_allocation = AllocMem(aw_heap_allocation_size, MEMF_FAST|MEMF_PUBLIC);']
+        at = [text.index(step, start) for step in steps]
+        self.assertEqual(at, sorted(at))
+        self.assertEqual(text.count('AvailMem(MEMF_FAST|MEMF_LARGEST)'), 1)
+        self.assertEqual(text.count('Sys_AutoRamOff()'), 1)
         self.assertIn('aw_heapsize.c', (ROOT / 'engine/aga/Makefile').read_text())
+
+
+@unittest.skipUnless(shutil.which('cc'), 'host C compiler required')
+class ConfigReadTests(unittest.TestCase):
+    """BOOT-CONFIG-READ-CUT-8K-75: the start reads config.cfg's aw_autoram line before the heap is sized
+    (sys_amiga.c Sys_AutoRamOff, compiled on the host from the engine's own text with aw_heapsize.c). It read the
+    first 8,191 bytes into an 8 KiB static, so in a longer file a later aw_autoram 0 was not seen and the extra RAM
+    stayed on; now the whole file is read through a small buffer, a line cut between two reads matched the same."""
+
+    @staticmethod
+    def original_rule(text):
+        """The rule as aw_heapsize.c had it on a text read whole: aw_autoram at a line's start, then spaces, tabs or
+        quotes, then 0."""
+        text = text.split('\0')[0]
+        p = text.find('aw_autoram')
+        while p >= 0:
+            v = p + 10
+            if p == 0 or text[p - 1] in '\n\r':
+                while v < len(text) and text[v] in ' \t"':
+                    v += 1
+                if v < len(text) and text[v] == '0':
+                    return 1
+            p = text.find('aw_autoram', v)
+        return 0
+
+    def run_reads(self, cases):
+        """Each case: (name, file bytes or None for no file, expected). Returns the start's answers in order."""
+        text = (ROOT / 'engine/aga/src/sys_amiga.c').read_text(encoding='utf-8')
+        body = re.search(r'static (?:__attribute__\(\(noinline\)\) )?int Sys_AutoRamOff\(void\) \{.*?\n\}\n',
+                         text, re.S).group(0)
+        harness = ('#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include "aw_heapsize.h"\n' + body +
+                   'int main(int argc,char **argv){int i;char b[4096];size_t n;\n'
+                   ' for(i=1;i<argc;i++){\n'
+                   '  if(strcmp(argv[i],"-")){FILE *in=fopen(argv[i],"rb"),*out=fopen("PROGDIR:id1/config.cfg","wb");\n'
+                   '   if(!in || !out)return 2;\n'
+                   '   while((n=fread(b,1,sizeof b,in))>0)if(fwrite(b,1,n,out)!=n)return 3;\n'
+                   '   fclose(in);if(fclose(out))return 4;}\n'
+                   '  else remove("PROGDIR:id1/config.cfg");\n'
+                   '  printf("%d\\n",Sys_AutoRamOff());}\n'
+                   ' return 0;}\n')
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / 'PROGDIR:id1').mkdir()   # the engine's path, a folder of that name on the host
+            source = tmp / 'autoram.c'
+            source.write_text(harness)
+            binary = tmp / 'autoram'
+            subprocess.run(['cc', '-std=gnu89', '-Wall', '-Werror', '-I', str(ROOT / 'engine/aga/src'), '-o',
+                            str(binary), str(source), str(ROOT / 'engine/aga/src/aw_heapsize.c')], check=True)
+            args = []
+            for i, (_, data, _) in enumerate(cases):
+                if data is None:
+                    args.append('-')
+                else:
+                    path = tmp / ('case%04d.cfg' % i)
+                    path.write_bytes(data)
+                    args.append(str(path))
+            out = subprocess.run([str(binary), *args], cwd=tmp, capture_output=True, text=True, check=True).stdout
+        return [int(v) for v in out.split()]
+
+    def check(self, cases):
+        answers = self.run_reads(cases)
+        self.assertEqual(len(answers), len(cases))
+        wrong = [(name, want, got) for (name, _, want), got in zip(cases, answers) if want != got]
+        self.assertEqual(wrong, [])
+
+    def test_a_line_past_8_kib_is_read(self):
+        lines = ''.join('bind "%s" "impulse %d"\n' % (chr(97 + i % 26), i) for i in range(500))
+        self.assertGreater(len(lines), 8192)
+        crlf = lines.replace('\n', '\r\n')
+        self.check([
+            ('past 8 KiB', (lines + 'aw_autoram "0"\n').encode(), 1),
+            ('past 8 KiB, CRLF lines', (crlf + 'aw_autoram "0"\r\n').encode(), 1),
+            ('past 8 KiB, the last line without its end', (lines * 2 + 'aw_autoram 0').encode(), 1),
+            ('past 8 KiB, on', (lines + 'aw_autoram "1"\n').encode(), 0),
+            ('at the start of a long file', ('aw_autoram "0"\n' + lines).encode(), 1),
+        ])
+
+    def test_a_line_cut_between_two_reads(self):
+        # the line starts at every offset from 0 to 1,100, so it is cut at every one of its places by the reads
+        cases = []
+        for start in range(1101):
+            pad = '' if start == 0 else 'x' * (start - 1) + '\n'
+            for value, want in (('0', 1), ('1', 0)):
+                for end in ('\n', '\r\n'):
+                    data = pad + 'aw_autoram "%s"' % value + end + 'seta volume "0.7"' + end
+                    cases.append(('offset %d value %s' % (start, value), data.encode(), want))
+        self.check(cases)
+
+    def test_lines_and_files_that_are_not_it(self):
+        self.check([
+            ('no file', None, 0),
+            ('empty file', b'', 0),
+            ('CRLF, off', b'bind x y\r\naw_autoram "0"\r\nseta a 1\r\n', 1),
+            ('CRLF, on', b'bind x y\r\naw_autoram "1"\r\n', 0),
+            ('CR only', b'bind x y\raw_autoram 0\r', 1),
+            ('inside a line', b'seta xaw_autoram "0"\n', 0),
+            ('indented', b'  aw_autoram "0"\n', 0),
+            ('no value at the end', b'aw_autoram', 0),
+            ('the key cut by a line end', b'aw_auto\nram 0\n', 0),
+            ('a part of the key, then the line', b'aw_auto\raw_autoram\t"0"\n', 1),
+            ('the key twice on one line', b'aw_autoramaw_autoram 0\n', 0),
+            ('a longer name', b'aw_autoram_x 0\n', 0),
+        ])
+
+    def test_the_same_answer_as_the_rule_on_the_whole_text(self):
+        import random
+        rnd = random.Random(75)
+        parts = ['aw_autoram', 'aw_auto', 'ram', ' ', '\t', '"', '0', '1', '\n', '\r', '\r\n', 'x', 'seta ', 'a']
+        cases = []
+        for i in range(400):
+            text = ''.join(rnd.choice(parts) for _ in range(rnd.randrange(0, 900)))
+            cases.append(('random %d' % i, text.encode(), self.original_rule(text)))
+        self.assertTrue(any(want for _, _, want in cases) and not all(want for _, _, want in cases))
+        self.check(cases)
+
+    def test_no_static_buffer_and_the_read_goes_to_the_end(self):
+        text = (ROOT / 'engine/aga/src/sys_amiga.c').read_text(encoding='utf-8')
+        body = re.search(r'int Sys_AutoRamOff\(void\) \{.*?\n\}\n', text, re.S).group(0)
+        self.assertNotIn('static char', body)
+        self.assertIn('while (!off && (n = fread(piece, 1, sizeof(piece), f)) > 0)', body)
+        self.assertIn('static __attribute__((noinline)) int Sys_AutoRamOff(void) {', text)
 
 
 @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell required')

@@ -150,7 +150,7 @@ class HeartChamberFloorTests(unittest.TestCase):
         lo, hi = STILL_DRAWN
         lumps = lumps_with(STILL_PIECES)
         for angles in ((0.0, 0.0, 0.0), (0.0, 90.0, 0.0), (12.0, 35.0, -5.73)):
-            box = stored_box(*P.placed_box(STILL_ORIGIN, angles, *I.record_reach(MOVER_BASE + 1, lo, hi, lumps)))
+            box = stored_box(*P.placed_box(STILL_ORIGIN, angles, *I.record_reach(lo, hi, lumps)))
             points = P.place_points([c for a, b in STILL_PIECES for c in corners(a, b)], STILL_ORIGIN, angles)
             for point in points:
                 for k in range(3):
@@ -161,23 +161,23 @@ class HeartChamberFloorTests(unittest.TestCase):
                 self.assertLessEqual(box[0][k], drawn[0][k])
                 self.assertGreaterEqual(box[1][k], drawn[1][k])
 
-    def test_every_other_placement_keeps_its_drawn_box(self):
+    def test_a_part_whose_collision_lies_inside_its_drawn_box_keeps_it(self):
+        # since ROOM-COLLISION-OUTSIDE-RECORD-BOX-76 the rule holds for every placement, a mover part or not
+        # (tests/test_room_collision_reach.py): a model whose collision lies inside its drawn box keeps the box given
         lo, hi = STILL_DRAWN
-        lumps = lumps_with(STILL_PIECES)
-        # a placement that is no mover part (its record unchanged, whatever its collision), and a tile of one
-        for ref in (197818, (5 << 24) | 197818):
-            self.assertEqual(I.record_reach(ref, lo, hi, lumps), (lo, hi))
+        self.assertIs(I.record_reach(lo, hi, lumps_with(STILL_PIECES[:1]))[0], lo)
+        self.assertEqual(I.record_reach(lo, hi, lumps_with(STILL_PIECES[:1])), (lo, hi))
         # a nonsolid moving part (no pieces) and a model image without a piece table
-        self.assertEqual(I.record_reach(MOVER_BASE + 2, lo, hi, lumps_with([])), (lo, hi))
-        self.assertEqual(I.record_reach(MOVER_BASE + 2, lo, hi, [b''] * 15), (lo, hi))
-        self.assertEqual(I.record_reach(MOVER_BASE + 2, lo, hi, None), (lo, hi))
+        self.assertEqual(I.record_reach(lo, hi, lumps_with([])), (lo, hi))
+        self.assertEqual(I.record_reach(lo, hi, [b''] * 15), (lo, hi))
+        self.assertEqual(I.record_reach(lo, hi, None), (lo, hi))
         self.assertIsNone(I.collision_reach([b''] * 4 + [b'not a table'] + [b''] * 10))
 
     def test_the_rule_is_named_where_the_record_box_is_written(self):
         source = (ROOT / 'tools' / 'chim' / 'interior.py').read_text(encoding='utf-8')
         add_room = source[source.index('    def add_room(self, room):'):]
         add_room = add_room[:add_room.index('\n    def ')]
-        self.assertIn("*record_reach(p['ref'], v['lo'], v['hi'], v.get('lumps'))", add_room)
+        self.assertIn("*record_reach(v['lo'], v['hi'], v.get('lumps'))", add_room)
         self.assertIn('HEART-CHAMBER-FLOOR-FALL-THROUGH-75', add_room)
 
 

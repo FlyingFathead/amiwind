@@ -72,6 +72,19 @@ class EffectPool(unittest.TestCase):
         self.assertEqual(sorted(lists), ['AW_EFFECTS_MAX-AW_EFFECTS_PLAYER', 'AW_EFFECTS_PLAYER', 'AW_IX_FX'], lists)
         self.assertEqual(lists['AW_EFFECTS_MAX-AW_EFFECTS_PLAYER'], {'aw_combat.c'})
 
+    def test_the_passes_end_at_the_last_entry_in_use_by_a_switch_read_once_a_frame(self):
+        effects, host = read('aw_effects.c'), read('aw_mwhost.c')
+        self.assertIn('static cvar_t aw_fx_bound={"aw_fx_bound","1",true};', host)
+        self.assertIn('Cvar_RegisterVariable(&aw_fx_bound);', host)
+        self.assertEqual(host.count('AW_EffectsBounded('), 2)   # its declaration and the one call
+        self.assertIn('    AW_EffectsBounded(aw_fx_bound.value>0);\n    if(AW_EffectsCount()){', host)
+        # the one pass over all the places left looks for a free one; every entry is taken through free_slot or a load
+        self.assertEqual(re.findall(r'for\([^;]*;[^;]*AW_EFFECTS_MAX[^;]*;', effects), ['for(i=0;i<AW_EFFECTS_MAX && fx[i].used;'])
+        self.assertEqual(len(re.findall(r'[>.]used=1;', effects)), 5)
+        self.assertEqual(len(re.findall(r'\(i=free_slot\([^=]*\)\)<0', effects)), 4)
+        rows = (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8').splitlines()
+        self.assertEqual(len([r for r in rows if r.startswith('UI / CONSOLE|effects bound|aw_fx_bound|')]), 1)
+
     def test_what_runs_each_frame_takes_the_pool_in_one_pass(self):
         host = read('aw_mwhost.c')
         body = host[host.index('static void summons_tick(void){'):]

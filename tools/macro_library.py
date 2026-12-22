@@ -4289,9 +4289,13 @@ CHART_STATES = ('PASSED', 'WRITTEN', 'MISSING')
 def chart_cover(ql):
     """{rung: {(journal id in lower case, index)}}: the journal indexes each entry of the quest ladder's QUESTS sets,
     in the ladder's order: each stage's journal, and a second index its own step sets (an effect row of
-    quest_ladder.also_sets, read back by quest_ladder.ALSO)."""
+    quest_ladder.also_sets, read back by quest_ladder.ALSO). An entry with spec 'variant_of' (another way through a
+    rung, over its saves: MSQ-ALT-ROUTE-DIVINE-INTERVENTION-75) covers nothing of its own: the rung covers its journals,
+    and the row shows the variant as a check."""
     out = {}
     for name, spec in ql.QUESTS.items():
+        if spec.get('variant_of'):
+            continue
         out[name] = {(s['journal'][0].lower(), s['journal'][1]) for s in spec['stages'] if s.get('journal')}
         out[name] |= {(m.group('quest').lower(), int(m.group('index'))) for s in spec['stages']
                       for rx, _ in s.get('effects', ()) for m in (ql.ALSO.match(rx),) if m}

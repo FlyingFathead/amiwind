@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 11 times; something has to be done
+## PERSISTING: reported 12 times; something has to be done
 
 - Reported with v0.0.44 at 2026-10-19 17:00 +0300: v0.0.44 release build (before this fix merged): CHIM validation 131 s on 2.8 of 23 cores, stair gate 1,066 s on 4.9 of 23; perf guard FIX-NOW
 - Reported with v0.0.46-dev1 at 2026-10-20 14:48 +0300: dev1 try 2: CHIM queues stalled with 1351 or 978 units queued, 0 running, 1.1-1.7 cores for 90-376 s; source and receipt 35 s at 2.3 cores; pack 3m51s on 1 core (serial)
@@ -15,6 +15,7 @@
 - Reported with v0.0.72-dev7 at 2026-12-07 02:58 +0200: The CHIM world stage of the v0.0.72-dev7 build again ran its aprons, visibility rows and pack sections on about one core while its unit pool waited, for about 12 minutes, about two and a half times the same stage in the previous build.
 - Reported with v0.0.73-dev6 at 2026-12-12 14:17 +0200: Seen again in the v0.0.73-dev6 build: the CHIM world stage's texture id walk ran on one core for several minutes while the rest of the stage waited; the visibility rows now run on about 18 cores.
 - Reported with v0.0.73-dev8 at 2026-12-13 06:03 +0200: The v0.0.73-dev8 build's CHIM stage again spent minutes on one core: writing the world frames one at a time and running the source ownership validation over 1893 frames, between parts that used every core.
+- Reported with v0.0.76-dev1 at 2026-12-22 12:53 +0200: Seen again in the v0.0.76-dev1 build: the CHIM stage used about one core of 24 for several minutes while its frames were written one after another and the worker processes waited.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -23,8 +24,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 19 October 2026, in v0.0.44-dev1 |
-| Last checked | 13 December 2026 04:03 UTC, in v0.0.73-dev8, a report |
-| Status reason | Seen within the last 3 releases: last seen 13 December 2026, in v0.0.73-dev8. |
+| Last checked | 22 December 2026 10:53 UTC, in v0.0.76-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.76-dev1. |
 | Filed | By a build check, on 19 October 2026, time not recorded, in v0.0.44 |
 | Closed | Not closed |
 | Where | CHIM stage of 2026_10_19_v0.0.44-dev1_full-batch5_27aff0d1 (fail_watch UNDERUSED) |
@@ -66,6 +67,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-07 02:58 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | The CHIM world stage of the v0.0.72-dev7 build again ran its aprons, visibility rows and pack sections on about one core while its unit pool waited, for about 12 minutes, about two and a half times the same stage in the previous build. |
 | 2026-12-12 14:17 +0200 | v0.0.73-dev6 | seen again | - | - | - | - | - | Seen again in the v0.0.73-dev6 build: the CHIM world stage's texture id walk ran on one core for several minutes while the rest of the stage waited; the visibility rows now run on about 18 cores. |
 | 2026-12-13 06:03 +0200 | v0.0.73-dev8 | seen again | - | - | - | - | - | The v0.0.73-dev8 build's CHIM stage again spent minutes on one core: writing the world frames one at a time and running the source ownership validation over 1893 frames, between parts that used every core. |
+| 2026-12-22 12:53 +0200 | v0.0.76-dev1 | seen again | - | - | - | - | - | Seen again in the v0.0.76-dev1 build: the CHIM stage used about one core of 24 for several minutes while its frames were written one after another and the worker processes waited. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -84,6 +86,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07 02:58 +0200: seen again in v0.0.72-dev7: The CHIM world stage of the v0.0.72-dev7 build again ran its aprons, visibility rows and pack sections on about one core while its unit pool waited, for about 12 minutes, about two and a half times the same stage in the previous build.
 - 2026-12-12 14:17 +0200: seen again in v0.0.73-dev6: Seen again in the v0.0.73-dev6 build: the CHIM world stage's texture id walk ran on one core for several minutes while the rest of the stage waited; the visibility rows now run on about 18 cores.
 - 2026-12-13 06:03 +0200: seen again in v0.0.73-dev8: The v0.0.73-dev8 build's CHIM stage again spent minutes on one core: writing the world frames one at a time and running the source ownership validation over 1893 frames, between parts that used every core.
+- 2026-12-22 12:53 +0200: seen again in v0.0.76-dev1: Seen again in the v0.0.76-dev1 build: the CHIM stage used about one core of 24 for several minutes while its frames were written one after another and the worker processes waited.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -92,7 +95,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 11 times; something has to be done](#persisting-reported-11-times-something-has-to-be-done)
+- [PERSISTING: reported 12 times; something has to be done](#persisting-reported-12-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 19 October 2026](#status-19-october-2026)
 - [Symptom](#symptom)
@@ -490,6 +493,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): The image step's CHIM room actor bake takes about two minutes on one core when every room resident is already cached
 - [IMAGE-TORCHES-GUARD-3X-BASELINE-68](IMAGE-TORCHES-GUARD-3X-BASELINE-68.md): The image step's torch check takes about three times its recorded time with the same six units
 - [INTRO-STAGE-SERIAL-NPC-BAKE-69](INTRO-STAGE-SERIAL-NPC-BAKE-69.md): The opening-scene stage bakes its eight people one after another on a few cores
+- [KIT-ROUTE-CLONES-SLOW-75](KIT-ROUTE-CLONES-SLOW-75.md): The release kit's source archive and kit validation each clone the whole repository over a shared folder, taking about 50 and 30 minutes
 - [MINIWIND-NO-INTERIOR-SCOPE-42](MINIWIND-NO-INTERIOR-SCOPE-42.md): A MiniWind of one room built the whole town: no scope converted only the start room
 - [MINIWIND-NOT-MINUTES-33](MINIWIND-NOT-MINUTES-33.md): A reused MiniWind build took about two hours instead of minutes
 - [MINIWIND-NPCS-ONE-WORKER-64](MINIWIND-NPCS-ONE-WORKER-64.md): The npcs stage of a MiniWind sandbox build runs alone on 1 of its 8 workers

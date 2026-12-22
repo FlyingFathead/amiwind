@@ -89,6 +89,11 @@ extern qboolean mouse_has_moved;
 #define	BASEWIDTH	320
 #define	BASEHEIGHT	200
 
+/* The renderer's row and column tables hold MAXWIDTH x MAXHEIGHT (r_shared.h, ENGINE-STATIC-BUFFER-AUDIT-75 A1). */
+#if BASEWIDTH > MAXWIDTH || BASEHEIGHT > MAXHEIGHT
+#error "BASEWIDTH x BASEHEIGHT does not fit the renderer's tables, MAXWIDTH x MAXHEIGHT (r_shared.h)"
+#endif
+
 #if 0
  static byte	vid_buffer[BASEWIDTH*BASEHEIGHT];
  static short	zbuffer[BASEWIDTH*BASEHEIGHT];
@@ -311,6 +316,20 @@ static ULONG aw_rtg_mode (long w, long h)
   return (ULONG)best.id;
 }
 
+/* A screen larger than the renderer's tables (MAXWIDTH x MAXHEIGHT, r_shared.h; ENGINE-STATIC-BUFFER-AUDIT-75 A1)
+ * would have its rows written past them. The base size is used instead, with a console line, and the game goes on.
+ * Today the size is always the base size (the mode requester is off); this keeps a later size choice safe. */
+static int VID_FitRendererTables (int *width, int *height)
+{
+  if (*width > 0 && *height > 0 && *width <= MAXWIDTH && *height <= MAXHEIGHT)
+    return 0;
+  Con_Printf ("Screen size %dx%d does not fit the renderer's tables (%dx%d): using %dx%d\n",
+              *width, *height, MAXWIDTH, MAXHEIGHT, BASEWIDTH, BASEHEIGHT);
+  *width = BASEWIDTH;
+  *height = BASEHEIGHT;
+  return 1;
+}
+
 /**********************************************************************/
 void	VID_Init (unsigned char *palette)
 {
@@ -419,6 +438,7 @@ void	VID_Init (unsigned char *palette)
     height = BASEHEIGHT;
     // mode already set above (aw_rtg_mode on a graphics card, else BestModeID)
   }
+  VID_FitRendererTables (&width, &height);
 
   if ((handle = FindDisplayInfo (mode)) == NULL) {
     Sys_Error ("Can't FindDisplayInfo() for mode %08x", mode);

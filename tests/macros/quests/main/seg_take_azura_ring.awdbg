@@ -1,0 +1,30 @@
+#% macro 1
+#% what: The Ring of Azura taken with the use key where Azura's spirit placed it in the Facility Cavern, its count read before and after
+#% feature: quest-main
+#% register: AZURA-RING-NOT-IN-WORLD-72
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1009.8 1320.4 3569.8 ref 481184 object "ring of azura"
+#% expect: map ri71c3339d8b; journal C3_DestroyDagoth = 50; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 83, stage ring. The Ring of Azura (ring of azura, reference 481184) is
+# walked to over the path grid and taken with the player's use key (dbg interact ... walk path). Its script
+# ringAzuraScript (Morrowind.esm) answers the use: Cast "hand of azura" on the player, its doOnce set, then Activate,
+# which lets the use take it (the take may come after the use's watch, whose done line then says nothing happened).
+# The events are set again after the load before it, and the count of the ring carried is read before and after the
+# take.
+echo ladder ring: the Ring of Azura taken with the use key where Azura's spirit placed it, reference 481184
+dbg logtofile r83-ring
+dbg events on journal quest topic item faction spell death box dialogue attack
+assert map ri71c3339d8b
+player->getitemcount "ring of azura"
+dbg interact ref 481184 walk path
+waitfor line "interact: done" timeout 120
+waitfor item "ring of azura" = 1 timeout 10
+player->getitemcount "ring of azura"
+dbg screenshot ring-taken

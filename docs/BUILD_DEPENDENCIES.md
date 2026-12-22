@@ -1,11 +1,12 @@
 # Dependency checks and reference versions
 
-_Last updated with AmiWind v0.0.75-dev5 (19 December 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
 - [The dependency check](#the-dependency-check)
+- [Toolchain parity](#toolchain-parity)
 - [Confirmed installation](#confirmed-installation)
 - [Version comparison](#version-comparison)
 - [Game inputs and editions](#game-inputs-and-editions)
@@ -38,9 +39,15 @@ model. It takes a second or two and checks:
   fast-simplification, SciPy and amitools. The list is in
   `tools/build_dependencies.py`; `--autoinstall` and `--install-dependencies`
   install the same list, and a test fails when the builder starts to import a
-  package that is not on it. A version below the list's minimum stops the build;
-  another version of a pinned package (PyFFI, fast-simplification, amitools) is
-  a note, and the build goes on;
+  package that is not on it. Every package is pinned to its version in the
+  reference manifest `tools/build-reference.json`; another installed version is
+  a note here, and the [toolchain check](#toolchain-parity) right after this one
+  stops the build. Pillow is pinned to 12.3.0 since v0.0.76: the scene
+  palette is Pillow's quantization of the game's texture colours, and its ice
+  and dark red ramps were chosen on the palette that version makes; when another
+  version gives other results, the early check `scene-palette-ramps` stops the
+  build before its first stage
+  ([the ramps and the Pillow version](PALETTE_PER_AREA.md#the-ramps-and-the-pillow-version));
 - every program and kit the stages call: `make`, the C and C++ compilers
   (`cc`, `c++`), `ffmpeg` and `ffprobe`, `xdftool` and `rdbtool` (from amitools),
   the Amiga cross SDK (`m68k-amigaos-gcc`, `vasmm68k_mot` and the system
@@ -59,7 +66,7 @@ BUILD DEPENDENCIES MISSING: the build stopped before its first step; nothing was
 Python: /usr/bin/python3 (3.14.4)
 
 Python packages:
-  - setuptools>=68 (import setuptools): not installed; needed for PyFFI on Python 3.12 and newer (it provides distutils)
+  - setuptools==84.0.0 (import setuptools): not installed; needed for PyFFI on Python 3.12 and newer (it provides distutils)
   - PyFFI==2.2.3 (import pyffi): not installed; needed for reading the game's NIF models (scenery, people, creatures, items)
   - fast-simplification==0.2.0 (import fast_simplification): not installed; needed for reducing model meshes
   - amitools==0.8.1 (import amitools): not installed; needed for writing the Amiga hard disk image (its xdftool and rdbtool)
@@ -79,7 +86,7 @@ To install them:
   into /home/player/amiwind-tools).
   Or by hand:
     python3 -m venv /home/player/amiwind-tools/venv
-    /home/player/amiwind-tools/venv/bin/python -m pip install 'setuptools>=68' PyFFI==2.2.3 fast-simplification==0.2.0 amitools==0.8.1
+    /home/player/amiwind-tools/venv/bin/python -m pip install setuptools==84.0.0 PyFFI==2.2.3 fast-simplification==0.2.0 amitools==0.8.1
     (the builder uses that environment by itself on its next start)
     Amiga cross SDK (m68k-amigaos-gcc, vasmm68k_mot, system includes): ./build.sh --autoinstall downloads the tested SDK into /home/player/amiwind-tools/sdk (./build.sh --install-sdk does only that), or --sdk names one you have
     ericw-tools (qbsp, vis, light): ./build.sh --autoinstall downloads ericw-tools 0.18.1 into /home/player/amiwind-tools/ericw, or --quake-tools names its bin folder
@@ -110,6 +117,96 @@ modes (`--install-dependencies`, `--install-sdk`, `--versions`,
 `--check-inputs`) keep their own checks. A check that runs before the first stage
 and needs one of the listed packages never reports itself as failed when the
 package is missing: it names the package and the install command.
+
+## Toolchain parity
+
+Right after the dependency check, every image build (and its `--check` and
+`--plan`) compares the toolchain it runs on with the one the game is built with,
+and stops before it reads the game data when they differ: a build on another
+toolchain can make another game, or fail days later in a late stage. The
+reference is one manifest, `tools/build-reference.json`, measured in the builder
+Docker image ([Docker builder](DOCKER_BUILD.md)) with
+`python3 tools/toolchain_parity.py --measure`. It holds:
+
+- the Python minor version (3.12);
+- the exact version of every Python package the builder imports (the list in
+  `tools/build_dependencies.py`, which the installer pins to the same versions);
+- the exact version of every program and kit the stages call, read from its
+  version banner: `make`, `cc`, `c++`, `ffmpeg`, `ffprobe`, the Amiga SDK's
+  `m68k-amigaos-gcc`, `m68k-amigaos-ld` and `vasmm68k_mot`, ericw-tools
+  `qbsp`, `vis` and `light`, and amitools' `xdftool` and `rdbtool`; and the
+  SHA-256 of the reference `qcc-host` and of the console font
+  `DejaVuSansMono.ttf`;
+- the OpenBLAS kernel family NumPy and SciPy compute with (`Haswell`; see the
+  linear algebra kernel below);
+- behaviour fingerprints of NumPy, SciPy, Pillow and fast-simplification: the
+  SHA-256 of the results of the operations the stages use, run on made-up
+  inputs (arithmetic, sorting, rounding and linear algebra; k-d trees, convex
+  hulls, distance transforms, rotations and optimizers; texture decoding,
+  resampling and colour quantization; mesh simplification). Two builds of one
+  package version that compute differently differ there.
+
+The check takes about a second. It lists every difference at once, each with
+its fix:
+
+```text
+========================================================================
+BUILD TOOLCHAIN DIFFERS FROM THE REFERENCE: the build stopped before it read the game data; nothing was built (2 difference(s), checked in 1.1 s against tools/build-reference.json).
+A build on another toolchain can make another game, or fail days later. Every difference:
+  - package Pillow: 13.0.0; the reference is 12.3.0
+  - program ffmpeg: 7.1.1; the reference is 6.1.1-3ubuntu5
+
+To fix them:
+  - run ./build.sh --install-dependencies once: it installs the exact versions of tools/build_dependencies.py into the builder's own environment, over any other installed version; or build in the builder Docker image made from this version (python3 tools/run_docker.py; docs/DOCKER_BUILD.md)
+  - ffmpeg: install the version Ubuntu 24.04 ships (the system package ffmpeg), or build in the builder Docker image made from this version (python3 tools/run_docker.py; docs/DOCKER_BUILD.md)
+Then run the same command again. A development build may go on with --allow-toolchain-difference (a private-test waiver: the image then says "toolchain: not reference" and no release takes it). Help: docs/BUILD_DEPENDENCIES.md, "Toolchain parity"
+========================================================================
+```
+
+How to fix a stop:
+
+- a Python package: run `./build.sh --install-dependencies` once; it installs
+  the pinned versions into the builder's own environment, over any other
+  installed version;
+- Python itself: a Python 3.12 (`python3.12 -m venv` for the builder's own
+  environment, then `--install-dependencies`);
+- a system program (`make`, the compilers, FFmpeg, the console font): the
+  version Ubuntu 24.04 ships;
+- a kit: `./build.sh --install-sdk` downloads the tested Amiga SDK into a new
+  folder (name it with `--sdk`), `./build.sh --autoinstall` the tested
+  ericw-tools and `qcc-host`;
+- the OpenBLAS kernel: an x86-64 processor with AVX2 and FMA, with
+  `OPENBLAS_CORETYPE` left unset (the builder sets it);
+- any of them, or all at once: build in the builder Docker image made from this
+  version ([Docker builder](DOCKER_BUILD.md)); its toolchain is the reference.
+
+`python3 tools/toolchain_parity.py` runs the same comparison on its own and
+prints its time; it exits 1 on a difference.
+
+There is one way to build on a differing toolchain, and it is never silent:
+`--allow-toolchain-difference`. It is a private-test waiver, refused for
+release candidates and finals and listed in the release readiness block (a full
+development build names its tracker ID with
+`--readiness-id allow-toolchain-difference=ID`). Such a build prints
+`Toolchain: NOT REFERENCE` with its differences at its start and in its build
+report, writes them into `build-state.json` (`toolchain`) and into the image's
+`build.json` (`"toolchain": "not reference"` and `toolchain_differences`), and
+the release check (`tools/release_completeness.py`) refuses that image for a
+release candidate or final, as it refuses an image that has no toolchain
+record. A build on the reference toolchain that would take a stage from a run
+made on another toolchain stops before its first stage (early check
+`toolchain-parity`) and names the stages to build again.
+
+The manifest changes only with a measurement in the builder image: the new
+version is installed there, measured with `--measure`, and recorded in the
+manifest and in the pins of `tools/build_dependencies.py` in the same change.
+The tests check that the pins, the program list, the Docker builder's recipe and
+the scene palette check agree with the manifest.
+
+What the fingerprints do not cover: NumPy picks the code of its transcendental
+functions (sine, exponent, logarithm) by the processor's instruction set, so
+they are left out; the Amiga SDK's headers and libraries are identified by its
+compiler, linker and assembler versions, not by their contents.
 
 ## Confirmed installation
 
@@ -182,10 +279,12 @@ The APT host list includes libgmp10, libmpfr6 and libmpc3 for the cross-compiler
 ./build.sh --versions
 ```
 
-`tools/build-reference.json` records the environment used for checkpoint-017 and
-the source 0.12.1.dev1 rebuild. The same report is printed before an AGA build
-and saved in its receipt. `--versions` is an informational inventory, not a build
-success gate. Missing required tools still block the relevant build mode.
+`tools/build-reference.json` is the reference manifest of the
+[toolchain check](#toolchain-parity). `--versions` prints the comparison with
+the labels below; the same report is printed before an AGA build and saved in
+its receipt. `--versions` itself is an inventory: the toolchain check at a
+build's start is the gate. Missing required tools still block the relevant
+build mode.
 
 | Label | Meaning |
 | --- | --- |
@@ -212,17 +311,22 @@ Ubuntu/Debian provides `fteqcc` through APT. Discovery recognizes this executabl
 reference compiler unless it is already present or an explicit `--qcc` choice
 was made.
 
-Recorded versions: Python 3.12.14, GNU Make 4.3, host GCC 13.3.0, Amiga GCC
-16.2.0b 20260825082934, FFmpeg 6.1.1-3ubuntu5, ericw-tools 0.18.1, qcc source
-revision c0d1b91, NumPy 2.5.3, SciPy 1.17.0, Pillow 12.3.0, PyFFI 2.2.3,
-fast-simplification 0.2.0 and amitools 0.8.1. The earlier standalone assembler is
-vasm 1.9d. The pinned SDK's vasm 2.0f also passed the source 0.12.1.dev1 engine,
-boot-checker and dry-run notice compilation; the notice was boot-tested locally.
-Neither version comparison nor CI replaces a full game conversion and playtest.
+Recorded versions (measured in the builder Docker image, 22 December 2026):
+Python 3.12.3, GNU Make 4.3, host GCC 13.3.0 (C and C++), the pinned Amiga SDK's
+GCC 16.2.0b 20260825082934, GNU ld 2.46.0.20260504 and vasm 2.0f, FFmpeg
+6.1.1-3ubuntu5, ericw-tools 0.18.1, the `qcc-host` built from qcc source revision
+c0d1b91, NumPy 2.5.3, SciPy 1.18.1, Pillow 12.3.0, PyFFI 2.2.3,
+fast-simplification 0.2.0, amitools 0.8.1 and setuptools 84.0.0. The record it
+replaces (28 September 2026: checkpoint-017 and the source 0.12.1.dev1 rebuild)
+named Python 3.12.14, SciPy 1.17.0, the standalone vasm 1.9d and another
+`qcc-host` build; the builder image differs from it in those. Neither version
+comparison nor CI replaces a full game conversion and playtest.
 
-The installer uses the project's supported Python dependency constraints rather
-than forcing all these environment versions onto another machine. Its results
-can therefore differ and must be reported and tested. This is not a lockfile.
+The installer pins every Python package to the version above (since v0.0.76), so
+`--install-dependencies` makes the reference Python environment on any machine
+with Python 3.12 and the package index; the system programs come from Ubuntu
+24.04 and the kits from their pinned downloads. The toolchain check at a build's
+start holds the result to the manifest.
 
 One linear algebra kernel: the OpenBLAS library inside the NumPy and SciPy packages picks its kernels by the
 processor, and kernel families round matrix products differently in the last bit, enough to change baked NPC skin

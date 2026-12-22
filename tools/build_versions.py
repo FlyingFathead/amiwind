@@ -3,13 +3,14 @@
 import hashlib
 import importlib.metadata
 import json
+import os
 from pathlib import Path
 import platform
 import re
 import shutil
 import subprocess
 import tempfile
-from build_host import find_executable, host_name
+from build_host import fallback_font, find_executable, host_name
 
 REFERENCE = Path(__file__).with_name("build-reference.json")
 
@@ -48,8 +49,38 @@ def compare(detected, reference):
     return "unknown"
 
 
+def program_values(args, environ=None):
+    """{name: the program or file an image build uses} for every program of the reference (its "tools"), chosen as
+    tools/build_dependencies.py program_problems chooses them: CC and AMIWIND_CXX for the compilers, ffprobe beside
+    ffmpeg, the SDK's bin folder (--sdk, else the tools folder's sdk; --vasm), the ericw-tools and qcc lookups and the
+    console font."""
+    from build_dependencies import _command, _ffprobe
+    environ = os.environ if environ is None else environ
+    tools_dir = Path(getattr(args, "tools_dir", None) or ".")
+    values = {name: getattr(args, name, None) or name for name in ("make", "ffmpeg", "xdftool", "rdbtool")}
+    values["cc"] = _command(environ.get("CC")) or "cc"
+    values["c++"] = _command(environ.get("AMIWIND_CXX")) or "c++"
+    values["ffprobe"] = _ffprobe(values["ffmpeg"]) or "ffprobe"
+    sdk = Path(args.sdk).expanduser() if getattr(args, "sdk", None) else tools_dir / "sdk"
+    for name in ("m68k-amigaos-gcc", "m68k-amigaos-ld", "vasmm68k_mot"):
+        values[name] = sdk / "bin" / name
+    if getattr(args, "vasm", None):
+        values["vasmm68k_mot"] = Path(args.vasm).expanduser()
+    map_dir = find_quake_tools(args)
+    for name in ("qbsp", "vis", "light"):
+        values[name] = map_dir / name if map_dir else name
+    values["qcc"] = find_qcc(args)
+    try:
+        values["DejaVuSansMono.ttf"] = fallback_font(getattr(args, "fallback_font", None), tools_dir)
+    except ValueError:
+        values["DejaVuSansMono.ttf"] = None
+    return values
+
+
 def probe(name, value, spec):
-    path = find_executable(value)
+    # a file the build reads (the console font) has no program to run: its SHA-256
+    path = ((str(Path(value).resolve()) if value and Path(value).is_file() else None) if spec.get("file")
+            else find_executable(value))
     row = {"name": name, "reference": spec["version"], "detected": None, "status": "missing"}
     if not path:
         return row
@@ -95,18 +126,8 @@ def report(args, tools=None):
             detected = None
         rows.append({"name": name, "kind": "package", "detected": detected, "reference": version,
                      "status": compare(detected, version)})
-    values = dict(tools or {})
-    for name in ("make", "cc", "ffmpeg", "xdftool", "rdbtool"):
-        values.setdefault(name, getattr(args, name, name))
-    for name in ("m68k-amigaos-gcc", "vasmm68k_mot"):
-        value = args.sdk / "bin" / name if args.sdk else name
-        if name == "vasmm68k_mot" and args.vasm:
-            value = args.vasm
-        values.setdefault(name, value)
-    map_dir = find_quake_tools(args)
-    for name in ("qbsp", "vis", "light"):
-        values.setdefault(name, map_dir / name if map_dir else name)
-    values.setdefault("qcc", find_qcc(args))
+    values = program_values(args)
+    values.update(tools or {})
     for name, spec in reference["tools"].items():
         rows.append({**probe(name, values.get(name), spec), "kind": "tool"})
     print("Versions compared with the recorded Linux reference:")

@@ -1,12 +1,21 @@
 # BUILD-ENGINE-STAGE-UNDERUSED-73: The engine stage uses 6 of 24 workers when it runs alone
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.74-dev1 at 2026-12-14 16:59 +0200: Seen again in v0.0.74-dev1: the engine compiled with two compiler jobs in a build that rebuilt only the engine, the scripts, the progress pages and the image.
+- Reported with v0.0.76-dev1 at 2026-12-22 18:10 +0200: Seen again in the v0.0.76-dev1 build: the engine stage compiled with about two cores busy out of 24 for its whole run, as in the previous build of the same line.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 14 December 2026, in v0.0.73 |
-| Last checked | 14 December 2026 14:59 UTC, in v0.0.74-dev1, a report |
-| Status reason | Seen within the last 3 releases: last seen 14 December 2026, in v0.0.74-dev1. |
+| Last checked | 22 December 2026 16:10 UTC, in v0.0.76-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.76-dev1. |
 | Filed | By the developer, on 14 December 2026 at 00:46 UTC, in v0.0.73 |
 | Closed | Not closed |
 | Where | The full build when the world is reused and only the engine and image are rebuilt |
@@ -38,13 +47,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-14 | v0.0.73 | noticed | v0.0.73-dev11 | - | - | - | build | - |
 | 2026-12-14T00:46Z | v0.0.73 | filed | - | - | - | - | the developer | - |
 | 2026-12-14 16:59 +0200 | v0.0.74-dev1 | seen again | 2026_12_14_v0.0.74-dev1_full-v0.0.74-dev1_ddea2a4 | - | - | - | build | Seen again in v0.0.74-dev1: the engine compiled with two compiler jobs in a build that rebuilt only the engine, the scripts, the progress pages and the image. |
+| 2026-12-22 18:10 +0200 | v0.0.76-dev1 | seen again | 2026_12_22_v0.0.76-dev1_full-v0.0.76-dev1_d1be947 | - | - | - | build | Seen again in the v0.0.76-dev1 build: the engine stage compiled with about two cores busy out of 24 for its whole run, as in the previous build of the same line. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-14: reported in v0.0.73
 - 2026-12-14 16:59 +0200: seen again in v0.0.74-dev1: Seen again in v0.0.74-dev1: the engine compiled with two compiler jobs in a build that rebuilt only the engine, the scripts, the progress pages and the image.
+- 2026-12-22 18:10 +0200: seen again in v0.0.76-dev1: Seen again in the v0.0.76-dev1 build: the engine stage compiled with about two cores busy out of 24 for its whole run, as in the previous build of the same line.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -276,6 +296,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): The image step's CHIM room actor bake takes about two minutes on one core when every room resident is already cached
 - [IMAGE-TORCHES-GUARD-3X-BASELINE-68](IMAGE-TORCHES-GUARD-3X-BASELINE-68.md): The image step's torch check takes about three times its recorded time with the same six units
 - [INTRO-STAGE-SERIAL-NPC-BAKE-69](INTRO-STAGE-SERIAL-NPC-BAKE-69.md): The opening-scene stage bakes its eight people one after another on a few cores
+- [KIT-ROUTE-CLONES-SLOW-75](KIT-ROUTE-CLONES-SLOW-75.md): The release kit's source archive and kit validation each clone the whole repository over a shared folder, taking about 50 and 30 minutes
 - [MINIWIND-NO-INTERIOR-SCOPE-42](MINIWIND-NO-INTERIOR-SCOPE-42.md): A MiniWind of one room built the whole town: no scope converted only the start room
 - [MINIWIND-NOT-MINUTES-33](MINIWIND-NOT-MINUTES-33.md): A reused MiniWind build took about two hours instead of minutes
 - [MINIWIND-NPCS-ONE-WORKER-64](MINIWIND-NPCS-ONE-WORKER-64.md): The npcs stage of a MiniWind sandbox build runs alone on 1 of its 8 workers

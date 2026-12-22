@@ -30,8 +30,14 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define MAXWORKINGVERTS	(MAXVERTS+4)	// max points in an intermediate
 										//  polygon (while processing)
 // !!! if this is changed, it must be changed in d_ifacea.h too !!!
-#define	MAXHEIGHT		1280
-#define	MAXWIDTH		1600
+/* The largest screen the renderer's row and column tables hold (ENGINE-STATIC-BUFFER-AUDIT-75 A1): 320 x 256, the
+ * game's 320 x 200 with 56 rows to spare. Quake's 1600 x 1280 kept 51,200 bytes more in the static tables for good
+ * (the sprite and see-through span tables, the edge lists, the scan line tables, the sine tables), and more on the
+ * stack while the alias models and the underwater view are drawn, for screens this port never opens. vid_amiga.c
+ * stops the build when its base size does not fit and falls back to it at run time for a larger screen; d_modech.c
+ * stops the build when the underwater view's size does not fit. */
+#define	MAXHEIGHT		256
+#define	MAXWIDTH		320
 #define MAXDIMENSION	((MAXHEIGHT > MAXWIDTH) ? MAXHEIGHT : MAXWIDTH)
 
 #define SIN_BUFFER_SIZE	(MAXDIMENSION+CYCLE)

@@ -21,11 +21,16 @@ import build_dependencies  # noqa: E402
 import build_preflight  # noqa: E402
 import install_dependencies  # noqa: E402
 import setup_build  # noqa: E402
+import toolchain_parity  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/ (env_guard, test_workflow) when run as a file
 import env_guard  # noqa: E402
 from test_workflow import synthetic_install  # noqa: E402
 
 PYFFI = next(package for package in build_dependencies.PACKAGES if package.module == 'pyffi')
+# the toolchain check right after the dependency check (tools/toolchain_parity.py): these tests are about the
+# dependency step, so it is taken as the reference
+REFERENCE_TOOLCHAIN = {'status': 'reference', 'manifest': toolchain_parity.MANIFEST_NAME, 'checked': {},
+                       'seconds': 0.0, 'allowed_by': None, 'differences': []}
 
 
 class Restarted(Exception):
@@ -89,6 +94,7 @@ class StartOfBuildTests(unittest.TestCase):
                     patch.object(setup_build, 'use_environment', side_effect=record('use_environment')), \
                     patch.object(setup_build, 'setup', side_effect=record('setup', True)), \
                     patch.object(build_dependencies, 'check', side_effect=record('check', ([], []))), \
+                    patch.object(toolchain_parity, 'check', side_effect=record('toolchain', REFERENCE_TOOLCHAIN)), \
                     patch.object(build_preflight, 'run', side_effect=record('preflight', [])), \
                     patch.object(build_preflight, 'grounding_problems', return_value=[]), \
                     patch.object(build_preflight, 'room_grounding_problems', return_value=[]), \
@@ -98,7 +104,7 @@ class StartOfBuildTests(unittest.TestCase):
                     self.assertRaises(SystemExit):
                 build.main(argv)
         self.assertIn('fixture: stop', err.getvalue())
-        self.assertEqual(calls, ['use_environment', 'setup', 'check', 'preflight', 'early'])
+        self.assertEqual(calls, ['use_environment', 'setup', 'check', 'toolchain', 'preflight', 'early'])
 
     def test_autoinstall_plan_is_the_setup_preview_and_ends_before_the_preflight(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -139,6 +145,7 @@ class QuestionTests(unittest.TestCase):
                 patch.object(setup_build, 'use_environment', side_effect=environment) as use, \
                 patch.object(setup_build, 'proposal', return_value=(commands, list(python_missing), [])), \
                 patch.object(build_dependencies, 'check', side_effect=checks) as check, \
+                patch.object(toolchain_parity, 'check', return_value=REFERENCE_TOOLCHAIN), \
                 patch.object(setup_build.subprocess, 'run') as run, \
                 patch('builtins.input', side_effect=answers) as asked, \
                 contextlib.redirect_stdout(io.StringIO()) as out:
@@ -242,13 +249,16 @@ class ReferenceListTests(unittest.TestCase):
             empty = Path(temp) / 'empty'
             empty.mkdir()
             args = build.parser().parse_args(['--tools-dir', str(Path(temp) / 'tools')])
-            with patch.dict(os.environ, {'PATH': str(empty)}):
+            with patch.dict(os.environ, {'PATH': str(empty)}), \
+                    patch.object(build_dependencies, 'fallback_font', side_effect=ValueError('no font')):
                 names = ' '.join(row.name for row in build_dependencies.program_problems(args, environ={},
                                                                                          run=lambda command: ''))
         reference = json.loads((ROOT / 'tools/build-reference.json').read_text(encoding='utf-8'))
         for tool in reference['tools']:
+            # ffprobe comes with ffmpeg (named with it when ffmpeg is missing); the SDK's linker with the SDK
             self.assertIn({'qcc': 'QuakeC compiler', 'm68k-amigaos-gcc': 'Amiga cross SDK',
-                           'vasmm68k_mot': 'Amiga cross SDK'}.get(tool, tool), names)
+                           'vasmm68k_mot': 'Amiga cross SDK', 'm68k-amigaos-ld': 'Amiga cross SDK',
+                           'ffprobe': 'ffmpeg'}.get(tool, tool), names)
 
 
 @unittest.skipUnless(os.name == 'posix', 'executable files by mode')
@@ -348,10 +358,18 @@ class PackageTests(unittest.TestCase):
         missing, notes = build_dependencies.package_problems(importer, versions.__getitem__)
         rows = {row.name: row.detail for row in missing}
         self.assertEqual(rows['PyFFI==2.2.3'], 'not installed')
-        self.assertTrue(rows['scipy>=1.10'].startswith('installed but does not import (ImportError: libopenblas'))
-        self.assertEqual(rows['setuptools>=68'], 'version 60.0.0 is installed, too old')
-        self.assertEqual(len(rows), 3)
-        self.assertEqual(notes, ['fast-simplification 0.2.1 is installed; the build is tested with 0.2.0'])
+        self.assertTrue(rows['scipy==1.18.1'].startswith('installed but does not import (ImportError: libopenblas'))
+        self.assertEqual(len(rows), 2)
+        # every package is pinned to the reference (tools/build-reference.json): another version is a note here, and
+        # the toolchain check right after it stops the build (tools/toolchain_parity.py)
+        self.assertEqual(notes, ['setuptools 60.0.0 is installed; the build is tested with 84.0.0',
+                                 'fast-simplification 0.2.1 is installed; the build is tested with 0.2.0'])
+        # a minimum (no package of the list has one now) still stops an older version
+        lower = (build_dependencies.Package('setuptools', 'setuptools', 'setuptools>=68', 'PyFFI'),)
+        with patch.object(build_dependencies, 'PACKAGES', lower):
+            missing, _ = build_dependencies.package_problems(lambda name: None, {'setuptools': '60.0.0'}.__getitem__)
+        self.assertEqual([(row.name, row.detail) for row in missing],
+                         [('setuptools>=68', 'version 60.0.0 is installed, too old')])
 
 
 class EarlyCheckTests(unittest.TestCase):

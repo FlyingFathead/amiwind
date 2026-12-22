@@ -370,8 +370,11 @@ def run_evidence(run):
         if r.get('kind') in ('door', 'marker'):
             by_ref[int(r['reference'])].append(r)
     build = _json(img / 'build.json') or {}
+    # the toolchain the image was made on (tools/toolchain_parity.py, TOOLCHAIN-PARITY-NOT-CHECKED-AT-START-76)
+    import toolchain_parity
     return {'mode': 'run', 'exterior': exterior, 'int': rooms, 'door_rows': by_ref, 'any_map': any_map, 'notes': notes,
-            'masters_sha256': numbers.get('masters_sha256'), 'version': build.get('version'), 'run': str(run)}
+            'masters_sha256': numbers.get('masters_sha256'), 'version': build.get('version'), 'run': str(run),
+            'toolchain_problems': toolchain_parity.image_problems(build)}
 
 
 # ------------------------------------------------------------------ the approval ledger
@@ -559,6 +562,8 @@ def verdict(result, kind, ledger_problems=(), sha_problems=()):
         problems += ['trackers: ' + x for x in tr['differences'] + tr['problems']]
     problems += ['approval ledger: ' + x for x in ledger_problems]
     problems += ['masters: ' + x for x in sha_problems]
+    toolchain = list(result.get('toolchain_problems') or ())
+    problems += ['toolchain: ' + x for x in toolchain]
     result['kind'] = kind
     result['problems'] = problems
     result['refused'] = kind in ('rc', 'final') and bool(problems)
@@ -573,7 +578,8 @@ def verdict(result, kind, ledger_problems=(), sha_problems=()):
             len(names) + doors, '; '.join(names[:12]) + (' and %d more' % (len(names) - 12) if len(names) > 12 else ''),
             ('; %d load door(s)' % doors) if doors else '',
             ('; trackers differ (%d)' % len(tr['differences'] + tr['problems'])) if tr and (tr['differences'] or tr['problems']) else '',
-            ('; %d other problem(s)' % (len(ledger_problems) + len(sha_problems))) if (ledger_problems or sha_problems) else '')
+            ('; %d other problem(s)' % (len(ledger_problems) + len(sha_problems) + len(toolchain)))
+            if (ledger_problems or sha_problems or toolchain) else '')
         if result['refused']:
             result['line'] += ' -> REFUSED for a release'
     return result
@@ -669,6 +675,7 @@ def main(argv=None):
             sha_problems.append('%s read here (%s) is not the one the build used (%s)' % (m, game['sha256'][m][:12], want[:12]))
     tracker = None if a.no_trackers else compare_trackers(a.toolkit, a.public or root / 'docs' / 'chim' / 'progress-state.json')
     result = assess(game, evidence, ledger, tracker)
+    result['toolchain_problems'] = list(evidence.get('toolchain_problems') or ())
     kind = kind_of(a.kind, a.version or evidence.get('version'))
     verdict(result, kind, ledger_problems, sha_problems)
     result['run'] = evidence.get('run')
@@ -689,7 +696,8 @@ def main(argv=None):
                       m, e['in'], e['total'], i['in'], i['total'], d['both_ways'], d['total'], len(d['missing']),
                       len(d['no_way_back']), len(d['one_way_in_original'])))
         for line in result['problems'][:200]:
-            print('  MISSING ' + line if not line.startswith(('trackers', 'approval', 'masters')) else '  PROBLEM ' + line)
+            print('  MISSING ' + line if not line.startswith(('trackers', 'approval', 'masters', 'toolchain'))
+                  else '  PROBLEM ' + line)
         print(result['line'] + ' (%.1f s)' % result['seconds'])
     return 1 if result['refused'] else 0
 

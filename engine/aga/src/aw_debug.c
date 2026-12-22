@@ -119,9 +119,14 @@ extern void (*aw_watchpace_turned)(const float *from);   /* aw_aimat.c: dbg watc
 static void aim(void) {
     edict_t *p=player();float yaw,pitch,before[3];if(!p)return;
     if(AW_AimAtCommand())return;
-    if(Cmd_Argc()!=3){Con_Printf("Usage: aw_aim yaw pitch | actor [NAME] | follow [NAME] | follow off\n");return;}
+    if(Cmd_Argc()!=3){Con_Printf("Usage: aw_aim yaw pitch | actor [NAME] | follow [NAME] | follow off (yaw 0..359; "
+                                 "pitch -70 up to 80 down, the player's own view range)\n");return;}
     yaw=Q_atof(Cmd_Argv(1));pitch=Q_atof(Cmd_Argv(2));
-    if(!(yaw>=0 && yaw<360 && pitch>=-70 && pitch<=80))return;
+    /* OPENING-HATCH-OUT-OF-REACH-DEV1-76: the player's own range (cl_input.c, in_amiga.c), said, never a silent no */
+    if(!(yaw>=0 && yaw<360 && pitch>=-70 && pitch<=80)){
+        Con_Printf("aw_aim: not turned: yaw 0..359 and pitch -70 (up) to 80 (down), the player's own view range\n");
+        return;
+    }
     VectorCopy(cl.viewangles,before);
     V_StopPitchDrift();cl.viewangles[0]=pitch;cl.viewangles[1]=yaw;
     p->v.angles[0]=pitch;p->v.angles[1]=yaw;p->v.angles[2]=0;p->v.fixangle=1;

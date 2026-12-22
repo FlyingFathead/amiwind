@@ -702,6 +702,19 @@ def versions(ctx):
                 lines.append('  %s: %s (reference %s)' % (package, found or 'not installed', wanted_version))
         except Exception as exc:  # noqa: BLE001
             lines.append('  (not read: %s)' % type(exc).__name__)
+    # what the Pillow in use does to the scene palette and its ramps (BUILD-PALETTE-RAMP-PILLOW-VERSION-75)
+    try:
+        import scene_palette_ramps
+        lines += scene_palette_ramps.report_lines(rows, getattr(ctx.args, 'scene_palette_check', None))
+    except Exception as exc:  # noqa: BLE001 - the report never stops on it
+        lines.append('Scene palette: not read (%s)' % type(exc).__name__)
+    # the toolchain against its reference (tools/toolchain_parity.py, TOOLCHAIN-PARITY-NOT-CHECKED-AT-START-76)
+    try:
+        import toolchain_parity
+        lines += toolchain_parity.report_lines(getattr(ctx.args, 'toolchain_record', None)
+                                               or ctx.metadata.get('toolchain'))
+    except Exception as exc:  # noqa: BLE001 - the report never stops on it
+        lines.append('Toolchain: not read (%s)' % type(exc).__name__)
     tools = ctx.metadata.get('tools') or ctx.state.get('tools') or {}
     hashes = ctx.metadata.get('tool_sha256') or {}
     if tools:

@@ -1,0 +1,66 @@
+#% macro 1
+#% what: Walked to Azura's spirit in the Facility Cavern, whose script plays the ending film, places the Ring of Azura, writes C3_DestroyDagoth 50 and A1_SleepersAwake 50 and gives the controls back
+#% feature: quest-main
+#% register: AZURA-RING-NOT-IN-WORLD-72
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1009.35 1325.4 3552.0 ref 425529 object "azura spirit"
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1017.0 1296.0 3552.0 object "the point before Azura's spirit"
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1009.8 1320.4 3569.8 ref 481184 object "ring of azura"
+#% expect: map ri71c3339d8b; journal C3_DestroyDagoth = 50; journal A1_SleepersAwake = 50; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 83, stage azura. Azura's spirit (azura spirit, reference 425529, an
+# activator at 4037.4 5301.5 14208.0) runs AzuraEnd (Morrowind.esm; Tribunal.esm's copy adds A1_SleepersAwake 50): it
+# keeps her disabled until C3_DestroyDagoth is 20, then enables her; within 800 of the player she appears (Idle2);
+# within 250 the script calls DisablePlayerControls, after 3 s plays PlayBink "mw_end.bik" (skippable, not skipped
+# here), and after the film "ring of azura"->Enable, Journal C3_DestroyDagoth 50, Journal A1_SleepersAwake 50 and
+# EnablePlayerControls. Before the walk: her spirit read enabled (getdisabled 0, at most five reads a second apart) and
+# the ring read (its own script ringAzuraScript disables it when the player comes into the cavern). The walk goes over
+# the path grid to a point 30 units before her, toward the door the player came by (121 of the master's units from
+# her: within her 250), fighting back where anyone attacks; her script holds the player there. The player's place is
+# read when the walk has ended, before the wait for the film's end. Then, after the journal's 50: the ring read
+# enabled by its id (the console finds its one placement, reference 481184) and its place read (GetPos, the master's
+# units), the player's controls read back on, and A1_SleepersAwake waited for at 50. The ring is never read from the
+# inventory here.
+echo ladder azura: to Azura's spirit in the Facility Cavern, whose script ends the main quest: the ending film, the Ring of Azura placed, C3_DestroyDagoth 50, the controls given back
+dbg logtofile r83-azura
+assert map ri71c3339d8b
+assert journal C3_DestroyDagoth = 20
+"azura spirit"->getdisabled
+until line "getdisabled -> 0" tries 5
+sleep 1
+"azura spirit"->getdisabled
+end
+"ring of azura"->getdisabled
+dbg goto point 1017 1296 3552 walk path
+until line ": nothing runs" tries 99
+sleep 3
+if hostile
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg goto point 1017 1296 3552 walk path
+end
+dbg goto status
+end
+player->getpos x
+player->getpos y
+player->getpos z
+waitfor journal C3_DestroyDagoth = 50 timeout 900
+dbg screenshot after-the-film
+"ring of azura"->getdisabled
+waitfor line "getdisabled -> 0" timeout 5
+"ring of azura"->getpos x
+"ring of azura"->getpos y
+"ring of azura"->getpos z
+aw_mwscript_status call getplayercontrolsdisabled
+waitfor line "getplayercontrolsdisabled: done, reads 0 (on)" timeout 5
+waitfor journal A1_SleepersAwake = 50 timeout 10
+dbg screenshot the-ring-placed
+player->gethealth
+assert health > 0

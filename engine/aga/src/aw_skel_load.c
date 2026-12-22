@@ -1,8 +1,9 @@
 /* aw_skel_load.c: the shared animation tables skeletal models name (aw_skel.h), each loaded once by its path and
- * kept for the session: one table serves every humanoid (docs/MODULAR_NPCS.md, "Runtime method C"). A table that
- * cannot be read or is invalid says so once on the console; its models then draw their rest frame. A table only one
- * look uses (the werewolf's) is given back on its own when that look ends (AW_SkelTableRelease) and loaded again by
- * the next lookup. */
+ * kept while a loaded model uses it: one table serves every humanoid (docs/MODULAR_NPCS.md, "Runtime method C"). A
+ * table that cannot be read or is invalid says so once on the console; its models then draw their rest frame. A table
+ * only one look uses (the werewolf's) is given back on its own when that look ends (AW_SkelTableRelease) and loaded
+ * again by the next lookup; at every map change the tables no loaded model uses are given back the same way, and the
+ * frames the stay that ended did not pose (AW_SkelTablesNewMap, FAST-RAM-FALLS-ON-REPEATED-VISITS-75). */
 #include "quakedef.h"
 #include "aw_skel.h"
 #include "aw_tryalloc.h"
@@ -28,6 +29,8 @@ static void *table_alloc (long size)
 #define table_alloc(size)	AW_TryMalloc (size)
 #endif
 
+extern int com_fopen_buffer;	/* aw_fopenbuf.c: the stdio buffer of the next COM_FOpenFile (-1 none, 0 16 KiB) */
+
 /* 24: the three humanoid tables and their views, and the creatures on their own or appended tables (one each) that a
  * window or a room shows at once (8 before the creature tables, CREATURE-TABLES-54) */
 #define AW_SKEL_TABLES	24
@@ -52,15 +55,17 @@ static struct {
  * whole file in one block), for the next table loaded. Rule: docs/MODULAR_NPCS.md "Paged animation frames". */
 #define AW_SKEL_CHUNK	16
 typedef struct {
-	FILE			*f;
+	FILE			*f;				/* open without a stdio buffer (AW_SkelTableFor) */
 	long			rows;			/* the file position of frame 0's row */
 	int				row, frames, chunks;
 	unsigned char	**chunk;		/* chunks pointers, NULL until read */
+	unsigned char	*stamp;			/* per chunk, the map change count when a pose last asked for it (in chunk's block) */
 	unsigned char	*row0;
 	int				said;
 } aw_skel_pages_t;
 int aw_skel_paged = 1;
 static unsigned long paged_held, paged_disk;	/* frame bytes read and kept / frame bytes in the paged files */
+static unsigned char skel_map;	/* the map changes so far (AW_SkelTablesNewMap): a chunk posed in the stay now has it */
 
 static void pages_free (aw_skel_pages_t *p)
 {
@@ -108,6 +113,7 @@ static const unsigned char *paged_row (const aw_skel_table_t *t, int frame)
 		p->chunk[c] = buf;
 		paged_held += (unsigned long)n * p->row;
 	}
+	p->stamp[c] = skel_map;		/* posed in this stay: kept at the next map change */
 	return p->chunk[c] + (long)(frame - c * AW_SKEL_CHUNK) * p->row;
 }
 
@@ -216,6 +222,85 @@ long AW_SkelTableRelease (const char *name, int (*in_use) (const aw_skel_table_t
 	return (long)given;
 }
 
+/* ---- the map change (FAST-RAM-FALLS-ON-REPEATED-VISITS-75, v0.0.76) ----
+ * The area change rule (model.c Mod_ClearAll, AREA-CHANGE-MEMORY-64: every area change frees the old area, nothing is
+ * kept across it but the player's kept parts) for the tables. Before, every table a session met stayed loaded, with its
+ * file open and every frame chunk it had read, until a room's growth gave them all back: each new kind of actor met (a
+ * creature walking in, a fight) kept its index and its frames for good, and free Fast RAM fell on later visits of the
+ * same place (at 32 MB, two towns in turn: 32 to 66 KiB at each visit that met a new kind, never given back). At every
+ * map change (r_main.c R_NewMap, the new map's models loaded and the posed frames given back), IN_USE says whether a
+ * loaded model points into a table: every file's table no loaded model (and no view of it) uses is given back by
+ * AW_SkelTableRelease (its index, its frames, its file; the slot keeps its name, so the next lookup loads the same file
+ * into the same slot), an appended table before the table it rests on; of the tables kept, the frame chunks no pose
+ * asked for since the previous map change go too (read again when posed). Returns the bytes given back. */
+static unsigned long newmap_changes, newmap_bytes, newmap_last;	/* every change: count, bytes; the last: bytes */
+static int newmap_tables, newmap_chunks;		/* the last change: tables and frame chunks given back */
+
+long AW_SkelTablesNewMap (int (*in_use) (const aw_skel_table_t *t));
+long AW_SkelTablesNewMap (int (*in_use) (const aw_skel_table_t *t))
+{
+	unsigned long given = 0;
+	long one;
+	int i, c, n, again = 1;
+	aw_skel_pages_t *p;
+	newmap_tables = newmap_chunks = 0;
+	while (again)		/* again while one goes: the table an appended table rested on may go next */
+	{
+		again = 0;
+		for (i=0 ; i<AW_SKEL_TABLES && tables[i].name[0] ; i++)
+			if (tables[i].data && !tables[i].failed && !tables[i].released && !strchr (tables[i].name, '|') &&
+				(one = AW_SkelTableRelease (tables[i].name, in_use)) > 0)
+			{
+				given += (unsigned long)one;
+				newmap_tables++;
+				again = 1;
+			}
+	}
+	for (i=0 ; i<AW_SKEL_TABLES && tables[i].name[0] ; i++)
+	{
+		/* a view's pages are its file's (data NULL): each file's chunks once */
+		if (!tables[i].data || tables[i].failed || tables[i].released || !(p = (aw_skel_pages_t *)tables[i].table.pages))
+			continue;
+		for (c=0 ; c<p->chunks ; c++)
+			if (p->chunk[c] && p->stamp[c] != skel_map)
+			{
+				n = p->frames - c * AW_SKEL_CHUNK;
+				n = (n > AW_SKEL_CHUNK ? AW_SKEL_CHUNK : n) * p->row;
+				free (p->chunk[c]);
+				p->chunk[c] = NULL;
+				paged_held -= (unsigned long)n;
+				given += (unsigned long)n;
+				newmap_chunks++;
+			}
+	}
+	skel_map++;
+	newmap_changes++;
+	newmap_bytes += given;
+	newmap_last = given;
+	return (long)given;
+}
+
+/* dbg memcensus (aw_census.c, MAP the map's name): the file tables held now with their open files, index and frames
+ * read, and what the last map change and all of them gave back */
+void AW_SkelTablesCensusPrint (const char *map);
+void AW_SkelTablesCensusPrint (const char *map)
+{
+	unsigned long index = 0;
+	int i, held = 0, files = 0;
+	for (i=0 ; i<AW_SKEL_TABLES ; i++)
+		if (tables[i].data)
+		{
+			held++;
+			index += (unsigned long)tables[i].size;
+			if (tables[i].table.pages && ((aw_skel_pages_t *)tables[i].table.pages)->f)
+				files++;
+		}
+	Con_Printf ("Memory census (%s): animation tables %d held, %d files open, index %lu KiB, frames %lu KiB read; "
+		"the last map change gave back %d tables and %d frame chunks, %lu KiB (%lu KiB at %lu changes)\n", map, held,
+		files, index / 1024, paged_held / 1024, newmap_tables, newmap_chunks, newmap_last / 1024, newmap_bytes / 1024,
+		newmap_changes);
+}
+
 /* The table at NAME's open file F (SIZE bytes) as its index and paged frames; 0 when it cannot be (said by the caller) */
 static int load_paged (int i, FILE *f, int size)
 {
@@ -238,10 +323,12 @@ static int load_paged (int i, FILE *f, int size)
 	p->row = tables[i].table.row;
 	p->frames = tables[i].table.own_frames;
 	p->chunks = (p->frames + AW_SKEL_CHUNK - 1) / AW_SKEL_CHUNK;
-	if (!(p->chunk = (unsigned char **)table_alloc ((long)p->chunks * (long)sizeof(*p->chunk))) ||
+	/* the chunk pointers, then one stamp a chunk (the map change count of its last pose), in one block */
+	if (!(p->chunk = (unsigned char **)table_alloc ((long)p->chunks * (long)(sizeof(*p->chunk) + 1))) ||
 		!(p->row0 = table_alloc (p->row > 0 ? p->row : 1)))
 		return 0;
-	memset (p->chunk, 0, (size_t)p->chunks * sizeof(*p->chunk));
+	memset (p->chunk, 0, (size_t)p->chunks * (sizeof(*p->chunk) + 1));
+	p->stamp = (unsigned char *)(p->chunk + p->chunks);
 	if (p->row > 0 && fread (p->row0, 1, (size_t)p->row, f) != (size_t)p->row)
 		return 0;
 	tables[i].table.row_of = paged_row;
@@ -340,7 +427,13 @@ const aw_skel_table_t *AW_SkelTableFor (const char *name)
 			return &tables[i].table;
 		}
 	}
+	/* FAST-RAM-FALLS-ON-REPEATED-VISITS-75: a paged table's file stays open with the table and is read in whole pieces
+	 * (its header, its index, frame 0's row, a chunk: one fseek and one fread each), so it is opened without a stdio
+	 * buffer: each fread is one read into the table's own block. With the 16 KiB buffer every open gets (common.c
+	 * COM_FOpenFile), each table held 16 KiB of the C library's memory pool for as long as it was loaded. */
+	com_fopen_buffer = aw_skel_paged ? -1 : 0;
 	size = COM_FOpenFile ((char *)name, &f);
+	com_fopen_buffer = 0;
 	if (!f || size <= 0)
 	{
 		tables[i].failed = 1;

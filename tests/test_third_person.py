@@ -405,10 +405,16 @@ class ViewEngineContracts(unittest.TestCase):
         self.assertIn('`dbg vanitycamera`', (ROOT / 'docs/THIRD_PERSON.md').read_text(encoding='utf-8'))
 
     def test_one_fight_check_for_battle_music_and_waiting(self):
-        """WAIT-DURING-COMBAT-36: the battle music and the wait refusal ask the same AW_PlayerInCombat()."""
+        """WAIT-DURING-COMBAT-36: the battle music and the wait refusal ask the same fighter rule (fights_you: alive, the
+        player's, within OpenMW's actors processing range; COMBAT-MUSIC-NEVER-ENDS-65). The music alone adds its hold
+        for a fighter that fled (music_counts); the fight and the wait refusal go on as OpenMW's."""
         combat = code('aw_combat.c')
-        self.assertIn('int AW_PlayerInCombat(void) {return AW_CombatHostiles()>0 && !you.dead;}', combat)
-        self.assertIn('int want=AW_PlayerInCombat();', body(combat, 'void AW_CombatPhysics'))
+        in_combat = body(combat, 'int AW_PlayerInCombat(void) {')
+        self.assertIn('if(you.dead)return 0;', in_combat)
+        self.assertIn('if(fights_you(&slots[i],p,NULL))return 1;', in_combat)
+        self.assertIn('if(!fights_you(&slots[i],p,beyond))continue;',
+                      body(combat, 'static int music_counts(edict_t *p,int *beyond,int *away) {'))
+        self.assertIn('int want=!you.dead && music_counts(p,NULL,NULL)>0;', body(combat, 'void AW_CombatPhysics'))
         wait = code('aw_wait.c')
         self.assertIn('if(AW_PlayerInCombat()){enemies_notice();return;}', body(wait, 'static void wait_open'))
         self.assertIn('AW_PlayerInCombat()){close_modal();return 1;}', wait)

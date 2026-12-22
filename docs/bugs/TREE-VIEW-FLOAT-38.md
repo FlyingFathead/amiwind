@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.41 (date not recorded) |
-| Last checked | 12 October 2026, in v0.0.38-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.38-dev2 (37 releases); the last look: first noticed, 12 October 2026. |
+| Status | Open, since 12 October 2026, in v0.0.38-dev2 |
+| Last checked | 22 December 2026 16:26 UTC, in v0.0.75, a report |
+| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.75. |
 | Filed | By the maintainer, on 13 October 2026, time not recorded, in v0.0.38 |
 | Closed | Not closed |
 | Where | Grazelands cell 10,11; global 89029,96069,1369 |
@@ -31,10 +31,19 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-12 | v0.0.38-dev2 | noticed | v0.0.38-dev2 (visible screenshot label) | - | - | - | maintainer | - |
+| 2026-10-13 | v0.0.38 | filed | - | - | - | - | the maintainer | - |
+| 2026-12-22 18:26 +0200 | v0.0.75 | seen again | v0.0.75 release | - | global -2307 -70350 768; local 2239 332 192; facing NE 024, tilt P:-22; cell -1,-9; Bitter Coast Region; from a picture's debug HUD | `flora_bc_tree_03`, Bitter Coast tree, reference 251616; entity CHIM placement 76460 (collision pick); model `f/flora_bc_tree_03.nif#collision_only@s2 (model 7608)` | maintainer | Seen again in v0.0.75 on the Bitter Coast: a tree trunk in the fog ends in a flat cut along the fogged ground in front of it, so it looks detached from the land. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-12: reported in v0.0.38-dev2
 - 2026-10-13: STAIRS-MOLAG-ACCESS-38: TREE-VIEW-FLOAT-38: 13 October 2026: reconciled 2 maintainer screenshot(s) with evidence IDs and original hashes.
+- 2026-12-22 18:26 +0200: seen again in v0.0.75: Seen again in v0.0.75 on the Bitter Coast: a tree trunk in the fog ends in a flat cut along the fogged ground in front of it, so it looks detached from the land.
 
 <!-- END GENERATED TIMELINE -->
 

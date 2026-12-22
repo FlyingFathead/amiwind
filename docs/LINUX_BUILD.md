@@ -1,6 +1,6 @@
 # Build AmiWind on Linux
 
-_Last updated with AmiWind v0.0.75-dev7 (19 December 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -266,6 +266,12 @@ second or two. When all is there it prints one line:
 Dependencies: all 7 Python packages and every program and kit of the build found (0.2 s)
 ```
 
+Right after it, the toolchain check compares the versions it found, and the
+results of the operations the stages use, with the reference the game is built
+with (`tools/build-reference.json`) and stops the build on any difference, with
+every difference and its fix in one block
+([toolchain parity](BUILD_DEPENDENCIES.md#toolchain-parity)).
+
 When something is missing, the build stops there, before its first step, with
 one block: each missing package or program, what needs it, and how to install
 it. For example, a build started without the Python packages and the tools:
@@ -344,7 +350,7 @@ sudo apt-get update
 sudo apt-get install python3 python3-venv python3-pip build-essential ffmpeg unzip xz-utils fonts-dejavu-core libgmp10 libmpfr6 libmpc3
 python3 -m venv ../amiwind-tools/venv
 . ../amiwind-tools/venv/bin/activate
-python -m pip install 'setuptools>=68' 'PyFFI==2.2.3' 'numpy>=1.23' 'Pillow>=9.1' 'fast-simplification==0.2.0' 'scipy>=1.10' 'amitools==0.8.1'
+python -m pip install 'setuptools>=68' 'PyFFI==2.2.3' 'numpy>=1.23' 'Pillow==12.3.0' 'fast-simplification==0.2.0' 'scipy>=1.10' 'amitools==0.8.1'
 ```
 
 These are the Python packages the dependency check looks for (the list in
@@ -535,8 +541,15 @@ original's rules (a key or a level above 0 locks; a level of 0 alone does not). 
 (the containers' rows, owners and keys), right after `door-audio` (the door table and every trap row) and right after
 the image step (everything as the image ships it), or before the first stage on stored outputs; an object the tables
 lack is a difference too, and any difference stops the build. `python3 tools/lock_parity.py --data-files DIR --run RUN`
-lists every difference of a run. A new check is a module of its own whose function takes the build's context and
-returns its problems (it never exits), plus one line in `EARLY_CHECKS`.
+lists every difference of a run. The scene palette's ice and dark red ramps are checked three ways
+(`tools/scene_palette_ramps.py`, the check `scene-palette-ramps`): before the first stage, six Pillow operations the
+palette passes through are run on made-up inputs and compared with the reference Pillow's results, and a difference
+stops the build at once; before the first stage again when the scene stage is taken from an earlier build, and right
+after it (about three minutes into a build from nothing) when the build makes it, the palette it wrote must hold every
+ramp entry. Up to v0.0.75 a palette without them stopped the build in the image step, at its end
+([the scene palette lacks its ramps](#the-build-stopped-or-ran-out-of-memory-what-now)). A new check is a module of its
+own whose function takes the build's context and returns its problems (it never exits), plus one line in
+`EARLY_CHECKS`.
 
 ### When a build fails
 
@@ -737,6 +750,30 @@ and one of them holds its memory in one process (the outdoor world stage beside 
 newest from-scratch build of the whole game). Stages whose memory is in their workers still run side by side, each
 with fewer workers. The outdoor world stage alone needs about 7.6 GiB on one worker in the shipped figures (26 GiB
 up to v0.0.71), the image step about 11.6 GiB: below that, add swap.
+
+**The toolchain differs from the reference** (from v0.0.76, in the build's first seconds:
+`BUILD TOOLCHAIN DIFFERS FROM THE REFERENCE`). The block lists every Python package, program, kit or behaviour that
+differs from `tools/build-reference.json`, each with its fix: `./build.sh --install-dependencies` for the Python
+packages, the Ubuntu 24.04 version of a system program, the tested kit, or the builder Docker image made from this
+version for all of them at once. Nothing was built and nothing needs cleaning up: fix it and run the same command
+again. More in [toolchain parity](BUILD_DEPENDENCIES.md#toolchain-parity).
+
+**The scene palette lacks its ramps** (up to v0.0.75 the image step, at the end of the build: `Palette set 1
+(Solstheim): its palette lacks 16 entries of config/scene-palette-ramp.json`; from v0.0.76 the early check
+`scene-palette-ramps`, before the first stage or right after the scene stage). The scene palette is made from the game's
+texture colours with Pillow, and the ice and dark red ramps were chosen on the palette the reference Pillow (12.3.0)
+makes. Another Pillow version can resize the textures differently; the palette then lacks both ramps. What to do:
+
+- Install the reference Pillow into the builder's environment: `./build.sh --install-dependencies` installs the pinned
+  list, also over another installed version (`--autoinstall` installs only what is missing), and the builder Docker
+  image made from this version has it. The build's start then prints `Pillow 12.3.0 gives the reference results in all
+  6 operations the scene palette passes through`.
+- Then build again. The Pillow version is part of every stage's key, so the new build takes no stage from a build made
+  with the other version.
+- If the check stops a build that uses Pillow 12.3.0, send the build report: the game data or the builder differs from
+  the reference.
+
+More in [the ramps and the Pillow version](PALETTE_PER_AREA.md#the-ramps-and-the-pillow-version).
 
 **Out of disk.** Free space on the disk of the build folder: `python3 tools/build_gc.py plan out` lists what can go
 and deletes nothing (`--delete` removes exactly what it lists as expired; see

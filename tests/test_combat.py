@@ -270,6 +270,28 @@ class CombatSourceContractTests(unittest.TestCase):
                       aggro)
         self.assertIn('Can fight: asked %lu times at the reactions', combat)
 
+    def test_a_fighters_harmful_spell_is_a_hit_attempt(self):
+        """DAGOTH-UR-NO-ATTACK-NO-FOLLOW-75 (OpenMW 0.53 spelleffects.cpp 365-368 calls onHit, npc.cpp 699-712,
+        creature.cpp 374-387): an actor's harmful spell that lands on the player or an actor is its hit attempt, as a
+        blow's and a shot's are, so a fighter that then cannot fight the player (straight above or below it) flees and
+        comes back instead of ending its fight. The landing is the host's, which knows the caster; before, it told only
+        the summons' note, and Dagoth Ur, who fights with spells from his balcony, ended his fight when the player dropped
+        to the bridge under it. The behaviour is the combat fixture's ("can fight", case f)."""
+        combat = code('aw_combat.c')
+        attempt = combat[combat.index('void AW_CombatHitAttempt(edict_t *a,edict_t *v) {'):]
+        attempt = attempt[:attempt.index('\n}\n')]
+        self.assertIn('a==player())return;', attempt)          # the player's own spell: AW_CombatSpellHit counts it
+        self.assertIn('hit_attempt(a,v);', attempt)
+        host = code('aw_mwhost.c')
+        land = host[host.index('int AW_MwscriptLandFrom('):]
+        land = land[:land.index('\n}\n')]
+        call = 'if(harmful && caster && caster!=sv_player && !caster->free)AW_CombatHitAttempt(caster,on_player?sv_player:target);'
+        self.assertIn(call, land)
+        self.assertLess(land.index('if(harmful)summon_hit_attempt('), land.index(call))
+        self.assertLess(land.index(call), land.index('if(on_player)player_store(a);'))
+        fixture = (ROOT / 'tests' / 'aga_combat_test.c').read_text(encoding='utf-8')
+        self.assertIn('can fight, the player straight above after its spell reached him', fixture)
+
     def test_incomplete_settings_are_read_once_per_load(self):
         """COMBAT-SETTINGS-REREAD-63: an incomplete combat/settings.txt was opened again on every actor spawn (16 opens in
         one frame after an arrival); it is read once per load, the scene spawn clears the mark for the next map."""

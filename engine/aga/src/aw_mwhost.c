@@ -57,6 +57,7 @@
 #include "aw_view.h"           /* dbg werewolf: the look's sets by number */
 #include "aw_detect.h"         /* Detect Animal's, Key's and Enchantment's marks (v0.0.72, NIGHT-EYE-DETECT-NO-EFFECT-71) */
 extern int (*aw_worldui_detected)(float (*out)[3],unsigned char *kind,int max);   /* aw_worldui.c: the map draws them */
+extern int (*aw_worldui_part)(int i,model_t **model,float *origin,float *angles);   /* aw_worldui.c: the plan, map_part */
 extern void (*aw_cast_detect_report)(void);    /* aw_cast.c: "dbg cast spell list" prints the numbers and the marks */
 extern void (*aw_cast_bound_report)(void);     /* aw_cast.c: and the other actors' bound items (MAGIC-BOUND-ITEMS-NOT-GIVEN-72) */
 #include "aw_lava.h"           /* HurtStandingActor holds the lava volume's own damage back */
@@ -112,6 +113,10 @@ static eval_t *field_of(edict_t *e,int which){
 #define field_source(e) field_of((e),1)
 
 static cvar_t mwscript={"aw_mwscript","1",true};
+/* MAGIC-ACTIVE-EFFECTS-CAP-32-75 (dbg effects bound): 1 = each pass over the active effects ends at the last one in use,
+ * 0 = it looks at all of the pool's places; the same effects either way */
+static cvar_t aw_fx_bound={"aw_fx_bound","1",true};
+void AW_EffectsBounded(int on);   /* aw_effects.c */
 static unsigned char *resident;static unsigned long resident_bytes,file_bytes;
 static const char *load_why="not read yet";   /* the console answer (dbg mwscript): why the file is not loaded */
 static int load_failed,attached_map;
@@ -1604,6 +1609,7 @@ static void record_onto_sheet(edict_t *e,const aw_actor_t *a){
     if(f && !f->dead && !(a->flags&AWL_DEAD))AW_ActorRecordToSheet(a,f);
 }
 static void summon_hit_attempt(edict_t *attacker,edict_t *victim);   /* with the summoned creatures, below */
+void AW_CombatHitAttempt(edict_t *a,edict_t *v);   /* aw_combat.c (not in aw_combat.h: the CHIM world stage keys it) */
 int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int range,
                         int source,int cost){
     aw_actor_t *a;int i,k=0,harmful=0,on_player=!target || target==sv_player,chances=-1;float health,chance[8];
@@ -1752,6 +1758,10 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
     /* SUMMONED-CREATURES-62: a harmful effect is its caster's hit attempt on the one it landed on (OpenMW 0.53
      * spelleffects.cpp 365-368, onHit; a caster this landing does not know is the player's, as below) */
     if(harmful)summon_hit_attempt(caster?caster:sv_player,on_player?sv_player:target);
+    /* DAGOTH-UR-NO-ATTACK-NO-FOLLOW-75: and the fight's: an actor's harmful spell is its hit attempt on the one it landed
+     * on, so a fighter that cannot fight the player after its spells reached him flees and comes back, as after a blow,
+     * and its fight does not end (aw_combat.c fight_check); the player's own counts in AW_CombatSpellHit */
+    if(harmful && caster && caster!=sv_player && !caster->free)AW_CombatHitAttempt(caster,on_player?sv_player:target);
     if(on_player)player_store(a);
     else{
         fx_edict_keep(a->reference,target);
@@ -2872,6 +2882,11 @@ static void player_cell_update(void){
         }
     }
     if(kind!=pc_kind || x!=pc_x || y!=pc_y){pc_kind=kind;pc_x=x;pc_y=y;AW_MwvmStateChanged();}
+    /* MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68: outdoors the scripts' grid follows the player with the original's margin
+     * (half a cell plus 1,024 game units from the centre cell's middle), and its change raises CellChanged for this
+     * frame's scripts (aw_mwvm.c AW_MwvmPlayerGrid, before AW_MwvmTick); a room passes none. GetPCCell's cell above
+     * changes at the cell's own edge, as the player's cell does in the original. */
+    AW_MwvmPlayerGrid(kind==1?at:NULL);
 }
 /* GetPos (rule from OpenMW apps/openmw/mwscript/transformationextensions.cpp OpGetPos: the reference's position on
  * the axis, in game units). SETPOS-MOVER-NO-ENTITY-68 (v0.0.68): a scripted mover the CHIM world draws without an
@@ -4787,6 +4802,17 @@ static void were_player_change(int set,const aw_mwcell_t *numbers,int count){
 }
 /* aw_worldui.c (aw_worldui_werewolf): the player is a werewolf now */
 static int were_form(void){return were.player;}
+/* aw_worldui.c (aw_worldui_part): a classic room's brush part I (its walls and furniture are func_wall edicts, each model
+ * around its own origin) with where it stands, for the map's plan (INTERIOR-MAP-SPLIT-INTO-GRID-75): 1 a part, 0 an
+ * edict without a brush model (free, hidden, a point entity), -1 past the last */
+static int map_part(int i,model_t **model,float *origin,float *angles){
+    edict_t *e;int index;
+    if(!sv.active || i<0 || i+1>=sv.num_edicts)return -1;
+    e=EDICT_NUM(i+1);index=(int)e->v.modelindex;
+    if(e->free || index<2 || index>=MAX_MODELS || !sv.models[index] || sv.models[index]->type!=mod_brush)return 0;
+    *model=sv.models[index];VectorCopy(e->v.origin,origin);VectorCopy(e->v.angles,angles);
+    return 1;
+}
 static void attacked_hook(edict_t *e){
     uint32_t ref=ref_of_edict(e);int i;
     if(!ref)return;
@@ -7844,6 +7870,7 @@ void AW_MwscriptTick(float dt){
     VectorCopy(sv_player->v.origin,player);
     player_cell_update();
     actors_from_fights();
+    AW_EffectsBounded(aw_fx_bound.value>0);
     if(AW_EffectsCount()){   /* the player's active spell effects on the game clock (SPELL-EFFECTS-57) */
         aw_actor_t *p=player_record();
         if(p && AW_EffectsTick(p,dt)){player_store(p);AW_MwvmStateChanged();}
@@ -7953,9 +7980,9 @@ static void status_counts(void){
          if(!read_string(AW_MwvmFunctionName(top[i]),name,sizeof(name)))strcpy(name,"?");
          Con_Printf(" %s %lu",name,AW_MwvmFunctionCalls(top[i]));
      }
-     Con_Printf("%s; player cell %d %d %d; player moves %lu (%lu not possible); AI package queries %lu%s\n",
-                ntop?"":" none",pc_kind,pc_x,pc_y,player_moves,player_moves_refused,ai_queries,
-                aw_mwscript_ai_package?"":" (no ambient tables)");}
+     Con_Printf("%s; player cell %d %d %d; player moves %lu (%lu not possible); AI package queries %lu%s; outdoor "
+                "grid steps %lu\n",ntop?"":" none",pc_kind,pc_x,pc_y,player_moves,player_moves_refused,ai_queries,
+                aw_mwscript_ai_package?"":" (no ambient tables)",AW_MwvmStats()->cell_steps);}
     {int i,disabled=0,locks=0;
      for(i=0;i<object_count;i++){disabled+=objects[i].disabled;locks+=objects[i].lock_set;}
      Con_Printf("object state: %d disabled, %d locks set (%d of %d kept; %lu hidden, %lu over the table); uses taken by "
@@ -9514,7 +9541,7 @@ static void light_out_sound(void);
 static int ui_sound(const char *id);
 static void hands_item_sound(int up);
 void AW_MwscriptInit(void){
-    Cvar_RegisterVariable(&mwscript);
+    Cvar_RegisterVariable(&mwscript);Cvar_RegisterVariable(&aw_fx_bound);
     aw_inventory_light_out_sound=light_out_sound;   /* "torch out" in the water (PLAYER-LIGHT-WATER-SOUND-73) */
     aw_worldui_sound=ui_sound;   /* the inventory window's item and button sounds (DBG-WINDOW-TARGETS-73) */
     aw_hands_item_sound=hands_item_sound;   /* a weapon, lockpick or probe readied or put away (PICKPROBE-HELD-MODEL-70) */
@@ -9560,6 +9587,7 @@ void AW_MwscriptInit(void){
     aw_item_added=item_added;   /* OnPCAdd (CENSUS-INTRO-SCRIPTS-62) */
     aw_worldui_werewolf=were_form;   /* the inventory and magic windows refused while a werewolf (WEREWOLF-BODY-63) */
     aw_worldui_detected=AW_DetectMarks;   /* Detect Animal's, Key's, Enchantment's marks (NIGHT-EYE-DETECT-NO-EFFECT-71) */
+    aw_worldui_part=map_part;   /* the map's plan draws a classic room's parts where they stand (INTERIOR-MAP-SPLIT-INTO-GRID-75) */
     aw_cast_detect_report=AW_DetectReport;
     aw_cast_bound_report=bound_actors_report;   /* the other actors' bound items (MAGIC-BOUND-ITEMS-NOT-GIVEN-72) */
     aw_items_werewolf=AW_MwscriptWerewolfNpc;   /* a turned NPC holds nothing (NPC-WEREWOLF-NO-MODEL-66) */

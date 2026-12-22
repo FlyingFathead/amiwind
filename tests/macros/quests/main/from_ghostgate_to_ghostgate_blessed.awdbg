@@ -47,7 +47,7 @@ call quests/main/seg_buy_rilvase_heal
 call quests/main/seg_walked_door_leg duskroad 1 3 270854 ri9ec7d20e81 "the Tower of Dawn's door into the Temple, reference 270854" r75-duskroad-leg1
 call quests/main/seg_walked_door_leg duskroad 2 3 271125 ri2e6f186241 "across the Temple to its door into the Tower of Dusk, reference 271125" r75-duskroad-leg2
 call quests/main/seg_walked_door_leg duskroad 3 3 271078 ri41ded11d46 "down the Tower of Dusk's stair door to its Lower Level, reference 271078" r75-duskroad-leg3
-call quests/main/seg_buy_dronos_prongs
+call quests/main/seg_buy_dronos_prongs r75
 call quests/main/seg_repair_own_gear repair_prongs r75
 call quests/main/seg_ask_armiger_ghostfence
 call quests/main/seg_walked_door_leg templeroad 1 2 271503 ri2e6f186241 "the Lower Level's stair door back up into the Tower of Dusk, reference 271503" r75-templeroad-leg1

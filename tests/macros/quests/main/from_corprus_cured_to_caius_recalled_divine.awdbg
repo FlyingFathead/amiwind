@@ -1,0 +1,57 @@
+#% macro 1
+#% what: Rung 27 by Divine Intervention from corprus_cured: Caius's scroll cast to Wolverine Hall, the guild guide, the scroll bought again in Balmora, Caius recalled; kept over caius_recalled
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-ALT-ROUTE-DIVINE-INTERVENTION-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save corprus_cured from quests/main/from_yagrum_boots_to_corprus_cured
+#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 1033.5 1223.9 3710.7 ref 370589 object "divayth fyr"
+#% place: map vf2380 exterior base cell "18,3" region "Azura's Coast Region" local -667.6 -54.6 373.8 global 148881.7 28453.8 1495.2 facing 90 tilt 0 ref 270723 object divinemarker
+#% place: map vf2380 exterior base cell "18,3" region "Azura's Coast Region" local -668.0 -78.0 366.0 global 148880.0 28360.0 1464.0 ref 47976 object Ex_imp_loaddoor_02
+#% place: map ri3b3af8cbbc interior base cell "Sadrith Mora, Wolverine Hall: Imperial Shrine" local -80.0 -56.0 8.0 ref 479599 object in_impsmall_loaddoor_01
+#% place: map ri1fde52a8fa interior base cell "Sadrith Mora, Wolverine Hall" local 640.0 992.0 3632.0 ref 361234 object in_impsmall_loaddoor_01
+#% place: map rib0a7ba650e interior base cell "Sadrith Mora, Wolverine Hall: Mage's Guild" local -17.5 108.6 16.5 ref 385404 object "iniel"
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local -137.4 -18.3 3.4 ref 67621 object "galbedir"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: map bmcaius; journal A2_4_MiloGone = 1; journal A2_4_MiloCaiusGone = 5; item caius_ring = 1; item sc_divineintervention = 1; health > 0
+#% budget: 6000
+#% last-pass: unrecorded
+#% saves: caius_recalled
+#% end
+# MSQ-ALT-ROUTE-DIVINE-INTERVENTION-75: a variant of the main quest's rung 27 (quests/main/from_corprus_cured_to_caius_recalled,
+# tests/macros/main-chain.json), from the same save corprus_cured to the same save caius_recalled. The rung swims back
+# over Zafirbel Bay; this way leaves Tel Fyr by Divine Intervention, as a player can. It is the option for a run where
+# the swim fails; the swim stays the rung's way. The stages: start (seg_from_corprus_cured); divine
+# (seg_divine_to_wolverine_hall: Caius's Scroll of Divine Intervention cast on Divayth Fyr's floor, where it leads and
+# the scripts' leave to teleport read first; from the Hall of Fyr the nearest DivineMarker is Wolverine Hall's,
+# reference 270723, cell 18,3: tools/intervention_markers.py show); shrineroad (from the marker to the Imperial
+# Shrine's outer door, the shrine's door into the hall and up to its Mages Guild, the rung's own last three legs
+# out of Tel Fyr); guideroad and guideback (the guild guide Iniel to Balmora, the gold read before and after, as in the
+# rung); scrollbuy (seg_buy_galbedir_divine: the scroll bought again from Galbedir in the Balmora Guild of Mages, the
+# gold read before and after, so the save carries the one rung 29 counts on); caiusback, operative, recalled and
+# recalledkept as in the rung. No teleport, no given item or gold, no forced target: the cast, the walks, the ride and
+# the purchase are the player's own.
+# THE GOLD: this way pays the scroll (71 gold at the page's price for the ladder's character, by the tests' model)
+# where the swim pays nothing, so its save carries that much less: 1781 by the ladder's gold, where the rung's carries
+# 1852. Read after the load below, with the replacement scroll. NOT CHECKED in play.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_corprus_cured
+call quests/main/seg_divine_to_wolverine_hall
+call quests/main/seg_walked_door_leg shrineroad 1 3 47976 ri3b3af8cbbc "from the Imperial cult's marker in the yard of Wolverine Hall to the Imperial Shrine's outer door, reference 47976, cell 18,3" r27-shrineroad-leg1
+call quests/main/seg_walked_door_leg shrineroad 2 3 479599 ri1fde52a8fa "the shrine's door into Wolverine Hall used, reference 479599" r27-shrineroad-leg2
+call quests/main/seg_walked_door_leg shrineroad 3 3 361234 rib0a7ba650e "up through Wolverine Hall's south-west tower to the Mages Guild's door, reference 361234" r27-shrineroad-leg3
+call quests/main/seg_logged_walk_leg guideroad 1 1 385404 "the guild guide Iniel in the guild hall of Wolverine Hall, reference 385404" r27-guideroad-leg1
+call quests/main/seg_guide_iniel_to_balmora
+call quests/main/seg_buy_galbedir_divine
+call quests/main/seg_walked_door_leg caiusback 1 3 41910 balmora "the Balmora guild's door out to the street, reference 41910" r27-caiusback-leg1
+call quests/main/seg_walked_door_leg caiusback 2 3 32637 bmcaius "across Balmora to the door of the house of Caius Cosades, reference 32637, cell -2,-2" r27-caiusback-leg2
+call quests/main/seg_caius_recalled
+call quests/main/seg_kept_caius_recalled
+assert item gold_001 >= 1781
+assert item sc_divineintervention = 1
+call quests/main/seg_end

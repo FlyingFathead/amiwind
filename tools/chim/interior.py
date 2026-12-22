@@ -255,25 +255,28 @@ def collision_reach(lumps):
             tuple(max(r[3][1][k] for r in rows) for k in range(3)))
 
 
-def record_reach(ref, lo, hi, lumps):
+def record_reach(lo, hi, lumps):
     """The model-frame box a placement's record stores (turned and placed by chim.placed.placed_box): the drawn box
-    LO..HI, and for a mover part also its collision (HEART-CHAMBER-FLOOR-FALL-THROUGH-75).
+    LO..HI, widened to hold the model's collision (LUMPS: its image's lumps, collision_reach) where the collision
+    leaves it (ROOM-COLLISION-OUTSIDE-RECORD-BOX-76; first for the mover parts, HEART-CHAMBER-FLOOR-FALL-THROUGH-75).
 
     The engine moves a box only against the placements whose RECORD box the move meets (chim_room.c ChimRoom_Clip, the
-    collision broadphase; a mover part's box is only widened about its origin in x and y, chim_room.c RoomLoad,
-    ChimChunks_HingeRadius); the record box was the drawn box alone. A whole model draws round its collision, but
-    the cut of an animated object (tools/object_movers.py cut_room, ENDGAME-CHAMBER-COLLAPSE-63, since v0.0.72-dev6)
+    collision broadphase, and SightClip; a mover part's box is only widened about its origin in x and y, chim_room.c
+    RoomLoad, ChimChunks_HingeRadius); the record box was the drawn box alone, so collision past it was never traced.
+    The cut of an animated object (tools/object_movers.py cut_room, ENDGAME-CHAMBER-COLLAPSE-63, since v0.0.72-dev6)
     leaves an authored collision whole on the still part, whose own faces are a small part of the object: Akulakhan's
     still part draws 117 triangles at the base (record box z -1177 to -833 in the room) and holds the whole
-    RootCollisionNode (z -1174 to 885), the ground in front of the Heart included. No move came near its box, so the
-    player fell through the drawn ground beside the Heart. A mover part's record box holds its collision too; every
-    other placement keeps the drawn box (its record unchanged)."""
-    from chim.cut import source_ref
-    from object_movers import MOVER_BASE
-    if source_ref(ref) < MOVER_BASE:
-        return lo, hi
+    RootCollisionNode (z -1174 to 885), the ground in front of the Heart included; the player fell through the drawn
+    ground beside the Heart. The same holds for any model whose authored collision reaches past its drawn faces: of
+    the 141,991 placements of the v0.0.75 release build's 1,326 room records, 3,767 in 510 records carried collision
+    more than 2 units past their stored box, up to 164 units (a Sotha Sil floor plate drawn as a small block,
+    act_sotha_collide00) and 37 to 52 units (the Sotha Sil machine doors, the cave and ice walls); tools/chim/room_reach.py
+    measures a store.
+
+    A model without collision, or whose collision lies inside its drawn box, keeps LO, HI as given (the same objects,
+    so its record is byte for byte as before); otherwise the union of both boxes."""
     reach = collision_reach(lumps)
-    if reach is None:
+    if reach is None or all(float(a) <= b and c <= float(d) for a, b, c, d in zip(lo, reach[0], reach[1], hi)):
         return lo, hi
     return ([min(float(a), b) for a, b in zip(lo, reach[0])], [max(float(a), b) for a, b in zip(hi, reach[1])])
 
@@ -1068,10 +1071,10 @@ class Store:
             if mid not in ids:
                 ids.append(mid)
             angles = p.get('angles') or (0.0, p['yaw'], 0.0)
-            # the drawn box as every record stores it (chim.world.stored_box: shorts, one unit outward); a mover
-            # part's holds its collision too (record_reach, HEART-CHAMBER-FLOOR-FALL-THROUGH-75)
-            box = stored_box(*P.placed_box(p['origin'], angles,
-                                           *record_reach(p['ref'], v['lo'], v['hi'], v.get('lumps'))))
+            # the drawn box as every record stores it (chim.world.stored_box: shorts, one unit outward), holding the
+            # model's collision where it reaches past (record_reach: every placement, ROOM-COLLISION-OUTSIDE-RECORD-
+            # BOX-76; the mover parts first, HEART-CHAMBER-FLOOR-FALL-THROUGH-75)
+            box = stored_box(*P.placed_box(p['origin'], angles, *record_reach(v['lo'], v['hi'], v.get('lumps'))))
             rec = P.placement(pid, p['ref'], mid, p['origin'], angles, 0, 0, 0, box, 1, p.get('story_hidden', False))
             records.append(with_light(rec, room['levels'].get(p['ref'], 0), room.get('tints', {}).get(p['ref'], 0)))
             if room.get('poses'):

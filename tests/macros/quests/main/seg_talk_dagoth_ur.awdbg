@@ -1,0 +1,49 @@
+#% macro 1
+#% what: Dagoth Ur's first body walked to in the Facility Cavern and spoken with, his parting words heard to their end with Wraithguard, Sunder and Keening carried
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 966.5 987.9 3541.9 ref 258093 object "dagoth_ur_1"
+#% expect: map ri71c3339d8b; screen dialogue; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 81, the first half of stage dagothur. CREA dagoth_ur_1 (Dagoth Ur, reference
+# 258093, Fight 40: he does not attack first) stands in the Facility Cavern; his script DagothUrCreature1 has the player
+# say his welcome once within 800 units, and no ForceGreeting, so the conversation is opened by walking to him and the
+# use key (dbg interact, the player's own key on the game's focus). With the three tools carried his greeting is INFO
+# 22112111712176419568 ("It began here. It will end here."). The topic "parting words" with the three carried is INFO
+# 872112015739415948 (one button, "Continue", Choice 1), then INFO 2038308431655529886 (Choice 2), then INFO
+# 1242484951770522450, whose text names "final questions" and gives no button; quests/main/seg_dagoth_ur_questions goes
+# on from there in the same window. The weapon is put away before the talk. The stone doors' angles are read before the
+# fight, so the log shows them turned by his death later (rung 81's firstbody).
+echo ladder dagothur: Dagoth Ur's first body spoken with in the Facility Cavern to the end of his questions, reference 258093
+dbg logtofile r81-dagothur
+waitfor alive "dagoth_ur_1" timeout 30
+assert map ri71c3339d8b
+assert journal C3_DestroyDagoth = 0
+assert item wraithguard = 1
+assert item sunder = 1
+assert item keening = 1
+"akula door a"->getangle z
+"akula door b"->getangle z
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg interact ref 258093 walk path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:parting_words
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg screenshot parting-words

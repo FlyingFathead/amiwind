@@ -272,6 +272,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [ACTOR-WEAPON-ALWAYS-ORDINARY-69](ACTOR-WEAPON-ALWAYS-ORDINARY-69.md): An actor's weapon or round always counts as an ordinary weapon against a target that resists normal weapons
 - [ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69](ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69.md): A drawn weapon appears in the hand on the first frame of the draw and vanishes before the put-away plays, and a first swing can start under the draw pose
 - [AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74](AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74.md): A character told by its script to wander walks back to where it first stood instead of wandering where it is
+- [AIWANDER-DURATION-COUNTED-FROM-SLOT-76](AIWANDER-DURATION-COUNTED-FROM-SLOT-76.md): A script's Wander with a duration ends at once when its actor has been near the player for longer than that duration
 - [AMBIENT-RESIDENTS-NOT-VISIBLE-54](AMBIENT-RESIDENTS-NOT-VISIBLE-54.md): From the matched pose OpenMW shows four residents on the Seyda Neen square, AmiWind one far figure
 - [AMBIENT-TRAVEL-NEAR-END-MISSING-74](AMBIENT-TRAVEL-NEAR-END-MISSING-74.md): A script's travel package never ends when its actor stops just short of a target it cannot reach exactly (a shelf or a wall at the point), so a quest that waits for the walk stalls, as with Mehra Milo at the back of the Library of Vivec
 - [AMBIENT-TRAVEL-STUCK-REPORTS-DONE-74](AMBIENT-TRAVEL-STUCK-REPORTS-DONE-74.md): A walk ordered by a script counts as finished when the walker is stuck on the way, wherever it stands, so a script waiting for the arrival can go on too early
@@ -365,6 +366,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [FIGHT-RELEASE-LOSES-LAST-BLOW-74](FIGHT-RELEASE-LOSES-LAST-BLOW-74.md): A blow landed in the same moment a fight ends can be lost from the character's health
 - [FIGHT-START-HEALS-HURT-RESIDENT-74](FIGHT-START-HEALS-HURT-RESIDENT-74.md): A fight started by a blow, a shot, a spell or being seen starts a hurt character at full health, so earlier damage is lost
 - [FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74](FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74.md): Someone following the player halts about 20 units too close, as the gap is taken from their feet up to the centre of the player's body
+- [FOLLOW-DISTANCE-NARROWER-THAN-ORIGINAL-76](FOLLOW-DISTANCE-NARROWER-THAN-ORIGINAL-76.md): A follower stops closer to the one it follows than in the original: about 152 game units instead of 256 for a person following a person, and later followers keep no extra space
 - [FOLLOW-START-SIGHT-FROM-FEET-74](FOLLOW-START-SIGHT-FROM-FEET-74.md): The sight check that starts a follow package runs from the follower's feet, not its eyes: a low obstacle can stop the follow
 - [FOLLOWER-FIRST-BLOW-HOSTILE-74](FOLLOWER-FIRST-BLOW-HOSTILE-74.md): A follower turns hostile at the first accidental blow
 - [FP-TORCH-OUT-OF-HAND-67](FP-TORCH-OUT-OF-HAND-67.md): In first person a held torch floats away from the left hand: a regression, the torch was held in the hand before

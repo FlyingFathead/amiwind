@@ -259,16 +259,28 @@ def measure(tasks, data, jobs=None):
 
 # ---------------------------------------------------------------- the verdict of one stage
 
-def judge(stage, folder, data, check_mode=None, baseline=None, jobs=None, log=print, measurer=None):
+def judge(stage, folder, data, check_mode=None, baseline=None, jobs=None, log=print, measurer=None, store=None,
+          run=None):
     """(problems, record) of STAGE's models in FOLDER against BASELINE in CHECK_MODE (mode()): problems stop the
-    build (none in warn); record {'counts', 'models': {key: {'sha256', 'verdict', 'row'?}}, ...}."""
+    build (none in warn); record {'counts', 'models': {key: {'sha256', 'verdict', 'row'?, 'row_from'?}}, ...}.
+    STORE: the verdict store (tools/actor_hull_store.py, BUILD-HULL-EARLY-CHECK-FEW-CORES-73): None = the build's
+    own (VerdictStore.open: none without the unit cache or the game input lock), False = none, every row measured;
+    a stored row is judged exactly as a measured one. RUN: the name of the run measuring, kept with what it stores."""
+    # The store lives in its own module, imported here: tools/actor_methods.py (the actor-methods stage) reaches
+    # measure() of this file, so this file's import-time code and measure() stay as they are and key no stage anew.
+    import actor_hull_store
     check_mode = check_mode or mode()
     baseline = load_baseline() if baseline is None else baseline
     rows = baseline.get('models', {})
     entries = stage_models(folder, stage)
+    # every model file hashed on the pool's threads, not one after another in this process
+    # (BUILD-HULL-EARLY-CHECK-FEW-CORES-73: 2618 files in the v0.0.75 release); the same digests
+    from build_parallel import hash_files
+    hashes = dict(zip([key for key, _, _, _ in entries],
+                      hash_files([str(path) for _, _, path, _ in entries], jobs))) if entries else {}
     models, wanted, unread = {}, [], {}
     for key, kind, path, payload in entries:
-        sha = _file_sha(path)[:SHA_CHARS]
+        sha = hashes[key][:SHA_CHARS]
         base = rows.get(stage + '/' + key)
         entry = {'sha256': sha, 'kind': kind}
         if base and base.get('sha256') == sha:
@@ -283,9 +295,13 @@ def judge(stage, folder, data, check_mode=None, baseline=None, jobs=None, log=pr
             if check_mode == 'fail':
                 wanted.append((key, kind, path, payload))
         models[key] = entry
-    measured = (measurer or measure)(wanted, data, jobs)
+    if store is None and wanted:      # opened only when a model is to be measured (its code digest takes seconds)
+        store = actor_hull_store.VerdictStore.open(baseline, check_mode, run)
+    found = actor_hull_store.rows_for(stage, wanted, hashes, data, jobs, store or None, measurer or measure, log)
+    measured = {key: (row, error) for key, (row, error, _source) in found.items()}
     regressions, failing, worse_keys = [], [], set()
     for key, (row, error) in sorted(measured.items()):
+        models[key]['row_from'] = found[key][2]       # measured now, or reused: its key and the run that measured it
         if row is None:
             unread[key] = error
             models[key]['verdict'] += ', unread'
@@ -306,9 +322,11 @@ def judge(stage, folder, data, check_mode=None, baseline=None, jobs=None, log=pr
     counts = {}
     for entry in models.values():
         counts[entry['verdict']] = counts.get(entry['verdict'], 0) + 1
-    log('  %s: %d actor models: %s; %d measured, %d failing the outer-hull check, %d worse than the baseline (%s)' % (
-        stage, len(models), ', '.join('%d %s' % (n, v) for v, n in sorted(counts.items())) or 'none', len(measured),
-        len(failing), len(regressions), check_mode))
+    reused = sum(1 for _row, _error, source in found.values() if 'reused' in source)
+    log('  %s: %d actor models: %s; %d measured%s, %d failing the outer-hull check, %d worse than the baseline (%s)' % (
+        stage, len(models), ', '.join('%d %s' % (n, v) for v, n in sorted(counts.items())) or 'none',
+        len(measured) - reused, ', %d reused verdict row(s)' % reused if reused else '', len(failing),
+        len(regressions), check_mode))
     if measured and baseline.get('measured_with') not in (None, measure_code()):
         log('  %s: the baseline was measured with another version of tools/outer_hull.py (%s, now %s): write a new '
             'baseline (tools/actor_hull_check.py baseline) when the measures changed' % (
@@ -348,20 +366,26 @@ def _data_files(context, run=None):
 
 
 def stored(context):
-    """Phase stored: STAGES this build takes from an earlier run, on their stored output, before the first stage."""
+    """Phase stored: STAGES this build takes from an earlier run, on their stored output, before the first stage.
+    The stages share one worker pool (build_parallel.stage_pool): a worker's first NPC model costs 26 to 34 s, every
+    later one 1.5 to 3 s, and a pool per stage paid that first model again for every stage
+    (BUILD-HULL-EARLY-CHECK-FEW-CORES-73)."""
+    from build_parallel import stage_pool
     problems = []
-    for stage in STAGES:
-        if stage not in context.steps:
-            continue
-        source = context.reused.get(stage)
-        if source is None:
-            context.log('  %s: made by this build; its actor models are checked the moment it has passed' % stage)
-            continue
-        data = _data_files(context, source)
-        if data is None:
-            return ['no game data folder to read the actor models\' sources from (--data-files)']
-        found, _ = judge(stage, Path(source) / stage, data, log=context.log)
-        problems += ['the %s output this build takes from %s: %s' % (stage, Path(source).name, p) for p in found]
+    run = Path(context.run).name if context.run is not None else None
+    with stage_pool(None, 'actor outer hull'):
+        for stage in STAGES:
+            if stage not in context.steps:
+                continue
+            source = context.reused.get(stage)
+            if source is None:
+                context.log('  %s: made by this build; its actor models are checked the moment it has passed' % stage)
+                continue
+            data = _data_files(context, source)
+            if data is None:
+                return ['no game data folder to read the actor models\' sources from (--data-files)']
+            found, _ = judge(stage, Path(source) / stage, data, log=context.log, run=run)
+            problems += ['the %s output this build takes from %s: %s' % (stage, Path(source).name, p) for p in found]
     return problems
 
 
@@ -373,7 +397,7 @@ def after(context):
     data = _data_files(context, run)
     if data is None:
         return ['no game data folder to read the actor models\' sources from (the run\'s build-state.json data_files)']
-    problems, record = judge(stage, run / stage, data, log=context.log)
+    problems, record = judge(stage, run / stage, data, log=context.log, run=run.name)
     out = run / ROWS / ('%s.json' % stage)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(record, indent=1, sort_keys=True) + '\n', encoding='utf-8', newline='\n')

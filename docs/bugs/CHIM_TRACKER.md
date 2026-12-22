@@ -1,18 +1,18 @@
 # CHIM Engine tracker
 
-_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.75._
+_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.76-dev1._
 
 <!-- Generated whole by tools/bug_register.py render from docs/bugs/bugs.json; do not edit by hand. -->
 
 Every bug of the CHIM engine: its streaming and memory, world format, builder, stairs and collision on CHIM worlds, rendering and performance. Generated together with the [bug register](../BUGS.md) from [`bugs.json`](bugs.json); a test fails when this page is stale or a CHIM bug is missing. Which bugs appear here and how to add one: [CHIM bugs](README.md#chim-bugs). Design: [world streamer](../WORLD_STREAMER.md).
 
-CHIM version: 0.2.2. 422 CHIM bugs: 209 open, 192 fixed, 21 closed.
+CHIM version: 0.2.2. 423 CHIM bugs: 210 open, 192 fixed, 21 closed.
 
 | Part | Open | Fixed | Closed |
 | --- | --- | --- | --- |
 | [Engine streaming and memory](#engine-streaming-and-memory) | 28 | 29 | 3 |
 | [World format](#world-format) | 3 | 5 | 0 |
-| [Builder](#builder) | 117 | 132 | 13 |
+| [Builder](#builder) | 118 | 132 | 13 |
 | [Stairs and collision on CHIM worlds](#stairs-and-collision-on-chim-worlds) | 23 | 11 | 2 |
 | [Rendering and visibility](#rendering-and-visibility) | 18 | 4 | 2 |
 | [Performance](#performance) | 20 | 11 | 1 |
@@ -23,7 +23,7 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 - [BUILD-CHIM-STAGE-SERIAL-TAIL-36](BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): After the parallel world build the chim stage ran its validation, heap gate and zone walk on one core (about 10 minutes of the 270-frame coast build) (reported 21 times, open)
 - [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running (reported 17 times, open)
-- [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers (reported 11 times, open)
+- [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers (reported 12 times, open)
 - [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): The image step scans maps on about one core and runs the actor ground check under half the pool (reported 11 times, open)
 - [CHIM-AZURA-FLOATING-FLORA-43](CHIM-AZURA-FLOATING-FLORA-43.md): Plant or tree pieces hang in the air at Azura's Coast (cell 16,7) (reported 7 times, open)
 - [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): The image step's CHIM room actor bake takes about two minutes on one core when every room resident is already cached (reported 7 times, open)
@@ -65,6 +65,8 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 Newest first: the last 10 dated events of CHIM bugs, from their entries (reports, history, closure steps).
 
+- 2026-12-22 [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): seen again in v0.0.76-dev1: Seen again in the v0.0.76-dev1 build: the CHIM stage used about one core of 24 for several minutes while its frames were written one after another and the worker processes waited.
+- 2026-12-22 [CHIM-TEXTURE-UNIT-KEY-WHOLE-PREPARE-QUAKE-76](CHIM-TEXTURE-UNIT-KEY-WHOLE-PREPARE-QUAKE-76.md): reported in v0.0.76-dev1
 - 2026-12-21 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): deferred by the maintainer: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75)
 - 2026-12-19 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.75-dev4: Seen again in the v0.0.75-dev4 build: the actor methods stage baked its five creature models on under two of 24 cores after its reuse was refused.
 - 2026-12-17 [BUILD-CHIM-STAGE-SERIAL-TAIL-36](BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): seen again in v0.0.74: Seen again in the v0.0.74 release build: the CHIM world stage ran several minutes on a few of its cores in its serial phases.
@@ -73,8 +75,6 @@ Newest first: the last 10 dated events of CHIM bugs, from their entries (reports
 - 2026-12-16 [CHIM-FRAMES-ASSEMBLY-ONE-CORE-74](CHIM-FRAMES-ASSEMBLY-ONE-CORE-74.md): reported in v0.0.74-dev8
 - 2026-12-13 [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): seen again in v0.0.73-dev8: The v0.0.73-dev8 build's CHIM stage again spent minutes on one core: writing the world frames one at a time and running the source ownership validation over 1893 frames, between parts that used every core.
 - 2026-12-13 [BUILD-IMAGE-FRAME-MAP-HEAP-SERIAL-36](BUILD-IMAGE-FRAME-MAP-HEAP-SERIAL-36.md): seen again in v0.0.73-dev7: Seen again in the v0.0.73-dev7 build: the image step's frame-map memory check took about 1 minute 45 seconds on one core before the step's parallel work began.
-- 2026-12-12 [BUILD-IMAGE-WORLD-READ-FRAMES-47](BUILD-IMAGE-WORLD-READ-FRAMES-47.md): seen again in v0.0.73-dev6: Seen again in v0.0.73-dev6: the image step's frame-read pool ran on about a quarter of the cores (134 s), and the region frame maps on under two cores (62 s), while the build machine was busy with other work.
-- 2026-12-12 [CONVERT-HEAVIER-THAN-ORIGINAL-67](CONVERT-HEAVIER-THAN-ORIGINAL-67.md): seen again in v0.0.73-dev6: The model census of the v0.0.73-dev6 build lists the same 324 model and space pairs converted heavier than the original; the census reports them but does not stop the build, although its message calls them a failure.
 
 ## Engine streaming and memory
 
@@ -234,6 +234,7 @@ Newest first: the last 10 dated events of CHIM bugs, from their entries (reports
 | [CHIM-STAGE-QUEUED-IDLE-68](CHIM-STAGE-QUEUED-IDLE-68.md) | The world stage runs on about 2 of 24 cores for over 5 minutes while many units wait in its queue | open | medium | 24 November 2026, in v0.0.68 | - | v0.0.68: CHIM 0.2.2, engine 9f853fc, source 9f853fc, world 9f853fc, format not recorded | Reported in v0.0.68; cause unknown. |
 | [CHIM-TERRAIN-DIAGONAL-40](CHIM-TERRAIN-DIAGONAL-40.md) | Terrain triangle diagonals differ from the OpenMW 0.48 reference | open | high | 15 October 2026, in v0.0.40-dev2 | - | v0.0.40-dev2 source comparison: CHIM 0.2.0, format 0.7, source 138bbdd, engine, world not recorded | 16 October 2026: Fix shipped in v0.0.40: alternating diamond diagonals at original sample spacing (tools/prepare_world_regions.py); native seam check and comparison with OpenMW pending. |
 | [CHIM-TERRAIN-ROCK-EXEMPT-38](CHIM-TERRAIN-ROCK-EXEMPT-38.md) | Terrain-named placed rocks bypass experimental buried-surface clipping | open | medium | 12 October 2026, in v0.0.38 | - | unknown: CHIM, format, engine, source, world not recorded | Candidate correction under verification; not shipped or maintainer accepted. |
+| [CHIM-TEXTURE-UNIT-KEY-WHOLE-PREPARE-QUAKE-76](CHIM-TEXTURE-UNIT-KEY-WHOLE-PREPARE-QUAKE-76.md) | The world texture units are keyed on the whole scene preparation tool, so any change to it rebuilds them | open | low | 22 December 2026, in v0.0.76-dev1 | - | v0.0.76-dev1: CHIM 0.2.2, format 0.11, engine, source, world not recorded | Reported in v0.0.76-dev1; cause unknown. |
 | [CHIM-TOWN-VIVEC-STAGE-SLOWER-72](CHIM-TOWN-VIVEC-STAGE-SLOWER-72.md) | The Vivec town stage of a full build is slower than every earlier build and ends on one core | open | low | 4 December 2026, in v0.0.72-dev2 | - | 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132: source 15f8132, CHIM, format, engine, world not recorded | regression |
 | [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md) | The town CHIM stage runs a long tail on about one core | open | low | 4 December 2026, in v0.0.72-dev2 | - | 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132: source 15f8132, CHIM, format, engine, world not recorded | Reported in v0.0.72-dev2; cause unknown. |
 | [CHIM-UNIT-CACHE-RACE-33](CHIM-UNIT-CACHE-RACE-33.md) | Two processes storing the same CHIM unit at once: the second rename fails | open | medium | 9 October 2026, in v0.0.33-dev | - | source: CHIM 0.1.0, format 0.5, engine d10af66, source d10af66, world not recorded | 16 October 2026: Open: the CHIM builder writes cache units under a per-process temporary name since v0.0.35 (5357a62, tools/chim/units.py); no regression test for concurrent puts recorded. |

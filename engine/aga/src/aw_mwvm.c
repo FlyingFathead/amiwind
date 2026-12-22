@@ -71,6 +71,8 @@ typedef struct {
     uint32_t generation;float now,dt;uint32_t rng;
     int loaded;aw_mwvm_stats_t stats;
     unsigned char warned_park,warned_cells,warned_inst;
+    unsigned char load_unchanged;      /* a save was loaded: its first frame raises no CellChanged (AW_MwvmTick) */
+    unsigned char grid_set;int32_t grid_x,grid_y;   /* the player's outdoor grid centre (AW_MwvmPlayerGrid) */
     unsigned char marks[MAX_CODE];
 } vm_t;
 static vm_t *vmp;
@@ -574,6 +576,48 @@ void AW_MwvmBeginMap(void){
     while(vm.ninst>0 && !(vm.inst[vm.ninst-1].flags&AWI_USED))vm.ninst--;
     vm.low=0;vm.cursor=0;
 }
+/* MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68 (aw_mwvm.h): CellChanged was raised only at a map's attach, an instance's first
+ * activation and a reset, so walking from one outdoor cell into the next left it 0 for every script already running,
+ * the global ones included, where the original raises it on the grid's change. Rule from OpenMW 0.51 mwworld/
+ * scene.cpp: getNewGridCenter keeps the centre while max(|x - middle x|, |y - middle y|) <= cellSize / 2 +
+ * mCellLoadingThreshold (4,096 + 1,024 game units), else takes the cell under the player (components/esm/util.hpp
+ * positionToExteriorCellLocation: floor(x / 8192)); playerMoved asks for the change, changeCellGrid sets mCellChanged.
+ * Cost: two compares a frame; on a step one pass over the instance table, and each raised script runs once more (the
+ * frame's opcode budget defers the rest to the next frame, as at a map's attach). */
+int AW_MwvmCellStep(void){
+    int k,n=0;
+    if(!ON)return 0;
+    for(k=0;k<vm.ninst;k++){
+        aw_mwvm_instance_t *in=&vm.inst[k];
+        if(!(in->flags&AWI_USED) || ((in->flags&AWI_GLOBAL) && !(in->flags&AWI_RUNNING)))continue;
+        /* an attached object out of range now reads it at its first run in range anyway (AW_MwvmTick) */
+        in->flags|=AWI_CELLCHANGED;in->flags&=~AWI_QUIET;n++;
+    }
+    vm.stats.cell_steps++;
+    return n;
+}
+/* the outdoor cell holding V (game units) on one axis, rounded down as floor(V / 8192); 0 for a value that is not a
+ * number or lies beyond any world */
+static int grid_cell(float v,int32_t *cell){
+    int32_t c;
+    if(!(v>-1.0e8f && v<1.0e8f))return 0;
+    c=(int32_t)(v/(float)AW_MWVM_CELL_UNITS);
+    if((float)c*(float)AW_MWVM_CELL_UNITS>v)c--;
+    *cell=c;
+    return 1;
+}
+int AW_MwvmPlayerGrid(const float at[2]){
+    int32_t x,y;float dx,dy;
+    if(!ON)return 0;
+    if(!at || !grid_cell(at[0],&x) || !grid_cell(at[1],&y)){vm.grid_set=0;return 0;}   /* a room, or no position */
+    if(!vm.grid_set){vm.grid_set=1;vm.grid_x=x;vm.grid_y=y;return 0;}                  /* set without a step */
+    dx=at[0]-((float)vm.grid_x+0.5f)*(float)AW_MWVM_CELL_UNITS;if(dx<0)dx=-dx;
+    dy=at[1]-((float)vm.grid_y+0.5f)*(float)AW_MWVM_CELL_UNITS;if(dy<0)dy=-dy;
+    if((dx<=AW_MWVM_GRID_KEEP && dy<=AW_MWVM_GRID_KEEP) || (x==vm.grid_x && y==vm.grid_y))return 0;
+    vm.grid_x=x;vm.grid_y=y;
+    AW_MwvmCellStep();
+    return 1;
+}
 /* CENSUS-INTRO-SCRIPTS-62: a script the host holds is not attached or started while held (the census office's
  * scripts while the old hand-written opening path is chosen, aw_census_legacy); the hold changes nothing
  * already attached, so the host sets it before a map's objects are attached. 1 kept (0: the list is full). */
@@ -707,6 +751,10 @@ void AW_MwvmStartScript(int script){
 int AW_MwvmNewGame(void){
     int i,started=0,s;
     if(!ON)return 0;
+    /* MWSCRIPT-CELLCHANGED-ON-LOAD-75: a new game enters its first cell with the change event (OpenMW
+     * statemanagerimp.cpp startNewGame: changeToCell with changeEvent true), so the reset before it is not a load's */
+    vm.load_unchanged=0;
+    vm.grid_set=0;   /* MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68: its first outdoor position sets the grid's centre */
     for(i=0;i<vm.nnewg;i++){
         s=(int)U16(vm.newg+2*i);
         if(s>=0 && s<vm.nscrp && vm.runnable[s]){AW_MwvmStartScript(s);started++;}
@@ -824,6 +872,16 @@ void AW_MwvmLocalsReset(void){
             if(AW_MwvmStartsAtLoad(in->script))in->flags|=AWI_RUNNING;else in->flags&=~AWI_RUNNING;
         }
     }
+    /* MWSCRIPT-CELLCHANGED-ON-LOAD-75: only a save's import and a new game reset the locals. A load changes to the
+     * saved cell without the change event and clears the flag before any script runs (OpenMW statemanagerimp.cpp
+     * loadGame: changeToCell with changeEvent false, then markCellAsUnchanged), so no script reads CellChanged 1 on
+     * its first run after it: the Ring of Azura's script disables the ring at a cell change, and every load raised one
+     * here, in the attach of the load's spawn and at each instance's first activation. The next tick clears it on
+     * every instance; a new game takes the mark back (AW_MwvmNewGame). */
+    vm.load_unchanged=1;
+    /* MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68: the loaded position sets the outdoor grid's centre again, without a step
+     * (OpenMW's load sets mCurrentGridCenter to the saved cell in changeCellGrid, with no change event) */
+    vm.grid_set=0;
     vm.generation++;
 }
 int AW_MwvmLocalSet(uint32_t reference,int script,int slot,uint32_t bits){
@@ -1018,7 +1076,9 @@ static int run(int k){
     aw_mwcell_t stack[AW_MWVM_STACK+1],*sp=stack,*locals=&vm.cells[in->locals];
     int target=AW_MWVM_SELF,ops=0,changed=0,acted=0,limit=vm.ops_run;
     /* CellChanged reads 1 on this run and 0 on the next: the next one runs too ("if ( CellChanged == 0 )" starts
-     * the sound markers' loops), so CellChanged needs no VOLATILE */
+     * the sound markers' loops), so CellChanged needs no VOLATILE. A load raises none (AW_MwvmTick,
+     * MWSCRIPT-CELLCHANGED-ON-LOAD-75): a marker's loop starts on the first run after it. An outdoor grid step raises
+     * it on every running script (AW_MwvmCellStep, MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68). */
     int cell_changed=(in->flags&AWI_CELLCHANGED)!=0;
     int tr=trace.ref && in->reference==trace.ref;   /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: its runs traced */
     float elapsed=vm.now-in->last_run;
@@ -1281,6 +1341,15 @@ void AW_MwvmTick(float dt,const float player[3]){
     vm.now+=vm.dt;
     vm.stats.frames++;
     n=vm.ninst;start=n?vm.cursor%n:0;
+    if(vm.load_unchanged){
+        /* MWSCRIPT-CELLCHANGED-ON-LOAD-75: the first frame after a save was loaded (AW_MwvmLocalsReset): the map's
+         * instances and the global scripts are in place, and none reads CellChanged 1 (OpenMW engine.cpp clears the
+         * flag after the frame's scripts, and a load never sets it). An instance out of range now drops ACTIVE below
+         * and reads 1 when the player comes near, as an object a cell change brings in does. */
+        vm.load_unchanged=0;
+        for(i=0;i<n;i++)
+            if(vm.inst[i].flags&AWI_USED){vm.inst[i].flags&=~AWI_CELLCHANGED;vm.inst[i].flags|=AWI_ACTIVE;}
+    }
     for(i=0;i<n;i++){
         int k=(start+i)%n;aw_mwvm_instance_t *in=&vm.inst[k];int flags;
         if(!(in->flags&AWI_USED))continue;

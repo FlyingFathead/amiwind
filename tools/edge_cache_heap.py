@@ -82,11 +82,13 @@ import struct
 # counts only when the brush and edge-cache loaders reach it, directly or through other counted items, so the tiled
 # skin and shared shape defines of the alias file loader drop out (checked: the dev2 model.c gives the same digest
 # b86d25b6...); model.c itself is unchanged and so is the packed-edge allocation. Whole-file hash unchanged below.
+# Re-pinned 2026-12-21 for PI4-OPENING-SHIP-DOCKS-FRAME-RATE-DROP-73 (r_draw.c): R_EmitEdge may start its search of a
+# row's new edges at the row's last insertion (aw_edge_hint); no edge-cache line, table or allocation changes.
 MODEL_C_WHOLE_SHA256='ce7143b369cec7c708558170402b4bd62a1f7dd05681c7e501f50d7f51a76e3b'
 SOURCE_HASHES={
     'model.c':'b86d25b65444048d241bfbcfc11000cfd235e73bbced80f47bd5c4280020ac75',   # brush_edge_digest
     'model.h':'34d8a139baba066b2d775a591b35fc4cd1e8a7326d34ca7759d036a1654244f8',
-    'r_draw.c':'08464e4c3bbb98ed197f7c42c5b013818d2ef4fffd1a5727ed9a6a4c3385cce4',
+    'r_draw.c':'44d2522072ba7b3b5ea31ec5f1c327b4066247cbb307a61bc534272f4dae6045',
     'asm_draw.h':'15dafafe33898852972379fc48524346c287a342ba95f17c01becdc75926eba1',
 }
 

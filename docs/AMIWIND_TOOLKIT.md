@@ -580,6 +580,10 @@ last two when the build made them) and the run's `chim-world/*.json` and `chim-i
 (`NAME.old-TIME`), and `finish --name NAME` completes a copy whose run stopped after the files were copied. Nothing is
 ever removed: `list` and every copy name the copies older than the newest `--keep` (2), which are yours to remove. A
 rename the system refuses for a moment (a file scanner holding the new folder) is tried again for up to two minutes.
+The files are copied side by side, `--processes` (4) processes of `--threads` (16) threads each; `--threads 1
+--processes 1` copies one file after another. The copy is the same either way: the same folders, bytes, modes and
+modification times. Into a folder shared from another system, where each file waits on its own round trips, this
+matters most: a build's 56,000 files took about 30 ms each one after another, and about 2 ms each side by side.
 
 **The "?" next to the word Toolkit** (on every Toolkit page) is a button: a click, Enter or Space opens a short help panel for
 the page that is open (what it shows, its controls, a link to its docs page); Escape or a click outside closes it.

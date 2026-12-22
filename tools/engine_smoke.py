@@ -597,15 +597,18 @@ until_journal(){ q=$1; want=$2; s=0; v=
 # frame for as long as the player's fight sheet lived: the body glided as it walked, and crouched it did not crouch.
 # Nothing in the smoke covered it. STANCE=check (the default; --stance, AW_SMOKE_STANCE), on the plain route from Seyda
 # Neen after the Hors preset: third person, an axe drawn, a blow (dbg combat hit: the state a damaging blow leaves,
-# without a fight), then a walk forward and a crouched walk forward, each read three times about a second apart from
-# dbg camera. Each must show: the weapon stance playing (aw_player_stances 1) a walk (or run) group, a sneak group
-# crouched; the body's frame taking two or more values inside that group's frames (its clock runs); the stance not
-# picked again every frame (at most 6 picks over the readings); the blow's recovery played. A miss fails the smoke, and
+# without a fight), then a walk forward and a crouched walk forward, each read from dbg camera about a second apart, and
+# three readings judged, counted from the first that shows the body in the gait (at most two readings before it are
+# left out and logged; SMOKE-STANCE-SAMPLE-CATCHES-BLOW-75 at stance_gait). Each must show: the weapon stance playing
+# (aw_player_stances 1) a walk (or run) group, a sneak group crouched; the body's frame taking two or more values inside
+# that group's frames (its clock runs); the stance not picked again every frame (at most 6 picks over the readings);
+# the blow's recovery played. A miss fails the smoke, and
 # so do an engine without the stance clock readout (before the fix) and one without dbg combat hit. A walk that meets a
 # wall is tried again in the next of four directions. report: logged, never failing; off: skipped. An image before the
 # parts-assembled body (v0.0.59) is not checked: the gate's smoke image (v0.0.54) skips it, the delivery's runs it.
-# stance_judge MARK GAIT: one line, "OK ...", "NOGAIT ..." (the group is no GAIT group: a wall) or "BAD ..."
-stance_judge(){ since "$1" | awk -v gait="$2" '
+# stance_judge MARK GAIT [REACHED]: one line, "OK ...", "NOGAIT ..." (the group is no GAIT group: a wall) or "BAD ...",
+# from the last three readings; REACHED 0 = no reading showed the body in the gait (stance_gait), named in a BAD verdict
+stance_judge(){ since "$1" | awk -v gait="$2" -v reached="${3:-1}" '
   /^Weapon stance: / { n++; ws[n] = $0 }
   /^Body animation: frame / { b++; split($4, f, "/"); fr[b] = f[1] + 0 }
   /^Stance clock: / { c++; sc = $0 }
@@ -625,19 +628,48 @@ stance_judge(){ since "$1" | awk -v gait="$2" '
     d = 0; out = ""; bad = 0
     for (i = b - 2; i <= b; i++) { out = out (out == "" ? "" : " ") fr[i]; if (fr[i] < lo || fr[i] > hi) bad = 1
       if (!(fr[i] in seen)) { seen[fr[i]] = 1; d++ } }
-    if (bad) { print "BAD the body frames " out " are not in the frames " lo ".." hi " of " g; exit }
+    if (bad) { why = (reached == 0) ? (": the body did not reach that group in " b " readings about a second apart") : ""
+      print "BAD the body frames " out " are not in the frames " lo ".." hi " of " g why; exit }
     if (d < 2) { print "BAD the body showed one frame of " g " (" out ", frames " lo ".." hi ") in three readings about a second apart: its clock did not run"; exit }
     if (p1 < 0 || p3 < 0 || p3 - p1 > 6) { print "BAD the stance was picked " (p3 - p1) " times over the readings: picked again every frame"; exit }
     if (sc !~ /hit played yes/) { print "BAD the recovery of the blow has not played: " substr(sc, 1, 160); exit }
     print "OK " g " frames " out " of " lo ".." hi ", picks +" (p3 - p1) ", hit played yes"
   }'; }
-# stance_gait GAIT [KEYS]: the gait held (+forward), three dbg camera readings, judged; up to four directions; the
-# verdict in SKV (never in a $( ): rc and log write to stdout)
+# stance_ingait MARK GAIT: the newest dbg camera reading since MARK: "yes" when the body is in the gait (the weapon
+# stance's group is a GAIT group, a walk may be a run, and the body's frame is inside its frames), else "no GROUP frame N"
+stance_ingait(){ since "$1" | awk -v gait="$2" '
+  /^Weapon stance: / { n++; ws = $0 }
+  /^Body animation: frame / { b++; split($4, f, "/"); fr = f[1] + 0 }
+  END {
+    g = "-"; if (match(ws, /, group [^ ]+ /)) g = substr(ws, RSTART + 8, RLENGTH - 9)
+    lo = 0; hi = -1
+    if (match(ws, /frames -?[0-9]+\.\.-?[0-9]+/)) { split(substr(ws, RSTART + 7, RLENGTH - 7), r, "\\.\\."); lo = r[1] + 0; hi = r[2] + 0 }
+    in_gait = index(g, gait) == 1 || (gait == "walk" && index(g, "run") == 1)
+    if (b > 0 && n == b && in_gait && fr >= lo && fr <= hi) { print "yes"; exit }
+    at = "-"; if (b > 0) at = fr
+    print "no " g " frame " at
+  }'; }
+# stance_gait GAIT [KEYS]: the gait held (+forward), dbg camera read about a second apart, three readings judged; up to
+# four directions; the verdict in SKV (never in a $( ): rc and log write to stdout)
+# SMOKE-STANCE-SAMPLE-CATCHES-BLOW-75: the three judged readings start at the first reading that shows the body in the
+# gait. The move can start a little late: in the v0.0.75 release delivery's smoke the crouched walk's first reading, a
+# second after +forward, still showed the standing crouch (idlesneak, body frame 2697 of 2679..2700, speed 0) and only
+# the next two sneakforward2c (1866, 1872), and the smoke failed. So the readings go on until three are in hand from
+# the first one in the gait, which must come within the first three readings (at most two left out, each logged with
+# its group and frame); the judge reads those three by the same rule as before. When none of the first three shows the
+# body in the gait, those three are judged as before (a wall: the next direction; otherwise the failure, which then
+# says that the body did not reach the group). A glide, a body that leaves the gait again, a stance picked every frame
+# or a missing recovery still fail on the judged readings.
 stance_gait(){ skg=$1; skd=0; set -- $(st angles); sky0=${2:-0}; SKV=
   while [ $skd -lt 4 ]; do
-    skm=$(clines); rc "+forward"; sleep $((1*K)); ski=0
-    while [ $ski -lt 3 ]; do rc "aw_camera"; sleep $((1*K)); ski=$((ski+1)); done
-    rc "-forward"; sleep $((1*K)); SKV=$(stance_judge "$skm" "$skg")
+    skm=$(clines); rc "+forward"; sleep $((1*K)); ski=0; skf=0; skl=
+    while :; do rc "aw_camera"; sleep $((1*K)); ski=$((ski+1))
+      if [ $skf -eq 0 ]; then skr=$(stance_ingait "$skm" "$skg")
+        case "$skr" in yes) skf=$ski;; *) skl="${skl:+$skl, }${skr#no }";; esac; fi
+      if [ $skf -gt 0 ]; then [ $((ski-skf)) -ge 2 ] && break; elif [ $ski -ge 3 ]; then break; fi
+    done
+    [ $skf -gt 1 ] && log "stance: $skg: the body was in a $skg group from reading $skf on; left out before it: $skl"
+    rc "-forward"; sleep $((1*K)); SKV=$(stance_judge "$skm" "$skg" "$skf")
     case "$SKV" in NOGAIT*) ;; *) return 0;; esac
     skd=$((skd+1)); sky=$(echo "$sky0 $skd" | awk '{y = $1 + 90 * $2; while (y >= 360) y -= 360; printf "%.1f", y}')
     log "stance: $skg: ${SKV#NOGAIT } (a wall ahead?): turning to yaw $sky"; rc "aw_aim $sky 0"; sleep $((1*K))

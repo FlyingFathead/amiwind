@@ -116,5 +116,86 @@ class ServedCopyTests(unittest.TestCase):
         self.assertTrue(dst.is_dir())
 
 
+def snapshot(root):
+    """{relative path: (kind, bytes, mode, modification time in ns)} of ROOT and everything in it (no access times:
+    reading a file may move them)."""
+    import stat
+    found = {}
+    for folder, names, files in os.walk(root):
+        for path in [Path(folder)] + [Path(folder) / n for n in names + files]:
+            info = path.lstat()
+            kind = 'link' if path.is_symlink() else 'dir' if path.is_dir() else 'file'
+            found[str(path.relative_to(root))] = (kind, path.read_bytes() if kind == 'file' else None,
+                                                   stat.S_IMODE(info.st_mode), info.st_mtime_ns)
+    return found
+
+
+class SideBySideCopyTests(unittest.TestCase):
+    """DELIVER-TOOLKIT-COPY-38MIN-74: the files copied side by side (parallel_tree) come out as mwad.paths.copy_tree
+    copies them, one after another: the same folders, bytes, modes and modification times."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(self.tmp.name)
+        self.src, self.out = base / 'chim', base / 'out'
+        stamp_ns = 1_700_000_000_000_000_000
+        for n in range(60):
+            path = self.src / ('frames/f%d/sub%d/part%02d.cfr' % (n % 7, n % 3, n) if n % 4 else 'top%02d.bin' % n)
+            write(path, os.urandom(n * 37 % 5000) if n % 9 else b'')
+            os.chmod(path, 0o444 if n % 5 == 0 else 0o640 if n % 5 == 1 else 0o644)
+            os.utime(path, ns=(stamp_ns + n * 1_000_003, stamp_ns + n * 7_000_001))
+        (self.src / 'frames/empty').mkdir()
+        os.chmod(self.src / 'frames/f3', 0o750)
+        folders = sorted((p for p in self.src.rglob('*') if p.is_dir()), key=lambda p: -len(p.parts))
+        for n, folder in enumerate(folders + [self.src]):
+            os.utime(folder, ns=(stamp_ns - n * 11_000_007, stamp_ns - n * 13_000_003))
+        self.before = snapshot(self.src)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_side_by_side_is_the_same_copy_as_one_after_another(self):
+        from mwad.paths import copy_tree
+        copy_tree(self.src, self.out / 'serial')
+        serial = snapshot(self.out / 'serial')
+        self.assertEqual(len(serial), len(self.before))
+        for processes, threads in ((2, 3), (3, 2), (1, 4), (1, 1)):
+            target = self.out / ('p%dt%d' % (processes, threads))
+            self.assertEqual(copy_tool.parallel_tree(self.src, target, processes, threads), target)
+            self.assertEqual(snapshot(target), serial, (processes, threads))
+        self.assertEqual(snapshot(self.src), self.before)                 # the source is only read
+        # the copies are writable, read-only sources included (mwad.paths.copy_writable)
+        self.assertTrue(all(mode & 0o200 for kind, _, mode, _ in serial.values() if kind == 'file'))
+
+    def test_the_run_copied_side_by_side_is_the_same_as_one_after_another(self):
+        run = Path(self.tmp.name) / 'run'
+        for part in ('image/boot/id1/maps', 'chim-world/chim', 'chim-interiors/chimi'):
+            copy_tool.copy_tree(self.src, run / part)
+        write(run / 'chim-world/chim-heap.json', b'{}')
+        copy_tool.copy_run(run, self.out / 'one', processes=1, threads=1)
+        copy_tool.copy_run(run, self.out / 'many', processes=2, threads=4)
+        one, many = snapshot(self.out / 'one'), snapshot(self.out / 'many')
+        one.pop('.'), many.pop('.')         # the copy's own top folder: made, not copied
+        self.assertEqual(many, one)
+
+    def test_a_tree_with_a_symbolic_link_is_copied_by_copy_tree(self):
+        os.symlink('top04.bin', self.src / 'link.bin')
+        with mock.patch.object(copy_tool, 'copy_tree', wraps=copy_tool.copy_tree) as walk:
+            copy_tool.parallel_tree(self.src, self.out / 'linked', 2, 2)
+        walk.assert_called_once()
+        self.assertEqual((self.out / 'linked' / 'link.bin').read_bytes(), (self.src / 'top04.bin').read_bytes())
+
+    def test_a_failed_file_fails_the_copy(self):
+        missing = [(str(self.src / ('gone%d' % n)), str(self.out / ('gone%d' % n))) for n in range(8)]
+        self.out.mkdir()
+        for processes, threads in ((2, 2), (1, 3), (1, 1)):
+            with self.assertRaises(OSError):
+                copy_tool.copy_files(missing, processes, threads)
+
+    def test_the_options(self):
+        with mock.patch('sys.stderr'), self.assertRaises(SystemExit):
+            copy_tool.main(['copy', '--run', str(self.src), '--out', str(self.out), '--threads', '0'])
+
+
 if __name__ == '__main__':
     unittest.main()

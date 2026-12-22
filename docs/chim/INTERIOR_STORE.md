@@ -229,6 +229,19 @@ instead of 10). The engine keeps at most 64 pack paths for a store index (`CHIM_
 | model list | 4 x models | store model ids, in load order |
 | placements | 56 x placements | placed records (format 0.8 layout, light level in the flags), model field = store id |
 
+A placement's box in the room record is its model's drawn box together with the model's collision pieces, turned by
+its three angles and stored one unit outward (`tools/chim/interior.py` `record_reach`, since v0.0.76). The engine
+moves a box, and traces the sight and the pick, only against the placements whose box the move meets (`chim_room.c`
+`ChimRoom_Clip` and `SightClip`); a model whose authored collision reaches past its drawn faces was traced there only
+where a move also came near its faces, and the player could fall through such a floor or pass such a wall. In the
+v0.0.75 release build 3,767 of the 141,991 room placements, in 510 of the 1,326 room records, carried collision more
+than 2 units past their stored box (up to 164 units: the walkway plate of the Dome of Serlyn in Sotha Sil, drawn as a
+small block), every one of them from the model's own collision node. A model whose collision lies inside its drawn
+faces keeps its drawn box, its record byte for byte as before; the rule widens 15,461 placements in 1,028 records of
+that build. The fine dressing's records and the end-pose table's model rows take their box the same way.
+`tools/chim/room_reach.py STORE` measures a built store: every placement whose collision reaches past its stored box,
+per room, and what the rule changes (read only).
+
 The record format and its readers (`read_room_record`, `installed_room`: the record an installed room map names,
 `store_model_images`: the store models a room places) are in `tools/chim/room_records.py`; the room conversion,
 `tools/chim/interior.py`, imports them from there. The image step's room actor bake and the room collision its checks
@@ -275,9 +288,9 @@ the group's end state instead:
   placement is swapped).
 - `chimi/poses.txt`, one row per placement and group:
   `R <room record> <reference> <group> <M|B|H> <store model> <seconds> <loop seconds> <box: 6 ints>`; the reference
-  as the record holds it, the seconds of one play and of one more loop from the model's text keys, the drawn box with
-  that model. The receipt's `poses` part lists every row, the models added and their bytes, and every pose not made
-  with its reason.
+  as the record holds it, the seconds of one play and of one more loop from the model's text keys, the box with that
+  model (its drawn faces and its collision, as a room record's box). The receipt's `poses` part lists every row, the
+  models added and their bytes, and every pose not made with its reason.
 - The engine (`aw_objpose.c`) swaps the placement's model and box when the group has played (`chim_room.c`
   ChimRoom_PoseModel: drawing and collision together, the placement's angles kept), keeps the pose as the named fact
   `amiwind:pose:<reference>` (saved games, cleared by New Game) and puts every saved pose in place when a room loads.
@@ -323,7 +336,8 @@ the objects in `config/object-movers.json` are played as tracks instead:
   `record_reach`): the engine traces a placement's collision only where a move meets its record box
   (`chim_room.c` `ChimRoom_Clip`), and Akulakhan's still part draws a small base while its authored collision
   holds the ground in front of the Heart; with the drawn box alone that ground was never traced and the player fell
-  through it (v0.0.72-dev6 to v0.0.75). Every other placement keeps its drawn box.
+  through it (v0.0.72-dev6 to v0.0.75). Since the same version the rule holds for every placement ("The room
+  record" above).
 - `rooms/<record>.awt`, beside each record (every type of a room with types): `AWRT`, u16 1, u16 0, u32 rows, then
   per part u32 placement number, u32 object reference, u16 mover (0xFFFF the still part), u16 flags (1: the part
   collides with its own faces); then u32 objects and per object its reference, its record's bytes and the track

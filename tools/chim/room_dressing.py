@@ -419,13 +419,13 @@ def index_growth_bound(store, trial, packs):
 def store_dressing(store, out, name, part, keys, rows):
     """The chosen variants KEYS of record NAME's dressing PART into STORE (after every room's own models; a model
     stored before is shared) and its record OUT/<store>/rooms/<name>.crm rewritten: its own models and placements
-    first, as written, then the dressing's new models and placed records (Store.add_room's records: the drawn box,
+    first, as written, then the dressing's new models and placed records (Store.add_room's records: the record box,
     the light level and tint). ROWS: the stage's receipt rows by record name (placements, models, record bytes and
     SHA-256 follow); a record with end poses gets the same parts for chim.anim_poses.store_poses."""
     import struct
     from chim import format as F
     from chim import placed as P
-    from chim.interior import PACK_BYTES, STORE, room_record, with_light
+    from chim.interior import PACK_BYTES, STORE, record_reach, room_record, with_light
     from chim.room_records import ROOM_BLOCK, ROOM_KIND
     from chim.world import stored_box
     path = Path(out) / STORE / 'rooms' / (name + '.crm')
@@ -451,7 +451,10 @@ def store_dressing(store, out, name, part, keys, rows):
             ids.append(mid)
             added.append(mid)
         angles = p.get('angles') or (0.0, p['yaw'], 0.0)
-        box = stored_box(*P.placed_box(p['origin'], angles, variant['lo'], variant['hi']))
+        # the record box as Store.add_room stores it: the drawn box holding the model's collision where it reaches
+        # past (chim.interior.record_reach, ROOM-COLLISION-OUTSIDE-RECORD-BOX-76)
+        box = stored_box(*P.placed_box(p['origin'], angles,
+                                       *record_reach(variant['lo'], variant['hi'], variant.get('lumps'))))
         rec = P.placement(len(records), p['ref'], mid, p['origin'], angles, 0, 0, 0, box, 1, p.get('story_hidden', False))
         records.append(with_light(rec, part['levels'].get(p['ref'], 0), part['tints'].get(p['ref'], 0)))
     new = room_record(bounds, ids, records)

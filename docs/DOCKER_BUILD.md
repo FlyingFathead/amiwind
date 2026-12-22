@@ -1,6 +1,6 @@
 # Docker builder
 
-_Last updated with AmiWind v0.0.71 (3 December 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -50,10 +50,12 @@ boot-notice image is not a playable game and uses no game data/ROM. Add
 of the short set; hosted CI runs the full suite once, in its source checks job.
 
 The Ubuntu base is pinned by digest; SDK/map-tool downloads and reference qcc
-use the existing verified Linux bootstrap. Ubuntu package and unpinned Python
-package updates remain possible: logs and build receipts record selected versions.
-This is a validated recipe, not a claim of byte-for-byte reproducible dependency
-resolution. See [dependency references](BUILD_DEPENDENCIES.md).
+use the existing verified Linux bootstrap. The Python packages are pinned to the
+reference versions (since v0.0.76); Ubuntu package updates remain possible. Every
+image build compares its toolchain with the reference manifest at its start and
+stops on any difference ([toolchain parity](BUILD_DEPENDENCIES.md#toolchain-parity)),
+so an image made from this recipe that drifted from the reference says so in the
+build's first seconds. See [dependency references](BUILD_DEPENDENCIES.md).
 
 ## Privacy and storage
 

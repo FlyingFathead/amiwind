@@ -91,4 +91,8 @@ Family: Map heap and memory budget (`heap-memory`). The heap model must match wh
 - WORLD-FLORA-HEAP-010 (no report page): Seyda sprite payload exceeds the final map heap headroom
 - [ZONE-FREE-SHRINK-63](ZONE-FREE-SHRINK-63.md): The largest free block of the small memory zone shrinks about 140 bytes with every load
 
+Related bugs in other categories:
+
+- [ANIM-TABLE-SLOTS-RUN-OUT-76](ANIM-TABLE-SLOTS-RUN-OUT-76.md): After about 18 different creature kinds have been met in one session, a newly met kind stands in its rest pose without animating
+
 <!-- END GENERATED CATEGORY -->

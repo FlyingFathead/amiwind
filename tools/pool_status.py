@@ -182,7 +182,8 @@ def watch(label, items):
 
 def read(allowance_file, stale_seconds=30.0, now=None):
     """{'queued': n or None (more to come, count unknown), 'running': n, 'slowest': [name, seconds] or None,
-    'maps': n} of one stage, from its status file; None when there is none or it is older than STALE_SECONDS."""
+    'maps': n, 'pools': [{'label', 'queued', 'running', 'done'}] per open map} of one stage, from its status file;
+    None when there is none or it is older than STALE_SECONDS."""
     path = status_path(allowance_file)
     try:
         record = json.loads(path.read_text())
@@ -191,7 +192,7 @@ def read(allowance_file, stale_seconds=30.0, now=None):
     now = time.time() if now is None else now
     if now - float(record.get('updated') or 0) > stale_seconds and record.get('maps'):
         return None
-    queued, unknown, running, slowest = 0, False, 0, None
+    queued, unknown, running, slowest, pools = 0, False, 0, None, []
     for row in (record.get('maps') or {}).values():
         if row.get('queued') is None:
             unknown = True
@@ -200,5 +201,9 @@ def read(allowance_file, stale_seconds=30.0, now=None):
         running += int(row.get('running') or 0)
         if row.get('slowest') and (slowest is None or row['slowest'][1] > slowest[1]):
             slowest = list(row['slowest'])
+        # each open map by its label, so an underused record names the pool that holds the queued units even when
+        # none of them runs (BUILD-IMAGE-FINALIZE-UNDERUSED-48: '99 queued and 0 running; slowest: none named')
+        pools.append({'label': row.get('label'), 'queued': row.get('queued'), 'running': int(row.get('running') or 0),
+                      'done': row.get('done')})
     return {'queued': None if unknown and not queued else queued, 'more': unknown or queued > 0,
-            'running': running, 'slowest': slowest, 'maps': len(record.get('maps') or {})}
+            'running': running, 'slowest': slowest, 'maps': len(record.get('maps') or {}), 'pools': pools}

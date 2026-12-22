@@ -1150,6 +1150,40 @@ int main(void){
      AW_CombatClear();Cvar_SetValue("aw_combat_dice",was_dice);Cvar_SetValue("aw_combat_readout",was_readout);
      *resident=saved;fields[3][3]=was_id;target=was_target;VectorCopy(was_at,p->v.origin);
      printf("cannot-fight actor ok: struck 12 times, no hostile, no swing, held at its script's health\n");}
+    /* HEART-TAKES-NO-BLOW-75: the Heart of Lorkhan in no fight, 30 units in front of the player, while the crosshair's
+     * column and ray take no one (as while the player does not walk: aw_scene.c refuses the aim in noclip): the blow
+     * finds it by the hit cone, as the original's getHitContact asks every actor in range, and it takes the blow (a
+     * slot that only takes the blows). Before, the cone asked the fighters alone; the Heart, which never starts a fight,
+     * was in none, so the swing met no one. Facing away it is not struck; a guard in no fight in the same place, and the
+     * Heart's record able to walk, are still left to the aim (the cone takes neither). */
+    {edict_t saved=*resident,*was_target=target,*was_column=column_target;eval_t was_id=fields[3][3];vec3_t was_at;
+     int k,was_contacts;float was_dice=1,was_yaw=p->v.v_angle[1];
+     for(k=0;k<cvar_count;k++)if(!strcmp(cvars[k]->name,"aw_combat_dice"))was_dice=cvars[k]->value;
+     VectorCopy(p->v.origin,was_at);
+     AW_CombatClear();p->v.health=60;p->v.button0=0;stationary=1;run("aw_combat_cmd dice off");
+     aw_combat_pc_hit=pc_hit;pc_struck=NULL;target=NULL;column_target=NULL;
+     fields[3][3].string=add_string("heart_akulakhan");resident->v.netname=add_string("Heart of Lorkhan");
+     resident->v.solid=SOLID_BBOX;resident->v.origin[0]=p->v.origin[0]=0;p->v.origin[1]=470;resident->v.origin[1]=500;
+     p->v.v_angle[1]=90;                                                     /* facing +y: the Heart in front */
+     assert(!AW_CombatFighter(resident));
+     was_contacts=AW_CombatStats()->player_contacts;
+     heart_blow(resident);
+     assert(pc_struck==resident && AW_CombatFighter(resident) && AW_CombatSlotState(resident,NULL)==1);
+     assert(AW_CombatStats()->player_contacts==was_contacts+1 && AW_CombatHostiles()==0 && !AW_PlayerInCombat());
+     /* facing away: no one */
+     AW_CombatClear();pc_struck=NULL;p->v.v_angle[1]=270;heart_blow(resident);
+     assert(!pc_struck && !AW_CombatFighter(resident) && AW_CombatStats()->player_contacts==was_contacts+1);
+     /* the same record able to walk: the aim's, not the cone's */
+     AW_CombatClear();pc_struck=NULL;p->v.v_angle[1]=90;stationary=0;heart_blow(resident);
+     assert(!pc_struck && !AW_CombatFighter(resident));
+     /* a guard in no fight, still, in the same place: the aim's, not the cone's */
+     AW_CombatClear();stationary=1;fields[3][3]=was_id;resident->v.netname=saved.v.netname;pc_struck=NULL;
+     player_blow();
+     assert(!pc_struck && !AW_CombatFighter(resident) && AW_CombatStats()->player_contacts==was_contacts+1);
+     AW_CombatClear();stationary=0;aw_combat_pc_hit=NULL;Cvar_SetValue("aw_combat_dice",was_dice);
+     *resident=saved;fields[3][3]=was_id;target=was_target;column_target=was_column;
+     VectorCopy(was_at,p->v.origin);p->v.v_angle[1]=was_yaw;
+     printf("passive still actor ok: struck by the hit cone in no fight; facing away, able to walk or a guard: not\n");}
     /* DAGOTH-UR-NO-ANIMATIONS-65: a skeletal fighter (Dagoth Ur's table layout from tools/creature_tables.py, with
      * its spellcast group) plays its own run, attack and cast frames, not the idle's; without a cast group the cast
      * stands on the idle */
@@ -2427,6 +2461,25 @@ int main(void){
      assert(AW_CombatEngage(npc,&a,NULL));tick(50);
      printf("can fight, the player straight above: its fight %s\n",AW_CombatActorState(npc)?"goes on":"ends");
      assert(AW_CombatActorState(npc)==0);
+     /* f, DAGOTH-UR-NO-ATTACK-NO-FOLLOW-75: the same place after its harmful spell reached the player (the host's landing,
+      * aw_mwhost.c AW_MwscriptLandFrom, tells the fight: AW_CombatHitAttempt): a hit attempt between them, so it flees,
+      * still fighting, as after a blow (aicombat.cpp 233-242). Dagoth Ur fought the maintainer with spells from his
+      * balcony; he dropped to the bridge below it, straight under him, and the fight ended: the spell was no attempt. */
+     {extern void AW_CombatHitAttempt(edict_t *a,edict_t *v) __attribute__((weak));
+      if(!&AW_CombatHitAttempt)fprintf(stderr,"can fight: no AW_CombatHitAttempt (a fighter's spell is no hit attempt)\n");
+      assert(&AW_CombatHitAttempt);
+      AW_CombatClear();
+      assert(AW_CombatEngage(npc,&a,NULL));
+      AW_CombatHitAttempt(npc,p);tick(50);
+      state[0]=AW_CombatActorState(npc);fled=AW_CombatActorFleeing(npc);
+      printf("can fight, the player straight above after its spell reached him: %s\n",
+             state[0]!=1?"its fight ended":fled?"it flees, still fighting":"it fights on");
+      assert(state[0]==1 && fled);
+      /* the player's own spell is not counted here (AW_CombatSpellHit counts it): the same place, its fight ends */
+      AW_CombatClear();
+      assert(AW_CombatEngage(npc,&a,NULL));
+      AW_CombatHitAttempt(p,npc);tick(50);
+      assert(AW_CombatActorState(npc)==0);}
      interior_map=0;p->v.origin[2]=was_z;aw_combat_effect_magnitude=NULL;
      /* d: the player swimming, 100 units off: a creature that only walks gives its fight up, a bipedal one not */
      p->v.waterlevel=2;npc->v.origin[0]=p->v.origin[0]-100;kinds_actor=npc;

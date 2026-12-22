@@ -1,0 +1,68 @@
+#% macro 1
+#% what: Out of Tel Fyr by Caius's Scroll of Divine Intervention, cast on Divayth Fyr's floor: where it leads and the leave to teleport read first, to the Imperial cult's marker at Wolverine Hall
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-ALT-ROUTE-DIVINE-INTERVENTION-75, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 1033.5 1223.9 3710.7 ref 370589 object "divayth fyr"
+#% place: map vf2380 exterior base cell "18,3" region "Azura's Coast Region" local -667.6 -54.6 373.8 global 148881.7 28453.8 1495.2 facing 90 tilt 0 ref 270723 object divinemarker
+#% expect: map vf2380; journal A2_3_CorprusCure = 50; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-ALT-ROUTE-DIVINE-INTERVENTION-75, stage divine of quests/main/from_corprus_cured_to_caius_recalled_divine (rung
+# 27's alternative way back from Tel Fyr). The scroll is Caius's own (sc_divineintervention, Cast Once, Self Divine
+# Intervention; his gift with the Almsivi one at the promotion to Blades apprentice, carried since), read on Divayth
+# Fyr's floor where the save corprus_cured leaves the player. No one at Tel Fyr sells the scroll or the spell
+# (Morrowind.esm: no merchant of the Hall of Fyr, the Onyx Hall or the Corprusarium carries or teaches it).
+# WHERE IT LEADS (Morrowind.esm, Tribunal.esm and Bloodmoon.esm; OpenMW worldimp.cpp getClosestMarker 3176-3230 and
+# getClosestMarkerFromExteriorPosition 3232-3300; tools/intervention_markers.py show --cell "Tower of Tel Fyr, Hall of
+# Fyr"): the Hall of Fyr holds no marker, its one door leads to the Onyx Hall, whose first door leads outdoors to
+# 124384.1 15857.8 491.9 (grid cell 15,1); among the exterior DivineMarkers the smallest square ring of grid cells
+# around 15,1 holds Wolverine Hall's (reference 270723, cell 18,3, at 148881.7 28453.8 1495.2, rotation 0: ring 6,
+# place 11; the next, Ebonheart's, is on ring 28). The image's intervention table lands the player 32 units above the
+# marker's feet, facing north (the engine's yaw 90: tools/intervention_markers.py landing), 94 units north of the
+# Imperial Shrine's outer door (reference 47976), from where the rung's own walk goes on.
+# WHAT IS READ BEFORE THE SCROLL IS SPENT, each by its own dbg mark spell (a line wait sees only the lines of the step
+# before it): that the scripts allow teleporting, and that the search leads to Wolverine Hall's marker. Either missing
+# stops the rung here by name with the scroll unspent, and the rung's swim goes on from the same save.
+# THE HUD IS OFF WHILE THE SCROLL IS CAST: with it on, the attack key picks the thing in the crosshair and casts
+# nothing. THE MAP IS WAITED FOR FIRST, then the load: the spell sounds for a second before the engine loads the place.
+# The scroll is cast as the player casts it: selected in the Magic window with its own keys (dbg magic select), the
+# magic readied (dbg ready magic: the R key), the attack key pressed until the cast's line and let go.
+echo ladder divine: out of Tel Fyr by Caius's Scroll of Divine Intervention, to the Imperial cult's marker at Wolverine Hall
+dbg logtofile r27-divine
+assert map ri7f818982ea
+assert journal A2_3_CorprusCure = 50
+assert item sc_divineintervention >= 1
+player->getitemcount sc_divineintervention
+dbg pos
+dbg hud on
+sleep 1
+dbg screenshot divine-place
+dbg hud off
+dbg mark spell
+waitfor line "Teleporting allowed by the scripts" timeout 10
+dbg mark spell
+waitfor line "(marker 270723, " timeout 10
+dbg magic select sc_divineintervention
+waitfor line "magic: select: done: sc_divineintervention " timeout 10
+sleep 1
+dbg ready magic
+waitfor line "dbg ready: magic: OK" timeout 30
++attack
+waitfor line "Used Scroll of Divine Intervention (cast once): " timeout 30
+-attack
+waitfor map vf2380 timeout 300
+waitfor loaded timeout 300
+dbg ready none
+waitfor line "dbg ready: none: OK" timeout 30
+dbg pos
+dbg hud on
+sleep 1
+dbg screenshot wolverine-marker
+dbg hud off
+assert health > 0

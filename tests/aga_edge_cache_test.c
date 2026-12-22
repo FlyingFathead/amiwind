@@ -15,6 +15,9 @@ void Sys_Error(char *fmt,...){if(expecting)longjmp(failure,1);fprintf(stderr,"un
 int AW_SeaLevelEnabled(void){return 1;}
 entity_t *currententity;vec3_t modelorg;
 qboolean insubmodel;int r_framecount,r_outofsurfaces,r_outofedges,r_polycount,r_currentkey;
+/* r_edge.c's frame value of aw_edge_hint (0e595954c), which R_EmitEdge reads: 0, the row searched from its left end, since
+ * this test fills its rows itself, the old way, without the prev links R_BeginEdgeFrame's rows carry */
+int r_edge_hint;
 float xscale,yscale,xcenter,ycenter,xscaleinv,yscaleinv;
 refdef_t r_refdef;mvertex_t *r_pcurrentvertbase;
 edge_t *r_edges,*edge_p,*edge_max,*newedges[MAXHEIGHT],*removeedges[MAXHEIGHT];

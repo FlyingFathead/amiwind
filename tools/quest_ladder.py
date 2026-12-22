@@ -257,6 +257,17 @@ ROOMS = {
     # behind the Academy's locked inner door)
     'odrosal academy': 'Odrosal, Dwemer Training Academy',
     'odrosal tower': 'Odrosal, Tower',
+    # rung 80: Dagoth Ur's citadel (its door in cell 2,8 opens on the Outer Facility, where the named save facility is
+    # kept)
+    'facility outer': 'Dagoth Ur, Outer Facility',
+    # rung 81: the Outer Facility's door down to the Inner Facility, its door down to the Lower Facility, its door into
+    # the Facility Cavern, where Dagoth Ur's first body stands
+    'facility inner': 'Dagoth Ur, Inner Facility',
+    'facility lower': 'Dagoth Ur, Lower Facility',
+    'facility cavern': 'Dagoth Ur, Facility Cavern',
+    # rung 82: the Facility Cavern's door behind the stone doors (door_dwrv_double00 258101) opens on Akulakhan's
+    # Chamber, where the Heart of Lorkhan beats
+    'akulakhan chamber': "Akulakhan's Chamber",
 }
 _ROOM_TABLES = {}
 
@@ -1902,6 +1913,43 @@ QUESTS['quests/main/from_corprus_cured_to_caius_recalled'] = {
                    (r'(?i)\(A2_3_CorprusCure\): stage 50 now, finished;', 'A2_3_CorprusCure read back finished at 50'),
                    (r'(?i)\(A2_4_MiloGone\): stage 1 now, active;', 'A2_4_MiloGone read back active at 1'))},
         _HASPHAT[-1]),
+}
+# MSQ-ALT-ROUTE-DIVINE-INTERVENTION-75: rung 27's way back by Divine Intervention, a variant of the rung over the same
+# saves (tests/macros/main-chain.json): Caius's Scroll of Divine Intervention cast on Divayth Fyr's floor, read first
+# by where it leads (from the Hall of Fyr the nearest DivineMarker is Wolverine Hall's, reference 270723, cell 18,3:
+# tools/intervention_markers.py) and by the scripts' leave to teleport; from the marker the rung's own last three legs
+# to the hall's Mages Guild; the guild guide as in the rung; the scroll bought again from Galbedir in the Balmora Guild
+# of Mages (rung 29 counts on the one the save carries), the gold read before and after; then Caius as in the rung.
+# Spec 'variant_of' names the rung: the chart counts the rung's journals by the rung alone and shows the variant as a
+# check of its row (tools/macro_library.py chart_cover).
+_RECALLED_STAGES = QUESTS['quests/main/from_corprus_cured_to_caius_recalled']['stages']
+QUESTS['quests/main/from_corprus_cured_to_caius_recalled_divine'] = {
+    'title': 'the main quest from the waypoint save corprus_cured, rung 27 by Divine Intervention: out of Tel Fyr by '
+             'Caius\'s scroll to Wolverine Hall, the scroll bought again in Balmora, then Caius recalled as in the '
+             'rung (A2_4_MiloCaiusGone 5, A2_4_MiloGone 1)',
+    'variant_of': 'quests/main/from_corprus_cured_to_caius_recalled',
+    'stages': (
+        _RECALLED_STAGES[0],
+        {'id': 'divine', 'kind': 'cast', 'item': 'sc_divineintervention', 'name': 'Scroll of Divine Intervention',
+         'map': MAPS['telfyr'], 'to': 'vf2380',
+         'lines': ((r'^Teleporting allowed by the scripts\. ', 'the scripts allow teleporting (dbg mark spell)'),
+                   (r'^Divine Intervention from .*\(marker 270723, ', 'Divine Intervention leads to Wolverine Hall\'s '
+                                                                       'DivineMarker 270723 (dbg mark spell)')),
+         'master': 'BOOK sc_divineintervention (Scroll of Divine Intervention, Cast Once, Self Divine Intervention, '
+                   'value 63), Caius\'s gift at the promotion to Blades apprentice; from Tower of Tel Fyr, Hall of Fyr '
+                   'the door search (OpenMW worldimp.cpp 3176-3230) leads through the Onyx Hall outdoors to grid cell '
+                   '15,1, and the nearest ring of exterior DivineMarkers (3232-3300) holds Wolverine Hall\'s, '
+                   'reference 270723, cell 18,3, at 148881.7 28453.8 1495.2: ring 6, the next Ebonheart\'s on ring 28 '
+                   '(tools/intervention_markers.py show, Morrowind.esm, Tribunal.esm and Bloodmoon.esm)'},
+        {'id': 'shrineroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        _RECALLED_STAGES[2],
+        _RECALLED_STAGES[3],
+        {'id': 'scrollbuy', 'kind': 'buy', 'speaker': 'galbedir', 'from_map': 'bmmages',
+         'wares': (('sc_divineintervention', 1),), 'merchant_gold': 900,
+         'master': 'NPC galbedir (reference 67621, Balmora, Guild of Mages), class Enchanter Service, gold 900, his '
+                   'record sc_divineintervention x-2 (restocking; value 63): rung 29 needs two Scrolls of Divine '
+                   'Intervention, rung 28 buys the second, so the one cast at Tel Fyr is bought again'},
+    ) + tuple(_RECALLED_STAGES[4:]),
 }
 # an Open spell's notice on a lock it opened (GMST sMagicOpenSuccess; rungs 28 and 29)
 _UNLOCKED = (r'^Event: Message box notice \(by [^;]*; no buttons, a timed notice; at .*; text: Your spell has unlocked '
@@ -5483,7 +5531,9 @@ QUESTS['quests/main/from_ghostgate_to_ghostgate_blessed'] = {
                    (r'^waitfor item gold_001 >= \d+ timeout [0-9.]+$', 'the purse holds what the rung\'s potions, tool '
                                                                        'and donations take (its floor; the rung has no '
                                                                        'income)'),
-                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read'),
+                   (r'^waitfor line "dbg autoheal: on: " timeout [0-9.]+$', 'the healing reflex set (a save does '
+                                                                             'not keep it)')),
          'master': 'the named save file ghostgate of quests/main/from_ghostgate_kit_to_ghostgate: B8_MeetVivec 55, '
                    'Wraithguard, the plan and the kit of the last rungs, in Ghostgate\'s Tower of Dawn'},
         {'id': 'rilvasebuy', 'kind': 'buy', 'speaker': 'rilvase avani', 'from_map': MAPS['tower of dawn'],
@@ -5572,7 +5622,9 @@ QUESTS['quests/main/from_ghostgate_blessed_to_ghostfence'] = {
                    (r'^player->getitemcount gold_001$', 'the purse read from the console (the rung pays no gold)'),
                    (r'^waitfor line "vivec\'s fury -> 1" timeout [0-9.]+$', 'Vivec\'s Fury read active from the save'),
                    (r'^waitfor line "roris\' bloom -> 1" timeout [0-9.]+$', 'Roris\' Bloom read active from the save'),
-                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read'),
+                   (r'^waitfor line "dbg autoheal: on: " timeout [0-9.]+$', 'the healing reflex set (a save does '
+                                                                             'not keep it)')),
          'master': 'the named save file ghostgate_blessed of quests/main/from_ghostgate_to_ghostgate_blessed: '
                    'B8_MeetVivec 55, C0_Act_C_Expo 1, Wraithguard, the map of the citadels and the kit of the last '
                    'rungs, the four fight pillars\' blessings running, in Ghostgate\'s Temple'},
@@ -5665,7 +5717,9 @@ QUESTS['quests/main/from_ghostfence_to_sunder'] = {
                                                                                  'active from the save'),
                    (r'^waitfor line "vivec\'s fury -> 1" timeout [0-9.]+$', 'Vivec\'s Fury read active from the save'),
                    (r'^waitfor line "roris\' bloom -> 1" timeout [0-9.]+$', 'Roris\' Bloom read active from the save'),
-                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read'),
+                   (r'^waitfor line "dbg autoheal: on: " timeout [0-9.]+$', 'the healing reflex set (a save does '
+                                                                             'not keep it)')),
          'master': 'the named save file ghostfence of quests/main/from_ghostgate_blessed_to_ghostfence: B8_MeetVivec 55, '
                    'C0_Act_C_Expo 1, TT_Ghostgate 100, Wraithguard, the map of the citadels and the kit of the last '
                    'rungs, beside the Ghostgate Shrine'},
@@ -5741,7 +5795,9 @@ QUESTS['quests/main/from_sunder_to_keening'] = {
                    (r'^assert item sc_ondusisunhinging >= 2$', 'rung 73\'s Open scrolls carried'),
                    (r'^assert bounty = 0$', 'no bounty'),
                    (r'^player->getitemcount gold_001$', 'the purse read from the console (the rung pays no gold)'),
-                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read'),
+                   (r'^waitfor line "dbg autoheal: on: " timeout [0-9.]+$', 'the healing reflex set (a save does '
+                                                                             'not keep it)')),
          'master': 'the named save file sunder of quests/main/from_ghostfence_to_sunder: B8_MeetVivec 55, C0_Act_C_Expo '
                    '1, TT_Ghostgate 100, C0_Act_C 15, Sunder, Wraithguard, the map of the citadels and the kit of the '
                    'last rungs, outside Citadel Vemynal'},
@@ -5815,7 +5871,9 @@ QUESTS['quests/main/from_keening_to_keening_sold'] = {
                    (r'^assert item "artifact_amulet of heartheal" = 1$', 'his Amulet of Heartheal carried'),
                    (r'^assert bounty = 0$', 'no bounty'),
                    (r'^player->getitemcount gold_001$', 'the purse read from the console'),
-                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read'),
+                   (r'^waitfor line "dbg autoheal: on: " timeout [0-9.]+$', 'the healing reflex set (a save does '
+                                                                             'not keep it)')),
          'master': 'the named save file keening of quests/main/from_sunder_to_keening: C0_Act_C 15, Keening, Sunder, '
                    'Wraithguard, the Dwemer Cuirass and the kit of the last rungs, in Odrosal\'s Academy'},
         # the Leaguestep: the mark still kept and teleporting allowed, both read before the scroll is spent, its use
@@ -5886,6 +5944,381 @@ QUESTS['quests/main/from_keening_to_keening_sold_on_foot'] = {
         # ex_gg_gateswitch_01, GG_OpenGate1), the passage run out south of it (leg 4)
         {'id': 'gatepass', 'kind': 'road', 'legs': 4, 'walk_from': 1, 'levers': {1: 296004, 3: 296007}},
     ) + _SOLD[2:],
+}
+
+# Rung 80 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, Morrowind.esm, The Citadels of the Sixth House: into Dagoth Ur's citadel):
+# from the named save keening_sold beside Dronos Llervu below the Tower of Dusk, Repair Prongs bought on his page and
+# the gear repaired with them; up into the Temple and the four fight pillars renewed (35 each), for rung 81's fights;
+# out by the Tower of Dawn under the gate by its two switches and up to the Ghostgate Shrine (rung 76's legs); rung 77's
+# road to Citadel Vemynal's front (its twelve legs of points) and rung 78's first five legs up the crater's north-west
+# flank and east along its north rim; six legs of points south into the crater and down the path grid of cell 2,8 to
+# the crank of Dagoth Ur's citadel (ex_dwrv_crank_dagoth, reference 210945). Its script Dagoth_doors turns the two gates
+# (dagoth_door00 and dagoth_door01, statics at 19157 70382) open over its first 6 s, holds them until 12 s and shuts
+# them by 18 s, so the run to them (two points) and the use of the citadel's door behind them (door_dwrv_load00,
+# reference 210892) follow at once; into the Outer Facility; kept over the named save facility. Every leg is walked and
+# run (walk_from 1): no Levitation, no teleport. The crater's points are tools/walk_route.py's on the v0.0.75 release
+# hull (330a72a), in 26 stretches. On that hull the crater is walked into only from its north rim: floods from the
+# Ghostgate Shrine to the south and east and from rung 77's road over the west flank, with drops of up to 350 units,
+# reach no ground inside it; and the original's path grid from the crater's floor down to the crank runs over a band of
+# ground too steep to stand on, about 100 units above the land (TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75, seen there
+# on the release hull), which the walk goes down one way by two slides and a drop (343, 145 and 213 units, under the
+# game's fall damage line of 400): craterroad's leg 5 alone, so a walk the engine does not take down it fails there.
+CRANK_DAGOTH, CITADEL_DOOR = 210945, 210892
+CRATER_ROAD_LEGS = 6     # six legs of road points (95 points) from the north rim to the crank
+# the heavy things carried into the citadel (Morrowind.esm record weights), named when the load is over: rung 78's
+# less the Dwemer Cuirass sold in rung 79
+FACILITY_LOAD = SUNDER_LOAD + (('keening', 9),)
+_BLESSED_STAGES = {s['id']: s for s in QUESTS['quests/main/from_ghostgate_to_ghostgate_blessed']['stages']}
+_FENCE_STAGES = {s['id']: s for s in QUESTS['quests/main/from_ghostgate_blessed_to_ghostfence']['stages']}
+QUESTS['quests/main/from_keening_sold_to_facility'] = {
+    'title': 'the main quest from the named save keening_sold: the gear repaired and the four fight blessings renewed '
+             'at Ghostgate, out through the gate and on foot past Citadel Vemynal round the crater\'s north rim and '
+             'down into it, the crank of Dagoth Ur\'s citadel turned and its door run through while its gates stand '
+             'open, into the Outer Facility',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map %s$' % MAPS['dusk lower'], 'the save\'s place, beside Dronos Llervu below the Tower '
+                                                              'of Dusk'),
+                   (r'^assert journal B8_MeetVivec = 55$', 'Lord Vivec\'s plan of rung 72, B8_MeetVivec at 55'),
+                   (r'^assert journal TT_Ghostgate = 100$', 'the Ghostgate Shrine\'s blessing of rung 76, TT_Ghostgate '
+                                                            'at 100'),
+                   (r'^assert journal C0_Act_C = 15$', 'Sunder\'s entry of rung 77, C0_Act_C at 15'),
+                   (r'^assert item keening = 1$', 'Keening carried'),
+                   (r'^assert item sunder = 1$', 'Sunder carried'),
+                   (r'^assert item wraithguard = 1$', 'Wraithguard carried'),
+                   (r'^assert item dwemer_cuirass = 0$', 'the Dwemer Cuirass sold in rung 79'),
+                   (r'^assert item "artifact_amulet of heartheal" = 1$', 'the Amulet of Heartheal carried'),
+                   (r'^assert item sc_warriorsblessing >= 1$', 'Faras Thirano\'s Scroll of Warrior\'s Blessing carried'),
+                   (r'^assert item potion_local_liquor_01 >= 2$', 'the two sujamma carried'),
+                   (r'^assert item p_restore_health_q >= 2$', 'the two Quality Restore Health carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console'),
+                   (r'^waitfor item gold_001 >= \d+ timeout [0-9.]+$', 'the purse holds what the prongs and the four '
+                                                                       'donations take (its floor; the rung has no '
+                                                                       'income)'),
+                   (r'^dbg inventory kinds$', 'the load read before the road'),
+                   (r'^player->getstrength$', 'the Strength read before the road'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read'),
+                   (r'^waitfor line "dbg autoheal: on: " timeout [0-9.]+$', 'the healing reflex set (a save does '
+                                                                             'not keep it)')),
+         'master': 'the named save file keening_sold of quests/main/from_keening_to_keening_sold: C0_Act_C 15, Keening, '
+                   'Sunder, Wraithguard and the last fights\' kit, below Ghostgate\'s Tower of Dusk'},
+        # rung 75's purchase from Dronos Llervu, but no 'merchant_gold': he paid for rung 79's Dwemer Cuirass from his
+        # purse just before, and OpenMW 0.51 restores a merchant's gold only 24 game hours after his last barter
+        # (mwgui/dialogue.cpp, fBarterGoldResetDelay), so his gold here is not his record's 1050; the trade's own sums
+        # are held as in every purchase
+        {k: v for k, v in _BLESSED_STAGES['dronosbuy'].items() if k != 'merchant_gold'},
+        _BLESSED_STAGES['repair'],
+        # the Lower Level's stair door up (271503), the Tower of Dusk's door into the Temple (271109)
+        _BLESSED_STAGES['templeroad'],
+    ) + pillar_stages(FIGHT_PILLARS) + (
+        # the Temple's door into the Tower of Dawn (271126), the Tower of Dawn's door out below the gate (270858)
+        _FENCE_STAGES['towerroad'],
+        # rung 76's way through the gate: the south switch (leg 1), the passage (leg 2), the inner switch (leg 3), out
+        # north of it (leg 4)
+        _FENCE_STAGES['gatepass'],
+        # rung 76's road points up the mountain to the Ghostgate Shrine
+        _FENCE_STAGES['shrineroad'],
+        # rung 77's twelve legs of points to Citadel Vemynal's front (its slides named in the macro)
+        {'id': 'citadelroad', 'kind': 'road', 'legs': VEMYNAL_ROAD_LEGS - 1, 'walk_from': 1},
+        # rung 78's first five legs: up the crater's north-west flank and east along its north rim (its one slide)
+        {'id': 'rimroad', 'kind': 'road', 'legs': 5, 'walk_from': 1},
+        # south into the crater and down the path grid of cell 2,8 to the crank (leg 5: the steep band alone)
+        {'id': 'craterroad', 'kind': 'road', 'legs': CRATER_ROAD_LEGS, 'walk_from': 1},
+        # the crank used (leg 1: its script turns the gates open), the run to them (leg 2), the citadel's door behind
+        # them into the Outer Facility (leg 3)
+        {'id': 'citadelgate', 'kind': 'road', 'legs': 3, 'walk_from': 1, 'levers': {1: CRANK_DAGOTH}},
+        # kept as the named save file facility, which rung 81's session loads by its name
+        {'id': 'facilitykept', 'kind': 'kept', 'load': FACILITY_LOAD,
+         'lines': ((r'^dbg savegame: saved file saves/files/facility\.aws;', 'the named save file written (the waypoint '
+                                                                             'save facility)'),
+                   (r'^dbg loadgame: loading file saves/files/facility\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(C0_Act_C\): stage 15 now', 'C0_Act_C read back at 15'),
+                   (r'(?i)^getspelleffects vivec\'s fury -> 1$', 'Vivec\'s Fury read active after the load'),
+                   (r'(?i)^getspelleffects spirit of nerevar -> 1$', 'Spirit of Nerevar read active after the load'),
+                   (r'(?i)^getspelleffects rilm\'s grace -> 1$', 'Rilm\'s Grace read active after the load'),
+                   (r'(?i)^getspelleffects roris\' bloom -> 1$', 'Roris\' Bloom read active after the load'))},
+        _HASPHAT[-1]),
+}
+
+# Rung 81 (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, Morrowind.esm, The Citadels of the Sixth House: Dagoth Ur's first body):
+# from the named save facility just inside the Outer Facility, Wraithguard put on first and Sunder taken in hand after
+# it with the inventory window's own keys (Sunder's script ouch_sunder takes 50 to 125 health a second from a player who
+# holds it while the global wraithguardEquipped, which Wraithguard's own script wraithguardScript sets while it is worn,
+# is 0: so the global is read at 1 before Sunder is taken up). Then down through the citadel on foot by its three doors
+# (door_dwrv_load00 211139 to the Inner Facility, door_dwrv_load00 211213 to the Lower Facility, door_cavern_doors10
+# 257763 into the Facility Cavern, none locked), each room's Sixth House creatures, who attack on sight (Fight 90 and
+# 100: Dagoth Vaner and Dagoth Ienas in the Outer Facility, Dagoth Drals, Dagoth Rather and a Greater Bonewalker in the
+# Inner, Dagoth Muthes, a Bonelord and the ash vampire Dagoth Gilvoth in the Lower), fought back where they come. In the
+# Facility Cavern Dagoth Ur's first body (dagoth_ur_1, reference 258093, a creature of level 35 with 300 health and
+# Fight 40) is spoken with to the end of his questions, where the last answer ("End the dialog and prepare to attack.")
+# sets his Fight to 90 and C3_DestroyDagoth to 5; the Scroll of Warrior's Blessing is read and both sujamma drunk, and
+# he is fought to his death with the player's own keys: the fight in slices of the engine's least limit (5 s), so the
+# health is read between them and the Scroll of Purity of Body is read once it is under 25, the healing potions drunk
+# by the reflex the rung sets at its start (dbg autoheal 50 any, which a save does not keep). His death writes no
+# journal (C3_DestroyDagoth 10 is written by no script or result of the three masters); his script DagothUrCreature1
+# disables his body half a second after it and turns the two stone doors toward Akulakhan's Chamber (270745, 270746)
+# 45 degrees over 4.5 s, so the body read disabled is the death's own evidence. Kept over the named save
+# dagoth_ur_defeated in the Facility Cavern, where rung 82 goes on through the doors to the Heart.
+FACILITY_DOORS = (211139, 211213, 257763)
+DAGOTH_UR_FIRST = 258093
+_UR_TALK_MASTER = (
+    'DIAL "parting words" and "final questions", speaker dagoth_ur_1 (reference 258093, Dagoth Ur, Facility Cavern; a '
+    'creature, level 35, health 300, Fight 40): his greeting with Wraithguard, Sunder and Keening carried INFO '
+    '22112111712176419568 (TalkedToPc 0); "parting words" with the three INFO 872112015739415948 (Choice "Continue" 1), '
+    'Choice 1: INFO 2038308431655529886 ("Continue" 2), Choice 2: INFO 1242484951770522450; "final questions", no '
+    'Choice: INFO 22753549287659774 (his first question, Choices 4 to 7: the page\'s row 1, 4), Choice 4: INFO '
+    '309361049185221584 ("Continue" 2), Choice 2: INFO 52072529196855721 (his second question, Choices 8 to 11: row 1, '
+    '8), Choice 8: INFO 161812158673301622 ("Continue" 3), Choice 3: INFO 1908263561298011864 (his last question, Choices '
+    '12 to 15: row 1, 12), Choice 12: INFO 3183226707231774121 ("Ask questions." 16, "End the dialog and prepare to '
+    'attack." 17: row 2), Choice 17: INFO 2571748642982115907 (setfight 90, Journal C3_DestroyDagoth 5)')
+QUESTS['quests/main/from_facility_to_dagoth_ur'] = {
+    'title': 'the main quest from the named save facility: Wraithguard put on and Sunder taken up, down through Dagoth '
+             'Ur\'s Outer, Inner and Lower Facility to the Facility Cavern, Dagoth Ur spoken with to the end of his '
+             'questions and fought to the death of his first body',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map %s$' % MAPS['facility outer'], 'the save\'s place, just inside the Outer Facility'),
+                   (r'^assert journal B8_MeetVivec = 55$', 'Lord Vivec\'s plan of rung 72, B8_MeetVivec at 55'),
+                   (r'^assert journal TT_Ghostgate = 100$', 'the Ghostgate Shrine\'s blessing of rung 76, TT_Ghostgate '
+                                                            'at 100'),
+                   (r'^assert journal C0_Act_C = 15$', 'Sunder\'s entry of rung 77, C0_Act_C at 15'),
+                   (r'^assert journal C3_DestroyDagoth = 0$', 'Dagoth Ur not met yet, C3_DestroyDagoth at 0'),
+                   (r'^assert item keening = 1$', 'Keening carried'),
+                   (r'^assert item sunder = 1$', 'Sunder carried'),
+                   (r'^assert item wraithguard = 1$', 'Wraithguard carried'),
+                   (r'^assert item sc_warriorsblessing >= 1$', 'the Scroll of Warrior\'s Blessing carried'),
+                   (r'^assert item sc_purityofbody >= 1$', 'the Scroll of Purity of Body carried'),
+                   (r'^assert item potion_local_liquor_01 >= 2$', 'the two sujamma carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console'),
+                   (r'^player->getitemcount p_restore_health_s$', 'the Standard Restore Health potions counted'),
+                   (r'^dbg inventory kinds$', 'the load read before the Facility'),
+                   (r'^player->getstrength$', 'the Strength read before the Facility'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read'),
+                   (r'^waitfor line "dbg autoheal: on: " timeout [0-9.]+$', 'the healing reflex set (a save does not '
+                                                                             'keep it)')),
+         'master': 'the named save file facility of quests/main/from_keening_sold_to_facility: C0_Act_C 15, Keening, '
+                   'Sunder, Wraithguard, the four fight blessings and the last fights\' kit, just inside Dagoth Ur\'s '
+                   'Outer Facility'},
+        {'id': 'arm', 'kind': 'use', 'uses': (('equip', 'wraithguard', 1), ('equip', 'sunder', 1)),
+         'master': 'ARMO wraithguard (Wraithguard, a right gauntlet, script wraithguardScript: wraithguardEquipped 1 while '
+                   'it is worn, else 0) and WEAP sunder (Sunder, a Blunt Weapon, script ouch_sunder: while it is '
+                   'equipped and wraithguardEquipped is 0, ModCurrentHealth -50 to -125 each second and the box "Sunder '
+                   'has dealt you a mortal wound."): Wraithguard first, its global read at 1, then Sunder'},
+        # the Outer Facility's door down to the Inner (211139), the Inner's to the Lower (211213), the Lower's into the
+        # Facility Cavern (257763), the rooms' creatures fought back on the way
+        {'id': 'facilityroad', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'dagothur', 'kind': 'talk', 'speaker': 'dagoth_ur_1', 'map': MAPS['facility cavern'], 'approach': True,
+         'steps': (('topic:parting_words', 'parting words'), ('choice:1', 'parting words'),
+                   ('choice:1', 'parting words'), ('topic:final_questions', 'final questions'),
+                   ('choice:1', 'final questions'), ('choice:1', 'final questions'), ('choice:1', 'final questions'),
+                   ('choice:1', 'final questions'), ('choice:1', 'final questions'), ('choice:2', 'final questions')),
+         'effects': (),
+         'journal': ('C3_DestroyDagoth', 5),
+         'master': _UR_TALK_MASTER},
+        {'id': 'blessing', 'kind': 'cast', 'item': 'sc_warriorsblessing', 'name': 'Scroll of Warrior\'s Blessing',
+         'map': MAPS['facility cavern'], 'rearm': 'sunder',
+         'master': 'BOOK sc_warriorsblessing (Scroll of Warrior\'s Blessing, value 152, cast once: Fortify Attack 10 to '
+                   '30 for 60 s, on self), Faras Thirano\'s of rung 79'},
+        {'id': 'sujamma', 'kind': 'use', 'uses': (('use', 'potion_local_liquor_01', 2),),
+         'master': 'ALCH potion_local_liquor_01 (Sujamma, value 30, Fortify Strength 50 for 60 s), Galore Salvi\'s two of '
+                   'rung 79'},
+        {'id': 'firstbody', 'kind': 'slay', 'foe': (DAGOTH_UR_FIRST, 'dagoth_ur_1'), 'map': MAPS['facility cavern'],
+         'effects': ((r'^Event: Death \(id: dagoth_ur_1, reference %d\)' % DAGOTH_UR_FIRST, 'Dagoth Ur\'s death'),),
+         'lines': ((r'(?i)^getdisabled -> 1$', 'his body disabled by his death script (GetDisabled 1)'),),
+         'master': 'CREA dagoth_ur_1 (Dagoth Ur, reference %d in Dagoth Ur, Facility Cavern at 3865.8 3951.7 14167.6), '
+                   'level 35, health 300 (the ash vampires\' deaths take none of it while he is not loaded, '
+                   'DAGOTH-UR-HEALTH-RULE-TEST-75), Fight 40 until his talk sets 90; script DagothUrCreature1, '
+                   'OnDeath: "dagoth ur death sparkles" (262018) enabled, the stone doors "akula door a" and "akula '
+                   'door b" (270745, 270746) turned 45 degrees over 4.5 s, his body disabled after 0.5 s; no journal; '
+                   'his second body dagoth_ur_2 (262014) waits in Akulakhan\'s Chamber' % DAGOTH_UR_FIRST},
+        # kept as the named save file dagoth_ur_defeated, which rung 82's session loads by its name
+        {'id': 'urkept', 'kind': 'kept', 'load': FACILITY_LOAD,
+         'lines': ((r'^dbg savegame: saved file saves/files/dagoth_ur_defeated\.aws;', 'the named save file written (the '
+                                                                                      'waypoint save '
+                                                                                      'dagoth_ur_defeated)'),
+                   (r'^dbg loadgame: loading file saves/files/dagoth_ur_defeated\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(C3_DestroyDagoth\): stage 5 now', 'C3_DestroyDagoth read back at 5'),
+                   (r'(?i)^getdisabled -> 1$', 'his body read disabled after the load'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 82 (Morrowind.esm, The Citadels of the Sixth House: the Heart of Lorkhan): from
+# the named save dagoth_ur_defeated in the Facility Cavern, through the door behind the stone doors (door_dwrv_double00
+# 258101) into Akulakhan's Chamber and over its path grid down to the Heart (heart_akulakhan 197602), Dagoth Ur's second
+# body (dagoth_ur_2 262014) never fought: his script DagothUrCreature2 puts his health back to 1000 each frame while the
+# global HeartDestroyed is 0. The Heart's script LorkhanHeart counts no blow until one of Sunder's (its local 0,
+# sunderHit), then each of Keening's; past the fourth it plays its death and sets HeartDestroyed to 1. The walk back off
+# the bridge to the ledge within 1200 of the detector there (dagoth destroy detector 262017, script DagothDoorDetector)
+# starts EndGame: C3_DestroyDagoth 20, DestroyBlight -1, the health of Dagoth Ur's second body set to 0. Kept over the
+# named save heart_struck in the chamber, where rung 83 goes on out of it to Azura.
+CHAMBER_DOOR = 258101
+HEART = 197602
+DAGOTH_UR_SECOND = 262014
+HEART_DETECTOR = 262017
+QUESTS['quests/main/from_dagoth_ur_to_heart'] = {
+    'title': 'the main quest from the named save dagoth_ur_defeated: into Akulakhan\'s Chamber and down to the Heart of '
+             'Lorkhan past Dagoth Ur\'s second body, the Heart struck with Sunder and then with Keening until it '
+             'falls, and the end begun off the bridge (C3_DestroyDagoth 20)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map %s$' % MAPS['facility cavern'], 'the save\'s place, the Facility Cavern'),
+                   (r'^assert journal B8_MeetVivec = 55$', 'Lord Vivec\'s plan of rung 72, B8_MeetVivec at 55'),
+                   (r'^assert journal TT_Ghostgate = 100$', 'the Ghostgate Shrine\'s blessing of rung 76, TT_Ghostgate '
+                                                            'at 100'),
+                   (r'^assert journal C0_Act_C = 15$', 'Sunder\'s entry of rung 77, C0_Act_C at 15'),
+                   (r'^assert journal C3_DestroyDagoth = 5$', 'Dagoth Ur\'s talk of rung 81, C3_DestroyDagoth at 5'),
+                   (r'^assert item keening = 1$', 'Keening carried'),
+                   (r'^assert item sunder = 1$', 'Sunder carried'),
+                   (r'^assert item wraithguard = 1$', 'Wraithguard carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^waitfor dead "dagoth_ur_1" timeout [0-9.]+$', 'Dagoth Ur\'s first body read dead from the save'),
+                   (r'^aw_mwscript_status call getglobal wraithguardEquipped$', 'Wraithguard\'s global read (Sunder '
+                                                                              'and Keening hurt without it)'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console'),
+                   (r'^player->getitemcount p_restore_health_q$', 'the Quality Restore Health potions counted'),
+                   (r'^dbg inventory kinds$', 'the load read before the chamber'),
+                   (r'^player->getstrength$', 'the Strength read before the chamber'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read'),
+                   (r'^waitfor line "dbg autoheal: on: " timeout [0-9.]+$', 'the healing reflex set (a save does not '
+                                                                             'keep it)')),
+         'master': 'the named save file dagoth_ur_defeated of quests/main/from_facility_to_dagoth_ur: C3_DestroyDagoth '
+                   '5, Dagoth Ur\'s first body dead, Keening, Sunder in hand and Wraithguard worn, in the Facility '
+                   'Cavern'},
+        # the Facility Cavern's door into the chamber (258101), then the chamber's path grid to the Heart, a Dreamer
+        # Worker in the way fought, Dagoth Ur never
+        {'id': 'chamberroad', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'heart', 'kind': 'heart', 'heart': (HEART, 'heart_akulakhan'), 'map': MAPS['akulakhan chamber'],
+         'first': 'sunder', 'then': 'keening', 'global': 'HeartDestroyed',
+         'master': 'CREA heart_akulakhan (reference %d in Akulakhan\'s Chamber at -11.6 3870.4 -269.7, level 1, Fight 0), '
+                   'script LorkhanHeart: SetHealth 5000 each frame; within 500 of the player, dagoth_ur_2 put at -40 '
+                   '2590 -180 and his fight started; sunderHit (local 0) = HitOnMe Sunder until it is 1; after it, each '
+                   'frame of HitOnMe Keening counts a hit (the first: dagoth_ur_2 SetFight 100, StartCombat), and past '
+                   'the fourth PlayGroup Death1 and the global HeartDestroyed set to 1' % HEART},
+        {'id': 'endgame', 'kind': 'endgame', 'map': MAPS['akulakhan chamber'], 'detector': HEART_DETECTOR,
+         'global': ('DestroyBlight', -1), 'dead': ('dagoth_ur_2', DAGOTH_UR_SECOND),
+         'journal': ('C3_DestroyDagoth', 20),
+         'master': 'ACTI "dagoth destroy detector" (reference %d at -225.0 246.0 -10.9 in Akulakhan\'s Chamber), script '
+                   'DagothDoorDetector: HeartDestroyed 1, GetDistance Player < 1200 and DestroyBlight 0 start the '
+                   'global script EndGame: Journal C3_DestroyDagoth 20, in_akulakhan00 and in_dagoth_bridge00 '
+                   'PlayGroup Death1, "blight cloud" disabled, the weather changed, SetHealth 0 on Dagoth_Ur_2 '
+                   '(reference %d) and the ash vampires, EnableTeleporting, DestroyBlight -1, ModReputation 10'
+                   % (HEART_DETECTOR, DAGOTH_UR_SECOND)},
+        # kept as the named save file heart_struck, which rung 83's session loads by its name
+        {'id': 'heartkept', 'kind': 'kept', 'load': FACILITY_LOAD,
+         'lines': ((r'^dbg savegame: saved file saves/files/heart_struck\.aws;', 'the named save file written (the '
+                                                                                'waypoint save heart_struck)'),
+                   (r'^dbg loadgame: loading file saves/files/heart_struck\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(C3_DestroyDagoth\): stage 20 now', 'C3_DestroyDagoth read back at 20'),
+                   (r'^dbg mwscript call getglobal: HeartDestroyed = 1 \(data start ', 'HeartDestroyed read back at 1'),
+                   (r'^dbg mwscript call getglobal: DestroyBlight = -1 \(data start ', 'DestroyBlight read back at -1 '
+                                                                                     '(EndGame run)'))},
+        _HASPHAT[-1]),
+}
+
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 83 (Morrowind.esm and Tribunal.esm, the end of the main quest): from the named
+# save heart_struck on the ledge off the bridge in Akulakhan's Chamber, back up the chamber's path grid to the door the
+# player came in by (door_dwrv_double00 197772) into the Facility Cavern, and on to Azura's spirit (azura spirit
+# 425529, script AzuraEnd; Tribunal.esm's copy adds A1_SleepersAwake 50): enabled once C3_DestroyDagoth is 20, within
+# 250 of the player it takes his controls, plays the ending film, enables the Ring of Azura (ring of azura 481184, its
+# own script ringAzuraScript), writes C3_DestroyDagoth 50 and A1_SleepersAwake 50 and gives the controls back. The
+# ring is read where it was placed, by its reference and its place, never from the inventory. Kept over the named save
+# mainquest_end with the ring in the world (the save loaded and every state read again), then the ring taken with the
+# use key and kept again over azura_ring.
+CHAMBER_DOOR_OUT = 197772
+AZURA_SPIRIT = 425529
+AZURA_RING = 481184
+QUESTS['quests/main/from_heart_to_the_end'] = {
+    'title': 'the main quest from the named save heart_struck: out of Akulakhan\'s Chamber to Azura\'s spirit in the '
+             'Facility Cavern, whose script plays the ending film, places the Ring of Azura and ends the main quest '
+             '(C3_DestroyDagoth 50, with Tribunal A1_SleepersAwake 50); kept as mainquest_end with the ring in the '
+             'world, then the ring taken and kept as azura_ring',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': ((r'^assert map %s$' % MAPS['akulakhan chamber'], 'the save\'s place, Akulakhan\'s Chamber'),
+                   (r'^assert journal B8_MeetVivec = 55$', 'Lord Vivec\'s plan of rung 72, B8_MeetVivec at 55'),
+                   (r'^assert journal TT_Ghostgate = 100$', 'the Ghostgate Shrine\'s blessing of rung 76, TT_Ghostgate '
+                                                            'at 100'),
+                   (r'^assert journal C0_Act_C = 15$', 'Sunder\'s entry of rung 77, C0_Act_C at 15'),
+                   (r'^assert journal C3_DestroyDagoth = 20$', 'EndGame of rung 82, C3_DestroyDagoth at 20'),
+                   (r'^assert item keening = 1$', 'Keening carried'),
+                   (r'^assert item sunder = 1$', 'Sunder carried'),
+                   (r'^assert item wraithguard = 1$', 'Wraithguard carried'),
+                   (r'^assert bounty = 0$', 'no bounty'),
+                   (r'^waitfor line "HeartDestroyed = 1 \(data start " timeout [0-9.]+$', 'the Heart read fallen from '
+                                                                                         'the save, HeartDestroyed 1'),
+                   (r'^waitfor line "DestroyBlight = -1 \(data start " timeout [0-9.]+$', 'EndGame read run from the '
+                                                                                         'save, DestroyBlight -1'),
+                   (r'^waitfor dead "dagoth_ur_2" timeout [0-9.]+$', 'Dagoth Ur\'s second body read dead from the '
+                                                                     'save'),
+                   (r'^aw_mwscript_status call getglobal wraithguardEquipped$', 'Wraithguard\'s global read'),
+                   (r'^player->getitemcount gold_001$', 'the purse read from the console'),
+                   (r'^dbg inventory kinds$', 'the load read before the way out'),
+                   (r'^player->getstrength$', 'the Strength read before the way out'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read'),
+                   (r'^waitfor line "dbg autoheal: on: " timeout [0-9.]+$', 'the healing reflex set (a save does not '
+                                                                             'keep it)')),
+         'master': 'the named save file heart_struck of quests/main/from_dagoth_ur_to_heart: C3_DestroyDagoth 20, the '
+                   'Heart fallen (HeartDestroyed 1), EndGame run (DestroyBlight -1), Dagoth Ur\'s second body dead, '
+                   'Keening in hand and Wraithguard worn, on the ledge off the bridge in Akulakhan\'s Chamber'},
+        # back up the chamber's path grid to the door the player came in by, a Dreamer Worker in the way fought
+        {'id': 'outroad', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'azura', 'kind': 'azura', 'map': MAPS['facility cavern'],
+         'spirit': (AZURA_SPIRIT, 'azura spirit', (4037.4, 5301.5, 14208.0)),
+         'ring': (AZURA_RING, 'ring of azura', (4039.3, 5281.6, 14279.2)),
+         'near': 250, 'within': 16,
+         'journal': ('C3_DestroyDagoth', 50),
+         'effects': ((r'^Event: Journal updated \(id: A1_SleepersAwake, index 50\)', 'A1_SleepersAwake 50, set by the '
+                                                                                   'same script (Tribunal\'s copy)'),),
+         'master': 'ACTI "azura spirit" (reference %d in the Facility Cavern at 4037.4 5301.5 14208.0), script '
+                   'AzuraEnd, Tribunal.esm\'s copy over Morrowind.esm\'s: disabled while C3_DestroyDagoth is under 20, '
+                   'enabled at 20; within 800 of the player PlayGroup Idle2; within 250 DisablePlayerControls and 3 s '
+                   'later PlayBink "mw_end.bik" (skippable); then "ring of azura"->Enable (CLOT, reference %d at '
+                   '4039.3 5281.6 14279.2, its own script ringAzuraScript), Journal C3_DestroyDagoth 50, Journal '
+                   'A1_SleepersAwake 50 and EnablePlayerControls' % (AZURA_SPIRIT, AZURA_RING)},
+        # kept as the named save file mainquest_end with the ring still in the world, loaded back, every state read
+        {'id': 'endkept', 'kind': 'kept', 'load': FACILITY_LOAD,
+         'lines': ((r'^dbg savegame: saved file saves/files/mainquest_end\.aws;', 'the named save file written (the '
+                                                                                 'waypoint save mainquest_end)'),
+                   (r'^dbg loadgame: loading file saves/files/mainquest_end\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(C3_DestroyDagoth\): stage 50 now', 'C3_DestroyDagoth read back at 50'),
+                   (r'(?i)\(A1_SleepersAwake\): stage 50 now', 'A1_SleepersAwake read back at 50'),
+                   (r'^dbg mwscript call getglobal: HeartDestroyed = 1 \(data start ', 'HeartDestroyed read back at 1'),
+                   (r'^getdisabled -> 0$', 'the Ring of Azura read enabled where it was placed, after the load'),
+                   (r'^dbg mwscript call getplayercontrolsdisabled: done, reads 0 \(on\); ', 'the player\'s controls '
+                                                                                            'read on after the load')),
+         # a step that fails as a known open fault describes it: the verdict names the fault beside the failure
+         'known': ((r'^waitfor line "getdisabled -> 0"', 'the Ring of Azura read disabled after the load: as '
+                                                         'MWSCRIPT-CELLCHANGED-ON-LOAD-75 (open) describes, its script '
+                                                         'ringAzuraScript reads CellChanged as 1 on its first run after '
+                                                         'a load and disables it, where the original raises '
+                                                         'CellChanged on no load'),)},
+        {'id': 'ring', 'kind': 'take', 'item': 'ring of azura', 'map': MAPS['facility cavern'],
+         'outcome': ('item taken', 'failed: nothing happened'),
+         'effects': ((r'(?i)^Event: Item added \(id: ring of azura, count 1\b', 'the Ring of Azura carried'),),
+         'journal': None,
+         'master': 'CLOT "ring of azura" "Ring of Azura" (reference %d in the Facility Cavern at 4039.3 5281.6 '
+                   '14279.2), script ringAzuraScript: until it is used it turns (Rotate Z 30) and disables itself on '
+                   'CellChanged; used, it casts "hand of azura" on the player, sets doOnce and Activates, which takes '
+                   'it; its take can come after the use\'s watch, whose done line then says nothing happened'
+                   % AZURA_RING},
+        # kept as the named save file azura_ring with the ring carried, loaded back, every state read
+        {'id': 'ringkept', 'kind': 'kept', 'load': FACILITY_LOAD,
+         'lines': ((r'^dbg savegame: saved file saves/files/azura_ring\.aws;', 'the named save file written (the '
+                                                                              'waypoint save azura_ring)'),
+                   (r'^dbg loadgame: loading file saves/files/azura_ring\.aws;', 'the named save file loaded'),
+                   (r'^Game restored: ', 'the save restored'),
+                   (r'(?i)\(C3_DestroyDagoth\): stage 50 now', 'C3_DestroyDagoth read back at 50'),
+                   (r'(?i)\(A1_SleepersAwake\): stage 50 now', 'A1_SleepersAwake read back at 50'),
+                   (r'(?i)^getitemcount ring of azura -> 1$', 'the Ring of Azura read carried after the load'),
+                   (r'^dbg mwscript call getplayercontrolsdisabled: done, reads 0 \(on\); ', 'the player\'s controls '
+                                                                                            'read on after the load'))},
+        _HASPHAT[-1]),
 }
 
 # THE CHART (DBG-PLAYTHROUGH-73, SLEEPERS-AWAKE-IN-PLAY-74): every quest of the main quest's chart as a row, so
@@ -5988,6 +6421,14 @@ CHART = (
          ('A2_4_MiloPrisonSafe', (100,)),
      ),
      'rungs': ('quests/main/from_prophecies_to_ebonheart_back',),
+     # MSQ-ALT-ROUTE-DIVINE-INTERVENTION-75: rung 27's variant (spec 'variant_of'), the way back from Tel Fyr played
+     # without the swim
+     'checks': (
+         {'id': 'divine', 'rungs': ('quests/main/from_corprus_cured_to_caius_recalled_divine',),
+          'what': 'the way back from Tel Fyr by Divine Intervention, the option where the swim over Zafirbel Bay '
+                  'fails: Caius\'s scroll cast on Divayth Fyr\'s floor to the Imperial cult\'s marker at Wolverine '
+                  'Hall, through its shrine to the guild guide, the scroll bought again from Galbedir in Balmora'},
+     ),
      },
     {'id': 'incarnate', 'part': 'trials', 'title': 'The Path of the Incarnate',
      'reference': ('Morrowind:The Path of the Incarnate', 3556843),
@@ -6178,6 +6619,24 @@ CHART = (
           'what': 'before the last fights: Dagoth Vemyn\'s 6th House Amulet and the Dwemer Cuirass of Odrosal\'s '
                   'Academy sold at Ghostgate, a Scroll of Warrior\'s Blessing, a Scroll of Purity of Body, two '
                   'Quality Restore Health potions and two sujamma bought'},
+         {'id': 'citadel', 'rungs': ('quests/main/from_keening_sold_to_facility',),
+          'what': 'to Dagoth Ur\'s citadel: the gear repaired and the four fight blessings renewed at Ghostgate, '
+                  'out through the gate and on foot past Citadel Vemynal, round the crater\'s north rim and down '
+                  'into it to the citadel\'s crank, the crank turned and the citadel\'s door run through while '
+                  'its gates stand open, into the Outer Facility'},
+         {'id': 'firstbody', 'rungs': ('quests/main/from_facility_to_dagoth_ur',),
+          'what': 'Dagoth Ur\'s first body: down through the Outer, Inner and Lower Facility, its creatures fought '
+                  'back, to the Facility Cavern, Dagoth Ur spoken with to the end of his questions and fought to his '
+                  'death with Wraithguard worn and Sunder in hand, his body gone'},
+         {'id': 'heart', 'rungs': ('quests/main/from_dagoth_ur_to_heart',),
+          'what': 'the Heart of Lorkhan: into Akulakhan\'s Chamber and down to the Heart past Dagoth Ur\'s second '
+                  'body, who cannot die while it beats, the Heart struck with Sunder and then with Keening until it '
+                  'falls, and the end begun off the bridge'},
+         {'id': 'azura', 'rungs': ('quests/main/from_heart_to_the_end',),
+          'what': 'the end: out of Akulakhan\'s Chamber to Azura\'s spirit in the Facility Cavern, whose script '
+                  'takes the controls, plays the ending film, places the Ring of Azura and gives the controls '
+                  'back; the ring read where it was placed, kept over a save and its load with the ring in the '
+                  'world, then taken with the use key'},
      ),
      },
     {'id': 'sleepers', 'part': 'optional', 'title': 'Sleepers Awake',
@@ -6465,6 +6924,16 @@ HOURS_START = re.compile(r'^dbg (?P<verb>rest|wait) \d+: (?:resting|waiting) \d+
                          r'(?P<date>[^;]*?\((?:Day|day) (?P<day>\d+)\) \d+ [ap]\.m\.); before: ')
 # the days a date of the rest window's form counts ("18 Last Seed (Day 3) 6 a.m.")
 DAY_COUNT = re.compile(r'\((?:Day|day) (\d+)\)')
+# dbg mwscript call getglobal NAME (engine/aga/src/aw_mwhost.c, as aw_mwscript_status call getglobal): a global's value
+GETGLOBAL = re.compile(r'^dbg mwscript call getglobal: (?P<name>\S+) = (?P<value>-?[0-9.]+(?:e[-+]?\d+)?) \(data start ')
+# a fight's sums on its result line (engine/aga/src/aw_fight_rules.c AW_FightResultLine): the swings and the hits
+FIGHT_SUMS = re.compile(r' after [0-9.]+ s: (?P<swings>\d+) swings, (?P<hits>\d+) hits, (?P<misses>\d+) misses, '
+                        r'(?P<dealt>-?[0-9.]+) health dealt, (?P<taken>-?[0-9.]+) taken, ')
+# the console's reads of a reference (engine/aga/src/aw_mwhost.c console_command): GetDisabled ("getdisabled -> N") and
+# GetPos ("getpos X -> N", the master's units), and dbg mwscript call getplayercontrolsdisabled's line (its read)
+DISABLED = re.compile(r'^getdisabled -> (?P<v>-?\d+)$')
+GETPOS = re.compile(r'^getpos (?P<axis>[XYZ]) -> (?P<v>-?[0-9.]+(?:e[-+]?\d+)?)$')
+CONTROLS = re.compile(r'^dbg mwscript call getplayercontrolsdisabled: done, reads (?P<v>[01]) \((?:on|off)\); ')
 # dbg mwscript call getlocal REF (engine/aga/src/aw_mwhost.c): local 0 of the script on a reference
 GETLOCAL = re.compile(r'^dbg mwscript call getlocal: ref (?P<ref>\d+) script (?P<script>\S+) \(row -?\d+, \d+ locals\), '
                       r'local 0 = (?P<value>-?\d+) ')
@@ -6805,6 +7274,22 @@ def door_by_scene(last, lines, steps, maps=None):
         if at and m != at.group(1) and (maps is None or m in maps):
             return s.shown()
     return ''
+
+
+def step_answers(stage, text, rx):
+    """[(step, match)] for each completed step of STAGE whose text is TEXT: MATCH the last line matching RX that the step
+    printed (a command prints its lines before its own step line, so they lie between the step before it and it), None
+    when it printed none."""
+    rx = re.compile(rx) if isinstance(rx, str) else rx
+    nos = sorted(s.no for s in stage.steps)
+    out = []
+    for s in stage.steps:
+        if s.text != text or s.state != 'completed':
+            continue
+        before = max([n for n in nos if n < s.no], default=stage.first)
+        hit = [m for no, t in stage.lines if before < no < s.no for m in (rx.match(t),) if m]
+        out.append((s, hit[-1] if hit else None))
+    return out
 
 
 def completed(stage, prefix):
@@ -7956,6 +8441,250 @@ class Verdict:
             return 7, why + ('; the last journal line: %s' % seen[-1] if seen else '; no journal line')
         return 2, why     # a fight with another after it, an event while it waited
 
+    def stage_heart(self, spec, st, failed):
+        """The Heart of Lorkhan struck (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 82). Its script (LorkhanHeart) counts no
+        blow until one of spec 'first' (Sunder: its local 0, sunderHit, set by HitOnMe and never reset), then each blow
+        of spec 'then' (Keening), and past the fourth sets the global spec 'global' (HeartDestroyed) to 1; the Heart
+        never dies (its health set to 5000 each frame), so its fight's slices (dbg npcattack ... limit 5) end at their
+        limit and the script's own reads decide. Rung 1 the Heart there (a completed waitfor alive and assert map), 2
+        the first weapon's blow read by the script (a slice's result line for the Heart before the second weapon is put
+        on, then the getlocal line of the Heart's reference at local 0 = 1), 6 the second weapon's blows read (its equip
+        done line, a slice after it, then the getglobal line at 1). Where a step failed, it decides the rung, after the
+        rungs before it."""
+        rung, why = self.classify_heart(spec, st, failed) if failed is not None else (None, '')
+        ref, ident = spec['heart']
+        if rung is None or rung > 1:
+            alive = completed(st, 'waitfor alive "%s"' % ident)
+            where = completed(st, 'assert map ' + spec['map'])
+            if not alive or not where:
+                return self.no(1, st.id, 'no completed %s' % ' and '.join(
+                    w for w, ok in (('waitfor alive "%s"' % ident, alive), ('assert map %s' % spec['map'], where))
+                    if not ok))
+            self.yes(1, st.id, '%s; %s' % (alive[-1].shown(), where[-1].shown()))
+        swap = [no for no, t in st.lines if t.startswith('inventory: equip: done: 1 %s ' % spec['then'])]
+        cut = swap[0] if swap else None
+        slices = [(no, t) for no, t in st.lines if SLAIN.match(t) and int(SLAIN.match(t).group('ref')) == ref]
+
+        def hits(rows):
+            return sum(int(m.group('hits')) for m in (FIGHT_SUMS.search(t) for _, t in rows) if m)
+
+        if rung is None or rung > 2:
+            first = [(no, t) for no, t in slices if cut is None or no < cut]
+            read = [(no, m) for no, m in ((no, GETLOCAL.match(t)) for no, t in st.lines)
+                    if m and int(m.group('ref')) == ref and (cut is None or no < cut)]
+            struck = [(no, m) for no, m in read if int(m.group('value')) == 1]
+            if not first:
+                return self.no(2, st.id, 'no dbg npcattack result line for reference %d with %s in hand' % (
+                    ref, spec['first']))
+            if not struck:
+                return self.no(2, st.id, 'its script never read a blow of %s (local 0 of reference %d: %s) after %d '
+                                         'slices, %d hits' % (spec['first'], ref, read[-1][1].group('value') if read
+                                                             else 'not read', len(first), hits(first)))
+            self.yes(2, st.id, '%s read by its script (%s, local 0 = 1) after %d slices, %d hits; the last: %s' % (
+                spec['first'], struck[0][1].group('script'), len(first), hits(first), first[-1][1]))
+        if rung is None or rung > 6:
+            if cut is None:
+                return self.no(6, st.id, 'no inventory: equip: done line for %s' % spec['then'])
+            then = [(no, t) for no, t in slices if no > cut]
+            fell = [(no, m) for no, m in ((no, GETGLOBAL.match(t)) for no, t in st.lines)
+                    if m and no > cut and m.group('name') == spec['global'] and float(m.group('value')) == 1]
+            if not then:
+                return self.no(6, st.id, 'no dbg npcattack result line for reference %d with %s in hand' % (
+                    ref, spec['then']))
+            if not fell:
+                return self.no(6, st.id, 'the global %s never read 1 after %d slices with %s, %d hits; the last: %s' % (
+                    spec['global'], len(then), spec['then'], hits(then), then[-1][1]))
+            self.yes(6, st.id, '%s = 1 after %d slices with %s, %d hits (the master: %s)' % (
+                spec['global'], len(then), spec['then'], hits(then), spec['master']))
+        if rung is not None:
+            self.no(rung, st.id, why)
+
+    def classify_heart(self, spec, st, failed):
+        """The rung of a heart stage's failing step, and why."""
+        why = 'step failed: %s%s' % (failed.shown(), self.interrupted(failed))
+        t = failed.text
+        before = [x for no, x in st.lines if no <= failed.no]
+        if t.startswith(('waitfor alive', 'assert map', 'assert journal', 'assert item')):
+            return 1, why
+        ends = [x for x in before if SLAIN.match(x)]
+        last = '; ' + ends[-1] if ends else '; no dbg npcattack result line'
+        if t.startswith(('dbg inventory equip', 'waitfor line "inventory: equip')) or any(
+                x.startswith('inventory: equip: done: 1 %s ' % spec['then']) for x in before):
+            return 6, why + last
+        return 2, why + last
+
+    def stage_endgame(self, spec, st, failed):
+        """The end begun (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 82): with the Heart fallen, the player walks back off
+        the bridge to where the detector's script (spec 'detector', DagothDoorDetector) finds him within 1200 and
+        starts the global script EndGame, which writes the journal index spec 'journal', sets the global spec 'global'
+        and the health of spec 'dead' to 0, among the rest. Rung 2 the walk back (its goto done line: reached), 6 the
+        script's effects (the getglobal line of spec 'global' and a completed waitfor dead of spec 'dead'), 7 and 8 the
+        journal index and its notice. Where a step failed, it decides the rung, after the rungs before it; the journal
+        is awaited first (EndGame writes it first), so where its wait failed, rung 7 says so and the effects, never
+        read, are not judged."""
+        lines = texts(st)
+        rung, why = self.classify_endgame(spec, st, failed) if failed is not None else (None, '')
+        if rung is None or rung > 2:
+            walk = ix_lines(lines, 'goto')
+            if not walk or walk[-1][1] != 'reached':
+                return self.no(2, st.id, walk[-1][6] if walk else 'no goto done line')
+            self.yes(2, st.id, walk[-1][6])
+        if rung == 7:
+            return self.no(7, st.id, why)
+        if rung is None or rung > 6:
+            name, value = spec['global']
+            ident, ref = spec['dead']
+            read = [t for t in lines if GETGLOBAL.match(t) and GETGLOBAL.match(t).group('name') == name
+                    and float(GETGLOBAL.match(t).group('value')) == value]
+            dead = completed(st, 'waitfor dead "%s"' % ident)
+            if not read or not dead:
+                return self.no(6, st.id, 'no %s (EndGame did not run: the detector %d never found the player within '
+                                         'its reach with the Heart fallen?)' % (' and '.join(w for w, ok in (
+                                             ('getglobal line %s = %g' % (name, value), read),
+                                             ('completed waitfor dead "%s"' % ident, dead)) if not ok),
+                                                                                spec['detector']))
+            self.yes(6, st.id, '%s; %s (%s, reference %d) (the master: %s)' % (
+                read[-1], dead[-1].shown(), ident, ref, spec['master']))
+        if spec.get('journal') and self.journal_rungs(spec, st, rung):
+            return
+        if rung is not None:
+            self.no(rung, st.id, why)
+
+    def classify_endgame(self, spec, st, failed):
+        """The rung of an endgame stage's failing step, and why."""
+        why = 'step failed: %s%s' % (failed.shown(), self.interrupted(failed))
+        t = failed.text
+        before = [x for no, x in st.lines if no <= failed.no]
+        if t.startswith(('waitfor journal', 'assert journal')):
+            seen = [x for x in before if JOURNAL.match(x)]
+            return 7, why + ('; the last journal line: %s' % seen[-1] if seen else '; no journal line: EndGame did not '
+                             'run (the detector %d never found the player within its reach?)' % spec['detector'])
+        if t.startswith(('aw_mwscript_status', 'waitfor dead', 'waitfor line "%s' % spec['global'][0])):
+            return 6, why
+        walk = ix_lines(before, 'goto')
+        return 2, why + ('; ' + walk[-1][6] if walk else '; no goto done line')
+
+    @staticmethod
+    def pos_read(st, who):
+        """(X, Y, Z) of the last reads of WHO's place in the stage ST (WHO->getpos x, y and z: "getpos X -> N", the
+        master's units), None when one is missing."""
+        got = []
+        for axis in 'xyz':
+            a = [m for _, m in step_answers(st, '%s->getpos %s' % (who, axis), GETPOS) if m]
+            if not a:
+                return None
+            got.append(float(a[-1].group('v')))
+        return tuple(got)
+
+    def stage_azura(self, spec, st, failed):
+        """The end of the main quest (MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 83): Azura's spirit (spec 'spirit': its
+        reference, id and the master's place), whose script AzuraEnd takes the player's controls within spec 'near' of
+        her, plays the ending film, enables the Ring of Azura (spec 'ring': its reference, id and the master's place),
+        writes the journal index spec 'journal' and those of spec 'effects', and gives the controls back. Rung 1 her
+        place (a completed assert map of spec 'map' and her spirit read enabled, getdisabled 0), 2 the walk to her (its
+        start line, its done line, never a teleport, and the player's place read after it within spec 'near' of hers on
+        the level), 6 her script's effects (after the journal's Event line: the ring read enabled and its place read
+        within spec 'within' of the master's on each axis, the controls read on, the Event lines of spec 'effects'), 7
+        and 8 the journal index and its notice. Where a step failed, it decides the rung, after the rungs before it.
+        The ring is read where it was placed, by its reference and its place, never from the inventory."""
+        lines = texts(st)
+        rung, why = self.classify_azura(spec, st, failed) if failed is not None else (None, '')
+        sref, sid, sat = spec['spirit']
+        rref, rid, rat = spec['ring']
+        quest, index = spec['journal']
+        reads = {k: step_answers(st, '"%s"->getdisabled' % k, DISABLED) for k in (sid, rid)}
+        if rung is None or rung > 1:
+            where = completed(st, 'assert map ' + spec['map'])
+            if not where:
+                return self.no(1, st.id, 'no completed assert map %s' % spec['map'])
+            on = [m for _, m in reads[sid] if m and m.group('v') == '0']
+            if not on:
+                return self.no(1, st.id, 'her spirit (%s, reference %d) never read enabled (getdisabled -> 0): her '
+                                         'script enables it at %s 20' % (sid, sref, quest))
+            first = [m.group(0) for _, m in reads[rid][:1] if m]
+            self.yes(1, st.id, '%s; %s (reference %d) %s; the ring before her: %s' % (
+                where[-1].shown(), sid, sref, on[0].group(0), first[0] if first else 'not read'))
+        if rung is None or rung > 2:
+            began = [no for no, t in st.lines if t.startswith('goto: start: ')]
+            if not began:
+                return self.no(2, st.id, 'no goto start line (the walk to her)')
+            walked = ix_lines([t for no, t in st.lines if no > began[0]], 'goto')
+            if not walked:
+                return self.no(2, st.id, 'no goto done line (the walk to her never ended)')
+            at = self.pos_read(st, 'player')
+            if at is None:
+                return self.no(2, st.id, 'no read of the player\'s place after the walk (player->getpos x, y and z)')
+            flat = ((at[0] - sat[0]) ** 2 + (at[1] - sat[1]) ** 2) ** 0.5
+            if flat >= spec['near']:
+                return self.no(2, st.id, 'the player stood %.0f from her on the level after the walk, not within %d '
+                                         '(her script takes the controls only there): %s' % (
+                                             flat, spec['near'], walked[-1][6]))
+            self.approach(spec, st, walked[-1], '%s; the player at %.1f %.1f %.1f, %.0f from her on the level (her '
+                                                'script acts within %d)' % (walked[-1][6], at[0], at[1], at[2], flat,
+                                                                            spec['near']))
+        if rung is None or rung > 6:
+            jno = [no for no, t in st.lines if JOURNAL.match(t) and JOURNAL.match(t).group('quest').casefold() ==
+                   quest.casefold() and int(JOURNAL.match(t).group('index')) == index]
+            if not jno:
+                return self.no(6, st.id, 'no Event line for %s index %d: her script never ended the quest' % (
+                    quest, index))
+            ring = [m for s, m in reads[rid] if s.no > jno[0] and m]
+            if not ring or ring[-1].group('v') != '0':
+                return self.no(6, st.id, 'the Ring of Azura (%s, reference %d) not read enabled after %s %d: %s' % (
+                    rid, rref, quest, index, ring[-1].group(0) if ring else 'no getdisabled read'))
+            placed = self.pos_read(st, '"%s"' % rid)
+            if placed is None:
+                return self.no(6, st.id, 'no read of the ring\'s place ("%s"->getpos x, y and z)' % rid)
+            off = max(abs(a - b) for a, b in zip(placed, rat))
+            if off > spec['within']:
+                return self.no(6, st.id, 'the Ring of Azura read at %.1f %.1f %.1f, %.1f from the master\'s %.1f %.1f '
+                                         '%.1f on an axis (within %d)' % (placed + (off,) + tuple(rat) +
+                                                                          (spec['within'],)))
+            controls = [CONTROLS.match(t) for no, t in st.lines if no > jno[0] and CONTROLS.match(t)]
+            if not controls or controls[-1].group('v') != '0':
+                return self.no(6, st.id, 'the player\'s controls not read on after %s %d: %s' % (
+                    quest, index, controls[-1].group(0) if controls else 'no getplayercontrolsdisabled read'))
+            for rx, what in spec['effects']:
+                if not any(re.search(rx, t) for t in lines):
+                    return self.no(6, st.id, 'no Event line for %s' % what)
+            self.yes(6, st.id, 'the Ring of Azura (%s, reference %d) read enabled after %s %d, %s, at %.1f %.1f %.1f '
+                               '(the master\'s %.1f %.1f %.1f); the controls read on (%s); %s (the master: %s)' % (
+                                   rid, rref, quest, index, ring[-1].group(0), placed[0], placed[1], placed[2],
+                                   rat[0], rat[1], rat[2], controls[-1].group(0).rstrip('; '),
+                                   '; '.join(what for _, what in spec['effects']), spec['master']))
+        if spec.get('journal') and self.journal_rungs(spec, st, rung):
+            return
+        if rung is not None:
+            self.no(rung, st.id, why)
+
+    def classify_azura(self, spec, st, failed):
+        """The rung of an azura stage's failing step, and why: before the walk her place (1), the walk and its fights
+        (2), the wait for the journal by where the player stood (6 within her reach: her script never ended the quest;
+        else 2), and every read after the journal (6)."""
+        why = 'step failed: %s%s' % (failed.shown(), self.interrupted(failed))
+        t = failed.text
+        before = [x for no, x in st.lines if no <= failed.no]
+        walked = any(x.startswith('goto: start: ') for x in before)
+        quest, index = spec['journal']
+        if not walked and (t.startswith(('assert map', 'assert journal', '"')) or
+                           (t == 'end' and 'getdisabled' in failed.detail)):
+            return 1, why
+        if t.startswith('waitfor journal %s = %d' % (quest, index)):
+            at, sat = self.pos_read(st, 'player'), spec['spirit'][2]
+            if at is not None:
+                flat = ((at[0] - sat[0]) ** 2 + (at[1] - sat[1]) ** 2) ** 0.5
+                if flat < spec['near']:
+                    return 6, why + '; her script never ended the quest (no film, no ring, no %s %d) though the ' \
+                                    'player stood %.0f from her' % (quest, index, flat)
+                return 2, why + '; the player stood %.0f from her, not within %d' % (flat, spec['near'])
+            return 2, why + '; no read of the player\'s place after the walk'
+        done = any(JOURNAL.match(x) and JOURNAL.match(x).group('quest').casefold() == quest.casefold() and
+                   int(JOURNAL.match(x).group('index')) == index for x in before)
+        if not done:
+            walk = ix_lines(before, 'goto')
+            return 2, why + ('; ' + walk[-1][6] if walk else '; no goto done line')
+        return 6, why
+
     def classify(self, spec, st, failed):
         """The rung of a talk stage's failing step, and why: its own kind and the lines it waited for."""
         why = 'step failed: %s%s' % (failed.shown(), self.interrupted(failed))
@@ -8005,7 +8734,10 @@ class Verdict:
 
     def stage_kept(self, spec, st, failed):
         if failed is not None:
-            return self.no(9, st.id, 'step failed: %s%s' % (failed.shown(), self.interrupted(failed)))
+            # spec 'known': a failing step that a known open fault describes (its step text, the fault's words)
+            known = [what for rx, what in spec.get('known', ()) if re.match(rx, failed.text)]
+            return self.no(9, st.id, 'step failed: %s%s%s' % (failed.shown(), self.interrupted(failed),
+                                                              '; ' + known[0] if known else ''))
         missing = [what for rx, what in spec['lines'] if not any(re.search(rx, t) for t in texts(st))]
         if missing:
             return self.no(9, st.id, 'no line for %s' % ', '.join(missing))

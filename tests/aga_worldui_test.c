@@ -36,9 +36,10 @@ static int cyan_pixels,cyan_left,cyan_right,cyan_top,cyan_bottom,button_x,button
 /* eight since MAP-MULTI-MARKERS-66: aw_map_markers_max and aw_compass, registered last */
 /* nine since INVENTORY-ITEM-INFO-67: the inventory's information key (aw_key_inv_info) */
 /* ten since MAP-VERSION-2-DEFAULT-68: aw_map_version, registered last (map_vars[9]) */
-/* eleven since READING-PAPER-BACKGROUNDS-75 D2b: aw_journal_buttons, registered last (map_vars[10]) */
-static cvar_t *map_vars[11];static int map_var_count,debug_overlays=1;
-void Cvar_RegisterVariable(cvar_t *v){assert(map_var_count<11);v->value=atof(v->string);map_vars[map_var_count++]=v;}
+/* eleven since READING-PAPER-BACKGROUNDS-75 D2b: aw_journal_buttons (map_vars[10]) */
+/* twelve since MAP-LOCAL-PICTURE (INTERIOR-MAP-SPLIT-INTO-GRID-75): aw_map_picture, registered last (map_vars[11]) */
+static cvar_t *map_vars[12];static int map_var_count,debug_overlays=1;
+void Cvar_RegisterVariable(cvar_t *v){assert(map_var_count<12);v->value=atof(v->string);map_vars[map_var_count++]=v;}
 void Cvar_SetValue(char *name,float value){int i;for(i=0;i<map_var_count;i++)if(!strcmp(name,map_vars[i]->name)){map_vars[i]->value=value;return;}assert(0);}
 int AW_DebugOverlaysEnabled(void){return debug_overlays;}
 /* the console's words for the map's commands (MAP-VERSION-2-DEFAULT-68: dbg dbgmap, dbg maptype); 1 word otherwise */
@@ -708,7 +709,7 @@ static void local_map_test(void){
     for(i=0;i<8;i++){memcpy(v[i].position,corner[i],sizeof corner[i]);e[i].v[0]=(unsigned short)i;e[i].v[1]=(unsigned short)(i%4==3?i-3:i+1);se[i]=i;}
     pl[0].normal[2]=1;pl[1].normal[0]=1;
     s[0].plane=&pl[0];s[0].firstedge=0;s[0].numedges=4;s[1].plane=&pl[1];s[1].firstedge=4;s[1].numedges=4;
-    room.type=mod_brush;room.numsurfaces=2;room.surfaces=s;room.surfedges=se;room.edges=e;room.vertexes=v;
+    room.type=mod_brush;room.numsurfaces=room.nummodelsurfaces=2;room.surfaces=s;room.surfedges=se;room.edges=e;room.vertexes=v;
     room.mins[0]=-512;room.mins[1]=-256;room.maxs[0]=512;room.maxs[1]=256;room.maxs[2]=128;
     map_version=0;debug_overlays=0;Cvar_SetValue("aw_map_mode",1);AW_MapFogReset();doors_on=1;
     /* outdoors: World first; Tab = Local, the doors of the scene on explored land, named on hover; Tab back */
@@ -735,6 +736,189 @@ static void local_map_test(void){
     AW_WorldUIKey('m',1);
     map_command();draw();assert(door_fills==1);AW_WorldUIKey('m',1);   /* inside it always opens on the room */
     inside=doors_on=0;sv.worldmodel=NULL;strcpy(sv.name,"balmora");memset(player->v.origin,0,sizeof player->v.origin);
+    AW_MapFogReset();debug_overlays=1;Cvar_SetValue("aw_map_mode",0);
+}
+/* INTERIOR-MAP-SPLIT-INTO-GRID-75: the room's plan without the grid. A room of 1024 x 512 units whose floor the compiler
+ * cut in two at x 0 (the two halves share that edge, as the Census and Excise Office's floor is cut every 224 units),
+ * its west wall, and a table top of 64 x 32 units kept as a brush part around its own origin and placed at 256, 128
+ * turned by 90 degrees (aw_mwhost.c map_part, as the office's 260 func_wall parts). The plan's points on the screen of
+ * map version 1: x 14 + (x + 512) * 0.28515625, y 23 + (256 - y) * 0.28515625. */
+extern int (*aw_worldui_part)(int i,model_t **model,float *origin,float *angles);
+static model_t plan_part;
+static int plan_part_on;
+static int plan_part_at(int i,model_t **model,float *origin,float *angles){
+    if(!plan_part_on || i>1)return -1;
+    if(i==1)return 0;                                     /* an edict without a brush model */
+    *model=&plan_part;origin[0]=256;origin[1]=128;origin[2]=0;angles[0]=0;angles[1]=90;angles[2]=0;return 1;
+}
+static int plan_x(float x){return 4+(int)floor(10+(x+512)*0.28515625f);}
+static int plan_y(float y){return 19+(int)floor(4+(256-y)*0.28515625f);}
+/* the fog step of a background pixel of the plan (0 explored .. 4 unexplored), -1 for another colour: the plan's
+ * background (15, 20, 23) mixed toward the fog (20, 18, 14) in quarters, as the fixture's AW_UIColor sums them */
+static int plan_fog_step(int c){
+    static const int step[5][3]={{15,20,23},{16,20,21},{17,19,19},{18,19,17},{20,18,14}};int i;
+    for(i=0;i<5;i++)if(c==AW_UIColor(step[i][0],step[i][1],step[i][2]))return i;
+    return -1;
+}
+static void local_plan_test(void){
+    static mvertex_t v[12];static medge_t e[15];static int se[16];static msurface_t s[4];static mplane_t pl[3];static model_t room;
+    static const float corner[12][3]={{-512,-256,0},{0,-256,0},{0,256,0},{-512,256,0},{512,-256,0},{512,256,0},
+                                      {-512,-256,128},{-512,256,128},{0,0,32},{64,0,32},{64,32,32},{0,32,32}};
+    static const unsigned short edge[15][2]={{0,0},{0,1},{1,2},{2,3},{3,0},{1,4},{4,5},{5,2},{3,7},{7,6},{6,0},
+                                             {8,9},{9,10},{10,11},{11,8}};
+    /* the west half, the east half (its edge -2 is the cut), the west wall (-4: shared with the floor, another plane),
+     * the table top */
+    static const int surfedge[16]={1,2,3,4, 5,6,7,-2, -4,8,9,10, 11,12,13,14};
+    edict_t *player=svs.clients[0].edict;int i,x,y,step,last,seen[5],floorc=AW_UIColor(110,92,58),wall=AW_UIColor(232,214,160);
+    int background=AW_UIColor(15,20,23);float px,py;
+    if(AW_WorldUIActive())AW_WorldUIKey(K_ESCAPE,1);
+    for(i=0;i<12;i++)memcpy(v[i].position,corner[i],sizeof corner[i]);
+    for(i=0;i<15;i++){e[i].v[0]=edge[i][0];e[i].v[1]=edge[i][1];}
+    memcpy(se,surfedge,sizeof se);
+    pl[0].normal[2]=1;pl[1].normal[0]=1;pl[2].normal[2]=1;pl[2].dist=32;
+    for(i=0;i<4;i++){s[i].plane=&pl[i<2?0:i-1];s[i].firstedge=i*4;s[i].numedges=4;}
+    room.type=mod_brush;room.numsurfaces=4;room.firstmodelsurface=0;room.nummodelsurfaces=3;room.surfaces=s;
+    room.surfedges=se;room.numsurfedges=16;room.edges=e;room.numedges=15;room.vertexes=v;room.numvertexes=12;
+    room.planes=pl;room.numplanes=3;
+    room.mins[0]=-512;room.mins[1]=-256;room.maxs[0]=512;room.maxs[1]=256;room.maxs[2]=128;
+    plan_part=room;plan_part.firstmodelsurface=3;plan_part.nummodelsurfaces=1;
+    plan_part.mins[0]=0;plan_part.mins[1]=0;plan_part.maxs[0]=64;plan_part.maxs[1]=32;
+    aw_worldui_part=plan_part_at;plan_part_on=1;
+    map_version=0;debug_overlays=0;Cvar_SetValue("aw_map_mode",1);doors_on=0;inside=1;
+    strcpy(sv.name,"census");sv.worldmodel=&room;
+    /* 1. the whole room explored: the plan's lines as they stand */
+    AW_MapFogReset();
+    for(py=-250;py<256;py+=16)for(px=-506;px<512;px+=32)AW_MapFogRoomReveal("census",px,py,room.mins,room.maxs);
+    player->v.origin[0]=-400;player->v.origin[1]=0;
+    console_log[0]=0;map_command();assert(AW_WorldUIActive());draw();
+    /* the plan's picture and the cut table: 312 x 154 bytes while the map is open; one cut left out */
+    assert(strstr(console_log,"Local map: census, 4 faces (1 parts), ") && strstr(console_log," 1 seams left out, 48048 bytes"));
+    assert(pixels[plan_y(0)*320+plan_x(-512)]==wall);                       /* the west wall */
+    assert(pixels[plan_y(-256)*320+plan_x(-256)]==floorc);                  /* the floor's south edge */
+    assert(pixels[plan_y(-100)*320+plan_x(0)]==background);                 /* no line where the floor was cut */
+    assert(pixels[plan_y(160)*320+plan_x(224)]==floorc);                    /* the table's west edge where it stands, */
+    assert(pixels[plan_y(192)*320+plan_x(240)]==floorc);                    /* and its north edge: 32 wide, 64 deep */
+    assert(pixels[plan_y(144)*320+plan_x(320)]==background);                /* not as it lies unturned */
+    assert(pixels[plan_y(16)*320+plan_x(64)]==background);                  /* nor around the room's origin */
+    AW_WorldUIKey('m',1);
+    /* 2. explored from the west end only: the explored edge fades into the fog step by step, never a hard step */
+    AW_MapFogReset();player->v.origin[0]=-400;player->v.origin[1]=0;
+    map_command();assert(AW_WorldUIActive() && AW_MapFogRooms()==1);draw();
+    for(i=0;i<5;i++)seen[i]=0;
+    for(last=-1,x=plan_x(-512)+1;x<plan_x(512);x++){
+        if(abs(x-plan_x(-400))<=13)continue;                                /* the player's arrow */
+        step=plan_fog_step(pixels[plan_y(-128)*320+x]);assert(step>=0);
+        assert(last<0 || (step>=last && step-last<=1));                    /* deeper to the east, a step at a time */
+        seen[step]++;last=step;
+    }
+    for(i=0;i<5;i++)assert(seen[i]>0);                                      /* explored, three steps between, fog */
+    for(last=-1,y=plan_y(256)+1;y<plan_y(-256);y++){                       /* and along a column at the edge */
+        step=plan_fog_step(pixels[y*320+plan_x(-48)]);
+        if(step<0)continue;
+        assert(last<0 || abs(step-last)<=1);last=step;
+    }
+    assert(pixels[plan_y(0)*320+plan_x(-512)]==wall && pixels[plan_y(-128)*320+plan_x(500)]==AW_UIColor(20,18,14));
+    AW_WorldUIKey('m',1);
+    aw_worldui_part=NULL;plan_part_on=0;
+    inside=0;sv.worldmodel=NULL;strcpy(sv.name,"balmora");memset(player->v.origin,0,sizeof player->v.origin);
+    AW_MapFogReset();debug_overlays=1;Cvar_SetValue("aw_map_mode",0);
+}
+/* MAP-LOCAL-PICTURE (INTERIOR-MAP-SPLIT-INTO-GRID-75): the room's picture from above, as OpenMW's local map draws it.
+ * The room of local_plan_test (1024 x 512 units, map version 1's plan_x and plan_y) with its faces textured: the floor
+ * (texel 37) under a ceiling, a wall, a water face over its south-east corner, a sky face and a see-through face whose
+ * texels are all holes; and a table top (texel 90) placed and turned as a CHIM room's placement is: an entity linked
+ * into two of the room map's leaves (chim_room.c LinkOne), not an edict. The colour map's row R turns index I into
+ * I + R, so a pixel shows which row shaded it: OpenMW's light (-0.3, -0.3, 0.7), ambient 0.3 and diffuse 0.7, puts a
+ * face looking up at 0.899 of its colour, row 6. */
+typedef struct{texture_t t;byte texels[16*16+8*8+4*4+2*2];}pic_tex_t;
+static void pic_texture(pic_tex_t *x,const char *name,int texel){
+    memset(x,0,sizeof *x);strncpy(x->t.name,name,sizeof x->t.name-1);x->t.width=x->t.height=16;
+    x->t.offsets[0]=sizeof(texture_t);x->t.offsets[1]=x->t.offsets[0]+256;x->t.offsets[2]=x->t.offsets[1]+64;
+    x->t.offsets[3]=x->t.offsets[2]+16;memset(x->texels,texel,sizeof x->texels);
+}
+static void local_picture_test(void){
+    enum{FACES=8};
+    static mvertex_t v[FACES*4];static medge_t e[FACES*4+1];static int se[FACES*4];static msurface_t s[FACES];
+    static mplane_t pl[3];static mtexinfo_t ti[5];static pic_tex_t tex[5];static model_t room,table;
+    static byte colormap[256*VID_GRADES];static mleaf_t leafs[3];static efrag_t links[2];static entity_t placed;
+    /* the faces: x0 y0 x1 y1 z (the wall: y0 .. y1 at x0, z 0 .. 128), plane, texture, flags */
+    static const struct{float x0,y0,x1,y1,z;int plane,texture,flags;}face[FACES]={
+        {-512,-256,0,256,0,0,0,0},{0,-256,512,256,0,0,0,0},           /* the floor's two halves */
+        {-512,-256,-512,256,0,2,0,0},                                 /* the west wall */
+        {256,-256,512,-128,16,0,2,SURF_DRAWTURB},                     /* water over the floor's south-east corner */
+        {-512,-256,0,256,128,1,0,0},                                  /* a ceiling over the west half */
+        {-256,0,-128,128,64,0,3,SURF_DRAWSKY},                        /* sky */
+        {-128,0,-64,128,48,0,4,0},                                    /* see-through, every texel a hole */
+        {0,0,64,32,32,0,1,0}};                                        /* the table top, around its own origin */
+    edict_t *player=svs.clients[0].edict;int i,k,x,last,seen[5],steps[5]={43,59,75,91,0};float px,py;
+    if(AW_WorldUIActive())AW_WorldUIKey(K_ESCAPE,1);
+    for(i=0;i<256*VID_GRADES;i++)colormap[i]=(byte)((i&255)+i/256);
+    pic_texture(&tex[0],"floor",37);pic_texture(&tex[1],"table",90);pic_texture(&tex[2],"*water",120);
+    pic_texture(&tex[3],"sky1",200);pic_texture(&tex[4],"{grate",255);
+    for(i=0;i<5;i++){ti[i].vecs[0][0]=1;ti[i].vecs[1][1]=1;ti[i].texture=&tex[i].t;}
+    pl[0].normal[2]=1;pl[1].normal[2]=-1;pl[1].dist=-128;pl[2].normal[0]=1;pl[2].dist=-512;   /* up, down, west */
+    for(i=0;i<FACES;i++){
+        for(k=0;k<4;k++){
+            float *p=v[i*4+k].position;
+            if(face[i].plane==2){p[0]=face[i].x0;p[1]=k==0||k==3?face[i].y0:face[i].y1;p[2]=k<2?0:128;}
+            else{p[0]=k==0||k==3?face[i].x0:face[i].x1;p[1]=k<2?face[i].y0:face[i].y1;p[2]=face[i].z;}
+            e[i*4+k+1].v[0]=(unsigned short)(i*4+k);e[i*4+k+1].v[1]=(unsigned short)(i*4+(k+1)%4);se[i*4+k]=i*4+k+1;
+        }
+        s[i].plane=&pl[face[i].plane];s[i].firstedge=i*4;s[i].numedges=4;
+        s[i].texinfo=&ti[face[i].texture];s[i].flags=face[i].flags;
+    }
+    room.type=mod_brush;room.numsurfaces=FACES;room.firstmodelsurface=0;room.nummodelsurfaces=FACES-1;room.surfaces=s;
+    room.surfedges=se;room.numsurfedges=FACES*4;room.edges=e;room.numedges=FACES*4+1;room.vertexes=v;
+    room.numvertexes=FACES*4;room.planes=pl;room.numplanes=3;
+    room.mins[0]=-512;room.mins[1]=-256;room.maxs[0]=512;room.maxs[1]=256;room.maxs[2]=128;
+    table=room;table.firstmodelsurface=FACES-1;table.nummodelsurfaces=1;
+    /* the placement: linked into leaves 1 and 2, its own efrag the first */
+    placed.model=&table;placed.origin[0]=256;placed.origin[1]=128;placed.angles[1]=90;placed.efrag=&links[0];
+    links[0].entity=links[1].entity=&placed;links[0].entnext=&links[1];links[0].leaf=&leafs[1];links[1].leaf=&leafs[2];
+    leafs[1].efrags=&links[0];leafs[2].efrags=&links[1];room.leafs=leafs;room.numleafs=2;
+    vid.colormap=colormap;cl.worldmodel=&room;
+    map_version=0;debug_overlays=0;Cvar_SetValue("aw_map_mode",1);doors_on=0;inside=1;
+    strcpy(sv.name,"census");sv.worldmodel=&room;
+    /* 1. explored: the picture */
+    AW_MapFogReset();
+    for(py=-250;py<256;py+=16)for(px=-506;px<512;px+=32)AW_MapFogRoomReveal("census",px,py,room.mins,room.maxs);
+    player->v.origin[0]=-400;player->v.origin[1]=0;
+    console_log[0]=0;map_command();assert(AW_WorldUIActive());draw();
+    assert(pixels[plan_y(-128)*320+plan_x(-384)]==37+6);                    /* the floor, shaded; no ceiling over it */
+    /* five faces looking up drawn (the floor's halves, the water, the see-through face, the table), the placement once
+     * for its two links; the picture and its fogged copy 312 x 154 bytes each and the fog steps' table (5 x 256) while
+     * the map is open, the picture and a height a pixel while it is made */
+    assert(strstr(console_log,"Local map: census, a picture of 5 faces (1 parts), ") &&
+           strstr(console_log," 97376 bytes (144144 while made)"));
+    assert(pixels[plan_y(160)*320+plan_x(240)]==90+6);                      /* the table where it stands, turned */
+    assert(pixels[plan_y(144)*320+plan_x(288)]==37+6);                      /* not as it lies unturned */
+    assert(pixels[plan_y(-192)*320+plan_x(384)]==37+6+16);                  /* the floor through the water, darker */
+    assert(pixels[plan_y(64)*320+plan_x(-192)]==37+6);                      /* no sky drawn */
+    assert(pixels[plan_y(64)*320+plan_x(-96)]==37+6);                       /* the see-through face's holes */
+    assert(pixels[plan_y(0)*320+plan_x(-511)]==37+6);                       /* the wall is seen edge on: not drawn */
+    AW_WorldUIKey('m',1);
+    /* 2. explored from the west end only: the picture fades into the fog a quarter darker a step (the colour map's
+     * rows 16, 32 and 48), then the fog's colour */
+    AW_MapFogReset();player->v.origin[0]=-400;player->v.origin[1]=0;
+    map_command();assert(AW_WorldUIActive());draw();
+    steps[4]=AW_UIColor(20,18,14);
+    for(i=0;i<5;i++)seen[i]=0;
+    for(last=-1,x=plan_x(-512)+1;x<plan_x(512);x++){
+        int c=pixels[plan_y(64)*320+x],step;
+        if(abs(x-plan_x(-400))<=13)continue;                                /* the player's arrow */
+        for(step=0;step<5 && steps[step]!=c;step++){}
+        assert(step<5);assert(last<0 || (step>=last && step-last<=1));seen[step]++;last=step;
+    }
+    for(i=0;i<5;i++)assert(seen[i]>0);
+    AW_WorldUIKey('m',1);
+    /* 3. aw_map_picture 0, and no colour map: the outline plan, as before */
+    Cvar_SetValue("aw_map_picture",0);console_log[0]=0;map_command();draw();
+    assert(strstr(console_log,"Local map: census, 7 faces (1 parts), ") && strstr(console_log," 48048 bytes"));
+    assert(pixels[plan_y(-128)*320+plan_x(-384)]==AW_UIColor(15,20,23));
+    AW_WorldUIKey('m',1);Cvar_SetValue("aw_map_picture",1);
+    vid.colormap=NULL;console_log[0]=0;map_command();draw();
+    assert(strstr(console_log,"Local map: census, 7 faces (1 parts), "));AW_WorldUIKey('m',1);
+    cl.worldmodel=NULL;inside=0;sv.worldmodel=NULL;strcpy(sv.name,"balmora");memset(player->v.origin,0,sizeof player->v.origin);
     AW_MapFogReset();debug_overlays=1;Cvar_SetValue("aw_map_mode",0);
 }
 /* MAP-VERSION-2-DEFAULT-68: map version 2, the default. The original's map in the frame of the attributes, inventory
@@ -1378,8 +1562,10 @@ int main(int argc,char **argv){
      * version 1's, the map before it, kept as it was (aw_map_version 1); map_v2_test checks version 2 */
     /* READING-PAPER-BACKGROUNDS-75 D2b: aw_journal_buttons, registered after it, saved; 5 by default since v5 (3 before);
      * the journal tests below are v3's, the layout before it, kept as it was; journal_index_v5_test checks v5 */
-    assert(map_var_count==11 && !strcmp(map_vars[10]->name,"aw_journal_buttons") && !strcmp(map_vars[10]->string,"5") &&
+    assert(map_var_count==12 && !strcmp(map_vars[10]->name,"aw_journal_buttons") && !strcmp(map_vars[10]->string,"5") &&
            map_vars[10]->archive);
+    /* MAP-LOCAL-PICTURE: aw_map_picture, the room's picture on the local map by default, saved */
+    assert(!strcmp(map_vars[11]->name,"aw_map_picture") && !strcmp(map_vars[11]->string,"1") && map_vars[11]->archive);
     Cvar_SetValue("aw_journal_buttons",3);
     assert(!strcmp(map_vars[9]->name,"aw_map_version") && !strcmp(map_vars[9]->string,"2") &&
            map_vars[9]->value==2);
@@ -1389,6 +1575,8 @@ int main(int argc,char **argv){
         if(!strcmp(argv[1],"world_first_view"))world_first_view_test();
         else if(!strcmp(argv[1],"showmap_starts"))showmap_starts_test();
         else if(!strcmp(argv[1],"map_v2"))map_v2_test();
+        else if(!strcmp(argv[1],"local_plan"))local_plan_test();
+        else if(!strcmp(argv[1],"local_picture"))local_picture_test();
         else if(!strcmp(argv[1],"count_box"))count_box_panel_test();
         else if(!strcmp(argv[1],"count_box_ask"))count_box_ask_test();
         else if(!strcmp(argv[1],"journal_links"))journal_links_test();
@@ -1625,6 +1813,8 @@ int main(int argc,char **argv){
     lava_layer_test();
     place_markers_test();
     local_map_test();
+    local_plan_test();
+    local_picture_test();
     map_v2_test();
     world_first_view_test();
     return 0;

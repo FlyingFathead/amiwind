@@ -1,0 +1,65 @@
+#% macro 1
+#% what: The end of the main quest kept over the named save mainquest_end and its load: C3_DestroyDagoth 50, A1_SleepersAwake 50, the Heart fallen, the Ring of Azura still placed, controls on
+#% feature: quest-main
+#% register: AZURA-RING-NOT-IN-WORLD-72
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1009.8 1320.4 3569.8 ref 481184 object "ring of azura"
+#% expect: map ri71c3339d8b; journal C3_DestroyDagoth = 50; journal A1_SleepersAwake = 50; item keening = 1; item sunder = 1; item wraithguard = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: mainquest_end
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, the first kept stage of rung 83: saved in the Facility Cavern after Azura's
+# farewell, the Ring of Azura still where her script placed it, and loaded back. Read again after the load:
+# C3_DestroyDagoth at 50 (the main quest's end), A1_SleepersAwake at 50 (Tribunal's), the globals HeartDestroyed 1
+# and DestroyBlight -1, the ring enabled where it was placed (by its reference, never the inventory), and the player's
+# controls on. A load after which the ring's own script disables it again (it reads CellChanged after the load, which
+# the original does not raise there) fails here by name. The purse, the load and the Strength are read, and the
+# verdict fails the rung by name when the load is over Strength x 5.
+echo ladder endkept: the end of the main quest, the Ring of Azura placed, over the named save mainquest_end and its load in the Facility Cavern
+dbg logtofile r83-endkept
+echo the gold ledger carries the purse at the rung's end, nothing paid
+player->getitemcount gold_001
+call mechanics/saves/console_named_save mainquest_end
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri71c3339d8b
+assert journal B8_MeetVivec = 55
+assert journal C0_Act_C_Expo = 1
+assert journal TT_Ghostgate = 100
+assert journal C0_Act_C = 15
+assert journal C3_DestroyDagoth = 50
+assert journal A1_SleepersAwake = 50
+assert bounty = 0
+assert item keening = 1
+assert item sunder = 1
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item bk_red_mountain_map = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 1
+assert item "artifact_amulet of heartheal" = 1
+player->getitemcount p_restore_health_s
+player->getitemcount p_restore_health_q
+player->getitemcount sc_purityofbody
+dbg inventory kinds
+player->getstrength
+player->getitemcount gold_001
+dbg quest C3_DestroyDagoth
+waitfor line "(C3_DestroyDagoth): stage 50 now" timeout 10
+dbg quest A1_SleepersAwake
+waitfor line "(A1_SleepersAwake): stage 50 now" timeout 10
+aw_mwscript_status call getglobal HeartDestroyed
+waitfor line "HeartDestroyed = 1 (data start " timeout 5
+aw_mwscript_status call getglobal DestroyBlight
+waitfor line "DestroyBlight = -1 (data start " timeout 5
+"ring of azura"->getdisabled
+waitfor line "getdisabled -> 0" timeout 5
+aw_mwscript_status call getplayercontrolsdisabled
+waitfor line "getplayercontrolsdisabled: done, reads 0 (on)" timeout 5
+assert health > 0

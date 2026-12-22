@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
+_Last updated with AmiWind v0.0.76 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -109,6 +109,9 @@ Other switches:
   (below), so nobody stays hostile; `dbg combat off` does the same and turns
   the layer off (`aw_combat`).
 - `dbg combat music on/off`: the battle music switch (`aw_combat_music`).
+- `dbg combat music`: the battle music's state: whether it plays, how many of the actors fighting you hold it, and
+  for each its distance in original units and, when it fled, since when and why. `dbg combat music hold N`: the hold
+  below in seconds, 0 to 600 (default 10, not saved); `dbg combat music hold 0` gives OpenMW's rule alone.
 - `dbg combat slots N`: at most N actors fight at a time, 1 to 16 (cvar `aw_combat_slots`, default 16, not saved).
   4 is the cap before v0.0.68, kept for a comparison. Fights under way keep their slots.
 
@@ -249,7 +252,9 @@ your own master file when the image is built.
   side, fCombatAngleZ up and down from eye level, about 42 degrees each), in
   sight, whether it fights you yet or not; the crosshair plays no part. In
   Exact, when the crosshair is on nobody, the nearest fighter in that cone is
-  struck. A flyer such as
+  struck, or an actor that cannot fight and stands still (the Heart of
+  Lorkhan, which never starts a fight; since v0.0.76). The crosshair finds
+  no one while you fly (noclip), so then the cone alone decides. A flyer such as
   a cliff racer can be struck this way while it hovers beside the crosshair.
   The target's height in that cone is a creature's own: twice the half height
   of its model's Bounding Box node (since v0.0.70; before, every actor had
@@ -400,7 +405,9 @@ your own master file when the image is built.
   distance over it and over the ground; a fighter that flies or swims, one levitating and one swimming can still
   fight; otherwise a target straight above or below it cannot be fought. When it cannot fight you after a blow,
   shot or harmful spell between the two of you (a hit or a miss), it flees, asking again at each reaction; else its
-  fight ends. None starts a fight on sight against a player hidden by magic or one it cannot fight. Its awareness
+  fight ends. Its own harmful spell that reaches you counts since v0.0.76; before, only blows, shots and your spells
+  did, so a caster that had fought you with spells alone ended its fight once you stood below it (Dagoth Ur on his
+  balcony when you dropped to the bridge under it), and did not come after you. None starts a fight on sight against a player hidden by magic or one it cannot fight. Its awareness
   of a hidden player uses the roll kept for five seconds, where the original rolls anew. `dbg combat` counts the
   reasons on its "Can fight" line. Before v0.0.74 nothing asked this: a water creature went after a player on land,
   anyone after an invisible player, until its route gave up.
@@ -533,12 +540,31 @@ Two switches, both in Options > Controls and saved with the game settings:
   Agility x fKnockDownMult (no odds roll) and NPCs swing at half strength.
   Damage, armour, fatigue and condition work as with dice.
 
-Battle music: while any NPC fights the player the battle playlist plays; when
-the last one is down the explore playlist returns, each switch starting a new
-track (OpenMW `scripts/omw/music/music.lua`: the battle playlist outranks
-explore while an actor has combat targets). When the player dies the special
+Battle music: while an actor that fights the player is within 7,168 original
+units of the player (OpenMW's actors processing range, the whole distance in
+three dimensions) the battle playlist plays; when the last one is down, out of
+that range or behind a door, the explore playlist returns in the next frame,
+each switch starting a new track (OpenMW `scripts/omw/music/music.lua`: the
+battle playlist outranks explore while an actor within that range has combat
+targets). Before v0.0.76 an actor counted at any distance, so a fight left
+behind kept the battle music for good. The same range decides whether you are
+in a fight for reading a carried book, using a soul gem and the autosave.
+When the player dies the special
 death track plays once; it plays only then (an area change is never read as a
 death: the combat frame waits for the spawned player).
+
+The battle music's hold (an AmiWind rule, `dbg combat music hold N`, default 10
+seconds): OpenMW keeps the battle music for an actor that flees, because its
+fight goes on through the flight, so one that cannot reach you (a slaughterfish
+in the water beside you on the shore, a creature whose way to you is lost) kept
+it playing as long as it stayed near. Here an actor that fled (it cannot reach
+you, cannot fight you, or fled by its Flee rating) stops holding the battle
+music 10 seconds after its flight, unless since then it attacked, a blow, shot
+or harmful spell passed between it and you, or it came 256 original units
+nearer you than where it fled. Its fight goes on as in OpenMW: you still cannot
+rest or wait, and it attacks again when it can reach you, which brings the
+battle music back. With the readout on, the console says why the music ended (`Combat: the
+battle music ends: ...`); `dbg combat music` shows each actor's part.
 
 Tombs and caves (decided for the project, v0.0.61): while one of the original's
 dungeon ambience markers loops (the ancestral tombs' haunted sound and spirit

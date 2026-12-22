@@ -47,8 +47,18 @@ static const char *saved_config;
 int COM_FOpenFile(char *name,FILE **f){
  if(!strcmp(name,"world/large-rooms.txt")){           /* FOG-300-DEFAULT-57: one large room, capped at 450 */
   /* CHAMBER-FOG-HIDES-AKULAKHAN-72: two rooms with a floor, one of them above its cap */
-  static const char rooms[]="# large rooms\nrie242a8d69e 450\nrimanor\nrifloor 4096 1100\nrifloorcap 600 900\n";
+  static const char rooms[]="# large rooms\nrie242a8d69e 450\nrimanor\nrifloor 4096 1100\nrifloorcap 600 900\nrithin 450\n";
   *f=tmpfile();fputs(rooms,*f);rewind(*f);return (int)strlen(rooms);
+ }
+ if(!strcmp(name,"world/interior-fog.awf")){          /* AWF2 rows: map 16, rgb 3, density, flags, set, 2 reserved */
+  /* HEART-CHAMBER-FPS-NO-FOG-75: rifloor with Akulakhan's Chamber's row (density 255), rie242a8d69e at density 128,
+   * rithin at 64 (the same distance as rie242a8d69e); rimanor has none (the grey) */
+  static byte table[8+3*24];
+  memset(table,0,sizeof table);memcpy(table,"AWF2",4);table[4]=3;
+  strcpy((char *)table+8,"rie242a8d69e");table[8+16]=10;table[8+17]=20;table[8+18]=30;table[8+19]=128;
+  strcpy((char *)table+32,"rifloor");table[32+16]=47;table[32+17]=1;table[32+18]=2;table[32+19]=255;
+  strcpy((char *)table+56,"rithin");table[56+16]=47;table[56+17]=1;table[56+18]=2;table[56+19]=64;
+  *f=tmpfile();fwrite(table,1,sizeof table,*f);rewind(*f);return (int)sizeof table;
  }
  assert(!strcmp(name,"config.cfg"));
  if(!saved_config){*f=NULL;return -1;}
@@ -167,6 +177,31 @@ static void fog_exact_tests(void){
    assert(AW_LargeRoomDistance()==600);
    Cvar_SetValue("aw_fog_distance_interior",2000);AW_CullBegin();assert(AW_LargeRoomDistance()==600);
    Cvar_SetValue("aw_fog_distance_interior",300);
+   /* the floor from the console (HEART-CHAMBER-FPS-NO-FOG-75, aw_fog_room_floor, saved): -1, the default, is the file's
+    * floor; 0 no floor (the indoor distance alone); N that floor in the file's place, never past the room's cap or
+    * LARGE_ROOM_MAX; under 100 no floor, under 0 the file's; the indoor setting above it still wins; the far plane and
+    * the face cut follow it; a room without a floor of its own is untouched whatever it says */
+   assert(cvar_value("aw_fog_room_floor")==-1);
+   strcpy(sv.name,"rifloor");AW_CullBegin();assert(AW_LargeRoomDistance()==1100);
+   Cvar_SetValue("aw_fog_room_floor",0);AW_CullBegin();
+   assert(AW_LargeRoomDistance()==300 && !AW_ModelVisible(near_floor,10) && point_far(500,0,50)==AW_FAR_SKIP);
+   Cvar_SetValue("aw_fog_room_floor",600);AW_CullBegin();
+   assert(AW_LargeRoomDistance()==600 && !AW_ModelVisible(near_floor,10));
+   assert(point_far(500,0,50)==AW_FAR_DRAW && point_far(700,0,50)==AW_FAR_SKIP && point_far(700,0,-50)==AW_FAR_SKIP);
+   Cvar_SetValue("aw_fog_distance_interior",700);AW_CullBegin();assert(AW_LargeRoomDistance()==700);
+   Cvar_SetValue("aw_fog_distance_interior",300);
+   Cvar_SetValue("aw_fog_room_floor",1100);AW_CullBegin();
+   assert(AW_LargeRoomDistance()==1100 && AW_ModelVisible(near_floor,10) && !AW_ModelVisible(past_floor,10));
+   Cvar_SetValue("aw_fog_room_floor",5000);AW_CullBegin();assert(AW_LargeRoomDistance()==4096);
+   Cvar_SetValue("aw_fog_room_floor",50);AW_CullBegin();assert(AW_LargeRoomDistance()==300);
+   Cvar_SetValue("aw_fog_room_floor",-5);AW_CullBegin();assert(AW_LargeRoomDistance()==1100);
+   strcpy(sv.name,"rifloorcap");Cvar_SetValue("aw_fog_room_floor",800);AW_CullBegin();assert(AW_LargeRoomDistance()==600);
+   Cvar_SetValue("aw_fog_room_floor",450);AW_CullBegin();assert(AW_LargeRoomDistance()==450);
+   Cvar_SetValue("aw_fog_room_floor",0);AW_CullBegin();assert(AW_LargeRoomDistance()==300);
+   strcpy(sv.name,"rimanor");Cvar_SetValue("aw_fog_room_floor",900);AW_CullBegin();assert(AW_LargeRoomDistance()==300);
+   strcpy(sv.name,"rie242a8d69e");AW_CullBegin();assert(AW_LargeRoomDistance()==300);
+   Cvar_SetValue("aw_fog_room_floor",-1);
+   strcpy(sv.name,"rifloorcap");AW_CullBegin();assert(AW_LargeRoomDistance()==600);
    strcpy(sv.name,"rie242a8d69e");AW_CullBegin();assert(AW_LargeRoomDistance()==300);
    strcpy(sv.name,"rimanor");AW_CullBegin();assert(AW_LargeRoomDistance()==300);
    strcpy(sv.name,"rifloor");Cvar_SetValue("aw_fog_large_rooms",0);AW_CullBegin();
@@ -298,6 +333,72 @@ static void cut_group_tests(void){
   AW_FarGroup(far_walk);assert(AW_BrushPassFar(piece,10,mm)==AW_FAR_SIZE);}
  AW_FarGroup(NULL);Cvar_SetValue("aw_cull",1);
 }
+/* A large room's fog ramp (HEART-CHAMBER-FPS-NO-FOG-75, aw_fog_room_density, saved, default 0). The ramp below gives
+ * each pixel its fog level (colour 0 at level L draws L), so a row of depths reads back the depth table in use. */
+static int ramp_rgb[3];
+const unsigned char *R_InteriorFogColours(int r,int g,int b){
+ static byte ramp[4096];int i;for(i=0;i<4096;i++)ramp[i]=(byte)(i>>8);
+ ramp_rgb[0]=r;ramp_rgb[1]=g;ramp_rgb[2]=b;return ramp;
+}
+#define ROOM_ROW 131
+static short room_z[ROOM_ROW];
+/* pixel 0: past the geometry (z 0); pixel K: depth 10 K */
+static void room_fog_row(byte *out){
+ int i;
+ room_z[0]=0;for(i=1;i<ROOM_ROW;i++)room_z[i]=(short)(32768/(10*i));
+ memset(out,0,ROOM_ROW);vid.buffer=out;vid.rowbytes=ROOM_ROW;r_refdef.vrect.x=r_refdef.vrect.y=0;
+ r_refdef.vrect.width=ROOM_ROW;r_refdef.vrect.height=1;d_pzbuffer=room_z;d_zwidth=ROOM_ROW;AW_FogDraw();
+}
+/* the original's rule as levels: level L (1..15) from START + (END - START) L / 15 on, none nearer */
+static int rule_level(int depth,int start,int end){
+ int level,got=0;for(level=1;level<=15;level++)if(depth*15>=start*15+(end-start)*level)got=level;return got;
+}
+static void room_density_tests(void){
+ static byte today[ROOM_ROW],rule[ROOM_ROW],half[ROOM_ROW],thin[ROOM_ROW],grey[ROOM_ROW],again[ROOM_ROW],profile[32768];
+ int i,denser=0,off;qboolean was_active=sv.active;char was_name[sizeof sv.name];
+ memcpy(was_name,sv.name,sizeof was_name);sv.active=1;inside=1;Cvar_SetValue("aw_fog_distance_interior",300);
+ assert(cvar_value("aw_fog_room_density")==0);              /* saved, today's ramp by default */
+ /* the chamber's row (density 255) at its floor of 1100: today's profile, 44 % to 100 % of the distance */
+ strcpy(sv.name,"rifloor");assert(AW_LargeRoomDistance()==1100);
+ room_fog_row(today);AW_FogDepths(profile,1100);
+ assert(ramp_rgb[0]==47 && ramp_rgb[1]==1 && ramp_rgb[2]==2 && today[0]==15);
+ for(i=1;i<ROOM_ROW;i++)assert(today[i]==profile[room_z[i]]);
+ assert(today[48]==0 && today[49]>0 && today[110]==15);     /* clear to 480, full at 1100 */
+ /* the original's rule: from the eye (1100 x 0 / 255) to full at 1100, every depth at least as fogged as today's */
+ Cvar_SetValue("aw_fog_room_density",1);room_fog_row(rule);
+ assert(rule[0]==15);
+ for(i=1;i<ROOM_ROW;i++){
+  int want=rule_level(10*i,0,1100),got=rule[i];
+  assert(abs(got-want)<=1);                                 /* the table is read at the pixel's z, a step deeper */
+  assert(got>=today[i]);denser+=got>today[i];
+  if(i>1)assert(rule[i]>=rule[i-1]);                       /* deeper: never less fog */
+ }
+ assert(rule[7]==0 && rule[8]>=1 && rule[55]>=7 && rule[55]<=8 && rule[110]==15 && rule[130]==15 && denser>40);
+ /* a room at density 128 (distance 300): clear to 150 (300 x 127 / 255), full at 300 */
+ strcpy(sv.name,"rie242a8d69e");assert(AW_LargeRoomDistance()==300);room_fog_row(half);
+ assert(ramp_rgb[0]==10 && ramp_rgb[1]==20 && ramp_rgb[2]==30);
+ for(i=1;i<=15;i++)assert(half[i]==0);
+ for(i=16;i<ROOM_ROW;i++)assert(abs(half[i]-rule_level(10*i,150,300))<=1);
+ assert(half[30]==15 && half[22]>=6 && half[22]<=8);
+ /* a room at the same distance with density 64: its own table (the key holds the density), clear to 225 */
+ strcpy(sv.name,"rithin");assert(AW_LargeRoomDistance()==300);room_fog_row(thin);
+ for(i=1;i<=22;i++)assert(thin[i]==0);
+ for(i=23;i<ROOM_ROW;i++)assert(abs(thin[i]-rule_level(10*i,225,300))<=1);
+ assert(thin[30]==15 && thin[26]>=7 && thin[26]<=9 && memcmp(thin,half,ROOM_ROW));
+ /* a large room without a fog row of its own (the grey): today's profile whatever the setting */
+ strcpy(sv.name,"rimanor");room_fog_row(grey);AW_FogDepths(profile,300);
+ assert(ramp_rgb[0]==40 && ramp_rgb[1]==40);
+ for(i=1;i<ROOM_ROW;i++)assert(grey[i]==profile[room_z[i]]);
+ /* back to the chamber, the setting off again: today's table rebuilt, the same pixels as before */
+ strcpy(sv.name,"rifloor");room_fog_row(again);assert(!memcmp(again,rule,ROOM_ROW));
+ Cvar_SetValue("aw_fog_room_density",0);room_fog_row(again);assert(!memcmp(again,today,ROOM_ROW));
+ /* the setting changes no distance: the far plane and the face cut stay at the room's distance */
+ Cvar_SetValue("aw_cull",1);AW_CullBegin();off=point_far(1200,0,50);
+ Cvar_SetValue("aw_fog_room_density",1);AW_CullBegin();
+ assert(AW_LargeRoomDistance()==1100 && point_far(1200,0,50)==off && off==AW_FAR_SKIP && point_far(1050,0,50)==AW_FAR_DRAW);
+ Cvar_SetValue("aw_fog_room_density",0);
+ inside=0;sv.active=was_active;memcpy(sv.name,was_name,sizeof was_name);
+}
 /* Far detail default (owner 2026-10-17): Strong (4) for a fresh install and in
  * every saved configuration that sets it; a config.cfg saved before aw_cull was
  * saved (up to v0.0.41) keeps Full (1). */
@@ -368,6 +469,7 @@ int main(void) {
  fog_exact_tests();
  fog_rule_tests();
  cut_group_tests();
+ room_density_tests();
  far_detail_default_tests();
  puts("forward-depth culling retains visible edge/door and rejects far bounds; the fog-exact far test leaves out only full-fog geometry below the horizon");return 0;
 }

@@ -11,16 +11,20 @@
 #% expect: map ri41ded11d46; item repair_prongs >= 1; health > 0
 #% budget: 600
 #% last-pass: unrecorded
+#% args: LOG
 #% end
 # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the dronosbuy stage of quests/main/from_ghostgate_to_ghostgate_blessed (rung 75; the
-# maintainer's decision: the player's own gear repaired with tools bought from a smith at the exact price). Dronos Llervu
+# maintainer's decision: the player's own gear repaired with tools bought from a smith at the exact price) and of
+# quests/main/from_keening_sold_to_facility (rung 80, before the last fights); LOG names the rung's log (r75, r80). In rung
+# 80 he has paid for rung 79's Dwemer Cuirass from his purse just before, so his gold there is not his record's figure
+# (OpenMW 0.51 restores a merchant's gold only 24 game hours after his last barter, fBarterGoldResetDelay). Dronos Llervu
 # (reference 271451, Ghostgate, Tower of Dusk Lower Level; his record, Morrowind.esm: a Dark Elf Smith of House Redoran,
 # level 14, 1050 gold) carries REPA repair_prongs (Repair Prongs, value 6) x-10, a restocking entry: the cheapest repair
 # tool of his page (the coordinator's decision of 2026-12-21: the purse keeps its reserve). The weapon is put away first
 # (fDispWeaponDrawn); the purse is read before his window and after the buy, and the verdict holds its fall to the page's
 # line and his purse's rise to the same gold from his record's 1050.
 echo ladder dronosbuy: Repair Prongs bought on Dronos Llervu's Barter page, reference 271451
-dbg logtofile r75-dronosbuy
+dbg logtofile $1-dronosbuy
 waitfor alive "dronos llervu" timeout 30
 assert map ri41ded11d46
 dbg ready none

@@ -813,7 +813,7 @@ MERCHANT_GOLD = {"ra'virr": 600, 'heifnir': 700, 'daynali dren': 3999, 'berwen':
                  'arangaer': 500, 'gils drelas': 600, 'lorbumol gro-aglakh': 4000, 'miun_gei': 1500,
                  'dileno lloran': 500, 'audenian valius': 850, 'janand maulinie': 650, 'dronos llervu': 1050,
                  'rilvase avani': 350, 'nilvyn drothan': 150, 'craeita jullalian': 400,
-                 'faras thirano': 1400, 'galore salvi': 650}
+                 'faras thirano': 1400, 'galore salvi': 650, 'galbedir': 900}
 # the faction of each ladder speaker who has one (NPC_ ANAM), and the reactions the faction term reads (FACT ANAM/INTV:
 # each speaker's faction toward the factions the player joins on the main quest, the Blades and the Ashlanders, and
 # their own), from Morrowind.esm (2026-12-19)
@@ -1129,6 +1129,16 @@ KEENING = 'quests/main/from_sunder_to_keening'
 # Ghostgate; its fallback on foot (MARK-RECALL-73 not seen in play yet) over the same save
 KEENING_SOLD = 'quests/main/from_keening_to_keening_sold'
 KEENING_SOLD_ON_FOOT = KEENING_SOLD + '_on_foot'
+# Rung 80: the gear repaired and the fight blessings renewed at Ghostgate, on foot round the crater's north rim and
+# down to Dagoth Ur's citadel, its crank turned and its door run through (the prongs and the four donations)
+FACILITY = 'quests/main/from_keening_sold_to_facility'
+# Rung 81: Wraithguard and Sunder taken up, down through the Facility to its Cavern, Dagoth Ur spoken with and his
+# first body fought to its death (nothing paid)
+DAGOTH_UR = 'quests/main/from_facility_to_dagoth_ur'
+# Rung 82: into Akulakhan's Chamber, the Heart of Lorkhan struck with Sunder and then with Keening until it falls, the
+# end begun off the bridge (C3_DestroyDagoth 20; nothing paid)
+HEART_STRUCK = 'quests/main/from_dagoth_ur_to_heart'
+AZURA_END = 'quests/main/from_heart_to_the_end'
 BRIBES_PAID = {('quests/main/from_potion_bought_to_ald_daedroth_safe', 'hlireni'): 5,
                ('quests/main/from_war_lovers_to_erabenimsun_nerevarine', 'hanammu'): 7,
                ('quests/main/from_erabenimsun_nerevarine_to_dratha_vote', 'dratha'): 3,
@@ -1152,7 +1162,8 @@ GOLD_FLOORS = {'quests/main/from_ahemmusa_nerevarine_to_zainab_task',
                'quests/main/from_gothren_dead_to_neloth_vote',
                'quests/main/from_neloth_vote_to_telvanni_named',
                'quests/main/from_telvanni_named_to_telvanni_hortator', YNGLING, DREN, CURIO, SARYONI, GHOSTGATE_KIT,
-               'quests/main/from_ghostgate_to_ghostgate_blessed', KEENING_SOLD, KEENING_SOLD_ON_FOOT}
+               'quests/main/from_ghostgate_to_ghostgate_blessed', KEENING_SOLD, KEENING_SOLD_ON_FOOT,
+               FACILITY}
 
 
 def gold_floor(quest, sid):
@@ -3748,7 +3759,63 @@ RECALLED_PASS = ('QUEST RESULT PASS: evidence steps 0 to 9 held; the road 10 leg
                  'guideback (Travel to Balmora, Guild of Mages, %d gold)' % stage_fare(RECALLED, 'guideback'))
 
 
-MINISTRY = 'quests/main/from_caius_recalled_to_ministry_key'
+# MSQ-ALT-ROUTE-DIVINE-INTERVENTION-75: rung 27's variant by Divine Intervention (tests/macros/main-chain.json, over the
+# rung's saves): Caius's scroll cast in the Hall of Fyr to Wolverine Hall's DivineMarker, the rung's last three legs from
+# there, its guild guide, the scroll bought again from Galbedir in Balmora
+DIVINE = RECALLED + '_divine'
+DIVINE_STEPS = 317     # tools/macro_library.py expands it to that many steps (each until's body once)
+DIVINE_MARKER = 270723
+# where each intervention leads from the Hall of Fyr, as the image's table lands it (tools/intervention_markers.py
+# landing: the marker's feet in the original's units lifted 32, the marker's rotation 0 as the engine's yaw 90; the
+# Temple marker by the same door search: Molag Mar's, reference 481623); the room's number is the image's, any here
+DIVINE_LEADS = ('to Wolverine Hall (marker 270723, map global 148881.7 28453.8 1527.2, facing 90.0)',
+                'to Molag Mar (marker 481623, map global 110666.0 -61664.9 2209.8, facing 90.0)')
+# the same search from a place that leads elsewhere (the Holding Cells' answer: Ebonheart's marker, rung 29)
+EBONHEART_LEADS = ('to Ebonheart (marker 270726, map global 8703.1 -100602.0 1415.6, facing 90.0)',
+                   'to Vivec, Temple (marker 270725, map global 32878.6 -99093.0 1167.6, facing 0.0)')
+
+
+class DivineRun(ZainsubaniRun):
+    """ZainsubaniRun with Caius's Scroll of Divine Intervention: dbg mark spell's lines in the Hall of Fyr
+    (engine/aga/src/aw_spellmark.c AW_SpellMarkReport, then AW_SpellInterventionReport: the game's mark, the scripts'
+    leave to teleport, where each intervention leads; LEADS the two answers, TELEPORTING the scripts' leave), the scroll
+    selected (aw_magic select, the model's play of dbg magic select) and cast (dbg cast now, the model's play of the
+    attack key with magic ready): used up, and the player in Wolverine Hall's cell when the scripts allow it and the
+    search leads there (Divine Intervention's land: AW_SpellInterventionLand), nothing else moved."""
+
+    def __init__(self, leads=DIVINE_LEADS, teleporting=True, **kw):
+        super().__init__(**kw)
+        self.leads, self.teleporting, self.selected = leads, teleporting, None
+
+    def command(self, text, n):
+        g = self.game
+        m = re.match(r'^aw_magic select (\S+)$', text)
+        if m:   # engine/aga/src/aw_icons.c AW_MagicCommand
+            if m.group(1) not in SCROLLS or g['items'].get(m.group(1), 0) < 1:
+                return ['Cannot select that: not an owned Cast Once / Cast When Used item.']
+            self.selected = m.group(1)
+            return ['Selected magic item: %s.' % SCROLLS[self.selected]]
+        if text == 'dbg cast now':   # engine/aga/src/aw_cast.c use_item: the effect lands, then the item's line
+            oid = self.selected
+            if not oid or g['items'].get(oid, 0) < 1:
+                return []
+            g['items'][oid] -= 1
+            if oid == 'sc_divineintervention' and self.teleporting and '(marker %d, ' % DIVINE_MARKER in self.leads[0]:
+                g['map'] = 'vf2380'
+            return ['Used %s (cast once): 1 effects, %d left.' % (SCROLLS[oid], g['items'][oid])]
+        if text == 'dbg mark spell':
+            where = 'INT 1210 tower of tel fyr, hall of fyr by the room\'s doors'
+            return ['The game\'s mark (the Mark spell): none.',
+                    'Teleporting %s by the scripts. Since the start: 0 marks kept, 0 recalls, 0 refused, 0 recalls '
+                    'without a mark, 0 on someone else, 0 not possible.' % ('allowed' if self.teleporting else 'disabled'),
+                    'Divine Intervention from %s: %s.' % (where, self.leads[0]),
+                    'Almsivi Intervention from %s: %s.' % (where, self.leads[1]),
+                    'Since the start: 0 interventions, 0 refused, 0 with no marker or table, 0 to a place not held, 0 '
+                    'on someone else, 0 not possible.']
+        return super().command(text, n)
+
+
+MINISTRY ='quests/main/from_caius_recalled_to_ministry_key'
 MINISTRY_STEPS = 551   # tools/macro_library.py expands it to that many steps (each until's body once); 203
                        # up to v0.0.74, its road from Balmora and its ascent by the teleport fallback, the scroll given;
                        # 500 before the Hall of Wisdom's other way round its held corridor (seg_wisdom_milo_door,

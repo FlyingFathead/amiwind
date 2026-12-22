@@ -54,6 +54,12 @@ int		r_currentkey;
  * 0.01 is retained as a diagnostic comparison, never a draw-last override. */
 cvar_t aw_depthslop = {"aw_depthslop", "0.00001"};
 cvar_t aw_surface_order = {"aw_surface_order", "2", true};
+/* PI4-OPENING-SHIP-DOCKS-FRAME-RATE-DROP-73: R_EmitEdge (r_draw.c) starts its search of a row's new edges at the row's
+ * last insertion (1) or at its left end, as before (0). The same picture either way. r_edge_hint is the value the frame
+ * uses: R_BeginEdgeFrame reads the setting where it empties the rows, because the edges of a row built the old way
+ * have no prev. */
+cvar_t aw_edge_hint = {"aw_edge_hint", "1", true};
+int r_edge_hint;
 
 extern	int	screenwidth;
 
@@ -125,6 +131,11 @@ void R_DrawCulledPolys (void)
 }
 
 
+/* PI4-OPENING-SHIP-DOCKS-FRAME-RATE-DROP-73: AW_GenerateMeshSpans leaves out the work that cannot change its answer
+ * (1), or does all of it, as before (0). The same spans either way. r_span_skip: the value of this frame. */
+cvar_t aw_span_skip = {"aw_span_skip", "1", true};
+static int r_span_skip;
+
 /*
 ==============
 R_BeginEdgeFrame
@@ -136,6 +147,8 @@ void R_BeginEdgeFrame (void)
 
 	edge_p = r_edges;
 	edge_max = &r_edges[r_numallocatededges];
+	r_span_skip = aw_span_skip.value != 0;
+	r_edge_hint = aw_edge_hint.value != 0;
 
 	surface_p = &surfaces[2];	// background is surface 1,
 								//  surface 0 is a dummy
@@ -798,6 +811,7 @@ void AW_GenerateMeshSpans (void)
     edge_t *edge;surf_t *s,*best,*last=NULL;espan_t *span;
     int x=edge_head_u_shift20,end,next,start=x;
     float z,bestz,delta,slope;
+    const int skip=r_span_skip;
     surfaces[1].next=surfaces[1].prev=&surfaces[1];
     edge=edge_head.next;
     while(x<edge_tail_u_shift20){
@@ -814,14 +828,26 @@ void AW_GenerateMeshSpans (void)
         }
         end=edge==&edge_tail?edge_tail_u_shift20:edge->u>>20;
         best=&surfaces[1];bestz=-1e30f;
-        for(s=surfaces[1].next;s!=&surfaces[1];s=s->next){
+        if(skip){
+            const float column=x;       /* once: the compiler converts x for every surface otherwise */
+            for(s=surfaces[1].next;s!=&surfaces[1];s=s->next){
+                /* PI4-OPENING-SHIP-DOCKS-FRAME-RATE-DROP-73: behind the best one in BSP order it loses at any depth */
+                if(s->key>best->key)continue;
+                z=s->d_ziorigin+fv*s->d_zistepv+column*s->d_zistepu;
+                if(s->key<best->key || z>bestz){
+                    best=s;bestz=z;
+                }
+            }
+        }
+        else for(s=surfaces[1].next;s!=&surfaces[1];s=s->next){
             z=s->d_ziorigin+fv*s->d_zistepv+x*s->d_zistepu;
             if(s->key<best->key || (s->key==best->key && z>bestz)){
                 best=s;bestz=z;
             }
         }
         next=end;
-        for(s=surfaces[1].next;s!=&surfaces[1];s=s->next){
+        /* two surfaces cross at a whole pixel between x and end: an interval of one pixel has none (skip is 1) */
+        if(end-x>skip)for(s=surfaces[1].next;s!=&surfaces[1];s=s->next){
             if(s==best || s->key!=best->key)continue;
             slope=s->d_zistepu-best->d_zistepu;
             if(slope<=0)continue;

@@ -434,6 +434,30 @@ int AW_InteractStandBand(float half,float dz,float reach,float stop,float *least
     stand_band(half,dz,reach,stop,least,most);
     return *most>=*least;
 }
+/* OPENING-HATCH-OUT-OF-REACH-DEV1-76 (aw_interact.h) */
+int AW_InteractGridToFloor(float half,float dz_here,float half_end,float dz_end,float reach,float stop){
+    float least,most;
+    if(AW_InteractStandBand(half,dz_here,reach,stop,&least,&most))return 0;   /* his floor can use it: weighed */
+    return AW_InteractStandBand(half_end,dz_end,reach,stop,&least,&most);     /* only the grid's floor can */
+}
+static long whole(float v){return (long)(v<0?-v+.5f:v+.5f);}
+int AW_InteractBandWords(float half,float dz,float reach,float stop,char *out,int size){
+    float least,most,room=reach-AW_IX_REACH_MARGIN;int n;
+    if(!out || size<=0)return 0;
+    if(AW_InteractStandBand(half,dz,reach,stop,&least,&most))
+        n=snprintf(out,(size_t)size,"the stand band on this floor: %ld to %ld from it on the level",whole(least),
+                   whole(most));
+    else if(!(room>(dz<0?-dz:dz)))
+        n=snprintf(out,(size_t)size,"the stand band on this floor is empty: its aim point %ld %s the eye is past the "
+                   "use reach %ld less its margin %ld",whole(dz),dz<0?"below":"above",whole(reach),
+                   (long)AW_IX_REACH_MARGIN);
+    else
+        n=snprintf(out,(size_t)size,"the stand band on this floor is empty: the view tilts to its aim point %ld %s the "
+                   "eye only from %ld away on the level (%d %s at most), and the use reach %ld less its margin %ld ends "
+                   "at %ld",whole(dz),dz<0?"below":"above",whole(least),dz<0?AW_IX_TILT_DOWN:AW_IX_TILT_UP,
+                   dz<0?"down":"up",whole(reach),(long)AW_IX_REACH_MARGIN,whole(most));
+    return n<0?0:n>=size?size-1:n;
+}
 /* LEVITATE-IN-PLAY-MINISTRY-TELVANNI-75 (aw_interact.h) */
 float AW_InteractUseReach(int being,int door,float activate){
     return being?AW_IX_TALK_REACH:door?AW_IX_DOOR_REACH:activate;

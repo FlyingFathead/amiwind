@@ -1,0 +1,51 @@
+#% macro 1
+#% what: The Heart fallen, walked back off the bridge to the ledge within the detector's reach, fighting back, where EndGame writes C3_DestroyDagoth 20, sets DestroyBlight to -1 and Dagoth Ur's health to 0
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -0.9 313.4 3.8 ref 197672 object "in_dagoth_bridge00"
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -56.3 61.5 -2.7 ref 262017 object "dagoth destroy detector"
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -104.0 255.0 -3.0 object "the ledge off the bridge's near end"
+#% expect: map rifa4ef181ed; journal C3_DestroyDagoth = 20; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 82, stage endgame. With the Heart fallen (HeartDestroyed 1), the end starts
+# where the player comes back: the detector off the bridge (dagoth destroy detector, reference 262017, at -56 62 -3;
+# its script DagothDoorDetector: HeartDestroyed 1, the player within 1200 and DestroyBlight 0 start the global script
+# EndGame). The walk goes back over the bridge to the ledge off its near end (-104 255 -3, the chamber's path grid
+# point there, 799 of the master's units from the detector; the bridge's near end is 1088 from it, so EndGame may run
+# while the player is still on the bridge, whose fall it plays). Dagoth Ur stands on the bridge, put there by the
+# Heart's script, and fights on; with the Heart fallen his script DagothUrCreature2 holds his health at 200 at most and
+# his magicka at 0, so he can die now. The walk fights back as quests/main/seg_walked_door_leg's does: every 3 s, while
+# someone fights the player, stopped, the attackers fought, and started again, until dbg goto status says nothing runs.
+# EndGame (Morrowind.esm; Tribunal's and Bloodmoon's the same): journal C3_DestroyDagoth 20, Akulakhan and the bridge
+# play their death, the blight cloud outside disabled, the region's weather changed, the health of Dagoth Ur's second
+# body and of the ash vampires set to 0, teleporting allowed again, DestroyBlight set to -1, the reputation raised by
+# 10. Read here: the journal at 20, the global DestroyBlight at -1, and Dagoth Ur's second body dead.
+echo ladder endgame: walked back off the bridge to the ledge within the detector's reach, where EndGame begins the end (C3_DestroyDagoth 20)
+dbg logtofile r82-endgame
+assert map rifa4ef181ed
+player->gethealth
+dbg goto point -104 255 -3 walk path
+until line ": nothing runs" tries 99
+sleep 3
+if hostile
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg goto point -104 255 -3 walk path
+end
+dbg goto status
+end
+waitfor journal C3_DestroyDagoth = 20 timeout 60
+aw_mwscript_status call getglobal DestroyBlight
+waitfor line "DestroyBlight = -1 (data start " timeout 5
+waitfor dead "dagoth_ur_2" timeout 30
+dbg screenshot the-end-begins
+player->gethealth
+assert health > 0

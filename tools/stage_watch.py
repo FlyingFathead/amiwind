@@ -11,7 +11,9 @@ running, the slowest running unit by name).
    (tools/resource_plan.py SchedulerGuard).
 2. A stage that still runs under half its share for over UNDERUSE_SECONDS while units are queued is an occurrence:
    one [underused] warning line in the build log and one JSON line in RUN/underused.jsonl (stage, cores used and
-   allowed, share, queued and running units, the slowest unit, since when, who holds it). One line per occurrence;
+   allowed, share, queued and running units, the slowest unit, since when, who holds it; the innermost phase open in
+   any of its processes with the ones around it, the phase that ended last when the stretch runs between two, and
+   each open pool by its label with its queued, running and done units). One line per occurrence;
    the occurrence ends when the stage is back over half its share or has nothing queued. The build carries on: an
    occurrence is a warning in the build summary (tools/build_digest.py), never a failure.
 3. Per stage it keeps the numbers the build summary shows: mean cores used, the allowance over time, and the
@@ -122,21 +124,48 @@ class StageWatch:
                   'held_by': 'memory guard' if allowance < share else 'stage (its pools run fewer units than allowed)',
                   'key': 'underused:%s' % name}
         # the stage's phase running now (build_profile.phase, the stage's own timer): which step the cores wait in
-        # (BUILD-IMAGE-FINALIZE-UNDERUSED-48: the record named no sub-step and was read as the player view's)
+        # (BUILD-IMAGE-FINALIZE-UNDERUSED-48: the record named no sub-step and was read as the player view's). The
+        # innermost phase open in any process of the stage, from its sections file (build_profile.open_phases), else
+        # the '.now' file; the v0.0.75 release's records named only the outer 'Image: finalize'.
+        sections = self.sections_of(stage)
         current = self.phase_of(stage)
+        opened = sections['open'] if sections else []
+        if opened:
+            current = {'name': opened[0]['name'], 'started_at': opened[0]['started_at']}
         record['phase'] = current.get('name') if current else None
         if current and current.get('started_at') is not None:
             record['phase_seconds'] = round(max(0.0, self.wall() - float(current['started_at'])), 1)
+        if opened:
+            record['phases_open'] = [{k: row[k] for k in ('name', 'pid', 'seconds')} for row in opened]
+        ended = sections.get('last_ended') if sections else None
+        # a stretch between two inner phases: no phase of its own, named by the one that ended last and by when
+        between = (ended is not None and current is not None and current.get('started_at') is not None
+                   and ended.get('ended_at') is not None and float(ended['ended_at']) >= float(current['started_at']))
+        if between:
+            record['since_phase_ended'] = {'name': ended['name'], 'seconds_ago': ended['seconds_ago']}
+        pools = [row for row in (demand.get('pools') or ()) if row.get('queued') is None or row.get('queued')
+                 or row.get('running')]
+        if pools:
+            record['pools'] = pools
         stage['open'] = record
         self.occurrences.append(record)
         self.log('[underused] WARNING: %s ran on %.1f of %d cores (allowance %d, share %d) for %.0f s with %s units '
-                 'queued and %d running; slowest running unit: %s; phase now: %s; held by: %s; the build carries on '
-                 '(%s)' % (
+                 'queued and %d running; slowest running unit: %s; phase now: %s%s%s%s; held by: %s; the build '
+                 'carries on (%s)' % (
                      name, cores, max(allowance, share), allowance, share, now - since,
                      'more' if record['queued'] is None else record['queued'], record['running'] or 0,
-                     '%s (%.0f s)' % (slowest[0], slowest[1]) if slowest else 'none named',
+                     '%s (%.0f s)' % (slowest[0], slowest[1]) if slowest else
+                     ('none running' if pools else 'none named'),
                      '%s (running %.0f s)' % (record['phase'], record.get('phase_seconds', 0)) if record['phase']
-                     else 'none named', record['held_by'], self.run / FILE))
+                     else 'none named',
+                     '; inside: %s' % ' > '.join('%s (pid %s)' % (row['name'], row['pid']) for row in opened[1:])
+                     if len(opened) > 1 else '',
+                     '; no inner phase since %s ended %.0f s ago' % (ended['name'], ended['seconds_ago'])
+                     if between else '',
+                     '; pools: %s' % ', '.join('%s (%s queued, %d running, %s done)' % (
+                         row['label'], 'more' if row['queued'] is None else row['queued'], row['running'],
+                         row.get('done') if row.get('done') is not None else '?') for row in pools) if pools else '',
+                     record['held_by'], self.run / FILE))
         try:
             with (self.run / FILE).open('a', encoding='utf-8', newline='\n') as out:
                 out.write(json.dumps(record) + '\n')
@@ -149,6 +178,15 @@ class StageWatch:
         try:
             import build_profile
             return build_profile.read_now(self.run / 'profile' / 'sections' / (Path(stage['file']).name + '.jsonl'))
+        except (ImportError, OSError, TypeError, ValueError):
+            return None
+
+    def sections_of(self, stage):
+        """build_profile.open_phases of the stage's sections file (read once per occurrence), or None."""
+        try:
+            import build_profile
+            return build_profile.open_phases(
+                self.run / 'profile' / 'sections' / (Path(stage['file']).name + '.jsonl'), now=self.wall())
         except (ImportError, OSError, TypeError, ValueError):
             return None
 

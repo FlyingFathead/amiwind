@@ -1,0 +1,58 @@
+#% macro 1
+#% what: The Heart of Lorkhan struck with Sunder in slices of 5 s until its script reads Sunder's blow, then with Keening, put on with the inventory window's own keys, until it falls (HeartDestroyed 1)
+#% feature: quest-main
+#% register: HEART-TAKES-NO-BLOW-75
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -2.9 967.6 -67.4 ref 197602 object "heart_akulakhan"
+#% expect: map rifa4ef181ed; journal C3_DestroyDagoth = 5; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 82, stage heart. The Heart of Lorkhan (heart_akulakhan, reference 197602,
+# Fight 0) and its script LorkhanHeart (Morrowind.esm): its health set to 5000 each frame, so it never dies; its local
+# 0, sunderHit, set once by HitOnMe Sunder and never reset; only after it, each frame HitOnMe Keening counts a hit
+# (countHits): the first sets Dagoth Ur's Fight to 100 and starts his fight, and past the fourth it plays its death
+# (PlayGroup Death1) and sets the global HeartDestroyed to 1. So the blows are the player's own keys (dbg npcattack) in
+# slices of the engine's least limit, 5 s, and the script's own reads decide: with Sunder in hand (readied), its local
+# 0 read after each slice (aw_mwscript_status call getlocal 197602) until it is 1, at most 24 slices; then Keening put
+# on with the inventory window's own keys (Sunder taken off by it) and readied, the global HeartDestroyed read after
+# each slice until it is 1, at most 60 slices. The health is read before and after; the healing reflex set at the
+# rung's start drinks the potions while Dagoth Ur's spells and the Dreamer Workers hit.
+echo ladder heart: the Heart of Lorkhan struck with Sunder until its script reads the blow, then with Keening until it falls, reference 197602
+dbg logtofile r82-heart
+waitfor alive "heart_akulakhan" timeout 30
+assert map rifa4ef181ed
+assert journal C3_DestroyDagoth = 5
+assert item sunder = 1
+assert item keening = 1
+player->gethealth
+dbg ready weapon
+waitfor line "(sunder)" timeout 30
+aw_mwscript_status call getlocal 197602
+until line "locals), local 0 = 1 " tries 24
+if health > 0
+dbg npcattack 197602 noloot limit 5
+waitfor line "dbg npcattack: at map" timeout 30
+end
+aw_mwscript_status call getlocal 197602
+end
+dbg screenshot sunder-struck
+dbg inventory equip keening
+waitfor line "inventory: equip: done: 1 keening " timeout 30
+dbg ready weapon
+waitfor line "(keening)" timeout 30
+aw_mwscript_status call getglobal HeartDestroyed
+until line "HeartDestroyed = 1 (data start " tries 60
+if health > 0
+dbg npcattack 197602 noloot limit 5
+waitfor line "dbg npcattack: at map" timeout 30
+end
+aw_mwscript_status call getglobal HeartDestroyed
+end
+dbg screenshot heart-destroyed
+player->gethealth
+assert health > 0

@@ -2556,7 +2556,11 @@ class GoldLedgerTests(unittest.TestCase):
     purse set back to nothing; and every gold check in the main quest's macros is the ledger's purse at its stage."""
 
     LAST = ERABENIMSUN_NEREVARINE
-    # the ladder's roads from the census office: the segments to the last rung (rung 79, the sales and purchases at
+    # the ladder's roads from the census office: the segments to the last rung (rung 83, out of Akulakhan's Chamber
+    # to Azura, the main quest ended and her ring taken, no gold, from rung 82, the Heart of Lorkhan struck
+    # and the end begun, no gold, from rung 81, down through Dagoth Ur's
+    # Facility to his first body, no gold, from rung 80, Ghostgate's prongs and the
+    # four fight blessings again and on foot into Dagoth Ur's citadel, from rung 79, the sales and purchases at
     # Ghostgate before the last fights, by the Scroll of Leaguestep or, its fallback, on foot; rung 76's fallback
     # without the Mark beside it; from rung 78, on foot to Citadel Odrosal and Keening from its Tower,
     # no gold, from rung 77, on foot to Citadel
@@ -2569,8 +2573,11 @@ class GoldLedgerTests(unittest.TestCase):
     # Hortator, rung 69's two votes, rung 68's Orvas Dren, rung 67's Yngling Half-Troll from rung 66's save, the
     # Telvanni Hortator's rungs 60 to 66, rung 59's Erabenimsun Nerevarine and all before), and the opening's own entry
     # (from the save seyda_released, the census office's 87 given in opening_restart_to_seyda's duties)
-    ENDS = ('quests/main/from_keening_to_keening_sold', 'quests/main/from_keening_to_keening_sold_on_foot',
-            'quests/main/from_ghostgate_blessed_to_ghostfence_unmarked', 'quests/main/opening_seyda_to_caius')
+    # (and rung 27's variant by Divine Intervention, MSQ-ALT-ROUTE-DIVINE-INTERVENTION-75: the scroll bought again in
+    # Balmora, its purse after the load lower by its price)
+    ENDS = ('quests/main/from_heart_to_the_end', 'quests/main/from_keening_to_keening_sold_on_foot',
+            'quests/main/from_ghostgate_blessed_to_ghostfence_unmarked', 'quests/main/opening_seyda_to_caius',
+            'quests/main/from_corprus_cured_to_caius_recalled_divine')
 
     def test_a_bribed_persuasion_is_paid_from_the_purse(self):
         # QUEST-LADDER-BRIBES-NOT-IN-LEDGER-75: rung 51's Bribe 10 tries for Hlireni Indavel pay each success's 10 (the

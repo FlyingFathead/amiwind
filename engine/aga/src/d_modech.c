@@ -8,7 +8,7 @@ of the License, or (at your option) any later version.
 
 This program is distributed in the hope that it will be useful,
 but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 
 See the GNU General Public License for more details.
 
@@ -22,12 +22,18 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "quakedef.h"
 #include "d_local.h"
 
+/* The underwater view is drawn at WARP_WIDTH x WARP_HEIGHT (d_iface.h) into the same row tables (d_scantable here,
+ * the edge lists, the span tables), sized MAXWIDTH x MAXHEIGHT since ENGINE-STATIC-BUFFER-AUDIT-75 A1 (r_shared.h). */
+#if WARP_WIDTH > MAXWIDTH || WARP_HEIGHT > MAXHEIGHT
+#error "WARP_WIDTH x WARP_HEIGHT (d_iface.h) does not fit the renderer's tables, MAXWIDTH x MAXHEIGHT (r_shared.h)"
+#endif
+
 int	d_vrectx, d_vrecty, d_vrectright_particle, d_vrectbottom_particle;
 
 int	d_y_aspect_shift, d_pix_min, d_pix_max, d_pix_shift;
 
 int		d_scantable[MAXHEIGHT];
-short	*zspantable[MAXHEIGHT]; 
+short	*zspantable[MAXHEIGHT];
 
 /*
 ================
@@ -104,4 +110,3 @@ void D_ViewChanged (void)
 
 	D_Patch ();
 }
-

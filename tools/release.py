@@ -149,6 +149,10 @@ DOCUMENTATION_IMAGES.update(f"docs/images/amiwind-v0.0.73-inventory-{name}.png" 
     "netch-leather-helm", "bonemold-greaves", "iron-cuirass"))
 # The same section: the Options window's Audio page with the menu click sound switch, cut to the game's window.
 DOCUMENTATION_IMAGES.add("docs/images/amiwind-v0.0.73-options-audio.png")
+# The v0.0.75 gallery: the journal in the new font, taken on a Raspberry Pi 4B with the v0.0.75-dev13 image (docs/GALLERY.md).
+DOCUMENTATION_IMAGES.add("docs/images/amiwind-v0.0.75-dev13-an-example-of-the-new-improved-journal-font-07e8f4.png")
+# The same gallery section: the journal's Topics index in the new font, the same image and machine.
+DOCUMENTATION_IMAGES.add("docs/images/amiwind-v0.0.75-dev13-the-journals-topics-index-in-the-new-font-ae8c87.png")
 # Toolkit screenshots (amiwind-toolkit/README.md): World with the CHIM progress tracker, the 3D Inspector on a .chim map
 # and on a CHIM world with the memory overlay.
 DOCUMENTATION_IMAGES.update(f"docs/images/amiwind-v0.0.36-toolkit-{name}.png" for name in ("world-chim-tracker", "inspector-chim-map", "inspector-chim-world-memory", "monitor"))

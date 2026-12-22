@@ -15,6 +15,10 @@
  * built up and not yet acted (act_share); not saved (a load loses less than a point) */
 typedef struct {uint32_t owner,caster;unsigned char used,effect,arg,flags;uint16_t source;float magnitude,left,carry;} effect_t;
 static effect_t fx[AW_EFFECTS_MAX];
+/* MAGIC-ACTIVE-EFFECTS-CAP-32-75: every pass ends at FX_END; no entry from there on is in use. Raised where an entry is
+ * taken (free_slot, import_one), brought down to the last one in use by the count, which runs each frame. BOUNDED 0
+ * (aw_fx_bound 0): it stays at the pool's size, every pass whole. */
+static int fx_end,bounded=1;
 static unsigned long refused;
 static unsigned long generation=1;   /* moves with every reset and load: the worn items' effects are set again */
 static int free_slot(uint32_t owner);
@@ -26,9 +30,19 @@ static float sun_share(uint32_t owner){
 }
 static float landing(int effect,uint32_t owner,float m){return effect==AW_EFFECT_SUN_DAMAGE?m*sun_share(owner):m;}
 
-void AW_EffectsReset(void){memset(fx,0,sizeof(fx));generation++;}
-int AW_EffectsCount(void){int i,n=0;for(i=0;i<AW_EFFECTS_MAX;i++)n+=fx[i].used;return n;}
-int AW_EffectsCountOn(uint32_t owner){int i,n=0;for(i=0;i<AW_EFFECTS_MAX;i++)n+=fx[i].used && fx[i].owner==owner;return n;}
+void AW_EffectsReset(void){memset(fx,0,sizeof(fx));fx_end=bounded?0:AW_EFFECTS_MAX;generation++;}
+void AW_EffectsBounded(int on);   /* declared here and by its caller, not in aw_effects.h (world stages key it) */
+void AW_EffectsBounded(int on){
+    on=on!=0;
+    if(on!=bounded){bounded=on;fx_end=AW_EFFECTS_MAX;}   /* the next count brings it down when ON */
+}
+int AW_EffectsCount(void){
+    int i,n=0;
+    if(bounded)while(fx_end>0 && !fx[fx_end-1].used)fx_end--;
+    for(i=0;i<fx_end;i++)n+=fx[i].used;
+    return n;
+}
+int AW_EffectsCountOn(uint32_t owner){int i,n=0;for(i=0;i<fx_end;i++)n+=fx[i].used && fx[i].owner==owner;return n;}
 unsigned long AW_EffectsRefused(void){return refused;}
 
 /* the stat blocks of the effect numbers: drain 17-21, damage 22-26, restore 74-78, fortify 79-83, each attribute,
@@ -215,20 +229,20 @@ static int entry_stat(const effect_t *e){int group,kind=AW_EffectKind(e->effect,
 
 int AW_EffectsHasOn(uint32_t owner,int number){
     int i;
-    for(i=0;i<AW_EFFECTS_MAX;i++)   /* the active spells' (OpenMW OpGetEffect), not a script's base modifier */
+    for(i=0;i<fx_end;i++)   /* the active spells' (OpenMW OpGetEffect), not a script's base modifier */
         if(fx[i].used && fx[i].owner==owner && fx[i].effect==number && fx[i].source!=AW_EFFECT_SOURCE_SCRIPT)return 1;
     return 0;
 }
 int AW_EffectsHas(int number){return AW_EffectsHasOn(AW_ACTOR_PLAYER_REF,number);}
 int AW_EffectsEntries(uint32_t owner,int number){
     int i,n=0;
-    for(i=0;i<AW_EFFECTS_MAX;i++)
+    for(i=0;i<fx_end;i++)
         if(fx[i].used && fx[i].owner==owner && fx[i].effect==number && fx[i].source!=AW_EFFECT_SOURCE_SCRIPT)n++;
     return n;
 }
 float AW_EffectsMagnitude(uint32_t owner,int effect,int arg){
     int i;float m=0;
-    for(i=0;i<AW_EFFECTS_MAX;i++)
+    for(i=0;i<fx_end;i++)
         if(fx[i].used && fx[i].owner==owner && fx[i].effect==effect && (arg==AW_EFFECT_NO_ARG || fx[i].arg==arg))m+=fx[i].magnitude;
     return m;
 }
@@ -237,14 +251,14 @@ float AW_EffectsMagnitude(uint32_t owner,int effect,int arg){
 int AW_EffectsHasFrom(uint32_t owner,int effect,int source);
 int AW_EffectsHasFrom(uint32_t owner,int effect,int source){
     int i;
-    for(i=0;i<AW_EFFECTS_MAX;i++)
+    for(i=0;i<fx_end;i++)
         if(fx[i].used && fx[i].owner==owner && fx[i].effect==effect && fx[i].source==(uint16_t)source)return 1;
     return 0;
 }
 /* ENCHANTING-61 (aw_effects.h) */
 int AW_EffectsTrapCasters(uint32_t owner,uint32_t *out,int max){
     int i,n=0;
-    for(i=0;i<AW_EFFECTS_MAX && n<max;i++)
+    for(i=0;i<fx_end && n<max;i++)
         if(fx[i].used && fx[i].owner==owner && fx[i].effect==AW_EFFECT_SOULTRAP && (fx[i].flags&FL_TRAP) &&
            fx[i].magnitude>0)out[n++]=fx[i].caster;
     return n;
@@ -258,7 +272,7 @@ int AW_EffectsNightEyeLight(float magnitude){
 }
 int AW_EffectsOwners(uint32_t *out,int max){
     int i,j,n=0;
-    for(i=0;i<AW_EFFECTS_MAX;i++){
+    for(i=0;i<fx_end;i++){
         if(!fx[i].used || fx[i].owner==AW_ACTOR_PLAYER_REF)continue;
         for(j=0;j<n && out[j]!=fx[i].owner;j++);
         if(j==n && n<max)out[n++]=fx[i].owner;
@@ -267,7 +281,7 @@ int AW_EffectsOwners(uint32_t *out,int max){
 }
 int AW_EffectsForget(uint32_t owner){
     int i,n=0;
-    for(i=0;i<AW_EFFECTS_MAX;i++)if(fx[i].used && fx[i].owner==owner){
+    for(i=0;i<fx_end;i++)if(fx[i].used && fx[i].owner==owner){
         /* MAGIC-ABSORB-CASTER-GAINS-NOTHING-72: an Absorb Attribute or Skill on it ends, so its caster's gain is undone
          * (OpenMW 0.53 actors.cpp 1847 clears a dead actor's spells: spelleffects.cpp 1193-1207) */
         if((fx[i].flags&FL_CASTER) && !(fx[i].flags&FL_PER_SECOND))caster_half(NULL,&fx[i],entry_stat(&fx[i]),fx[i].magnitude,-1);
@@ -278,7 +292,7 @@ int AW_EffectsForget(uint32_t owner){
 int AW_EffectsRemoveSource(aw_actor_t *a,int source){
     int i,n=0;
     if(!a)return 0;
-    for(i=0;i<AW_EFFECTS_MAX;i++){
+    for(i=0;i<fx_end;i++){
         effect_t *e=&fx[i];
         if(!e->used || e->owner!=a->reference || e->source!=(uint16_t)source)continue;
         if(!(e->flags&FL_PER_SECOND) && (e->flags&FL_STAT))act_entry(a,e,e->magnitude,-1);   /* undone, as at its end */
@@ -289,7 +303,7 @@ int AW_EffectsRemoveSource(aw_actor_t *a,int source){
 int AW_EffectsPurgeTemporary(aw_actor_t *a){
     int i,n=0;
     if(!a)return 0;
-    for(i=0;i<AW_EFFECTS_MAX;i++){
+    for(i=0;i<fx_end;i++){
         effect_t *e=&fx[i];
         if(!e->used || e->owner!=a->reference || (e->flags&FL_CONSTANT))continue;   /* worn and script entries stay */
         if(!(e->flags&FL_PER_SECOND) && (e->flags&FL_STAT))act_entry(a,e,e->magnitude,-1);   /* undone, as at its end */
@@ -303,7 +317,7 @@ int AW_EffectsDispel(aw_actor_t *a,float magnitude,int current,int (*roll)(void)
     uint16_t met[AW_EFFECTS_MAX+1];unsigned char gone[AW_EFFECTS_MAX+1];int i,j,k=0,n=0;
     if(current_gone)*current_gone=0;
     if(!a || !roll || !is_spell || !(magnitude>0))return 0;   /* roll0to99 < 0 never holds: nothing goes */
-    for(i=0;i<AW_EFFECTS_MAX;i++){
+    for(i=0;i<fx_end;i++){
         effect_t *e=&fx[i];
         if(!e->used || e->owner!=a->reference || (e->flags&(FL_CONSTANT|FL_STORE)) || e->source>=AW_EFFECT_SOURCE_ITEM)continue;
         for(j=0;j<k && met[j]!=e->source;j++);
@@ -323,7 +337,7 @@ int AW_EffectsDispel(aw_actor_t *a,float magnitude,int current,int (*roll)(void)
 }
 int AW_EffectsEnd(aw_actor_t *a,uint32_t owner,int number){
     int i,n=0;
-    for(i=0;i<AW_EFFECTS_MAX;i++){
+    for(i=0;i<fx_end;i++){
         effect_t *e=&fx[i];
         if(!e->used || e->owner!=owner || e->effect!=number)continue;
         if(a && a->reference==owner && !(e->flags&FL_PER_SECOND) && (e->flags&FL_STAT))act_entry(a,e,e->magnitude,-1);
@@ -334,7 +348,7 @@ int AW_EffectsEnd(aw_actor_t *a,uint32_t owner,int number){
 /* INVISIBILITY-NEVER-BROKEN-75 (aw_effects.h): as AW_EffectsEnd, a script's base modifier kept */
 int AW_EffectsBreak(aw_actor_t *a,uint32_t owner,int number){
     int i,n=0;
-    for(i=0;i<AW_EFFECTS_MAX;i++){
+    for(i=0;i<fx_end;i++){
         effect_t *e=&fx[i];
         if(!e->used || e->owner!=owner || e->effect!=number || e->source==AW_EFFECT_SOURCE_SCRIPT)continue;
         if(a && a->reference==owner && !(e->flags&FL_PER_SECOND) && (e->flags&FL_STAT))act_entry(a,e,e->magnitude,-1);
@@ -350,7 +364,7 @@ static void info_of(const effect_t *e,aw_effect_info_t *out){
 }
 int AW_EffectsList(uint32_t owner,aw_effect_info_t *out,int max){
     int k,n=0;
-    for(k=0;k<AW_EFFECTS_MAX && n<max;k++){
+    for(k=0;k<fx_end && n<max;k++){
         if(!fx[k].used || fx[k].owner!=owner)continue;
         info_of(&fx[k],&out[n]);n++;
     }
@@ -358,7 +372,7 @@ int AW_EffectsList(uint32_t owner,aw_effect_info_t *out,int max){
 }
 int AW_EffectsAt(int i,aw_effect_info_t *out){
     int k;
-    for(k=0;k<AW_EFFECTS_MAX;k++){
+    for(k=0;k<fx_end;k++){
         if(!fx[k].used)continue;
         if(i--)continue;
         info_of(&fx[k],out);
@@ -367,7 +381,7 @@ int AW_EffectsAt(int i,aw_effect_info_t *out){
     return 0;
 }
 int AW_EffectsNext(int *at,aw_effect_info_t *out){
-    while(*at<AW_EFFECTS_MAX){
+    while(*at<fx_end){
         const effect_t *e=&fx[(*at)++];
         if(e->used){info_of(e,out);return 1;}
     }
@@ -399,14 +413,14 @@ int AW_EffectsLandStore(aw_actor_t *a,int effect,int arg,float m,int spell,int a
 }
 int AW_EffectsStoreHas(uint32_t owner,int spell){
     int i;
-    for(i=0;i<AW_EFFECTS_MAX;i++)
+    for(i=0;i<fx_end;i++)
         if(fx[i].used && (fx[i].flags&FL_STORE) && fx[i].owner==owner && fx[i].source==(uint16_t)spell)return 1;
     return 0;
 }
 int AW_EffectsRemoveStore(aw_actor_t *a,int spell){
     int i,n=0;
     if(!a)return 0;
-    for(i=0;i<AW_EFFECTS_MAX;i++)
+    for(i=0;i<fx_end;i++)
         if(fx[i].used && (fx[i].flags&FL_STORE) && fx[i].owner==a->reference && (spell<0 || fx[i].source==(uint16_t)spell)){
             fx[i].used=0;n++;   /* each acts each second: nothing to undo */
         }
@@ -417,7 +431,9 @@ static int free_slot(uint32_t owner){
     int i,player=AW_EffectsCountOn(AW_ACTOR_PLAYER_REF),others=AW_EffectsCount()-player;
     if(owner==AW_ACTOR_PLAYER_REF?player>=AW_EFFECTS_PLAYER:others>=AW_EFFECTS_MAX-AW_EFFECTS_PLAYER)return -1;
     for(i=0;i<AW_EFFECTS_MAX && fx[i].used;i++);
-    return i<AW_EFFECTS_MAX?i:-1;
+    if(i==AW_EFFECTS_MAX)return -1;
+    if(i>=fx_end)fx_end=i+1;
+    return i;
 }
 int AW_EffectsLand(aw_actor_t *a,int effect,int arg,float m,float seconds,int source){
     return AW_EffectsLandBy(a,effect,arg,m,seconds,source,AW_EFFECT_NO_CASTER);
@@ -467,7 +483,7 @@ int AW_EffectsLandBy(aw_actor_t *a,int effect,int arg,float m,float seconds,int 
 int AW_EffectsBaseModify(uint32_t owner,int effect,float delta){
     int i,group;effect_t *e=NULL;
     if(effect<0 || effect>=AW_EFFECT_COUNT || AW_EffectKind(effect,&group)>=0 || !(delta>-1e6f && delta<1e6f))return 0;
-    for(i=0;i<AW_EFFECTS_MAX && !e;i++)
+    for(i=0;i<fx_end && !e;i++)
         if(fx[i].used && fx[i].owner==owner && fx[i].effect==effect && fx[i].source==AW_EFFECT_SOURCE_SCRIPT)e=&fx[i];
     if(!e){
         if(delta==0)return 1;
@@ -509,7 +525,7 @@ static int act_share(aw_actor_t *a,effect_t *e,float share){
 int AW_EffectsTick(aw_actor_t *a,float dt){
     int i,changed=0;
     if(!a || dt<=0)return 0;
-    for(i=0;i<AW_EFFECTS_MAX;i++){
+    for(i=0;i<fx_end;i++){
         effect_t *e=&fx[i];float step,m;
         if(!e->used || e->owner!=a->reference)continue;
         /* a Sun Damage lands by the sun's share (ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70): nothing indoors or at night */
@@ -552,7 +568,7 @@ static float get32(const unsigned char *p){
     memcpy(&f,&v,4);return f;}
 int AW_EffectsExport(unsigned char *out,int capacity){
     int i,n=0,store=0,linked=0,size;unsigned char *p=out;
-    for(i=0;i<AW_EFFECTS_MAX;i++){
+    for(i=0;i<fx_end;i++){
         if(!fx[i].used || fx[i].source==AW_EFFECT_SOURCE_DEBUG)continue;   /* DBG-LEVITATE-73: a debug entry is never saved */
         n++;
         if(fx[i].flags&FL_STORE)store=1;
@@ -563,7 +579,7 @@ int AW_EffectsExport(unsigned char *out,int capacity){
     size=linked?21:store?17:16;
     if(6+size*n>capacity)return -1;
     memcpy(p,"AWEF",4);p[4]=(unsigned char)(linked?4:store?3:2);p[5]=(unsigned char)n;p+=6;
-    for(i=0;i<AW_EFFECTS_MAX;i++)if(fx[i].used && fx[i].source!=AW_EFFECT_SOURCE_DEBUG){
+    for(i=0;i<fx_end;i++)if(fx[i].used && fx[i].source!=AW_EFFECT_SOURCE_DEBUG){
         uint32_t o=fx[i].owner;
         *p++=(unsigned char)(o>>24);*p++=(unsigned char)(o>>16);*p++=(unsigned char)(o>>8);*p++=(unsigned char)o;
         *p++=fx[i].effect;*p++=fx[i].arg;*p++=(unsigned char)(fx[i].source>>8);*p++=(unsigned char)fx[i].source;
@@ -584,6 +600,7 @@ static int import_one(int i,uint32_t owner,int effect,int arg,int source,float m
     kind=AW_EffectKind(effect,&group);
     if(source==AW_EFFECT_SOURCE_SCRIPT && kind>=0)return 0;
     if(kind>=0 && AW_EffectStat(group,arg)<0)return 0;
+    if(i>=fx_end)fx_end=i+1;
     fx[i].used=1;fx[i].owner=owner;fx[i].effect=(unsigned char)effect;fx[i].arg=(unsigned char)arg;
     fx[i].source=(uint16_t)source;fx[i].magnitude=m;fx[i].left=left;
     fx[i].flags=(unsigned char)((kind>=0?FL_STAT:0)|(AW_EffectPerSecond(effect)?FL_PER_SECOND:0)|

@@ -19,7 +19,8 @@ import test_quest_ladder_vivec as tqv  # noqa: E402
 import test_quest_ladder_zainab as tqz  # noqa: E402
 from test_quest_ladder import (BEHIND, BLESSED, CANTON_TOP, FLACASSIA_REF, GHOSTFENCE, GHOSTFENCE_UNMARKED, GHOSTGATE,
                                GHOSTGATE_KIT,
-                               GOLD_FLOORS, KEENING, KEENING_SOLD, KEENING_SOLD_ON_FOOT,
+                               AZURA_END, DAGOTH_UR, FACILITY, GOLD_FLOORS, HEART_STRUCK, KEENING, KEENING_SOLD,
+                               KEENING_SOLD_ON_FOOT,
                                MERCHANT_GOLD, a2_4,
                                PLACES, PLAZA_DOOR, ROOMS, ROOT, SCROLLS, SOLD, SPEAKER_FACTION, SUNDER, TRADERS, USES,
                                VIVEC_PLAN, WARES,
@@ -790,7 +791,7 @@ ARMIGER_TALKS = (('inside the Ghostfence', 7501, ['Event: Item added (id: bk_red
 # the boxes of a pillar's script as the model lays them out (engine/aga/src/aw_msgbox_rules.c: the first box's two
 # buttons in one row centred on the screen, the second's one under another, centred): (label, x, y, w, h)
 DONATE_BUTTONS = (('Yes', 108, 120, 48, 22), ('No', 164, 120, 48, 22))
-BLESSED_STEPS = 364
+BLESSED_STEPS = 366
 
 
 def bless_buttons(label, veloth=False):
@@ -1110,7 +1111,7 @@ GATEPASS_POINTS = ((20816, 38960, 1258), (20736, 39700, 1264), (20736, 40950, 12
 SHRINEROAD_POINTS = ((20752, 41424, 1414), (20976, 42160, 1776), (21008, 42544, 2010), (21456, 43024, 2468),
                      (21456, 43440, 2709), (21488, 43472, 2742), (22448, 43472, 3261), (23920, 44784, 4376),
                      (24304, 45168, 4573))
-FENCE_STEPS = 321   # tools/macro_library.py expands rung 76 to that many steps (each until's body once)
+FENCE_STEPS = 323   # tools/macro_library.py expands rung 76 to that many steps (each until's body once)
 GRACE = ('The Grace of Pride: Thank you for your pride, Lord Vivec. I shall not doubt myself, or my people, or my gods, '
          'and shall insist upon them, and my ancient rights.')
 GEM_TEXT = 'Would you like to donate a Soul Gem and ask for a blessing?'
@@ -1469,7 +1470,7 @@ CITADELROAD_MAPS = ('vf1186', 'vf1186', 'vf1112', 'vf1041', 'vf1041', 'vf0966', 
 DESCENTS = ((6, 35, (-496, 71664, 7679), (-560, 71728, 7644)), (8, 282, (-2896, 74416, 6899), (-3120, 74416, 6617)),
             (8, 218, (-3216, 74640, 6602), (-3376, 74800, 6384)))
 FALL_DAMAGE_MIN = 400   # Morrowind.esm GMST fFallDamageDistanceMin: a drop under it does not hurt
-SUNDER_STEPS = 1784     # tools/macro_library.py expands rung 77 to that many steps (each until's body once)
+SUNDER_STEPS = 1786     # tools/macro_library.py expands rung 77 to that many steps (each until's body once)
 HALL_GUARD = 383961     # Dagoth Felmis, one of the four in the Hall of Torque who attack on sight
 SUNDER_WEIGHTS = {'sunder': 40, 'wraithguard': 15, 'amulet of 6th house': 1, 'artifact_amulet of heartheal': 5}
 
@@ -1858,7 +1859,7 @@ GATEROAD_78_POINTS = (18, 19, 15, 19, 8)
 # the one slide (walk_route --descend 300): (leg, units down, the point above, the point below), in cell 2,9 on the
 # crater's north rim
 KEENING_DESCENTS = ((5, 284, (18064, 79760, 14923), (18064, 79920, 14638)),)
-KEENING_STEPS = 2030    # tools/macro_library.py expands rung 78 to that many steps (each until's body once)
+KEENING_STEPS = 2032    # tools/macro_library.py expands rung 78 to that many steps (each until's body once)
 
 KEENING_WEIGHTS = {'keening': 9, 'dwemer_cuirass': 30}
 
@@ -2212,7 +2213,7 @@ TRADES_79 = (('amuletsale', 'faras thirano', (('amulet of 6th house', 1),)),
              ('qualitybuy', 'nilvyn drothan', (('p_restore_health_q', 2),)),
              ('sujammabuy', 'galore salvi', (('potion_local_liquor_01', 2),)),
              ('armoursale', 'dronos llervu', (('dwemer_cuirass', 1),)))
-KEENING_SOLD_STEPS, ON_FOOT_STEPS = 392, 1121   # tools/macro_library.py expands them to that many steps
+KEENING_SOLD_STEPS, ON_FOOT_STEPS = 394, 1123   # tools/macro_library.py expands them to that many steps
 
 
 class KeeningSoldTests(unittest.TestCase):
@@ -2463,6 +2464,1318 @@ class KeeningSoldTests(unittest.TestCase):
         self.assertEqual(checks['sale'], (KEENING_SOLD,))
         self.assertEqual(checks['mark'], (GHOSTFENCE, KEENING_SOLD))
         self.assertEqual(checks['onfoot'], (GHOSTFENCE_UNMARKED, KEENING_SOLD_ON_FOOT))
+
+
+# rung 80's places (Morrowind.esm; an exterior place the global over 4 less its map's origin, regions.awr of the v0.0.75
+# release build, 330a72a: vf1188 is cell 2,8, vf1265 cell 3,8): the crank of Dagoth Ur's citadel (ex_dwrv_crank_dagoth
+# 210945, its script Dagoth_doors: the crank and the two gates dagoth_door00 and dagoth_door01, statics 210893 and 210894
+# at 19157 70382 11900, turn open over 6 s, stand open until 12 s and shut by 18 s), the citadel's door
+# (door_dwrv_load00 210892, to 0 -40 96 in the Outer Facility, turned 177: S)
+FACILITY_OUTER = ql.MAPS['facility outer']
+CRANK, CITADEL_DOOR = ql.CRANK_DAGOTH, ql.CITADEL_DOOR
+ROOMS[FACILITY_OUTER] = 'Dagoth Ur, Outer Facility'
+CRATER_MAPS = {'2,8': 'vf1188', '3,8': 'vf1265'}
+assert not {c for c in CRATER_MAPS if c in ROAD_MAPS and ROAD_MAPS[c] != CRATER_MAPS[c]}
+ROAD_MAPS.update(CRATER_MAPS)
+PLACES[CRANK] = ('activator', 'ex_dwrv_crank_dagoth', 'vf1188', '2,8', 'Red Mountain Region', '-269 -130 2943',
+                 '19404 69113 11773')
+PLACES[CITADEL_DOOR] = ('door', 'door_dwrv_load00', 'vf1188', '2,8', 'Red Mountain Region', '-365 188 2970',
+                        '19020 70382 11878')
+BEHIND[CITADEL_DOOR] = (FACILITY_OUTER, 'map %s, Interior, cell "Dagoth Ur, Outer Facility", local 0 -10 24, facing S'
+                        % FACILITY_OUTER)
+# the crater's six legs (tools/walk_route.py on the v0.0.75 release hull, 26 stretches): their road points and ends
+CRATERROAD_POINTS = (24, 11, 25, 15, 7, 13)
+CRATERROAD_ENDS = ((21744, 77232, 16288), (24048, 71984, 16910), (24464, 67952, 14102), (22864, 69392, 13377),
+                   (21968, 70192, 12624), (19440, 69264, 11685))
+# the ways down the walk does not go up, (leg, units down, the point above, the point below): the steep band of leg 5
+# (TERRAIN-COLLISION-ABOVE-LAND-STEEP-BAND-75: the original's path grid there over ground too steep to stand on) and a
+# short one by the crank
+CRATER_DESCENTS = ((5, 343, (22864, 69424, 13400), (22544, 69744, 13058)),
+                   (5, 145, (22480, 69744, 13058), (22448, 69744, 12912)),
+                   (5, 213, (22224, 69904, 12827), (21968, 70160, 12614)),
+                   (6, 60, (19824, 69968, 11651), (19824, 69872, 11591)))
+GATE_RUN = ((19504, 69872, 11711), (19440, 70352, 11775))   # from the crank to the gates, 1093 units
+FACILITY_STEPS = 3367   # tools/macro_library.py expands rung 80 to that many steps (each until's body once)
+
+
+class FacilityRun(KeeningRun):
+    """KeeningRun from below the Tower of Dusk, Keening and Sunder carried: rung 75's purchase, repair and pillars, rung
+    76's gate and shrine road, rung 77's and 78's legs of road points, the crater's (ROAD_MAPS), the crank (PLACES, the
+    model's activator: lever moved) and the citadel's door (BEHIND). JAMMED: the crank's use moves nothing (its done line
+    says lever moved with no mover away from its start). STEEP: the road point below the band's first slide (craterroad
+    leg 5) is never reached, the walk stopped at its top."""
+
+    def __init__(self, jammed=False, steep=False, **kw):
+        super().__init__(**kw)
+        self.jammed, self.steep = jammed, steep
+
+    def command(self, text, n):
+        m = tql.POINT.match(text)
+        if m and self.steep and tuple(int(v) for v in m.group(1, 2, 3)) == CRATER_DESCENTS[0][3]:
+            out = super().command(text, n)
+            x, y, z = CRATER_DESCENTS[0][2]
+            return [out[0], 'goto: done: failed: blocked: point %s %s %s (the walk stood still against the slope '
+                            'after 9 units); at map vf1188, Exterior, cell 2,8 (Red Mountain Region), local %.0f %.0f '
+                            '%.0f, global %d %d %d, facing NW; waypoint-assisted; route straight'
+                    % (*m.group(1, 2, 3), x / 4 - 5120, y / 4 - 17408, z / 4, x, y, z)]
+        out = super().command(text, n)
+        if self.jammed and text == 'dbg interact ref %d walk path' % CRANK and out and out[-1].startswith(
+                'interact: done: lever moved: '):
+            out[-1] = out[-1].replace('away from their start: 3, were 0', 'away from their start: 0, were 0')
+        return out
+
+
+class FacilityTests(unittest.TestCase):
+    """Rung 80 as a waypoint entry (quests/main/from_keening_sold_to_facility): from the named save keening_sold beside
+    Dronos Llervu below the Tower of Dusk, Repair Prongs bought and the gear repaired, the four fight pillars renewed in
+    the Temple, out by the Tower of Dawn and through the gate by its two switches, rung 76's shrine road, rung 77's road
+    to Citadel Vemynal's front and rung 78's first five legs round the crater's north rim, six legs of road points down
+    into the crater to the crank of Dagoth Ur's citadel (the steep band of leg 5 gone down one way by its slides), the
+    crank turned, the run to the opened gates and the citadel's door into the Outer Facility; kept over facility."""
+
+    SAVED = {'map': DUSK_LOWER,
+             'journal': dict(KeeningSoldTests.SAVED['journal']),
+             'items': dict(KeeningSoldTests.SAVED['items'], dwemer_cuirass=0, sc_leaguestep=0,
+                           sc_warriorsblessing=1, sc_purityofbody=1, potion_local_liquor_01=2, p_restore_health_q=2,
+                           **{'amulet of 6th house': 0, 'gold_001': saved_gold(FACILITY)})}
+
+    def run_facility(self, **kw):
+        ladder_chain(FACILITY)   # the chain to rung 80, refused by name while an entry on it is missing
+        return FacilityRun(quest=FACILITY, total=FACILITY_STEPS, saved=kw.pop('saved', self.SAVED), opened=True,
+                           **kw).log()
+
+    def texts(self, quest=FACILITY):
+        return [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (quest + '.awdbg'))]
+
+    def legs(self, stage):
+        """{leg number: its road points (X, Y, Z)} of the road stage STAGE's legs of points"""
+        out, cur = {}, None
+        for t in self.texts():
+            m = re.match(r'^echo ladder (\w+): leg (\d+) of \d+, ', t)
+            if m:
+                cur = int(m.group(2)) if m.group(1) == stage else None
+                if cur:
+                    out[cur] = []
+            p = tql.POINT.match(t)
+            if p and cur:
+                out[cur].append(tuple(int(v) for v in p.group(1, 2, 3)))
+        return out
+
+    def test_the_waypoint_starts_from_rung_79s_save(self):
+        import macro_library as ml
+        e = ml.Library(ROOT).get(FACILITY)
+        self.assertEqual(e['errors'], [])
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'keening_sold', 'from': KEENING_SOLD,
+                                                'file': True})
+        self.assertEqual(e['header']['saves'], ['facility'])
+        self.assertEqual((e['header']['kind'], e['header']['shortcuts']), ('waypoint-assisted', ['waypoint']))
+        self.assertEqual(ladder_chain(FACILITY)[-2:], [KEENING_SOLD, FACILITY])
+        texts = self.texts()
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for t in texts if t.startswith('echo ladder ')]
+        self.assertEqual([m for i, m in enumerate(marks) if not i or marks[i - 1] != m],
+                         [s['id'] for s in ql.QUESTS[FACILITY]['stages']])
+        self.assertEqual(sum(1 for t in texts if not t.startswith('on ')), FACILITY_STEPS)
+        self.assertFalse([t for t in texts if t.startswith(('dbg fly', 'dbg travel', 'dbg tp', 'coc ', 'coe ',
+                                                            'dbg inventory use', 'dbg consume', 'dbg equip', 'set ',
+                                                            'player->additem', 'player->removeitem', 'dbg lock',
+                                                            'noclip', 'chim actors'))])
+        self.assertFalse([t for t in texts if 'p_levitation' in t and not t.startswith('assert item ')])
+
+    def test_the_start_reads_what_rung_79_kept_and_holds_the_floor(self):
+        kept = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_keening_sold.awdbg')]
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_keening_sold.awdbg')]
+        for line in [t for t in kept if t.startswith(('assert map ', 'assert journal ', 'assert bounty ',
+                                                      'assert item '))]:
+            self.assertIn(line, start)
+        self.assertIn('assert map %s' % DUSK_LOWER, start)
+        # the floor is what the rung pays: the prongs on Dronos Llervu's page and the four donations, no income
+        self.assertIn(FACILITY, GOLD_FLOORS)
+        floor = gold_floor(FACILITY, 'start')
+        self.assertEqual(floor, 35 * len(ql.FIGHT_PILLARS) + paid('dronos llervu', 'repair_prongs', 1, FACILITY))
+        self.assertEqual(floor, 146)
+        self.assertEqual([t for t in self.texts() if re.match(r'^(assert|waitfor) item gold_001 ', t)],
+                         ['waitfor item gold_001 >= %d timeout 10' % floor])
+        self.assertEqual(saved_gold(FACILITY), 902)
+        # the healing reflex, which no save keeps, set before the first road leg
+        texts = self.texts()
+        self.assertEqual(texts[texts.index('dbg autoheal 50 any') + 1], 'waitfor line "dbg autoheal: on: " timeout 10')
+        self.assertLess(texts.index('dbg autoheal 50 any'), texts.index('dbg logtofile r80-dronosbuy'))
+
+    def test_the_purchase_and_the_pillars_are_rung_75s(self):
+        stages = {s['id']: s for s in ql.QUESTS[FACILITY]['stages']}
+        blessed = {s['id']: s for s in ql.QUESTS[BLESSED]['stages']}
+        for sid in ('repair', 'templeroad') + ql.FIGHT_PILLARS:
+            self.assertEqual(stages[sid], blessed[sid], sid)
+        # Dronos Llervu paid for rung 79's cuirass from his purse just before: his gold is not his record's here
+        self.assertNotIn('merchant_gold', stages['dronosbuy'])
+        self.assertEqual(dict(stages['dronosbuy'], merchant_gold=1050), blessed['dronosbuy'])
+        texts = self.texts()
+        self.assertIn('dbg logtofile r80-dronosbuy', texts)
+        self.assertIn('dbg logtofile r75-dronosbuy', self.texts(BLESSED))
+        self.assertLess(texts.index('dbg barter buy repair_prongs 1'), texts.index('dbg logtofile r80-repair'))
+
+    def test_the_way_out_and_the_road_are_rungs_76_77_and_78s(self):
+        texts = self.texts()
+        fence = self.texts(GHOSTFENCE)
+
+        def part(lines, a, b):
+            return lines[[i for i, t in enumerate(lines) if t.startswith(a)][0]:
+                         [i for i, t in enumerate(lines) if t.startswith(b)][0]]
+        gate = [t.replace('r76-', 'r80-') for t in part(fence, 'echo ladder gatepass: leg 1 ', 'echo ladder shrine: ')]
+        self.assertEqual(part(texts, 'echo ladder gatepass: leg 1 ', 'echo ladder citadelroad: leg 1 '), gate)
+        self.assertEqual([s.get('levers') for s in ql.QUESTS[FACILITY]['stages'] if s['id'] == 'gatepass'],
+                         [{1: SOUTH_SWITCH, 3: INNER_SWITCH}])
+        citadel = self.legs('citadelroad')
+        self.assertEqual(sorted(citadel), list(range(1, 13)))
+        self.assertEqual(tuple(len(citadel[k]) for k in range(1, 13)), CITADELROAD_POINTS)
+        self.assertEqual(tuple(citadel[k][-1] for k in range(1, 13)), CITADELROAD_ENDS)
+        rim = self.legs('rimroad')
+        self.assertEqual(tuple(len(rim[k]) for k in range(1, 6)), ODROSALROAD_POINTS[:5])
+        self.assertEqual(tuple(rim[k][-1] for k in range(1, 6)), ODROSALROAD_ENDS[:5])
+
+    def test_the_crater_is_six_legs_from_the_north_rim_to_the_crank(self):
+        crater = self.legs('craterroad')
+        self.assertEqual(tuple(len(crater[k]) for k in range(1, 7)), CRATERROAD_POINTS)
+        self.assertEqual(tuple(crater[k][-1] for k in range(1, 7)), CRATERROAD_ENDS)
+        for k, points in crater.items():
+            for x, y, _ in points:
+                self.assertIn('%d,%d' % (x // 8192, y // 8192), ROAD_MAPS, (k, x, y))
+        # it starts at the rim's end and ends in the crank's reach of the path grid
+        x, y, _ = crater[6][-1]
+        cx, cy = 19403.8, 69113.1
+        self.assertLess(((x - cx) ** 2 + (y - cy) ** 2) ** 0.5, 200)
+        self.assertEqual([s['legs'] for s in ql.QUESTS[FACILITY]['stages'] if s['id'] == 'craterroad'], [6])
+
+    def test_each_slide_down_is_named_above_its_point_and_under_the_fall_line(self):
+        found, leg = [], 0
+        raw = (ROOT / 'tests' / 'macros' / (FACILITY + '.awdbg')).read_text(encoding='utf-8').split('\n')
+        at = [i for i, t in enumerate(raw) if t.startswith('echo ladder craterroad: leg 1 ')][0]
+        for i, t in enumerate(raw[at:], at):
+            m = re.match(r'^echo ladder craterroad: leg (\d+) of 6, ', t)
+            if m:
+                leg = int(m.group(1))
+            d = re.match(r'^# DESCENT (\d+) units down', t)
+            if d:
+                below = [x for x in raw[i:] if x.startswith('call quests/main/seg_road_point ')][0]
+                found.append((leg, int(d.group(1)), tuple(int(v) for v in below.split()[-3:])))
+        self.assertEqual(found, [(k, units, low) for k, units, _, low in CRATER_DESCENTS])
+        self.assertTrue(all(units < FALL_DAMAGE_MIN for _, units, _ in found))
+
+    def test_the_crank_then_the_run_then_the_door_in_the_gates_time(self):
+        texts = self.texts()
+        part = texts[texts.index('echo ladder citadelgate: leg 1 of 3, the crank of Dagoth Ur\'s citadel turned, '
+                                 'reference %d: its two gates swing open' % CRANK):]
+        way = [t for t in part if t.startswith(('dbg goto ', 'dbg interact '))]
+        self.assertEqual([x for i, x in enumerate(way) if not i or way[i - 1] != x],
+                         ['dbg interact ref %d walk path' % CRANK] +
+                         ['dbg goto point %d %d %d run path' % p for p in GATE_RUN] +
+                         ['dbg interact ref %d walk path' % CITADEL_DOOR])
+        # no walk to the door polled before its use: the gates stand open from 6 s to 12 s after the crank
+        self.assertFalse([t for t in part if t.startswith('dbg goto ref %d ' % CITADEL_DOOR)])
+        self.assertEqual([s.get('levers') for s in ql.QUESTS[FACILITY]['stages'] if s['id'] == 'citadelgate'],
+                         [{1: CRANK}])
+        x0, y0, _ = CRATERROAD_ENDS[-1]
+        run = sum(((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5 for a, b in zip(((x0, y0, 0),) + GATE_RUN, GATE_RUN))
+        self.assertLess(run, 1200)
+
+    def test_each_place_row_is_its_map(self):
+        import macro_library as ml
+        e = ml.Library(ROOT).get(FACILITY)
+        refs = {p.get('ref'): p for p in e['header']['place'] if p.get('ref')}
+        for ref, mp in ((271503, DUSK_LOWER), (271109, DUSK), (TEMPLE_TO_DAWN, TEMPLE), (TOWER_OUT, TOWER_OF_DAWN),
+                        (SOUTH_SWITCH, 'vf1184'), (INNER_SWITCH, 'vf1184'), (CRANK, 'vf1188'), (CITADEL_DOOR, 'vf1188')):
+            self.assertEqual(refs[ref]['map'], mp, ref)
+        rows = {p['object']: p for p in e['header']['place'] if p.get('object', '').endswith(' end')}
+        for k, (x, y, _) in enumerate(CRATERROAD_ENDS, 1):
+            row = rows['craterroad leg %d end' % k]
+            cell = '%d,%d' % (x // 8192, y // 8192)
+            self.assertEqual((row['map'], row['cell']), (ROAD_MAPS[cell], cell))
+        self.assertTrue([p for p in e['header']['place'] if p.get('map') == FACILITY_OUTER])
+
+    def test_the_rung_passes_on_foot_into_the_outer_facility(self):
+        lines = self.run_facility()
+        v, line = judge(lines)
+        self.assertEqual(worded(line).split(';')[:2], ['QUEST RESULT PASS: steps 0 to 9 held',
+                                                       ' the road 35 legs, 35 without a teleport'],
+                         '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        said = dict((s, d) for s, _, ok, d in v.report if ok)
+        self.assertIn('leg 1 the switch %d used: interact: done: lever moved: ex_dwrv_crank_dagoth' % CRANK,
+                      said['citadelgate'])
+        self.assertIn('load carried: facilitykept (', line)
+        self.assertIn('purchases played: dronosbuy (1 repair_prongs from Dronos Llervu for 6 gold)', line)
+        self.assertEqual(v.loads[0][0], 'facilitykept')
+        said = [x for x in lines if x.startswith(('dbg savegame: ', 'dbg loadgame: ', 'Game restored'))]
+        self.assertEqual([x.split(';')[0] for x in said], [
+            'dbg savegame: saved file saves/files/facility.aws',
+            'dbg loadgame: loading file saves/files/facility.aws', 'Game restored: Hors.'])
+        gold = [int(x.split()[-1]) for x in lines if x.startswith('getitemcount gold_001 -> ')]
+        self.assertEqual([gold[0], gold[-1]], [902, 902 - 146])
+
+    def test_a_crank_that_moves_nothing_fails_the_gate_leg(self):
+        lines = self.run_facility(jammed=True)
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL '), '\n'.join(v.lines()))
+        self.assertIn('(stage citadelgate', line)
+        self.assertIn('leg 1 of 3', line)
+
+    def test_a_walk_stopped_at_the_band_fails_craterroad_leg_5_by_name(self):
+        lines = self.run_facility(steep=True)
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL '), '\n'.join(v.lines()))
+        self.assertIn('(stage craterroad', line)
+        self.assertIn('leg 5 of 6', line)
+        self.assertFalse([x for x in lines if x.startswith('interact: start: ') and str(CRANK) in x])
+
+    def test_the_blessings_are_renewed_and_read_back_after_the_load(self):
+        lines = self.run_facility()
+        load = lines.index([x for x in lines if x.startswith('dbg loadgame: ')][0])
+        for spell in ("vivec's fury", 'spirit of nerevar', "rilm's grace", "roris' bloom"):
+            self.assertTrue([x for x in lines[load:] if x.lower() == 'getspelleffects %s -> 1' % spell], spell)
+        v, line = judge(self.run_facility(dropped=True))
+        self.assertTrue(line.startswith('QUEST RESULT FAIL '), '\n'.join(v.lines()))
+        self.assertIn('facilitykept', line)
+
+    def test_a_load_over_the_limit_fails_the_kept_stage_by_name(self):
+        v, line = judge(self.run_facility())
+        stage, load, strength = v.loads[0]
+        self.assertEqual((stage, strength), ('facilitykept', 60))
+        weak = int(load // 5)
+        self.assertLess(5 * weak, load)
+        v, line = judge(self.run_facility(strength=weak))
+        self.assertTrue(line.startswith('QUEST RESULT FAIL '), '\n'.join(v.lines()))
+        self.assertIn('(stage facilitykept', line)
+        self.assertIn('the load %.2f over the capacity %d (Strength %d x 5)' % (load, 5 * weak, weak), line)
+        self.assertIn('sunder (40)', line)
+        self.assertIn('keening (9)', line)
+
+    def test_a_save_without_the_tools_or_a_purse_under_the_floor_stops_at_the_start(self):
+        for items in ({'keening': 0}, {'sunder': 0}, {'wraithguard': 0}, {'dwemer_cuirass': 1},
+                      {'gold_001': 145}):
+            with self.subTest(items=items):
+                saved = dict(self.SAVED, items=dict(self.SAVED['items'], **items))
+                lines = self.run_facility(saved=saved)
+                v, line = judge(lines)
+                self.assertTrue(line.startswith('QUEST RESULT FAIL '), '\n'.join(v.lines()))
+                self.assertIn('(stage start', line)
+                self.assertIn(list(items)[0], line)
+                self.assertFalse([x for x in lines if x.startswith('barter: buy: done: ')])
+
+    def test_the_rung_is_named_in_the_chart_on_the_way_to_the_citadels(self):
+        import macro_library as ml
+        self.assertEqual(ml.chart_cover(ql).get(FACILITY, set()), set())
+        row = [r for r in ql.CHART if r['id'] == 'citadels'][0]
+        checks = {c['id']: c['rungs'] for c in row['checks']}
+        self.assertEqual(checks['citadel'], (FACILITY,))
+
+
+# rung 81's places (Morrowind.esm; an interior place is the master's over 4, tools/place_refs.py): the Facility's doors
+# down (door_dwrv_load00 211139 in the Outer Facility, to 8 -32 88 in the Inner; door_dwrv_load00 211213 in the Inner,
+# to 132.9 239.2 469.1 in the Lower; door_cavern_doors10 257763 in the Lower, to 4041 5482 14336 in the Facility
+# Cavern), the rooms' creatures that attack on sight (Fight 90, the bonelord's 100), Dagoth Ur's first body (dagoth_ur_1
+# 258093, level 35, health 300, Fight 40) and the two stone doors his death turns (akula door a at Z 90, akula door b at
+# Z 0; his script DagothUrCreature1 turns them by Rotate Z 10 and -10 a second for 4.5 s)
+FACILITY_INNER, FACILITY_LOWER, FACILITY_CAVERN = (ql.MAPS['facility inner'], ql.MAPS['facility lower'],
+                                                   ql.MAPS['facility cavern'])
+ROOMS[FACILITY_INNER] = 'Dagoth Ur, Inner Facility'
+ROOMS[FACILITY_LOWER] = 'Dagoth Ur, Lower Facility'
+ROOMS[FACILITY_CAVERN] = 'Dagoth Ur, Facility Cavern'
+DOWN_OUTER, DOWN_INNER, DOWN_LOWER = ql.FACILITY_DOORS
+UR = ql.DAGOTH_UR_FIRST
+PLACES[DOWN_OUTER] = ('door', 'door_dwrv_load00', FACILITY_OUTER, None, None, '0 -1240 -312', None)
+BEHIND[DOWN_OUTER] = (FACILITY_INNER, 'map %s, Interior, cell "Dagoth Ur, Inner Facility", local 2 -8 22, facing S'
+                      % FACILITY_INNER)
+PLACES[DOWN_INNER] = ('door', 'door_dwrv_load00', FACILITY_INNER, None, None, '264 -944 -216', None)
+BEHIND[DOWN_INNER] = (FACILITY_LOWER, 'map %s, Interior, cell "Dagoth Ur, Lower Facility", local 33 60 117, facing S'
+                      % FACILITY_LOWER)
+PLACES[DOWN_LOWER] = ('door', 'door_cavern_doors10', FACILITY_LOWER, None, None, '16 -872 72', None)
+BEHIND[DOWN_LOWER] = (FACILITY_CAVERN, 'map %s, Interior, cell "Dagoth Ur, Facility Cavern", local 1010 1370 3584, '
+                                      'facing S' % FACILITY_CAVERN)
+PLACES[UR] = ('creature', 'dagoth_ur_1', FACILITY_CAVERN, None, None, '966 988 3542', None)
+FACILITY_FOES = {FACILITY_OUTER: ((210994, 'Dagoth Vaner', 'dagoth vaner'), (210995, 'Dagoth Ienas', 'dagoth ienas')),
+                 FACILITY_INNER: ((234389, 'Dagoth Drals', 'dagoth drals'), (234392, 'Dagoth Rather', 'dagoth rather'),
+                                  (234393, 'Greater Bonewalker', 'bonewalker_greater')),
+                 FACILITY_LOWER: ((234627, 'Dagoth Muthes', 'dagoth muthes'), (234628, 'Bonelord', 'bonelord'),
+                                  (471813, 'Dagoth Gilvoth', 'dagoth gilvoth'))}
+UR_SCROLLS = {'sc_warriorsblessing': ("Scroll of Warrior's Blessing", 1), 'sc_purityofbody': ('Scroll of Purity of Body',
+                                                                                              2)}
+# his talk (tools/quest_ladder.py _UR_TALK_MASTER): parting words to their end, his final questions each answered with
+# the page's first row, the last answer the second row (setfight 90, Journal C3_DestroyDagoth 5), goodbye
+UR_TALKS = (
+    ('parting words', 872112015739415948, []),
+    ('parting words', 2038308431655529886, []),
+    ('parting words', 1242484951770522450, []),
+    ('final questions', 22753549287659774, []),
+    ('final questions', 309361049185221584, []),
+    ('final questions', 52072529196855721, []),
+    ('final questions', 161812158673301622, []),
+    ('final questions', 1908263561298011864, []),
+    ('final questions', 3183226707231774121, []),
+    ('final questions', 2571748642982115907, a2_4('C3_DestroyDagoth', 5, 'I found Dagoth Ur, and spoke with him.')),
+    (None, -1, []),
+)
+DAGOTH_STEPS = 327   # tools/macro_library.py expands rung 81 to that many steps (each until's body once)
+
+
+class DagothRun(FacilityRun):
+    """FacilityRun from just inside the Outer Facility, Keening, Sunder and Wraithguard carried: Wraithguard's equip sets
+    the global wraithguardEquipped, which aw_mwscript_status call getglobal reads (UNGUARDED: it stays 0); the
+    Facility's doors down (PLACES, BEHIND), each room's creatures attacking on the first walk to its door and fought
+    back by dbg fightallhostiles (FACILITY_FOES); Dagoth Ur walked to and spoken with (UR_TALKS); the scrolls read
+    (UR_SCROLLS; Purity of Body: the health back to its maximum) and the sujamma drunk; his fight in slices of 5 s (dbg
+    npcattack ... limit 5: BLOW health dealt and TAKEN taken a slice, his 300 health), his death's script (his body
+    disabled, STANDING: never; the stone doors turned) and his death kept by the save."""
+
+    def __init__(self, unguarded=False, blow=60, taken=20, standing=False, **kw):
+        kw.setdefault('talks', UR_TALKS)
+        kw.setdefault('health', 70)
+        super().__init__(**kw)
+        self.unguarded, self.blow, self.taken, self.standing = unguarded, blow, taken, standing
+        self.most, self.ur_health, self.ur_dead, self.guard = self.health, 300, False, False
+        self.waiting = set(FACILITY_FOES)
+
+    def command(self, text, n):
+        g = self.game
+        m = re.match(r'^dbg goto ref (\d+) walk path$', text)
+        if m and int(m.group(1)) in ql.FACILITY_DOORS and g['map'] in self.waiting:
+            self.waiting.discard(g['map'])     # the room's creatures attack on sight
+            out = super().command(text, n)
+            g['hostile'] = True
+            return [out[0], 'goto: done: failed: interrupted: a hostile creature attacks; at map %s' % g['map']]
+        if text.startswith('dbg fightallhostiles') and g['map'] in FACILITY_FOES and g.get('hostile'):
+            g['hostile'] = False
+            foes = FACILITY_FOES[g['map']]   # their blows' health back by the reflex's potions
+            return (['dbg fightallhostiles: enemy %d: %s (reference %d, creature), %d units away' % (i, name, ref, 200 + 100 * i)
+                     for i, (ref, name, _) in enumerate(foes, 1)] +
+                    ['Event: Death (id: %s, reference %d)' % (oid, ref) for ref, _, oid in foes] +
+                    ['dbg fightallhostiles: OK: all enemies down after %d.0 s: %d enemies, %d killed, 0 failed: %d '
+                     'swings, %d hits, %d misses, %d health dealt, %d taken, 2 blocked, 1 heals; once' % (
+                         60 * len(foes), len(foes), len(foes), 30 * len(foes), 20 * len(foes), 10 * len(foes),
+                         250 * len(foes), 10 * len(foes))])
+        if text == 'dbg inventory equip wraithguard':
+            out = super().command(text, n)
+            self.guard = bool(out) and out[0].startswith('inventory: equip: done: ')
+            return out
+        if text == 'aw_mwscript_status call getglobal wraithguardEquipped':   # aw_mwhost.c: wraithguardScript sets it
+            on = int(self.guard and not self.unguarded)
+            return ['dbg mwscript call getglobal: wraithguardEquipped = %d (data start %s)' % (
+                on, 'changed' if on else 'same')]
+        if text == 'dbg ready weapon' and g.get('right') == 'sunder':
+            return ['dbg ready: weapon: OK in 0.6 s (1 step): readied: weapon Sunder (sunder)']
+        m = re.match(r'^aw_magic select (\S+)$', text)
+        if m and m.group(1) in UR_SCROLLS:   # aw_icons.c AW_MagicCommand; the item's selection puts the weapon away
+            if g['items'].get(m.group(1), 0) < 1:
+                return ['Cannot select that: not an owned Cast Once / Cast When Used item.']
+            self.selected, g['right'] = m.group(1), None
+            return ['Selected magic item: %s.' % UR_SCROLLS[m.group(1)][0]]
+        if text == 'dbg cast now' and getattr(self, 'selected', None) in UR_SCROLLS:   # aw_cast.c use_item
+            oid = self.selected
+            if g['items'].get(oid, 0) < 1:
+                return []
+            g['items'][oid] -= 1
+            if oid == 'sc_purityofbody':
+                self.health = self.most
+            return ['Used %s (cast once): %d effects, %d left.' % (UR_SCROLLS[oid][0], UR_SCROLLS[oid][1],
+                                                                  g['items'][oid])]
+        if text == 'aw_inventory use "potion_local_liquor_01"':   # aw_alchemy.c: the drink and its lines
+            have = g['items'].get('potion_local_liquor_01', 0)
+            if have < 1:
+                return ['Diagnostic use refused: not carried.']
+            g['items']['potion_local_liquor_01'] = have - 1
+            return ['DIAGNOSTIC use potion_local_liquor_01: done.',
+                    'Event: Item removed (id: potion_local_liquor_01, count 1, now %d)' % (have - 1)]
+        if text == 'dbg interact ref %d walk path' % UR:   # the creature's shown name (its FNAM)
+            out = super().command(text, n)
+            g['speaker'] = 'Dagoth Ur'
+            return [x.replace('(Dagoth_Ur_1, ', '(Dagoth Ur, ') for x in out]
+        if text == 'dbg npcattack %d noloot limit 5' % UR:
+            first = 'dbg npcattack: Dagoth Ur (reference %d, dagoth_ur_1), 80 units away; the limit 5 s' % UR
+            at = 'dbg npcattack: at map %s, Interior, cell "Dagoth Ur, Facility Cavern", local 975 1000 3542, facing ' \
+                 'S; Dagoth Ur at 966 988 3542' % FACILITY_CAVERN
+            self.ur_health -= self.blow
+            self.health -= self.taken
+            sums = '3 swings, %d hits, %d misses, %d health dealt, %d taken, 0 blocked, 0 heals; normal play' % (
+                2 if self.blow else 0, 1 if self.blow else 3, self.blow, self.taken)
+            if self.ur_health > 0:
+                return [first, 'dbg npcattack: FAILED: Dagoth Ur (reference %d) stopped at the limit after 5.0 s: %s'
+                        % (UR, sums), at]
+            self.ur_dead, g['hostile'] = True, False
+            return [first, 'Event: Death (id: dagoth_ur_1, reference %d)' % UR,
+                    'dbg npcattack: OK: Dagoth Ur (reference %d) killed after 4.0 s: %s' % (UR, sums), at]
+        if text == '"dagoth_ur_1"->gethealth':
+            return ['gethealth -> %d' % max(self.ur_health, 0)]
+        if text == '"dagoth_ur_1"->getdisabled':   # aw_mwhost.c console: the object's disabled flag
+            return ['getdisabled -> %d' % int(self.ur_dead and not self.standing)]
+        m = re.match(r'^"akula door (a|b)"->getangle z$', text)
+        if m:   # aw_mwhost.c console: "getangle z -> N"; his death turns them 45 degrees
+            turned = 45 if self.ur_dead and not self.standing else 0
+            return ['getangle z -> %g' % (90 + turned if m.group(1) == 'a' else -turned)]
+        return super().command(text, n)
+
+    def condition(self, cond, out):
+        c = re.sub(r' (timeout|tries) [0-9.]+$', '', cond)
+        if c in ('dead "dagoth_ur_1"', 'alive "dagoth_ur_1"'):
+            ok = self.ur_dead if c.startswith('dead') else not self.ur_dead
+            return ok, 'dagoth_ur_1: %s' % ('dead (dead count 1)' if self.ur_dead else 'alive (dead count 0)')
+        m = re.match(r'^health (<|>|<=|>=|=|!=) (\d+)$', c)
+        if m:   # aw_exec_values.c game_value: the current health of the character sheet
+            num = float(m.group(2))
+            ok = {'=': self.health == num, '>': self.health > num, '>=': self.health >= num, '<': self.health < num,
+                  '<=': self.health <= num, '!=': self.health != num}[m.group(1)]
+            return ok, 'health %d of %d' % (self.health, self.most)
+        return super().condition(cond, out)
+
+
+class DagothTests(unittest.TestCase):
+    """Rung 81 as a waypoint entry (quests/main/from_facility_to_dagoth_ur): from the named save facility just inside
+    the Outer Facility, Wraithguard put on and its global read before Sunder is taken up, the Facility's three doors
+    down walked (its creatures fought back where they attack), Dagoth Ur walked to and spoken with to the end of his
+    questions (C3_DestroyDagoth 5), the Scroll of Warrior's Blessing read and the two sujamma drunk, his first body
+    fought to its death in slices of 5 s (the Scroll of Purity of Body read under 25 health), his body read disabled;
+    kept over dagoth_ur_defeated."""
+
+    SAVED = {'map': FACILITY_OUTER,
+             'journal': dict(FacilityTests.SAVED['journal']),
+             'items': dict(FacilityTests.SAVED['items'], gold_001=saved_gold(DAGOTH_UR))}
+
+    def run_dagoth(self, **kw):
+        ladder_chain(DAGOTH_UR)   # the chain to rung 81, refused by name while an entry on it is missing
+        return DagothRun(quest=DAGOTH_UR, total=DAGOTH_STEPS, saved=kw.pop('saved', self.SAVED), opened=True,
+                         **kw).log()
+
+    def texts(self):
+        return [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (DAGOTH_UR + '.awdbg'))]
+
+    def fails(self, stage, **kw):
+        lines = self.run_dagoth(**kw)
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL '), '\n'.join(v.lines()))
+        self.assertIn('(stage %s' % stage, line)
+        return lines, line
+
+    def test_the_waypoint_starts_from_rung_80s_save(self):
+        import macro_library as ml
+        e = ml.Library(ROOT).get(DAGOTH_UR)
+        self.assertEqual(e['errors'], [])
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'facility', 'from': FACILITY, 'file': True})
+        self.assertEqual(e['header']['saves'], ['dagoth_ur_defeated'])
+        self.assertEqual((e['header']['kind'], e['header']['shortcuts']), ('waypoint-assisted', ['waypoint']))
+        self.assertEqual(ladder_chain(DAGOTH_UR)[-2:], [FACILITY, DAGOTH_UR])
+        texts = self.texts()
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for t in texts if t.startswith('echo ladder ')]
+        self.assertEqual([m for i, m in enumerate(marks) if not i or marks[i - 1] != m],
+                         [s['id'] for s in ql.QUESTS[DAGOTH_UR]['stages']])
+        self.assertEqual(sum(1 for t in texts if not t.startswith('on ')), DAGOTH_STEPS)
+        # nothing stands in for the player: the only words of the shortcut list are the fight with the player's own
+        # keys and the Magic and inventory windows' own keys
+        self.assertEqual({' '.join(t.split()[:2]) for t in shortcuts(texts)},
+                         {'dbg npcattack', 'dbg magic', 'dbg inventory'})
+        self.assertFalse([t for t in texts if t.startswith(('dbg fly', 'dbg travel', 'dbg tp', 'coc ', 'coe ', 'dbg cast',
+                                                            'dbg consume', 'dbg equip', 'set ', 'player->additem',
+                                                            'player->removeitem', 'dbg lock', 'noclip', 'chim actors',
+                                                            'aw_inventory', 'aw_magic', 'dbg god', 'dbg vanish'))
+                          or '->set' in t.lower() or '->mod' in t.lower() or '->equip' in t.lower()
+                          or 'setjournalindex' in t.lower() or ' call journal ' in t.lower()])
+        self.assertFalse([t for t in texts if 'p_levitation' in t and not t.startswith('assert item ')])
+        # no gold check: the rung buys nothing; the ledger carries rung 80's purse through
+        self.assertFalse([t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)])
+        self.assertEqual(dict(ledger(DAGOTH_UR))[DAGOTH_UR], [])
+        self.assertEqual(saved_gold(DAGOTH_UR), saved_gold(FACILITY) - 146)
+        self.assertNotIn(DAGOTH_UR, GOLD_FLOORS)
+        for log in ('start', 'arm', 'facilityroad-leg1', 'facilityroad-leg2', 'facilityroad-leg3', 'dagothur',
+                    'blessing', 'sujamma', 'firstbody', 'urkept'):
+            self.assertIn('dbg logtofile r81-%s' % log, texts)
+
+    def test_the_start_reads_what_rung_80_kept_and_sets_the_healing_reflex(self):
+        kept = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_facility.awdbg')]
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_facility.awdbg')]
+        for line in [t for t in kept if t.startswith(('assert map ', 'assert journal ', 'assert bounty ',
+                                                      'assert item '))]:
+            self.assertIn(line, start)
+        self.assertIn('assert map %s' % FACILITY_OUTER, start)
+        self.assertIn('assert journal C3_DestroyDagoth = 0', start)
+        texts = self.texts()
+        self.assertLess(texts.index('dbg autoheal 50 any'), texts.index('dbg goto ref %d walk path' % DOWN_OUTER))
+        self.assertEqual(texts[texts.index('dbg autoheal 50 any') + 1], 'waitfor line "dbg autoheal: on: " timeout 10')
+
+    def test_wraithguard_is_on_and_its_global_read_before_sunder_is_taken_up(self):
+        texts = self.texts()
+        guard = texts.index('dbg inventory equip wraithguard')
+        read = texts.index('aw_mwscript_status call getglobal wraithguardEquipped')
+        until = texts.index('until line " = 1 (data start " tries 5')
+        sunder = [i for i, t in enumerate(texts) if t == 'dbg inventory equip sunder']
+        self.assertLess(guard, read)
+        self.assertLess(read, until)
+        self.assertLess(until, sunder[0])
+        self.assertEqual(texts[guard + 1], 'waitfor line "inventory: equip: done: 1 wraithguard " timeout 30')
+        # the kept stage reads it again after the load, Sunder still in hand
+        kept = texts.index('echo ladder urkept: the tools, the kit and C3_DestroyDagoth 5 over the named save '
+                           'dagoth_ur_defeated and its load in the Facility Cavern')
+        self.assertIn('aw_mwscript_status call getglobal wraithguardEquipped', texts[kept:])
+
+    def test_the_three_doors_down_and_each_rooms_creatures_are_on_the_place_rows(self):
+        import macro_library as ml
+        texts = self.texts()
+        legs = [t for t in texts if t.startswith('call quests/main/seg_walked_door_leg ')]
+        raw = [t for t in (ROOT / 'tests' / 'macros' / (DAGOTH_UR + '.awdbg')).read_text(encoding='utf-8').split('\n')
+               if t.startswith('call quests/main/seg_walked_door_leg ')]
+        self.assertEqual(legs, [])   # chain_lines expands the calls: the entry's own lines name them
+        self.assertEqual([tuple(t.split()[2:7]) for t in raw],
+                         [('facilityroad', '1', '3', str(DOWN_OUTER), FACILITY_INNER),
+                          ('facilityroad', '2', '3', str(DOWN_INNER), FACILITY_LOWER),
+                          ('facilityroad', '3', '3', str(DOWN_LOWER), FACILITY_CAVERN)])
+        e = ml.Library(ROOT).get(DAGOTH_UR)
+        refs = {p.get('ref'): p for p in e['header']['place'] if p.get('ref')}
+        for mp, foes in FACILITY_FOES.items():
+            for ref, _, oid in foes:
+                self.assertEqual((refs[ref]['map'], refs[ref]['object'].casefold()), (mp, oid), ref)
+        for ref, mp in ((DOWN_OUTER, FACILITY_OUTER), (DOWN_INNER, FACILITY_INNER), (DOWN_LOWER, FACILITY_LOWER),
+                        (UR, FACILITY_CAVERN), (270745, FACILITY_CAVERN), (270746, FACILITY_CAVERN)):
+            self.assertEqual(refs[ref]['map'], mp, ref)
+
+    def test_the_talk_is_the_masters_parting_words_and_final_questions(self):
+        texts = self.texts()
+        said = [t[len('dbg autodialogue guided '):] for t in texts if t.startswith('dbg autodialogue guided ')]
+        stage = [s for s in ql.QUESTS[DAGOTH_UR]['stages'] if s['id'] == 'dagothur'][0]
+        self.assertEqual(said, [sid for sid, _ in stage['steps']] + ['goodbye'])
+        self.assertEqual(len(stage['steps']), len(UR_TALKS) - 1)
+        for (sid, topic), (shown, entry, _) in zip(stage['steps'], UR_TALKS):
+            self.assertEqual(topic, shown, sid)
+            self.assertIn('INFO %d' % entry, stage['master'])
+        self.assertEqual(stage['journal'], ('C3_DestroyDagoth', 5))
+        # walked to with the weapon put away; his talk before any blow
+        self.assertLess(texts.index('dbg ready none'), texts.index('dbg interact ref %d walk path' % UR))
+        self.assertLess(texts.index('waitfor journal C3_DestroyDagoth = 5 timeout 10'),
+                        texts.index('dbg npcattack %d noloot limit 5' % UR))
+
+    def test_the_blessing_and_the_sujamma_come_after_the_talk_and_before_the_first_blow(self):
+        texts = self.texts()
+        talk = texts.index('waitfor journal C3_DestroyDagoth = 5 timeout 10')
+        scroll = texts.index('dbg magic select sc_warriorsblessing')
+        drinks = [i for i, t in enumerate(texts) if t == 'dbg inventory use potion_local_liquor_01']
+        blow = texts.index('dbg npcattack %d noloot limit 5' % UR)
+        self.assertEqual(len(drinks), 2)
+        self.assertTrue(talk < scroll < drinks[0] < drinks[1] < blow)
+        # the Purity of Body scroll only between two slices of the fight, under 25 health
+        purity = texts.index('dbg magic select sc_purityofbody')
+        self.assertLess(blow, purity)
+        self.assertEqual(texts[purity - 3:purity], ['if health < 25', 'if health > 0', 'if item sc_purityofbody > 0'])
+
+    def test_the_rung_passes_to_dagoth_urs_first_death(self):
+        lines = self.run_dagoth()
+        v, line = judge(lines)
+        self.assertEqual(worded(line).split(';')[:2], ['QUEST RESULT PASS: steps 0 to 9 held',
+                                                       ' the road 3 legs, 3 without a teleport'],
+                         '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        fight = [d for s, rung, ok, d in v.report if ok and (s, rung) == ('firstbody', 2)]
+        self.assertEqual(len(fight), 1)
+        self.assertIn('dbg npcattack: OK: Dagoth Ur (reference %d) killed after ' % UR, fight[0])
+        self.assertIn('his body disabled by his death script (GetDisabled 1)', fight[0])
+        self.assertIn('load carried: urkept (', line)
+        said = [x for x in lines if x.startswith(('dbg savegame: ', 'dbg loadgame: ', 'Game restored'))]
+        self.assertEqual([x.split(';')[0] for x in said], [
+            'dbg savegame: saved file saves/files/dagoth_ur_defeated.aws',
+            'dbg loadgame: loading file saves/files/dagoth_ur_defeated.aws', 'Game restored: Hors.'])
+        gold = [int(x.split()[-1]) for x in lines if x.startswith('getitemcount gold_001 -> ')]
+        self.assertEqual(set(gold), {saved_gold(DAGOTH_UR)})
+        # five slices of 5 s: the scroll read once, when the health fell to 10 after the third
+        self.assertEqual(len([x for x in lines if x.startswith('dbg npcattack: at map ')]), 5)
+        self.assertEqual(len([x for x in lines if x.startswith('Used Scroll of Purity of Body (cast once): ')]), 1)
+        self.assertEqual([x for x in lines if x.startswith('getangle z -> ')],
+                         ['getangle z -> 90', 'getangle z -> 0', 'getangle z -> 135', 'getangle z -> -45'])
+        self.assertEqual(len([x for x in lines if x == 'getdisabled -> 1']), 2)
+
+    def test_a_wraithguard_that_sets_no_global_stops_the_arm_stage_before_sunder(self):
+        lines, line = self.fails('arm', unguarded=True)
+        self.assertFalse([x for x in lines if x.startswith('inventory: equip: done: 1 sunder ')])
+
+    def test_a_talk_without_its_journal_fails_the_dagothur_stage(self):
+        talks = UR_TALKS[:-2] + ((UR_TALKS[-2][0], UR_TALKS[-2][1], []),) + UR_TALKS[-1:]
+        lines, line = self.fails('dagothur', talks=talks)
+        self.assertFalse([x for x in lines if x.startswith('dbg npcattack: ')])
+
+    def test_a_fight_that_never_kills_or_a_death_fails_the_firstbody_stage(self):
+        lines, line = self.fails('firstbody', blow=0, taken=0)
+        self.assertEqual(len([x for x in lines if x.startswith('dbg npcattack: at map ')]), 80)
+        lines, line = self.fails('firstbody', change={('waitfor line "dbg npcattack: at map" timeout 30', 2):
+                                                      {'event': 'death'}})
+        self.assertFalse([x for x in lines if x.startswith('dbg npcattack: OK: ')])
+
+    def test_a_body_left_standing_fails_the_firstbody_stage(self):
+        lines, line = self.fails('firstbody', standing=True)
+        self.assertIn('getdisabled -> 0', lines)
+
+    def test_a_load_over_the_limit_fails_the_kept_stage_by_name(self):
+        v, line = judge(self.run_dagoth())
+        stage, load, strength = v.loads[0]
+        self.assertEqual((stage, strength), ('urkept', 60))
+        weak = int(load // 5)
+        lines, line = self.fails('urkept', strength=weak)
+        self.assertIn('the load %.2f over the capacity %d (Strength %d x 5)' % (load, 5 * weak, weak), line)
+        self.assertIn('sunder (40)', line)
+
+    def test_a_save_without_the_tools_or_the_kit_stops_at_the_start(self):
+        for items in ({'keening': 0}, {'sunder': 0}, {'wraithguard': 0}, {'sc_warriorsblessing': 0},
+                      {'sc_purityofbody': 0}, {'potion_local_liquor_01': 1}):
+            with self.subTest(items=items):
+                saved = dict(self.SAVED, items=dict(self.SAVED['items'], **items))
+                lines, line = self.fails('start', saved=saved)
+                self.assertIn(list(items)[0], line)
+                self.assertFalse([x for x in lines if x.startswith('inventory: equip: done: ')])
+        saved = dict(self.SAVED, journal=dict(self.SAVED['journal'], C3_DestroyDagoth=5))
+        lines, line = self.fails('start', saved=saved)
+        self.assertIn('C3_DestroyDagoth', line)
+
+    def test_the_rung_is_named_in_the_chart_with_dagoth_urs_first_body(self):
+        import macro_library as ml
+        self.assertEqual(ml.chart_cover(ql)[DAGOTH_UR], {('c3_destroydagoth', 5)})
+        row = [r for r in ql.CHART if r['id'] == 'citadels'][0]
+        checks = {c['id']: c['rungs'] for c in row['checks']}
+        self.assertEqual(checks['firstbody'], (DAGOTH_UR,))
+
+
+# rung 82's places (Morrowind.esm; an interior place is the master's over 4, tools/place_refs.py): the Facility
+# Cavern's door into the chamber (door_dwrv_double00 258101, to -96 1280 1824 in Akulakhan's Chamber), the Heart
+# (heart_akulakhan 197602, level 1, health 1000, Fight 0, script LorkhanHeart), Dagoth Ur's second body (dagoth_ur_2
+# 262014, level 35, Fight 100, script DagothUrCreature2), the three Dreamer Workers (NPC "dreamer worker", level 10,
+# Fight 90) and the detector by the bridge (262017, script DagothDoorDetector)
+CHAMBER = ql.MAPS['akulakhan chamber']
+ROOMS[CHAMBER] = "Akulakhan's Chamber"
+HEART = ql.HEART
+UR_SECOND = ql.DAGOTH_UR_SECOND
+DREAMERS = (234367, 234368, 234371)
+PLACES[ql.CHAMBER_DOOR] = ('door', 'door_dwrv_double00', FACILITY_CAVERN, None, None, '1208 944 3552', None)
+BEHIND[ql.CHAMBER_DOOR] = (CHAMBER, 'map %s, Interior, cell "Akulakhan\'s Chamber", local -24 320 456, facing N'
+                           % CHAMBER)
+PLACES[HEART] = ('creature', 'heart_akulakhan', CHAMBER, None, None, '-3 968 -67', None)
+LEDGE = (-104, 255, -3)
+HEART_STEPS = 197   # tools/macro_library.py expands rung 82 to that many steps (each until's body once)
+
+
+class HeartRun(DagothRun):
+    """DagothRun from the Facility Cavern where Dagoth Ur's first body fell (UR dead, Sunder in hand, Wraithguard on):
+    the door into Akulakhan's Chamber (PLACES, BEHIND); the walk to the Heart, a Dreamer Worker under the crosshair
+    once (DREAMER) and fought; the Heart's script (LorkhanHeart) in slices of 5 s (dbg npcattack ... limit 5): no blow
+    counted until one of Sunder's (its local 0, read by aw_mwscript_status call getlocal; UNSTRUCK: the blows never land,
+    HEART-TAKES-NO-BLOW-75), then each of Keening's; past the fourth the global HeartDestroyed set to 1 (FELLS false:
+    never) and Dagoth Ur, put on the bridge, fights on (BLOCKS: the walk back is stopped by him first, and dbg
+    fightallhostiles kills him, his health held at 200 now); the walk back to the ledge within the detector's reach
+    starts EndGame (ENDGAME false: never): C3_DestroyDagoth 20, DestroyBlight -1, Dagoth Ur's health 0. FORGET: the
+    save drops the globals (DestroyBlight read back 0, HeartDestroyed 0). TAKEN: the health each slice on the Heart
+    costs."""
+
+    def __init__(self, dreamer=True, unstruck=False, fells=True, blocks=True, endgame=True, forget=False, taken=5,
+                 **kw):
+        super().__init__(taken=taken, **kw)
+        self.dreamer, self.unstruck, self.fells, self.blocks, self.endgame, self.forget = (dreamer, unstruck, fells,
+                                                                                         blocks, endgame, forget)
+        self.ur_dead, self.guard, self.waiting = True, True, set()
+        self.game['right'] = 'sunder'
+        self.sunder_hit, self.keening_hits, self.destroyed, self.blight, self.ur2_dead = 0, 0, 0, 0, False
+
+    def heart_at(self):
+        return 'dbg npcattack: at map %s, Interior, cell "Akulakhan\'s Chamber", local -2 940 -66, facing N; Heart of ' \
+               'Lorkhan at -3 968 -67' % CHAMBER
+
+    def command(self, text, n):
+        g = self.game
+        if text == 'dbg npcattack "dreamer worker" noloot limit 60':
+            ref = DREAMERS[0]
+            self.health -= 10
+            return ['dbg npcattack: Dreamer Worker (reference %d, dreamer worker), 120 units away; the limit 60 s' % ref,
+                    'Event: Death (id: dreamer worker, reference %d)' % ref,
+                    'dbg npcattack: OK: Dreamer Worker (reference %d) killed after 9.0 s: 6 swings, 4 hits, 2 misses, '
+                    '60 health dealt, 10 taken, 1 blocked, 0 heals; normal play' % ref,
+                    'dbg npcattack: at map %s, Interior, cell "Akulakhan\'s Chamber", local -140 1790 454, facing N; '
+                    'Dreamer Worker at -140 1806 454' % CHAMBER]
+        if text == 'dbg npcattack %d noloot limit 5' % HEART:
+            hits = 0 if self.unstruck else 2
+            self.health -= self.taken
+            if hits and g.get('right') == 'sunder':
+                self.sunder_hit = 1
+            elif hits and g.get('right') == 'keening' and self.sunder_hit:
+                self.keening_hits += hits    # each frame of HitOnMe Keening counts one
+                if self.keening_hits > 4 and self.fells and not self.destroyed:
+                    self.destroyed, g['hostile'] = 1, True   # Dagoth Ur on the bridge fights on
+            return ['dbg npcattack: Heart of Lorkhan (reference %d, heart_akulakhan), 60 units away; the limit 5 s'
+                    % HEART,
+                    'dbg npcattack: FAILED: Heart of Lorkhan (reference %d) stopped at the limit after 5.0 s: 3 swings, '
+                    '%d hits, %d misses, %d health dealt, %d taken, 0 blocked, 0 heals; normal play' % (
+                        HEART, hits, 3 - hits, 40 * hits, self.taken),
+                    self.heart_at()]
+        if text == 'aw_mwscript_status call getlocal %d' % HEART:   # aw_mwhost.c: "local 0 = %ld (%g)"
+            return ['dbg mwscript call getlocal: ref %d script LorkhanHeart (row 77, 5 locals), local 0 = %d (%d)' % (
+                HEART, self.sunder_hit, self.sunder_hit)]
+        m = re.match(r'^aw_mwscript_status call getglobal (HeartDestroyed|DestroyBlight)$', text)
+        if m:   # aw_mwhost.c: "%s = %g (data start %s)"
+            v = self.destroyed if m.group(1) == 'HeartDestroyed' else self.blight
+            return ['dbg mwscript call getglobal: %s = %d (data start %s)' % (m.group(1), v, 'changed' if v else 'same')]
+        if text == 'dbg ready weapon' and g.get('right') == 'keening':
+            return ['dbg ready: weapon: OK in 0.6 s (1 step): readied: weapon Keening (keening)']
+        if text.startswith('dbg fightallhostiles') and g['map'] == CHAMBER and g.get('hostile'):
+            g['hostile'], self.ur2_dead = False, True   # his health held at 200 with the Heart fallen
+            self.health -= 10
+            return ['dbg fightallhostiles: enemy 1: Dagoth Ur (reference %d, creature), 150 units away' % UR_SECOND,
+                    'Event: Death (id: dagoth_ur_2, reference %d)' % UR_SECOND,
+                    'dbg fightallhostiles: OK: all enemies down after 14.0 s: 1 enemy, 1 killed, 0 failed: 9 swings, '
+                    '6 hits, 3 misses, 200 health dealt, 10 taken, 1 blocked, 0 heals; once']
+        m = tql.POINT.match(text)
+        if m and g['map'] == CHAMBER:   # aw_interact.c spot_frame: in a room its local, over the path grid
+            x, y, z = (int(v) for v in m.group(1, 2, 3))
+            start = 'goto: start: point %d %d %d, map %s (Interior, its local units); by walk over the path grid' % (
+                x, y, z, CHAMBER)
+            if self.blocks and g.get('hostile'):
+                return [start, 'goto: done: failed: blocked: point %d %d %d (an actor in the way: Dagoth Ur, '
+                               'reference %d); at map %s, Interior, cell "Akulakhan\'s Chamber", local -8 640 -45, '
+                               'facing S; waypoint-assisted; route grid, 3 of 9 points walked' % (
+                                   x, y, z, UR_SECOND, CHAMBER)]
+            out = [start, 'goto: done: reached: point %d %d %d (walked 760 units in 6 s; 14 from it on the level, '
+                          'within a route point\'s reach 28); at map %s, Interior, cell "Akulakhan\'s Chamber", local '
+                          '%d %d %d, facing S; waypoint-assisted; route grid, 9 of 9 points walked, 0 seams, 0 side '
+                          'steps, 0 times round' % (x, y, z, CHAMBER, x, y + 10, z)]
+            if self.destroyed and self.endgame and not self.blight and (x, y, z) == LEDGE:
+                self.blight, g['hostile'] = -1, False   # the detector's EndGame (Morrowind.esm)
+                out += ['Event: Journal updated (id: C3_DestroyDagoth, index 20)',
+                        'Event: Journal notice (text: Your journal has been updated., shown)']
+                if not self.ur2_dead:
+                    self.ur2_dead = True
+                    out.append('Event: Death (id: dagoth_ur_2, reference %d)' % UR_SECOND)
+            return out
+        m = re.match(r'^dbg loadgame file (\S+)$', text)
+        if m and self.forget:   # a save that drops the globals
+            self.blight = self.destroyed = 0
+        return super().command(text, n)
+
+    def condition(self, cond, out):
+        c = re.sub(r' (timeout|tries) [0-9.]+$', '', cond)
+        if c == 'target "Dreamer"':   # aw_exec.c: the NPC under the crosshair, its name (has: any case)
+            seen, self.dreamer = self.dreamer, False
+            return seen, 'the target: %s' % ('Dreamer Worker (reference %d)' % DREAMERS[0] if seen else 'none')
+        if c == 'alive "heart_akulakhan"':
+            return True, 'heart_akulakhan: alive (dead count 0)'
+        if c in ('dead "dagoth_ur_2"', 'alive "dagoth_ur_2"'):
+            ok = self.ur2_dead if c.startswith('dead') else not self.ur2_dead
+            return ok, 'dagoth_ur_2: %s' % ('dead (dead count 1)' if self.ur2_dead else 'alive (dead count 0)')
+        return super().condition(cond, out)
+
+
+class HeartTests(unittest.TestCase):
+    """Rung 82 as a waypoint entry (quests/main/from_dagoth_ur_to_heart): from the named save dagoth_ur_defeated in the
+    Facility Cavern, through the door behind the stone doors into Akulakhan's Chamber and over its path grid to the
+    Heart of Lorkhan (a Dreamer Worker in the way fought, Dagoth Ur never: he cannot die while it beats), the Heart
+    struck with Sunder in slices of 5 s until its script reads the blow (local 0), then with Keening until the global
+    HeartDestroyed reads 1, the walk back off the bridge to the ledge where EndGame runs (C3_DestroyDagoth 20,
+    DestroyBlight -1, Dagoth Ur's second body dead); kept over heart_struck."""
+
+    SAVED = {'map': FACILITY_CAVERN,
+             'journal': dict(DagothTests.SAVED['journal'], C3_DestroyDagoth=5),
+             'items': dict(DagothTests.SAVED['items'], sc_warriorsblessing=0, potion_local_liquor_01=0,
+                           gold_001=saved_gold(HEART_STRUCK))}
+
+    def run_heart(self, **kw):
+        ladder_chain(HEART_STRUCK)   # the chain to rung 82, refused by name while an entry on it is missing
+        return HeartRun(quest=HEART_STRUCK, total=HEART_STEPS, saved=kw.pop('saved', self.SAVED), opened=True,
+                        **kw).log()
+
+    def texts(self):
+        return [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (HEART_STRUCK + '.awdbg'))]
+
+    def fails(self, stage, **kw):
+        lines = self.run_heart(**kw)
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL '), '\n'.join(v.lines()))
+        self.assertIn('(stage %s' % stage, line)
+        return lines, line
+
+    def test_the_waypoint_starts_from_rung_81s_save(self):
+        import macro_library as ml
+        e = ml.Library(ROOT).get(HEART_STRUCK)
+        self.assertEqual(e['errors'], [])
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'dagoth_ur_defeated', 'from': DAGOTH_UR,
+                                                'file': True})
+        self.assertEqual(e['header']['saves'], ['heart_struck'])
+        self.assertEqual((e['header']['kind'], e['header']['shortcuts']), ('waypoint-assisted', ['waypoint']))
+        self.assertEqual(ladder_chain(HEART_STRUCK)[-2:], [DAGOTH_UR, HEART_STRUCK])
+        texts = self.texts()
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for t in texts if t.startswith('echo ladder ')]
+        self.assertEqual([m for i, m in enumerate(marks) if not i or marks[i - 1] != m],
+                         [s['id'] for s in ql.QUESTS[HEART_STRUCK]['stages']])
+        self.assertEqual(sum(1 for t in texts if not t.startswith('on ')), HEART_STEPS)
+        # nothing stands in for the player: the only words of the shortcut list are the fight with the player's own
+        # keys and the inventory window's own keys
+        self.assertEqual({' '.join(t.split()[:2]) for t in shortcuts(texts)}, {'dbg npcattack'})
+        self.assertFalse([t for t in texts if t.startswith(('dbg fly', 'dbg travel', 'dbg tp', 'coc ', 'coe ', 'dbg cast',
+                                                            'dbg consume', 'dbg equip', 'set ', 'player->additem',
+                                                            'player->removeitem', 'dbg lock', 'noclip', 'chim actors',
+                                                            'aw_inventory', 'aw_magic', 'dbg god', 'dbg vanish',
+                                                            'startscript', 'dbg goto ref %d' % UR_SECOND))
+                          or '->set' in t.lower() or '->mod' in t.lower() or '->equip' in t.lower()
+                          or 'setjournalindex' in t.lower() or ' call journal ' in t.lower()
+                          or 'npcattack %d' % UR_SECOND in t or 'dagoth_ur_2" noloot' in t])
+        self.assertFalse([t for t in texts if 'p_levitation' in t and not t.startswith('assert item ')])
+        # no gold check: the rung buys nothing; the ledger carries rung 81's purse through
+        self.assertFalse([t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)])
+        self.assertEqual(dict(ledger(HEART_STRUCK))[HEART_STRUCK], [])
+        self.assertEqual(saved_gold(HEART_STRUCK), saved_gold(DAGOTH_UR))
+        self.assertNotIn(HEART_STRUCK, GOLD_FLOORS)
+        for log in ('start', 'chamberroad-leg1', 'chamberroad-leg2', 'heart', 'endgame', 'heartkept'):
+            self.assertIn('dbg logtofile r82-%s' % log, texts)
+
+    def test_the_start_reads_what_rung_81_kept_and_sets_the_healing_reflex(self):
+        kept = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_dagoth_ur.awdbg')]
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_dagoth_ur_defeated.awdbg')]
+        for line in [t for t in kept if t.startswith(('assert map ', 'assert journal ', 'assert bounty ',
+                                                      'assert item '))]:
+            self.assertIn(line, start)
+        self.assertIn('waitfor dead "dagoth_ur_1" timeout 10', start)
+        self.assertIn('aw_mwscript_status call getglobal wraithguardEquipped', start)
+        texts = self.texts()
+        self.assertLess(texts.index('dbg autoheal 50 any'), texts.index('dbg goto ref %d walk path' % ql.CHAMBER_DOOR))
+        self.assertEqual(texts[texts.index('dbg autoheal 50 any') + 1], 'waitfor line "dbg autoheal: on: " timeout 10')
+
+    def test_the_door_the_chamber_and_the_heart_are_on_the_place_rows(self):
+        import macro_library as ml
+        raw = [t for t in (ROOT / 'tests' / 'macros' / (HEART_STRUCK + '.awdbg')).read_text(encoding='utf-8').split('\n')
+               if t.startswith('call quests/main/seg_walked_door_leg ')]
+        self.assertEqual([tuple(t.split()[2:7]) for t in raw],
+                         [('chamberroad', '1', '2', str(ql.CHAMBER_DOOR), CHAMBER)])
+        e = ml.Library(ROOT).get(HEART_STRUCK)
+        refs = {p.get('ref'): p for p in e['header']['place'] if p.get('ref')}
+        for ref, mp, oid in ((ql.CHAMBER_DOOR, FACILITY_CAVERN, 'door_dwrv_double00'), (UR, FACILITY_CAVERN, 'dagoth_ur_1'),
+                             (270745, FACILITY_CAVERN, 'akula door a'), (270746, FACILITY_CAVERN, 'akula door b'),
+                             (HEART, CHAMBER, 'heart_akulakhan'), (UR_SECOND, CHAMBER, 'dagoth_ur_2'),
+                             (ql.HEART_DETECTOR, CHAMBER, 'dagoth destroy detector'),
+                             (197672, CHAMBER, 'in_dagoth_bridge00')) + tuple(
+                (ref, CHAMBER, 'dreamer worker') for ref in DREAMERS):
+            self.assertEqual((refs[ref]['map'], refs[ref]['object'].casefold()), (mp, oid), ref)
+        self.assertIn('local -104.0 255.0 -3.0', (ROOT / 'tests/macros' / (HEART_STRUCK + '.awdbg')).read_text(
+            encoding='utf-8'))
+
+    def test_the_heart_is_struck_with_sunder_until_read_then_with_keening_until_it_falls(self):
+        texts = self.texts()
+        heart = texts.index('dbg goto ref %d walk path' % HEART)
+        slices = [i for i, t in enumerate(texts) if t == 'dbg npcattack %d noloot limit 5' % HEART]
+        swap = texts.index('dbg inventory equip keening')
+        self.assertEqual(len(slices), 2)
+        self.assertTrue(heart < slices[0] < swap < slices[1])
+        # each slice is followed by the script's own read: local 0 (sunderHit) with Sunder, HeartDestroyed with Keening
+        self.assertEqual(texts[slices[0] + 3], 'aw_mwscript_status call getlocal %d' % HEART)
+        self.assertEqual(texts[slices[1] + 3], 'aw_mwscript_status call getglobal HeartDestroyed')
+        self.assertEqual(texts[slices[0] - 2:slices[0]], ['until line "locals), local 0 = 1 " tries 24',
+                                                          'if health > 0'])
+        self.assertEqual(texts[slices[1] - 2:slices[1]], ['until line "HeartDestroyed = 1 (data start " tries 60',
+                                                          'if health > 0'])
+        self.assertEqual(texts[swap + 1:swap + 4], ['waitfor line "inventory: equip: done: 1 keening " timeout 30',
+                                                    'dbg ready weapon', 'waitfor line "(keening)" timeout 30'])
+        # Dagoth Ur's second body is never walked to or fought: on the walk in only a Dreamer under the crosshair
+        walk = texts[heart:slices[0]]
+        self.assertIn('if target "Dreamer"', walk)
+        self.assertIn('dbg npcattack "dreamer worker" noloot limit 60', walk)
+        self.assertNotIn('if hostile', walk)
+        self.assertFalse([t for t in walk if t.startswith('dbg fightallhostiles')])
+
+    def test_the_end_is_begun_off_the_bridge_after_the_heart_falls(self):
+        texts = self.texts()
+        fell = texts.index('until line "HeartDestroyed = 1 (data start " tries 60')
+        walk = texts.index('dbg goto point %d %d %d walk path' % LEDGE)
+        self.assertLess(fell, walk)
+        after = texts[walk:]
+        self.assertLess(after.index('waitfor journal C3_DestroyDagoth = 20 timeout 60'),
+                        after.index('waitfor line "DestroyBlight = -1 (data start " timeout 5'))
+        self.assertIn('waitfor dead "dagoth_ur_2" timeout 30', after)
+        # the ledge is within the detector's reach (DagothDoorDetector: 1200 of the master's units, local x 4; the
+        # detector at local -56.3 61.5 -2.7)
+        dx, dy = LEDGE[0] - -56.3, LEDGE[1] - 61.5
+        self.assertLess(4 * (dx * dx + dy * dy) ** 0.5, 1200)
+
+    def test_the_rung_passes_to_the_end_begun(self):
+        lines = self.run_heart()
+        v, line = judge(lines)
+        self.assertEqual(worded(line).split(';')[:2], ['QUEST RESULT PASS: steps 0 to 9 held',
+                                                       ' the road 2 legs, 2 without a teleport'],
+                         '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        struck = [d for s, rung, ok, d in v.report if ok and (s, rung) == ('heart', 2)]
+        fell = [d for s, rung, ok, d in v.report if ok and (s, rung) == ('heart', 6)]
+        self.assertEqual(len(struck), 1)
+        self.assertIn('sunder read by its script (LorkhanHeart, local 0 = 1) after 1 slices, 2 hits', struck[0])
+        self.assertIn('HeartDestroyed = 1 after 3 slices with keening, 6 hits', fell[0])
+        end = [d for s, rung, ok, d in v.report if ok and (s, rung) == ('endgame', 6)]
+        self.assertIn('DestroyBlight = -1', end[0])
+        self.assertIn('load carried: heartkept (', line)
+        said = [x for x in lines if x.startswith(('dbg savegame: ', 'dbg loadgame: ', 'Game restored'))]
+        self.assertEqual([x.split(';')[0] for x in said], [
+            'dbg savegame: saved file saves/files/heart_struck.aws',
+            'dbg loadgame: loading file saves/files/heart_struck.aws', 'Game restored: Hors.'])
+        gold = [int(x.split()[-1]) for x in lines if x.startswith('getitemcount gold_001 -> ')]
+        self.assertEqual(set(gold), {saved_gold(HEART_STRUCK)})
+        # one Dreamer fought on the walk; Dagoth Ur fought only after the Heart fell, where he stood in the way back
+        self.assertEqual(len([x for x in lines if x.startswith('dbg npcattack: OK: Dreamer Worker ')]), 1)
+        deaths = [x for x in lines if x.startswith('Event: Death (id: dagoth_ur_2, ')]
+        self.assertEqual(len(deaths), 1)
+        self.assertLess(lines.index([x for x in lines if x.startswith('dbg mwscript call getglobal: HeartDestroyed = 1 ')][0]),
+                        lines.index(deaths[0]))
+
+    def test_dagoth_ur_out_of_the_way_back_lets_endgame_kill_him(self):
+        lines = self.run_heart(blocks=False)
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT PASS'), '\n'.join(v.lines()))
+        self.assertFalse([x for x in lines if x.startswith('dbg fightallhostiles: ')])
+        self.assertEqual(len([x for x in lines if x.startswith('Event: Death (id: dagoth_ur_2, ')]), 1)
+
+    def test_a_heart_that_takes_no_blow_stops_the_heart_stage_before_keening(self):
+        lines, line = self.fails('heart', unstruck=True, taken=0)
+        self.assertEqual(len([x for x in lines if x.startswith('dbg npcattack: FAILED: Heart of Lorkhan ')]), 24)
+        self.assertFalse([x for x in lines if x.startswith('inventory: equip: done: 1 keening ')])
+
+    def test_a_heart_that_never_falls_stops_the_heart_stage(self):
+        lines, line = self.fails('heart', fells=False, taken=0)
+        self.assertTrue([x for x in lines if x.startswith('inventory: equip: done: 1 keening ')])
+        self.assertFalse([x for x in lines if x.startswith('goto: start: point ')])
+
+    def test_a_walk_back_without_endgame_fails_the_endgame_stage(self):
+        lines, line = self.fails('endgame', endgame=False)
+        self.assertIn('evidence step 7 ', line)
+        self.assertIn('waitfor journal C3_DestroyDagoth = 20 timeout 60', line)
+        self.assertIn('EndGame did not run', line)
+        self.assertFalse([x for x in lines if x.startswith('dbg savegame: ')])
+
+    def test_a_save_that_drops_the_hearts_and_endgames_globals_fails_the_kept_stage(self):
+        lines, line = self.fails('heartkept', forget=True)
+        self.assertIn('dbg mwscript call getglobal: HeartDestroyed = 0 (data start same)', lines)
+
+    def test_a_save_without_the_tools_stops_at_the_start(self):
+        for items in ({'keening': 0}, {'sunder': 0}, {'wraithguard': 0}):
+            with self.subTest(items=items):
+                saved = dict(self.SAVED, items=dict(self.SAVED['items'], **items))
+                lines, line = self.fails('start', saved=saved)
+                self.assertIn(list(items)[0], line)
+                self.assertFalse([x for x in lines if x.startswith('goto: start: ')])
+        saved = dict(self.SAVED, journal=dict(self.SAVED['journal'], C3_DestroyDagoth=0))
+        lines, line = self.fails('start', saved=saved)
+        self.assertIn('C3_DestroyDagoth', line)
+
+    def test_the_rung_is_named_in_the_chart_with_the_heart(self):
+        import macro_library as ml
+        self.assertEqual(ml.chart_cover(ql)[HEART_STRUCK], {('c3_destroydagoth', 20)})
+        row = [r for r in ql.CHART if r['id'] == 'citadels'][0]
+        checks = {c['id']: c['rungs'] for c in row['checks']}
+        self.assertEqual(checks['heart'], (HEART_STRUCK,))
+
+
+# Rung 83 (tools/quest_ladder.py QUESTS['quests/main/from_heart_to_the_end']; the masters read 2026-12-22): the chamber's
+# doors back to the Facility Cavern (door_dwrv_double00 197772, door_dwrv_double01 197773, both to 4415.1 3900.3 14233.0
+# and 4415.1 3868.3 14233.0 of the cavern), Azura's spirit (ACTI azura spirit 425529 at 4037.4 5301.5 14208.0, script
+# AzuraEnd) and her ring (CLOT ring of azura 481184 at 4039.3 5281.6 14279.2, script ringAzuraScript)
+OUT_DOOR = ql.CHAMBER_DOOR_OUT
+SPIRIT, RING = ql.AZURA_SPIRIT, ql.AZURA_RING
+PLACES[OUT_DOOR] = ('door', 'door_dwrv_double00', CHAMBER, None, None, '-46 224 457', None)
+BEHIND[OUT_DOOR] = (FACILITY_CAVERN, 'map %s, Interior, cell "Dagoth Ur, Facility Cavern", local 1104 975 3558, facing '
+                                     'N' % FACILITY_CAVERN)
+PLACES[RING] = ('item', 'ring of azura', FACILITY_CAVERN, None, None, '1010 1320 3570', None)
+USES[RING] = ['Event: Item added (id: ring of azura, count 1, now 1)']
+AZURA_POINT = (1017, 1296, 3552)     # 30 of the cavern's units before her, toward the door the player came by
+SPIRIT_LOCAL = (1009.35, 1325.375, 3552.0)
+RING_AT = (4039.3, 5281.6, 14279.2)
+AZURA_STEPS = 212   # tools/macro_library.py expands rung 83 to that many steps (each until's body once)
+
+
+class AzuraRun(HeartRun):
+    """HeartRun from the ledge off the bridge in Akulakhan's Chamber where rung 82 kept heart_struck (the Heart fallen,
+    EndGame run, Dagoth Ur's second body dead, Keening in hand): the door back to the Facility Cavern (PLACES, BEHIND);
+    Azura's spirit enabled there (C3_DestroyDagoth 20); the walk to the point before her (SHORT: it stops 300 short),
+    within her script's reach the film (absent here, as its line says), her ring enabled (PLACED false: never), C3 50 and
+    A1_SleepersAwake 50 (ENDS false: her script never gets there; SLEEPERS false: no Tribunal), the controls given back
+    (HELD: never); the ring's place (MOVED: 40 off the master's); a load that disables the untaken ring (CELLCHANGED, as
+    MWSCRIPT-CELLCHANGED-ON-LOAD-75 describes); the ring taken by the use."""
+
+    def __init__(self, short=False, placed=True, ends=True, sleepers=True, held=False, moved=False, cellchanged=False,
+                 **kw):
+        kw.setdefault('taken', 0)
+        super().__init__(**kw)
+        self.short, self.placed, self.ends, self.sleepers, self.held, self.moved, self.cellchanged = (
+            short, placed, ends, sleepers, held, moved, cellchanged)
+        self.sunder_hit, self.keening_hits, self.destroyed, self.blight, self.ur2_dead = 1, 6, 1, -1, True
+        self.game['right'] = 'keening'
+        self.ring_on, self.controls_off, self.at = False, False, None
+
+    def command(self, text, n):
+        g = self.game
+        if text == '"azura spirit"->getdisabled':   # AzuraEnd enables her at C3_DestroyDagoth 20
+            return ['getdisabled -> %d' % int(not (g['map'] == FACILITY_CAVERN and
+                                                   g['journal'].get('C3_DestroyDagoth', 0) >= 20))]
+        if text == '"ring of azura"->getdisabled':
+            return ['getdisabled -> %d' % int(not self.ring_on)]
+        m = re.match(r'^(player|"ring of azura")->getpos ([xyz])$', text)
+        if m:   # aw_mwhost.c console: "getpos X -> N", the master's units
+            i = 'xyz'.index(m.group(2))
+            if m.group(1) == 'player':
+                v = 4 * (self.at or (1104, 975, 3558))[i]
+            else:
+                v = RING_AT[i] + (40 if self.moved and i == 0 else 0)
+            return ['getpos %s -> %g' % (m.group(2).upper(), v)]
+        if text == 'aw_mwscript_status call getplayercontrolsdisabled':
+            off = int(self.controls_off)
+            return ['dbg mwscript call getplayercontrolsdisabled: done, reads %d (%s); switches off now: mask %d' % (
+                off, 'off' if off else 'on', off)]
+        m = re.match(r'^player->getitemcount "([^"]+)"$', text)
+        if m:   # an id with spaces, as typed
+            return ['getitemcount %s -> %d' % (m.group(1), g['items'].get(m.group(1).lower(), 0))]
+        m = tql.POINT.match(text)
+        if m and g['map'] == FACILITY_CAVERN:   # aw_interact.c spot_frame: in a room its local, over the path grid
+            x, y, z = (int(v) for v in m.group(1, 2, 3))
+            out = ['goto: start: point %d %d %d, map %s (Interior, its local units); by walk over the path grid' % (
+                x, y, z, FACILITY_CAVERN)]
+            if self.short:
+                self.at = (x + 80, y - 290, z)
+                return out + ['goto: done: failed: not reached: point %d %d %d still 300 away after 60 s; at map %s, '
+                              'Interior, cell "Dagoth Ur, Facility Cavern", local %d %d %d, facing N; waypoint-assisted; '
+                              'route grid, 4 of 9 points walked' % ((x, y, z, FACILITY_CAVERN) + self.at)]
+            self.at = (x, y, z)
+            out.append('goto: done: reached: point %d %d %d (walked 380 units in 7 s; 12 from it on the level, within '
+                       'a route point\'s reach 28); at map %s, Interior, cell "Dagoth Ur, Facility Cavern", local %d %d '
+                       '%d, facing N; waypoint-assisted; route grid, 9 of 9 points walked, 0 seams, 0 side steps, 0 '
+                       'times round' % (x, y, z, FACILITY_CAVERN, x, y, z))
+            # within 250 of her: AzuraEnd takes the controls, plays the film, then ends the quest
+            self.controls_off = True
+            if self.ends:
+                out.append('PlayBink: video mw_end.bik is absent; the script goes on.')
+                self.ring_on = self.placed
+                out += ['Event: Journal notice (text: Your journal has been updated., shown)',
+                        'Event: Journal updated (id: C3_DestroyDagoth, index 50)']
+                if self.sleepers:
+                    out += ['Event: Journal notice (text: Your journal has been updated., shown)',
+                            'Event: Journal updated (id: A1_SleepersAwake, index 50)']
+                self.controls_off = self.held
+            return out
+        m = re.match(r'^dbg loadgame file (\S+)$', text)
+        if m and self.cellchanged and g['items'].get('ring of azura', 0) == 0:
+            # a broken engine, kept as the case the rung must fail by name: the untaken ring's script read CellChanged 1
+            # after the load and disabled it (the interpreter raises none after a load since its fix,
+            # tests/test_mwvm_cellchanged_load_native.py)
+            self.ring_on = False
+        return super().command(text, n)
+
+
+class AzuraTests(unittest.TestCase):
+    """Rung 83 as a waypoint entry (quests/main/from_heart_to_the_end): from the named save heart_struck on the ledge off
+    the bridge in Akulakhan's Chamber, back up its path grid to the door the player came in by (197772) into the
+    Facility Cavern, and on to Azura's spirit (425529), whose script AzuraEnd takes the controls within 250 of her,
+    plays the ending film, enables the Ring of Azura (481184), writes C3_DestroyDagoth 50 and A1_SleepersAwake 50 and
+    gives the controls back; the ring read where it was placed, by its reference and place, never from the inventory;
+    kept over mainquest_end and its load with the ring in the world, then the ring taken by the use and kept over
+    azura_ring."""
+
+    SAVED = {'map': CHAMBER,
+             'journal': dict(HeartTests.SAVED['journal'], C3_DestroyDagoth=20),
+             'items': dict(HeartTests.SAVED['items'], gold_001=saved_gold(AZURA_END))}
+
+    def run_azura(self, **kw):
+        ladder_chain(AZURA_END)   # the chain to rung 83, refused by name while an entry on it is missing
+        return AzuraRun(quest=AZURA_END, total=AZURA_STEPS, saved=kw.pop('saved', self.SAVED), opened=True,
+                        **kw).log()
+
+    def texts(self):
+        return [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (AZURA_END + '.awdbg'))]
+
+    def fails(self, stage, **kw):
+        lines = self.run_azura(**kw)
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL '), '\n'.join(v.lines()))
+        self.assertIn('(stage %s' % stage, line)
+        return lines, line
+
+    def test_the_waypoint_starts_from_rung_82s_save(self):
+        import macro_library as ml
+        e = ml.Library(ROOT).get(AZURA_END)
+        self.assertEqual(e['errors'], [])
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'heart_struck', 'from': HEART_STRUCK,
+                                                'file': True})
+        self.assertEqual(e['header']['saves'], ['mainquest_end', 'azura_ring'])
+        self.assertEqual((e['header']['kind'], e['header']['shortcuts']), ('waypoint-assisted', ['waypoint']))
+        self.assertEqual(ladder_chain(AZURA_END)[-3:], [DAGOTH_UR, HEART_STRUCK, AZURA_END])
+        texts = self.texts()
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for t in texts if t.startswith('echo ladder ')]
+        self.assertEqual([m for i, m in enumerate(marks) if not i or marks[i - 1] != m],
+                         [s['id'] for s in ql.QUESTS[AZURA_END]['stages']])
+        self.assertEqual(sum(1 for t in texts if not t.startswith('on ')), AZURA_STEPS)
+        # nothing stands in for the player: no fight driver, no teleport, no console act on the world
+        self.assertEqual({' '.join(t.split()[:2]) for t in shortcuts(texts)}, set())
+        self.assertFalse([t for t in texts if t.startswith(('dbg fly', 'dbg travel', 'dbg tp', 'coc ', 'coe ', 'dbg cast',
+                                                            'dbg consume', 'dbg equip', 'set ', 'player->additem',
+                                                            'player->removeitem', 'dbg lock', 'noclip', 'chim actors',
+                                                            'aw_inventory', 'aw_magic', 'dbg god', 'dbg vanish',
+                                                            'startscript', 'dbg npcattack', 'dbg goto ref %d' % SPIRIT))
+                          or '->set' in t.lower() or '->mod' in t.lower() or '->equip' in t.lower()
+                          or '->enable' in t.lower() or '->activate' in t.lower() or 'playercontrols ' in t.lower()
+                          or t.lower().startswith(('aw_mwscript_status call enable', 'aw_mwscript_status call disable'))
+                          or 'setjournalindex' in t.lower() or ' call journal ' in t.lower()])
+        self.assertFalse([t for t in texts if 'p_levitation' in t and not t.startswith('assert item ')])
+        # no gold check: the rung buys nothing; the ledger carries rung 82's purse through
+        self.assertFalse([t for t in texts if re.match(r'^(assert|waitfor) item gold_001 ', t)])
+        self.assertEqual(dict(ledger(AZURA_END))[AZURA_END], [])
+        self.assertEqual(saved_gold(AZURA_END), saved_gold(HEART_STRUCK))
+        self.assertNotIn(AZURA_END, GOLD_FLOORS)
+        for log in ('start', 'outroad-leg1', 'azura', 'endkept', 'ring', 'ringkept'):
+            self.assertIn('dbg logtofile r83-%s' % log, texts)
+
+    def test_the_start_reads_what_rung_82_kept_and_sets_the_healing_reflex(self):
+        kept = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_heart_struck.awdbg')]
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_heart_struck.awdbg')]
+        for line in [t for t in kept if t.startswith(('assert map ', 'assert journal ', 'assert bounty ',
+                                                      'assert item '))]:
+            self.assertIn(line, start)
+        for line in ('waitfor line "HeartDestroyed = 1 (data start " timeout 5',
+                     'waitfor line "DestroyBlight = -1 (data start " timeout 5', 'waitfor dead "dagoth_ur_2" timeout 10',
+                     'aw_mwscript_status call getglobal wraithguardEquipped'):
+            self.assertIn(line, start)
+        texts = self.texts()
+        self.assertLess(texts.index('dbg autoheal 50 any'), texts.index('dbg goto ref %d walk path' % OUT_DOOR))
+        self.assertEqual(texts[texts.index('dbg autoheal 50 any') + 1], 'waitfor line "dbg autoheal: on: " timeout 10')
+
+    def test_the_doors_the_spirit_and_the_ring_are_on_the_place_rows(self):
+        import macro_library as ml
+        raw = [t for t in (ROOT / 'tests' / 'macros' / (AZURA_END + '.awdbg')).read_text(encoding='utf-8').split('\n')
+               if t.startswith('call quests/main/seg_walked_door_leg ')]
+        self.assertEqual([tuple(t.split()[2:7]) for t in raw], [('outroad', '1', '1', str(OUT_DOOR), FACILITY_CAVERN)])
+        e = ml.Library(ROOT).get(AZURA_END)
+        refs = {p.get('ref'): p for p in e['header']['place'] if p.get('ref')}
+        for ref, mp, oid in ((OUT_DOOR, CHAMBER, 'door_dwrv_double00'), (197773, CHAMBER, 'door_dwrv_double01'),
+                             (SPIRIT, FACILITY_CAVERN, 'azura spirit'), (RING, FACILITY_CAVERN, 'ring of azura')):
+            self.assertEqual((refs[ref]['map'], refs[ref]['object'].casefold()), (mp, oid), ref)
+        # the point walked to is within her script's 250 of the master's units (the cavern's local x 4)
+        self.assertIn('dbg goto point %d %d %d walk path' % AZURA_POINT, self.texts())
+        dx, dy = AZURA_POINT[0] - SPIRIT_LOCAL[0], AZURA_POINT[1] - SPIRIT_LOCAL[1]
+        self.assertLess(4 * (dx * dx + dy * dy) ** 0.5, 250)
+        for a, b in zip(ql.QUESTS[AZURA_END]['stages'][2]['spirit'][2], SPIRIT_LOCAL):
+            self.assertAlmostEqual(a, 4 * b, places=3)
+
+    def test_the_ring_is_read_in_the_world_and_kept_there_before_it_is_taken(self):
+        texts = self.texts()
+        film = texts.index('waitfor journal C3_DestroyDagoth = 50 timeout 900')
+        take = texts.index('dbg interact ref %d walk path' % RING)
+        kept = [i for i, t in enumerate(texts) if t.startswith('echo ladder endkept:')][0]
+        load = texts.index('waitfor loaded timeout 300', kept)
+        reads = [i for i, t in enumerate(texts) if t == '"ring of azura"->getdisabled']
+        self.assertEqual(len(reads), 3)    # before her, after the film, after the load
+        self.assertTrue(reads[0] < film < reads[1] < load < reads[2] < take)
+        self.assertEqual([texts[i + 1] for i in reads[1:]], ['waitfor line "getdisabled -> 0" timeout 5'] * 2)
+        for axis in 'xyz':
+            self.assertLess(film, texts.index('"ring of azura"->getpos %s' % axis))
+        # never the inventory before the take: the ring's acceptance is its reference and its place
+        self.assertFalse([t for t in texts[:take] if 'ring of azura' in t.lower() and
+                          t.startswith(('assert item', 'waitfor item', 'player->getitemcount', 'if item'))
+                          and t != 'player->getitemcount "ring of azura"'])
+        self.assertEqual(texts[take - 1], 'player->getitemcount "ring of azura"')
+
+    def test_the_rung_passes_to_the_end_of_the_main_quest(self):
+        lines = self.run_azura()
+        v, line = judge(lines)
+        self.assertEqual(worded(line).split(';')[:2], ['QUEST RESULT PASS: steps 0 to 9 held',
+                                                       ' the road 1 legs, 1 without a teleport'],
+                         '\n'.join(v.lines()))
+        self.assertFalse(v.intervened)
+        walk = [d for s, rung, ok, d in v.report if ok and (s, rung) == ('azura', 2)]
+        end = [d for s, rung, ok, d in v.report if ok and (s, rung) == ('azura', 6)]
+        self.assertIn('121 from her on the level', walk[0])
+        self.assertIn('read enabled after C3_DestroyDagoth 50, getdisabled -> 0, at 4039.3 5281.6 14279.2', end[0])
+        self.assertIn('the controls read on', end[0])
+        self.assertIn('A1_SleepersAwake 50', end[0])
+        self.assertIn('load carried: endkept (', line)
+        said = [x for x in lines if x.startswith(('dbg savegame: ', 'dbg loadgame: ', 'Game restored'))]
+        self.assertEqual([x.split(';')[0] for x in said], [
+            'dbg savegame: saved file saves/files/mainquest_end.aws',
+            'dbg loadgame: loading file saves/files/mainquest_end.aws', 'Game restored: Hors.',
+            'dbg savegame: saved file saves/files/azura_ring.aws',
+            'dbg loadgame: loading file saves/files/azura_ring.aws', 'Game restored: Hors.'])
+        gold = [int(x.split()[-1]) for x in lines if x.startswith('getitemcount gold_001 -> ')]
+        self.assertEqual(set(gold), {saved_gold(AZURA_END)})
+        self.assertEqual([x for x in lines if x.startswith('getitemcount ring of azura -> ')],
+                         ['getitemcount ring of azura -> 0', 'getitemcount ring of azura -> 1',
+                          'getitemcount ring of azura -> 1'])
+
+    def test_a_walk_that_stops_short_of_her_fails_the_walk(self):
+        lines, line = self.fails('azura', short=True)
+        self.assertIn('evidence step 2 ', line)
+        self.assertIn('not within 250', line)
+        self.assertFalse([x for x in lines if x.startswith('dbg savegame: ')])
+
+    def test_her_script_that_never_ends_the_quest_fails_its_effects(self):
+        lines, line = self.fails('azura', ends=False)
+        self.assertIn('evidence step 6 ', line)
+        self.assertIn('her script never ended the quest', line)
+
+    def test_a_ring_never_placed_fails_her_effects(self):
+        lines, line = self.fails('azura', placed=False)
+        self.assertIn('evidence step 6 ', line)
+        self.assertIn('waitfor line "getdisabled -> 0" timeout 5', line)
+        self.assertFalse([x for x in lines if x.startswith('interact: start: item ring of azura, ')])
+
+    def test_a_ring_away_from_the_masters_place_fails_her_effects(self):
+        lines, line = self.fails('azura', moved=True)
+        self.assertIn('evidence step 6 ', line)
+        self.assertIn('from the master\'s 4039.3 5281.6 14279.2', line)
+
+    def test_controls_never_given_back_fail_her_effects(self):
+        lines, line = self.fails('azura', held=True)
+        self.assertIn('evidence step 6 ', line)
+        self.assertIn('getplayercontrolsdisabled', line)
+
+    def test_no_sleepers_awake_without_tribunal_fails_her_effects(self):
+        lines, line = self.fails('azura', sleepers=False)
+        self.assertIn('evidence step 6 ', line)
+        self.assertIn('waitfor journal A1_SleepersAwake = 50 timeout 10', line)
+
+    def test_a_load_that_disables_the_untaken_ring_fails_the_kept_stage_by_name(self):
+        lines, line = self.fails('endkept', cellchanged=True)
+        self.assertIn('waitfor line "getdisabled -> 0" timeout 5', line)
+        self.assertIn('MWSCRIPT-CELLCHANGED-ON-LOAD-75', line)
+        self.assertFalse([x for x in lines if x.startswith('interact: start: item ring of azura, ')])
+        # the ring was read enabled in the world before the save (the azura stage held) and disabled after the load
+        v, _ = judge(lines)
+        self.assertTrue([d for s, rung, ok, d in v.report if ok and (s, rung) == ('azura', 6)])
+        loaded = [i for i, x in enumerate(lines)
+                  if x.startswith('dbg loadgame: loading file saves/files/mainquest_end.aws; ')][0]
+        self.assertIn('getdisabled -> 1', lines[loaded:])
+
+    def test_a_save_before_the_end_began_stops_at_the_start(self):
+        saved = dict(self.SAVED, journal=dict(self.SAVED['journal'], C3_DestroyDagoth=5))
+        lines, line = self.fails('start', saved=saved)
+        self.assertIn('C3_DestroyDagoth', line)
+        self.assertFalse([x for x in lines if x.startswith('goto: start: ')])
+
+    def test_the_rung_is_named_in_the_chart_with_the_end(self):
+        import macro_library as ml
+        self.assertEqual(ml.chart_cover(ql)[AZURA_END], {('c3_destroydagoth', 50), ('a1_sleepersawake', 50)})
+        row = [r for r in ql.CHART if r['id'] == 'citadels'][0]
+        checks = {c['id']: c['rungs'] for c in row['checks']}
+        self.assertEqual(checks['azura'], (AZURA_END,))
+
+
+class HealingReflexTests(unittest.TestCase):
+    """MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (the coordinator's decision of 2026-12-22: a player drinks his own potions):
+    the healing reflex (dbg autoheal 50 any) is session state that no save keeps, and every rung's end (quests/main/
+    seg_end) switches it off, so each rung from Ghostgate on sets it in its start stage, as rungs 73 and 74 did and
+    rungs 75 to 79 did not up to now (their fights ran without the potions carried for them being drunk)."""
+
+    RUNGS = (BLESSED, GHOSTFENCE, GHOSTFENCE_UNMARKED, SUNDER, KEENING, KEENING_SOLD, KEENING_SOLD_ON_FOOT, FACILITY,
+             DAGOTH_UR, HEART_STRUCK, AZURA_END)
+
+    def test_every_rung_from_ghostgate_sets_the_reflex_in_its_start_stage(self):
+        for name in self.RUNGS:
+            with self.subTest(rung=name):
+                texts = [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (name + '.awdbg'))]
+                marks = [i for i, t in enumerate(texts) if t.startswith('echo ladder ')]
+                self.assertTrue(texts[marks[0]].startswith('echo ladder start:'), texts[marks[0]])
+                self.assertIn('dbg autoheal 50 any', texts)
+                heal = texts.index('dbg autoheal 50 any')
+                self.assertLess(heal, marks[1], 'the reflex after the start stage of %s' % name)
+                self.assertEqual(texts[heal + 1], 'waitfor line "dbg autoheal: on: " timeout 10')
+                start = ql.QUESTS[name]['stages'][0]
+                self.assertEqual(start['id'], 'start')
+                self.assertTrue(any(re.search(rx, texts[heal + 1]) for rx, _ in start['state']),
+                                'the start spec of %s does not read the reflex' % name)
 
 
 if __name__ == '__main__':

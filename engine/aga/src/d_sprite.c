@@ -224,6 +224,14 @@ NextSpan:
 /*
 =====================
 D_SpriteScanLeftEdge
+
+Rows inside the view only, and each row once (ENGINE-STATIC-BUFFER-AUDIT-75 A1). The span table has one entry per
+screen row (MAXHEIGHT+1, r_shared.h: 257 since the renderer's tables are sized for 320 x 256, no longer 1281). The
+right edge below already kept its rows inside the view; this edge did not, and both went back up with an outline
+that turns back up. So a vertex a rounding step outside the view, or a badly wound or zigzag outline, could fill
+more entries than the view has rows. Now each edge's rows are clamped to the view's rows, and the walk only goes
+down: a row already filled is not filled again. At most one entry per view row; a convex outline inside the view
+gives the same entries as before (tests/aga_span_walkers_test.c).
 =====================
 */
 void D_SpriteScanLeftEdge (void)
@@ -231,9 +239,11 @@ void D_SpriteScanLeftEdge (void)
 	int			i, v, itop, ibottom, lmaxindex;
 	emitpoint_t	*pvert, *pnext;
 	sspan_t		*pspan;
-	float		du, dv, vtop, vbottom, slope;
+	float		du, dv, vtop, vbottom, slope, vfirst, vlast;
 	fixed16_t	u, u_step;
 
+	vfirst = ceil (r_refdef.fvrecty_adj);		/* the view's first row, and the row after its last */
+	vlast = ceil (r_refdef.fvrectbottom_adj);
 	pspan = sprite_spans;
 	i = minindex;
 	if (i == 0)
@@ -244,6 +254,8 @@ void D_SpriteScanLeftEdge (void)
 		lmaxindex = r_spritedesc.nump;
 
 	vtop = ceil (r_spritedesc.pverts[i].v);
+	if (vtop < vfirst)
+		vtop = vfirst;
 
 	do
 	{
@@ -251,6 +263,8 @@ void D_SpriteScanLeftEdge (void)
 		pnext = pvert - 1;
 
 		vbottom = ceil (pnext->v);
+		if (vbottom > vlast)
+			vbottom = vlast;
 
 		if (vtop < vbottom)
 		{
@@ -273,7 +287,8 @@ void D_SpriteScanLeftEdge (void)
 			}
 		}
 
-		vtop = vbottom;
+		if (vbottom > vtop)		/* down only: an edge going up fills nothing and keeps the row reached */
+			vtop = vbottom;
 
 		i--;
 		if (i == 0)
@@ -296,7 +311,7 @@ void D_SpriteScanRightEdge (void)
 	float		du, dv, vtop, vbottom, slope, uvert, unext, vvert, vnext;
 	fixed16_t	u, u_step;
 
-	pspan = sprite_spans;
+	pspan = sprite_spans;	/* rows clamped to the view and down only: see D_SpriteScanLeftEdge */
 	i = minindex;
 
 	vvert = r_spritedesc.pverts[i].v;
@@ -352,7 +367,8 @@ void D_SpriteScanRightEdge (void)
 			}
 		}
 
-		vtop = vbottom;
+		if (vbottom > vtop)		/* down only, as the left edge (ENGINE-STATIC-BUFFER-AUDIT-75 A1) */
+			vtop = vbottom;
 		vvert = vnext;
 
 		i++;
@@ -433,8 +449,9 @@ void D_DrawSprite (void)
 	int			i, nump;
 	float		ymin, ymax;
 	emitpoint_t	*pverts;
-	/* Static, not on the stack: about 12 KB, and sprite_spans must not point
-	 * at a dead stack frame. D_DrawSprite is not reentrant. */
+	/* Static, not on the stack: sprite_spans must not point at a dead stack
+	 * frame. D_DrawSprite is not reentrant. One entry per screen row and the
+	 * end mark: 3,084 bytes on the 68k at MAXHEIGHT 256 (15,372 at 1280). */
 	static sspan_t	spans[MAXHEIGHT+1];
 
 	sprite_spans = spans;

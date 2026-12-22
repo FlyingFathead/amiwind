@@ -1,0 +1,32 @@
+#% macro 1
+#% what: The two sujamma drunk with the inventory window's own keys beside Dagoth Ur before the first blow, the Strength read before and after
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-WINDOW-KEYS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 966.5 987.9 3541.9 ref 258093 object "dagoth_ur_1"
+#% expect: health > 0
+#% budget: 120
+#% last-pass: unrecorded
+#% args: STAGE LOG
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 81. ALCH potion_local_liquor_01 (Sujamma, value 30, Fortify Strength 50 for
+# 60 s), Galore Salvi's two of rung 79, drunk one after the other with the inventory window's use key (dbg inventory
+# use) right after the blessing's scroll, so their 60 s are the fight's too; the Strength is read before and after.
+# Sunder is readied again after the window. STAGE names the ladder stage, LOG the log file.
+echo ladder $1: both sujamma drunk beside Dagoth Ur before the first blow
+dbg logtofile $2
+assert map ri71c3339d8b
+assert item potion_local_liquor_01 >= 2
+player->getstrength
+dbg inventory use potion_local_liquor_01
+waitfor line "inventory: use: done: 1 potion_local_liquor_01 " timeout 30
+dbg inventory use potion_local_liquor_01
+waitfor line "inventory: use: done: 1 potion_local_liquor_01 " timeout 30
+player->getstrength
+dbg ready weapon
+waitfor line "(sunder)" timeout 30
+assert health > 0

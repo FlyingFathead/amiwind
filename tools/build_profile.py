@@ -454,6 +454,45 @@ def read_now(sections_path):
         return None
 
 
+def open_phases(sections_path, now=None):
+    """The phases of a stage open now, from its sections file, every process of the stage counted (the main process
+    and its spawned workers write the same file): {'open': [{name, pid, depth, started_at, seconds}], most recently
+    started first, 'last_ended': {name, pid, depth, ended_at, wall, seconds_ago} or None}. The '.now' file holds
+    only the phase of the process that wrote last: a worker's phase ending beside the main process cleared it, and a
+    stretch between two inner phases showed only the outer one (BUILD-IMAGE-FINALIZE-UNDERUSED-48: the v0.0.75
+    release's records named 'Image: finalize' while 33 s of table writers ran without a phase). Observability only;
+    None when the file cannot be read."""
+    now = time.time() if now is None else now
+    try:
+        text = Path(sections_path).read_text(encoding='utf-8', errors='replace')
+    except OSError:
+        return None
+    started, last = {}, None
+    for line in text.splitlines():
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(record, dict) or not record.get('phase'):
+            continue
+        key = (record.get('pid'), record.get('name'), record.get('start'))
+        if record.get('event') == 'start':
+            started[key] = record
+            continue
+        started.pop(key, None)
+        if record.get('end_at') is not None and (last is None or record['end_at'] >= last['end_at']):
+            last = record
+    rows = sorted(started.values(), key=lambda r: (float(r.get('at') or 0.0), r.get('depth') or 0), reverse=True)
+    found = [{'name': r.get('name'), 'pid': r.get('pid'), 'depth': r.get('depth'), 'started_at': r.get('at'),
+              'seconds': round(max(0.0, now - float(r.get('at') or now)), 1)} for r in rows]
+    ended = None
+    if last is not None:
+        ended = {'name': last.get('name'), 'pid': last.get('pid'), 'depth': last.get('depth'),
+                 'ended_at': last.get('end_at'), 'wall': last.get('wall'),
+                 'seconds_ago': round(max(0.0, now - float(last['end_at'])), 1)}
+    return {'open': found, 'last_ended': ended}
+
+
 _phases = []    # open phases of this process, innermost last
 
 
@@ -625,6 +664,29 @@ PHASES = {
     ('build_aga image', 'audit_gallery_budgets:world_allowances'): 'Image: world model allowances',
     ('build_aga image', 'payload_share:share_payload'): 'Image: payload sharing',
     ('build_aga image', 'compact_layout'): 'Image: layout plan and partitions',
+    # the stretches the v0.0.75 release build still ran with no phase named (BUILD-IMAGE-FINALIZE-UNDERUSED-48,
+    # BUILD-IMAGE-UNDERUSED-32): 19.7 s at the end of image() between the inventory and the menu logo, 10 s of area
+    # tables between the sky assets and the exterior sky, 32.6 s of door and table writers between the world payload
+    # prune and the harvest coverage, 40 s of actor spec check after the guard torches; each now its own phase, so
+    # the next build's sections file times every one and an underused warning names it
+    ('build_aga image', 'write_opening_item_sweep'): 'Image: opening item sweep',
+    ('build_aga image', 'halloween_cast:install_cast'): 'Image: Halloween cast install',
+    ('build_aga image', 'prepare_world_ui:validate'): 'Image: world UI check',
+    ('build_aga image', 'write_ghostfence'): 'Image: Ghostfence',
+    ('build_aga image', 'write_effects'): 'Image: effect kinds',
+    ('build_aga image', 'write_quest_sources'): 'Image: quest sources',
+    ('build_aga image', 'region_draw:write'): 'Image: region draw distance',
+    ('build_aga image', 'prepare_area_tables:stage'): 'Image: area lookup tables',
+    ('build_aga image', 'write_room_batch_links'): 'Image: room batch links',
+    ('build_aga image', 'write_world_doors'): 'Image: world doors',
+    ('build_aga image', 'tp_places_lut:image_rooms'): 'Image: settlements and id tables',
+    ('build_aga image', 'path_grid_lut:image_step'): 'Image: path grid table',
+    ('build_aga image', 'town_interiors:door_mesh_bounds'): 'Image: door mesh bounds',
+    ('build_aga image', 'world_doors:apply'): 'Image: door banks',
+    ('build_aga image', 'prepare_travel:write'): 'Image: travel services',
+    ('build_aga image', 'intervention_markers:image_step'): 'Image: intervention markers',
+    ('build_aga image', 'actor_spec_check:stage'): 'Image: actor spec check',
+    ('build_aga image', 'actor_spec_check:records_report'): 'Image: actor record audit',
     ('world-terrain', 'plan'): 'World terrain: plan',
     ('world-terrain', 'terrain_wad'): 'World terrain: texture WAD',
     ('world-terrain', 'region_directory'): 'World terrain: region directory',
@@ -698,6 +760,12 @@ INSTRUMENT = {
         'actor_library:install', 'chim.actors:write_table',
         'harvest_build:require_chim_coverage', 'world_payload:prune', 'audit_gallery_budgets:world_allowances',
         'payload_share:share_payload', 'compact_layout',
+        # the stretches of the v0.0.75 release build with no phase (BUILD-IMAGE-FINALIZE-UNDERUSED-48, PHASES above)
+        'write_opening_item_sweep', 'halloween_cast:install_cast', 'prepare_world_ui:validate', 'write_ghostfence',
+        'write_effects', 'write_quest_sources', 'region_draw:write', 'prepare_area_tables:stage',
+        'write_room_batch_links', 'write_world_doors', 'tp_places_lut:image_rooms', 'path_grid_lut:image_step',
+        'town_interiors:door_mesh_bounds', 'world_doors:apply', 'prepare_travel:write',
+        'intervention_markers:image_step', 'actor_spec_check:stage', 'actor_spec_check:records_report',
         'build_parallel:ordered_map', 'build_parallel:completed_map'),
     'build_aga census': (
         'asset_census:scan_meshes', 'asset_census:collect_placements', 'asset_census:variant_table',

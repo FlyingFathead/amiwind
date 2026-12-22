@@ -1386,6 +1386,14 @@
       "to": null,
       "source": "tools/room_map_dressing.py carry (PRISON-SHIP-UPPER-DECK-WORLD-GONE-73, PRISON-SHIP-DRESSING-LEFT-OUT-69)",
       "note": "The prison ship's hold under budget (the default) carries none of its 79 small decorations again, as deferred: carried with every one, the upper deck's view needs about 17,000 surfaces a frame of the renderer's 12,288 and its floors and walls were the ones dropped (v0.0.72-dev3 to v0.0.73-dev4). carried still takes all 79 when asked for by name; the CHIM rooms' budget is unchanged"
+    },
+    {
+      "version": "0.0.76-dev1",
+      "option": "allow_toolchain_difference",
+      "flag": "--allow-toolchain-difference",
+      "change": "added",
+      "to": false,
+      "source": "tools/build.py: an image build stops in its first seconds when Python, its packages, the programs or their behaviour differ from tools/build-reference.json (tools/toolchain_parity.py, TOOLCHAIN-PARITY-NOT-CHECKED-AT-START-76); TEST BUILDS ONLY: --allow-toolchain-difference builds on and marks the build and its image \"toolchain: not reference\" (private-test waiver, refused for rc/final; the release check refuses such an image)"
     }
   ],
   "current": {
@@ -1427,6 +1435,7 @@
       "allow_known_actor_ground_findings": null,
       "allow_placeholder": [],
       "allow_rebuild": [],
+      "allow_toolchain_difference": false,
       "amiga_libs": null,
       "amiga_libs_policy": "warn",
       "anim_kit": "on",

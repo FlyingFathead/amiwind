@@ -1,0 +1,59 @@
+#% macro 1
+#% what: The start from the named save keening_sold below Ghostgate's Tower of Dusk: Keening, Sunder, Wraithguard and the last fights' kit carried, the purse, the load and the level read, healing reflex set
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri41ded11d46 interior base cell "Ghostgate, Tower of Dusk Lower Level" local -105.5 375.5 -24.9 ref 271451 object "dronos llervu"
+#% expect: map ri41ded11d46; journal C0_Act_C = 15; item keening = 1; item sunder = 1; item wraithguard = 1; item dwemer_cuirass = 0; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, stage start of rung 80 (quests/main/from_keening_sold_to_facility). The save rung 79
+# keeps: beside Dronos Llervu below the Tower of Dusk, Keening, Sunder and Wraithguard carried, C0_Act_C kept at
+# Sunder's 15, the amulet and the cuirass sold, and what the last fights take bought: the Heartheal amulet, Faras
+# Thirano's two scrolls, two sujamma and two Quality Restore Health. The purse is read and held to the floor of what
+# this rung pays (the prongs and the four donations); the load and the Strength are read before the long road, since
+# a load over Strength x 5 roots the player to the spot.
+echo ladder start: from the named save keening_sold below the Tower of Dusk
+dbg logtofile r80-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg levelup
+waitfor line ", level progress " timeout 10
+dbg screenshot start
+assert map ri41ded11d46
+assert journal B8_MeetVivec = 55
+assert journal C0_Act_C_Expo = 1
+assert journal TT_Ghostgate = 100
+assert journal C0_Act_C = 15
+assert item keening = 1
+assert item sunder = 1
+assert item wraithguard = 1
+assert item bk_vivecs_plan = 1
+assert item key_vivec_secret = 1
+assert item bk_red_mountain_map = 1
+assert item p_levitation_s >= 2
+assert item sc_ondusisunhinging >= 1
+assert item dwemer_cuirass = 0
+assert item "amulet of 6th house" = 0
+assert item "artifact_amulet of heartheal" = 1
+assert item sc_warriorsblessing >= 1
+assert item sc_purityofbody >= 1
+assert item potion_local_liquor_01 >= 2
+assert item p_restore_health_q >= 2
+assert bounty = 0
+assert health > 0
+echo the gold ledger carries the purse rung 79 leaves
+player->getitemcount gold_001
+waitfor item gold_001 >= 146 timeout 10
+dbg inventory kinds
+player->getstrength
+# the healing reflex (dbg autoheal: a Restore Health potion drunk, else a known Restore Health spell cast, at half
+# the health) is session state that no save keeps and the end of every rung switches off, so it is set here for
+# the creatures of the crater road
+dbg autoheal 50 any
+waitfor line "dbg autoheal: on: " timeout 10

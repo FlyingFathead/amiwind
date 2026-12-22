@@ -265,8 +265,12 @@ class FightSheetWiringTests(unittest.TestCase):
         self.assertLess(step.index('AW_EffectsTick(a,dt)'), step.index('AW_CombatSpellHit('))
         self.assertLess(step.index('AW_CombatSpellHit('), step.index('record_onto_sheet(e,a);'))
         self.assertIn('record_onto_sheet(target,a);', function(host, 'int AW_MwscriptLandFrom('))
-        frame = host[host.index('    actors_from_fights();\n    if(AW_EffectsCount()){'):]
-        self.assertLess(frame.index('actors_from_fights();'), frame.index('npc_effects_tick(dt);'))
+        # the frame's order, read from the one call of actors_from_fights (the effect pool's bound may stand between
+        # it and the effects' tick: AW_EffectsBounded, the cvar aw_fx_bound)
+        frame = host[host.index('    actors_from_fights();\n'):]
+        self.assertEqual(host.count('    actors_from_fights();\n'), 1)
+        self.assertLess(frame.index('actors_from_fights();'), frame.index('if(AW_EffectsCount()){'))
+        self.assertLess(frame.index('if(AW_EffectsCount()){'), frame.index('npc_effects_tick(dt);'))
 
     def test_every_hour_passed_ages_the_others_effects(self):
         """REST-HOURS-NPC-EFFECTS-NOT-RUN-75: the fixture runs AW_MwscriptEffectsAdvance (R1-R6); every path that passes

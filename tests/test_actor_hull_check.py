@@ -16,6 +16,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'tools')]
 import actor_hull_check as A  # noqa: E402
+import actor_hull_store as S  # noqa: E402
 import build_preflight  # noqa: E402
 
 PASS = {'triangles': 100, 'source_triangles': 400, 'extent': [1.0, 1.0, 1.0], 'least_girth': 0.9, 'hull': 1.0,
@@ -226,6 +227,147 @@ class Verdict(unittest.TestCase):
         self.assertTrue(any('creature/r/alit.nif' in p for p in problems))      # the failing baselined model
 
 
+class MemoryCache:
+    """The verdict store's cache interface in memory (pass_cache.UnitCache's key, load_unit and store_files)."""
+
+    def __init__(self, options=None):
+        self.options, self.units = options or {}, {}
+
+    def key(self, digest):
+        return hashlib.sha256(json.dumps([self.options, digest], sort_keys=True).encode()).hexdigest()
+
+    def load_unit(self, inputs):
+        import pass_cache
+        found = self.units.get(self.key(pass_cache.input_digest(inputs)))
+        return None if found is None else (found, {})
+
+    def store_files(self, inputs, row, contents):
+        import pass_cache
+        self.units[self.key(pass_cache.input_digest(inputs))] = row
+
+
+def without_source(record):
+    """The record without the rows' provenance (measured now or reused): what the verdict is made of."""
+    out = json.loads(json.dumps(record))
+    for entry in out['models'].values():
+        entry.pop('row_from', None)
+    return out
+
+
+class VerdictStore(unittest.TestCase):
+    """BUILD-HULL-EARLY-CHECK-FEW-CORES-73: a row measured once is reused by content; the verdict and the stop come
+    out the same; a change of anything in the key measures again; nothing is skipped."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.folder = Path(self.tmp.name) / 'actor-library'
+        actor_library(self.folder, {'r/guar.nif': b'guar now', 'r/alit.nif': b'alit', 'r/rat.nif': b'rat'})
+        self.baseline = {'format': 1, 'release': 'v0.0.67', 'models': {
+            'actor-library/creature/r/alit.nif': {'sha256': sha(b'alit'), 'row': FAIL},
+            'actor-library/creature/r/guar.nif': {'sha256': sha(b'guar then'), 'row': dict(FAIL, open=0)}}}
+        self.lines = []
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def judge(self, store, rows, check_mode='ratchet', baseline=None):
+        calls = []
+        problems, record = A.judge('actor-library', self.folder, '/data', check_mode, baseline or self.baseline,
+                                   log=self.lines.append, measurer=measurer(rows, calls), store=store)
+        return problems, record, calls
+
+    def test_a_failing_row_is_reused_and_stops_the_build_the_same(self):
+        store = S.VerdictStore(MemoryCache(), run='run-a', biped=lambda data: {})
+        first = self.judge(store, {'creature/r/guar.nif': FAIL})
+        self.assertEqual(first[2], ['creature/r/guar.nif'])                      # measured once
+        self.assertEqual(len(first[0]), 1)                                       # and it stops
+        self.assertEqual(first[1]['models']['creature/r/guar.nif']['row_from'], {'measured': True})
+        # the next build of the same model: the stored FAIL row, not a fresh measurement (a measurer that would
+        # say PASS is never asked), the same stop and the same record
+        store = S.VerdictStore(store.cache, run='run-b', biped=lambda data: {})
+        second = self.judge(store, {'creature/r/guar.nif': PASS})
+        self.assertEqual(second[2], [])
+        self.assertEqual(second[0], first[0])
+        self.assertEqual(without_source(second[1]), without_source(first[1]))
+        source = second[1]['models']['creature/r/guar.nif']['row_from']
+        self.assertEqual(source['measured_in'], 'run-a')
+        self.assertEqual(len(source['reused']), 64)
+        self.assertTrue(any('reused from the verdict store, measured in run run-a (keys %s' % source['reused'][:12]
+                            in line for line in self.lines), self.lines)
+
+    def test_the_same_record_with_and_without_the_store(self):
+        for check_mode in ('ratchet', 'fail', 'warn'):
+            rows = {'creature/r/guar.nif': FAIL, 'creature/r/rat.nif': PASS, 'npc/01786a68de877ed9': FAIL}
+            plain = self.judge(False, rows, check_mode)
+            store = S.VerdictStore(MemoryCache(), run='run-a', biped=lambda data: {})
+            fresh = self.judge(store, rows, check_mode)
+            again = self.judge(store, {}, check_mode)          # every row from the store: nothing measured
+            self.assertEqual(again[2], [], check_mode)
+            for other in (fresh, again):
+                self.assertEqual(other[0], plain[0], check_mode)
+                self.assertEqual(without_source(other[1]), without_source(plain[1]), check_mode)
+
+    def test_an_unread_model_is_never_stored(self):
+        store = S.VerdictStore(MemoryCache(), run='run-a', biped=lambda data: {})
+        self.judge(store, {})                                   # guar cannot be read
+        self.assertEqual(store.cache.units, {})
+        _, record, calls = self.judge(store, {'creature/r/guar.nif': FAIL})
+        self.assertEqual(calls, ['creature/r/guar.nif'])        # measured again, then stored
+        self.assertEqual(len(store.cache.units), 1)
+
+    def test_a_changed_model_or_two_legged_flag_is_measured_again(self):
+        cache = MemoryCache()
+        self.judge(S.VerdictStore(cache, run='run-a', biped=lambda data: {}), {'creature/r/guar.nif': FAIL})
+        _, _, calls = self.judge(S.VerdictStore(cache, run='run-b', biped=lambda data: {'r/guar.nif': True}),
+                                 {'creature/r/guar.nif': FAIL})
+        self.assertEqual(calls, ['creature/r/guar.nif'])
+        (self.folder / 'id1' / 'progs' / 'c_1.mdl').write_bytes(b'guar later')      # the model's bytes
+        _, _, calls = self.judge(S.VerdictStore(cache, run='run-c', biped=lambda data: {'r/guar.nif': True}),
+                                 {'creature/r/guar.nif': FAIL})
+        self.assertEqual(calls, ['creature/r/guar.nif'])
+
+    def test_the_baseline_a_threshold_the_mode_and_the_code_are_in_the_key(self):
+        import pass_cache
+        with tempfile.TemporaryDirectory() as cache_dir, \
+                mock.patch.dict(os.environ, {pass_cache.ENV: cache_dir}), \
+                mock.patch.object(pass_cache, 'game_data_digest', return_value='game-1'), \
+                mock.patch.object(S, 'biped_of', return_value={}):
+            def run(rows, baseline=None, check_mode='ratchet'):
+                store = S.VerdictStore.open(baseline or self.baseline, check_mode, 'run-x')
+                self.assertIsNotNone(store)
+                store.biped = lambda data: {}
+                return self.judge(store, rows, check_mode, baseline)[2]
+            self.assertEqual(run({'creature/r/guar.nif': FAIL}), ['creature/r/guar.nif'])
+            self.assertEqual(run({}), [])                                            # reused
+            other = dict(self.baseline, release='v0.0.68')
+            self.assertEqual(run({'creature/r/guar.nif': FAIL}, baseline=other), ['creature/r/guar.nif'])
+            with mock.patch.dict(A.WORSE, {'hull': 0.006}):
+                self.assertEqual(run({'creature/r/guar.nif': FAIL}), ['creature/r/guar.nif'])
+            with mock.patch.object(pass_cache, 'game_data_digest', return_value='game-2'):
+                self.assertEqual(run({'creature/r/guar.nif': FAIL}), ['creature/r/guar.nif'])
+            self.assertEqual(sorted(run({'creature/r/guar.nif': FAIL, 'creature/r/rat.nif': PASS,
+                                         'npc/01786a68de877ed9': PASS}, check_mode='fail')),
+                             ['creature/r/guar.nif', 'creature/r/rat.nif', 'npc/01786a68de877ed9'])
+            # the measuring code: another source digest (a new process opens the store again)
+            pass_cache._DIGESTS.clear()
+            S._STORES.clear()
+            with mock.patch.object(pass_cache, '_source_digest', return_value='other code'):
+                self.assertEqual(run({'creature/r/guar.nif': FAIL}), ['creature/r/guar.nif'])
+            pass_cache._DIGESTS.clear()
+            S._STORES.clear()
+            self.assertEqual(run({}), [])                       # the first key still holds its row
+
+    def test_no_store_without_the_game_input_lock(self):
+        import pass_cache
+        with tempfile.TemporaryDirectory() as cache_dir, \
+                mock.patch.dict(os.environ, {pass_cache.ENV: cache_dir}), \
+                mock.patch.object(pass_cache, 'game_data_digest', return_value=None):
+            self.assertIsNone(S.VerdictStore.open(self.baseline, 'ratchet'))
+        with mock.patch.dict(os.environ, {pass_cache.ENV: 'off'}), \
+                mock.patch.object(pass_cache, 'game_data_digest', return_value='game-1'):
+            self.assertIsNone(S.VerdictStore.open(self.baseline, 'ratchet'))
+
+
 class EarlyChecks(unittest.TestCase):
     def test_registered_after_every_actor_stage_and_on_stored_output(self):
         rows = {phase for name, phase, target in build_preflight.EARLY_CHECKS if name == 'actor-outer-hull'}
@@ -261,6 +403,32 @@ class EarlyChecks(unittest.TestCase):
         self.assertEqual(calls, ['resident/fargoth'])
         self.assertEqual(len(problems), 1)
         self.assertIn('the chim-room-batches output this build takes from older', problems[0])
+
+    def test_stored_measures_every_stage_on_one_worker_pool(self):
+        """BUILD-HULL-EARLY-CHECK-FEW-CORES-73: a worker's first NPC measured 26-34 s, the next ones 1.5-3 s (the
+        v0.0.75 dev13 models, one process); a pool per stage paid that once per stage, one pool pays it once. The
+        verdicts name the run that measures."""
+        import build_parallel
+        with tempfile.TemporaryDirectory() as tmp:
+            older = Path(tmp) / 'older'
+            residents(older / 'chim-room-batches', {'fargoth': b'f'})
+            actor_library(older / 'actor-library', {'r/guar.nif': b'guar'})
+            context = build_preflight.EarlyContext('stored', run=Path(tmp) / 'run-now',
+                                                   reused={'chim-room-batches': older, 'actor-library': older},
+                                                   steps=['actor-library', 'chim-room-batches', 'image'],
+                                                   log=lambda *a, **k: None)
+            context.data_files = tmp
+            seen = []
+
+            def judge(stage, folder, data, log=None, run=None, **_):
+                seen.append((stage, build_parallel.active_stage_pool(), run))
+                return [], {}
+            with mock.patch.dict(os.environ, {'AMIWIND_BUILD_JOBS': '4'}), mock.patch.object(A, 'judge', judge):
+                self.assertEqual(A.stored(context), [])
+        self.assertEqual([stage for stage, _, _ in seen], ['actor-library', 'chim-room-batches'])
+        self.assertIsNotNone(seen[0][1])
+        self.assertIs(seen[0][1], seen[1][1])
+        self.assertEqual({run for _, _, run in seen}, {'run-now'})
 
 
 class TheBaseline(unittest.TestCase):

@@ -102,6 +102,10 @@ def collect(args, recorded):
                         id_source='option value')
         elif item['key'] == 'allow-known-actor-ground-findings':
             item['what'] = 'known actor ground findings accepted'
+        elif item['key'] == 'allow-toolchain-difference':
+            found = (getattr(args, 'toolchain_record', None) or {}).get('differences') or []
+            item['what'] = 'built on a toolchain that is not the reference (%d difference(s)%s)' % (
+                len(found), ': ' + ', '.join('%s %s' % (row['kind'], row['name']) for row in found[:4]) if found else '')
         items.append(item)
     reason = getattr(args, 'accept_entity_loss', None)
     if reason:

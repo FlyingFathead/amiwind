@@ -6,7 +6,9 @@
  * - the saved game: 96 entries out and in again, one more than that refused, one more than a share holds refused, a save
  *   made with 32 on the player;
  * - built with POOL_INSIDE (the file included here): 40,000 random steps, after each of which every answer is the one a
- *   look at all 96 entries gives. */
+ *   look at all 96 entries gives; at aw_fx_bound 1, at 0, and with the switch thrown in between: the same steps end in
+ *   the same effects and the same actors;
+ * - the end of the passes: with one effect on they look at one entry, with none at none. */
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -160,8 +162,11 @@ static int even(void){return pick(100);}
 static int plain(int source){return source<20;}
 static aw_actor_t *whose(void){int k=pick(8);return k<4?&you:&foes[k];}
 static void same_as_a_look_at_all(void){
-    int i,n=0,mine=0,shields=0,at=0;float magnitude=0;aw_effect_info_t one,same;
+    int i,n=0,mine=0,shields=0,at=0,last=0;float magnitude=0;aw_effect_info_t one,same;
+    assert(fx_end>=0 && fx_end<=AW_EFFECTS_MAX && (bounded || fx_end==AW_EFFECTS_MAX));
     for(i=0;i<AW_EFFECTS_MAX;i++)if(fx[i].used){
+        assert(i<fx_end);   /* nothing in use past the end of the passes */
+        last=i+1;
         memset(&one,0,sizeof(one));memset(&same,0,sizeof(same));
         assert(AW_EffectsNext(&at,&one) && at==i+1 && AW_EffectsAt(n,&same) && !memcmp(&one,&same,sizeof(one)));
         assert(one.owner==fx[i].owner && one.effect==fx[i].effect && one.source==fx[i].source);
@@ -171,15 +176,18 @@ static void same_as_a_look_at_all(void){
     assert(!AW_EffectsNext(&at,&one));
     assert(mine<=AW_EFFECTS_PLAYER && n-mine<=AW_EFFECTS_MAX-AW_EFFECTS_PLAYER);
     assert(AW_EffectsCountOn(YOU)==mine && AW_EffectsEntries(YOU,AW_EFFECT_SHIELD)==shields);
-    assert(AW_EffectsCount()==n);
+    assert(AW_EffectsCount()==n && fx_end==(bounded?last:AW_EFFECTS_MAX));   /* the count brings the end down */
     assert(AW_EffectsMagnitude(YOU,AW_EFFECT_SHIELD,NONE)==magnitude);
 }
-static void random_steps(void){
+static unsigned char end_block[sizeof(block)];static aw_actor_t end_you,end_foes[40];static int end_bytes;
+/* SWITCHING 0 or 1: aw_fx_bound for all of it; 2: thrown every hundredth step or so */
+static void random_steps(int switching){
     static const int effects[6]={AW_EFFECT_SHIELD,AW_EFFECT_FIRE_DAMAGE,79,17,75,41};
-    long step;int n,ends=0,full=0,most=0;
-    fresh();
+    long step;int n,ends=0,full=0,most=0;unsigned long other=7;
+    AW_EffectsBounded(switching!=0);seed=75;fresh();
     for(step=0;step<40000;step++){
         aw_actor_t *a=whose();int k=pick(100);
+        if(switching==2){other=other*1103515245UL+12345UL;if((other>>8)%100==0)AW_EffectsBounded(!bounded);}
         if(k<70){
             int e=effects[pick(6)],arg=e==79 || e==17?pick(8):NONE,mine=AW_EffectsCountOn(YOU),all=AW_EffectsCount();
             int room=a==&you?mine<AW_EFFECTS_PLAYER:all-mine<AW_EFFECTS_MAX-AW_EFFECTS_PLAYER;
@@ -202,13 +210,38 @@ static void random_steps(void){
     }
     assert(ends>1000 && full>200 && most>80);
     printf("%ld random steps, up to %d effects at once, %d refused at a full share\n",step,most,full);
+    n=AW_EffectsExport(block,sizeof(block));
+    if(!switching){memcpy(end_block,block,sizeof(block));end_bytes=n;end_you=you;memcpy(end_foes,foes,sizeof(foes));return;}
+    assert(n==end_bytes && !memcmp(block,end_block,(size_t)n));
+    assert(!memcmp(you.dyn_cur,end_you.dyn_cur,sizeof(you.dyn_cur)) && !memcmp(you.attr_mod,end_you.attr_mod,sizeof(you.attr_mod)));
+    for(n=0;n<40;n++)assert(!memcmp(foes[n].dyn_cur,end_foes[n].dyn_cur,sizeof(foes[n].dyn_cur)) &&
+                            !memcmp(foes[n].attr_mod,end_foes[n].attr_mod,sizeof(foes[n].attr_mod)));
+}
+static void ends_of_the_passes(void){
+    int i;
+    AW_EffectsBounded(1);fresh();
+    assert(!AW_EffectsCount() && fx_end==0);
+    AW_EffectsTick(&you,1);assert(fx_end==0);
+    assert(AW_EffectsLand(&you,AW_EFFECT_SHIELD,NONE,1,1,3) && fx_end==1);
+    AW_EffectsTick(&you,2);assert(!AW_EffectsCount() && fx_end==0);
+    /* ten, the first nine gone: the last one holds the end; it gone too, there is none */
+    for(i=0;i<10;i++)assert(AW_EffectsLand(&you,AW_EFFECT_SHIELD,NONE,1,i<9?1:5,3));
+    AW_EffectsTick(&you,2);assert(AW_EffectsCount()==1 && fx_end==10);
+    assert(AW_EffectsLand(&you,AW_EFFECT_SHIELD,NONE,1,1,3) && fx_end==10);   /* the first free place, below the end */
+    AW_EffectsTick(&you,9);assert(!AW_EffectsCount() && fx_end==0);
+    /* thrown with effects on: the same ones, the passes whole at 0 */
+    for(i=0;i<3;i++)assert(AW_EffectsLand(&you,AW_EFFECT_SHIELD,NONE,1,50,3));
+    AW_EffectsBounded(0);assert(fx_end==AW_EFFECTS_MAX && AW_EffectsCount()==3 && fx_end==AW_EFFECTS_MAX);
+    AW_EffectsReset();assert(fx_end==AW_EFFECTS_MAX && !AW_EffectsCount());
+    assert(AW_EffectsLand(&you,AW_EFFECT_SHIELD,NONE,1,50,3));
+    AW_EffectsBounded(1);assert(AW_EffectsCount()==1 && fx_end==1);
 }
 #endif
 
 int main(void){
     last_fight();full_pool();saves();
 #ifdef POOL_INSIDE
-    random_steps();
+    random_steps(0);random_steps(1);random_steps(2);ends_of_the_passes();
 #endif
     return 0;
 }

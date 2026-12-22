@@ -193,12 +193,13 @@ static void command(void)
         lights,last_lights,last_budget,last_light_range,last_light_contents,last_light_trace,last_light_untested,
         last_light_beyond);
 }
-extern cvar_t aw_static_flames,aw_static_flames_nearest;
+extern cvar_t aw_static_flames,aw_static_flames_nearest,aw_static_flame_pixels;
 static int flame_depth_limit(void);
 void AW_GuardTorchInit(void)
 {
     aw_flame_depth_limit=flame_depth_limit;
     Cvar_RegisterVariable(&aw_static_flames_nearest);Cvar_RegisterVariable(&aw_static_flames);
+    Cvar_RegisterVariable(&aw_static_flame_pixels);
     Cvar_RegisterVariable(&guards_torch_cycle);Cmd_AddCommand("aw_guardtorch",command);
 }
 static int automatic_night(void)
@@ -635,6 +636,19 @@ cvar_t aw_static_flames={"aw_static_flames","1",true};
  * distance), so a hearth across the room is not crowded out by candles behind
  * the camera. 1: the earlier rule, the nearest within range in any direction. */
 cvar_t aw_static_flames_nearest={"aw_static_flames_nearest","0",true};
+/* The largest side, in pixels, of one particle of a placed flame (HEART-CHAMBER-FPS-NO-FOG-75; dbg flame pixels N;
+ * saved): 64, the default, as before, the small three-particle flames keeping their own 48 under it; 8..63 lower it
+ * for every placed flame, for the A/B on the target machines: a near hearth's six particles of 64 by 64 pixels are
+ * 24,576 pixel steps a frame, at 32 a quarter of that. Out of range or not a number: the nearest end (64 for not a
+ * number). A held light (AW_HeldFlameDraw) keeps its own sizes. Read once a frame, in AW_StaticFlamesDraw. */
+cvar_t aw_static_flame_pixels={"aw_static_flame_pixels","64",true};
+static int static_flame_cap(void)
+{
+    float v=aw_static_flame_pixels.value;
+    if(!(v<64))return 64;           /* the default, above it, or not a number */
+    if(!(v>=8))return 8;
+    return (int)v;
+}
 /* Emitter particle k sits at angle k*2.39996 rad (golden angle) and radius
  * 0.45+0.55*frac(k*0.618034) of the authored spread (0 for the core). The
  * angles never change, so the cosine/sine products are constants, computed
@@ -954,13 +968,14 @@ static int flame_depth_limit(void)
 }
 void AW_StaticFlamesDraw(void)
 {
-    int i,k,count,core,chosen[STATIC_FLAME_DRAW],listed;aw_static_flame_t *list;
+    int i,k,count,core,chosen[STATIC_FLAME_DRAW],listed,cap,small;aw_static_flame_t *list;
     if(!aw_static_flames.value || !cl.worldmodel)return;
     if(!r_campfires && R_SkyExterior())return;      /* dbg campfires off: no fire outdoors */
     list=(aw_static_flame_t *)AW_StaticFlamesList(&listed);              /* FIREPIT-FLAMES-62: every frame's of the window */
     if(!listed || !flame_pixels || !vid.buffer || !d_pzbuffer || d_zwidth<vid.width)return;
     count=AW_StaticFlamesPick(list,listed,aw_static_flames_nearest.value!=0,chosen);
     core=AW_TorchFlameCoreColor();
+    cap=static_flame_cap();small=cap<48?cap:48;     /* a particle's largest side (aw_static_flame_pixels) */
     for(i=0;i<count;i++){
         float scale=list[chosen[i]].scale,*shape=list[chosen[i]].shape;
         if(shape[0]>0){
@@ -972,7 +987,7 @@ void AW_StaticFlamesDraw(void)
             for(k=0;k<STATIC_FLAME_PARTS;k++){
                 VectorCopy(list[chosen[i]].origin,at);
                 at[0]+=shape[2]*aw_static_flame_offsets[k][0];at[1]+=shape[2]*aw_static_flame_offsets[k][1];
-                flame_particle(at,k,(shape[0]>scale*1.5f?shape[0]:scale*1.5f)/1.5f,core,64,shape[1]/2.7f,2,96);
+                flame_particle(at,k,(shape[0]>scale*1.5f?shape[0]:scale*1.5f)/1.5f,core,cap,shape[1]/2.7f,2,96);
             }
             flame_lut=NULL;
             /* Hearth embers (Quake particles): about 8 per second per fire. */
@@ -981,6 +996,6 @@ void AW_StaticFlamesDraw(void)
             continue;
         }
         for(k=0;k<3;k++)
-            flame_particle(list[chosen[i]].origin,k,scale,core,48,scale<2.5f?scale:2.5f,2,96);
+            flame_particle(list[chosen[i]].origin,k,scale,core,small,scale<2.5f?scale:2.5f,2,96);
     }
 }

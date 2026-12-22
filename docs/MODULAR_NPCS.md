@@ -1,6 +1,6 @@
 # Modular NPCs: every body part stored once, assembled per actor
 
-_Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -557,6 +557,19 @@ WEREWOLF-TABLES-STAY-LOADED-68): its index, the frames read, its open file and t
 tables go so when the change back ends the werewolf look ([THIRD_PERSON.md](THIRD_PERSON.md), "The werewolf"). The slot
 keeps the table's name, so the next lookup loads the same file into the same slot; a table that a loaded model or an
 appended table still uses is kept.
+
+Since v0.0.76 every map change does the same for the whole store (`AW_SkelTablesNewMap`, called from `R_NewMap` once
+the new map's models are loaded; FAST-RAM-FALLS-ON-REPEATED-VISITS-75), as the area change rule already does for the
+models: every table no loaded model uses (the player's kept parts and the new map's models count) is given back with
+its index, its frames read and its open file, and of the tables kept, the 16-frame chunks no pose asked for during the
+stay that just ended. Before, a session kept every table it had met, with its file open and every frame read, until a
+room's growth: each new kind of actor met in a place (a creature walking in, a fight) stayed held for good, and free
+Fast RAM fell on later visits of the same place (at 32 MB, two towns in turn: 32 to 66 KiB at each visit that met a new
+kind). A table's file, which stays open with it and is read only in whole pieces (the header, the index, a chunk), is
+opened without a stdio buffer: each read goes straight into the table's own block, where every open had taken a 16 KiB
+buffer from the C library's pool for as long as the table was held. A place visited again reads the frames its own
+actors pose again when they pose them, as its models are read again. `dbg memcensus` prints, in a second line, the
+tables held, their files open, the index and frame bytes, and what the last map change and all of them gave back.
 
 ### The posed frames' grid (v0.0.72)
 

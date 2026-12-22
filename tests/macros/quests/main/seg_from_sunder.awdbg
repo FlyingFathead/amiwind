@@ -1,5 +1,5 @@
 #% macro 1
-#% what: The start from the named save sunder outside Citadel Vemynal: Sunder, Wraithguard, the map and the kit carried, no Keening yet, the purse and the level read
+#% what: The start from the named save sunder outside Citadel Vemynal: Sunder, Wraithguard, the map and the kit carried, no Keening yet, the purse and the level read, the healing reflex set
 #% feature: quest-main
 #% register: none
 #% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
@@ -46,3 +46,8 @@ assert bounty = 0
 assert health > 0
 echo the gold ledger carries the purse rung 77 leaves, the rung pays no gold
 player->getitemcount gold_001
+# the healing reflex (dbg autoheal: a Restore Health potion drunk, else a known Restore Health spell cast, at half
+# the health) is session state that no save keeps and the end of every rung switches off, so it is set here for
+# the road to Citadel Odrosal and its rooms
+dbg autoheal 50 any
+waitfor line "dbg autoheal: on: " timeout 10

@@ -1,0 +1,53 @@
+#% macro 1
+#% what: Dagoth Ur's final questions answered in his open window to the last answer, which sets his Fight to 90 and C3_DestroyDagoth to 5, then the window closed
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 966.5 987.9 3541.9 ref 258093 object "dagoth_ur_1"
+#% expect: map ri71c3339d8b; journal C3_DestroyDagoth = 5; screen game; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 81, the second half of stage dagothur, in the window quests/main/
+# seg_talk_dagoth_ur opened (no ladder mark of its own). The topic "final questions" with no Choice is INFO
+# 22753549287659774, his first question ("Are you really Nerevar reborn?", Choices 4 to 7); the page's first row each
+# time: Choice 4, INFO 309361049185221584 ("Continue" 2); Choice 2, INFO 52072529196855721, his second question
+# (Choices 8 to 11); Choice 8, INFO 161812158673301622 ("Continue" 3); Choice 3, INFO 1908263561298011864, his last
+# question (Choices 12 to 15); Choice 12, INFO 3183226707231774121 ("Ask questions." 16, "End the dialog and prepare to
+# attack." 17); then the second row, Choice 17, INFO 2571748642982115907: setfight 90 and Journal C3_DestroyDagoth 5,
+# with no Goodbye of its own, so the window is closed with its Goodbye button.
+assert screen dialogue
+dbg autodialogue guided topic:final_questions
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:2
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal C3_DestroyDagoth = 5 timeout 10
+dbg screenshot journal-destroydagoth-5
+if screen dialogue
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+end
+waitfor screen game timeout 30
+assert bounty = 0
+assert health > 0

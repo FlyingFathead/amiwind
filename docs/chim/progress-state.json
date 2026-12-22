@@ -1,6 +1,381 @@
 {
  "builds": [
   {
+   "built_at": "2026-12-21T11:31:49+00:00",
+   "cells": 2555,
+   "commit": "d4aa564f",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.75 (d4aa564f)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-21T11:31:49+00:00",
+   "cells": 2555,
+   "commit": "330a72a9",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.75 (330a72a9)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-21T11:31:49+00:00",
+   "cells": 2555,
+   "commit": "923a9575",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.75-dev13 (923a9575)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-21T11:31:49+00:00",
+   "cells": 2555,
+   "commit": "193c24b3",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.75-dev12 (193c24b3)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-06T02:27:35+00:00",
+   "cells": 2555,
+   "commit": "750b692d",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.75-dev9 (750b692d)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-06T02:27:35+00:00",
+   "cells": 2555,
+   "commit": "2dbfc146",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.75-dev8 (2dbfc146)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-06T02:27:35+00:00",
+   "cells": 2555,
+   "commit": "fdcf9ada",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.75-dev7 (fdcf9ada)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-06T02:27:35+00:00",
+   "cells": 2555,
+   "commit": "d02ec1eb",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.75-dev6 (d02ec1eb)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-06T02:27:35+00:00",
+   "cells": 2555,
+   "commit": "450aa34a",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.75-dev5 (450aa34a)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-06T02:27:35+00:00",
+   "cells": 2555,
+   "commit": "c8975d1c",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.75-dev4 (c8975d1c)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-06T02:27:35+00:00",
+   "cells": 2555,
+   "commit": "02c1afe7",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.75-dev3 (02c1afe7)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-06T02:27:35+00:00",
+   "cells": 2555,
+   "commit": "e1f5daf2",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.75-dev2 (e1f5daf2)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-06T02:27:35+00:00",
+   "cells": 2555,
+   "commit": "15b584dd",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.75-dev1 (15b584dd)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-06T02:27:35+00:00",
+   "cells": 2555,
+   "commit": "df0e3eb1",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.75-dev11 (df0e3eb1)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
+   "built_at": "2026-12-06T02:27:35+00:00",
+   "cells": 2555,
+   "commit": "fb462cf6",
+   "islands": [
+    {
+     "land": 1292,
+     "name": "Vvardenfell",
+     "sea": 1029
+    },
+    {
+     "land": 144,
+     "name": "Solstheim",
+     "sea": 79
+    },
+    {
+     "land": 11,
+     "name": "Mournhold",
+     "sea": 0
+    }
+   ],
+   "label": "v0.0.75-dev10 (fb462cf6)",
+   "land": 1447,
+   "sea": 1108
+  },
+  {
    "built_at": "2026-12-06T02:27:35+00:00",
    "cells": 2555,
    "commit": "b4c5ce19",
@@ -4201,9 +4576,9 @@
    "sea": 0
   }
  ],
- "eligible_release": "v0.0.75",
+ "eligible_release": "v0.0.76",
  "format": "aw-progress-state-1",
- "generated": "2026-12-17T14:17:44+00:00",
+ "generated": "2026-12-22T04:51:22+00:00",
  "groups": {
   "accounted_for": 2695,
   "cells": 2695,
@@ -4211,7 +4586,7 @@
   "not_in_game": 0,
   "settled": 140
  },
- "in_game_label": "v0.0.74 (b4c5ce19)",
+ "in_game_label": "v0.0.75 (d4aa564f)",
  "interiors": {
   "classic_rooms": [
    {
@@ -4478,7 +4853,7 @@
     "total": 2874
    }
   },
-  "build": "v0.0.74 (b4c5ce19)",
+  "build": "v0.0.75 (d4aa564f)",
   "definition": "Ready = in the game on CHIM, the same for every land. Open terrain: the land's exterior cells of land or empty sea (open ocean and cells beyond the world's edge are not counted), ready when the newest ingested build holds the cell on CHIM and no audit of it failed. Rooms: every interior cell, counted for the land of its master, ready when it is in the game: on CHIM rooms, or as a room map of our own (special interiors, named under the count); a district the land presents as open terrain is counted once, under open terrain. Everything else is not ready, with its reason; a room no door leads to is a room still to build, never left out.",
   "format": "aw-land-readiness-2",
   "lands": [
@@ -4595,7 +4970,7 @@
   "terrain_complete_unlit": 931
  },
  "version_stamp": {
-  "release": "v0.0.75",
+  "release": "v0.0.76",
   "source": "the version file"
  }
 }

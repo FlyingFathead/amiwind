@@ -1715,8 +1715,12 @@ static int COM_FindFileIn (char *filename, int *handle, FILE **file)
 				if (!*file)
 					continue;
 				/* SEYDA-READ-SLOW-31, as below; before any read. A caller that reads small rows at random places
-				 * (a binary search on disk) asks for a small buffer: com_fopen_buffer (every refill reads it whole) */
-				setvbuf (*file, NULL, _IOFBF, com_fopen_buffer > 0 ? com_fopen_buffer : 16384);
+				 * (a binary search on disk) asks for a small buffer: com_fopen_buffer (every refill reads it whole);
+				 * one that keeps the file open and reads only whole pieces asks for none (-1, aw_fopenbuf.c) */
+				if (com_fopen_buffer < 0)
+					setvbuf (*file, NULL, _IONBF, 0);
+				else
+					setvbuf (*file, NULL, _IOFBF, com_fopen_buffer > 0 ? com_fopen_buffer : 16384);
 				/* ROOM-FIRST-LOAD-SLOW-67: a caller that knows the size it expects (a large CHIM pack: its index
 				 * row, chim_world.c Chim_File) gets the length from the file system (the file's header block);
 				 * the seek to the end, which walks the file's whole extension chain on FFS, only when the two
@@ -1765,8 +1769,11 @@ static int COM_FindFileIn (char *filename, int *handle, FILE **file)
 				*file = fopen (netpath, "rb");
 				/* AmiWind: the C library reads through 1 KiB by default, one
 				 * AmigaDOS call per KiB. 16 KiB halves map read time
-				 * (SEYDA-READ-SLOW-31); larger buffers gained nothing overall. */
-				if (*file)
+				 * (SEYDA-READ-SLOW-31); larger buffers gained nothing overall. None asked (-1, aw_fopenbuf.c):
+				 * unbuffered. */
+				if (*file && com_fopen_buffer < 0)
+					setvbuf (*file, NULL, _IONBF, 0);
+				else if (*file)
 					setvbuf (*file, NULL, _IOFBF, com_fopen_buffer > 0 ? com_fopen_buffer : 16384);
 			}
 			return com_filesize;

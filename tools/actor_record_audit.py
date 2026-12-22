@@ -42,6 +42,7 @@ Run in the shell container (nothing of the game is in the repo; outputs are priv
 """
 import argparse
 import json
+import re
 import struct
 import sys
 import time
@@ -363,6 +364,23 @@ def game_reader(data_files):
 
 # ------------------------------------------------------------------ the animations, build side
 
+# BUILD-IMAGE-FINALIZE-UNDERUSED-48: read_anim_build looks for the resident tables among every stage report of the run
+# (RUN/*/*.json and RUN/*/scene/*.json: 259 files, 2.4 GB in the v0.0.75 release, chim-world/chim-source.json alone
+# 778 MB) and parsed each one whole, for the 10 resident tables among them: most of the actor record audit's 29.5 s
+# on one core in that build's image step. A report whose bytes cannot spell the key 'appearance', neither as the word
+# nor with one of its letters written as a \u escape, cannot be a resident table: it is passed over unparsed (on the
+# release run, 26 files kept, 218 MB; reading every file and the test 3.7 s, parsing the kept ones 1.1 s, against
+# 138.6 s for parsing every file, measured in one process of a 4-core worker container). The tables found, their order
+# and every row stay the same (tests/test_actor_record_audit.py ResidentTableScan).
+_APPEARANCE_LETTER_ESCAPE = re.compile(rb'\\u00(?:6[1235eE]|7[02])')     # a, c, e, n, p, r
+
+
+def may_hold_appearance(raw):
+    """False only when the JSON text RAW (bytes) cannot hold the string 'appearance' once decoded: neither the word
+    nor a \\u escape of one of its letters is in it."""
+    return b'appearance' in raw or (b'\\u00' in raw and _APPEARANCE_LETTER_ESCAPE.search(raw) is not None)
+
+
 def read_anim_build(run):
     """{folded id: (method, set of kinds the build's model can play)} of every actor model the build placed: the
     residents (rooms, towns), the NPC library, the opening's people and the creature library."""
@@ -445,8 +463,15 @@ def read_anim_build(run):
     for path in residents:
         if '/actor-library/' in path.replace('\\', '/'):
             continue
+        raw = Path(path).read_bytes()
+        if not may_hold_appearance(raw):
+            continue                  # no resident table (BUILD-IMAGE-FINALIZE-UNDERUSED-48, above)
         try:
-            doc = json.loads(Path(path).read_text(encoding='utf-8'))
+            # as read_text(encoding='utf-8') read it: a line end inside a JSON string is refused either way, and
+            # outside one it is whitespace, so the text mode's line end translation changes no parse
+            text = raw.decode('utf-8')
+            del raw                   # the bytes are not held beside the text and its parse
+            doc = json.loads(text)
         except (ValueError, UnicodeDecodeError):
             continue
         models = doc.get('models') if isinstance(doc, dict) else None

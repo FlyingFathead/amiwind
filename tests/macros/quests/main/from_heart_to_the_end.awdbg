@@ -1,0 +1,48 @@
+#% macro 1
+#% what: Main quest rung 83 from the save heart_struck: out of Akulakhan's Chamber to Azura in the Facility Cavern, the ending film, her ring placed, kept as mainquest_end, the ring taken, kept as azura_ring
+#% feature: quest-main
+#% register: AZURA-RING-NOT-IN-WORLD-72
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file heart_struck from quests/main/from_dagoth_ur_to_heart
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -104.0 255.0 -3.0 object "the ledge off the bridge's near end"
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -45.75 224.0 456.75 ref 197772 object "door_dwrv_double00"
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local 2.25 224.0 456.75 ref 197773 object "door_dwrv_double01"
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1103.8 975.1 3558.3 object "the arrival from Akulakhan's Chamber"
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1017.0 1296.0 3552.0 object "the point before Azura's spirit"
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1009.35 1325.4 3552.0 ref 425529 object "azura spirit"
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1009.8 1320.4 3569.8 ref 481184 object "ring of azura"
+#% expect: map ri71c3339d8b; journal C3_DestroyDagoth = 50; journal A1_SleepersAwake = 50; item keening = 1; item sunder = 1; item wraithguard = 1; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% saves: mainquest_end, azura_ring
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 83 (Morrowind.esm and Tribunal.esm, the end of the main quest). From the named
+# save heart_struck on the ledge off the bridge in Akulakhan's Chamber, the Heart fallen and EndGame run
+# (C3_DestroyDagoth 20, DestroyBlight -1, Dagoth Ur's second body dead), every leg walked by the player's own keys: no
+# Levitation, no teleport, no debug fight. THE WAY OUT (quests/main/seg_walked_door_leg): over the chamber's path grid
+# up round its rim to the door the player came in by (door_dwrv_double00, reference 197772), fighting back where a
+# Dreamer Worker still attacks, into the Facility Cavern. AZURA (quests/main/seg_azura_end): her spirit (azura spirit,
+# reference 425529, script AzuraEnd) is enabled once C3_DestroyDagoth is 20; within 800 of the player she appears,
+# within 250 her script takes the player's controls, after 3 s plays the ending film, then enables the Ring of Azura
+# (ring of azura, reference 481184, at 4039.3 5281.6 14279.2: its own script ringAzuraScript disabled it when the
+# player came into the cavern and turns it while it waits), writes C3_DestroyDagoth 50 and, with Tribunal,
+# A1_SleepersAwake 50, and gives the controls back. The ring is read where it was placed, by its reference and its
+# place, never from the inventory. KEPT (quests/main/seg_kept_mainquest_end): saved as mainquest_end before the ring
+# is taken, loaded back, and every one of those states read again. THE RING (quests/main/seg_take_azura_ring): taken
+# with the player's use key; its script casts Hand of Azura on the player and lets the use take it. Kept again over
+# azura_ring (quests/main/seg_kept_azura_ring). A reload that loses the placed ring (its script reading CellChanged
+# after the load) stops the kept stage by name before the take.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_heart_struck
+call quests/main/seg_walked_door_leg outroad 1 1 197772 ri71c3339d8b "the chamber's door back to the Facility Cavern, reference 197772" r83-outroad-leg1
+call quests/main/seg_azura_end
+call quests/main/seg_kept_mainquest_end
+call quests/main/seg_take_azura_ring
+call quests/main/seg_kept_azura_ring
+call quests/main/seg_end

@@ -804,8 +804,11 @@ static int magic_on(edict_t *p,int from);
 static void unreachable_from(edict_t *p,const float *eye,const char *tried);
 /* no place on the player's level to use it from (AW_IX_STAND_OUT): named, or the teleport for auto */
 static void no_stand(edict_t *p){
-    float eye[3];long by;
+    float eye[3];long by;char band[224];
     eye_of(p,eye);by=(long)(ix.aim[2]-eye[2]);
+    /* OPENING-HATCH-OUT-OF-REACH-DEV1-76: the end says why no place on this floor fits (aw_interact.h
+     * AW_InteractBandWords): the height past the reach, or the tilt range meeting the reach */
+    AW_InteractBandWords(ix.half,ix.aim[2]-eye[2],use_reach(),stop_distance(),band,(int)sizeof(band));
     stop_run_key();
     /* DBG-INTERACT-FIND-LADDER-75: up to 349784d a target up on a ledge ended here with no way of the ladder tried (no
      * face, no jump, read in the source): what the script allows of his own magic comes first, before a teleport too */
@@ -818,8 +821,8 @@ static void no_stand(edict_t *p){
     }
     if(ix.use)unreachable_from(p,eye,"no place on this level within the use reach");
     fail("out of reach","its aim point is %ld %s the eye: no place on this level is within the use reach %ld of it with "
-         "the view tilted at most %d down or %d up",by<0?-by:by,by<0?"below":"above",(long)use_reach(),AW_IX_TILT_DOWN,
-         AW_IX_TILT_UP);
+         "the view tilted at most %d down or %d up (%s)",by<0?-by:by,by<0?"below":"above",(long)use_reach(),
+         AW_IX_TILT_DOWN,AW_IX_TILT_UP,band);
 }
 /* the box's look ahead at a stall: its move IX_AHEAD units toward TO on the level (walk_blocker, door_next); 0 when TO
  * is overhead or underfoot */
@@ -1602,6 +1605,42 @@ static void local_frame(edict_t *p,usercmd_t *cmd){
     cmd->forwardmove=walk_speed();cmd->sidemove=0;cmd->upmove=0;
     steer(p,to,flat_to(p,ix.lr_goal),cmd);
 }
+/* OPENING-HATCH-OUT-OF-REACH-DEV1-76: the grid route kept, never weighed against a local route on the player's floor,
+ * when no place on his floor can use the target and a place on the floor of the grid route's last point AT (its feet,
+ * named LAST) can (aw_interact.h AW_InteractGridToFloor): over there the aim point is the box's point nearest his eye
+ * standing on AT (box_aim's measure from that eye), else the aim point now. A target in this scene only (not toward
+ * another map, not a window's end), never a point (dbg goto's). 1 when kept: said, and the grid route taken (grid_go).
+ * keys_frame's own words say it: "no place on this level: named (a path run first walks its route: the grid may climb
+ * to it)"; 548ca76b9 let a local route under the target on this level win against that climb */
+static int floor_grid(edict_t *p,const float *at,const char *last){
+    float eye[3],end[3],aim[3],seg[3],dz_here,dz_end,half_end,in,length,level,below;char band[224];
+    if(ix.far || ix.window || ix.spot || !at)return 0;   /* a point is judged by its own walk (spot_frame) */
+    eye_of(p,eye);
+    below=eye[2]-(p->v.origin[2]+p->v.mins[2]);   /* the eye over the feet (feet_of) */
+    VectorCopy(at,end);end[2]+=below;            /* his eye standing on that point */
+    dz_here=ix.aim[2]-eye[2];
+    VectorCopy(ix.aim,aim);half_end=ix.half;
+    if(!ix.being && ix.measured){
+        in=AW_BoxAim(end,ix.box_centre,(const float (*)[3])ix.box_axis,aim);
+        VectorSubtract(aim,ix.box_centre,seg);
+        if(DotProduct(seg,seg)<1e-4f)half_end=ix.box_half;
+        else{
+            VectorSubtract(aim,end,seg);
+            length=(float)sqrt(DotProduct(seg,seg));level=(float)sqrt(seg[0]*seg[0]+seg[1]*seg[1]);
+            half_end=length>1e-3f?level*(length-in)/length:0;
+        }
+    }
+    dz_end=aim[2]-end[2];
+    if(!AW_InteractGridToFloor(ix.half,dz_here,half_end,dz_end,use_reach(),stop_distance()))return 0;
+    AW_InteractBandWords(ix.half,dz_here,use_reach(),stop_distance(),band,(int)sizeof(band));
+    say("%s: path: %s; from the grid route's last point (%s), %ld %s this floor, its aim point is %ld %s the eye there "
+        "and a place on that floor is within the use reach %ld of it with the view tilted at most %d down or %d up: "
+        "the grid route to that floor, never a local route on this one",verb(),band,last,(long)(at[2]>eye[2]-below?at[2]-(eye[2]-below)+.5f:
+        (eye[2]-below)-at[2]+.5f),at[2]>eye[2]-below?"above":"below",(long)(dz_end<0?-dz_end+.5f:dz_end+.5f),
+        dz_end<0?"below":"above",(long)use_reach(),AW_IX_TILT_DOWN,AW_IX_TILT_UP);
+    grid_go(p);
+    return 1;
+}
 /* KEYS of a path run: the route over the scene's path grids (aw_pathfind.c); none (no grid in the player's or the
  * target's cell or room) is a named failure, or the teleport for auto; the target nearer than the grid (OpenMW's
  * rule) or no grid toward it outdoors: the local route (GOTO-AVOIDANCE-ONE-SIDE-ONLY-75); a grid route weighed
@@ -1739,6 +1778,9 @@ static void plan_route(edict_t *p){
     ix.lr_grid_estimate=flat_to(p,a->at)+plan.length+
         (float)sqrt((b->at[0]-goal[0])*(b->at[0]-goal[0])+(b->at[1]-goal[1])*(b->at[1]-goal[1]));
     if(ix.lr_grid_estimate<1)ix.lr_grid_estimate=1;
+    /* OPENING-HATCH-OUT-OF-REACH-DEV1-76: a target no place on this floor can use, which the grid route's last floor
+     * can (the prison ship's hatch over the hold, used from the landing up the stairs): the grid route, unweighed */
+    if(!cut && floor_grid(p,b->at,last))return;
     lr_target(p,"weighed against the grid route");
 }
 /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the route of a window or toward another map walked to its end: the next plan from
@@ -3858,6 +3900,11 @@ static void usage(int use){
         "[path] [noorbit]%s | stop | status (fly: a levitating player's own flight, no path: straight, up and across "
         "beside the target, rising first beside him, or straight up or down first)",use?"interact":"goto",
         use?" [jump] [magic active|any|NAME]":"",use?" [jump] [magic ...]":"");
+    /* OPENING-HATCH-OUT-OF-REACH-DEV1-76 */
+    if(use)say("       the view: turned and tilted onto the target as dbg aim turns it, %d up to %d down (the player's "
+               "own range); a target over or under him is used from a floor the use reach and that tilt meet: with path, "
+               "the grid route to that floor (up the stairs), never a local route on the floor under it",AW_IX_TILT_UP,
+               AW_IX_TILT_DOWN);
     /* DBG-INTERACT-FIND-LADDER-75 */
     if(use)say("       jump: when nothing else puts the use key's focus on a target above the eye, up to %d of the player's "
                "own jumps, the focus read in the air (each costs fatigue and trains Acrobatics)",AW_IX_JUMP_TRIES);

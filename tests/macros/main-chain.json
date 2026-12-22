@@ -30,7 +30,7 @@
     {"rung": 24, "entry": "quests/main/from_corprus_orders_to_divayth_fyr"},
     {"rung": 25, "entry": "quests/main/from_divayth_fyr_to_yagrum_boots"},
     {"rung": 26, "entry": "quests/main/from_yagrum_boots_to_corprus_cured"},
-    {"rung": 27, "entry": "quests/main/from_corprus_cured_to_caius_recalled"},
+    {"rung": 27, "entry": "quests/main/from_corprus_cured_to_caius_recalled", "variants": [{"entry": "quests/main/from_corprus_cured_to_caius_recalled_divine", "why": "the same rung out of Tel Fyr by Divine Intervention and the scroll bought again in Balmora, from the same save: for a run where the swim over Zafirbel Bay fails; its save carries the scroll's price less"}]},
     {"rung": 28, "entry": "quests/main/from_caius_recalled_to_ministry_key"},
     {"rung": 29, "entry": "quests/main/from_ministry_key_to_milo_freed"},
     {"rung": 30, "entry": "quests/main/from_milo_freed_to_holamayan"},
@@ -83,10 +83,10 @@
     {"rung": 77, "entry": "quests/main/from_ghostfence_to_sunder", "planned": {"start": "ghostfence", "keeps": "sunder", "covers": "the road to Citadel Vemynal, Dagoth Vemyn fought, Sunder taken with Wraithguard worn"}},
     {"rung": 78, "entry": "quests/main/from_sunder_to_keening", "planned": {"start": "sunder", "keeps": "keening", "covers": "the road to Citadel Odrosal, its door opened with the scroll, Keening taken"}},
     {"rung": 79, "entry": "quests/main/from_keening_to_keening_sold", "variants": [{"entry": "quests/main/from_keening_to_keening_sold_on_foot", "why": "the same rung walked home through the Ghostfence, from the same save: for a run without the Mark"}]},
-    {"rung": 80, "entry": "quests/main/from_keening_to_facility", "planned": {"start": "keening_sold", "keeps": "facility", "covers": "the road to Dagoth Ur's citadel and through the Facility to the Facility Cavern's door"}},
-    {"rung": 81, "entry": "quests/main/from_facility_to_dagoth_ur", "planned": {"start": "facility", "keeps": "dagoth_ur_defeated", "covers": "the Facility Cavern: Dagoth Ur spoken with and fought"}},
-    {"rung": 82, "entry": "quests/main/from_dagoth_ur_to_heart", "planned": {"start": "dagoth_ur_defeated", "keeps": "heart_struck", "covers": "Akulakhan's Chamber: the Heart of Lorkhan struck with Sunder, then with Keening"}},
-    {"rung": 83, "entry": "quests/main/from_heart_to_the_end", "planned": {"start": "heart_struck", "keeps": "mainquest_end", "covers": "the flight from the chamber, Azura's words, the end"}}
+    {"rung": 80, "entry": "quests/main/from_keening_sold_to_facility"},
+    {"rung": 81, "entry": "quests/main/from_facility_to_dagoth_ur"},
+    {"rung": 82, "entry": "quests/main/from_dagoth_ur_to_heart"},
+    {"rung": 83, "entry": "quests/main/from_heart_to_the_end"}
   ],
   "side": [
     {"entry": "quests/main/dream_three_from_mehra_milo", "after": 9, "why": "the third dream of Sleepers Awake, played from the save the rung kept: a branch beside the chain that keeps no save and joins nothing"}

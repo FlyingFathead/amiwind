@@ -1,0 +1,60 @@
+#% macro 1
+#% what: Dagoth Ur's first body fought to his death with Sunder and the player's own keys in slices of 5 s, the Scroll of Purity of Body read under 25 health, his body and the stone doors read after
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 966.5 987.9 3541.9 ref 258093 object "dagoth_ur_1"
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1174.0 968.0 3557.5 ref 270745 object "akula door a"
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1174.0 968.0 3557.5 ref 270746 object "akula door b"
+#% expect: map ri71c3339d8b; journal C3_DestroyDagoth = 5; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 81, stage firstbody. Dagoth Ur's first body (dagoth_ur_1, reference 258093,
+# level 35, 300 health: the ash vampires' deaths take none of it while he is not loaded, DAGOTH-UR-HEALTH-RULE-TEST-75)
+# waits for the first blow after his talk (Fight 90). The fight is the player's own keys (dbg npcattack) in slices of
+# the engine's least limit, 5 s, so between two slices the health is read: under 25 (and above 0), the Scroll of
+# Purity of Body is read once (quests/main/seg_read_purity_of_body); the Restore Health potions are the reflex's, set at
+# the rung's start (at half the health). At most 80 slices. His script DagothUrCreature1 at his death: the sparkles by
+# the doors enabled, the two stone doors "akula door a" and "akula door b" (270745, 270746) turned 45 degrees over
+# 4.5 s, his body disabled after 0.5 s; no journal. After 6 s his body is read disabled (GetDisabled 1) and both doors'
+# angles are read again, for the record beside their reads before the talk; the health and what is left of the kit
+# are read last.
+echo ladder firstbody: Dagoth Ur's first body fought to his death with Sunder, reference 258093
+dbg logtofile r81-firstbody
+waitfor alive "dagoth_ur_1" timeout 30
+assert map ri71c3339d8b
+assert journal C3_DestroyDagoth = 5
+assert bounty = 0
+player->gethealth
+"dagoth_ur_1"->gethealth
+until dead "dagoth_ur_1" tries 80
+if health > 0
+dbg npcattack 258093 noloot limit 5
+waitfor line "dbg npcattack: at map" timeout 30
+if health < 25
+if health > 0
+if item sc_purityofbody > 0
+call quests/main/seg_read_purity_of_body
+end
+end
+end
+end
+end
+waitfor dead "dagoth_ur_1" timeout 30
+dbg screenshot dagoth-ur-dead
+sleep 6
+"dagoth_ur_1"->getdisabled
+waitfor line "getdisabled -> 1" timeout 5
+"akula door a"->getangle z
+"akula door b"->getangle z
+dbg screenshot stone-doors
+player->gethealth
+player->getitemcount p_restore_health_s
+player->getitemcount p_restore_health_q
+player->getitemcount sc_purityofbody
+assert health > 0

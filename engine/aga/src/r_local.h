@@ -264,6 +264,7 @@ extern int		r_numallocatededges;
 extern edge_t	*r_edges, *edge_p, *edge_max;
 
 extern	edge_t	*newedges[MAXHEIGHT];
+extern	int		r_edge_hint;		// where R_EmitEdge starts in a row of it (r_edge.c aw_edge_hint)
 extern	edge_t	*removeedges[MAXHEIGHT];
 
 extern	int	screenwidth;

@@ -261,6 +261,78 @@ class Supervisor(unittest.TestCase):
             self.assertIsNone(json.loads((run / stage_watch.FILE).read_text().splitlines()[0])['phase'])
             self.assertIn('phase now: none named', lines[0])
 
+    @staticmethod
+    def write_sections(path, records):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(''.join(json.dumps(r) + '\n' for r in records))
+
+    def test_the_occurrence_names_the_innermost_section_and_the_waiting_pool(self):
+        # BUILD-IMAGE-FINALIZE-UNDERUSED-48 (v0.0.75 release): the records named only 'Image: finalize', the '.now'
+        # file of whichever process wrote last, and 'slowest running unit: none named' with 99 units queued
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            sections = run / 'profile' / 'sections' / '33-chim.jsonl'
+            self.write_sections(sections, [
+                {'name': 'Image: finalize', 'event': 'start', 'phase': True, 'pid': 7, 'depth': 0, 'start': 1.0,
+                 'at': 1001.0},
+                {'name': 'Image: actor table', 'event': 'start', 'phase': True, 'pid': 7, 'depth': 1, 'start': 2.0,
+                 'at': 1002.0},
+                {'name': 'Image: actor table', 'phase': True, 'pid': 7, 'depth': 1, 'start': 2.0, 'at': 1002.0,
+                 'end_at': 1006.0, 'wall': 4.0},
+                {'name': 'Image: CHIM frame-map heap', 'event': 'start', 'phase': True, 'pid': 7, 'depth': 1,
+                 'start': 8.0, 'at': 1008.0},
+                {'name': 'parallel map: _heap_task', 'pid': 7, 'start': 9.0, 'wall': 3.0},      # a pool: no phase
+                {'name': 'Image: player view', 'event': 'start', 'phase': True, 'pid': 9, 'depth': 0, 'start': 3.0,
+                 'at': 1003.0}])
+            # the '.now' file says the outer phase only (written by the process that wrote last)
+            sections.with_name('33-chim.jsonl.now').write_text(json.dumps({'name': 'Image: finalize',
+                                                                         'started_at': 1001.0}))
+            demand = {'queued': 99, 'more': True, 'running': 0, 'slowest': None,
+                      'pools': [{'label': '_verify_task', 'queued': 99, 'running': 0, 'done': 3},
+                                {'label': 'finished_map', 'queued': 0, 'running': 0, 'done': 12}]}
+            cpu, lines = {'seconds': 0.0}, []
+            w, clock = self.watch(run, cpu, demand, lines)
+            for step in range(1, 16):
+                clock.t, cpu['seconds'] = step * 5.0, step * 5.0
+                w.sample({'chim': (20, 20)})
+            row = json.loads((run / stage_watch.FILE).read_text().splitlines()[0])
+            self.assertEqual(row['phase'], 'Image: CHIM frame-map heap')       # the innermost open, not the outer
+            self.assertEqual(row['phase_seconds'], round(row['time'] - 1008.0, 1))
+            self.assertEqual([p['name'] for p in row['phases_open']],
+                             ['Image: CHIM frame-map heap', 'Image: player view', 'Image: finalize'])
+            self.assertNotIn('since_phase_ended', row)          # an inner phase runs: not between two
+            self.assertEqual(row['pools'], [{'label': '_verify_task', 'queued': 99, 'running': 0, 'done': 3}])
+            self.assertIn('phase now: Image: CHIM frame-map heap', lines[0])
+            self.assertIn('inside: Image: player view (pid 9) > Image: finalize (pid 7)', lines[0])
+            self.assertIn('slowest running unit: none running', lines[0])
+            self.assertIn('pools: _verify_task (99 queued, 0 running, 3 done)', lines[0])
+            self.assertNotIn('finished_map', lines[0])          # a map with nothing queued or running is not named
+
+    def test_a_stretch_between_two_phases_names_the_phase_that_ended_last(self):
+        # the v0.0.75 release: 33 s of table writers ran after 'Image: actor table' with no phase of their own
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            sections = run / 'profile' / 'sections' / '33-chim.jsonl'
+            self.write_sections(sections, [
+                {'name': 'Image: finalize', 'event': 'start', 'phase': True, 'pid': 7, 'depth': 0, 'start': 1.0,
+                 'at': 1001.0},
+                {'name': 'Image: actor table', 'event': 'start', 'phase': True, 'pid': 7, 'depth': 1, 'start': 2.0,
+                 'at': 1002.0},
+                {'name': 'Image: actor table', 'phase': True, 'pid': 7, 'depth': 1, 'start': 2.0, 'at': 1002.0,
+                 'end_at': 1006.0, 'wall': 4.0}])
+            cpu, lines = {'seconds': 0.0}, []
+            w, clock = self.watch(run, cpu, {'queued': 9, 'more': True, 'running': 1, 'slowest': ['t1', 4.0]}, lines)
+            for step in range(1, 16):
+                clock.t, cpu['seconds'] = step * 5.0, step * 5.0
+                w.sample({'chim': (20, 20)})
+            row = json.loads((run / stage_watch.FILE).read_text().splitlines()[0])
+            self.assertEqual(row['phase'], 'Image: finalize')
+            self.assertEqual(row['since_phase_ended']['name'], 'Image: actor table')
+            self.assertEqual(row['since_phase_ended']['seconds_ago'], round(row['time'] - 1006.0, 1))
+            self.assertIn('no inner phase since Image: actor table ended', lines[0])
+            self.assertIn('slowest running unit: t1 (4 s)', lines[0])
+            self.assertNotIn('pools:', lines[0])
+
 
 def slow_square(item):
     time.sleep(0.05)
@@ -279,6 +351,8 @@ class PoolStatus(unittest.TestCase):
                 status = pool_status.read(allowance)
                 self.assertEqual(status['queued'], 2)
                 self.assertTrue(status['more'])
+                # each open map by its label (BUILD-IMAGE-FINALIZE-UNDERUSED-48: the record names the waiting pool)
+                self.assertEqual(status['pools'], [{'label': 'frames', 'queued': 2, 'running': 1, 'done': 0}])
                 self.assertEqual(status['running'], 1)
                 self.assertEqual(status['slowest'][0], 'rcp1_p2')
                 w.finish(0)

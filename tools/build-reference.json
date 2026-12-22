@@ -1,94 +1,165 @@
 {
-  "schema": "amiwind-build-reference-v1",
-  "runtime": "0.0.15-dev2",
-  "source": "0.12.1.dev1",
-  "recorded": "2026-09-28",
+  "schema": "amiwind-build-reference-v2",
+  "recorded": "2026-12-22",
+  "recorded_for": "0.0.76-dev1",
   "host": "Linux x86_64",
-  "evidence": "Checkpoint-017 handoff package versions; restored tools inspected; source 0.12.1.dev1 host tests and native engine/preflight compile. Full fresh conversion was not rerun. Test-004: setuptools 84.0.0 verified with isolated Python 3.12 and a synthetic PyFFI TES3 NIF round-trip.",
-  "python": "3.12.14",
+  "evidence": "The one toolchain manifest (tools/toolchain_parity.py checks every image build against it at its start; docs/BUILD_DEPENDENCIES.md \"Toolchain parity\"). Measured in the builder Docker image the development builds run in (Ubuntu 24.04.5, x86-64 with AVX2 and FMA) on 22 December 2026 with python3 tools/toolchain_parity.py --measure, and checked there with python3 tools/toolchain_parity.py. The record it replaces (28 September 2026, checkpoint-017 and source 0.12.1.dev1) named Python 3.12.14, SciPy 1.17.0, vasm 1.9d and another qcc-host build; the builder image has Python 3.12.3, SciPy 1.18.1, the pinned SDK's vasm 2.0f and the qcc-host recorded here.",
+  "builder_image_base": "ubuntu@sha256:a853f94d226358a79c740cfc7bce0c289748f3fe3488d921d038ccd752c61b60",
+  "python": "3.12.3",
+  "python_minor": "3.12",
   "packages": {
     "numpy": "2.5.3",
-    "scipy": "1.17.0",
+    "scipy": "1.18.1",
     "Pillow": "12.3.0",
     "PyFFI": "2.2.3",
     "fast-simplification": "0.2.0",
     "amitools": "0.8.1",
     "setuptools": "84.0.0"
   },
+  "blas_kernel": "Haswell",
   "tools": {
     "make": {
       "version": "4.3",
       "arguments": [
         "--version"
       ],
-      "pattern": "GNU Make (\\S+)"
+      "pattern": "GNU Make (\\S+)",
+      "source": "apt build-essential"
     },
     "cc": {
       "version": "13.3.0",
       "arguments": [
         "-dumpfullversion"
       ],
-      "pattern": "^(\\d+(?:\\.\\d+)+)"
+      "pattern": "^(\\d+(?:\\.\\d+)+)",
+      "source": "apt build-essential"
+    },
+    "c++": {
+      "version": "13.3.0",
+      "arguments": [
+        "-dumpfullversion"
+      ],
+      "pattern": "^(\\d+(?:\\.\\d+)+)",
+      "source": "apt build-essential"
     },
     "ffmpeg": {
       "version": "6.1.1-3ubuntu5",
       "arguments": [
         "-version"
       ],
-      "pattern": "ffmpeg version (\\S+)"
+      "pattern": "ffmpeg version (\\S+)",
+      "source": "apt ffmpeg"
+    },
+    "ffprobe": {
+      "version": "6.1.1-3ubuntu5",
+      "arguments": [
+        "-version"
+      ],
+      "pattern": "ffprobe version (\\S+)",
+      "source": "apt ffmpeg"
     },
     "m68k-amigaos-gcc": {
       "version": "16.2.0b 20260825082934",
       "arguments": [
         "--version"
       ],
-      "pattern": "\\(GCC\\) ([^\\r\\n]+)"
+      "pattern": "\\(GCC\\) ([^\\r\\n]+)",
+      "source": "kit the tested SDK (AmigaPorts m68k-amigaos-gcc v16.2-rc11): ./build.sh --install-sdk downloads it into a new folder (name it with --sdk)"
+    },
+    "m68k-amigaos-ld": {
+      "version": "2.46.0.20260504",
+      "arguments": [
+        "--version"
+      ],
+      "pattern": "GNU ld \\(GNU Binutils\\) (\\S+)",
+      "source": "kit the tested SDK (AmigaPorts m68k-amigaos-gcc v16.2-rc11): ./build.sh --install-sdk downloads it into a new folder (name it with --sdk)"
     },
     "vasmm68k_mot": {
-      "version": "1.9d",
+      "version": "2.0f",
       "arguments": [
         "-help"
       ],
-      "pattern": "vasm (\\S+)"
+      "pattern": "vasm (\\S+)",
+      "source": "kit the tested SDK (AmigaPorts m68k-amigaos-gcc v16.2-rc11): ./build.sh --install-sdk downloads it into a new folder (name it with --sdk)"
     },
     "qbsp": {
       "version": "0.18.1",
       "arguments": [
         "--version"
       ],
-      "pattern": "ericw-tools v([^\\s]+)"
+      "pattern": "ericw-tools v([^\\s]+)",
+      "source": "kit the tested ericw-tools 0.18.1: ./build.sh --autoinstall downloads it (into a new tools folder, or name its bin folder with --quake-tools)"
     },
     "vis": {
       "version": "0.18.1",
       "arguments": [
         "--version"
       ],
-      "pattern": "ericw-tools v([^\\s]+)"
+      "pattern": "ericw-tools v([^\\s]+)",
+      "source": "kit the tested ericw-tools 0.18.1: ./build.sh --autoinstall downloads it (into a new tools folder, or name its bin folder with --quake-tools)"
     },
     "light": {
       "version": "0.18.1",
       "arguments": [
         "--version"
       ],
-      "pattern": "ericw-tools v([^\\s]+)"
+      "pattern": "ericw-tools v([^\\s]+)",
+      "source": "kit the tested ericw-tools 0.18.1: ./build.sh --autoinstall downloads it (into a new tools folder, or name its bin folder with --quake-tools)"
     },
     "xdftool": {
       "version": "0.8.1",
       "arguments": [
         "--help"
       ],
-      "availability_only": true
+      "availability_only": true,
+      "source": "package amitools"
     },
     "rdbtool": {
       "version": "0.8.1",
       "arguments": [
         "--help"
       ],
-      "availability_only": true
+      "availability_only": true,
+      "source": "package amitools"
     },
     "qcc": {
       "version": "id Quake-Tools c0d1b91 (reference binary)",
-      "sha256": "10ebd069dbc0eb70c8478d38b6063a575f2bc7777b1ed58c6709a856a3903421"
+      "sha256": "97f329e6ed412a10f14f03615b957632a8d358d0ec6a9ebfd39060da9637b8c7",
+      "source": "kit the reference qcc-host, compiled from its pinned source (id Quake-Tools c0d1b91) with the reference C compiler, as the builder Docker image has it"
+    },
+    "DejaVuSansMono.ttf": {
+      "version": "DejaVu Sans Mono 2.37 (Ubuntu 24.04 fonts-dejavu-core)",
+      "file": true,
+      "sha256": "c805f9436dbc268644c1d9584f01a601a653e028e08fd74b9b949f6cf8304d88",
+      "source": "apt fonts-dejavu-core"
+    }
+  },
+  "fingerprints": {
+    "Pillow": {
+      "dds-dxt1": "a3c0b3012e05618badac0b2233d36d9253cd4972af0f63490de4ff3a54fd4988",
+      "dds-dxt5": "8ba279a62fc33d3aec66e5df1678c1a59ae68513940033bc99f9b82dfca9afb7",
+      "thumbnail-lanczos": "22a9b81f5eee63217f00a0b833b81c2964a93dc4b8fd4bcc9ec6bc6b10e06f03",
+      "resize-box": "c66c1f49262ab866030fd4a0048b6ad3eb01933c9b939debe9d3dc325220baeb",
+      "quantize-224": "9de9d11749669f8bb4e727aec4ffd6b656a5d21979bcfe949fd0ab20ea0598a2",
+      "remap-palette": "3d2c7aa09c9711f2e2dc0e6668dbccf854b1cb5443088128602c7ae91073ca57"
+    },
+    "numpy": {
+      "arithmetic": "57e6f4ac726420eb0e13f2769ede2360569773e6fda925f129c77fc214fb2428",
+      "linear-algebra": "9cb3fac005a81a1030f02fc66107a24eb9f5ea9a4f3283630de443f6ad216396",
+      "random": "23cd233d2f5fc98d9e74972a59b01904e6a6ad41e0f72b06c316e6167c70213c",
+      "reductions": "9852c08a3ba1a323b39c734f7c89942e00fe2c50a806501bf146f0cec0952cca",
+      "round-cast": "f7fae1b2d5f0d9c32d4e26467e986e44d51cfedaf54e8c7b4a645130aa82fa40",
+      "sort-unique": "ba3a8d2bc2b2753eb88e63db20cd0bcb5a7215b0b234496adb378ec5bd2356fa"
+    },
+    "scipy": {
+      "kd-tree": "e0cdf2508c6b7a29fe707f119a55b5b152013592a0763907db87e433f5880db7",
+      "ndimage": "2ba938134e9b5b9c4a9ebabd1cfab28e6bd59f68da674f42a11cda67985552b0",
+      "optimize": "96022ecef716448099150078d162308de9e9607fb33c69bdef19ef47a74a27a2",
+      "qhull": "bb4afb694aa7c58b3eef940183d4d10ecde7cfc83854e95f6bf4916484546327",
+      "rotation": "38baabfe15495854ff45e670000f8a8cf0f85f6f834741f502bc91accb50ed48"
+    },
+    "fast-simplification": {
+      "simplify": "0eba8e2dd15a89f8aba90507089f3de6fedfb0dfff2b47506fc2ced8605d8313"
     }
   }
 }

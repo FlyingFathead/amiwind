@@ -17,15 +17,24 @@ half a copy, and a server given DIR picks the newest finished copy by itself, wi
 unfinished one of the same name is renamed aside (NAME.old-TIME, NAME.partial.old-TIME), never removed. Nothing is
 removed at all: the copies past the newest --keep (2) are listed as ones you may remove yourself. A rename that the
 operating system refuses for a moment (a file scanner holding the new folder) is tried again for up to two minutes.
-The folders are copied writable (mwad.paths.copy_tree), so a copy of a read-only build store can be renamed aside or
-removed by hand later.
+The folders are copied writable (mwad.paths.copy_writable, as mwad.paths.copy_tree copies), so a copy of a read-only
+build store can be renamed aside or removed by hand later.
+The files are copied side by side (--processes, --threads; DELIVER-TOOLKIT-COPY-38MIN-74): a run holds about 56,000
+files and 2,000 folders, and into a folder shared from another operating system (a Windows drive mounted into a
+container) each file waits about 30 ms on its round trips (create, write, times, mode), so one file after another took
+29 minutes for 2.8 GB at a few per cent of a core. The copy is the same as mwad.paths.copy_tree's (parallel_tree): the
+same folders, bytes, modes and modification times, each folder's times and mode set after everything in it.
 Exit 0 done, 1 failed, 2 bad options.
 """
 import argparse
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
 import errno
 import json
+import os
 from pathlib import Path
 import re
+import shutil
 import sys
 import time
 
@@ -38,6 +47,11 @@ KEEP = 2
 PARTS = (('image/boot/id1/maps', 'maps', True), ('chim-world/chim', 'chim', False),
          ('chim-interiors/chimi', 'chimi', False))
 RECORDS = ('chim-world', 'chim-interiors')
+# the files side by side: PROCESSES processes of THREADS threads each. Measured on a Windows-drive bind mount with 2 KB
+# files (the median of a CHIM world store): one after another 21 to 31 ms per file; 16 threads 10.6 ms; 32 threads
+# 8.9 ms; 4 processes of 16 threads 5.1 ms (one process is held by its interpreter lock beyond about 16 threads)
+PROCESSES = 4
+THREADS = 16
 BUSY = (errno.EACCES, errno.EBUSY, errno.EPERM)
 
 
@@ -80,13 +94,78 @@ def count(folder, pattern):
     return sum(1 for _ in Path(folder).glob(pattern)) if Path(folder).is_dir() else 0
 
 
-def copy_run(run, partial):
+def _copy_files(job):
+    """Copy JOB's (pairs, threads): each (source, target) by copy_writable, THREADS at a time; the count."""
+    pairs, threads = job
+    if threads <= 1:
+        for source, target in pairs:
+            copy_writable(source, target)
+    else:
+        with ThreadPoolExecutor(threads) as pool:
+            for _ in pool.map(lambda pair: copy_writable(*pair), pairs):
+                pass
+    return len(pairs)
+
+
+def copy_files(pairs, processes=PROCESSES, threads=THREADS):
+    """Copy every (source, target) of PAIRS (the targets' folders exist) on PROCESSES processes of THREADS threads."""
+    processes = max(1, min(processes, len(pairs) // max(1, threads)))
+    if processes == 1:
+        return _copy_files((pairs, threads))
+    try:
+        with ProcessPoolExecutor(processes) as pool:
+            return sum(pool.map(_copy_files, [(pairs[n::processes], threads) for n in range(processes)]))
+    except BrokenProcessPool as exc:      # a copy process ended without its answer (out of memory, killed)
+        raise OSError('a copy process stopped: %s' % exc) from exc
+
+
+def tree_plan(source, target):
+    """(folders, files) of copying SOURCE to TARGET as mwad.paths.copy_tree copies it: folders [(source, target,
+    depth)] with SOURCE itself at depth 0, files [(source, target)]; None when SOURCE holds a symbolic link (copy_tree's
+    own walk follows those)."""
+    folders, files = [(str(source), str(target), 0)], []
+    for folder, names, found in os.walk(source):
+        relative = os.path.relpath(folder, source)
+        into = str(target) if relative == '.' else os.path.join(str(target), relative)
+        depth = 0 if relative == '.' else relative.count(os.sep) + 1
+        for name in names + found:
+            if os.path.islink(os.path.join(folder, name)):
+                return None
+        folders += [(os.path.join(folder, name), os.path.join(into, name), depth + 1) for name in sorted(names)]
+        files += [(os.path.join(folder, name), os.path.join(into, name)) for name in sorted(found)]
+    return folders, files
+
+
+def parallel_tree(source, target, processes=PROCESSES, threads=THREADS):
+    """mwad.paths.copy_tree(SOURCE, TARGET) with its files copied side by side (copy_files): TARGET must be new, as
+    there; its folders are made first, a level at a time; each folder's times and mode (shutil.copystat) are set after
+    everything inside it, the deepest first, as copy_tree sets them when it leaves a folder. A SOURCE holding a
+    symbolic link is copied by copy_tree itself."""
+    plan = tree_plan(source, target)
+    if plan is None:
+        return copy_tree(source, target)
+    folders, files = plan
+    os.makedirs(target)
+    depths = sorted({depth for _, _, depth in folders})
+    with ThreadPoolExecutor(threads) as pool:
+        for depth in depths[1:]:
+            list(pool.map(os.mkdir, [made for _, made, at in folders if at == depth]))
+    # no thread of this process is left when copy_files starts its processes
+    copy_files(files, processes, threads)
+    with ThreadPoolExecutor(threads) as pool:
+        for depth in reversed(depths):
+            list(pool.map(lambda pair: shutil.copystat(*pair),
+                          [(src, made) for src, made, at in folders if at == depth]))
+    return target
+
+
+def copy_run(run, partial, processes=PROCESSES, threads=THREADS):
     """Copy RUN's served parts into PARTIAL; the list of what was copied."""
     run, partial = Path(run), Path(partial)
     done = []
     for source, target, needed in PARTS:
         if (run / source).is_dir():
-            copy_tree(run / source, partial / target)
+            parallel_tree(run / source, partial / target, processes, threads)
             done.append(target)
         elif needed:
             raise FileNotFoundError('%s has no %s (not a finished image build)' % (run, source))
@@ -127,7 +206,13 @@ def main(argv=None):
     p.add_argument('--version', help='the build\'s version, kept in SERVED-BUILD.json')
     p.add_argument('--commit', help='the build\'s commit, kept in SERVED-BUILD.json')
     p.add_argument('--keep', type=int, default=KEEP, help='list the copies past the newest KEEP (2) as removable')
+    p.add_argument('--processes', type=int, default=PROCESSES,
+                   help='copy: processes copying files side by side (default %d)' % PROCESSES)
+    p.add_argument('--threads', type=int, default=THREADS,
+                   help='copy: threads per process (default %d; 1 = one file after another)' % THREADS)
     a = p.parse_args(argv)
+    if a.processes < 1 or a.threads < 1:
+        p.error('--processes and --threads must be 1 or more')
     say = lambda text: print('[served-copy] ' + text, flush=True)  # noqa: E731
     if a.action == 'list':
         for t, folder in copies(a.out):
@@ -147,12 +232,15 @@ def main(argv=None):
             aside = a.out / ('%s.partial.old-%d' % (name, time.time()))
             rename(partial, aside, log=say)
             say('an unfinished copy %s is now %s' % (partial.name, aside.name))
-        say('%s copying %s -> %s' % (stamp(), a.run, partial))
+        say('%s copying %s -> %s (%d process(es) of %d thread(s))' % (stamp(), a.run, partial, a.processes,
+                                                                      a.threads))
+        began = time.monotonic()
         try:
-            copy_run(a.run, partial)
+            copy_run(a.run, partial, a.processes, a.threads)
         except OSError as exc:
             say('FAILED: %s (the unfinished copy stays as %s)' % (exc, partial))
             return 1
+        say('%s copied in %.0f s' % (stamp(), time.monotonic() - began))
     elif not partial.is_dir():
         say('finish: there is no %s to finish' % partial)
         return 1

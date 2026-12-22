@@ -7,8 +7,10 @@ What changed in each version: [changelog](CHANGELOG.md).
 <!-- contents start -->
 ## Contents
 
+- [v0.0.75: the new journal font](#v0075-the-new-journal-font)
 - [v0.0.73 (in development): an item's details in the inventory](#v0073-in-development-an-items-details-in-the-inventory)
 - [v0.0.72: On The Roadmap Again](#v0072-on-the-roadmap-again)
+  - [Dialogue, notes and inventory](#dialogue-notes-and-inventory)
 - [v0.0.68: Solstheim Is Here](#v0068-solstheim-is-here)
 - [v0.0.67: Tribunal Introduced: Mournhold's districts](#v0067-tribunal-introduced-mournholds-districts)
 - [v0.0.66: A first look at Mournhold (Tribunal)](#v0066-a-first-look-at-mournhold-tribunal)
@@ -29,7 +31,21 @@ What changed in each version: [changelog](CHANGELOG.md).
 
 <!-- contents end -->
 
-_Last updated with a development build of AmiWind v0.0.73 (11 December 2026)._
+_Last updated with a development build of AmiWind v0.0.75 (22 December 2026)._
+
+## v0.0.75: the new journal font
+
+An example of the new, improved journal font: the journal open on its first entry, 16 Last Seed (Day 1), with the
+Topics, Quests and Close buttons at the foot of the pages. Taken from Amiberry on the Raspberry Pi 4B running the
+AmiWind Pi image ([how it is set up](REAL_HARDWARE.md#raspberry-pi-with-amiberry)), on the last development build of
+v0.0.75 (dev13).
+
+![An example of the new, improved journal font: the journal's first entry, 16 Last Seed (Day 1), Amiberry on the Raspberry Pi 4B, v0.0.75-dev13](images/amiwind-v0.0.75-dev13-an-example-of-the-new-improved-journal-font-07e8f4.png)
+
+The journal's Topics index in the same font, from the same session: the Topics and Quests tabs, the letters A to Z
+and Cancel on the right-hand page, beside the first entry.
+
+![The journal's Topics index in the new font: the Topics and Quests tabs, the letters A to Z and Cancel, Amiberry on the Raspberry Pi 4B, v0.0.75-dev13](images/amiwind-v0.0.75-dev13-the-journals-topics-index-in-the-new-font-ae8c87.png)
 
 ## v0.0.73 (in development): an item's details in the inventory
 

@@ -204,4 +204,7 @@ call quests/main/seg_walked_door_leg caiusback 1 3 41910 balmora "the Balmora gu
 call quests/main/seg_walked_door_leg caiusback 2 3 32637 bmcaius "across Balmora to the door of the house of Caius Cosades, reference 32637, cell -2,-2" r27-caiusback-leg2
 call quests/main/seg_caius_recalled
 call quests/main/seg_kept_caius_recalled
+# the purse after the load, the ledger's for the swim (MSQ-ALT-ROUTE-DIVINE-INTERVENTION-75: read here, not in the
+# kept segment, since the variant by Divine Intervention carries the scroll's price less)
+assert item gold_001 >= 1852
 call quests/main/seg_end

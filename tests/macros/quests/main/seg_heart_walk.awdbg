@@ -1,0 +1,50 @@
+#% macro 1
+#% what: Akulakhan's Chamber walked over its path grid down to the Heart of Lorkhan; a Dreamer Worker in the way fought, Dagoth Ur never fought (he cannot die while the Heart beats)
+#% feature: quest-main
+#% register: HEART-CHAMBER-FLOOR-FALL-THROUGH-75
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -24.0 320.0 456.0 object "the arrival in Akulakhan's Chamber from the Facility Cavern"
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -15.2 493.8 437.7 ref 262014 object "dagoth_ur_2"
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -139.8 1805.6 454.5 ref 234367 object "dreamer worker"
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -875.7 1458.7 449.8 ref 234368 object "dreamer worker"
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local 619.7 1613.0 -316.0 ref 234371 object "dreamer worker"
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -2.9 967.6 -67.4 ref 197602 object "heart_akulakhan"
+#% expect: map rifa4ef181ed; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 82, leg 2 of the road stage chamberroad. Akulakhan's Chamber (Morrowind.esm
+# PGRD, 77 points) from the arrival up on its rim (-24 320 456) round its upper level and down its ramps to the bridge
+# and over it to the Heart of Lorkhan (heart_akulakhan, reference 197602, -3 968 -67): 37 links of the grid, walked
+# with dbg goto ... walk path (never a teleport). Dagoth Ur's second body (dagoth_ur_2, reference 262014, Fight 100,
+# by the arrival) attacks on sight, mostly with spells, and cannot die while the Heart beats, so the walk never
+# answers him: no dbg fightallhostiles in this chamber, the healing reflex set at the rung's start takes his damage.
+# Three Dreamer Workers (dreamer worker, Fight 90, level 10: 234367 on the rim by the route, 234368 near its west end,
+# 234371 at the bottom far east) attack on sight too; every 3 s, while one stands in the walk's way (the crosshair on
+# a Dreamer Worker: if target), the walk is stopped, the nearest one fought with the player's own keys (dbg npcattack
+# by its id, at most 60 s) and the walk started again. The loop ends when dbg goto status says nothing runs (the walk
+# reached the Heart or gave up); its tries are 99, the most an until takes (about 300 s of walking). When the player
+# comes within 500 of the Heart, its script puts Dagoth Ur on the bridge behind him (-10 648 -45) and starts his
+# fight. Whether the floor before the Heart holds is HEART-CHAMBER-FLOOR-FALL-THROUGH-75's check in play.
+echo ladder chamberroad: leg 2 of 2, the walk over the chamber's path grid down to the Heart of Lorkhan, reference 197602
+dbg logtofile r82-chamberroad-leg2
+assert map rifa4ef181ed
+player->gethealth
+dbg goto ref 197602 walk path
+until line ": nothing runs" tries 99
+sleep 3
+if target "Dreamer"
+dbg goto stop
+dbg npcattack "dreamer worker" noloot limit 60
+waitfor line "dbg npcattack: at map" timeout 90
+dbg goto ref 197602 walk path
+end
+dbg goto status
+end
+dbg screenshot at-the-heart
+player->gethealth
+assert health > 0

@@ -98,6 +98,11 @@ def parser():
                    help="TEST BUILDS ONLY: let the named stand-in asset ship instead of stopping the image step "
                         "(tools/placeholder_policy.py: shared-sky, night-sky, night-windows, ui-font, logo-font, "
                         "intro-video); a private-test waiver, refused for release candidates and finals")
+    p.add_argument("--allow-toolchain-difference", action="store_true",
+                   help="TEST BUILDS ONLY: build on although Python, its packages or the programs differ from the "
+                        "reference (tools/build-reference.json; tools/toolchain_parity.py stops the build otherwise); "
+                        "the image then says \"toolchain: not reference\" and no release takes it; a private-test "
+                        "waiver, refused for release candidates and finals")
     add_accept_entity_loss_group(p)  # --accept-entity-loss .. --npc-root-rule
     import creature_residents
     creature_residents.add_option(p)
@@ -393,6 +398,14 @@ def dependencies_first(args, argv, interactive):
     args.dependency_record = {'packages': len(build_dependencies.PACKAGES), 'notes': notes,
                               'seconds': round(time.monotonic() - began, 3)}
     print(build_dependencies.passed_line(notes, time.monotonic() - began), flush=True)
+    # The toolchain against its reference, before anything reads the game data (tools/toolchain_parity.py,
+    # TOOLCHAIN-PARITY-NOT-CHECKED-AT-START-76): every difference stops the build with its fix, unless the
+    # private-test waiver, which marks the build, its image and its report as not reference.
+    import toolchain_parity
+    args.toolchain_record = toolchain_parity.check(args, log=lambda line: print(line, flush=True))
+    if args.toolchain_record['status'] != 'reference':
+        from project_version import require_private_test_version
+        require_private_test_version(VERSION, [toolchain_parity.OPTION])
     return True
 
 
@@ -4359,6 +4372,8 @@ def _main(argv=None):
         metadata['build_argv'] = [str(part) for part in getattr(args, '_argv', None) or []]
         if getattr(args, 'release_readiness_record', None) is not None:
             metadata['release_readiness'] = args.release_readiness_record  # tools/release_readiness.py
+        if getattr(args, 'toolchain_record', None) is not None:
+            metadata['toolchain'] = args.toolchain_record  # tools/toolchain_parity.py
         if getattr(args, 'completeness_plan_record', None) is not None:
             metadata['completeness_plan'] = args.completeness_plan_record  # tools/release_completeness.py
         # The recipe record (tools/build_recipe.py): build-state.json, build-summary.json and, through the
@@ -4366,7 +4381,8 @@ def _main(argv=None):
         metadata['build_recipe'] = recipe_metadata(args)
         summary.build_recipe = metadata['build_recipe']
         os.environ[build_recipe.ENV] = json.dumps(build_recipe.image_record(
-            metadata['build_recipe']['recipe'], metadata['build_recipe']['effective_sha256'], args.name),
+            metadata['build_recipe']['recipe'], metadata['build_recipe']['effective_sha256'], args.name,
+            toolchain=__import__('toolchain_parity').image_record(getattr(args, 'toolchain_record', None))),
             sort_keys=True)
         if args.builder_options['builder'] == 'chim' and args.stage == 'aga' and not args.dry_run:
             # Which legacy exterior stages a CHIM plan still runs, and who reads them (tools/chim/plan.py).

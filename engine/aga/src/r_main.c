@@ -190,10 +190,15 @@ R_Init
 ===============
 */
 extern cvar_t aw_depthslop, aw_surface_order;
+extern cvar_t aw_edge_hint;		/* r_edge.c: where a new edge's search starts (PI4-OPENING-SHIP-DOCKS-FRAME-RATE-DROP-73) */
 extern cvar_t aw_emissive, aw_actor_brush_light, aw_actor_light_grid;
 extern cvar_t aw_pose16;		/* r_alias.c: the posed frames' grid (ACTOR-POSED-VERTS-16BIT-72) */
 extern cvar_t aw_rigidhead;		/* r_alias.c: a person's head drawn as one rigid piece (NPC-FACE-POINTS-WOBBLE-IN-IDLE-72) */
 unsigned long R_AliasPoseCacheRelease (void);
+/* the animation tables' map change (aw_skel_release.c sets it; NULL without the skeletal actors) */
+void (*r_skel_newmap) (void);
+extern cvar_t aw_span_skip;		/* r_edge.c: the spans' needless work left out (PI4-OPENING-SHIP-DOCKS-FRAME-RATE-DROP-73) */
+extern cvar_t aw_view_reject;	/* r_bsp.c: a face off one side of the view left out before its edges (HEART-CHAMBER-FPS-NO-FOG-75) */
 void R_LightProbe_f (void);
 void R_Init (void)
 {
@@ -215,6 +220,9 @@ void R_Init (void)
 	Cvar_RegisterVariable (&aw_ghostfence);
     Cvar_RegisterVariable (&aw_depthslop);
     Cvar_RegisterVariable (&aw_surface_order);
+    Cvar_RegisterVariable (&aw_span_skip);
+    Cvar_RegisterVariable (&aw_edge_hint);
+    Cvar_RegisterVariable (&aw_view_reject);
 	Cvar_RegisterVariable (&r_speeds);
 	Cvar_RegisterVariable (&r_timegraph);
 	Cvar_RegisterVariable (&r_graphheight);
@@ -281,6 +289,10 @@ void R_NewMap (void)
     /* ACTOR-POSED-VERTS-16BIT-72: the posed frames' pool is given back at every map change and asked again at the next
      * skeletal draw (r_alias.c R_AliasPoseGrant, with its console line): a refusal holds until here, never for good */
     R_AliasPoseCacheRelease ();
+    /* FAST-RAM-FALLS-ON-REPEATED-VISITS-75: then the animation tables no loaded model uses and the frames the last stay
+     * did not pose (aw_skel_release.c AW_SkelNewMap): the new map's models are loaded by now (cl_parse.c) */
+    if (r_skel_newmap)
+        r_skel_newmap ();
 
 // clear out efrags in case the level hasn't been reloaded
 // FIXME: is this one short?
@@ -1354,6 +1366,7 @@ void R_RenderView (void)
 {
 	int		dummy;
 	int		delta;
+	int		listed;
 	static float	emissive_seen = -1;
 
 	if (aw_emissive.value != emissive_seen)
@@ -1375,7 +1388,14 @@ void R_RenderView (void)
 	if ( (long)(&r_warpbuffer) & 3 )
 		Sys_Error ("Globals are missaligned");
 
+	/* AmiWind (VISEDICT-LIMIT-ULUMMUSA-DEATH-71): the still objects a view adds to the visible list (R_StoreEfrags) are
+	 * that view's own. Only CL_RelinkEntities empties the list, once a server frame, and not while a window holds the
+	 * world (AW_ModalWorldFrozen); timerefresh draws 128 views in one frame. Each such view added the same objects
+	 * again, to MAX_VISEDICTS, and drew every entry. What was listed before the view (actors, parts, held and placed
+	 * things, effects) stays. */
+	listed = cl_numvisedicts;
 	R_RenderView_ ();
+	cl_numvisedicts = listed;
 }
 
 /*

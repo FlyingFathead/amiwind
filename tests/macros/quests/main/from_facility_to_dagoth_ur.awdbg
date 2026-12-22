@@ -1,0 +1,68 @@
+#% macro 1
+#% what: Main quest rung 81 from the save facility: Wraithguard and Sunder taken up, down through Dagoth Ur's Facility to its Cavern, Dagoth Ur spoken with and his first body fought to its death
+#% feature: quest-main
+#% register: none
+#% todo: MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save file facility from quests/main/from_keening_sold_to_facility
+#% place: map ri5f88575ca6 interior base cell "Dagoth Ur, Outer Facility" local 0.0 -10.0 24.0 object "the arrival in the Outer Facility from the citadel's door"
+#% place: map ri5f88575ca6 interior base cell "Dagoth Ur, Outer Facility" local 190.5 -684.5 -191.9 ref 210994 object "dagoth vaner"
+#% place: map ri5f88575ca6 interior base cell "Dagoth Ur, Outer Facility" local 93.6 -889.8 -189.4 ref 210995 object "dagoth ienas"
+#% place: map ri5f88575ca6 interior base cell "Dagoth Ur, Outer Facility" local 0.0 -1240.0 -312.0 ref 211139 object "door_dwrv_load00"
+#% place: map ri94cd23c856 interior base cell "Dagoth Ur, Inner Facility" local 2.0 -8.0 22.0 object "the arrival in the Inner Facility from the Outer Facility"
+#% place: map ri94cd23c856 interior base cell "Dagoth Ur, Inner Facility" local 321.4 50.8 -88.0 ref 234389 object "dagoth drals"
+#% place: map ri94cd23c856 interior base cell "Dagoth Ur, Inner Facility" local 224.1 -723.5 -96.0 ref 234392 object "dagoth rather"
+#% place: map ri94cd23c856 interior base cell "Dagoth Ur, Inner Facility" local 188.4 -940.1 -238.3 ref 234393 object "Bonewalker_Greater"
+#% place: map ri94cd23c856 interior base cell "Dagoth Ur, Inner Facility" local 264.0 -944.0 -216.0 ref 211213 object "door_dwrv_load00"
+#% place: map ri504cc05f5e interior base cell "Dagoth Ur, Lower Facility" local 33.2 59.8 117.3 object "the arrival in the Lower Facility from the Inner Facility"
+#% place: map ri504cc05f5e interior base cell "Dagoth Ur, Lower Facility" local -57.8 18.2 98.1 ref 234627 object "dagoth muthes"
+#% place: map ri504cc05f5e interior base cell "Dagoth Ur, Lower Facility" local 137.4 -206.4 98.4 ref 234628 object "bonelord"
+#% place: map ri504cc05f5e interior base cell "Dagoth Ur, Lower Facility" local 32.8 -588.2 48.8 ref 471813 object "dagoth gilvoth"
+#% place: map ri504cc05f5e interior base cell "Dagoth Ur, Lower Facility" local 16.5 -872.0 72.0 ref 257763 object "door_cavern_doors10"
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1010.2 1370.5 3584.0 object "the arrival in the Facility Cavern from the Lower Facility"
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 966.5 987.9 3541.9 ref 258093 object "dagoth_ur_1"
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1174.0 968.0 3557.5 ref 270745 object "akula door a"
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1174.0 968.0 3557.5 ref 270746 object "akula door b"
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1123.1 969.8 3585.0 ref 262018 object "dagoth ur death sparkles"
+#% expect: map ri71c3339d8b; journal C3_DestroyDagoth = 5; item keening = 1; item sunder = 1; item wraithguard = 1; health > 0
+#% budget: 7200
+#% last-pass: unrecorded
+#% saves: dagoth_ur_defeated
+#% end
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75, rung 81 (Morrowind.esm, The Citadels of the Sixth House: Dagoth Ur's first body).
+# From the named save facility just inside Dagoth Ur's Outer Facility, every leg walked by the player's own keys: no
+# Levitation, no teleport, no debug fight. THE TOOLS: Wraithguard put on first and its own script read setting the
+# global wraithguardEquipped to 1, then Sunder taken in hand (quests/main/seg_arm_wraithguard_sunder): Sunder's script
+# ouch_sunder takes 50 to 125 health a second while it is held and that global is 0, so a Wraithguard that does not
+# set it stops the rung before Sunder is taken up. THE WAY DOWN: the Outer Facility's door down to the Inner Facility
+# (reference 211139), the Inner's to the Lower Facility (211213), the Lower's into the Facility Cavern (257763), none
+# locked, walked over the rooms' path grids (quests/main/seg_walked_door_leg); the Sixth House creatures there attack
+# on sight and are fought back where they come: Dagoth Vaner and Dagoth Ienas, then Dagoth Drals, Dagoth Rather and a
+# Greater Bonewalker, then Dagoth Muthes, a Bonelord and the ash vampire Dagoth Gilvoth. THE TALK: Dagoth Ur's first
+# body (dagoth_ur_1, reference 258093) walked to and spoken with; his parting words to their end, then his final
+# questions, each answered with the page's first row, and the last answer, "End the dialog and prepare to attack.",
+# sets his Fight to 90 and C3_DestroyDagoth to 5 (quests/main/seg_talk_dagoth_ur, seg_dagoth_ur_questions). THE FIGHT:
+# with him waiting for the first blow, the Scroll of Warrior's Blessing read and the two sujamma drunk, then the fight
+# with the player's own keys in slices of 5 s, the Scroll of Purity of Body read once the health is under 25, the
+# Restore Health potions drunk by the reflex set at the start (quests/main/seg_slay_dagoth_ur); his death disables his
+# body and turns the stone doors toward Akulakhan's Chamber. Kept over the named save dagoth_ur_defeated in the
+# Facility Cavern, where rung 82 goes on. Whether a level 3 character wins these fights is shown only by the run and
+# the stats gym's trials of the same fight.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_facility
+call quests/main/seg_arm_wraithguard_sunder arm ri5f88575ca6 r81-arm
+call quests/main/seg_walked_door_leg facilityroad 1 3 211139 ri94cd23c856 "the Outer Facility's door down to the Inner Facility, reference 211139" r81-facilityroad-leg1
+call quests/main/seg_walked_door_leg facilityroad 2 3 211213 ri504cc05f5e "the Inner Facility's door down to the Lower Facility, reference 211213" r81-facilityroad-leg2
+call quests/main/seg_walked_door_leg facilityroad 3 3 257763 ri71c3339d8b "the Lower Facility's door into the Facility Cavern, reference 257763" r81-facilityroad-leg3
+call quests/main/seg_talk_dagoth_ur
+call quests/main/seg_dagoth_ur_questions
+call quests/main/seg_cast_warriors_blessing blessing r81-blessing
+call quests/main/seg_drink_sujamma sujamma r81-sujamma
+call quests/main/seg_slay_dagoth_ur
+call quests/main/seg_kept_dagoth_ur
+call quests/main/seg_end

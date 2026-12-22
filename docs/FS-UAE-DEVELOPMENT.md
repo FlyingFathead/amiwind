@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.75-dev13 (21 December 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -778,7 +778,10 @@ such a place with a clear line, nothing is walked (`reached ...: (in reach where
 the target or right under it, where the view would tilt further, he takes a step back with the back key until the
 place is good (`a step back from ...`; a wall behind ends the run with `blocked`). When no place on the player's level
 is within the reach (the target more than about the reach below or above the eye), the run ends with `out of reach`
-once the view would tilt past its limit, before he walks onto it (`auto` teleports instead). Stopped against something
+once the view would tilt past its limit, before he walks onto it (`auto` teleports instead); since v0.0.76 its line
+ends with why, `(the stand band on this floor is empty: its aim point 78 above the eye is past the use reach 56 less
+its margin 8)`, or the tilt and the reach that close it. A `path` run first walks its route there: the path grid may
+climb to a floor the target is used from (below). Stopped against something
 within the use reach less 8 with a clear line, the walk has also arrived. It has stalled when it gets no 8 units nearer
 for 1.5 seconds, and it ends after 90 seconds. Stalled with something in the line to the aim point (a doorway's frame,
 a counter's edge) but within the use reach, the run asks the use key's own focus from where the player stands, the
@@ -1011,7 +1014,17 @@ player faced (a person's or creature's for 8 seconds, the map's while the scene 
 step in that heading again, while the same place from another side stays open; then the way is planned again
 from where he stands, 8 times at most. A grid route is weighed against the local route over the whole way left:
 the grid's length with the ways to its first point and from its last one, against the length the local route
-checked and its estimate of the rest; never against the straight line. A plan with no way on its widest lattice
+checked and its estimate of the rest; never against the straight line. The local route plans on the player's own
+floor and ends within the walk's stop of the target on the level, its height not counted; so when no place on his
+floor can use the target (its stand band there empty: the aim point past the use reach above or below the eye, or the
+view's 70 degrees up and 80 down meeting the reach nowhere) and a place on the floor of the grid route's last point
+can, the grid route is kept and no local route is weighed against it (since v0.0.76:
+`path: the stand band on this floor is empty: ...; from the grid route's last point (POINT), F above this floor, its
+aim point is H above the eye there and a place on that floor is within the use reach R of it with the view tilted at
+most 80 down or 70 up: the grid route to that floor, never a local route on this one`). The prison
+ship's hatch at the opening is that case: it is opened from the landing at the top of the stairs, the view turned and
+tilted up onto it as a player looks up at it; from v0.0.75-dev12 to v0.0.76-dev1 a local route under it on the hold's
+floor, 78 below it with the deck between, was weighed shorter and taken, and the run ended `out of reach`. A plan with no way on its widest lattice
 goes back to the grid route when there is one, else the run ends `blocked`, naming the lattice, the area searched
 and what closed its steps (`steep`, `solid`, `drop`, `rise`, `water`, `not loaded`, `failed before`) and what
 it met. A hinged door is not seen by the search: it is met when the walk stops at it (above). A room without a

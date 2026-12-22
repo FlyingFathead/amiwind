@@ -139,6 +139,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - CI-TAG-RUN-DUPLICATE-54 (no report page): The release tag push ran the whole CI test suite again on a commit main had already passed
 - [CI-TEST-SHARD-ONE-SLOW-53](CI-TEST-SHARD-ONE-SLOW-53.md): The first test shard of the v0.0.53 GitHub run took six times as long as the others
 - [CI-TEST-SHARDS-UNBALANCED-73](CI-TEST-SHARDS-UNBALANCED-73.md): The six parallel test suite parts are unbalanced: one part takes three times its earlier time and the slowest runs three times as long as the fastest
+- [CI-TOOLS-FROM-NOTHING-BOOTSTRAP-HANG-75](CI-TOOLS-FROM-NOTHING-BOOTSTRAP-HANG-75.md): The release CI job that bootstraps every public tool from nothing hung for its whole 60-minute limit on the v0.0.75 tag
 - [CLIP-CAPTION-WALKING-WHILE-IDLE-73](CLIP-CAPTION-WALKING-WHILE-IDLE-73.md): A 10-second test clip captioned as a resident walking shows him standing; he walked in 10 of 65 sampled seconds
 - [COMPLETE-GAME-CHECK-MISSES-PRIVATE-IDS-70](COMPLETE-GAME-CHECK-MISSES-PRIVATE-IDS-70.md): The roadmap data's check passed a feature line that named an internal work item; only the gate's test caught it
 - [COMPLETE-GAME-SYNC-ERRNO22-74](COMPLETE-GAME-SYNC-ERRNO22-74.md): The feature table's refresh after a register change can fail with an invalid-argument error when two changes are filed at the same time
@@ -343,5 +344,6 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - TOOLS-UNPINNED-WRITER-ATMOS-54 (no report page): tools/particle_emitters.py wrote JSON without pinned line endings
 - TRACKER-BUGS-PAGE-SIZE-58 (no report page): docs/BUGS.md lists every bug with its whole status, archived ones too, so the archive rotation cannot keep it under its size limit: it reached 95.06 % of 1 MiB
 - [VERSION-BUMP-TOOLKIT-HEADER-67](VERSION-BUMP-TOOLKIT-HEADER-67.md): A version opening leaves the Toolkit header, the previous-release pin and the size baseline at the old release, and the gate checks none of them
+- [WORKER-PRECHECK-SKIPS-STATIC-MEMORY-76](WORKER-PRECHECK-SKIPS-STATIC-MEMORY-76.md): A branch's engine pre-check passes while the gate's engine build refuses the same branch for a grown static buffer
 
 <!-- END GENERATED CATEGORY -->

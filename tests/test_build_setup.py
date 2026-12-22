@@ -73,7 +73,7 @@ class BuildSetupTests(unittest.TestCase):
                 commands, missing_python, _ = setup_build.proposal(args)
             self.assertEqual(missing_python, ['setuptools'])
             pip = next(command for command in commands if 'pip' in command)
-            self.assertIn('setuptools>=68', pip)
+            self.assertIn('setuptools==84.0.0', pip)       # pinned to tools/build-reference.json
             self.assertEqual(pip[0], str(venv/'bin/python'))
             self.assertFalse(any('venv' in command for command in commands))
 

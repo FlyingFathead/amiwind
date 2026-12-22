@@ -13,7 +13,8 @@
 #% last-pass: unrecorded
 #% end
 # JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load in Caius Cosades's house after his recall.
-# Every journal stage set so far is read back by an assert, his gifts carried (the ring, 750 more gold), and the
+# Every journal stage set so far is read back by an assert, his gifts carried (the ring; his 750 gold is read by the
+# entry that calls this, after it: the purse differs by the way back, MSQ-ALT-ROUTE-DIVINE-INTERVENTION-75), and the
 # quests' status by dbg quest: A2_3_CorprusCure finished at 50, A2_4_MiloGone active at 1. The quicksave is the waypoint
 # save caius_recalled (slot 0 of the run's character): to the Hall of Wisdom in Vivec next, for Mehra Milo's note.
 # QUEST-VERDICT-POTIONS-ASSUME-EMPTY-75: none of the three Quality Levitation potions Caius gives at rung 23 is left.
@@ -38,7 +39,6 @@ assert journal A2_4_MiloCaiusGone = 5
 assert journal A2_4_MiloGone = 1
 assert item caius_ring = 1
 assert item p_levitation_q = 0
-assert item gold_001 >= 1852
 dbg quest A2_3_CorprusCure
 waitfor line "stage 50 now, finished" timeout 10
 dbg quest A2_4_MiloGone
