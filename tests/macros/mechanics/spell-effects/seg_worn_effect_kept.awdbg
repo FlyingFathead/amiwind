@@ -5,7 +5,7 @@
 #% todo: INVISIBILITY-NEVER-BROKEN-75
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: console-equip, force-cast
+#% shortcuts: console-equip
 #% start: in-play
 #% place: anywhere
 #% expect: health > 0
@@ -20,7 +20,7 @@
 # holds (engine/aga/src/aw_cast.c worn_frame; OpenMW 0.53 activespells.cpp keeps the equipment spell with its
 # magnitudes in the save, 684-699): the cast list's line "Worn items after a load: N magnitudes kept from the save"
 # says the load used the saved figures. The item is put on and taken off with the inventory's console words (declared
-# console-equip); dbg cast spell list is a read-out the checker counts as force-cast. The native guard
+# console-equip); dbg cast spell list is a read-out and no shortcut. The native guard
 # (tests/test_worn_constant_effects.py) checks every effect the game leans on and each magnitude through the load; this
 # checks it in play for the item given.
 assert item $1 >= 1

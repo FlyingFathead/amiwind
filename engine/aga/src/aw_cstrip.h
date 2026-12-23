@@ -31,16 +31,40 @@ const aw_cstrip_entry_t *AW_CStripSelected(const aw_cstrip_list_t *list);
  * AW_CSTRIP_GAP pixels around it inside the AW_CSTRIP_FRAME frame; the strip rises above the view when they need it. */
 #define AW_CSTRIP_FRAME 4          /* the box's frame (aw_ui.c AW_UIBox) */
 #define AW_CSTRIP_GAP 4            /* room above and below each row */
-#define AW_CSTRIP_TITLE 14         /* the title row: the side names and the Take All / Close buttons */
+/* the buttons' row: as high as the original's buttons (OpenMW openmw_button.skin.xml MW_Button: 24 rows, edges of 4,
+ * the label centred in the 16 rows inside; the house button, aw_ui.c AW_UIButton, has the same 4-row frame). Up to
+ * v0.0.76 it was 14 rows: inside the frame of 4 (aw_ui_button_frame 1, the default since v0.0.67) that left 6 rows for a
+ * label of 11 to 13, so Take All and Close lay on their frame's bottom edge (LOOT-WINDOW-LAYOUT-60). */
+#define AW_CSTRIP_TITLE 24
+#define AW_CSTRIP_NAMES 14         /* the side names' row when the buttons have a row of their own (the small font's line) */
 #define AW_CSTRIP_CELL 36          /* a cell: the 32 x 32 picture, its frame and a gap */
 #define AW_CSTRIP_COLUMNS 16       /* cells in view at most (a 640-wide screen) */
-#define AW_CSTRIP_BUTTON_W 56
+#define AW_CSTRIP_BUTTON_W 56      /* a button's least width */
+#define AW_CSTRIP_BUTTON_PAD 8     /* the room either side of a label wider than that */
+#define AW_CSTRIP_INVENTORY_X 124  /* the Inventory side's name, from the strip's left (a click left of LEFT + 120: the
+                                    * container's side) */
+/* the buttons, from the right: Close, Take All (a share's load bar stands in its place), a body's Dispose of Corpse */
+enum {AW_CSTRIP_CLOSE,AW_CSTRIP_TAKE_ALL,AW_CSTRIP_DISPOSE,AW_CSTRIP_BUTTONS};
 typedef struct {
     int top,bottom,left,columns;   /* the strip from TOP to BOTTOM; cells from LEFT, COLUMNS of them */
     int title_y,cells_y,name_y,props_y,keys_y;
     int char_w,char_h,line_h,text_columns;
+    int names_y,names_h;           /* the side names' row */
+    int button[AW_CSTRIP_BUTTONS][4];   /* each button's x, y, w, h; w 0: not shown */
+    int button_row;                /* 1: the buttons have the top row to themselves, the side names under it */
 } aw_cstrip_layout_t;
 void AW_CStripLayout(int width,int height,int view_bottom,int char_w,int char_h,aw_cstrip_layout_t *layout);
+/* LOOT-WINDOW-LAYOUT-60 / CORPSE-DISPOSE-MISSING-65: the same with the buttons laid out together, as the original's
+ * container window lays out Dispose of Corpse, Take All and Close (openmw_container_window.layout: one row, right to
+ * left): LABEL_W[b] is button b's label width in the UI's small font, 0 for a button not shown; each is the label and
+ * AW_CSTRIP_BUTTON_PAD either side wide, at least AW_CSTRIP_BUTTON_W, AW_CSTRIP_TITLE high, AW_CSTRIP_GAP apart, the row
+ * ending at the frame's right. NAMES_RIGHT is where the side names end: buttons that would reach it (a body's three on a
+ * 320-wide screen) take the top row to themselves and the names stand in a row under it (the strip rises by it).
+ * AW_CStripLayout is this with Close and Take All at their least width and no names given. */
+void AW_CStripLayoutButtons(int width,int height,int view_bottom,int char_w,int char_h,int names_right,
+                            const int label_w[AW_CSTRIP_BUTTONS],aw_cstrip_layout_t *layout);
+/* The button under (X,Y): AW_CSTRIP_CLOSE .. AW_CSTRIP_DISPOSE, -1 none. */
+int AW_CStripButtonAt(const aw_cstrip_layout_t *layout,int x,int y);
 /* The entry under (X,Y) for cells of W x H from (LEFT,TOP), COLUMNS of them: its index on the side shown, -1 none. */
 int AW_CStripCell(const aw_cstrip_list_t *list,int x,int y,int left,int top,int w,int h);
 /* The confirmation line of a take (CONTAINER-TAKE-CONFIRM-62): "Took Iron Sparksword", "Took Gold x 8", with " (stolen)"
@@ -82,13 +106,20 @@ int AW_CStripShareAsks(int has_profit,int profit);
  * never a copy of its game-data list. A body's move is never theft and keeps no profit (the script host's MOVE changes
  * the profit only while HERE); the first ITEMS of a dead actor also moves onto its record what a save of v0.0.70 or
  * before kept of its body on the world change list (aw_actorstate.h AW_ActorBodyMerge). A dead actor ITEMS has no
- * record for (-1) shows its data's list as a container does. */
+ * record for (-1) shows its data's list as a container does.
+ * CORPSE-DISPOSE-MISSING-65 (v0.0.76): DISPOSABLE: 1 when the dead actor REFERENCE's body may be disposed of, 0 when it
+ * must stay (its record is Persistent: the original shows no Dispose of Corpse there) or is no dead actor here;
+ * DISPOSE: its body goes for good, as OpenMW 0.51 mwworld/worldimp.cpp deleteObject (its row dead and cleared, saved;
+ * its death, death count and OnDeath untouched): 1 gone, -1 refused (Persistent: the game's sDisposeCorpseFail), 0 no
+ * dead actor here. NULL in the fixtures: no Dispose of Corpse is offered. */
 typedef struct {
     int (*items)(unsigned reference,aw_cstrip_entry_t *out,int max);
     int (*move)(unsigned reference,const char *id,int count,int put,const char **why);
     int (*profit)(unsigned reference,int *value);
     float (*load)(unsigned reference,float *capacity);
     int (*here)(unsigned reference);
+    int (*disposable)(unsigned reference);
+    int (*dispose)(unsigned reference);
 } aw_cstrip_share_t;
 extern aw_cstrip_share_t aw_cstrip_share;
 /* Open the share on companion REFERENCE, NAME its title: now (1 opened; the talk of a companion with no greeting,
@@ -103,6 +134,9 @@ int AW_CStripShareActive(void);
 int AW_CStripActive(void);
 /* The open strip's two lists (NULL while closed): the native tests read the names and counts */
 const aw_cstrip_list_t *AW_CStripList(void);
+/* CORPSE-DISPOSE-MISSING-65: a body's Dispose of Corpse key (X; the key line names it through the controls' names, and
+ * dbg npcloot ... dispose presses it) */
+#define AW_CSTRIP_DISPOSE_KEY 'x'
 int AW_CStripKey(int key);
 void AW_CStripDraw(void);
 int AW_CStripMouse(int dx,int dy);

@@ -1,6 +1,6 @@
 # Gameplay recorder
 
-_Last updated with AmiWind v0.0.74 (18 December 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -27,11 +27,12 @@ _Last updated with AmiWind v0.0.74 (18 December 2026)._
 
 <!-- contents end -->
 
-**In development for v0.0.61** (register: GAME-RECORDER-MISSING-61). The first slice below is in v0.0.61-dev3 and
-records and replays a session on the emulator; the hotkey for benchmark segments, the mouse in windows, replay on the Raspberry Pi 4B and the
-gameplay smoke set are still planned. The v0.0.73 line adds macros: a recording kept as a script of the macro library,
-with the console commands typed during it, run by its name and repeated a number of times or until a target
-([Macros: record, save, repeat](#macros-record-save-repeat); register: GAME-RECORDER-61).
+The recorder records and replays a session on the emulator (since v0.0.61-dev3; register: GAME-RECORDER-MISSING-61).
+The hotkey for benchmark segments, the mouse in windows, replay on the Raspberry Pi 4B and the gameplay smoke set are
+not built yet ([Not yet covered](#not-yet-covered)). Since v0.0.73 a recording can be kept as a macro: a script of the
+macro library, with the console commands typed during it, run by its name and repeated a number of times or until a
+target ([Macros: record, save, repeat](#macros-record-save-repeat); register: GAME-RECORDER-61). The automated tests
+that are run, and how far each has been played, are kept in the [macro library](MACROS.md), not on this page.
 
 A recorder for testing. It records what the player does in a session, keeps a save of the character and the world at
 the start, and plays the session back in another game instance, so a route played once can be repeated exactly: to
@@ -216,8 +217,8 @@ dbg script run mechanics/census-door
 dbg recorder repeat mechanics/census-door 3
 ```
 
-then `python3 tools/macro_library.py import GAME/awdbg/mechanics/census-door.awdbg` puts it in the library as
-`mechanics/doors-travel/census-door`. For the stats gym: at a station, `dbg recorder macro gym/athletics-lap feature
+then `python3 tools/macro_library.py import GAME/awdbg/mechanics/census-door.awdbg` puts it in the library under the folder of its feature, for example as
+`mechanics/doors-travel/census-door` (an example name: no entry of that name is in the library). For the stats gym: at a station, `dbg recorder macro gym/athletics-lap feature
 stats-skills`, one lap recorded, then `dbg recorder repeat gym/athletics-lap until skill athletics >= 30 here`.
 
 ## Budget

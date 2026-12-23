@@ -459,9 +459,14 @@ SV_WriteEntitiesToClient
 =============
 */
 ddef_t *ED_FindField (char *name);
+/* aw_actor_clip.c: a creature record's own scale (CREATURE-SCALE-NOT-HELD-66; declared where it is called, not in
+ * aw_actor_clip.h, which the CHIM world stages key) */
+float AW_ActorRecordScale (const edict_t *e);
 
-/* The instance scale of a live alias entity (its aw_scale field; 1 when the progs have no such field, the entity
- * is no alias model or the value is not a usable scale). The field's offset is looked up once per progs. */
+/* The instance scale of a live alias entity (its aw_scale field, the reference's scale, 1 when unset, times its
+ * creature record's own, CREATURE-SCALE-NOT-HELD-66: aw_actor_clip.c AW_ActorRecordScale; 1 when the progs have no
+ * such field, the entity is no alias model or the value is not a usable scale). The field's offset is looked up once
+ * per progs. */
 static float SV_AliasScale (edict_t *ent)
 {
     static dprograms_t *seen;
@@ -477,6 +482,9 @@ static float SV_AliasScale (edict_t *ent)
     if (ofs < 0)
         return 1;
     s = ((float *)&ent->v)[ofs];
+    if (!(s > 0))
+        s = 1;
+    s *= AW_ActorRecordScale (ent);
     if (!(s > 0.01f && s < 64.0f) || s == 1.0f)
         return 1;
     m = (ent->v.modelindex > 0 && ent->v.modelindex < MAX_MODELS) ? sv.models[(int)ent->v.modelindex] : NULL;

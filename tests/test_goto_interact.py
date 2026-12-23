@@ -260,7 +260,7 @@ class PlayersOwnWay(unittest.TestCase):
         self.assertIn('AW_SceneLoadDoorBox((unsigned)other,lo,hi)', measure)   # an expansion's other reference form
         self.assertIn('ix.box_from=IX_BOX_DOOR;', measure)
         self.assertIn('if(ix.box_from!=IX_BOX_FOCUS)AW_BoxFromBounds(lo,hi,ix.box_centre,ix.box_axis);', measure)
-        self.assertIn('enum {IX_BOX_NONE,IX_BOX_FOCUS,IX_BOX_ROOM,IX_BOX_PLACED,IX_BOX_DOOR,IX_BOX_KINDS};', glue)
+        self.assertIn('enum {IX_BOX_NONE,IX_BOX_FOCUS,IX_BOX_ROOM,IX_BOX_PLACED,IX_BOX_DOOR,IX_BOX_MAP,IX_BOX_KINDS};', glue)
         self.assertIn('"its load door\'s use box"', glue)
         self.assertIn('box_words[ix.box_from<IX_BOX_KINDS?ix.box_from:IX_BOX_NONE]', glue)
         self.assertNotIn('box_words[ix.box_from&3]', glue)
@@ -653,6 +653,73 @@ class HookAndReset(unittest.TestCase):
         self.assertIn('{void AW_InteractInit(void);AW_InteractInit();}', uncommented(code('aw_debug.c')))
         self.assertIn('Cmd_AddCommand("aw_goto",goto_command);', glue)
         self.assertIn('Cmd_AddCommand("aw_goto_use",use_command);', glue)
+
+
+class ARefTheTableLeavesOut(unittest.TestCase):
+    """DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76: dbg goto ref and dbg interact ref reach any placement of the map in play,
+    not only the id table's (which leaves statics out): florasweep76's Solstheim trees (reference 2098595 on sl0104,
+    2103888 on sl0079, 2106650 on sl0122) ended "not found: reference ... is no placement of tp-ids.lut". The miss asks
+    the map's own placements (aw_tpplaces.c AW_TpMapRow), the teleport goes by the reference (dbg tp id ref), the face
+    measures the placement's own drawn box last; a table row stays as it was. The native side: tests/aga_tpbeing_test.c
+    ref_checks and tests/aga_chim_world_test.c placefind / roomfind."""
+
+    def test_the_miss_asks_the_map_in_play(self):
+        glue = uncommented(code('aw_interact.c'))
+        find = function(glue, 'static int find_row(int use,aw_ix_args_t *a,edict_t *p,aw_tp_place_t *row,long *count){')
+        # both numberings of the table first, then the map in play; an image without the table too (the first)
+        self.assertLess(find.index('AW_InteractRefOther(a->reference)'), find.rindex('return map_row(use,a,row,count,why);'))
+        self.assertEqual(find.count('return map_row(use,a,row,count,why);'), 2)
+        self.assertLess(find.index('if(a->reference)return map_row(use,a,row,count,why);'), find.index('base=ftell(f);'))
+        self.assertNotIn('not_found(use,"reference %lu is no placement of %s",a->reference,ids_path)', find)
+        maprow = function(glue, 'static int map_row(int use,aw_ix_args_t *a,aw_tp_place_t *row,long *count,const char *why){')
+        self.assertIn('if(AW_TpMapRow(a->reference,row,words,sizeof(words))){', maprow)
+        self.assertIn('a->copy=1;*count=1;', maprow)
+        self.assertIn('not_found(use,"reference %lu %s, %s",a->reference,why,words);', maprow)
+        command = function(glue, 'static void command(int use){')
+        self.assertIn('ix.maprow=!a.point && (row.flags&AW_TP_MAPROW)!=0;', command)
+
+    def test_its_teleport_names_the_reference_and_its_box_is_the_placements(self):
+        glue = uncommented(code('aw_interact.c'))
+        tp = function(glue, 'static void to_teleport(void){')
+        self.assertIn('if(ix.maprow)Q_snprintf(line,sizeof(line),"aw_tp_id ref %lu\\n",ix.reference);', tp)
+        self.assertIn('else Q_snprintf(line,sizeof(line),"aw_tp_id \\"%s\\" %ld\\n",ix.id,ix.copy);', tp)
+        maprow = tp.index('if(ix.maprow)')
+        self.assertLess(tp.index('AW_TpIdBusy(&ix.tp_runs);', maprow), tp.index('Cbuf_AddText(line);', maprow))
+        self.assertEqual(tp.count('ix.teleported=1;'), 2)   # the point's dbg tp X Y Z, the record's dbg tp id
+        measure = function(glue, 'static int measure(const float *point){')
+        self.assertLess(measure.index('measure_by(1,'), measure.index('else if(ix.maprow && AW_TpMapBox(ix.reference,lo,hi))'
+                                                                         'ix.box_from=IX_BOX_MAP;'))
+        self.assertIn('"its map placement\'s drawn box"', glue)
+        listbox = code('aw_listbox.h')
+        for decl in ('int AW_TpMapRow(unsigned long reference,aw_tp_place_t *row,char *words,int size);',
+                     'int AW_TpMapBox(unsigned long reference,float *lo,float *hi);',
+                     'int AW_TpIdRefArgs(int argc,char **argv,unsigned long *reference,int *options);',
+                     '#define AW_TP_MAPROW 64'):
+            self.assertIn(decl, listbox)
+        # the lookup costs nothing until a command asks: no frame hook, no table held
+        places = uncommented(code('aw_tpplaces.c'))
+        self.assertNotIn('AW_TpMapRow(', function(places, 'static void being_tick(void){'))
+        self.assertEqual(places.count('aw_chim_place_find('), 2)   # AW_TpMapRow, AW_TpMapBox
+
+    def test_documented(self):
+        catalogue = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
+        rows = [l for l in catalogue.splitlines() if '|goto|aw_goto|' in l]
+        self.assertIn('ref: tp-ids.lut, else the map in play;', rows[0])
+        tp = [l for l in catalogue.splitlines() if '|tp id|aw_tp_id|' in l]
+        self.assertEqual(len(tp), 1)
+        self.assertIn('/ ref <reference> [god]', tp[0])
+        self.assertIn('ref: tp-ids.lut, else the map in play;', tp[0])
+        for row in (rows[0], tp[0]):   # the game's catalogue line (tools/console_commands_doc.py LINE_MAX)
+            self.assertLessEqual(len(row.encode('utf-8')), 382)
+        page = (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8')
+        self.assertEqual(page.count('ref: tp-ids.lut, else the map in play;'), 2)
+        overlays = ' '.join((ROOT / 'docs' / 'DEBUG_OVERLAYS.md').read_text(encoding='utf-8').split())
+        self.assertIn('`dbg tp id ref <reference> [god] [vanish] [photo] [use]` (since v0.0.76)', overlays)
+        cost = (ROOT / 'docs' / 'performance' / 'DEBUG_COST.md').read_text(encoding='utf-8')
+        self.assertIn('DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76', cost)
+        doc = ' '.join((ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8').split())
+        self.assertIn('`dbg tp id ref REFERENCE`', doc)
+        self.assertIn("the map in play's own placements", doc)
 
 
 class ListedAndDocumented(unittest.TestCase):
@@ -1175,6 +1242,58 @@ class PointOnTheWay(unittest.TestCase):
                       'always a real walk, never a teleport', '`goto: done: reached: point X Y Z'):
             self.assertIn(words, section, words)
         self.assertIn('dbg goto point X Y Z [walk|run] [path]', code('aw_interact.h'))
+
+
+class UsedFromTheUseReach(unittest.TestCase):
+    """MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (v0.0.76-dev1): dbg rest N bed REF, dbg levelup bed REF and dbg levelup read REF
+    use the bed or the book only from within the use key's reach in the honest lane, said with the distance; up to
+    v0.0.76-dev1 from anywhere on the map, so a rung that never walked there read as played. The words and the verdict
+    run natively (tests/aga_goto_test.c range_checks, Rules above); dbg rest's refusal before the window and its line
+    (tests/aga_wait_test.c, test_aga_native_source)."""
+
+    def test_the_measure_is_the_use_keys_own(self):
+        glue = uncommented(code('aw_interact.c'))
+        use = function(glue, 'int AW_InteractUseRange(unsigned long reference,const char *what,char *words,int size){')
+        for words in ('eye_of(p,eye);', 'distance=AW_PlacedEyeDistance((unsigned)reference,eye);',
+                      'distance=AW_PlacedEyeDistance((unsigned)other,eye);', 'AW_TpMapBox(reference,lo,hi)',
+                      'distance=AW_BoxAim(eye,centre,(const float (*)[3])axis,aim);',
+                      'reach=AW_InteractReachNow(0,0,AW_InteractUseReach(0,0,AW_ActivateDistance()),AW_SceneUseExtra());',
+                      'return AW_InteractRangeWords(lane==AW_IX_LANE_ASSISTED,distance,reach,what,reference,words,size);'):
+            self.assertIn(words, use, words)
+        inventory = uncommented(code('aw_inventory.c'))
+        near = function(inventory, 'float AW_PlacedEyeDistance(unsigned reference,const float eye[3]){')
+        for words in ('focus_refresh(p);', 'row->edict || row->kind==\'A\' || row->hidden', 'AW_ObjectDisabled(row->reference)',
+                      'hit=focus_board_ray(focus_board_axis[b],at,eye,dir);', 'hit=aw_placed_ray(row->drawn,eye,dir);',
+                      'hit=aw_room_ray(row->reference,eye,dir);', 'return hit>=0 && hit<length?hit:length;'):
+            self.assertIn(words, near, words)
+
+    def test_each_command_asks_before_it_uses(self):
+        wait = function(uncommented(code('aw_wait.c')), 'static void debug_start(int sleeping)\n{')
+        ask = wait.index('if(!AW_InteractUseRange(bed,"bed",reach,sizeof(reach))){Con_Printf("%s: REFUSED: %s\\n",name,'
+                         'reach);return;}')
+        self.assertLess(ask, wait.index('if(!AW_RestOpen(bed)){'))
+        self.assertIn('Con_Printf("%s reach: %s\\n",name,reach);', wait)
+        self.assertLess(wait.index('if(bed){'), ask)
+        levelup = uncommented(code('aw_levelup.c'))
+        command = function(levelup, 'static void levelup_command(void)\n{')
+        read = command[command.index('if(!Q_strcasecmp((char *)w,"read")){'):command.index('if(!Q_strcasecmp((char *)w,"check")){')]
+        self.assertLess(read.index('if(!AW_InteractUseRange(ref,"book",reach,sizeof(reach))){Con_Printf("dbg levelup read: '
+                                   'REFUSED: %s\\n",reach);return;}'), read.index('aw_book_reader((unsigned)ref)'))
+        bed = command[command.index('if(!Q_strcasecmp((char *)w,"bed")){'):]
+        self.assertLess(bed.index('if(!AW_InteractUseRange(ref,"bed",reach,sizeof(reach))){Con_Printf("dbg levelup bed: '
+                                  'REFUSED: %s\\n",reach);return;}'), bed.index('if(!AW_RestOpen(ref))'))
+        # nothing else in either file opens the rest window for a bed or a reader for a placed book
+        self.assertEqual(levelup.count('AW_RestOpen('), 1)
+        self.assertEqual(levelup.count('aw_book_reader('), 1)
+        self.assertEqual(uncommented(code('aw_wait.c')).count('AW_RestOpen(bed)'), 1)
+
+    def test_listed_and_documented(self):
+        catalogue = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')
+        for key in ('|rest|aw_rest_hours|', '|levelup|aw_levelup|'):
+            row = [l for l in catalogue.splitlines() if key in l][0]
+            self.assertIn('within the use reach', row, key)
+        rest = (ROOT / 'docs' / 'RESTING.md').read_text(encoding='utf-8')
+        self.assertIn('within the use reach', rest)
 
 
 if __name__ == '__main__':

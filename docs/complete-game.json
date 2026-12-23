@@ -3648,7 +3648,7 @@
     "ref": "quest-main"
    },
    "evidence": "104 quests with 366 journal stages, from the first orders to the Heart of Lorkhan; every stage is set by the game's own conversations and scripts, which run, and the console's quest command shows where each one is set. The opening, from the prison ship to the first orders, plays in the opening journeys of every dev build.",
-   "missing": "Two steps of the scripted playthrough have not passed on the release build yet: the one from the Blades apprentice to the Vivec informants stops in its debug training ring (a fault of the debug spawn tool, not of the quest), and the one on to Mehra Milo was not run on it. The rest of the quest, to its end, is not yet played.",
+   "missing": "The scripted playthrough is written from the first orders to the end of the quest. How far each rung has been played, and where a run stopped, is on the chain page linked in the first column. The quest is not yet played through to its end on a build.",
    "bugs": [],
    "measured": {
     "quests": 104,

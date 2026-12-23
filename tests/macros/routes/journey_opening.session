@@ -6,7 +6,7 @@
 #% todo: GAMEPLAY-JOURNEY-SMOKE-66
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: calm force-cast force-target god noclip set-stats teleport waypoint
+#% shortcuts: calm force-cast force-target god kill noclip set-stats teleport waypoint
 #% start: map seyda
 #% place: map rifb2f6f7131 cell "Imperial Prison Ship" interior base
 #% place: map seyda exterior base

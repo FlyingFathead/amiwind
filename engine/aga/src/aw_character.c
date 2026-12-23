@@ -485,7 +485,8 @@ int AW_CharacterRebuild(aw_character_t *c)
         c->modifiers[i]=r->modifiers[i]+b->modifiers[i];c->damage[i]=0;
     }
     for(i=0;i<2;i++)c->attributes[k->attributes[i]]+=10;
-    for(i=0;i<27;i++)c->skills[i]=5+r->skills[i]+(specialization[i]==k->special?5:0);
+    /* the base skills; an active effect's share (MAGIC-STAT-EFFECTS-IN-RULES-72, aw_character.h skill_mod) stays on top */
+    for(i=0;i<27;i++)c->skills[i]=5+r->skills[i]+(specialization[i]==k->special?5:0)+c->skill_mod[i];
     for(i=0;i<10;i++)c->skills[k->skills[i]]+=(i&1)?25:10;
     /* Starting health uses base Strength/Endurance; permanent Fortify Attribute
      * effects modify fatigue/magicka, without granting retroactive health. */
@@ -513,6 +514,27 @@ void AW_CharacterReset(void)
     AW_CharacterRebuild(&aw_character);
 }
 
+/* PLAYER-FORTIFY-END-AS-DAMAGE-61, MAGIC-STAT-EFFECTS-IN-RULES-72: a sheet C built anew (AW_CharacterRebuild) in a game
+ * keeps what the effects running on the player hold of OLD (they stay in the game, and their ends take back what they
+ * gave). The skills' share and damage go before the rebuild, which adds the share to the new base skills; the
+ * attributes' after it: the modifier over OLD's race and birthsign share, and the damage. Before, a preset (dbg aw
+ * hors) or a scripted race, class or birthsign during a Fortify Skill took the Fortify into the base skill, and a
+ * Fortify Attribute's end took the new modifier below its race's and birthsign's share. */
+static void skills_kept(const aw_character_t *old,aw_character_t *c){
+    if(!old->valid)return;
+    memcpy(c->skill_mod,old->skill_mod,sizeof(c->skill_mod));memcpy(c->skill_damage,old->skill_damage,sizeof(c->skill_damage));
+    c->skill_mod_generation=old->skill_mod_generation;c->skill_parts_saved=old->skill_parts_saved;
+}
+static void attributes_kept(const aw_character_t *old,aw_character_t *c){
+    int i;
+    if(!old->valid || old->race<0 || old->race>=aw_race_count || old->birth<0 || old->birth>=aw_birth_count)return;
+    for(i=0;i<8;i++){
+        int m=c->modifiers[i]+old->modifiers[i]-(aw_races[old->race].modifiers[i]+aw_births[old->birth].modifiers[i]);
+        int d=old->damage[i];
+        if(m<0){d-=m;m=0;}   /* a modifier below 0 is damage (OpenMW stat.cpp setModifier) */
+        c->modifiers[i]=(short)m;c->damage[i]=(short)d;
+    }
+}
 /* Explicit development restart. Resolve catalogue IDs and use the ordinary
  * stat builder; never invent a second set of Nord/class/birthsign values. */
 /* DUTIES 0 (DBG-HORS-AFTER-CENSUS-67, the bare 'dbg aw hors'): Sellus Gravius's duties (the journal entry, the
@@ -530,7 +552,9 @@ static int preset(const char *race,const char *clas,const char *birth,int female
     for(i=0;i<aw_birth_count;i++)if(!Q_strcasecmp(aw_births[i].id,(char *)birth))c.birth=i;
     if(c.race<0 || c.clas<0 || c.birth<0)return 0;
     c.head=part_next(-1,c.race,female,0,1);c.hair=part_next(-1,c.race,female,1,1);
+    skills_kept(&aw_character,&c);
     if(!AW_CharacterRebuild(&c))return 0;
+    attributes_kept(&aw_character,&c);
     AW_StoryReset(0);strcpy(aw_story.name,name);
     AW_CourtyardTakeRing();if(duties)AW_CaptainDuties();
     AW_StateSet(&aw_state,AW_GLOBAL,"CharGenState",-1);
@@ -598,10 +622,11 @@ int AW_CharacterSet(aw_character_t *c,const char *field,const char *value,const 
         if(!number || (i=catalogue_find(value,kind))<0)return 0;
         n=Q_atoi((char *)number);if(n<0 || n>255)return 0;
         if(kind==3){c->attributes[i]=(short)(n-c->modifiers[i]);c->current[0]=c->maximum[0]=(c->attributes[0]+c->attributes[5])*.5f;}
-        else c->skills[i]=(short)n;
+        else c->skills[i]=(short)(n+c->skill_mod[i]);   /* N is the base (MAGIC-STAT-EFFECTS-IN-RULES-72) */
         return 1;
     }else return 0;
     if(!AW_CharacterRebuild(&trial))return 0;
+    attributes_kept(c,&trial);   /* the skills' share came with the copy */
     *c=trial;return 1;
 }
 

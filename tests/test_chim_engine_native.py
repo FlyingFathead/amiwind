@@ -1018,6 +1018,28 @@ class ChimWorldTests(unittest.TestCase):
         self.assertIn('for (FrameFirst (&at, pid) ; (c = FrameNext (&at, &j)) != NULL ; )', turn)
         self.assertNotIn('for (i=0 ; i<chim_frame.count ; i++)', turn)
 
+    def test_the_loaded_maps_own_placement_of_a_reference_no_table_holds(self):
+        # DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76: dbg goto ref and dbg tp id ref looked only in the id table, which
+        # leaves statics out, so a tree of Solstheim (reference 2098595 on sl0104) was "no placement". The map's own
+        # placements answer (chim_room.c ChimPlace_Find through aw_inspect.h aw_chim_place_find): a static in a chunk
+        # not loaded read from its sector, a tree's collision and a plant by their index names, a reference nothing
+        # places with every chunk looked through, the last one kept; the room's from its record, an expansion's
+        # reference by either form. Every record format: 48-byte, 56-byte placed, and placed with reach references.
+        for placed, reach in ((False, False), (True, False), (True, True)):
+            out = self.run_world(['placefind'], placed=placed, reach=reach, sight=True)[0]
+            self.assertIn('placefind ok', out)
+            self.assertIn('placefind: reference 1005: placement 5, model 2', out)
+        out = self.run_world(['roomfind'], placed=True, room=True)[0]
+        self.assertIn('roomfind ok', out)
+        source = (SRC / 'chim' / 'chim_room.c').read_text(encoding='utf-8')
+        self.assertIn('int (*aw_chim_place_find)(unsigned reference, aw_chim_found_t *out) = ChimPlace_Find;', source)
+        find = source[source.index('static int FrameFind (unsigned want'):]
+        find = find[:find.index('\n}\n')]
+        # the owned records only (never the reach copies), into the stack; nothing allocated, nothing linked
+        self.assertIn('for (j=0 ; j<head.owned ; j+=take)', find)
+        for word in ('ChimZone_Alloc', 'malloc', 'AW_TryMalloc', 'LoadCatalogue (', 'head.reach'):
+            self.assertNotIn(word, find)
+
     def test_the_water_plane_relinks_only_the_placements_it_passed(self):
         # MWSCRIPT-WATER-LEVEL-STATIC-67: a script moves a room's water (aw_water.c through the room loader's hook,
         # chim_room.c ChimRoom_WaterMoved): only the placements whose side of the plane changed are linked again, the

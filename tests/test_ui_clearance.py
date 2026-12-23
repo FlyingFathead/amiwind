@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """UI-TEXT-BOX-CLEARANCE-64: every text box measured in pixel rows (tests/aga_ui_clearance_test.c): the clear rows
-between the frame and the first and last lines' ink, and between lines, at the shipped font size."""
+between the frame and the first and last lines' ink, and between lines, at the shipped font size. LOOT-WINDOW-LAYOUT-60:
+the loot window's buttons too (each label centred inside its frame with clear rows above and below; the 14-row buttons
+drawn up to v0.0.76 put the label on the frame and must fail the same measure)."""
 import os
 import shutil
 import unittest

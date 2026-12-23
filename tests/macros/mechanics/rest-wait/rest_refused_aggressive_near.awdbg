@@ -1,0 +1,57 @@
+#% macro 1
+#% what: Ald Daedroth's Antechamber: a wait and a bed rest run beyond the golden saint's reach (Fight 90: 2000 units); a wait within it is refused, the console naming her and her distance
+#% feature: rest-wait
+#% register: REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75, WAIT-DURING-COMBAT-36
+#% todo: REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75
+#% kind: debug-intervention
+#% level: B
+#% shortcuts: character-preset, teleport, waypoint
+#% start: map seyda
+#% place: map ri7d107762a3 interior base cell "Ald Daedroth, Antechamber" local 145.1 -594.6 251.2 ref 331096 object active_de_bedroll
+#% place: map ri7d107762a3 interior base cell "Ald Daedroth, Antechamber" local 7.6 -385.3 248.0 ref 299118 object light_dae_brazier00
+#% place: map ri7d107762a3 interior base cell "Ald Daedroth, Antechamber" local 8.4 -69.5 200.6 ref 299040 object "golden saint"
+#% expect: in-play
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# docs/RESTING.md "When the window will not open" (v0.0.76): a rest or a wait is refused with an actor near who would
+# attack the player by the original's rule (OpenMW getEnemiesNearby, isAggressive): Fight + int(20 - 0.005 x the
+# distance + 0.2 x (50 - disposition)) of 100 or more, within the actors processing range, seen or not. The golden saint
+# of the Antechamber (reference 299040, Fight 90, a creature: disposition 50) stands on the ledge over the entrance; her
+# term is 100 up to 2000 units and 99 beyond (all distances here in the original's units, as placed in Morrowind.esm).
+# BEYOND: the bedroll in the upper room's south-east corner (active_de_bedroll, reference 331096, no owner) is 2180
+# units from her, the farthest standing place of the room from her; the people there of Fight 85 or 90 are 2668 units
+# or more from it (their term 96 at disposition 50; 100 only at a disposition of 33 or less). The player is teleported
+# in reach of it and walks onto its point: a wait of an hour and a rest of an hour in the bedroll run their full length.
+# WITHIN: the brazier in the upper hall (light_dae_brazier00, reference 299118) is 1278 units from her (term 103) and
+# 1810 from Je Tee (Fight 90, term 100 at disposition 50), so she is the nearest who would attack: the wait there is
+# refused with the game's line, and the console names her ("Fight term" when she has not seen the player, "fighting
+# you" when she has). dbg pos prints where the player stood each time. Not checked in play yet (no session run for it).
+echo rest refused near an aggressive actor: the Antechamber, beyond and within the golden saint's reach
+call smoke/hors_new_game
+dbg events on box dialogue attack
+dbg goto ref 331096 tp
+waitfor line "goto: done" timeout 300
+waitfor loaded timeout 120
+assert map ri7d107762a3
+dbg goto point 145 -595 265 walk
+waitfor line "goto: done" timeout 60
+dbg pos
+dbg wait 1
+waitfor line "rest: ended: a full wait of 1 hour" timeout 120
+dbg screenshot wait_beyond_saint_reach
+sleep 2
+dbg rest 1 bed 331096
+waitfor line "a full rest of 1 hour" timeout 120
+sleep 2
+dbg goto ref 299118 tp
+waitfor line "goto: done" timeout 120
+dbg pos
+dbg wait 1
+waitfor line "dbg wait: REFUSED: You can't rest here enemies are nearby." timeout 10
+waitfor line "Rest refused: enemies near: " timeout 1
+waitfor line "(reference 299040, " timeout 1
+dbg screenshot wait_refused_saint_reach
+sleep 2
+dbg events off
+assert health > 0

@@ -442,7 +442,9 @@ def collision_source_report(sources):
 
 def export_refs(data_files,out,refs,groups,centre,radius=4096,texture_size=64,metadata=None,jobs=None,
                 visibility_policy=None):
+    import numpy as np
     from PIL import Image
+    from resample import thumbnail_rgba
     if visibility_policy is not None:
         validate_policy(visibility_policy)
         if not metadata or metadata.get('scene_kind') != 'exterior':
@@ -458,6 +460,7 @@ def export_refs(data_files,out,refs,groups,centre,radius=4096,texture_size=64,me
     out = ensure_external(out, 'scenery export'); out.mkdir(parents=True, exist_ok=False)
     # the selected masters' archives, later archive wins (ASSETS-ARCHIVE-ORDER-32); the base game alone: Morrowind.bsa
     from mwad.archives import layered_bsa
+    from texture_decode import decode_rgba      # the builder's own decoder: Pillow 12.3.0's colours with any Pillow
     bsa = layered_bsa(data_files)
     profiles={name:profile for group in groups.values()
               for name,profile in group.get('visual_profiles',{}).items()}
@@ -518,10 +521,12 @@ def export_refs(data_files,out,refs,groups,centre,radius=4096,texture_size=64,me
                     if texture is None: raise ValueError('Missing base BSA texture: ' + requested)
                     if texture not in texture_ids:
                         source = bsa_read(bsa, texture)
-                        with Image.open(io.BytesIO(source)) as image:
-                            image = image.convert('RGBA'); image.thumbnail((texture_size, texture_size), Image.Resampling.LANCZOS)
-                        w, h = image.size
-                        encoded = struct.pack('>4sHH', b'MWT1', w, h) + image.tobytes()
+                        rgba = decode_rgba(source)
+                        # the builder's own LANCZOS thumbnail, the same bytes with any Pillow: the scene palette is
+                        # sampled from these thumbnails (tools/resample.py, BUILD-PALETTE-RAMP-PILLOW-VERSION-75)
+                        thumbnail = thumbnail_rgba(rgba, (texture_size, texture_size))
+                        h, w = thumbnail.shape[:2]
+                        encoded = struct.pack('>4sHH', b'MWT1', w, h) + np.ascontiguousarray(thumbnail).tobytes()
                         texture_ids[texture] = len(index['textures'])
                         index['textures'].append({'source': texture, 'source_sha256': hashlib.sha256(source).hexdigest(),
                                                   'width': w, 'height': h, **put(f, encoded)})

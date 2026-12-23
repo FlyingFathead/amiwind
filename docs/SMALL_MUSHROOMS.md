@@ -1,6 +1,6 @@
 # Optional small mushrooms
 
-_Last updated with AmiWind v0.0.61 (7 November 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -218,7 +218,7 @@ Neen Luminous Russula pilot near original global XY **-10920, -75120**. The ship
 dev4 scope remains six original placements; this does not establish worldwide
 coverage or acceptance of every pilot placement.
 
-The upcoming More Mushrooms! release must include `dbg shroompicker` so the same
+`dbg shroompicker` is a console command of the game, so the same
 location can be checked quickly without resetting collected state. See the
 [pickup checkpoint instructions](DEBUG_OVERLAYS.md#mushroom-pickup-checkpoint-next-v0029-build).
 The command and post-load view setup need source/target checks and native

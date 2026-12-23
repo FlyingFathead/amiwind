@@ -29,6 +29,20 @@ def jobs(text):
     return {name: '\n'.join(lines) for name, lines in out.items()}
 
 
+def steps(block):
+    """The steps of a job block, each as its own text (a step starts at '      - ')."""
+    out = []
+    for line in block.split('\n    steps:\n', 1)[1].splitlines():
+        if line.startswith('      - '):
+            out.append([line])
+        elif out:
+            out[-1].append(line)
+    return ['\n'.join(lines) for lines in out]
+
+
+INSTALLER = 'tools/build.py --autoinstall --install-dependencies --yes'
+
+
 class WorkflowLayoutTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -98,6 +112,50 @@ class WorkflowLayoutTests(unittest.TestCase):
         self.assertIn("startsWith(github.ref, 'refs/tags/')", block)
         self.assertIn("github.event_name == 'schedule'", block)
         self.assertRegex(self.text, r"(?m)^  schedule:\n    - cron: '[^']+'$")
+
+    def test_a_release_tag_is_never_the_first_run_from_nothing(self):
+        # CI-TOOLS-FROM-NOTHING-BOOTSTRAP-HANG-75: the v0.0.75 tag was the first run of its commit on this path and
+        # hung there for the job's whole limit. Every push to main runs it, so the release commit has passed it
+        # before its tag is pushed; the tests job stays off tags.
+        condition = re.search(r'(?m)^    if: (.+)$', self.jobs['tools-from-nothing']).group(1)
+        self.assertIn("github.ref == 'refs/heads/main'", condition)
+        self.assertIn("startsWith(github.ref, 'refs/tags/')", condition)
+        self.assertRegex(self.text, r'(?m)^  push:$')
+
+    def test_every_installer_step_has_its_own_short_limit(self):
+        # a normal bootstrap takes under a minute: a stalled one fails in minutes, not at the job's limit
+        found = 0
+        for name, block in self.jobs.items():
+            for step in steps(block) if '\n    steps:\n' in block else []:
+                if INSTALLER not in step:
+                    continue
+                found += 1
+                limit = re.search(r'(?m)^        timeout-minutes: (\d+)$', step)
+                self.assertIsNotNone(limit, '%s: %s' % (name, step.splitlines()[0]))
+                self.assertLessEqual(int(limit.group(1)), 10, name)
+                job_limit = int(re.search(r'(?m)^    timeout-minutes: (\d+)$', block).group(1))
+                self.assertLess(int(limit.group(1)), job_limit, name)
+                self.assertRegex(step, r'(?m)^          AMIWIND_SETUP_STEP_LIMIT: "(\d+)"$', name)
+                cap = int(re.search(r'AMIWIND_SETUP_STEP_LIMIT: "(\d+)"', step).group(1))
+                self.assertLess(cap, int(limit.group(1)) * 60, name)     # one command stops before the step
+        self.assertEqual(found, 5)  # tools (from nothing), source-checks, tests, dry-run, tools-from-nothing
+
+    def test_a_bootstrap_from_nothing_names_where_it_stopped(self):
+        for name in ('tools', 'tools-from-nothing'):
+            listed = steps(self.jobs[name])
+            index = next(i for i, step in enumerate(listed) if 'test ! -e "$RUNNER_TEMP/amiwind-clean-tools"' in step)
+            step = listed[index]
+            self.assertIn('PYTHONFAULTHANDLER: "1"', step, name)   # a stack of every Python process at the limit
+            self.assertIn('AMIWIND_SETUP_STATUS: ${{ runner.temp }}/amiwind-setup-status.txt', step, name)
+            command = re.search(r'(?m)^          (timeout .*%s.*)$' % re.escape(INSTALLER), step)
+            self.assertIsNotNone(command, name)
+            minutes = int(re.search(r'--kill-after=30s (\d+)m ', command.group(1)).group(1))
+            self.assertIn('--signal=ABRT', command.group(1))
+            step_limit = int(re.search(r'(?m)^        timeout-minutes: (\d+)$', step).group(1))
+            self.assertLess(minutes, step_limit, name)             # the dump comes before the step's own limit
+            after = listed[index + 1]
+            self.assertIn('if: failure() || cancelled()', after, name)
+            self.assertIn('cat "$RUNNER_TEMP/amiwind-setup-status.txt"', after, name)
 
     def test_the_suite_never_runs_on_a_tag_push(self):
         # CI-TAG-RUN-DUPLICATE-54 (a regression class, beside FAILURE_LOOKUP 122): the v0.0.54 tag push ran the whole

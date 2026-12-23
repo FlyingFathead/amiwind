@@ -1,6 +1,6 @@
 # Bounded world candidates
 
-_Last updated with AmiWind v0.0.28 (4 October 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 `tools/prepare_bounded_world.py` is an offline candidate compiler introduced during
 the v0.0.27-rc3 memory repair. It addresses an identified cause of the Seyda Neen
@@ -79,7 +79,7 @@ acceptance. The helper does not infer or silently shrink it.
 The prototype measurements below are historical. The later normal-converter
 bounded layouts carried into v0.0.27 passed the complete static map gates and
 private image assembly/readbacks. Target lifecycle checks remain open; see
-[the current release record](releases/notes/RELEASE-v0.0.27.md).
+[the v0.0.27 release record](releases/notes/RELEASE-v0.0.27.md).
 
 The central 512-unit core with its 896-unit apron still required 6,929,680 bytes,
 638,224 above the BSP ceiling, despite a genuine smaller world and removal of

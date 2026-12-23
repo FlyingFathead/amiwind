@@ -1,0 +1,132 @@
+#% macro 1
+#% what: The battle music ends 10 s after a slaughterfish that cannot reach the player on the shore flees, at once when a wolf is left beyond 7,168 units, and at the wolf's death
+#% feature: melee-ranged
+#% register: COMBAT-MUSIC-NEVER-ENDS-65
+#% todo: COMBAT-MUSIC-NEVER-ENDS-65
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset teleport god state-set
+#% start: map seyda
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 740 -92 -126 global -8304 -72048 -505 object slaughterfish
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 452 4 31 global -9456 -71664 124
+#% place: exterior bloodmoon cell "-23,18" region "Hirstaang Forest Region" local -1366 3691 208 global -181592 149932 832 object bm_wolf_grey_lvl_1
+#% place: exterior bloodmoon cell "-23,19" region "Hirstaang Forest Region" global -181592 162932 0
+#% expect: in-play
+#% budget: 1800
+#% last-pass: unrecorded
+#% end
+# COMBAT-MUSIC-NEVER-ENDS-65 in play. The fault: a fighter held the battle music at any distance and for as long as it
+# stayed hostile: a slaughterfish off the shore that could never reach the player, or a fighter left far behind by a
+# teleport, kept it on for good. The fix (engine/aga/src/aw_combat.c): a fighter counts only within OpenMW's actors
+# processing range of 7,168 original units (fights_you 1511-1518; OpenMW music actor.lua 14-22,
+# mwlua/types/actor.cpp isInActorsProcessingRange), and, an AmiWind rule for the music alone, a fighter that fled
+# (it cannot reach or cannot fight the player, or its Flee rating) stops holding it 10 s after its flight unless it
+# attacked, a blow or harmful spell passed, or it came 256 original units nearer since (music_counts 1549,
+# MUSIC_HOLD_DEFAULT 1536).
+# THE PLACES (global X Y in original units, local = (global - (-11264, -71680)) / 4 on the seyda map; the land heights
+# from Morrowind.esm's LAND records): the sea bottom 1,000 units off the Seyda Neen shore at -505, and the shore 1,214
+# units from it at 124 (the place rows' Z is the ground, not the player's origin). On Solstheim: the wolves' place of
+# CREATURE-HOSTILE-FLEES-67 (by the maintainer's still of 2026-12-04, cell -23,18) and 13,000 units north of it in the same
+# forest (cell -23,19; the row's 0 is no height: dbg tp puts the player on the ground).
+# DEBUG INTERVENTIONS (declared): a preset character, the places reached by dbg tp X Y, god mode (no harm to the
+# player), a slaughterfish and a grey wolf made by dbg spawn, and the wolf killed by dbg fightallhostiles once.
+# WHAT DECIDES IT (dbg combat readout on; the music lines are aw_combat.c 5163, printed in the frame the music stops
+# while a fighter remains, and music_report 5550, dbg combat music; the v0.0.75 release image has neither, so every
+# decisive wait below fails there):
+# 1. The fish fights the player in the water: "Battle music: playing".
+# 2. DECISIVE (the hold): the player on the shore; within 40 s "Combat: the battle music ends: 1 still fighting you,
+#    0 beyond 7168 units, 1 fled 10 s ago or more ..." (the fish cannot reach him and flees; 10 s later the music ends
+#    while its fight goes on); then "Battle music: not playing".
+# 3. The wolf fights the player: "Battle music: playing".
+# 4. DECISIVE (the range): 13,000 units away; within 15 s "Combat: the battle music ends: ..., 1 beyond 7168 units",
+#    then "Battle music: not playing".
+# 5. Back at the wolf's place: "Battle music: playing" again (30 tries of 2 s); the wolf killed: "not playing".
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+cmd dbg combat readout on
+cmd dbg hud on
+wait 1
+batch fishgo timeout 400
+dbg god on
+dbg tp -8304 -72048
+sleep 4
+waitfor loaded timeout 240
+sleep 3
+dbg combat readout on
+dbg pos
+dbg spawn slaughterfish
+waitfor line "(slaughterfish, ref " timeout 30
+waitfor line "target the player" timeout 60
+sleep 3
+dbg combat music
+waitfor line "Battle music: playing" timeout 5
+dbg screenshot music-fish-fights
+end
+shot music_fish_fights
+rec battle_music_hold_ends
+batch fishshore timeout 200
+dbg tp -9456 -71664
+waitfor line " 0 beyond 7168 units, 1 fled 10 s ago or more" timeout 40
+dbg combat music
+waitfor line "Battle music: not playing" timeout 5
+dbg pos
+dbg screenshot music-ended-on-the-shore
+end
+shot music_ended_on_the_shore
+recstop
+batch fishend timeout 60
+dbg despawn all
+sleep 2
+end
+batch musicgo timeout 600
+dbg tp -181592 149932
+sleep 4
+waitfor loaded timeout 300
+sleep 5
+dbg god on
+dbg combat readout on
+dbg pos
+end
+batch musicwolf timeout 200
+dbg spawn bm_wolf_grey_lvl_1
+waitfor line "(bm_wolf_grey_lvl_1, ref " timeout 30
+waitfor line "target the player" timeout 60
+sleep 3
+dbg combat music
+waitfor line "Battle music: playing" timeout 5
+dbg screenshot music-wolf-fights
+end
+shot music_wolf_fights
+rec battle_music_range_ends
+batch musicaway timeout 300
+dbg tp -181592 162932
+waitfor line " 1 beyond 7168 units, " timeout 15
+dbg combat music
+waitfor line "Battle music: not playing" timeout 5
+dbg pos
+dbg screenshot music-ended-far-away
+end
+shot music_ended_far_away
+batch musicback timeout 400
+dbg tp -181592 149932
+sleep 4
+waitfor loaded timeout 240
+echo music: back at the wolf's place
+until line "Battle music: playing" tries 30
+sleep 2
+dbg combat music
+end
+dbg screenshot music-plays-again
+end
+shot music_plays_again
+batch musickill timeout 400
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+sleep 2
+dbg combat music
+waitfor line "Battle music: not playing" timeout 5
+dbg screenshot music-after-the-kill
+end
+shot music_after_the_kill
+recstop

@@ -77,7 +77,8 @@ int AW_ObjectTake(unsigned reference,int stolen){(void)reference;(void)stolen;as
 int AW_ObjectLockLevel(unsigned reference,int original){(void)reference;return original;}
 int ChimRoom_Has(unsigned reference){(void)reference;return 0;}
 void AW_UIPickupNotice(const char *name,double duration){(void)name;(void)duration;notices++;}
-void AW_UISubtitle(const char *speaker,const char *text,double duration){(void)speaker;(void)text;(void)duration;}
+static char subtitle[128];   /* the last line said under the view (a refusal) */
+void AW_UISubtitle(const char *speaker,const char *text,double duration){(void)speaker;(void)duration;snprintf(subtitle,sizeof(subtitle),"%s",text?text:"");}
 void AW_CombatEquipmentChanged(void){}
 void IN_AWClearButtons(void){}
 int AW_UIColor(int r,int g,int b){return (r+g+b)&255;}
@@ -91,20 +92,88 @@ void AW_UIFill(int x,int y,int w,int h,int c){
 void AW_UISmallBegin(void){}
 void AW_UISmallEnd(void){}
 void AW_UIText(int x,int y,const char *s,int c){(void)x;(void)y;(void)s;(void)c;}
-void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){(void)x;(void)y;(void)w;(void)h;(void)s;(void)c;}
-int AW_UIWidth(const char *s){return (int)strlen(s)*6;}
+/* LOOT-WINDOW-LAYOUT-60: where the Inventory side's name was drawn (the side names' row) */
+static int names_box[4];
+void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){
+    (void)c;
+    if(s && !strcmp(s,"Inventory")){names_box[0]=x;names_box[1]=y;names_box[2]=w;names_box[3]=h;}
+}
+/* about the game's small font (book12: "Inventory" 46 pixels, "Take All" 39, "Dispose of Corpse" 84) */
+int AW_UIWidth(const char *s){return (int)strlen(s)*5;}
 /* LOOT-WINDOW-LAYOUT-60: the name, properties and key lines in the console font; every character drawn inside the
  * screen (and the strip's frame), none past it */
 static int console_chars,console_red;
+/* CORPSE-DISPOSE-MISSING-65: the key line's characters read back (CAPTURE_Y, from CAPTURE_LEFT) and how far right the
+ * name and properties rows (TEXT_ROW) reach */
+static int capture_y=-1,capture_left,text_row[2]={-1,-1},right_of_text;static char captured[64];
 int AW_ConsoleCharWidth(void){return 8;}
 int AW_ConsoleCharHeight(void){return 8;}
-void AW_ConsoleCharacter(int x,int y,int c){(void)c;assert(x>=0 && x+8<=(int)vid.width && y>=0 && y+8<=(int)vid.height-4);console_chars++;}
+void AW_ConsoleCharacter(int x,int y,int c){
+    assert(x>=0 && x+8<=(int)vid.width && y>=0 && y+8<=(int)vid.height-4);console_chars++;
+    if(y==capture_y && (x-capture_left)/8>=0 && (x-capture_left)/8<(int)sizeof(captured)-1)captured[(x-capture_left)/8]=(char)c;
+    if((y==text_row[0] || y==text_row[1]) && x+8>right_of_text)right_of_text=x+8;
+}
 void AW_ConsoleCharacterRed(int x,int y,int c,int red){AW_ConsoleCharacter(x,y,c);(void)red;console_red++;}
 int AW_UICursor(int x,int y){(void)x;(void)y;return 1;}
 int AW_IconLoad(aw_icon_t *slot,const char *key){(void)slot;(void)key;return 0;}
 void AW_IconDraw(const aw_icon_t *icon,int x,int y){(void)icon;(void)x;(void)y;}
 int AW_SceneNameLabelsAmiWind(void){return 1;}
-void AW_UIButton(int x,int y,int w,int h,const char *text,int lit,int colour){(void)x;(void)y;(void)w;(void)h;(void)text;(void)lit;(void)colour;}
+/* CORPSE-DISPOSE-MISSING-65: where the Dispose of Corpse button was drawn; LOOT-WINDOW-LAYOUT-60: every button drawn,
+ * its label and rectangle, each inside the screen */
+static int dispose_button[4],dispose_buttons;
+static struct {char label[24];int r[4];} drawn[8];static int drawn_count;
+void AW_UIButton(int x,int y,int w,int h,const char *text,int lit,int colour){
+    (void)lit;(void)colour;
+    assert(x>=0 && y>=0 && x+w<=(int)vid.width && y+h<=(int)vid.height);
+    if(drawn_count<8){
+        snprintf(drawn[drawn_count].label,sizeof(drawn[0].label),"%s",text?text:"");
+        drawn[drawn_count].r[0]=x;drawn[drawn_count].r[1]=y;drawn[drawn_count].r[2]=w;drawn[drawn_count].r[3]=h;drawn_count++;
+    }
+    if(text && !strcmp(text,"Dispose of Corpse")){
+        dispose_button[0]=x;dispose_button[1]=y;dispose_button[2]=w;dispose_button[3]=h;dispose_buttons++;
+    }
+}
+/* the rectangle the button LABEL was drawn at, NULL when it was not */
+static const int *drawn_at(const char *label){
+    int i;
+    for(i=0;i<drawn_count;i++)if(!strcmp(drawn[i].label,label))return drawn[i].r;
+    return NULL;
+}
+/* LOOT-STACK-TAKEN-ONE-BY-ONE-76: the held keys a click reads (Ctrl one, Shift the stack) */
+qboolean keydown[256];
+/* the game's words of the count box and of Dispose of Corpse, in one read of levelup/settings.txt (aw_levelup.c);
+ * GAME_WORDS 0: an image without them (the strip's own English) */
+#define FAIL_WORD "The fixture's body must stay."
+static int game_reads,game_words=1;
+int AW_LevelupGameRead(const char *const *text_keys,int ntexts,char *texts,int text_size,
+                       const char *const *value_names,int nvalues,float *values,unsigned char *found){
+    static const char *const known[3][2]={{"sTake","Take"},{"sDisposeofCorpse","Dispose of Corpse"},
+                                          {"sDisposeCorpseFail",FAIL_WORD}};
+    int i,k,got=0;
+    (void)value_names;(void)values;(void)found;assert(nvalues==0);
+    game_reads++;
+    if(!game_words)return -1;
+    for(i=0;i<ntexts;i++){
+        texts[i*text_size]=0;
+        for(k=0;k<3;k++)if(!strcmp(text_keys[i],known[k][0])){snprintf(texts+i*text_size,(size_t)text_size,"%s",known[k][1]);got++;}
+    }
+    return got;
+}
+/* LOOT-STACK-TAKEN-ONE-BY-ONE-76: the world UI's count box over the strip (aw_worldui.c; its own rules run in
+ * tests/aga_worldui_test.c count_box_over): what it was opened with; every key is its own while open, Esc its Cancel;
+ * box_ok is its OK with a count (closed first, then the strip's answer, as count_box_ok) */
+static struct {int open,max,opens,draws,keys;char label[32],item[64];void (*ok)(int count);} box;
+int AW_WorldUICountBoxOver(const char *label,const char *item,int max,void (*ok)(int count)){
+    if(box.open || !ok || max<2 || !item)return 0;
+    box.open=1;box.max=max;box.ok=ok;box.opens++;
+    snprintf(box.label,sizeof(box.label),"%s",label?label:"");snprintf(box.item,sizeof(box.item),"%s",item);
+    return 1;
+}
+int AW_WorldUICountBoxOverKey(int key,int x,int y){(void)x;(void)y;if(!box.open)return 0;box.keys++;if(key==K_ESCAPE)box.open=0;return 1;}
+void AW_WorldUICountBoxOverPointer(int x,int y,int held){(void)x;(void)y;(void)held;}
+int AW_WorldUICountBoxOverDraw(void){if(!box.open)return 0;box.draws++;return 1;}
+void AW_WorldUICountBoxOverClose(void){box.open=0;}
+static void box_ok(int count){void (*ok)(int count)=box.ok;assert(box.open);box.open=0;ok(count);}
 /* DIALOGUE-COMPANION-SHARE-MISSING-68: the share's load bar, its small numbers and its closing question's lines */
 static int bars,question_lines;
 void AW_UIBar(int x,int y,int w,int h,int color,float fraction){(void)x;(void)y;(void)w;(void)h;assert(color==1 && fraction>=0);bars++;}
@@ -402,14 +471,248 @@ static void share(void){
     assert(!AW_CStripShareOpen(CALVUS,"Calvus Horatius"));     /* no hooks (a build without the script host): none */
     AW_LedgerClear(&aw_ledger);
 }
-int main(void){
+static void screen(void){vid.width=320;vid.height=200;r_refdef.vrect.width=320;r_refdef.vrect.height=200;}
+/* the strip drawn once with its key line, name and properties rows read back */
+static void draw_rows(const aw_cstrip_layout_t *o){
+    memset(captured,' ',sizeof(captured)-1);captured[sizeof(captured)-1]=0;
+    capture_y=o->keys_y;capture_left=o->left;text_row[0]=o->name_y;text_row[1]=o->props_y;right_of_text=0;dispose_buttons=0;
+    drawn_count=0;memset(names_box,0,sizeof(names_box));
+    aw_cstrip_draw();
+    capture_y=text_row[0]=text_row[1]=-1;
+}
+/* MAGIC-BOUND-ITEMS-NOT-GIVEN-72: a bound quill (its refusal line), for the count box's refusal below */
+extern const char *(*aw_inventory_bound_refusal)(const char *id);   /* aw_inventory.c */
+static const char *bound_quill(const char *id){return !strcmp(id,"misc_quill")?"A bound quill stays.":NULL;}
+/* the entry ID selected on the side shown, by the strip's own keys */
+static void select_id(const aw_cstrip_list_t *l,const char *id){
+    int i;
+    for(i=0;i<l->count[l->side] && strcmp(l->row[l->side][i].id,id);i++);
+    assert(i<l->count[l->side]);
+    while(l->selected[l->side]<i)assert(aw_cstrip_key('d'));
+    while(l->selected[l->side]>i)assert(aw_cstrip_key('a'));
+}
+/* LOOT-STACK-TAKEN-ONE-BY-ONE-76 (v0.0.76): a stack taken or put asks how many, as the original's count dialog
+ * (OpenMW 0.51 mwgui/container.cpp onItemSelected 86-109, inventorywindow.cpp 337-349, countdialog.cpp: "#{sTake}" over
+ * the name, the slider at the whole stack; Ctrl one, Shift the whole stack without it). Enter or a click on the selected
+ * cell over a stack opens the count box (the game's sTake over the thing's name, 1 to the stack); the box has every key
+ * until its OK or Cancel; OK with N moves N (a take from an owned basket is theft of N, a put none); Cancel nothing; one
+ * thing moves at once; a bound thing is refused before any box; E, Q and T keep one, the stack and everything; the
+ * strip's close closes the box. The game's words are read once an open. Before: Enter and the click moved one, always. */
+static void stacks(void){
+    const aw_cstrip_list_t *l;const aw_cstrip_entry_t *e;int reads;
+    AW_LedgerClear(&aw_ledger);AW_StateReset();tables();level();screen();
+    memset(&box,0,sizeof(box));
+    assert(AW_InventoryUse() && AW_CStripActive());
+    l=AW_CStripList();reads=game_reads;
+    /* the inkwells (2, the first entry): Enter asks, nothing moved yet; drawn over the strip; its keys are its own */
+    assert(aw_cstrip_key(K_ENTER) && box.open && box.max==2 && !strcmp(box.label,"Take") && !strcmp(box.item,"Inkwell"));
+    assert(game_reads==reads+1 && AW_ContainerCount(CHEST,"misc_inkwell")==2 && !AW_StateGet(&aw_state,AW_ITEM,"misc_inkwell"));
+    box.draws=0;aw_cstrip_draw();assert(box.draws==1);
+    assert(aw_cstrip_key('t') && aw_cstrip_key('e') && AW_ContainerCount(CHEST,"misc_quill")==3 && box.keys==2);
+    assert(!AW_StateGet(&aw_state,AW_ITEM,"misc_inkwell"));
+    /* Esc: its Cancel, nothing moved, the strip stays */
+    assert(aw_cstrip_key(K_ESCAPE) && !box.open && AW_CStripActive() && AW_ContainerCount(CHEST,"misc_inkwell")==2);
+    /* the quills (3): OK at 2 takes 2, theft of 2 from the owned basket; the words were read once this open */
+    assert(aw_cstrip_key('d') && aw_cstrip_key(K_ENTER) && box.open && box.max==3 && !strcmp(box.item,"Quill Pen"));
+    assert(game_reads==reads+1);
+    box_ok(2);
+    assert(AW_StateGet(&aw_state,AW_ITEM,"misc_quill")==2 && AW_ContainerCount(CHEST,"misc_quill")==1);
+    assert(AW_LedgerStolenCount(&aw_ledger,"misc_quill","arrille",0)==2 && AW_CStripActive());
+    /* one left: Enter takes it at once, no box */
+    assert(aw_cstrip_key(K_ENTER) && !box.open && box.opens==2 && AW_StateGet(&aw_state,AW_ITEM,"misc_quill")==3);
+    /* the mouse on the selected cell (the inkwells again, the first cell: the cells start at 12, 122 at 320 x 200):
+     * a click asks as Enter does; Shift takes the whole stack without the box */
+    assert(l->selected[AW_CSTRIP_CONTAINER]==0 && !strcmp(AW_CStripSelected(l)->id,"misc_inkwell"));
+    pointer_to(12+10,122+10);
+    assert(aw_cstrip_key(K_MOUSE1) && box.open && box.max==2 && box.opens==3);
+    assert(aw_cstrip_key(K_ESCAPE) && !box.open && AW_ContainerCount(CHEST,"misc_inkwell")==2);
+    keydown[K_SHIFT]=1;assert(aw_cstrip_key(K_MOUSE1));keydown[K_SHIFT]=0;
+    assert(!box.open && box.opens==3 && AW_StateGet(&aw_state,AW_ITEM,"misc_inkwell")==2 && !AW_ContainerCount(CHEST,"misc_inkwell"));
+    /* the other way: the quills (3) put back; a bound quill is refused before any box */
+    assert(aw_cstrip_key(K_TAB) && l->side==AW_CSTRIP_INVENTORY);
+    select_id(l,"misc_quill");
+    e=AW_CStripSelected(l);assert(!strcmp(e->id,"misc_quill") && e->count==3);
+    aw_inventory_bound_refusal=bound_quill;subtitle[0]=0;
+    assert(aw_cstrip_key(K_ENTER) && !box.open && !strcmp(subtitle,"A bound quill stays.") && AW_StateGet(&aw_state,AW_ITEM,"misc_quill")==3);
+    aw_inventory_bound_refusal=NULL;
+    assert(aw_cstrip_key(K_ENTER) && box.open && box.max==3 && !strcmp(box.label,"Take") && !strcmp(box.item,"Quill Pen"));
+    box_ok(2);
+    assert(AW_StateGet(&aw_state,AW_ITEM,"misc_quill")==1 && AW_ContainerCount(CHEST,"misc_quill")==2);
+    assert(AW_LedgerStolenCount(&aw_ledger,"misc_quill","arrille",0)==3);   /* a put adds no theft */
+    /* Ctrl on the selected cell puts one without the box (the selected cell from the list's first in view) */
+    select_id(l,"misc_inkwell");
+    pointer_to(12+(l->selected[AW_CSTRIP_INVENTORY]-l->first[AW_CSTRIP_INVENTORY])*36+10,122+10);
+    keydown[K_CTRL]=1;assert(aw_cstrip_key(K_MOUSE1));keydown[K_CTRL]=0;
+    assert(!box.open && AW_StateGet(&aw_state,AW_ITEM,"misc_inkwell")==1 && AW_ContainerCount(CHEST,"misc_inkwell")==1);
+    /* the strip closing (a new map) with the box open closes the box; no answer comes */
+    assert(aw_cstrip_key(K_TAB) && l->side==AW_CSTRIP_CONTAINER);select_id(l,"misc_quill");
+    assert(aw_cstrip_key(K_ENTER) && box.open && box.max==2);   /* the quills in the basket (2) */
+    pointer_to(160,160);   /* back where the next part expects it (the strip moves its pointer only while open) */
+    level();aw_cstrip_draw();assert(!AW_CStripActive() && !box.open);
+    AW_LedgerClear(&aw_ledger);
+}
+/* CORPSE-DISPOSE-MISSING-65 (v0.0.76): Dispose of Corpse in a dead actor's loot window, as the original's (OpenMW 0.51
+ * mwgui/container.cpp onDisposeCorpseButtonClicked 280-342: Take All first, then the body deleted; a Persistent body
+ * has no button and is refused with sDisposeCorpseFail). Here a fake body's record (the script host's hooks: its things,
+ * their move, whether it may go and its going; aw_mwhost.c in the game, where the actors' list keeps it dead and gone,
+ * tests/aga_actors_test.c dispose). The button stands at the name and properties rows' right end, the lines cut before
+ * it; the key line names its key (X); a click or the key takes everything as Take All (no theft), closes the window and
+ * disposes of the body; a body that must stay shows no button and no key, and the key says the game's refusal with the
+ * body and its things left as they were; the host refusing at the dispose says it after the take; a take the player
+ * cannot carry keeps the window and the body; a chest is no body (no button, X does nothing); without the hook (a build
+ * without the script host) none. Before: no button and no key (the strip had Take All and Close only). */
+#define BODY 950u
+#define BODY_THINGS 3
+#define LONG_ID "misc_a_very_long_name_for_a_test"
+static struct {const char *id;int have;} body_things[BODY_THINGS];
+static int body_persistent,body_refuses,body_full,body_gone,dispose_calls;
+static void body_fill(void){
+    body_things[0].id=LONG_ID;body_things[0].have=1;body_things[1].id="gold_001";body_things[1].have=25;
+    body_things[2].id="misc_quill";body_things[2].have=3;body_persistent=body_refuses=body_full=body_gone=dispose_calls=0;
+}
+static int body_items(unsigned reference,aw_cstrip_entry_t *out,int max){
+    int n=0,i;
+    if(reference!=BODY || body_gone)return -1;
+    for(i=0;i<BODY_THINGS && n<max;i++)if(body_things[i].have>0){
+        snprintf(out[n].id,sizeof(out[n].id),"%s",body_things[i].id);out[n].name[0]=0;out[n].count=body_things[i].have;n++;
+    }
+    return n;
+}
+static int body_move(unsigned reference,const char *id,int count,int put,const char **why){
+    int i;
+    assert(reference==BODY);
+    for(i=0;i<BODY_THINGS && strcmp(body_things[i].id,id);i++);
+    if(i==BODY_THINGS){*why="item";return 0;}
+    if(put){
+        if(AW_StateGet(&aw_state,AW_ITEM,id)<count){*why="carry";return 0;}
+        AW_ItemAdd(&aw_state,id,-count);body_things[i].have+=count;return count;
+    }
+    if(count>body_things[i].have)count=body_things[i].have;
+    if(count<1){*why="none";return 0;}
+    if((body_full && !strcmp(id,"misc_quill")) || !AW_ItemAdd(&aw_state,id,count)){*why="capacity";return 0;}
+    body_things[i].have-=count;return count;
+}
+static int body_disposable(unsigned reference){return reference==BODY && !body_persistent;}
+static int body_dispose(unsigned reference){
+    assert(reference==BODY && !AW_CStripActive());   /* the window closed first */
+    dispose_calls++;
+    if(body_persistent || body_refuses)return -1;
+    body_gone=1;return 1;
+}
+static void body_open_now(void){level();screen();assert(aw_body_open(BODY,"Dead Trader") && AW_CStripActive());}
+/* LOOT-WINDOW-LAYOUT-60: the strip's layout at 320 x 200 from the labels' widths, as aw_cstrip.c layout() asks for it
+ * (Close, Take All, Dispose of Corpse when WITH_DISPOSE; the side names end after "Inventory") */
+static void strip_layout(aw_cstrip_layout_t *o,int with_dispose){
+    int label[AW_CSTRIP_BUTTONS];
+    label[AW_CSTRIP_CLOSE]=AW_UIWidth("Close");label[AW_CSTRIP_TAKE_ALL]=AW_UIWidth("Take All");
+    label[AW_CSTRIP_DISPOSE]=with_dispose?AW_UIWidth("Dispose of Corpse"):0;
+    AW_CStripLayoutButtons(320,200,200,8,8,AW_CSTRIP_FRAME+8+AW_CSTRIP_INVENTORY_X+AW_UIWidth("Inventory"),label,o);
+}
+/* the buttons drawn are the layout's, each label at its own rectangle; the side names in the layout's names row */
+static void drawn_as(const aw_cstrip_layout_t *o){
+    static const char *const labels[AW_CSTRIP_BUTTONS]={"Close","Take All","Dispose of Corpse"};
+    int b,shown=0;const int *r;
+    for(b=0;b<AW_CSTRIP_BUTTONS;b++){
+        r=drawn_at(labels[b]);
+        if(!o->button[b][2]){assert(!r);continue;}
+        assert(r && !memcmp(r,o->button[b],sizeof(o->button[b])));shown++;
+    }
+    assert(drawn_count==shown && names_box[1]==o->names_y && names_box[3]==o->names_h);
+}
+static void dispose_body(void){
+    aw_cstrip_layout_t o,chest,body;int reads,right=320-AW_CSTRIP_FRAME-4;
+    AW_LedgerClear(&aw_ledger);AW_StateReset();tables();level();screen();
+    AW_CStripLayout(320,200,200,8,8,&o);strip_layout(&chest,0);strip_layout(&body,1);
+    memset(&aw_cstrip_share,0,sizeof(aw_cstrip_share));memset(&box,0,sizeof(box));
+    aw_cstrip_share.items=body_items;aw_cstrip_share.move=body_move;
+    aw_cstrip_share.disposable=body_disposable;aw_cstrip_share.dispose=body_dispose;
+    body_fill();game_words=1;
+    /* a chest is no body: no button, no key; X does nothing; Take All and Close beside the side names, as before */
+    reads=game_reads;
+    assert(AW_InventoryUse() && AW_CStripActive());
+    draw_rows(&o);assert(!dispose_buttons && !strstr(captured,"dispose") && strstr(captured,"Tab: put") && game_reads==reads);
+    assert(!chest.button_row && !memcmp(chest.button,o.button,sizeof(o.button)) && chest.title_y==o.title_y);
+    drawn_as(&chest);
+    assert(aw_cstrip_key('x') && AW_CStripActive() && !dispose_calls && AW_ContainerCount(CHEST,"misc_quill")==3);
+    assert(aw_cstrip_key(K_ESCAPE) && !AW_CStripActive());
+    /* the body: its words read once with the open; LOOT-WINDOW-LAYOUT-60: the three buttons laid out together as the
+     * original's window has them (Dispose of Corpse, Take All, Close in one row, AW_CSTRIP_TITLE high, a gap apart, the
+     * row ending at the frame's right); on 320 wide they reach the side names, so they have the top row and the names
+     * stand under it; the name rows run to the right end (before, the button stood at their end and cut the name); the
+     * key line names its key (the put key's words go where the line is full) */
+    assert(aw_body_open(BODY,"Dead Trader") && AW_CStripActive() && game_reads==reads+1);
+    assert(!strcmp(AW_CStripSelected(AW_CStripList())->id,LONG_ID));
+    draw_rows(&o);
+    assert(dispose_buttons==1 && body.button_row);
+    drawn_as(&body);
+    assert(body.button[AW_CSTRIP_CLOSE][0]+body.button[AW_CSTRIP_CLOSE][2]==right);
+    assert(body.button[AW_CSTRIP_TAKE_ALL][0]+body.button[AW_CSTRIP_TAKE_ALL][2]+AW_CSTRIP_GAP==body.button[AW_CSTRIP_CLOSE][0]);
+    assert(dispose_button[0]+dispose_button[2]+AW_CSTRIP_GAP==body.button[AW_CSTRIP_TAKE_ALL][0]);
+    assert(dispose_button[1]==body.title_y && dispose_button[3]==AW_CSTRIP_TITLE);
+    assert(dispose_button[2]==AW_UIWidth("Dispose of Corpse")+2*AW_CSTRIP_BUTTON_PAD);
+    assert(names_box[1]>=dispose_button[1]+dispose_button[3]+AW_CSTRIP_GAP && body.cells_y>=names_box[1]+names_box[3]+AW_CSTRIP_GAP);
+    assert(body.top>=0 && body.top<o.top && body.keys_y==o.keys_y);   /* the strip rose by the names' row */
+    assert(right_of_text>right-AW_CSTRIP_BUTTON_W);
+    assert(strstr(captured,"E: Take  Q: stack  T: all  X: dispose") && !strstr(captured,"Tab: put"));
+    assert(game_reads==reads+1);
+    /* a click on it: everything taken as Take All takes it (no theft), the window closed, the body disposed of */
+    pointer_to(dispose_button[0]+dispose_button[2]/2,dispose_button[1]+dispose_button[3]/2);
+    assert(aw_cstrip_key(K_MOUSE1) && !AW_CStripActive() && dispose_calls==1 && body_gone);
+    assert(AW_StateGet(&aw_state,AW_ITEM,"gold_001")==25 && AW_StateGet(&aw_state,AW_ITEM,"misc_quill")==3);
+    assert(AW_StateGet(&aw_state,AW_ITEM,LONG_ID)==1 && !body_things[0].have && !body_things[1].have && !body_things[2].have);
+    assert(!AW_LedgerStolenCount(&aw_ledger,"gold_001","Dead Trader",0));
+    /* the key, from the inventory side too (the container side shown first); X in capitals the same */
+    AW_StateReset();body_fill();body_open_now();
+    assert(aw_cstrip_key(K_TAB) && aw_cstrip_key('X') && !AW_CStripActive() && dispose_calls==1 && body_gone);
+    assert(AW_StateGet(&aw_state,AW_ITEM,"gold_001")==25);
+    /* a body that must stay (Persistent): no button, no key in the line; X says the game's refusal, nothing moves */
+    AW_StateReset();body_fill();body_persistent=1;body_open_now();
+    draw_rows(&o);assert(!dispose_buttons && !strstr(captured,"dispose") && strstr(captured,"Tab: put"));
+    drawn_as(&chest);   /* Take All and Close beside the side names again */
+    subtitle[0]=0;
+    assert(aw_cstrip_key('x') && AW_CStripActive() && !dispose_calls && !strcmp(subtitle,FAIL_WORD));
+    assert(body_things[1].have==25 && !AW_StateGet(&aw_state,AW_ITEM,"gold_001"));
+    pointer_to(dispose_button[0]+dispose_button[2]/2,dispose_button[1]+dispose_button[3]/2);
+    assert(aw_cstrip_key(K_MOUSE1) && AW_CStripActive() && !dispose_calls && body_things[1].have==25);   /* no button */
+    pointer_to(160,160);   /* back where the next part expects it (the strip moves its pointer only while open) */
+    assert(aw_cstrip_key(K_ESCAPE) && !AW_CStripActive());
+    /* an image without the game's words: the strip's own refusal line */
+    game_words=0;assert(aw_body_open(BODY,"Dead Trader"));subtitle[0]=0;
+    assert(aw_cstrip_key('x') && !strcmp(subtitle,"This body cannot be disposed of.") && aw_cstrip_key(K_ESCAPE));
+    game_words=1;
+    /* the host refusing at the dispose itself: the things are taken, the refusal said, the body stays */
+    AW_StateReset();body_fill();body_refuses=1;body_open_now();subtitle[0]=0;
+    assert(aw_cstrip_key('x') && !AW_CStripActive() && dispose_calls==1 && !body_gone && !strcmp(subtitle,FAIL_WORD));
+    assert(AW_StateGet(&aw_state,AW_ITEM,"gold_001")==25);
+    /* a take the player cannot carry: the window and the body stay, nothing disposed of */
+    AW_StateReset();body_fill();body_full=1;body_open_now();
+    assert(aw_cstrip_key('x') && AW_CStripActive() && !dispose_calls && !body_gone && body_things[2].have==3);
+    assert(aw_cstrip_key(K_ESCAPE));
+    /* without the hook (a build without the script host): no button, X does nothing */
+    AW_StateReset();body_fill();aw_cstrip_share.dispose=NULL;body_open_now();
+    draw_rows(&o);assert(!dispose_buttons && !strstr(captured,"dispose"));
+    assert(aw_cstrip_key('x') && AW_CStripActive() && !dispose_calls && aw_cstrip_key(K_ESCAPE));
+    memset(&aw_cstrip_share,0,sizeof(aw_cstrip_share));
+    AW_LedgerClear(&aw_ledger);
+}
+int main(int argc,char **argv){
     aw_ledger_on=1;
     AW_CStripInit();
+    /* one part alone (tests/test_loot_window.py runs these apart, so each fails on its own) */
+    if(argc>1){
+        if(!strcmp(argv[1],"stack"))stacks();
+        else if(!strcmp(argv[1],"dispose"))dispose_body();
+        else assert(!"unknown part");
+        printf("aga_container_strip_open_test %s ok\n",argv[1]);
+        return 0;
+    }
     share();
-    urn_aim();
+    urn_aim();  /* first of the aims at a moved urn (the focus table is read again only for a new map) */
     run(0);     /* E on the aimed basket */
     run(1);     /* aw_placed container 500 open */
     many_kinds();
+    stacks();
+    dispose_body();
     /* TAKEN-LIGHT-OUTDOOR-EFFECTS-UNLINKED-61: the 'F' effect links name the frame map file's stem with the builder's
      * hash (tools/prepare_area_tables.py name_hash: 0x60c9ec7e for "vivec_city-chim"); the town's server name
      * ("vivec_city", 0x9ae85e08) is another map and must not match */

@@ -1399,6 +1399,15 @@ unsigned long R_AliasPoseCacheRelease (void)
     return given;
 }
 
+/* the animation table store's slot T about to hold another table (aw_skel_release.c AW_SkelRebound, v0.0.76; NULL every
+ * slot): the bones posed last on it are not the new table's (the posed vertices are kept by model and header) */
+void R_AliasPoseTableForget (const void *t);
+void R_AliasPoseTableForget (const void *t)
+{
+    if (!t || (const void *)posed_table == t)
+        posed_table = NULL;
+}
+
 static int AW_PoseBox (const model_t *model, const aliashdr_t *hdr, int frame, int torso, byte box[6])
 {
     int i, k;

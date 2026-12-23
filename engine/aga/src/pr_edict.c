@@ -38,6 +38,9 @@ int		type_size[8] = {1,sizeof(string_t)/4,1,3,1,1,sizeof(func_t)/4,sizeof(void *
 ddef_t *ED_FieldAtOfs (int ofs);
 qboolean	ED_ParseEpair (void *base, ddef_t *key, char *s);
 void	AW_BoundaryKey (edict_t *ent, const char *value);	/* world.c (COURTYARD-ARRIVAL-STUCK-66) */
+/* aw_actor_clip.c: the edict's creature record scale goes with the entity that had it (CREATURE-SCALE-NOT-HELD-66;
+ * declared here, not in aw_actor_clip.h, which the CHIM world stages key) */
+void	AW_ActorClipClear (edict_t *e);
 
 cvar_t	nomonsters = {"nomonsters", "0"};
 /* Recover to the console instead of exiting on gameplay entity exhaustion. */
@@ -74,6 +77,7 @@ void ED_ClearEdict (edict_t *e)
 {
 	memset (&e->v, 0, progs->entityfields * 4);
 	e->free = false;
+	AW_ActorClipClear (e);		/* a new entity: no creature record scale until its first box */
 }
 
 /*
@@ -861,7 +865,10 @@ char *ED_ParseEdict (char *data, edict_t *ent)
 
 // clear it
 	if (ent != sv.edicts)	// hack
+	{
 		memset (&ent->v, 0, progs->entityfields * 4);
+		AW_ActorClipClear (ent);	/* a loaded game's entity too (host_cmd.c): no record scale until its first box */
+	}
 
 // go through all the dictionary pairs
 	while (1)

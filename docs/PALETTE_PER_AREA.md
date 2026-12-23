@@ -16,6 +16,8 @@ _Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 - [Proposal](#proposal)
 - [Built: the switch and the first two sets](#built-the-switch-and-the-first-two-sets)
 - [The ramps and the Pillow version](#the-ramps-and-the-pillow-version)
+- [The frozen scene palette](#the-frozen-scene-palette)
+- [Two choices of scene palette](#two-choices-of-scene-palette)
 - [Not checked](#not-checked)
 - [How the numbers were made](#how-the-numbers-were-made)
 
@@ -341,35 +343,169 @@ the engine reads, the worldspawn key, the room rows and the release list.
 
 ## The ramps and the Pillow version
 
-Since v0.0.76 (BUILD-PALETTE-RAMP-PILLOW-VERSION-75). The sampled entries 0 to 223 are Pillow's median cut quantization
-of the scene's texture colours, and the colours themselves pass through Pillow too (the texture decoder, the LANCZOS
-resampling of the scenery textures and the BOX resampling of the ground textures). The two ramps' entries were chosen on
-one sampled palette, the measured one, whose SHA-256 both ramp files record, and the scene step writes them only on it;
-the reference Pillow (12.3.0, the version in tools/build-reference.json) with the reference game data gives it. Another
-Pillow version can resize the textures differently and so give another sampled palette, and the scene step then leaves
-both ramps out. Up to v0.0.75 the build went on and the image step refused the palette at the end of the build, because
-the palette sets need the ramps at their entries.
+Since v0.0.76 (BUILD-PALETTE-RAMP-PILLOW-VERSION-75). The sampled entries 0 to 223 are the median cut of the scene's
+texture colours to 224 colours. The colours are decoded from the game's textures, then made smaller: the scenery
+textures to 64-pixel thumbnails (LANCZOS) and the ground textures to 32 x 32 copies (BOX). The two ramps' entries were
+chosen on one sampled palette, the measured one, whose SHA-256 both ramp files record, and the scene step writes them
+only on it; the reference game data gives it. Up to v0.0.75 the decoder, the resampling and the median cut were
+Pillow's, and only the reference Pillow (12.3.0, the version in tools/build-reference.json) gave the measured palette:
+Pillow 13.0.0 resizes the textures differently (other pixels in 98 of 183 scenery textures) and so gave another sampled
+palette, the scene step left both ramps out, the build went on, and the image step refused the palette at the end of
+the build, because the palette sets need the ramps at their entries.
 
 **What the builder does since v0.0.76:**
 
+- Every step that makes the palette is the builder's own and gives Pillow 12.3.0's results, byte for byte, with any
+  Pillow (below): the texture decoder, the two resamplings and the median cut. Pillow still remaps the textures and
+  the light table onto the palette.
 - The builder's dependency list (tools/build_dependencies.py) pins Pillow 12.3.0, so a new builder environment,
   `./build.sh --install-dependencies` (also over another installed version) and the builder Docker image install it.
-- Before any stage (the early check `scene-palette-ramps`, phase inputs, under a second): six Pillow operations the
-  palette passes through (tools/scene_palette_ramps.py) are run on made-up inputs and compared with the reference
-  Pillow's results. A difference stops the build with the version to install, unless the whole palette is given with
-  `--palette` (then nothing is sampled).
+- Before any stage (the early check `scene-palette-ramps`, phase inputs, under a second): the six operations the
+  palette and the textures pass through (tools/scene_palette_ramps.py: the builder's decoder for DXT1 and DXT5, its two
+  resamplings and its median cut, and Pillow's remap onto a palette) are run on made-up inputs and compared with the
+  reference results. A difference in the builder's own operations stops the build as a fault of the builder or the
+  machine; a difference in Pillow's remap stops it with the version to install, unless the whole palette is given with
+  `--palette`.
 - A scene stage taken from an earlier run is checked before the first stage (phase stored), and the scene stage this
   build makes is checked right after it (phase after:scene, about three minutes into a build from nothing): its
   palette must hold every ramp entry, or the build stops there.
 - The build report says which Pillow was in use against the reference and what the start's check found.
+- The two resamplings are the builder's own (tools/resample.py): Pillow 12.3.0's computation, written out in integer
+  arithmetic, so the thumbnails and the ground copies are the same bytes with any Pillow. It was compared with
+  Pillow 12.3.0 on made-up images of every shape the stages see: 8,990 LANCZOS thumbnails, 2,697 BOX copies and
+  4,000 random shapes besides, with no byte different. On the game data of a reference build (v0.0.76-dev1, the
+  base game and both expansions) the 183 scenery thumbnails (145 of them resampled, from 16 x 128 to 512 x 512)
+  and the 34 ground copies are the same bytes as Pillow 12.3.0's and as the build's own, and the scene palette
+  made from them is the build's palette, with both ramps. It is slower than Pillow's C code: 0.77 s for the 183
+  thumbnails against 0.09 s. The start's check runs it on the same made-up
+  textures as before, with the same reference results; a difference there is named as the builder's own, since
+  another Pillow does not change it.
 
-With the reference Pillow the palette, the light table and the fog table are the same as before, byte for byte
-(tests/test_scene_palette_ramps.py pins them on made-up colours). No colour sampled from the game is kept in the source
-tree. A build with another Pillow version cannot make the game yet; a palette step that gives the same palette whatever
-the Pillow version is the next step.
+- The texture decoder (tools/texture_decode.py) decodes the DXT1, DXT3 and DXT5 textures the way Pillow 12.3.0's
+  does, in integer arithmetic: the top-level image only, DXT1's three-colour blocks with their transparent black, the
+  DXT3 and DXT5 alpha. It follows Pillow's block decoder (src/libImaging/BcnDecode.c) and DDS reader
+  (src/PIL/DdsImagePlugin.py), both public domain (CC0). It was compared with Pillow 12.3.0 on made-up textures of
+  every block kind, size (from 1 x 1, past the block edges, to 1024 x 128) and pixel-format flag, decoded to RGBA and
+  RGB, with no byte different.
+- The median cut (tools/median_cut.py) is ported by hand from Pillow 12.3.0's quantizer (src/libImaging/Quant.c,
+  QuantHash.c and QuantHeap.c, by Toby J Sargeant and Secret Labs AB), under the MIT-CMU licence of PIL and Pillow,
+  whose notice the file keeps. It keeps what decides the palette: the colour table keyed by the source's hash value
+  (colours with the same value counted as one), the bits dropped past 65,536 entries, the table's order, the sort that
+  puts equal values in reverse order, the heap of boxes by pixel count with its ties, the cut at the pixel median, and
+  the rounded mean of each box. Integer arithmetic, with one IEEE double division per value as in the source. It was
+  compared with Pillow 12.3.0 on 29 made-up colour sets (from one colour to 400,000 colours, so the bits are dropped
+  up to three times, and from 1 to 256 colours asked), with no byte different, and takes about as long as Pillow's C
+  code (0.18 s against 0.18 s on 168,704 random colours).
+
+With any Pillow the palette is the same as before, byte for byte, and with the reference Pillow the light table and
+the fog table too (tests/test_scene_palette_ramps.py pins them on made-up colours; tests/test_resample.py,
+tests/test_texture_decode.py and tests/test_median_cut.py the builder's own steps). No colour sampled from the game is
+kept in the source tree. The palette itself is frozen by its SHA-256
+([the frozen scene palette](#the-frozen-scene-palette)).
+
+The remap onto the palette stays Pillow's. Every stage remaps the same way (a palette image of 256 entries,
+`quantize(palette=..., dither=NONE)`), so a pixel's index depends only on its colour and the palette, and the remap
+of all 16,777,216 colours describes it whole. Measured that way with Pillow 12.3.0 and 13.0.0, on the reference scene
+palette (8b879f56b75abc71...), on it without index 255 and on five made-up palettes, every colour gets the same index
+with both versions, and the light table is the same. With both, a colour's index is the palette entry nearest to the
+lowest corner of the colour's 4 x 4 x 4 cell (the lowest index on a tie). The version pin and the early check still
+stop a build whose Pillow remaps differently.
+
+## The frozen scene palette
+
+Since v0.0.76 (BUILD-PALETTE-RAMP-PILLOW-VERSION-75). The scene palette is made from the game's own textures on every
+build; no colour of it is kept in the source tree. What is kept is its SHA-256, so a build whose palette is not the
+reference one stops early and says why. config/scene-palette-reference.json holds:
+
+- the SHA-256 of the 768-byte palette the reference build made from the reference game data
+  (8b879f56b75abc71..., the v0.0.76-dev1 reference build with Pillow 12.3.0, the base game and both expansions);
+- the SHA-256 of each step that makes it (tools/scene_palette_steps.py):
+
+  | Step | What its SHA-256 covers |
+  |---|---|
+  | the texture selection | which scenery textures (in the scenery index's order) and ground textures the scene samples, and each one's bytes in the game's archives |
+  | the texture decoder | each of them decoded to colours (the scenery textures as RGBA, the ground textures as RGB; tools/texture_decode.py) |
+  | the builder's own resampling | the 64-pixel scenery thumbnails and the 32 x 32 ground copies |
+  | the sampling | the colours taken from them: every 4th thumbnail texel, every ground texel |
+  | the colour picker | the 224 colours of the median cut (618049d237fd474e..., the value both ramp files record) |
+  | the fixed entries and the ramps | the palette itself |
+
+- the SHA-256 of the two ramps' entries, so a changed ramp file is seen by the tests before any build.
+
+The early check `scene-palette-ramps` compares the scene palette with the frozen one at the moments it already checks
+the ramps: right after the scene stage (about three minutes into a build from nothing) and, for a scene stage taken
+from an earlier run, before the first stage. A palette that is not the frozen one stops the build. The check then
+measures the steps again from the build's run folder, as the two stages make them (the scenery stage's thumbnails,
+its textures read again from the game's archives, the scene workspace's ground textures), which takes seconds, and
+names the first step that gives other results, and what it means:
+
+- **the texture selection**: the game data is not the reference data, or the builder's scenery or ground selection
+  changed. A deliberate change needs the ramps chosen again on the new palette and the reference measured again.
+- **the texture decoder**, **the builder's own resampling**, **the sampling** or **the colour picker**: the builder's own
+  code, the same on every machine by design; another Pillow does not change it, so it is reported as a fault.
+- **the fixed entries and the ramps**: the sampled colours are the reference ones, so a ramp file or the fixed entries
+  changed; the reference is measured again with them.
+
+A palette given whole with `--palette` owns every entry and is not compared. Every step was measured on the
+reference build's game data (the v0.0.76-dev1 reference build, the base game and both expansions) with the builder's
+own decoder, resampling and median cut: the 217 textures (183 scenery and 34 ground textures, all DXT1 or DXT3)
+decode to the same colours as with Pillow 12.3.0, the 183 thumbnails are the build's own, and the palette is the
+build's. A step left empty in the reference file (after a deliberate change, until it is measured again) is not
+compared, and the check says which steps it could not compare. The stages themselves are unchanged by the check: the
+steps are measured only when the palette differs, and none of it enters a stage's key.
+
+## Two choices of scene palette
+
+Since v0.0.76 (PALETTE-CLEAN-ROOM-OPTION-76) the builder offers two scene palettes:
+
+- **From your originals** (the default, `--scene-palette originals`): the palette described above, sampled from the
+  textures of your own game files. A build that does not name the option is unchanged: the same commands and the
+  same stage keys (tests/test_scene_palette_option.py).
+- **Clean-room** (`--scene-palette clean-room`): a palette made by a formula of the project
+  (tools/clean_room_palette.py), with no colour read from the game files. It is whole numbers only and the Python
+  standard library only, so its 768 bytes are the same on every machine (tests/test_clean_room_palette.py pins
+  them); it is made in about a millisecond. `python3 tools/clean_room_palette.py show` prints its entries and
+  `write FILE` writes it.
+
+**The formula.** 192 colours in 19 ramps. Each ramp runs in equal steps from a dark end to a light end, both given as
+hue (degrees), saturation (per mille) and value (0 to 255), so the hue drifts along the ramp the way a material's
+shadows and highlights do. The ramps: two neutral greys (dark and light), warm grey stone, earth, sand and ash, wood,
+plant green, moss and olive, skin, gold and bronze metal, water, sky, lava and fire, red, purple, blue, bright green,
+rose and orange; cool grey stone uses the ice ramp's 16 cool greys. The 192 colours fill the entries of 0 to 223 that
+the two ramps leave free, in order. The rest of the layout is the one the engine and the image step expect, as in the
+sampled palette: the ice ramp and the dark red ramp keep their 32 entries and colours (the palette sets and the
+interface's colour picks need them there), 224 to 253 are the fog grey, 254 the cream of the interface text and 255
+black. No scene entry is black, and every made colour is at least 5 RGB units from every other scene entry.
+
+The two kept ramps are the project's ramp files as they are (config/scene-palette-ramp.json,
+config/scene-palette-red-ramp.json). Their values were chosen once to match the look of Solstheim's ice and of
+Akulakhan's Chamber, so the clean-room build reads no game file for its palette, but 32 of its entries are colours
+picked to suit those places.
+
+**What the choice changes in a build.** With clean-room the scene stage runs tools/clean_room_palette.py scene with
+the scene stage's own arguments: it hands the formula's palette to the same scene stage as a whole palette (as
+`--palette FILE` does) and records the formula in the scene report's palette source. `--palette` together with
+`--scene-palette clean-room` is refused. The stages that do not wait for the scene stage (the setup, the terrain, the
+scenery and the others) keep their keys and are taken from a default build with `--reuse-from`; the scene stage and
+every stage after it are keyed apart and built again, since every texture is stored as indices into the palette.
+
+The same in both choices: the light table and the fog table are made from the palette the same way; the image step
+writes the interface's 29 status-bar colours (225 to 253) from the original status-bar pictures. The clean-room
+palette is not the measured palette, so the image step converts the sky's clouds by colour instead of setting seven
+entries to measured sky tones, and the world's sky textures keep their indices.
+
+**Comparing the two.** tools/palette_texture_error.py measures, for every texture of your game files, the colour
+difference (CIE Lab, dE 1976) between the texture and its remap onto each palette: the default (a build's
+gfx/palette.lmp), the clean-room palette and, as a yardstick, a plain colour cube in the same layout. It prints the
+mean and the 95th percentile per texture, each palette's remap time, and the 20 textures the clean-room palette
+serves worst; it prints names and numbers only. Run it in the build environment:
+`PYTHONPATH=src:tools python3 tools/palette_texture_error.py --data-files DATA --default-palette RUN/alias-scene/id1/gfx/palette.lmp --out result.json`
+(`--size 64` measures the textures made small first, `--limit` and `--stride` a part of them).
 
 ## Not checked
 
+- **The clean-room palette on the game data.** Its colour error against the default, side by side pictures at the
+  same places, and its build times against a default build have not been made yet.
 - **The region crossing's frozen frame.** Whether the first frame of the new region arrives as one clean cut after
   the frozen picture, so that a palette swap there shows no frame in the wrong palette, needs a session in the
   emulator (a flight across the sea edge between Vvardenfell's and Solstheim's worlds, every frame recorded). The

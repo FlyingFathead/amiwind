@@ -53,6 +53,24 @@ static void loot_words(void){
     assert(args(AW_FIGHT_CMD_LOOT,"mudcrab",&a,why)==1 && a.loot==AW_FIGHT_LOOT_ALL && near(a.limit,AW_FIGHT_LIMIT_LOOT));
     assert(args(AW_FIGHT_CMD_LOOT,"fargoth ring_keley",&a,why)==1 && a.loot==AW_FIGHT_LOOT_NAMED && a.items==1);
     assert(!args(AW_FIGHT_CMD_LOOT,"",&a,why));
+    /* LOOT-STACK-TAKEN-ONE-BY-ONE-76: count N ITEM takes N through the count box, a plain ITEM its stack (Q) */
+    assert(args(AW_FIGHT_CMD_LOOT,"12345 count 7 gold_001 misc_quill",&a,why)==1 && a.reference==12345 &&
+           a.loot==AW_FIGHT_LOOT_NAMED && a.items==2 && !strcmp(a.item[0],"gold_001") && a.count[0]==7 &&
+           !strcmp(a.item[1],"misc_quill") && a.count[1]==0 && !a.dispose);
+    assert(!args(AW_FIGHT_CMD_LOOT,"mudcrab count 0 gold_001",&a,why) && strstr(why,"1 to 999999"));
+    assert(!args(AW_FIGHT_CMD_LOOT,"mudcrab count 1000000 gold_001",&a,why));
+    assert(!args(AW_FIGHT_CMD_LOOT,"mudcrab count 3",&a,why) && strstr(why,"item id"));
+    assert(!args(AW_FIGHT_CMD_LOOT,"mudcrab count 3 dispose",&a,why) && strstr(why,"needs an item id"));
+    /* CORPSE-DISPOSE-MISSING-65: dispose, alone (its own Take All) or after named items, once */
+    assert(args(AW_FIGHT_CMD_LOOT,"mudcrab dispose",&a,why)==1 && a.dispose && a.loot==AW_FIGHT_LOOT_ALL && !a.items);
+    assert(args(AW_FIGHT_CMD_LOOT,"mudcrab count 1 gold_001 dispose",&a,why)==1 && a.dispose && a.items==1 &&
+           a.count[0]==1);
+    assert(!args(AW_FIGHT_CMD_LOOT,"mudcrab dispose dispose",&a,why) && strstr(why,"once"));
+    assert(!args(AW_FIGHT_CMD_ATTACK,"mudcrab dispose",&a,why));   /* npcloot's word only */
+    assert(AW_FightEndOk(AW_FIGHT_DISPOSED) && !AW_FightEndOk(AW_FIGHT_DISPOSE_REFUSED));
+    assert(!strcmp(AW_FightEndWords(AW_FIGHT_DISPOSED),"looted and its body disposed of"));
+    assert(!strncmp(AW_FightEndWords(AW_FIGHT_DISPOSE_REFUSED),"its body must stay",18));
+    assert(strcmp(AW_FightEndWords(AW_FIGHT_ENDS-1),"unknown"));   /* every end has its words */
 }
 static void all_words(void){
     aw_fight_args_t a;char why[96];

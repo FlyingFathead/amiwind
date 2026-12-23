@@ -123,7 +123,7 @@
 #% place: exterior base cell "0,-8" region "Ascadian Isles Region" global 304 -60496 1086
 #% place: exterior base cell "-1,-8" region "Ascadian Isles Region" global -432 -58576 1226
 #% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -1520 -57232 1166
-#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -1872 -57072 1015
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -1680 -57008 1040
 #% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -3152 -55280 794
 #% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -3728 -54352 807
 #% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -4784 -52368 808
@@ -165,6 +165,14 @@
 # global -1362 -53376 869 and stopped blocked at a roped fence post at global -4017 -52474 995, cell -1,-7);
 # each stretch now is shorter than its way to a far grid, so the engine walks it straight. Leg 4 ends east of
 # its signpost: the post stands among the other signs and the fence of its own post.
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (v0.0.76): so leg 5 starts on the east side of the rock the signposts stand on
+# (terrain_rock_ai_03, reference 67240, at global -1752 -57144). Its first point was -1872 -57072, west of the rock,
+# planned from the post itself; from the east the line there runs over the rock's high middle (tools/walk_route.py on
+# the v0.0.76-dev1 hull: 2 to 3 stops and a step of 79 degrees). It is now the planner's own first point from leg 4's
+# end, -1680 -57008, north of the rock (0 stops); the rest of the leg is unchanged. On v0.0.75-dev11 leg 4's first try
+# (no road points then) walked straight from the crossroads toward Pelagiad's path grid (cell 0,-8 point 44) and
+# stood at the water's edge against the shore rock terrain_rock_ai_12 (reference 288892, global 2295 -62882), the
+# real rock where it is drawn; its road points since v0.0.75-dev12 pass 700 units west of it.
 # GOTO-AVOIDANCE-ONE-SIDE-ONLY-75 (since v0.0.75-dev12): the ark road's stretch between Balmora's east bank and the
 # hill toward the ark cut by road points planned on the v0.0.75-dev11 hull: by the engine's own route rules
 # (aw_pathfind_rules.c AW_RoutePlan) its walk went to Balmora's path grid first, 3366 units off its line.
@@ -231,7 +239,7 @@ waitfor line "goto: done" timeout 900
 end
 waitfor loaded timeout 300
 echo ladder road: leg 5 of 9, the Balmora signpost north-west of Pelagiad, reference 363568, cell -1,-7
-call quests/main/seg_road_point -1872 -57072 1015
+call quests/main/seg_road_point -1680 -57008 1040
 call quests/main/seg_road_point -3152 -55280 794
 call quests/main/seg_road_point -3728 -54352 807
 call quests/main/seg_road_point -4784 -52368 808

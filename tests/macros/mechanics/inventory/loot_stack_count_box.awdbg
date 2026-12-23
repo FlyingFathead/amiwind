@@ -1,0 +1,60 @@
+#% macro 1
+#% what: A stack on a body taken through the loot window's count box: Nels Llendo's 100 gold, the box starting at the whole stack, 1 and then 40 typed, then the rest as a stack
+#% feature: inventory
+#% register: none
+#% todo: LOOT-STACK-TAKEN-ONE-BY-ONE-76
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, god, kill
+#% start: map seyda
+#% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 4491 753 173 global 6700 -68667 695 facing 311 tilt 64 ref 204678 object "nels llendo"
+#% expect: loaded; map seyda; item gold_001 >= 100; health > 0
+#% budget: 1000
+#% last-pass: unrecorded
+#% end
+# LOOT-STACK-TAKEN-ONE-BY-ONE-76 in play: a stack of more than one in a loot window asks how many, as the original's
+# count dialog does (OpenMW 0.51 mwgui/container.cpp onItemSelected and mwgui/countdialog.cpp: the number starts at the
+# whole stack). The stack: Nels Llendo's Gold_001 x 100 (NPC "nels llendo", reference 204678, Morrowind.esm; exterior
+# cell 0,-9 east of Seyda Neen, Seyda Neen's map). The kill is a shortcut (dbg kill REF, declared kill): the mechanic
+# under test is the window's count box. Each search is dbg npcloot, which walks to the body, opens it with the use key
+# and works its window with its own keys (aw_fight.c): count N gold_001 selects the gold and presses Enter, which opens
+# the count box over the window; its line says the number it starts at (the whole stack); N is typed and Enter is the
+# box's OK, and the result line counts what moved. Then the plain stack word (Q) takes the rest. The put direction
+# (the window's Inventory side) and the mouse's click on the selected cell open the same box; the native test
+# tests/test_loot_window.py checks both (tests/aga_container_strip_open_test.c, part stack).
+# Stills: the body before (nels-llendo-stack-body), after the counts (nels-llendo-stack-taken).
+echo loot stack count box: Nels Llendo, reference 204678, cell 0,-9
+call smoke/hors_new_game
+waitfor loaded timeout 300
+dbg god on
+dbg tp id "nels llendo"
+waitfor line "dbg tp id: facing" timeout 30
+assert map seyda
+waitfor alive "nels llendo" timeout 30
+dbg hud on
+dbg pos
+echo loot stack step 1: the kill (a shortcut) and the body
+dbg kill 204678
+waitfor line "(ref 204678) at" timeout 10
+waitfor dead "nels llendo" timeout 30
+sleep 3
+dbg screenshot nels-llendo-stack-body
+echo loot stack step 2: one of the 100 gold
+dbg npcloot 204678 count 1 gold_001
+waitfor line "dbg npcloot: gold_001: the count box is open at 100" timeout 120
+waitfor line "dbg npcloot: gold_001: 1 of it (OK)" timeout 30
+waitfor line "(reference 204678) looted after" timeout 30
+waitfor line "looted 1 item (0 kinds)" timeout 5
+assert item gold_001 >= 1
+echo loot stack step 3: 40 of the 99 left
+dbg npcloot 204678 count 40 gold_001
+waitfor line "dbg npcloot: gold_001: the count box is open at 99" timeout 120
+waitfor line "dbg npcloot: gold_001: 40 of it (OK)" timeout 30
+waitfor line "looted 40 items (0 kinds)" timeout 30
+assert item gold_001 >= 41
+echo loot stack step 4: the rest as a stack (Q), no box
+dbg npcloot 204678 gold_001
+waitfor line "looted 59 items (1 kind)" timeout 120
+assert item gold_001 >= 100
+dbg screenshot nels-llendo-stack-taken
+assert health > 0

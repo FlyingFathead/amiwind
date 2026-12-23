@@ -36,8 +36,8 @@
    "unit": "src/aw_ambient.c",
    "symbol": "slots",
    "section": ".bss",
-   "bytes": 34048,
-   "reason": "the ambient actors' behaviour slots, run every frame"
+   "bytes": 35072,
+   "reason": "the ambient actors' behaviour slots, run every frame; v0.0.76: 8 more bytes per slot (128 slots) for the record's package list it runs, its place in it and the packages that ended (ACTOR-PACKAGES-NOT-HELD-66)"
   },
   {
    "unit": "src/aw_anim.c",
@@ -99,8 +99,8 @@
    "unit": "src/aw_combat.c",
    "symbol": "slots",
    "section": ".bss",
-   "bytes": 43616,
-   "reason": "the fights' state slots, run every frame; v0.0.76: 10 more bytes per slot (16 slots) for why and when a fighter last fled from the player and how far, which the battle music's end reads (COMBAT-MUSIC-NEVER-ENDS-65)"
+   "bytes": 43648,
+   "reason": "the fights' state slots, run every frame; v0.0.76: for the battle music's hold, why, when and how far each last fled from the player (43616), then two bytes per fight for the chase beyond the collision (CREATURE-HOSTILE-FLEES-67)"
   },
   {
    "unit": "src/aw_curtain.c",
@@ -309,8 +309,8 @@
    "unit": "src/aw_interact.c",
    "symbol": "ix",
    "section": ".bss",
-   "bytes": 6204,
-   "reason": "the one goto or interact run's state between frames: its route, door, flight, local route and words; since v0.0.75-dev13 also the find ladder's: the jump, the side steps, the own magic's states and words, and why the target was not reached (DBG-INTERACT-FIND-LADDER-75)"
+   "bytes": 6208,
+   "reason": "the one goto or interact run's state between frames: its route, door, flight, local route and words; since v0.0.75-dev13 also the find ladder's: the jump, the side steps, the own magic's states and words, and why the target was not reached (DBG-INTERACT-FIND-LADDER-75); since v0.0.76-dev2 one int more, maprow: the target is a placement of the map in play's own (a static, a tree, a rock), reached by dbg goto ref and dbg tp id ref (DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76)"
   },
   {
    "unit": "src/aw_inventory.c",
@@ -505,36 +505,36 @@
    "unit": "src/aw_save.c",
    "symbol": "candidate",
    "section": ".bss",
-   "bytes": 30432,
-   "reason": "C4 of the audit: the game recorder's starting save while it is decoded; held for one load only"
+   "bytes": 30548,
+   "reason": "C4 of the audit: the game recorder's starting save while it is decoded; held for one load only; 30,548 since v0.0.76 (+116: the character sheet keeps the player's skills' effect share and damage apart, aw_character.h skill_mod and skill_damage, MAGIC-STAT-EFFECTS-IN-RULES-72 and PLAYER-FORTIFY-END-AS-DAMAGE-61)"
   },
   {
    "unit": "src/aw_save.c",
    "symbol": "other",
    "section": ".bss",
-   "bytes": 30432,
-   "reason": "C4 of the audit: the second save generation read to find the newest; held for one load only"
+   "bytes": 30548,
+   "reason": "C4 of the audit: the second save generation read to find the newest; held for one load only; 30,548 since v0.0.76 (+116: the character sheet keeps the player's skills' effect share and damage apart, aw_character.h skill_mod and skill_damage, MAGIC-STAT-EFFECTS-IN-RULES-72 and PLAYER-FORTIFY-END-AS-DAMAGE-61)"
   },
   {
    "unit": "src/aw_save.c",
    "symbol": "pending",
    "section": ".bss",
-   "bytes": 30432,
-   "reason": "a load's decoded save, waiting for its map's spawn"
+   "bytes": 30548,
+   "reason": "a load's decoded save, waiting for its map's spawn; 30,548 since v0.0.76 (+116: the character sheet keeps the player's skills' effect share and damage apart, aw_character.h skill_mod and skill_damage, MAGIC-STAT-EFFECTS-IN-RULES-72 and PLAYER-FORTIFY-END-AS-DAMAGE-61)"
   },
   {
    "unit": "src/aw_save.c",
    "symbol": "world",
    "section": ".bss",
-   "bytes": 30432,
-   "reason": "the running game's save record (profile, sequence and the state a save writes)"
+   "bytes": 30548,
+   "reason": "the running game's save record (profile, sequence and the state a save writes); 30,548 since v0.0.76 (+116: the character sheet keeps the player's skills' effect share and damage apart, aw_character.h skill_mod and skill_damage, MAGIC-STAT-EFFECTS-IN-RULES-72 and PLAYER-FORTIFY-END-AS-DAMAGE-61)"
   },
   {
    "unit": "src/aw_save_codec.c",
    "symbol": "candidate",
    "section": ".bss",
-   "bytes": 30432,
-   "reason": "C4 of the audit: a save being decoded before it is accepted; held for one decode only"
+   "bytes": 30548,
+   "reason": "C4 of the audit: a save being decoded before it is accepted; held for one decode only; 30,548 since v0.0.76 (+116: the character sheet keeps the player's skills' effect share and damage apart, aw_character.h skill_mod and skill_damage, MAGIC-STAT-EFFECTS-IN-RULES-72 and PLAYER-FORTIFY-END-AS-DAMAGE-61)"
   },
   {
    "unit": "src/aw_scene.c",
@@ -561,8 +561,8 @@
    "unit": "src/aw_skel_load.c",
    "symbol": "tables",
    "section": ".bss",
-   "bytes": 13056,
-   "reason": "the loaded skeletal animation tables, read on every skeletal draw"
+   "bytes": 34560,
+   "reason": "the loaded skeletal animation tables, read on every skeletal draw: 64 slots of 540 bytes, from the most tables in use at once in the busiest stay of the shipped game (49, an exterior with the player and the summons; docs/MODULAR_NPCS.md)"
   },
   {
    "unit": "src/aw_speech.c",

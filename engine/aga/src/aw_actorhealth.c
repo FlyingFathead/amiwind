@@ -173,10 +173,24 @@ void AW_ActorSheetCounts(unsigned long out[5]){
     out[0]=loads;out[1]=loads_none;out[2]=loads_dead;out[3]=stores;out[4]=stores_changed;
 }
 void AW_ActorRecordToSheet(const aw_actor_t *a,aw_fighter_t *f){
+    int i,based=0;
     if(!a || !f)return;
     f->health=a->dyn_cur[0];f->health_max=a->dyn_base[0];
     f->fatigue=a->dyn_cur[2];f->fatigue_max=a->dyn_base[2];
     f->magicka=a->dyn_cur[1];
+    /* MAGIC-STAT-EFFECTS-IN-RULES-72: the record's MODIFIED attributes and skills (base + Fortify - Drain - Damage, not
+     * below 0, AW_ActorStat), as OpenMW reads them in every combat formula (getModified: combat.cpp getHitChance 343-344,
+     * blockMeleeAttack 109-111, the strength's damage 474 and 499, creaturestats.cpp getEvasion 329-330, the weapon skill):
+     * a Fortify, Drain or Damage on a fighter counts from its landing, each step and its end (each comes here,
+     * aw_mwhost.c record_onto_sheet), a script's SetStrength or ModAgility too, and at the fight's start (the sheet's
+     * load). Before, the sheet kept the base it was made with from the stat block for the whole fight. A creature's skills
+     * stay the sheet's (its combat, magic and stealth by specialization; no effect moves a creature's skill), and a record
+     * with no stats of its own (none read: every attribute 0) leaves the sheet's. A copy at an event, never per frame. */
+    for(i=0;i<8 && !based;i++)based=a->attr_base[i]!=0;
+    if(!based)return;
+    for(i=0;i<8;i++){float v=AW_ActorStat(a,AWA_ATTRIBUTE+i);f->attributes[i]=(unsigned char)(v>255?255:v);}
+    if(a->kind==0 && !f->creature)
+        for(i=0;i<27;i++){float v=AW_ActorStat(a,AWA_SKILL+i);f->skills[i]=(unsigned char)(v>255?255:v);}
 }
 static void sheet_values(aw_actor_t *a,const aw_fighter_t *f){
     a->dyn_cur[0]=f->health;if(f->health_max>0)a->dyn_base[0]=f->health_max;

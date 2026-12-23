@@ -39,22 +39,29 @@ class LevelupNativeTests(unittest.TestCase):
 class RestEnemiesNearbySourceTests(unittest.TestCase):
     """REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75: the rest window, the wait and a bed refuse with an aggressive actor near as
     the original does (OpenMW 0.53 worldimp.cpp canRest, mechanicsmanagerimp.cpp sleepInBed, actors.cpp
-    getEnemiesNearby, combat.cpp isAggressive), not only while someone fights the player; the fight check stays beside
-    it (WAIT-DURING-COMBAT-36). The rule itself: aga_rest_rules_test.c above."""
+    getEnemiesNearby, combat.cpp isAggressive), not only while someone fights the player, and a fight only within the
+    actors processing range (WAIT-DURING-COMBAT-36): one check, aw_wait.c AW_RestEnemiesNear (its callers pinned in
+    tests/test_rest_range.py). The rule itself: aga_rest_rules_test.c above."""
 
     def test_the_refusal_asks_the_slots_beside_the_fight(self):
         wait = code('aw_wait.c')
-        self.assertIn('AW_PlayerInCombat() || AW_CombatHostiles()>0 || AW_AmbientEnemiesNearby(p,enemy,sizeof(enemy))>0',
-                      wait)
+        self.assertIn('AW_RestEnemiesNear(p,enemy,sizeof(enemy))>0,bed_reference!=0);', wait)
+        self.assertNotIn('AW_CombatHostiles', wait)
         self.assertIn('rest_text("sNotifyMessage2","You can\'t rest here enemies are nearby."', wait)
         # the console names who on its own line; dbg rest's REFUSED reason stays the window's line
-        self.assertIn('if(refusal&AW_REST_ENEMIES)Con_Printf("Rest refused: enemies near: %s\\n",enemy[0]?enemy:'
-                      '"a fight with the player");\n        return rest_refuse(line);', wait)
+        self.assertIn('if(refusal&AW_REST_ENEMIES)Con_Printf("Rest refused: enemies near: %s\\n",enemy);\n'
+                      '        return rest_refuse(line);', wait)
+        # the one check: the player's fighters read as fighting him, then the slots' actors who would attack him
+        check = wait[wait.index('int AW_RestEnemiesNear(edict_t *p,char *first,int size)\n{'):]
+        check = check[:check.index('\n}\n')]
+        self.assertIn('a.distance=distance;a.fighting=1;a.pure_water=(unsigned char)(water!=0);', check)
+        self.assertIn('if(!AW_RestEnemyNear(&a))continue;', check)
+        self.assertIn('return n+AW_AmbientEnemiesNearby(p,n?NULL:first,size);', check)
         # the old wait-only window (an image without the rest rules) refuses the same way
         opened = wait[wait.index('static void wait_open(void)'):]
         opened = opened[:opened.index('\n}\n')]
-        self.assertIn('if(AW_PlayerInCombat()){enemies_notice();return;}', opened)
-        self.assertIn('AW_AmbientEnemiesNearby(svs.clients[0].edict,NULL,0)>0){enemies_notice();return;}', opened)
+        self.assertIn('if(AW_RestEnemiesNear(svs.clients?svs.clients[0].edict:NULL,NULL,0)>0){enemies_notice();return;}',
+                      opened)
 
     def test_each_actor_is_read_as_the_original_reads_it(self):
         amb = code('aw_ambient.c')
@@ -311,7 +318,8 @@ class LevelupSourceContractTests(unittest.TestCase):
         # bit 1024: the skill books read (SKILL-BOOKS-MISSING-62), 2048: the map markers (MAP-MULTI-MARKERS-66),
         # 4096: the explored map (MAP-EXPLORED-SAVE-BLOCK-66), 8192: the packed actor rows (SAVE-ACTOR-ROWS-256-66)
         # bits up to 16384 (the item instances); a refusal names its field (SAVE-REFUSED-VALUE-RANGE-NIBANI-75)
-        self.assertIn('if(!error && features>0x7fff)refuse_int("the save\'s feature bits",-1,NULL,(long)features,0,0x7fff);',
+        # 32768: the player's skills' parts (PLAYER-FORTIFY-END-AS-DAMAGE-61)
+        self.assertIn('if(!error && features>0xffff)refuse_int("the save\'s feature bits",-1,NULL,(long)features,0,0xffff);',
                       codec)
         self.assertIn('(books_words(&copy.character)?1024U:0U)', codec)
         self.assertIn("if(!error && data[3]=='4' && (features&1024))books_fields(&candidate.character);", codec)
@@ -396,7 +404,7 @@ class LevelupSourceContractTests(unittest.TestCase):
         self.assertIn('if(!AW_MwConsoleLine(text) || aw_character.attributes[i]!=value){', setter)
         self.assertNotIn('AW_LevelupMaximaFollow(', setter)
         self.assertIn('AW_LevelupSheetStore(&aw_character,a->attr_base,a->attr_mod,a->dyn_base,a->dyn_cur,'
-                      'AW_LevelupMagickaMult(),extra);', code('aw_mwhost.c'))
+                      'AW_LevelupMagickaMult(),extra,', code('aw_mwhost.c'))
         self.assertNotIn('aw_character.attributes[i]=', setter)
         cmd = lv[lv.index('static void setattr_command(void)'):lv.index('static void levelup_command(void)')]
         ready = lv[lv.index('static int setattr_ready(void)'):lv.index('static void menu_set(int i,int value)')]

@@ -154,7 +154,7 @@ class BuildSetupTests(unittest.TestCase):
         args = build.parser().parse_args(['--autoinstall'])
         for preview, answer in ((True,'yes'), (False,'no')):
             with patch.object(setup_build, 'proposal', return_value=([['fake-installer']], [], [])), \
-                 patch.object(setup_build.subprocess, 'run') as run, \
+                 patch.object(setup_build, 'run_step') as run, \
                  patch('builtins.input', return_value=answer) as prompt, \
                  contextlib.redirect_stdout(io.StringIO()):
                 self.assertFalse(setup_build.setup(args, [], preview=preview))
@@ -358,7 +358,7 @@ class BuildSetupTests(unittest.TestCase):
                      patch.object(install_dependencies, 'missing_packages', return_value=['ffmpeg']), \
                      patch.object(install_dependencies.os, 'geteuid', return_value=0, create=True), \
                      patch.object(install_dependencies.subprocess, 'check_output', return_value='3.12'), \
-                     patch.object(install_dependencies.subprocess, 'run') as run, \
+                     patch.object(setup_build, 'run_step') as run, \
                      contextlib.redirect_stdout(io.StringIO()):
                     install_dependencies.install(args, confirm=lambda prompt:'no')
                     run.assert_not_called()
@@ -371,7 +371,7 @@ class BuildSetupTests(unittest.TestCase):
                  patch.object(install_dependencies.os, 'geteuid', return_value=0, create=True), \
                  patch.object(install_dependencies, 'missing_packages', return_value=[]), \
                  patch.object(install_dependencies.subprocess, 'check_output', return_value='3.12'), \
-                 patch.object(install_dependencies.subprocess, 'run') as run, \
+                 patch.object(setup_build, 'run_step') as run, \
                  contextlib.redirect_stdout(io.StringIO()):
                 install_dependencies.install(args, confirm=lambda prompt:'yes')
             commands = [call.args[0] for call in run.call_args_list]

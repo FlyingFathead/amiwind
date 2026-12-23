@@ -270,8 +270,18 @@ header, or Tab.
   as in the game; before v0.0.76 a CHIM room's placed models were not on the map at all, so most
   rooms showed nothing. People, creatures and loose items are not drawn, as in the original. The
   player's arrow and the room's doors are on it, each door named on mouse-over after where it
-  leads. World shows the island map as before. The picture has no pan, zoom or marker. It is shown
-  north up; the original turns a room's map by the room's north marker, which this map does not do.
+  leads. World shows the island map as before. The picture has no pan, zoom or marker.
+- A room's map is turned by the room's north marker (since v0.0.76), as the original's and OpenMW's
+  are: the picture, the fog, the player's arrow, the doors and the detect marks turn together, so
+  the arrow points where the player faces on the turned map. A room without a north marker is shown
+  north up, as before. The builder reads each room's marker from the game's data (its turn about the
+  vertical) and writes the angle into the room's map; 1,296 rooms of the base game and both
+  expansions have one (the Census and Excise Office 135 degrees, the prison ship 45, the Hlaalu
+  Underworks 180.5). The console says the turn when the map opens ("Local map: census turned 135.0
+  degrees by its north marker."). The picture is fitted to the turned room, so a turned room may be
+  drawn smaller than north up (a square room turned by 45 degrees by about 30 per cent); OpenMW's
+  map also leaves a margin around it.
+  The compass strip (`aw_compass`) still shows the game's north indoors.
 - `aw_map_picture 0` (`dbg map picture 0`) draws the outline plan instead (walls bright, floors
   dim, ceilings left out); the plan also shows when the picture cannot be made (no memory for it,
   or no textured face that looks up).
@@ -281,10 +291,12 @@ header, or Tab.
   squares. A room built of brush parts (the Census and Excise Office and the prison ship keep
   their walls and furniture as separate brush models) has each part drawn where it stands, turned
   as it is drawn in the game; before, every part was drawn around the room's origin.
-- Each room has its own fog: a 16 by 16 grid over the room's box, opened within 384 units of the
-  player the same way the land opens, kept by the room's name, saved with the game inside the
+- Each room has its own fog: a 16 by 16 grid over the room's box, opened within 348 map units of the
+  player (1,393 game units: OpenMW's reach, 0.17 of a cell; up to v0.0.75 it was 384, about a tenth
+  farther) the same way the land opens, kept by the room's name, saved with the game inside the
   `AWFG` block (an `AWFI` part after the land: 2 bytes plus the name for a fully explored room,
-  34 more otherwise) and cleared by New Game. A save without that part reads as before.
+  34 more otherwise) and cleared by New Game. A save without that part reads as before; a save
+  from an earlier version keeps every square it had opened (the squares are saved, not the reach).
 - The fog's edge is soft (since v0.0.76), as OpenMW filters its fog picture: each pixel of the
   plan lies between the centres of four squares, and their explored or not is mixed by how near it
   lies to each, in four steps from the plan's colour to the fog's (on the picture each step is a
@@ -302,14 +314,15 @@ Budget (counted, not yet measured on the emulator or the Pi):
 
 | | Cost |
 | --- | --- |
-| RAM while the map is open inside | the picture: the picture and its fogged copy, one byte a pixel each, and the fog steps' table of 1,280 bytes: 87,616 bytes (304 by 142, map version 2) or 97,376 bytes (312 by 154, version 1), freed on close. The plan: one byte a pixel holding what is drawn and its fog step, 43,168 or 48,048 bytes, freed on close. And 52 bytes kept always (the fog steps' colour table and the squares they were made from) |
+| RAM while the map is open inside | the picture: the picture and its fogged copy, one byte a pixel each, and the fog steps' table of 1,280 bytes: 87,616 bytes (304 by 142, map version 2) or 97,376 bytes (312 by 154, version 1), freed on close. The plan: one byte a pixel holding what is drawn and its fog step, 43,168 or 48,048 bytes, freed on close. And 92 bytes kept always (the fog steps' colour table and the squares they were made from; since v0.0.76 the room's turn and its turned box, 40 bytes) |
 | RAM while it is made | the picture: the picture and a 2-byte height a pixel, 129,504 bytes (version 2) or 144,144 (version 1), the heights freed before the fogged copy is taken. The plan: 4 bytes per edge of the room's file to find the cuts (the Census and Excise Office: 24,547 edges, 98,188 bytes), freed before the map shows; without it every edge is drawn |
 | RAM in play | 52 bytes per room visited (48 for the room, 4 for its name index; blocks of 64 rooms), at most 2,048 rooms (106,496 bytes if every room is visited; 300 rooms: 17,408); unchanged by the soft edge and the picture |
-| Disk | none: the picture and the plan come from the loaded map, no new file |
+| Disk | none: the picture and the plan come from the loaded map, no new file; a turned room's map carries its angle, one key of about 20 bytes |
 | Save | 6 bytes plus 3 to 49 bytes per room; unchanged by the soft edge and the picture |
 | CPU on open | one pass over the room's faces and its parts; only the faces that look up and reach a pixel's centre are textured (the console line "Local map: ... ms" gives the time, with the faces drawn, parts and pixels written). Counted on three rooms: the Census and Excise Office 36,193 faces looked at, 15,555 look up, 1,572 drawn, 16,732 pixels written; the prison ship 24,909 / 10,040 / 3,276 / 12,620; the Hlaalu Underworks 34,296 (twice: it has water) / 12,055 / 2,489 / 18,263. Estimated from those counts and the compiled code (not measured on a 68040): about 13 to 16 million cycles a room, 0.25 to 0.32 seconds at 50 MHz; the outline plan before it, on the same estimate, 0.5 to 2 seconds in the first two rooms (two maths library calls per corner of every face). On the host (a native build of the same code) the picture took 0.50 to 0.67 ms against the plan's 1.10 to 1.15 ms |
 | CPU in play | 256 square tests after every 32 units walked inside |
-| CPU while open | the fog steps made again only when a square opened (four square tests and a few integer sums a pixel); each frame one table lookup a pixel (a copy of a row for the picture), the doors |
+| CPU while open | the fog steps made again only when a square opened (four square tests and a few integer sums a pixel; in a turned room each pixel is also turned back into the room's squares, two additions and a few shifts more, and a pixel outside the room's box is fog at once); each frame one table lookup a pixel (a copy of a row for the picture), the doors. On the host the fog steps took 0.08 to 0.11 ms in the three turned rooms against 0.13 ms north up |
+| CPU on open, turned room | each corner of a face turned once (four multiplications); the console line counts the faces reaching a pixel's centre in the turned picture (the Census and Excise Office turned: 2,315 faces, 11,360 pixels written) |
 
 | Setting | Default | Meaning |
 | --- | --- | --- |

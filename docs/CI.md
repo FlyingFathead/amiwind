@@ -1,6 +1,6 @@
 # Build audit and the local pipeline
 
-_Last updated with AmiWind v0.0.54 (27 October 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 The public GitHub Actions workflow (`.github/workflows/source-check.yml`) checks
 the source on every push, in parallel jobs: the cached public tools, the test
@@ -26,7 +26,11 @@ displayed name is built from its matrix value.
 | `dry-run` | `dry-run` | After the tests: the engine compile, the boot-notice image and its package. |
 | `docker-builder` | `docker-builder` | Builds the tools-only Docker image and validates the Linux container builder. |
 | `host-launcher-parity (ubuntu-24.04)`, `host-launcher-parity (windows-2022)` | `host-launcher-parity` | The shared host contract and the real Windows launcher checks. |
-| `tools-from-nothing` | `tools-from-nothing` | Tags, the weekly schedule and manual runs only: the from-nothing bootstrap and the dry-run image without any cache. Not required at a `main` commit. |
+| `tools-from-nothing` | `tools-from-nothing` | Pushes to `main`, tags, the weekly schedule and manual runs: the from-nothing bootstrap and the dry-run image without any cache. It runs at every `main` commit since v0.0.76, so a release tag is never the first run of a commit on this path. |
+
+Every step that runs the installer has a time limit of its own (10 minutes, each
+setup command 5), so a stalled bootstrap fails in minutes and names the step;
+see "The time limits" in [CI_DRY_RUN.md](CI_DRY_RUN.md).
 
 Before v0.0.54 the six test parts had no name of their own and GitHub showed
 them as `tests (1)` to `tests (6)`.

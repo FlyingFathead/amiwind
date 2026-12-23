@@ -2370,7 +2370,15 @@ class ChartTests(unittest.TestCase):
         ids = {j.lower() for r in ql.CHART for j, _ in tuple(r['journals']) + tuple(r.get('route', ()))}
         named = {n for r in ql.CHART for n in r['rungs']} | {
             n for r in ql.CHART for c in r.get('checks', ()) for n in c['rungs']}
-        self.assertLessEqual(named, set(ql.QUESTS))
+        # A name the chart gives is a rung of the ladder or, for a check of the world at a stage of the quest (the
+        # Dreamer talkers, the sleepers' greeting and sleep attack, Gindrala's strange man), an entry of the macro
+        # library with its header and no errors, read the way macro_library.rung_state reads it for the chart page. A
+        # name that is neither (a typo, a removed entry) fails here.
+        others = sorted(named - set(ql.QUESTS))
+        if others:
+            lib = self.ml().Library()
+            bad = [n for n in others if not (lib.get(n) and lib.get(n)['header'] and not lib.get(n)['errors'])]
+            self.assertEqual(bad, [], 'named in the chart, neither a rung of the ladder nor an entry of the library')
         for name, spec in ql.QUESTS.items():
             sets = {s['journal'][0].lower() for s in spec['stages'] if s.get('journal')}
             self.assertTrue(sets & ids or name in named, '%s covers no row of the chart' % name)

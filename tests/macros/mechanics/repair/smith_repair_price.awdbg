@@ -5,7 +5,7 @@
 #% todo: REPAIR-ALL-WORD-75, GEAR-DURABILITY-REPAIR-PLAY-73
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset, teleport, waypoint, give-items
+#% shortcuts: character-preset, teleport, waypoint, give-items, state-set
 #% start: map seyda
 #% place: map bmmeldor interior base cell "Balmora, Meldor: Armorer" ref 41720 object meldor
 #% expect: loaded; health > 0

@@ -131,8 +131,71 @@ static void rules(void){
         AW_CStripLayout(320,200,60,8,8,&o);assert(o.top==60);
         AW_CStripLayout(320,200,168,8,8,&o);assert(o.top<168 && o.top==200-(o.keys_y-o.top)-o.line_h-AW_CSTRIP_GAP-AW_CSTRIP_FRAME);
     }
+    {   /* LOOT-WINDOW-LAYOUT-60 / CORPSE-DISPOSE-MISSING-65: the buttons laid out together, as the original's container
+         * window has Dispose of Corpse, Take All and Close in one row (openmw_container_window.layout), each the house
+         * button (aw_ui.c AW_UIButton) as high as the original's (24 rows: the 4-row frame and the 16 rows inside it for
+         * the label; it was 14, which left 6 rows inside the frame for a label of 11 to 13). The labels' widths are the
+         * game's small font's (book12: "Close" 24, "Take All" 39, "Dispose of Corpse" 84, "Inventory" 46). */
+        static const int screens[][3]={{320,200,168},{320,200,200},{640,400,336},{376,240,200}};
+        static const int fonts[][2]={{8,8},{4,6}};
+        const int container[AW_CSTRIP_BUTTONS]={24,39,0},body[AW_CSTRIP_BUTTONS]={24,39,84},share[AW_CSTRIP_BUTTONS]={24,1,0};
+        const int *const kinds[3]={container,body,share};
+        int s,f,k,b;aw_cstrip_layout_t o,plain;
+        assert(AW_CSTRIP_TITLE==24 && AW_CSTRIP_BUTTON_W==56 && AW_CSTRIP_BUTTON_PAD==8);
+        for(s=0;s<4;s++)for(f=0;f<2;f++)for(k=0;k<3;k++){
+            int w=screens[s][0],h=screens[s][1],right=w-AW_CSTRIP_FRAME-4,names_right=12+AW_CSTRIP_INVENTORY_X+46,x=right;
+            AW_CStripLayoutButtons(w,h,screens[s][2],fonts[f][0],fonts[f][1],names_right,kinds[k],&o);
+            /* right to left, the least width or the label with its padding, a gap apart, all in one row of TITLE rows */
+            for(b=0;b<AW_CSTRIP_BUTTONS;b++){
+                const int *r=o.button[b];
+                if(!kinds[k][b]){assert(!r[0] && !r[1] && !r[2] && !r[3]);continue;}
+                assert(r[2]==(kinds[k][b]+2*AW_CSTRIP_BUTTON_PAD<AW_CSTRIP_BUTTON_W?AW_CSTRIP_BUTTON_W:kinds[k][b]+16));
+                assert(r[0]+r[2]==x && r[1]==o.title_y && r[3]==AW_CSTRIP_TITLE);
+                assert(r[0]>=AW_CSTRIP_FRAME+8);
+                x=r[0]-AW_CSTRIP_GAP;
+                /* a click on it finds it, its corners included; a pixel outside, not */
+                assert(AW_CStripButtonAt(&o,r[0],r[1])==b && AW_CStripButtonAt(&o,r[0]+r[2]-1,r[1]+r[3]-1)==b);
+                assert(AW_CStripButtonAt(&o,r[0],r[1]-1)==-1 && AW_CStripButtonAt(&o,r[0]+r[2]-1,r[1]+r[3])==-1);
+            }
+            /* beside the side names when the row leaves them room, else the top row to themselves and the names under it;
+             * either way room above and below each row, and every row inside the screen and its frame */
+            if(o.button_row){
+                assert(x+AW_CSTRIP_GAP<names_right+2*AW_CSTRIP_GAP);
+                assert(o.names_y==o.title_y+AW_CSTRIP_TITLE+AW_CSTRIP_GAP && o.names_h==AW_CSTRIP_NAMES);
+            }else{
+                assert(x+AW_CSTRIP_GAP>=names_right+2*AW_CSTRIP_GAP);
+                assert(o.names_y==o.title_y && o.names_h==AW_CSTRIP_TITLE);
+            }
+            assert(o.title_y>=o.top+AW_CSTRIP_FRAME+AW_CSTRIP_GAP && o.cells_y>=o.names_y+o.names_h+AW_CSTRIP_GAP);
+            assert(o.cells_y>=o.title_y+AW_CSTRIP_TITLE+AW_CSTRIP_GAP && o.name_y>=o.cells_y+AW_CSTRIP_CELL+AW_CSTRIP_GAP);
+            assert(o.top>=0 && o.keys_y+fonts[f][1]+AW_CSTRIP_GAP<=o.bottom-AW_CSTRIP_FRAME);
+            /* the rows from the bottom up are the same with the buttons' row or without it */
+            AW_CStripLayout(w,h,screens[s][2],fonts[f][0],fonts[f][1],&plain);
+            assert(o.keys_y==plain.keys_y && o.cells_y==plain.cells_y && o.columns==plain.columns);
+            assert(o.top==plain.top-(o.button_row?AW_CSTRIP_NAMES+AW_CSTRIP_GAP:0) || o.top==screens[s][2]);
+            /* nothing of the title row's buttons over the names' row or the cells */
+            for(b=0;b<AW_CSTRIP_BUTTONS;b++)if(o.button[b][2]){
+                assert(o.button[b][1]+o.button[b][3]+AW_CSTRIP_GAP<=o.cells_y);
+                if(o.button_row)assert(o.button[b][1]+o.button[b][3]+AW_CSTRIP_GAP<=o.names_y);
+                else assert(o.button[b][0]>=names_right+2*AW_CSTRIP_GAP);
+            }
+        }
+        /* the cases by name: a container or a share keeps Take All and Close beside the names on 320 wide (as before);
+         * a body's three take the top row on 320 and 376 wide, and stand beside the names on 640 wide */
+        AW_CStripLayoutButtons(320,200,168,8,8,12+AW_CSTRIP_INVENTORY_X+46,container,&o);assert(!o.button_row);
+        assert(o.button[AW_CSTRIP_TAKE_ALL][0]==320-8-2*56-4 && o.button[AW_CSTRIP_CLOSE][0]==320-8-56);
+        AW_CStripLayoutButtons(320,200,168,8,8,12+AW_CSTRIP_INVENTORY_X+46,share,&o);assert(!o.button_row);
+        AW_CStripLayoutButtons(320,200,168,8,8,12+AW_CSTRIP_INVENTORY_X+46,body,&o);assert(o.button_row);
+        assert(o.button[AW_CSTRIP_DISPOSE][2]==100 && o.button[AW_CSTRIP_DISPOSE][0]==320-8-56-4-56-4-100);
+        AW_CStripLayoutButtons(376,240,200,8,8,12+AW_CSTRIP_INVENTORY_X+46,body,&o);assert(o.button_row);
+        AW_CStripLayoutButtons(640,400,336,8,8,12+AW_CSTRIP_INVENTORY_X+46,body,&o);assert(!o.button_row);
+        /* AW_CStripLayout: Close and Take All at the least width, beside the names */
+        AW_CStripLayout(320,200,168,8,8,&o);
+        assert(!o.button_row && o.button[AW_CSTRIP_CLOSE][2]==56 && o.button[AW_CSTRIP_TAKE_ALL][2]==56 && !o.button[AW_CSTRIP_DISPOSE][2]);
+    }
     /* CONTAINER-TAKE-CONFIRM-62: the take confirmation line (the original and OpenMW 0.51 show no text for a take; the
-     * AmiWind name-label style says it), by example; and the small buttons are 56 x 14 with a 54 x 12 text box inside */
+     * AmiWind name-label style says it), by example; and the strip's buttons are at least 56 wide and 24 high (the
+     * label's room inside the frame: tests/aga_ui_clearance_test.c) */
     {
         char line[96];int n;
         n=AW_CStripTakeLine(line,sizeof(line),"Iron Sparksword",1,0,NULL,0);assert(!strcmp(line,"Took Iron Sparksword") && n==(int)strlen(line));
@@ -141,7 +204,7 @@ static void rules(void){
         AW_CStripTakeLine(line,sizeof(line),NULL,0,0,"Tarhiel",5);assert(!strcmp(line,"Took 5 items from Tarhiel"));
         AW_CStripTakeLine(line,sizeof(line),NULL,0,1,"Tarhiel",1);assert(!strcmp(line,"Took 1 item from Tarhiel (stolen)"));
         n=AW_CStripTakeLine(line,8,"A very long name",1,0,NULL,0);assert(n==7 && strlen(line)==7);   /* never past the buffer */
-        assert(AW_CSTRIP_BUTTON_W==56 && AW_CSTRIP_TITLE==14);
+        assert(AW_CSTRIP_BUTTON_W==56 && AW_CSTRIP_TITLE==24);   /* 14 rows up to v0.0.76 (LOOT-WINDOW-LAYOUT-60) */
     }
     /* DIALOGUE-COMPANION-SHARE-MISSING-68 (v0.0.70; OpenMW 0.53 companionitemmodel.cpp 8-58, companionwindow.cpp
      * 193-206): the profit after a move, by example. Calvus Horatius starts at 0 with his 250 gold: the player takes

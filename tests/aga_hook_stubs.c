@@ -38,6 +38,16 @@ WEAK void (*aw_screen_after_frame)(void);
 #include "aw_actor_clip.h"
 WEAK int AW_CreatureOwnBox(const edict_t *e,float mins[3],float maxs[3]){(void)e;(void)mins;(void)maxs;return 0;}
 WEAK float AW_CreatureContactHeight(const edict_t *e){return e->v.maxs[2]-e->v.mins[2];}
+/* CREATURE-SCALE-NOT-HELD-66: a creature record's own scale (aw_actor_clip.c, declared where it is called): a fixture
+ * without it draws every actor at its reference's scale, places held items on the unscaled tag rows, and a new box, a
+ * script's SetScale or a cleared edict changes nothing there */
+float AW_ActorRecordScale(const edict_t *e);
+float AW_ActorDrawnScale(const edict_t *e);
+void AW_ActorClipClear(edict_t *e);
+WEAK float AW_ActorRecordScale(const edict_t *e){(void)e;return 1;}
+WEAK float AW_ActorDrawnScale(const edict_t *e){(void)e;return 1;}
+WEAK void AW_ActorClipClear(edict_t *e){(void)e;}
+WEAK void AW_ActorClipSet(edict_t *e){(void)e;}
 /* PLAYER-MELEE-MISSES-LOW-CREATURE-73: the exact melee target (aw_scene.c): a fixture without the scene finds none there,
  * so the player's blow goes on to the view's ray (AW_NPCTargetReach, its own stub) as before */
 WEAK edict_t *AW_NPCMeleeTarget(edict_t *p,float drop,float limit,float reach,float angle_z,int (*dead)(edict_t *e),
@@ -299,6 +309,31 @@ WEAK int AW_TextUsePrompt(const char *word,char *out,int size){
     if(!word || !*word || 3+strlen(word)>=(size_t)size)return 0;
     snprintf(out,(size_t)size,"E: %s",word);return 1;
 }
+/* LOOT-STACK-TAKEN-ONE-BY-ONE-76 / CORPSE-DISPOSE-MISSING-65: what the loot window (aw_cstrip.c) reaches besides: the
+ * held keys (keys.c: Ctrl and Shift on a click), the game's words in one read of levelup/settings.txt (aw_levelup.c:
+ * none here, the strip's own English) and the world UI's count box over the strip (aw_worldui.c: none opens, so a stack
+ * moves one at once as before). Fixtures that link the real modules, or define their own, keep theirs
+ * (tests/aga_loot_window_test.c plays the box). */
+WEAK qboolean keydown[256];
+int AW_LevelupGameRead(const char *const *text_keys,int ntexts,char *texts,int text_size,
+                       const char *const *value_names,int nvalues,float *values,unsigned char *found);
+WEAK int AW_LevelupGameRead(const char *const *text_keys,int ntexts,char *texts,int text_size,
+                            const char *const *value_names,int nvalues,float *values,unsigned char *found){
+    (void)text_keys;(void)ntexts;(void)texts;(void)text_size;(void)value_names;(void)nvalues;(void)values;(void)found;
+    return -1;
+}
+int AW_WorldUICountBoxOver(const char *label,const char *item,int max,void (*ok)(int count));
+int AW_WorldUICountBoxOverKey(int key,int x,int y);
+void AW_WorldUICountBoxOverPointer(int x,int y,int held);
+int AW_WorldUICountBoxOverDraw(void);
+void AW_WorldUICountBoxOverClose(void);
+WEAK int AW_WorldUICountBoxOver(const char *label,const char *item,int max,void (*ok)(int count)){
+    (void)label;(void)item;(void)max;(void)ok;return 0;
+}
+WEAK int AW_WorldUICountBoxOverKey(int key,int x,int y){(void)key;(void)x;(void)y;return 0;}
+WEAK void AW_WorldUICountBoxOverPointer(int x,int y,int held){(void)x;(void)y;(void)held;}
+WEAK int AW_WorldUICountBoxOverDraw(void){return 0;}
+WEAK void AW_WorldUICountBoxOverClose(void){}
 /* LOCK-TRAP-PROMPT-WORDS-75: aw_security.c's action line of a locked or trapped lock (aw_inventory.c, aw_hinged_door.c,
  * aw_scene.c): without it no tool is readied and the use key is E, so "E: Unlock" while locked with the key carried,
  * else "E: " and the use's own word (the rules: tests/aga_security_test.c) */
@@ -695,9 +730,23 @@ WEAK void AW_MovieCancel(void){}
  * aw_walk.c has no Water Walking, so never a floor on the water */
 WEAK int AW_WalkWaterCell(edict_t *e,float x,float y,float z,float span,float *floor_z)
 {(void)e;(void)x;(void)y;(void)z;(void)span;(void)floor_z;return 0;}
+/* CREATURE-HOSTILE-FLEES-67: the CHIM world's ground hooks (aw_walk.c holds them, chim_world.c and chim_far.c set them)
+ * and the landing on the held ground (aw_walk.c AW_ActorGroundSettle): a fixture without aw_walk.c has no CHIM frame,
+ * so the hooks stay NULL (the collision holds every point) and nothing lands */
+WEAK int (*aw_chim_ground)(const float *origin);
+WEAK int (*aw_chim_ground_span)(const float *origin,float *zmin,float *zmax);
+WEAK int (*aw_chim_floor)(const vec3_t origin,float *lowest,float *surface);
+WEAK int AW_ActorGroundSettle(struct edict_s *e,float up,float down){(void)e;(void)up;(void)down;return 0;}
 /* REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75: the aggressive actors near the player at a rest (aw_ambient.c
  * AW_AmbientEnemiesNearby): a fixture without aw_ambient.c's engine part has no actors' slots, so none */
 WEAK int AW_AmbientEnemiesNearby(edict_t *p,char *first,int size)
+{(void)p;if(first && size>0)first[0]=0;return 0;}
+/* the player's fighters for the rest's one check (aw_combat.c AW_CombatPlayerFighter): a fixture without aw_combat.c has
+ * no fights, so none; and the check itself (aw_wait.c AW_RestEnemiesNear) for one with aw_levelup.c and without
+ * aw_wait.c: no enemies */
+WEAK const char *AW_CombatPlayerFighter(int n,float *distance,int *pure_water,unsigned long *reference)
+{(void)n;(void)distance;(void)pure_water;(void)reference;return NULL;}
+WEAK int AW_RestEnemiesNear(edict_t *p,char *first,int size)
 {(void)p;if(first && size>0)first[0]=0;return 0;}
 /* JOURNAL-LOOK-NOT-ORIGINAL-75: the window inks (aw_ui.c) the journal draws its red and link blues in: a fixture
  * without aw_ui.c gets the three entries, no journal palette asked, and nothing recorded or shown */

@@ -652,6 +652,25 @@ static void books_fields(aw_character_t *c){
     integer(&n,1,AW_BOOKS_READ_MAX/32,"the skill books' words",-1,NULL);if(error)return;
     for(i=0;i<n && !error;i++){uint32_t w=(uint32_t)c->books_read[i];word(&w);c->books_read[i]=w;}
 }
+/* AWS4 feature bit 32768 (PLAYER-FORTIFY-END-AS-DAMAGE-61): the player's skills' parts kept apart (aw_character.h
+ * skill_mod, skill_damage): 27 x (i32 the effects' share modifier - damage, i32 the damage, 0 or more). Written while
+ * any of them or any attribute's damage is not 0; a save without it has the skills' parts worked out again from its
+ * effects after its load, and its attributes' modifier and damage taken apart (aw_mwhost.c player_parts_loaded). Older
+ * readers refuse the bit instead of losing it. */
+static int parts_used(const aw_character_t *c){
+    int i;
+    for(i=0;i<27;i++)if(c->skill_mod[i] || c->skill_damage[i])return 1;
+    for(i=0;i<8;i++)if(c->damage[i])return 1;
+    return 0;
+}
+static void parts_fields(aw_character_t *c){
+    int i,n;
+    for(i=0;i<27;i++){
+        n=c->skill_mod[i];integer(&n,-32768,32767,"the character's skill modifier",i,NULL);c->skill_mod[i]=(short)n;
+        n=c->skill_damage[i];integer(&n,0,32767,"the character's skill damage",i,NULL);c->skill_damage[i]=(short)n;
+    }
+    if(!writing)c->skill_parts_saved=1;
+}
 /* AWS4 feature bit 16384 (SAVE-ITEM-INSTANCES-ONE-PER-KIND-66): the item instances (aw_state.h: a copy, or equal
  * copies, of a kind with a condition or charge of its own, or the copy a slot wears), and which copy each slot wears and
  * the magic selection names: u32 instances, each u32 serial, u32 row, i32 count, u32 flags, f32 condition with the
@@ -838,7 +857,7 @@ int AW_SaveEncodeChanges(unsigned char *out,int capacity,const aw_save_t *state,
         (magic_used(&copy.state)?4U:0U)|(listed?8U:0U)|(actors?16U:0U)|(ledgered?32U:0U)|
         (levelling_used(&copy.character)?64U:0U)|(dated?128U:0U)|(copy.state.items.count>32?512U:0U)|
         (books_words(&copy.character)?1024U:0U)|(marked?2048U:0U)|(explored?4096U:0U)|(packed?8192U:0U)|
-        (instanced?16384U:0U);
+        (instanced?16384U:0U)|(parts_used(&copy.character)?32768U:0U);
      word(&features);}
     if(!error && copy.state.harvest.slots)harvest_fields(&copy.state.harvest);
     if(!copy.state.harvest.slots){
@@ -854,6 +873,7 @@ int AW_SaveEncodeChanges(unsigned char *out,int capacity,const aw_save_t *state,
     if(!error && magic_used(&copy.state))magic_fields(&copy.state);
     if(!error && levelling_used(&copy.character))levelling_fields(&copy.character);
     if(!error && books_words(&copy.character))books_fields(&copy.character);
+    if(!error && parts_used(&copy.character))parts_fields(&copy.character);   /* feature 32768: the skills' parts */
     if(!error && instanced)instance_fields(&copy.state);   /* feature 16384: the item instances */
     if(!error && packed)rows_encode(&copy);   /* feature 8192: the saved actor rows, packed (SAVE-ACTOR-ROWS-256-66) */
     if(!error && listed){
@@ -977,7 +997,7 @@ static int decode(const unsigned char *data,int size,aw_save_t *out,aw_changes_t
     /* Older saves have quest indices but no chronological evidence. Do not
      * fabricate earlier entries or dates when decoding them. */
     if(!error && data[3]!='1')journal_fields(&candidate.state);
-    if(!error && data[3]=='4'){word(&features);if(!error && features>0x7fff)refuse_int("the save's feature bits",-1,NULL,(long)features,0,0x7fff);}   /* bits 1..16384 */
+    if(!error && data[3]=='4'){word(&features);if(!error && features>0xffff)refuse_int("the save's feature bits",-1,NULL,(long)features,0,0xffff);}   /* bits 1..32768 */
     /* more than 32 kinds of item: feature 256 (4 mark words, up to 128 kinds; the v0.0.61 line's 128-kind table) or
      * feature 512 (ceil(kinds / 32) words), never both; 32 or fewer: neither (none before AWS4) */
     if(!error && (features&256) && (features&512))refuse("the save's feature bits",-1,NULL,"hold both item mark forms (256 and 512)");
@@ -997,6 +1017,7 @@ static int decode(const unsigned char *data,int size,aw_save_t *out,aw_changes_t
     if(!error && data[3]=='4' && (features&4))magic_fields(&candidate.state);
     if(!error && data[3]=='4' && (features&64))levelling_fields(&candidate.character);
     if(!error && data[3]=='4' && (features&1024))books_fields(&candidate.character);
+    if(!error && data[3]=='4' && (features&32768))parts_fields(&candidate.character);   /* the skills' parts */
     if(!error && data[3]=='4' && (features&16384))instance_fields(&candidate.state);   /* the item instances */
     /* feature 8192: the packed actor rows, never beside the old form (a writer gives one or the other) */
     if(!error && data[3]=='4' && (features&8192)){

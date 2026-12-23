@@ -27,7 +27,26 @@ typedef struct {
     short level_progress,raises[8],special[3];
     /* SKILL-BOOKS-MISSING-62: the skill books read (one bit per row of levelup/books.txt); saved (AWS4 feature 1024) */
     unsigned long books_read[AW_BOOKS_READ_MAX/32];
+    /* MAGIC-STAT-EFFECTS-IN-RULES-72: SKILLS hold each skill's MODIFIED value (as the saved game has them, and as most
+     * rules read it: OpenMW getModified); SKILL_MOD is the active effects' share of it (Fortify less Drain and Damage
+     * Skill, OpenMW SkillValue's modifier and damage), so the skill's own BASE is SKILLS - SKILL_MOD
+     * (AW_CHARACTER_SKILL_BASE: progress, raises, training and the faction ranks read it, as OpenMW getBase). The
+     * script host keeps it with the player's record (aw_mwhost.c player_record, player_store). Before v0.0.76 the share
+     * was folded into the base: a Fortify Skill made a raise past 100 impossible while it lasted, the training price and
+     * checks counted it, and a Restore Skill restored nothing.
+     * PLAYER-FORTIFY-END-AS-DAMAGE-61: SKILL_DAMAGE is each skill's damage (Drain, Absorb and Damage Skill; a Restore
+     * Skill gives it back), so its modifier is SKILL_MOD + SKILL_DAMAGE, as the attributes' MODIFIERS and DAMAGE. Both
+     * saved (AWS4 feature 32768, written while any is not 0; SKILL_PARTS_SAVED 1 when the loaded save held them). After
+     * the load of a save without them (an older one, or one with no skill effect) or a New Game (SKILL_MOD_GENERATION is
+     * not AW_EffectsGeneration) they are worked out again from the saved effects (AW_EffectsSkillMods, the Drain entries
+     * as the damage), as before: there a Damage Skill that acted each second stays in the base. */
+    short skill_mod[27];
+    unsigned long skill_mod_generation;
+    short skill_damage[27];
+    int skill_parts_saved;
 } aw_character_t;
+/* the base of skill I on sheet C (OpenMW SkillValue::getBase); its modified value is C->skills[I] */
+#define AW_CHARACTER_SKILL_BASE(c,i) ((c)->skills[i]-(c)->skill_mod[i])
 extern aw_character_t aw_character;
 extern aw_race_t aw_races[16];
 extern aw_class_t aw_classes[32];

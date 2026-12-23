@@ -173,7 +173,11 @@ class BeingArrivalNative(unittest.TestCase):
         outdoors who joins after the arrival is found by the tick; leaving the scene or New Game drops a wait.
         DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74: dbg tp id stands the player only where the use key's focus is the
         object: the lighthouse's skill book on a slab (the first spot on the floor under its edge passed over), the
-        tomb's scroll with an urn in front of the first spot; with no such spot nothing moves, the new count said."""
+        tomb's scroll with an urn in front of the first spot; with no such spot nothing moves, the new count said.
+        DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76: dbg tp id ref <reference>: the table's placement by its reference (a
+        copy of several by its own), else the map in play's own: a tree the table leaves out (a static of Solstheim,
+        either numbering of its reference) teleported to and faced in reach of its drawn box, a room's table at once,
+        a creature of the scene beside it; a reference nowhere said with what was looked through, nothing moved."""
         import test_aga_native_source as native
         native.NativeSourceTests().compile_run('aga_tpbeing_test.c', [SRC / 'aw_tpplaces.c', SRC / 'aw_listbox_rules.c',
                                                                       SRC / 'aw_interact_rules.c'], cflags=UBSAN)
@@ -190,6 +194,13 @@ class BeingArrivalWiring(unittest.TestCase):
         self.assertEqual(beings.count('!live_actor(e)'), 2)  # the scene's being and the loaded exterior's
         self.assertIn('AW_TpBeingArrival(feet,p->v.mins[2],cand);', beings)   # the box on the being's floor
         self.assertIn('aw_tp_being_tick=being_tick;', places)
+        # DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76: the map's own placement is asked only when the table has no row of
+        # the reference, and its box only for such a target (a table row's aim stays as it was)
+        ref = places[places.index('static int ref_row('):]
+        ref = ref[:ref.index('\n}\n')]
+        self.assertLess(ref.index('AW_InteractRefFind('), ref.index('AW_TpMapRow('))
+        self.assertIn('else if(tpid.maprow && reference==tpid.reference && AW_TpMapBox(reference,lo,hi))'
+                      'box->from=TPID_BOX_MAP;', places)
         scene = (SRC / 'aw_scene.c').read_text(encoding='utf-8')
         tick = scene[scene.index('void AW_SceneTick(void) {'):]
         self.assertLess(tick.index('arrival_clear_tick();'), tick.index('if(aw_tp_being_tick)aw_tp_being_tick();'))

@@ -3,7 +3,6 @@
   "links": [
     ["docs/bugs/ENTITY-EXHAUSTION-007.md", "docs/bugs/EXTERIOR_HIDDEN_SURFACES.md"],
     ["docs/bugs/TRACKER-REGISTER-LINK-MERGE-33.md", "docs/bugs/bugs/CHIM_TRACKER.md"],
-    ["docs/FS-UAE-DEVELOPMENT.md", "docs/FS-UAE-HEADLESS-THROUGHPUT.md"],
     ["docs/history/other/README_PRE_V016.md", "docs/LICENSE"],
     ["docs/history/superseded/FS-UAE-DOCKER.md", "docs/FS-UAE-HEADLESS-THROUGHPUT.md"]
   ]

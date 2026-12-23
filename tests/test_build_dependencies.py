@@ -138,7 +138,7 @@ class QuestionTests(unittest.TestCase):
         commands = [['/usr/bin/python3', '-m', 'venv', str(self.root / 'tools/venv')]] if python_missing else \
             [['fetch', 'ericw']]
 
-        def environment(args, argv, force=False):
+        def environment(args, argv, force=False, restarted=False):
             if force:
                 raise Restarted(argv)
         with patch.object(sys, 'platform', 'linux'), \
@@ -146,7 +146,7 @@ class QuestionTests(unittest.TestCase):
                 patch.object(setup_build, 'proposal', return_value=(commands, list(python_missing), [])), \
                 patch.object(build_dependencies, 'check', side_effect=checks) as check, \
                 patch.object(toolchain_parity, 'check', return_value=REFERENCE_TOOLCHAIN), \
-                patch.object(setup_build.subprocess, 'run') as run, \
+                patch.object(setup_build, 'run_step') as run, \
                 patch('builtins.input', side_effect=answers) as asked, \
                 contextlib.redirect_stdout(io.StringIO()) as out:
             try:

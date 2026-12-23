@@ -180,8 +180,11 @@ typedef struct {
     short tried_with;unsigned char kinds,give_up;
     /* COMBAT-MUSIC-NEVER-ENDS-65: AWAY, why it last fled from the player (AWAY_*, 0 none since: it reached the player,
      * started an attack, came nearer, or a blow or shot passed between them), from when (AWAY_AT) and at what gap
-     * (AWAY_GAP, game units); the battle music's hold (music_counts). 12 bytes. */
-    unsigned char away;float away_at,away_gap;
+     * (AWAY_GAP, game units); the battle music's hold (music_counts). 12 bytes.
+     * CREATURE-HOSTILE-FLEES-67: OFF_GROUND 1 while it chases beyond the collision (offground_move), OFF_STALLS its
+     * refused steps in a row there. 2 bytes more per fight in the 68040 build (its floats align to 2 bytes, so only one
+     * of the two fits the byte after AWAY): 32 bytes over the 16 fights (config/engine-static-memory.json). */
+    unsigned char away,off_ground,off_stalls;float away_at,away_gap;
 } slot_t;
 /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72 (dbg combat): passive engages, the combat states refused to them, the fights on
  * sight refused to an actor that cannot fight, and the fight frames a passive slot stood through */
@@ -1493,9 +1496,9 @@ int AW_CombatHealthPercent(edict_t *e) {
 }
 /* THE "are we in a fight?" check (WAIT-DURING-COMBAT-36): someone fights the player near the player and the player
  * is alive. The battle music follows it (music_counts below, OpenMW music.lua: the battle playlist while an actor has
- * combat targets), and waiting is refused while it holds (aw_wait.c; OpenMW World::canRest Rest_EnemiesAreNearby). The
- * original's rest test is wider (any aggressive actor within 7168 units, docs/WAIT_AND_REST.md); it comes with the
- * wait/rest work.
+ * combat targets), and so do books, saves and soul gems. A rest or a wait asks the original's own test instead
+ * (REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75: aw_wait.c AW_RestEnemiesNear, OpenMW getEnemiesNearby), which reads the
+ * fighters through AW_CombatPlayerFighter below.
  * COMBAT-MUSIC-NEVER-ENDS-65 (v0.0.76), OpenMW's rule (read in OpenMW 0.51: mwworld/player.cpp isInCombat 229-232,
  * mwmechanics/actors.cpp getActorsFighting 2276-2295, the music's scripts/omw/music/actor.lua 14-22): a fighter counts
  * while it is alive, its target is the player and it is within the actors processing range of the player, the whole 3D
@@ -1555,7 +1558,7 @@ static int music_counts(edict_t *p,int *beyond,int *away) {
 int AW_CombatHostiles(void) {
     int i,n=0;
     /* COMBAT-ACTOR-VS-ACTOR-62: a slot that fights another actor is no hostile of the player (no battle music, no
-     * wait refusal, no win) */
+     * win; a rest asks AW_CombatPlayerFighter, REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75) */
     for(i=0;i<FIGHTS;i++)if(slots[i].e && !slots[i].e->free && !slots[i].f.dead && !slots[i].target_num && !slots[i].passive)n++;
     return n;      /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: nor is an actor that cannot fight (passive) */
 }
@@ -3978,7 +3981,7 @@ static unsigned long potion_weighs,potion_drinks,potion_reads,potion_kinds,potio
 int (*aw_combat_item_magic)(int item,aw_spell_effect_t *e,aw_mgef_t *m,int max,int *type,float *cost,float *full);
 float (*aw_combat_item_charge)(const aw_actor_t *a,int item,float full,float set);   /* SET -1: read only */
 int (*aw_combat_item_cast)(struct edict_s *caster,struct edict_s *target,const aw_spell_effect_t *e,const aw_mgef_t *m,
-                           int n,int cost,float reach);
+                           int n,int cost,float reach,int item);   /* ITEM its AITM row: the effects' own source */
 #define ITEM_COOLDOWN .75f      /* ActionEnchantedItem::getActionCooldown (aicombataction.hpp 63) */
 #define ENCHANT_SKILL_INDEX 9   /* the Enchant skill (getEffectiveEnchantmentCastCost) */
 static int items_on=1;           /* dbg combat items on/off (not saved) */
@@ -4182,7 +4185,7 @@ static void item_release(slot_t *s) {
         }
         if(!why){
             sent=aw_combat_item_cast?aw_combat_item_cast(s->e,cast_target(s),e,m,ne,use,
-                                                         AW_CombatReach(&aw_combat_settings,&s->f)*SCALE):-1;
+                                                         AW_CombatReach(&aw_combat_settings,&s->f)*SCALE,s->mi[k].item):-1;
             item_casts++;
         }
     }
@@ -4482,6 +4485,37 @@ static int under_water(edict_t *e,float share) {
 /* isSwimming: the player by the walk's own water path (aw_walk.c: SV_CheckWater, his middle in the water), any other
  * actor by the original's point (an actor has no swim of its own here) */
 static int swims(edict_t *e) {return e==player()?e->v.waterlevel>=2:under_water(e,SWIM_HEIGHT);}
+/* REST-REFUSED-AT-ANY-DISTANCE-76, REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75 (WAIT-DURING-COMBAT-36): the player's
+ * fighters, for the one check every rest and
+ * wait asks (aw_wait.c AW_RestEnemiesNear, which reads each with the rest rule, aw_rest_rules.c AW_RestEnemyNear, as one
+ * in combat with the player). OpenMW 0.51 actors.cpp getEnemiesNearby 2297-2318 takes the neighbours within the actors
+ * processing range (getObjectsInRange 2125-2134: the whole 3D distance, the range itself counted) and skips a dead one
+ * and a pure water creature before it asks whether it fights the player (2309; CHANGELOG bug #3542): a slaughterfish
+ * fighting the player does not stop a rest, while it holds the battle music and the books (getActorsFighting
+ * 2276-2295 has no such test: AW_PlayerInCombat). The Nth (from 0) of the fighters AW_CombatHostiles counts, at any
+ * distance: its name ("an actor" when it has none), *DISTANCE from the player in original units (the origins' 3D distance over SCALE, as fights_you
+ * measures it), *PURE_WATER (class.cpp isPureWaterCreature 441-454: it swims and moves no other way, its record as the
+ * action loop reads it) and *REFERENCE (0: none); NULL past the last. A fighter that fled keeps its fight (aicombat.cpp
+ * 201-204, 345-354) and is one of them. Before, a rest asked AW_CombatHostiles()>0: a fighter at any distance stopped
+ * it. The cost: the FIGHTS slots read, one square root for each fighter of the player's; asked when a rest or a wait
+ * opens, never in a frame of its own. Declared by its callers (aw_combat.h is keyed by the CHIM world stage), and
+ * here before it for the build's prototype check. */
+const char *AW_CombatPlayerFighter(int n,float *distance,int *pure_water,unsigned long *reference);
+const char *AW_CombatPlayerFighter(int n,float *distance,int *pure_water,unsigned long *reference) {
+    edict_t *p=player();int i;
+    for(i=0;i<FIGHTS;i++){
+        slot_t *s=&slots[i];eval_t *v;float dx=0,dy=0,dz=0;
+        if(!s->e || s->e->free || s->f.dead || s->target_num || s->passive)continue;
+        if(n>0){n--;continue;}
+        if(p){dx=s->e->v.origin[0]-p->v.origin[0];dy=s->e->v.origin[1]-p->v.origin[1];dz=s->e->v.origin[2]-p->v.origin[2];}
+        if(distance)*distance=(float)sqrt(dx*dx+dy*dy+dz*dz)/SCALE;
+        if(pure_water)*pure_water=PURE(move_kinds(s),MOVES_SWIM);
+        v=GetEdictFieldValue(s->e,"aw_ref");
+        if(reference)*reference=v && v->_float>=1 && v->_float<=16777215.0f?(unsigned long)v->_float:0;
+        return s->e->v.netname?pr_strings+s->e->v.netname:"an actor";
+    }
+    return NULL;
+}
 static float magnitude(edict_t *e,int effect) {return aw_combat_effect_magnitude?aw_combat_effect_magnitude(e,effect):0;}
 /* isWalkingOnWater: Water Walking on it, and its feet on the surface (aw_walk.c water_walk puts them there) */
 static int on_water(edict_t *e) {
@@ -4589,8 +4623,80 @@ static int fight_check(slot_t *s,edict_t *p) {
     }
     return -1;
 }
+/* CREATURE-HOSTILE-FLEES-67 (v0.0.76): a walking fighter beyond the collision. A CHIM world holds the collision of the
+ * chunks around the player only (chim_chunks.c ChimChunks_Tick: the active radius, the view distance plus the world's
+ * hysteresis, 396 units at the default 300; chim_world.c Ground), while a fight starts farther out. There each step of
+ * the fighter found no ground under it (aw_walk.c AW_ActorStep: the support test), the path finder stalled, pinged,
+ * flooded and gave up (aw_npcpath.c AW_PATH_LOST), and the fighter fled from a player it could reach, its flight's step
+ * failing the same way: in the v0.0.75-dev13 session two grey wolves in Solstheim (cell -22,18, Hirstaang Forest), on
+ * open forest ground 868 and 1186 units from the player, said "cannot reach you and flees" and never moved.
+ * OpenMW 0.51 (read): an actor is moved only on loaded collision (the cells around the player; its behaviour runs
+ * within the actors processing range, actors.cpp 1562-1576); its path comes from the navigation mesh, and where there is none it goes
+ * straight at its destination and leaves the blockages to its physics (pathfinding.cpp 186-189; buildPath 410-416:
+ * NavMeshNotFound gives the straight path); a path it cannot build is what makes it flee (aicombat.cpp 307-354).
+ * Here, our own code: beyond the collision it goes straight at its target in the plane, with no trace (nothing collides
+ * there). Its feet take the far terrain layer's surface where the frame has one (chim_far.c Floor), else they climb or
+ * drop toward the target's feet at the walk's steepest slope, within the chunk's lowest and highest ground (the frame's
+ * chunk directory, chim_world.c GroundSpan). It does not step onto water (the layer's surface at the water level, or a
+ * chunk that is all water) or up a rise the walk does not take (the layer's surface). A step onto the held ground sets it
+ * on the floor there (AW_ActorGroundSettle, searched within the chunk's ground range), and the path finder judges the
+ * rest on the real collision: a target on a roof, across deep water or up a cliff ends in the flight as before. Its
+ * refused steps count as the path finder's stalls: after OFFGROUND_STALLS in a row it gives up and flees, and its flight
+ * beyond the collision moves the same way. Cost per think beyond the collision: two ground lookups and one chunk range
+ * (the chunk grid) and at most one layer lookup of four heights; no trace (the path finder's think there cost up to two
+ * traces and the step three). The landing: two traces, once. */
+#define OFFGROUND_STALLS (AW_PATH_STALL*(AW_PATH_PINGS+2))   /* 20 thinks: 2 s at the 0.1 s think */
+#define OFFGROUND_CLIMB 1.049f    /* tan(acos(AW_WALKABLE_Z 0.69)): the rise over a unit of the walk's steepest floor */
+#define OFFGROUND_WATER 0.0f      /* the exterior frames' water level (chim_far.c FLOOR_WATER, tools/chim/far.py) */
+extern int (*aw_chim_floor)(const vec3_t origin,float *lowest,float *surface);   /* aw_walk.c: chim_far.c Floor */
+static unsigned long offground_steps,offground_layer,offground_water,offground_steep,offground_lost,offground_landed,
+                     offground_missed;   /* dbg combat */
+/* the fighter of S stands on the held ground now: set on the floor there, searched from the chunk's highest ground down
+ * to its lowest (else 16 up and 32 down, as the residents land: aw_ambient.c); 0 when no floor holds it there */
+static int offground_land(slot_t *s) {
+    edict_t *e=s->e;float feet=e->v.origin[2]+e->v.mins[2],zmin,zmax,up=16,down=32;
+    if(aw_chim_ground_span && aw_chim_ground_span(e->v.origin,&zmin,&zmax)){
+        if(zmax-feet+8>up)up=zmax-feet+8;
+        if(feet-zmin+8>down)down=feet-zmin+8;
+    }
+    if(!AW_ActorGroundSettle(e,up,down)){offground_missed++;return 0;}
+    offground_landed++;s->off_ground=0;s->off_stalls=0;
+    AW_PathReset(&s->path,(int)floor(e->v.origin[0]),(int)floor(e->v.origin[1]));
+    return 1;
+}
+/* one step of the fighter of S beyond the collision, STEP units straight toward TX TY, its feet toward TFEET (above);
+ * 1 when it moved */
+static int offground_move(slot_t *s,float tx,float ty,float tfeet,float step) {
+    edict_t *e=s->e;vec3_t at,from;int layer=0;
+    float dx=tx-e->v.origin[0],dy=ty-e->v.origin[1],len=(float)sqrt(dx*dx+dy*dy),feet,climb,z,lowest,surface,zmin,zmax;
+    if(len<.5f || step<=0)return 0;
+    if(step>len)step=len;
+    feet=e->v.origin[2]+e->v.mins[2];climb=step*OFFGROUND_CLIMB;
+    at[0]=e->v.origin[0]+dx*step/len;at[1]=e->v.origin[1]+dy*step/len;at[2]=e->v.origin[2];
+    if(aw_chim_floor && aw_chim_floor(at,&lowest,&surface)){
+        if(surface<=OFFGROUND_WATER){offground_water++;return 0;}          /* water */
+        if(surface-feet>climb+STEP_UP){offground_steep++;return 0;}        /* a rise the walk does not take */
+        z=surface;layer=1;
+    }else{
+        z=tfeet;if(z>feet+climb)z=feet+climb;if(z<feet-climb)z=feet-climb;
+        if(aw_chim_ground_span && aw_chim_ground_span(at,&zmin,&zmax)){
+            if(zmax<=OFFGROUND_WATER){offground_water++;return 0;}       /* a chunk that is all water */
+            if(z>zmax)z=zmax;
+            if(z<zmin)z=zmin;
+        }
+    }
+    VectorCopy(e->v.origin,from);
+    e->v.origin[0]=at[0];e->v.origin[1]=at[1];e->v.origin[2]=z-e->v.mins[2];
+    SV_LinkEdict(e,false);
+    /* onto the held ground: on its floor, else back where it stood */
+    if(aw_chim_ground && aw_chim_ground(e->v.origin) && !offground_land(s)){
+        VectorCopy(from,e->v.origin);SV_LinkEdict(e,false);return 0;
+    }
+    offground_steps++;offground_layer+=layer;
+    return 1;
+}
 static void think(slot_t *s,edict_t *p,float dt) {
-    int self[3],goal[3],heading,moved=0,step,ring,react;float dz,gap,reach,keep;aw_path_io_t io;unsigned long before;
+    int self[3],goal[3],heading,moved=0,step,ring,react,lost=0;float dz,gap,reach,keep;aw_path_io_t io;unsigned long before;
     s->f.moving=0;s->f.attacking=s->state==S_SWING;
     s->turn_on=0;   /* the action loop (v0.0.74): it turns to its target (turn_frame) only past the checks below */
     /* fatigue back after a knockout: the get-up plays (ACTOR-KNOCKOUT-NO-GET-UP-69); it stood up at once before */
@@ -4657,7 +4763,11 @@ static void think(slot_t *s,edict_t *p,float dt) {
             away[0]=s->e->v.origin[0]-p->v.origin[0];away[1]=s->e->v.origin[1]-p->v.origin[1];away[2]=0;
             len=(float)AW_PathLength((int)away[0],(int)away[1]);if(len<1)len=1;
             VectorScale(away,fighter_speed(s)*dt/len,away);
-            pass_player(1);fled=AW_ActorStep(s->e,away,host_frametime>0?host_frametime:dt);pass_player(0);
+            /* CREATURE-HOSTILE-FLEES-67: beyond the collision its flight moves as its chase there (offground_move) */
+            if(aw_chim_ground && !aw_chim_ground(s->e->v.origin))
+                fled=offground_move(s,s->e->v.origin[0]+away[0],s->e->v.origin[1]+away[1],
+                                    s->e->v.origin[2]+s->e->v.mins[2],fighter_speed(s)*dt);
+            else{pass_player(1);fled=AW_ActorStep(s->e,away,host_frametime>0?host_frametime:dt);pass_player(0);}
             s->e->v.angles[1]=AW_PathHeading((int)-away[0],(int)-away[1])*360.0f/AW_PATH_FAN+90;
             s->f.moving=(unsigned char)fled;s->group=fled?G_RUN:G_IDLE;
             return;
@@ -4843,17 +4953,31 @@ static void think(slot_t *s,edict_t *p,float dt) {
     goal[0]=(int)floor(p->v.origin[0]);goal[1]=(int)floor(p->v.origin[1]);goal[2]=(int)floor(p->v.origin[2]+p->v.mins[2]);
     /* the action loop (v0.0.74): the step stops at KEEP from the bounds (the action's range, or 64 units when closing) */
     step=fighter_step(s,dt);if(step>(int)(gap-keep))step=(int)(gap-keep);if(step<1)step=1;
-    io.context=s->e;io.sweep=sweep;io.cell=cell;
-    pass_player(1);
-    if(AW_PathThink(&s->path,&io,self,goal,step,&heading)){
-        vec3_t move;
-        move[0]=aw_path_fan[heading][0]*step/(float)AW_PATH_FAN_RADIUS;
-        move[1]=aw_path_fan[heading][1]*step/(float)AW_PATH_FAN_RADIUS;move[2]=0;
-        before=aw_sv_move_calls;
-        moved=AW_ActorStep(s->e,move,host_frametime>0?host_frametime:dt);
-        cost.traces+=aw_sv_move_calls-before;
+    if(aw_chim_ground && !aw_chim_ground(s->e->v.origin)){
+        /* CREATURE-HOSTILE-FLEES-67: beyond the collision, straight at its target (offground_move above); its refused
+         * steps in a row count as the path finder's stalls */
+        if(!s->off_ground){
+            s->off_ground=1;s->off_stalls=0;
+            AW_PathReset(&s->path,(int)floor(s->e->v.origin[0]),(int)floor(s->e->v.origin[1]));
+        }
+        moved=offground_move(s,p->v.origin[0],p->v.origin[1],p->v.origin[2]+p->v.mins[2],(float)step);
+        if(moved)s->off_stalls=0;
+        else if(++s->off_stalls>=OFFGROUND_STALLS){s->off_stalls=0;lost=1;offground_lost++;}
+    }else{
+        /* the collision holds it again (the ring came to it): on its floor first */
+        if(s->off_ground){offground_land(s);s->off_ground=0;}
+        io.context=s->e;io.sweep=sweep;io.cell=cell;
+        pass_player(1);
+        if(AW_PathThink(&s->path,&io,self,goal,step,&heading)){
+            vec3_t move;
+            move[0]=aw_path_fan[heading][0]*step/(float)AW_PATH_FAN_RADIUS;
+            move[1]=aw_path_fan[heading][1]*step/(float)AW_PATH_FAN_RADIUS;move[2]=0;
+            before=aw_sv_move_calls;
+            moved=AW_ActorStep(s->e,move,host_frametime>0?host_frametime:dt);
+            cost.traces+=aw_sv_move_calls-before;
+        }
+        pass_player(0);
     }
-    pass_player(0);
     s->f.moving=(unsigned char)moved;
     /* PROTOTYPE diagnostics (branch v0.0.46-type1-stateful, COMBAT-CHASE-CHIM-STUCK-46): "aw_combat_cmd readout 2"
      * is not a toggle word, so the cvar is set directly: aw_combat_readout 2 prints every chase think. */
@@ -4866,7 +4990,7 @@ static void think(slot_t *s,edict_t *p,float dt) {
             (long)goal[0],(long)goal[1],(long)goal[2],((int)s->e->v.flags&FL_ONGROUND)!=0,(long)s->e->v.mins[2],(long)s->e->v.maxs[2],
             (long)(t.fraction*100),(int)t.startsolid,(int)t.allsolid,(long)(t.plane.normal[2]*100),t.ent!=NULL);
     }
-    if(s->path.mode==AW_PATH_LOST){
+    if(lost || s->path.mode==AW_PATH_LOST){
         totals.npc_flees++;
         /* CREATURE-HOSTILE-FLEES-67: where it gave up, so a sighting carries its own numbers (2026-11-18's sessions on
          * the dev2 image fled 0 times: one scamp on the arena's flat floor, three at once, two on the ground of the
@@ -5195,6 +5319,10 @@ static void report(void) {
         "attempts reported %s\n",friendly_blows,aw_combat_hit_attempt?"connected":"not connected");
     Con_Printf("Flee by rating: %s; aggro and flee settings %s; flees %ld\n",flee_on?"on":"off",
         ai_ok?"loaded":"missing (rebuild the image)",(long)totals.npc_flees);
+    /* CREATURE-HOSTILE-FLEES-67 */
+    Con_Printf("Chases beyond the collision: %lu steps (%lu on the far terrain layer), refused at water %lu and at a rise "
+        "too steep %lu, gave up and fled %lu; %lu stood on the held ground (%lu found no floor)\n",offground_steps,
+        offground_layer,offground_water,offground_steep,offground_lost,offground_landed,offground_missed);
     /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 */
     Con_Printf("Fight and Flee effects: %s; fights on sight refused under a Calm %lu, flee decisions with a changed Flee %lu\n",
         aw_combat_ai_effects?"connected":"not connected",calm_aggro,ai_flee_reads);

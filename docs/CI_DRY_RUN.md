@@ -1,6 +1,6 @@
 # Asset-free compilation and boot image
 
-_Last updated with AmiWind v0.0.54 (27 October 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 The GitHub Actions workflow `.github/workflows/source-check.yml` runs on pushes,
 pull requests, tags, a weekly schedule and manual dispatch. It uses Ubuntu 24.04
@@ -18,7 +18,7 @@ did all of it in a row and outgrew its time limit):
 | `source-checks` | The source allowlist, the NIF reader check and the setup plan. |
 | `tests` | The whole test suite, in parallel jobs (`tools/run_tests.py --shard I/N`), shown as `Test suite part 1 of 6` to `Test suite part 6 of 6` ([CI.md](CI.md)). |
 | `dry-run` | After the tests pass: the engine compile, the boot-notice image and its package. |
-| `tools-from-nothing` | On tags, every Monday and on request: the bootstrap into an empty directory with no cache, then the dry-run image built with those fresh tools. |
+| `tools-from-nothing` | On every push to `main`, on tags, every Monday and on request: the bootstrap into an empty directory with no cache, then the dry-run image built with those fresh tools. A release commit has therefore passed it on `main` before its tag is pushed. |
 | `host-launcher-parity`, `docker-builder` | The host launcher checks on Linux and Windows, and the Linux container builder. |
 
 **The tools cache.** Its key (`python tools/ci_tools.py key`) is a hash of the
@@ -46,8 +46,28 @@ checks that every module is in exactly one shard before it starts.
 **The time limits.** Each job has its own `timeout-minutes`, kept so that the
 slowest recorded run stays under 80 % of it. The first run of the split layout
 (v0.0.53) bootstrapped the tools from nothing in 28 minutes 15 seconds, so from
-v0.0.54 `tools` has 40 minutes and `tools-from-nothing` (that bootstrap plus an
-uncached dry-run) has 60. The slowest test shard took 19 minutes of its 30.
+v0.0.54 `tools` had 40 minutes and `tools-from-nothing` (that bootstrap plus an
+uncached dry-run) 60. The slowest test shard took 19 minutes of its 30.
+
+From v0.0.76 every step that runs the installer
+(`tools/build.py --autoinstall --install-dependencies --yes`) also has a limit of
+its own, so a stalled bootstrap fails in minutes and says where. A bootstrap from
+nothing now takes under a minute (43 to 59 seconds in December 2026), and the
+whole `tools-from-nothing` job about five minutes; its job limit is 30 minutes.
+The v0.0.75 tag's `tools-from-nothing` run instead waited in its bootstrap for
+the job's whole 60 minutes and was cancelled, without a line saying where.
+
+| Limit | Where | Value |
+| --- | --- | --- |
+| One setup command (APT, the venv, pip, each download) | `AMIWIND_SETUP_STEP_LIMIT` on each installer step | 300 seconds; it is stopped and named ([setup time limits](BUILD_DEPENDENCIES.md)) |
+| The bootstrap command from nothing | `timeout --signal=ABRT 9m` with `PYTHONFAULTHANDLER=1` | 9 minutes; every Python process prints its stack before it is stopped |
+| Each installer step | the step's `timeout-minutes` | 10 minutes |
+| `tools-from-nothing` | the job's `timeout-minutes` | 30 minutes |
+
+A bootstrap from nothing records each setup phase in
+`$RUNNER_TEMP/amiwind-setup-status.txt` (`AMIWIND_SETUP_STATUS`); the step after
+it, "Where the bootstrap stopped", prints that file when the bootstrap failed or
+was cancelled.
 
 No Morrowind installation, game assets, Kickstart ROM, Workbench files or private
 recovery archives are inputs to this workflow. It does not run an emulator or

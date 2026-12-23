@@ -157,6 +157,12 @@ void AW_InventoryPreviewClear(void){
     free(inventory_posed16);inventory_posed16=NULL;
     inventory_posed_table=NULL;inventory_posed_frame=-1;AW_ViewInventoryClear();
 }
+/* the animation table store's slot T about to hold another table (aw_skel_release.c AW_SkelRebound, v0.0.76; NULL every
+ * slot): the bones posed last on it are not the new table's */
+void AW_InventoryPreviewTableForget(const void *t);
+void AW_InventoryPreviewTableForget(const void *t) {
+    if(!t || inventory_posed_table==t)inventory_posed_table=NULL;
+}
 typedef struct {
     model_t *model;int frame;float origin[3],forward[3],right[3],up[3],scale[3];
 } inventory_part_t;

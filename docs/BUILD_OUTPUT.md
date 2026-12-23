@@ -1,6 +1,6 @@
 # Build completion output
 
-_Last updated with AmiWind v0.0.68-dev9 (23 November 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -8,6 +8,7 @@ _Last updated with AmiWind v0.0.68-dev9 (23 November 2026)._
 - [HDF capacity versus installed content](#hdf-capacity-versus-installed-content)
   - [Disk layout: the fewest partitions, each with headroom](#disk-layout-the-fewest-partitions-each-with-headroom)
 - [Size ledger](#size-ledger)
+- [Flora and fauna census](#flora-and-fauna-census)
 - [Completion footer](#completion-footer)
 - [HDFs and emulator runners](#hdfs-and-emulator-runners)
 - [Timing](#timing)
@@ -185,6 +186,15 @@ python3 tools/size_ledger.py show RUN [--baseline OTHER/size-ledger.json]
 
 and `python3 tools/size_ledger.py baseline RUN OUT` writes a new baseline
 record from a finished run (refused when that run's ledger is partial).
+
+## Flora and fauna census
+
+After a passed full image the builder counts every plant and creature the game
+masters place against what the image carries ([FLORA_FAUNA_CENSUS.md](FLORA_FAUNA_CENSUS.md)).
+A gap that no group of `config/flora-fauna-census.json` explains, a group past
+its most, or a census that could not be made ends the build with exit code 7
+(the stages passed; their outputs stay valid and reusable). It holds for every
+full image, a `-devN` build included; a MiniWind is not counted.
 
 ## Completion footer
 

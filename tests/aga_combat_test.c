@@ -643,7 +643,7 @@ extern int (*aw_combat_item_magic)(int item,aw_spell_effect_t *e,aw_mgef_t *m,in
     __attribute__((weak));
 extern float (*aw_combat_item_charge)(const aw_actor_t *a,int item,float full,float set) __attribute__((weak));
 extern int (*aw_combat_item_cast)(struct edict_s *caster,struct edict_s *target,const aw_spell_effect_t *e,
-                                  const aw_mgef_t *m,int n,int cost,float reach) __attribute__((weak));
+                                  const aw_mgef_t *m,int n,int cost,float reach,int item) __attribute__((weak));
 static int item_asks,item_charge_sets,item_casts_seen,item_cast_cost;static float item_charge_now=-1,item_charge_set[4];
 static edict_t *item_caster;static double item_cast_at[4];
 static int test_item_magic(int item,aw_spell_effect_t *e,aw_mgef_t *m,int max,int *type,float *cost,float *full){
@@ -664,9 +664,9 @@ static float test_item_charge(const aw_actor_t *a,int item,float full,float set)
  * the player (NULL) */
 static edict_t *item_target;static int item_at_actor;
 static int test_item_cast(struct edict_s *caster,struct edict_s *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,
-                          int cost,float reach){
+                          int cost,float reach,int item){
     assert(caster && (item_at_actor?target && target!=caster:!target) && e && m && n==1 && e[0].effect==14 &&
-           e[0].range==AW_RANGE_TARGET && reach>0);
+           e[0].range==AW_RANGE_TARGET && reach>0 && item>=0);
     item_caster=caster;item_target=target;item_cast_cost=cost;if(item_casts_seen<4)item_cast_at[item_casts_seen]=sv.time;item_casts_seen++;
     return 1;
 }

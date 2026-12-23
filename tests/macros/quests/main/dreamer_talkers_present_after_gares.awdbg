@@ -1,0 +1,50 @@
+#% macro 1
+#% what: From the save dagoth_gares (A2_2_6thHouse 50): four of the twelve Dreamer_Talkers looked for at their placements, each enabled by its own script, alive there and taken by the use key
+#% feature: quest-main
+#% register: none
+#% todo: SLEEPERS-AWAKE-IN-PLAY-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport
+#% start: save dagoth_gares from quests/main/from_souls_rattle_to_dagoth_gares
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 1039.8 1196.7 3056.0 ref 470765 object "dagoth gares"
+#% place: map vf0876 exterior base cell "-2,5" region "Ashlands Region" local -542.7 650.4 394.8 global -14458.9 47657.6 1579.3 ref 297838 object dreamer_talker03
+#% place: map balmora exterior base cell "-2,-3" region "West Gash Region" local 2398.5 -1571.6 154.8 global -10886.1 -18574.4 619.4 ref 297839 object dreamer_talker01
+#% place: map seyda exterior base cell "-2,-8" region "Bitter Coast Region" local -633.0 1687.8 102.6 global -13796.1 -64929.0 410.4 ref 297840 object dreamer_talker05
+#% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 3175.4 1306.2 144.0 global 1437.6 -66455.2 576.1 ref 297837 object dreamer_talker04
+#% expect: journal A2_2_6thHouse = 50; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% end
+# SLEEPERS-AWAKE-IN-PLAY-74, the main quest chart's check talkersafter: the twelve are present at their placements once
+# A2_2_6thHouse is at 50, each enabled by dreamer_talkerEnable when its cell is loaded. A mechanics check from a kept
+# save, not the playthrough: the talkers are reached by dbg tp id (a declared teleport). The save is the chain's
+# waypoint save dagoth_gares, left by quests/main/from_souls_rattle_to_dagoth_gares (its quicksave where Dagoth Gares
+# fell in Ilunibi, Soul's Rattle: A2_2_6thHouse 50, A2_3_CorprusCure not begun); seg_from_dagoth_gares checks that
+# state first. The same four placements as quests/main/dreamer_talkers_absent_before_gares (its comment gives each
+# one's cell, region, global and local position and rotation), so the two entries compare the same references.
+# THE DATA (Morrowind.esm): dreamer_talkerEnable reads GetJournalIndex A2_2_6thHouse into a local each frame, returns
+# while the talker is enabled and enables it when the index is 50, the quest's last stage. The talkers' record (NPC_
+# Dreamer_Talker01 to 12, class Dreamers, Dark Elf, AIDT) holds Hello 30, Fight 60, Flee 50, Alarm 0; the generic
+# Dreamer records (dreamer, dreamer_02, dreamer_f_01) hold Fight 90. The engine's aggression rule is OpenMW's
+# isAggressive (apps/openmw/mwmechanics/combat.cpp 623-646; engine/aga/src/aw_combat_rules.c): Fight plus the distance
+# bias (iFightDistanceBase 20 less fFightDistanceMultiplier 0.005 a unit) plus the disposition bias ((50 less the
+# disposition) times fFightDispMult 0.2) at 100 or more. A talker's term is at most 60 + 20 + 10 = 90, so none attacks
+# on sight; their greeting rows' results lower disposition by 10 and start no fight. No step asserts a fight.
+# WHAT DECIDES (quests/main/seg_dreamer_present, per placement): "getdisabled -> 0" within five reads; the second
+# teleport's "dbg tp id: facing" (the talker found standing); dbg focus ref REF ending "ref REF: it; at " (the use
+# key takes it, nothing holds it back); "actorstate REF reading dead 0 alive 1". The fault (a talker never enabled, or enabled and not drawn)
+# fails the first or the third.
+# The camera's facing and tilt at each are the ones dbg tp id turns to; the run's "dbg tp id: at" lines and each
+# still's place line hold them, and they are copied into these rows from the first run.
+on death call quests/main/stop_on_event death
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_dagoth_gares
+dbg hud on
+assert journal A2_3_CorprusCure < 1
+call quests/main/seg_dreamer_present dreamer_talker03 297838 vf0876 "outside Buckmoth Legion Fort, cell -2,5"
+call quests/main/seg_dreamer_present dreamer_talker01 297839 balmora "in Balmora's map, cell -2,-3"
+call quests/main/seg_dreamer_present dreamer_talker05 297840 seyda "in Seyda Neen's map, cell -2,-8"
+call quests/main/seg_dreamer_present dreamer_talker04 297837 seyda "in Seyda Neen's map, cell 0,-9"
+assert journal A2_2_6thHouse = 50
+assert health > 0

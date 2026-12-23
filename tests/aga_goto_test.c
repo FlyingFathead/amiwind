@@ -2440,6 +2440,44 @@ static void proof_checks(void){
            !AW_InteractCoins("gol") && !AW_InteractCoins("") && !AW_InteractCoins(NULL) && !AW_InteractCoins("silver_005"));
 }
 
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (v0.0.76-dev1): the use key's reach for dbg rest N bed REF, dbg levelup bed REF and
+ * dbg levelup read REF (AW_InteractRangeWords). Up to v0.0.76-dev1 each used its bed or book from anywhere on the map.
+ * In the honest lane: within the activation reach (48, AW_InteractUseReach for a thing), at it, and just past it; far
+ * past it, with the walk named; not placed in this scene; a book with Telekinesis's 30 more; a short buffer. In the
+ * assisted lane no check, said, with the distance when one was measured. The references are Caius's bed (57329,
+ * active_de_p_bed_04, the main quest's level-up rests) and Ahnassi's (276438, the rest macros); the distances are
+ * the words' test values, not measured spots. */
+static void range_checks(void){
+    char out[224],small[16];float reach=AW_InteractUseReach(0,0,48);
+    assert(reach==48);
+    assert(AW_InteractRangeWords(0,30.6f,reach,"bed",57329,out,sizeof(out)));
+    assert(!strcmp(out,"the bed 57329 is 30.6 from the eye, within the use reach 48.0"));
+    assert(AW_InteractRangeWords(0,48,reach,"bed",57329,out,sizeof(out)));            /* at the reach: within it */
+    assert(!strcmp(out,"the bed 57329 is 48.0 from the eye, within the use reach 48.0"));
+    assert(!AW_InteractRangeWords(0,48.1f,reach,"bed",57329,out,sizeof(out)));       /* just past it: refused */
+    assert(!strcmp(out,"the bed 57329 is 48.1 from the eye, past the use reach 48.0: walk to it first (dbg goto ref "
+                       "57329 walk)"));
+    assert(!AW_InteractRangeWords(0,312.4f,reach,"bed",276438,out,sizeof(out)));
+    assert(!strcmp(out,"the bed 276438 is 312.4 from the eye, past the use reach 48.0: walk to it first (dbg goto ref "
+                       "276438 walk)"));
+    assert(!AW_InteractRangeWords(0,-1,reach,"book",12345,out,sizeof(out)));
+    assert(!strcmp(out,"the book 12345 is not placed in this scene: no spot within the use reach 48.0 of it to use it "
+                       "from"));
+    assert(!AW_InteractRangeWords(0,-1e9f,reach,"bed",57329,out,sizeof(out)));
+    /* Telekinesis 30: a thing's reach 78 (AW_InteractReachNow), so a book 60 away is in it */
+    assert(!AW_InteractRangeWords(0,60,reach,"book",12345,out,sizeof(out)));
+    assert(AW_InteractRangeWords(0,60,AW_InteractReachNow(0,0,reach,30),"book",12345,out,sizeof(out)));
+    assert(!strcmp(out,"the book 12345 is 60.0 from the eye, within the use reach 78.0"));
+    /* the assisted lane: no reach check, said */
+    assert(AW_InteractRangeWords(1,312.4f,reach,"bed",276438,out,sizeof(out)));
+    assert(!strcmp(out,"the assisted lane: no reach check (the bed 276438 is 312.4 from the eye, the use reach 48.0)"));
+    assert(AW_InteractRangeWords(1,-1,reach,"bed",276438,out,sizeof(out)));
+    assert(!strcmp(out,"the assisted lane: no reach check (the bed 276438 is not placed in this scene)"));
+    /* a short buffer: the words cut, never overrun; the verdict the same */
+    assert(!AW_InteractRangeWords(0,100,reach,"bed",57329,small,sizeof(small)) && strlen(small)==sizeof(small)-1);
+    assert(AW_InteractRangeWords(0,10,reach,NULL,57329,out,sizeof(out)) && !strncmp(out,"the target 57329 is 10.0",24));
+}
+
 int main(void){
     proof_checks();
     words_checks();
@@ -2470,6 +2508,7 @@ int main(void){
     hinged_aim_checks();
     way_door_checks();
     change_checks();
+    range_checks();
     puts("aga_goto_test: ok");
     return 0;
 }

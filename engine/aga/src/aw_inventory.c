@@ -4999,6 +4999,37 @@ int AW_PlacedBoxRef(unsigned reference,float centre[3],float axis[3][3]){
     }
     return 0;
 }
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (aw_interact.c AW_InteractUseRange: dbg rest N bed REF, dbg levelup bed REF and
+ * read REF in the honest lane): how far EYE is from placement REFERENCE (either form, ref_stable) as the use key's focus
+ * measures it (placed_target), along the line from the eye to its middle: where that line meets its shape (a named
+ * activator's box, as a bed's; an exterior container's box; the model the placed list draws for an item; a room's
+ * placement box), else its middle; the running map's units, a room's shift added. -1 when this scene's focus rows hold
+ * no such row the use key could aim at (none here, an edict's own, an actor's, disabled, taken out of the view).
+ * Declared here and by its caller, not in a header a CHIM stage keys. */
+float AW_PlacedEyeDistance(unsigned reference,const float eye[3]);
+float AW_PlacedEyeDistance(unsigned reference,const float eye[3]){
+    int i,b;edict_t *p;float shift[3],length,hit;vec3_t at,dir;unsigned stable=ref_stable(reference);
+    const focus_row_t *row;
+    if(!reference || !eye || !sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict))return -1;
+    focus_refresh(p);
+    if(focus_outdoor)shift[0]=shift[1]=shift[2]=0;else AW_MwscriptRoomShift(shift);
+    for(i=0;i<focus_count;i++){
+        row=&focus_rows[i];
+        if((row->reference!=reference && row->reference!=stable) || row->edict || row->kind=='A' || row->hidden ||
+           AW_ObjectDisabled(row->reference))continue;
+        VectorAdd(row->at,shift,at);VectorSubtract(at,eye,dir);
+        length=(float)sqrt(DotProduct(dir,dir));
+        if(length<1e-3f)return 0;
+        VectorScale(dir,1.0f/length,dir);
+        b=row->kind=='N'?row->value:row->kind=='C' && focus_outdoor?row->box:-1;
+        if(b>=0 && b<focus_boards && focus_board_axis)hit=focus_board_ray(focus_board_axis[b],at,eye,dir);
+        else if(row->kind=='I' && row->drawn>0 && aw_placed_ray)hit=aw_placed_ray(row->drawn,eye,dir);
+        else if(!focus_outdoor && aw_room_ray)hit=aw_room_ray(row->reference,eye,dir);
+        else hit=-1;
+        return hit>=0 && hit<length?hit:length;
+    }
+    return -1;
+}
 /* DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74 (aw_tpplaces.c, dbg tp id's standing spot): 1 when this scene's focus rows
  * hold placement REFERENCE as one the use key can aim at (placed_target's rows: not an edict's own, not disabled, not
  * an actor's, not taken out of the view or a plant picked empty), 0 otherwise; then dbg tp id stands the player only

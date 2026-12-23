@@ -555,8 +555,11 @@ class SoulGemSourceTests(unittest.TestCase):
         self.assertNotIn('AW_ActorChargeSet', cast_it)
         self.assertIn('if(shooter==sv_player)AW_LevelupUse(ENCHANT_SKILL,ENCHANT_USE_STRIKE,1);', cast_it)
         self.assertIn('if(victim==sv_player && (AW_VanishFlags(sv_player)&FL_GODMODE))return;', cast_it)
-        self.assertIn('for(k=AW_RANGE_SELF;k<=AW_RANGE_TARGET;k++)\n'
-                      '        if(AW_MwscriptLandFrom(shooter,on,mg.e,mg.m,mg.n,k,AW_EFFECT_SOURCE_ITEM,cost)>0)landed++;',
+        # the round's own item source (MAGIC-STAT-EFFECTS-IN-RULES-72): a second hit by the same kind renews, as
+        # OpenMW's item casts do (activespells.cpp addToSpells)
+        self.assertIn('int src=AW_EffectsItemSource(id,item);\n'
+                      '        for(k=AW_RANGE_SELF;k<=AW_RANGE_TARGET;k++)\n'
+                      '            if(AW_MwscriptLandFrom(shooter,on,mg.e,mg.m,mg.n,k,src,cost)>0)landed++;',
                       cast_it)
         self.assertIn('aw_combat_shot_enchant=shot_enchant;', body(cast, 'void AW_CastFrame(void){'))
         land = body(code('aw_mwhost.c'), 'int AW_MwscriptLandFrom(')

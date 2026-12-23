@@ -614,6 +614,7 @@ void	VID_Init (unsigned char *palette)
   vid.direct = NULL;
 
   d_pzbuffer = zbuffer;
+  D_FloraLandResize (width, height);
 
   aw_surfcache_extra = surfcache_bytes - AW_SurfaceCacheBefore (width, height);
   if (aw_surfcache_extra < 0)
@@ -637,6 +638,7 @@ void	VID_Shutdown (void)
     free (surfcache);
     surfcache = NULL;
   }
+  D_FloraLandResize (0, 0);
   if (zbuffer != NULL) {
     free (zbuffer);
     zbuffer = NULL;

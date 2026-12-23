@@ -7,7 +7,7 @@
   "follow": {"missing": 100, "different": 0, "tracked": "ACTOR-PACKAGES-NOT-HELD-66", "why": "Follow packages are not compiled"},
   "travel": {"missing": 57, "different": 0, "tracked": "ACTOR-PACKAGES-NOT-HELD-66", "why": "Travel packages are not compiled"},
   "escort": {"missing": 1, "different": 0, "tracked": "ACTOR-PACKAGES-NOT-HELD-66", "why": "Escort packages are not compiled"},
-  "scale": {"missing": 42, "different": 0, "tracked": "CREATURE-SCALE-NOT-HELD-66", "why": "creature scale not held (all placed in the expansions)"},
+  "scale": {"missing": 0, "different": 0, "tracked": "CREATURE-SCALE-NOT-HELD-66", "why": "fixed on v0.0.76: every creature record's own scale is in the creature scale table the engine draws and collides it at (42 records, all placed in the expansions)"},
   "armour": {"missing": 23, "different": 0, "tracked": "ACTOR-LEVELLED-INVENTORY-ONE-PICK-66", "why": "the one fixed levelled pick gives no armour piece where the list could; shields dropped beside a two-handed weapon"},
   "weapon": {"missing": 2, "different": 0, "tracked": "ACTOR-LEVELLED-INVENTORY-ONE-PICK-66", "why": "the one fixed levelled pick gives no weapon where the list could"},
   "script locals": {"missing": 0, "different": 1, "tracked": "NPC-CREATURE-COMBAT-STYLE-STATS-66", "why": "one expansion actor's script compiled with another local count than its record's header (not placed in Morrowind.esm); to look into"},

@@ -1,6 +1,6 @@
 # Magic effects
 
-_Last updated with AmiWind v0.0.75-dev9 (20 December 2026)._
+_Last updated with AmiWind v0.0.76 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -20,6 +20,7 @@ _Last updated with AmiWind v0.0.75-dev9 (20 December 2026)._
   - [Always-active spells (v0.0.70)](#always-active-spells-v0070)
   - [Mark and Recall (v0.0.73)](#mark-and-recall-v0073)
   - [What ends Invisibility (v0.0.75)](#what-ends-invisibility-v0075)
+  - [What reads the effects, and what stacks (v0.0.76)](#what-reads-the-effects-and-what-stacks-v0076)
 - [Every effect](#every-effect)
 
 <!-- contents end -->
@@ -324,8 +325,10 @@ Paralyze still moves and fights; only its blows' rules change (`MAGIC-PARALYZE-D
 Since v0.0.72 a Shield effect softens the blows that land on its bearer, the player and every other person or creature:
 its magnitude is added to the armour rating a blow is lowered by, read at each blow (before, only the inventory window
 added it; `COMBAT-SHIELD-EFFECT-NO-ARMOR-61`), and a fighter's own Shield counts in the weapon rating it weighs against
-fleeing. When a Fortify Attribute effect on the player ends, the stat sheet keeps
-it as a raised modifier plus a drop counted as damage (`PLAYER-FORTIFY-END-AS-DAMAGE-61`). Light lights the player with
+fleeing. When a Fortify Attribute effect on the player ends, its modifier goes and no damage is left (since
+v0.0.76; before, the stat sheet kept it as a raised modifier plus a drop counted as damage,
+`PLAYER-FORTIFY-END-AS-DAMAGE-61`; see [What reads the effects, and what
+stacks](#what-reads-the-effects-and-what-stacks-v0076)). Light lights the player with
 Quake's own entity light while it lasts.
 
 ### Bound items on characters (v0.0.74)
@@ -601,6 +604,61 @@ game put a worn item's broken Invisibility back on.
 `dbg cast spell list` counts the Invisibility the player's own acts ended and names the last act; it lists each worn
 item's effect held off (`worn slot S ITEM: effect 39 off until it is put on again`) and, after a load, how many worn
 magnitudes came from the save and how many broken effects were left off.
+
+### What reads the effects, and what stacks (v0.0.76)
+
+A Fortify, Drain or Damage on an attribute or a skill counts wherever the original counts it (by OpenMW 0.53's
+rules, written independently): the jump (an Icarian Flight scroll's Fortify Acrobatics), the carry limit (Fortify
+Strength), the walk and run speed (Drain Speed), the hit chance, the damage and the evasion, the dialogue conditions,
+the prices and the persuasion. A value moved below 0 counts as 0. Where the stat itself is worked on, the original
+reads its base, without the effects:
+
+- a skill rises with use against the requirement of its base, and its cap of 100 is the base's: a skill under a
+  Fortify still trains and rises (before v0.0.76 a skill fortified to 100 or more did not rise at all while the
+  effect lasted, and any Fortify raised the requirement);
+- training: the price is worked from the base skill; a trainer teaches a skill the player's base has not reached in
+  the trainer's own skill; a skill trains up to the governing attribute's value with its effects (a Fortify
+  Intelligence lets Alchemy be trained further; before v0.0.76 the attribute's base was read, and the skill with its
+  Fortify);
+- a faction's rank requirement reads the base attributes and skills; the skill a jail stay lowers or raises is the
+  base.
+
+The player's character sheet keeps each attribute and each skill as three numbers, as OpenMW does: the base, the
+modifier and the damage. A Fortify raises the modifier and its end lowers it again; a Drain, an Absorb taken from him
+and a Damage are damage; a Drain's end and a Restore give back damage, as much as there is, whatever the modifier holds
+(the race's and the birthsign's share, a Fortify still running). Before v0.0.76 the sheet kept one number and took it
+apart by guess: a Fortify Attribute that ended stayed on the sheet as a raised modifier with as much damage, a Restore
+gave nothing back over a birthsign's bonus or while a Fortify ran, and a Damage Skill went into the base, where no
+Restore Skill reached it.
+
+The skills' modifier and damage are saved with the game (only while one of them, or an attribute's damage, is not 0: a
+save without them is byte for byte as before). An older save loads with each attribute's value kept: its damage is
+worked out from the Drain effects it holds and the modifier the race, the birthsign and its running Fortify effects
+give, and its skills' share from its effects, as before (there a Damage Skill that acted each second stays in the
+base). A character set anew in play (a preset such as `dbg aw hors`) keeps the share of the effects still running.
+Other characters and creatures keep one number per attribute and skill (the modifier less the damage), as before.
+`dbg levelup` lists each attribute's base, modifier and damage, and each skill's base, its value with the effects and
+its damage; `dbg cast spell list` lists what a Restore would give back on each of the player's attributes and skills,
+by number. The stats window shows a value above its base in green and below it in red, the skills too (before, every
+changed attribute was green and no skill was coloured).
+
+A character's or creature's fight sheet takes its attributes (and a character's skills) with their effects at the
+fight's start, whenever an effect lands on it, acts or ends, and when a script changes them; before v0.0.76 it kept the
+values it started the fight with.
+
+**What stacks.** Potions and ingredients stack: two Fortify Strength potions drunk give both. Two different spells
+stack, and the same spell from two casters stacks. The same spell cast again on the same one by the same caster, a
+second scroll of the same kind read, and the same enchanted item used or striking again renew it: the effects still
+active from the last one end and the new ones land (before v0.0.76 every cast added its effects again, so two
+Icarian Flight scrolls gave Acrobatics 2035 and a recast spell twice its Fortify). Effects of the same source that the
+earlier one did not have join it. A cast by another character keeps its caster in the saved game, so it renews after
+a load too (before v0.0.76 the next cast after a load added once more). A magic item another character uses lands with
+that item's own source, so a second use renews it (before v0.0.76 every use added its effects again); the potions
+another character drinks stack, as the player's. An effect that acts each second and is cast again first gives out the
+last part of a point it had built up, as it does when it runs out. The player's own enchanted items are told apart by
+their record, not by the copy: two copies of the same item used one after the other renew each other, where OpenMW
+keeps each copy's effects apart. `dbg cast spell list` counts the casts that renewed an earlier one (its `Recast:`
+line).
 
 ## Every effect
 

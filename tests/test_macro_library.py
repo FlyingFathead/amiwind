@@ -540,7 +540,20 @@ class RefusalTests(unittest.TestCase):
                             ('dbg tp id goddess_statue 1', {'teleport'}), ('dbg tp id fargoth use', {'teleport'}),
                             ('aw_mwscript_status summon 102 120', {'force-cast'}),
                             ('dbg mwscript summon 102 30', {'force-cast'}), ('aw_mwscript_status', set()),
-                            ('dbg mwscript result topic npc', set())):
+                            # a dialogue answer's result script run without the conversation: state-set since
+                            # v0.0.76-dev1 (MACRO-SHORTCUT-RULE-MISSES-DBG-KILL-76), never force-cast
+                            ('dbg mwscript result topic npc', {'state-set'})):
+            self.assertEqual(lib.shortcuts_in([line]), found, line)
+
+    def test_the_debug_kill_is_the_kill_shortcut(self):
+        """dbg kill REF (chim actors kill REF) and dbg kill's crosshair pick kill an actor with no fight (engine/aga/src/
+        aw_actors.c): the kill shortcut, as a console kill (CORPSE-DISPOSE-MISSING-65's macro declares it); dbg npcloot
+        and dbg npcattack search and fight as a player does, and chim actors near only reads."""
+        lib = ml.Library(ROOT)
+        for line, found in (('dbg kill 204678', {'kill'}), ('dbg kill', {'kill'}), ('dbg kill crime', {'kill'}),
+                            ('chim actors kill 204678', {'kill'}), ('chim actors killpick', {'kill'}),
+                            ('dbg npcloot 204678 count 1 gold_001', set()), ('dbg npcloot 204678 dispose', set()),
+                            ('dbg npcattack 204678 noloot', set()), ('chim actors near', set()), ('chim actors', set())):
             self.assertEqual(lib.shortcuts_in([line]), found, line)
 
     def test_the_fight_switched_off_is_the_calm_shortcut(self):

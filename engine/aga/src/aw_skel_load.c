@@ -3,7 +3,8 @@
  * table that cannot be read or is invalid says so once on the console; its models then draw their rest frame. A table
  * only one look uses (the werewolf's) is given back on its own when that look ends (AW_SkelTableRelease) and loaded
  * again by the next lookup; at every map change the tables no loaded model uses are given back the same way, and the
- * frames the stay that ended did not pose (AW_SkelTablesNewMap, FAST-RAM-FALLS-ON-REPEATED-VISITS-75). */
+ * frames the stay that ended did not pose (AW_SkelTablesNewMap, FAST-RAM-FALLS-ON-REPEATED-VISITS-75). A slot whose
+ * table was given back takes another table when every slot has a name (slot_for, v0.0.76). */
 #include "quakedef.h"
 #include "aw_skel.h"
 #include "aw_tryalloc.h"
@@ -31,19 +32,42 @@ static void *table_alloc (long size)
 
 extern int com_fopen_buffer;	/* aw_fopenbuf.c: the stdio buffer of the next COM_FOpenFile (-1 none, 0 16 KiB) */
 
-/* 24: the three humanoid tables and their views, and the creatures on their own or appended tables (one each) that a
- * window or a room shows at once (8 before the creature tables, CREATURE-TABLES-54) */
-#define AW_SKEL_TABLES	24
+/* THE SLOTS (v0.0.76, ANIM-TABLE-SLOTS-RUN-OUT-76, found with FAST-RAM-FALLS-ON-REPEATED-VISITS-75). A slot holds one
+ * table name: a file's table, a view of one ("NAME|f") or an appended table. 64 is set from the measured need: the most
+ * tables in use at once, the
+ * views counted, in the busiest stay of the shipped game (the v0.0.75 image's models and actor table, counted per
+ * map: placed actors and every level of their levelled lists). An exterior is one stay (its cells stream in without a
+ * map change, and a model met stays loaded until the cache needs its block): up to 42 on Vvardenfell, 22 on Solstheim;
+ * the busiest room map 14. With the player's 6 (the common table, its woman's view, the beast's and the first-person
+ * tables, the werewolf's two) and the summoned creatures' 16: 49 on Vvardenfell, 41 on Solstheim, 34 in that room.
+ * The image names 95 tables in all. 540 bytes a slot on the 68040 build (34,560 for 64; 24 slots of 544 were 13,056).
+ * Before, a slot was named for the whole session (a table given back kept its slot for its own name), so after 24 names
+ * in a session, about 18 creature kinds besides the humanoid tables, every new kind drew its rest frame until a room's
+ * growth gave the whole store back. Now a name the store does not hold takes a slot whose table was given back
+ * (slot_for); a slot whose table is in use is kept. 24 before, from CREATURE-TABLES-54 (8 before the creature tables). */
+#define AW_SKEL_TABLES	64
 
 /* released (WEREWOLF-TABLES-STAY-LOADED-68): the table given back on its own (AW_SkelTableRelease); the slot keeps its
- * name, so the next lookup of that name loads the same file into the same slot */
+ * name, so the next lookup of that name loads the same file into the same slot, until slot_for gives the slot to
+ * another name. busy: the table is being loaded (its view's file or its appended table's base looked up meanwhile):
+ * never given back under it */
 static struct {
 	char			name[AW_SKEL_TABLE_NAME];
 	unsigned char	*data;
 	long			size;
 	aw_skel_table_t	table;
-	int				failed, released;
+	unsigned char	failed, released, busy;
 } tables[AW_SKEL_TABLES];
+
+/* set by the engine (aw_skel_release.c AW_SkelReleaseInit), NULL in the native tests unless a test sets them:
+ * aw_skel_rebound, called with a slot's table pointer just before the slot holds another table (NULL: every slot, the
+ * whole store given back), so that every cache keyed by a table pointer forgets it; aw_skel_make_room, the tables no
+ * loaded model uses given back now (the models in memory read at the asking), when no slot is free */
+void (*aw_skel_rebound) (const aw_skel_table_t *t);
+long (*aw_skel_make_room) (void);
+static int rebind_next;			/* the slot after the last one given to another name: the next looked at */
+static unsigned long slots_reused, slots_refused;	/* dbg memcensus: slots given to another name, lookups refused */
+static int refused_said;		/* the refusal said in this stay (once a map) */
 
 /* ---- paged frames (WALK-CYCLES-57) ----
  * A table is held as its index (header, bones, groups, keys, base keys: 39 KB of the common table's 602 KB) and its
@@ -144,6 +168,9 @@ unsigned long AW_SkelTablesRelease (void)
 		}
 	memset (tables, 0, sizeof(tables));
 	paged_held = paged_disk = 0;
+	rebind_next = refused_said = 0;
+	if (aw_skel_rebound)
+		aw_skel_rebound (NULL);	/* the next lookups fill the slots anew: no kept table pointer means its table now */
 	return given;
 }
 
@@ -152,8 +179,8 @@ unsigned long AW_SkelTablesRelease (void)
  * tables (progs/werewolf.awsk 431,734 bytes, progs/werewolf_1st.awsk 80,460 bytes on disk) are held only while the form
  * is drawn. AW_SkelTableRelease gives back the table NAME (a file's table, not a view): its index, the frames read so
  * far, its open file, and the views of it ("NAME|f": copies that point into it). The slots keep their names (released),
- * so the next lookup loads the same file into the same slot and a table pointer a caller kept never means another
- * table. IN_USE (the caller's model table, aw_view.c) says whether a loaded model still points into a table; a table a
+ * so the next lookup loads the same file into the same slot, until slot_for gives the slot to another table (v0.0.76:
+ * announced first, so that a table pointer a caller kept is forgotten, never taken for the other table). IN_USE (the caller's model table, aw_view.c) says whether a loaded model still points into a table; a table a
  * model or an appended table (its base link, AW_SkelAppend) still uses is kept. Returns the bytes given back, 0 when the
  * table is not held, -1 when it is kept. */
 static unsigned long pages_held_bytes (const aw_skel_pages_t *p)
@@ -189,6 +216,8 @@ long AW_SkelTableRelease (const char *name, int (*in_use) (const aw_skel_table_t
 		;
 	if (i == AW_SKEL_TABLES || tables[i].failed || tables[i].released || !tables[i].data)
 		return 0;
+	if (tables[i].busy)
+		return -1;			/* being loaded: its appended table's base is looked up now */
 	for (j=0 ; j<AW_SKEL_TABLES && tables[j].name[0] ; j++)
 	{
 		if (j == i || tables[j].failed || tables[j].released)
@@ -244,6 +273,7 @@ long AW_SkelTablesNewMap (int (*in_use) (const aw_skel_table_t *t))
 	int i, c, n, again = 1;
 	aw_skel_pages_t *p;
 	newmap_tables = newmap_chunks = 0;
+	refused_said = 0;		/* a refusal in the new stay is said again */
 	while (again)		/* again while one goes: the table an appended table rested on may go next */
 	{
 		again = 0;
@@ -280,14 +310,90 @@ long AW_SkelTablesNewMap (int (*in_use) (const aw_skel_table_t *t))
 	return (long)given;
 }
 
+/* THE SLOTS' MAKE-ROOM (v0.0.76): the same give-back as the map change's first part, asked for in the middle of a stay
+ * when no slot is free (aw_skel_release.c AW_SkelMakeRoom, with the models in memory read at that moment): the frames
+ * of the tables kept stay (the stay goes on), and a table being loaded is kept (busy). Returns the bytes given back. */
+long AW_SkelTablesUnused (int (*in_use) (const aw_skel_table_t *t));
+long AW_SkelTablesUnused (int (*in_use) (const aw_skel_table_t *t))
+{
+	unsigned long given = 0;
+	long one;
+	int i, again = 1;
+	while (again)		/* again while one goes: the table an appended table rested on may go next */
+	{
+		again = 0;
+		for (i=0 ; i<AW_SKEL_TABLES && tables[i].name[0] ; i++)
+			if (tables[i].data && !tables[i].failed && !tables[i].released && !strchr (tables[i].name, '|') &&
+				(one = AW_SkelTableRelease (tables[i].name, in_use)) > 0)
+			{
+				given += (unsigned long)one;
+				again = 1;
+			}
+	}
+	return (long)given;
+}
+
+/* THE SLOTS (v0.0.76): a free slot when every slot has a name: one whose table was given back (no loaded model used
+ * it), or with FAILED one whose name could not be read; looked at in turn from the one after the slot last given to
+ * another name, so the slots given back longest ago go first. -1 none */
+static int free_slot (int failed)
+{
+	int k, i;
+	for (k=0 ; k<AW_SKEL_TABLES ; k++)
+	{
+		i = (rebind_next + k) % AW_SKEL_TABLES;
+		if (!tables[i].busy && (failed ? tables[i].failed : tables[i].released))
+			return i;
+	}
+	return -1;
+}
+
+/* A slot for NAME, which no slot holds, when every slot has a name: a slot whose table was given back, then one whose
+ * name could not be read (that name is tried again when it is asked for again); with neither, the tables no loaded
+ * model uses are given back now (aw_skel_make_room) and a slot whose table was given back is taken. The slot's table
+ * pointer is announced (aw_skel_rebound) before it means NAME, so that no cache keyed by it (the bones posed last, a
+ * group's keys, a pick) takes it for the table it held. -1 when every slot holds a table in use: the caller's model
+ * draws its rest frame, said once a stay and counted (dbg memcensus). Runs at a table request only, never per frame. */
+static int slot_for (const char *name)
+{
+	int i = free_slot (0);
+	if (i < 0)
+		i = free_slot (1);
+	if (i < 0 && aw_skel_make_room)
+	{
+		aw_skel_make_room ();
+		i = free_slot (0);
+	}
+	if (i < 0)
+	{
+		slots_refused++;
+		if (!refused_said)
+			Con_Printf ("Animation tables: all %d slots hold a table in use; %s draws its rest frame (dbg memcensus)\n",
+				AW_SKEL_TABLES, name);
+		refused_said = 1;
+		return -1;
+	}
+	rebind_next = (i + 1) % AW_SKEL_TABLES;
+	if (aw_skel_rebound)
+		aw_skel_rebound (&tables[i].table);
+	if (tables[i].data)
+		free (tables[i].data);		/* a name that failed with the whole-file method (aw_skel_paged 0) kept its block */
+	memset (&tables[i], 0, sizeof(tables[i]));
+	strncpy (tables[i].name, name, AW_SKEL_TABLE_NAME - 1);
+	slots_reused++;
+	return i;
+}
+
 /* dbg memcensus (aw_census.c, MAP the map's name): the file tables held now with their open files, index and frames
- * read, and what the last map change and all of them gave back */
+ * read, what the last map change and all of them gave back, and the slots: in use (a table or a view held), free (never
+ * named or given back), unreadable (a name that could not be read), given to another name, lookups refused */
 void AW_SkelTablesCensusPrint (const char *map);
 void AW_SkelTablesCensusPrint (const char *map)
 {
 	unsigned long index = 0;
-	int i, held = 0, files = 0;
+	int i, held = 0, files = 0, used = 0, free_slots = 0, unreadable = 0;
 	for (i=0 ; i<AW_SKEL_TABLES ; i++)
+	{
 		if (tables[i].data)
 		{
 			held++;
@@ -295,10 +401,18 @@ void AW_SkelTablesCensusPrint (const char *map)
 			if (tables[i].table.pages && ((aw_skel_pages_t *)tables[i].table.pages)->f)
 				files++;
 		}
+		if (!tables[i].name[0] || tables[i].released)
+			free_slots++;
+		else if (tables[i].failed)
+			unreadable++;
+		else
+			used++;
+	}
 	Con_Printf ("Memory census (%s): animation tables %d held, %d files open, index %lu KiB, frames %lu KiB read; "
-		"the last map change gave back %d tables and %d frame chunks, %lu KiB (%lu KiB at %lu changes)\n", map, held,
+		"the last map change gave back %d tables and %d frame chunks, %lu KiB (%lu KiB at %lu changes); "
+		"slots: %d of %d in use, %d free, %d unreadable, %lu reused, %lu refused\n", map, held,
 		files, index / 1024, paged_held / 1024, newmap_tables, newmap_chunks, newmap_last / 1024, newmap_bytes / 1024,
-		newmap_changes);
+		newmap_changes, used, AW_SKEL_TABLES, free_slots, unreadable, slots_reused, slots_refused);
 }
 
 /* The table at NAME's open file F (SIZE bytes) as its index and paged frames; 0 when it cannot be (said by the caller) */
@@ -380,8 +494,9 @@ const aw_skel_table_t *AW_SkelTableFor (const char *name)
 			tables[i].released = 0;		/* given back on its own: loaded again into its own slot */
 			break;
 		}
-	if (i == AW_SKEL_TABLES)
-		return NULL;		/* more tables than any game has: refuse quietly, the rest frame draws */
+	/* every slot named and none NAME's: a slot whose table was given back, said and counted when none is (slot_for) */
+	if (i == AW_SKEL_TABLES && (i = slot_for (name)) < 0)
+		return NULL;
 	if (!tables[i].name[0])
 		strncpy (tables[i].name, name, AW_SKEL_TABLE_NAME - 1);
 	{
@@ -403,7 +518,10 @@ const aw_skel_table_t *AW_SkelTableFor (const char *name)
 			}
 			memcpy (file, name, n);
 			file[n] = 0;
-			if (!(of = AW_SkelTableFor (file)))
+			tables[i].busy = 1;		/* its slot kept while the file takes one (slot_for) */
+			of = AW_SkelTableFor (file);
+			tables[i].busy = 0;
+			if (!of)
 			{
 				tables[i].failed = 1;
 				return NULL;
@@ -482,7 +600,9 @@ const aw_skel_table_t *AW_SkelTableFor (const char *name)
 		char base[AW_SKEL_TABLE_NAME];
 		const aw_skel_table_t *of;
 		strcpy (base, tables[i].table.base_name);
+		tables[i].busy = 1;		/* never given back while its base takes a slot (aw_skel_make_room) */
 		of = strcmp (base, name) ? AW_SkelTableFor (base) : NULL;
+		tables[i].busy = 0;
 		if (!of || !AW_SkelAppend (&tables[i].table, of))
 		{
 			free (tables[i].data);

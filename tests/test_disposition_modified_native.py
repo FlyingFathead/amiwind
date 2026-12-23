@@ -48,10 +48,12 @@ static aw_actor_t player;
 static void record(void){
     int i;
     for(i=0;i<8;i++){player.attr_base[i]=aw_character.attributes[i];
-                     player.attr_mod[i]=(short)(aw_character.modifiers[i]-aw_character.damage[i]);}
+                     player.attr_mod[i]=(short)(aw_character.modifiers[i]-aw_character.damage[i]);
+                     AW_EffectsPlayerDamage()[i]=aw_character.damage[i];}   /* PLAYER-FORTIFY-END-AS-DAMAGE-61 */
 }
 static void store(void){
-    AW_LevelupSheetStore(&aw_character,player.attr_base,player.attr_mod,player.dyn_base,player.dyn_cur,1.0f,NULL);
+    AW_LevelupSheetStore(&aw_character,player.attr_base,player.attr_mod,player.dyn_base,player.dyn_cur,1.0f,NULL,
+                         AW_EffectsPlayerDamage());
 }
 static void line(const char *what,aw_dial_t *d){
     aw_dial_facts_t f;aw_dial_person_t pc,npc;int disposition;
@@ -82,8 +84,8 @@ int main(void){
     line("luck-ended",&d);
     record();for(i=0;i<30;i++)AW_EffectsTick(&player,1.0f);store();
     line("ended",&d);
-    /* a birthsign's ability on the sheet (The Lady: Personality +25, a modifier; the sheet keeps an ended fortify as
-     * its modifier with as much damage, AW_LevelupSheetStore, so both are set here) */
+    /* a birthsign's ability on the sheet (The Lady: Personality +25, a modifier; the ended fortify left none: both set
+     * here) */
     aw_character.modifiers[6]=25;aw_character.damage[6]=0;
     line("lady",&d);
     /* a Drain Personality past the value: read as 0, never below */
@@ -184,8 +186,10 @@ class ModifiedAttributeTests(unittest.TestCase):
         self.assertIn('if(fn==10){*out=(long)player_attribute(0);return 1;}', conditions)
         self.assertIn('if(fn>=51 && fn<=57){*out=(long)player_attribute((int)fn-50);return 1;}', conditions)
         self.assertNotIn('*out=aw_character.attributes[', conditions)
-        # the faction rank requirement keeps the base, as OpenMW's hasFactionRankSkillRequirements (filter.cpp 699-700)
-        self.assertIn('aw_character.attributes,aw_character.skills,', conditions)
+        # the faction rank requirement keeps the base attributes and skills, as OpenMW's
+        # hasFactionRankSkillRequirements (filter.cpp 699-700) and hasSkillsForRank (npcstats.cpp 352);
+        # MAGIC-STAT-EFFECTS-IN-RULES-72 keeps the skills' active share apart (aw_character.h skill_mod)
+        self.assertIn('aw_character.attributes,base_skills,', conditions)
 
 
 if __name__ == '__main__':

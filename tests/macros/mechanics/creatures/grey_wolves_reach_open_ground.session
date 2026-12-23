@@ -1,0 +1,84 @@
+#% macro 1
+#% what: Two hostile grey wolves left 1,223 units behind on open Hirstaang forest ground, past the world's collision round the player, run to him and attack instead of fleeing
+#% feature: creatures
+#% register: CREATURE-HOSTILE-FLEES-67
+#% todo: CREATURE-HOSTILE-FLEES-67
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset teleport god state-set
+#% start: map seyda
+#% place: exterior bloodmoon cell "-22,18" region "Hirstaang Forest Region" local -522 4576 236 global -178218 153475 945 facing 162 tilt 7
+#% place: exterior bloodmoon cell "-23,18" region "Hirstaang Forest Region" local -1366 3691 208 global -181592 149932 832 object bm_wolf_grey_lvl_1
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# CREATURE-HOSTILE-FLEES-67 in play at the maintainer's place (his still of 2026-12-04 15:34:43 +0200, HUD v0.0.72-dev1:
+# its map line the CELL line -22,18, so no map name is written in the rows; Solstheim, Hirstaang Forest, no cell name
+# shown, global -178218 153475 945, local -522 4576 236, facing S 162, tilt P:7; the local frame is centred on cell
+# -22,16: global = local x 4 + (-176128, 135168)). His console then
+# printed "Combat: bm_wolf_grey_lvl_1 cannot reach you and flees (at -1366 3691 208, you at -522 4576 236; gap 1186,
+# your feet +11)": the second place row is where that wolf stood (its global X Y by the same frame).
+# THE FAULT (the numbers of the fix's measurement): a CHIM world holds the collision only within 396 units of the player
+# (chim_chunks.c ChimChunks_ActiveRadius), so a walker 851 or 1223 units away found no support under any step, its path
+# was lost and the fight's think printed the cannot-reach line (engine/aga/src/aw_combat.c 4999) and fled, never moving.
+# The fix: beyond the collision a walker goes straight at its target with its feet on the far terrain layer
+# (aw_combat.c offground_move, after 4632), as OpenMW does with no navigation mesh (a straight path).
+# DEBUG INTERVENTIONS (declared): a preset character, the places reached by dbg tp X Y (original units), god mode (the
+# player takes no harm and strikes no blow), and the two wolves made by dbg spawn bm_wolf_grey_lvl_1 (the Bloodmoon grey
+# wolf, Fight 87; cell -22,18 has only levelled spawns, no placed wolf). The wolves are made in front of the player at
+# the wolf's place and take the player as their target; the player then goes by dbg tp to his place, 1,223 units away.
+# WHAT DECIDES IT:
+# 1. A wolf's blow at the player: "Combat: Wolf -> you: chance N roll N ..." (print_swing, aw_combat.c 2113, printed
+#    with or without the readout), within 120 s of the move. The v0.0.75 release image prints the cannot-reach line
+#    and never strikes, so this wait fails there.
+# 2. The fight goes on (assert hostile), and dbg combat's "Chases beyond the collision: N steps (...)" (aw_combat.c
+#    5323, a line the v0.0.75 release image does not have) does not read 0 steps.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+cmd dbg combat readout on
+wait 1
+batch wolvesgo timeout 420
+dbg tp -181592 149932
+sleep 4
+waitfor loaded timeout 240
+sleep 5
+dbg god on
+dbg hud on
+dbg combat readout on
+dbg pos
+end
+batch wolvesspawn timeout 200
+dbg spawn bm_wolf_grey_lvl_1
+waitfor line "(bm_wolf_grey_lvl_1, ref " timeout 30
+sleep 1
+dbg spawn bm_wolf_grey_lvl_1
+waitfor line "(bm_wolf_grey_lvl_1, ref " timeout 30
+waitfor line "target the player" timeout 60
+dbg screenshot wolves-made
+end
+shot wolves_made
+rec grey_wolves_reach
+batch wolvesreach timeout 300
+dbg tp -178218 153475
+waitfor line " -> you: chance " timeout 120
+assert hostile
+dbg pos
+dbg screenshot wolves-attack
+dbg combat
+waitfor line "Chases beyond the collision: " timeout 5
+if line "Chases beyond the collision: 0 steps"
+echo grey wolves: FAULT, no step beyond the collision before the blow
+assert map wolves-took-no-step-beyond-the-collision
+end
+end
+shot wolves_attack
+wait 6
+shot wolves_attack_after
+recstop
+batch wolvesend timeout 120
+dbg despawn all
+sleep 2
+dbg pos
+end

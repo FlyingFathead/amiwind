@@ -239,14 +239,20 @@ class LootWindow(unittest.TestCase):
         # tests/aga_container_strip_test.c and aga_container_strip_open_test.c)
         strip = code('aw_cstrip.c')
         draw = body(strip, 'void AW_CStripDraw(void){')
-        self.assertIn('AW_InventoryPropertiesLine(e->id,o.text_columns,line,sizeof(line))', draw)
+        self.assertIn('AW_InventoryPropertiesLine(e->id,text_columns,line,sizeof(line))', draw)
+        # CORPSE-DISPOSE-MISSING-65 / LOOT-WINDOW-LAYOUT-60: a body's Dispose of Corpse button with Take All and Close,
+        # each at the layout's rectangle (their places and clicks: tests/aga_container_strip_test.c and
+        # aga_container_strip_open_test.c); the name and properties lines run to the right end again
+        self.assertIn('int name_right=right,text_right=right,text_columns=o.text_columns;', draw)
+        self.assertIn('if(b[2])AW_UIButton(b[0],b[1],b[2],b[3],strip->dispose_word,0,white);', draw)
+        self.assertNotIn('name_right=text_right=r[0]-cw;', draw)
         self.assertIn('ctext(left,o.keys_y,', draw)
         self.assertIn('ctext(left,o.name_y,', draw)
         # ITEM-ICONS-MISSING-62: centred and filling the slot by the shared fit (aw_icons.c AW_IconDrawFit, tested by number
         # in aga_hud_icons_test.c), on a black slot; the house button for Take All and Close
         self.assertIn('AW_IconDrawFit(&strip->icon[c],x,y,STRIP_CELL-2,STRIP_CELL-2,', draw)
         self.assertIn('AW_IconLoadItem(&strip->icon[c],e->id)', draw)
-        self.assertIn('AW_UIButton(right-STRIP_BUTTON_W,o.title_y,STRIP_BUTTON_W,STRIP_TITLE,"Close"', draw)
+        self.assertIn('AW_UIButton(b[0],b[1],b[2],b[3],"Close",0,white);', draw)
         self.assertNotIn('dark', draw)                                   # no dark brown slot
         self.assertNotIn('Q_strcpy_bounded(line,e->name,5)', draw)   # no name cut to four letters
         self.assertIsNone(re.search(r'AW_UIText\(left,y\+11', draw))

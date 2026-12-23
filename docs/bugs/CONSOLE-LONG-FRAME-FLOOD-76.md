@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 22 December 2026, in v0.0.75 |
-| Last checked | 22 December 2026, in v0.0.75, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.75. |
+| Last checked | 22 December 2026 19:30 UTC, in v0.0.75, a report |
+| Status reason | Fixed in source in v0.0.76 (632ac2d, branch v0.0.76-longframe), 22 December 2026; not in a release yet. |
 | Filed | By the maintainer, on 22 December 2026 at 18:41 UTC, in v0.0.76-dev1 |
 | Closed | Not closed |
 | Where | any view where each frame takes 500 ms or more; seen in Skaal Village (Solstheim) in photo mode with the fog off |
@@ -26,6 +26,32 @@
 | Platform or emulator | unknown (not stated with the report; the maintainer's standing setup is FS-UAE on Linux at 2 MB Chip and 32 MB Fast) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a worker branch commit, not gated yet | v0.0.76 (632ac2d, branch v0.0.76-longframe) | 2026-12-22 | tests/aga_longframe_test.c through tests/test_frame_wait_native.py (two tests: fail on 0ac8e7fa3, pass on the branch); engine precheck PASS | a run of slow frames prints its first frame in full, then one summary line every 5 s and one closing line; an isolated slow frame keeps its full lines; chim spikes keeps its per-frame lines; not seen in play yet |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-22 | v0.0.75 | noticed | v0.0.75 release | - | - | - | maintainer | - |
+| 2026-12-22T18:41Z | v0.0.76-dev1 | filed | - | - | - | - | the maintainer | - |
+| 2026-12-22 21:30 +0200 | v0.0.75 | seen again | - | `sl0112` (exterior, Bloodmoon; map file `maps/sl0112.chim`) | - | - | - | Also during a blizzard in the village centre: with the console open, its page scrolls with timing lines, a few for each frame that takes more than 500 ms. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-22: reported in v0.0.75
+- 2026-12-22: fixed in source: a worker branch commit, not gated yet, v0.0.76 (632ac2d, branch v0.0.76-longframe); tests/aga_longframe_test.c through tests/test_frame_wait_native.py (two tests: fail on 0ac8e7fa3, pass on the branch); engine precheck PASS: a run of slow frames prints its first frame in full, then one summary line every 5 s and one closing line; an isolated slow frame keeps its full lines; chim spikes keeps its per-frame lines; not seen in play yet
+- 2026-12-22 21:30 +0200: seen again in v0.0.75: Also during a blizzard in the village centre: with the console open, its page scrolls with timing lines, a few for each frame that takes more than 500 ms.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

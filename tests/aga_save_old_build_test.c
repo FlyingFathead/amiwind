@@ -143,12 +143,16 @@ static void game(void)
     AW_JHistClear(&hist);
     for(i=0;i<JOURNAL;i++)assert(AW_JHistAdd(&hist,(uint32_t)(0x7000+i/4),(i%4+1)*10,i/25,1000*(i%86))==2);
     changes.journal=&hist;
-    /* the explored map (feature 4096): 120 land cells walked over, 12 rooms */
+    /* the explored map (feature 4096): 120 land cells walked over, 12 rooms. MAP-LOCAL-NORTH: each room explored from its
+     * centre and from four places 48 units off it, the same squares (the 52 within 384 units of the centre) whether a
+     * reveal reaches 384 units (v0.0.71's reach, which wrote the fixture from the centre alone) or 348.16 (OpenMW's, since
+     * v0.0.76): the four reach the 20 squares between the two and none beyond 384 */
     AW_MapFogReset();
-    {int cx,cy,gx,gy;char name[16];static const float mins[2]={0,0},maxs[2]={1600,1600};
+    {int cx,cy,gx,gy,k;char name[16];static const float mins[2]={0,0},maxs[2]={1600,1600},
+     at[5][2]={{800,800},{848,800},{752,800},{800,848},{800,752}};
      for(cy=0;cy<10;cy++)for(cx=0;cx<12;cx++)for(gy=0;gy<8;gy+=3)for(gx=0;gx<8;gx+=3)
          AW_MapFogReveal(cx*8192.0f+gx*1024+512,cy*8192.0f+gy*1024+512);
-     for(i=0;i<12;i++){sprintf(name,"ri%010d",i);AW_MapFogRoomReveal(name,800,800,mins,maxs);}}
+     for(i=0;i<12;i++){sprintf(name,"ri%010d",i);for(k=0;k<5;k++)AW_MapFogRoomReveal(name,at[k][0],at[k][1],mins,maxs);}}
     changes.explored=1;
 }
 int main(int argc,char **argv)

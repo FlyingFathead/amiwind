@@ -102,6 +102,79 @@ def master():
     return out
 
 
+FLT_MAX = 3.4028234663852886e38      # the editor's "no point" in a Follow or Escort package
+
+
+def ai_w(distance, duration=0, repeat=1, idles=(0,) * 8):
+    return sub('AI_W', struct.pack('<HHB', distance, duration, 0) + bytes(idles) + bytes([repeat]))
+
+
+def ai_t(x, y, zz, repeat=1):
+    return sub('AI_T', struct.pack('<3fB3x', x, y, zz, repeat))
+
+
+def ai_target(tag, target, xyz=None, duration=0, repeat=1, cell_name=None):
+    """AI_F or AI_E (x y z, duration, the target's id, repeat) and the CNDT naming its cell"""
+    out = [sub(tag, struct.pack('<3fh32sBx', *(xyz or (FLT_MAX,) * 3), duration, target.encode(), repeat))]
+    if cell_name is not None:
+        out.append(sub('CNDT', z(cell_name)))
+    return out
+
+
+def ai_a(target, repeat=0):
+    return sub('AI_A', struct.pack('<32sBx', target.encode(), repeat))
+
+
+def actor(ident, packages, tag='NPC_'):
+    subs = [sub('NAME', z(ident))]
+    if tag == 'CREA':
+        subs.append(sub('FLAG', struct.pack('<I', 0)))
+    for p in packages:
+        subs += p if isinstance(p, list) else [p]
+    return rec(tag, subs)
+
+
+def packages_master():
+    """ACTOR-PACKAGES-NOT-HELD-66: a room with a straight grid 0-1-2-3 (x 0..600, two-way) and its people: a courier
+    whose list is Travel to point 2, Wander 2 h, Travel home (not repeating); one who follows him for 24 h to a point
+    of the room; a guide who escorts the player to the far end; a clerk who wanders 5 h, then uses a lever; a loner
+    with one Wander (no list); one whose Travel is out of range; a creature that follows without a final point."""
+    pts = [(0, 0, 0), (200, 0, 0), (400, 0, 0), (600, 0, 0)]
+    links = {0: [1], 1: [0, 2], 2: [1, 3], 3: [2]}
+    out = rec('TES3', [sub('HEDR', b'\0' * 300)])
+    out += actor('Courier', [ai_t(400, 0, 0), ai_w(0, 2), ai_t(0, 0, 0, repeat=0)])
+    out += actor('Shadow', [ai_target('AI_F', 'Courier', (50, 60, 70), 24, cell_name='Test Room')])
+    out += actor('Guide', [ai_target('AI_E', 'player', (600, 0, 0))])
+    out += actor('Clerk', [ai_w(128, 5, idles=(10, 0, 0, 0, 0, 0, 0, 0)), ai_a('lever')])
+    out += actor('Loner', [ai_w(128)])
+    out += actor('Far', [ai_t(9000, 0, 0)])
+    out += actor('Lost', [ai_target('AI_F', 'Courier')], tag='CREA')
+    out += cell('Test Room', 0, 0, True, [ref(41, 'Courier', (0, 0, 0)), ref(42, 'Shadow', (200, 0, 0)),
+                                         ref(43, 'Guide', (0, 0, 0)), ref(44, 'Clerk', (200, 0, 0)),
+                                         ref(45, 'Loner', (400, 0, 0)), ref(46, 'Far', (0, 0, 0)),
+                                         ref(47, 'Lost', (600, 0, 0))])
+    out += pgrd('Test Room', 0, 0, pts, links)
+    return out
+
+
+def openmw_queue(repeats, completions):
+    """OpenMW 0.51 aisequence.cpp execute, as a model: the list in record order; the front package runs; when it ends
+    it leaves the front and, repeating, goes to the back. [(the one that ended, the gone set before, the next front or
+    -1, the gone set after)] for COMPLETIONS ends."""
+    from collections import deque
+    q = deque(range(len(repeats))); out = []; gone = 0
+    for _ in range(completions):
+        if not q:
+            break
+        at = q.popleft(); before = gone
+        if repeats[at]:
+            q.append(at)
+        else:
+            gone |= 1 << at
+        out.append((at, before, q[0] if q else -1, gone))
+    return out
+
+
 def follow(rowpts, hops, width, start, goal):
     at = start; seen = 0
     while at != goal:
@@ -337,6 +410,143 @@ class AmbientAreasTests(unittest.TestCase):
         self.assertIn("aw_ambient_areas 1\\n", b)
         self.assertIn('ambient_table_step(', b)
         self.assertIn('stage_ambient(id1,', (ROOT / 'tools/ambient_lut.py').read_text(encoding='utf-8'))
+
+
+class AmbientPackageTests(unittest.TestCase):
+    """ACTOR-PACKAGES-NOT-HELD-66: the people's and creatures' record package lists (OpenMW 0.51 aisequence.cpp fill:
+    every package of the record, in its order) in id1/npc-packages.lut, and routes for a placement whose list travels."""
+
+    @classmethod
+    def setUpClass(cls):
+        kept = []
+        cls.raw, cls.report = A.build_master(packages_master(), rooms={'test room': 5}, packages_out=kept)
+        cls.pk = kept[0]
+        cls.lists = A.read_packages(cls.pk)
+        cls.head, cls.rows, cls.points, cls.hops, cls.profiles = A.read_table(cls.raw)
+
+    def test_each_records_list_in_its_order(self):
+        h = A.fnv
+        self.assertEqual(set(self.lists), {h('courier'), h('shadow'), h('guide'), h('clerk'), h('far'), h('lost')})
+        self.assertNotIn(h('loner'), self.lists)        # a single Wander: its row alone, as before
+        courier = self.lists[h('courier')]
+        self.assertEqual([e['kind'] for e in courier], ['travel', 'wander', 'travel'])
+        self.assertEqual([e['repeat'] for e in courier], [True, True, False])
+        self.assertEqual(courier[0]['xyz'], (400.0, 0.0, 0.0))
+        self.assertTrue(courier[0]['point'])
+        self.assertEqual((courier[1]['distance'], courier[1]['duration']), (0, 2))
+        shadow, = self.lists[h('shadow')]
+        self.assertEqual((shadow['kind'], shadow['target'], shadow['duration'], shadow['place']),
+                         ('follow', h('courier'), 24, 5))            # its cell (CNDT): the room's stable number
+        self.assertEqual(shadow['xyz'], (50.0, 60.0, 70.0))
+        guide, = self.lists[h('guide')]
+        self.assertEqual((guide['kind'], guide['player'], guide['point'], guide['place']), ('escort', True, True, 0))
+        clerk = self.lists[h('clerk')]
+        self.assertEqual([e['kind'] for e in clerk], ['wander', 'activate'])
+        self.assertEqual((clerk[0]['distance'], clerk[0]['duration'], clerk[0]['idle'][0]), (128, 5, 10))
+        self.assertEqual(clerk[1]['target'], h('lever'))
+        lost, = self.lists[h('lost')]
+        self.assertFalse(lost['point'])                 # the editor's FLT_MAX: no final point
+        self.assertEqual(lost['xyz'], (0.0, 0.0, 0.0))
+
+    def test_report(self):
+        p = self.report['packages']
+        self.assertEqual((p['format'], p['records'], p['entries'], p['bytes']), ('AWRP1', 6, 9, len(self.pk)))
+        self.assertEqual(p['kinds'], {'wander': 2, 'travel': 3, 'escort': 1, 'follow': 2, 'activate': 1})
+        self.assertEqual(p['first_package'], {'wander': 1, 'travel': 2, 'escort': 1, 'follow': 2, 'activate': 0})
+        self.assertEqual(p['cells'], {'room': 1, 'not_a_room': 0})
+        c = self.report['counts']
+        self.assertEqual((c['routes_only'], c['routes_none']), (1, 1))
+
+    def test_routes_for_the_travels(self):
+        # the courier's first package is Travel: a routes-only row (no Wander of its own) reaching its travel points;
+        # the one whose travel is out of range and the followers get none (their lists alone)
+        rows = {r['ref']: r for r in self.rows}
+        self.assertEqual(sorted(rows), [41, 44, 45])
+        r = rows[41]
+        self.assertTrue(r['flags'] & A.F_ROUTES)
+        self.assertEqual((r['distance'], r['duration'], r['flags'] & A.F_REPEAT), (0, 0, 0))
+        pts = self.points[r['first_point']:r['first_point'] + r['points']]
+        grid = sorted(p[0] for p in pts[:r['destinations']] if p[3] == A.K_GRID)
+        self.assertEqual(grid, [0, 50, 100])               # x 0, 200, 400: within the travel's 400 + 64
+        self.assertFalse(rows[44]['flags'] & A.F_ROUTES)    # the clerk's first package is its Wander
+
+    def test_refused(self):
+        with self.assertRaises(ValueError):
+            A.read_packages(b'AWRQ' + self.pk[4:])
+        with self.assertRaises(ValueError):
+            A.read_packages(self.pk[:-1])
+        many = {'crowd': {'packages': [('travel', {'xyz': (1.0, 2.0, 3.0), 'repeat': 1})] * (A.PK_MAX + 1)}}
+        with self.assertRaises(ValueError):
+            A.package_table(many)
+
+
+@unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
+@unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
+class AmbientPackageNativeTests(unittest.TestCase):
+    def test_c_reader_order_and_rules(self):
+        """The engine's reader agrees with the builder on every list and entry; the order a list runs in is OpenMW's
+        (a model of aisequence.cpp execute's queue, random lists up to the engine's 32 packages); a list's Travel walks
+        the placement's routes to its point and ends there; a Travel out of range does not run; a list's Escort waits
+        for the player and walks on with him near; a list's Follow ends at its final point only in its room."""
+        import random
+        import test_aga_native_source as native
+        h = A.fnv
+        lines = []
+        nrec, = struct.unpack_from('>I', self.pk(), 8)
+        for i in range(nrec):
+            hh, first, count, _ = struct.unpack_from('>IHBB', self.pk(), A.PK_HEADER + A.PK_RECORD * i)
+            lines.append('list\t%d\t%d\t%d' % (hh, first, count))
+            for j, e in enumerate(self.lists()[hh]):
+                flags = (A.PF_REPEAT if e['repeat'] else 0) | (A.PF_POINT if e['point'] else 0) | \
+                        (A.PF_PLAYER if e['player'] else 0)
+                xyz = e.get('xyz', (0.0, 0.0, 0.0))
+                lines.append('entry\t%d\t%d\t%d\t%d\t%d\t%d\t%r\t%r\t%r\t%d\t%d\t%s\tend' % (
+                    first + j, A.PK_KINDS[e['kind']], flags, e['duration'], e.get('distance', 0), e.get('hour', 0),
+                    xyz[0], xyz[1], xyz[2], e['target'], e['place'], '\t'.join(map(str, e.get('idle', [0] * 8)))))
+        for ident in ('loner', 'nobody'):
+            lines.append('list\t%d\t0\t0' % h(ident))
+        rnd = random.Random(76)
+        for n in [1, 2, 3, 3, 5, 8, 11, 32] + [rnd.randint(1, A.PK_MAX) for _ in range(40)]:
+            repeats = [rnd.random() < .7 for _ in range(n)]
+            for at, before, nxt, after in openmw_queue(repeats, 3 * n + 2):
+                lines.append('next\t%d\t%d\t%d\t%d\t%d\t%d' % (n, at, int(repeats[at]), before, nxt, after))
+        # the courier's first Travel (400 0 0 in the room, from its placement at 0 0 0): 100 map units on
+        lines.append('travel\t41\t%d\t100\t0\t0' % h('courier'))
+        lines += ['range\t1792\t0\t0\t1', 'range\t1793\t0\t0\t0', 'range\t2250\t0\t0\t0']   # the far one: 9000 / 4
+        # the guide's Escort to 600 0 0 (150 map units), no cell: the player 200 away waits, 50 away walks on, at the
+        # destination done (OpenMW aiescort.cpp: 450 units to begin, 0 = AW_ESCORT_WAIT, 1 WALK, 2 DONE)
+        lines += ['escort\t0\t0\t40000\t22500\t7.32\t0', 'escort\t0\t0\t2500\t22500\t7.32\t1',
+                  'escort\t0\t0\t2500\t0\t7.32\t2', 'escort\t5\t0\t2500\t22500\t7.32\t0']
+        # the shadow's Follow to its point in room 5: done there within the follow distance, never in another room
+        lines += ['followdone\t5\t5\t100\t37.96\t1', 'followdone\t5\t7\t100\t37.96\t0', 'followdone\t-1\t0\t0\t37.96\t0',
+                  'followdone\t0\t0\t100\t37.96\t1']
+        with tempfile.TemporaryDirectory(prefix='ambient-packages-native-') as tmp:
+            (Path(tmp) / A.PK_NAME).write_bytes(self.pk())
+            (Path(tmp) / A.NAME).write_bytes(self.raw())
+            (Path(tmp) / 'expect.tsv').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+            native.NativeSourceTests().compile_run(
+                'aga_ambient_packages_test.c', [SRC / 'aw_ambient.c'], defines=['AW_AMBIENT_HOST_TEST'],
+                cflags=['-fsanitize=undefined', '-fno-sanitize-recover=all'],
+                arguments=[str(Path(tmp) / A.PK_NAME), str(Path(tmp) / A.NAME), str(Path(tmp) / 'expect.tsv')])
+
+    _built = None
+
+    @classmethod
+    def built(cls):
+        if cls._built is None:
+            kept = []
+            raw, _ = A.build_master(packages_master(), rooms={'test room': 5}, packages_out=kept)
+            cls._built = (raw, kept[0], A.read_packages(kept[0]))
+        return cls._built
+
+    def raw(self):
+        return self.built()[0]
+
+    def pk(self):
+        return self.built()[1]
+
+    def lists(self):
+        return self.built()[2]
 
 
 class AmbientSourceContractTests(unittest.TestCase):
@@ -578,6 +788,71 @@ class AmbientSourceContractTests(unittest.TestCase):
         c = self.code('aw_ambient.c')
         for word in ('aStar', 'dijkstra', 'heap', 'queue'):
             self.assertNotIn(word, c.lower())
+
+    def test_record_lists_run_on_the_scripts_code(self):
+        # ACTOR-PACKAGES-NOT-HELD-66: an actor near the player with its record's list gets a slot that runs it (its row,
+        # when it has one, holds its routes), before the standing-slot path of an actor without a Wander row
+        c = self.code('aw_ambient.c')
+        scan = c[c.index('static void scan(edict_t *p)'):c.index('static const aw_skel_table_t *table_of(')]
+        self.assertIn('unsigned first;int count=seq_find(e,&first);', scan)
+        self.assertIn('slot_t *s=start(e,find_actor(e,&r)?&r:NULL);', scan)
+        self.assertIn('seq_begin(s,first,count);continue;', scan)
+        self.assertLess(scan.index('seq_find(e,&first)'), scan.index('if(!find_actor(e,&r)){'))
+        self.assertLess(scan.index('if(none_ref[i]==ref){'), scan.index('seq_find(e,&first)'))
+        # each package runs on the code the scripts' AIWander, AITravel, AIFollow(Cell) and AIEscort(Cell) run on, its
+        # point converted by their rule
+        run = c[c.index('static void seq_run(slot_t *s) {'):c.index('static void seq_next(slot_t *s) {')]
+        for call in ('AW_AmbientWander(e,q.distance,q.duration,q.hour,q.idle,(q.flags&AW_PK_REPEAT)!=0)',
+                     'AW_MwscriptLocalUnits(q.xyz,to);ok=AW_AmbientTravel(e,to);',
+                     'ok=AW_AmbientPackage(e,t,2,(float)q.duration,point,q.place);',
+                     'ok=AW_AmbientPackage(e,t,3,(float)q.duration,point,q.place);',
+                     'ok=AW_AmbientFollow(e,t,(float)q.duration,point && AW_AmbientMapExterior(sv.name)?point:NULL);'):
+            self.assertIn(call, run)
+        self.assertLess(run.index('seq_running=1;'), run.index('switch(q.kind){'))
+        self.assertIn('s->seq_hold=(unsigned char)(q.kind+1);s->follow_check=(float)sv.time+1.0f;', run)
+        nxt = c[c.index('static void seq_next(slot_t *s) {'):c.index('static void seq_begin(')]
+        self.assertIn('next=AW_AmbientSequenceNext(s->seq_n,s->seq_at,(q.flags&AW_PK_REPEAT)!=0,&s->seq_gone);', nxt)
+        # the think: after the fight and the engage check, before the package's own think; a Wander's end goes on
+        think = c[c.index('static void think(slot_t *s,float dt) {'):c.index('void AW_AmbientPhysics(void)')]
+        self.assertLess(think.index('aggro(s)'), think.index('if(s->seq_n && seq_step(s))return;'))
+        self.assertLess(think.index('if(s->seq_n && seq_step(s))return;'), think.index('follow_think(s,dt);return;}'))
+        self.assertIn('if(s->seq_n){stop_walk(s);s->state=S_OFF;seq_next(s);return;}', think)
+        step = c[c.index('static int seq_step(slot_t *s) {'):c.index('static void seq_cancel(slot_t *s) {')]
+        self.assertIn('if(s->travel==2){seq_next(s);return 1;}', step)
+        # a script's package cancels the list (OpenMW aisequence.cpp stack); the list's own starts keep it
+        self.assertIn('if(seq_running || !s->seq_n)return;', c)
+        for head in ('int AW_AmbientTravel(edict_t *e,const float to[3]) {', 'int AW_AmbientFollow(edict_t *e,',
+                     'int AW_AmbientWander(edict_t *e,'):
+            body = c[c.index(head):]
+            body = body[:body.index('\n}\n')]
+            self.assertIn('seq_cancel(s);', body, head)
+        package = c[c.index('int AW_AmbientPackage(edict_t *e,'):]
+        self.assertIn('seq_cancel(s);', package[:package.index('\n}\n')])
+        # its travels keep the scripts' sixteen travel notes free; its packages are not saved
+        self.assertIn('if(seq_running)s->note=0;else note_start(s);', c)
+        self.assertIn('if(!s->e || s->seq_n || (!s->travel && !s->scripted))return 0;', c)
+        # GetCurrentAIPackage: a waiting package is current, not done; an actor without a slot reads its list's first
+        ai = c[c.index('int AW_AmbientAiPackage(edict_t *e,int *done) {'):c.index('int AW_AmbientFlags(edict_t *e) {')]
+        self.assertIn('if(s->seq_n && s->seq_hold && s->seq_hold!=SEQ_SKIP)return s->seq_hold-1;', ai)
+        self.assertLess(ai.index('seq_find(e,&first)>0'), ai.index('none_ref[n]==ref)return -1;'))
+        # the table read whole once, outside the Quake heap
+        self.assertIn('size=COM_FOpenFile("npc-packages.lut",&f);', c)
+        self.assertIn('(seq_records=AW_AmbientSequences(seq_data,size))<0', c)
+        # the point rule is the scripts' AITravel rule (aw_mwhost.c)
+        h = self.code('aw_mwhost.c')
+        rule = 'if(!AW_SourceToWorld(sv.name,game,out))for(i=0;i<3;i++)out[i]=game[i]/4.0f+room_shift[i];'
+        self.assertIn(rule, h[h.index('void AW_MwscriptLocalUnits(const float game[3],float out[3]){'):])
+        self.assertIn('if(!AW_SourceToWorld(sv.name,game,local))for(i=0;i<3;i++)local[i]=game[i]/4.0f+room_shift[i];', h)
+        # the builder writes the table into the image
+        b = (ROOT / 'tools/ambient_lut.py').read_text(encoding='utf-8')
+        self.assertIn("PK_NAME = 'npc-packages.lut'", b)
+
+    def test_wander_duration_counts_from_its_start(self):
+        # AIWANDER-DURATION-COUNTED-FROM-SLOT-76: a Wander's duration counts the game minutes since it started
+        c = self.code('aw_ambient.c')
+        wander = c[c.index('int AW_AmbientWander(edict_t *e,'):]
+        wander = wander[:wander.index('\n}\n')]
+        self.assertLess(wander.index('s->remain=(float)(duration>0?duration:0);'), wander.index('minutes_now(&s->minutes);'))
 
 
 if __name__ == '__main__':

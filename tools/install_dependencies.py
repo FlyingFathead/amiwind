@@ -9,7 +9,7 @@ import sys
 
 from build_dependencies import REQUIREMENTS
 from mwad.paths import ensure_external, inside, installed_game_path
-from mwad.progress import section, setup_step
+from mwad.progress import section
 
 HOST_PACKAGES = ("python3", "python3-venv", "python3-pip", "build-essential",
                  "ffmpeg", "unzip", "xz-utils", "fonts-dejavu-core",
@@ -65,7 +65,8 @@ def install(args, confirm=None):
     missing = missing_packages()
     # Use the distribution Python so python3-venv matches its interpreter.
     host_python = Path("/usr/bin/python3")
-    version = subprocess.check_output([str(host_python), "-c", "import sys; print('%d.%d' % sys.version_info[:2])"], text=True).strip()
+    version = subprocess.check_output([str(host_python), "-c", "import sys; print('%d.%d' % sys.version_info[:2])"],
+                                      text=True, timeout=60).strip()
     if tuple(map(int, version.split("."))) < (3, 10):
         raise ValueError("The distribution Python must be 3.10+; use Ubuntu 22.04+ or a suitable Debian release")
     prefix = [] if os.geteuid() == 0 else ["sudo"]
@@ -117,12 +118,14 @@ def install(args, confirm=None):
     if answer.strip().casefold() not in ("y", "yes"):
         print("Cancelled. No installation or directory creation performed.")
         return 0
+    # each command within its time limit, named when it runs over (tools/setup_build.py run_step)
+    from setup_build import StepTimeout, run_step
     try:
         for number, command in enumerate(commands, 1):
-            with setup_step(command, number, len(commands)):
-                subprocess.run(command, check=True)
-    except (OSError, subprocess.CalledProcessError) as exc:
-        raise RuntimeError("Dependency setup stopped; earlier completed installations remain. Fix the reported error and rerun setup.") from exc
+            run_step(command, number, len(commands), interactive=sys.stdin.isatty())
+    except (OSError, subprocess.CalledProcessError, StepTimeout) as exc:
+        raise RuntimeError("Dependency setup stopped; earlier completed installations remain. Fix the reported error "
+                           "and rerun setup. " + str(exc)) from exc
     print("Host dependency setup completed. In this shell, run:")
     print("  . " + shlex.quote(str(venv / "bin/activate")))
     print("  ./build.sh --versions")

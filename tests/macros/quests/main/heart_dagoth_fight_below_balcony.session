@@ -1,0 +1,103 @@
+#% macro 1
+#% what: Dagoth Ur keeps his fight on a player standing still on the bridge below his balcony in Akulakhan's Chamber, and attacks him there once the Heart's script brings him down
+#% feature: quest-main-ending-heart
+#% register: DAGOTH-UR-NO-ATTACK-NO-FOLLOW-75
+#% todo: DAGOTH-UR-NO-ATTACK-NO-FOLLOW-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset teleport god noclip
+#% start: map seyda
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -15.2 493.8 437.7 ref 262014 object dagoth_ur_2
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -15 494 -37 facing 0 tilt -60
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -11 797 -45 facing 4 tilt 1
+#% place: map rifa4ef181ed interior base cell "Akulakhan's Chamber" local -2.9 967.6 -67.4 ref 197602 object heart_akulakhan
+#% expect: in-play
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# DAGOTH-UR-NO-ATTACK-NO-FOLLOW-75 in play. The places: Dagoth Ur (dagoth_ur_2, reference 262014) on his balcony; the
+# bridge straight below him, where the player is dropped here (the origin about 475 units under his); the maintainer's
+# still on the bridge after the drop (local -11 797 -45, facing N 004, tilt 1: Dagoth Ur attacking 145 original units
+# away); the Heart (heart_akulakhan, reference 197602).
+# THE FAULT (as the fix's reading of the code found it): the fighters' can-fight check ends a fight whose target stands
+# nearly straight below past its attack distance (engine/aga/src/aw_combat.c can_fight 4551, CF_OVER: the 3D distance
+# less the height less the two half depths is 0 or less; at 475 units below, within about 130 units across) unless a
+# hit attempt passed between them; a harmful spell that reached the player was never counted as one, so Dagoth Ur, who
+# fights with his spells, ended his fight when the player dropped below his balcony, and on-sight aggro is refused
+# while the player stays in that cone. The fix: the spell's landing is its hit attempt (aw_mwhost.c 1784 -> aw_combat.c
+# AW_CombatHitAttempt); he now flees while the player stands in the cone and fights again when the player leaves it
+# (OpenMW aicombat.cpp 226-243), his fight kept.
+# DEBUG INTERVENTIONS (declared): a preset character (dbg aw hors 0), the chamber reached by dbg tp heartchamber, god
+# mode (his spells kill a preset character at once), and the drop below the balcony and the walk to the Heart made by
+# noclip: the player is put just above the bridge (aw_view) and lands on it with noclip off. The cone's line is waited
+# for right after the placing (it is printed once, at his first think with the player below him).
+# THE CONSOLE LINES THAT DECIDE IT (dbg combat readout on, before the teleport):
+# 1. He fights: waitfor hostile; then one of his spells reaches the player: "Combat: NAME's SPELL on you: N of N effects
+#    landed, health H -> H" (aw_mwhost.c 1775, with the readout). That landing is the hit attempt the fix counts; without
+#    one the fight ends in the cone with the fix too (OpenMW's rule).
+# 2. In the cone below him: "Combat: NAME cannot fight you (straight above or below it) and flees" (aw_combat.c 4609)
+#    with the fix; the fault prints "Combat: NAME cannot fight you (straight above or below it): its fight ends"
+#    (4620). The step waits for the words both share, then fails on "its fight ends" (a wait for a line no step
+#    prints, 1 s), and asserts hostile right after
+#    and 10 s later (the fault leaves nobody fighting the player). On the v0.0.75 release image the "its fight ends"
+#    check and the hostile asserts fail.
+# 3. At the Heart (within 500 original units) its script LorkhanHeart puts him on the bridge (PositionCell -40 2590
+#    -180) and calls StartCombat; his swing at the player prints "Combat: NAME -> you: chance N roll N ..." (print_swing
+#    at aw_combat.c 2113, printed with or without the readout).
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+batch heartgo timeout 420
+dbg combat readout on
+dbg god on
+dbg tp heartchamber
+waitfor map rifa4ef181ed timeout 300
+waitfor loaded timeout 120
+dbg god on
+dbg hud on
+dbg combat readout on
+dbg pos
+end
+rec dagoth_fight_below_balcony
+batch heartengage timeout 300
+waitfor hostile timeout 120
+waitfor line " effects landed, health " timeout 150
+dbg screenshot dagoth-engaged
+end
+shot dagoth_engaged
+batch heartcone timeout 240
+dbg noclip on
+aw_view -15 494 -20 90 -60
+waitfor line "(straight above or below it)" timeout 90
+if line ": its fight ends"
+echo dagoth: FAULT, his fight ended with the player straight below his balcony
+waitfor line "(his fight kept below the balcony)" timeout 1
+end
+dbg noclip off
+sleep 2
+dbg pos
+assert hostile
+dbg screenshot dagoth-above-the-player
+sleep 10
+assert hostile
+dbg pos
+dbg combat
+end
+shot dagoth_above_the_player
+recstop
+rec dagoth_on_the_bridge
+batch heartbridge timeout 300
+dbg noclip on
+aw_view -8 870 -20 270 10
+sleep 1
+dbg noclip off
+sleep 1
+dbg pos
+waitfor line " -> you: chance " timeout 180
+assert hostile
+dbg pos
+dbg screenshot dagoth-on-the-bridge
+dbg combat
+end
+shot dagoth_on_the_bridge
+recstop

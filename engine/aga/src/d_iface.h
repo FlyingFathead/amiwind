@@ -153,6 +153,9 @@ void D_PolysetDrawFinalVerts (finalvert_t *fv, int numverts);
 void D_DrawParticle (particle_t *pparticle);
 void D_DrawPoly (void);
 void D_DrawSprite (void);
+/* Optional one-bit coverage of opaque world terrain under marked flora. */
+void D_FloraLandResize (int width, int height);
+void D_FloraLandBegin (int enabled);
 void D_DrawSurfaces (void);
 void D_DrawZPoint (void);
 void D_EnableBackBufferAccess (void);

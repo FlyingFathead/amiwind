@@ -78,6 +78,8 @@ void D_DrawSpans16 (espan_t *pspans);
 void D_DrawZSpans (espan_t *pspans);
 void Turbulent8 (espan_t *pspan);
 void D_SpriteDrawSpans (sspan_t *pspan);
+extern byte *d_flora_land;
+void D_FloraLandSpans (const espan_t *span);
 
 #ifndef id68k
 void D_SetupFixedPointGradients(void);

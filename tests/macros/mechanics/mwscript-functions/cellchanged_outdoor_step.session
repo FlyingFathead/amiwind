@@ -1,0 +1,167 @@
+#% macro 1
+#% what: Walking east out of Seyda Neen past global X -7168 and back west past -9216 steps the scripts' outdoor grid once each way, raising CellChanged for the running scripts
+#% feature: mwscript-functions
+#% register: MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68
+#% todo: MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: character-preset waypoint
+#% start: map seyda
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 74.9 global -10198.9 -71534.2 232.0 facing 45 tilt 0 ref 119659 object "chargen exit door"
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local -40.4 1132.4 70.8 global -11425.5 -67150.6 283.3 ref 363698 object active_sign_balmora_01
+#% place: map seyda exterior base cell "-1,-9" region "Bitter Coast Region" local 924.0 604.0 103.0 global -7568 -69264 412
+#% place: map seyda exterior base cell "-1,-9" region "Bitter Coast Region" local 1732.0 604.0 96.2 global -4336 -69264 385
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 156.0 972.0 54.0 global -10640 -67792 216
+#% expect: in-play
+#% budget: 2400
+#% last-pass: unrecorded
+#% end
+# MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68 in play. CellChanged was raised only at a map's attach, an instance's first
+# activation and a reset, so walking from one outdoor cell into the next left it 0 for every script already running.
+# The fix follows OpenMW (mwworld/scene.cpp getNewGridCenter: the grid keeps its centre while the player stays within
+# half a cell plus 1,024 game units of the centre cell's middle): engine/aga/src/aw_mwhost.c player_cell_update (2896)
+# hands the player's outdoor position to aw_mwvm.c AW_MwvmPlayerGrid (609), which on a change of the centre calls
+# AW_MwvmCellStep (587): every running instance, the started global scripts included, reads CellChanged 1 on its next
+# run, and the step count goes up by one (596). Of the started scripts, Bloodmoon's dbFixScript reads it.
+# THE ROUTE (the road of routes/walk_seyda_to_balmora, its points planned on the walkable ground, run by the player's
+# own keys: dbg goto ... run path): from the census office's door (the preset character's start) to the Balmora
+# signpost of Seyda Neen, then east along the road. The start sets the grid on cell -2,-9 (centre X -12288): it keeps it
+# up to X -7168 and steps to cell -1,-9 past it (between the road points -7568 and -4336); back west it keeps cell -1
+# (centre -4096) down to X -9216 and steps back past it (before -10640).
+# WHAT DECIDES IT: dbg mwscript status prints "...; outdoor grid steps N" (aw_mwhost.c 8006-8009). An image without the
+# fix has no such words, so every "outdoor grid steps " wait fails there (the v0.0.75 release image). After the walk
+# east the count must not read 0, after the walk back neither 0 nor 1 (the start reads 0: the preset's placement sets
+# the grid without a step). A fight on the way is fought first (dbg fightallhostiles), as on the route.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+cmd dbg hud on
+cmd dbg autoheal 50 any
+wait 2
+batch stepstart timeout 60
+dbg mwscript status
+waitfor line "outdoor grid steps " timeout 5
+if line "outdoor grid steps 0"
+echo outdoor step: the grid set at the start without a step (count 0)
+end
+dbg pos
+dbg screenshot step-start
+end
+shot step_start
+rec outdoor_grid_step_east
+batch stepeast1 timeout 2000
+echo outdoor step east 1 of 3: the Balmora signpost of Seyda Neen, reference 363698
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 363698 run path
+waitfor line "goto: done" timeout 600
+end
+echo outdoor step east 2 of 3: the road at -10768 -67728 243
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto point -10768 -67728 243 run path
+waitfor line "goto: done" timeout 300
+end
+echo outdoor step east 3 of 3: the road at -8912 -69104 540
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto point -8912 -69104 540 run path
+waitfor line "goto: done" timeout 300
+end
+dbg mwscript status
+waitfor line "outdoor grid steps " timeout 5
+dbg pos
+end
+batch stepeast2 timeout 2000
+echo outdoor step east 4: the road at -7920 -69168 558
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto point -7920 -69168 558 run path
+waitfor line "goto: done" timeout 300
+end
+echo outdoor step east 5: the road at -7568 -69264 412
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto point -7568 -69264 412 run path
+waitfor line "goto: done" timeout 300
+end
+echo outdoor step east 6: past the grid's edge at X -7168, the road at -4336 -69264 385
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto point -4336 -69264 385 run path
+waitfor line "goto: done" timeout 300
+end
+dbg pos
+dbg mwscript status
+waitfor line "outdoor grid steps " timeout 5
+if line "outdoor grid steps 0"
+echo outdoor step: FAULT, the walk east past X -7168 moved no outdoor grid step
+assert map no-outdoor-grid-step-east
+end
+dbg screenshot step-east
+end
+shot step_east
+recstop
+rec outdoor_grid_step_west
+batch stepwest timeout 2000
+echo outdoor step west 1: the road at -7568 -69264 412
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto point -7568 -69264 412 run path
+waitfor line "goto: done" timeout 300
+end
+echo outdoor step west 2: the road at -8912 -69104 540
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto point -8912 -69104 540 run path
+waitfor line "goto: done" timeout 300
+end
+echo outdoor step west 3: past X -9216, the road at -10640 -67792 216
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto point -10640 -67792 216 run path
+waitfor line "goto: done" timeout 300
+end
+dbg pos
+dbg mwscript status
+waitfor line "outdoor grid steps " timeout 5
+if line "outdoor grid steps 0"
+echo outdoor step: FAULT, no outdoor grid step at all after the walk east and back
+assert map no-outdoor-grid-step-at-all
+end
+dbg mwscript status
+if line "outdoor grid steps 1"
+echo outdoor step: FAULT, the walk back west past X -9216 moved no outdoor grid step
+assert map no-outdoor-grid-step-west
+end
+dbg screenshot step-west
+end
+shot step_west
+recstop

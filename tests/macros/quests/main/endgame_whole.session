@@ -7,7 +7,7 @@
 #% todo: ENDGAME-HEART-SESSION-66 DBG-AW-ENDGAME-START-72 HEART-OF-LORKHAN-LOOK-62 HEART-CHAMBER-COLOURS-TURN-BROWN-72
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset console-equip force-target god noclip set-stats teleport vanish waypoint
+#% shortcuts: character-preset console-equip force-target god kill noclip set-stats teleport vanish waypoint
 #% start: map seyda
 #% place: map ri504cc05f5e cell "Dagoth Ur, Lower Facility" interior base
 #% place: map ri71c3339d8b cell "Dagoth Ur, Facility Cavern" interior base ref 258093 object dagoth_ur_1

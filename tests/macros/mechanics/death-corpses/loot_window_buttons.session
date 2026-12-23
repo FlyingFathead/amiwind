@@ -1,0 +1,18 @@
+#% macro 1
+#% what: The loot window's buttons: a body's Dispose of Corpse, Take All and Close laid out together, each label inside its frame with room above and below; a container's two beside the side names
+#% feature: death-corpses
+#% register: LOOT-WINDOW-LAYOUT-60, CORPSE-DISPOSE-MISSING-65
+#% todo: LOOT-WINDOW-LAYOUT-60, CORPSE-DISPOSE-MISSING-65
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset god teleport kill
+#% start: map seyda
+#% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 4491 753 173 global 6700 -68667 695 facing 311 tilt 64 ref 204678 object "nels llendo"
+#% place: map ri55e77c2e54 cell "Seyda Neen, Arrille's Tradehouse" interior base ref 331661
+#% expect: target
+#% budget: 350
+#% last-pass: unrecorded
+#% file: tests/sessions/loot_window_buttons.txt
+#% end
+# A pointer: runs tests/sessions/loot_window_buttons.txt as it stands (its stills are the evidence: the labels inside
+# their buttons). The budget is the file's own wait limits times 1.5 plus two minutes, not a measured run time.

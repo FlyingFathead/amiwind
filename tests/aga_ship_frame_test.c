@@ -55,6 +55,10 @@ void R_MakeSky(void){assert(0);}
 void D_DrawSkyScans8(espan_t *s){assert(0);}
 int AW_SeaLevelEnabled(void){return 1;}
 int AW_NodeVisible(short *bounds){return 1;}
+/* the sprite trees' land mask (d_sprite.c, TREE-VIEW-FLOAT-38): this scene has no sprite, so the mask stays off */
+byte *d_flora_land;
+void D_FloraLandSpans(const espan_t *span){assert(0);}
+void D_FloraLandBegin(int enabled){assert(!enabled);}
 void Sys_Error(char *f,...){assert(!"Sys_Error");}
 void Con_Printf(char *f,...){assert(!"Con_Printf");}
 

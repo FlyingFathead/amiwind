@@ -16,8 +16,17 @@ before the world stages, naming the records.
 - exterior_creature_models_after (phase after:actor-library): the one this build has just made (the game data from
   the run's build-state.json, as the stage read it).
 
-The expansions' outdoor references are not counted here (their creatures: CREATURE-EXPANSION-62; the image step's
-check sets their places aside by name).
+The expansions' outdoor references are not counted in those two (their creatures: CREATURE-EXPANSION-62; the image
+step's check sets their places aside by name).
+
+Since v0.0.76 (SOL-ACTORS-860-DEFERRED-76) the same entries also read the library's people (npc-library.json) and
+judge the levelled lists entry by entry: every entry of every levelled creature list a reference of the selected
+masters uses (outdoors or in a room, the expansions' included, nested lists followed) or the engine rolls by its id (a
+region's sleep list, a list a script places) that names a creature or a person of the game data must have a model in
+the library, as the original places whatever record a roll gives (OpenMW 0.51 mwmechanics/levelledlist.cpp
+getLevelledItem). An entry naming no record gives nothing in the original too and is not counted. Before, an entry
+naming a person was written as "gives nothing" (Bloodmoon's reavers, smugglers, berserkers, fryse hags and wilderness
+werewolves) and no check said so.
 """
 import json
 import os
@@ -25,6 +34,7 @@ from pathlib import Path
 
 STAGE = 'actor-library'
 MANIFEST = 'creature-library.json'
+NPC_MANIFEST = 'npc-library.json'
 SHOWN = 12
 
 
@@ -72,6 +82,38 @@ def missing_models(master_bytes, texts):
     return sorted(placed), sorted(lev), {'creatures': n_crea, 'levelled': n_lev}
 
 
+def entries_without_model(master_bytes, texts, named=()):
+    """([(list id, entry id, kind)] of the levelled list entries without a model, counts) of the master: every entry of
+    every levelled creature list a reference uses (outdoors or in a room, any master; nested lists followed) or the
+    engine rolls by its id (NAMED: chim.actors.named_lists) that names a creature (CREA) or a person (NPC_) whose id
+    TEXTS {record id: entity text} (the actor library's creatures and people) does not hold. An entry naming no record
+    gives nothing in the original too (OpenMW 0.51 getLevelledItem: "ignoring nonexistent item"): not counted."""
+    import actor_spec_check as asc
+    tags, _flags, lists, refs = asc.read_original(master_bytes, numbers=True)
+    have = {i.casefold() for i in texts}
+    todo = sorted({ident for _i, _xy, ident, _n, _c in refs if tags.get(ident) == 'LEVC'} |
+                  {n.casefold() for n in named if tags.get(n.casefold()) == 'LEVC'})
+    seen, out = set(), []
+    counts = {'lists': 0, 'creature entries': 0, 'person entries': 0, 'entries naming no record': 0}
+    while todo:
+        lid = todo.pop()
+        if lid in seen:
+            continue
+        seen.add(lid)
+        counts['lists'] += 1
+        for entry in lists.get(lid, ()):
+            kind = tags.get(entry)
+            if kind == 'LEVC':
+                todo.append(entry)
+            elif kind in ('CREA', 'NPC_'):
+                counts['creature entries' if kind == 'CREA' else 'person entries'] += 1
+                if entry not in have:
+                    out.append((lid, entry, kind))
+            elif entry:
+                counts['entries naming no record'] += 1
+    return sorted(set(out)), counts
+
+
 def check_library(library, data_files, log=print):
     """[problem] of the actor library folder LIBRARY against the game data DATA_FILES."""
     from creature_library import base_texts
@@ -79,8 +121,27 @@ def check_library(library, data_files, log=print):
     path = Path(library) / MANIFEST
     if not path.is_file():
         return ['%s has no %s: the outdoor creatures would have no model' % (library, MANIFEST)]
-    placed, lev, n = missing_models(master_path(Path(data_files)).read_bytes(), base_texts(path))
+    master = master_path(Path(data_files)).read_bytes()
+    texts = base_texts(path)
+    placed, lev, n = missing_models(master, texts)
     problems = []
+    # v0.0.76 (SOL-ACTORS-860-DEFERRED-76): every levelled list entry that names a creature or a person has its model
+    people = Path(library) / NPC_MANIFEST
+    if people.is_file():
+        from npc_library import base_texts as npc_texts
+        texts = {**texts, **npc_texts(people)}
+    import actor_spec_check  # noqa: F401  (puts tools/chim on the path, as missing_models does)
+    import actors as chim_actors
+    bare, counted = entries_without_model(master, texts, chim_actors.named_lists(master))
+    if bare:
+        problems.append('%d levelled list entries name a creature or a person without a model in the actor library '
+                        '(%s), so those rolls give nobody where the original gives them: %s' % (
+                            len(bare), Path(library), ', '.join('%s > %s (%s)' % b for b in bare[:SHOWN])))
+    else:
+        log('  %s: every levelled list entry naming a creature or a person has a model (%d lists, %d creature and %d '
+            'person entries; %d entries name no record and give nothing, as in the original)' % (
+                Path(library).name, counted['lists'], counted['creature entries'], counted['person entries'],
+                counted['entries naming no record']))
     if placed:
         problems.append('%d of the outdoor creatures the base game places have no model in the actor library (%s), so '
                         'the engine spawns none of them: %s' % (len(placed), path, ', '.join(placed[:SHOWN])))

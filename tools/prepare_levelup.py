@@ -58,7 +58,12 @@ TEXTS = ('sNotifyMessage39', 'sLevelUpMsg', 'sLevelUpMenu1', 'sLevelUpMenu2', 's
          'sBarterDialog1', 'sBarterDialog2', 'sSellerGold', 'sOffer', 'sNotifyMessage9',
          'sAllTab', 'sWeaponTab', 'sApparelTab', 'sMagicTab', 'sMiscTab', 'sTotalCost', 'sTotalSold', 'sYourGold',
          'sBarterDialog8', 'sCancel', 'sMaxSale', 'sInventory', 'sBarterDialog11', 'sNotifyMessage49',
-         'sBarterDialog4', 'sBarterDialog9', 'sQuanityMenuMessage01', 'sQuanityMenuMessage02')
+         'sBarterDialog4', 'sBarterDialog9', 'sQuanityMenuMessage01', 'sQuanityMenuMessage02',
+         'sDisposeofCorpse', 'sDisposeCorpseFail', 'sTake')
+# sDisposeofCorpse and sDisposeCorpseFail: the loot window's button over a dead actor's body and the line of a body that
+# must stay (aw_cstrip.c; OpenMW 0.51 files/data/mygui/openmw_container_window.layout and mwgui/container.cpp 280-291;
+# CORPSE-DISPOSE-MISSING-65). sTake: the count box's question over a stack's name in the loot window, both ways
+# (aw_cstrip.c; OpenMW 0.51 mwgui/container.cpp onItemSelected and inventorywindow.cpp; LOOT-STACK-TAKEN-ONE-BY-ONE-76).
 # BARTER-UI-ICONS-62: the Barter window's words (aw_dialwin.c bw_open, read in one pass of this file when it opens;
 # BARTER-OFFER-SETTINGS-READ-LONG-FRAME-75): the tabs (sAllTab ... sMiscTab), the total's word (sTotalCost while the
 # player pays, sTotalSold while he is paid), Your Gold, Offer (sBarterDialog8), Cancel, Max Sale, the player's grid

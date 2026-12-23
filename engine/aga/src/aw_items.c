@@ -909,15 +909,34 @@ static void mismatch_told(int t) {
     Con_Printf("Item tags of %s: %d frames, the model has %d, items not drawn\n",table[t].model->name,table[t].frames,
                table[t].model->numframes);
 }
-/* ACTOR-HELD-ITEM-NOT-RACE-SCALED-69: an item entity E of table entry T's actor drawn at the actor's race size
- * (AW_ItemsHeldScale, the entity's aw_scale); a baked model's rows carry no scale of their own: its items as before */
+/* CREATURE-SCALE-NOT-HELD-66 (v0.0.76): the scale ACTOR is drawn at, its reference's (aw_scale) times its creature
+ * record's own (aw_actor_clip.c; declared where it is called, not in aw_actor_clip.h, which the CHIM world stages key).
+ * The original hangs an item on its bone under the actor's scaled root (OpenMW 0.53 apps/openmw/mwrender/
+ * actoranimation.cpp attachMesh 69-87), so the item's place on the hand and its size follow that scale: a goblin grunt
+ * (its record's 1.2) holds its weapon in its drawn hand, at its size. */
+float AW_ActorDrawnScale(const edict_t *e);
+static float actor_scale(const edict_t *actor) {
+    float s=actor?AW_ActorDrawnScale(actor):1;
+    return s>.01f && s<64?s:1;
+}
+/* table row TAG (origin, angles) of an actor drawn at SCALE: its place on the scaled body */
+static const float *scaled_tag(const float *tag,float scale,float out[6]) {
+    int j;
+    if(scale==1)return tag;
+    for(j=0;j<6;j++)out[j]=j<3?tag[j]*scale:tag[j];
+    return out;
+}
+/* ACTOR-HELD-ITEM-NOT-RACE-SCALED-69: an item entity E of table entry T's ACTOR drawn at the actor's race size
+ * (AW_ItemsHeldScale, the entity's aw_scale), times the actor's drawn scale (above); a baked model's rows carry no race
+ * scale of their own: its items at the actor's drawn scale only */
 static unsigned long held_scaled;   /* item entities given their actor's size (dbg animkit pick) */
 unsigned long AW_ItemsHeldScaled(void);   /* declared where it is read (aw_animkit.c), not in aw_items.h */
 unsigned long AW_ItemsHeldScaled(void) {return held_scaled;}
-static void held_scale(edict_t *e,int t) {
+static void held_scale(edict_t *e,int t,const edict_t *actor) {
     eval_t *v;float s;
-    if(!e || t<0 || t>=used || !table[t].skel || (s=AW_ItemsHeldScale(table[t].scale))==1 ||
-       !(v=GetEdictFieldValue(e,"aw_scale")))return;
+    if(!e || t<0 || t>=used)return;
+    s=(table[t].skel?AW_ItemsHeldScale(table[t].scale):1)*actor_scale(actor);
+    if(s==1 || !(s>.01f && s<64) || !(v=GetEdictFieldValue(e,"aw_scale")))return;
     v->_float=s;held_scaled++;
 }
 int AW_ItemsShow(edict_t *actor,edict_t *out[AW_ITEMS_KINDS]) {
@@ -942,7 +961,7 @@ int AW_ItemsShow(edict_t *actor,edict_t *out[AW_ITEMS_KINDS]) {
         e->v.classname=item_classname();      /* one string a level (HELD-ITEM-NAME-HUNK-GROWS-68) */
         e->v.model=sv.model_precache[i]-pr_strings;e->v.modelindex=i;
         e->v.movetype=MOVETYPE_NONE;e->v.solid=SOLID_NOT;e->v.frame=0;
-        held_scale(e,t);                      /* ACTOR-HELD-ITEM-NOT-RACE-SCALED-69: at its actor's race size */
+        held_scale(e,t,actor);                /* ACTOR-HELD-ITEM-NOT-RACE-SCALED-69: at its actor's race size */
         out[k]=e;n++;
     }
     /* the set is known from here to its AW_ItemsHide, so the send can pose it at the frame sent (AW_ItemsPreSend) */
@@ -999,13 +1018,15 @@ int AW_ItemsTorchLayer(const model_t *m,const void *skel_table,int frame,float *
  * skipped. One answer kept. Asked by the storm pose's clocks (aw_animkit.c for the people, aw_view.c for the player's
  * body), declared there. */
 int AW_ItemsStormFrame(const void *skel_table,int frame);
+/* the table of the answer kept (at file scope since v0.0.76: forgotten when its slot takes another table) */
+static const aw_skel_table_t *storm_memo_table;
 int AW_ItemsStormFrame(const void *skel_table,int frame) {
-    static const aw_skel_table_t *last_tab;static int last_frame=-1,last_ok;
+    static int last_frame=-1,last_ok;
     const aw_skel_table_t *tab=(const aw_skel_table_t *)skel_table;
     aw_skel_group_t g;int i;const char *name,*c;
     if(!tab)return 0;
-    if(tab==last_tab && frame==last_frame)return last_ok;
-    last_tab=tab;last_frame=frame;last_ok=0;
+    if(tab==storm_memo_table && frame==last_frame)return last_ok;
+    storm_memo_table=tab;last_frame=frame;last_ok=0;
     for(i=0;i<tab->groups;i++){
         AW_SkelGroupAt(tab,i,&g);
         if(frame<(int)g.first || frame>(int)g.last)continue;
@@ -1086,8 +1107,17 @@ static int pose_key(edict_t *actor) {
         return (int)((unsigned)(int)actor->v.frame+(unsigned)(1+(int)lf)*(unsigned)(AW_ITEMS_MAX_SKEL_FRAMES+1));
     return (int)actor->v.frame;
 }
+/* the table of the bones posed last for the held items (at file scope since v0.0.76, as storm_memo_table) */
+static const aw_skel_table_t *rows_memo_table;
+/* the animation table store's slot T about to hold another table (aw_skel_release.c AW_SkelRebound, v0.0.76; NULL every
+ * slot): the storm answer and the bones posed last on it are not the new table's */
+void AW_ItemsTableForget(const void *t);
+void AW_ItemsTableForget(const void *t) {
+    if(!t || (const void *)storm_memo_table==t)storm_memo_table=NULL;
+    if(!t || (const void *)rows_memo_table==t)rows_memo_table=NULL;
+}
 static int skel_rows(int t,int f,edict_t *actor,float rows[AW_ITEMS_ROW]) {
-    static const aw_skel_table_t *last_table;static int last_frame=-1,last_roots[AW_SKEL_LAYERS];
+    static int last_frame=-1,last_roots[AW_SKEL_LAYERS];
     static float last_layers[AW_SKEL_LAYERS];
     static float world[AW_SKEL_MAX_BONES][3][4];
     const aliashdr_t *hdr=(const aliashdr_t *)Mod_Extradata(table[t].model);
@@ -1107,9 +1137,9 @@ static int skel_rows(int t,int f,edict_t *actor,float rows[AW_ITEMS_ROW]) {
         layers[1]=sf;roots[1]=storm[2];layers[2]=sf;roots[2]=storm[1];
         if(roots[0]<0){layers[0]=(float)f;roots[0]=storm[0];}
     }
-    if(tab!=last_table || f!=last_frame || memcmp(roots,last_roots,sizeof(roots)) ||
+    if(tab!=rows_memo_table || f!=last_frame || memcmp(roots,last_roots,sizeof(roots)) ||
        memcmp(layers,last_layers,sizeof(layers))){
-        AW_SkelPoseLayers(tab,(float)f,AW_SKEL_LAYERS,layers,roots,world);last_table=tab;last_frame=f;
+        AW_SkelPoseLayers(tab,(float)f,AW_SKEL_LAYERS,layers,roots,world);rows_memo_table=tab;last_frame=f;
         memcpy(last_roots,roots,sizeof(roots));memcpy(last_layers,layers,sizeof(layers));
     }
     for(k=0;k<AW_ITEMS_KINDS;k++){
@@ -1121,7 +1151,7 @@ static int skel_rows(int t,int f,edict_t *actor,float rows[AW_ITEMS_ROW]) {
 }
 
 void AW_ItemsUpdate(edict_t *actor,edict_t *items[AW_ITEMS_KINDS]) {
-    int t,k,f;float skel[AW_ITEMS_ROW];const float *row;
+    int t,k,f;float skel[AW_ITEMS_ROW],scale,tag[6];const float *row;
     if(!actor || actor->free || turned(actor) || !frames_match(model_of(actor),t=entry_of(model_of(actor)))){
         AW_ItemsHide(items);return;}   /* NPC-WEREWOLF-NO-MODEL-66: a werewolf holds nothing (turned in the fight too) */
     f=(int)actor->v.frame;if(f<0 || f>=table[t].frames)f=0;
@@ -1129,10 +1159,11 @@ void AW_ItemsUpdate(edict_t *actor,edict_t *items[AW_ITEMS_KINDS]) {
         if(!skel_rows(t,f,actor,skel)){AW_ItemsHide(items);return;}
         row=skel;
     }else row=&table[t].rows[f*AW_ITEMS_ROW];
+    scale=actor_scale(actor);         /* CREATURE-SCALE-NOT-HELD-66: on the hand of the body as it is drawn */
     for(k=0;k<AW_ITEMS_KINDS;k++){
         edict_t *e=items[k];
         if(!e || e->free)continue;
-        AW_ItemsPose(&row[k*6],actor->v.origin,actor->v.angles[1],e->v.origin,e->v.angles);
+        AW_ItemsPose(scaled_tag(&row[k*6],scale,tag),actor->v.origin,actor->v.angles[1],e->v.origin,e->v.angles);
         SV_LinkEdict(e,false);
     }
     if((k=shown_of(items))>=0){shown[k].actor=actor;posed_at(actor,&shown[k].frame,shown[k].at);}
@@ -1146,9 +1177,10 @@ void AW_BlockCompose(const float base_origin[3],const float base_angles[3],const
  * carried_place: the carried-light turn about its mesh's BoneOffset), as the player's own held light; the tag's torch
  * item is already in the shield bone's axes. */
 static void carried_pose(int i) {
-    float rows[AW_ITEMS_ROW];edict_t *a=carriers[i].actor,*e=carriers[i].light;int t=carriers[i].table,own=carriers[i].own;
+    float rows[AW_ITEMS_ROW],tag[6];edict_t *a=carriers[i].actor,*e=carriers[i].light;int t=carriers[i].table,own=carriers[i].own;
     if(!skel_rows(t,(int)a->v.frame<0 || (int)a->v.frame>=table[t].frames?0:(int)a->v.frame,a,rows))return;
-    AW_ItemsPose(&rows[6],a->v.origin,a->v.angles[1],e->v.origin,e->v.angles);
+    /* CREATURE-SCALE-NOT-HELD-66: in the hand of the body as it is drawn (its reference's scale) */
+    AW_ItemsPose(scaled_tag(&rows[6],actor_scale(a),tag),a->v.origin,a->v.angles[1],e->v.origin,e->v.angles);
     if(own>=0 && own<light_model_count && light_models[own].ok){
         float origin[3],angles[3];
         VectorCopy(e->v.origin,origin);VectorCopy(e->v.angles,angles);
@@ -1367,7 +1399,7 @@ int AW_ItemsWield(edict_t *actor,edict_t *items[AW_ITEMS_KINDS],int item) {
             e->v.classname=name;
             e->v.model=sv.model_precache[i]-pr_strings;e->v.modelindex=i;
             e->v.movetype=MOVETYPE_NONE;e->v.solid=SOLID_NOT;e->v.frame=0;
-            held_scale(e,t);                  /* ACTOR-HELD-ITEM-NOT-RACE-SCALED-69 */
+            held_scale(e,t,actor);            /* ACTOR-HELD-ITEM-NOT-RACE-SCALED-69 */
             items[0]=e;
             if(shown_of(items)<0 && shown_count<AW_ITEMS_SHOWN){
                 shown[shown_count].actor=actor;shown[shown_count].items=items;shown[shown_count].frame=-1;shown_count++;

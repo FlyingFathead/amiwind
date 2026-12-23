@@ -1,0 +1,182 @@
+#% macro 1
+#% what: Twenty-seven creature kinds met in one session on the north-west coast, more than the old 24 animation slots, all animating: dbg memcensus reads 0 refused after every group
+#% feature: animation
+#% register: none
+#% todo: FAST-RAM-FALLS-ON-REPEATED-VISITS-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset teleport god calm state-set
+#% start: map seyda
+#% place: exterior base cell "-5,17" region "Ashlands Region" global -36864 143360 856
+#% place: exterior base cell "-4,17" region "Ashlands Region" global -28672 143360 752
+#% place: exterior base cell "-4,18" region "Ashlands Region" global -28672 151552 880
+#% place: exterior base cell "-8,17" region "West Gash Region" global -61440 143360 976
+#% place: exterior base cell "-10,17" region "West Gash Region" global -77824 143360 280
+#% expect: in-play
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# ANIM-TABLE-SLOTS-RUN-OUT-76 (a register entry filed on 2026-12-22 after this branch's base; its TODO home is
+# FAST-RAM-FALLS-ON-REPEATED-VISITS-75): the store of animation tables had 24 slots, each keeping the name of the file
+# it first held, so after about 18 creature kinds met in one session (the people's tables take the rest) a newly met
+# kind drew its rest frame. The fix: 64 slots, and a slot whose table was given back at a map change takes the next
+# table (engine/aga/src/aw_skel_load.c slot_for 357-378, AW_SKEL_TABLES 48).
+# THE PLACES: the centres of five cells of the north-west coast rows 16-18, columns -11 to -4 (the TODO item's place
+# for this check), global X Y in original units, the rows' Z the land height there (Morrowind.esm LAND); no map name
+# or camera is given: dbg tp X Y puts the player on the ground facing as he was.
+# DEBUG INTERVENTIONS (declared): a preset character, the places reached by dbg tp X Y in place of the walk, god mode,
+# fights off (dbg combat off: the kinds made stand and animate, none attacks), and the creatures made by dbg spawn ID in
+# front of the player, a group at each place, taken away with dbg despawn all before the next. The kinds (each a record
+# of the masters with its own mesh): mudcrab, kagouti, alit, nix-hound, guar, scrib; rat, netch_bull, netch_betty,
+# ash_slave, ash_zombie; ancestor_ghost, skeleton, bonewalker, scamp, clannfear; daedroth, atronach_flame, ogrim,
+# hunger, dremora; centurion_spider, shalk, durzog_wild, corprus_stalker, dreugh, slaughterfish.
+# WHAT DECIDES IT: dbg memcensus's tables line, "Memory census (MAP): animation tables N held, ...; slots: N of 64 in
+# use, N free, N unreadable, N reused, N refused" (aw_skel_load.c 406-415), read after every group: " reused, 0
+# refused". A refusal prints "Animation tables: all N slots hold a table in use; NAME draws its rest frame (dbg
+# memcensus)" (371-372) and the count stays above 0. The v0.0.75 release image has no tables line (the first wait
+# fails); an image with 24 slots and no reuse (v0.0.76-dev1) refuses past them, so a later group's wait fails.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+cmd dbg hud on
+wait 2
+batch slotsstart timeout 400
+dbg god on
+dbg combat off
+dbg tp -36864 143360
+sleep 4
+waitfor loaded timeout 300
+sleep 3
+dbg pos
+dbg memcensus
+waitfor line "): animation tables " timeout 5
+dbg memcensus
+waitfor line " reused, 0 refused" timeout 5
+end
+batch slotsgroup1 timeout 300
+echo slots group 1 of 5 at cell -5,17
+dbg spawn mudcrab
+waitfor line "(mudcrab, ref " timeout 30
+dbg spawn kagouti
+waitfor line "(kagouti, ref " timeout 30
+dbg spawn alit
+waitfor line "(alit, ref " timeout 30
+dbg spawn nix-hound
+waitfor line "(nix-hound, ref " timeout 30
+dbg spawn guar
+waitfor line "(guar, ref " timeout 30
+dbg spawn scrib
+waitfor line "(scrib, ref " timeout 30
+sleep 6
+dbg screenshot slots-group-1
+dbg memcensus
+waitfor line " reused, 0 refused" timeout 5
+dbg despawn all
+sleep 2
+end
+shot slots_group_1
+batch slotsgroup2 timeout 400
+echo slots group 2 of 5 at cell -4,17
+dbg tp -28672 143360
+sleep 4
+waitfor loaded timeout 300
+sleep 3
+dbg spawn rat
+waitfor line "(rat, ref " timeout 30
+dbg spawn netch_bull
+waitfor line "(netch_bull, ref " timeout 30
+dbg spawn netch_betty
+waitfor line "(netch_betty, ref " timeout 30
+dbg spawn ash_slave
+waitfor line "(ash_slave, ref " timeout 30
+dbg spawn ash_zombie
+waitfor line "(ash_zombie, ref " timeout 30
+sleep 6
+dbg screenshot slots-group-2
+dbg memcensus
+waitfor line " reused, 0 refused" timeout 5
+dbg despawn all
+sleep 2
+end
+shot slots_group_2
+batch slotsgroup3 timeout 400
+echo slots group 3 of 5 at cell -4,18
+dbg tp -28672 151552
+sleep 4
+waitfor loaded timeout 300
+sleep 3
+dbg spawn ancestor_ghost
+waitfor line "(ancestor_ghost, ref " timeout 30
+dbg spawn skeleton
+waitfor line "(skeleton, ref " timeout 30
+dbg spawn bonewalker
+waitfor line "(bonewalker, ref " timeout 30
+dbg spawn scamp
+waitfor line "(scamp, ref " timeout 30
+dbg spawn clannfear
+waitfor line "(clannfear, ref " timeout 30
+sleep 6
+dbg screenshot slots-group-3
+dbg memcensus
+waitfor line " reused, 0 refused" timeout 5
+dbg despawn all
+sleep 2
+end
+shot slots_group_3
+batch slotsgroup4 timeout 400
+echo slots group 4 of 5 at cell -8,17
+dbg tp -61440 143360
+sleep 4
+waitfor loaded timeout 300
+sleep 3
+dbg spawn daedroth
+waitfor line "(daedroth, ref " timeout 30
+dbg spawn atronach_flame
+waitfor line "(atronach_flame, ref " timeout 30
+dbg spawn ogrim
+waitfor line "(ogrim, ref " timeout 30
+dbg spawn hunger
+waitfor line "(hunger, ref " timeout 30
+dbg spawn dremora
+waitfor line "(dremora, ref " timeout 30
+sleep 6
+dbg screenshot slots-group-4
+dbg memcensus
+waitfor line " reused, 0 refused" timeout 5
+dbg despawn all
+sleep 2
+end
+shot slots_group_4
+rec anim_table_slots_last_group
+batch slotsgroup5 timeout 400
+echo slots group 5 of 5 at cell -10,17
+dbg tp -77824 143360
+sleep 4
+waitfor loaded timeout 300
+sleep 3
+dbg spawn centurion_spider
+waitfor line "(centurion_spider, ref " timeout 30
+dbg spawn shalk
+waitfor line "(shalk, ref " timeout 30
+dbg spawn durzog_wild
+waitfor line "(durzog_wild, ref " timeout 30
+dbg spawn corprus_stalker
+waitfor line "(corprus_stalker, ref " timeout 30
+dbg spawn dreugh
+waitfor line "(dreugh, ref " timeout 30
+dbg spawn slaughterfish
+waitfor line "(slaughterfish, ref " timeout 30
+sleep 6
+dbg screenshot slots-group-5
+dbg memcensus
+waitfor line " reused, 0 refused" timeout 5
+end
+shot slots_group_5
+recstop
+batch slotsend timeout 60
+dbg despawn all
+sleep 2
+dbg memcensus
+waitfor line " reused, 0 refused" timeout 5
+dbg combat on
+end

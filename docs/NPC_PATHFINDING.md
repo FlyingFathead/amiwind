@@ -1,6 +1,6 @@
 # NPC pathfinding: how NPCs find their way
 
-_Last updated with AmiWind v0.0.75-dev4 (19 December 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -18,6 +18,7 @@ _Last updated with AmiWind v0.0.75-dev4 (19 December 2026)._
 - [Recommendation and staged plan](#recommendation-and-staged-plan)
 - [Wander packages, compiled (v0.0.54)](#wander-packages-compiled-v0054)
 - [Travel packages, from the scripts (v0.0.57)](#travel-packages-from-the-scripts-v0057)
+- [Package lists from the records (v0.0.76)](#package-lists-from-the-records-v0076)
 - [The player's route for test runs (v0.0.73)](#the-players-route-for-test-runs-v0073)
 
 <!-- contents end -->
@@ -706,6 +707,31 @@ is loaded, as OpenMW keeps the package whole (v0.0.74; the rules and the console
 [MWScript compiled by the builder](MWSCRIPT_BYTECODE.md)). Not yet: running when far behind, and the order of
 several followers.
 The console's `aw_mwscript_status call aifollow` makes the actor under the crosshair follow the player.
+
+## Package lists from the records (v0.0.76)
+
+Since v0.0.76 a person or creature runs its record's whole package list, not only a first Wander
+(ACTOR-PACKAGES-NOT-HELD-66; the table is described in [the actor records](ACTOR_RECORDS.md#the-package-list-v0076)).
+The order is OpenMW 0.51's (`apps/openmw/mwmechanics/aisequence.cpp`): the packages in the record's order; the first
+runs; when it ends it leaves the list and, when it repeats, goes to the back; with none left the actor stands. Each
+package runs on the code the scripts' packages use, so it walks the same routes and ends by the same rules:
+
+- Wander: the record's first Wander is the row it always had; a later one wanders around where the actor stands, for
+  its duration in game hours.
+- Travel: `AITravel`'s rules above (OpenMW `aitravel.cpp`: no start beyond 7168 units; done within 64 units of the
+  point or after two seconds near it). A placement whose list starts with a Travel gets routes from the builder that
+  reach its travel points.
+- Follow: `AIFollow`'s rules above; with a cell (`CNDT`), `AIFollowCell`'s, done at its point only in that room. A
+  target that is not here holds the package (OpenMW `aifollow.cpp`: it waits).
+- Escort: `AIEscort`'s and `AIEscortCell`'s rules (OpenMW `aiescort.cpp`): the actor walks to the point while the
+  target is within 450 units and waits for it beyond, and is done there.
+- Activate: ends at once (none of the three masters has one; walking to the object and using it is still to do).
+
+A script's package replaces the list, as a new package does in OpenMW. A fight pauses the package that runs and it
+goes on after. Measured on the maintainer's `Morrowind.esm` (22 December 2026): 125 records with a list, 300
+packages; the table is 8,216 bytes, read once, and the routes for the 32 placements whose list starts with a Travel
+add 57,644 bytes to `npc-ambient.lut`. Not yet: the list's place in a saved game (after a load or a new map the
+actor starts its list again), the expansions' records, the extra spacing of a second follower.
 
 ## The player's route for test runs (v0.0.73)
 

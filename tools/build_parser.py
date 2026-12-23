@@ -39,11 +39,15 @@ def add_stage_group(p):
 
 
 def add_versions_group(p):
-    """--versions .. --no-entity-baseline (18 options)."""
+    """--versions .. --no-entity-baseline (19 options)."""
     p.add_argument("--versions", action="store_true", help="Compare available tools/packages with the recorded build reference, then exit")
     p.add_argument("--host-plan", action="store_true", help="Read-only OS-specific tool inventory; no installation, tool execution or game data required")
     p.add_argument("--fallback-font", type=Path, help="DejaVuSansMono.ttf for generated console graphics (default: tools/fonts or Linux system font)")
     p.add_argument("--palette", type=Path, help="Optional exact 768-byte conversion RGB palette for the scene; default derives scene colours")
+    p.add_argument("--scene-palette", choices=("originals", "clean-room"), default="originals",
+                   help="The scene's 256 colours: originals (the default) samples them from your own game files; "
+                        "clean-room takes the project's own formula palette (tools/clean_room_palette.py), no colour "
+                        "read from the game; not with --palette (docs/PALETTE_PER_AREA.md)")
     p.add_argument("--check-inputs", action="store_true", help="Check the game installation without requiring build tools, then exit")
     p.add_argument("--layout-selftest", action="store_true",
                    help="Prove the disk-layout gate refuses every Amiga disk limit through the image step's packing "

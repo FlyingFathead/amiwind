@@ -100,6 +100,8 @@ static void disposition_keep(aw_actor_t *a){(void)a;}
 static int disposition_derived(const aw_actor_t *a){return a?(int)AW_ActorStat(a,AWA_DISPOSITION):0;}
 static void script_death(aw_actor_t *a,edict_t *e,int was_dead,float before){(void)a;(void)e;(void)was_dead;(void)before;}
 static void player_store(const aw_actor_t *a){(void)a;}
+/* the player's damage kept apart (aw_mwhost.c, PLAYER-FORTIFY-END-AS-DAMAGE-61; tests/test_magic_stat_end_native.py) */
+static void player_damage_set(const aw_actor_t *a,int stat){(void)a;(void)stat;}
 int AW_CombatAiSetting(int base,int mod,int capped){(void)capped;return base+mod;}
 #include "host_actor_slice.c"
 static aw_mwcell_t opcode(int verb,int stat,float value){aw_mwcell_t v;v.f=value;return host_actor(0,10,verb,stat,v);}
@@ -167,6 +169,30 @@ static void far_changes(void){
     ash_vampire(12);far_line("far ur loaded-one-more",12);     /* a change while he is loaded lands */
     far_e[0]=NULL;v.f=120;host_actor(0,12,AWV_SET,AWA_HEALTH,v); /* SetHealth from afar: OpenMW has no exception */
     far_line("far ur set",12);
+}
+
+/* MAGIC-STAT-EFFECTS-IN-RULES-72: a fighter's sheet takes its record's MODIFIED attributes and skills each time the
+ * record goes onto it (AW_ActorRecordToSheet: the fight's start, a landing, an effect's step and end), as OpenMW's
+ * combat reads getModified. The sheet as the fight's start makes it holds the base (every attribute 40, Long Blade 30);
+ * then a Fortify Strength of 50, a Drain Agility of 20 and a Fortify Long Blade of 25 on the record, and the copy. A
+ * Drain past the base reads 0. A creature's sheet keeps its own skills. Before v0.0.76 the copy took health, magicka
+ * and fatigue only: the sheet kept 40, 40 and 30. */
+static void sheet_stats(int row){
+    aw_actor_t *a=AW_ActorGet(1270,row,1);aw_fighter_t f;int i;
+    for(i=0;i<8;i++){a->attr_base[i]=40;a->attr_mod[i]=0;}
+    for(i=0;i<27;i++){a->skill_base[i]=30;a->skill_mod[i]=0;}
+    a->kind=0;
+    memset(&f,0,sizeof(f));
+    for(i=0;i<8;i++)f.attributes[i]=40;
+    for(i=0;i<27;i++)f.skills[i]=30;
+    a->attr_mod[0]+=50;a->attr_mod[3]-=20;a->skill_mod[5]+=25;a->attr_mod[4]-=60;
+    AW_ActorRecordToSheet(a,&f);
+    fprintf(out,"sheet npc strength %d agility %d speed %d longblade %d luck %d\n",f.attributes[0],f.attributes[3],
+            f.attributes[4],f.skills[5],f.attributes[7]);
+    memset(&f,0,sizeof(f));f.creature=1;
+    for(i=0;i<27;i++)f.skills[i]=60;
+    AW_ActorRecordToSheet(a,&f);
+    fprintf(out,"sheet creature strength %d longblade %d\n",f.attributes[0],f.skills[5]);
 }
 
 /* G: a save and its load through the engine's own writer and reader of the actor records (aw_mwhost.c
@@ -295,6 +321,7 @@ int main(int argc,char **argv){
     observer(row);
     save_load(row);
     far_changes();
+    sheet_stats(row);
     fprintf(out,"done\n");
     fclose(out);
     AW_ActorStateClose();free(file);

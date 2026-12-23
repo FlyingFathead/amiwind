@@ -315,7 +315,8 @@ class LedgerWiringTests(unittest.TestCase):
         # (SKILL-BOOKS-MISSING-62), 2048: the map markers (MAP-MULTI-MARKERS-66), 4096: the explored map
         # (MAP-EXPLORED-SAVE-BLOCK-66), 8192: the packed actor rows (SAVE-ACTOR-ROWS-256-66)
         # bits up to 16384 (the item instances); a refusal names its field (SAVE-REFUSED-VALUE-RANGE-NIBANI-75)
-        self.assertIn('if(!error && features>0x7fff)refuse_int("the save\'s feature bits",-1,NULL,(long)features,0,0x7fff);',
+        # 32768: the player's skills' parts (PLAYER-FORTIFY-END-AS-DAMAGE-61)
+        self.assertIn('if(!error && features>0xffff)refuse_int("the save\'s feature bits",-1,NULL,(long)features,0,0xffff);',
                       codec)
 
     def test_objects_take_and_hide_through_the_list(self):

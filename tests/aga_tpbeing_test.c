@@ -35,6 +35,8 @@
 #include "aw_world.h"
 #include "aw_reset.h"
 #include "aw_activate.h"      /* the frame's focus kinds (AW_FOCUS_*), as aw_tpplaces.c reads them */
+#include "aw_interact.h"      /* a reference in the other numbering (AW_InteractRefOther) */
+#include "aw_inspect.h"       /* the loaded map's own placement of a reference (aw_chim_place_find) */
 
 server_t sv;server_static_t svs;char *pr_strings;
 vec3_t vec3_origin={0,0,0};
@@ -50,9 +52,11 @@ static int str_at(const char *s){
 static int same3(const float *a,const float *b){return a[0]==b[0] && a[1]==b[1] && a[2]==b[2];}
 #define EDICTS 16
 static edict_t edicts[EDICTS];static eval_t source_id[EDICTS];static client_t client;
+static eval_t aw_ref_of[EDICTS];    /* world.qc aw_ref: a placed actor's reference (0 none) */
 edict_t *EDICT_NUM(int n){assert(n>=0 && n<EDICTS);return &edicts[n];}
 eval_t *GetEdictFieldValue(edict_t *e,char *name){
     if(!strcmp(name,"aw_source_id"))return &source_id[e-edicts];
+    if(!strcmp(name,"aw_ref"))return &aw_ref_of[e-edicts];
     return NULL;
 }
 static int dead[EDICTS];            /* the fight says dead (aw_combat.c) */
@@ -76,6 +80,7 @@ static edict_t *actor(const char *classname,const char *id,float x,float y,float
 static edict_t *player;
 static void scene(const char *name,float x,float y,float z){
     memset(edicts,0,sizeof(edicts));memset(source_id,0,sizeof(source_id));memset(dead,0,sizeof(dead));
+    memset(aw_ref_of,0,sizeof(aw_ref_of));
     strings_used=1;sv.num_edicts=2;sv.active=1;
     snprintf(sv.name,sizeof(sv.name),"%s",name);
     player=&edicts[1];player->v.classname=str_at("player");source_id[1].string=str_at("");
@@ -272,6 +277,27 @@ float AW_PlacedRayRef(unsigned reference,const float *eye,const float *dir){
 }
 static const char *aim_name="";
 const char *AW_PlacedAimName(void){return aim_name;}
+/* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76: the loaded map's own placements (chim_room.c ChimPlace_Find through
+ * aw_inspect.h aw_chim_place_find): with MAP_ON the map has placements to look through, MAP_CHUNKS of them read; MAP_AT
+ * the one it holds (its reference either numbering), in the session's units (identity with the global ones here) */
+static int map_on,map_finds;static long map_chunks;static aw_chim_found_t map_at;
+static int place_find(unsigned reference,aw_chim_found_t *out){
+    map_finds++;
+    memset(out,0,sizeof(*out));
+    if(!map_on)return 0;
+    out->searched=1;out->room=map_at.room;out->chunks=map_chunks;out->reads=2*map_chunks;
+    if(!map_at.ref || (reference!=map_at.ref && AW_InteractRefOther(reference)!=map_at.ref))return 0;
+    *out=map_at;out->searched=1;out->chunks=map_chunks;out->reads=2*map_chunks;
+    return 1;
+}
+int (*aw_chim_place_find)(unsigned reference,aw_chim_found_t *out)=place_find;
+static void map_holds(unsigned ref,unsigned pid,const char *name,int room,float x0,float y0,float z0,float x1,float y1,
+                      float z1){
+    memset(&map_at,0,sizeof(map_at));map_on=1;map_chunks=room?0:9;
+    map_at.ref=ref;map_at.pid=pid;map_at.model=5;map_at.room=room;snprintf(map_at.name,sizeof(map_at.name),"%s",name);
+    map_at.mins[0]=x0;map_at.mins[1]=y0;map_at.mins[2]=z0;map_at.maxs[0]=x1;map_at.maxs[1]=y1;map_at.maxs[2]=z1;
+    map_at.origin[0]=(x0+x1)*.5f;map_at.origin[1]=(y0+y1)*.5f;map_at.origin[2]=z0;
+}
 /* the focus box: its middle, its half extents, turned DEGREES about the vertical (the image's quaternion of a placement
  * turned about z) */
 static void set_box(float x,float y,float z,float hx,float hy,float hz,float degrees){
@@ -884,6 +910,138 @@ static void tp_id_checks(void){
     ids_on=1;
 }
 
+/* the player within the use reach (48, less the spot's margin 4) of the box LO..HI, on the floor, clear of the map and
+ * outside the box, facing and tilted to its point nearest the eye (aw_listbox_rules.c AW_BoxAim, as tpid_aim takes it) */
+static void in_reach_of_box(const float *lo,const float *hi){
+    float eye[3],centre[3],axis[3][3],aim[3],in;
+    AW_BoxFromBounds(lo,hi,centre,axis);
+    VectorCopy(player->v.origin,eye);eye[2]=eye_z();
+    in=AW_BoxAim(eye,centre,(const float (*)[3])axis,aim);
+    assert(in>0 && in<=48-4);
+    assert(player->v.origin[0]+player->v.maxs[0]<=lo[0] || player->v.origin[0]+player->v.mins[0]>=hi[0] ||
+           player->v.origin[1]+player->v.maxs[1]<=lo[1] || player->v.origin[1]+player->v.mins[1]>=hi[1]);
+    assert(fabs(player->v.origin[2]+player->v.mins[2]-floor_z)<.01f);
+    assert(!in_world(player->v.origin,player->v.mins,player->v.maxs));
+    assert(fabs(player->v.angles[1]-AW_TpFacingYaw(eye,aim))<.01f && fabs(player->v.angles[0]-AW_TpPitch(eye,aim))<.01f);
+    assert(player->v.fixangle==1 && player->v.v_angle[1]==player->v.angles[1]);
+}
+/* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76: dbg tp id ref <reference> (and dbg goto ref's teleport, aw_interact.c): the id
+ * table's placement of the reference (either numbering), else the loaded map's own: a live person or creature of the
+ * scene with it, else the map's CHIM placement of it (a static the table leaves out: a tree of Solstheim, florasweep76's
+ * reference 2098595 on sl0104). Before, dbg goto ref said "no placement of tp-ids.lut" for every static, and dbg tp id
+ * took no reference at all: every check below fails on that code. */
+static void ref_checks(void){
+    char *words[8];unsigned long reference;int options,n,finds;float before[3],lo[3],hi[3];char stem[24];
+    make_ids();ids_on=1;
+    pending=0;reset(1);                                         /* the last room load done, its wait dropped */
+    /* the words: ref, the reference (at most 8 digits, 1 to 2^24 - 1), the option words */
+    {
+        static char w0[]="ref",w1[]="2098595",w2[]="GOD",w3[]="use",w4[]="bogus",w5[]="0",w6[]="123456789",
+                    w7[]="16777216",w8[]="12a",w9[]="REF",w10[]="fargoth",w11[]="16777215";
+        words[0]=w0;words[1]=w1;
+        assert(AW_TpIdRefArgs(2,words,&reference,&options)==1 && reference==2098595 && !options);
+        words[0]=w9;words[2]=w2;words[3]=w3;
+        assert(AW_TpIdRefArgs(4,words,&reference,&options)==1 && reference==2098595 &&
+               options==(AW_TPID_GOD|AW_TPID_USE));
+        words[3]=w4;assert(!AW_TpIdRefArgs(4,words,&reference,&options) && !reference);   /* a word that is no option */
+        words[1]=w5;assert(!AW_TpIdRefArgs(2,words,&reference,&options));                  /* 0 */
+        words[1]=w6;assert(!AW_TpIdRefArgs(2,words,&reference,&options));                  /* 9 digits */
+        words[1]=w7;assert(!AW_TpIdRefArgs(2,words,&reference,&options));                  /* past 2^24 - 1 */
+        words[1]=w8;assert(!AW_TpIdRefArgs(2,words,&reference,&options));                  /* no number */
+        words[1]=w11;assert(AW_TpIdRefArgs(2,words,&reference,&options) && reference==16777215);
+        assert(!AW_TpIdRefArgs(1,words,&reference,&options));                             /* no reference */
+        words[0]=w10;words[1]=w1;assert(!AW_TpIdRefArgs(2,words,&reference,&options));    /* an id, not ref */
+    }
+    /* a model's label from its index name; the layer of a reference, either numbering */
+    AW_TpModelStem("f/flora_tree_bm_07@s1",stem,sizeof(stem));assert(!strcmp(stem,"flora_tree_bm_07"));
+    AW_TpModelStem("f/flora_tree_ac_01@s1#collision_only",stem,sizeof(stem));assert(!strcmp(stem,"flora_tree_ac_01"));
+    AW_TpModelStem("i\\in_v_arena_01@s1@tile5,0",stem,sizeof(stem));assert(!strcmp(stem,"in_v_arena_01"));
+    AW_TpModelStem("ex_common_rock.nif",stem,sizeof(stem));assert(!strcmp(stem,"ex_common_rock"));
+    AW_TpModelStem("f/flora_tree_bm_07@s1",stem,6);assert(!strcmp(stem,"flora"));
+    AW_TpModelStem("",stem,sizeof(stem));assert(!stem[0]);
+    AW_TpModelStem(NULL,stem,sizeof(stem));assert(!stem[0]);
+    assert(AW_TpRefLayer(1001)==0 && AW_TpRefLayer((1ul<<20)|5)==1 && AW_TpRefLayer(2098595)==2);
+    assert(AW_TpRefLayer((2ul<<22)|1443)==2 && AW_TpRefLayer((1ul<<22)|7)==1);
+    assert(AW_TpRefLayer((3ul<<20)|1)==3 && AW_TpRefLayer((3ul<<22)|1)==3);    /* a fourth master */
+    /* a placement of the table by its reference: as by its id (Fargoth outdoors, in the scene: beside him); the map's
+     * own placements never asked */
+    console[0]=0;queued[0]=0;map_on=1;memset(&map_at,0,sizeof(map_at));map_finds=0;
+    scene("seyda-chim",3000,3000,200);floor_z=120;wall_x=1e9f;
+    {edict_t *fargoth=actor("aw_npc","fargoth",-190,-300,120);
+     tp_id("ref 7004");
+     assert(count("Teleport: beside fargoth (")==1 && !map_finds && !count("no placement"));
+     beside_tilted(fargoth);}
+    /* a copy of an id of several: its copy by the reference (imperial guard 2 of 3, outdoors) */
+    console[0]=0;queued[0]=0;n=map_teleports;
+    tp_id("ref 7006");
+    assert(count("Teleport: imperial guard (2 of 3)\n")==1 && map_teleports==n+1 && !map_finds);
+    reset(1);queued[0]=0;
+    /* a tree of the map in play that the table leaves out (a static): florasweep76's flora_tree_bm_07 (Bloodmoon,
+     * reference 2098595), here its drawn box 20 by 20 by 180 at 500 500 on the ground; teleported to its place, then in
+     * reach of its box's point nearest the eye, facing it, its words as a table row's */
+    console[0]=0;queued[0]=0;
+    scene("seyda-chim",3000,3000,200);floor_z=120;wall_x=1e9f;VectorCopy(player->v.origin,before);n=map_teleports;
+    map_holds(2098595,77,"f/flora_tree_bm_07@s1",0,490,490,120,510,510,300);
+    tp_id("ref 2098595");
+    assert(count("dbg tp id: reference 2098595 is no placement of tp-ids.lut: the map in play's own placement 77, model "
+                 "f/flora_tree_bm_07@s1 (its frames read: 9 chunks, 18 reads)\n")==1);
+    assert(count("Teleport: flora_tree_bm_07\n")==1 && map_teleports==n+1 && !strcmp(queued,"aw_tp_being_arrive\n"));
+    assert(AW_TpIdBusy(NULL));
+    finds=map_finds;arrive_command();
+    assert(!AW_TpIdBusy(NULL) && map_finds==finds+1);           /* its box asked once, on the arrival */
+    assert(count("Teleport: in reach of flora_tree_bm_07 (")==1 && !count("no standing spot"));
+    assert(count("dbg tp id: at flora_tree_bm_07: map seyda-chim, Exterior, Bloodmoon, cell ")==1);
+    assert(count("dbg tp id: facing thing flora_tree_bm_07 (reference 2098595, its box measured) at ")==1);
+    assert(count("(use reach 48); the box: its map placement's drawn box\n")==1);
+    VectorCopy(map_at.mins,lo);VectorCopy(map_at.maxs,hi);in_reach_of_box(lo,hi);
+    /* the merged master's number of the same tree (2 x 2^22 + 1443): the same placement, the same layer */
+    console[0]=0;queued[0]=0;
+    scene("seyda-chim",3000,3000,200);floor_z=120;wall_x=1e9f;
+    tp_id("ref 8390051");
+    assert(count("dbg tp id: reference 8390051 is no placement of tp-ids.lut: the map in play's own placement 77")==1);
+    arrive_command();
+    assert(count("dbg tp id: at flora_tree_bm_07: map seyda-chim, Exterior, Bloodmoon, cell ")==1);
+    assert(count("dbg tp id: facing thing flora_tree_bm_07 (reference 8390051, its box measured) at ")==1);
+    in_reach_of_box(lo,hi);
+    /* a reference neither the table nor the map in play holds: said, with what was looked through; nothing moves */
+    console[0]=0;queued[0]=0;
+    scene("seyda-chim",3000,3000,200);floor_z=120;wall_x=1e9f;VectorCopy(player->v.origin,before);n=map_teleports;
+    tp_id("ref 4242");
+    assert(count("dbg tp id: not found: reference 4242 is no placement of tp-ids.lut, nor of the map in play, "
+                 "seyda-chim (9 chunks of its frames read)\n")==1);
+    assert(same3(player->v.origin,before) && map_teleports==n && !queued[0] && !AW_TpIdBusy(NULL));
+    map_on=0;
+    tp_id("ref 4242");
+    assert(count("dbg tp id: not found: reference 4242 is no placement of tp-ids.lut, nor of the map in play, "
+                 "seyda-chim (no placements of its own to look through)\n")==1);
+    assert(same3(player->v.origin,before) && map_teleports==n && !queued[0]);
+    /* a placement of the room in play (a table the room places; its record's box; the room's own ray misses it here):
+     * at once, no load, its point in the room's units */
+    console[0]=0;queued[0]=0;
+    scene("bmcaius",60,-20,40);floor_z=18;wall_x=1e9f;snprintf(room_cell,sizeof(room_cell),"Balmora, Caius Cosades' House");
+    n=room_loads;
+    map_holds(9200,12,"o/furn_de_table_01@s1",1,-60,40,18,-20,70,40);
+    tp_id("ref 9200");
+    assert(count("dbg tp id: reference 9200 is no placement of tp-ids.lut: the room's own placement 12, model "
+                 "o/furn_de_table_01@s1\n")==1);
+    assert(room_loads==n && !queued[0] && count("Teleport: in reach of furn_de_table_01 (")==1);
+    assert(count("dbg tp id: at furn_de_table_01: map bmcaius, Interior, base game, cell \"Balmora, Caius Cosades' House\"")==1);
+    assert(count("(use reach 48); the box: its map placement's drawn box\n")==1);
+    VectorCopy(map_at.mins,lo);VectorCopy(map_at.maxs,hi);in_reach_of_box(lo,hi);
+    /* a creature of the scene whose reference the table does not hold (a levelled list's): beside it, the map's
+     * placements never asked */
+    console[0]=0;queued[0]=0;map_finds=0;
+    scene("seyda-chim",3000,3000,200);floor_z=120;wall_x=1e9f;
+    {edict_t *rat=actor("aw_creature","rat",700,700,120);
+     aw_ref_of[rat-edicts]._float=9300;
+     tp_id("ref 9300");
+     assert(count("dbg tp id: reference 9300 is no placement of tp-ids.lut: a creature of the scene in play, rat (edict 2)\n")==1);
+     assert(count("Teleport: beside rat (")==1 && !map_finds);
+     beside_tilted(rat);}
+    map_on=0;memset(&map_at,0,sizeof(map_at));
+    printf("dbg tp id ref: ok\n");
+}
+
 int main(void){
     edict_t *vivec,*ordinator,*dagoth,*body,*fargoth;float before[3];int i;
     setvbuf(stdout,NULL,_IONBF,0);
@@ -1013,6 +1171,7 @@ int main(void){
     /* an id the table does not hold: nothing moves, nothing loads */
     assert(AW_TpBeingByIdGo("no_such_being")==0 && room_loads==6);
     tp_id_checks();
+    ref_checks();
     printf("dbg tp being route: %d moves traced, %d links\n",moves,links);
     return 0;
 }

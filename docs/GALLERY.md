@@ -8,7 +8,7 @@ What changed in each version: [changelog](CHANGELOG.md).
 ## Contents
 
 - [v0.0.75: the new journal font](#v0075-the-new-journal-font)
-- [v0.0.73 (in development): an item's details in the inventory](#v0073-in-development-an-items-details-in-the-inventory)
+- [v0.0.73: an item's details in the inventory](#v0073-an-items-details-in-the-inventory)
 - [v0.0.72: On The Roadmap Again](#v0072-on-the-roadmap-again)
   - [Dialogue, notes and inventory](#dialogue-notes-and-inventory)
 - [v0.0.68: Solstheim Is Here](#v0068-solstheim-is-here)
@@ -47,7 +47,7 @@ and Cancel on the right-hand page, beside the first entry.
 
 ![The journal's Topics index in the new font: the Topics and Quests tabs, the letters A to Z and Cancel, Amiberry on the Raspberry Pi 4B, v0.0.75-dev13](images/amiwind-v0.0.75-dev13-the-journals-topics-index-in-the-new-font-ae8c87.png)
 
-## v0.0.73 (in development): an item's details in the inventory
+## v0.0.73: an item's details in the inventory
 
 The inventory window with an item's details open: its name, armour rating, condition, weight class and value, beside
 a picture of the item, with OK and Unequip. Taken in FS-UAE (32 MB Fast RAM) on a development build of v0.0.73 that

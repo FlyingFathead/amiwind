@@ -4,7 +4,7 @@
 #% register: TORCH-FUEL-29
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset console-equip force-target
+#% shortcuts: character-preset console-equip force-target give-items
 #% start: map seyda
 #% place: map seyda base
 #% expect: target

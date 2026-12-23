@@ -1394,6 +1394,23 @@
       "change": "added",
       "to": false,
       "source": "tools/build.py: an image build stops in its first seconds when Python, its packages, the programs or their behaviour differ from tools/build-reference.json (tools/toolchain_parity.py, TOOLCHAIN-PARITY-NOT-CHECKED-AT-START-76); TEST BUILDS ONLY: --allow-toolchain-difference builds on and marks the build and its image \"toolchain: not reference\" (private-test waiver, refused for rc/final; the release check refuses such an image)"
+    },
+    {
+      "version": "0.0.76-dev2",
+      "option": "blas_shape_census",
+      "flag": "--blas-shape-census",
+      "change": "added",
+      "to": null,
+      "source": "tools/build.py and tools/blas_crash_check.py start_census (BUILD-OPENBLAS-HASWELL-SINGLE-THREAD-SEGFAULT-76): TEST BUILDS ONLY, Linux: --blas-shape-census LOG compiles tools/blas_shape_census.c with cc at the build's start and preloads it into every stage, which writes the shape of each large float64 BLAS and LAPACK call to LOG before it runs; no result and no stage key changes (private-test option, refused for rc/final)"
+    },
+    {
+      "version": "0.0.76-dev2",
+      "option": "scene_palette",
+      "flag": "--scene-palette",
+      "change": "added",
+      "to": "originals",
+      "source": "tools/build.py scene_command, tools/clean_room_palette.py (PALETTE-CLEAN-ROOM-OPTION-76)",
+      "note": "originals (the default) = the scene palette sampled from your own game files, as before; clean-room = the project's own formula palette, no colour read from the game: the scene stage and every stage after it rebuild (docs/PALETTE_PER_AREA.md \"Two choices of scene palette\")"
     }
   ],
   "current": {
@@ -1440,6 +1457,7 @@
       "amiga_libs_policy": "warn",
       "anim_kit": "on",
       "bitmap_paper_ink": null,
+      "blas_shape_census": null,
       "boot_partition_headroom_mib": null,
       "build_config": null,
       "builder": null,
@@ -1574,6 +1592,7 @@
       "room_shapes": null,
       "room_small_parts": null,
       "scale_snap": null,
+      "scene_palette": "originals",
       "scenery_reduce": null,
       "scenery_reduce_texels": null,
       "seyda_entities": "list",

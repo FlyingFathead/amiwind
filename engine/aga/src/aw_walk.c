@@ -19,6 +19,10 @@ int (*aw_chim_floor)(const vec3_t origin, float *lowest, float *surface);
  * is grafted into the frame world, which CHIM keeps only around the player), 0 when it does not. NULL or a map that
  * is no CHIM frame (rooms, legacy maps): the ground is always there. aw_ambient.c asks it before a walker's step. */
 int (*aw_chim_ground)(const float *origin);
+/* CREATURE-HOSTILE-FLEES-67: the lowest and highest ground of the CHIM chunk under a point (chim_world.c GroundSpan: the
+ * frame's chunk directory, its terrain's corners and the water level where water lies in it); 0 where the frame has no
+ * chunk there. NULL on a map that is no CHIM frame. aw_combat.c asks it for a fighter beyond the collision. */
+int (*aw_chim_ground_span)(const float *origin, float *zmin, float *zmax);
 /* Step rules (docs/STEP_MOVEMENT.md, STEP-MOVEMENT-OPENMW-RULES-48): 1 = Morrowind's step and slope rules as
  * OpenMW states them (sv_phys.c SV_StepRulesStep, quakedef.h AW_WALKABLE); 0 (default) = the Quake rules. Not saved:
  * the default stays until the maintainer decides. */

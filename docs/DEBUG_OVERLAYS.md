@@ -1,6 +1,6 @@
 # Development overlays
 
-_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -422,6 +422,17 @@ An id placed more than once (`dbg tp id imperial guard`) lists its placements, a
 the rest: the kind, the room's map and name or the outdoor cell, its point and the game part it comes from (base
 game, Tribunal or Bloodmoon); nothing moves. `dbg tp id imperial guard 3` then takes the third.
 
+`dbg tp id ref <reference> [god] [vanish] [photo] [use]` (since v0.0.76) takes you to one placement by its reference,
+the number the debug position display shows for a selected thing (its stable number, or the merged master's number of
+a Tribunal or Bloodmoon placement): the table's placement of it in any map, else one of the map in play's own
+placements. The table leaves out statics (trees, rocks, walls and other scenery), so those are found in the loaded
+world itself: a person or creature of the scene with that reference, else its placement in the room in play or in the
+loaded outdoor frames, read from the disk only while the command runs. The console names what it found first (`dbg tp
+id: reference 2098595 is no placement of tp-ids.lut: the map in play's own placement P, model f/flora_tree_bm_07@s1
+(its frames read: N chunks, M reads)`); the thing's id in the lines is its model's name, and it is measured by its
+placement's drawn box when no other box below measures it. A reference neither holds says `not found` with what was
+looked through, and nothing moves. `dbg goto ref` and `dbg interact ref` teleport this way.
+
 A person or creature is reached the way the list's Beings entries are (above): beside it on a free spot of its
 floor, and since this command is for looking at the thing, within the reach at which it can be talked to (72 units
 from the eye to its body), facing it and tilted to the middle of its body. Anything else is reached by its box, in a
@@ -661,7 +672,7 @@ dithering with cached remaps; its approximately 8 KiB table growth and 63-method
 passes full 822-test gates and matching Amiga compiles, including tiny-star,
 arrival and cloud-speed corrections. Native replay remains pending; earlier
 startup/default/clock results do not validate those changed bytes. See [day/night implementation and
-limits](DAY_NIGHT_AND_SKY.md), [current release evidence](releases/notes/RELEASE-v0.0.28.md) and
+limits](DAY_NIGHT_AND_SKY.md), [v0.0.28 release evidence](releases/notes/RELEASE-v0.0.28.md) and
 [dialogue and waiting](DIALOGUE_AND_WAIT.md).
 
 `aw_show_speaker_name_during_voiceovers 0/1` controls voiced speaker identity
@@ -881,8 +892,8 @@ sets yaw **4** and pitch **64** after final signon. Close the console, target a
 Luminous Russula cap and press **E** when **E: Pick** appears. The default is spot1; the numbered extension is described below. It preserves character, equipment, inventory, harvest seed and picked
 facts; picked or empty placements remain absent. It does not respawn mushrooms.
 
-The location and picking were confirmed in dev4; the new shortcut is for the
-upcoming build, not the already published dev4 binary. In dev4 use these commands
+The location and picking were confirmed in dev4; the shortcut came after
+dev4 and is in later builds, not in the dev4 binary. In dev4 use these commands
 separately, waiting for the teleport to finish before setting the view:
 
 ```text

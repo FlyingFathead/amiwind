@@ -30,7 +30,12 @@ static float sun_share(uint32_t owner){
 }
 static float landing(int effect,uint32_t owner,float m){return effect==AW_EFFECT_SUN_DAMAGE?m*sun_share(owner):m;}
 
-void AW_EffectsReset(void){memset(fx,0,sizeof(fx));fx_end=bounded?0:AW_EFFECTS_MAX;generation++;}
+/* PLAYER-FORTIFY-END-AS-DAMAGE-61 (aw_effects.h AW_EffectsPlayerDamage): the player record's damage, apart from its
+ * modifier; the host fills it with the record from the sheet and takes it back with it. 0 after a reset. */
+static short player_damage[AW_EFFECTS_DAMAGE_STATS];
+void AW_EffectsReset(void){
+    memset(fx,0,sizeof(fx));memset(player_damage,0,sizeof(player_damage));fx_end=bounded?0:AW_EFFECTS_MAX;generation++;
+}
 void AW_EffectsBounded(int on);   /* declared here and by its caller, not in aw_effects.h (world stages key it) */
 void AW_EffectsBounded(int on){
     on=on!=0;
@@ -121,9 +126,33 @@ static short clamp_short(float v){return (short)(v>32767?32767:v<-32768?-32768:(
 static float base_value(const aw_actor_t *a,int stat){
     return stat>=AWA_ATTRIBUTE && stat<AWA_ATTRIBUTE+8?(float)a->attr_base[stat-AWA_ATTRIBUTE]:(float)a->skill_base[stat-AWA_SKILL];
 }
+short *AW_EffectsPlayerDamage(void){return player_damage;}
+static short *damage_of(const aw_actor_t *a,int stat){
+    if(!a || a->reference!=AW_ACTOR_PLAYER_REF)return NULL;
+    if(stat>=AWA_ATTRIBUTE && stat<AWA_ATTRIBUTE+8)return &player_damage[stat-AWA_ATTRIBUTE];
+    if(stat>=AWA_SKILL && stat<AWA_SKILL+27)return &player_damage[8+stat-AWA_SKILL];
+    return NULL;
+}
+/* the record keeps modifier - damage (MOD); DMG the damage: OpenMW 0.53 stat.cpp 119-189 on the two of them.
+ * A modifier that would go below 0 is 0 and the rest is damage (setModifier); a restore takes back damage only. */
+static void fortify_apart(short *mod,short *dmg,float m,int sign){
+    *mod=clamp_short(*mod+sign*m);
+    if(*mod+*dmg<0)*dmg=(short)-*mod;
+}
+static void restore_apart(short *mod,short *dmg,float m){
+    short r=clamp_short(m);
+    if(*dmg<=0 || r<=0)return;
+    if(r>*dmg)r=*dmg;
+    *dmg=(short)(*dmg-r);*mod=clamp_short(*mod+r);
+}
+static void damage_apart(short *mod,short *dmg,float m){
+    short d=clamp_short(m);
+    if(d<=0)return;
+    *dmg=clamp_short(*dmg+d);*mod=clamp_short(*mod-d);
+}
 /* one step of an effect's action: SIGN +1 applies MAGNITUDE, -1 undoes it (Fortify and Drain at their end) */
 static void act(aw_actor_t *a,int kind,int stat,float m,int sign){
-    int d=dynamic(stat);short *mod=mod_of(a,stat);float has;
+    int d=dynamic(stat);short *mod=mod_of(a,stat),*dmg;float has;
     if(d>=0){
         float *base=&a->dyn_base[d],*cur=&a->dyn_cur[d];
         switch(kind){
@@ -144,6 +173,22 @@ static void act(aw_actor_t *a,int kind,int stat,float m,int sign){
         return;
     }
     if(!mod)return;
+    /* PLAYER-FORTIFY-END-AS-DAMAGE-61: the player's modifier and damage apart (OpenMW 0.53 spelleffects.cpp 87-137, the
+     * removal 1155-1207): a Fortify raises the modifier and its end lowers it again (damage only for what goes below 0);
+     * a Drain, an Absorb on its target and a Damage are damage; a Drain's end and a Restore take back damage, as much as
+     * there is, whatever the modifier holds (the race's and birthsign's share, a running Fortify) */
+    if((dmg=damage_of(a,stat))!=NULL){
+        switch(kind){
+        case AW_FX_FORTIFY:fortify_apart(mod,dmg,m,sign);break;
+        case AW_FX_DRAIN:if(sign>0)damage_apart(mod,dmg,m);else restore_apart(mod,dmg,m);break;
+        case AW_FX_DAMAGE:
+            has=base_value(a,stat)+*mod;
+            if(m>has)m=has>0?has:0;
+            damage_apart(mod,dmg,m);break;
+        case AW_FX_RESTORE:restore_apart(mod,dmg,m);break;
+        }
+        return;
+    }
     switch(kind){
     case AW_FX_FORTIFY:*mod=clamp_short(*mod+sign*m);break;      /* FortifyAttribute / FortifySkill: the modifier */
     case AW_FX_DRAIN:*mod=clamp_short(*mod-sign*m);break;        /* DrainAttribute / DrainSkill: back at the end */
@@ -175,8 +220,10 @@ static int caster_half(const aw_actor_t *a,const effect_t *e,int stat,float m,in
         float *cur=&c->dyn_cur[d],max=c->dyn_base[d],v=*cur+m;
         if(v<=max)*cur=v;else if(*cur<max)*cur=max;
     }else{
+        short *dmg;
         if(!(mod=mod_of(c,stat)))return 0;
-        *mod=clamp_short(*mod+sign*m);
+        if((dmg=damage_of(c,stat))!=NULL)fortify_apart(mod,dmg,m,sign);   /* the player's: fortifyAttribute */
+        else *mod=clamp_short(*mod+sign*m);
     }
     if(sign>0)caster_gains++;
     if(aw_effects_caster_done)aw_effects_caster_done(c);
@@ -299,6 +346,72 @@ int AW_EffectsRemoveSource(aw_actor_t *a,int source){
         e->used=0;n++;
     }
     return n;
+}
+/* MAGIC-STAT-EFFECTS-IN-RULES-72 (aw_effects.h) */
+int AW_EffectsStacks(int source){
+    return !((source>=0 && source<AW_EFFECT_SOURCE_ITEM) || (source>AW_EFFECT_SOURCE_ITEM && source<AW_EFFECT_SOURCE_CONSTANT));
+}
+int AW_EffectsItemSource(const char *id,int row){
+    uint32_t h=2166136261u;   /* FNV-1a of the id in lower case, else of the row */
+    if(id && id[0]){
+        for(;*id;id++){unsigned char ch=(unsigned char)*id;if(ch>='A' && ch<='Z')ch=(unsigned char)(ch+32);h=(h^ch)*16777619u;}
+    }else if(row>=0){int k;for(k=0;k<4;k++)h=(h^(uint32_t)((row>>(8*k))&255))*16777619u;}
+    else return AW_EFFECT_SOURCE_ITEM;
+    return AW_EFFECT_SOURCE_ITEM+1+(int)(h%(uint32_t)(AW_EFFECT_SOURCE_CONSTANT-AW_EFFECT_SOURCE_ITEM-1));
+}
+int AW_EffectsRecast(aw_actor_t *a,int source,uint32_t caster,const int *effects,const int *args,int n){
+    int i,j,met=0,ended=0;
+    if(!a || n<=0 || AW_EffectsStacks(source))return 0;
+    for(i=0;i<fx_end && !met;i++){
+        const effect_t *e=&fx[i];
+        if(!e->used || e->owner!=a->reference || e->source!=(uint16_t)source || e->caster!=caster ||
+           (e->flags&(FL_CONSTANT|FL_STORE)))continue;
+        for(j=0;j<n && !met;j++)
+            met=e->effect==effects[j] && e->arg==(args[j]>=0 && args[j]<255?args[j]:AW_EFFECT_NO_ARG);
+    }
+    if(!met)return 0;   /* none of the same effects: the new ones join it (OpenMW merge) */
+    for(i=0;i<fx_end;i++){
+        effect_t *e=&fx[i];
+        if(!e->used || e->owner!=a->reference || e->source!=(uint16_t)source || e->caster!=caster ||
+           (e->flags&(FL_CONSTANT|FL_STORE)))continue;
+        if(!(e->flags&FL_PER_SECOND) && (e->flags&FL_STAT))act_entry(a,e,e->magnitude,-1);   /* undone, as at its end */
+        /* a per-second one's last part of a point, rounded as at its end (AW_EffectsTick): a Damage Attribute of 1 a
+         * second renewed after 2.5 s took 3 points, as the one left to run out */
+        else if((e->flags&FL_STAT) && e->carry>=0.5f)act_entry(a,e,1,1);
+        e->used=0;ended++;
+    }
+    return ended;
+}
+void AW_EffectsSkillMods(uint32_t owner,short out[27]){
+    int i,group,kind;
+    for(i=0;i<27;i++)out[i]=0;
+    for(i=0;i<fx_end;i++){
+        const effect_t *e=&fx[i];
+        if(!e->used || (e->flags&(FL_PER_SECOND|FL_STORE)) || !(e->flags&FL_STAT))continue;
+        kind=AW_EffectKind(e->effect,&group);
+        if(group!=4 || e->arg>=27)continue;
+        if(e->owner==owner){
+            if(kind==AW_FX_FORTIFY)out[e->arg]=clamp_short(out[e->arg]+clamp_short(e->magnitude));
+            else if(kind==AW_FX_DRAIN)out[e->arg]=clamp_short(out[e->arg]-clamp_short(e->magnitude));
+        }else if((e->flags&FL_CASTER) && e->caster==owner && kind==AW_FX_DRAIN)   /* an Absorb Skill it cast: its gain */
+            out[e->arg]=clamp_short(out[e->arg]+clamp_short(e->magnitude));
+    }
+}
+/* PLAYER-FORTIFY-END-AS-DAMAGE-61 (aw_effects.h) */
+void AW_EffectsStatParts(uint32_t owner,short fortify[AW_EFFECTS_DAMAGE_STATS],short drain[AW_EFFECTS_DAMAGE_STATS]){
+    int i,group,kind,k;
+    for(i=0;i<AW_EFFECTS_DAMAGE_STATS;i++)fortify[i]=drain[i]=0;
+    for(i=0;i<fx_end;i++){
+        const effect_t *e=&fx[i];
+        if(!e->used || (e->flags&(FL_PER_SECOND|FL_STORE)) || !(e->flags&FL_STAT))continue;
+        kind=AW_EffectKind(e->effect,&group);
+        if(group==0 && e->arg<8)k=e->arg;else if(group==4 && e->arg<27)k=8+e->arg;else continue;
+        if(e->owner==owner){
+            if(kind==AW_FX_FORTIFY)fortify[k]=clamp_short(fortify[k]+clamp_short(e->magnitude));
+            else if(kind==AW_FX_DRAIN)drain[k]=clamp_short(drain[k]+clamp_short(e->magnitude));
+        }else if((e->flags&FL_CASTER) && e->caster==owner && kind==AW_FX_DRAIN)   /* an Absorb it cast: its gain */
+            fortify[k]=clamp_short(fortify[k]+clamp_short(e->magnitude));
+    }
 }
 int AW_EffectsPurgeTemporary(aw_actor_t *a){
     int i,n=0;
@@ -474,7 +587,9 @@ int AW_EffectsLandBy(aw_actor_t *a,int effect,int arg,float m,float seconds,int 
     e->used=1;e->owner=a->reference;e->effect=(unsigned char)effect;
     e->arg=(unsigned char)(arg>=0 && arg<255?arg:AW_EFFECT_NO_ARG);
     e->flags=(unsigned char)((kind>=0?FL_STAT:0)|(per_second?FL_PER_SECOND:0)|(linked?FL_CASTER:0)|(trap?FL_TRAP:0));
-    e->caster=linked || trap?caster:AW_EFFECT_NO_CASTER;
+    /* MAGIC-STAT-EFFECTS-IN-RULES-72: every cast's caster is kept (AW_EffectsRecast matches a recast by it); only an
+     * Absorb's or a Soultrap's acts on it or is saved (FL_CASTER, FL_TRAP) */
+    e->caster=caster;
     e->source=(uint16_t)(source>=0 && source<0xFFFF?source:AW_EFFECT_NO_SOURCE);
     e->magnitude=m;e->left=seconds>1e7f?1e7f:seconds;
     if(!per_second && act_entry(a,e,m,1)<0){e->used=0;caster_ends++;}   /* its caster is dead: it ends at once */
@@ -566,28 +681,37 @@ static uint32_t get_u32(const unsigned char *p){
 static float get32(const unsigned char *p){
     unsigned int v=(unsigned int)get_u32(p);float f;
     memcpy(&f,&v,4);return f;}
+/* MAGIC-STAT-EFFECTS-IN-RULES-72: a cast's caster kept for its recast only (AW_EffectsRecast), not an Absorb's or a
+ * Soultrap's (those act on it): a cast another made, never a worn item's, a script's or an always-active spell's */
+static int recast_caster(const effect_t *e){
+    return e->caster!=AW_EFFECT_NO_CASTER && !(e->flags&(FL_CASTER|FL_TRAP|FL_CONSTANT|FL_STORE));
+}
 int AW_EffectsExport(unsigned char *out,int capacity){
-    int i,n=0,store=0,linked=0,size;unsigned char *p=out;
+    int i,n=0,store=0,linked=0,kept=0,size,version;unsigned char *p=out;
     for(i=0;i<fx_end;i++){
         if(!fx[i].used || fx[i].source==AW_EFFECT_SOURCE_DEBUG)continue;   /* DBG-LEVITATE-73: a debug entry is never saved */
         n++;
         if(fx[i].flags&FL_STORE)store=1;
         if(fx[i].flags&(FL_CASTER|FL_TRAP))linked=1;
+        if(recast_caster(&fx[i]))kept=1;
     }
-    /* version 4 only with an Absorb's or a Soultrap's caster (MAGIC-ABSORB-CASTER-GAINS-NOTHING-72, ENCHANTING-61),
-     * version 3 only with an always-active spell's entry: else the bytes of version 2 */
-    size=linked?21:store?17:16;
+    /* version 4 only with a caster: an Absorb's or a Soultrap's (MAGIC-ABSORB-CASTER-GAINS-NOTHING-72, ENCHANTING-61) or
+     * a cast's kept for its recast (MAGIC-STAT-EFFECTS-IN-RULES-72, the kind byte's 8); version 3 only with an
+     * always-active spell's entry: else the bytes of version 2 (an older engine reads every block this one writes
+     * without the new parts; one with a recast's caster it refuses whole, keeping what is saved after it) */
+    version=kept || linked?4:store?3:2;
+    size=version==4?21:version==3?17:16;
     if(6+size*n>capacity)return -1;
-    memcpy(p,"AWEF",4);p[4]=(unsigned char)(linked?4:store?3:2);p[5]=(unsigned char)n;p+=6;
+    memcpy(p,"AWEF",4);p[4]=(unsigned char)version;p[5]=(unsigned char)n;p+=6;
     for(i=0;i<fx_end;i++)if(fx[i].used && fx[i].source!=AW_EFFECT_SOURCE_DEBUG){
         uint32_t o=fx[i].owner;
         *p++=(unsigned char)(o>>24);*p++=(unsigned char)(o>>16);*p++=(unsigned char)(o>>8);*p++=(unsigned char)o;
         *p++=fx[i].effect;*p++=fx[i].arg;*p++=(unsigned char)(fx[i].source>>8);*p++=(unsigned char)fx[i].source;
         p=put32(p,fx[i].magnitude);p=put32(p,fx[i].left);
-        if(store || linked)*p++=(unsigned char)(((fx[i].flags&FL_STORE)?((fx[i].flags&FL_BASE)?3:1):0)|
-                                                ((fx[i].flags&(FL_CASTER|FL_TRAP))?4:0));
-        if(linked){
-            uint32_t c=(fx[i].flags&(FL_CASTER|FL_TRAP))?fx[i].caster:AW_EFFECT_NO_CASTER;
+        if(version>=3)*p++=(unsigned char)(((fx[i].flags&FL_STORE)?((fx[i].flags&FL_BASE)?3:1):0)|
+                                           ((fx[i].flags&(FL_CASTER|FL_TRAP))?4:0)|(recast_caster(&fx[i])?8:0));
+        if(version>=4){
+            uint32_t c=(fx[i].flags&(FL_CASTER|FL_TRAP)) || recast_caster(&fx[i])?fx[i].caster:AW_EFFECT_NO_CASTER;
             *p++=(unsigned char)(c>>24);*p++=(unsigned char)(c>>16);*p++=(unsigned char)(c>>8);*p++=(unsigned char)c;
         }
     }
@@ -614,10 +738,11 @@ int AW_EffectsBlockBytes(const unsigned char *data,unsigned long available){
     return n>available?-1:(int)n;
 }
 int AW_EffectsImport(const unsigned char *data,int bytes){
-    static const int base[4]={17,22,74,79};int i,n,size,mine=0;
+    static const int base[4]={17,22,74,79};int i,n,size,mine=0,kinds;
     AW_EffectsReset();
     if(bytes<6 || memcmp(data,"AWEF",4) || data[4]<1 || data[4]>4)return 0;
     n=data[5];size=data[4]==1?10:data[4]==2?16:data[4]==3?17:21;
+    kinds=data[4]==3?3:15;   /* the kind byte's bits each version knows (version 4: 8 since v0.0.76) */
     if(n>AW_EFFECTS_MAX || bytes!=6+size*n)return 0;
     for(i=0;i<n;i++){
         const unsigned char *p=data+6+size*i;int ok;
@@ -630,17 +755,24 @@ int AW_EffectsImport(const unsigned char *data,int bytes){
             if(ok && !(fx[i].magnitude>0))ok=0;
         }else ok=import_one(i,get_u32(p),p[4],p[5],(p[6]<<8)|p[7],get32(p+8),get32(p+12));
         if(ok && data[4]>=3 && (p[16]&3)){   /* an always-active spell's entry: per second, never on the clock */
-            if(p[16]>(data[4]==3?3:7) || !(fx[i].flags&FL_STAT) || !(fx[i].flags&FL_PER_SECOND) ||
-               fx[i].source>=AW_EFFECT_SOURCE_ITEM || fx[i].left!=SAVED_CONSTANT || (p[16]&4))ok=0;
+            if(p[16]>kinds || !(fx[i].flags&FL_STAT) || !(fx[i].flags&FL_PER_SECOND) ||
+               fx[i].source>=AW_EFFECT_SOURCE_ITEM || fx[i].left!=SAVED_CONSTANT || (p[16]&12))ok=0;
             else fx[i].flags=(unsigned char)(fx[i].flags|FL_CONSTANT|FL_STORE|((p[16]&2)?FL_BASE:0));
         }
         if(ok && data[4]==4 && (p[16]&4)){   /* an Absorb's or a Soultrap's caster: a cast's, never a constant one's */
             uint32_t c=get_u32(p+17);int absorb=AW_EffectAbsorb(fx[i].effect);
-            if(p[16]>7 || !(absorb || fx[i].effect==AW_EFFECT_SOULTRAP) || (fx[i].flags&FL_CONSTANT) ||
+            if(p[16]>kinds || (p[16]&8) || !(absorb || fx[i].effect==AW_EFFECT_SOULTRAP) || (fx[i].flags&FL_CONSTANT) ||
                c==AW_EFFECT_NO_CASTER || c==fx[i].owner)ok=0;
             else{fx[i].flags=(unsigned char)(fx[i].flags|(absorb?FL_CASTER:FL_TRAP));fx[i].caster=c;}
         }
-        if(ok && data[4]>=3 && p[16]>(data[4]==3?3:7))ok=0;   /* a kind byte this version does not know */
+        /* MAGIC-STAT-EFFECTS-IN-RULES-72 (version 4, the kind byte's 8): a cast's caster kept for its recast; it acts on
+         * nothing */
+        if(ok && data[4]==4 && (p[16]&8)){
+            uint32_t c=get_u32(p+17);
+            if((p[16]&7) || (fx[i].flags&FL_CONSTANT) || c==AW_EFFECT_NO_CASTER)ok=0;
+            else fx[i].caster=c;
+        }
+        if(ok && data[4]>=3 && p[16]>kinds)ok=0;   /* a kind byte this version does not know */
         /* MAGIC-ACTIVE-EFFECTS-CAP-32-75: each share by itself, as free_slot keeps them: a list of the player's effects
          * has room for his share and no more */
         if(ok && fx[i].owner==AW_ACTOR_PLAYER_REF)mine++;

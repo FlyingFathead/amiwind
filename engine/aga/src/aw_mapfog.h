@@ -41,7 +41,11 @@ void AW_MapFogLeftOut(int *cells,int *rooms);
 int AW_MapFogImport(const unsigned char *p,int bytes);
 /* Stage 3: the explored part of each interior room (its map name, up to 15 letters): a 16 x 16 grid of bits over the
  * room's own box (the loaded map's mins/maxs, engine units, x and y), opened within AW_MAPFOG_ROOM_RADIUS engine units
- * of the player the way the land opens; rooms in blocks of AW_MAPFOG_ROOM_BLOCK, at most AW_MAPFOG_ROOMS. Saved
+ * of the player the way the land opens; rooms in blocks of AW_MAPFOG_ROOM_BLOCK, at most AW_MAPFOG_ROOMS.
+ * MAP-LOCAL-NORTH: the radius is OpenMW's, the land's 0.17 of a cell (1,392.64 game units, localmap.cpp updatePlayer
+ * 511, the same in rooms), in a room map's units: a room map holds the game's positions at a quarter scale, so
+ * 348.16 (was 384: 1,536 game units, about a tenth further than OpenMW opens). The saved bits are unchanged, so a
+ * save of either radius reads the same. Saved
  * inside AWFG after the land rows as an optional "AWFI" part (u16 rooms, each u8 name length, the name, u8 1 all
  * explored / 0 + 32 bytes); a save without it reads as before.
  * MAP-EXPLORED-ROOMS-CAP-66: 2,048 rooms (was 256): every room of the base game and both expansions (about 1,750:
@@ -49,7 +53,7 @@ int AW_MapFogImport(const unsigned char *p,int bytes);
  * AW_MAPFOG_ROOM_BYTES (48: the name and 32 bytes of bits) plus 4 bytes of its name index (an index of twice the
  * rooms' capacity, 2 bytes a slot); found by the index or the last room asked for, never by a search of every name. */
 #define AW_MAPFOG_ROOM_GRID 16
-#define AW_MAPFOG_ROOM_RADIUS 384.0f
+#define AW_MAPFOG_ROOM_RADIUS (AW_MAPFOG_RADIUS/4.0f)   /* 348.16: OpenMW's radius at a room map's quarter scale */
 #define AW_MAPFOG_ROOMS 2048
 #define AW_MAPFOG_ROOM_BLOCK 64
 #define AW_MAPFOG_ROOM_BYTES 48

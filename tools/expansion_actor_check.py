@@ -147,6 +147,16 @@ def store_frames(image):
             for frame in store.get('maps') or ()]
 
 
+def exterior_placed(number, xy, table, converted, framed, in_stores):
+    """Whether the exterior reference NUMBER in cell XY is placed: the actor table holds it (TABLE {key: a model or a
+    levelled list}) in a cell the image holds, a converted cell (CONVERTED, entity-tracker converted_cells) or a cell a
+    store of frames holds (FRAMED); or a store's frame map places it (IN_STORES). v0.0.76 (SOL-ACTORS-860-DEFERRED-76):
+    the stores' cells were not counted, so the 860 levelled points Solstheim's frames defer to the table read as not
+    placed ("149 of 1013")."""
+    held = ('exterior:%d,%d' % tuple(xy)) in converted or tuple(xy) in framed
+    return ((number & 0xFFFFFF) in table and held) or number in in_stores
+
+
 def script_bound(script, number, bound, inert):
     """True or False: the actor's own script has a binding (mwscript.awm BIND) or not; None when it has no script or
     its script is one the compiler leaves out of the bindings as inert (INERT: their folded names), a script that only
@@ -221,6 +231,7 @@ def check(run, data_files, masters, audit, master_raw=None):
              for i in range(f['BIND_rows'])}
     inert = {names[s['name']].casefold() for s in scrp if s['flags'] & SCRIPT_INERT}
     in_stores = store_actor_refs(image)
+    framed = {tuple(fr['cell']) for fr in store_frames(image) if fr.get('cell') is not None}
     arow = {r['id']: r for r in audit['rows']}
     crecords, crefs = csa.read_masters(data_files)
     style = {r['id']: r['match'] for r in csa.audit(crecords, crefs, prepare_combat, prepare_combat)}
@@ -257,8 +268,7 @@ def check(run, data_files, masters, audit, master_raw=None):
             room = cell.casefold()
             placed = number in placed_rooms.get('interior:' + room, ()) or number in in_stores
         else:
-            placed = ((number & 0xFFFFFF) in table and ('exterior:%d,%d' % tuple(xy)) in converted) or \
-                number in in_stores
+            placed = exterior_placed(number, xy, table, converted, framed, in_stores)
         row = {'ref': number, 'id': ident, 'tag': tag, 'master': master, 'land': land,
                'cell': cell if interior else '%d,%d' % tuple(xy), 'placed': placed}
         if tag != 'LEVC':
@@ -277,8 +287,7 @@ def check(run, data_files, masters, audit, master_raw=None):
     # stage 1: the rooms and the new exterior cells of each expansion the image holds
     land_name = {'Tribunal.esm': 'Mournhold', 'Bloodmoon.esm': 'Solstheim'}
     # v0.0.68 (EXPANSION-SCRIPTS-NOT-ATTACHED-66): the stores' frames are built exterior cells too (Solstheim's), and a
-    # district the build presents on frames is a built place (its cell has no room map by design)
-    framed = {tuple(fr['cell']) for fr in store_frames(image) if fr.get('cell') is not None}
+    # district the build presents on frames is a built place (its cell has no room map by design): FRAMED above
     receipt = run / 'mwscript' / 'mwscript-receipt.json'
     presented = {k.casefold() for k in ((json.loads(receipt.read_text(encoding='utf-8')).get('inputs') or {})
                                         .get('presented') or {})} if receipt.is_file() else set()

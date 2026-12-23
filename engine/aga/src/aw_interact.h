@@ -375,6 +375,16 @@ float AW_InteractUseReach(int being,int door,float activate);
  * the player's own use has it. How near the walk goes is as before (AW_InteractStand's STOP). The effect is the
  * player's own and already running; nothing here casts it. */
 float AW_InteractReachNow(int being,int open_way,float own,float extra);
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (v0.0.76-dev1): the words and the verdict of the use key's reach for a debug
+ * command that stands in for the player's own use of a placed thing (dbg rest N bed REF, dbg levelup bed REF and dbg
+ * levelup read REF: aw_interact.c AW_InteractUseRange). WHAT names the thing ("bed", "book") and REFERENCE it;
+ * DISTANCE is from the eye to where the line to its middle meets its shape (below 0: it is not placed in this scene),
+ * REACH the use key's own (AW_InteractUseReach, Telekinesis's AW_InteractReachNow). In the honest lane (ASSISTED 0) 1
+ * only within the reach (DISTANCE at most REACH), else 0 and OUT says why, with the distance; in the assisted lane 1, and
+ * OUT says no reach check was made. Up to v0.0.76-dev1 these commands used a bed or a book from anywhere on the map, so
+ * a rung that never walked to it read as played. */
+int AW_InteractRangeWords(int assisted,float distance,float reach,const char *what,unsigned long reference,char *out,
+                          int size);
 /* A walk stopped short with something in the line from the eye to the aim point (a doorway's frame, a counter's edge):
  * the target is used from where the player stands, as a player presses the use key there, when the walk's VERDICT is
  * AW_IX_STALLED (never TOO_LONG), DISTANCE (from the eye to where the line to the aim point enters its box, the walk's
@@ -896,5 +906,11 @@ void AW_InteractHold(double seconds);
  * world, no id table on the disk, or an id with more placements than are looked through, which is named by ref N): the
  * step names it, never counted as false. An id with no placement here is read, and false. */
 int AW_InteractFocusIs(const char *words,double *value,char *seen,int size);
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (v0.0.76-dev1, AW_InteractRangeWords): whether the player stands within the use
+ * key's reach of placement REFERENCE, a WHAT ("bed", "book"), in this scene: the distance from the eye (eye_of) as the
+ * use key's focus measures the thing (aw_inventory.c AW_PlacedEyeDistance: a named activator's box, a placed list
+ * item's drawn model, a room placement's box; else the map's own placement box, aw_tpplaces.c AW_TpMapBox), against the
+ * activation reach with the player's Telekinesis. 1 go on, 0 refused; WORDS the line's text either way. */
+int AW_InteractUseRange(unsigned long reference,const char *what,char *words,int size);
 
 #endif

@@ -1,6 +1,6 @@
 # Memory allocation and heap clearance
 
-_Last updated with AmiWind v0.0.67-dev2 (18 November 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -94,7 +94,7 @@ Treat this as a private playtest candidate with explicit reserve warnings.
 Native cold/warm loads, guard-cache pressure, transitions and high-pressure
 routes remain acceptance work; no reserve policy, hard heap ceiling or reference
 emulator memory setting was lowered to obtain these results. See the
-[current release record](releases/notes/RELEASE-v0.0.28.md).
+[v0.0.28 release record](releases/notes/RELEASE-v0.0.28.md).
 
 ## Mandatory: LEAVE HEADROOM
 

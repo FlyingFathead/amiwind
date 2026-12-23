@@ -5,6 +5,6 @@
   "exterior_like": {"register": "INTERIOR-NO-AMBI-66", "why": "an interior that behaves like an exterior (Mournhold's districts): the room batch stage leaves it out until the Mournhold exterior work (room-batches.json exterior_like)"},
   "refused": {"register": "EXPANSION-ROOMS-REFUSED-66", "why": "an expansion room the room batch stage refused, with its error (room-batches.json refused)"},
   "empty": {"register": "ROOM-EMPTY-CELL-66", "why": "an interior cell the game data leaves empty (no scenery the room converter keeps, at most an actor; no door leads into it): the room batch stage lists it with what it holds and the doors into it, and makes no room of it (room-batches.json empty)"},
-  "unplanned_exterior": {"register": "EXTERIOR-EXPANSION-ONLY-CELLS-66", "why": "an exterior cell only an expansion adds (Solstheim): the exterior plan does not plan it, so no map of the build holds it"}
+  "unplanned_exterior": {"register": "EXTERIOR-EXPANSION-ONLY-CELLS-66", "why": "an exterior cell only an expansion adds that neither the exterior plan nor a store of frames holds, so no map of the build holds it (since v0.0.76 a cell a store's frame holds, Solstheim's, counts like any other: SOL-ACTORS-860-DEFERRED-76)"}
  }
 }

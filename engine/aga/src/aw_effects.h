@@ -117,6 +117,50 @@ int AW_EffectsLand(aw_actor_t *a,int effect,int arg,float magnitude,float second
  * A all the same. A worn item's constant Absorb and one cast on oneself keep no caster. */
 #define AW_EFFECT_NO_CASTER 0u
 int AW_EffectsLandBy(aw_actor_t *a,int effect,int arg,float magnitude,float seconds,int source,uint32_t caster);
+/* MAGIC-STAT-EFFECTS-IN-RULES-72 (v0.0.76): WHAT STACKS, as OpenMW 0.53 mwmechanics/activespells.cpp addToSpells
+ * 484-503 and spellcasting.cpp 233-236, 315-320, 391-395 (read, not copied). A potion and an ingredient are
+ * Flag_Stackable: every drink adds its own effects, so two Fortify Strength potions add twice; their SOURCE is
+ * AW_EFFECT_SOURCE_ITEM. A spell (SOURCE its ASPT row) and an item's enchantment (a scroll, a used item, a weapon's or a
+ * round's strike: SOURCE AW_EffectsItemSource, its record's own) are not: cast again on the same one by the same caster,
+ * the effects already active from it end (undone, as at their end) and the new ones land, so a recast renews the spell
+ * and never doubles it; when none of its effects already active is one of the new ones (another range of the same
+ * spell), the new ones join them (merge). Different spells, different items and different casters stack. */
+/* 1 when SOURCE's effects stack (a potion's, an ingredient's, an unknown source); 0 a spell's or an item's own */
+int AW_EffectsStacks(int source);
+/* an item's own SOURCE: AW_EFFECT_SOURCE_ITEM + 1 + a hash of its record ID (any case; else of its actor-table ROW)
+ * below AW_EFFECT_SOURCE_CONSTANT; AW_EFFECT_SOURCE_ITEM when it has neither. Such entries are an item's as
+ * AW_EFFECT_SOURCE_ITEM's are (never a spell's: no Dispel takes them). Two records whose hashes meet (one in 2047) share
+ * it: a recast of one then renews the other's. */
+int AW_EffectsItemSource(const char *id,int row);
+/* the recast's end of the old effects on A: when SOURCE does not stack and an entry of A from SOURCE by CASTER (not a
+ * worn item's, not an always-active spell's) is one of the N new EFFECTS with its ARGS (-1 none), every entry of A from
+ * SOURCE by CASTER ends, undone as at its end (one that acts each second gives out its last part of a point, rounded, as
+ * at its end). How many ended. The caster is saved with the game (AWEF version 4, kind 8): after a load the same caster's recast
+ * renews the spell; a save of an older engine kept only an Absorb's and a Soultrap's, so after its load another's spell
+ * cast before the save is not met by its caster's recast and the recast adds once. The player's own spells on himself
+ * are cast with no caster and are always met. */
+int AW_EffectsRecast(aw_actor_t *a,int source,uint32_t caster,const int *effects,const int *args,int n);
+/* OWNER's skill modifiers from its active effects (aw_character.h skill_mod): each skill's Fortify Skill entries less
+ * its Drain and Absorb Skill entries, plus what its own Absorb Skill on another gains it; none that acts each second (a
+ * Damage Skill's is lost by a load of an older save), none of an always-active spell. A pass over the pool: after the
+ * load of a save that holds no skill parts (aw_character.h skill_parts_saved). */
+void AW_EffectsSkillMods(uint32_t owner,short out[27]);
+/* PLAYER-FORTIFY-END-AS-DAMAGE-61: the player's damage on each attribute (0..7) and skill (8..34), kept apart from his
+ * modifier as OpenMW keeps base, modifier and damage (stat.cpp 119-189). The player's record holds modifier - damage
+ * (attr_mod, skill_mod) as every record does; this array holds the damage while his record is out: the host fills it
+ * from the sheet with the record (aw_mwhost.c player_record) and takes it back with it (player_store). On the player
+ * (and on him as an Absorb's caster) a Fortify moves the modifier and its end moves it back (what would take it below 0
+ * is damage); a Drain, an Absorb and a Damage are damage, and a Drain's end and a Restore give back damage and nothing
+ * else, whatever the modifier holds. Before, the record's one number was split on the sheet by guess: a Fortify's end
+ * was taken for damage and a Restore lifted the attribute for good; a Restore did nothing while the modifier was above
+ * 0. Other actors' records keep the one number (modifier - damage; their record has no room for more). 0 after a
+ * reset. */
+#define AW_EFFECTS_DAMAGE_STATS 35
+short *AW_EffectsPlayerDamage(void);
+/* PLAYER-FORTIFY-END-AS-DAMAGE-61: OWNER's Fortify entries (FORTIFY, the gains of the Absorbs it cast on others
+ * included) and its Drain and Absorb entries (DRAIN) on each attribute (0..7) and skill (8..34); none that acts each
+ * second, none of an always-active spell. For the load of a save made before the parts were kept apart. */
+void AW_EffectsStatParts(uint32_t owner,short fortify[AW_EFFECTS_DAMAGE_STATS],short drain[AW_EFFECTS_DAMAGE_STATS]);
 /* The host's caster record (aw_mwhost.c; NULL in the fixtures that set none: no caster gains): the record of CASTER with
  * its live values (a fight's sheet read into it), NULL when it is not loaded; *DEAD 1 when it is dead (its record still
  * given: an Attribute or Skill Absorb that ends takes its gain back from a dead caster too). After a change
@@ -229,7 +273,11 @@ unsigned long AW_EffectsRefused(void);
  * always-active spell's entry is version 3, each effect a byte longer (17): its kind (1 an always-active spell's, 2
  * with it an ability's); a block without one is version 2, the bytes it always was. v0.0.72
  * (MAGIC-ABSORB-CASTER-GAINS-NOTHING-72): a block that holds an Absorb's caster is version 4, each effect 21 bytes: the
- * kind byte (4 added: it has a caster) and then u32 the caster's reference (0 for none). */
+ * kind byte (4 added: it has a caster) and then u32 the caster's reference (0 for none). v0.0.76
+ * (MAGIC-STAT-EFFECTS-IN-RULES-72): a cast another made is version 4 too, its kind byte's 8 added: its caster kept for
+ * its recast (AW_EffectsRecast), acting on nothing. An engine before it refuses such a block whole (no effects active
+ * after the load) and, its size known, still loads what is saved after it; a new version number would have cost that
+ * too. */
 int AW_EffectsExport(unsigned char *out,int capacity);
 int AW_EffectsImport(const unsigned char *data,int bytes);
 /* The bytes of the AWEF block at DATA (of AVAILABLE bytes), by its version: 10 an effect in version 1, 16 in 2, 17 in

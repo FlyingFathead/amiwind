@@ -1,5 +1,5 @@
 {
- "build": "2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0",
+ "build": "2026_12_22_v0.0.75_full-v0.0.75-release_d4aa564",
  "records": {
   "npc": 3041,
   "creature": 396
@@ -8,12 +8,16 @@
  "worst": [
   "inventory levelled",
   "follow",
-  "scale",
   "ranged weapon",
+  "travel",
   "armour",
   "anim spellcast",
   "anim knockdown",
-  "travel",
+  "wander",
+  "weapon",
+  "anim attack",
+  "script locals",
+  "escort",
   "anim walk",
   "anim swim",
   "anim sneak",
@@ -27,29 +31,23 @@
   "anim attack one-handed",
   "anim attack hand-to-hand",
   "anim attack crossbow",
-  "anim attack bow",
-  "anim idle",
-  "wander",
-  "weapon",
-  "anim attack",
-  "script locals",
-  "escort"
+  "anim attack bow"
  ],
  "anim_methods": {
-  "not in this build": {
-   "records": 157,
-   "refs": 44,
-   "refs_mw": 2
-  },
   "room resident": {
-   "records": 2248,
-   "refs": 2711,
-   "refs_mw": 2442
+   "records": 2252,
+   "refs": 2715,
+   "refs_mw": 2445
+  },
+  "not in this build": {
+   "records": 117,
+   "refs": 0,
+   "refs_mw": 0
   },
   "NPC library": {
-   "records": 496,
-   "refs": 491,
-   "refs_mw": 419
+   "records": 531,
+   "refs": 530,
+   "refs_mw": 417
   },
   "corpse": {
    "records": 88,
@@ -62,14 +60,9 @@
    "refs_mw": 63
   },
   "opening standing model + full kit": {
-   "records": 6,
-   "refs": 6,
-   "refs_mw": 6
-  },
-  "room resident (no layout: idle only)": {
-   "records": 2,
-   "refs": 2,
-   "refs_mw": 2
+   "records": 8,
+   "refs": 8,
+   "refs_mw": 8
   },
   "creature library skeletal": {
    "records": 385,
@@ -80,6 +73,11 @@
    "records": 4,
    "refs": 13,
    "refs_mw": 10
+  },
+  "room resident (no layout: idle only)": {
+   "records": 1,
+   "refs": 1,
+   "refs_mw": 1
   }
  },
  "opening": {
@@ -877,14 +875,14 @@
   },
   "armour": {
    "carried": {
-    "records": 1548,
-    "refs": 1880,
-    "refs_mw": 1634
+    "records": 1554,
+    "refs": 1888,
+    "refs_mw": 1642
    },
    "missing": {
-    "records": 22,
-    "refs": 61,
-    "refs_mw": 43
+    "records": 16,
+    "refs": 53,
+    "refs_mw": 35
    },
    "different": {
     "records": 0,
@@ -1075,13 +1073,13 @@
   },
   "scale": {
    "carried": {
-    "records": 0,
-    "refs": 0,
+    "records": 42,
+    "refs": 116,
     "refs_mw": 0
    },
    "missing": {
-    "records": 42,
-    "refs": 116,
+    "records": 0,
+    "refs": 0,
     "refs_mw": 0
    },
    "different": {
@@ -1097,14 +1095,14 @@
   },
   "anim idle": {
    "carried": {
-    "records": 3192,
-    "refs": 4626,
-    "refs_mw": 3791
+    "records": 3232,
+    "refs": 4670,
+    "refs_mw": 3793
    },
    "missing": {
-    "records": 157,
-    "refs": 44,
-    "refs_mw": 2
+    "records": 117,
+    "refs": 0,
+    "refs_mw": 0
    },
    "different": {
     "records": 0,
@@ -1119,14 +1117,14 @@
   },
   "anim walk": {
    "carried": {
-    "records": 3166,
-    "refs": 4588,
-    "refs_mw": 3755
+    "records": 3207,
+    "refs": 4633,
+    "refs_mw": 3758
    },
    "missing": {
-    "records": 159,
-    "refs": 46,
-    "refs_mw": 4
+    "records": 118,
+    "refs": 1,
+    "refs_mw": 1
    },
    "different": {
     "records": 0,
@@ -1141,14 +1139,14 @@
   },
   "anim run": {
    "carried": {
-    "records": 3158,
-    "refs": 4564,
-    "refs_mw": 3741
+    "records": 3199,
+    "refs": 4609,
+    "refs_mw": 3744
    },
    "missing": {
-    "records": 159,
-    "refs": 46,
-    "refs_mw": 4
+    "records": 118,
+    "refs": 1,
+    "refs_mw": 1
    },
    "different": {
     "records": 0,
@@ -1185,14 +1183,14 @@
   },
   "anim attack hand-to-hand": {
    "carried": {
-    "records": 2839,
-    "refs": 3415,
-    "refs_mw": 3004
+    "records": 2880,
+    "refs": 3460,
+    "refs_mw": 3007
    },
    "missing": {
-    "records": 157,
-    "refs": 46,
-    "refs_mw": 4
+    "records": 116,
+    "refs": 1,
+    "refs_mw": 1
    },
    "different": {
     "records": 0,
@@ -1207,14 +1205,14 @@
   },
   "anim attack one-handed": {
    "carried": {
-    "records": 2860,
-    "refs": 3471,
-    "refs_mw": 3004
+    "records": 2901,
+    "refs": 3516,
+    "refs_mw": 3007
    },
    "missing": {
-    "records": 156,
-    "refs": 46,
-    "refs_mw": 4
+    "records": 115,
+    "refs": 1,
+    "refs_mw": 1
    },
    "different": {
     "records": 0,
@@ -1229,14 +1227,14 @@
   },
   "anim attack two-handed": {
    "carried": {
-    "records": 2839,
-    "refs": 3415,
-    "refs_mw": 3004
+    "records": 2880,
+    "refs": 3460,
+    "refs_mw": 3007
    },
    "missing": {
-    "records": 156,
-    "refs": 46,
-    "refs_mw": 4
+    "records": 115,
+    "refs": 1,
+    "refs_mw": 1
    },
    "different": {
     "records": 0,
@@ -1251,14 +1249,14 @@
   },
   "anim attack two-wide": {
    "carried": {
-    "records": 2839,
-    "refs": 3415,
-    "refs_mw": 3004
+    "records": 2880,
+    "refs": 3460,
+    "refs_mw": 3007
    },
    "missing": {
-    "records": 156,
-    "refs": 46,
-    "refs_mw": 4
+    "records": 115,
+    "refs": 1,
+    "refs_mw": 1
    },
    "different": {
     "records": 0,
@@ -1273,14 +1271,14 @@
   },
   "anim attack bow": {
    "carried": {
-    "records": 2839,
-    "refs": 3415,
-    "refs_mw": 3004
+    "records": 2880,
+    "refs": 3460,
+    "refs_mw": 3007
    },
    "missing": {
-    "records": 156,
-    "refs": 46,
-    "refs_mw": 4
+    "records": 115,
+    "refs": 1,
+    "refs_mw": 1
    },
    "different": {
     "records": 0,
@@ -1295,14 +1293,14 @@
   },
   "anim attack crossbow": {
    "carried": {
-    "records": 2839,
-    "refs": 3415,
-    "refs_mw": 3004
+    "records": 2880,
+    "refs": 3460,
+    "refs_mw": 3007
    },
    "missing": {
-    "records": 156,
-    "refs": 46,
-    "refs_mw": 4
+    "records": 115,
+    "refs": 1,
+    "refs_mw": 1
    },
    "different": {
     "records": 0,
@@ -1317,14 +1315,14 @@
   },
   "anim attack thrown": {
    "carried": {
-    "records": 2841,
-    "refs": 3417,
-    "refs_mw": 3004
+    "records": 2882,
+    "refs": 3462,
+    "refs_mw": 3007
    },
    "missing": {
-    "records": 156,
-    "refs": 46,
-    "refs_mw": 4
+    "records": 115,
+    "refs": 1,
+    "refs_mw": 1
    },
    "different": {
     "records": 0,
@@ -1339,14 +1337,14 @@
   },
   "anim hit": {
    "carried": {
-    "records": 3184,
-    "refs": 4616,
-    "refs_mw": 3783
+    "records": 3225,
+    "refs": 4661,
+    "refs_mw": 3786
    },
    "missing": {
-    "records": 159,
-    "refs": 46,
-    "refs_mw": 4
+    "records": 118,
+    "refs": 1,
+    "refs_mw": 1
    },
    "different": {
     "records": 0,
@@ -1361,14 +1359,14 @@
   },
   "anim knockdown": {
    "carried": {
-    "records": 3182,
-    "refs": 4607,
-    "refs_mw": 3777
+    "records": 3223,
+    "refs": 4652,
+    "refs_mw": 3780
    },
    "missing": {
-    "records": 163,
-    "refs": 59,
-    "refs_mw": 14
+    "records": 122,
+    "refs": 14,
+    "refs_mw": 11
    },
    "different": {
     "records": 0,
@@ -1383,14 +1381,14 @@
   },
   "anim death": {
    "carried": {
-    "records": 3276,
-    "refs": 4750,
-    "refs_mw": 3902
+    "records": 3317,
+    "refs": 4795,
+    "refs_mw": 3905
    },
    "missing": {
-    "records": 159,
-    "refs": 46,
-    "refs_mw": 4
+    "records": 118,
+    "refs": 1,
+    "refs_mw": 1
    },
    "different": {
     "records": 0,
@@ -1405,14 +1403,14 @@
   },
   "anim spellcast": {
    "carried": {
-    "records": 2881,
-    "refs": 3497,
-    "refs_mw": 3065
+    "records": 2922,
+    "refs": 3542,
+    "refs_mw": 3068
    },
    "missing": {
-    "records": 160,
-    "refs": 59,
-    "refs_mw": 14
+    "records": 119,
+    "refs": 14,
+    "refs_mw": 11
    },
    "different": {
     "records": 0,
@@ -1427,14 +1425,14 @@
   },
   "anim block": {
    "carried": {
-    "records": 2852,
-    "refs": 3443,
-    "refs_mw": 3004
+    "records": 2893,
+    "refs": 3488,
+    "refs_mw": 3007
    },
    "missing": {
-    "records": 156,
-    "refs": 46,
-    "refs_mw": 4
+    "records": 115,
+    "refs": 1,
+    "refs_mw": 1
    },
    "different": {
     "records": 0,
@@ -1449,14 +1447,14 @@
   },
   "anim sneak": {
    "carried": {
-    "records": 2839,
-    "refs": 3415,
-    "refs_mw": 3004
+    "records": 2880,
+    "refs": 3460,
+    "refs_mw": 3007
    },
    "missing": {
-    "records": 157,
-    "refs": 46,
-    "refs_mw": 4
+    "records": 116,
+    "refs": 1,
+    "refs_mw": 1
    },
    "different": {
     "records": 0,
@@ -1471,14 +1469,14 @@
   },
   "anim swim": {
    "carried": {
-    "records": 2843,
-    "refs": 3498,
-    "refs_mw": 3004
+    "records": 2884,
+    "refs": 3543,
+    "refs_mw": 3007
    },
    "missing": {
-    "records": 157,
-    "refs": 46,
-    "refs_mw": 4
+    "records": 116,
+    "refs": 1,
+    "refs_mw": 1
    },
    "different": {
     "records": 0,

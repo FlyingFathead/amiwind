@@ -29,6 +29,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 10650,
+   "cell": "Ald-ruhn, Dravasa Andrethi's House",
+   "position": [
+    0.2,
+    364.4,
+    -110.3
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 13964,
    "cell": "Ald-ruhn, Codus Callonus: Bookseller",
    "position": [
@@ -134,6 +145,17 @@
     17.9,
     1485.2,
     84.9
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 17655,
+   "cell": "Ald-ruhn, Gindrala Hleran's House",
+   "position": [
+    0.0,
+    -384.0,
+    0.0
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -2636,6 +2658,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 297846,
+   "cell": "Ald-ruhn, Gindrala Hleran's House",
+   "position": [
+    13.8,
+    265.1,
+    -100.7
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 298738,
    "cell": "Ald Daedroth, Outer Shrine",
    "position": [
@@ -2680,6 +2713,17 @@
    "master": "Morrowind.esm"
   },
   {
+   "ref": 299040,
+   "cell": "Ald Daedroth, Antechamber",
+   "position": [
+    33.4,
+    -277.9,
+    802.5
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
    "ref": 299042,
    "cell": "Ald Daedroth, Antechamber",
    "position": [
@@ -2697,6 +2741,17 @@
     24.0,
     -312.0,
     -40.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 299118,
+   "cell": "Ald Daedroth, Antechamber",
+   "position": [
+    30.2,
+    -1541.3,
+    991.9
    ],
    "from": "placed",
    "master": "Morrowind.esm"
@@ -2851,6 +2906,17 @@
     1180.0,
     7616.0,
     14528.0
+   ],
+   "from": "placed",
+   "master": "Morrowind.esm"
+  },
+  {
+   "ref": 331096,
+   "cell": "Ald Daedroth, Antechamber",
+   "position": [
+    580.6,
+    -2378.6,
+    1004.6
    ],
    "from": "placed",
    "master": "Morrowind.esm"

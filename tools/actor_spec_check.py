@@ -31,6 +31,15 @@ missing. With the base game alone nothing is set aside and the expansions' skip 
 (BUILD-ACTOR-SPEC-EXPANSIONS-66: with Tribunal and Bloodmoon selected the check compared the three masters'
 interior references with the base game's levelled points alone and stopped the image step).
 
+Since v0.0.76 (SOL-ACTORS-860-DEFERRED-76) the exterior cells a store of frames holds (image/chim-layer-stores.json:
+Solstheim's and its sea's frames, Mournhold's districts) count as planned: Solstheim's people, creatures and levelled
+points are counted like the base game's (before, its cells were set aside as cells no map holds, a reason stale since
+the Solstheim store; only a cell neither the exterior plan nor a store holds is set aside now). And part 1b, the
+levelled points' run-time path (tools/chim/levelled_paths.py): every levelled reference a frame defers to the actor
+table must have the engine's path (the table and the window on, its record and list in the table, a map for its cell,
+a frame that can hold the window), and every list of the table must give what the game data's list gives, entry by
+entry (a person too; only an entry naming no record gives nothing). Any shortfall stops the image step.
+
 Part 2, records: the actor record audit (tools/actor_record_audit.py) over the build's actor data, every field
 (level, attributes, skills, health, magicka, fatigue, hello/fight/flee/alarm, flags, spells, inventory, the
 carried weapon and ranged weapon, packages, animations) against config/actor-record-gaps.json: a field with more
@@ -208,6 +217,19 @@ def sort_refs(tags, refs, placed_inside, rooms_aside, planned):
 CONFIG = 'default-game.cfg'      # the image's shipped settings (tools/build_aga.py writes it into id1)
 
 
+def store_cells(image):
+    """{(x, y)} of the exterior cells the image's stores of frames hold (image/chim-layer-stores.json maps, each with
+    its 'cell': Solstheim's and its sea's frames, Mournhold's districts); empty for a build without them. v0.0.76
+    (SOL-ACTORS-860-DEFERRED-76): the exterior plan (RUN/world-terrain) does not plan these cells, so the check set
+    their actors aside as held by no map (EXTERIOR-EXPANSION-ONLY-CELLS-66) after the Solstheim store held them: the
+    860 levelled points of Solstheim were never judged."""
+    path = Path(image) / 'chim-layer-stores.json'
+    if not path.is_file():
+        return set()
+    return {tuple(m['cell']) for store in json.loads(path.read_text(encoding='utf-8')) if isinstance(store, dict)
+            for m in store.get('maps') or () if m.get('cell') is not None}
+
+
 def engine_settings(id1):
     """{'table': the engine joins the exterior's actors from the actor table, 'creatures': it spawns creatures} as the
     image's shipped default-game.cfg leaves them (aw_actors.c: table_on is 0 and creatures_on 1 until a settings line
@@ -280,6 +302,9 @@ def placement(run, master_bytes, town_join=True, room_batches=None, exterior_ter
     water = water_ids(tags, flags, lists)
     rooms_aside = set_aside_rooms(room_batches if room_batches is not None else run / 'chim-room-batches')
     planned = planned_cells(exterior_terrain if exterior_terrain is not None else run / 'world-terrain')
+    stored = store_cells(image)
+    if planned is not None:
+        planned = set(planned) | stored     # a store's frame holds the cell (SOL-ACTORS-860-DEFERRED-76)
     tracker = json.loads((image / 'entity-tracker.json').read_text(encoding='utf-8'))
     placed_inside = interior_placed(tracker)
     with open(id1 / 'world' / 'regions.awr', 'rb') as fh:
@@ -350,7 +375,7 @@ def placement(run, master_bytes, town_join=True, room_batches=None, exterior_ter
                  # the actor table's rows in the exterior cells the plan does not plan, left out with their originals
                  'exterior_table_rows': table_aside,
                  'exterior_plan': 'not found: every exterior cell counts' if planned is None else
-                 '%d exterior cells planned' % len(planned)}
+                 '%d exterior cells planned (%d of them held by the stores of frames)' % (len(planned), len(stored))}
     return {a: {k: dict(v) for k, v in kinds.items()} for a, kinds in out.items()}, set_aside
 
 
@@ -443,6 +468,20 @@ def check(run, data_files, town_join=True, records=True, allowlist=ALLOWLIST, ga
     for line in skipped:
         print('  skipped: %s' % line, flush=True)
     print('  placement: %.1f s' % (time.time() - t0), flush=True)
+    # part 1b (v0.0.76, SOL-ACTORS-860-DEFERRED-76): the levelled points the frames defer to the actor table, along the
+    # engine's run-time path, and every list of the table against the game data's, entry by entry
+    print('=== PHASE 1b: the levelled points\' run-time path and the actor table\'s lists (levelled_paths) ===', flush=True)
+    import levelled_paths
+    paths = None
+    if (Path(run) / 'image' / 'boot' / 'id1' / 'maps' / 'chim-actors.cca').is_file():
+        paths = levelled_paths.check(run, master_path(Path(data_files)))
+        for line in levelled_paths.lines(paths):
+            print(line, flush=True)
+        bad += paths['failures']
+    else:
+        print('  no actor table in this image: nothing deferred to it is judged here (placement above counts it)',
+              flush=True)
+    print('  levelled paths: %.1f s' % (time.time() - t0), flush=True)
     fields = audit = expansion = None
     if records:
         print('=== PHASE 2/2: the actor records (actor_record_audit) ===', flush=True)
@@ -462,7 +501,8 @@ def check(run, data_files, town_join=True, records=True, allowlist=ALLOWLIST, ga
                 land, c['stage 2 actors placed'], c['stage 2 actor placements'], c['stage 2 actors complete'],
                 c['stage 2 failing columns'] or '-'), flush=True)
         bad += expansion['failures']
-    report = {'placement': counts, 'set_aside': set_aside, 'masters': list(masters), 'allowlist': allow,
+    report = {'placement': counts, 'set_aside': set_aside, 'levelled_paths': paths, 'masters': list(masters),
+              'allowlist': allow,
               'skipped': skipped, 'town_join': town_join, 'engine_settings': settings,
               'records': {f: {s: v[s]['records'] for s in ('missing', 'different')} for f, v in (fields or {}).items()},
               'failures': bad, 'seconds': round(time.time() - t0, 1)}

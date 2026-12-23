@@ -974,20 +974,21 @@ int ChimRoom_SightFlora (const char *name)
 	return !strncmp (low, "f/", 2) || !strncmp (stem, "flora", 5) || strstr (low, "#collision_only") != NULL;
 }
 
-/* Model ID's name from the store's index (as ChimChunks_Pick reads one); 0 when it cannot be read */
-static int SightName (unsigned id, char *name)
+/* Model ID's name from the store's index (as ChimChunks_Pick reads one) into NAME (SIZE bytes): 1 read; 0 not; -1 the
+ * index not opened (an id past its models, or no index) */
+static int IndexName (unsigned id, char *name, int size)
 {
 	chim_pack_t index;
 	unsigned char row[CHIM_MODEL_DIR_BYTES];
 	int ok = 0;
 	name[0] = 0;
 	if (id >= chim_world.models || !Chim_PackOpen (&index, "world.cwi"))
-		return 0;
+		return -1;
 	if (Chim_PackRead (&index, chim_world.toc.models_at + (long)id*CHIM_MODEL_DIR_BYTES, row, sizeof(row)))
 	{
 		unsigned at = ChimFormat_U32 (row+16);
 		long left = index.bytes - (long)chim_world.toc.names_at - (long)at;
-		int n = left < (long)SIGHT_NAME ? (int)left : SIGHT_NAME;
+		int n = left < (long)size ? (int)left : size;
 		if (n > 1 && Chim_PackRead (&index, chim_world.toc.names_at + (long)at, name, n))
 		{
 			name[n-1] = 0;
@@ -995,6 +996,15 @@ static int SightName (unsigned id, char *name)
 		}
 	}
 	Chim_PackClose (&index);
+	return ok;
+}
+
+/* Model ID's name for the sight (IndexName, counted); 0 when it cannot be read */
+static int SightName (unsigned id, char *name)
+{
+	int ok = IndexName (id, name, SIGHT_NAME);
+	if (ok < 0)
+		return 0;
 	sight_reads++;
 	return ok;
 }
@@ -1261,6 +1271,226 @@ static int ChimFrame_Adopt (unsigned reference, const float *near, unsigned *pid
 	*pid = at_pid;
 	return 1;
 }
+
+/* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76 (aw_inspect.h aw_chim_place_find): dbg goto ref and dbg tp id ref reached only
+ * the references of the id table (tp-ids.lut), which holds every placed kind but statics, so a tree, a rock or a wall
+ * of the map in play was "no placement" (florasweep76's Solstheim trees: references 2098595 on sl0104, 2103888 on
+ * sl0079). The loaded map's own placements answer: the room's from its resident record (each placement's reference at
+ * +4, RoomRefIs), every piece of it in its box; a frame's from its chunks' sectors, the chunks of every frame of a
+ * window, loaded or not (a chunk keeps no reference after its load, LoadCatalogue), each chunk's head and then its
+ * owned records FIND_BLOCK at a time into the stack (920 bytes), never its reach copies (each is another chunk's owned
+ * record). A record is of the reference when their stable ids are the same (FindStable: a cut piece's bits dropped, a
+ * merged master's number taken to its stable id; tools/chim/cut.py, tools/ref_identity.py). The frame placement found
+ * last is kept in its frame's own units (find_kept: its frame cell, its map), so the command's later asks (the measure,
+ * the teleport's arrival) read nothing again while that frame is loaded. Nothing else stays; nothing runs a frame. */
+#define FIND_BLOCK		16
+static struct {int valid; unsigned reference; unsigned long map; int cx, cy; aw_chim_found_t at;} find_kept;
+static unsigned long	find_searches, find_reads;		/* frame searches made, reads made by them (chim status) */
+
+static unsigned FindStable (unsigned n)
+{
+	n &= ROOM_SOURCE_MASK;
+	return n >= (1u << 22) ? (((n >> 22) << 20) | (n & 0x3FFFFFu)) : n;
+}
+
+/* the model's name of OUT (sanitised as dbg hud pin's) */
+static void FindName (aw_chim_found_t *out)
+{
+	int k;
+	if (IndexName (out->model, out->name, (int)sizeof(out->name)) <= 0)
+		out->name[0] = 0;
+	for (k=0 ; out->name[k] ; k++)
+		if ((unsigned char)out->name[k] < 32 || (unsigned char)out->name[k] > 126)
+			out->name[k] = '?';
+}
+
+/* the loaded room's placements of stable id WANT: the first one's point, every one's box */
+static int RoomFind (unsigned want, aw_chim_found_t *out)
+{
+	int i, k, found = 0;
+	for (i=0 ; i<room.count ; i++)
+	{
+		const chim_place_t *p = &room.places[i];
+		unsigned ref = ChimFormat_U32 (room.records + (long)i*CHIM_RECORD_BYTES_PLACED + 4);
+		if (FindStable (ref) != want)
+			continue;
+		if (!found++)
+		{
+			out->pid = p->pid;
+			out->ref = ref;
+			out->model = p->model;
+			VectorCopy (p->ent.origin, out->origin);
+			VectorCopy (p->mins, out->mins);
+			VectorCopy (p->maxs, out->maxs);
+			continue;
+		}
+		for (k=0 ; k<3 ; k++)
+		{
+			if (p->mins[k] < out->mins[k])
+				out->mins[k] = p->mins[k];
+			if (p->maxs[k] > out->maxs[k])
+				out->maxs[k] = p->maxs[k];
+		}
+	}
+	return found > 0;
+}
+
+/* the frames' slots to look through: slot S's entries [*FIRST, *FIRST + *COUNT), its frame cell and its offset (frame-local
+ * to the session's units); 0 when S holds no frame */
+static int FindSlot (int s, int *first, int *count, int *cx, int *cy, float *dx, float *dy)
+{
+	if (!chim_frame.window)
+	{
+		if (s)
+			return 0;
+		*first = 0;
+		*count = chim_frame.count;
+		*cx = chim_frame.frame.cx;
+		*cy = chim_frame.frame.cy;
+		*dx = *dy = 0;
+		return 1;
+	}
+	if (s >= CHIM_WINDOW_SLOTS || !chim_frame.slot[s].used)
+		return 0;
+	*first = chim_frame.slot[s].base;
+	*count = chim_frame.slot[s].count;
+	*cx = chim_frame.slot[s].cx;
+	*cy = chim_frame.slot[s].cy;
+	*dx = chim_frame.slot[s].offset[0];
+	*dy = chim_frame.slot[s].offset[1];
+	return 1;
+}
+
+/* the loaded frames' owned records of stable id WANT, read from their sectors: the first one, in its frame's own units
+ * (*CX, *CY its frame cell, D its offset to the session's units) */
+static int FrameFind (unsigned want, aw_chim_found_t *out, int *cx, int *cy, float *d)
+{
+	unsigned char raw[CHIM_CHUNK_HEAD_BYTES + FIND_BLOCK*CHIM_RECORD_BYTES_PLACED];
+	int s, i, j, k, m, first, count, rb, take;
+	for (s=0 ; s<CHIM_WINDOW_SLOTS ; s++)
+	{
+		if (!FindSlot (s, &first, &count, cx, cy, &d[0], &d[1]))
+			continue;
+		for (i=first ; i<first + count && i<chim_frame.count ; i++)
+		{
+			const chim_entry_t *e = &chim_frame.entries[i];
+			chim_chunk_head_t head;
+			chim_pack_t *pack;
+			if (e->disk.owned <= 0)
+				continue;
+			out->chunks++;
+			out->reads++;
+			find_reads++;
+			if (!(pack = Chim_File (e->file)) || !Chim_PackRead (pack, e->disk.offset, raw, CHIM_CHUNK_HEAD_BYTES) ||
+				!ChimFormat_ChunkHead (raw, &head) || head.owned != e->disk.owned)
+				continue;		/* unreadable: the next chunk */
+			rb = ChimFormat_RecordBytes (chim_world.minor);
+			if (chim_world.minor >= CHIM_TERC_MINOR)
+			{
+				/* 0.10: the head says its record size (LoadCatalogue) */
+				if (head.record_bytes != 0 && head.record_bytes != CHIM_RECORD_BYTES_PLACED)
+					continue;
+				rb = head.record_bytes == CHIM_RECORD_BYTES_PLACED ? CHIM_RECORD_BYTES_PLACED : CHIM_RECORD_BYTES;
+			}
+			for (j=0 ; j<head.owned ; j+=take)
+			{
+				take = head.owned - j < FIND_BLOCK ? head.owned - j : FIND_BLOCK;
+				out->reads++;
+				find_reads++;
+				if (!(pack = Chim_File (e->file)) ||
+					!Chim_PackRead (pack, e->disk.offset + CHIM_CHUNK_HEAD_BYTES + (long)j*rb, raw, (long)take*rb))
+					break;
+				for (k=0 ; k<take ; k++)
+				{
+					chim_record_t r;
+					if (!ChimFormat_Record (raw + k*rb, &r) || FindStable (r.ref) != want)
+						continue;
+					out->pid = r.pid;
+					out->ref = r.ref;
+					out->model = r.model;
+					VectorCopy (r.origin, out->origin);
+					for (m=0 ; m<3 ; m++)
+					{
+						out->mins[m] = r.mins[m];
+						out->maxs[m] = r.maxs[m];
+					}
+					return 1;
+				}
+			}
+		}
+	}
+	return 0;
+}
+
+/* OUT (frame-local) into the session's units: its frame's offset D */
+static void FindShift (aw_chim_found_t *out, const float *d)
+{
+	int k;
+	for (k=0 ; k<2 ; k++)
+	{
+		out->origin[k] += d[k];
+		out->mins[k] += d[k];
+		out->maxs[k] += d[k];
+	}
+}
+
+/* the frame placement kept by the last search into the session's units now: its frame's slot offset; 0 when that
+ * frame is no longer loaded (or the map is another) */
+static int FindKept (unsigned want, aw_chim_found_t *out)
+{
+	int s, first, count, cx, cy;
+	float d[2];
+	if (!find_kept.valid || find_kept.reference != want || find_kept.map != frame_maps)
+		return 0;
+	for (s=0 ; s<CHIM_WINDOW_SLOTS ; s++)
+		if (FindSlot (s, &first, &count, &cx, &cy, &d[0], &d[1]) && cx == find_kept.cx && cy == find_kept.cy)
+		{
+			*out = find_kept.at;
+			FindShift (out, d);
+			out->kept = 1;
+			out->chunks = out->reads = 0;
+			return 1;
+		}
+	return 0;
+}
+
+static int ChimPlace_Find (unsigned reference, aw_chim_found_t *out)
+{
+	unsigned want = FindStable (reference);
+	int cx = 0, cy = 0;
+	float d[2] = {0, 0};
+	memset (out, 0, sizeof(*out));
+	if (!want)
+		return 0;
+	if (room.on)
+	{
+		out->searched = out->room = 1;
+		if (!RoomFind (want, out))
+			return 0;
+		FindName (out);
+		return 1;
+	}
+	if (!chim_frame.count || !chim_frame.entries)
+		return 0;
+	out->searched = 1;
+	if (FindKept (want, out))
+		return 1;
+	find_searches++;
+	find_kept.valid = 0;
+	if (!FrameFind (want, out, &cx, &cy, d))
+		return 0;
+	FindName (out);
+	find_kept.valid = 1;
+	find_kept.reference = want;
+	find_kept.map = frame_maps;
+	find_kept.cx = cx;
+	find_kept.cy = cy;
+	find_kept.at = *out;
+	FindShift (out, d);
+	return 1;
+}
+int (*aw_chim_place_find)(unsigned reference, aw_chim_found_t *out) = ChimPlace_Find;
+
 /* The loaded room's drawn placements of REFERENCE (0: the room does not draw
  * it). Read once per map by the focus table (aw_inventory.c focus_load). */
 int ChimRoom_Has (unsigned reference)
@@ -1424,6 +1654,10 @@ void ChimRoom_Report (void)
 			frame_copies_over ? "full: the loaded placements are searched" : "every one", frame_index_made,
 			frame_index_looks, frame_index_searches, frame_refs_searched, frame_refs_adopted, frame_refs_read,
 			frame_refs_waited);
+	/* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76: the debug commands' searches of the frames' records (since the start) */
+	if (find_searches)
+		Con_Printf ("frame reference searches (dbg goto ref, dbg tp id ref): %lu, %lu reads of the chunks' sectors\n",
+			find_searches, find_reads);
 	if (!room.on)
 		return;
 	Con_Printf ("room: %s, %ld placements (%ld linked, %ld efrags, %ld waiting, %ld hinged doors), %ld models %ld KiB, record %ld bytes, loaded in %ld ms\n",

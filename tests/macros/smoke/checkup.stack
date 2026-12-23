@@ -4,7 +4,7 @@
 #% register: none
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset console-equip force-target teleport
+#% shortcuts: character-preset console-equip force-target give-items teleport
 #% start: map seyda
 #% place: map seyda exterior base
 #% expect: target

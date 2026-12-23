@@ -265,16 +265,16 @@ def apply_palette_ramp(palette, ramp, sampled=None):
 
 
 def scene_palette(samples, supplied=None, ramp=None):
-    """The sampled default with the ice ramp and then the dark red ramp; an explicit palette
-    owns all indices. RAMP: one ramp or a list of them in place of the configured two."""
+    """The sampled default (the builder's own median cut to 224 colours, Pillow 12.3.0's quantize results with any
+    Pillow: tools/median_cut.py) with the ice ramp and then the dark red ramp; an explicit palette owns all indices.
+    RAMP: one ramp or a list of them in place of the configured two."""
     if supplied is not None:
         if len(supplied) != 768:
             raise ValueError('Conversion palette must contain exactly 768 RGB bytes')
         return list(supplied)
     import numpy as np
-    from PIL import Image
-    strip=Image.fromarray(samples.astype(np.uint8).reshape(1,-1,3),'RGB').quantize(colors=224)
-    palette=strip.getpalette()[:672]+[102,119,136]*30+[238,221,170,0,0,0]
+    from median_cut import median_cut
+    palette=median_cut(samples.astype(np.uint8).reshape(-1,3),224)[:672]+[102,119,136]*30+[238,221,170,0,0,0]
     ramps=palette_ramps() if ramp is None else (list(ramp) if isinstance(ramp,(list,tuple)) else [ramp])
     sampled=bytes(palette[:672])
     for one in ramps:
@@ -300,6 +300,18 @@ def colormap_bytes(palette):
     return bytes(cmap)
 
 
+def ground_copy(raw):
+    """A ground texture's 32 x 32 copy (an RGB image): the builder's own decoder and BOX resampling, the same bytes
+    with any Pillow, since the scene palette is sampled from it (tools/texture_decode.py, tools/resample.py;
+    BUILD-PALETTE-RAMP-PILLOW-VERSION-75)."""
+    import numpy as np
+    from PIL import Image
+    from resample import resize_box
+    from texture_decode import decode_rgb
+    rgb=decode_rgb(raw)
+    return Image.fromarray(np.ascontiguousarray(resize_box(rgb,(32,32))),'RGB')
+
+
 def prepare(workspace,scene,out,jobs=None,fallback_font_path=None,palette_path=None):
     supplied_palette=read_palette_input(palette_path)
     import numpy as np
@@ -320,8 +332,8 @@ def prepare(workspace,scene,out,jobs=None,fallback_font_path=None,palette_path=N
         if not m.get('texture'):continue
         path=normpath('textures/'+m['texture']); candidates=[str(PurePosixPath(path).with_suffix('.dds')),path]
         source=next(p for p in candidates if p in bsa.entries)
-        ground[int(key)]=Image.open(io.BytesIO(bsa_read(bsa,source))).convert('RGB').resize((32,32),Image.Resampling.BOX)
-    ground[0]=Image.open(io.BytesIO(bsa_read(bsa,'textures/_land_default.dds'))).convert('RGB').resize((32,32),Image.Resampling.BOX)
+        ground[int(key)]=ground_copy(bsa_read(bsa,source))
+    ground[0]=ground_copy(bsa_read(bsa,'textures/_land_default.dds'))
     samples=np.concatenate([t[:,:,:3].reshape(-1,3)[::4] for t in textures.values()]+[np.array(i).reshape(-1,3) for i in ground.values()])
     palette=scene_palette(samples,supplied_palette)
     pal=Image.new('P',(1,1));pal.putpalette(palette)

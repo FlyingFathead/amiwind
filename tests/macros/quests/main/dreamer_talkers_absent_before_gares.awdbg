@@ -1,0 +1,54 @@
+#% macro 1
+#% what: From the save raesa_report (A2_2_6thHouse 10): four of the twelve Dreamer_Talkers looked for at their placements, each disabled, none drawn, none the use key takes
+#% feature: quest-main
+#% register: none
+#% todo: SLEEPERS-AWAKE-IN-PLAY-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport
+#% start: save raesa_report from quests/main/from_sixth_house_orders_to_raesa_report
+#% place: map rib1fd0c30b5 interior base cell "Buckmoth Legion Fort, Interior" local 0.3 126.0 -30.2 ref 352879 object "raesa pullia"
+#% place: map vf0876 exterior base cell "-2,5" region "Ashlands Region" local -542.7 650.4 394.8 global -14458.9 47657.6 1579.3 ref 297838 object dreamer_talker03
+#% place: map balmora exterior base cell "-2,-3" region "West Gash Region" local 2398.5 -1571.6 154.8 global -10886.1 -18574.4 619.4 ref 297839 object dreamer_talker01
+#% place: map seyda exterior base cell "-2,-8" region "Bitter Coast Region" local -633.0 1687.8 102.6 global -13796.1 -64929.0 410.4 ref 297840 object dreamer_talker05
+#% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 3175.4 1306.2 144.0 global 1437.6 -66455.2 576.1 ref 297837 object dreamer_talker04
+#% expect: journal A2_2_6thHouse = 10; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% end
+# SLEEPERS-AWAKE-IN-PLAY-74, the main quest chart's check talkersbefore: the twelve Dreamer_Talker01 to
+# Dreamer_Talker12 are absent at their placements before A2_2_6thHouse 50. A mechanics check from a kept save, not the
+# playthrough: the talkers are reached by dbg tp id (a declared teleport). The save is the chain's waypoint save
+# raesa_report, left by quests/main/from_sixth_house_orders_to_raesa_report (its quicksave in Buckmoth Legion Fort with
+# Raesa Pullia's report heard: A2_2_6thHouse 10, Dagoth Gares alive); seg_from_raesa_report checks that state first.
+# THE DATA (Morrowind.esm; Tribunal and Bloodmoon place no talker): the global script Startup disables all twelve at a
+# new game; each carries dreamer_talkerEnable, which enables it only at A2_2_6thHouse 50 (the stage "I have killed
+# Dagoth Gares"); the engine keeps a disabled reference disabled over every map load (engine/aga/src/aw_mwhost.c
+# AW_MwscriptServerReset: the world change list attached again at each spawn, Seyda Neen's 297837 and 297840 named).
+# THE FOUR PLACEMENTS, each local in the map's units (the original's position times 0.25 less the map's origin), the
+# placement's own rotation in the original's radians:
+# - Dreamer_Talker03, reference 297838, cell -2,5 (Buckmoth Legion Fort), Ashlands Region: global -14458.9 47657.6
+#   1579.3, rotation 0; map vf0876, local -542.7 650.4 394.8. The nearest to the save.
+# - Dreamer_Talker01, reference 297839, cell -2,-3, West Gash Region: global -10886.1 -18574.4 619.4, rotation 3.583;
+#   map balmora, local 2398.5 -1571.6 154.8.
+# - Dreamer_Talker05, reference 297840, cell -2,-8, Bitter Coast Region: global -13796.1 -64929.0 410.4, rotation
+#   2.083; map seyda, local -633.0 1687.8 102.6. One of Seyda Neen's two.
+# - Dreamer_Talker04, reference 297837, cell 0,-9, Ascadian Isles Region: global 1437.6 -66455.2 576.1, rotation 0;
+#   map seyda, local 3175.4 1306.2 144.0. The other of Seyda Neen's two.
+# The camera's facing and tilt at each are the ones dbg tp id turns to; the run's "dbg tp id: at" lines and each
+# still's place line hold them, and they are copied into these rows from the first run.
+# WHAT DECIDES (quests/main/seg_dreamer_held_back, per placement): "getdisabled -> 1"; no "disabled by a script but
+# drawn: " line from dbg sweep actors; no "ref REF: it" from dbg focus. The fault (a talker present before Dagoth Gares
+# falls) fails the first or the third; a disabled talker drawn fails the second. The journal is read again at the end:
+# still 10.
+on death call quests/main/stop_on_event death
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_raesa_report
+dbg hud on
+assert journal A2_2_6thHouse < 50
+call quests/main/seg_dreamer_held_back dreamer_talker03 297838 vf0876 "outside Buckmoth Legion Fort, cell -2,5"
+call quests/main/seg_dreamer_held_back dreamer_talker01 297839 balmora "in Balmora's map, cell -2,-3"
+call quests/main/seg_dreamer_held_back dreamer_talker05 297840 seyda "in Seyda Neen's map, cell -2,-8"
+call quests/main/seg_dreamer_held_back dreamer_talker04 297837 seyda "in Seyda Neen's map, cell 0,-9"
+assert journal A2_2_6thHouse = 10
+assert health > 0

@@ -98,6 +98,11 @@ def parser():
                    help="TEST BUILDS ONLY: let the named stand-in asset ship instead of stopping the image step "
                         "(tools/placeholder_policy.py: shared-sky, night-sky, night-windows, ui-font, logo-font, "
                         "intro-video); a private-test waiver, refused for release candidates and finals")
+    p.add_argument("--blas-shape-census", metavar="LOG",
+                   help="TEST BUILDS ONLY: run every stage with the BLAS shape census preloaded (Linux; compiled from "
+                        "tools/blas_shape_census.c with cc at the build's start), which writes the shape of every "
+                        "large float64 matrix call to LOG and each process's largest shapes; changes no result and no "
+                        "stage key (tools/blas_crash_check.py); refused for release candidates and finals")
     p.add_argument("--allow-toolchain-difference", action="store_true",
                    help="TEST BUILDS ONLY: build on although Python, its packages or the programs differ from the "
                         "reference (tools/build-reference.json; tools/toolchain_parity.py stops the build otherwise); "
@@ -1470,6 +1475,29 @@ def npc_model_arguments(args):
             '--npc-parts-face-cap', cap]
 
 
+def scene_palette_problem(args):
+    """Why the scene palette options cannot go together, or None: --scene-palette clean-room and --palette both
+    give the scene's colours."""
+    if getattr(args, 'scene_palette', 'originals') == 'clean-room' and getattr(args, 'palette', None):
+        return '--scene-palette clean-room and --palette both give the scene palette; give one of them'
+    return None
+
+
+def scene_command(args, tool, work, run, jobs):
+    """The scene stage's command. The scene palette (docs/PALETTE_PER_AREA.md "Two choices of scene palette"):
+    sampled from the game files by tools/prepare_quake.py (the default; --palette gives a whole one instead), or the
+    project's own formula with --scene-palette clean-room, where tools/clean_room_palette.py runs the same stage with
+    it. The default command is unchanged, so are the default build's stage keys (tests/test_scene_palette_option.py)."""
+    arguments = ["--workspace", work, "--scene", run / "scenery", "--out", run / "alias-scene", "--jobs", jobs,
+                 *(['--fallback-font', args.fallback_font] if args.fallback_font else [])]
+    problem = scene_palette_problem(args)
+    if problem:
+        raise ValueError(problem)
+    if getattr(args, 'scene_palette', 'originals') == 'clean-room':
+        return tool("clean_room_palette.py", "scene", *arguments)
+    return tool("prepare_quake.py", *arguments, *(['--palette', args.palette] if getattr(args, 'palette', None) else []))
+
+
 def commands(args, tools, run):
     """Include the NPC gallery and world flora in normal AGA builds.
 
@@ -1502,9 +1530,7 @@ def commands(args, tools, run):
         binary = run / "engine" / RUNTIME_BUILD_DIR / "build/AmiQuakeGCC"
         steps += [
             ("scenery", tool("prepare_scenery.py", "--workspace", work, "--out", run / "scenery", "--jobs", jobs)),
-            ("scene", tool("prepare_quake.py", "--workspace", work, "--scene", run / "scenery", "--out", run / "alias-scene", "--jobs", jobs,
-                           *(['--fallback-font', args.fallback_font] if args.fallback_font else []),
-                           *(['--palette', args.palette] if getattr(args, 'palette', None) else []))),
+            ("scene", scene_command(args, tool, work, run, jobs)),
             ("bsp", tool("prepare_mesh_bsp.py", "--scene", run / "alias-scene", "--scenery", run / "scenery", "--out", run / "bsp-scene", "--jobs", jobs,
                 *[part for name in ("qbsp", "vis", "light") for part in ("--" + name, tools[name])],
                 *seyda_scene_options(args))),
@@ -2267,9 +2293,13 @@ def execute(steps, run, metadata):
                 with Progress(f"[{number}/{len(steps)}] {name}"), live_log(log):
                     from build_parallel import THREAD_LIMITS
                     from build_scratch import stage_environment
+                    # the fault handler (a native crash names its Python line) and the census when asked
+                    # (tools/blas_crash_check.py, BUILD-OPENBLAS-HASWELL-SINGLE-THREAD-SEGFAULT-76): no stage key reads them
+                    from blas_crash_check import stage_diagnostics
                     subprocess.run(profile.command(number, name, command, metadata.get('compiler_jobs', 1)),
                                    cwd=ROOT, stdout=output, stderr=subprocess.STDOUT, check=True,
-                                   env=dict(os.environ, **THREAD_LIMITS, **stage_environment(run), PYTHONUNBUFFERED='1',
+                                   env=dict(os.environ, **THREAD_LIMITS, **stage_diagnostics(), **stage_environment(run),
+                                            PYTHONUNBUFFERED='1',
                                             AMIWIND_BUILD_JOBS=str(metadata.get('compiler_jobs', 1))))
         except (OSError, subprocess.CalledProcessError, KeyboardInterrupt) as exc:
             status = "cancelled" if isinstance(exc, KeyboardInterrupt) else "failed"
@@ -2607,6 +2637,7 @@ def perf_guard_step(args, run):
 
 
 SIZE_GUARD_EXIT = 4   # the stages passed and their outputs are valid; the size guard failed the build result
+FLORA_FAUNA_GUARD_EXIT = 7   # the stages passed and their outputs are valid; the flora and fauna census failed it
 
 
 def size_ledger_step(args, run):
@@ -2680,7 +2711,7 @@ def world_item_count_step(args, run):
                                              jobs=getattr(args, 'jobs', None))
 
 
-def world_parity_step(args, run):
+def world_parity_step(args, run, refs_out=None):
     """WORLD-OBJECT-PARITY-SWEEP-72: the world object parity report after a passed full image build
     (tools/world_parity.py build_step): every placed reference of every kind of the game masters (statics, plants,
     activators, doors, containers, lights, items, people, creatures, levelled lists) against what this build carries,
@@ -2695,7 +2726,26 @@ def world_parity_step(args, run):
         return None
     import world_parity
     return world_parity.build_step(run, args.data_files, jobs=getattr(args, 'jobs', None),
-                                   log=lambda line: print(line, flush=True))
+                                   log=lambda line: print(line, flush=True), refs_out=refs_out)
+
+
+def flora_fauna_count_step(args, run, refs):
+    """FLORA-FAUNA-PARITY-SWEEP-76: the flora and fauna census after a passed full image build
+    (tools/flora_fauna_census.py build_step), from the world parity report's judged references REFS (world_parity_step:
+    no second read of the run): every plant and creature the game masters place, per land and region, placed, rolled at
+    run time, deferred, left out or missing, every levelled list against the build's actor table, in the run folder
+    (flora-fauna-census.json and .md, the full table). A gate: a gap that no group of config/flora-fauna-census.json
+    explains, a group past its most, or a census that could not be made fails the build result
+    (FLORA_FAUNA_GUARD_EXIT; the stages passed and their outputs stay valid and reusable). Returns 'passed', 'failed'
+    or None (skipped). A MiniWind holds a part of the world only: skipped."""
+    if args.stage != 'aga' or args.dry_run or not getattr(args, 'data_files', None) or getattr(args, 'miniwind', False):
+        print('Flora and fauna count: skipped (%s)' % ('--dry-run' if args.dry_run else 'a MiniWind'
+                                                       if getattr(args, 'miniwind', False) else 'no image in this build'),
+              flush=True)
+        return None
+    import flora_fauna_census
+    problems = flora_fauna_census.build_step(run, args.data_files, refs, log=lambda line: print(line, flush=True))
+    return 'passed' if problems == [] else 'failed'
 
 
 def model_census_step(args, run):
@@ -3791,6 +3841,14 @@ def _main(argv=None):
     refused = entry_check.guard_imports(ROOT)
     if refused:
         p.exit(1, 'Error: ' + refused + '\n')
+    if getattr(args, 'autoinstall', False) or getattr(args, 'install_dependencies', False):
+        # the dependency setup names each phase as it starts, here the builder's own start-up checks
+        # (tools/setup_build.py phase, CI-TOOLS-FROM-NOTHING-BOOTSTRAP-HANG-75)
+        from setup_build import RESTARTED_VARIABLE, phase
+        phase('the start-up checks of tools/build.py (Python %s, %s)' % (
+            '.'.join(map(str, sys.version_info[:3])),
+            'restarted in the builder environment after the setup' if os.environ.get(RESTARTED_VARIABLE)
+            else 'in the builder environment' if os.environ.get('AMIWIND_ACTIVE_ENV') else 'first start'))
     # Build recipes (tools/build_recipe.py, docs/BUILD_RECIPES.md): --recipe FILE, or a MiniWind preset (the recipe
     # config/recipes/miniwind/NAME.json), fills the options before anything reads them; command-line options win and
     # every difference is printed and recorded. Retired options in a recipe meet the check below like any other.
@@ -3849,6 +3907,8 @@ def _main(argv=None):
         args.coord_range_record = resolve_coord_range(args)
     except ValueError as exc:
         p.exit(2, f'Error: {exc}\n')
+    if scene_palette_problem(args):
+        p.exit(2, 'Error: %s\n' % scene_palette_problem(args))
     # The animation kit (docs/ANIMKIT.md): --anim-kit on (default) = the react+full profile unless --npc-anim names one.
     if getattr(args, "npc_anim", None) is None:
         args.npc_anim = ANIM_KIT_PROFILES[getattr(args, "anim_kit", "on")]
@@ -3982,6 +4042,10 @@ def _main(argv=None):
         # program and kit, one block and one stop when any is missing (BUILD-PREFLIGHT-BEFORE-AUTOINSTALL-PYFFI-75)
         if not dependencies_first(args, argv, sys.stdin.isatty()):
             return 0
+        # --blas-shape-census: the census library compiled and preloaded into every stage (a development build's
+        # diagnostic; tools/blas_crash_check.py, BUILD-OPENBLAS-HASWELL-SINGLE-THREAD-SEGFAULT-76)
+        if getattr(args, 'blas_shape_census', None):
+            __import__('blas_crash_check').start_census(args, VERSION, log=lambda line: print(line, flush=True))
         # CHIM regions (default: the in-repo cell list, config/chim-cells.json): the cell preflight in seconds, before any stage
         args.chim_regions_record = resolve_chim_regions(args)
         # the expansions' modules: their own cells, never in the base world's list
@@ -4529,7 +4593,10 @@ def _main(argv=None):
         container_count_step(args, run)
         flora_count_step(args, run)
         world_item_count_step(args, run)
-        world_parity_step(args, run)
+        parity_refs = []
+        world_parity_step(args, run, parity_refs)
+        fauna_verdict = flora_fauna_count_step(args, run, parity_refs)
+        del parity_refs[:]
         model_census_step(args, run)
         npc_body_count_step(args, run)
         resource_after_build(args, run)
@@ -4563,11 +4630,17 @@ def _main(argv=None):
             print('[summary] digest not updated: %s' % exc, flush=True)
         # --report: the one-file build report of a passed build too (tools/build_report.py)
         write_build_report(args, 'passed', None, metadata, steps, result=result,
-                           code=code or (SIZE_GUARD_EXIT if size_verdict == 'failed' else 0))
+                           code=code or (SIZE_GUARD_EXIT if size_verdict == 'failed' else
+                                         FLORA_FAUNA_GUARD_EXIT if fauna_verdict == 'failed' else 0))
         if size_verdict == 'failed':
             print('SIZE GUARD FAILED: a payload folder grew past the margin without a named reason (%s); the '
                   'stages passed and their outputs stay valid and reusable' % (run / 'size-ledger.json'), flush=True)
             return code or SIZE_GUARD_EXIT
+        if fauna_verdict == 'failed':
+            print('FLORA AND FAUNA CENSUS FAILED: a plant or creature of the game masters is missing, deferred or left '
+                  'out without a stated reason, or the census was not made (%s); the stages passed and their outputs '
+                  'stay valid and reusable' % (run / 'flora-fauna-census.md'), flush=True)
+            return code or FLORA_FAUNA_GUARD_EXIT
         return code
     except (KeyboardInterrupt, EOFError) as exc:
         if summary and not summary.finished:

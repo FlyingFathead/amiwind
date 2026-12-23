@@ -1205,6 +1205,83 @@ static void outdoor_corpse (void)
 	puts ("outdoor corpse passed");
 }
 
+/* CORPSE-DISPOSE-MISSING-65: Dispose of Corpse on a dead actor's body (the loot window's button, aw_cstrip.c; the script
+ * host's share_dispose, aw_mwhost.c, frees an actor through AW_ActorsDispose), as OpenMW 0.51 does it
+ * (mwgui/container.cpp onDisposeCorpseButtonClicked: the body deleted unless its record is Persistent; npc.cpp and
+ * creature.cpp respawn: a deleted reference flagged Respawn comes back after fCorpseClearDelay). The three town residents
+ * of corpse_rules die at hour 10; at hour 11 the player disposes of all three: 701 (no flag) and 702 (Respawn) are gone at
+ * once, their rows DEAD and CLEARED with the death time kept (the death itself stands); 703 (Persistent) is refused and
+ * its body stays. The town entered again at hour 20 (before any delay): no body of 701 or 702 is laid down, 703's is. At
+ * hour 81 702 is still away; at 82 (72 h after its death) it is back alive; 701 never comes back, also after a save and a
+ * load and 10,000 hours. An actor alive is no body to dispose of. Before: no such call (the bodies lay until the clear
+ * delay, 702's never cleared). */
+static edict_t *copy_of (float ref);
+static void dispose_rules (void)
+{
+	static aw_ledger_t loaded;
+	static unsigned char bytes[65536];
+	static aw_changes_t saved;
+	aw_ledger_actor_t *a;
+	edict_t *e;
+	int k;
+	reset_level ();
+	nlaid = 0;
+	forgot_702 = 0;
+	command ("clear", NULL);
+	aw_actors_ref_flags = ref_flags_stub;		/* 701 no flag, 702 Respawn, 703 Persistent */
+	aw_actors_forget = forget_stub;
+	aw_actor_dead_record = record_dead_three;
+	test_hours = 10;
+	town_residents ();
+	for (k=0 ; k<3 ; k++)
+		chim_actors_tick ();
+	town_again ();
+	assert ((a = AW_LedgerActor (&aw_ledger, 701, 0)) && a->dead && a->died == 10 && !a->cleared);
+	assert (is_laid (701) && is_laid (702) && is_laid (703));
+	test_hours = 11;
+	assert ((e = copy_of (701)) && AW_ActorsDispose (e) == 1 && !on_map (701));
+	assert ((a = AW_LedgerActor (&aw_ledger, 701, 0)) && a->dead && a->died == 10 && a->cleared);
+	assert ((e = copy_of (702)) && AW_ActorsDispose (e) == 1 && !on_map (702));
+	assert ((a = AW_LedgerActor (&aw_ledger, 702, 0)) && a->dead && a->died == 10 && a->cleared);
+	assert ((e = copy_of (703)) && AW_ActorsDispose (e) == -1 && on_map (703));
+	assert ((a = AW_LedgerActor (&aw_ledger, 703, 0)) && a->dead && !a->cleared);
+	assert (!AW_ActorsDispose (NULL));
+	/* the town again before any delay: no body of 701 or 702, 703's lies there */
+	test_hours = 20;
+	town_again ();
+	assert (!on_map (701) && !is_laid (701) && !on_map (702) && !is_laid (702) && !forgot_702);
+	assert (on_map (703) && is_laid (703));
+	/* 702 (Respawn) back at its clear delay from its death, alive; 701 still away */
+	test_hours = 81;
+	town_again ();
+	assert (!on_map (702) && !forgot_702 && !on_map (701));
+	test_hours = 82;
+	town_again ();
+	assert (forgot_702 && on_map (702) && !is_laid (702) && !on_map (701));
+	assert ((e = copy_of (702)) && AW_ActorsDispose (e) == 0 && on_map (702));	/* alive: no body */
+	/* a save and a load: the disposed body stays gone */
+	k = AW_LedgerEncode (&aw_ledger, bytes, sizeof(bytes));
+	AW_LedgerClear (&loaded);
+	assert (k > 0 && AW_LedgerDecode (bytes, k, &loaded));
+	saved.count = 0;
+	saved.ledger = &loaded;
+	command ("clear", NULL);
+	aw_save_changes_import (&saved);
+	AW_LedgerMove (&aw_ledger, &loaded);
+	saved.ledger = NULL;
+	test_hours = 10083;
+	town_again ();
+	assert ((a = AW_LedgerActor (&aw_ledger, 701, 0)) && a->dead && a->cleared && a->died == 10 && !on_map (701));
+	assert (on_map (702) && is_laid (703));
+	aw_actors_ref_flags = NULL;
+	aw_actors_forget = NULL;
+	aw_actor_dead_record = NULL;
+	forgot_702 = 0;
+	test_hours = 0;
+	sv.name[0] = 0;
+	puts ("dispose rules passed");
+}
+
 /* JOURNEY-STEP7-FIGHTER-NEAREST-66: "chim actors summon" copies the nearest resident; "chim actors summon REF" copies the
  * living resident of that reference (the journey's step 7 names the Seyda Neen guard), and says so when nobody of that
  * reference lives here (a dead one counts as nobody). The copy stands at the player's feet with its own reference. */
@@ -1950,6 +2027,8 @@ int main (int argc, char **argv)
 		corpse_rules ();
 	else if (!strcmp (argv[1], "outdoorcorpse"))
 		outdoor_corpse ();
+	else if (!strcmp (argv[1], "dispose"))
+		dispose_rules ();
 	else if (!strcmp (argv[1], "summonref"))
 		summon_by_reference ();
 	else if (!strcmp (argv[1], "homejoin"))

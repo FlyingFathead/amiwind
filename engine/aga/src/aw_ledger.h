@@ -361,7 +361,9 @@ int AW_LedgerRecordsSet(aw_ledger_t *l,const unsigned char *bytes,int count);
 void AW_LedgerActorsClear(aw_ledger_t *l);
 /* Slice 7, respawn. Actor A comes back now (1: due; the caller resets it, AW_LedgerActorReset): dead, RESPAWNS (its
  * record is flagged Respawn) or a levelled reference's (PICK set), and its death (DIED, else HOURS) at least
- * min(respawn delay, clear delay) game hours before NOW. Reset: every field but the key back to 0 (as in the data). */
+ * min(respawn delay, clear delay) game hours before NOW. A body the player disposed of (CLEARED, CORPSE-DISPOSE-MISSING-65)
+ * waits the clear delay, a levelled one none (its list rolls again at its next load). Reset: every field but the key back
+ * to 0 (as in the data). */
 int AW_LedgerActorRespawns(const aw_ledger_actor_t *a,int respawns,float now,const aw_ledger_respawn_t *r);
 /* ACTOR-RESPAWN-CORPSE-RULES-66, the body clearing (OpenMW 0.51 mwworld/cellstore.cpp clearCorpse, run at the cell's
  * load before the respawn): the body of dead actor A goes for good (1: set CLEARED now; the actor stays dead) when its

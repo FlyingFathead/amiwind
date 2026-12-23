@@ -71,7 +71,7 @@
 #% place: exterior base cell "0,-8" region "Ascadian Isles Region" global 304 -60496 1086
 #% place: exterior base cell "-1,-8" region "Ascadian Isles Region" global -432 -58576 1226
 #% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -1520 -57232 1166
-#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -1872 -57072 1015
+#% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -1680 -57008 1040
 #% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -3152 -55280 794
 #% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -3728 -54352 807
 #% place: exterior base cell "-1,-7" region "Ascadian Isles Region" global -4784 -52368 808
@@ -163,7 +163,7 @@ waitfor line "goto: done" timeout 900
 end
 waitfor loaded timeout 300
 echo ladder sharnback: leg 4 of 10, the Balmora signpost north-west of Pelagiad, reference 363568, cell -1,-7
-call quests/main/seg_road_point -1872 -57072 1015
+call quests/main/seg_road_point -1680 -57008 1040
 call quests/main/seg_road_point -3152 -55280 794
 call quests/main/seg_road_point -3728 -54352 807
 call quests/main/seg_road_point -4784 -52368 808

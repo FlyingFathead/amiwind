@@ -1,0 +1,204 @@
+#% macro 1
+#% what: Free Fast RAM by dbg memcensus at the same cameras in Seyda Neen and Balmora over four rounds of visits; it must stay level, not fall round by round
+#% feature: performance
+#% register: FAST-RAM-FALLS-ON-REPEATED-VISITS-75
+#% todo: FAST-RAM-FALLS-ON-REPEATED-VISITS-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: teleport state-set time-set
+#% start: map seyda
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 0 0 40 global -11264 -71680 160 facing 0 tilt 0
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" global -20088 -14638 160 facing 337 tilt -3
+#% expect: in-play
+#% budget: 2700
+#% last-pass: unrecorded
+#% end
+# FAST-RAM-FALLS-ON-REPEATED-VISITS-75 in play: the retention run of 2026-12-21 that found it, as a library entry. The
+# places are the benchmark cameras sn1 (Seyda Neen 1) and bm1 (Balmora 1) of config/camera-marks.txt: global X Y in
+# original units, travelled to as dbg tp X Y; the rows' Z is the land height there (Morrowind.esm LAND), not the
+# camera's; the facing is the compass heading of the marks' yaw (90 and 113: heading = 90 - yaw, so 0 and 337) and the
+# tilt their pitch (0, -3); the map names are those that run printed (seyda, balmora); the
+# clock 12:00, fog 540. The settings are the run's: no character (the map's own start), the camera first person and no vanity
+# view, no day and night, clear weather; each visit: dbg tp to the mark's X Y, the load awaited, 5 s, dbg cam recall
+# MARK (the exact camera), 4 s, timerefresh (one look all round, so the same people are drawn), 15 s to settle, then
+# the readings (dbg memcensus, its owners, dbg heap).
+# THE MEASURE (engine/aga/src/aw_census.c 21-24): "Memory census (MAP): Fast RAM free N KiB, largest block N KiB; Hunk
+# N bytes low, N high", one line a visit. The fault: on the v0.0.75-dev13 image the same visits read Seyda Neen 1350,
+# 1080, 1080, 1016 KiB and Balmora 1117, 1048, 984, 951 KiB (the run of 2026-12-21); with the
+# fix a town reads level with its own earlier visits from the second round on. NO STEP OF THE GAME CAN COMPARE TWO
+# NUMBERS: the eight "Fast RAM free" lines (between the VISIT and VISIT-END echoes) are compared by the reader of the
+# run, and that comparison is this entry's verdict. What the steps themselves decide: every census answers, its tables
+# line is there ("Memory census (MAP): animation tables ..., slots: N of 64 in use, ..., N reused, 0 refused",
+# engine/aga/src/aw_skel_load.c 406-415; an image before v0.0.76 has no such line, so the v0.0.75 release image fails
+# the first visit), and no animation table was refused.
+wait 8
+until loaded 120
+cmd dbg memcensus owners on
+cmd aw_camera vanity off
+cmd aw_camera first
+cmd dbg daynightcycle off
+cmd dbg weather clear
+cmd dbg hud on
+wait 2
+batch ramr1sn timeout 400
+echo VISIT 1 seyda
+dbg tp -11264 -71680
+sleep 4
+waitfor loaded timeout 120
+sleep 5
+dbg cam recall sn1
+sleep 4
+timerefresh
+sleep 15
+dbg memcensus
+waitfor line ": Fast RAM free " timeout 5
+dbg memcensus
+waitfor line " reused, 0 refused" timeout 5
+dbg memcensus owners
+dbg heap
+dbg screenshot ram-r1-seyda
+echo VISIT-END 1 seyda
+end
+shot ram_r1_seyda
+batch ramr1bm timeout 400
+echo VISIT 1 balmora
+dbg tp -20088 -14638
+sleep 4
+waitfor loaded timeout 120
+sleep 5
+dbg cam recall bm1
+sleep 4
+timerefresh
+sleep 15
+dbg memcensus
+waitfor line ": Fast RAM free " timeout 5
+dbg memcensus
+waitfor line " reused, 0 refused" timeout 5
+dbg memcensus owners
+dbg heap
+dbg screenshot ram-r1-balmora
+echo VISIT-END 1 balmora
+end
+shot ram_r1_balmora
+batch ramr2sn timeout 400
+echo VISIT 2 seyda
+dbg tp -11264 -71680
+sleep 4
+waitfor loaded timeout 120
+sleep 5
+dbg cam recall sn1
+sleep 4
+timerefresh
+sleep 15
+dbg memcensus
+waitfor line ": Fast RAM free " timeout 5
+dbg memcensus
+waitfor line " reused, 0 refused" timeout 5
+dbg memcensus owners
+dbg heap
+dbg screenshot ram-r2-seyda
+echo VISIT-END 2 seyda
+end
+shot ram_r2_seyda
+batch ramr2bm timeout 400
+echo VISIT 2 balmora
+dbg tp -20088 -14638
+sleep 4
+waitfor loaded timeout 120
+sleep 5
+dbg cam recall bm1
+sleep 4
+timerefresh
+sleep 15
+dbg memcensus
+waitfor line ": Fast RAM free " timeout 5
+dbg memcensus
+waitfor line " reused, 0 refused" timeout 5
+dbg memcensus owners
+dbg heap
+dbg screenshot ram-r2-balmora
+echo VISIT-END 2 balmora
+end
+shot ram_r2_balmora
+batch ramr3sn timeout 400
+echo VISIT 3 seyda
+dbg tp -11264 -71680
+sleep 4
+waitfor loaded timeout 120
+sleep 5
+dbg cam recall sn1
+sleep 4
+timerefresh
+sleep 15
+dbg memcensus
+waitfor line ": Fast RAM free " timeout 5
+dbg memcensus
+waitfor line " reused, 0 refused" timeout 5
+dbg memcensus owners
+dbg heap
+dbg screenshot ram-r3-seyda
+echo VISIT-END 3 seyda
+end
+shot ram_r3_seyda
+batch ramr3bm timeout 400
+echo VISIT 3 balmora
+dbg tp -20088 -14638
+sleep 4
+waitfor loaded timeout 120
+sleep 5
+dbg cam recall bm1
+sleep 4
+timerefresh
+sleep 15
+dbg memcensus
+waitfor line ": Fast RAM free " timeout 5
+dbg memcensus
+waitfor line " reused, 0 refused" timeout 5
+dbg memcensus owners
+dbg heap
+dbg screenshot ram-r3-balmora
+echo VISIT-END 3 balmora
+end
+shot ram_r3_balmora
+rec fast_ram_round_4
+batch ramr4sn timeout 400
+echo VISIT 4 seyda
+dbg tp -11264 -71680
+sleep 4
+waitfor loaded timeout 120
+sleep 5
+dbg cam recall sn1
+sleep 4
+timerefresh
+sleep 15
+dbg memcensus
+waitfor line ": Fast RAM free " timeout 5
+dbg memcensus
+waitfor line " reused, 0 refused" timeout 5
+dbg memcensus owners
+dbg heap
+dbg screenshot ram-r4-seyda
+echo VISIT-END 4 seyda
+end
+shot ram_r4_seyda
+batch ramr4bm timeout 400
+echo VISIT 4 balmora
+dbg tp -20088 -14638
+sleep 4
+waitfor loaded timeout 120
+sleep 5
+dbg cam recall bm1
+sleep 4
+timerefresh
+sleep 15
+dbg memcensus
+waitfor line ": Fast RAM free " timeout 5
+dbg memcensus
+waitfor line " reused, 0 refused" timeout 5
+dbg memcensus owners
+dbg heap
+dbg screenshot ram-r4-balmora
+echo VISIT-END 4 balmora
+end
+shot ram_r4_balmora
+recstop

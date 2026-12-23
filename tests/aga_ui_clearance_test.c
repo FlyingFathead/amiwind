@@ -9,6 +9,7 @@
 #include "aw_intro.c"
 #include <assert.h>
 #include "aw_msgbox.h"
+#include "aw_cstrip.h"      /* LOOT-WINDOW-LAYOUT-60: the loot window's buttons */
 
 server_t sv;server_static_t svs;client_static_t cls;client_state_t cl;
 keydest_t key_dest=key_game;viddef_t vid;refdef_t r_refdef;aw_story_t aw_story;
@@ -22,9 +23,14 @@ int AW_ReaderKey(int key){return 0;}int AW_CharacterKey(int key){return 0;}
 void AW_CharacterDraw(void){}void AW_ReaderDraw(void){}
 int AW_NavStart(edict_t *e,float *p){return 1;}
 void IN_AWClearButtons(void){}
-/* the font of the shipped size, the only file served */
+/* the font of the shipped size, the only file served (without the UI's small font, gfx/book12.awf, aw_ui.c draws the
+ * small text in it, as in an image without that font) */
 int COM_FOpenFile(char *s,FILE **f){
     *f=NULL;
+    /* AW_REAL_SMALL_FONT: the small font a build ships (gfx/book12.awf), for the loot window's pictures */
+    if(!strcmp(s,"gfx/book12.awf")){long n;
+        if(!getenv("AW_REAL_SMALL_FONT") || !(*f=fopen(getenv("AW_REAL_SMALL_FONT"),"rb")))return -1;
+        fseek(*f,0,SEEK_END);n=ftell(*f);rewind(*f);return (int)n;}
     if(strcmp(s,"gfx/magicclear14.awf") && strcmp(s,"gfx/magic14.awf"))return -1;
     /* AW_REAL_FONT: the game font a build ships (a private build output), for the pictures sent for review; the
      * checks hold with it too */
@@ -217,5 +223,39 @@ int main(void){
      memset(frame,0x5a,sizeof(frame));AW_UIButtonFocus(248,166,60,22,"OK",0,AW_UIColor(223,199,144));
      for(y=168;y<186;y++)for(x=250;x<256;x++)inside_plain+=frame[y*320+x]==bar;
      assert(bar!=0 && inside_focused==18*6 && inside_plain==0);}
+    /* LOOT-WINDOW-LAYOUT-60: the loot window's buttons as aw_cstrip.c draws them (the house button, AW_CSTRIP_TITLE rows,
+     * the label in the UI's small font, as wide as the strip's layout makes it: the label and AW_CSTRIP_BUTTON_PAD either
+     * side, at least AW_CSTRIP_BUTTON_W): each label's ink centred inside the frame's 4-row edge, at least a clear row
+     * above and below it and two clear columns either side; centred: the clear rows above and below within 2 of each
+     * other (the house text box centres the glyphs' boxes, and a real font's boxes can hold a blank row the ink does not
+     * fill: Take All in book12 measures 2 above and 4 below in a 24-row button). Up to v0.0.76 the buttons
+     * were 14 rows high and the label lay on the frame (Take All and Close on their buttons' bottom edge in the game);
+     * that drawing is measured as well and must fail the same rule. The fixture's font has the ink of the small font's
+     * tallest label (13 rows: "Dispose of Corpse" in book12). A real menu font standing in for the small one
+     * (AW_REAL_FONT without AW_REAL_SMALL_FONT: an image without the small font, its 15-row label) only has to keep
+     * the label inside the frame. */
+    {static const char *const labels[3]={"Dispose of Corpse","Take All","Close"};
+     int i,x,w,h,pass,clear=getenv("AW_REAL_FONT") && !getenv("AW_REAL_SMALL_FONT")?0:1;
+     memset(frame,0x5a,sizeof(frame));AW_UIFill(0,0,320,200,0);
+     for(pass=0;pass<2;pass++)for(i=0,x=8;i<3;i++){
+        int y=pass?60:20,c,yy,first=-1,last=-1,left,right;gaps_t g;
+        h=pass?AW_CSTRIP_TITLE:14;
+        AW_UISmallBegin();
+        w=AW_UIWidth(labels[i])+2*AW_CSTRIP_BUTTON_PAD;if(w<AW_CSTRIP_BUTTON_W)w=AW_CSTRIP_BUTTON_W;
+        AW_UIButton(x,y,w,h,labels[i],0,-1);
+        AW_UISmallEnd();
+        g=measure(y,y+h,x+1,x+w-1);
+        for(c=x+1;c<x+w-1;c++)for(yy=y+1;yy<y+h-1;yy++)if(frame[yy*320+c]!=0){if(first<0)first=c;last=c;break;}
+        left=first-(x+AW_UI_FRAME_EDGE);right=(x+w-AW_UI_FRAME_EDGE)-(last+1);
+        printf("loot window button %-18s %2d rows (%s): %d clear rows above, %d below; %d clear columns left, %d right\n",
+               labels[i],h,pass?"now":"up to v0.0.76",g.above,g.below,left,right);
+        fflush(stdout);
+        if(pass){
+            assert(g.lines==1 && g.above>=clear && g.below>=clear && g.above-g.below<=2 && g.below-g.above<=2);
+            assert(left>=2 && right>=2);
+        }else assert(g.above<1 || g.below<1);   /* the 14-row button: the label on its frame */
+        x+=w+AW_CSTRIP_GAP;
+     }
+     picture("loot_window_buttons");}
     return 0;
 }

@@ -111,6 +111,13 @@ static const aw_skel_table_t *table_of(int index) {
     h=(const aliashdr_t *)Mod_Extradata(m);
     return h && h->aw_skel?(const aw_skel_table_t *)h->aw_skel_table:NULL;
 }
+/* the animation table store's slot T about to hold another table (aw_skel_release.c AW_SkelRebound, v0.0.76; NULL every
+ * slot): a cast member on it stops (its model left memory: the scene skips an actor without a table) */
+void AW_HalloweenTableForget(const void *t);
+void AW_HalloweenTableForget(const void *t) {
+    int i;
+    for(i=0;i<AW_HALLOWEEN_MAX;i++)if(!t || (const void *)hw.actor[i].table==t)hw.actor[i].table=NULL;
+}
 
 /* ---- the cast sound: the game's spell cast sounds on the spellcast group's release keys ---- */
 static const char *const cast_sounds[]={"aw/cast/destruction.wav","aw/cast/alteration.wav","aw/cast/illusion.wav",

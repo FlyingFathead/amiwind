@@ -176,7 +176,10 @@ class ImageRecoveryTests(unittest.TestCase):
         inputs={'Morrowind.esm':'original'}
         # the lock parity check after the image (locks75) compares the built tables with the game data, which this
         # recovery fixture has none of; its own tests are tests/test_lock_parity*.py, so it answers nothing here
+        # the flora and fauna census after a full image (FLORA-FAUNA-PARITY-SWEEP-76) reads the game masters the same way,
+        # so here it is never made and would fail the build; its own tests are tests/test_flora_fauna_census.py
         with patch('lock_parity.after', return_value=[]), \
+             patch('flora_fauna_census.build_step', return_value=[]), \
              patch('setup_build.use_environment'), patch.object(build,'prerequisites',side_effect=prerequisites), \
              patch.object(build,'dependencies_first',return_value=True), \
              patch('recover_image.inspect_run',return_value={'from_run':str(old),'verified_regions':1,'input_sha256':inputs}), \

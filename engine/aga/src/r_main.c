@@ -1156,6 +1156,18 @@ R_EdgeDrawing
 /* d_fence.c sets both (D_FenceInit); host tests of this file link without it */
 void (*r_fence_begin) (void), (*r_fence_draw) (void);
 
+/* R_RenderWorld has collected the visible entities before the edge scan. */
+static int R_NeedsFloraLand (void)
+{
+    int i;
+    if (r_drawpolys || r_drawculledpolys || aw_flora_push_mode != AW_FLORA_PUSH_MARKED)
+        return 0;
+    for (i = 0; i < cl_numvisedicts; ++i)
+        if (cl_visedicts[i]->aw_flora == 2)
+            return 1;
+    return 0;
+}
+
 void R_EdgeDrawing (void)
 {
 	edge_t	ledges[NUMSTACKEDGES +
@@ -1197,6 +1209,7 @@ void R_EdgeDrawing (void)
 	AW_RT_BEGIN(t0);
 	R_RenderWorld ();
 	AW_RT_END(RT_WORLD, t0);
+    D_FloraLandBegin (R_NeedsFloraLand ());
 
 	if (r_drawculledpolys)
 		R_ScanEdges ();

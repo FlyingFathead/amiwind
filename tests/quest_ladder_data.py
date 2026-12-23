@@ -2014,7 +2014,8 @@ def goto(ref, outcome, how='waypoint-assisted'):
 
 
 INFORMANTS = 'quests/main/from_blades_apprentice_to_vivec_informants'
-INFORMANTS_STEPS = 164  # tools/macro_library.py expands it to that many steps (each until's body once)
+INFORMANTS_STEPS = 168  # tools/macro_library.py expands it to that many steps (each until's body once; v0.0.76-dev1:
+# seg_rest_bed's walk back to the bed after a fight, two steps in each of its two calls)
 # the waypoint run from blades_apprentice, at level 3: Caius's orders for the Vivec informants, goodbye
 INFORMANTS_TALKS = (
     ('orders', 4250, [
@@ -2105,7 +2106,10 @@ class LevelRun(MadeRun):
             return ['Jump rules: the original\'s (aw_jump_rules 1); jumps made by them %d' % g['jumps']] + (
                 ['The last jump (standing):'] if g['jumps'] else [])
         if text == 'dbg rest 8 bed %d' % BED:
-            out = ['dbg rest 8: resting 8 hours in the bed from 9 Last Seed 427, 10:00; before: health 80/80']
+            # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (v0.0.76-dev1): the use key's reach first (aw_wait.c debug_start,
+            # aw_interact.c AW_InteractUseRange), the bed walked to before it
+            out = ['dbg rest reach: the bed %d is 40.0 from the eye, within the use reach 48.0' % BED,
+                   'dbg rest 8: resting 8 hours in the bed from 9 Last Seed 427, 10:00; before: health 80/80']
             if self.woken:
                 kind = self.woken.pop(0)
                 g.update(screen='game' if kind == 'assassin' else 'messagebox', hostile=kind != 'dream')

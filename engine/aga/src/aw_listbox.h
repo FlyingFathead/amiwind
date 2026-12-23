@@ -141,6 +141,7 @@ void AW_ListBoxRows(int count);
 #define AW_TP_ID 32
 #define AW_TP_BEING 16       /* a person or creature: id is its record; map its room map ("" outdoors: x y z global) */
 #define AW_TP_NEAREST 32     /* a common kind: map names its placements file tpk/<map>.tpk; the nearest one */
+#define AW_TP_MAPROW 64      /* no row of the id table: the loaded map's own placement (AW_TpMapRow) */
 /* the list's categories (the buttons All / Exteriors / Interiors / Beings) */
 enum {AW_TP_CAT_ALL=0,AW_TP_CAT_EXTERIOR,AW_TP_CAT_INTERIOR,AW_TP_CAT_BEING,AW_TP_CATS};
 int AW_TpPlacesCategory(int flags);
@@ -258,6 +259,28 @@ int AW_TpIdsPlace(FILE *f,long base,long size,long n,const char *id,aw_tp_place_
 #define AW_TPID_PHOTO 4
 #define AW_TPID_USE 8
 int AW_TpIdArgs(int argc,char **argv,char *id,int size,long *copy,int *options);
+/* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76: dbg tp id ref <reference> [god] [vanish] [photo] [use]: the word ref, the
+ * reference (its stable id or the merged master's number, as dbg goto ref takes it: 1 to 2^24 - 1, at most 8 digits)
+ * and the options (AW_TPID_*). 0 when the first word is not ref, the reference is no such number, or a word after it is
+ * no option. */
+int AW_TpIdRefArgs(int argc,char **argv,unsigned long *reference,int *options);
+/* the label of a model the map places, from its CHIM index name ("f/flora_tree_bm_07@s1", "f/flora_tree_ac_01@s1
+ * #collision_only"): its last path part up to its first '@', '#' or '.', into OUT (SIZE bytes; "" when none) */
+void AW_TpModelStem(const char *name,char *out,int size);
+/* the layer of a reference as the id table writes it (0 base game, 1 Tribunal, 2 Bloodmoon, 3 another), by its stable
+ * id (master index x 2^20 + number; the merged master's number, x 2^22, taken to it) */
+int AW_TpRefLayer(unsigned long reference);
+/* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76 (aw_tpplaces.c): REFERENCE (either numbering) among the loaded map's own
+ * placements, for the reference the id table has no row of: a live person or creature of the scene with it, else the
+ * map's CHIM placement of it (aw_inspect.h aw_chim_place_find: a static, a tree, a rock, a wall, which the table leaves
+ * out). ROW as the id table writes one (AW_TpIdsPlace): its record id (an actor's) or its model's name (AW_TpModelStem)
+ * as id and name, its room map and the room's units, or "" and the original's global units outdoors, its kind (a
+ * placement's: none), its layer by the reference, flag AW_TP_MAPROW. WORDS (SIZE bytes) say what was found and read,
+ * or, when nothing is (0), what was looked through ("nor of the map in play ..."). Read only when a command asks. */
+int AW_TpMapRow(unsigned long reference,aw_tp_place_t *row,char *words,int size);
+/* the drawn box of the loaded map's own CHIM placement of REFERENCE, in the running map's units (a room's: every piece of
+ * it): LO, HI; 0 none */
+int AW_TpMapBox(unsigned long reference,float *lo,float *hi);
 /* The view pitch (degrees, positive looks down, as Quake's view angles; within the view's -70..80) from EYE to AT. */
 float AW_TpPitch(const float *eye,const float *at);
 /* How far EYE is from a thing at CENTRE (its point plus half its height) whose sides stand HALF_WIDTH from its centre

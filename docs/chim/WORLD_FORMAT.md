@@ -1,6 +1,6 @@
 # CHIM world format
 
-_Last updated with AmiWind v0.0.72-dev4 (4 December 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -856,10 +856,21 @@ entities (the rooms before).
   and bases, the text offset, the file size, and (version 2) the offset of the list section (0 in version 1).
 - **Levelled creature lists** (version 2, what the image step writes since v0.0.47): a levelled reference's base
   (kind 2) has no text and its offset field is the index of its list; every creature a used list can give has a
-  creature base of its own. List section: u32 lists, then per list 8 bytes (u32 first entry, u16 entries, u8
-  chance none 0-100, u8 flags: bit 0 "calculate from all levels at or below the player's"), then the entries, 4
-  bytes each in the record's order (u16 level, u16 target: a base index, `0x8000 | list` for a list inside a list,
-  `0xFFFF` for an entry that names no record).
+  creature base of its own, and (since v0.0.76) every person it can give an NPC base of its own. List section: u32
+  lists, then per list 8 bytes (u32 first entry, u16 entries, u8 chance none 0-100, u8 flags: bit 0 "calculate from
+  all levels at or below the player's"), then the entries, 4 bytes each in the record's order (u16 level, u16
+  target: a base index, `0x8000 | list` for a list inside a list, `0xFFFF` for an entry that names no record of the
+  game data).
+
+  **A list entry that names a person** (v0.0.76): a levelled creature list may name NPC records, and the original
+  places whatever record a roll gives (OpenMW 0.51 `getLevelledItem` returns any record that is not a list, and the
+  levelled creature reference places it). Bloodmoon's reaver, reaver archer, smuggler, berserker, fryse hag and
+  wilderness werewolf lists name people (226 outdoor points of Solstheim), as do Tribunal's Dark Brotherhood
+  assassins and the vampires' cattle (66 entries in 23 lists of the three masters). Before v0.0.76 such an entry
+  was written as `0xFFFF`, so those lists gave nobody at any level. Now the entry is an NPC base (kind 0) with the
+  person's model from the actor library, which bakes every person a used list or a list the engine rolls by its id
+  can give (`tools/actor_library.py`). Only an entry that names no record of the game data gives nothing, as in the
+  original. The engine needs no change: a levelled pick of an NPC base spawns as any table person does.
 
 How the engine resolves a levelled reference (`ChimActors_LevelledPick`, the rule read from OpenMW 0.51's levelled
 list code, our own implementation; the builder's `levelled_pick` is the same and the tests compare them roll by
@@ -871,6 +882,17 @@ reference, so a later join spawns the same creature (or nothing), and the creatu
 for its death and moves. The random numbers come from the reference's key and a session seed (`chim actors seed
 N`); OpenMW draws them from the game's generator and saves the pick. Not done: the respawn (OpenMW rolls a list
 again at a cell load once its creature has been dead for the corpse delay, 72 game hours in the game data).
+
+**The run-time path of the deferred points** (v0.0.76): the region frames and the stores of frames (Solstheim's,
+its sea's, Mournhold's districts) place their people and placed creatures in their frame maps and defer every
+levelled creature reference to this table; a build's log says how many ("860 levelled points deferred to the actor
+table" for Solstheim). The image step's actor spec check (`tools/chim/levelled_paths.py`) stops the build when one
+of them has no path the engine takes: the table and the window on in the shipped settings, the reference's record in
+its own cell with its list, a map for its cell in the open-world rows (so the cell joins the window), and a frame
+that can hold the window. It also judges every list of the table against the game data's list, entry by entry: a
+creature or a person must be a base of that record with a model in the build, a list that list, and only an entry
+naming no record may give nothing. A cell inside a town map's core is joined by the town join when that map runs;
+this check judges the region path.
 
 What it does not do: only an actor whose model a build made has base text (today the town residents); every
 other NPC and every creature is in the table without a model, and the engine counts it as not spawnable (a

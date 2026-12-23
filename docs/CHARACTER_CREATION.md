@@ -1,6 +1,6 @@
 # Next milestone: dock and Census Office character creation
 
-_Last updated with AmiWind v0.0.73-dev7 (13 December 2026)._
+_Last updated with AmiWind v0.0.76 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -537,6 +537,13 @@ rises by one, the game's "Your ... skill increased to ..." line shows and the sk
 point (less for a skill of your specialization). A weapon hit gives its skill 1 (an axe 1.2): about 20 to 30 hits
 for a major weapon skill in the thirties. Low misc skills rise fastest. `dbg levelup` shows each skill's progress.
 
+**Effects on a skill.** The requirement and the cap of 100 are the skill's base, without its active effects (since
+v0.0.76, as in the original): a skill under a Fortify still rises with use (an Icarian Flight scroll's Fortify
+Acrobatics of 1000 no longer stops Acrobatics from training while it lasts), and the raise stays when the effect ends.
+A Damage Skill lowers the skill until a Restore Skill gives it back. Training prices and checks read the base skill
+against the governing attribute with its effects. `dbg levelup` shows each skill's base, and after it its value with
+the effects while one moves it.
+
 **Skill books.** Opening a skill book in the reader for the first time raises its skill by one, with the game's book
 line before the usual "Your ... skill increased to ..." line, and the skill-raise sound (rule from OpenMW 0.53
 `apps/openmw/mwworld/actionread.cpp`, the "book" source). It makes no difference where the book is read: where it
@@ -597,11 +604,11 @@ your character's own, so the combat rolls ([COMBAT.md](COMBAT.md)), fatigue and 
 
 | Command | What it does |
 | --- | --- |
-| `dbg levelup` | level, level progress, each attribute's raises and multiplier, every skill's value, progress and requirement |
-| `dbg levelup use SKILL [N [TYPE]]` | N uses of a skill (name, its start, or 0..26) by the rules above; TYPE 0..3 the kind of use |
-| `dbg levelup raise SKILL [N]` | N rises of a skill, as if by use |
+| `dbg levelup` | level, level progress, each attribute's raises and multiplier, every skill's base value, progress and requirement (and `(modified N)` while an effect moves it) |
+| `dbg levelup use SKILL [N [TYPE]]` | N uses of a skill (name, its start, or 0..26) by the rules above; TYPE 0..3 the kind of use; prints the skill's base, its progress and the level progress (and `(modified N)` while an effect moves it) |
+| `dbg levelup raise SKILL [N]` | N rises of a skill, as if by use; prints the same line |
 | `dbg levelup book ID` | a skill book's first read by its record ID (its skill +1, once), without opening the reader |
-| `dbg levelup read REF` | opens the reader on a placed book of this map by its reference, as E on it does |
+| `dbg levelup read REF` | opens the reader on a placed book of this map by its reference, as E on it does; since v0.0.76 only from within the use reach of the book (the activation distance, more with Telekinesis), else refused with the distance; the assisted lane (`dbg lane assisted`) makes no check and says so |
 | `dbg levelup check` | the level-up box, when it is due |
 | `dbg levelup rest [HOURS]` | rest HOURS (default 8), then the level-up box when it is due |
 | `dbg setlvl N` (also `dbg setlevel`) | the level, 1 to 83, as the game's SetLevel sets it, plus the health each level-up between gives (Endurance x fLevelUpHealthEndMult a level; taken off again going down); no attribute is raised, since which three a level-up raises is the player's choice; alone: a list box to type the level in |

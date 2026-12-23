@@ -342,11 +342,13 @@ void AW_ArenaEntities(void) {
         e->v.classname=ED_NewString("aw_npc")-pr_strings;e->v.netname=ED_NewString(o->name)-pr_strings;
         e->v.model=sv.model_precache[index]-pr_strings;e->v.modelindex=index;
         e->v.movetype=MOVETYPE_NONE;e->v.solid=SOLID_BBOX;
+        /* its record id before its box: the box's rule finds the creature's own box and record scale by it
+         * (aw_actor_clip.c AW_ActorClipSet; CREATURE-SCALE-NOT-HELD-66), as a placed actor's spawn text gives it first */
+        {eval_t *v=GetEdictFieldValue(e,"aw_source_id");if(v)v->string=ED_NewString(o->id)-pr_strings;}
         {   /* the residents' standing box (world.qc aw_npc_floor), through setsize's own code */
             static vec3_t low={-7.32f,-7.12f,0},high={7.32f,7.12f,33.25f};
             SetMinMaxSize(e,low,high,false);
         }
-        {eval_t *v=GetEdictFieldValue(e,"aw_source_id");if(v)v->string=ED_NewString(o->id)-pr_strings;}
         /* its <model>.anm and <model>.tag, as a placed actor's spawn (world.qc aw_npc -> aw_animprep: the layout
          * with its mover, the worn weapon and shield) in every mode, so its fight has its own walk, run and attack
          * frames and shows its gear. The duel prepared only a record's stand-in, so a gallery NPC (Zennammu) fought

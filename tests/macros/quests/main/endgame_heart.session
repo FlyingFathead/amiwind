@@ -6,7 +6,7 @@
 #% todo: ENDGAME-HEART-SESSION-66
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset console-equip force-target give-items god journal-set noclip set-stats teleport
+#% shortcuts: character-preset console-equip force-target give-items god journal-set kill noclip set-stats teleport
 #% start: map seyda
 #% place: map rifa4ef181ed cell "Akulakhan's Chamber" interior base local -24 320 472.875 facing 90
 #% place: map rifa4ef181ed cell "Akulakhan's Chamber" interior base ref 197602 object heart_akulakhan

@@ -1,6 +1,6 @@
 # Player scale, collision and camera motion
 
-_Last updated with AmiWind v0.0.75-dev8 (20 December 2026)._
+_Last updated with AmiWind v0.0.76 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -531,6 +531,14 @@ turning box are a later step. The switch is `aw_creature_box` (1, the default, w
 gives the person box back for aiming and contact); `dbg creaturebox` turns it the other way. `aw_aim actor` prints the
 aimed creature's box and contact height. The native test is `tests/aga_creature_box_test.c` (the racer's measured box:
 the view on its body names it and the swing connects only with the switch on).
+
+Since v0.0.76 that box, the contact height and the collision top are scaled by the creature's reference's scale times
+its record's own (XSCL), as the original scales both the drawn creature and its collision box
+(`apps/openmw/mwclass/creature.cpp` adjustScale). The 42 creature records of the expansions with a scale of their own
+(a goblin grunt 1.2, a black bear 1.5, a durzog 0.8) were drawn and aimed at the size of their mesh before. A person
+collides at his reference's scale only (the race is drawn, never collided: `mwclass/npc.cpp` adjustScale), so a person
+placed below scale 1 now has his collision top lowered with it. The builder's table and the engine's rule are on
+[ACTOR_RECORDS.md](ACTOR_RECORDS.md#a-creatures-own-scale); the native test is `tests/aga_creature_scale_test.c`.
 
 ## Checkpoint-013 architectural ghost volumes
 

@@ -1,0 +1,52 @@
+#% macro 1
+#% what: One Dreamer_Talker looked for at its placement before Dagoth Gares falls: GetDisabled reads 1, no actor a script disabled is drawn, the use key does not take it
+#% feature: quest-main
+#% register: none
+#% todo: SLEEPERS-AWAKE-IN-PLAY-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 500
+#% last-pass: unrecorded
+#% args: ID REF MAP WHAT
+#% end
+# SLEEPERS-AWAKE-IN-PLAY-74, the main quest chart's check talkersbefore, one placement (ID the record id, REF its
+# reference in Morrowind.esm, MAP the map its placement loads in, WHAT where it is in words). The twelve talkers
+# (NPC_ Dreamer_Talker01 to Dreamer_Talker12) are disabled by the global script Startup at a new game and carry the
+# script dreamer_talkerEnable, which enables a disabled talker only once GetJournalIndex A2_2_6thHouse is 50.
+# The teleport (dbg tp id, engine/aga/src/aw_tpplaces.c) stands the player at the placement, or beside the talker when
+# it stands there; the console then says where (map, cell, local and global X Y Z, facing and tilt).
+# WHAT DECIDES, each a wait on a console line:
+# 1. "ID"->GetDisabled prints "getdisabled -> 1" (engine/aga/src/aw_mwconsole.c, the console's GetDisabled; the
+#    world change list's disabled bit, aw_mwhost.c ledger_object AWM_GETDISABLED). "getdisabled -> 0" here is the fault:
+#    the wait for 1 fails. "no such reference here" means the talker's script instance is not on this map: it fails too.
+# 2. dbg sweep actors (engine/aga/src/aw_sweep.c actors) prints "disabled by a script but drawn: NAME" for every actor a
+#    script disabled that is drawn on the loaded map: any such line fails the check.
+# 3. dbg focus ref REF (engine/aga/src/aw_interact.c focus_command) ends "ref REF: not it" while the talker is held
+#    back; "ref REF: it" (the use key would take it) fails the check.
+# dbg actorstate REF and the still are the record.
+echo talkers before: $1, reference $2, $4
+dbg tp id $1
+waitfor line "dbg tp id: at " timeout 300
+waitfor loaded timeout 300
+assert map $3
+sleep 3
+"$1"->getdisabled
+waitfor line "getdisabled -> 1" timeout 5
+dbg sweep actors
+waitfor line "SWEEP RESULT " timeout 10
+if line "disabled by a script but drawn: "
+echo talkers before: FAULT, an actor a script disabled is drawn on this map ($1 is the one looked for here)
+waitfor line "(every actor a script disabled stays undrawn)" timeout 1
+end
+dbg focus ref $2
+waitfor line "focus: " timeout 5
+if line "ref $2: it"
+echo talkers before: FAULT, the use key takes $1 (reference $2) before Dagoth Gares falls
+waitfor line "(the talker held back from the use key)" timeout 1
+end
+dbg actorstate $2
+dbg screenshot $1_before

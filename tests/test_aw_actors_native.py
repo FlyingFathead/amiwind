@@ -160,6 +160,13 @@ class ActorsNativeTests(unittest.TestCase):
         # it stays dead for good, a Respawn-flagged one comes back, a Persistent one's body stays; through a save too
         self.assertIn('corpse rules passed', self.run_check('corpse'))
 
+    def test_a_disposed_body_is_gone_for_good_unless_it_respawns(self):
+        # CORPSE-DISPOSE-MISSING-65 (OpenMW 0.51 container.cpp onDisposeCorpseButtonClicked, npc.cpp / creature.cpp
+        # respawn): Dispose of Corpse frees a dead actor's body at once, its row dead and cleared with its death time; a
+        # Persistent one is refused and stays; no body is laid down again; a Respawn-flagged one is back alive at
+        # fCorpseClearDelay from its death, an ordinary one never, through a save and a load too
+        self.assertIn('dispose rules passed', self.run_check('dispose'))
+
     def test_an_outdoor_body_lies_there_until_its_clear_delay(self):
         # OUTDOOR-DEAD-BODY-GONE-66: a joining outdoor cell's dead actor is spawned as its body (laid down, lootable)
         # until fCorpseClearDelay, then cleared for good; "chim actors corpses 0" keeps the older method (not spawned)

@@ -5,7 +5,7 @@
 #% todo: PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74
 #% kind: debug-intervention
 #% level: B
-#% shortcuts: character-preset, teleport
+#% shortcuts: character-preset, teleport, waypoint
 #% start: map seyda
 #% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
 #% place: map ri17d620732d interior base cell "Pelagiad, Ahnassi's House" ref 276438 object active_com_bed_07
@@ -31,6 +31,11 @@ sleep 2
 dbg tp "Pelagiad, Ahnassi's House"
 waitfor line Scene ready: timeout 240
 waitfor loaded timeout 120
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (v0.0.76-dev1): dbg rest N bed REF uses the bed only from within the use
+# key's reach, so the bed is walked to first, on the room's path grid (auto: the teleport where the walk
+# cannot go on, said on its done line); up to v0.0.76-dev1 the rest was taken from the house's door
+dbg goto ref 276438 auto path
+waitfor line "goto: done" timeout 120
 dbg rest 3 bed 276438
 waitfor line "rest: ended: a full rest of 3 hours, no level-up box" timeout 180
 dbg screenshot rest_3h_ended

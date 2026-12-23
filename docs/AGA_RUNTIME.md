@@ -1,6 +1,6 @@
 # AmiWind AGA runtime source
 
-_Last updated with AmiWind v0.0.66-dev12 (16 November 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 ## Default configuration comments
 
@@ -10,7 +10,8 @@ source regression checks this rule. See [CONFIG-COMMENT-29](BUGS.md)
 for the dev2 punctuation correction and acceptance limits.
 
 This is the maintained runtime source in the AmiWind repository. See
-[the published v0.0.27 scope](releases/notes/RELEASE-v0.0.27.md) for current release evidence;
+[the published v0.0.27 scope](releases/notes/RELEASE-v0.0.27.md) for that release's evidence (the newest release is in the
+[release index](releases/README.md));
 versioned implementation notes below retain their historical origins.
 
 Created by FlyingFathead a.k.a. Horstator. Thanks to ChaosWhisperer.

@@ -948,11 +948,12 @@ int AW_ItemsStormFrame(const void *skel_table,int frame);   /* aw_items.c, decla
  * tables (the humanoid, the beast, the views of their women's and the NPCs' own files) in a cache of STORM_KEY_TABLES
  * (a table past it is looked up again); 0 when the table has no such group */
 #define STORM_KEY_TABLES 8
+/* at file scope since v0.0.76: a table's keys forgotten when its slot is given to another table (AW_AnimkitTableForget) */
+static struct {const aw_skel_table_t *t;int k[4];} cache[STORM_KEY_TABLES];static int storm_next;
 static int storm_keys(const aw_skel_table_t *t,int k[4]) {
-    static struct {const aw_skel_table_t *t;int k[4];} cache[STORM_KEY_TABLES];static int next;
     int i,g;
     for(i=0;i<STORM_KEY_TABLES;i++)if(cache[i].t==t){memcpy(k,cache[i].k,sizeof(cache[i].k));return k[0]>=0;}
-    i=next;next=(next+1)%STORM_KEY_TABLES;cache[i].t=t;
+    i=storm_next;storm_next=(storm_next+1)%STORM_KEY_TABLES;cache[i].t=t;
     if((g=AW_SkelGroup(t,"idlestorm"))<0)cache[i].k[0]=-1;
     else{
         cache[i].k[0]=key_frame(t,g,"start");cache[i].k[1]=key_frame(t,g,"loop start");
@@ -962,6 +963,18 @@ static int storm_keys(const aw_skel_table_t *t,int k[4]) {
     }
     memcpy(k,cache[i].k,sizeof(cache[i].k));
     return k[0]>=0;
+}
+/* the animation table store's slot T about to hold another table (aw_skel_release.c AW_SkelRebound, v0.0.76; NULL every
+ * slot): its storm keys, the picks made on it (the actor's picks start again on its table, as into or out of the
+ * werewolf) and a stage's group on it are not the new table's */
+void AW_AnimkitTableForget(const void *t);
+void AW_AnimkitTableForget(const void *t) {
+    int i;
+    for(i=0;i<STORM_KEY_TABLES;i++)if(!t || (const void *)cache[i].t==t)cache[i].t=NULL;
+    for(i=0;i<PICKERS;i++)if(!t || (const void *)pickers[i].table==t)pickers[i].table=NULL;
+    for(i=0;i<forced_count;i++)if(!t || (const void *)forced[i].table==t){   /* its cast stops too (it steps by the rate) */
+        forced[i].table=NULL;forced[i].group=-1;forced[i].casting=0;
+    }
 }
 static void storm_step(picker_t *p,edict_t *e,const aw_skel_table_t *t,int were) {
     float dir[2],dt;int want,k[4],storm;

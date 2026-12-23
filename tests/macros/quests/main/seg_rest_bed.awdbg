@@ -2,10 +2,10 @@
 #% what: Rests in a bed by the rest window's own rules until a full night passes: a rest a script wakes is taken again, its attacker fought first; at most six rests (BED)
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
-#% kind: full-gameplay
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75
+#% kind: waypoint-assisted
 #% level: A
-#% shortcuts: none
+#% shortcuts: waypoint
 #% start: in-play
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" ref 57329 object "active_de_p_bed_04"
 #% expect: in-play
@@ -34,11 +34,18 @@
 #   step's: docs/FS-UAE-DEVELOPMENT.md, the events).
 # So rung 8 sees at most four woken rests before a full one; six rests leave one more. One repeat at a time: the box's
 # pointer loop runs in its handler, a batch of its own, never inside this until.
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (v0.0.76-dev1): dbg rest N bed BED uses the bed only from within the use key's
+# reach in the honest lane (engine/aga/src/aw_interact.c AW_InteractUseRange), as the player does. The fight takes
+# the player to the assassin, so after it the bed is walked to again on the house's path grid (a scripted route,
+# the waypoint shortcut: this segment is waypoint-assisted since then, no longer full gameplay); a rest refused as
+# out of reach is a loud failure of the until, never a pass.
 until line "8 of 8 hours passed" tries 6
 sleep 2
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
+dbg goto ref $1 walk path
+waitfor line "goto: done" timeout 120
 end
 dbg rest 8 bed $1
 waitfor line "dbg rest: " timeout 300

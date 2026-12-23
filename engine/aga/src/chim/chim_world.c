@@ -1714,6 +1714,27 @@ static int Ground (const float *origin)
 	return e >= 0 && chim_frame.entries[e].grafted;
 }
 
+/* Server side (aw_combat.c through aw_walk.c aw_chim_ground_span, CREATURE-HOSTILE-FLEES-67): the lowest and highest
+ * ground of the chunk under ORIGIN, from the frame's chunk directory (its terrain's corners, and the water level where
+ * water lies in it: tools/chim/terrain.py), loaded or not. 0 on a map that is no CHIM frame and outside the frame's
+ * grid. One grid lookup, as Ground. */
+static int GroundSpan (const float *origin, float *zmin, float *zmax)
+{
+	int x, y, e;
+	float g;
+	if (!active || !chim_frame.count)
+		return 0;
+	g = (float)chim_frame.frame.grain;
+	x = origin[0] < chim_frame.frame.low[0] ? -1 : (int)((origin[0] - chim_frame.frame.low[0]) / g);
+	y = origin[1] < chim_frame.frame.low[1] ? -1 : (int)((origin[1] - chim_frame.frame.low[1]) / g);
+	e = ChimChunks_CellEntry (x, y);
+	if (e < 0 || e >= chim_frame.count)
+		return 0;
+	*zmin = (float)chim_frame.entries[e].disk.zmin;
+	*zmax = (float)chim_frame.entries[e].disk.zmax;
+	return 1;
+}
+
 /* Client side, once per frame (aw_scenery.c AW_SceneryLink). */
 static void Link (void)
 {
@@ -2543,6 +2564,7 @@ void Chim_Init (void)
 	aw_chim_spawn = Spawn;
 	aw_chim_frozen = Frozen;
 	aw_chim_ground = Ground;
+	aw_chim_ground_span = GroundSpan;
 	aw_chim_rcount = RCount;
 	aw_chim_town_map = TownMap;
 	aw_chim_entity = ChimStatics_Capture;

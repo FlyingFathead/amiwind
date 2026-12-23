@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
+_Last updated with AmiWind v0.0.76-dev2 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.76-dev2: second snapshot of v0.0.76, 22 December 2026](#v0076-dev2-second-snapshot-of-v0076-22-december-2026)
 - [v0.0.76-dev1: first snapshot of v0.0.76, 22 December 2026](#v0076-dev1-first-snapshot-of-v0076-22-december-2026)
 - [v0.0.75: Waiting For The Nerevarine, 21 December 2026](#v0075-waiting-for-the-nerevarine-21-december-2026)
 - [v0.0.75-dev13: thirteenth snapshot of v0.0.75, 21 December 2026](#v0075-dev13-thirteenth-snapshot-of-v0075-21-december-2026)
@@ -295,6 +296,23 @@ _Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents end -->
 
+## v0.0.76-dev2: second snapshot of v0.0.76, 22 December 2026
+
+The second development snapshot of v0.0.76 ([release notes](releases/notes/RELEASE-v0.0.76-dev2.md)). Emulator presets:
+`AmiWind-v0.0.76-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.76-dev2-WinUAE.uae`, both with 32 MB of Fast RAM. Each change is tested and
+gated, not yet seen in play.
+
+- **The loot window has Dispose of Corpse and a count box,** and its buttons sit in one row with each label inside its
+  frame.
+- **Raised and lowered attributes and skills count in play,** potions of one kind add up, a spell cast again renews,
+  and a Fortify effect that ends leaves the stat as it was.
+- **Creatures and people keep their size and their orders:** a record's scale reaches the drawn model and the collision
+  box, and travel, follow, escort and activate orders are carried out.
+- **Hostile creatures in the wild attack** when the ground between them and the player is open, instead of fleeing.
+- **A sprite tree fades into the fog as one, down to the ground.**
+- **A build makes the same scene palette on every machine,** whatever the image library's version, and a clean-room
+  palette is a second choice.
+
 ## v0.0.76-dev1: first snapshot of v0.0.76, 22 December 2026
 
 The first development snapshot of v0.0.76 ([release notes](releases/notes/RELEASE-v0.0.76-dev1.md)). Emulator presets:
@@ -311,6 +329,9 @@ gated, not yet seen in play.
   for 10 seconds at most.
 - **Animation tables no model uses are given back at every map change,** so the free Fast RAM no longer falls with every
   new kind of creature or person met.
+- **The automated main quest is written to its end.** Rungs 80 to 83 take the player on foot from Ghostgate into
+  Dagoth Ur's citadel, down through the Facility, to the Heart, and out of Akulakhan's Chamber to Azura; written and
+  tested, not yet run on an image.
 
 ## v0.0.75: Waiting For The Nerevarine, 21 December 2026
 

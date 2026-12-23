@@ -36,7 +36,8 @@ static aw_actor_t p;
 static void record(void){
     int i;
     memset(&p,0,sizeof(p));p.reference=AW_ACTOR_PLAYER_REF;
-    for(i=0;i<8;i++){p.attr_base[i]=c.attributes[i];p.attr_mod[i]=(short)(c.modifiers[i]-c.damage[i]);}
+    for(i=0;i<8;i++){p.attr_base[i]=c.attributes[i];p.attr_mod[i]=(short)(c.modifiers[i]-c.damage[i]);
+                     AW_EffectsPlayerDamage()[i]=c.damage[i];}   /* its damage apart (PLAYER-FORTIFY-END-AS-DAMAGE-61) */
     for(i=0;i<3;i++){p.dyn_base[i]=c.maximum[i];p.dyn_cur[i]=c.current[i];}
 }
 /* its changes back onto the sheet as aw_mwhost.c player_store hands them: the running Fortify Magicka and Fatigue */
@@ -44,7 +45,7 @@ static int store(void){
     float extra[2];
     extra[0]=AW_EffectsMagnitude(p.reference,AW_LEVELUP_FORTIFY_MAGICKA,AW_EFFECT_NO_ARG);
     extra[1]=AW_EffectsMagnitude(p.reference,AW_LEVELUP_FORTIFY_FATIGUE,AW_EFFECT_NO_ARG);
-    return AW_LevelupSheetStore(&c,p.attr_base,p.attr_mod,p.dyn_base,p.dyn_cur,1.5f,extra);
+    return AW_LevelupSheetStore(&c,p.attr_base,p.attr_mod,p.dyn_base,p.dyn_cur,1.5f,extra,AW_EffectsPlayerDamage());
 }
 static void say(const char *what,int moved){
     printf("%s: moved %d agility %d intelligence %d fatigue %.1f of %.1f magicka %.1f of %.1f record %.1f of %.1f\n",
@@ -138,8 +139,9 @@ class PlayerStoreWiring(unittest.TestCase):
         store = host[host.index('static void player_store(aw_actor_t *a){'):]
         store = store[:store.index('\n}\n')]
         # the attributes reach the sheet only through the rule, with the running fortify counted
+        # and the record's damage as it is (PLAYER-FORTIFY-END-AS-DAMAGE-61)
         self.assertIn('AW_LevelupSheetStore(&aw_character,a->attr_base,a->attr_mod,a->dyn_base,a->dyn_cur,'
-                      'AW_LevelupMagickaMult(),extra);', store)
+                      'AW_LevelupMagickaMult(),extra,AW_EffectsPlayerDamage());', re.sub(r'\s+', '', store))
         self.assertIn('extra[1]=AW_EffectsMagnitude(a->reference,AW_LEVELUP_FORTIFY_FATIGUE,AW_EFFECT_NO_ARG);', store)
         self.assertNotIn('aw_character.attributes[i]=', store)
         self.assertNotIn('aw_character.maximum[i]=a->dyn_base[i]', store)

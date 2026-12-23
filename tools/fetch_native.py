@@ -27,6 +27,7 @@ ERICW = {
     'sha256': '986531ff66d692fa732b7f75a6c871dcbd152b98721d1c2475b76d3367f040e2',
     'directory': 'ericw-tools-v0.18.1-Linux',
 }
+COMPILE_LIMIT = 300     # seconds for the reference QuakeC compiler's own compile
 QCC_COMMIT = 'c0d1b91c74eb654365ac7755bc837e497caaca73'
 QCC_URL = 'https://api.github.com/repos/id-Software/Quake-Tools/tarball/' + QCC_COMMIT
 # Source hashes from the reference revision, independent of gzip repackaging.
@@ -116,7 +117,8 @@ def _fetch(component, destination):
             command = ['cc', '-std=gnu89', '-include', 'unistd.h', '-O2', '-fcommon', '-o', '../qcc-host',
                        'qcc.c', 'pr_comp.c', 'pr_lex.c', 'cmdlib.c']
             with Progress('Compiling reference QuakeC compiler'):
-                subprocess.run(command, cwd=qc, check=True)
+                # four C files compile in about a second; a stalled compiler stops with its name (a TimeoutExpired)
+                subprocess.run(command, cwd=qc, check=True, stdin=subprocess.DEVNULL, timeout=COMPILE_LIMIT)
             from build_aga import check_quakec
             with Progress('Testing QuakeC compiler with AmiWind sources'):
                 check_quakec(staged/'qcc-host')

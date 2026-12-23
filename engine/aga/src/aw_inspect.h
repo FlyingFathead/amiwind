@@ -39,6 +39,24 @@ typedef struct {
     char name[64];                /* the model's name in the CHIM index, "" if unread */
 } aw_chim_pick_t;
 extern int (*aw_chim_pick)(const float *start,const float *end,aw_chim_pick_t *out);
+/* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76: the loaded map's own placement of a Morrowind reference, either numbering (the
+ * stable id, master index x 2^20 + number, or the merged master's number, x 2^22: tools/ref_identity.py), for dbg goto
+ * ref and dbg tp id ref when the id table (tp-ids.lut) has no row of it: a static (a tree, a rock, a wall), which the
+ * table leaves out (tools/tp_places_lut.py ID_KINDS). The loaded room's placements (resident: no read), else every chunk
+ * of the loaded frame (a window: its frames) read again from its sector, its owned records a block at a time, until one
+ * is of the reference. Defined by chim_room.c (ChimPlace_Find); asked only when a command runs, nothing kept but the
+ * last frame placement found. 1 found; 0 not, OUT saying what was searched. */
+typedef struct {
+    unsigned pid,ref,model;       /* placement id, its record's reference (FRMR, piece bits kept), the store's model id */
+    int searched;                 /* 0: no room and no frame loaded, nothing to look through */
+    int room;                     /* 1 the loaded room's (its map units), 0 a frame's (the session's units) */
+    int kept;                     /* 1 the frame placement found by the last search (nothing read again) */
+    float origin[3];              /* its placed point */
+    float mins[3],maxs[3];        /* its drawn box (the record's, rounded outward); a room's: every piece of it */
+    char name[64];                /* the model's name in the CHIM index, "" if unread */
+    long chunks,reads;            /* the frame chunks looked through and the reads made */
+} aw_chim_found_t;
+extern int (*aw_chim_place_find)(unsigned reference,aw_chim_found_t *out);
 /* INSPECT-OVER-VIEWPORT-42: nothing is drawn over the 3D view, the stat bars or the weapon/magic
  * boxes. While inspect is on, aw_hud.c draws the hint and up to three lines of the pinned snapshot
  * underneath the health/magic/fatigue bars, at the bottom of the screen ("underneath the player

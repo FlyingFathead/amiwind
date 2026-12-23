@@ -520,7 +520,10 @@ static int item_magic_lines(const aw_inventory_item_t *it,char *out,int size,sho
 static int item_cast(const aw_inventory_item_t *it,const item_magic_t *mg,edict_t *target,int bolt){
     /* DBG-VANISH-72: vanish counts as god here (free), and the vanished player's item lands on no one but himself */
     aw_actor_t *p=AW_MwscriptPlayerRecord();int god=(AW_VanishFlags(sv_player)&FL_GODMODE)!=0,ranges,gone=AW_Vanished(sv_player);
-    int use_cost;
+    /* MAGIC-STAT-EFFECTS-IN-RULES-72 (aw_effects.h AW_EffectsRecast): the item's own source, so a second scroll of the
+     * same kind read, or the same item used or striking again, renews its effects on the one it lands on instead of
+     * adding them twice (OpenMW addToSpells: the same source id and item, spellcasting.cpp 233-236) */
+    int use_cost,src=AW_EffectsItemSource(it->id,-1);
     if(!p)return 0;
     /* SPELL-ABSORPTION-NOT-IN-ENGINE-72: what a Spell Absorption on the one it lands on gains from each effect it takes,
      * any kind of item (OpenMW absorbSpell: getEffectiveEnchantmentCastCost by the user's Enchant skill) */
@@ -546,18 +549,18 @@ static int item_cast(const aw_inventory_item_t *it,const item_magic_t *mg,edict_
     }
     ranges=AW_CastRanges(mg->e,mg->n);
     if(ranges&(1<<AW_RANGE_SELF)){
-        if(AW_MwscriptLand(NULL,mg->e,mg->m,mg->n,AW_RANGE_SELF,AW_EFFECT_SOURCE_ITEM)>0)landed++;
+        if(AW_MwscriptLand(NULL,mg->e,mg->m,mg->n,AW_RANGE_SELF,src)>0)landed++;
         if(bolt)AW_MagicCastLook(first_of(mg->e,mg->n,AW_RANGE_SELF),AW_RANGE_SELF,0,0);
     }
     if(ranges&(1<<AW_RANGE_TOUCH)){
         if(gone){}
-        else if(target){if(AW_MwscriptLandFrom(sv_player,target,mg->e,mg->m,mg->n,AW_RANGE_TOUCH,AW_EFFECT_SOURCE_ITEM,use_cost)>0)landed++;}
-        else if(bolt)touch_effects(mg->e,mg->m,mg->n,AW_EFFECT_SOURCE_ITEM,use_cost);
+        else if(target){if(AW_MwscriptLandFrom(sv_player,target,mg->e,mg->m,mg->n,AW_RANGE_TOUCH,src,use_cost)>0)landed++;}
+        else if(bolt)touch_effects(mg->e,mg->m,mg->n,src,use_cost);
         if(bolt)AW_MagicCastLook(first_of(mg->e,mg->n,AW_RANGE_TOUCH),AW_RANGE_TOUCH,0,0);
     }
     if(ranges&(1<<AW_RANGE_TARGET)){
-        if(bolt){if(!gone)launch_effects(mg->e,mg->m,mg->n,AW_EFFECT_SOURCE_ITEM,use_cost);AW_MagicCastLook(first_of(mg->e,mg->n,AW_RANGE_TARGET),AW_RANGE_TARGET,0,0);}
-        else if(!gone && target && AW_MwscriptLandFrom(sv_player,target,mg->e,mg->m,mg->n,AW_RANGE_TARGET,AW_EFFECT_SOURCE_ITEM,use_cost)>0)landed++;
+        if(bolt){if(!gone)launch_effects(mg->e,mg->m,mg->n,src,use_cost);AW_MagicCastLook(first_of(mg->e,mg->n,AW_RANGE_TARGET),AW_RANGE_TARGET,0,0);}
+        else if(!gone && target && AW_MwscriptLandFrom(sv_player,target,mg->e,mg->m,mg->n,AW_RANGE_TARGET,src,use_cost)>0)landed++;
     }
     if(gone && (ranges&((1<<AW_RANGE_TOUCH)|(1<<AW_RANGE_TARGET))))vanish_held++;
     return 1;
@@ -643,10 +646,12 @@ static void strike_enchant(edict_t *attacker,edict_t *victim){
         npc_strikes++;
         /* OpenMW CastSpell::cast(item): Self on the attacker, Touch and Target on the victim (god mode: the player
          * takes no harm from it, as from the blow) */
-        AW_MwscriptLand(attacker,mg.e,mg.m,mg.n,AW_RANGE_SELF,AW_EFFECT_SOURCE_ITEM);
+        /* the weapon's own source (MAGIC-STAT-EFFECTS-IN-RULES-72): each strike renews its effects on the one struck */
+        k=AW_EffectsItemSource(NULL,item);
+        AW_MwscriptLand(attacker,mg.e,mg.m,mg.n,AW_RANGE_SELF,k);
         if(victim==sv_player && god)return;
-        AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,AW_RANGE_TOUCH,AW_EFFECT_SOURCE_ITEM,cost);   /* its Absorb gains */
-        AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,AW_RANGE_TARGET,AW_EFFECT_SOURCE_ITEM,cost);
+        AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,AW_RANGE_TOUCH,k,cost);   /* its Absorb gains */
+        AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,AW_RANGE_TARGET,k,cost);
     }
 }
 /* ENCHANTING-61 (aw_combat.c aw_combat_shot_enchant): the round of SHOOTER's shot struck VICTIM: the player's round by
@@ -680,8 +685,11 @@ static void shot_enchant(edict_t *shooter,edict_t *victim,const char *id,int ite
     if(shooter==sv_player)AW_LevelupUse(ENCHANT_SKILL,ENCHANT_USE_STRIKE,1);
     shot_strikes++;
     on=victim==sv_player?NULL:victim;
-    for(k=AW_RANGE_SELF;k<=AW_RANGE_TARGET;k++)
-        if(AW_MwscriptLandFrom(shooter,on,mg.e,mg.m,mg.n,k,AW_EFFECT_SOURCE_ITEM,cost)>0)landed++;
+    {   /* the round's own source (MAGIC-STAT-EFFECTS-IN-RULES-72): a second round of the kind renews its effects */
+        int src=AW_EffectsItemSource(id,item);
+        for(k=AW_RANGE_SELF;k<=AW_RANGE_TARGET;k++)
+            if(AW_MwscriptLandFrom(shooter,on,mg.e,mg.m,mg.n,k,src,cost)>0)landed++;
+    }
 }
 /* Constant Effect: each equipment slot's worn item; a changed slot's effects go (undone) and the new item's land, each
  * magnitude rolled once (OpenMW ActiveSpells::update, Flag_Equipment). After a load or a reset every slot again.
@@ -1347,13 +1355,15 @@ int AW_CastCommand(void){
  * them; these read their enchantments, keep their charge and deliver them). OpenMW 0.53 spellcasting.cpp
  * CastSpell::cast(item) 221-313 (read, not copied): the charge by the actor's reference and the item's row as a
  * striking weapon's (strike_enchant; AW_ActorCharge, saved with the game); then Self on the caster, Touch on the target
- * within reach, Target as a bolt from its eye (AW_CastActorRelease's delivery); every effect with an item as its source
- * (AW_EFFECT_SOURCE_ITEM) and the use's cost for a Spell Absorption. The hooks are aw_combat.c's, declared there and
- * here (aw_combat.h is keyed by the world stage). ---- */
+ * within reach, Target as a bolt from its eye (AW_CastActorRelease's delivery); every effect with the item's own source
+ * (AW_EffectsItemSource of its id, as the player's item: MAGIC-STAT-EFFECTS-IN-RULES-72, a second use of the same item
+ * by the same caster renews its effects on the one it lands on instead of adding them again; before, every NPC item
+ * landed on the one source potions share and stacked) and the use's cost for a Spell Absorption. The hooks are
+ * aw_combat.c's, declared there and here (aw_combat.h is keyed by the world stage). ---- */
 extern int (*aw_combat_item_magic)(int item,aw_spell_effect_t *e,aw_mgef_t *m,int max,int *type,float *cost,float *full);
 extern float (*aw_combat_item_charge)(const aw_actor_t *a,int item,float full,float set);
 extern int (*aw_combat_item_cast)(struct edict_s *caster,struct edict_s *target,const aw_spell_effect_t *e,
-                                  const aw_mgef_t *m,int n,int cost,float reach);
+                                  const aw_mgef_t *m,int n,int cost,float reach,int item);
 /* ITEM's (an AITM row) enchantment: its effects (MAX at most) with their records, its type (AENC: 0 cast once, 1 when
  * strikes, 2 when used, 3 constant), cost and whole charge; how many effects (0: no enchantment) */
 static int npc_item_magic(int item,aw_spell_effect_t *e,aw_mgef_t *m,int max,int *type,float *cost,float *full){
@@ -1370,22 +1380,24 @@ static float npc_item_charge(const aw_actor_t *a,int item,float full,float set){
     if(set>=0){AW_ActorChargeSet(a->reference,item,full,set);return set;}
     return AW_ActorCharge(a->reference,item,full);
 }
-/* CASTER's item cast of the N effects E (records M) at TARGET (NULL: the player): how many ranges were delivered, -1
- * none (no caster, no player) */
+/* CASTER's cast of ITEM (an AITM row) with its N effects E (records M) at TARGET (NULL: the player): how many ranges
+ * were delivered, -1 none (no caster, no player) */
 static int npc_item_cast(edict_t *caster,edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int cost,
-                         float reach){
-    int ranges,hits=0,i;edict_t *t;
+                         float reach,int item){
+    int ranges,hits=0,i,src;edict_t *t;char id[64];
     if(n<=0 || !caster || caster->free || !sv_player)return -1;
+    if(!AW_ActorItemId(item,id,sizeof(id)))id[0]=0;
+    src=AW_EffectsItemSource(id,item);   /* its record's own source, keyed as the player's item is */
     t=target?target:sv_player;ranges=AW_CastRanges(e,n);
     if(ranges&(1<<AW_RANGE_SELF)){
-        if(AW_MwscriptLand(caster,e,m,n,AW_RANGE_SELF,AW_EFFECT_SOURCE_ITEM)>0)landed++;
+        if(AW_MwscriptLand(caster,e,m,n,AW_RANGE_SELF,src)>0)landed++;
         hits++;
     }
     if((ranges&(1<<AW_RANGE_TOUCH)) && !t->free){
         vec3_t d;float gap;
         VectorSubtract(t->v.origin,caster->v.origin,d);d[2]=0;
         gap=(float)Length(d)-caster->v.maxs[0]-t->v.maxs[0];
-        if(gap<=reach && AW_MwscriptLandFrom(caster,t==sv_player?NULL:t,e,m,n,AW_RANGE_TOUCH,AW_EFFECT_SOURCE_ITEM,cost)>0)landed++;
+        if(gap<=reach && AW_MwscriptLandFrom(caster,t==sv_player?NULL:t,e,m,n,AW_RANGE_TOUCH,src,cost)>0)landed++;
         hits++;
     }
     if((ranges&(1<<AW_RANGE_TARGET)) && !t->free){
@@ -1393,7 +1405,7 @@ static int npc_item_cast(edict_t *caster,edict_t *target,const aw_spell_effect_t
         VectorCopy(caster->v.origin,eye);eye[2]+=caster->v.mins[2]+(caster->v.maxs[2]-caster->v.mins[2])*.75f;
         for(i=0;i<BOLTS && bolts[i].used;i++);   /* the bolt bolt_to takes */
         if(i==BOLTS)i=0;
-        bolt_to(caster,eye,t,e,m,n,AW_EFFECT_SOURCE_ITEM);
+        bolt_to(caster,eye,t,e,m,n,src);
         bolts[i].cost=cost;   /* the use's cost, not a spell's (SPELL-ABSORPTION-NOT-IN-ENGINE-72) */
         hits++;
     }

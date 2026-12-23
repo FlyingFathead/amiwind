@@ -78,7 +78,23 @@ int AW_FightArgs(int command,int argc,char **argv,aw_fight_args_t *o,char *why,i
     o->limit=command==AW_FIGHT_CMD_ATTACK?AW_FIGHT_LIMIT_ATTACK:AW_FIGHT_LIMIT_LOOT;
     for(i=1;i<argc;i++){
         const char *w=argv[i];
-        if(command==AW_FIGHT_CMD_LOOT){if(!item_word(o,w,why,size))return 0;continue;}
+        if(command==AW_FIGHT_CMD_LOOT){
+            /* LOOT-STACK-TAKEN-ONE-BY-ONE-76: count N ITEM; CORPSE-DISPOSE-MISSING-65: dispose */
+            if(same(w,"dispose")){
+                if(o->dispose){say(why,size,"dispose is given once");return 0;}
+                o->dispose=1;continue;
+            }
+            if(same(w,"count")){
+                if(i+2>=argc || !whole(argv[i+1],&n) || n<1 || n>AW_FIGHT_COUNT_MAX){
+                    say(why,size,"count takes a number from 1 to 999999 and an item id");return 0;}
+                if(same(argv[i+2],"dispose") || same(argv[i+2],"count")){say(why,size,"count N needs an item id after it");
+                                                                         return 0;}
+                if(!item_word(o,argv[i+2],why,size))return 0;
+                o->count[o->items-1]=n;i+=2;continue;
+            }
+            if(!item_word(o,w,why,size))return 0;
+            continue;
+        }
         if(same(w,"limit")){
             if(i+1>=argc || !whole(argv[i+1],&n) || n<5 || n>3600){say(why,size,"limit takes 5 to 3600 seconds");return 0;}
             o->limit=(float)n;i++;taking=0;continue;
@@ -431,9 +447,12 @@ static const char *const end_words[AW_FIGHT_ENDS]={"going","killed","looted","do
     "an item is not on the body","gone from the place","a ranged weapon is readied (the melee moves only)",
     "the attack button gave no swing (the reason line above)","the weapon stance did not come (the reason line above)",
     "the crosshair never came onto it (something stays in the way)",
-    "the player stayed knocked down or paralysed (the reason line above)"};
+    "the player stayed knocked down or paralysed (the reason line above)",
+    "looted and its body disposed of","its body must stay (Dispose of Corpse refused: the line above)"};
 const char *AW_FightEndWords(int end){return end>=0 && end<AW_FIGHT_ENDS?end_words[end]:"unknown";}
-int AW_FightEndOk(int end){return end==AW_FIGHT_KILLED || end==AW_FIGHT_LOOTED || end==AW_FIGHT_DONE;}
+int AW_FightEndOk(int end){
+    return end==AW_FIGHT_KILLED || end==AW_FIGHT_LOOTED || end==AW_FIGHT_DONE || end==AW_FIGHT_DISPOSED;
+}
 
 void AW_FightCountsAdd(aw_fight_counts_t *sum,aw_fight_counts_t *last,const aw_fight_counts_t *now){
     aw_fight_counts_t from=*last;

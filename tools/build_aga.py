@@ -3907,7 +3907,11 @@ def finalize_image(args):
             for layer_record in layer_stores:
                 with_actors = [m['actors'] for m in layer_record.get('maps') or [] if m.get('actors')]
                 if with_actors:
-                    print('[chim-layer] store %s: %d actors placed in %d frame maps, %d deferred, %d left out' % (
+                    # the deferred ones are the levelled creature points the actor table rolls when their cell
+                    # loads (tools/chim/region_actors.py); the actor spec check judges their path
+                    # (tools/chim/levelled_paths.py, SOL-ACTORS-860-DEFERRED-76)
+                    print('[chim-layer] store %s: %d actors placed in %d frame maps, %d levelled points deferred to the '
+                          'actor table (rolled when their cell loads), %d left out' % (
                         layer_record['store'], sum(a.get('placed', 0) for a in with_actors),
                         sum(1 for a in with_actors if a.get('placed')),
                         sum(len(a.get('deferred') or ()) for a in with_actors),

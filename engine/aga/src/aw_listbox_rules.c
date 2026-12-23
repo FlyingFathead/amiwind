@@ -528,6 +528,37 @@ int AW_TpIdArgs(int argc,char **argv,char *id,int size,long *copy,int *options) 
     }
     return 1;
 }
+/* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76 (aw_listbox.h) */
+int AW_TpIdRefArgs(int argc,char **argv,unsigned long *reference,int *options) {
+    unsigned long v=0;int i,o;
+    if(!reference || !options)return 0;
+    *reference=0;*options=0;
+    if(argc<2 || !argv[0] || !argv[1] || !same_word(argv[0],"ref"))return 0;
+    for(i=0;argv[1][i];i++){
+        if(argv[1][i]<'0' || argv[1][i]>'9' || i>=8)return 0;
+        v=v*10+(unsigned long)(argv[1][i]-'0');
+    }
+    if(!v || v>0xFFFFFFul)return 0;
+    for(i=2;i<argc;i++){
+        if(!argv[i] || !(o=option_word(argv[i])))return 0;
+        *options|=o;
+    }
+    *reference=v;
+    return 1;
+}
+void AW_TpModelStem(const char *name,char *out,int size) {
+    const char *s,*p;int n;
+    if(!out || size<1)return;
+    out[0]=0;
+    if(!name)return;
+    for(s=p=name;*p;p++)if(*p=='/' || *p=='\\')s=p+1;
+    for(n=0;s[n] && s[n]!='@' && s[n]!='#' && s[n]!='.' && n<size-1;n++)out[n]=s[n];
+    out[n]=0;
+}
+int AW_TpRefLayer(unsigned long reference) {
+    unsigned long n=reference&0xFFFFFFul,stable=n>=(1ul<<22)?((n>>22)<<20)|(n&0x3FFFFFul):n;
+    return stable>>20>2?3:(int)(stable>>20);
+}
 float AW_TpPitch(const float *eye,const float *at) {
     float dx=at[0]-eye[0],dy=at[1]-eye[1],dz=at[2]-eye[2];
     float pitch=(float)(-atan2(dz,sqrt(dx*dx+dy*dy))*180.0/3.14159265358979);

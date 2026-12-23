@@ -802,6 +802,17 @@ int main(int argc,char **argv)
       /* an older row without a death time: its capture time; the clock not running (0): never */
       b=AW_LedgerActor(&s,17,1);b->dead=1;b->moved=1;b->hours=10;assert(!AW_LedgerActorClears(b,0,0,&rule) &&
              AW_LedgerActorClears(b,0,82,&rule));
+      /* CORPSE-DISPOSE-MISSING-65: a body the player disposed of (its row CLEARED at once, aw_actors.c AW_ActorsDispose):
+       * flagged Respawn, it waits fCorpseClearDelay from its death (OpenMW 0.51 npc.cpp / creature.cpp respawn: a
+       * deleted reference waits fCorpseClearDelay), not the smaller of the two delays; levelled, it rolls again at the
+       * next load (creaturelevlist.cpp: a deleted creature spawns the list again); not flagged, never. Before: the
+       * smaller delay for both (10 h here). */
+      {aw_ledger_respawn_t r4={4,10.0f,72.0f};
+       b=AW_LedgerActor(&s,18,1);b->dead=1;b->died=100;b->cleared=1;
+       assert(!AW_LedgerActorRespawns(b,1,110,&r4) && !AW_LedgerActorRespawns(b,1,171.9f,&r4) &&
+              AW_LedgerActorRespawns(b,1,172,&r4) && !AW_LedgerActorRespawns(b,0,1000000,&r4));
+       b->pick=2;assert(AW_LedgerActorRespawns(b,0,100,&r4) && AW_LedgerActorRespawns(b,1,100,&r4));
+       b->cleared=0;assert(!AW_LedgerActorRespawns(b,0,109.5f,&r4) && AW_LedgerActorRespawns(b,0,110,&r4));}
       /* a cleared body survives the save: CLEARED needs the seventh form (a row with no death time too) */
       {static aw_ledger_t c7;aw_ledger_actor_t *cb;
        AW_LedgerClear(&c7);cb=AW_LedgerActor(&c7,30,1);cb->dead=1;cb->cleared=1;

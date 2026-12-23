@@ -17,11 +17,11 @@
 #include "aw_msgbox.h"      /* the share's closing question goes through the box pipeline (aw_msgbox_rules.c) */
 #include "aw_levelup.h"     /* the share's words are the game's own (levelup/settings.txt, tools/prepare_levelup.py) */
 #include "aw_textdef.h"     /* the key line names the bound use key and the strip's own keys (PROMPT-KEYS-BOUND-75) */
+#include "aw_statswin.h"    /* the count box over a stack, the world UI's one box (LOOT-STACK-TAKEN-ONE-BY-ONE-76) */
+extern qboolean keydown[256];   /* keys.c: Ctrl takes one, Shift the whole stack (as the barter's cells, aw_dialwin.c) */
 /* LOOT-WINDOW-LAYOUT-60: the rows and their room (aw_cstrip_rules.c AW_CStripLayout, native-tested) */
 #define STRIP_CELL AW_CSTRIP_CELL
 #define STRIP_COLUMNS AW_CSTRIP_COLUMNS
-#define STRIP_TITLE AW_CSTRIP_TITLE
-#define STRIP_BUTTON_W AW_CSTRIP_BUTTON_W
 typedef struct {
     aw_cstrip_list_t list;
     aw_icon_t icon[STRIP_COLUMNS];
@@ -40,9 +40,20 @@ typedef struct {
     /* BODY-SEARCH-NOT-ACTOR-RECORD-70: a dead actor's body, its side the actor's record through the same hooks as a
      * share (no profit, no load, no question: a search, as of a container) */
     int body;
+    /* CORPSE-DISPOSE-MISSING-65: opened on a dead actor's body (aw_body_open, with or without a record): DISPOSABLE
+     * while the script host may dispose of it (read once at the open: the original shows no button on a body that
+     * must stay), its button's word and the refusal's (the game's own, read once at the open) */
+    int corpse,disposable,words_read;
+    char dispose_word[32],dispose_fail[80];
+    /* LOOT-STACK-TAKEN-ONE-BY-ONE-76: the count box's question (sTake) and the stack it was asked for: the side and the
+     * thing (OK moves only while that thing is still the one selected there) */
+    char take_word[24];
+    int stack_side;
+    char stack_id[33];
 } strip_t;
 /* what the first side is: a container's contents (data and deltas), a companion's things, a dead actor's things */
 enum {STRIP_CONTAINER,STRIP_SHARE,STRIP_BODY};
+#define STRIP_CORPSE 8   /* with either first side: opened on a dead actor's body (CORPSE-DISPOSE-MISSING-65) */
 static strip_t *strip;
 aw_cstrip_share_t aw_cstrip_share;
 /* the first side is an actor record's things (a share or a body): moved through the share's hooks */
@@ -90,6 +101,7 @@ void AW_CStripInit(void){
     aw_plant_pick_amiwind=plant_pick_amiwind;aw_plant_pick_sound=plant_pick_sound;aw_plant_hide=ChimRoom_Hide;
 }
 static void strip_close(void){
+    AW_WorldUICountBoxOverClose();   /* LOOT-STACK-TAKEN-ONE-BY-ONE-76: a count box over it goes with it */
     if(strip){free(strip->list.row[0]);free(strip->list.row[1]);free(strip->ask);free(strip);strip=NULL;}
     AW_ContainerRelease();      /* CONTAINER-STRIP-TAKE-STALL-59 */
     strip_dirty=STRIP_DIRTY_FRAMES;   /* the frames after it closed show the view without it */
@@ -237,9 +249,26 @@ static int body_record(unsigned reference){
  * record holds, the one store of them (OpenMW 0.51 mwgui/container.cpp 163-175: a dead actor's window over its
  * inventory store); a dead actor the actor table has no record for shows its data's list (nothing can differ from it) */
 static int body_open(unsigned reference,const char *name){
-    return strip_open_as(reference,name,0,body_record(reference)?STRIP_BODY:STRIP_CONTAINER);
+    return strip_open_as(reference,name,0,(body_record(reference)?STRIP_BODY:STRIP_CONTAINER)|STRIP_CORPSE);
+}
+/* the game's words of the count box (sTake) and of Dispose of Corpse (its button, its refusal), from levelup/settings.txt
+ * (tools/prepare_levelup.py TEXTS) in one pass of that file (AW_LevelupGameRead) when first needed: a body's at its
+ * open, any other strip's at its first count box; AmiWind's words where the image has none */
+static void strip_words(void){
+    static const char *const keys[3]={"sTake","sDisposeofCorpse","sDisposeCorpseFail"};
+    static const char *const words[3]={"Take","Dispose of Corpse","This body cannot be disposed of."};
+    char text[3][80];int i;
+    if(strip->words_read)return;
+    strip->words_read=1;
+    if(AW_LevelupGameRead(keys,3,text[0],(int)sizeof(text[0]),NULL,0,NULL,NULL)<0)for(i=0;i<3;i++)text[i][0]=0;
+    for(i=0;i<3;i++)if(!text[i][0])Q_strcpy_bounded(text[i],words[i],sizeof(text[i]));
+    Q_strcpy_bounded(strip->take_word,text[0],sizeof(strip->take_word));
+    Q_strcpy_bounded(strip->dispose_word,text[1],sizeof(strip->dispose_word));
+    Q_strcpy_bounded(strip->dispose_fail,text[2],sizeof(strip->dispose_fail));
 }
 static int strip_open_as(unsigned reference,const char *name,int owned,int side){
+    int corpse=(side&STRIP_CORPSE)!=0;
+    side&=~STRIP_CORPSE;
     if(strip || key_dest!=key_game || !sv.active)return 0;
     if(!(strip=(strip_t *)AW_TryMalloc(sizeof(strip_t)))){AW_UISubtitle(name,"Not enough memory to open it.",3);return 1;}
     memset(strip,0,sizeof(*strip));
@@ -248,6 +277,12 @@ static int strip_open_as(unsigned reference,const char *name,int owned,int side)
     {const float *at=player_at();if(at){strip->at[0]=at[0];strip->at[1]=at[1];strip->at[2]=at[2];}}
     strip->list.columns=1;
     strip->body=side==STRIP_BODY;
+    /* CORPSE-DISPOSE-MISSING-65: a dead actor's body offers Dispose of Corpse unless it must stay (its record is
+     * Persistent: the original shows no button there), with the game's words */
+    if((strip->corpse=corpse)!=0){
+        strip->disposable=aw_cstrip_share.dispose && aw_cstrip_share.disposable && aw_cstrip_share.disposable(reference)>0;
+        strip_words();
+    }
     /* DIALOGUE-COMPANION-SHARE-MISSING-68: the game's "Profit Value" (sProfitValue, Tribunal's and Bloodmoon's), read
      * once with the open */
     if((strip->share=side==STRIP_SHARE)!=0 && (!AW_LevelupGameText("sProfitValue",strip->profit_word,sizeof(strip->profit_word)) ||
@@ -294,9 +329,19 @@ static void share_later(void){
     share_pending=0;
     if(!AW_CStripShareOpen(reference,share_pending_name))Con_Printf("Companion Share: %s cannot share now.\n",share_pending_name);
 }
+/* LOOT-WINDOW-LAYOUT-60 / CORPSE-DISPOSE-MISSING-65: the rows with the buttons laid out together from their labels'
+ * widths in the UI's small font (Close; Take All, or a share's load bar of a least button's width; a body's Dispose of
+ * Corpse when the strip offers it) and the side names' end */
 static void layout(aw_cstrip_layout_t *o){
-    AW_CStripLayout((int)vid.width,(int)vid.height,r_refdef.vrect.y+r_refdef.vrect.height,AW_ConsoleCharWidth(),
-                    AW_ConsoleCharHeight(),o);
+    int label[AW_CSTRIP_BUTTONS],names_right;
+    AW_UISmallBegin();
+    label[AW_CSTRIP_CLOSE]=AW_UIWidth("Close");
+    label[AW_CSTRIP_TAKE_ALL]=strip && strip->share?1:AW_UIWidth("Take All");
+    label[AW_CSTRIP_DISPOSE]=strip && strip->disposable && strip->dispose_word[0]?AW_UIWidth(strip->dispose_word):0;
+    names_right=AW_CSTRIP_FRAME+8+AW_CSTRIP_INVENTORY_X+AW_UIWidth("Inventory");
+    AW_UISmallEnd();
+    AW_CStripLayoutButtons((int)vid.width,(int)vid.height,r_refdef.vrect.y+r_refdef.vrect.height,AW_ConsoleCharWidth(),
+                           AW_ConsoleCharHeight(),names_right,label,o);
 }
 /* INVENTORY-BROWSER-ARROWS-66: the page arrows are the race page's triangles (aw_ui_arrow.h), always drawn, left in
  * the frame's margin and right after the last cell, centred on the cells; greyed when the side shown has no more that
@@ -408,10 +453,14 @@ static void ask_draw(void){
     }
 }
 const char *AW_InventoryBoundLine(const char *id);   /* aw_inventory.c: a bound item's refusal line, NULL else */
-/* HOW: 0 one, 1 the stack, 2 everything in the container */
+/* LOOT-STACK-TAKEN-ONE-BY-ONE-76: what the count box chose (HOW 3) */
+static int act_count;
+/* CORPSE-DISPOSE-MISSING-65: 1 when the last Take All left something the player could not carry */
+static int take_all_refused;
+/* HOW: 0 one, 1 the stack, 2 everything in the container, 3 the count box's number (act_count) */
 static void strip_act(int how){
     aw_cstrip_list_t *l=&strip->list;const aw_cstrip_entry_t *e=AW_CStripSelected(l);const char *why="",*bound;
-    char line[96];int moved=0,i,refused=-1;
+    char line[96];int moved=0,i,refused=-1,amount;
     strip_dirty=STRIP_DIRTY_FRAMES;
     if(how==2){
         if(l->side!=AW_CSTRIP_CONTAINER)return;
@@ -422,6 +471,7 @@ static void strip_act(int how){
             if(!n && !strcmp(why,"capacity")){refused=i;break;}
             moved+=n;
         }
+        take_all_refused=refused>=0;
         if(refused>=0)AW_InventoryRefused(strip->title,l->row[AW_CSTRIP_CONTAINER][refused].id,
                                           l->row[AW_CSTRIP_CONTAINER][refused].count);
         if(moved && AW_SceneNameLabelsAmiWind()){   /* the AmiWind style says it; the Morrowind style shows no text */
@@ -431,18 +481,21 @@ static void strip_act(int how){
         strip_fill();return;
     }
     if(!e)return;
+    amount=how==3?act_count:how?e->count:1;
+    if(amount>e->count)amount=e->count;
+    if(amount<1)amount=1;
     if(l->side==AW_CSTRIP_CONTAINER){
-        moved=on_record()?share_move(e->id,how?e->count:1,0,&why):
-              AW_ContainerTake(strip->reference,e->id,how?e->count:1,strip->owned,&why);
+        moved=on_record()?share_move(e->id,amount,0,&why):
+              AW_ContainerTake(strip->reference,e->id,amount,strip->owned,&why);
         if(moved && AW_SceneNameLabelsAmiWind()){AW_CStripTakeLine(line,sizeof(line),e->name,moved,strip->owned,NULL,0);AW_UIPickupNotice(line,3);}
-        else if(!strcmp(why,"capacity"))AW_InventoryRefused(strip->title,e->id,how?e->count:1);
+        else if(!strcmp(why,"capacity"))AW_InventoryRefused(strip->title,e->id,amount);
     }else if((bound=AW_InventoryBoundLine(e->id))!=NULL){
         /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72: a bound item stays with the player, put in no container, given to no companion
          * and left on no body: the original's line (sBarterDialog12; OpenMW 0.53 mwgui/itemtransfer.hpp 33-36,
          * companionwindow.cpp 85-88, draganddrop.cpp 107-113) */
         AW_UISubtitle(strip->title,bound,3);
     }else{
-        moved=on_record()?share_move(e->id,how?e->count:1,1,&why):AW_ContainerPut(strip->reference,e->id,how?e->count:1,&why);
+        moved=on_record()?share_move(e->id,amount,1,&why):AW_ContainerPut(strip->reference,e->id,amount,&why);
         if(!moved)AW_UISubtitle(strip->title,"Cannot put it here.",3);
     }
     strip_fill();
@@ -457,6 +510,55 @@ static void strip_act_timed(int how){
     else Con_DPrintf("Container strip: %s %d ms.\n",strip && strip->list.side==AW_CSTRIP_INVENTORY?"put":"take",(int)(took*1000));
     strip_pictures_pending=1;
 }
+/* LOOT-STACK-TAKEN-ONE-BY-ONE-76: Enter, or a click on the selected cell, over a stack of more than one asks how many
+ * first: the world UI's count box (aw_statswin.h AW_WorldUICountBoxOver, the box the barter and the inventory use),
+ * the game's sTake over the thing's name, 1 to the stack, starting at the whole stack; OK moves that many (HOW 3),
+ * Cancel nothing. Both ways: a take from the container side, a put from the inventory side. The original's rule as
+ * OpenMW 0.51 keeps it (mwgui/container.cpp onItemSelected 86-109 and inventorywindow.cpp 337-349: a stack opens the
+ * count dialog with "#{sTake}" and the name; Ctrl takes one, Shift the whole stack without it; countdialog.cpp
+ * openCountDialog sets the slider to the whole stack). A single thing, a bound one (refused as before) or no box to
+ * open moves one at once. E, the use key, Q and T keep moving one, the stack and everything. */
+static void stack_ok(int count){
+    const aw_cstrip_entry_t *e;
+    if(!strip || strip->list.side!=strip->stack_side || !(e=AW_CStripSelected(&strip->list)) ||
+       Q_strcasecmp((char *)e->id,strip->stack_id))return;   /* the list changed under the box: nothing moves */
+    act_count=count;
+    strip_act_timed(3);
+}
+static void strip_stack(void){
+    const aw_cstrip_entry_t *e=AW_CStripSelected(&strip->list);
+    if(!e)return;
+    if(e->count>1 && !(strip->list.side==AW_CSTRIP_INVENTORY && AW_InventoryBoundLine(e->id))){
+        strip_words();
+        if(AW_WorldUICountBoxOver(strip->take_word,e->name[0]?e->name:e->id,e->count,stack_ok)){
+            strip->stack_side=strip->list.side;Q_strcpy_bounded(strip->stack_id,e->id,sizeof(strip->stack_id));
+            return;
+        }
+    }
+    strip_act_timed(0);
+}
+/* CORPSE-DISPOSE-MISSING-65: Dispose of Corpse, the button or its key, on a dead actor's body (the rules of OpenMW 0.51
+ * mwgui/container.cpp onDisposeCorpseButtonClicked 280-342, our own code): everything is taken first, as Take All
+ * takes it (the container side shown); then the window closes and the script host disposes of the body
+ * (aw_cstrip.h DISPOSE: gone for good, its death and death count kept). A body that must stay (Persistent) shows the
+ * game's refusal (sDisposeCorpseFail) and stays, as does one whose things the player could not all carry (the
+ * refusal of the take is shown; the original carries everything, over-encumbered). */
+static void strip_dispose(void){
+    unsigned reference=strip->reference;char title[40],fail[80];int gone;
+    if(!strip->corpse || !aw_cstrip_share.dispose)return;
+    strip_words();
+    if(!strip->disposable){AW_UISubtitle(strip->title,strip->dispose_fail,3);return;}
+    AW_CStripSide(&strip->list,AW_CSTRIP_CONTAINER);
+    take_all_refused=0;
+    strip_act_timed(2);
+    if(!strip || take_all_refused)return;
+    Q_strcpy_bounded(title,strip->title,sizeof(title));Q_strcpy_bounded(fail,strip->dispose_fail,sizeof(fail));
+    strip_close();
+    gone=aw_cstrip_share.dispose(reference);
+    if(gone<0)AW_UISubtitle(title,fail,3);
+    Con_DPrintf("Container strip: Dispose of Corpse on %u: %s\n",reference,gone>0?"the body is gone":gone<0?
+                "it must stay":"no dead actor here");
+}
 int AW_CStripMouse(int dx,int dy){
     if(!strip)return 0;
     if(dx || dy)strip_dirty=STRIP_DIRTY_FRAMES;
@@ -465,6 +567,8 @@ int AW_CStripMouse(int dx,int dy){
     if(mouse_x>(int)vid.width-1)mouse_x=(int)vid.width-1;
     if(mouse_y<0)mouse_y=0;
     if(mouse_y>(int)vid.height-1)mouse_y=(int)vid.height-1;
+    /* LOOT-STACK-TAKEN-ONE-BY-ONE-76: the count box's slider follows the pointer while the button is held */
+    AW_WorldUICountBoxOverPointer(mouse_x,mouse_y,keydown[K_MOUSE1]);
     if(strip->ask && (dx || dy)){   /* the pointer over a button of the closing question chooses it (as a game box) */
         aw_msgbox_plan_t plan;int i;
         ask_frame(&plan,NULL);
@@ -472,21 +576,30 @@ int AW_CStripMouse(int dx,int dy){
     }
     return 1;
 }
-/* the title row's targets: the two side names, Take All, Close */
+/* CORPSE-DISPOSE-MISSING-65: the Dispose of Corpse button stands with Take All and Close (LOOT-WINDOW-LAYOUT-60: the
+ * layout's buttons, as the original's window has the three in one row), as wide as its word in the UI's small font
+ * needs; the layout has none when the strip offers none (no body, or one that must stay). */
+#define STRIP_DISPOSE_KEY AW_CSTRIP_DISPOSE_KEY
+#define STRIP_DISPOSE_CLICK -1
+/* the title row's targets: the buttons (Close, Take All, a body's Dispose of Corpse) and the two side names */
 static int click(void){
-    int i,right=(int)vid.width-AW_CSTRIP_FRAME-4;aw_cstrip_list_t *l=&strip->list;aw_cstrip_layout_t o;
+    int i;aw_cstrip_list_t *l=&strip->list;aw_cstrip_layout_t o;
     layout(&o);
-    if(mouse_y>=o.title_y && mouse_y<o.title_y+STRIP_TITLE){
-        if(mouse_x>=right-STRIP_BUTTON_W)return K_ESCAPE;
-        if(mouse_x>=right-2*STRIP_BUTTON_W-4)return strip->share?0:'t';   /* a share's load bar stands there */
-        return mouse_x<o.left+120?'1':'2';
+    switch(AW_CStripButtonAt(&o,mouse_x,mouse_y)){
+    case AW_CSTRIP_CLOSE:return K_ESCAPE;
+    case AW_CSTRIP_TAKE_ALL:return strip->share?0:'t';   /* a share's load bar stands there */
+    case AW_CSTRIP_DISPOSE:return STRIP_DISPOSE_CLICK;
     }
+    if(mouse_y>=o.names_y && mouse_y<o.names_y+o.names_h)return mouse_x<o.left+120?'1':'2';
+    if(mouse_y>=o.title_y && mouse_y<o.title_y+AW_CSTRIP_TITLE)return 0;   /* the buttons' own row beside them */
     /* INVENTORY-BROWSER-ARROWS-66: an arrow pages (a greyed one does nothing) */
     if(arrow_under_pointer(&o,AW_UI_ARROW_LEFT)){if(arrow_can(l,AW_UI_ARROW_LEFT))return K_PGUP;return 0;}
     if(arrow_under_pointer(&o,AW_UI_ARROW_RIGHT)){if(arrow_can(l,AW_UI_ARROW_RIGHT))return K_PGDN;return 0;}
     i=AW_CStripCell(l,mouse_x,mouse_y,o.left,o.cells_y,STRIP_CELL,STRIP_CELL);
     if(i<0)return 0;
-    if(i==l->selected[l->side])return 'e';
+    /* LOOT-STACK-TAKEN-ONE-BY-ONE-76: the selected cell again: a stack asks how many (Enter's way); Ctrl one, Shift
+     * the whole stack (OpenMW 0.51 container.cpp 88-90, as the barter's cells) */
+    if(i==l->selected[l->side])return keydown[K_CTRL]?'e':keydown[K_SHIFT]?'q':K_ENTER;
     l->selected[l->side]=i;AW_CStripClamp(l);
     return 0;
 }
@@ -497,7 +610,12 @@ int AW_CStripKey(int key){
     l=&strip->list;
     strip_dirty=STRIP_DIRTY_FRAMES;
     if(strip->ask)return ask_key(key);   /* DIALOGUE-COMPANION-SHARE-MISSING-68: the closing question has the keys */
+    /* LOOT-STACK-TAKEN-ONE-BY-ONE-76: the count box over a stack has every key and click until OK or Cancel / Esc */
+    if(AW_WorldUICountBoxOverKey(key,mouse_x,mouse_y))return 1;
     if(key==K_MOUSE1 && !(key=click()))return 1;
+    /* CORPSE-DISPOSE-MISSING-65: the button, or its key on a body (the key bound to the use command keeps its use) */
+    if(key==STRIP_DISPOSE_CLICK || (strip->corpse && (key==STRIP_DISPOSE_KEY || key==STRIP_DISPOSE_KEY-'a'+'A') &&
+                                    !AW_TextKeyIs(key,"+aw_use"))){strip_dispose();return 1;}
     switch(key){
     case K_ESCAPE:
         /* a share with its profit below 0 asks before it closes (companionwindow.cpp exit) */
@@ -510,7 +628,8 @@ int AW_CStripKey(int key){
     case K_TAB:case K_UPARROW:case K_DOWNARROW:case 'w':case 'W':case 's':case 'S':AW_CStripSide(l,-1);return 1;
     case '1':AW_CStripSide(l,AW_CSTRIP_CONTAINER);return 1;
     case '2':AW_CStripSide(l,AW_CSTRIP_INVENTORY);return 1;
-    case 'e':case 'E':case K_ENTER:strip_act_timed(0);return 1;
+    case 'e':case 'E':strip_act_timed(0);return 1;
+    case K_ENTER:strip_stack();return 1;   /* LOOT-STACK-TAKEN-ONE-BY-ONE-76: a stack asks how many */
     case 'q':case 'Q':strip_act_timed(1);return 1;
     case 't':case 'T':strip_act_timed(2);return 1;
     }
@@ -532,26 +651,33 @@ void AW_CStripDraw(void){
     if(l->columns!=columns){l->columns=columns;AW_CStripClamp(l);}
     AW_UIBox(0,o.top,(int)vid.width,o.bottom-o.top);
     AW_UISmallBegin();
-    /* the title row: the container (red when owned: taking is theft), the inventory side, Take All, Close; the
-     * buttons with room above and below (LOOT-WINDOW-LAYOUT-60) */
-    AW_UITextBox(left,o.title_y,AW_UIWidth(strip->title),STRIP_TITLE,strip->title,
+    /* the title row: the container (red when owned: taking is theft), the inventory side, and the buttons together
+     * (LOOT-WINDOW-LAYOUT-60: the house button, aw_ui.c AW_UIButton, its label centred inside the frame, the row as high
+     * as the original's buttons; the layout's rectangles, the ones a click reads) */
+    AW_UITextBox(left,o.names_y,AW_UIWidth(strip->title),o.names_h,strip->title,
                  l->side==AW_CSTRIP_CONTAINER?(strip->owned?red:gold):grey);
-    AW_UITextBox(left+124,o.title_y,AW_UIWidth("Inventory"),STRIP_TITLE,"Inventory",l->side==AW_CSTRIP_INVENTORY?gold:grey);
-    /* the house button style: a 1 pixel line, the text centred in the whole 56 x 14 (UI-THIN-BUTTON-62) */
-    if(!strip->share)AW_UIButton(right-2*STRIP_BUTTON_W-4,o.title_y,STRIP_BUTTON_W,STRIP_TITLE,"Take All",0,strip->owned?red:white);
-    AW_UIButton(right-STRIP_BUTTON_W,o.title_y,STRIP_BUTTON_W,STRIP_TITLE,"Close",0,white);
+    AW_UITextBox(left+AW_CSTRIP_INVENTORY_X,o.names_y,AW_UIWidth("Inventory"),o.names_h,"Inventory",
+                 l->side==AW_CSTRIP_INVENTORY?gold:grey);
+    {const int *b=o.button[AW_CSTRIP_DISPOSE];   /* CORPSE-DISPOSE-MISSING-65 */
+     if(b[2])AW_UIButton(b[0],b[1],b[2],b[3],strip->dispose_word,0,white);
+     b=o.button[AW_CSTRIP_TAKE_ALL];
+     if(!strip->share)AW_UIButton(b[0],b[1],b[2],b[3],"Take All",0,strip->owned?red:white);
+     b=o.button[AW_CSTRIP_CLOSE];
+     AW_UIButton(b[0],b[1],b[2],b[3],"Close",0,white);}
     AW_UISmallEnd();
     if(strip->share){
         /* DIALOGUE-COMPANION-SHARE-MISSING-68: the companion's load where Take All stands, on the inventory's burden bar
          * (aw_worldui.c inventory_burden: the magicka bar's art, "N/M" in the item list's small glyphs with a shadow;
-         * companionwindow.cpp updateEncumbranceBar: ceil of the encumbrance over the capacity) */
-        int shown=(int)strip->load,max=(int)strip->capacity,bx=right-2*STRIP_BUTTON_W-4,w;
+         * companionwindow.cpp updateEncumbranceBar: ceil of the encumbrance over the capacity), 8 rows high, centred
+         * in the row */
+        const int *b=o.button[AW_CSTRIP_TAKE_ALL];
+        int shown=(int)strip->load,max=(int)strip->capacity,w,by=b[1]+(b[3]-8)/2;
         if((float)shown<strip->load)shown++;
-        AW_UIBar(bx,o.title_y+3,STRIP_BUTTON_W,STRIP_TITLE-6,1,max>0?(float)shown/(float)max:shown>0?1.0f:0.0f);
+        AW_UIBar(b[0],by,b[2],8,1,max>0?(float)shown/(float)max:shown>0?1.0f:0.0f);
         Q_snprintf(line,sizeof(line),"%d/%d",shown,max);
-        w=(int)strlen(line)*4;if(w>STRIP_BUTTON_W)w=STRIP_BUTTON_W;
-        AW_SmallStringColor(bx+(STRIP_BUTTON_W-w)/2+1,o.title_y+(STRIP_TITLE-5)/2+1,w,line,AW_UIColor(0,0,0));
-        AW_SmallStringColor(bx+(STRIP_BUTTON_W-w)/2,o.title_y+(STRIP_TITLE-5)/2,w,line,white);
+        w=(int)strlen(line)*4;if(w>b[2])w=b[2];
+        AW_SmallStringColor(b[0]+(b[2]-w)/2+1,b[1]+(b[3]-5)/2+1,w,line,AW_UIColor(0,0,0));
+        AW_SmallStringColor(b[0]+(b[2]-w)/2,b[1]+(b[3]-5)/2,w,line,white);
     }
     /* the cells: picture, count, the selected one framed */
     y=o.cells_y;
@@ -608,7 +734,7 @@ void AW_CStripDraw(void){
      * in the console font */
     {   /* DIALOGUE-COMPANION-SHARE-MISSING-68: "Profit Value N" at the name line's right end while the companion's script
          * keeps a profit (companionwindow.cpp 179-184), the name cut before it */
-        int name_right=right;
+        int name_right=right,text_right=right,text_columns=o.text_columns;
         if(strip->share && strip->has_profit){
             int cw=AW_ConsoleCharWidth(),n;if(cw<1)cw=8;
             Q_snprintf(line,sizeof(line),"%s %d",strip->profit_word,strip->profit);
@@ -619,25 +745,34 @@ void AW_CStripDraw(void){
         if((e=AW_CStripSelected(l))!=NULL){
             Q_snprintf(line,sizeof(line),"%s%s",e->name,e->count>1?va(" (%d)",e->count):"");
             ctext(left,o.name_y,line,name_right,l->side==AW_CSTRIP_CONTAINER && strip->owned?red:-1);
-            if(AW_InventoryPropertiesLine(e->id,o.text_columns,line,sizeof(line)))ctext(left,o.props_y,line,right,-1);
+            if(AW_InventoryPropertiesLine(e->id,text_columns,line,sizeof(line)))ctext(left,o.props_y,line,text_right,-1);
         }else ctext(left,o.name_y,l->side==AW_CSTRIP_CONTAINER?"Empty.":"You carry nothing to put in.",name_right,-1);
     }
     /* CONTAINER-STEAL-FLAG-CHECK-67 (the maintainer, 18 November 2026): an owned container's take reads "E: Steal" in
      * red (taking is theft), the rest of the keys in the line's own colour. PROMPT-KEYS-BOUND-75: the take or put key is
      * the one bound to the use command (the strip takes it, as E and Enter: AW_CStripKey), named as the controls menu
      * writes it; the strip's own keys by their key codes (aw_textdef.c AW_TextKeyName); before, fixed letters */
-    {   char use[16],q[16],t[16],tab[16],first[40],rest[64];const char *u=AW_TextKeyLabel("+aw_use",use,sizeof(use));
-        int container=l->side==AW_CSTRIP_CONTAINER,w=AW_ConsoleCharWidth(),n;
+    {   char use[16],q[16],t[16],tab[16],x[16],first[40],rest[96];const char *u=AW_TextKeyLabel("+aw_use",use,sizeof(use));
+        int container=l->side==AW_CSTRIP_CONTAINER,w=AW_ConsoleCharWidth(),n,k;
         if(w<1)w=8;
         AW_TextKeyName('q',q,sizeof(q));AW_TextKeyName('t',t,sizeof(t));AW_TextKeyName(K_TAB,tab,sizeof(tab));
         Q_snprintf(first,sizeof(first),"%s: %s",u?u:"Use",container?(strip->owned?"Steal":"Take"):"Put");
-        if(container)Q_snprintf(rest,sizeof(rest),"  %s: stack  %s: all  %s: put",q,t,tab);
-        else Q_snprintf(rest,sizeof(rest),"  %s: stack  %s: back",q,tab);
         n=(int)strlen(first);
+        if(container && strip->disposable){
+            /* CORPSE-DISPOSE-MISSING-65: a body's Dispose of Corpse key, named as the controls menu writes it; the put
+             * key's words go when the whole line would not fit (Tab still turns to the other side) */
+            AW_TextKeyName(STRIP_DISPOSE_KEY,x,sizeof(x));
+            Q_snprintf(rest,sizeof(rest),"  %s: stack  %s: all  %s: dispose",q,t,x);
+            k=(int)strlen(rest);
+            if(n+k+7+(int)strlen(tab)<=o.text_columns)Q_snprintf(rest+k,sizeof(rest)-(size_t)k,"  %s: put",tab);
+        }
+        else if(container)Q_snprintf(rest,sizeof(rest),"  %s: stack  %s: all  %s: put",q,t,tab);
+        else Q_snprintf(rest,sizeof(rest),"  %s: stack  %s: back",q,tab);
         ctext(left,o.keys_y,first,right,container && strip->owned?red:-1);
         ctext(left+n*w,o.keys_y,rest,right,-1);
     }
     if(strip->ask){ask_draw();strip_dirty=STRIP_DIRTY_FRAMES;}   /* the closing question over the strip */
+    if(AW_WorldUICountBoxOverDraw())strip_dirty=STRIP_DIRTY_FRAMES;   /* LOOT-STACK-TAKEN-ONE-BY-ONE-76: the count box */
     if(!AW_UICursor(mouse_x,mouse_y)){AW_UIFill(mouse_x,mouse_y,2,6,white);AW_UIFill(mouse_x,mouse_y,6,2,white);}
     if(strip_dirty>0){scr_copyeverything=1;strip_dirty--;}
 }

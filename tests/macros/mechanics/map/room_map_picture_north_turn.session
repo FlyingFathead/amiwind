@@ -1,0 +1,91 @@
+#% macro 1
+#% what: The room map (M) is the room's picture from above with no grid, turned by its north marker as the original's: the census office, the prison ship and the Hlaalu Underworks
+#% feature: map
+#% register: INTERIOR-MAP-SPLIT-INTO-GRID-75
+#% todo: INTERIOR-MAP-SPLIT-INTO-GRID-75
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset teleport
+#% start: map seyda
+#% place: map census interior base cell "Seyda Neen, Census and Excise Office" local -12 -34 84 facing 90 tilt 0
+#% place: map prison interior base cell "Imperial Prison Ship" local 0 -35 -4 facing 0 tilt 0
+#% place: map vhi013 interior base cell "Vivec, Hlaalu Underworks" facing 90 tilt 0
+#% expect: in-play
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# INTERIOR-MAP-SPLIT-INTO-GRID-75 in play, the three rooms of its TODO item (mapgrid76, mapview76, mapnorth76). The
+# places are each room map's player start, where dbg tp puts the player (census local -12 -34 84; prison 0 -35 -4;
+# vhi013 the map's start, its X Y near 1536.75 159.74 by the reference run, its height not in the item, so not written);
+# the facing is the compass heading the HUD prints (90 - the engine's yaw: the item's yaw 0 east is 90, yaw 90 north is
+# 0), tilt 0.
+# THE FAULT: the map of a room shipped as a classic map drew every face of its backing box, cut by the compiler into
+# 224-unit squares, so the plan read as a grid (and the parts piled at the map's origin, and hard fog squares); the
+# original's room map is a picture from above (OpenMW mwrender/localmap.cpp, an orthographic render of the room),
+# turned by the room's NorthMarker (localmap.cpp 287-298, 321-335).
+# WHAT DECIDES IT (each a harness "saw" of a console line after the map key, within its seconds):
+# 1. "Local map: ROOM, a picture of N faces (P parts), ..." (engine/aga/src/aw_worldui.c 2039): the picture from above.
+#    The fault's outline plan prints "Local map: ROOM, N faces (P parts), E edges, ..." instead (2074), so the saw fails
+#    on the v0.0.75 release image.
+# 2. "Local map: ROOM turned D degrees by its north marker." (aw_worldui.c 2003): census 135.0, prison 45.0, vhi013
+#    180.5 (the builder's _aw_north key, tools/cell_numbers.py stamp_staged_cells). An image built before the turn
+#    (v0.0.76-dev1 and older) draws every room north up and fails this saw.
+# A still of each room before the map, the map open, and a clip of the census office's map opening.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+cmd dbg hud on
+wait 2
+batch mapcensusgo timeout 420
+dbg tp census
+waitfor map census timeout 300
+waitfor loaded timeout 120
+sleep 2
+dbg pos
+dbg screenshot census-room
+end
+shot census_room
+rec room_map_census
+mark
+key m
+saw 60 Local map: census, a picture of
+saw 10 Local map: census turned 135.0 degrees by its north marker.
+wait 4
+shot census_map
+recstop
+key m
+wait 3
+batch mapprisongo timeout 420
+dbg tp prison
+waitfor map prison timeout 300
+waitfor loaded timeout 120
+sleep 2
+dbg pos
+dbg screenshot prison-room
+end
+shot prison_room
+mark
+key m
+saw 60 Local map: prison, a picture of
+saw 10 Local map: prison turned 45.0 degrees by its north marker.
+wait 4
+shot prison_map
+key m
+wait 3
+batch mapvhigo timeout 420
+dbg tp vhi013
+waitfor map vhi013 timeout 300
+waitfor loaded timeout 120
+sleep 2
+dbg pos
+dbg screenshot vhi013-room
+end
+shot vhi013_room
+mark
+key m
+saw 60 Local map: vhi013, a picture of
+saw 10 Local map: vhi013 turned 180.5 degrees by its north marker.
+wait 4
+shot vhi013_map
+key m
+wait 3

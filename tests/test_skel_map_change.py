@@ -119,11 +119,13 @@ class MapChangeWiring(unittest.TestCase):
         self.assertLess(parse.index('Mod_ForName (name, false);'), parse.index('R_NewMap ();'))
         release = code('aw_skel_release.c')
         self.assertIn('r_skel_newmap = AW_SkelNewMap;', body(release, 'void AW_SkelReleaseInit (void)'))
-        scan = body(release, 'static void AW_SkelNewMap (void)')
+        newmap = body(release, 'static void AW_SkelNewMap (void)')
         # in use: a model whose header is in memory points into the table, read without touching the cache's order
+        # (the scan its own function since v0.0.76: the slots' make-room reads the models in memory the same way)
+        scan = body(release, 'static void skel_used_scan (void)')
+        self.assertLess(newmap.index('skel_used_scan ();'), newmap.index('given = AW_SkelTablesNewMap (AW_SkelUsed);'))
         self.assertIn('h = (const aliashdr_t *)m->cache.data', scan)
         self.assertNotIn('Cache_Check', scan)
-        self.assertIn('given = AW_SkelTablesNewMap (AW_SkelUsed);', scan)
         self.assertIn('skel_used_all = 1;', scan)        # more tables than the list holds: every table kept
         load = code('aw_skel_load.c')
         change = body(load, 'long AW_SkelTablesNewMap (int (*in_use) (const aw_skel_table_t *t))\n{')

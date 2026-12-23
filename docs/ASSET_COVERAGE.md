@@ -1,6 +1,6 @@
 # Asset coverage
 
-_Last updated with AmiWind v0.0.66-dev12 (16 November 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -556,7 +556,7 @@ Other unintegrated interiors and original ownership handling remain open.
 Dev4 retains six packaged pilot placements and one separately recorded native
 pickup acceptance. A new playtester confirmation establishes picking at the
 documented cluster; it does not increase the uniquely counted native placements.
-Use `dbg shroompicker` in the upcoming release for repeatable regression checks.
+Use `dbg shroompicker` (a console command in the game since after dev4) for repeatable regression checks.
 
 ### 6 October 2026: NPC torch-light runtime coverage gap
 

@@ -5,7 +5,7 @@
 #% todo: MAGIC-BOUND-ITEMS-NOT-GIVEN-72
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset, teleport, gym-workout, force-cast, god
+#% shortcuts: character-preset, teleport, gym-workout, god
 #% start: map seyda
 #% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
 #% place: map gym interior local -60 80 17 facing 90 tilt 0

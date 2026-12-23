@@ -11,6 +11,7 @@
 #include "aw_msgbox.h"
 #include "aw_questbook.h"
 #include "aw_events.h"      /* AW_JournalEntryShown (DBG-AUTODIALOGUE-73) */
+#include "aw_detect.h"      /* the detect marks' kinds (MAP-LOCAL-NORTH) */
 #include <assert.h>
 server_t sv;server_static_t svs;client_state_t cl;client_static_t cls;viddef_t vid;
 aw_story_t aw_story;aw_character_t aw_character;
@@ -83,6 +84,13 @@ int AW_WorldUICountBox(const char *question,int max,void (*ok)(int count));
 int AW_WorldUICountBoxOpen(void);
 /* BARTER-COUNT-BOX-NO-HOW-MANY-LINE-75: the same box with the game's question over the thing's name */
 int AW_WorldUICountBoxAsk(const char *label,const char *item,int max,void (*ok)(int count));
+/* LOOT-STACK-TAKEN-ONE-BY-ONE-76: the same box over the loot window (aw_cstrip.c), no window of this file open */
+int AW_WorldUICountBoxOver(const char *label,const char *item,int max,void (*ok)(int count));
+int AW_WorldUICountBoxOverKey(int key,int x,int y);
+void AW_WorldUICountBoxOverPointer(int x,int y,int held);
+int AW_WorldUICountBoxOverDraw(void);
+int AW_WorldUICountBoxOverCount(void);
+void AW_WorldUICountBoxOverClose(void);
 static int panel_keys,counted=-1,counted_calls;
 static char small_want[96];static int small_x=-1,small_y=-1;   /* where AW_SmallStringColor drew SMALL_WANT */
 static int count_panel_key(int key,int x,int y){(void)key;(void)x;(void)y;panel_keys++;return 1;}
@@ -119,6 +127,15 @@ void AW_ConsoleCharacter(int x,int y,int c){int n=strlen(drawn);assert(n<16383);
 static int squares_n,square_xy[16][2];
 /* stage 3: the door markers drawn (3x3 in the door colour), the last one's centre */
 static int door_fills,door_x,door_y;
+/* MAP-LOCAL-NORTH: the creature detect marks drawn on the room's map (3x3 in their colour), the last one's centre */
+static int detect_fills,detect_x,detect_y;
+/* the time the map reads (aga_hook_stubs.c's is always 0): the detect marks are read again only when it moves; a file
+ * that includes this one with a clock of its own names it as WORLDUI_TEST_CLOCK (aga_inventory_ui_test.c) */
+#ifndef WORLDUI_TEST_CLOCK
+static double test_time;
+double Sys_FloatTime(void){return test_time;}
+#define WORLDUI_TEST_CLOCK test_time
+#endif
 /* MAP-VERSION-2-DEFAULT-68: version 2's footer tabs filled as lit (1 World, 2 Local, 4 Markers) */
 static int tabs_lit;
 /* READING-PAPER-BACKGROUNDS-75 v5: the fills of one colour (FILL_WATCH) in the last frame: their pixels, each row's
@@ -132,6 +149,7 @@ void AW_UIFill(int x,int y,int w,int h,int c){
     }
     if(h==9 && y==174 && c==AW_UIColor(48,39,22))tabs_lit|=x==216?1:x==242?2:x==268?4:8;
     if(w==3 && h==3 && c==AW_UIColor(214,96,64)){door_fills++;door_x=x+1;door_y=y+1;}
+    if(w==3 && h==3 && c==AW_UIColor(230,64,40)){detect_fills++;detect_x=x+1;detect_y=y+1;}
     if(w==5 && h==5 && c==AW_UIColor(202,165,96) && squares_n<16){square_xy[squares_n][0]=x+2;square_xy[squares_n][1]=y+2;squares_n++;}
     if(c==AW_UIColor(48,240,240) && w==1 && h==1){
         cyan_pixels++;if(x<cyan_left)cyan_left=x;if(x>cyan_right)cyan_right=x;
@@ -308,7 +326,7 @@ int COM_FOpenFile(char *name,FILE **out){
 }
 static void draw(void){
     memset(letter_colour,-1,sizeof(letter_colour));memset(word_colour,-1,sizeof(word_colour));fill_pixels=0;memset(fill_row,0,sizeof(fill_row));fill_left=1000;
-    fill_right=-1;title_game[0]=title_console[0]=0;title_console_x=-1;tabs_lit=0;squares_n=0;door_fills=0;door_x=door_y=-1;cyan_pixels=red_pixels=0;cyan_left=cyan_top=1000;cyan_right=cyan_bottom=-1;button_x=button_y=-1;drawn[0]=footer[0]=hint[0]=0;heading_rows=0;marker_x=marker_y=-1;centred_n=0;assert(AW_WorldUIDraw());}
+    fill_right=-1;title_game[0]=title_console[0]=0;title_console_x=-1;tabs_lit=0;squares_n=0;door_fills=0;door_x=door_y=-1;detect_fills=0;detect_x=detect_y=-1;cyan_pixels=red_pixels=0;cyan_left=cyan_top=1000;cyan_right=cyan_bottom=-1;button_x=button_y=-1;drawn[0]=footer[0]=hint[0]=0;heading_rows=0;marker_x=marker_y=-1;centred_n=0;assert(AW_WorldUIDraw());}
 /* Exercise physical right/middle virtual keys through the real panel.
  * Map-marker movement proves pan state; host pointer transport is separate. */
 /* the map marker boxes' labels in the console font (aw_worldui.c mm_measure) */
@@ -836,7 +854,8 @@ static void pic_texture(pic_tex_t *x,const char *name,int texel){
     x->t.offsets[0]=sizeof(texture_t);x->t.offsets[1]=x->t.offsets[0]+256;x->t.offsets[2]=x->t.offsets[1]+64;
     x->t.offsets[3]=x->t.offsets[2]+16;memset(x->texels,texel,sizeof x->texels);
 }
-static void local_picture_test(void){
+/* the room of local_picture_test (and local_north_test), made again at each call; the client's map is this room */
+static model_t *picture_room(void){
     enum{FACES=8};
     static mvertex_t v[FACES*4];static medge_t e[FACES*4+1];static int se[FACES*4];static msurface_t s[FACES];
     static mplane_t pl[3];static mtexinfo_t ti[5];static pic_tex_t tex[5];static model_t room,table;
@@ -850,8 +869,7 @@ static void local_picture_test(void){
         {-256,0,-128,128,64,0,3,SURF_DRAWSKY},                        /* sky */
         {-128,0,-64,128,48,0,4,0},                                    /* see-through, every texel a hole */
         {0,0,64,32,32,0,1,0}};                                        /* the table top, around its own origin */
-    edict_t *player=svs.clients[0].edict;int i,k,x,last,seen[5],steps[5]={43,59,75,91,0};float px,py;
-    if(AW_WorldUIActive())AW_WorldUIKey(K_ESCAPE,1);
+    int i,k;
     for(i=0;i<256*VID_GRADES;i++)colormap[i]=(byte)((i&255)+i/256);
     pic_texture(&tex[0],"floor",37);pic_texture(&tex[1],"table",90);pic_texture(&tex[2],"*water",120);
     pic_texture(&tex[3],"sky1",200);pic_texture(&tex[4],"{grate",255);
@@ -877,11 +895,17 @@ static void local_picture_test(void){
     links[0].entity=links[1].entity=&placed;links[0].entnext=&links[1];links[0].leaf=&leafs[1];links[1].leaf=&leafs[2];
     leafs[1].efrags=&links[0];leafs[2].efrags=&links[1];room.leafs=leafs;room.numleafs=2;
     vid.colormap=colormap;cl.worldmodel=&room;
+    return &room;
+}
+static void local_picture_test(void){
+    edict_t *player=svs.clients[0].edict;int i,x,last,seen[5],steps[5]={43,59,75,91,0};float px,py;model_t *room;
+    if(AW_WorldUIActive())AW_WorldUIKey(K_ESCAPE,1);
+    room=picture_room();
     map_version=0;debug_overlays=0;Cvar_SetValue("aw_map_mode",1);doors_on=0;inside=1;
-    strcpy(sv.name,"census");sv.worldmodel=&room;
+    strcpy(sv.name,"census");sv.worldmodel=room;
     /* 1. explored: the picture */
     AW_MapFogReset();
-    for(py=-250;py<256;py+=16)for(px=-506;px<512;px+=32)AW_MapFogRoomReveal("census",px,py,room.mins,room.maxs);
+    for(py=-250;py<256;py+=16)for(px=-506;px<512;px+=32)AW_MapFogRoomReveal("census",px,py,room->mins,room->maxs);
     player->v.origin[0]=-400;player->v.origin[1]=0;
     console_log[0]=0;map_command();assert(AW_WorldUIActive());draw();
     assert(pixels[plan_y(-128)*320+plan_x(-384)]==37+6);                    /* the floor, shaded; no ceiling over it */
@@ -918,6 +942,108 @@ static void local_picture_test(void){
     AW_WorldUIKey('m',1);Cvar_SetValue("aw_map_picture",1);
     vid.colormap=NULL;console_log[0]=0;map_command();draw();
     assert(strstr(console_log,"Local map: census, 7 faces (1 parts), "));AW_WorldUIKey('m',1);
+    cl.worldmodel=NULL;inside=0;sv.worldmodel=NULL;strcpy(sv.name,"balmora");memset(player->v.origin,0,sizeof player->v.origin);
+    AW_MapFogReset();debug_overlays=1;Cvar_SetValue("aw_map_mode",0);
+}
+/* MAP-LOCAL-NORTH (INTERIOR-MAP-SPLIT-INTO-GRID-75): a room's map turned by its north marker, as OpenMW turns its local
+ * map (apps/openmw/mwrender/localmap.cpp: every map position turned counter-clockwise by the marker's rotation about z,
+ * about the room's centre, 99-104 and 441; the player's arrow by the same, 495-496), the angle read from the room map's
+ * worldspawn (_aw_north, degrees, written by tools/cell_numbers.py). The room of local_picture_test with the door of
+ * local_map_test (-450, 100) and the player at its west end (-400, 0) facing east, an arrow drawn only on its pointing
+ * half. Turned 180 degrees (Vivec, Hlaalu Underworks turns 180.482): the table, the door, the player and the explored
+ * west end lie mirrored through the room's centre and the arrow points west. Turned 90 degrees: the room stands upright
+ * (146 / 1024 of a pixel a unit, centred) with the table where a counter-clockwise turn puts it, the arrow pointing up.
+ * "0" or no key: north up, as before. Before: every room north up. */
+#define NORTH_ARROW 77   /* the test arrow's colour (no other drawing of the room's map uses it) */
+extern int (*aw_worldui_detected)(float (*out)[3],unsigned char *kind,int max);
+/* a creature the player's Detect Animal found at 300, -150 */
+static int north_detected(float (*out)[3],unsigned char *kind,int max){
+    if(max<1)return 0;
+    out[0][0]=300;out[0][1]=-150;out[0][2]=0;kind[0]=AW_DETECT_ANIMAL;return 1;
+}
+static int north90_x(float x,float y){(void)x;return 4+(int)floor(119.5f+(-y+256)*0.142578125f);}
+static int north90_y(float x,float y){(void)y;return 19+(int)floor(4+(512-x)*0.142578125f);}
+/* the arrow's pixels around CX, CY: left of, right of, above and below its centre */
+static void north_arrow_sides(int cx,int cy,int *left,int *right,int *above,int *below){
+    int x,y;*left=*right=*above=*below=0;
+    for(y=cy-12;y<=cy+12;y++)for(x=cx-12;x<=cx+12;x++){
+        if(x<0 || x>=320 || y<0 || y>=200 || pixels[y*320+x]!=NORTH_ARROW)continue;
+        if(x<cx-1)(*left)++;if(x>cx+1)(*right)++;if(y<cy-1)(*above)++;if(y>cy+1)(*below)++;
+    }
+}
+static void local_north_test(void){
+    edict_t *player=svs.clients[0].edict;int i,left,right,above,below,fogc=AW_UIColor(20,18,14);float px,py;model_t *room;
+    double clock_was=WORLDUI_TEST_CLOCK;
+    if(AW_WorldUIActive())AW_WorldUIKey(K_ESCAPE,1);
+    room=picture_room();
+    memset(arrow_pixels,255,sizeof arrow_pixels);
+    for(i=0;i<6*64;i++)if(i%64<16)arrow_pixels[i]=NORTH_ARROW;   /* the arrow's top six rows: it points up */
+    arrow_on=1;cl.viewangles[YAW]=0;aw_worldui_detected=north_detected;
+    WORLDUI_TEST_CLOCK=clock_was+1000;   /* the marks read anew */
+    map_version=0;debug_overlays=0;Cvar_SetValue("aw_map_mode",1);doors_on=1;inside=1;
+    strcpy(sv.name,"census");sv.worldmodel=room;player->v.origin[0]=-400;player->v.origin[1]=0;
+    /* 1. turned 180 degrees, the whole room explored */
+    room->entities=(char *)"{\n\"classname\" \"worldspawn\"\n\"_aw_north\" \"180\"\n\"_aw_cell_id\" \"census\"\n}\n"
+                           "{\n\"_aw_north\" \"90\"\n}\n";
+    AW_MapFogReset();
+    for(py=-250;py<256;py+=16)for(px=-506;px<512;px+=32)AW_MapFogRoomReveal("census",px,py,room->mins,room->maxs);
+    console_log[0]=0;map_command();assert(AW_WorldUIActive());draw();
+    assert(pixels[plan_y(-160)*320+plan_x(-240)]==90+6);                    /* the table, mirrored through the centre */
+    assert(strstr(console_log,"Local map: census turned 180.0 degrees by its north marker."));
+    assert(pixels[plan_y(160)*320+plan_x(240)]==37+6);                      /* the floor where it stands north up */
+    assert(pixels[plan_y(192)*320+plan_x(-384)]==37+6+16);                  /* the water's corner, mirrored */
+    assert(door_fills==1 && abs(door_x-plan_x(450))<=1 && abs(door_y-plan_y(-100))<=1);   /* the door, mirrored */
+    assert(detect_fills==1 && abs(detect_x-plan_x(-300))<=1 && abs(detect_y-plan_y(150))<=1);   /* the detect mark */
+    north_arrow_sides(plan_x(400),plan_y(0),&left,&right,&above,&below);
+    assert(left>10 && !right);                                              /* the player at the east end, facing west */
+    AW_WorldUIKey('m',1);
+    /* 2. turned 180 degrees, explored from the player's end only: the explored end is the picture's east end */
+    AW_MapFogReset();
+    map_command();assert(AW_WorldUIActive());draw();
+    assert(pixels[plan_y(200)*320+plan_x(450)]==37+6);                      /* the room's -450, -200: explored */
+    assert(pixels[plan_y(-200)*320+plan_x(-450)]==fogc);                    /* the room's 450, 200: unexplored */
+    assert(door_fills==1);                                                  /* the explored door still shown */
+    AW_WorldUIKey('m',1);
+    /* 3. turned 90 degrees: upright, the table where a counter-clockwise turn puts it, explored from the player's end */
+    room->entities=(char *)"{\n\"classname\" \"worldspawn\"\n\"_aw_north\" \"90\"\n}\n";
+    AW_MapFogReset();
+    for(py=-250;py<256;py+=16)for(px=-506;px<512;px+=32)AW_MapFogRoomReveal("census",px,py,room->mins,room->maxs);
+    console_log[0]=0;map_command();draw();
+    assert(strstr(console_log,"Local map: census turned 90.0 degrees by its north marker."));
+    assert(pixels[north90_y(240,160)*320+north90_x(240,160)]==90+6);        /* the table: up and left of the centre */
+    assert(pixels[north90_y(-240,-160)*320+north90_x(-240,-160)]==37+6);    /* not where a clockwise turn puts it */
+    assert(pixels[96*320+100]==fogc && pixels[96*320+160]==37+6);           /* upright: outside the room left of it */
+    assert(pixels[160*320+175]==37+6);                                      /* and the room's west end at the bottom */
+    assert(door_fills==1 && abs(door_x-north90_x(-450,100))<=1 && abs(door_y-north90_y(-450,100))<=1);
+    assert(detect_fills==1 && abs(detect_x-north90_x(300,-150))<=1 && abs(detect_y-north90_y(300,-150))<=1);
+    north_arrow_sides(north90_x(-400,0),north90_y(-400,0),&left,&right,&above,&below);
+    assert(above>10 && !below);                                             /* facing east: up on the turned picture */
+    AW_WorldUIKey('m',1);
+    AW_MapFogReset();map_command();draw();
+    assert(pixels[north90_y(-450,-200)*320+north90_x(-450,-200)]==37+6);    /* explored */
+    assert(pixels[north90_y(450,200)*320+north90_x(450,200)]==fogc);        /* unexplored */
+    AW_WorldUIKey('m',1);
+    /* 4. the builder's text as the engine reads it: 180.482 (Vivec, Hlaalu Underworks); "0", "abc" and no key: north up,
+     * the door where it stands, no turn on the console */
+    room->entities=(char *)"{\n\"_aw_north\" \"180.482\"\n}\n";
+    console_log[0]=0;map_command();draw();
+    assert(strstr(console_log,"Local map: census turned 180.5 degrees by its north marker."));
+    AW_WorldUIKey('m',1);
+    for(i=0;i<3;i++){
+        static const char *const flat[3]={"{\n\"_aw_north\" \"0\"\n}\n","{\n\"_aw_north\" \"abc\"\n}\n",
+                                          "{\n\"classname\" \"worldspawn\"\n}\n{\n\"_aw_north\" \"180\"\n}\n"};
+        room->entities=(char *)flat[i];
+        for(py=-250;py<256;py+=16)for(px=-506;px<512;px+=32)AW_MapFogRoomReveal("census",px,py,room->mins,room->maxs);
+        console_log[0]=0;map_command();draw();
+        assert(!strstr(console_log,"turned") && pixels[plan_y(160)*320+plan_x(240)]==90+6);
+        assert(door_fills==1 && abs(door_x-plan_x(-450))<=1 && abs(door_y-plan_y(100))<=1);
+        assert(detect_fills==1 && abs(detect_x-plan_x(300))<=1 && abs(detect_y-plan_y(-150))<=1);
+        north_arrow_sides(plan_x(-400),plan_y(0),&left,&right,&above,&below);
+        assert(right>10 && !left);                                          /* facing east: right, as before */
+        AW_WorldUIKey('m',1);
+    }
+    room->entities=NULL;arrow_on=0;memset(arrow_pixels,0,sizeof arrow_pixels);doors_on=0;
+    aw_worldui_detected=NULL;WORLDUI_TEST_CLOCK=clock_was;   /* the next room drawn reads no marks (the clock went back) */
     cl.worldmodel=NULL;inside=0;sv.worldmodel=NULL;strcpy(sv.name,"balmora");memset(player->v.origin,0,sizeof player->v.origin);
     AW_MapFogReset();debug_overlays=1;Cvar_SetValue("aw_map_mode",0);
 }
@@ -1551,6 +1677,59 @@ static void count_box_ask_test(void){
     AW_WorldUIKey(K_ESCAPE,1);assert(!AW_WorldUICountBoxOpen() && AW_WorldUIActive());
     AW_WorldUIKey(K_ESCAPE,1);assert(!AW_WorldUIActive());key_dest=key_game;
 }
+/* LOOT-STACK-TAKEN-ONE-BY-ONE-76: the same box over the loot window, which is no window of this file (the original's
+ * count dialog over the container window: OpenMW 0.51 mwgui/container.cpp onItemSelected and countdialog.cpp
+ * openCountDialog). It opens only while no window of this file is up, for two or more, with a callback and a name; the
+ * game's word (sTake) centred on top, the thing's name under it; the count starts at the whole stack; it takes the keys
+ * the strip hands it (the arrows, Home, End, a typed number replacing the first), Esc is its Cancel, Enter and OK call
+ * the callback with the count after it closed, Cancel calls nothing; the slider follows the pointer while the button is
+ * held after a press on its rail; the strip's close closes it; a window's own box after it is not over the strip. On the
+ * engine before v0.0.76 there is no such box (does not build). */
+static void count_box_over_test(void){
+    key_dest=key_game;story_restricted=0;story_menus=0;counted=-1;counted_calls=0;
+    assert(!AW_WorldUICountBoxOver("Take","Quill Pen",1,count_ok) && !AW_WorldUICountBoxOverDraw());   /* one: no ask */
+    assert(!AW_WorldUICountBoxOver("Take","Quill Pen",3,NULL) && !AW_WorldUICountBoxOver("Take",NULL,3,count_ok));
+    assert(!AW_WorldUICountBoxOverKey(K_ENTER,0,0) && !AW_WorldUICountBoxOverCount());   /* none: the strip's keys */
+    /* a window of this file up: none over the strip */
+    assert(AW_WorldUIOpenPanel(menu_panel_draw,count_panel_key,NULL) && AW_WorldUIActive());
+    assert(!AW_WorldUICountBoxOver("Take","Quill Pen",3,count_ok) && !AW_WorldUICountBoxOpen());
+    AW_WorldUIKey(K_ESCAPE,1);assert(!AW_WorldUIActive());key_dest=key_game;
+    /* open: at the whole stack, the word over the name, the number and "of N" */
+    assert(AW_WorldUICountBoxOver("Take","Quill Pen",3,count_ok) && AW_WorldUICountBoxOverCount()==3);
+    drawn[0]=0;assert(AW_WorldUICountBoxOverDraw());
+    assert(strstr(drawn,"Take") && strstr(drawn,"Quill Pen") && strstr(drawn,"3_") && strstr(drawn,"of 3"));
+    assert(!strstr(drawn,"How many?"));
+    /* its keys */
+    assert(AW_WorldUICountBoxOverKey(K_LEFTARROW,0,0) && AW_WorldUICountBoxOverCount()==2);
+    assert(AW_WorldUICountBoxOverKey(K_HOME,0,0) && AW_WorldUICountBoxOverCount()==1);
+    assert(AW_WorldUICountBoxOverKey(K_END,0,0) && AW_WorldUICountBoxOverCount()==3);
+    assert(AW_WorldUICountBoxOverKey('t',0,0) && AW_WorldUICountBoxOverCount()==3);   /* the strip's Take All: held */
+    /* Esc: Cancel, nothing called, the strip's keys again */
+    assert(AW_WorldUICountBoxOverKey(K_ESCAPE,0,0) && !AW_WorldUICountBoxOverDraw() && counted_calls==0);
+    assert(!AW_WorldUICountBoxOverKey('e',0,0));
+    /* a typed number replaces the whole stack's; Enter: OK with it */
+    assert(AW_WorldUICountBoxOver("Take","Quill Pen",3,count_ok));
+    assert(AW_WorldUICountBoxOverKey('2',0,0) && AW_WorldUICountBoxOverCount()==2);
+    assert(AW_WorldUICountBoxOverKey(K_ENTER,0,0) && counted==2 && counted_calls==1 && !AW_WorldUICountBoxOverCount());
+    /* the mouse: pressed on the rail's left end (1), dragged right with the button held (3), released (stays), moved
+     * held without a new press (stays); OK clicked (the box is 140, 62, 168 x 82: OK at 160, 124) */
+    assert(AW_WorldUICountBoxOver("Take","Quill Pen",3,count_ok));
+    assert(AW_WorldUICountBoxOverKey(K_MOUSE1,150,102) && AW_WorldUICountBoxOverCount()==1);
+    AW_WorldUICountBoxOverPointer(300,102,1);assert(AW_WorldUICountBoxOverCount()==3);
+    AW_WorldUICountBoxOverPointer(150,102,0);assert(AW_WorldUICountBoxOverCount()==3);
+    AW_WorldUICountBoxOverPointer(150,102,1);assert(AW_WorldUICountBoxOverCount()==3);
+    assert(AW_WorldUICountBoxOverKey(K_MOUSE1,170,128) && counted==3 && counted_calls==2 && !AW_WorldUICountBoxOverDraw());
+    /* Cancel clicked (at 236, 124): nothing */
+    assert(AW_WorldUICountBoxOver("Take","Quill Pen",3,count_ok));
+    assert(AW_WorldUICountBoxOverKey(K_MOUSE1,240,128) && counted_calls==2 && !AW_WorldUICountBoxOverDraw());
+    /* the strip closing closes it; a panel's own box after it is the panel's, not over the strip */
+    assert(AW_WorldUICountBoxOver("Take","Quill Pen",3,count_ok));
+    AW_WorldUICountBoxOverClose();assert(!AW_WorldUICountBoxOverDraw() && !AW_WorldUICountBoxOpen() && counted_calls==2);
+    assert(AW_WorldUIOpenPanel(menu_panel_draw,count_panel_key,NULL));
+    assert(AW_WorldUICountBox("Create Tonic?",3,count_ok) && AW_WorldUICountBoxOpen() && !AW_WorldUICountBoxOverCount());
+    AW_WorldUICountBoxOverClose();assert(AW_WorldUICountBoxOpen());   /* the strip's close leaves the panel's box */
+    AW_WorldUIKey(K_ESCAPE,1);AW_WorldUIKey(K_ESCAPE,1);assert(!AW_WorldUIActive());key_dest=key_game;
+}
 int main(int argc,char **argv){
     edict_t player;client_t client;int before;
     memset(&player,0,sizeof(player));memset(&client,0,sizeof(client));
@@ -1577,8 +1756,10 @@ int main(int argc,char **argv){
         else if(!strcmp(argv[1],"map_v2"))map_v2_test();
         else if(!strcmp(argv[1],"local_plan"))local_plan_test();
         else if(!strcmp(argv[1],"local_picture"))local_picture_test();
+        else if(!strcmp(argv[1],"local_north"))local_north_test();
         else if(!strcmp(argv[1],"count_box"))count_box_panel_test();
         else if(!strcmp(argv[1],"count_box_ask"))count_box_ask_test();
+        else if(!strcmp(argv[1],"count_box_over"))count_box_over_test();
         else if(!strcmp(argv[1],"journal_links"))journal_links_test();
         else if(!strcmp(argv[1],"journal_index"))journal_index_test();
         else if(!strcmp(argv[1],"journal_index_v5"))journal_index_v5_test();
@@ -1803,6 +1984,7 @@ int main(int argc,char **argv){
     story_restricted=0;story_menus=0;key_dest=key_game;
     count_box_panel_test();
     count_box_ask_test();
+    count_box_over_test();
     debug_overlays=1;
     strcpy(sv.name,"balmora");memset(player.v.origin,0,sizeof player.v.origin);
     drag_test_secondary(K_MOUSE3);drag_test_secondary(K_MOUSE2);
@@ -1815,6 +1997,7 @@ int main(int argc,char **argv){
     local_map_test();
     local_plan_test();
     local_picture_test();
+    local_north_test();
     map_v2_test();
     world_first_view_test();
     return 0;

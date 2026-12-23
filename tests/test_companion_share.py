@@ -102,8 +102,9 @@ class ShareWindow(unittest.TestCase):
         self.assertIn('if(strip->share || strip->body)n=share_contents(items,AW_CONTAINER_ITEMS);', fill)
         self.assertIn('if(strip->share)share_state();', fill)
         draw = body(strip, 'void AW_CStripDraw(void){')
-        self.assertIn('if(!strip->share)AW_UIButton(right-2*STRIP_BUTTON_W-4,o.title_y,STRIP_BUTTON_W,STRIP_TITLE,"Take All"', draw)
-        self.assertIn('AW_UIBar(bx,o.title_y+3,STRIP_BUTTON_W,STRIP_TITLE-6,1,', draw)
+        # the load bar in Take All's place (the layout's rectangle, LOOT-WINDOW-LAYOUT-60), 8 rows high in its middle
+        self.assertIn('if(!strip->share)AW_UIButton(b[0],b[1],b[2],b[3],"Take All"', draw)
+        self.assertIn('AW_UIBar(b[0],by,b[2],8,1,', draw)
         self.assertIn('Q_snprintf(line,sizeof(line),"%s %d",strip->profit_word,strip->profit);', draw)
         self.assertIn('if(strip->ask){ask_draw();', draw)
         self.assertIn('if(!strip)share_later();', draw)

@@ -2280,16 +2280,19 @@ def summary(record):
             'seconds': record.get('seconds')}
 
 
-def build_step(run, data_files, jobs=None, log=print):
+def build_step(run, data_files, jobs=None, log=print, refs_out=None):
     """The builder's world parity report after a passed full image (tools/build.py world_parity_step):
     RUN/world-parity.json and RUN/world-parity.md, a line per kind and reason class. A report: never raises, never
-    fails the build; returns the record or None (said why)."""
+    fails the build; returns the record or None (said why). REFS_OUT (a list): the judged references are added to it,
+    for the flora and fauna census that follows (tools/flora_fauna_census.py build_step: no second read of the run)."""
     try:
         run = Path(run)
         if not (run / 'image' / 'boot' / 'id1' / 'maps').is_dir():
             log('World parity: skipped (no maps in this run)')
             return None
-        record, _refs = census(data_files, run, jobs=jobs, log=lambda m: log('World parity: ' + m.strip()))
+        record, refs = census(data_files, run, jobs=jobs, log=lambda m: log('World parity: ' + m.strip()))
+        if refs_out is not None:
+            refs_out.extend(refs)
         write(record, run / FILE_NAME, run / MD_NAME)
         for line in lines(record):
             log('World parity: ' + line.strip())

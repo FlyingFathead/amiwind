@@ -71,8 +71,10 @@ class BodySearchWiringTests(unittest.TestCase):
     def test_the_strip_reads_and_moves_the_record_for_a_body(self):
         strip = code('aw_cstrip.c')
         opened = body(strip, 'static int body_open(unsigned reference,const char *name){')
-        # the record's side when the script host has the actor's record; else its game data (no record to differ)
-        self.assertIn('return strip_open_as(reference,name,0,body_record(reference)?STRIP_BODY:STRIP_CONTAINER);', opened)
+        # the record's side when the script host has the actor's record; else its game data (no record to differ); a
+        # body either way (CORPSE-DISPOSE-MISSING-65: its window offers Dispose of Corpse)
+        self.assertIn('return strip_open_as(reference,name,0,(body_record(reference)?STRIP_BODY:STRIP_CONTAINER)|STRIP_CORPSE);',
+                      opened)
         fill = body(strip, 'static void strip_fill(void){')
         self.assertIn('if(strip->share || strip->body)n=share_contents(items,AW_CONTAINER_ITEMS);', fill)
         act = body(strip, 'static void strip_act(int how){')

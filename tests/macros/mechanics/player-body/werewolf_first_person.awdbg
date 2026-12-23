@@ -5,7 +5,7 @@
 #% todo: SEEN-IN-PLAY-SWEEP-73
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset, set-stats
+#% shortcuts: character-preset, set-stats, state-set
 #% start: map seyda
 #% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
 #% expect: loaded

@@ -41,7 +41,27 @@ u8 destinations, u32 first point, u32 first hop byte, u16 profile, u16 0. Points
 point, 1 starting position, 2 part-way point), u8 0. Hops: local points x destinations bytes per row, padded to 4.
 Profiles x 16: u16 x 8 cumulative.
 
-  python3 tools/ambient_lut.py --data-files DIR --out npc-ambient.lut [--report report.json]
+The records' other packages (ACTOR-PACKAGES-NOT-HELD-66, v0.0.76): Travel, Follow, Escort and Activate. OpenMW 0.53
+apps/openmw/mwmechanics/aisequence.cpp fill (lines 492-534) turns a record's package list into the actor's sequence in
+the record's order, and execute (lines 249-377) runs its first package; one that ends is taken off, and put back at the
+end when it repeats (lines 348-367). So the build carries every record whose list holds more than a single Wander, its
+whole list in order, in id1/npc-packages.lut (AWRP1, below), and the engine runs it on the same code as the scripts'
+AITravel, AIFollow and AIEscort (engine/aga/src/aw_ambient.c, the record's sequence). A placed actor whose record has a
+Travel package gets routes to its points: its row's compile radius reaches its farthest Travel point within the travel
+range (7168, aitravel.cpp isWithinMaxRange) and the travel's end tolerance (64), and an actor whose first package is not
+a Wander gets a row of its own for them (flag 32, F_ROUTES: no Wander of its own, its record's sequence runs on these
+routes).
+
+AWRP1 (big-endian): header 16 bytes: "AWRP", u16 version 1, u16 entry bytes 24, u32 records, u32 entries. Records x 8,
+ascending id hash: u32 id hash (as the rows'), u16 first entry, u8 entries, u8 0. Entries x 24, a record's in its
+order: u8 kind (OpenMW's numbers, aipackagetypeid.hpp: 0 Wander, 1 Travel, 2 Escort, 3 Follow, 4 Activate), u8 flags
+(1 repeat, 2 a point given, 4 the target is the player), u16 duration (game hours: a Wander's, a Follow's or an
+Escort's), 12 bytes (a Travel, Follow or Escort: f32 x y z, the original's units; a Wander: u16 distance, u8 time of
+day, u8 0, u8 x 8 the idle chances), u32 the target's id hash (a Follow, Escort or Activate), i32 the place a Follow's
+or Escort's cell (CNDT) names: 0 none, -1 a cell that is no room, else the room's stable number (tools/cell_numbers.py,
+the number its map carries, as AIFollowCell's and AIEscortCell's).
+
+  python3 tools/ambient_lut.py --data-files DIR --out npc-ambient.lut [--packages npc-packages.lut] [--report r.json]
 """
 import argparse
 import hashlib
@@ -75,8 +95,21 @@ MAX_DESTINATIONS = 64           # destinations per actor: the nearest kept beyon
 MAX_WIDTH = 128                 # destinations the engine takes (aw_ambient.h AW_AMBIENT_MAX_DEST)
 MIN_WANDER = 128               # OpenMW aiwander.cpp minimumWanderDistance (destination tolerance 64 x 2)
 IDLE_STEPS = 100                # the idle roll's exact distribution at 1 % steps (the engine's rule too)
-# row flags
-F_REPEAT, F_CREATURE, F_FLYER, F_SWIMMER, F_LEVELLED = 1, 2, 4, 8, 16
+# row flags (F_ROUTES, v0.0.76: a row with no Wander of its own, the routes of its record's Travel packages)
+F_REPEAT, F_CREATURE, F_FLYER, F_SWIMMER, F_LEVELLED, F_ROUTES = 1, 2, 4, 8, 16, 32
+# the records' package sequences (ACTOR-PACKAGES-NOT-HELD-66, AWRP1 above)
+PK_MAGIC = b'AWRP'
+PK_VERSION = 1
+PK_NAME = 'npc-packages.lut'
+PK_HEADER = 16
+PK_RECORD = 8
+PK_ENTRY = 24
+PK_KINDS = {'wander': 0, 'travel': 1, 'escort': 2, 'follow': 3, 'activate': 4}   # OpenMW aipackagetypeid.hpp
+PF_REPEAT, PF_POINT, PF_PLAYER = 1, 2, 4
+PK_MAX = 32                     # packages a record's sequence holds (the engine keeps a bit per done package)
+NOWHERE = 3.0e38                # an AI_F / AI_E coordinate at or past this is the editor's "no destination" (FLT_MAX)
+TRAVEL_RANGE = 7168             # aitravel.cpp isWithinMaxRange
+TRAVEL_END = 64                 # aitravel.cpp endTolerance (the least)
 # levelled creatures (same AWAM1 layout, two reserved keys): a levelled reference's routes are the row
 # (reference number, LEVELLED_HASH); a creature its list can give has its package in the row (LEVELLED_REF, id hash)
 LEVELLED_HASH = 0
@@ -158,7 +191,10 @@ def parse_master(raw):
                                                 'idle': list(d[5:13]), 'repeat': d[13]}))
                 elif k in ('AI_T', 'AI_F', 'AI_E', 'AI_A'):
                     packages.append(({'AI_T': 'travel', 'AI_F': 'follow', 'AI_E': 'escort',
-                                      'AI_A': 'activate'}[k], None))
+                                      'AI_A': 'activate'}[k], other_package(k, d)))
+                elif k == 'CNDT' and packages:
+                    # the cell of the package before it (OpenMW components/esm3/aipackage.cpp add, lines 43-53)
+                    packages[-1][1]['cell'] = string(d)
             if ident and not deleted:
                 actors[ident] = {'kind': tag, 'packages': packages, 'script': script, 'flags': cflags}
         elif tag == 'CELL':
@@ -180,6 +216,20 @@ def parse_master(raw):
         interior = g['grid'] == (0, 0) and g['name'].casefold() in interiors
         grids[('i', g['name'].casefold()) if interior else ('e',) + g['grid']] = g
     return gmst, actors, cells, grids, scripts
+
+
+def other_package(tag, d):
+    """A Travel, Follow, Escort or Activate subrecord as OpenMW reads it (components/esm3/aipackage.hpp and .cpp: AI_T
+    f32 x y z, u8 repeat, 3 padding; AI_F and AI_E f32 x y z, i16 duration, NAME32 id, u8 repeat, padding; AI_A NAME32
+    the target, u8 repeat). A short subrecord reads as zeros where it ends."""
+    d = bytes(d) + b'\0' * 48
+    if tag == 'AI_T':
+        x, y, z = struct.unpack_from('<3f', d)
+        return {'xyz': (x, y, z), 'repeat': d[12]}
+    if tag == 'AI_A':
+        return {'id': string(d[:32]), 'repeat': d[32]}
+    x, y, z, duration = struct.unpack_from('<3fh', d)
+    return {'xyz': (x, y, z), 'duration': duration, 'id': string(d[14:46]), 'repeat': d[46]}
 
 
 def parse_pgrd(fields):
@@ -419,7 +469,8 @@ def compile_actor(position, grid, cell_origin, distance, radius, cache):
 # ---------------------------------------------------------------- the table
 
 def placed_wanderers(actors, cells):
-    """[(cell, reference, actor id, record)] of every placed, non-deleted actor whose first package is Wander."""
+    """[(cell, reference, actor id, record)] of every placed, non-deleted actor whose first package is Wander, or whose
+    record has a Travel package (its routes; v0.0.76, ACTOR-PACKAGES-NOT-HELD-66)."""
     out = []
     for cell in cells:
         for ref in cell['refs']:
@@ -427,8 +478,111 @@ def placed_wanderers(actors, cells):
             a = actors.get(ident)
             if a is None or ref.get('deleted') or 'position' not in ref:
                 continue
-            if a['packages'] and a['packages'][0][0] == 'wander':
+            if a['packages'] and (a['packages'][0][0] == 'wander' or any(k == 'travel' for k, _ in a['packages'])):
                 out.append((cell, ref, ident, a))
+    return out
+
+
+def travel_radius(position, packages):
+    """The compile radius (original units) a placement at POSITION needs for its record's Travel packages: the farthest
+    of their points within the travel range (OpenMW aitravel.cpp isWithinMaxRange: a farther one never runs) plus the
+    travel's end tolerance; 0 without one."""
+    far = 0.0
+    for kind, p in packages:
+        if kind != 'travel':
+            continue
+        d = sum((p['xyz'][k] - position[k]) ** 2 for k in range(3)) ** .5
+        if d <= TRAVEL_RANGE:
+            far = max(far, d)
+    return int(far + .999) + TRAVEL_END if far > 0 else 0
+
+
+def sequence_records(actors):
+    """{actor id: packages} of every record whose package list is more than a single Wander (the records the engine
+    runs a sequence for); the rest keep their Wander row alone, as before."""
+    return {ident: a['packages'] for ident, a in actors.items()
+            if len(a['packages']) > 1 or any(k != 'wander' for k, _ in a['packages'])}
+
+
+def package_entry(kind, p, rooms):
+    """One AWRP1 entry (24 bytes) of package KIND with its fields P; ROOMS {folded cell id: stable number} names the
+    rooms a cell (CNDT) can be (a cell not in it: -1, no room)."""
+    flags = PF_REPEAT if p.get('repeat') else 0
+    duration = target = place = 0
+    if kind == 'wander':
+        idle = (list(p['idle']) + [0] * 8)[:8]
+        payload = struct.pack('>HBB8B', min(65535, p['distance']), p['hour'] & 255, 0, *idle)
+        duration = p['duration']
+    elif kind == 'activate':
+        payload = bytes(12)
+        target = fnv(p['id'])
+    else:
+        xyz = tuple(p['xyz'])
+        point = all(v == v and abs(v) < NOWHERE for v in xyz)     # NaN and the editor's FLT_MAX: no point
+        payload = struct.pack('>3f', *(xyz if point else (0.0, 0.0, 0.0)))
+        flags |= PF_POINT if point else 0
+        if kind != 'travel':
+            duration = max(0, p['duration'])
+            target = fnv(p['id'])
+            flags |= PF_PLAYER if p['id'].casefold() == 'player' else 0
+            if p.get('cell'):
+                place = (rooms or {}).get(p['cell'].casefold(), -1)
+    return struct.pack('>BBH', PK_KINDS[kind], flags, min(65535, duration)) + payload + struct.pack('>Ii', target, place)
+
+
+def package_table(actors, rooms=None):
+    """(bytes, report) of AWRP1: every sequence record's packages in its order, the records by id hash."""
+    recs = sorted((fnv(ident), ident, pk) for ident, pk in sequence_records(actors).items())
+    for a, b in zip(recs, recs[1:]):
+        if a[0] == b[0]:
+            raise ValueError('Package table: %r and %r share an id hash' % (a[1], b[1]))
+    rows = bytearray(); entries = bytearray()
+    kinds = {k: 0 for k in PK_KINDS}; cells = {'room': 0, 'not_a_room': 0}; first = {k: 0 for k in PK_KINDS}
+    for h, ident, pk in recs:
+        if len(pk) > PK_MAX:
+            raise ValueError('Package table: %r has %d packages, the engine holds %d' % (ident, len(pk), PK_MAX))
+        rows += struct.pack('>IHBB', h, len(entries) // PK_ENTRY, len(pk), 0)
+        first[pk[0][0]] += 1
+        for kind, p in pk:
+            entries += package_entry(kind, p, rooms)
+            kinds[kind] += 1
+            if p.get('cell') and kind in ('follow', 'escort'):
+                cells['room' if (rooms or {}).get(p['cell'].casefold()) else 'not_a_room'] += 1
+    if len(entries) // PK_ENTRY > 65535:
+        raise ValueError('Package table: more than 65535 packages')
+    out = PK_MAGIC + struct.pack('>HHII', PK_VERSION, PK_ENTRY, len(recs), len(entries) // PK_ENTRY) + rows + entries
+    report = {'format': 'AWRP%d' % PK_VERSION, 'bytes': len(out), 'sha256': hashlib.sha256(out).hexdigest(),
+              'records': len(recs), 'entries': len(entries) // PK_ENTRY, 'kinds': kinds, 'first_package': first,
+              'cells': cells}
+    return bytes(out), report
+
+
+def read_packages(data):
+    """AWRP1 back: {id hash: [entry dict]} (tests, the record audit)."""
+    if data[:4] != PK_MAGIC:
+        raise ValueError('not AWRP')
+    version, size, nrec, nent = struct.unpack_from('>HHII', data, 4)
+    if version != PK_VERSION or size != PK_ENTRY or len(data) != PK_HEADER + PK_RECORD * nrec + PK_ENTRY * nent:
+        raise ValueError('AWRP size mismatch')
+    names = {v: k for k, v in PK_KINDS.items()}
+    out = {}
+    base = PK_HEADER + PK_RECORD * nrec
+    for i in range(nrec):
+        h, start, count, _ = struct.unpack_from('>IHBB', data, PK_HEADER + PK_RECORD * i)
+        lst = []
+        for j in range(start, start + count):
+            at = base + PK_ENTRY * j
+            kind, flags, duration = struct.unpack_from('>BBH', data, at)
+            e = {'kind': names[kind], 'repeat': bool(flags & PF_REPEAT), 'point': bool(flags & PF_POINT),
+                 'player': bool(flags & PF_PLAYER), 'duration': duration}
+            if kind == PK_KINDS['wander']:
+                dist, hour, _z = struct.unpack_from('>HBB', data, at + 4)
+                e.update(distance=dist, hour=hour, idle=list(data[at + 8:at + 16]))
+            else:
+                e['xyz'] = struct.unpack_from('>3f', data, at + 4)
+            e['target'], e['place'] = struct.unpack_from('>Ii', data, at + 16)
+            lst.append(e)
+        out[h] = lst
     return out
 
 
@@ -455,8 +609,10 @@ def row_flags(w, a):
     return flags
 
 
-def build_master(master, report_areas=True):
-    """(bytes, report) of the table for one master file's bytes or path."""
+def build_master(master, report_areas=True, rooms=None, packages_out=None):
+    """(bytes, report) of the table for one master file's bytes or path. ROOMS {folded cell id: stable number} names
+    the rooms the package table's cells can be; PACKAGES_OUT, a list, gets the package table's bytes (AWRP1), whose
+    report is the report's 'packages'."""
     raw = master if isinstance(master, (bytes, bytearray)) else Path(master).read_bytes()
     t0 = time.time()
     gmst, actors, cells, grids, scripts = parse_master(raw)
@@ -467,7 +623,7 @@ def build_master(master, report_areas=True):
     rows = []; points = []; hops = bytearray(); profiles = {}; cache = {}
     counts = {'placed_actors': 0, 'wander_first': 0, 'other_first': 0, 'no_package': 0, 'stationary': 0,
               'grid_routes': 0, 'manual_wander': 0, 'flyers_swimmers': 0, 'destinations_cut': 0,
-              'local_points_cut': 0, 'scripted_radius': 0}
+              'local_points_cut': 0, 'scripted_radius': 0, 'travel_radius': 0, 'routes_only': 0, 'routes_none': 0}
     first_kinds = {}
     for cell in cells:
         for ref in cell['refs']:
@@ -481,7 +637,11 @@ def build_master(master, report_areas=True):
     per_row_cell = []
     places = {}     # AMBIENT-WALK-PER-AREA-60: reference number -> its cell (tools/prepare_area_tables.py splits by it)
     for cell, ref, ident, a in placed_wanderers(actors, cells):
-        w = a['packages'][0][1]
+        # ACTOR-PACKAGES-NOT-HELD-66 (v0.0.76): a record whose first package is no Wander has routes only (F_ROUTES), for
+        # its Travel packages; its sequence (the package table) says what it does
+        routes_only = a['packages'][0][0] != 'wander'
+        w = (a['packages'][0][1] if not routes_only else
+             {'distance': 0, 'duration': 0, 'hour': 0, 'idle': [0] * 8, 'repeat': 0})
         interior = bool(cell['flags'] & 1)
         key = ('i', cell['name'].casefold()) if interior else ('e', cell['x'], cell['y'])
         grid = grids.get(key)
@@ -489,13 +649,23 @@ def build_master(master, report_areas=True):
         radius = max(w['distance'], scripted.get(ident, 0))
         if radius > w['distance']:
             counts['scripted_radius'] += 1
-        flags = row_flags(w, a)
+        travel = travel_radius(tuple(ref['position']), a['packages'])
+        if routes_only and not travel:
+            counts['routes_none'] += 1        # no Travel point in range: no routes to keep, its sequence alone
+            continue
+        if travel > radius:
+            radius = travel
+            counts['travel_radius'] += 1
+        flags = row_flags(w, a) | (F_ROUTES if routes_only else 0)
+        counts['routes_only'] += 1 if routes_only else 0
         if flags & (F_FLYER | F_SWIMMER):
             counts['flyers_swimmers'] += 1
         pts, width, hop, notes = compile_actor(tuple(ref['position']), grid, origin, w['distance'], radius, cache)
         for k in ('destinations_cut', 'local_points_cut'):
             counts[k] += 1 if k in notes else 0
-        if w['distance'] == 0:
+        if routes_only:
+            pass
+        elif w['distance'] == 0:
             counts['stationary'] += 1
         elif width > 1 and sum(1 for p in pts if p[1] == K_GRID and within(p[0], w['distance'])) > 0:
             counts['grid_routes'] += 1
@@ -592,6 +762,9 @@ def build_master(master, report_areas=True):
               'seconds': round(time.time() - t0, 2), 'places': places}
     if report_areas:
         report['areas'] = area_bytes(per_row_cell)
+    pk_raw, report['packages'] = package_table(actors, rooms)
+    if packages_out is not None:
+        packages_out.append(pk_raw)
     return bytes(out), report
 
 
@@ -638,18 +811,31 @@ def read_table(data):
 
 # ---------------------------------------------------------------- the image step
 
+def room_table(data):
+    """{folded interior cell id: its stable number} of the masters in DATA (tools/cell_numbers.py, the numbers the room
+    maps carry) and the masters' SHA-256 the numbering came from."""
+    from cell_numbers import load_table, room_numbers
+    from mwad.paths import resolve_data_files
+    table, hashes = load_table(resolve_data_files(Path(data)))
+    return room_numbers(table), hashes
+
+
 def image_step(data, id1, out=None, jobs=1):
     """The image step: id1/npc-ambient.lut from DATA's Morrowind.esm through the unit cache (keyed by the master's
     SHA-256 and this module's source); the report beside it in OUT (npc-ambient-table.json). One unit: the whole
-    island compiles in seconds on one core (the report's seconds), so it is not split."""
+    island compiles in seconds on one core (the report's seconds), so it is not split. The records' package sequences
+    (id1/npc-packages.lut, ACTOR-PACKAGES-NOT-HELD-66) come out of the same unit; the rooms their cells name are
+    numbered from the masters in DATA, whose SHA-256 key the unit too."""
     from build_scratch import scratch_dir
     from mwad.esm import sha256_file
     from mwad.paths import child_ci
     from mwad.masters import master_path
     from pass_cache import UnitCache
     master = master_path(Path(data))
-    inputs = {'master_sha256': sha256_file(master)}
-    cache = UnitCache.open('npc-ambient-table', {'format': 'AWAM%d' % VERSION}, __file__)
+    rooms, room_masters = room_table(data)
+    inputs = {'master_sha256': sha256_file(master), 'room_masters': room_masters}
+    cache = UnitCache.open('npc-ambient-table', {'format': 'AWAM%d' % VERSION, 'packages': 'AWRP%d' % PK_VERSION},
+                           __file__)
     target = Path(id1) / NAME
     t0 = time.time()
     print('Ambient table: start (1 unit cache lookup, 1 core if built: one unit)', flush=True)
@@ -660,20 +846,27 @@ def image_step(data, id1, out=None, jobs=1):
         if row is not None:
             report = json.loads((folder / 'report.json').read_text(encoding='utf-8'))
             raw = (folder / NAME).read_bytes()
+            pk_raw = (folder / PK_NAME).read_bytes()
             report['reused'] = True
         else:
-            raw, report = build_master(master)
+            kept = []
+            raw, report = build_master(master, rooms=rooms, packages_out=kept)
+            pk_raw = kept[0]
             folder.mkdir(parents=True)
             (folder / NAME).write_bytes(raw)
+            (folder / PK_NAME).write_bytes(pk_raw)
             (folder / 'report.json').write_text(json.dumps(report, indent=1, sort_keys=True) + '\n',
                                                 encoding='utf-8', newline='\n')
             if cache:
-                cache.store_unit(inputs, {'bytes': len(raw)}, folder)
+                cache.store_unit(inputs, {'bytes': len(raw) + len(pk_raw)}, folder)
             report['reused'] = False
     if hashlib.sha256(raw).hexdigest() != report['sha256']:
         raise ValueError('Ambient table: SHA-256 differs from its report')
+    if hashlib.sha256(pk_raw).hexdigest() != report['packages']['sha256']:
+        raise ValueError('Package table: SHA-256 differs from its report')
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(raw)
+    (Path(id1) / PK_NAME).write_bytes(pk_raw)
     if out is not None:
         Path(out).mkdir(parents=True, exist_ok=True)
         # the placements' cells stay out of the printed report (one line per actor); build_aga.py hands them to
@@ -683,6 +876,9 @@ def image_step(data, id1, out=None, jobs=1):
             encoding='utf-8', newline='\n')
     print('Ambient table: %s %s, %d bytes, %d actors (took %.1f s, 1 core)' % (
         'reused' if report['reused'] else 'built', NAME, len(raw), report['rows'], time.time() - t0), flush=True)
+    print('Package table: %s, %d bytes, %d records, %d packages (%s)' % (
+        PK_NAME, len(pk_raw), report['packages']['records'], report['packages']['entries'],
+        ', '.join('%s %d' % kv for kv in sorted(report['packages']['kinds'].items()))), flush=True)
     # AMBIENT-WALK-PER-AREA-60: the same packages split per area (id1/npc-ambient.awa), loaded with the area and
     # searched in memory by the engine (aw_ambient_areas 1, build_aga.py's default-game.cfg; 0 = this file as before)
     from prepare_area_tables import stage_ambient
@@ -694,12 +890,16 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('--data-files', type=Path, required=True)
     p.add_argument('--out', type=Path, required=True, help='the AWAM1 file to write')
+    p.add_argument('--packages', type=Path, help='the AWRP1 file to write (the records\' package sequences)')
     p.add_argument('--report', type=Path)
     a = p.parse_args(argv)
     from mwad.paths import child_ci
     from mwad.masters import master_path
-    raw, report = build_master(master_path(a.data_files))
+    kept = []
+    raw, report = build_master(master_path(a.data_files), rooms=room_table(a.data_files)[0], packages_out=kept)
     a.out.write_bytes(raw)
+    if a.packages:
+        a.packages.write_bytes(kept[0])
     if a.report:
         a.report.write_text(json.dumps(report, indent=1, sort_keys=True) + '\n', encoding='utf-8', newline='\n')
     print('Ambient table: %d bytes, %d actors, %.2f s' % (len(raw), report['rows'], report['seconds']))

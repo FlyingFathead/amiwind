@@ -5,7 +5,7 @@
 #% todo: REPAIR-HELD-GEAR-UNDONE-BY-FIGHT-SHEET-75, REPAIR-ALL-WORD-75
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset, teleport, waypoint, give-items
+#% shortcuts: character-preset, teleport, waypoint, give-items, state-set
 #% start: map seyda
 #% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" local -64.3 -65.3 33.8 ref 331473 object arrille
 #% expect: loaded; health > 0

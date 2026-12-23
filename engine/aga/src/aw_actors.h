@@ -24,6 +24,10 @@ int AW_ActorsMoveTo (unsigned reference, long room, const float origin[3], float
 void AW_ActorsCapture (edict_t *e);
 /* The actor's edict leaves this map (moved elsewhere): its combat slot let go, the edict freed; its row stays. */
 void AW_ActorsRemove (edict_t *e);
+/* CORPSE-DISPOSE-MISSING-65: the loot window's Dispose of Corpse on dead actor E: its body goes for good (its row DEAD
+ * and CLEARED, the edict freed; its death, death count and OnDeath untouched). 1 disposed, -1 refused (its record is
+ * Persistent: the body stays), 0 not a dead actor. */
+int AW_ActorsDispose (edict_t *e);
 /* Resurrect (v0.0.62): REFERENCE back to its game data (change row, live record, body contents gone). */
 void AW_ActorsReset (unsigned reference);
 /* A placed row's place in this session's units and its angles (v0.0.62: a placed object spawns there); 1 when kept. */

@@ -89,7 +89,12 @@
     {"rung": 83, "entry": "quests/main/from_heart_to_the_end"}
   ],
   "side": [
-    {"entry": "quests/main/dream_three_from_mehra_milo", "after": 9, "why": "the third dream of Sleepers Awake, played from the save the rung kept: a branch beside the chain that keeps no save and joins nothing"}
+    {"entry": "quests/main/dream_three_from_mehra_milo", "after": 9, "why": "the third dream of Sleepers Awake, played from the save the rung kept: a branch beside the chain that keeps no save and joins nothing"},
+    {"entry": "quests/main/dreamer_talkers_absent_before_gares", "after": 19, "why": "the Dreamer_Talkers of Sleepers Awake checked absent at their placements before Dagoth Gares falls, from the save the rung kept: a check beside the chain that keeps no save and joins nothing"},
+    {"entry": "quests/main/dreamer_talkers_present_after_gares", "after": 22, "why": "the Dreamer_Talkers of Sleepers Awake checked present at their placements once Dagoth Gares has fallen, from the save the rung kept: a check beside the chain that keeps no save and joins nothing"},
+    {"entry": "quests/main/gindrala_strange_man_after_gares", "after": 22, "why": "Gindrala Hleran's strange man of Sleepers Awake, from the save the rung kept: a check beside the chain that keeps no save and joins nothing"},
+    {"entry": "quests/main/sleep_attack_balmora_after_corprus_orders", "after": 23, "why": "the Sleepers' attack in Balmora of Sleepers Awake, from the save the rung kept: a check beside the chain that keeps no save and joins nothing"},
+    {"entry": "quests/main/sleeper_greets_at_night_after_corprus_orders", "after": 23, "why": "a sleeper's greeting by night and none by day, of Sleepers Awake, from the save the rung kept: a check beside the chain that keeps no save and joins nothing"}
   ],
   "aside": [
     {"entry": "quests/main/probe_mehra_cell_return", "why": "a probe of the Mehra Milo rung's cell and its walk, kept as a diagnostic; it is no rung and keeps no save the chain uses"},

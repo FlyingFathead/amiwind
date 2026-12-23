@@ -1,0 +1,37 @@
+# The loot window's buttons (LOOT-WINDOW-LAYOUT-60, CORPSE-DISPOSE-MISSING-65; docs/INVENTORY.md "The container strip").
+# A seyda MiniWind or a full image, FS-UAE at 32 MB Fast, started with --map seyda. A character after the census
+# (dbg aw hors); Nels Llendo (NPC "nels llendo", reference 204678, Morrowind.esm, exterior cell 0,-9 east of Seyda
+# Neen) killed with the debug kill (a shortcut: the window is under test, not the fight) and his body opened with
+# aw_placed body (the nearest dead actor: the player steps beside it, looks at it and the body's own search opens, as
+# E does). His window shows Dispose of Corpse, Take All and Close laid out together, each a 24-row button with its
+# label inside the frame and room above and below it; on the default 320 x 200 screen the three take the top row and
+# the side names (his name, Inventory) stand under it. Escape closes it. Then Arrille's basket (reference 331661) in
+# Arrille's Tradehouse: a container's window, Take All and Close beside the side names.
+# Stills: l1-body-window (the three buttons, the debug HUD's place lines), l2-container-window (the two).
+wait 8
+cmd dbg all on
+cmd dbg headlamp off
+cmd dbg aw hors
+wait 60
+# god mode after the census: the New Game reset of dbg aw hors turns it off again (aw_debug.c godmode_reset)
+cmd dbg god on
+cmd dbg tp id "nels llendo"
+wait 10
+state map
+cmd dbg kill 204678
+wait 5
+cmd dbg hud on
+cmd dbg pos
+cmd aw_placed body
+wait 3
+shot l1-body-window
+key Escape
+wait 1
+cmd dbg scene tradehouse
+wait 60
+state map
+cmd aw_placed container 331661 open
+wait 3
+shot l2-container-window
+key Escape
+wait 1

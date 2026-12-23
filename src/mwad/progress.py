@@ -37,11 +37,17 @@ def command_title(command):
 
 
 @contextmanager
-def setup_step(command, number, total):
+def setup_step(command, number, total, prompts=None, limit=None):
+    """One setup command's banner and its "still running" lines. PROMPTS: the command may ask in the terminal (None:
+    any sudo or APT command); its status lines are paused then, to keep the prompts clear. A run without a terminal
+    asks nothing (tools/setup_build.py run_step), so its status lines go on. LIMIT: the step's time limit in seconds,
+    printed with the banner."""
     title = f'Setup [{number}/{total}]: {command_title(command)}'
     section(title)
     print('Command: ' + shlex.join(command), flush=True)
-    interactive = 'sudo' in command or 'apt-get' in command
+    if limit is not None:
+        print(f'Time limit: {limit:.0f} s; a step still running then is stopped and named.', flush=True)
+    interactive = ('sudo' in command or 'apt-get' in command) if prompts is None else prompts
     if interactive:
         print('sudo/APT may ask for input below. Their output is live; status messages are paused to keep prompts clear.', flush=True)
     with Progress(title, interval=None if interactive else 15):

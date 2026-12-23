@@ -853,6 +853,19 @@ class NativeSourceTests(unittest.TestCase):
             defines=['AW_INVENTORY_RULES_ONLY','AW_TEXTDEF_HOST_TEST'], cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'],
             argument_sets=[('local_picture',)])
 
+    def test_interior_map_turned_by_its_north_marker(self):
+        # MAP-LOCAL-NORTH (INTERIOR-MAP-SPLIT-INTO-GRID-75): a room's local map turned by the room's north marker, as
+        # OpenMW turns its local map (apps/openmw/mwrender/localmap.cpp: every map position turned counter-clockwise by
+        # the marker's rotation about z about the room's centre, 99-104 and 441; the player's arrow by the same,
+        # 495-496); the angle read from the room map's worldspawn (_aw_north, tools/cell_numbers.py). Turned 180 degrees
+        # the table, the explored end, the door, the detect mark and the player lie mirrored through the room's centre
+        # and the arrow points the other way; turned 90 degrees the room stands upright, the table where a
+        # counter-clockwise turn puts it; "0", a broken value or a key outside the worldspawn: north up, as before. Alone,
+        # so it fails on its own; the full run above has it too. Before: every room north up.
+        self.compile_run('aga_worldui_test.c', [Path(SOURCE)/'src'/n for n in ('aw_worldui.c','aw_mapfog.c','aw_mapmarks.c','aw_listbox_rules.c','aw_msgbox_rules.c','aw_questbook.c','aw_jhist.c','aw_ledger.c','aw_textdef.c','aw_inventory.c','aw_state.c','aw_save_codec.c','mathlib.c')],
+            defines=['AW_INVENTORY_RULES_ONLY','AW_TEXTDEF_HOST_TEST'], cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'],
+            argument_sets=[('local_north',)])
+
     def test_count_box_shared_by_the_panels(self):
         # ALCHEMY-NAME-AND-REPEAT-74: the inventory's count box (question, slider, number field, OK and Cancel) opened
         # over a panel (the alchemy window's Create): drawn with the panel's question, it takes every key while open,

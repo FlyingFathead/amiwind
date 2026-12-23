@@ -21,7 +21,7 @@ typedef struct {
     int level_progress,level_total;     /* LEVEL-UP-58: raises toward the next level, of iLevelupTotal (0 = no bar) */
     float current[3],maximum[3];        /* health, magicka, fatigue */
     short attributes[8],base[8];        /* current (base + modifiers - damage) and base */
-    short skills[27];
+    short skills[27],skill_base[27];    /* modified and base (aw_character.h AW_CHARACTER_SKILL_BASE) */
     unsigned char major[5],minor[5];
     /* FACTION-STATS-PAGE-64: filled by aw_stats_standing when the window opens (standing 0: no rows) */
     int standing,reputation,bounty,factions;
@@ -67,6 +67,19 @@ int AW_WorldUICountBox(const char *question,int max,void (*ok)(int count));
  * place of "How many? 1 to N"; 0 as AW_WorldUICountBox, and for an empty LABEL */
 int AW_WorldUICountBoxAsk(const char *label,const char *item,int max,void (*ok)(int count));
 int AW_WorldUICountBoxOpen(void);
+/* LOOT-STACK-TAKEN-ONE-BY-ONE-76: the same box (laid out as AW_WorldUICountBoxAsk) over the loot window (aw_cstrip.c),
+ * opened only while no window of the world UI is: LABEL the game's question (sTake), ITEM the thing's name, 1 to MAX,
+ * starting at MAX (the original's count dialog starts at the whole stack); 0 and nothing opens with a window open, no
+ * callback, no name or MAX below 2. The strip gives it every key and click while it is open (OverKey: 1 taken, 0 not
+ * open; X, Y the strip's pointer; Esc is Cancel), the pointer with the left button's state (OverPointer: the slider
+ * follows a hold), and draws it last (OverDraw: 1 drawn); OverCount: its number now, 0 closed; OverClose: it goes with
+ * the strip. OK closes it and calls OK with the count. */
+int AW_WorldUICountBoxOver(const char *label,const char *item,int max,void (*ok)(int count));
+int AW_WorldUICountBoxOverKey(int key,int x,int y);
+void AW_WorldUICountBoxOverPointer(int x,int y,int held);
+int AW_WorldUICountBoxOverDraw(void);
+int AW_WorldUICountBoxOverCount(void);
+void AW_WorldUICountBoxOverClose(void);
 /* A list row's picture, 16 x 16 at X, Y, as the inventory's rows draw theirs (the picture table's, a made item's base
  * item's; the inventory's row slot SLOT, 0 to 5, shared: the inventory is shut while another window draws them); the
  * empty frame when the table has none. 1 when a picture was drawn. */

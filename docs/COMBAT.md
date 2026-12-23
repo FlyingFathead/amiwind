@@ -396,6 +396,23 @@ your own master file when the image is built.
   With the combat readout on (the default) its line says where it gave up: its place and yours, the
   gap between the two bodies and how high your feet are over its own, so a flight in the open can
   be told from a player out of reach on a rock.
+- Chases beyond the collision (v0.0.76). Outdoors the game holds the collision of the ground only around you (as far
+  as the view distance plus a margin, about 396 units at the default view distance of 300), while a fight can start
+  farther out. Before v0.0.76 a walking fighter out there found no ground under any step, its route search gave up and
+  it fled from you on open ground ("cannot reach you and flees", seen with grey wolves in the forests of Solstheim at
+  gaps of 868 to 1186 units) and never moved, its flight failing the same way. Now a walking fighter beyond the
+  collision comes straight at you, as OpenMW's actors go straight at their target where there is no navigation mesh
+  (`pathfinding.cpp` buildPath), with no traces: its feet follow the distant terrain layer where the area has one
+  (Vvardenfell), else they climb or drop toward your height at the walk's steepest slope, within the lowest and
+  highest ground of the chunk under it. It does not step onto water (the layer's surface at the water level, or a
+  chunk that is all water) or up a rise the walk does not take (the layer's surface). Where it reaches the held ground
+  it is set on the floor there and finds its way on the real collision, so a player on a roof, across deep water or up
+  a cliff still makes it flee; refused steps out there count as its route search's stalls, and after 20 in a row (2
+  seconds) it flees. Flyers and swimmers already came straight at you. `dbg combat` says it on its "Chases beyond the
+  collision" line: the steps taken (on the distant terrain layer), the steps refused at water and at a rise too steep,
+  the chases given up, and the fighters set on the held ground (and those that found no floor there). Its cost is two
+  ground lookups, one chunk range and at most one terrain layer sample of four heights a think, no trace; the route
+  search it replaces cost up to two traces and the step three.
 - A fighter that cannot fight its target at all gives up (v0.0.74, OpenMW 0.53 `aicombataction.cpp` canFight,
   `aicombat.cpp` attack). It asks at each reaction, fleeing or not, in the original's order: a target hidden by
   magic (Invisibility, or Chameleon 75 or more) that it does not notice; for a creature that only swims, a target
@@ -561,9 +578,10 @@ it playing as long as it stayed near. Here an actor that fled (it cannot reach
 you, cannot fight you, or fled by its Flee rating) stops holding the battle
 music 10 seconds after its flight, unless since then it attacked, a blow, shot
 or harmful spell passed between it and you, or it came 256 original units
-nearer you than where it fled. Its fight goes on as in OpenMW: you still cannot
-rest or wait, and it attacks again when it can reach you, which brings the
-battle music back. With the readout on, the console says why the music ended (`Combat: the
+nearer you than where it fled. Its fight goes on as in OpenMW: within 7,168
+units you still cannot rest or wait (unless it only swims: a pure water
+creature never stops a rest, [Resting](RESTING.md#when-the-window-will-not-open)),
+and it attacks again when it can reach you, which brings the battle music back. With the readout on, the console says why the music ended (`Combat: the
 battle music ends: ...`); `dbg combat music` shows each actor's part.
 
 Tombs and caves (decided for the project, v0.0.61): while one of the original's
@@ -1046,8 +1064,12 @@ loses says so. Added in v0.0.73 and checked by the engine's own tests; not yet s
   that reference) in the place the player stands in, until it dies or the limit runs out (120 s by default, 5 to
   3600). Then it walks to the body, opens it with the use key and empties it in the body's own window (Take All), or
   takes only the named items (up to four; `take ring_keley`). `noloot` leaves the body alone.
-- `dbg npcloot <ID / REF> [ITEM ...]` does only the second half: a dead actor's body, walked to and searched the same
-  way (60 s by default).
+- `dbg npcloot <ID / REF> [ITEM / count N ITEM ...] [dispose]` does only the second half: a dead actor's body, walked
+  to and searched the same way (60 s by default). Since v0.0.76 `count N ITEM` takes N of a stack through the window's
+  count box (Enter, N typed, Enter; a line says the box's number before the OK), and `dispose` ends with the body's
+  Dispose of Corpse key (X) in place of Esc: what is left on the body is taken as Take All takes it and the body goes,
+  ending `looted and its body disposed of`, or `its body must stay` for a body the game keeps
+  ([the container strip](INVENTORY.md#the-container-strip)).
 - `dbg fightallhostiles [once / on] [RADIUS] [LIMIT]` fights every actor that is in combat with the player by the
   combat layer's own state (alive, its target the player, not passive), nearest first, within RADIUS map units (2048
   by default, 64 to 16384). `once` (the default) ends when none is left or after LIMIT seconds (300 by default);
@@ -1168,8 +1190,8 @@ dbg npcattack: at map ..., Exterior, cell -2,-9 (Bitter Coast Region), local ...
 
 A run that does not succeed says `FAILED` and why: not found here, not dead (npcloot), not reached, fled, player died,
 stopped at the limit, stopped (off), the place changed, the game never got the keys (the console or a window stayed
-open for a minute), its body did not open (three tries with the use key), an item is not on the body, gone from the
-place, a ranged weapon readied, the attack button gave no swing (three presses over two seconds without the hands
+open for a minute), its body did not open (three tries with the use key), an item is not on the body, its body must
+stay (npcloot's dispose refused), gone from the place, a ranged weapon readied, the attack button gave no swing (three presses over two seconds without the hands
 going into the punch; a line before it says what held the button back: fighting switched off by the story or a
 script, or the inspect HUD), the weapon stance did not come (the stance function's line says
 why), or the crosshair never came onto it. While the player is knocked down or paralysed the fight holds nothing and
@@ -1318,7 +1340,8 @@ their one span. Open: the rest of the original's weapon use.
 
 Per fighter: one
 think every 0.1 s using the companion's navigation (at most two search traces
-plus the step's own moves) and per frame only the animation frame. Nothing
+plus the step's own moves; a walking fighter beyond the collision none, two ground
+lookups, one chunk range and one terrain layer sample instead, since v0.0.76) and per frame only the animation frame. Nothing
 runs while nobody is hostile except the player's fatigue return; the punch is
 followed only from the moment the attack button is pressed. `dbg combat`
 prints the measured thinks, traces, time per think and bytes. The player's
@@ -1359,6 +1382,10 @@ the four fighters (about 0.3 MB each).
 
 ## Known limits
 
+- A walking fighter beyond the collision where the area has no distant terrain layer (Solstheim) knows only the lowest
+  and highest ground of the chunk it crosses: its height out there is an estimate within that range (it is not drawn
+  there, beyond the view distance), and water stops it only where the whole chunk is water, so it may cross a narrow
+  stream or a pond out there. It is set on the real floor when it reaches the held ground.
 - A saved game keeps who is dead, who was fighting and every fight order with its target (the actors' rows of the
   world change list and the actor records), and the fights start again after loading. It does not keep a fight's
   moment: a swing or a spell under way, a knockdown, the recovery timers and the fighters' paths start fresh.

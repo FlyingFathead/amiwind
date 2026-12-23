@@ -17,7 +17,7 @@
 | --- | --- |
 | Status | Open, since 19 October 2026, in v0.0.44-dev1 |
 | Last checked | 22 December 2026 18:41 UTC, in v0.0.75, a report |
-| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.75. |
+| Status reason | Fixed in source in v0.0.76 branch v0.0.76-weather (d665b89), 22 December 2026; not in a release yet. |
 | Filed | By the maintainer, on 20 October 2026, time not recorded, in v0.0.45 |
 | Closed | Not closed |
 | Where | Red Mountain region inside the Ghostfence, cell 2,5 (global 20605 47338 4890, game time 15:47) |
@@ -41,6 +41,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a worker's commit on branch v0.0.76-weather | v0.0.76 branch v0.0.76-weather (d665b89) | 2026-12-22 | tests/aga_weather_rules_test.c through tests/test_region_weather.py: fails on base 0ac8e7fa3, passes on the branch | Returning to the weather already coming in now drops the weather queued from the region just left, so Red Mountain no longer ends on the Ashlands' clear or cloudy sky; ordinary passing of the clock over a full hour no longer counts as an hour waited and no longer switches the weather at once. Not yet seen in play. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -58,6 +64,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-19 15:28 +0300: seen again in v0.0.44-dev1: maintainer: inside and near the Ghostfence the horizon should turn mostly red, grey and brown, and the sky more red as the player approaches
 - 2026-10-20 02:30 +0300: seen again in v0.0.45: still blue in v0.0.45 (no weather table); cause: clear-weather colours only, no region weather written; fixed on branch v0.0.46-sky-pedestal, needs a world build
 - 2026-10-20 21:33 +0300: seen again in v0.0.46: maintainer, v0.0.46 playtest: inside the Ghostfence the blight sky turns blue at once (time = when the report reached the fix; the report's own time was not passed on)
+- 2026-12-22: fixed in source: a worker's commit on branch v0.0.76-weather, v0.0.76 branch v0.0.76-weather (d665b89); tests/aga_weather_rules_test.c through tests/test_region_weather.py: fails on base 0ac8e7fa3, passes on the branch: Returning to the weather already coming in now drops the weather queued from the region just left, so Red Mountain no longer ends on the Ashlands' clear or cloudy sky; ordinary passing of the clock over a full hour no longer counts as an ...
 - 2026-12-22 20:41 +0200: seen again in v0.0.75: Seen again on v0.0.75: inside the Ghostfence at Red Mountain (cell 2,5, global 21662 43999 3366, local 295 1783 841, facing SE 142, pitch 27) the sky is clear blue between blight storms, before Dagoth Ur is defeated.
 
 <!-- END GENERATED TIMELINE -->

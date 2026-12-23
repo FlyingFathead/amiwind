@@ -31,6 +31,7 @@ aw_levelup_rules_t aw_levelup_rules;
 extern int aw_stats_level_total;        /* aw_statswin.c: the level progress bar's total (0 = no bar) */
 extern int aw_worldui_panel_holds_escape;   /* aw_worldui.c: Esc goes to the open panel, which does not close */
 int AW_PlayerInCombat(void);            /* aw_combat.c */
+int AW_RestEnemiesNear(edict_t *p,char *first,int size);   /* aw_wait.c: the rest's one enemies check (not in a header) */
 static int loaded_once,load_ok;
 static char raise_sound[64];
 static float run_seconds,swim_seconds;
@@ -123,7 +124,8 @@ static void raised_message(int sk,int due,int book)
     }
     while(form[i] && o<(int)sizeof(line)-48){
         if(form[i]=='%' && form[i+1]=='s' && fields==0){o+=snprintf(line+o,sizeof(line)-o,"%s",AW_StatsSkillName(sk));i+=2;fields++;}
-        else if(form[i]=='%' && form[i+1]=='d' && fields==1){o+=snprintf(line+o,sizeof(line)-o,"%ld",(long)aw_character.skills[sk]);i+=2;fields++;}
+        /* the new base value (MAGIC-STAT-EFFECTS-IN-RULES-72: OpenMW's increaseSkill names the base) */
+        else if(form[i]=='%' && form[i+1]=='d' && fields==1){o+=snprintf(line+o,sizeof(line)-o,"%ld",(long)AW_CHARACTER_SKILL_BASE(&aw_character,sk));i+=2;fields++;}
         else line[o++]=form[i++];
     }
     line[o]=0;
@@ -379,11 +381,22 @@ static void status(void)
     Con_Printf("Attribute raises (multiplier):");
     for(i=0;i<8;i++)Con_Printf(" %.3s %ld (x%ld)",AW_StatsAttributeName(i),(long)c->raises[i],(long)AW_LevelupMultiplier(&aw_levelup_rules,c,i));
     Con_Printf("\nSpecialization raises: combat %ld, magic %ld, stealth %ld\n",(long)c->special[0],(long)c->special[1],(long)c->special[2]);
+    /* PLAYER-FORTIFY-END-AS-DAMAGE-61: each attribute's base, its modifier (the race's and birthsign's share, a running
+     * Fortify) and its damage (a Drain, a Damage: what a Restore gives back), kept apart */
+    Con_Printf("Attributes (base +modifier -damage):");
+    for(i=0;i<8;i++)Con_Printf(" %.3s %ld+%ld-%ld",AW_StatsAttributeName(i),(long)c->attributes[i],(long)c->modifiers[i],
+                               (long)c->damage[i]);
+    Con_Printf("\n");
+    /* MAGIC-STAT-EFFECTS-IN-RULES-72: each skill's base, its progress toward the requirement of the base, and its modified
+     * value after it while an effect moves it */
     for(i=0;i<AW_LEVELUP_SKILLS;i++){
-        int place=AW_LevelupSkillClass(k,i);
-        Con_Printf("%-13s %3ld %3ld%% of %ld.%ld %s\n",AW_StatsSkillName(i),(long)c->skills[i],(long)(c->progress[i]*100),
-            (long)AW_LevelupRequirement(&aw_levelup_rules,k,i,c->skills[i]),
-            (long)(AW_LevelupRequirement(&aw_levelup_rules,k,i,c->skills[i])*10)%10,place==2?"major":place==1?"minor":"misc");
+        int place=AW_LevelupSkillClass(k,i),base=AW_CHARACTER_SKILL_BASE(c,i);
+        Con_Printf("%-13s %3ld %3ld%% of %ld.%ld %s",AW_StatsSkillName(i),(long)base,(long)(c->progress[i]*100),
+            (long)AW_LevelupRequirement(&aw_levelup_rules,k,i,base),
+            (long)(AW_LevelupRequirement(&aw_levelup_rules,k,i,base)*10)%10,place==2?"major":place==1?"minor":"misc");
+        if(c->skill_mod[i])Con_Printf(" (modified %ld)",(long)c->skills[i]);
+        if(c->skill_damage[i])Con_Printf(" (damage %ld)",(long)c->skill_damage[i]);   /* PLAYER-FORTIFY-END-AS-DAMAGE-61 */
+        Con_Printf("\n");
     }
 }
 /* ---- dbg setlvl / restorestats / maxstats (DBG-STATS-COMMANDS-62), routed here by aw_console.c ----
@@ -621,9 +634,12 @@ static void setattr_command(void)
     }
     Con_Printf("dbg setattr: OK, %d set (kind: debug intervention: the original console's Set<Attribute> on the player)\n",pairs);
 }
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (v0.0.76-dev1): whether the player stands within the use key's reach of a placed bed
+ * or book, the line's words (aw_interact.c, aw_interact.h AW_InteractUseRange). Declared here and by its maker */
+int AW_InteractUseRange(unsigned long reference,const char *what,char *words,int size);
 static void levelup_command(void)
 {
-    const char *w=Cmd_Argc()>1?Cmd_Argv(1):"";int sk,count,i,raised_n=0;
+    const char *w=Cmd_Argc()>1?Cmd_Argv(1):"";int sk,count,i,raised_n=0;char reach[224];
     if(!aw_character.valid){Con_Printf("Levelling: no character yet.\n");return;}
     if(!AW_LevelupLoad()){Con_Printf("Levelling: this image has no levelup/settings.txt.\n");return;}
     if(!*w || !Q_strcasecmp((char *)w,"show")){status();return;}
@@ -635,8 +651,13 @@ static void levelup_command(void)
         sk=Cmd_Argc()>2?skill_of(Cmd_Argv(2)):-1;count=Cmd_Argc()>3?atoi(Cmd_Argv(3)):1;
         if(sk<0 || count<1 || count>1000 || use<0 || use>3){Con_Printf("Usage: dbg levelup %s SKILL [N%s]\n",w,*w=='u'?" [use type 0..3]":"");return;}
         for(i=0;i<count;i++)raised_n+=*w=='u' || *w=='U'?AW_LevelupUse(sk,use,1)>0:AW_LevelupRaise(sk,AW_RAISE_USAGE);
-        Con_Printf("%s: %ld, progress %ld%%; %ld raise%s; level progress %ld/%ld\n",AW_StatsSkillName(sk),(long)aw_character.skills[sk],
-            (long)(aw_character.progress[sk]*100),(long)raised_n,raised_n==1?"":"s",(long)aw_character.level_progress,(long)aw_levelup_rules.total);
+        /* the base, which the progress and the raises count on (MAGIC-STAT-EFFECTS-IN-RULES-72), and the value with the
+         * effects while an effect moves it, as the status rows show it */
+        Con_Printf("%s: %ld, progress %ld%%; %ld raise%s; level progress %ld/%ld",AW_StatsSkillName(sk),
+            (long)AW_CHARACTER_SKILL_BASE(&aw_character,sk),(long)(aw_character.progress[sk]*100),(long)raised_n,
+            raised_n==1?"":"s",(long)aw_character.level_progress,(long)aw_levelup_rules.total);
+        if(aw_character.skill_mod[sk])Con_Printf(" (modified %ld)",(long)aw_character.skills[sk]);
+        Con_Printf("\n");
         return;
     }
     if(!Q_strcasecmp((char *)w,"book")){
@@ -652,6 +673,10 @@ static void levelup_command(void)
         /* the reader on a placed book of this map by its reference, as E on it opens it (the raise comes from there) */
         unsigned long ref=Cmd_Argc()>2?(unsigned long)atol(Cmd_Argv(2)):0;
         if(!ref){Con_Printf("Usage: dbg levelup read REFERENCE\n");return;}
+        /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: from within the use key's reach of the book, as E on it (the assisted lane:
+         * no check, said); before, from anywhere on the map */
+        if(!AW_InteractUseRange(ref,"book",reach,sizeof(reach))){Con_Printf("dbg levelup read: REFUSED: %s\n",reach);return;}
+        Con_Printf("dbg levelup read reach: %s\n",reach);
         if(!aw_book_reader || !aw_book_reader((unsigned)ref))Con_Printf("No readable book %lu on this map.\n",ref);
         else if(key_dest==key_console)Con_ToggleConsole_f();
         return;
@@ -663,7 +688,8 @@ static void levelup_command(void)
     if(!Q_strcasecmp((char *)w,"rest")){
         int hours=Cmd_Argc()>2?atoi(Cmd_Argv(2)):8;
         if(hours<1 || hours>24){Con_Printf("Usage: dbg levelup rest [hours 1..24, default 8]\n");return;}
-        if(AW_PlayerInCombat()){Con_Printf("You cannot rest with enemies nearby.\n");return;}
+        /* REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75: the one enemies check of every rest and wait (aw_wait.c) */
+        if(AW_RestEnemiesNear(svs.clients?svs.clients[0].edict:NULL,NULL,0)>0){Con_Printf("You cannot rest with enemies nearby.\n");return;}
         if(!AW_ClockAdvance(hours*3600000)){Con_Printf("Clock state unavailable.\n");return;}
         Con_Printf("Rested %ld hour%s.\n",(long)hours,hours==1?"":"s");
         if(!box_open())Con_Printf("No level-up yet: level progress %ld/%ld.\n",(long)aw_character.level_progress,(long)aw_levelup_rules.total);
@@ -673,6 +699,9 @@ static void levelup_command(void)
         /* the rest window as the bed with reference REF would open it (its ownership, rest even in a no-sleep cell) */
         unsigned long ref=Cmd_Argc()>2?(unsigned long)atol(Cmd_Argv(2)):0;
         if(!ref){Con_Printf("Usage: dbg levelup bed REFERENCE\n");return;}
+        /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: from within the use key's reach of the bed (dbg rest N bed REF's check) */
+        if(!AW_InteractUseRange(ref,"bed",reach,sizeof(reach))){Con_Printf("dbg levelup bed: REFUSED: %s\n",reach);return;}
+        Con_Printf("dbg levelup bed reach: %s\n",reach);
         if(!AW_RestOpen(ref))Con_Printf("The bed %lu did not open the rest window.\n",ref);
         return;
     }

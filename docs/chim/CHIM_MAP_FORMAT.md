@@ -1,9 +1,10 @@
 # The .chim map format (planned: its own format)
 
-_Last updated with AmiWind v0.0.42-dev1 (17 October 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
-Status: approved 10 October 2026; planned for after v0.0.36-dev3. Nothing below is implemented yet except
-the `.chim` file name itself.
+Status: approved 10 October 2026; planned for after v0.0.36-dev3. This page is the design as approved then; the format
+as built is in [CHIM_FILE_FORMAT.md](../CHIM_FILE_FORMAT.md) and [WORLD_FORMAT.md](WORLD_FORMAT.md), and the world is
+built in it.
 
 ## Why
 

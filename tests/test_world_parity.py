@@ -1089,7 +1089,7 @@ class MechanicsTests(unittest.TestCase):
 class BuilderTests(unittest.TestCase):
     def test_the_builder_runs_the_report_after_the_item_count(self):
         source = (ROOT / 'tools/build.py').read_text(encoding='utf-8')
-        order = [source.index('        %s(args, run)' % name) for name in
+        order = [source.index('        %s(args, run' % name) for name in
                  ('container_count_step', 'world_item_count_step', 'world_parity_step', 'model_census_step')]
         self.assertEqual(order, sorted(order))
         body = source[source.index('def world_parity_step('):source.index('def model_census_step(')]

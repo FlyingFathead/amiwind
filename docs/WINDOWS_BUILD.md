@@ -321,7 +321,7 @@ The notes below describe the separate Ubuntu-under-WSL2 route; a complete
 full-game run through this specific route is not recorded here. Docker Desktop
 with its WSL2 backend has completed a full conversion, as recorded in
 [Docker validation](history/validation/VALIDATION-DOCKER-2026-10-02.md). See the
-[current release notes](releases/notes/RELEASE-v0.0.27.md) for later source/CI evidence and limits.
+[v0.0.27 release notes](releases/notes/RELEASE-v0.0.27.md) for later source/CI evidence and limits.
 
 1. Install Ubuntu using [Microsoft's WSL guide](https://learn.microsoft.com/windows/wsl/install).
    Choose a named distribution with `wsl --list --online`. For an Ubuntu 24.04

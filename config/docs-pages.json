@@ -101,6 +101,7 @@
   {"path": "docs/FAQ.md", "kind": "current"},
   {"path": "docs/FILESYSTEM_REVALIDATION.md", "kind": "reference"},
   {"path": "docs/FIRST_PERSON_HANDS.md", "kind": "reference"},
+  {"path": "docs/FLORA_FAUNA_CENSUS.md", "kind": "reference"},
   {"path": "docs/FPU_SUPPORT_LIBRARY.md", "kind": "reference"},
   {"path": "docs/FS-UAE-DEVELOPMENT.md", "kind": "reference"},
   {"path": "docs/FS-UAE-LAUNCHER.md", "kind": "reference"},

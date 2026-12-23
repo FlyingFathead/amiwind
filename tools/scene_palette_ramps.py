@@ -2,21 +2,30 @@
 """The scene palette's two ramps, checked in the first minutes of a build (BUILD-PALETTE-RAMP-PILLOW-VERSION-75;
 docs/PALETTE_PER_AREA.md "The ramps and the Pillow version").
 
-tools/prepare_quake.py scene_palette quantizes the scene's sampled texture colours to 224 entries with Pillow, then
-writes the ice ramp (config/scene-palette-ramp.json) and the dark red ramp (config/scene-palette-red-ramp.json) over
-their 16 entries each. The entries were chosen on one sampled palette, the measured one, whose SHA-256 both files
-record, and the ramps are written only on it. Another Pillow (its texture decoder, its resampling or its quantizer)
-gives other sampled colours, so the scene step leaves the ramps out, and the image step refuses the palette in the last
-stage of the build (palette_sets.install). This module stops such a build in its first minutes instead:
+tools/prepare_quake.py scene_palette quantizes the scene's sampled texture colours to 224 entries, then writes the
+ice ramp (config/scene-palette-ramp.json) and the dark red ramp (config/scene-palette-red-ramp.json) over their 16
+entries each. The entries were chosen on one sampled palette, the measured one, whose SHA-256 both files record, and
+the ramps are written only on it: other sampled colours make the scene step leave the ramps out, and the image step
+refuses the palette in the last stage of the build (palette_sets.install). Up to v0.0.75 the colours were decoded,
+resampled and quantized with Pillow, and Pillow 13.0.0 resampled differently and lost both ramps. Since v0.0.76 every
+step that makes the palette is the builder's own and gives Pillow 12.3.0's results with any Pillow: the texture
+decoder (tools/texture_decode.py), the two resamplings (tools/resample.py) and the median cut (tools/median_cut.py).
+Pillow still remaps the textures and the light table onto the palette. This module stops a build that would differ
+in its first minutes:
 
-- fingerprint(): the Pillow operations the scene palette passes through (the texture decoder, the two resamplings, the
-  median cut quantizer and the remap onto a palette), run on made-up inputs and hashed; REFERENCE holds their results
-  with the reference Pillow (REFERENCE_PILLOW, which tools/build_dependencies.py pins).
+- fingerprint(): the operations the scene palette and the textures pass through (the builder's decoder, its two
+  resamplings and its median cut, and Pillow's remap onto a palette), run on made-up inputs and hashed; REFERENCE
+  holds their results with the reference Pillow (REFERENCE_PILLOW, which tools/build_dependencies.py pins).
 - the builder's early checks (tools/build_preflight.py EARLY_CHECKS): inputs (the fingerprint against REFERENCE, before
   any stage), stored (the palette of a scene stage this build takes from an earlier run) and after:scene (the palette
   the scene stage has just made, about three minutes into a build from nothing): a palette without every ramp entry, or
   a Pillow whose operations give other results, stops the build with what to do.
-- report_lines(): the build report's lines on the Pillow in use and what it means for the palette.
+- the frozen palette (since v0.0.76): the reference holds the scene palette's SHA-256 and one SHA-256 per step
+  that makes it (tools/scene_palette_steps.py: the texture selection, the decoder, the builder's own resampling, the
+  sampling, the colour picker, the fixed entries and the ramps). A palette that is not the frozen one stops the build
+  at the same moments as above; the check then measures the steps again from the run folder and names the first step
+  that gave other results, and what to do about it.
+- report_lines(): the build report's lines on the Pillow in use and what it means for the palette and the textures.
 
 No colour sampled from the game is kept in the source tree: the ramps' own files hold the only colours. numpy and
 Pillow are imported inside the functions that use them; the module itself needs neither.
@@ -38,13 +47,17 @@ _MANIFEST = json.loads(Path(__file__).with_name('build-reference.json').read_tex
 REFERENCE_PILLOW = _MANIFEST['packages']['Pillow']
 REFERENCE = dict(_MANIFEST['fingerprints']['Pillow'])
 OPERATIONS = {
-    'dds-dxt1': 'the DXT1 texture decoder',
-    'dds-dxt5': 'the DXT5 texture decoder',
-    'thumbnail-lanczos': 'the LANCZOS resampling of the scenery textures',
-    'resize-box': 'the BOX resampling of the ground textures',
-    'quantize-224': 'the median cut quantizer (224 colours)',
-    'remap-palette': 'the remap of colours onto a palette (textures, light table)',
+    'dds-dxt1': 'the builder\'s own DXT1 texture decoder',
+    'dds-dxt5': 'the builder\'s own DXT5 texture decoder',
+    'thumbnail-lanczos': 'the builder\'s own LANCZOS resampling of the scenery textures',
+    'resize-box': 'the builder\'s own BOX resampling of the ground textures',
+    'quantize-224': 'the builder\'s own median cut (224 colours)',
+    'remap-palette': 'the remap of colours onto a palette (the textures, the light table)',
 }
+# the builder's own operations (Pillow 12.3.0's results with any Pillow): a difference there is the builder's or the
+# machine's (for the resampling, the C library's sine in the filter weights), never cured by another Pillow; the remap
+# is Pillow's and does not touch the palette itself, only the textures and the light table made on it
+OWN_OPERATIONS = ('dds-dxt1', 'dds-dxt5', 'thumbnail-lanczos', 'resize-box', 'quantize-224')
 GUIDE = 'docs/LINUX_BUILD.md, "The build stopped"'
 # how a build gets the reference Pillow: --install-dependencies installs the pinned list (tools/install_dependencies.py)
 # even over another installed version; --autoinstall only installs what is missing. No file name in these texts: a
@@ -122,31 +135,32 @@ def samples():
 def fingerprint():
     """{'pillow': version, 'numpy': version, 'operations': {name: SHA-256 of its result}} of every operation of
     OPERATIONS, each on made-up inputs as the scenery and scene stages call it (tools/prepare_scenery.py export_refs,
-    tools/prepare_quake.py prepare and scene_palette, colormap_bytes). Under a second."""
-    import io
+    tools/prepare_quake.py prepare, ground_copy and scene_palette, colormap_bytes). Under a second."""
     import numpy as np
     from PIL import Image
+    from median_cut import median_cut
+    from resample import resize_box, thumbnail_rgba
+    from texture_decode import decode_rgba
     digest = lambda data: hashlib.sha256(bytes(data)).hexdigest()     # noqa: E731
     result = {}
+    # the builder's own decoder (Pillow 12.3.0's Image.open(...).convert('RGBA') results)
     for name, fourcc, size in (('dds-dxt1', b'DXT1', 8), ('dds-dxt5', b'DXT5', 16)):
         raw = _dds(fourcc, 16, 16, _noise(16 * size, len(name) * 7919 + size))
-        with Image.open(io.BytesIO(raw)) as image:
-            result[name] = digest(image.convert('RGBA').tobytes())
-    # the scenery stage's 64-pixel thumbnails of RGBA textures (image.convert('RGBA'), then thumbnail LANCZOS): larger
-    # textures are first reduced by a whole factor, then resampled (256 x 256, 256 x 128), a small one is only
-    # resampled (96 x 80); half of the texels opaque as on most textures, half with alpha (resampled premultiplied)
+        result[name] = digest(decode_rgba(raw).tobytes())
+    # the scenery stage's 64-pixel thumbnails of RGBA textures (the builder's own LANCZOS thumbnail): square, flat and
+    # small (256 x 256, 256 x 128, 96 x 80); half of the texels opaque as on most textures, half with alpha
+    # (resampled premultiplied). The same results as Pillow 12.3.0's image.thumbnail((64, 64), LANCZOS).
     lanczos = []
     for width, height, seed in ((256, 256, 3), (256, 128, 4), (96, 80, 6)):
         pixels = _noise(width * height * 4, seed).reshape(-1, 4)
         pixels[::2, 3] = 255
-        texture = Image.frombytes('RGBA', (width, height), pixels.tobytes())
-        texture.thumbnail((64, 64), Image.Resampling.LANCZOS)
-        lanczos.append(texture.tobytes())
+        lanczos.append(np.ascontiguousarray(thumbnail_rgba(pixels.reshape(height, width, 4), (64, 64))).tobytes())
     result['thumbnail-lanczos'] = digest(b''.join(lanczos))
-    ground = Image.frombytes('RGB', (64, 64), _noise(64 * 64 * 3, 5).tobytes())
-    result['resize-box'] = digest(ground.resize((32, 32), Image.Resampling.BOX).tobytes())
-    strip = Image.fromarray(samples().reshape(1, -1, 3), 'RGB').quantize(colors=SAMPLED)
-    palette = strip.getpalette()[:SAMPLED_BYTES]
+    # the scene stage's 32 x 32 ground copies (the builder's own BOX resampling; Pillow 12.3.0's resize BOX results)
+    ground = _noise(64 * 64 * 3, 5).reshape(64, 64, 3)
+    result['resize-box'] = digest(np.ascontiguousarray(resize_box(ground, (32, 32))).tobytes())
+    # the builder's own median cut (Pillow 12.3.0's quantize(colors=224) results)
+    palette = median_cut(samples(), SAMPLED)[:SAMPLED_BYTES]
     result['quantize-224'] = digest(palette)
     full = palette + [0] * (768 - len(palette))
     pal = Image.new('P', (1, 1))
@@ -163,18 +177,38 @@ def differing(found, reference=None):
     return [name for name in OPERATIONS if ops.get(name) != reference.get(name)]
 
 
+def split(names):
+    """(Pillow's operations, the builder's own) among NAMES, in OPERATIONS order."""
+    return [n for n in names if n not in OWN_OPERATIONS], [n for n in names if n in OWN_OPERATIONS]
+
+
 def verdict_lines(found, reference=None):
     """What FOUND (fingerprint()) means for the scene palette, in plain lines (the build's log)."""
     names = differing(found, reference)
     version = (found or {}).get('pillow') or 'not installed'
     if not names:
-        return ['Pillow %s gives the reference results in all %d operations the scene palette passes through: with the '
-                'reference game data the scene palette is the measured one, its ramps written as measured.'
+        return ['The builder\'s own decoder, resampling and median cut, and Pillow %s\'s remap onto a palette, give '
+                'the reference results in all %d operations the scene palette and the textures pass through: with '
+                'the reference game data the scene palette is the measured one, its ramps written as measured.'
                 % (version, len(OPERATIONS))]
-    return ['Pillow %s (the reference is %s) gives other results than the reference in %d of the %d operations the '
-            'scene palette passes through (%s): the scene palette would not be the measured one and would lack its ice '
-            'and dark red ramps.' % (version, REFERENCE_PILLOW, len(names), len(OPERATIONS),
-                                     ', '.join(OPERATIONS[n] for n in names))]
+    theirs, own = split(names)
+    lines = []
+    if theirs:
+        lines.append('Pillow %s (the reference is %s) gives other results than the reference in %s: the scene '
+                     'palette is the builder\'s own and keeps its ramps, but the textures and the light table made on '
+                     'it would not be the reference build\'s.'
+                     % (version, REFERENCE_PILLOW, ', '.join(OPERATIONS[n] for n in theirs)))
+    if own:
+        lines.append('%s give%s other results than the reference on this machine: the scene palette would not be '
+                     'the measured one and would lack its ice and dark red ramps. Another Pillow does not change '
+                     'this; it is a fault of the builder or of this machine (for the resampling, the C library\'s '
+                     'sine in the filter weights).'
+                     % (_capital(' and '.join(OPERATIONS[n] for n in own)), '' if len(own) > 1 else 's'))
+    return lines
+
+
+def _capital(text):
+    return text[:1].upper() + text[1:]
 
 
 # ---------------------------------------------------------------- the builder's early checks
@@ -209,11 +243,12 @@ def early(context):
     except ModuleNotFoundError:
         raise                     # a missing package: the early checks name it and what installs it
     except Exception as exc:  # noqa: BLE001 - an operation that does not run is this check's problem, named
-        return ['the Pillow operations the scene palette passes through do not run with Pillow %s (%s: %s); build '
-                'with Pillow %s: %s (%s)'
+        return ['the operations the scene palette and the textures pass through do not run with Pillow %s (%s: %s); '
+                'build with Pillow %s: %s, or report it with this log (%s)'
                 % (pillow() or 'not installed', type(exc).__name__, str(exc).strip()[:200] or '-', REFERENCE_PILLOW,
                    INSTALL, GUIDE)]
     names = differing(found)
+    theirs, own = split(names)
     given = getattr(context.args, 'palette', None) if context.args is not None else None
     if context.args is not None:
         context.args.scene_palette_check = {'pillow': found['pillow'], 'reference': REFERENCE_PILLOW,
@@ -226,16 +261,66 @@ def early(context):
         context.log('  the whole palette is given with --palette, so no colour is sampled and the ramps are the given '
                     'palette\'s own; the textures are still remapped with this Pillow')
         return []
-    return ['Pillow %s gives other results than the reference %s in %s: the scene palette this build would make lacks '
-            'its ice and dark red ramps, and the image step would refuse it in the last stage. Build with Pillow %s: '
-            '%s (%s)' % (found['pillow'] or 'not installed', REFERENCE_PILLOW, ', '.join(OPERATIONS[n] for n in names),
-                         REFERENCE_PILLOW, INSTALL, GUIDE)]
+    problems = []
+    if theirs:
+        problems.append('Pillow %s gives other results than the reference %s in %s: the textures and the light '
+                        'table this build would make on the scene palette are not the reference build\'s (the '
+                        'palette itself is the builder\'s own and keeps its ramps). Build with Pillow %s: %s (%s)'
+                        % (found['pillow'] or 'not installed', REFERENCE_PILLOW,
+                           ', '.join(OPERATIONS[n] for n in theirs), REFERENCE_PILLOW, INSTALL, GUIDE))
+    if own:
+        problems.append('%s give%s other results than the reference on this machine: the scene palette this build '
+                        'would make lacks its ice and dark red ramps, and the image step would refuse it in the last '
+                        'stage. Another Pillow does not change this: it is a fault of the builder or of this '
+                        'machine (for the resampling, the C library\'s sine in the filter weights); report it with '
+                        'this log, or give the whole palette with --palette (%s)'
+                        % (_capital(' and '.join(OPERATIONS[n] for n in own)), '' if len(own) > 1 else 's', GUIDE))
+    return problems
 
 
-def palette_file_problems(folder, ramps=None):
-    """[problem] of the scene palette in a scene stage's output FOLDER (RUN/alias-scene): every ramp entry, unless the
-    palette was given whole with --palette (the scene report's palette_source: it owns every entry). None when the
-    folder holds no palette."""
+def ramps_digest(ramps):
+    """SHA-256 of the ramps' entries (name, index, colour, in order): the reference records the ramps it was measured
+    with, so a changed ramp file is seen before a build."""
+    rows = [[ramp.get('name', 'ice'), row['index'], list(row['rgb'])] for ramp in ramps for row in ramp['entries']]
+    return hashlib.sha256(json.dumps(rows, separators=(',', ':')).encode('ascii')).hexdigest()
+
+
+def frozen_reference():
+    """The frozen scene palette: its SHA-256, the colour picker's, and each step's (tools/scene_palette_steps.py), as
+    measured on the reference build with the reference game data."""
+    path = Path(__file__).resolve().parents[1] / 'config' / 'scene-palette-reference.json'
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def _short(digest):
+    return (digest or 'not recorded')[:16]
+
+
+def step_cause(step):
+    """What a difference first seen at STEP (tools/scene_palette_steps.py STEPS) means, and what to do."""
+    if step == 'selection':
+        return ('the scene samples other textures, or other bytes of them: the game data is not the reference game '
+                'data (the build\'s --check lists what it found), or the builder\'s scenery or ground selection has '
+                'changed, which needs the ramps chosen again on the new palette and the reference measured again '
+                '(docs/PALETTE_PER_AREA.md, "The frozen scene palette")')
+    if step in ('decoded', 'resampled', 'samples', 'sampled_palette'):
+        return ('this is the builder\'s own code (its decoder, resampling, sampling and median cut give Pillow %s\'s '
+                'results on every machine by design): another Pillow does not change it; report it with this log, '
+                'or give the whole palette with --palette' % REFERENCE_PILLOW)
+    if step == 'palette':
+        return ('the sampled colours are the reference ones, so the fixed entries or the ramp files differ from the '
+                'ones the reference was measured with: a changed ramp needs the reference measured again '
+                '(docs/PALETTE_PER_AREA.md, "The frozen scene palette")')
+    return 'the steps could not be measured again from the run folder (%s)'
+
+
+def palette_file_problems(folder, ramps=None, reference=None, measure=None):
+    """[problem] of the scene palette in a scene stage's output FOLDER (RUN/alias-scene): the frozen palette with every
+    ramp entry, unless the palette was given whole with --palette (the scene report's palette_source: it owns every
+    entry). A palette that is not the frozen one names the first step that gave other results: its steps measured
+    again from the run folder (MEASURE, default tools/scene_palette_steps.py measure) against REFERENCE (default
+    frozen_reference()). None when the folder holds no palette."""
+    from scene_palette_steps import STEPS, first_difference
     folder = Path(folder)
     path = folder / PALETTE_FILE
     if not path.is_file():
@@ -249,14 +334,41 @@ def palette_file_problems(folder, ramps=None):
     raw = path.read_bytes()
     if len(raw) != 768:
         return ['%s is %d bytes, not 768' % (path.name, len(raw))]
+    reference = frozen_reference() if reference is None else reference
+    found = hashlib.sha256(raw).hexdigest()
     lost = missing(raw, _ramps() if ramps is None else ramps)
+    if found == reference['palette_sha256'] and not lost:
+        return []
+    if measure is None:
+        from scene_palette_steps import measure
+    try:
+        recorded, failure = measure(folder.parent, raw)['steps'], None
+    except Exception as exc:  # noqa: BLE001 - the stop stands; only the step stays unnamed, with the reason
+        recorded, failure = {}, '%s: %s' % (type(exc).__name__, str(exc).strip()[:200] or '-')
+    steps = dict(recorded, palette=found)
+    frozen = dict(reference.get('steps') or {}, palette=reference['palette_sha256'])
+    step, unknown = first_difference(steps, frozen)
+    names = dict(STEPS)
+    if found == reference['palette_sha256']:
+        text = 'the scene palette (%s) is the frozen reference (%s)' % (PALETTE_FILE, _short(found))
+    else:
+        text = ('the scene palette (%s, SHA-256 %s) is not the frozen reference (%s)'
+                % (PALETTE_FILE, _short(found), _short(reference['palette_sha256'])))
     if lost:
-        return ['the scene palette (%s) lacks %d ramp entries (first: entry %d %s of the %s ramp): its sampled colours '
-                'are not the measured ones, so the image step would refuse it in the last stage. Pillow %s is in use, '
-                'the reference is %s; build with the reference Pillow: %s (%s)'
-                % (PALETTE_FILE, len(lost), lost[0][0], list(lost[0][1]), lost[0][2], pillow() or 'not installed',
-                   REFERENCE_PILLOW, INSTALL, GUIDE)]
-    return []
+        text += (' %s %d ramp entries (first: entry %d %s of the %s ramp), so the image step would refuse it in the '
+                 'last stage' % ('but lacks' if found == reference['palette_sha256'] else 'and lacks', len(lost),
+                                 lost[0][0], list(lost[0][1]), lost[0][2]))
+    if not recorded:
+        text += '. %s' % _capital(step_cause(None) % failure)
+    elif step is None:
+        text += '. %s' % _capital(step_cause('palette'))
+    else:
+        text += ('. The first step that gives other results is %s (%s, the reference %s): %s'
+                 % (names[step], _short(steps.get(step)), _short(frozen.get(step)), step_cause(step)))
+        if unknown:
+            text += ('. Not compared before it, so one of these may be the cause instead: %s'
+                     % ', '.join(names[n] for n in unknown))
+    return [text + ' (%s)' % GUIDE]
 
 
 def stored(context):
@@ -299,9 +411,10 @@ def report_lines(rows_, check=None):
                 'measured one and carries its ice and dark red ramps' % found]
     lines = []
     if found != REFERENCE_PILLOW:
-        lines.append('Scene palette: Pillow %s is in use, not the reference %s. The scene palette is made from the '
-                     'game\'s texture colours with Pillow; when another version gives other colours, the palette lacks '
-                     'its ice and dark red ramps and the build stops.' % (found or 'not installed', REFERENCE_PILLOW))
+        lines.append('Scene palette: Pillow %s is in use, not the reference %s. The scene palette is the builder\'s '
+                     'own (its decoder, resampling and median cut give Pillow %s\'s results with any Pillow); Pillow '
+                     'remaps the textures and the light table onto it, and a version whose remap gives other results '
+                     'stops the build.' % (found or 'not installed', REFERENCE_PILLOW, REFERENCE_PILLOW))
     else:
         lines.append('Scene palette: Pillow %s is the reference version.' % found)
     if check is not None:
@@ -310,5 +423,5 @@ def report_lines(rows_, check=None):
             if not names else '%d of %d operations give other results (%s)%s'
             % (len(names), len(OPERATIONS), ', '.join(OPERATIONS.get(n, n) for n in names),
                '; the whole palette was given with --palette' if check.get('palette_given') else '')))
-    lines.append('  For the reference palette, build with Pillow %s: %s. See %s.' % (REFERENCE_PILLOW, INSTALL, GUIDE))
+    lines.append('  For the reference textures, build with Pillow %s: %s. See %s.' % (REFERENCE_PILLOW, INSTALL, GUIDE))
     return lines

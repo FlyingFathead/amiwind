@@ -210,6 +210,14 @@ class ActorHealthNativeTests(unittest.TestCase):
             with self.subTest(head):
                 self.assertEqual(self.line(head), line)
 
+    def test_a_fighters_sheet_takes_its_records_modified_stats(self):
+        # MAGIC-STAT-EFFECTS-IN-RULES-72: OpenMW's combat reads getModified (combat.cpp getHitChance 343-344, the
+        # strength's damage 474/499, creaturestats.cpp getEvasion 329-330). A Fortify Strength 50, a Drain Agility 20, a
+        # Drain Speed 60 (past the base: 0) and a Fortify Long Blade 25 on the record; before v0.0.76 the sheet kept the
+        # base it was loaded with (40, 40, 40, 30). A creature's sheet keeps its own skills.
+        self.assertEqual(self.line('sheet npc'), 'strength 90 agility 20 speed 0 longblade 55 luck 40')
+        self.assertEqual(self.line('sheet creature'), 'strength 90 longblade 60')
+
     def test_the_cost_against_the_old_lookup(self):
         cost = re.fullmatch(r'records (\d+) searches (\d+) hits (\d+) of (\d+) \| old (\d+) ns new (\d+) ns per read',
                             self.line('cost'))

@@ -1,0 +1,115 @@
+#% macro 1
+#% what: Gindrala Hleran asked about the strange man after Dagoth Gares: her quest and key, the Dreamer in her house fought, then her thanks with the quest's end and one reputation
+#% feature: quest-main
+#% register: none
+#% todo: SLEEPERS-AWAKE-IN-PLAY-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport waypoint
+#% start: save dagoth_gares from quests/main/from_souls_rattle_to_dagoth_gares
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 1039.8 1196.7 3056.0 ref 470765 object "dagoth gares"
+#% place: map vf0877 exterior base cell "-2,6" region "Ashlands Region" local 87.7 261.3 595.5 global -11937.3 54293.2 2382.0 ref 40126 object "gindrala hleran"
+#% place: map vf0877 exterior base cell "-2,6" region "Ashlands Region" local 108.6 100.1 613.4 global -11853.5 53648.2 2453.6 ref 4609 object Ex_redoran_hut_01_a
+#% place: map rieaf7e7e5a1 interior base cell "Ald-ruhn, Gindrala Hleran's House" local 3.5 66.3 -25.2 ref 297846 object dreamer_talker02
+#% place: map rieaf7e7e5a1 interior base cell "Ald-ruhn, Gindrala Hleran's House" local 0.0 -96.0 0.0 ref 17655 object in_redoran_hut_door_01
+#% expect: journal A2_2_6thHouse = 50; journal A1_SleeperDreamer02 = 50; item key_gindrala = 1; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% end
+# SLEEPERS-AWAKE-IN-PLAY-74, the chart's gindrala check (docs/macros/quest-main.md, Sleepers Awake). A mechanics check
+# from the chain's waypoint save dagoth_gares (quests/main/from_souls_rattle_to_dagoth_gares: Dagoth Gares dead,
+# A2_2_6thHouse 50). Gindrala Hleran (reference 40126) stands in Ald-ruhn, cell -2,6; her house's door (reference 4609,
+# Ex_redoran_hut_01_a) is locked at 30 and takes her key, key_gindrala. Inside stands Dreamer_Talker02 (reference
+# 297846), disabled at the start and enabled by its own script, dreamer_talkerEnable, once A2_2_6thHouse is 50.
+# THE MASTER'S ROWS (Morrowind.esm):
+# - her greeting, DIAL "Greeting 5", her own two rows: INFO 1288227500790714973, Journal A2_2_6thHouse >= 50 and Dead
+#   dreamer_02 = 0: "Pardon me. But there's a very strange man in my house, and he won't leave. ..."; INFO
+#   1450442414429500, Dead dreamer_02 = 1: "You are the one who took care of that strange man in my house? ...". Their
+#   dead check names dreamer_02, the Dreamer of the shrines, not Dreamer_Talker02: which one she says depends on
+#   whether the run killed a dreamer_02 on the way (the master's own data), so the check waits for the words both
+#   share; both carry the topic strange man.
+# - DIAL "strange man", her rows in their order: INFO 7162151183142518854, A1_SleeperDreamer02 >= 50: "Thank you
+#   again for your help."; INFO 2230420380811519217, Dead Dreamer_Talker02 = 1: "Goodness. Is he... dead? ..."
+#   (Journal A1_SleeperDreamer02 50, player->modReputation 1); INFO 1130022589237875643, A1_SleeperDreamer02 >= 1 and
+#   Dead Dreamer_Talker02 = 0; INFO 5450236161264522728, A2_2_6thHouse >= 50 and Dead Dreamer_Talker02 = 0: "He's
+#   talking to himself. ..." (Journal A1_SleeperDreamer02 1, player->additem key_gindrala 1).
+# WHAT DECIDES:
+# 1. her greeting a row of hers ("reference 40126; greeting: INFO entry " from the dialogue event, and the window's
+#    "Dial greeting" line under developer 1 holding "strange ma", the words both rows' first 48 characters share);
+# 2. strange man asked: A1_SleeperDreamer02 1 and key_gindrala carried;
+# 3. her door used with the key (quests/main/seg_door_leg: the use repeated until map rieaf7e7e5a1 is loaded, which a
+#    lock without its key never lets through), Dreamer_Talker02 enabled there ("getdisabled -> 0") and standing
+#    ("actorstate 297846 reading dead 0 alive 1");
+# 4. it fought with the player's keys (dbg npcattack: the weapon readied, a swing only with the crosshair on it) and
+#    dead ("actorstate 297846 reading dead 1 alive 0");
+# 5. out through the house's door and strange man asked again: "Reputation changed (now " (dbg events on faction: the
+#    player's reputation moved by the row's result) and A1_SleeperDreamer02 50.
+# Shortcuts: dbg tp id to her (declared teleport), dbg interact to her and to the doors (declared waypoint: the use key
+# pressed only when its own focus is the target). The fight is the player's own keys.
+on death call quests/main/stop_on_event death
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_dagoth_gares
+dbg hud on
+dbg events on dialogue faction
+assert journal A1_SleeperDreamer02 < 1
+assert item key_gindrala = 0
+echo gindrala: to Gindrala Hleran in Ald-ruhn, cell -2,6, by dbg tp id (a declared teleport)
+dbg tp id "gindrala hleran"
+waitfor line "dbg tp id: at " timeout 300
+waitfor loaded timeout 300
+assert map vf0877
+sleep 3
+dbg screenshot gindrala_found
+echo gindrala: her greeting, then the topic strange man
+developer 1
+dbg interact ref 40126
+waitfor line "reference 40126; greeting: INFO entry " timeout 180
+assert line "strange ma"
+waitfor line "interact: done" timeout 60
+developer 0
+waitfor screen dialogue timeout 10
+dbg autodialogue guided topic:strange_man
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_SleeperDreamer02 = 1 timeout 10
+waitfor item key_gindrala = 1 timeout 10
+dbg screenshot gindrala_asks
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor screen game timeout 30
+call quests/main/seg_door_leg gindrala 1 2 4609 rieaf7e7e5a1 "into her house by its door, reference 4609, locked at 30, opened by her key"
+sleep 3
+"dreamer_talker02"->getdisabled
+until line "getdisabled -> 0" tries 5
+sleep 2
+"dreamer_talker02"->getdisabled
+end
+dbg actorstate 297846
+waitfor line "actorstate 297846 reading dead 0 alive 1" timeout 5
+dbg screenshot gindrala_strange_man
+echo gindrala: the strange man fought with the player's keys
+dbg npcattack 297846 noloot limit 120
+waitfor line "dbg npcattack: at map" timeout 180
+dbg actorstate 297846
+waitfor line "actorstate 297846 reading dead 1 alive 0" timeout 5
+dbg screenshot gindrala_man_dead
+call quests/main/seg_door_leg gindrala 2 2 17655 vf0877 "out by the house's door, reference 17655, then strange man asked again"
+sleep 3
+developer 1
+dbg interact ref 40126
+waitfor line "reference 40126; greeting: INFO entry " timeout 180
+assert line "strange ma"
+waitfor line "interact: done" timeout 60
+developer 0
+waitfor screen dialogue timeout 10
+dbg autodialogue guided topic:strange_man
+waitfor line "Reputation changed (now " timeout 120
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_SleeperDreamer02 = 50 timeout 10
+dbg screenshot gindrala_thanks
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor screen game timeout 30
+assert item key_gindrala = 1
+assert health > 0

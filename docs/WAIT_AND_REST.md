@@ -1,6 +1,6 @@
 # Waiting and resting: the original's rules
 
-_Last updated with AmiWind v0.0.61-dev3 (2026-11-06)._
+_Last updated with AmiWind v0.0.76 (22 December 2026)._
 
 Status: study, 10 October 2026, kept as the first notes. Implemented in v0.0.59: [RESTING.md](RESTING.md) describes
 what the game does now and supersedes this page where they differ.
@@ -18,7 +18,7 @@ the two disagree with other descriptions of the original, the open question is l
 | The Census and Excise Office is such a cell: the rest window there gives the game's line and offers Wait (since v0.0.61-dev3, when the worldspawn reader that finds a room's cell keys stopped cutting values over 127 bytes; every compiled room with a light grid, the Census Office and the prison, was affected) | cell id 763 | `REST-CENSUS-NO-CELL-ID-61` |
 | Using a bed always offers resting | - | OpenMW `waitdialog.cpp` |
 | Neither waiting nor resting with the feet in water, in the air or levitating (a bed lifts the air rule only) | - | OpenMW `World::canRest` |
-| Neither with enemies near: an actor within 7,168 units that is fighting the player, or that is not a follower and passes the attack test | Fight + 20 - 0.005 x distance + 0.2 x (50 - disposition) >= 100 | OpenMW `getEnemiesNearby`, `isAggressive` |
+| Neither with enemies near: an actor within 7,168 units (the whole distance, the range counted), alive and not a pure water creature, that is fighting the player (fleeing included), or that is not a follower and passes the attack test; the same for a bed | Fight + 20 - 0.005 x distance + 0.2 x (50 - disposition) >= 100 | OpenMW `getEnemiesNearby`, `isAggressive`, `canRest`, `sleepInBed` |
 | Hours | 1 to 24, or "until healed" | OpenMW wait dialogue |
 | Owned bed, seen sleeping in it | a trespass crime (5 gold) | game settings `iCrimeTresspass`, `iDispTresspass`, `iFightTrespass` |
 | Inn bed | rented for 10 gold; the bed is the player's until the day changes | game dialogue and scripts (21 rent globals) |

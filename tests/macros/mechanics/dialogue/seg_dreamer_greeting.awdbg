@@ -1,0 +1,36 @@
+#% macro 1
+#% what: One talk with a Dreamer by the player's use key: the greeting the window picks read from its own line and the dialogue event, a still, then Goodbye
+#% feature: dialogue
+#% register: NPC-DREAMER-GREETING-DEFAULT-42
+#% todo: SLEEPERS-AWAKE-IN-PLAY-74
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 500
+#% last-pass: unrecorded
+#% args: REF TEXT SHOT WHAT
+#% end
+# NPC-DREAMER-GREETING-DEFAULT-42, one talk (REF the talker's reference, TEXT the words of the master's row that must
+# be picked, SHOT the still's name, WHAT the talk in words). The player stands in the talker's reach (dbg tp id, in
+# quests/main/seg_dreamer_present); dbg interact presses the use key only when its own focus is the talker.
+# WHAT DECIDES: under developer 1 the window prints the greeting it picked ("Dial greeting: topic T, answer A, INFO entry
+# E: " and the first 48 characters of the row's text, engine/aga/src/aw_dialwin.c greet): the wait for TEXT. Beside it
+# the dialogue event ("Dialogue opened (...; speaker: NAME, reference REF; greeting: INFO entry E, topic NAME; at
+# PLACE)", engine/aga/src/aw_events.c on_dialogue): a talk that opened with the voice line ("greeting: none, the voice
+# line") fails the second wait. Goodbye closes the window (a row whose result says Goodbye leaves only that choice).
+echo greeting: $4
+developer 1
+dbg interact ref $1
+waitfor line "$2" timeout 180
+waitfor line "reference $1; greeting: INFO entry " timeout 5
+waitfor line "interact: done" timeout 60
+developer 0
+dbg screenshot $3
+if screen dialogue
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done: OK" timeout 120
+end
+waitfor screen game timeout 30

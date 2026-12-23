@@ -452,6 +452,11 @@ EARLY_CHECKS = [
     ('lock-parity', AFTER + 'focus', 'lock_parity:after'),
     ('lock-parity', AFTER + 'door-audio', 'lock_parity:after'),
     ('lock-parity', AFTER + 'image', 'lock_parity:after'),
+    # the pinned OpenBLAS kernel on this processor (tools/blas_crash_check.py, BUILD-OPENBLAS-HASWELL-SINGLE-THREAD-
+    # SEGFAULT-76): every kind of linear algebra call the stages make, at the largest size their code implies and at
+    # several memory alignments, in a child process with the stages' environment; a crash there stops the build in its
+    # first seconds instead of a stage hours in. The sizes known to crash are probed too and recorded, never a stop
+    ('blas-kernel', 'inputs', 'blas_crash_check:early'),
     # a stage taken from a run made on a toolchain that is not the reference (tools/toolchain_parity.py,
     # TOOLCHAIN-PARITY-NOT-CHECKED-AT-START-76): a build on the reference toolchain builds it again
     ('toolchain-parity', 'stored', 'toolchain_parity:stored'),

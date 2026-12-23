@@ -727,6 +727,10 @@ int AW_LedgerActorRespawns(const aw_ledger_actor_t *a,int respawns,float now,con
     float delay,died;
     if(!a || !r || !a->dead || (!respawns && !a->pick))return 0;
     delay=r->respawn_delay<r->clear_delay?r->respawn_delay:r->clear_delay;   /* the body was not cleared away */
+    /* CORPSE-DISPOSE-MISSING-65: a body the player disposed of (CLEARED; the clearing itself never marks one that comes
+     * back): OpenMW 0.51 creature.cpp / npc.cpp respawn wait fCorpseClearDelay for a deleted reference, and a levelled
+     * list rolls again at its next load (creaturelevlist.cpp: a deleted creature spawns the list again) */
+    if(a->cleared)delay=a->pick?0:r->clear_delay;
     died=a->died>0?a->died:a->hours;
     return died+delay<=now;
 }

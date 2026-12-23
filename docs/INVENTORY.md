@@ -1,6 +1,6 @@
 # Inventory
 
-_Last updated with AmiWind v0.0.75-dev3 (18 December 2026)._
+_Last updated with AmiWind v0.0.76 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -627,7 +627,9 @@ The house style of a small button or box (decided by the maintainer, 7 November 
 face inside a 1 pixel line in the frame's muted gold, the text centred in the whole inside (a 56 x 14 button gives its
 text 54 x 12), and the line in the bright gold while the button is hovered or selected. It is one helper, `AW_UIButton`
 (`AW_UIThinBox` for a box without text), used for Take All, Close, OK, Cancel and the class window's buttons. The
-skin frame (4 pixel edges) stays for windows.
+skin frame (4 pixel edges) stays for windows. Since v0.0.67 buttons are drawn in the skin frame by default
+(`aw_ui_button_frame` 1; 0 is the thin line), which leaves a button 8 rows less inside; the loot window's buttons are 24
+rows high since v0.0.76 for that reason (see [the container strip](#the-container-strip)).
 
 Taking an item from a container: the original and OpenMW 0.51 show no text, only the item's own sound. In the AmiWind
 name-label style (the default) a short line confirms it, "Took Iron Sparksword", "Took Gold x 8", "Took 5 items from
@@ -662,21 +664,66 @@ the builder writes into its row (from v0.0.66; before, the containers outdoors
 could not be aimed at). The world-wide numbers are in [CONTAINERS.md](CONTAINERS.md).
 
 E opens the strip: a box along the bottom of the screen, up to the view, with a
-title row (the container's name, red when owned; the Inventory side; Take All;
-Close), one row of cells with each item's picture and count, the selected item's
-name, and the keys.
+title row (the container's name, red when owned; the Inventory side; the buttons:
+on a body Dispose of Corpse, then Take All and Close), one row of cells with each
+item's picture and count, the selected item's name, and the keys.
+
+The buttons stand together at the title row's right end, as the original's window
+has Dispose of Corpse, Take All and Close in one row (since v0.0.76;
+[LOOT-WINDOW-LAYOUT-60](bugs/LOOT-WINDOW-LAYOUT-60.md)). Each is the house button,
+24 rows high as the original's buttons are, its label centred inside the frame with
+room above and below it, at least 56 pixels wide and wider for a longer label, 4
+pixels apart. When the row would reach the side names (a body's three buttons on
+the default 320 x 200 screen) the buttons have the title row to themselves and the
+side names stand in a row under it, so the strip is that row higher; a container's
+Take All and Close stay beside the names. Before, the buttons were 14 rows high,
+which inside the regular frame left the labels on the buttons' bottom edge.
 
 | Key | In the strip |
 |---|---|
 | A / D, Left / Right | select the previous / next item (Page Up / Down: a row of cells) |
-| E, Enter | take one (on the Inventory side: put one in) |
+| Enter | take (on the Inventory side: put in) the selected item; a stack asks how many first |
+| E | take one (on the Inventory side: put one in) |
 | Q | take (or put) the whole stack |
 | T | take everything |
+| X | on a body: Dispose of Corpse |
 | Tab, W / S, Up / Down, 1 / 2 | the container side or the Inventory side |
 | Esc | close |
 
-The mouse: a cell selects its item, the selected cell again takes (or puts) one;
-the title row's side names, Take All and Close are buttons. Taking from an owned
+The mouse: a cell selects its item, and the selected cell again takes (or puts) it,
+asking how many first for a stack; Ctrl with that click takes one, Shift the whole
+stack, without asking; the title row's side names, Take All and Close are buttons.
+
+A stack asks how many, as the original's count dialog does (since v0.0.76;
+LOOT-STACK-TAKEN-ONE-BY-ONE-76): Enter or the click over a stack of more than one
+opens the count box the inventory and the Barter window use, with the game's "Take"
+over the thing's name, the number starting at the whole stack. The arrows, Page Up /
+Down, Home, End, a typed number and the slider set it; OK or Enter moves that many,
+Cancel or Esc nothing. It works both ways: a take from the container or body, a put
+from the Inventory side. One thing moves at once, and a bound item is refused before
+any box opens. While the box is up it has every key and click; closing the strip
+closes it. Before, Enter and the click moved one thing, so a stack of arrows or
+coins was taken one by one or all at once with Q.
+
+A dead person's or creature's strip has the original's Dispose of Corpse button
+beside Take All and Close, and the key line names its key, X
+(since v0.0.76; [CORPSE-DISPOSE-MISSING-65](bugs/CORPSE-DISPOSE-MISSING-65.md)). The
+button or the key takes everything the body holds as Take All does, closes the strip
+and removes the body for good: the actor stays dead (its death, the death counts and
+anything a quest asks about it are unchanged), no body is laid down there again, and
+saves keep it gone. A body whose record is flagged Persistent must stay: its strip
+shows no button, and the key shows the game's refusal line, as in the original (the
+original shows no button there). As OpenMW does with a disposed body, a
+Respawn-flagged person or creature comes back the original's corpse clear delay after
+its death, and a levelled creature's place rolls again at the next visit (see
+[the save plan](SAVEGAME_PLAN.md)). If the player cannot carry everything the body
+holds, the take's refusal is shown and the body stays. The button's word and the
+refusal are the game's own texts from the image, with plain English where an image
+has none. The actor table's status line (`chim actors`) counts the bodies disposed of
+and the Persistent ones kept. Before, the strip had no such button and a body stayed
+until the clear delay (and a Respawn-flagged one's never cleared).
+
+Taking from an owned
 container marks the items stolen from its owner (the world change list's stolen
 pairs). Every take and put is a container delta on the world change list, so the
 contents stay changed across maps and in saves. The console's `aw_placed container`
@@ -723,9 +770,18 @@ carried the strip still opens fast: its rows are named in one pass over the item
 instead of one file search per kind, so with 415 kinds carried a body's strip opens in
 82 ms (it took 10.3 s before) and in 65 ms again after Take All
 ([CONTAINER-STRIP-OPEN-MANY-KINDS-61](bugs/CONTAINER-STRIP-OPEN-MANY-KINDS-61.md)). Tests:
-`tests/aga_container_strip_test.c`, `tests/aga_container_strip_open_test.c` (the
-real strip opened both ways) and `tests/test_focus_box.py`; in game:
-`tests/sessions/container_strip_both_opens.txt`.
+`tests/aga_container_strip_test.c` (the rows and the buttons' row),
+`tests/aga_container_strip_open_test.c` (the real strip opened both ways; its stack
+and dispose parts, the buttons drawn where the layout puts them),
+`tests/aga_ui_clearance_test.c` (each button's label measured inside its frame),
+`tests/test_loot_window.py` (the count box over the strip, Dispose of Corpse),
+the actors' `dispose` part of `tests/aga_actors_test.c` (dead and gone for good,
+through a save) and `tests/test_focus_box.py`; in game:
+`tests/sessions/container_strip_both_opens.txt` and the macros
+`tests/macros/mechanics/death-corpses/dispose_corpse_gold_carrier.awdbg`,
+`tests/macros/mechanics/death-corpses/loot_window_buttons.session` (stills of a
+body's and a container's window) and
+`tests/macros/mechanics/inventory/loot_stack_count_box.awdbg`.
 
 ### Where container data comes from (AREA-TABLES-59)
 

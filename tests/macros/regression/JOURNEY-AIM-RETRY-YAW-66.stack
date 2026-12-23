@@ -4,7 +4,7 @@
 #% register: JOURNEY-AIM-RETRY-YAW-66
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: calm force-cast force-target god noclip set-stats teleport waypoint
+#% shortcuts: calm force-cast force-target god kill noclip set-stats teleport waypoint
 #% start: map seyda
 #% place: map seyda exterior base ref 113833
 #% expect: target

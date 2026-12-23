@@ -62,6 +62,7 @@
 #include "aw_activate.h"      /* dbg tp id: the frame's focus kinds (AW_FOCUS_*) */
 #include "aw_facetrack.h"     /* the lookups dbg facetrack shares (DBG-FACETRACK-73) */
 #include "aw_interact.h"      /* dbg tp id: a placement's reference in the other numbering (AW_InteractRefOther) */
+#include "aw_inspect.h"       /* dbg tp id ref: the loaded map's own placement of a reference (aw_chim_place_find) */
 int AW_SceneStarting(void);
 #ifdef AMIGA
 #include <proto/exec.h>
@@ -180,6 +181,7 @@ static struct {
 enum {TPID_GOING=1,TPID_ARRIVED,TPID_USED};
 static struct {
     int active,stage,options,kind,layer,object;
+    int maprow;              /* no row of the id table: the loaded map's own placement (AW_TpMapRow) */
     long copy,copies;
     unsigned long reference;
     char id[AW_TP_ID],label[AW_TP_NAME];
@@ -493,9 +495,10 @@ static int tpid_point(float *out){
 }
 /* An object's box (INTERACT-AIMS-UNMEASURED-PLACED-POINT-74, BAR-FLAP-MELDOR-NO-FOCUS-74), in the running map's units:
  * its middle and three half axes (aw_listbox.h AW_BoxAim), and what it was read from. */
-enum {TPID_BOX_NONE,TPID_BOX_FOCUS,TPID_BOX_ROOM,TPID_BOX_PLACED};
+enum {TPID_BOX_NONE,TPID_BOX_FOCUS,TPID_BOX_ROOM,TPID_BOX_PLACED,TPID_BOX_MAP,TPID_BOX_KINDS};
 typedef struct tpid_box_s {float centre[3],axis[3][3];int from;} tpid_box_t;
-static const char *const tpid_box_words[4]={"","the use key's own box","its room placement","its drawn model"};
+static const char *const tpid_box_words[TPID_BOX_KINDS]={"","the use key's own box","its room placement","its drawn model",
+                                                        "its map placement's drawn box"};
 /* A drawn shape measured by rays (PLACED 0: its room's placement box, aw_room_ray; 1: the model the placed list draws,
  * AW_PlacedRayRef): the ray down and up through the placed point give its top and bottom, then the rays along x and y
  * through the middle height its sides. 0 when one misses (not drawn so, a point outside its own box). */
@@ -521,8 +524,10 @@ static int measure_rays(int placed,unsigned long reference,const float *point,fl
 /* Placement REFERENCE of map MAP ("" outdoors) at POINT measured, in this order: the box the use key's focus itself
  * tests (a named activator's in a room as outdoors, an exterior container's: AW_PlacedBoxRef; a mover's room placement
  * box is the one its room grows round its hinge to hold every pose, chim_room.c, never the flap the focus meets), its
- * room's drawn placement box, the model the placed list draws for it. 0 none of them: then it is aimed at its placed
- * point. Before, only a room's placement box was asked and nothing outdoors. */
+ * room's drawn placement box, the model the placed list draws for it; for dbg tp id ref's placement of the map's own
+ * (no row of the id table: a static outdoors), last, its record's drawn box (AW_TpMapBox; DBG-GOTO-REF-ONLY-TP-IDS-
+ * PLACEMENTS-76). 0 none of them: then it is aimed at its placed point. Before, only a room's placement box was asked
+ * and nothing outdoors. */
 static int measure_box(const char *map,unsigned long reference,const float *point,tpid_box_t *box){
     float lo[3],hi[3];
     box->from=TPID_BOX_NONE;
@@ -530,6 +535,7 @@ static int measure_box(const char *map,unsigned long reference,const float *poin
     if(AW_PlacedBoxRef((unsigned)reference,box->centre,box->axis)){box->from=TPID_BOX_FOCUS;return 1;}
     if(map[0] && measure_rays(0,reference,point,lo,hi))box->from=TPID_BOX_ROOM;
     else if(measure_rays(1,reference,point,lo,hi))box->from=TPID_BOX_PLACED;
+    else if(tpid.maprow && reference==tpid.reference && AW_TpMapBox(reference,lo,hi))box->from=TPID_BOX_MAP;
     else return 0;
     AW_BoxFromBounds(lo,hi,box->centre,box->axis);
     return 1;
@@ -705,7 +711,8 @@ static void tpid_arrived(edict_t *p,const float *centre,float half_width,const t
         VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];
         /* the point faced (a box's nearest point, tpid_aim) and where the line to it enters the box */
         in=tpid_aim(box,eye,centre,half_width,aim);
-        if(box)Q_snprintf(from,sizeof(from),"; the box: %s",tpid_box_words[box->from&3]);
+        if(box)Q_snprintf(from,sizeof(from),"; the box: %s",
+                          tpid_box_words[box->from>=0 && box->from<TPID_BOX_KINDS?box->from:TPID_BOX_NONE]);
         else from[0]=0;
         Con_Printf("dbg tp id: facing %s %s (reference %lu, %s) at %ld %ld %ld, %.1f from the eye (%s reach %.0f)%s%s\n",
                    kind_word(tpid.kind),tpid.id,tpid.reference,measured?"its box measured":"its placed point",
@@ -837,38 +844,158 @@ static void list_copies(FILE *f,long base,long size,long first,long count,const 
     if(n<count)Con_Printf("  ... and %ld more (N up to %ld)\n",count-n,count);
     free(l);
 }
-/* dbg tp id <id> [N] [god|vanish|photo|use] (aw_tp_id) */
-static void tp_id_command(void){
-    char id[AW_TP_ID+32],*words[16];FILE *f=NULL;long size,base,first,count=0,copy;int options,n,k;
-    aw_tp_place_t row;edict_t *p=player();
-    tpid_runs++;
-    for(n=0;n+1<Cmd_Argc() && n<16;n++)words[n]=Cmd_Argv(n+1);
-    if(!AW_TpIdArgs(n,words,id,sizeof(id),&copy,&options)){
-        Con_Printf("Usage: dbg tp id <record id> [N] [god] [vanish] [photo] [use]\n");return;
-    }
-    if(!p){Con_Printf("dbg tp: start a game first.\n");return;}
+/* dbg tp id <id> [N]'s row (ROW, *COPY as given, *COUNT the id's placements) from the id table, else (an image without
+ * it) the teleport list's beings; 0 when there is none, said, or when the id's placements were listed instead */
+static int id_row(const char *id,aw_tp_place_t *row,long *copy,long *count){
+    FILE *f=NULL;long size,base,first;int k;
     size=COM_FOpenFile((char *)ids_path,&f);
     if(size<AW_TPI_HEADER || !f){
         /* an image without the id table: the teleport list's people and creatures, one row each */
         if(f)fclose(f);
         size=COM_FOpenFile((char *)path,&f);
-        if(size<AW_TP_HEADER || !f){if(f)fclose(f);Con_Printf("dbg tp id: no id table on this disk.\n");return;}
-        first=AW_TpPlacesBeingRow(f,ftell(f),size,id,&row);fclose(f);
-        if(first<0){Con_Printf("dbg tp id: not found: %s (%s is not on this disk; the list's beings only)\n",id,ids_path);return;}
-        row.kind=AW_TPI_PERSON;count=1;
+        if(size<AW_TP_HEADER || !f){if(f)fclose(f);Con_Printf("dbg tp id: no id table on this disk.\n");return 0;}
+        first=AW_TpPlacesBeingRow(f,ftell(f),size,id,row);fclose(f);
+        if(first<0){Con_Printf("dbg tp id: not found: %s (%s is not on this disk; the list's beings only)\n",id,ids_path);return 0;}
+        row->kind=AW_TPI_PERSON;*count=1;
     }else{
         char named[AW_TP_ID];
         base=ftell(f);
-        first=AW_TpIdsFind(f,base,size,id,&count,named);
-        if(first<0){fclose(f);Con_Printf("dbg tp id: not found: %s\n",id);return;}
-        if(count>1 && !copy){list_copies(f,base,size,first,count,named);return;}   /* closes F */
-        if(copy>count){fclose(f);Con_Printf("dbg tp id: %s has %ld placements, not %ld.\n",named,count,copy);return;}
-        k=AW_TpIdsPlace(f,base,size,first+(copy?copy-1:0),named,&row);
+        first=AW_TpIdsFind(f,base,size,id,count,named);
+        if(first<0){fclose(f);Con_Printf("dbg tp id: not found: %s\n",id);return 0;}
+        if(*count>1 && !*copy){list_copies(f,base,size,first,*count,named);return 0;}   /* closes F */
+        if(*copy>*count){fclose(f);Con_Printf("dbg tp id: %s has %ld placements, not %ld.\n",named,*count,*copy);return 0;}
+        k=AW_TpIdsPlace(f,base,size,first+(*copy?*copy-1:0),named,row);
         fclose(f);
-        if(!k){Con_Printf("dbg tp id: %s is unreadable.\n",ids_path);return;}
+        if(!k){Con_Printf("dbg tp id: %s is unreadable.\n",ids_path);return 0;}
+    }
+    return 1;
+}
+/* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76: the live actors of the scene, and their record's reference (the aw_ref field
+ * world.qc gives a placed actor; 0 none) */
+static unsigned long edict_ref(edict_t *e){
+    eval_t *v=GetEdictFieldValue(e,"aw_ref");
+    return v && v->_float>0 && v->_float<16777216.0f?(unsigned long)v->_float:0;
+}
+/* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76 (aw_listbox.h). dbg goto ref and dbg tp id ref looked only in the id table, which
+ * leaves statics out (tools/tp_places_lut.py ID_KINDS): florasweep76's Solstheim trees (reference 2098595 on sl0104,
+ * 2103888 on sl0079, 2106650 on sl0122) were "no placement of tp-ids.lut". The map in play's own: a live person or
+ * creature of the scene with the reference (its record id, where it stands now, its feet), else the map's CHIM placement
+ * (aw_chim_place_find: the room's record, or every chunk of the loaded frames read from its sector; chim_room.c). A
+ * placement's point outdoors in the original's global units, as the id table keeps one (aw_world.c AW_WorldToSource), so
+ * every later step reads it as it reads a row of the table. */
+int AW_TpMapRow(unsigned long reference,aw_tp_place_t *row,char *words,int size){
+    aw_chim_found_t f;float g[3],feet[3];unsigned long other=AW_InteractRefOther(reference),r;int i,where;edict_t *e;
+    long cx=0,cy=0;char cell[64];const char *region=NULL;
+    if(words && size>0)words[0]=0;
+    if(!row)return 0;
+    memset(row,0,sizeof(*row));
+    if(!reference || reference>0xFFFFFFul || !sv.active){
+        if(words && size>0)Q_snprintf(words,size,"nor of a map in play (%s)",sv.active?"no such reference":"none loaded");
+        return 0;
+    }
+    row->reference=reference;row->layer=AW_TpRefLayer(reference);
+    where=AW_HudPlayerCell(&cx,&cy,cell,sizeof(cell),&region);
+    for(i=1;i<sv.num_edicts;i++){
+        e=EDICT_NUM(i);
+        r=live_actor(e)?edict_ref(e):0;   /* the scene's being and the loaded exterior's stay the only two refusals */
+        if(!r || (r!=reference && r!=other))continue;
+        VectorCopy(e->v.origin,feet);feet[2]+=e->v.mins[2];
+        if(where==1){
+            if(!AW_WorldToSource(sv.name,feet,g))continue;
+            VectorCopy(g,feet);
+        }else Q_snprintf(row->map,sizeof(row->map),"%s",sv.name);
+        Q_snprintf(row->id,sizeof(row->id),"%s",edict_id(e));
+        Q_snprintf(row->name,sizeof(row->name),"%s",row->id);
+        row->x=(long)floor(feet[0]+.5f);row->y=(long)floor(feet[1]+.5f);row->z=(long)floor(feet[2]+.5f);
+        row->kind=!strcmp(pr_strings+e->v.classname,"aw_npc")?AW_TPI_PERSON:AW_TPI_CREATURE;
+        row->flags=AW_TP_HAS_Z|AW_TP_BEING|AW_TP_MAPROW|(row->map[0]?AW_TP_ROOM:0);
+        if(words)Q_snprintf(words,size,"a %s of the scene in play, %s (edict %d)",
+                            row->kind==AW_TPI_PERSON?"person":"creature",row->id,i);
+        return 1;
+    }
+    if(!aw_chim_place_find || !aw_chim_place_find((unsigned)reference,&f)){
+        if(!words)return 0;
+        if(!aw_chim_place_find || !f.searched)
+            Q_snprintf(words,size,"nor of the map in play, %s (no placements of its own to look through)",sv.name);
+        else if(f.room)Q_snprintf(words,size,"nor of the room in play, %s",sv.name);
+        else Q_snprintf(words,size,"nor of the map in play, %s (%ld chunks of its frames read)",sv.name,f.chunks);
+        return 0;
+    }
+    if(f.room){
+        Q_snprintf(row->map,sizeof(row->map),"%s",sv.name);
+        VectorCopy(f.origin,g);
+    }else if(!AW_WorldToSource(sv.name,f.origin,g)){
+        if(words)Q_snprintf(words,size,"placement %u of the map in play, %s, has no place in the original's units",
+                            f.pid,sv.name);
+        return 0;
+    }
+    AW_TpModelStem(f.name,row->id,sizeof(row->id));
+    if(!row->id[0])Q_snprintf(row->id,sizeof(row->id),"model %u",f.model);
+    Q_snprintf(row->name,sizeof(row->name),"%s",row->id);
+    row->x=(long)floor(g[0]+.5f);row->y=(long)floor(g[1]+.5f);row->z=(long)floor(g[2]+.5f);
+    row->kind=AW_TPI_NONE;
+    row->flags=AW_TP_HAS_Z|AW_TP_MAPROW|(row->map[0]?AW_TP_ROOM:0);
+    if(!words)return 1;
+    if(f.room)Q_snprintf(words,size,"the room's own placement %u, model %s",f.pid,f.name[0]?f.name:"unnamed");
+    else if(f.kept)Q_snprintf(words,size,"the map in play's own placement %u, model %s (found before)",f.pid,
+                              f.name[0]?f.name:"unnamed");
+    else Q_snprintf(words,size,"the map in play's own placement %u, model %s (its frames read: %ld chunks, %ld reads)",
+                    f.pid,f.name[0]?f.name:"unnamed",f.chunks,f.reads);
+    return 1;
+}
+int AW_TpMapBox(unsigned long reference,float *lo,float *hi){
+    aw_chim_found_t f;int k;
+    if(!reference || reference>0xFFFFFFul || !aw_chim_place_find || !aw_chim_place_find((unsigned)reference,&f))return 0;
+    for(k=0;k<3;k++)if(f.maxs[k]<f.mins[k])return 0;
+    VectorCopy(f.mins,lo);VectorCopy(f.maxs,hi);
+    return 1;
+}
+/* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76: dbg tp id ref REFERENCE's row: the id table's placement of it (either numbering,
+ * aw_interact_rules.c AW_InteractRefFind; *COPY its copy among its id's *COUNT), else the map in play's own (AW_TpMapRow).
+ * 0, said, when neither holds it. */
+static int ref_row(unsigned long reference,aw_tp_place_t *row,long *copy,long *count){
+    FILE *f=NULL;long size,base,first=-1,at=-1;char named[AW_TP_ID],words[160];
+    size=COM_FOpenFile((char *)ids_path,&f);
+    if(size>=AW_TPI_HEADER && f){
+        base=ftell(f);
+        at=AW_InteractRefFind(f,base,size,reference,named,&first,count);
+        if(at<0 && AW_InteractRefOther(reference)!=reference)
+            at=AW_InteractRefFind(f,base,size,AW_InteractRefOther(reference),named,&first,count);
+        if(at>=0 && !AW_TpIdsPlace(f,base,size,at,named,row)){
+            fclose(f);Con_Printf("dbg tp id: %s is unreadable.\n",ids_path);return 0;
+        }
+    }
+    if(f)fclose(f);
+    if(at>=0){*copy=at-first+1;return 1;}
+    *copy=1;*count=1;
+    if(AW_TpMapRow(reference,row,words,sizeof(words))){
+        Con_Printf("dbg tp id: reference %lu is no placement of %s: %s\n",reference,ids_path,words);
+        return 1;
+    }
+    Con_Printf("dbg tp id: not found: reference %lu is no placement of %s, %s\n",reference,ids_path,words);
+    return 0;
+}
+/* dbg tp id <id> [N] [god|vanish|photo|use], dbg tp id ref <reference> [god|vanish|photo|use] (aw_tp_id) */
+static void tp_id_command(void){
+    char id[AW_TP_ID+32],*words[16];long count=0,copy;int options,n;unsigned long reference;
+    aw_tp_place_t row;edict_t *p=player();
+    tpid_runs++;
+    for(n=0;n+1<Cmd_Argc() && n<16;n++)words[n]=Cmd_Argv(n+1);
+    if(AW_TpIdRefArgs(n,words,&reference,&options)){
+        if(!p){Con_Printf("dbg tp: start a game first.\n");return;}
+        if(!ref_row(reference,&row,&copy,&count))return;
+    }else{
+        if(!AW_TpIdArgs(n,words,id,sizeof(id),&copy,&options)){
+            Con_Printf("Usage: dbg tp id <record id> [N] [god] [vanish] [photo] [use] | ref <reference> [god] [vanish] "
+                       "[photo] [use]\n");
+            return;
+        }
+        if(!p){Con_Printf("dbg tp: start a game first.\n");return;}
+        if(!id_row(id,&row,&copy,&count))return;
     }
     memset(&tpid,0,sizeof(tpid));
     tpid.active=1;tpid.stage=TPID_GOING;tpid.options=options;tpid.kind=row.kind;tpid.layer=row.layer;
+    tpid.maprow=(row.flags&AW_TP_MAPROW)!=0;
     tpid.reference=row.reference;tpid.copy=copy?copy:1;tpid.copies=count;
     memcpy(tpid.id,row.id,sizeof(tpid.id));memcpy(tpid.map,row.map,sizeof(tpid.map));
     tpid.point[0]=(float)row.x;tpid.point[1]=(float)row.y;tpid.point[2]=(float)row.z;

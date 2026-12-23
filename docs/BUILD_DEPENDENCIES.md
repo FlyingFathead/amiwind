@@ -8,6 +8,7 @@ _Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 - [The dependency check](#the-dependency-check)
 - [Toolchain parity](#toolchain-parity)
 - [Confirmed installation](#confirmed-installation)
+  - [Time limits of the setup steps](#time-limits-of-the-setup-steps)
 - [Version comparison](#version-comparison)
 - [Game inputs and editions](#game-inputs-and-editions)
 - [Original game inputs; remote-work archives are excluded](#original-game-inputs-remote-work-archives-are-excluded)
@@ -43,9 +44,11 @@ model. It takes a second or two and checks:
   reference manifest `tools/build-reference.json`; another installed version is
   a note here, and the [toolchain check](#toolchain-parity) right after this one
   stops the build. Pillow is pinned to 12.3.0 since v0.0.76: the scene
-  palette is Pillow's quantization of the game's texture colours, and its ice
-  and dark red ramps were chosen on the palette that version makes; when another
-  version gives other results, the early check `scene-palette-ramps` stops the
+  palette's ice and dark red ramps were chosen on the palette made with that
+  version's results. The palette's decoder, resampling and median cut are the
+  builder's own since v0.0.76 and give those results with any Pillow; Pillow
+  still remaps the textures and the light table onto the palette, and when its
+  remap gives other results, the early check `scene-palette-ramps` stops the
   build before its first stage
   ([the ramps and the Pillow version](PALETTE_PER_AREA.md#the-ramps-and-the-pillow-version));
 - every program and kit the stages call: `make`, the C and C++ compilers
@@ -272,6 +275,47 @@ For CI, `--autoinstall --install-dependencies --yes` installs all conversion too
 without needing game files, then exits. `--yes` explicitly accepts setup and
 APT confirmations. Normal interactive use does not require this flag.
 The APT host list includes libgmp10, libmpfr6 and libmpc3 for the cross-compiler.
+
+### Time limits of the setup steps
+
+Every setup command runs within a time limit by its kind, so a step that stalls
+(a download that stops arriving, a package index that does not answer, a command
+waiting for an answer) stops with its name instead of waiting for ever:
+
+| Setup step | Time limit |
+| --- | --- |
+| Refresh APT package lists | 15 minutes |
+| Install missing system packages | 60 minutes |
+| Create isolated Python environment | 5 minutes |
+| Install Python dependencies into the isolated environment | 45 minutes |
+| Download and verify Amiga SDK | 45 minutes |
+| Download and verify ericw map tools | 20 minutes |
+| Download, build and test reference QuakeC compiler | 10 minutes |
+
+The limits leave a slow connection plenty of room; on a hosted CI runner the
+whole setup takes under a minute. When a step runs over, it is stopped together
+with every process it started, and the setup ends with `Setup [N/M]: <step> did
+not finish within its time limit of S s and was stopped`, the command, and the
+step's own output above it. Rerun the same command to retry; finished steps are
+kept.
+
+- `AMIWIND_SETUP_STEP_LIMIT=SECONDS` lowers every limit to at most that many
+  seconds (the hosted CI sets 300). It never raises one.
+- Without a terminal (CI, a pipe), each setup command reads an empty input: a
+  command that asks a question gets no answer and stops, instead of waiting.
+  Its "still running" lines go on every 15 seconds, for APT too.
+- Each phase is printed as it starts (`Setup phase: ...`): the builder's start-up
+  checks, the dependency check, each setup step with its limit, its result and
+  time, and the restart into the builder's own Python. With
+  `AMIWIND_SETUP_STATUS=FILE` the same lines are also appended to that file, so a
+  run that is stopped from outside still shows where it was.
+- After the Python packages are installed, the build starts again once in the
+  builder's own Python. If a package still does not import there, the setup
+  stops and names it, instead of installing and starting again.
+
+The hosted CI gives each installer step a limit of its own (10 minutes, against
+under a minute for a normal bootstrap) and prints the last recorded phase when a
+step fails or is cancelled ([CI and dry-run](CI_DRY_RUN.md), "The time limits").
 
 ## Version comparison
 

@@ -5,7 +5,7 @@
 #% todo: ENDGAME-HEART-SESSION-66
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset console-equip force-target give-items god noclip set-stats teleport vanish waypoint
+#% shortcuts: character-preset console-equip force-target give-items god kill noclip set-stats teleport vanish waypoint
 #% start: map seyda
 #% place: map ri71c3339d8b cell "Dagoth Ur, Facility Cavern" interior base ref 258093 object dagoth_ur_1
 #% place: map rifa4ef181ed cell "Akulakhan's Chamber" interior base local -24 320 472.875 facing 90

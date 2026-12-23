@@ -7,7 +7,7 @@
  * (aw_animkit.c: the actor's death1..5, deathknockdown, a creature's own death), else at the fight's own death frame on
  * its table; the root is the table's accumulation root (AW_CorpseRestRoot), in the skeleton's units turned into map
  * units by the model's own scale (the race's weight, and the map scale: its scale over its pose step, aw_skel.h) and
- * the actor's instance scale. A baked model (its frames carry the death's root motion too, docs/ANIMATION.md) by the
+ * the actor's instance scale (its reference's times its creature record's own). A baked model (its frames carry the death's root motion too, docs/ANIMATION.md) by the
  * middle of its drawn frame's box against the death's first frame. Then turned by the actor's yaw.
  *
  * Cost (the budget sheet of the job's hand-back): nothing resident (a 3 KB static pose buffer); per dead fighter, only
@@ -32,10 +32,16 @@ int AW_AnimKitKnockPose(edict_t *e, const void **table, int *first, int *frame);
 extern int (*aw_combat_knock_rest)(edict_t *e, const float base[3], int first, int force, int *frame_seen, float seen[2],
                                    float out[3], float stand[3]);
 
+/* aw_actor_clip.c: a creature record's own scale, which the original multiplies into the reference's for the drawn body
+ * (CREATURE-SCALE-NOT-HELD-66; declared where it is called, not in aw_actor_clip.h, which the CHIM world stages key) */
+float AW_ActorRecordScale(const edict_t *e);
+
+/* the scale E's model is drawn at (sv_main.c SV_AliasScale): its reference's times its creature record's own */
 static float instance_scale(edict_t *e)
 {
     eval_t *v = GetEdictFieldValue(e, "aw_scale");
-    return v && v->_float > 0.01f && v->_float < 64.0f ? v->_float : 1.0f;
+    float s = (v && v->_float > 0 ? v->_float : 1.0f) * AW_ActorRecordScale(e);
+    return s > 0.01f && s < 64.0f ? s : 1.0f;
 }
 
 /* the drawn death root of E, x y from its origin in the model's own axes (map units); 0 when its model is not in the

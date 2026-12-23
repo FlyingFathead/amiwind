@@ -75,7 +75,9 @@ float AW_LevelupRequirement(const aw_levelup_rules_t *r,const aw_class_t *k,int 
 int AW_LevelupSkillRaise(const aw_levelup_rules_t *r,const aw_class_t *k,aw_character_t *c,int skill,int source)
 {
     int place,attribute,spec;
-    if(skill<0 || skill>=AW_LEVELUP_SKILLS || c->skills[skill]>=100)return 0;
+    /* MAGIC-STAT-EFFECTS-IN-RULES-72: the cap is the base skill's (OpenMW getBase), a Fortify Skill's share left out; the
+     * raise moves the base, and the modified value with it */
+    if(skill<0 || skill>=AW_LEVELUP_SKILLS || AW_CHARACTER_SKILL_BASE(c,skill)>=100)return 0;
     place=AW_LevelupSkillClass(k,skill);
     c->skills[skill]++;
     if(place==2)c->level_progress=(short)(c->level_progress+r->major_mult);
@@ -98,10 +100,12 @@ int AW_LevelupBookFirstRead(const aw_levelup_rules_t *r,const aw_class_t *k,aw_c
 int AW_LevelupSkillUsed(const aw_levelup_rules_t *r,const aw_class_t *k,aw_character_t *c,int skill,int use,float scale)
 {
     float gain,need;
-    if(!r->loaded || skill<0 || skill>=AW_LEVELUP_SKILLS || use<0 || use>3 || c->skills[skill]>=100)return -1;
+    /* MAGIC-STAT-EFFECTS-IN-RULES-72: the base skill (OpenMW npcstats.cpp 188 getSkillProgressRequirement: 1 + getBase):
+     * a Fortify Acrobatics of 1000 no longer stops the skill's progress while it lasts, nor raises the requirement */
+    if(!r->loaded || skill<0 || skill>=AW_LEVELUP_SKILLS || use<0 || use>3 || AW_CHARACTER_SKILL_BASE(c,skill)>=100)return -1;
     gain=r->use[skill][use]*scale;
     if(!(gain>0))return 0;
-    need=AW_LevelupRequirement(r,k,skill,c->skills[skill]);
+    need=AW_LevelupRequirement(r,k,skill,AW_CHARACTER_SKILL_BASE(c,skill));
     if(!(need>0))return -1;
     c->progress[skill]+=gain/need;
     if(c->progress[skill]<1)return 0;
@@ -174,7 +178,8 @@ void AW_LevelupMax(const aw_levelup_rules_t *r,aw_character_t *c,float magicka_m
     int i;
     if(!r || !c)return;
     for(i=0;i<8;i++){c->attributes[i]=100;c->damage[i]=0;}
-    for(i=0;i<AW_LEVELUP_SKILLS;i++){c->skills[i]=100;c->progress[i]=0;}
+    /* the base at 100, an active effect's share kept on top (MAGIC-STAT-EFFECTS-IN-RULES-72) */
+    for(i=0;i<AW_LEVELUP_SKILLS;i++){c->skills[i]=(short)(100+c->skill_mod[i]);c->progress[i]=0;}
     c->level=AW_LEVEL_MAX;c->level_progress=0;
     memset(c->raises,0,sizeof(c->raises));memset(c->special,0,sizeof(c->special));
     c->maximum[0]=(c->attributes[0]+c->attributes[5])*.5f+(float)(AW_LEVEL_MAX-1)*c->attributes[5]*r->health_end;
@@ -228,7 +233,7 @@ int AW_LevelupMaximaFollow(aw_character_t *c,const float before[8],float magicka
     return moved;
 }
 int AW_LevelupSheetStore(aw_character_t *c,const short base[8],const short mod[8],float maximum[3],float current[3],
-                         float magicka_mult,const float extra[2])
+                         float magicka_mult,const float extra[2],const short damage[8])
 {
     float before[8];int i,moved;
     if(!c || !base || !mod || !maximum || !current)return 0;
@@ -236,7 +241,16 @@ int AW_LevelupSheetStore(aw_character_t *c,const short base[8],const short mod[8
     for(i=0;i<8;i++){
         int m=mod[i];
         c->attributes[i]=base[i];
-        /* the sheet keeps its fortify (race, birthsign) and its damage apart */
+        if(damage){
+            /* PLAYER-FORTIFY-END-AS-DAMAGE-61: the record's damage as it is (aw_effects.h AW_EffectsPlayerDamage), the
+             * modifier the rest: OpenMW keeps the two apart (stat.cpp 119-189) */
+            int d=damage[i]>0?damage[i]:0;
+            if(m+d<0)d=-m;   /* a modifier below 0 is damage (setModifier) */
+            c->damage[i]=(short)d;c->modifiers[i]=(short)(m+d);
+            continue;
+        }
+        /* a record without its damage apart: the sheet keeps its fortify (race, birthsign) and its damage apart by guess
+         * (the rule before PLAYER-FORTIFY-END-AS-DAMAGE-61: an ended fortify becomes damage) */
         if(m>=c->modifiers[i])c->damage[i]=0;
         if(m>c->modifiers[i])c->modifiers[i]=(short)m;
         else c->damage[i]=(short)(c->modifiers[i]-m);

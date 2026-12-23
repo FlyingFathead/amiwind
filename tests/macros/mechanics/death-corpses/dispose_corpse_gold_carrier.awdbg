@@ -1,0 +1,83 @@
+#% macro 1
+#% what: Nels Llendo's body east of Seyda Neen: one gold taken through the count box, then Take All, then Dispose of Corpse; the body gone, still dead, and still gone after a save and its load
+#% feature: death-corpses
+#% register: CORPSE-DISPOSE-MISSING-65
+#% todo: CORPSE-DISPOSE-MISSING-65, LOOT-STACK-TAKEN-ONE-BY-ONE-76
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, god, kill
+#% start: map seyda
+#% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 4491 753 173 global 6700 -68667 695 facing 311 tilt 64 ref 204678 object "nels llendo"
+#% expect: loaded; map seyda; dead "nels llendo"; item gold_001 >= 100; item bonemold_cuirass >= 1; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# CORPSE-DISPOSE-MISSING-65 in play, at the place of its v0.0.75 sighting: Nels Llendo (NPC "nels llendo", reference
+# 204678, Morrowind.esm; exterior cell 0,-9 east of Seyda Neen, Seyda Neen's map; placed at 6582.4 -68928.8 536.1 in the
+# master). His record (Morrowind.esm): level 6, health 66, Fight 30, not Persistent, no Respawn flag; he carries
+# Gold_001 x 100, a steel flameblade, bonemold_cuirass, bonemold_boots, exquisite_shirt_01 and expensive_pants_03. So
+# his body may be disposed of, and he stays dead for good after it.
+# The kill is a shortcut (dbg kill REF, declared kill): the mechanic under test is the body's loot window, not the
+# fight. Each search is dbg npcloot, which walks to the body, opens it with the use key and works its window with its
+# own keys (aw_fight.c): count 1 gold_001 selects the gold, Enter opens the count box (its line says it starts at the
+# whole stack, 100, as the original's count dialog does), 1 is typed and Enter is its OK; the plain search is Take All
+# (T); dispose presses the body's Dispose of Corpse key (X), which takes what is left as Take All does and removes the
+# body. After it the body is not here (dbg npcloot refuses: "not here"), the actor table still counts the death (the
+# dead condition reads its dead count), and the same holds after a quicksave and its load (the player stays where the
+# save was made). The actor table's status line counts one body disposed of.
+# Stills: the body before (nels-llendo-body), the empty ground after (nels-llendo-disposed), after the load
+# (nels-llendo-after-load); each with the debug HUD's place lines.
+echo dispose corpse: Nels Llendo, reference 204678, cell 0,-9
+call smoke/hors_new_game
+waitfor loaded timeout 300
+dbg events on death
+dbg god on
+dbg tp id "nels llendo"
+waitfor line "dbg tp id: facing" timeout 30
+assert map seyda
+waitfor alive "nels llendo" timeout 30
+chim actors near
+dbg hud on
+dbg pos
+echo dispose corpse step 1: the kill (a shortcut) and the body
+dbg kill 204678
+waitfor line "(ref 204678) at" timeout 10
+waitfor dead "nels llendo" timeout 30
+sleep 3
+dbg screenshot nels-llendo-body
+echo dispose corpse step 2: one gold through the count box
+dbg npcloot 204678 count 1 gold_001
+waitfor line "dbg npcloot: gold_001: the count box is open at 100" timeout 120
+waitfor line "dbg npcloot: gold_001: 1 of it (OK)" timeout 30
+waitfor line "(reference 204678) looted after" timeout 30
+assert item gold_001 >= 1
+echo dispose corpse step 3: Take All
+dbg npcloot 204678
+waitfor line "(reference 204678) looted after" timeout 120
+assert item gold_001 >= 100
+assert item bonemold_cuirass >= 1
+echo dispose corpse step 4: Dispose of Corpse on the emptied body
+dbg npcloot 204678 dispose
+waitfor line "body: Dispose of Corpse, 0 items on it" timeout 120
+waitfor line "(reference 204678) looted and its body disposed of" timeout 30
+sleep 2
+dbg screenshot nels-llendo-disposed
+chim actors
+waitfor line "chim actors: bodies disposed of 1, kept as Persistent 0" timeout 10
+dbg npcloot 204678
+waitfor line "dbg npcloot: REFUSED: reference 204678 is not here" timeout 10
+assert dead "nels llendo"
+echo dispose corpse step 5: a quicksave and its load, the body staying gone and the death kept
+call mechanics/saves/console_quicksave
+call mechanics/saves/console_quickload
+waitfor loaded timeout 300
+assert map seyda
+sleep 3
+dbg pos
+dbg screenshot nels-llendo-after-load
+dbg npcloot 204678
+waitfor line "dbg npcloot: REFUSED: reference 204678 is not here" timeout 10
+assert dead "nels llendo"
+assert item gold_001 >= 100
+assert item bonemold_cuirass >= 1
+assert health > 0

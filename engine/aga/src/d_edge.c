@@ -369,6 +369,10 @@ void D_DrawSurfaces (void)
 				(*d_drawspans) (s->spans);
 
 				D_DrawZSpans (s->spans);
+        /* CHIM grafts terrain into the world. Placed walls are
+         * submodels. Sky, background and water take other paths. */
+        if (d_flora_land && !s->insubmodel)
+          D_FloraLandSpans (s->spans);
 
 				if (s->insubmodel)
 				{

@@ -5,7 +5,7 @@
 #% todo: INVISIBILITY-NEVER-BROKEN-75
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset, give-items, console-equip, force-cast
+#% shortcuts: character-preset, give-items, console-equip
 #% start: map seyda
 #% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
 #% expect: loaded; map seyda; item ring_mentor_unique = 1; item sanguinebeltfleetness = 1; health > 0
@@ -21,7 +21,7 @@
 # Their magnitudes are fixed (10 and 5), so the lines name them whole.
 # DECLARED: character-preset (the known start, smoke/hors_new_game); give-items (both items: they are what is tested,
 # and neither lies near the start); console-equip (the inventory's equip and unequip words, as the inventory window
-# puts an item on); force-cast only for the read-out dbg cast spell list. No god mode, no teleport.
+# puts an item on); the read-out dbg cast spell list is no shortcut. No god mode, no teleport.
 # NOT HERE: a Constant Effect Water Breathing item. None of the three masters has one (their CLOT and ARMO records with
 # a Constant Effect enchantment carry no effect 0); one is made by Enchanting, whose window no macro drives yet. The
 # native guard (tests/test_worn_constant_effects.py) checks Water Breathing through a load with the other effects.

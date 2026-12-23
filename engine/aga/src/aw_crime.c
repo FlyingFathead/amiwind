@@ -551,7 +551,8 @@ static void serve(void){
     if(aw_character.valid){
         AW_LevelupLoad();
         for(day=0;day<jail.days;day++){
-            int sk=roll100()%27,change=AW_CrimeJailSkill(sk,aw_character.skills[sk]);
+            /* the base skill (MAGIC-STAT-EFFECTS-IN-RULES-72: an effect's share is no part of the jail's rule) */
+            int sk=roll100()%27,change=AW_CrimeJailSkill(sk,AW_CHARACTER_SKILL_BASE(&aw_character,sk));
             if(change>0 && aw_levelup_rules.loaded && aw_character.clas>=0 && aw_character.clas<AW_CharacterClassCount())
                 AW_LevelupSkillRaise(&aw_levelup_rules,&aw_classes[aw_character.clas],&aw_character,sk,1);
             else aw_character.skills[sk]+=change;

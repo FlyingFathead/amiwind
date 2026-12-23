@@ -5,7 +5,7 @@
 #% todo: SUMMONED-CREATURES-62
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: teleport, god, force-cast
+#% shortcuts: teleport, god, force-cast, state-set
 #% start: map seyda
 #% place: map gym interior local 0 0 17
 #% expect: loaded; map gym; health > 0

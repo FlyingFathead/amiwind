@@ -1,6 +1,6 @@
 # Resting and waiting
 
-_Last updated with AmiWind v0.0.75-dev9 (20 December 2026)._
+_Last updated with AmiWind v0.0.76 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -61,13 +61,22 @@ uneven, but not in water or with enemies near.
 - On water or in it, in the air (jumping, falling, levitating, flying): the game's line that you can only rest on
   solid ground. A bed lifts the air rule, not the water rule.
 - With enemies near: the game's line that you cannot rest with enemies nearby. Both lines can show together. An enemy
-  is anyone fighting you, and since v0.0.75 also anyone within 7,168 units who would attack you by the original's
-  rule, whether or not they have seen you: a person or creature (not a follower of yours, not one that only swims, not
-  one that cannot move or is calmed) whose Fight + 20 - 0.005 x the distance + 0.2 x (50 - their disposition), the
-  sum after the Fight rounded toward zero, reaches 100 (a creature's disposition counts as 50; a flier's or a
-  swimmer's distance is measured level; a werewolf's form adds 100 for a person). So a Fight 90 creature keeps you from
-  resting within 2,000 units, a Fight 85 one within 1,000, a Fight 100 one within 4,199, behind a wall or while you
-  are invisible too. The same rule holds for waiting and for a bed.
+  is a person or creature within 7,168 units of you (the original's actors processing range, 1,792 units in the
+  engine's own scale, the whole distance up and down included, 7,168 itself counted), alive, and not a pure water
+  creature (one that only swims, such as a slaughterfish, never counts, even while it fights you), who either:
+  - fights you, also while it flees from you (its fight goes on through the flight), or
+  - would attack you by the original's rule (since v0.0.75), whether or not they have seen you: not a follower of
+    yours, not one that cannot move or is calmed, and whose Fight + 20 - 0.005 x the distance + 0.2 x (50 - their
+    disposition), the sum after the Fight rounded toward zero, reaches 100 (a creature's disposition counts as 50; a
+    flier's or a swimmer's distance is measured level; a werewolf's form adds 100 for a person). So a Fight 90
+    creature keeps you from resting within 2,000 units, a Fight 85 one within 1,000, a Fight 100 one within 4,199,
+    behind a wall or while you are invisible too.
+
+  The same rule holds for T, for waiting and for a bed, and for `dbg rest`, `dbg wait` and `dbg levelup rest`. Since
+  v0.0.76 a fight farther away than 7,168 units no longer stops a rest or a wait, nor does a pure water creature's
+  fight; before, any fight with you did, at any distance. The console names the nearest enemy on its own line: a
+  fighter as `Rest refused: enemies near: NAME (reference R, fighting you at D units)`, else the nearest who would
+  attack as `NAME (reference R, Fight term T at D units)`, D in the original's units.
 - Before your character is registered at the Census Office: nothing opens.
 - In a cell where sleeping is illegal, among them the Census and Excise Office itself (since v0.0.61-dev3): the
   game's line, and the window offers Wait only.
@@ -186,6 +195,12 @@ with the same refusals and the same lines on screen (water or the air, enemies n
 same Enter: the wilderness roll, the hours over the frames with the player asleep for the scripts, health and magicka
 while asleep, fatigue, the interruption and its creature, and the level-up box after a full rest when it is due.
 `dbg rest HOURS bed REFERENCE` rests in that bed as using it does (someone else's bed is refused with the game's line).
+Since v0.0.76 the player must stand within the use reach of the bed, as for the use key: the activation distance (48
+map units), more with Telekinesis, measured from the eye to where the line to the bed's middle meets its box. From
+farther away the command is refused
+with the distance and names the walk there (`dbg goto ref REFERENCE walk`); within it a line gives the distance before
+the rest starts. In the assisted lane (`dbg lane assisted`) no reach check is made, and the line says so. Before
+v0.0.76 a bed anywhere on the map could be used.
 Where the window offers only Wait (a place where sleeping is not allowed, the werewolf form) `dbg rest` is refused with
 the window's own line and changes nothing; `dbg wait HOURS` waits there.
 
@@ -247,4 +262,5 @@ In werewolf form (since v0.0.69) the window only waits where a man could sleep, 
 cannot rest instead of the line about resting here being illegal; a bed still lets him sleep, as in the original.
 
 For testing, `dbg levelup rest [HOURS]` still passes the hours and opens a due level-up without the window, and
-`dbg levelup bed REF` opens the window as the bed with that reference would (its ownership, Rest even in a town).
+`dbg levelup bed REF` opens the window as the bed with that reference would (its ownership, Rest even in a town), only
+from within the use reach of that bed, the same check as `dbg rest HOURS bed REFERENCE` (since v0.0.76).

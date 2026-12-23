@@ -2025,8 +2025,10 @@ def execute_parallel(steps, run, metadata, root):
                 allowance_file = allowances / f'{number:02}-{name}'
                 allowance_file.write_text(f'{jobs}\n')
                 limits = {ALLOWANCE_ENV: str(allowance_file), BUDGET_ENV: str(budget)} if pooled_stage else {}
-                environment = dict(os.environ, **THREAD_LIMITS, **limits, **stage_environment(run),
-                                   PYTHONUNBUFFERED='1', AMIWIND_BUILD_JOBS=str(jobs))
+                # the fault handler and the census when asked (tools/blas_crash_check.py): no stage key reads them
+                from blas_crash_check import stage_diagnostics
+                environment = dict(os.environ, **THREAD_LIMITS, **limits, **stage_diagnostics(),
+                                   **stage_environment(run), PYTHONUNBUFFERED='1', AMIWIND_BUILD_JOBS=str(jobs))
                 for row in EARLY_READS.values():
                     environment.pop(row['env'], None)     # the early copies: for an early reader's own run alone
                 if name in early:

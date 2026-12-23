@@ -405,9 +405,10 @@ class ViewEngineContracts(unittest.TestCase):
         self.assertIn('`dbg vanitycamera`', (ROOT / 'docs/THIRD_PERSON.md').read_text(encoding='utf-8'))
 
     def test_one_fight_check_for_battle_music_and_waiting(self):
-        """WAIT-DURING-COMBAT-36: the battle music and the wait refusal ask the same fighter rule (fights_you: alive, the
-        player's, within OpenMW's actors processing range; COMBAT-MUSIC-NEVER-ENDS-65). The music alone adds its hold
-        for a fighter that fled (music_counts); the fight and the wait refusal go on as OpenMW's."""
+        """WAIT-DURING-COMBAT-36: the battle music asks the fighter rule (fights_you: alive, the player's, within
+        OpenMW's actors processing range; COMBAT-MUSIC-NEVER-ENDS-65), and the music alone adds its hold for a fighter
+        that fled (music_counts). The wait refusal asks the rest's one check (aw_wait.c AW_RestEnemiesNear,
+        REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75: getEnemiesNearby, the same range, no pure water creature)."""
         combat = code('aw_combat.c')
         in_combat = body(combat, 'int AW_PlayerInCombat(void) {')
         self.assertIn('if(you.dead)return 0;', in_combat)
@@ -416,8 +417,12 @@ class ViewEngineContracts(unittest.TestCase):
                       body(combat, 'static int music_counts(edict_t *p,int *beyond,int *away) {'))
         self.assertIn('int want=!you.dead && music_counts(p,NULL,NULL)>0;', body(combat, 'void AW_CombatPhysics'))
         wait = code('aw_wait.c')
-        self.assertIn('if(AW_PlayerInCombat()){enemies_notice();return;}', body(wait, 'static void wait_open'))
-        self.assertIn('AW_PlayerInCombat()){close_modal();return 1;}', wait)
+        self.assertIn('if(AW_RestEnemiesNear(svs.clients?svs.clients[0].edict:NULL,NULL,0)>0){enemies_notice();return;}',
+                      body(wait, 'static void wait_open'))
+        self.assertIn('AW_RestEnemiesNear(svs.clients[0].edict,NULL,0)>0){close_modal();return 1;}', wait)
+        # the same range for both: OpenMW's actors processing range in original units
+        self.assertIn('#define PROCESSING_RANGE 7168.0f', combat)
+        self.assertIn('#define AW_REST_ENEMY_RANGE 7168.0f', (SRC / 'aw_rest.h').read_text(encoding='utf-8'))
         self.assertIn('"sNotifyMessage2 "', body(wait, 'static void enemies_notice'))
         import prepare_player_view
         self.assertIn('sNotifyMessage2', prepare_player_view.STRINGS)

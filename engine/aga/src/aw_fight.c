@@ -39,6 +39,7 @@
 #include "aw_log.h"
 #include "aw_move.h"
 #include "aw_winkeys.h"   /* the potion drunk with the inventory window's own keys (dbg inventory use) */
+#include "aw_statswin.h"  /* the count box over the body's window (npcloot count N ITEM) */
 
 /* declared where they are used, not in aw_combat.h (the CHIM world stage keys that header) */
 int AW_CombatSwingClock(edict_t *e,float *seconds,float *hit,float *progress);
@@ -65,6 +66,7 @@ static const char *const command_names[4]={"dbg","dbg npcattack","dbg npcloot","
 
 static struct {
     int on,stage,phase,held,swinging,open_tries,take_step,missing,shield;
+    int sub;char typed[8];   /* npcloot's count N ITEM: 1 after its Enter, 2 + the digits typed so far; N's digits */
     aw_fight_args_t a;
     edict_t *target;unsigned long ref;char name[48];
     char map[64];
@@ -966,7 +968,7 @@ static void open_step(void){
         list_sums(l,&fight.before_count,&fight.before_kinds);
         Con_Printf("dbg %s: %s's body is open: %d items (%d kinds)\n",command_words[fight.a.command],fight.name,
                    fight.before_count,fight.before_kinds);
-        fight.stage=ST_TAKE;fight.stage_at=realtime;fight.take_step=0;fight.missing=0;return;
+        fight.stage=ST_TAKE;fight.stage_at=realtime;fight.take_step=0;fight.missing=0;fight.sub=0;return;
     }
     if(realtime-fight.stage_at<OPEN_WAIT)return;
     if(fight.open_tries>=OPEN_TRIES){finish(AW_FIGHT_NOT_OPENED);return;}
@@ -977,27 +979,80 @@ static int entry_of(const aw_cstrip_list_t *l,const char *id){
     for(i=0;i<l->count[AW_CSTRIP_CONTAINER];i++)if(!Q_strcasecmp(l->row[AW_CSTRIP_CONTAINER][i].id,(char *)id))return i;
     return -1;
 }
-/* one action of the window a step (WINDOW_PACE apart): its container side, Take All or each named item's stack, Esc */
+/* LOOT-STACK-TAKEN-ONE-BY-ONE-76: count N ITEM, after its Enter: the count box over the strip takes N's digits a step
+ * each (the first replaces the whole stack it starts at), then Enter is its OK; no box (a single one, taken by the Enter
+ * itself, or a refusal the strip showed) goes on to the next item */
+static void count_step(const char *id,long want){
+    int now=AW_WorldUICountBoxOverCount();
+    if(fight.sub==1){
+        if(!now){
+            Con_Printf("dbg %s: %s: no count box (a single one, or refused)\n",command_words[fight.a.command],id);
+            fight.sub=0;fight.take_step++;return;
+        }
+        Q_snprintf(fight.typed,sizeof(fight.typed),"%ld",want);
+        Con_Printf("dbg %s: %s: the count box is open at %d\n",command_words[fight.a.command],id,now);
+        fight.sub=2;
+    }
+    if(!now){fight.sub=0;fight.take_step++;return;}   /* closed under the run (Esc, the strip gone) */
+    if(fight.sub-2<(int)strlen(fight.typed)){AW_CStripKey(fight.typed[fight.sub-2]);fight.sub++;return;}
+    Con_Printf("dbg %s: %s: %d of it (OK)\n",command_words[fight.a.command],id,now);
+    AW_CStripKey(K_ENTER);
+    fight.sub=0;fight.take_step++;
+}
+/* CORPSE-DISPOSE-MISSING-65: after the Dispose of Corpse key: gone (the strip shut and the body freed) or kept (the
+ * strip still open with the refusal under it, or the body still here) */
+#define TAKE_DISPOSED 200
+static void dispose_outcome(const aw_cstrip_list_t *l){
+    edict_t *t=fight.target;int count,kinds;
+    if(realtime-fight.stage_at<WINDOW_PACE)return;
+    if(l){
+        list_sums(l,&count,&kinds);
+        fight.looted=fight.before_count-count;fight.kinds=fight.before_kinds-kinds;
+        Con_Printf("dbg %s: %s's body stays, keeping %d items\n",command_words[fight.a.command],fight.name,count);
+        AW_CStripKey(K_ESCAPE);
+        finish(AW_FIGHT_DISPOSE_REFUSED);return;
+    }
+    if(t && !t->free && ref_of(t)==fight.ref){
+        Con_Printf("dbg %s: %s's body stays\n",command_words[fight.a.command],fight.name);
+        finish(AW_FIGHT_DISPOSE_REFUSED);return;
+    }
+    fight.looted=fight.before_count;fight.kinds=fight.before_kinds;   /* all of it taken first, as Take All does */
+    fight.target=NULL;                                                /* its edict is free: the place line is the player's */
+    finish(AW_FIGHT_DISPOSED);
+}
+/* one action of the window a step (WINDOW_PACE apart): its container side, Take All or each named item's stack (Q) or
+ * count (count_step), then Esc, or with dispose the body's Dispose of Corpse key (which takes what is left itself) */
 static void take_step(void){
     const aw_cstrip_list_t *l=AW_CStripList();int count,kinds,k;
+    if(fight.take_step==TAKE_DISPOSED){dispose_outcome(l);return;}
     if(!l){finish(fight.looted>0 || !fight.missing?AW_FIGHT_LOOTED:AW_FIGHT_ITEM_NOT_ON);return;}
     if(realtime-fight.stage_at<WINDOW_PACE)return;
     fight.stage_at=realtime;
     if(!fight.take_step){AW_CStripKey('1');fight.take_step=1;return;}
-    if(fight.a.loot==AW_FIGHT_LOOT_ALL && fight.take_step==1){AW_CStripKey('t');fight.take_step=99;return;}
+    if(fight.a.loot==AW_FIGHT_LOOT_ALL && fight.take_step==1){
+        fight.take_step=99;
+        if(!fight.a.dispose){AW_CStripKey('t');return;}   /* with dispose, its own Take All */
+    }
     if(fight.a.loot==AW_FIGHT_LOOT_NAMED && fight.take_step<=fight.a.items){
-        const char *id=fight.a.item[fight.take_step-1];
+        const char *id=fight.a.item[fight.take_step-1];long want=fight.a.count[fight.take_step-1];
+        if(fight.sub){count_step(id,want);return;}
         if((k=entry_of(l,id))<0){
             Con_Printf("dbg %s: %s is not on %s's body\n",command_words[fight.a.command],id,fight.name);
             fight.missing++;fight.take_step++;return;
         }
-        /* the selection moved to it a cell a step (D, A), then Q takes its stack */
+        /* the selection moved to it a cell a step (D, A), then Q takes its stack, or Enter asks how many */
         if(l->selected[AW_CSTRIP_CONTAINER]<k){AW_CStripKey('d');return;}
         if(l->selected[AW_CSTRIP_CONTAINER]>k){AW_CStripKey('a');return;}
+        if(want){AW_CStripKey(K_ENTER);fight.sub=1;return;}
         AW_CStripKey('q');fight.take_step++;return;
     }
     list_sums(l,&count,&kinds);
     fight.looted=fight.before_count-count;fight.kinds=fight.before_kinds-kinds;
+    if(fight.a.dispose){
+        Con_Printf("dbg %s: %s's body: Dispose of Corpse, %d items on it\n",command_words[fight.a.command],fight.name,count);
+        AW_CStripKey(AW_CSTRIP_DISPOSE_KEY);
+        fight.take_step=TAKE_DISPOSED;fight.stage_at=realtime;return;
+    }
     if(count)Con_Printf("dbg %s: %s's body keeps %d items\n",command_words[fight.a.command],fight.name,count);
     AW_CStripKey(K_ESCAPE);
     finish(fight.missing?AW_FIGHT_ITEM_NOT_ON:AW_FIGHT_LOOTED);

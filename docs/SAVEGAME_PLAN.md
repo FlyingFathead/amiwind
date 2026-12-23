@@ -1,6 +1,6 @@
 # Save/load milestone: compact state and a manageable save list
 
-_Last updated with AmiWind v0.0.75-dev3 (19 December 2026)._
+_Last updated with AmiWind v0.0.76 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -529,6 +529,12 @@ v0.0.59.
   actor of a joining outdoor cell was not spawned at all, so its body was gone at once on a later visit; that older
   method stays selectable with `chim actors corpses 0` (default 1). A body laid down again from the list is not a new
   death: an essential character's message is not shown a second time.
+- **Bodies disposed of (v0.0.76).** The loot window's Dispose of Corpse removes a dead actor's body at once (after
+  taking what it holds): its row keeps the death time and takes the "cleared" mark, so no body is laid down again and
+  saves keep it gone; the death and the death counts are unchanged. A Persistent actor's body is refused and stays. A
+  Respawn-flagged actor disposed of comes back fCorpseClearDelay game hours after its death, and a levelled creature's
+  point rolls again at the next load, as OpenMW 0.51 respawns a deleted reference (npc.cpp and creature.cpp respawn,
+  creaturelevlist.cpp).
 - **The original data, counted (v0.0.66).** Morrowind.esm: 2,675 NPC records, 61 flagged Respawn (438 placed
   references; the clan lairs' vampires among them), 40 essential, 83 Persistent, none both Respawn and
   Persistent; 260 creature records, 28 flagged Respawn (87 placed references), 2 essential, 17 Persistent; 890
@@ -615,6 +621,14 @@ part that only wanted a bigger block is not a refusal (the block grows first).
   32 effects active on the player needs v0.0.75-dev13 or later**: with more than 64 in all, an older version drops the
   effects and also what is stored after them in the same block (the things sold, the made spells and enchanted items, the
   soul gems and the rest). Since v0.0.75-dev13 effects that cannot be read no longer take the blocks after them along.
+  Since v0.0.76 an effect another character cast keeps its caster in the block (the same 21-byte entries Absorb
+  effects use, with a kind of its own), so the same caster's next cast renews it after a load. An older version refuses
+  such a block: the game loads with no effects active and everything saved after the block.
+- **The player's attributes and skills** (v0.0.76) keep their modifier and their damage apart. The attributes' were
+  always saved; the skills' modifier and damage are saved as their own part (feature bit 32768), only while one of them
+  or an attribute's damage is not 0, so a save without effects on the player is byte for byte as before; an older version
+  refuses a save that has the part. A save made before loads with each attribute's value kept and its damage worked out
+  from the Drain effects it holds (see [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md#what-reads-the-effects-and-what-stacks-v0076)).
 - **Items.** The item table has no fixed number of kinds: it grows in blocks of 32 rows. A save with more than 32 kinds
   sets a feature bit (512) that older versions refuse rather than lose items; saves of the earlier 128-kind table
   (feature bit 256) still load. The player's items keep their condition and charge, and recharge over time; an NPC

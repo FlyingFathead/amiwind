@@ -190,6 +190,8 @@ OPTIONS = {
     'keep_tracker': 'opt-in, not shipped',
     'allow_known_actor_ground_findings': 'private test waiver', 'accept_known_stair_findings': 'private test waiver',
     'allow_placeholder': 'private test waiver', 'allow_toolchain_difference': 'private test waiver',
+    # the BLAS shape census of the stages (tools/blas_crash_check.py): a diagnostic, refused for rc and final
+    'blas_shape_census': 'private test waiver',
     # The AmiWind "MiniWind" Playtester Build: a private -devN partial-area build type (tools/miniwind.py).
     'miniwind': 'opt-in, not shipped', 'miniwind_description': 'opt-in, not shipped',
     'miniwind_scope': 'opt-in, not shipped',
@@ -301,7 +303,9 @@ OPTIONS = {
     'help': 'tooling', 'data_files': 'input', 'workspace': 'tooling', 'stage': 'mode', 'check': 'mode',
     'plan': 'mode', 'install_dependencies': 'mode', 'autoinstall': 'mode', 'yes': 'mode',
     'install_sdk': 'mode', 'tools_dir': 'tooling', 'versions': 'mode', 'host_plan': 'mode',
-    'fallback_font': 'input', 'palette': 'input', 'check_inputs': 'mode', 'layout_selftest': 'mode', 'dry_run': 'mode',
+    'fallback_font': 'input', 'palette': 'input',
+    # the scene palette's two choices (docs/PALETTE_PER_AREA.md): originals ships; clean-room is the formula's
+    'scene_palette': 'shipped default', 'check_inputs': 'mode', 'layout_selftest': 'mode', 'dry_run': 'mode',
     'recover_image_from': 'mode',
     'autorun_fs_uae': 'mode', 'kickstart_file': 'input', 'amiga_libs_policy': 'check',
     'game_data_policy': 'check', 'check_hashes': 'check', 'allow_data_differences': 'check',

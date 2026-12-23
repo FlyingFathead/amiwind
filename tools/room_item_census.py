@@ -521,19 +521,50 @@ def world_pieces(world):
     return out
 
 
+def frame_pieces(path):
+    """{stable ids} of every placement one CHIM frame file owns (chim.cuts.frame_placements: the chunks of the frame's
+    own sectors, reach copies left out), a cut piece by its source: world_pieces of that one frame."""
+    from chim.cut import source_ref
+    from chim.cuts import frame_placements
+    return {stable_of_merged(source_ref(r['ref'])) for r in frame_placements(path)[1]}
+
+
+def frame_bytes(path):
+    """The size of one CHIM frame file: load_pieces' pool hands the frames out largest first by it (the towns'
+    frames are the long reads; tests/test_pool_cost_sweep.py)."""
+    return Path(path).stat().st_size
+
+
+PIECE_WORKERS = 4       # load_pieces' pool at most: each worker holds one frame, the parent the id sets only
+
+
 def load_pieces(world_dirs, jobs=None):
-    """world_pieces of every CHIM world folder of WORLD_DIRS (a stage folder holding chim/world.cwi), each read on the
-    worker pool (chim.validate.load_world with JOBS) and freed before the next."""
+    """world_pieces of every CHIM world folder of WORLD_DIRS (a stage folder holding chim/world.cwi), frame by frame:
+    every frame file the world's index lists is read on its own (frame_pieces) and only its placements' stable ids are
+    kept. chim.validate.load_world, read here before, held every frame of a store at once: the four stores of a full
+    image passed 6 GiB (FLORA-FAUNA-PARITY-SWEEP-76); the world's own structure checks stay the CHIM stage's. A frame
+    the index lists and the disk lacks stops the read (ValueError). JOBS > 1: the frames on a worker pool of at most
+    PIECE_WORKERS (the builder's pool, tools/build_parallel.py ordered_map, largest frame file first), the same ids."""
     from build_jobs import resolve_jobs
+    from chim import format as F
     from chim import placed, placement_light, reach  # noqa: F401 (the world formats' headers)
-    from chim.validate import Failures, load_world
     out = set()
+    workers = min(PIECE_WORKERS, resolve_jobs(jobs))
     for folder in world_dirs:
-        fails = Failures()
-        frames = load_world(folder, fails, jobs=resolve_jobs(jobs))[5]
-        if fails:
-            raise ValueError('CHIM world %s does not load: %s' % (folder, '; '.join(fails[:3])))
-        out |= world_pieces({'frames': frames})
+        root = Path(folder) / 'chim'
+        files = F.read_index((root / 'world.cwi').read_bytes())[1]
+        frames = [root / f['path'] for f in files if f['kind'] == b'FRAM']
+        lost = [str(f) for f in frames if not f.is_file()]
+        if lost:
+            raise ValueError('CHIM world %s does not load: its index lists frame files the disk lacks: %s'
+                             % (folder, '; '.join(lost[:3])))
+        if workers > 1 and len(frames) > 1:
+            from build_parallel import ordered_map
+            for ids in ordered_map(frame_pieces, frames, workers, cost=frame_bytes):
+                out |= ids
+        else:
+            for frame in frames:
+                out |= frame_pieces(frame)
     return out
 
 

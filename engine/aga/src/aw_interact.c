@@ -296,6 +296,9 @@ static struct {
     int proof;
     char proof_why[AW_IX_PROOF_TEXT];
     int gym;   /* 1: the target is the stats gym's own box, AW_GymThing (DBG-INTERACT-FIND-LADDER-75) */
+    /* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76: 1 the target has no row of the id table, the map in play's own placement
+     * (aw_tpplaces.c AW_TpMapRow: a static); its teleport is dbg tp id ref, its box its record's drawn box */
+    int maprow;
     /* DBG-INTERACT-FIND-LADDER-75, dbg npcaim (aw_aimpoint.h "the other heights"): 1 when this run may look at a person at
      * the other heights (the command's setting when it started), the height it looks at now (0 the one aim point), the
      * others the face tried */
@@ -633,9 +636,10 @@ static int measure_by(int placed,const float *point,float *lo,float *hi){
  * row's box, the one the use key tests for it (aw_scene.c AW_SceneLoadDoorBox, door_hit); before, its placed point, and
  * outside Andrano Ancestral Tomb the doorway held the walk 42 from that point (the reach less its margin is 40) while
  * the use key took the door 50 from it, so auto gave way to the teleport. */
-enum {IX_BOX_NONE,IX_BOX_FOCUS,IX_BOX_ROOM,IX_BOX_PLACED,IX_BOX_DOOR,IX_BOX_KINDS};
+enum {IX_BOX_NONE,IX_BOX_FOCUS,IX_BOX_ROOM,IX_BOX_PLACED,IX_BOX_DOOR,IX_BOX_MAP,IX_BOX_KINDS};
 static const char *const box_words[IX_BOX_KINDS]={"no box","the use key's own box","its room placement",
-                                                  "its drawn model","its load door's use box"};
+                                                  "its drawn model","its load door's use box",
+                                                  "its map placement's drawn box"};
 static edict_t *own_box(void);
 static int measure(const float *point){
     float lo[3],hi[3];unsigned long other=AW_InteractRefOther(ix.reference);edict_t *brush;int k;
@@ -654,6 +658,9 @@ static int measure(const float *point){
             (other!=ix.reference && AW_SceneLoadDoorBox((unsigned)other,lo,hi)))ix.box_from=IX_BOX_DOOR;
     else if(ix.map[0] && aw_room_ray && measure_by(0,point,lo,hi))ix.box_from=IX_BOX_ROOM;
     else if(measure_by(1,point,lo,hi))ix.box_from=IX_BOX_PLACED;
+    /* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76: a placement of the map's own (no row of the id table: a static outdoors),
+     * last: its record's drawn box (aw_tpplaces.c AW_TpMapBox) */
+    else if(ix.maprow && AW_TpMapBox(ix.reference,lo,hi))ix.box_from=IX_BOX_MAP;
     else return 0;
     if(ix.box_from!=IX_BOX_FOCUS)AW_BoxFromBounds(lo,hi,ix.box_centre,ix.box_axis);
     AW_BoxBounds(ix.box_centre,(const float (*)[3])ix.box_axis,ix.lo,ix.hi);   /* the aim tries' upright box */
@@ -998,7 +1005,9 @@ static void to_teleport(void){
     }
     if(ix.gym){fail("not reached","is the stats gym's own and has no dbg tp form");return;}
     if(strchr(ix.id,'"')){fail("not reached","has a quote in its id; the teleport cannot name it");return;}
-    Q_snprintf(line,sizeof(line),"aw_tp_id \"%s\" %ld\n",ix.id,ix.copy);
+    /* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76: the map's own placement has no row for dbg tp id <id> N: by its reference */
+    if(ix.maprow)Q_snprintf(line,sizeof(line),"aw_tp_id ref %lu\n",ix.reference);
+    else Q_snprintf(line,sizeof(line),"aw_tp_id \"%s\" %ld\n",ix.id,ix.copy);
     AW_TpIdBusy(&ix.tp_runs);   /* the count of dbg tp id runs now: its run is the next one */
     Cbuf_AddText(line);
     ix.teleported=1;
@@ -3900,6 +3909,9 @@ static void usage(int use){
         "[path] [noorbit]%s | stop | status (fly: a levitating player's own flight, no path: straight, up and across "
         "beside the target, rising first beside him, or straight up or down first)",use?"interact":"goto",
         use?" [jump] [magic active|any|NAME]":"",use?" [jump] [magic ...]":"");
+    /* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76 */
+    say("       ref: a placement of tp-ids.lut (any map), else of the map in play's own placements (a static too: a tree, "
+        "a rock, a wall; its teleport dbg tp id ref)");
     /* OPENING-HATCH-OUT-OF-REACH-DEV1-76 */
     if(use)say("       the view: turned and tilted onto the target as dbg aim turns it, %d up to %d down (the player's "
                "own range); a target over or under him is used from a floor the use reach and that tilt meet: with path, "
@@ -3945,19 +3957,43 @@ static void status(void){
                              (long)(realtime-ix.side_began),(long)AW_IX_SIDE_SECONDS);
     if(ix.stage==IX_FLY){edict_t *p=player();if(p)fly_say(p,"status");}
 }
+/* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76: reference A->reference, which the id table does not hold (WHY, its words), among
+ * the map in play's own placements (aw_tpplaces.c AW_TpMapRow: a live person or creature of the scene with it, else the
+ * map's CHIM placement: a static, a tree, a rock, a wall, which the table leaves out): its row into ROW, said. 0, said,
+ * when the map in play places none either; a placement in another map is reached only through the table. */
+static int map_row(int use,aw_ix_args_t *a,aw_tp_place_t *row,long *count,const char *why){
+    char words[192];
+    if(AW_TpMapRow(a->reference,row,words,sizeof(words))){
+        a->copy=1;*count=1;
+        say("%s: reference %lu %s: %s",use?"interact":"goto",a->reference,why,words);
+        return 1;
+    }
+    not_found(use,"reference %lu %s, %s",a->reference,why,words);
+    return 0;
+}
 /* the placement the words name in the id table (dbg tp id's), its row into ROW and the id's placements into *COUNT; A's
- * copy set to the one found. 0, said, when there is none */
+ * copy set to the one found; a reference the table does not hold, the map in play's own (map_row). 0, said, when there
+ * is none */
 static int find_row(int use,aw_ix_args_t *a,edict_t *p,aw_tp_place_t *row,long *count){
-    char named[AW_TP_ID];FILE *f=NULL;long size,base,first=-1,n;int k;
+    char named[AW_TP_ID],why[64];FILE *f=NULL;long size,base,first=-1,n;int k;
     if((k=gym_row(use,a,row,count))!=0){a->copy=1;return k>0;}
     size=COM_FOpenFile((char *)ids_path,&f);
-    if(size<AW_TPI_HEADER || !f){if(f)fclose(f);not_found(use,"%s is not on this disk",ids_path);return 0;}
+    if(size<AW_TPI_HEADER || !f){
+        if(f)fclose(f);
+        Q_snprintf(why,sizeof(why),"is in no table (%s is not on this disk)",ids_path);
+        if(a->reference)return map_row(use,a,row,count,why);
+        not_found(use,"%s is not on this disk",ids_path);return 0;
+    }
     base=ftell(f);
     if(a->reference){
         n=AW_InteractRefFind(f,base,size,a->reference,named,&first,count);
         if(n<0 && AW_InteractRefOther(a->reference)!=a->reference)
             n=AW_InteractRefFind(f,base,size,AW_InteractRefOther(a->reference),named,&first,count);
-        if(n<0){fclose(f);not_found(use,"reference %lu is no placement of %s",a->reference,ids_path);return 0;}
+        if(n<0){
+            fclose(f);
+            Q_snprintf(why,sizeof(why),"is no placement of %s",ids_path);
+            return map_row(use,a,row,count,why);
+        }
         a->copy=n-first+1;
     }else{
         first=AW_TpIdsFind(f,base,size,a->id,count,named);
@@ -4021,6 +4057,7 @@ static void command(int use){
     ix.lane=lane;   /* MSQ-ASSISTED-LANE-75: dbg lane's lane now, kept to the run's end */
     ix.npc_heights=npc_aim;   /* DBG-INTERACT-FIND-LADDER-75: dbg npcaim's setting now, kept the same way */
     ix.gym=!a.point && row.layer==IX_LAYER_GYM;
+    ix.maprow=!a.point && (row.flags&AW_TP_MAPROW)!=0;   /* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76 */
     /* DBG-INTERACT-FIND-LADDER-75: dbg tp does not know the gym's box, so nothing falls back on it: auto is a walk, and
      * the assisted lane, whose teleport would end the run "not reached" where the walk's own reason belongs, is left */
     if(ix.gym){ix.lane=AW_IX_LANE_HONEST;if(a.how==AW_IX_AUTO)ix.how=AW_IX_WALK;}
@@ -4305,6 +4342,27 @@ int AW_InteractFocusIs(const char *words,double *value,char *seen,int size){
     *value=it && !l.held;
     Q_snprintf(seen,size,"focus %s%s%s",brief,it?(l.held?": it, held back: ":": it"):": not it",it && l.held?l.held:"");
     return 1;
+}
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (aw_inventory.c): how far EYE is from placement REFERENCE as the use key's focus
+ * measures it, -1 when this scene's focus rows hold none. Declared here and by its maker, not in a header a CHIM stage
+ * keys. */
+float AW_PlacedEyeDistance(unsigned reference,const float eye[3]);
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (aw_interact.h AW_InteractUseRange) */
+int AW_InteractUseRange(unsigned long reference,const char *what,char *words,int size){
+    edict_t *p=player();float eye[3],lo[3],hi[3],centre[3],axis[3][3],aim[3],distance=-1,reach;
+    unsigned long other=AW_InteractRefOther(reference);
+    if(!p){Q_snprintf(words,size,"no player in a world");return 0;}
+    eye_of(p,eye);
+    if(reference && reference<=0xFFFFFFul){
+        distance=AW_PlacedEyeDistance((unsigned)reference,eye);
+        if(distance<0 && other!=reference)distance=AW_PlacedEyeDistance((unsigned)other,eye);
+        if(distance<0 && AW_TpMapBox(reference,lo,hi)){
+            AW_BoxFromBounds(lo,hi,centre,axis);
+            distance=AW_BoxAim(eye,centre,(const float (*)[3])axis,aim);
+        }
+    }
+    reach=AW_InteractReachNow(0,0,AW_InteractUseReach(0,0,AW_ActivateDistance()),AW_SceneUseExtra());
+    return AW_InteractRangeWords(lane==AW_IX_LANE_ASSISTED,distance,reach,what,reference,words,size);
 }
 /* dbg focus [<record id> | ref <reference>]: the LOOK line (aw_interact.h) */
 static void focus_command(void){

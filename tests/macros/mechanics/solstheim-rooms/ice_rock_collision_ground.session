@@ -1,0 +1,108 @@
+#% macro 1
+#% what: The player stands on the ice rock's collision in Solstheim, Bjorn and Benkongerike, where it reaches past its stored box, instead of sinking 21 and 49 units into the rock
+#% feature: solstheim-rooms
+#% register: none
+#% todo: ROOM-COLLISION-OUTSIDE-RECORD-BOX-76
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset teleport noclip
+#% start: map seyda
+#% place: map ri53bc170a8e interior bloodmoon cell "Solstheim, Bjorn" local 143.6 171.7 -36.5 facing 90 tilt 30 object bm_ic_rock_08
+#% place: map ric80596f163 interior bloodmoon cell "Solstheim, Benkongerike" local 161.1 400.1 -232.0 facing 90 tilt 30 object bm_ic_rock_08
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# ROOM-COLLISION-OUTSIDE-RECORD-BOX-76 in play, at the two spots of its TODO item (an offline probe of the v0.0.75
+# release build's room store). Bjorn: the ice rock bm_ic_rock_08 (room placement 69, reference 0x80665f,
+# Bloodmoon) at room x 143.6 y 171.7, the collision's ground under the player's footprint z -53.1; Benkongerike: the
+# same rock (placement 32, reference 0x806e59) at x 161.1 y 400.1, ground -248.6. The map ids are those of
+# config/room-batches.json for the two rooms. The place rows' Z is the player's origin standing on that ground (the
+# ground plus the player hull's depth below its origin, 16.625, engine/aga/qc/world.qc 273), the facing and tilt those the
+# camera is given here (aw_view yaw 0 = compass 90, pitch 30).
+# THE FAULT: the engine moves the player only against the placements whose RECORD box the move meets
+# (engine/aga/src/chim/chim_room.c ChimRoom_Clip 917-944), and the record box was the drawn box alone, so collision past
+# it was never traced: at these spots the player sank to the next collision below, ground -73.9 at Bjorn (21 units
+# lower) and -297.8 at Benkongerike (49 units lower). The fix: tools/chim/interior.py record_reach widens every
+# placement's record box to hold its collision (the build's rooms stage).
+# DEBUG INTERVENTIONS (declared): a preset character, the rooms reached by dbg tp with the room's name, and the player
+# put just above the spot in noclip (aw_view) and dropped there with noclip off: the drop is a move down through the
+# same collision test a walk onto the rock makes.
+# WHAT DECIDES IT: dbg pos, "position X Y Z / movement M" (engine/aga/src/aw_debug.c 66-69, each number cut to a whole
+# toward zero). Standing on the rock: Bjorn Z -36 (-35 to -37 taken), Benkongerike Z -231 (-230 to -232 taken). The
+# fault: Bjorn -57, Benkongerike -281; the v0.0.75 release image fails the positive waits and the fault check.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+cmd dbg hud on
+wait 2
+batch bjorngo timeout 420
+dbg tp "Solstheim, Bjorn"
+waitfor map ri53bc170a8e timeout 300
+waitfor loaded timeout 120
+sleep 2
+dbg noclip on
+aw_view 143.6 171.7 -20 0 30
+sleep 1
+dbg pos
+end
+rec ice_rock_bjorn
+batch bjorndrop timeout 60
+dbg noclip off
+sleep 3
+dbg pos
+if line " -57 / movement"
+echo ice rock: FAULT, the player sank into the ice rock at Bjorn (z -57, the collision below it)
+assert map bjorn-player-sank-into-the-ice-rock
+end
+dbg pos
+if line " -36 / movement"
+echo ice rock: Bjorn, the player stands on the rock's collision
+else
+dbg pos
+if line " -37 / movement"
+echo ice rock: Bjorn, the player stands on the rock's collision
+else
+dbg pos
+waitfor line " -35 / movement" timeout 1
+end
+end
+dbg screenshot ice-rock-bjorn
+end
+shot ice_rock_bjorn
+recstop
+batch benkgo timeout 420
+dbg tp "Solstheim, Benkongerike"
+waitfor map ric80596f163 timeout 300
+waitfor loaded timeout 120
+sleep 2
+dbg noclip on
+aw_view 161.1 400.1 -215 0 30
+sleep 1
+dbg pos
+end
+rec ice_rock_benkongerike
+batch benkdrop timeout 60
+dbg noclip off
+sleep 3
+dbg pos
+if line " -281 / movement"
+echo ice rock: FAULT, the player sank into the ice rock at Benkongerike (z -281, the collision below it)
+assert map benkongerike-player-sank-into-the-ice-rock
+end
+dbg pos
+if line " -231 / movement"
+echo ice rock: Benkongerike, the player stands on the rock's collision
+else
+dbg pos
+if line " -232 / movement"
+echo ice rock: Benkongerike, the player stands on the rock's collision
+else
+dbg pos
+waitfor line " -230 / movement" timeout 1
+end
+end
+dbg screenshot ice-rock-benkongerike
+end
+shot ice_rock_benkongerike
+recstop

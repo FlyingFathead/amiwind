@@ -1,6 +1,6 @@
 # The macro library
 
-_Last updated with AmiWind v0.0.75-dev13 (21 December 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -103,7 +103,8 @@ guessed. A first budget is the session's own wait limits plus a margin; a measur
 The shortcuts: `teleport`, `god`, `noclip`, `vanish`, `give-items`, `set-stats`, `character-preset`, `consume`,
 `mark-recall`, `kill-hostiles`, `kill`, `checkpoint` (a save loaded that the entry did not make), `journal-set`,
 `force-target` (the aim or the talk forced), `waypoint` (a scripted walk), `time-set`, `fault-inject`, `calm`,
-`force-cast`, `gym-workout`, `console-equip` and `unlock`. The checker finds them in the steps and refuses one that
+`force-cast`, `gym-workout`, `console-equip`, `unlock` and `state-set` (since v0.0.76: the world's or the player's
+state set as no play sets it). The checker finds them in the steps and refuses one that
 is not declared, and (since v0.0.75) one declared that no step runs, since the row and the kind say what stood in
 for the player: in an .awdbg script with its calls in place and its handlers' macros, and in a macro with an args
 row by its own lines with any words, the rows of the macros it calls and its lines as every call in the library runs
@@ -130,6 +131,29 @@ and a console activate (`->activate`) do (`force-target`), and an interact after
 on the mechanic under test caps the entry at A (a teleport cannot prove the doors, given items cannot prove the
 barter), and C needs full gameplay from the title menu or a save.
 
+Since v0.0.76 each row of the debug command list (`config/debug-commands.txt`) is found in both forms the console
+takes: its `dbg` words and the command its route runs when typed straight (`dbg kill REF` and `chim actors kill REF`,
+`dbg give` and `aw_inventory give`, `dbg maxstats` and `aw_levelup max`). `tests/test_macro_shortcut_catalogue.py`
+walks the list and holds every row to its class, a shortcut or one word why it is none, so a new row fails it until it
+is classed. `dbg kill` (a reference, the pick or `crime`) and `dbg despawn` alone are `kill`; `dbg view X Y Z YAW
+PITCH` is `noclip` (it runs in noclip only) and `dbg view walk` a `waypoint`; `dbg cast spell` alone or with `list`,
+and `dbg cast start`, only list and are no shortcut. A line that stands in for the player is a shortcut, `state-set`
+where no other kind fits: a person or creature spawned (`dbg spawn`), a follower made, chosen or sent home without
+its conversation (`dbg companion pick`, `test`, `choose`, `off` and their other names), a piece's condition set
+(`dbg condition PIECE PERCENT`), the Tribunal assassin's attack made sure (`dbg dbattack`), a dialogue answer's
+result script run without the conversation (`dbg mwscript result`), a script function that sets a rank, a faction, a
+topic, a follower or a script (`dbg mwscript call pcraiserank`, `pcjoinfaction` and the like; a `get` function and
+`pcexpelled` only read), the carried weight out of its rule (`dbg noburden`, `noweight`, `unburdened`), the weather
+held (`dbg weather NAME` or `off`), the werewolf form without what brings it (`dbg werewolf on` or `off`) and the
+sea current at the edge of the world taken away (`dbg worldbounds off`). `dbg cycleitems` gives and equips each item
+it holds (`give-items`, `console-equip`), and `dbg levelup rest` moves the clock with no bed (`time-set`). A line is
+left unclassed only with a reason that shows it reads and changes nothing. `dbg repair "TOOL"` is no shortcut: it
+opens the repair window of a tool the player carries, and each try spends one of its uses as the window's own Enter
+does (it does skip the inventory window's own checks, the Inventory allowed and the werewolf form). `dbg rest N bed
+REF`, `dbg levelup bed REF` and `dbg levelup read REF` are no shortcut either: each is refused unless the player
+stands within the use key's reach of that bed or book (the activate distance, more with Telekinesis), with a line
+naming the distance, so the macro walks there first (`dbg goto ref REF walk path`).
+
 Played and assisted (since v0.0.75). The kinds `full-gameplay`, `waypoint-assisted` and `recorded` are played: the
 player's own keys and windows do it, on a route a script chooses for `waypoint-assisted`. The kinds
 `teleport-assisted`, `forced-target` and `debug-intervention` are assisted: a teleport, a forced target or another
@@ -137,7 +161,8 @@ debug shortcut stands in for the player. The main quest chart shows each rung's 
 A run that took any of these never makes a played pass: a goto or interact run whose done line says
 `teleport-assisted` (a `tp`, or an `auto` where the walk did not go on), and every step that ran `teleport`,
 `give-items`, `set-stats`, `journal-set`, `god`, `noclip`, `kill`, `kill-hostiles`, `force-cast`, `console-equip`,
-`unlock`, `consume`, `checkpoint`, `character-preset`, `mark-recall`, `time-set`, `calm`, `vanish` or `gym-workout`.
+`unlock`, `consume`, `checkpoint`, `character-preset`, `mark-recall`, `time-set`, `calm`, `vanish`, `gym-workout` or
+`state-set`.
 The quest verdict (`tools/quest_ladder.py`) names each one by its stage and ends `QUEST RESULT INTERVENED`, never
 `PASS`: a teleported leg or approach as `stage S evidence step 2 by teleport (needs: CAPABILITY)`, the capability the stage's
 `needs` names (the walk across map borders, a silt strider ride, a boat ride, a guild guide, Levitate, a walk off the
@@ -527,7 +552,9 @@ and after, the jumps and the stage's minutes ("skills trained in play"). Up to v
 gym trained Axe at its ring (a teleport, the gym's axe kit given, a mudcrab spawned), and the result was INTERVENED; a
 trainer is no way here, as the gold carried into the rung is below one session of the cheapest skill. Each level is
 followed by the level-up played (stages `boxtwo` and `boxthree`: `seg_levelup_box`, rests in Caius's bed, which has no
-owner, by the rest window's own rules with `dbg rest 8 bed 57329` until a full night passes, then `seg_levelup_coins`,
+owner, by the rest window's own rules with `dbg rest 8 bed 57329` until a full night passes (from within the use
+key's reach of the bed, walked to on the house's path grid first and again after a fight; since v0.0.76 the rest is
+refused farther away), then `seg_levelup_coins`,
 the level-up box's coins on Strength, Endurance and Agility and its OK, each a press and a release of the left button
 through `dbg pointer`). The training and the level-up stages are played and named apart in the verdict ("skills
 trained in play", "level-ups played"). A woken rest gives no level-up and is counted. `seg_rest_bed` takes the rest again after any

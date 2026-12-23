@@ -67,6 +67,27 @@ int main(void){
         assert(AW_MapFogImport(saved,n-1)==-1 && !AW_MapFogRooms() && !AW_MapFogCells());
         saved[land+6]=0;assert(AW_MapFogImport(saved,n)==-1 && !AW_MapFogRooms());
     }
+    /* MAP-LOCAL-NORTH: a room opens as far as OpenMW's local map does: 0.17 of a cell (1,392.64 game units,
+     * localmap.cpp updatePlayer), at a room map's quarter scale 348.16 units. Squares of 100 units: a square whose
+     * centre lies 345 units from the player (1,380 game units) opens, one 350 units away (1,400) does not; the radius
+     * was 384 (1,536 game units), which opened both. The saved bits are as before, so a save written with the old
+     * radius reads back as it was written: its square 350 units away stays open. */
+    {   static const float mins[2]={0,0},maxs[2]={1600,1600};
+        static const unsigned char old_head[]={'A','W','F','G',0,0,'A','W','F','I',1,0,3,'f','a','r',0};
+        static unsigned char old[sizeof old_head+32];float d=AW_MAPFOG_ROOM_RADIUS*4-AW_MAPFOG_RADIUS;
+        AW_MapFogReset();
+        assert(AW_MapFogRoomReveal("near",5,50,mins,maxs) && AW_MapFogRoomSeen("near",350,50,mins,maxs));
+        assert(AW_MapFogRoomReveal("far",0,50,mins,maxs));
+        assert(AW_MapFogRoomSeen("far",250,50,mins,maxs) && !AW_MapFogRoomSeen("far",350,50,mins,maxs));
+        assert(d>-.01f && d<.01f && AW_MAPFOG_ROOM_RADIUS>348.15f && AW_MAPFOG_ROOM_RADIUS<348.17f);
+        assert(AW_MapFogRoomSeen("far",250,250,mins,maxs) && !AW_MapFogRoomSeen("far",350,250,mins,maxs));   /* 320; 403 */
+        memcpy(old,old_head,sizeof old_head);old[sizeof old_head]=0x09;      /* squares 0,0 and 3,0 open */
+        assert(AW_MapFogImport(old,(int)sizeof old)==(int)sizeof old && AW_MapFogRooms()==1);
+        assert(AW_MapFogRoomSeen("far",350,50,mins,maxs) && AW_MapFogRoomSeen("far",50,50,mins,maxs));
+        assert(!AW_MapFogRoomSeen("far",150,50,mins,maxs));
+        n=AW_MapFogExport(saved,sizeof saved);assert(n==(int)sizeof old && !memcmp(saved,old,sizeof old));
+        AW_MapFogReset();
+    }
     /* a cell twice in a save is refused (checked by a sorted copy taken for the load only) */
     {static const unsigned char twice[]={'A','W','F','G',2,0, 1,0,2,0,1, 1,0,2,0,1};
      static const unsigned char two[]={'A','W','F','G',2,0, 1,0,2,0,1, 2,0,2,0,1};

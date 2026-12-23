@@ -8,8 +8,13 @@ name: Source checks and asset-free Amiga build
 #   tests               (shown as "Test suite part I of 6") the whole suite in TEST_SHARDS parallel jobs: run_tests.py --shard I/N, whole modules
 #                       balanced by tests/module-timings.json; the shards together run every module exactly once
 #   dry-run             after the tests: the asset-free engine compile, boot-notice image and package
-#   tools-from-nothing  tags, the weekly schedule and manual runs: the from-nothing bootstrap and the dry-run image
-#                       with those fresh tools, without any cache
+#   tools-from-nothing  pushes to main, tags, the weekly schedule and manual runs: the from-nothing bootstrap and the
+#                       dry-run image with those fresh tools, without any cache; on main first, so a release tag is
+#                       never the first run of that path (CI-TOOLS-FROM-NOTHING-BOOTSTRAP-HANG-75)
+# Every bootstrap step has its own time limit (a normal one takes under a minute): each setup command is stopped and
+# named after AMIWIND_SETUP_STEP_LIMIT seconds, the whole command gets a stack dump of every Python process
+# (PYTHONFAULTHANDLER with timeout --signal=ABRT) before the step's timeout-minutes, and the step after it prints the
+# last setup phase (AMIWIND_SETUP_STATUS) when it failed or was cancelled.
 on:
   push:
     paths-ignore:
@@ -89,10 +94,19 @@ jobs:
           key: ${{ steps.key.outputs.key }}
       - name: Bootstrap all public tools into an empty directory
         if: steps.cache.outputs.cache-hit != 'true'
+        # 43-59 s from nothing; the limits make a stalled step fail in minutes, naming where
+        timeout-minutes: 10
+        env:
+          AMIWIND_SETUP_STEP_LIMIT: "300"
+          AMIWIND_SETUP_STATUS: ${{ runner.temp }}/amiwind-setup-status.txt
+          PYTHONFAULTHANDLER: "1"
         run: |
           test ! -e "$RUNNER_TEMP/amiwind-clean-tools"
-          python tools/build.py --autoinstall --install-dependencies --yes --tools-dir "$RUNNER_TEMP/amiwind-clean-tools"
+          timeout --signal=ABRT --kill-after=30s 9m python tools/build.py --autoinstall --install-dependencies --yes --tools-dir "$RUNNER_TEMP/amiwind-clean-tools"
           python tools/ci_tools.py record "$RUNNER_TEMP/amiwind-clean-tools"
+      - name: Where the bootstrap stopped
+        if: failure() || cancelled()
+        run: cat "$RUNNER_TEMP/amiwind-setup-status.txt" || echo "No setup phase was recorded."
       - name: Check the restored tools against their bootstrap, file by file
         if: steps.cache.outputs.cache-hit == 'true'
         run: python tools/ci_tools.py verify "$RUNNER_TEMP/amiwind-clean-tools"
@@ -122,6 +136,9 @@ jobs:
           key: ${{ needs.tools.outputs.key }}
           fail-on-cache-miss: true
       - name: Use the bootstrapped tools (checked file by file; the installer adds only missing host packages)
+        timeout-minutes: 10
+        env:
+          AMIWIND_SETUP_STEP_LIMIT: "300"
         run: |
           python tools/ci_tools.py verify "$RUNNER_TEMP/amiwind-clean-tools"
           python tools/build.py --autoinstall --install-dependencies --yes --tools-dir "$RUNNER_TEMP/amiwind-clean-tools"
@@ -165,6 +182,9 @@ jobs:
           key: ${{ needs.tools.outputs.key }}
           fail-on-cache-miss: true
       - name: Use the bootstrapped tools (checked file by file; the installer adds only missing host packages)
+        timeout-minutes: 10
+        env:
+          AMIWIND_SETUP_STEP_LIMIT: "300"
         run: |
           python tools/ci_tools.py verify "$RUNNER_TEMP/amiwind-clean-tools"
           python tools/build.py --autoinstall --install-dependencies --yes --tools-dir "$RUNNER_TEMP/amiwind-clean-tools"
@@ -196,6 +216,9 @@ jobs:
           key: ${{ needs.tools.outputs.key }}
           fail-on-cache-miss: true
       - name: Use the bootstrapped tools (checked file by file; the installer adds only missing host packages)
+        timeout-minutes: 10
+        env:
+          AMIWIND_SETUP_STEP_LIMIT: "300"
         run: |
           python tools/ci_tools.py verify "$RUNNER_TEMP/amiwind-clean-tools"
           python tools/build.py --autoinstall --install-dependencies --yes --tools-dir "$RUNNER_TEMP/amiwind-clean-tools"
@@ -225,12 +248,15 @@ jobs:
 
   tools-from-nothing:
     # The proof that the public sources still bootstrap: no cache, an empty directory, then the dry-run image
-    # built with those fresh tools. Every tag (release), every Monday and on request; a key change also
-    # bootstraps from nothing in the tools job of that very run.
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    # built with those fresh tools. Every push to main, every tag (release), every Monday and on request; a key change
+    # also bootstraps from nothing in the tools job of that very run. On main too since v0.0.76: the v0.0.75 tag was
+    # the first run of its commit on this path and hung there for the whole limit
+    # (CI-TOOLS-FROM-NOTHING-BOOTSTRAP-HANG-75); the release commit's run on main now passes it before the tag.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-24.04
-    # the bootstrap alone took 28 min 15 s in run 133 (v0.0.53), then the uncached dry-run image
-    timeout-minutes: 60
+    # the bootstrap took 43-59 s and the uncached dry-run image about 3 minutes (284 s in all, 2026-12-21);
+    # each step below has its own limit
+    timeout-minutes: 30
     env:
       PYTHONPATH: ${{ github.workspace }}/src:${{ github.workspace }}/tools
     steps:
@@ -241,11 +267,20 @@ jobs:
         with:
           python-version: "3.12"
       - name: Bootstrap all public tools into an empty directory
+        # 43-59 s from nothing; the limits make a stalled step fail in minutes, naming where
+        timeout-minutes: 10
+        env:
+          AMIWIND_SETUP_STEP_LIMIT: "300"
+          AMIWIND_SETUP_STATUS: ${{ runner.temp }}/amiwind-setup-status.txt
+          PYTHONFAULTHANDLER: "1"
         run: |
           test ! -e "$RUNNER_TEMP/amiwind-clean-tools"
-          python tools/build.py --autoinstall --install-dependencies --yes --tools-dir "$RUNNER_TEMP/amiwind-clean-tools"
+          timeout --signal=ABRT --kill-after=30s 9m python tools/build.py --autoinstall --install-dependencies --yes --tools-dir "$RUNNER_TEMP/amiwind-clean-tools"
           python tools/ci_tools.py record "$RUNNER_TEMP/amiwind-clean-tools"
           echo "$RUNNER_TEMP/amiwind-clean-tools/venv/bin" >> "$GITHUB_PATH"
+      - name: Where the bootstrap stopped
+        if: failure() || cancelled()
+        run: cat "$RUNNER_TEMP/amiwind-setup-status.txt" || echo "No setup phase was recorded."
       - name: Quick checks with the fresh tools
         run: |
           python -c 'from prepare_scenery import check_nif_reader; check_nif_reader()'

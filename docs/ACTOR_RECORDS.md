@@ -1,6 +1,6 @@
 # What every being can have: the actor records
 
-_Last updated with AmiWind v0.0.75-dev8 (20 December 2026)._
+_Last updated with AmiWind v0.0.76 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -10,6 +10,7 @@ _Last updated with AmiWind v0.0.75-dev8 (20 December 2026)._
 - [The NPC with stored stats (52-byte stats record, NPDT)](#the-npc-with-stored-stats-52-byte-stats-record-npdt)
 - [The auto-calculated NPC (12-byte stats record, NPDT)](#the-auto-calculated-npc-12-byte-stats-record-npdt)
 - [What every NPC record also holds](#what-every-npc-record-also-holds)
+  - [The package list (v0.0.76)](#the-package-list-v0076)
 - [The creature (96-byte stats record, NPDT)](#the-creature-96-byte-stats-record-npdt)
 - [The player](#the-player)
 - [The race (RACE)](#the-race-race)
@@ -28,6 +29,7 @@ _Last updated with AmiWind v0.0.75-dev8 (20 December 2026)._
 - [Is it all there: the audit](#is-it-all-there-the-audit)
   - [Ranged fighters](#ranged-fighters)
   - [Held weapons](#held-weapons)
+  - [A creature's own scale](#a-creatures-own-scale)
   - [A part that draws nothing](#a-part-that-draws-nothing)
   - [Combat styles](#combat-styles)
   - [The animations](#the-animations)
@@ -147,11 +149,39 @@ Both kinds of person share these subrecords.
 | Behaviour data | AIDT | 12 bytes | all but one person | See "The behaviour data" | Actor table: the four ratings; services in the dialogue table |
 | Travel destinations | DODT with DNAM | position and cell | 0 to 4 per person | Both: the destinations a transport service offers (silt strider, boat, guild guide) | The dialogue and travel tables |
 | Wander package | AI_W | distance, duration, time of day, 8 idle chances, repeat | 2,934 | Both: roam near the home position for a time | The ambient NPC path tables |
-| Travel package | AI_T | position, repeat | 149 | Both: walk to a place | The ambient NPC path tables |
-| Follow package | AI_F | position, duration, target id, cell, repeat | 83 | Both: follow a being | Not yet as a record; scripts' AIFollow only |
-| Escort package | AI_E | same as follow | 0 in people | Both: lead a being to a place | Not yet |
-| Activate package | AI_A | target id, repeat | 0 | Both: walk to an object and activate it | Not yet |
-| Package condition | CNDT | text | not counted | Both: a condition for the package before it | Not yet |
+| Travel package | AI_T | position, repeat | 149 | Both: walk to a place | The record's package list (npc-packages.lut, v0.0.76); routes at its placement in the ambient NPC path tables |
+| Follow package | AI_F | position, duration, target id, cell, repeat | 83 | Both: follow a being | The record's package list (v0.0.76), run as the scripts' AIFollow and AIFollowCell |
+| Escort package | AI_E | same as follow | 0 in people | Both: lead a being to a place | The record's package list (v0.0.76), run as the scripts' AIEscort and AIEscortCell |
+| Activate package | AI_A | target id, repeat | 0 | Both: walk to an object and activate it | The record's package list (v0.0.76); the engine ends it at once (none in the three masters) |
+| Package condition | CNDT | text | not counted | Both: the cell of the Follow or Escort package before it | The record's package list: the cell's stable room number |
+
+### The package list (v0.0.76)
+
+A person or creature runs the packages of its record in their order, as OpenMW does (OpenMW 0.51
+`apps/openmw/mwmechanics/aisequence.cpp`: the record's packages are added in order; the first one runs; when it ends
+it leaves the list, and a repeating package goes to the back of it). The builder (`tools/ambient_lut.py`) writes every
+record whose list is more than one Wander into `id1/npc-packages.lut`; a record with only a Wander keeps its row in
+the ambient path tables as before. A placement whose list starts with a Travel gets a row of routes there (no Wander of
+its own) reaching its travel points within OpenMW's travel range of 7,168 units.
+
+| Part | Size | Contents |
+| --- | ---: | --- |
+| Header | 16 bytes | `AWRP`, version 1, entry size 24, records, entries |
+| Record | 8 bytes | the id's hash (FNV-1a of the lower-case id; sorted), first entry, count (1 to 32) |
+| Entry | 24 bytes | kind (wander, travel, escort, follow, activate), flags (repeat, has a point, the target is the player), duration in hours; Wander: distance, time of day, 8 idle chances; Travel, Follow, Escort: the point in game units; the target id's hash; the cell's stable room number (0 none, -1 not a room) |
+
+Measured on the maintainer's `Morrowind.esm` (22 December 2026): 125 records with a list (300 packages: 170 Travel,
+70 Follow, 60 Wander, no Escort or Activate), 8,216 bytes. The expansions' records are not in the table yet: the
+ambient step reads `Morrowind.esm` only (Tribunal 2 records with Travel and 16 with Follow, Bloodmoon 14 with Follow and
+1 with Escort).
+
+The engine (`engine/aga/src/aw_ambient.c`) reads the table once (outside the Quake heap) and gives an actor near the
+player with a list a slot that runs it: each package on the code the scripts' packages use (`AIWander`, `AITravel`,
+`AIFollow`, `AIFollowCell`, `AIEscort`, `AIEscortCell`), its point converted by their rule; a Follow or Escort whose
+target is not here waits for it; a script's package replaces the list (OpenMW: a new package cancels those before it);
+`GetCurrentAIPackage` names the package that runs or waits. `chim actors ambient` prints the table and its counters
+("record package lists"). Not done: the list's place is not saved (an actor starts its list again after a load or a
+new map), an Activate package ends at once, a Follow or Escort with a cell is done only in that room's map.
 
 ## The creature (96-byte stats record, NPDT)
 
@@ -179,7 +209,7 @@ Other creature subrecords:
 | --- | --- | --- | --- | --- | --- |
 | Id, name, model, script | NAME, FNAM, MODL, SCRI | text | 396 | Both | As for people |
 | Base creature | CNAM | creature id | rare | OpenMW stores the creature this one is a modification of | Not held |
-| Scale | XSCL | 32-bit decimal | 0.8 to 2.0 (42 creatures; the rest 1.0) | Both: the size of the model | Not yet (models are built at their record size only where the builder bakes them) |
+| Scale | XSCL | 32-bit decimal | 0.8 to 2.0 (42 creatures; the rest 1.0) | Both: the size of the drawn model and of its collision box, times the reference's own scale | The creature scale table, a float per record id (since v0.0.76; see "A creature's own scale" below) |
 | Flags | FLAG | 32-bit | see "The flags and blood types" | Both | Actor table flags |
 | Carried items | NPCO | count and id | 0 to 11 entries | Both | Actor table |
 | Spells | NPCS | spell id | 0 to 10 entries (289 creatures have any) | Both: abilities and spells; this is where creature resistances and weaknesses come from | Actor table spell entries |
@@ -218,8 +248,8 @@ Ten races, all playable; two of them (Argonian and Khajiit) are beast races.
 | Id, name, description | NAME, FNAM, DESC | text | 10 | Both: the race page of the character creation | Character catalogue |
 | Skill bonuses | first 7 pairs of RADT: a skill number and an amount | two signed 32-bit values each | skill -1 to 26 (-1 means the slot is unused), amount 0 to 15; all 70 slots used across the 10 races | Both: added to the skill's start value for a player of the race and for auto-calculated people | Character catalogue |
 | Attribute values | next 16 values of RADT: for each attribute a male and a female value | signed 32-bit | 25 to 50 | Both: the base attribute for the chosen sex | Character catalogue (16 bytes per race) |
-| Male height, female height | RADT, decimals | 32-bit decimal | 0.9 to 1.1 male, 0.95 to 1.1 female | Both: scales the body model | Not yet |
-| Male weight, female weight | RADT, decimals | 32-bit decimal | 0.95 to 1.35 male, 0.9 to 1.1 female | Both: scales the body width | Not yet |
+| Male height, female height | RADT, decimals | 32-bit decimal | 0.9 to 1.1 male, 0.95 to 1.1 female | Both: scales the drawn body upward (not its collision box) | Baked into the person's model, and the parts method's draw scale |
+| Male weight, female weight | RADT, decimals | 32-bit decimal | 0.95 to 1.35 male, 0.9 to 1.1 female | Both: scales the drawn body across (not its collision box) | Baked into the person's model, and the parts method's draw scale |
 | Flags | last value of RADT | 32-bit | playable (1): 10 races; beast race (2): 2 races | Both: playable shows the race in the creation; beast cannot wear shoes or helmets and uses the beast skeleton | Character catalogue (playable); body tables (beast) |
 | Powers and abilities | NPCS, one per entry | spell id | 2 to 6 per race | Both: the race's abilities (permanent resistances, fortified skills) and its power (once a day); OpenMW adds them to the spell list of every person and to the player's | Added to the actor's spell list; the player's magicka bonuses are kept as modifiers |
 
@@ -457,7 +487,7 @@ OpenMW save file keeps the value.
 | Magic effects total (base and modifier per effect, the source of resistances and Fortify values) | map | P N C | yes | Not yet (resistances and weaknesses wait for it; see [GAME_FORMULAS.md](GAME_FORMULAS.md)) |
 | Corprus spells (worsenings and the next worsening time) | list | P N C | yes | Not yet |
 | Summoned creatures and the summon graveyard | maps | P N C | yes | Not yet |
-| The package sequence: wander, travel, escort, follow, activate, combat and pursue with their live state and remaining time | list | N C | yes | Ambient wander and travel tables, and the one fight the combat layer has; no live sequence per being; not saved |
+| The package sequence: wander, travel, escort, follow, activate, combat and pursue with their live state and remaining time | list | N C | yes | Ambient wander and travel tables, the record's package list run in order (v0.0.76), and the one fight the combat layer has; the list's place is not saved |
 | Behaviour settings: hello, fight, flee, alarm (base and modifier) | whole numbers | N C | yes | Base only, per actor. Saved |
 | Trade time (when a merchant restocks) and gold pool | time, number | N C | yes | Gold per actor; sold items kept per merchant and saved; the restock timer: not yet |
 | Inventory: items, counts, condition, charge; equipment slots; selected enchanted item; permanent magic effect values | lists | P N C | yes | The table's entries plus play's changes, saved; worn marks per entry; the player's items keep condition and charge in saved games (v0.0.61); condition and charge of other beings' items: an NPC's or a creature's enchanted weapon spends its charge as the player's does and keeps what is left in saved games, recharging over time (v0.0.73). The player's items are the engine's own table |
@@ -476,8 +506,8 @@ OpenMW save file keeps the value.
 ## Is it all there: the audit
 
 A world-wide table checks, field by field, every NPC and creature record of the three masters against what a build's
-actor data holds: the actor table, the stats vocabulary every area's stats are cut from, the compiled Wander packages
-and the script table. Each field of each record is **carried** (the build holds the record's value), **missing** (the
+actor data holds: the actor table, the stats vocabulary every area's stats are cut from, the compiled Wander packages,
+the records' package lists (v0.0.76) and the script table. Each field of each record is **carried** (the build holds the record's value), **missing** (the
 record has it, the build holds nothing), **different** (the build holds another value) or **absent** (the record has
 no such value). Counts are given in records and in placed references, with the references of Morrowind.esm's cells
 apart (the expansions' cells are not in the build yet).
@@ -488,18 +518,19 @@ apart (the expansions' cells are not in the build yet).
   `config/actor-record-gaps.json`. The gate test `tests/test_actor_record_audit.py` fails on any gap that is not
   listed there, or that grew.
 
-Headline, 13 November 2026 (the v0.0.65 release build's outputs, the actor table of v0.0.66): 3,041 people and 396
-creature records, 4,798 placed references (3,906 in Morrowind.esm).
+Headline, 22 December 2026 (the v0.0.75 release build's outputs, with the actor table and the creature scale table of
+v0.0.76 written fresh from the source: `--fresh-actor-table`): 3,041 people and 396 creature records, 4,798 placed
+references (3,906 in Morrowind.esm).
 
 | Field | Missing or different (records) | Placed references (Morrowind.esm) | Tracked as |
 | --- | ---: | ---: | --- |
 | Level, attributes, skills, health, magicka, fatigue, behaviour ratings, disposition, reputation, rank, gold, race, class, faction, creature type, attacks, soul, flags, blood, spells, fixed inventory, script | 0 | 0 | all carried |
 | Levelled inventory: chosen once at build time, not per actor | 1,276 | 1,820 | ACTOR-LEVELLED-INVENTORY-ONE-PICK-66 |
-| Wander package (actors placed only in the expansions) | 520 | 6 | ACTOR-PACKAGES-NOT-HELD-66 |
-| Ranged weapon: a bow or crossbow without its ammunition (7); a melee weapon rated higher at the opening (43) | 50 | 50 | ACTOR-RANGED-COMBAT-MISSING-66 |
-| Follow, travel, escort packages | 158 | 123 | ACTOR-PACKAGES-NOT-HELD-66 |
-| Creature scale (expansions only) | 42 | 0 | CREATURE-SCALE-NOT-HELD-66 |
-| Armour worn | 23 | 44 | ACTOR-LEVELLED-INVENTORY-ONE-PICK-66 |
+| Wander package (actors placed only in the expansions) | 110 | 6 | ACTOR-PACKAGES-NOT-HELD-66 |
+| Ranged weapon: a bow or crossbow without its ammunition (7); a melee weapon rated higher at the opening (52) | 59 | 59 | ACTOR-RANGED-COMBAT-MISSING-66 |
+| Follow, travel, escort packages (held since v0.0.76 for Morrowind.esm's records; counted again at the next audit) | 158 | 123 | ACTOR-PACKAGES-NOT-HELD-66 |
+| Creature scale (expansions only) | 0 (42 carried since v0.0.76) | 0 | CREATURE-SCALE-NOT-HELD-66 |
+| Armour worn | 16 | 35 | ACTOR-LEVELLED-INVENTORY-ONE-PICK-66 |
 | Melee weapon equipped | 2 | 2 | ACTOR-LEVELLED-INVENTORY-ONE-PICK-66 |
 | Script local count | 1 | 0 | NPC-CREATURE-COMBAT-STYLE-STATS-66 |
 
@@ -687,6 +718,32 @@ the draw poses the whole body as before. The held items follow the same pose. An
 drive (a baked actor) shows and hides its items as before. `dbg combat` and `dbg animkit pick` count both. Not yet
 checked in a running game.
 
+### A creature's own scale
+
+A creature record can carry a scale of its own (XSCL). In the original the drawn creature and its collision box are
+both the reference's scale times the record's (OpenMW 0.53 `apps/openmw/mwclass/creature.cpp` adjustScale,
+`mwrender/objects.cpp` and `mwphysics/actor.cpp` updateScaleUnsafe). A person is drawn at his race's weight across and
+its height upward, and collides at his reference's scale only (`mwclass/npc.cpp` adjustScale: the race changes the drawn
+body, never the collision box). On the three masters 42 creature records have a scale other than 1, all of them in the
+expansions, from 0.8 (the durzogs of Mournhold) to 2.0 (an aspect of Hircine): the goblin grunts and the draugr at 1.2,
+the black bears at 1.5, the snow bear unique at 1.7; 116 placed references in all (CREATURE-SCALE-NOT-HELD-66).
+
+Before v0.0.76 one creature model served every record of its mesh and the entity carried only its reference's scale,
+so all 42 were drawn, aimed at and collided at the size of their mesh: a goblin grunt as small as any goblin. Since
+v0.0.76 the actor library writes every record's own scale beside the creature box table (`tools/creature_boxes.py`
+`write_scales`, `id1/progs/creature_scales.dat`: the record id's key and the scale, 348 bytes for the three masters;
+no creature model is baked again). The engine finds an actor's row by its record id after its spawn box
+(`aw_actor_clip.c`), and draws it at its reference's scale times its record's; its own box (the aim box and the melee
+contact height), its collision top, the weapon and shield in its hands and the place its body comes to rest follow the
+same scale. The reference's own scale stays what the scripts' `GetScale`, `SetScale` and `ModScale` read and change, as
+in the original. `aw_aim actor` prints the scale an actor is drawn at and its record's share. The race's height and
+weight were already carried: they are baked into each person's model and into the parts method's draw scale.
+
+The cost: 600 bytes of engine memory for the per-entity rows and the table's 348 bytes on the heap at start-up; one
+binary search over the table when an actor spawns; per drawn actor and frame one table read. The collision box keeps
+the person box's widths and is never raised above its top, as before (CREATURE-BOX-NOT-OWN-MODEL-69). Not yet checked in
+a running game.
+
 ### A part that draws nothing
 
 A body part whose mesh holds no shape draws nothing in the original (OpenMW 0.51 `components/sceneutil/attach.cpp`: a
@@ -822,7 +879,7 @@ v0.0.67-dev3 (CREATURE-TABLE-ROOT-TRAVEL-67).
 
 Since v0.0.66 the image step stops a full build whose people and creatures fall short of the original or are out of
 spec (`tools/actor_spec_check.py`, run right after the creature census, about 35 seconds on stored outputs; by hand:
-`python3 tools/actor_spec_check.py RUN --data-files DIR`). It has two parts:
+`python3 tools/actor_spec_check.py RUN --data-files DIR`). It has three parts:
 
 - Placement, per area kind: the NPC, creature and levelled creature references (deleted ones left out) of the cells
   of the selected masters, merged as the game merges them, counted for interiors, the region exteriors, the town
@@ -833,13 +890,21 @@ spec (`tools/actor_spec_check.py`, run right after the creature census, about 35
   With the expansions selected, the places the room stage does not make as rooms leave both sides and are listed by
   name with their register entry (the same file's `set_aside`): Mournhold's districts, which behave like an exterior
   and are built as open terrain by the district module, not as rooms (INTERIOR-NO-AMBI-66; their people are in the
-  district frame maps), the expansion rooms the room stage refused (EXPANSION-ROOMS-REFUSED-66), and Solstheim's
-  exterior cells, which no map holds yet (EXTERIOR-EXPANSION-ONLY-CELLS-66). The cells the game data leaves empty (no
+  district frame maps), the expansion rooms the room stage refused (EXPANSION-ROOMS-REFUSED-66), and an expansion's
+  exterior cell that neither the exterior plan nor a store of frames holds (EXTERIOR-EXPANSION-ONLY-CELLS-66; since
+  v0.0.76 the cells Solstheim's frames hold count like any other). The cells the game data leaves empty (no
   scenery to convert, at most an actor, and no door leads in; ROOM-EMPTY-CELL-66) are built as empty rooms since
   v0.0.67 and count like any room, their actors included (ROOMS-SET-ASIDE-NOT-BUILT-67). Each list of rooms the room
   stage does not make is read as its own group, by the name the stage records it under. Only an expansion's
   references are left out; a base game reference in such a place still counts as missing. With the base game alone
   nothing is left out.
+- The levelled points' run-time path (since v0.0.76, `tools/chim/levelled_paths.py`): every levelled creature
+  reference a region frame or a store of frames defers to the actor table must have the path the engine takes when its
+  cell loads (the table and the window on in the shipped settings, its record and list in the table in its own cell, a
+  map for its cell in the open-world rows, a frame that can hold the window), and every list of the table must give
+  what the game data's list gives, entry by entry: a creature or a person a base of that record with a model in the
+  build, a list that list; only an entry naming no record gives nothing. Any shortfall stops the image step, and the
+  check prints the counts per store with the expected spawns of one roll per point at player levels 1, 10 and 30.
 - Records: the audit above over the build's actor data; a field (level, attributes, skills, health, magicka,
   fatigue, behaviour values, flags, spells, inventory, the carried weapon and ranged weapon, packages, animations)
   with more missing or different records than `config/actor-record-gaps.json` lists fails.
@@ -883,6 +948,19 @@ stage; when the build makes it, the moment it has passed. Every creature the bas
 outdoor levelled list must give a creature with a model in the library, or the build stops before the world stages
 and names the records (the v0.0.66 release library: 333 placed creatures and 5,082 levelled points, all with a model,
 about 2 seconds).
+
+Since v0.0.76 (SOL-ACTORS-860-DEFERRED-76) the levelled creature lists may name people, and the original places
+whatever record a roll gives. Bloodmoon's reaver, reaver archer, smuggler, berserker, fryse hag and wilderness
+werewolf lists name people (226 outdoor points of Solstheim, and the 5 % share of the berserkers and fryse hags in the
+four `_60` lists), as do Tribunal's Dark Brotherhood assassins and the vampires' cattle: 66 entries in 23 lists of the
+three masters, 58 people. The actor table wrote each such entry as "gives nothing", so those lists gave nobody, and no
+check said so: the spec check had set Solstheim's cells aside, the expansion check below counted its deferred points as
+not placed without stopping (149 of 1,013), and the early check read the base game's outdoor lists only. Now the actor
+library bakes the people the lists give (46 appearances for the 58 records), the table gives each entry its NPC base,
+the early check reads every list a reference of the selected masters uses or the engine rolls by its id, people
+included, and the levelled path part above stops a build whose table or frames do not give the original's rolls. On
+the v0.0.76-dev1 build's own outputs the path part finds all 860 deferred points of Solstheim and the 4,857 of the
+region frames with a path, and refuses the table's 66 person entries that give nothing.
 
 ## The expansions' actors
 

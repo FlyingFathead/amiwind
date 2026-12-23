@@ -30,9 +30,22 @@ The format (little-endian): 'AWCB', uint32 version 1, uint32 rows, then per row,
 32-bit FNV-1a hash of the record id in lower case, the engine's AW_CreatureBoxKey), int16 centre x y z and half extents
 x y z in sixteenths of a map unit (map units = game units x 0.25, the creature models' scale; tools/creature_tables.py).
 Two record ids of one key are refused. A record whose models have no usable box is left out (it keeps the person box)
-and listed with the reason. The record's own scale is not applied: the game draws a creature at its reference's scale
-only (CREATURE-SCALE-NOT-HELD-66); the engine scales the box as it draws the model (aw_scale)."""
+and listed with the reason. The box is stored at the model's own size: the engine scales it as it draws the model, by
+the reference's scale (aw_scale) times the record's own (the second table below).
+
+THE RECORD'S OWN SCALE (CREATURE-SCALE-NOT-HELD-66, v0.0.76). A creature record may carry a scale of its own (XSCL;
+OpenMW 0.53 components/esm3/loadcrea.cpp 154-155, 1 when absent): 42 records of the three masters do, from 0.8 (the
+durzogs of Tribunal) to 2.0 (an aspect of Hircine in Bloodmoon). The original draws and collides such a creature at its
+reference's scale times the record's (apps/openmw/mwclass/creature.cpp adjustScale 850-854, asked for the drawn node,
+apps/openmw/mwrender/objects.cpp 66-69, and for the collision box, apps/openmw/mwphysics/actor.cpp updateScaleUnsafe
+250-262). One creature model serves every record of its mesh (tools/creature_library.py), so the record's scale is
+applied where the model is drawn: id1/progs/creature_scales.dat, the table the engine finds a creature's scale in by
+its record id (engine/aga/src/aw_actor_clip.c AW_ActorRecordScale). The format (little-endian): 'AWCS', uint32 version
+1, uint32 rows, then per row, sorted by the key above: uint32 key, float32 scale (the record's own value). Every record
+with a scale other than 1 has a row, a dead one too (its body lies at its size); at most 255 rows (the engine keeps a
+creature's row in one byte)."""
 import io
+import math
 import struct
 from pathlib import Path
 
@@ -42,6 +55,10 @@ FILE = 'progs/creature_boxes.dat'
 MODEL_SCALE = 0.25          # game units to map units (the creature models' scale)
 FIXED = 16                  # sixteenths of a map unit
 LIMIT = 32767
+SCALE_MAGIC = b'AWCS'
+SCALE_VERSION = 1
+SCALE_FILE = 'progs/creature_scales.dat'
+SCALE_ROWS = 255            # the engine's AW_CREATURE_SCALE_MAX: a creature's row is kept in one byte
 
 
 def key(ident):
@@ -180,3 +197,68 @@ def write(data, planned, out_id1, jobs=1):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(raw)
     return rows, left
+
+
+# ------------------------------------------------------------------ the record's own scale (CREATURE-SCALE-NOT-HELD-66)
+
+def record_scales(master):
+    """({record id: scale}, {record id: why left out}) of every creature record of the master's bytes whose own scale
+    (XSCL, a float32) is not 1, the last record of an id winning; a deleted record has none. A scale that is not a
+    finite number between 0.01 and 64 (the engine's drawn range) is left out with the reason."""
+    from mwad.esm import records, string, subrecords
+    out, left = {}, {}
+    for tag, flags, payload in records(master):
+        if tag != 'CREA':
+            continue
+        fields = list(subrecords(payload))
+        name = next((d for t, d in fields if t == 'NAME'), None)
+        if name is None:
+            continue
+        ident = string(name, errors='replace').casefold()
+        out.pop(ident, None)
+        left.pop(ident, None)
+        if flags & 0x20 or any(t == 'DELE' for t, _ in fields):
+            continue
+        xscl = next((d for t, d in fields if t == 'XSCL'), b'')
+        if len(xscl) != 4:
+            continue
+        scale, = struct.unpack('<f', xscl)
+        if not math.isfinite(scale) or not 0.01 < scale < 64:
+            left[ident] = 'a scale of %r' % scale
+        elif scale != 1.0:
+            out[ident] = scale
+    return out, left
+
+
+def scale_table(scales):
+    """The bytes of the scale table of {record id: scale}. Two record ids of one key, or more rows than the engine
+    keeps, are refused."""
+    keys = {}
+    for ident in sorted(scales):
+        k = key(ident)
+        if k in keys and keys[k] != ident:
+            raise ValueError('Two creature records share the scale key %08x: %s and %s' % (k, keys[k], ident))
+        keys[k] = ident
+    if len(keys) > SCALE_ROWS:
+        raise ValueError('%d creature records with a scale of their own; the engine keeps %d' % (len(keys), SCALE_ROWS))
+    body = b''.join(struct.pack('<If', k, scales[keys[k]]) for k in sorted(keys))
+    return SCALE_MAGIC + struct.pack('<II', SCALE_VERSION, len(keys)) + body
+
+
+def read_scale_table(raw):
+    """{key: scale} of a scale table's bytes (for the audit, checks and tests)."""
+    if raw[:4] != SCALE_MAGIC:
+        raise ValueError('Not a creature scale table')
+    version, count = struct.unpack_from('<II', raw, 4)
+    if version != SCALE_VERSION or len(raw) != 12 + 8 * count:
+        raise ValueError('A creature scale table of another version or size')
+    return dict(struct.unpack_from('<If', raw, 12 + 8 * i) for i in range(count))
+
+
+def write_scales(master, out_id1):
+    """Write OUT_ID1/progs/creature_scales.dat from the master's bytes; returns ({record id: scale}, {id: why left})."""
+    scales, left = record_scales(master)
+    path = Path(out_id1) / SCALE_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(scale_table(scales))
+    return scales, left

@@ -1,0 +1,55 @@
+#% macro 1
+#% what: One Dreamer_Talker looked for at its placement once Dagoth Gares has fallen: GetDisabled reads 0, the actor lives there and the use key takes it
+#% feature: quest-main
+#% register: none
+#% todo: SLEEPERS-AWAKE-IN-PLAY-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 600
+#% last-pass: unrecorded
+#% args: ID REF MAP WHAT
+#% end
+# SLEEPERS-AWAKE-IN-PLAY-74, the main quest chart's check talkersafter, one placement (ID the record id, REF its
+# reference in Morrowind.esm, MAP the map its placement loads in, WHAT where it is in words). dreamer_talkerEnable
+# (Morrowind.esm) on each talker: "Set test to GetJournalIndex A2_2_6thHouse", "if ( GetDisabled == 0 ) Return",
+# "if ( test == 50 ) Enable": a disabled talker is enabled by its own script in the first frame its cell is loaded once
+# the index is 50 (Dagoth Gares killed). An actor enabled on a loaded map spawns at once (engine/aga/src/aw_mwhost.c
+# ledger_object AWM_ENABLE, aw_actors.c Enabled).
+# WHAT DECIDES, each a wait on a console line or a reading:
+# 1. "ID"->GetDisabled prints "getdisabled -> 0" within five reads two seconds apart (the script's frame after the load).
+# 2. The second dbg tp id finds the talker standing: "dbg tp id: facing" (the view turned to the middle of its box).
+# 3. dbg focus ref REF ends "ref REF: it; at " within five reads two seconds apart: the use key's own focus is the
+#    talker and nothing holds it back (engine/aga/src/aw_interact.c focus_command; "it, held back" or "not it" fail):
+#    it is drawn where the player can use it.
+# 4. dbg actorstate REF prints "actorstate REF reading dead 0 alive 1" (engine/aga/src/aw_actorhealth_dbg.c): a live
+#    actor of this map, not "entity none (not loaded here)".
+# Not asserted: a fight. The talkers' record holds Fight 60 (the generic Dreamer records hold 90); by the engine's
+# aggression rule (OpenMW's isAggressive, engine/aga/src/aw_combat_rules.c) the Fight term is at most 60 + 20 + 10 = 90,
+# below 100, so none attacks on sight. dbg actorstate prints its fight slot ("none (not fighting)" or its sheet).
+echo talkers after: $1, reference $2, $4
+dbg tp id $1
+waitfor line "dbg tp id: at " timeout 300
+waitfor loaded timeout 300
+assert map $3
+sleep 3
+"$1"->getdisabled
+until line "getdisabled -> 0" tries 5
+sleep 2
+"$1"->getdisabled
+end
+dbg tp id $1
+waitfor line "dbg tp id: facing " timeout 120
+dbg focus ref $2
+until line "ref $2: it; at " tries 5
+sleep 2
+dbg focus ref $2
+end
+dbg actorstate $2
+waitfor line "actorstate $2 reading dead 0 alive 1" timeout 5
+dbg sweep actors
+waitfor line "SWEEP RESULT " timeout 10
+dbg screenshot $1_after

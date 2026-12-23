@@ -76,6 +76,7 @@ static struct
 	unsigned long	joins, leaves, spawned, skipped_dead, skipped_alive, released, kept, rehomed, frees_by_tick, spawn_ticks;
 	unsigned long	skipped_disabled, skipped_away, away, visitors;
 	unsigned long	cleared;		/* bodies cleared away (ACTOR-RESPAWN-CORPSE-RULES-66) */
+	unsigned long	disposed, dispose_kept;	/* bodies the player disposed of; refused as Persistent (CORPSE-DISPOSE-MISSING-65) */
 	unsigned long	corpses;		/* dead bodies of a joining cell laid down (OUTDOOR-DEAD-BODY-GONE-66) */
 	double			join_time, leave_time, spawn_time, spawn_worst;
 } st;
@@ -2206,6 +2207,8 @@ static void Command (void)
 		st.visitors);
 	Con_Printf ("chim actors: bodies cleared away %lu (dead for good; fCorpseClearDelay); bodies laid down on a join %lu "
 		"(corpses %d)\n", st.cleared, st.corpses, corpses_on);
+	Con_Printf ("chim actors: bodies disposed of %lu, kept as Persistent %lu (the loot window's Dispose of Corpse)\n",
+		st.disposed, st.dispose_kept);
 	Con_Printf ("chim actors: warm %d; warmed %lu models (%.1f ms), %lu voices (%.1f ms), %lu client sounds (%.1f ms), worst warm tick %.1f ms\n",
 		warm_on, wst.models, wst.model_time*1000, wst.voices, wst.voice_time*1000, wst.sounds, wst.sound_time*1000, wst.worst*1000);
 	Con_Printf ("chim actors: %ld disabled actors kept for a script's Enable (of %d; %lu not kept: list full), %lu enabled "
@@ -2514,6 +2517,42 @@ void AW_ActorsRemove (edict_t *e)
 	AW_CombatForget (e);
 	ED_Free (e);
 	st.away++;
+}
+
+/* CORPSE-DISPOSE-MISSING-65: the loot window's Dispose of Corpse on the dead actor E (aw_cstrip.c, through aw_mwhost.c;
+ * the rules of OpenMW 0.51 mwgui/container.cpp onDisposeCorpseButtonClicked and mwworld/worldimp.cpp deleteObject, our
+ * own code). A body whose record is Persistent stays (-1: the caller shows the game's refusal, sDisposeCorpseFail), as
+ * the original keeps quest bodies. Any other dead actor's body goes now: its row of the change list keeps it DEAD with
+ * its time of death and is marked CLEARED, the mark the body clearing gives (Cleared above), so no later join, return
+ * or load spawns it again and a save keeps it so (the seventh form). The death itself is not touched: the actor
+ * record's death, its death count (GetDeadCount) and OnDeath stay as the fight left them. A Respawn-flagged or levelled
+ * one still comes back by the game's rule for a disposed body (aw_ledger.h AW_LedgerActorRespawns). 1 disposed, 0 not
+ * a dead actor. Cost: one change row and the edict freed, once per disposal. */
+int AW_ActorsDispose (edict_t *e)
+{
+	change_t *c;
+	float ref;
+	if (!e || e->free || !IsActor (e) || !AW_ActorIsDead (e))
+		return 0;
+	ref = RefOf (e);
+	if (ref >= 1 && ref <= 16777215.0f && (RefFlags ((uint32_t)ref, NULL) & AW_REFS_PERSISTENT))
+	{
+		st.dispose_kept++;
+		return -1;
+	}
+	if ((c = Change (ref, 1)) != NULL)
+	{
+		Capture (e, c);			/* dead, its time of death, where it lay */
+		c->fight = 0;
+		c->cleared = 1;
+		if (aw_ledger_on)
+			AW_LedgerContentDrop (&aw_ledger, c->key);	/* the body's own list goes with it */
+	}
+	AW_CombatForget (e);
+	ED_Free (e);
+	st.disposed++;
+	Con_Printf ("Corpse: actor %.0f's body is disposed of (dead for good).\n", ref);
+	return 1;
 }
 
 long AW_ActorsRoom (void)

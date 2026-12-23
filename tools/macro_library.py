@@ -208,36 +208,83 @@ SHORTCUTS = {
     'gym-workout': ('stats-skills', 'levelling'),
     'console-equip': ('inventory',),
     'unlock': ('locked-doors', 'locked-containers', 'stealth'),
+    # MACRO-SHORTCUT-RULE-MISSES-DBG-KILL-76: the world's or the player's state set as no play sets it (a person or
+    # creature placed, a follower ordered, a piece's condition, a faction's rank, a result script run without its
+    # conversation, the burden or the world's edge taken out of the rules, a weather forced, the werewolf form)
+    'state-set': ('spawning', 'creatures', 'followers', 'npc-ai', 'factions', 'dialogue-scripts', 'mwscript-functions',
+                  'repair', 'carry-weight', 'movement', 'weather', 'player-body', 'rest-wait', 'quest-'),
 }
 SHORTCUT_RULES = [(re.compile(p), s) for p, s in (
     (r'^(dbg (tp|unstuck|scene)|aw_teleport|coc|coe|centeroncell|centeronexterior|map|changelevel)\b'
      r'|->(position|positioncell|setpos)\b|^(position|positioncell)\b|^dbg gym( leave)?\s*$', 'teleport'),
+    # MACRO-SHORTCUT-RULE-MISSES-DBG-KILL-76: every row of the dbg catalogue (config/debug-commands.txt) that stands in
+    # for the player is found in both forms the console takes, the dbg words and the command its route runs
+    # (engine/aga/src/aw_console.c route_format); tests/test_macro_shortcut_catalogue.py walks the catalogue and holds
+    # every row to its class. The other moves: dbg tp id, map and menu as typed straight (aw_tp_id, aw_teleport_map,
+    # aw_scene_menu), dbg map tp, dbg scene (aw_scene), dbg unstuck (aw_unstuck), dbg gym alone and leave (aw_gym), dbg
+    # door roulette, dbg tpscene (a fresh test scene), dbg recover and dbg reset location (the scene's start, or Seyda
+    # Neen), dbg cam recall (a camera mark's place, as dbg tp), dbg facetrack (from anywhere to the face and back), dbg
+    # shroompicker N (to a mushroom spot by the map's teleport) and the test scenes a map load takes him to (the arena
+    # and its playground, the galleries, the torch room, the light test corridor and the item tester's)
+    (r'^(dbg (map tp|door roulette|recover|reset location)|aw_tp_id|aw_teleport_map|aw_scene_menu|aw_scene'
+     r'|aw_unstuck|aw_recover|amiwind_debug_reset_location)\b|^aw_gym( leave)?\s*$|^(dbg |aw_)tpscene\s+(?!list\s*$)\S'
+     r'|^(dbg cam|aw_cam) recall\b|^(dbg facetrack|aw_facetrack)\b(?!\s+(status|off)\s*$)'
+     r'|^(dbg (arena|arenapit|battlearena|arenatest|combattest|playground|lighttest|torchtest|torchgallery|gallery'
+     r'|npcgallery|modelgallery|aw charplane)|aw_(arenapit|combattest|lighttest|torchtest|charplane))\b'
+     r'(?!\s+(status|list)\s*$)|^(dbg |aw_)cycleitems\b(?!\s+(here|status|stop)\b)'
+     r'|^(dbg |aw_)shroompicker\b(?!\s+list\s*$)', 'teleport'),
     # dbg tp id ID [N] [god|vanish|photo|use] turns god mode or vanish on at the arrival (engine/aga/src/aw_tpplaces.c,
-    # AW_TPID_GOD and AW_TPID_VANISH: aw_godmode on, aw_godmode vanish on)
-    (r'^dbg god(\s+on)?\s*$|^(god|tgm|togglegodmode)\b|^dbg tp\b.*\sgod(\s|$)', 'god'),
-    (r'^(dbg noclip|noclip|tcl|togglecollision)\b', 'noclip'),
-    (r'^dbg vanish(\s+on)?\s*$|^dbg tp\b.*\svanish(\s|$)', 'vanish'),
-    (r'->additem\b|^(additem|dbg give|dbg gym give|aw_inventory (give|additem))\b', 'give-items'),
+    # AW_TPID_GOD and AW_TPID_VANISH: aw_godmode on, aw_godmode vanish on); dbg godmode is dbg god, both aw_godmode
+    (r'^(dbg god|dbg godmode|aw_godmode)(\s+(on|1|true))?\s*$|^(god|tgm|togglegodmode)\b'
+     r'|^(dbg tp|aw_tp_id)\b.*\sgod(\s|$)', 'god'),
+    # dbg noclip use only draws the use line while in noclip (aw_noclip_use): it moves nothing; dbg view X Y Z YAW PITCH
+    # (aw_view, engine/aga/src/aw_debug.c view) puts him there and runs in noclip only, its flight put at a point
+    (r'^(dbg noclip(?!\s+use\b)|noclip|tcl|togglecollision)\b|^(dbg view|aw_view)\s+[-+.0-9]', 'noclip'),
+    # dbg facetrack makes him a ghost while the camera is at the face (vanish)
+    (r'^(dbg vanish|aw_godmode vanish)(\s+(on|1|true))?\s*$|^(dbg tp|aw_tp_id)\b.*\svanish(\s|$)'
+     r'|^(dbg facetrack|aw_facetrack)\b(?!\s+(status|off)\s*$)', 'vanish'),
+    # dbg additem (dbg give), dbg torch, dbgtorch and debugtorch (a debug torch), dbg gear and dbg weapon (a list box
+    # whose Enter gives one), dbg inventory grant, and dbg soulgem NAME (a gem given, filled or empty): the inventory
+    # command's give, box, grant and soulgem give words
+    (r'->additem\b|^(additem|dbg give|dbg gym give|aw_inventory (give|additem))\b'
+     r'|^(dbg (additem|inventory grant)|aw_inventory (grant|box|soulgem give))\b'
+     r'|^dbg (torch|dbgtorch|debugtorch|gear|weapon)\s*$|^dbg soulgem\s+(?!list\s*$)\S', 'give-items'),
+    # the stats commands by each of their names (dbg maxstat, setattribute, settattr, restore stats, stats restore) and
+    # as the levelling command runs them (aw_levelup max, restore, setlevel; aw_setattr); dbg levelup (dbg skill progress)
+    # use, raise and book: skill uses counted, raises and a skill book's first read with none of it done; dbg superspeed
+    # (on, alone a switch): Speed, Athletics and Acrobatics read as 100; a script function that sets or changes a value
+    # as dbg mwscript call runs it (the player's crime level and faction reputation: ->setpccrimelevel and the others)
     (r'->(set|mod|force)(?!angle|pos|scale|delete)[a-z]+\b|->(addspell|removespell)\b|^(addspell|removespell)\b'
-     r'|^(dbg (maxstats|setlvl|setlevel|restorestats|setattr|setskill)|setattr|setskill)\b', 'set-stats'),
-    (r'^(dbg aw (hors|nerevarine)|aw_debug_hors)\b', 'character-preset'),
+     r'|^(dbg (maxstats|maxstat|setlvl|setlevel|restorestats|restore stats|stats restore|setattr|setattribute|settattr'
+     r'|setskill)|setattr|setskill|aw_setattr)\b|^aw_levelup (max|restore|setlevel|use|raise|book)\b'
+     r'|^dbg (levelup|skill progress) (use|raise|book)\b|^(dbg )?superspeed\b(?!\s+(off|0|false)\s*$)'
+     r'|^(dbg mwscript|aw_mwscript_status) call (set|mod)[a-z]+\b', 'set-stats'),
+    # the character made by the debug screens: dbg quickchar and characterchange (the quick character screen), dbg
+    # race N and dbg set race / set playerrace ID (the race swapped in place); alone or list they only show
+    (r'^(dbg aw (hors|nerevarine)|aw_debug_hors|aw_debug_nerevarine)\b|^(dbg (quickchar|characterchange)|aw_quickchar)\b'
+     r'|^(dbg (race|set race|set playerrace)|aw_race|aw_quickchar_set playerrace)\s+(?!list\s*$)\S', 'character-preset'),
     # dbg consume and aw_inventory use (CONSUME-SHORTCUT-INCONSISTENT-75): both call the hook the inventory window's Use
     # calls (engine/aga/src/aw_alchemy.c use_item, as aw_worldui_use and aw_inventory_use) without the window, so
     # neither asks what opening it asks (the Inventory window allowed, the werewolf form: aw_worldui.c): both stand in
     # for the player, the same shortcut. The played way (DBG-WINDOW-KEYS-75) is the window worked with its own keys:
     # dbg inventory use / equip and dbg magic select (engine/aga/src/aw_winkeys.c), no shortcut
-    (r'^dbg (consume|drink|eat)\b|^aw_inventory use\b', 'consume'),
+    (r'^dbg (consume|drink|eat)\b|^aw_inventory use\b|^aw_consume\b', 'consume'),
     # dbg mark sets a debug mark and dbg recall goes back to one; dbg mark spell and dbg mark list only read
-    # (engine/aga/src/aw_dbgmark.c), so they bypass nothing
-    (r'^dbg (mark(?!\s+(spell|list)\s*$)|recall)\b', 'mark-recall'),
+    # (engine/aga/src/aw_dbgmark.c), so they bypass nothing; dbg recall alone only lists the marks
+    (r'^(dbg mark|aw_dbgmark)\b(?!\s+(spell|list)\s*$)|^(dbg recall|aw_dbgrecall)\s+\S', 'mark-recall'),
     (r'killallhostiles', 'kill-hostiles'),
-    (r'->kill\b|^kill\b', 'kill'),
-    (r'^(journal|setjournalindex)\b|->(journal|setjournalindex)\b|^aw_mwscript_status call (journal|setjournalindex)\b',
-     'journal-set'),
-    (r'^aw_placed\b.*\baim\b|^(aw_aim|dbg aim|dbg npcs talk)\b', 'force-target'),
+    # dbg kill [REF or crime] (DBG-KILL-60): chim actors kill REF, or the pick mode chim actors killpick [crime], whose
+    # left click kills; dbg despawn alone is the same pick, its click taking the actor out of the game
+    # (MACRO-SHORTCUT-RULE-MISSES-DBG-KILL-76: up to v0.0.76-dev1 only the original's kill was found)
+    (r'->kill\b|^kill\b|^dbg kill\b|^chim actors kill(pick)?\b|^(dbg despawn|chim actors despawnpick)\s*$', 'kill'),
+    # dbg quest ID N [quiet] (dbg quests): the quest set to stage N, as Journal (quiet: SetJournalIndex) does
+    (r'^(journal|setjournalindex)\b|->(journal|setjournalindex)\b'
+     r'|^(dbg mwscript|aw_mwscript_status) call (journal|setjournalindex)\b'
+     r'|^(dbg quests?|aw_mwscript_status quest)\b(?!\s+list\b).*\s-?\d+(\s+quiet)?\s*$', 'journal-set'),
+    (r'^aw_placed\b.*\baim\b|^(aw_aim|dbg aim|dbg npcs talk|aw_npcs talk)\b', 'force-target'),
     # a reference used by the console (ID->Activate, or Activate on the console target): its use with no reach or focus
     (r'->activate\b|^activate\b', 'force-target'),
-    (r'^aw_view walk\b', 'waypoint'),
+    (r'^(aw_view|dbg view) walk\b', 'waypoint'),
     # dbg goto and dbg interact (aw_goto, aw_goto_use) and dbg autodialogue id: a scripted walk to a placed target (the
     # route chosen by the script, walked by the player's own keys); tp and auto teleport (auto where the walk cannot go
     # on). MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: interact's use is the player's own use key, pressed only when the game's
@@ -247,17 +294,60 @@ SHORTCUT_RULES = [(re.compile(p), s) for p, s in (
     (r'^(dbg (goto|interact)|aw_goto(_use)?)\s+(?!(stop|status)\s*$)\S|^(dbg |aw_)autodialogue id\b', 'waypoint'),
     (r'^(dbg (goto|interact)|aw_goto(_use)?|(dbg |aw_)autodialogue id)\b.*\s(tp|auto)\b', 'teleport'),
     (r'^(dbg |aw_)autodialogue id\b', 'force-target'),
-    (r'^(dbg time \S|set gamehour|aw_time set)', 'time-set'),
-    (r'^(dbg (loadfail|hosterror|mempurge test)|aw_load_fail|aw_host_error)\b', 'fault-inject'),
+    # the clock set (dbg time, set time, settime, timeofday: aw_set_time, aw_timeofday; dbg date only reads it), stepped
+    # through the day (dbg 24hrcycle, daytimecycle) or held (dbg daynight off: held at midday; dbg daynightcycle off:
+    # stopped; alone each is a switch) (engine/aga/src/aw_wait.c); dbg levelup rest [HOURS] moves the clock with no bed,
+    # no rest window and none of its rules but the enemies nearby (aw_levelup.c: AW_ClockAdvance; v0.0.76-dev1)
+    (r'^(dbg time \S|set gamehour|aw_time set)|^(dbg (set time|settime|timeofday)|aw_timeofday)\s+\S'
+     r'|^aw_set_time\s+(?!date\s*$)\S|^(dbg (24hrcycle|daytimecycle)|aw_24hrcycle)\b(?!\s+off\s*$)'
+     r'|^(dbg daynight|aw_daynight_set|dbg daynightcycle|aw_daynightcycle)(\s+(off|0|false))?\s*$'
+     r'|^(dbg levelup|aw_levelup) rest\b', 'time-set'),
+    (r'^(dbg (loadfail|hosterror|mempurge test)|aw_load_fail|aw_host_error|aw_mempurge test)\b', 'fault-inject'),
     # dbg combat calm ends every fight once; dbg combat off (0, false) keeps every fight from starting until it is
-    # on again (engine/aga/src/aw_combat.c, the one engage): both keep the actors from fighting the player
-    (r'^dbg combat (calm|off|0|false)\s*$', 'calm'),
+    # on again (engine/aga/src/aw_combat.c, the one engage): both keep the actors from fighting the player; dbg
+    # creatures off (alone a switch; chim actors creatures) takes the outdoor creatures out alive and spawns none
+    (r'^(dbg combat|aw_combat_cmd) (calm|off|0|false)\s*$|^(dbg creatures|chim actors creatures)(\s+(off|0|false))?\s*$',
+     'calm'),
     # aw_mwscript_status summon EFFECT SECONDS (dbg mwscript summon): a summoning effect landed on the player as a cast's
-    # Self effect lands, with no cast (engine/aga/src/aw_mwhost.c status, SUMMONED-CREATURES-62)
-    (r'^dbg cast (now|spell|start|strike)\b|^(aw_mwscript_status|dbg mwscript) summon\b', 'force-cast'),
-    (r'^dbg gym (?!log\b|seed\b|state\b|kits?\b|give\b|ditch\b|report\b|leave\b|help\b|status\b)\S', 'gym-workout'),
+    # Self effect lands, with no cast (engine/aga/src/aw_mwhost.c status, SUMMONED-CREATURES-62); dbg levitate (on,
+    # MAGNITUDE, alone a switch): the player's own Levitate effect with no cast (engine/aga/src/aw_move.c); dbg cast
+    # spell alone or list only lists the spells known, and dbg cast start reports the starting spells (aw_cast.c
+    # AW_MwscriptStartSpellsReport)
+    (r'^(dbg cast|aw_magicfx) (now|spell(?!(\s+list)?\s*$)|strike)\b|^(aw_mwscript_status|dbg mwscript) summon\b'
+     r'|^(dbg levitate|aw_levitate)\b(?!\s+(off|0|false|status)\s*$)', 'force-cast'),
+    (r'^(dbg gym|aw_gym) (?!log\b|seed\b|state\b|kits?\b|give\b|ditch\b|report\b|leave\b|help\b|status\b)\S',
+     'gym-workout'),
     (r'->equip\b|^aw_inventory equip\b', 'console-equip'),
-    (r'->unlock\b|^(unlock|dbg unlock)\b', 'unlock'),
+    # dbg doorlocks off (alone a switch): every lock ignored; dbg door alone opens or closes the hinged door aimed at,
+    # its lock ignored (engine/aga/src/aw_hinged_door.c); its other words only read, and pick is the attack's try
+    (r'->unlock\b|^(unlock|dbg unlock)\b|^(dbg doorlocks|aw_hinged_door locks)(\s+(off|0|false))?\s*$'
+     r'|^(dbg door|aw_hinged_door)\s*$', 'unlock'),
+    # dbg cycleitems (here too) gives each item the hands can hold that the player lacks, as a test grant, and equips
+    # it without the inventory window (engine/aga/src/aw_cycleitems.c hold: AW_ItemAdd, AW_InventoryEquip); status and
+    # stop only read or end it
+    (r'^(dbg |aw_)cycleitems\b(?!\s+(status|stop)\b)', 'give-items'),
+    (r'^(dbg |aw_)cycleitems\b(?!\s+(status|stop)\b)', 'console-equip'),
+    # state-set (MACRO-SHORTCUT-RULE-MISSES-DBG-KILL-76): dbg spawn (chim actors spawn, alone a list box whose Enter
+    # spawns); the follower test (dbg companion pick, choose, test, off; pickcompanion and choosecompanion; companiontest
+    # on or off; distance and mimic are settings, alone the status); dbg condition PIECE PERCENT (alone or with a piece
+    # it only reads); dbg dbattack (the assassin's roll made sure); dbg mwscript result (a dialogue answer's result
+    # script without the conversation) and dbg mwscript call with a function that is no read, no Set or Mod
+    # (set-stats, a global's and a local's too) and no journal (journal-set): a rank, a faction, a topic, a follower, a
+    # script started or stopped, a global script's local (pcexpelled and scriptrunning only read); dbg
+    # noburden, noweight, unburdened (on, alone a switch); dbg weather NAME or off (a weather held; on, auto, reset
+    # give it back, skyonly, look, sounds and flash only change what is drawn or heard, alone it reads); dbg werewolf on
+    # or off (the form without what brings it; alone it reads); dbg worldbounds off (alone a switch: on by default),
+    # or its setting aw_world_bounds set off straight
+    (r'^(dbg spawn|chim actors spawn)\b|^(dbg companion|aw_companion) (pick|choose|test|off)\b'
+     r'|^(dbg (pickcompanion|choosecompanion)|aw_pickcompanion)\b'
+     r'|^(dbg companiontest|aw_companiontest)\s+(on|off|1|0|true|false)\s*$'
+     r'|^(dbg |aw_inventory )condition\s+("[^"]*"|\S+)\s+\d+\s*$|^(dbg dbattack|aw_dbattack)\b'
+     r'|^(dbg mwscript|aw_mwscript_status) (result\s+\S'
+     r'|call ((?!get|set|mod|journal\b|scriptrunning\b|globallocal\b|pcexpelled\b)[a-z]+\b|globallocal\s+\S+\s+\S))'
+     r'|^(dbg (noburden|unburdened|noweight)|aw_inventory noburden)(\s+(on|1|true))?\s*$'
+     r'|^(dbg weather|aw_weather_set)\s+(?!(on|1|true|auto|reset|skyonly|look|sounds|flash)\b)\S'
+     r'|^(dbg werewolf|aw_mwscript_status werewolf)\s+(on|off|1|0|true|false)\s*$'
+     r'|^(dbg worldbounds|aw_worldbounds)(\s+(off|0|false))?\s*$|^aw_world_bounds\s+(off|0|false)\s*$', 'state-set'),
 )]
 # the harness's own words that steer the player (tools/engine_smoke.py WALKER-STEPS)
 HOST_SHORTCUTS = {'walkto': 'waypoint', 'face': 'force-target', 'aimed': 'force-target', 'lookat': 'force-target'}
@@ -272,7 +362,7 @@ ASSISTED_KINDS = ('teleport-assisted', 'forced-target', 'debug-intervention')
 # tests the game's own failure paths
 BYPASSES = ('teleport', 'give-items', 'set-stats', 'journal-set', 'god', 'noclip', 'kill', 'kill-hostiles', 'force-cast',
             'console-equip', 'unlock', 'consume', 'checkpoint', 'character-preset', 'mark-recall', 'time-set', 'calm',
-            'vanish', 'gym-workout')
+            'vanish', 'gym-workout', 'state-set')
 
 
 def overdeclared_line(path, over):
@@ -348,12 +438,15 @@ def line_shortcuts(lines, saved=None):
             saved.add(m.group(2).strip())
         elif m and m.group(2).strip() not in saved:
             found.add('checkpoint')
-        if re.match(r'^(aw_quicksave|quicksave|dbg quicksave)\b', low):
+        # the dbg words and the commands their routes run (MACRO-SHORTCUT-RULE-MISSES-DBG-KILL-76): dbg quicksave and
+        # quickload are aw_dbg_quicksave and aw_dbg_quickload, dbg savegame and loadgame aw_savegame and aw_loadgame
+        sv = re.match(r'^(?:dbg |aw_)savegame\b(.*)$', low)
+        if re.match(r'^(aw_quicksave|quicksave|dbg quicksave|aw_dbg_quicksave)\b', low):
             saved.add('quick')
-        elif re.match(r'^dbg savegame\b', low):
+        elif sv:
             # DBG-SAVE-LOAD-CONSOLE-75: none (the first free manual slot) or a manual slot: 'manual'; file NAME: that
             # file; any other slot is refused by the game and writes nothing
-            words = low[len('dbg savegame'):]
+            words = sv.group(1)
             kind = 'manual' if not words.strip() else console_save_kind(words)
             if kind == 'manual' or kind.startswith('file:'):
                 saved.add(kind)
@@ -364,7 +457,7 @@ def line_shortcuts(lines, saved=None):
             # entry wrote when it wrote one of that kind first (the quicksave by a quick save, a manual slot by dbg
             # savegame, a file by dbg savegame file NAME); an autosave, or a save it never wrote, is a save it did not
             # make. dbg loadgame alone only lists the saves.
-            m = re.match(r'^dbg (quickload|loadgame)\b *(.*)$', low)
+            m = re.match(r'^(?:dbg |aw_dbg_(?=quickload)|aw_(?=loadgame))(quickload|loadgame)\b *(.*)$', low)
             if m and (m.group(1) == 'quickload' or m.group(2)):
                 if console_save_kind(m.group(2)) not in saved:
                     found.add('checkpoint')

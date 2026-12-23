@@ -1,0 +1,43 @@
+{
+ "about": "FLORA-FAUNA-PARITY-SWEEP-76: the stated reasons of the flora and fauna census (tools/flora_fauna_census.py, docs/FLORA_FAUNA_CENSUS.md). Each group covers the references of one class and one state (optionally by land, a reason pattern and record ids) and names its register entry, its reason and the most references it may hold. A reference that does not pass and that no group covers fails the census, as does a group past its most, and the builder fails the build result on it. Lower a most as fixes land; never raise one without its register entry.",
+ "gaps": [
+  {
+   "name": "solstheim-deferred-lists-give-nothing",
+   "register": "LEVELLED-LISTS-NPC-ENTRIES-GIVE-NOTHING-76",
+   "reason": "Solstheim's deferred levelled points whose list names only people (berserkers, smugglers, reavers, the wilderness werewolves): the actor table carries the point, but has no base for any entry of its list, so the point spawns no one at any player level until the NPC entries get their bases (being fixed); each row names its list",
+   "class": "fauna",
+   "state": "deferred",
+   "lands": ["Solstheim"],
+   "match": "gives nothing in this build",
+   "most": 226
+  },
+  {
+   "name": "solstheim-deferred-lists-rolled",
+   "register": "SOL-ACTORS-860-DEFERRED-76",
+   "reason": "Solstheim's deferred levelled points whose list gives a creature: no frame map row holds them, the actor table rolls their list at run time; each row names its list and the player level from which its roll gives a creature (some lists only from level 20, 40 or 60, as in the original). 634 on v0.0.76-dev1; its most is the whole deferred set (860), as the points whose list gives nothing today come here when their NPC entries get bases",
+   "class": "fauna",
+   "state": "deferred",
+   "lands": ["Solstheim"],
+   "match": "rolls its list \\S+ at run time from player level",
+   "most": 860
+  },
+  {
+   "name": "levelled-lists-npc-entries",
+   "register": "LEVELLED-LISTS-NPC-ENTRIES-GIVE-NOTHING-76",
+   "reason": "levelled lists that name people: the actor table gives each NPC entry nothing and the NPC library holds no NPC that only a list names, so these room points spawn no one (Old Mournhold's Dark Brotherhood rooms, six vampire lairs, Solstheim's caves and barrows); being fixed",
+   "class": "fauna",
+   "state": "missing",
+   "match": "^its levelled list gives \\d+ NPCs? the build's actor table has no base for",
+   "most": 96
+  },
+  {
+   "name": "scripted-ash-tree",
+   "register": "SCRIPTED-TARGETS-NOT-IN-IMAGE-68",
+   "reason": "the ash tree a script reveals at Uvirith's Grave: its CHIM piece draws nothing until the scripted targets are in the image",
+   "class": "flora",
+   "state": "missing",
+   "ids": ["flora_ashtree_07"],
+   "most": 1
+  }
+ ]
+}

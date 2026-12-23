@@ -292,8 +292,11 @@ static void daycycle_gallery(void){gallery_command(0);}
 static void night_gallery(void){gallery_command(1);}
 extern char *keybindings[256];
 extern int scr_copyeverything;
-int AW_PlayerInCombat(void);   /* aw_combat.c */
 int AW_AmbientEnemiesNearby(edict_t *p,char *first,int size);   /* aw_ambient.c (aw_ambient.h): REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75 */
+/* aw_combat.c: the name of the player's Nth fighter (NULL past the last), its distance in original units, whether it is
+ * a pure water creature, its reference (REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75; declared here, not in aw_combat.h,
+ * which a stage keys) */
+const char *AW_CombatPlayerFighter(int n,float *distance,int *pure_water,unsigned long *reference);
 /* The refusal while enemies fight the player: the game's own text (sNotifyMessage2, written to view/settings.txt
  * by the builder), read from disk only when it is shown; an AmiWind line when the image has none. */
 static void enemies_notice(void) {
@@ -306,6 +309,39 @@ static void enemies_notice(void) {
         fclose(f);
     }
     AW_UISubtitle("","Enemies are nearby: you cannot wait now.",5);
+}
+/* THE one enemies check of every rest and wait (WAIT-DURING-COMBAT-36's prevention, REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75,
+ * REST-REFUSED-AT-ANY-DISTANCE-76):
+ * T and the rest or wait window, a bed, dbg rest and dbg wait (AW_RestOpen), the earlier wait-only window of an image
+ * without the rest rules (wait_open, its Enter) and dbg levelup rest (aw_levelup.c) ask it and nothing else. OpenMW 0.51:
+ * player.cpp enemiesNearby 234-236 is actors.cpp getEnemiesNearby 2297-2318, asked by worldimp.cpp canRest 2303-2304
+ * (T and the wait window, waitdialog.cpp setPtr 88-108) and by mechanicsmanagerimp.cpp sleepInBed 935-939 (a bed, after
+ * the werewolf's refusal 929-933): one rule for a bed and a wait. An actor counts within the actors processing range,
+ * AW_REST_ENEMY_RANGE (7168 original units, 1792 of the engine's: x 0.25), the whole 3D distance, the range itself
+ * counted, unless it is dead or a pure water creature, when it fights the player (a fleeing fighter too: its combat
+ * package stays) or when it would attack him (isAggressive 623-647: Fight + int(iFightDistanceBase 20 -
+ * fFightDistanceMultiplier 0.005 x its distance + (50 - disposition) x fFightDispMult 0.2), with iWerewolfFightMod 100
+ * for a person against a werewolf, at 100 or more), never a follower of his by that. Each is read with the rest rule
+ * (aw_rest_rules.c AW_RestEnemyNear): the fighters (aw_combat.c AW_CombatPlayerFighter) as fighting him, every other
+ * actor near by its Fight term (aw_ambient.c AW_AmbientEnemiesNearby). Before, a rest asked AW_PlayerInCombat() ||
+ * AW_CombatHostiles()>0: a fight at any distance refused, a slaughterfish's too. Returns how many; FIRST (when not
+ * NULL) gets the nearest fighter, else the nearest actor that would attack. */
+int AW_RestEnemiesNear(edict_t *p,char *first,int size);   /* not in aw_rest.h, which host.c reads for its facts */
+int AW_RestEnemiesNear(edict_t *p,char *first,int size)
+{
+    int i,n=0,water;float distance,best=1e30f;unsigned long reference;const char *name;aw_rest_actor_t a;
+    if(first && size>0)first[0]=0;
+    if(!p)return 0;
+    for(i=0;(name=AW_CombatPlayerFighter(i,&distance,&water,&reference))!=NULL;i++){
+        memset(&a,0,sizeof(a));a.distance=distance;a.fighting=1;a.pure_water=(unsigned char)(water!=0);
+        if(!AW_RestEnemyNear(&a))continue;
+        n++;
+        if(first && size>0 && distance<best){
+            best=distance;
+            snprintf(first,(size_t)size,"%s (reference %lu, fighting you at %.0f units)",name,reference,(double)distance);
+        }
+    }
+    return n+AW_AmbientEnemiesNearby(p,n?NULL:first,size);
 }
 static int allowed(void) {
     edict_t *p;
@@ -329,7 +365,7 @@ void (*aw_rest_bed_refused)(unsigned long reference,const char *owner);
 int (*aw_rest_bed_crime)(unsigned long reference,const char *owner,int faction);
 int AW_MwscriptGlobalNamed(const char *name,int32_t *value);   /* aw_mwhost.c: a script global by its name */
 void (*aw_rest_spawn)(const char *sleep_list);
-int AW_CombatHostiles(void);float AW_CombatPlayerFatigue(float *maximum);   /* aw_combat.c */
+float AW_CombatPlayerFatigue(float *maximum);   /* aw_combat.c */
 static aw_rest_settings_t rest_settings;
 static int rest_sleeping,rest_bed,rest_until,rest_data;
 static char rest_list[64],rest_line[5][160];   /* the window's lines, read once when it opens */
@@ -518,12 +554,12 @@ int AW_RestOpen(unsigned long bed_reference)
     rest_read.region=rest_read.kind==1?region:NULL;rest_read.bed=bed_reference;
     rest_read.sign=aw_character.birth>=0 && aw_character.birth<aw_birth_count?aw_births[aw_character.birth].id:"";
     rest_data=rest_load();
-    /* the enemies: a fight with the player (WAIT-DURING-COMBAT-36, as it was) or, since v0.0.75, any actor near who is
-     * aggressive toward him by the original's rule (REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75, aw_ambient.c
-     * AW_AmbientEnemiesNearby): the same refusal and line for T, the wait and a bed (canRest, sleepInBed) */
+    /* the enemies: the one check (AW_RestEnemiesNear above, REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75): a fighter of the
+     * player's or an actor who would attack him, within the original's range: the same refusal and line for T, the wait
+     * and a bed (canRest, sleepInBed) */
     enemy[0]=0;
     refusal=AW_RestRefusal(p->v.waterlevel>=1,((int)p->v.flags&FL_ONGROUND)!=0,p->v.movetype!=MOVETYPE_WALK,
-        AW_PlayerInCombat() || AW_CombatHostiles()>0 || AW_AmbientEnemiesNearby(p,enemy,sizeof(enemy))>0,bed_reference!=0);
+        AW_RestEnemiesNear(p,enemy,sizeof(enemy))>0,bed_reference!=0);
     if(refusal){
         line[0]=0;
         if(refusal&(AW_REST_WATER|AW_REST_AIR))rest_text("sNotifyMessage1","You can only rest on solid ground.",line,sizeof(line));
@@ -534,8 +570,9 @@ int AW_RestOpen(unsigned long bed_reference)
         }
         AW_UISubtitle("",line,5);
         /* the console names who, on its own line (a session's log reads it beside dbg rest's REFUSED line, which keeps
-         * the window's line as it was): the nearest aggressive actor, else the fight */
-        if(refusal&AW_REST_ENEMIES)Con_Printf("Rest refused: enemies near: %s\n",enemy[0]?enemy:"a fight with the player");
+         * the window's line as it was): the nearest fighter of the player's with its distance, else the nearest actor
+         * who would attack him with his Fight term and distance */
+        if(refusal&AW_REST_ENEMIES)Con_Printf("Rest refused: enemies near: %s\n",enemy);
         return rest_refuse(line);
     }
     rest_bed=bed_reference!=0;
@@ -656,6 +693,13 @@ static void debug_start(int sleeping)
         Con_Printf("%s: REFUSED: start or load a game first\n",name);return;}
     have=COM_FOpenFile("levelup/rest.txt",&f)>=0 && f;if(f)fclose(f);
     if(!have){Con_Printf("%s: REFUSED: this image has no rest rules (levelup/rest.txt)\n",name);return;}
+    /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (v0.0.76-dev1): a bed is used as the player uses it, from within the use key's
+     * reach (aw_interact.c AW_InteractUseRange; the assisted lane makes no check and says so). Before, from anywhere */
+    if(bed){
+        char reach[224];
+        if(!AW_InteractUseRange(bed,"bed",reach,sizeof(reach))){Con_Printf("%s: REFUSED: %s\n",name,reach);return;}
+        Con_Printf("%s reach: %s\n",name,reach);
+    }
     debug_body(before,sizeof(before));
     if(!AW_RestOpen(bed)){
         Con_Printf("%s: REFUSED: %s\n",name,rest_refused[0]?rest_refused:"the rest window does not open here");return;}
@@ -849,9 +893,8 @@ static void wait_open(void) {
     if(!AW_ControlAllowed(AW_CONTROL_PLAYER))return;
     /* the rest and wait rules when the image has their data (REST-WAIT-59); else the earlier wait-only window below */
     {FILE *f=NULL;int have=COM_FOpenFile("levelup/rest.txt",&f)>=0 && f;if(f)fclose(f);if(have){AW_RestOpen(0);return;}}
-    if(AW_PlayerInCombat()){enemies_notice();return;}   /* WAIT-DURING-COMBAT-36: no waiting in a fight */
-    /* REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75: nor with an aggressive actor near (an image without the rest rules) */
-    if(svs.clients && svs.clients[0].edict && AW_AmbientEnemiesNearby(svs.clients[0].edict,NULL,0)>0){enemies_notice();return;}
+    /* WAIT-DURING-COMBAT-36, REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75: no waiting with enemies near, the one check */
+    if(AW_RestEnemiesNear(svs.clients?svs.clients[0].edict:NULL,NULL,0)>0){enemies_notice();return;}
     if(!allowed()){AW_UISubtitle("","Wait after registration, on dry ground, when no one is speaking.",5);return;}
     if(!AW_ClockEnsure()){Con_Printf("Clock state unavailable.\n");return;}
     if(daynight_hold){AW_UISubtitle("","Time is held at 12:00 (dbg daynight on).",4);return;}
@@ -1026,7 +1069,7 @@ int AW_WaitKey(int key) {
     if(key==K_LEFTARROW || key==K_DOWNARROW || key=='a' || key=='s'){if(hours>1)hours--;}
     if(key==K_RIGHTARROW || key==K_UPARROW || key=='d' || key=='w'){if(hours<24)hours++;}
     if(key==K_ENTER){
-        if(!allowed() || daynight_hold || AW_PlayerInCombat()){close_modal();return 1;}
+        if(!allowed() || daynight_hold || AW_RestEnemiesNear(svs.clients[0].edict,NULL,0)>0){close_modal();return 1;}
         if(!AW_ClockAdvance(hours*3600000)){close_modal();AW_UISubtitle("","Could not advance the clock.",4);return 1;}
         /* Waiting recharges enchanted items by the game hours over the time scale
          * (OpenMW World::advanceTime, not incremental). */

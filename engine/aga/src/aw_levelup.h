@@ -107,11 +107,14 @@ int AW_LevelupApply(const aw_levelup_rules_t *r,aw_character_t *c,const int *pic
  * SheetStore: the player's record (BASE the attributes, MOD fortify - damage, MAXIMUM and CURRENT health, magicka and
  * fatigue) onto the sheet C, its fortify and damage kept apart, then MaximaFollow against the sheet as it was; the
  * record's magicka and fatigue are written back from the sheet, so the record and the fight sheet made from it agree.
+ * DAMAGE (PLAYER-FORTIFY-END-AS-DAMAGE-61): the record's damage on each attribute (aw_effects.h
+ * AW_EffectsPlayerDamage): the sheet takes it as it is and the modifier is MOD + DAMAGE; NULL (a record without it):
+ * the split is guessed from the sheet's modifier as before (a fortify's end is then taken for damage).
  * Returns MaximaFollow's mask. */
 void AW_LevelupModified(const aw_character_t *c,float out[8]);
 int AW_LevelupMaximaFollow(aw_character_t *c,const float before[8],float magicka_mult,const float extra[2]);
 int AW_LevelupSheetStore(aw_character_t *c,const short base[8],const short mod[8],float maximum[3],float current[3],
-                         float magicka_mult,const float extra[2]);
+                         float magicka_mult,const float extra[2],const short damage[8]);
 /* the player's MAGICKA_MULT for the above (aw_levelup.c, the race and birthsign tables) */
 float AW_LevelupMagickaMult(void);
 /* the magic effects whose magnitude is EXTRA (the game's effect numbers, OpenMW's MGEF indexes; aw_effects.c 79-83) */

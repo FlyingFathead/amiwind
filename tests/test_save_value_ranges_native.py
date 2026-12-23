@@ -63,6 +63,10 @@ int main(void){
     player(&p);AW_EffectsReset();most=0;
     ok=AW_EffectsImport(rung16,(int)sizeof(rung16));   /* apart from the count: C keeps no order of a call's arguments */
     printf("import %d count %d\n",ok,AW_EffectsCount());
+    /* PLAYER-FORTIFY-END-AS-DAMAGE-61: the player's damage as the game's load gives it (aw_mwhost.c player_parts_loaded,
+     * player_record): what the running Drain entries took; a Drain's end gives back only the damage there is */
+    {short f[AW_EFFECTS_DAMAGE_STATS],d[AW_EFFECTS_DAMAGE_STATS];int i;
+     AW_EffectsStatParts(AW_ACTOR_PLAYER_REF,f,d);for(i=0;i<AW_EFFECTS_DAMAGE_STATS;i++)AW_EffectsPlayerDamage()[i]=d[i];}
     run(&p,10,1);
     printf("rung16 fatigue %.1f of %.1f most %.1f endurance %d count %d\n",p.dyn_cur[2],p.dyn_base[2],most,
            p.attr_base[5]+p.attr_mod[5],AW_EffectsCount());

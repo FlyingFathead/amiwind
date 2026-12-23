@@ -658,6 +658,25 @@ class ServiceTests(unittest.TestCase):
         self.assertNotIn('outcome', result)                                  # only a perf-guard-only failure has one
         self.assertTrue(result['steps']['stair-records']['ok'])
 
+    def test_a_failed_flora_fauna_census_fails_the_result_but_keeps_the_stages(self):
+        """FLORA-FAUNA-PARITY-SWEEP-76: tools/build.py exits 7 when the flora and fauna census finds a gap without a
+        stated reason (or could not count); the stages passed and stay valid, the census step fails the result."""
+        code, result, _ = self.submit(self.request(), FakeRunner(build_exit=7))
+        self.assertEqual(result['status'], 'failed')
+        self.assertNotEqual(code, 0)
+        self.assertTrue(result['steps']['build']['ok'], result['steps']['build'])
+        self.assertFalse(result['steps']['flora-fauna-census']['ok'])
+        self.assertEqual(result['failed_stage'], 'flora-fauna-census')
+        self.assertNotIn('outcome', result)
+
+    def test_exit_7_with_a_failed_stage_is_a_failed_build(self):
+        summary = {'found': True, 'status': 'failed', 'stages': 36, 'reused': 0, 'rebuilt': 3,
+                   'failed_stage': 'image', 'not_started': 0}
+        code, result, _ = self.submit(self.request(), FakeRunner(build_exit=7, summary=summary))
+        self.assertEqual(result['status'], 'failed')
+        self.assertFalse(result['steps']['build']['ok'])
+        self.assertNotIn('flora-fauna-census', result['steps'])
+
     def test_exit_3_with_a_failed_stage_is_a_failed_build(self):
         summary = {'found': True, 'status': 'failed', 'stages': 36, 'reused': 0, 'rebuilt': 3,
                    'failed_stage': 'image', 'not_started': 0}

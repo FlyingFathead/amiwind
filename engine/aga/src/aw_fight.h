@@ -3,7 +3,7 @@
  * docs/COMBAT.md "Automated fights"). One controller plays the player in a real fight through the player's own input
  * paths, never a damage or kill shortcut:
  *   dbg npcattack <ID / REF> [take ITEM ... / noloot] [limit SECONDS]   one named target, then its body searched
- *   dbg npcloot <ID / REF> [ITEM ...]                                     a dead one's body searched
+ *   dbg npcloot <ID / REF> [ITEM / count N ITEM ...] [dispose]            a dead one's body searched (and disposed of)
  *   dbg fightallhostiles [once / on] [RADIUS] [LIMIT] / off / status       every actor in combat with the player
  *   dbg autoheal <PERCENT> [potion / spell / any] / off / status            a carried potion or a known spell
  *   dbg ready weapon / fists / magic / none / status / log on|off            the hands readied (DBG-READY-STANCE-73)
@@ -11,7 +11,8 @@
  * Its inputs are the commands the keys are bound to (aw_menu.c's controls): +forward, +back, +moveleft, +moveright,
  * +attack (a swing held to its hit, as the button), +aw_alt (Block), impulse 202 (Hands, F), aw_magicfx ready (R),
  * +aw_use (the use key), and the view turned toward the target as the mouse turns it (the client's view angles, at a
- * capped rate). The body is searched through its own container window (aw_cstrip.c: T Take All, Q a stack, Esc). A
+ * capped rate). The body is searched through its own container window (aw_cstrip.c: T Take All, Q a stack, Enter and
+ * the count box for a count, X Dispose of Corpse, Esc). A
  * swing lands, misses or is blocked by the combat layer's rules (aw_combat.c), the enemy's blows land on the player as
  * in play (diseases, armour wear, death), and a fight the player loses says so.
  *
@@ -42,9 +43,16 @@ typedef struct {
     int loot,items;                          /* AW_FIGHT_LOOT_*; how many named items */
     char item[AW_FIGHT_ITEMS][AW_FIGHT_ID];
     float limit,radius;                      /* seconds (0: none); map units */
+    /* npcloot (LOOT-STACK-TAKEN-ONE-BY-ONE-76, CORPSE-DISPOSE-MISSING-65): each named item's count (0: its whole stack
+     * with Q; N: Enter, N typed into the count box, Enter), and dispose: the body's Dispose of Corpse key last (X, which
+     * takes what is left as Take All does) in place of Esc */
+    long count[AW_FIGHT_ITEMS];
+    int dispose;
 } aw_fight_args_t;
+#define AW_FIGHT_COUNT_MAX 999999L   /* count N: at most six digits typed */
 /* The words after the command (ARGC of them) for COMMAND into OUT: 1 read; 0 refused with the reason in WHY. A word of
- * digits alone is a reference (1..16777215), any other word a record id. */
+ * digits alone is a reference (1..16777215), any other word a record id. npcloot's words after it: ITEM (its stack),
+ * count N ITEM (N of it through the count box) and dispose. */
 int AW_FightArgs(int command,int argc,char **argv,aw_fight_args_t *out,char *why,int size);
 
 /* dbg autoheal's words: AW_HEAL_CMD_SET with *PERCENT (1..100) and *HOW, OFF, STATUS (no word too); -1 refused (WHY) */
@@ -298,9 +306,10 @@ int AW_StanceArgs(int command,int argc,char **argv,int *want,char *why,int size)
 enum {AW_FIGHT_GOING,AW_FIGHT_KILLED,AW_FIGHT_LOOTED,AW_FIGHT_DONE,AW_FIGHT_NOT_HERE,AW_FIGHT_NOT_DEAD,
       AW_FIGHT_NOT_REACHED,AW_FIGHT_FLED,AW_FIGHT_PLAYER_DIED,AW_FIGHT_LIMIT,AW_FIGHT_STOPPED,AW_FIGHT_PLACE_CHANGED,
       AW_FIGHT_NO_KEYS,AW_FIGHT_NOT_OPENED,AW_FIGHT_ITEM_NOT_ON,AW_FIGHT_GONE,AW_FIGHT_RANGED,AW_FIGHT_NO_SWING,
-      AW_FIGHT_NO_STANCE,AW_FIGHT_OFF_TARGET_END,AW_FIGHT_HELD_DOWN,AW_FIGHT_ENDS};
+      AW_FIGHT_NO_STANCE,AW_FIGHT_OFF_TARGET_END,AW_FIGHT_HELD_DOWN,AW_FIGHT_DISPOSED,AW_FIGHT_DISPOSE_REFUSED,
+      AW_FIGHT_ENDS};
 const char *AW_FightEndWords(int end);
-int AW_FightEndOk(int end);        /* 1 for KILLED, LOOTED and DONE */
+int AW_FightEndOk(int end);        /* 1 for KILLED, LOOTED, DONE and DISPOSED */
 /* a fight's numbers (the combat layer's per-encounter totals, added up across its encounters) */
 typedef struct {
     int swings,hits,misses,blocks,heals;

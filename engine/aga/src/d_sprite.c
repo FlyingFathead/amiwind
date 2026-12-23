@@ -23,6 +23,58 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "quakedef.h"
 #include "d_local.h"
 #include "aw_sky.h"
+#include "aw_tryalloc.h"
+
+/* Indexed like d_pzbuffer, including view offsets and warp. One bit per
+ * pixel, allocated with the video mode. Without it keep the wall test. */
+static byte *land_storage;
+static unsigned int land_width, land_pixels;
+byte *d_flora_land;
+
+void D_FloraLandResize (int width, int height)
+{
+    d_flora_land = NULL;
+    if (land_storage) free (land_storage);
+    land_storage = NULL;
+    land_width = land_pixels = 0;
+    if (width <= 0 || height <= 0 || width > MAXWIDTH || height > MAXHEIGHT)
+        return;
+    land_width = width;
+    land_pixels = land_width * height;
+    land_storage = AW_TryMalloc ((land_pixels + 7) >> 3);
+}
+
+void D_FloraLandBegin (int enabled)
+{
+    d_flora_land = enabled && d_zwidth == land_width ? land_storage : NULL;
+    if (d_flora_land)
+        memset (d_flora_land, 0, (land_pixels + 7) >> 3);
+}
+
+/* Spans can share a byte, including across rows of odd-width modes.
+ * Several edge batches can contribute disjoint spans in one frame. */
+void D_FloraLandSpans (const espan_t *span)
+{
+    unsigned int start, end, a, b, left, right;
+    for (; span; span = span->pnext)
+    {
+        if (span->count <= 0) continue;
+        start = span->v * d_zwidth + span->u;
+        end = start + span->count - 1;
+        if (start >= land_pixels || end >= land_pixels) continue;
+        a = start >> 3; b = end >> 3;
+        left = 255u << (start & 7);
+        right = 255u >> (7 - (end & 7));
+        if (a == b)
+            d_flora_land[a] |= left & right;
+        else
+        {
+            d_flora_land[a] |= left;
+            if (b > a + 1) memset (d_flora_land + a + 1, 255, b - a - 1);
+            d_flora_land[b] |= right;
+        }
+    }
+}
 
 static int		sprite_height;
 static int		minindex, maxindex;
@@ -45,7 +97,7 @@ static int shade_identity_ready;
 void D_SpriteDrawSpans (sspan_t *pspan)
 {
 	const byte	*shade;
-	int			count, spancount,slowdepth,depthvalue;double pixelzi,endzi;
+  int      count, spancount,slowdepth,depthvalue,testdepth;double pixelzi,endzi;
 	unsigned int		izistep;
 	unsigned int		izi;
 	byte		*pbase, *pdest;
@@ -190,9 +242,22 @@ void D_SpriteDrawSpans (sspan_t *pspan)
 					/* Background depth is negative. Preserve the signed comparison
                      * while retaining unsigned fixed-point accumulator wrap. */
                     depthvalue=slowdepth?(!(pixelzi>0)?0:pixelzi>=32767.0/32768?32767:(int)(pixelzi*32768)):(int)(izi>>16);
+                    /* The base push lets a wall mask the trunk. Store the
+                     * actual plane depth so AW_FogDraw sees one tree. */
+                    testdepth = depthvalue;
                     if (t >= basecut)
-                        depthvalue = (int)(((unsigned int)depthvalue * (unsigned int)basescale) >> 16);
-                    if (*pz <= depthvalue)
+                    {
+                        testdepth = (int)(((unsigned int)depthvalue * (unsigned int)basescale) >> 16);
+                        /* Consult the mask only when the push alone would
+                         * reject a root. Nearer surfaces always win. */
+                        if (*pz > testdepth && *pz <= depthvalue && d_flora_land)
+                        {
+                            unsigned int n = (unsigned int)(pz - d_pzbuffer);
+                            if (n < land_pixels && (d_flora_land[n >> 3] & (1u << (n & 7))))
+                                testdepth = depthvalue;
+                        }
+                    }
+                    if (*pz <= testdepth)
 					{
 						*pz = depthvalue;
 						*pdest = shade[btemp];

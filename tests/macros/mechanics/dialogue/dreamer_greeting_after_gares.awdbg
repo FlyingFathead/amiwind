@@ -1,0 +1,56 @@
+#% macro 1
+#% what: A Dreamer talked to after Dagoth Gares: its first greeting, its next and the one after the end are the Dreamers rows of the master's Greeting 1, never a voice line
+#% feature: dialogue
+#% register: NPC-DREAMER-GREETING-DEFAULT-42
+#% todo: SLEEPERS-AWAKE-IN-PLAY-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport waypoint journal-set
+#% start: save dagoth_gares from quests/main/from_souls_rattle_to_dagoth_gares
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 1039.8 1196.7 3056.0 ref 470765 object "dagoth gares"
+#% place: map seyda exterior base cell "0,-9" region "Ascadian Isles Region" local 3175.4 1306.2 144.0 global 1437.6 -66455.2 576.1 ref 297837 object dreamer_talker04
+#% expect: journal A2_2_6thHouse = 50; journal C3_DestroyDagoth = 50; health > 0
+#% budget: 1800
+#% last-pass: unrecorded
+#% end
+# NPC-DREAMER-GREETING-DEFAULT-42 in play (SLEEPERS-AWAKE-IN-PLAY-74). Its cause, found before v0.0.45: a talk said the
+# person's Hello voice line, the conversation greeting topics (Greeting 0 to 9) were never read, and the Hello topic
+# has no Dreamer row. The dialogue window now picks its greeting at run time from the dialogue table (engine/aga/src/
+# aw_dialwin.c greet: OpenMW DialogueManager::startDialogue, the first Greeting topic's first answer that passes now).
+# A mechanics check from the chain's waypoint save dagoth_gares (quests/main/from_souls_rattle_to_dagoth_gares: Dagoth
+# Gares dead, A2_2_6thHouse 50, A2_3_CorprusCure and C3_DestroyDagoth not begun). Dreamer_Talker04 (reference 297837,
+# Seyda Neen's map, cell 0,-9; its placement in quests/main/dreamer_talkers_absent_before_gares) is reached by dbg tp id
+# (declared teleport) and used with the player's use key by dbg interact (declared waypoint: the press only when the
+# use key's own focus is the talker). The talkers' Fight is 60 (below the aggression line, see quests/main/
+# dreamer_talkers_present_after_gares), so no calm is needed and none is used.
+# THE MASTER'S ROWS (Morrowind.esm, DIAL "Greeting 1", INFO rows of class Dreamers, in their order; Greeting 0 has no
+# row a talker passes):
+# - INFO 1588813549227325295, Journal C3_DestroyDagoth >= 50: "All is silence. The road is straight, without turning,
+#   in darkness. Now let there be an end to all things." (modDisposition -10, Goodbye)
+# - the Ilunibi rows (cell Ilunibi, ...): not in Seyda Neen.
+# - INFO 20534199356583829, 1218617737654322045 and 15530263941652121194: Journal A2_3_CorprusCure >= 1 (the other
+#   entry, mechanics/dialogue/dreamer_greeting_after_corprus_orders).
+# - INFO 2591715015202587515, TalkedToPC 0: "We have you in our discerning eye, %PCName. We see you, waking and
+#   sleeping." (modDisposition -10)
+# - INFO 2580016962292434560, no condition: "Beneath Red Mountain, Lord Dagoth has awakened. ..." (modDisposition -10)
+# WHAT DECIDES (mechanics/dialogue/seg_dreamer_greeting, each talk: the window's "Dial greeting" line under developer
+# 1 holding the row's words, and the dialogue event naming reference 297837 with an INFO entry):
+# 1. first: ": We have you in our discerning eye".
+# 2. again, after Goodbye: ": Beneath Red Mountain, Lord Dagoth has awakened".
+# 3. the end: C3_DestroyDagoth set to 50 by the console (setjournalindex: a declared journal set, because no kept save
+#    after the end exists yet), then ": All is silence. The road is straight".
+# The fault (the voice line, "greeting: none, the voice line", or another row) fails each talk's waits.
+on death call quests/main/stop_on_event death
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_dagoth_gares
+dbg hud on
+assert journal A2_3_CorprusCure < 1
+assert journal C3_DestroyDagoth < 50
+call quests/main/seg_dreamer_present dreamer_talker04 297837 seyda "in Seyda Neen's map, cell 0,-9"
+call mechanics/dialogue/seg_dreamer_greeting 297837 ": We have you in our discerning eye" dreamer_greeting_first "Dreamer_Talker04 used for the first time, TalkedToPC 0"
+call mechanics/dialogue/seg_dreamer_greeting 297837 ": Beneath Red Mountain, Lord Dagoth has awakened" dreamer_greeting_again "Dreamer_Talker04 used a second time, TalkedToPC 1"
+echo greeting end: C3_DestroyDagoth set to 50 by the console, a declared journal set: no kept save after the end exists
+setjournalindex C3_DestroyDagoth 50
+waitfor journal C3_DestroyDagoth = 50 timeout 10
+call mechanics/dialogue/seg_dreamer_greeting 297837 ": All is silence. The road is straight" dreamer_greeting_end "Dreamer_Talker04 used after the end, C3_DestroyDagoth 50"
+assert health > 0

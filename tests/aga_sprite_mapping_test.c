@@ -69,7 +69,7 @@ static int oracle(mspriteframe_t *frame, float scale, int x, int y,
 }
 
 static void run_case(float entity_scale, int type, float pitch, float side,
-                     float left, float up, int check_occlusion)
+                     float left, float up, int check_occlusion, int marked)
 {
     model_t model;
     entity_t entity;
@@ -95,6 +95,7 @@ static void run_case(float entity_scale, int type, float pitch, float side,
     sprite.frames[0].type = SPR_SINGLE; sprite.frames[0].frameptr = frame;
     model.type = mod_sprite; model.cache.data = &sprite;
     entity.model = &model; entity.aw_sprite_scale = entity_scale;
+    entity.aw_flora = marked ? 2 : 0;
     currententity = &entity;
     scale = entity_scale > 0 ? entity_scale : 1;
     r_entorigin[0] = 81; r_entorigin[1] = side; r_entorigin[2] = -3;
@@ -154,25 +155,91 @@ static void run_case(float entity_scale, int type, float pitch, float side,
     assert(checked >= 10 && opaque > 0 && transparent > 0);
     assert(!check_occlusion || hidden > 0);
     assert(mismatched == 0);
+    if (marked)
+    {
+        /* The centered 2x tree at distance 76 covers (70,92) with its
+           bottom quarter. A wall between plane z=431 and test z=409
+           must still win. Open sky beside it must receive the plane z. */
+        espan_t land;
+        i = 92 * SIZE + 70;
+        assert(d_viewbuffer[i] != CLEAR && d_viewbuffer[i+1] != CLEAR);
+        assert(d_pzbuffer[i] == 431 && d_pzbuffer[i+1] == 431);
+        d_pzbuffer[i] = 420; d_viewbuffer[i] = CLEAR;
+        d_pzbuffer[i+1] = BACK; d_viewbuffer[i+1] = CLEAR;
+        R_DrawSprite();
+        assert(d_pzbuffer[i] == 420 && d_viewbuffer[i] == CLEAR);
+        assert(d_pzbuffer[i+1] == 431 && d_viewbuffer[i+1] != CLEAR);
+
+        /* Same depth for wall and slope. Only the slope loses to the
+           root. A nearer patch of slope still hides it. */
+        D_FloraLandResize(SIZE, SIZE);
+        D_FloraLandBegin(1);
+        assert(d_flora_land);
+        memset(&land, 0, sizeof(land));
+        land.v = 92; land.u = 71; land.count = 2;
+        D_FloraLandSpans(&land);
+        d_pzbuffer[i+1] = 420; d_viewbuffer[i+1] = CLEAR;
+        d_pzbuffer[i+2] = 445; d_viewbuffer[i+2] = CLEAR;
+        R_DrawSprite();
+        assert(d_pzbuffer[i] == 420 && d_viewbuffer[i] == CLEAR);
+        assert(d_pzbuffer[i+1] == 431 && d_viewbuffer[i+1] != CLEAR);
+        assert(d_pzbuffer[i+2] == 445 && d_viewbuffer[i+2] == CLEAR);
+        D_FloraLandBegin(1);
+        d_pzbuffer[i+1] = 420; d_viewbuffer[i+1] = CLEAR;
+        R_DrawSprite();
+        assert(d_pzbuffer[i+1] == 420 && d_viewbuffer[i+1] == CLEAR);
+        D_FloraLandResize(0, 0);
+        assert(!d_flora_land);
+    }
     free(frame);
+}
+
+static void check_land_spans(void)
+{
+    /* Odd pitch, sub-byte edges, multi-byte spans, frame reset. */
+    espan_t span;
+    int x, n, i;
+    memset(&span, 0, sizeof(span));
+    d_zwidth = 37;
+    D_FloraLandResize(37, 3);
+    span.v = 1;
+    for (x = 0; x < 37; ++x)
+        for (n = 1; n <= 37 - x; ++n)
+        {
+            D_FloraLandBegin(1);
+            assert(d_flora_land);
+            span.u = x; span.count = n;
+            D_FloraLandSpans(&span);
+            for (i = 0; i < 3 * 37; ++i)
+                assert(((d_flora_land[i >> 3] >> (i & 7)) & 1) ==
+                       (i >= 37 + x && i < 37 + x + n));
+        }
+    D_FloraLandBegin(0);
+    assert(!d_flora_land);
+    d_zwidth = SIZE;
+    D_FloraLandBegin(1);
+    assert(!d_flora_land);
+    D_FloraLandResize(0, 0);
 }
 
 int main(int argc, char **argv)
 {
     if (argc > 1 && !strcmp(argv[1], "scale-only"))
     {
-        run_case(2, SPR_VP_PARALLEL, 0, 0, -8, 16, 0);
+        run_case(2, SPR_VP_PARALLEL, 0, 0, -8, 16, 0, 0);
         return 0;
     }
     /* Centered legacy art, authored base anchors, fractional/large instance
        scales, pitch, clipped posters, transparent roots and foreground slopes. */
-    run_case(0, SPR_VP_PARALLEL, 0, 0, -8, 16, 0);
-    run_case(1, SPR_VP_PARALLEL, 0, 0, -5, 29, 0);
-    run_case(.5f, SPR_VP_PARALLEL, 0, 0, -5, 29, 0);
-    run_case(1.75f, SPR_VP_PARALLEL, 0, 0, -5, 29, 0);
-    run_case(3, SPR_VP_PARALLEL, .23f, 0, -5, 29, 1);
-    run_case(3, SPR_VP_PARALLEL_UPRIGHT, -.17f, 0, -5, 29, 1);
-    run_case(3, SPR_FACING_UPRIGHT, .1f, 70, -5, 29, 1);
+    run_case(0, SPR_VP_PARALLEL, 0, 0, -8, 16, 0, 0);
+    run_case(1, SPR_VP_PARALLEL, 0, 0, -5, 29, 0, 0);
+    run_case(.5f, SPR_VP_PARALLEL, 0, 0, -5, 29, 0, 0);
+    run_case(1.75f, SPR_VP_PARALLEL, 0, 0, -5, 29, 0, 0);
+    run_case(3, SPR_VP_PARALLEL, .23f, 0, -5, 29, 1, 0);
+    run_case(3, SPR_VP_PARALLEL_UPRIGHT, -.17f, 0, -5, 29, 1, 0);
+    run_case(3, SPR_FACING_UPRIGHT, .1f, 70, -5, 29, 1, 0);
+    run_case(2, SPR_VP_PARALLEL, 0, 0, -8, 16, 1, 1);
+    check_land_spans();
     puts("sprite mapping: all cases passed");
     return 0;
 }

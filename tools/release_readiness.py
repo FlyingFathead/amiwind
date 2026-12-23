@@ -102,6 +102,9 @@ def collect(args, recorded):
                         id_source='option value')
         elif item['key'] == 'allow-known-actor-ground-findings':
             item['what'] = 'known actor ground findings accepted'
+        elif item['key'] == 'blas-shape-census':
+            item['what'] = ('the BLAS shape census preloaded into every stage (a diagnostic: no result and no stage key '
+                            'changes; tools/blas_crash_check.py)')
         elif item['key'] == 'allow-toolchain-difference':
             found = (getattr(args, 'toolchain_record', None) or {}).get('differences') or []
             item['what'] = 'built on a toolchain that is not the reference (%d difference(s)%s)' % (

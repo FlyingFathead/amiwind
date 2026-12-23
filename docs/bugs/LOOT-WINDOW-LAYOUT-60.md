@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 20 November 2026, in v0.0.67 |
 | Last checked | 22 December 2026 18:20 UTC, in v0.0.75, a report |
-| Status reason | Came back (reopened 1 time; last between v0.0.61 and v0.0.67). |
+| Status reason | Fixed in source in v0.0.76-dev1 (e69042d, branch v0.0.76-lootwin), 22 December 2026; not in a release yet. Came back 1 time; last between v0.0.61 and v0.0.67. |
 | Filed | By the maintainer, on 5 November 2026, time not recorded, in v0.0.61-dev1 |
 | Closed | Not closed |
 | Reopened | &bull; 20 November 2026, 12:47 UTC, version v0.0.67 |
@@ -35,6 +35,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a worker's commit on branch v0.0.76-lootwin, not yet gated | v0.0.76-dev1 (e69042d, branch v0.0.76-lootwin) | 2026-12-22 | tests/aga_ui_clearance_test.c via tests/test_ui_clearance.py (each loot window button's label measured inside its frame: now 1 to 4 clear rows above and below; the old 14-row buttons -3 rows, past the frame), tests/aga_container_strip_test.c and aga_container_strip_open_test.c (the button row's layout and drawing), tests/test_dialogue_window_ui.py and test_companion_share.py; session tests/sessions/loot_window_buttons.txt not yet run in play | the loot window's buttons are 24 rows high as the original's, each label centred inside its frame with clear rows above and below, and Dispose of Corpse, Take All and Close are laid out together in one row; these tests fail on the base dd856fb57 and pass on the branch |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -56,6 +62,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-05: reported in v0.0.61-dev1
 - 2026-11-20T12:47Z: came back in v0.0.67 (fixed in v0.0.61 before): Seen again in the v0.0.67 release: the container window's Take All and Close buttons have too little room above and below them; the room to their sides is right.
 - 2026-12-21: deferred by the maintainer: deferred by the maintainer to v0.0.76 (the v0.0.75 release triage; not new in v0.0.75)
+- 2026-12-22: fixed in source: a worker's commit on branch v0.0.76-lootwin, not yet gated, v0.0.76-dev1 (e69042d, branch v0.0.76-lootwin); tests/aga_ui_clearance_test.c via tests/test_ui_clearance.py (each loot window button's label measured inside its frame: now 1 to 4 clear rows above and below; the old 14-row buttons -3 rows, past the frame), tests/aga_container_strip_test.c and aga_container_strip_open_test.c (the button row's layout and drawing), tests/test_dialogue_window_ui.py and test_companion_share.py; session tests/sessions/loot_window_buttons.txt not yet run in play: the loot window's buttons are 24 rows high as the original's, each label centred inside its frame with clear rows above and below, and Dispose of Corpse, Take All and Close are laid out together in one row; these tests fail on the base ...
 - 2026-12-22 20:20 +0200: seen again in v0.0.75: Seen again on v0.0.75 in the loot window of an Ash Slave's body: the Take All and Close labels sit on the bottom edge of their buttons.
 
 <!-- END GENERATED TIMELINE -->

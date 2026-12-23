@@ -1,6 +1,6 @@
 # Mournhold: observations on how Tribunal's city works
 
-_Last updated with AmiWind v0.0.67 (19 November 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -344,7 +344,7 @@ frame lists, every load door followed both ways, every script and dialogue resul
   room, and those lines are said nowhere whose cell name starts with "Mournhold, Royal Palace". Each of the two is
   reached by its row in the `dbg tp` picker, which lists every room the image holds; no door is added.
 - Bloodmoon's 98 interior cells are in the room list; 95 of its 233 load doors lead to Solstheim's outdoors, which are
-  not in the game yet (the next version's work). "Vor Lair, Chambers of Alta Vor" and "Vor Lair, Interior" are unused
+  in the game since v0.0.68 ([EXPANSIONS.md](EXPANSIONS.md)). "Vor Lair, Chambers of Alta Vor" and "Vor Lair, Interior" are unused
   Bloodmoon cells with no reference at all; they are built as empty rooms too, reached by their picker rows.
 - The tracker counts all of them: a room is in the game when it is built and reached by its way in (a door, a script
   or dialogue result that moves the player, or the picker row); a district built as open terrain is in the game.

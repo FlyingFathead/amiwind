@@ -169,9 +169,12 @@ class NpcSpellcasting(unittest.TestCase):
         items = cast[cast.index('static int npc_item_magic('):]
         self.assertIn('AW_ActorEnchant(it.enchant,&en)', items)
         self.assertIn('AW_ActorChargeSet(a->reference,item,full,set);', items)
-        self.assertIn('AW_MwscriptLand(caster,e,m,n,AW_RANGE_SELF,AW_EFFECT_SOURCE_ITEM)', items)
-        self.assertIn('AW_MwscriptLandFrom(caster,t==sv_player?NULL:t,e,m,n,AW_RANGE_TOUCH,AW_EFFECT_SOURCE_ITEM,cost)', items)
-        self.assertIn('bolt_to(caster,eye,t,e,m,n,AW_EFFECT_SOURCE_ITEM);', items)
+        # MAGIC-STAT-EFFECTS-IN-RULES-72: the item's own source, keyed as the player's item is, so a second use renews
+        # its effects (before v0.0.76 every use landed with the shared item source and stacked)
+        self.assertIn('src=AW_EffectsItemSource(id,item);', items)
+        self.assertIn('AW_MwscriptLand(caster,e,m,n,AW_RANGE_SELF,src)', items)
+        self.assertIn('AW_MwscriptLandFrom(caster,t==sv_player?NULL:t,e,m,n,AW_RANGE_TOUCH,src,cost)', items)
+        self.assertIn('bolt_to(caster,eye,t,e,m,n,src);', items)
         # the switch and its documentation
         self.assertIn('!Q_strcasecmp(a,"items")', combat)
         self.assertIn('items on/off', combat)   # the command's usage line

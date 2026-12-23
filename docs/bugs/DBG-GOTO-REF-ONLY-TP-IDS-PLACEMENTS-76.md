@@ -135,4 +135,8 @@ Family: Builder breaks and reproducibility (`builder-from-scratch`). The reposit
 - WIN-03 (no report page): Windows image-packing command exceeds process limit
 - WIN-04 (no report page): Gallery allowance receipt mismatched after Windows CRLF staging
 
+Related bugs in other categories:
+
+- [INTAKE-PUBLIC-FIELDS-NOT-PRIVACY-CHECKED-76](INTAKE-PUBLIC-FIELDS-NOT-PRIVACY-CHECKED-76.md): The register intake accepts private words in an entry's public fields; only the release privacy check catches them later
+
 <!-- END GENERATED CATEGORY -->

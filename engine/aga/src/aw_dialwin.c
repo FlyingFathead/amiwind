@@ -1221,7 +1221,8 @@ static void training_open(void){
     AW_MwscriptNpcSkills(speaker_record,speaker_reference,train_npc);
     train_count=AW_DialTrainingPicks(train_npc,AW_DIAL_SKILLS,train_skill);
     for(i=0;i<train_count;i++){
-        train_price[i]=AW_DialTrainingPrice(&table,AW_MwscriptPlayerSkill(train_skill[i],0),&player,&npc,disposition);
+        /* MAGIC-STAT-EFFECTS-IN-RULES-72: the base skill (trainingwindow.cpp 119); a Fortify Skill no longer raises it */
+        train_price[i]=AW_DialTrainingPrice(&table,AW_MwscriptPlayerSkillBase(train_skill[i]),&player,&npc,disposition);
         Q_snprintf(train_label[i],sizeof(train_label[i]),"%s - %d%s",
                    T(AW_DIAL_TEXT_SKILL0+train_skill[i],skill_names[train_skill[i]]),train_price[i],T(AW_DIAL_TEXT_GP,"gp"));
     }
@@ -2400,9 +2401,13 @@ static void buy_spell(int k){
     spells_open();
 }
 /* one session: the gold, the NPC must know the skill better, the skill not past its governing attribute; then the skill
- * goes up by one, two hours pass and the conversation ends (OpenMW onTrainingSelected, onTrainingFinished) */
+ * goes up by one, two hours pass and the conversation ends (OpenMW onTrainingSelected, onTrainingFinished).
+ * MAGIC-STAT-EFFECTS-IN-RULES-72 (trainingwindow.cpp 172-191): the player's BASE skill against the trainer's (modified)
+ * skill and against the governing attribute's MODIFIED value, so a Fortify Intelligence lets Alchemy be trained past
+ * the base Intelligence and a Fortify Alchemy no longer blocks it; before, the skill counted its Fortify and the
+ * attribute did not */
 static void train(int k){
-    int which=train_skill[k],base=AW_MwscriptPlayerSkill(which,0),attribute;
+    int which=train_skill[k],base=AW_MwscriptPlayerSkillBase(which),attribute;
     if(AW_MwscriptPlayerGold(0)<train_price[k])return;
     if(train_npc[which]<=(float)base){append(T(AW_DIAL_TEXT_TRAINING_WORDS,"I cannot teach you any more of that."),0);return;}
     attribute=AW_DialSkillAttribute(&table,which,read_file,NULL);

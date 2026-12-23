@@ -1,0 +1,98 @@
+#% macro 1
+#% what: A sleeper walked up to by day and by night: Dravasa Andrethi says nothing by herself by day and greets the player by herself at night with her Sleeper's message
+#% feature: quest-main
+#% register: none
+#% todo: SLEEPERS-AWAKE-IN-PLAY-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport waypoint
+#% start: save corprus_orders from quests/main/from_dagoth_gares_to_corprus_orders
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: map ri3b9b6d9e41 interior base cell "Ald-ruhn, Dravasa Andrethi's House" local 0.1 91.1 -27.6 ref 10650 object "dravasa andrethi"
+#% expect: journal A2_2_6thHouse = 50; journal A1_SleepersAwake >= 1; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% end
+# SLEEPERS-AWAKE-IN-PLAY-74, the chart's greet and greetday checks (docs/macros/quest-main.md, Sleepers Awake). A
+# mechanics check from the chain's waypoint save corprus_orders (quests/main/from_dagoth_gares_to_corprus_orders: in
+# Caius Cosades's house in Balmora, A2_2_6thHouse 50, A2_3_CorprusCure 5, C3_DestroyDagoth not begun).
+# THE MASTER (Morrowind.esm): the 14 sleepers carry the script sleeperScript. From A1_2_AntabolisInformant 10 until
+# C3_DestroyDagoth 50 (and outside TT_SanctusShrine 20 to 49) it sets the local sleeperOn to 1; by day (GameHour over 6
+# and under 18) it sets it to 0 and returns; at night, more than 3000 units away doOnce goes back to 0, and within 150
+# units, once per approach, ForceGreeting. Dravasa Andrethi (reference 10650, her house in Ald-ruhn) is one of them; her
+# greeting, DIAL "Greeting 1", INFO 2710628383137315901 (A1_2_AntabolisInformant >= 10, Hanarai Assutlanipal, Ald-ruhn's
+# cultist, alive, the local sleeperOn 1, TalkedToPC 0): "I am a Sleeper, one among thousands. I bring you a message.
+# ..." (Journal A1_SleepersAwake 1). By day her first row that passes is INFO 1674510864197441864, "I'm fine, thank
+# you. ...", which only the player's own use of her would bring.
+# The time passes in Caius's house by the rest window's own Wait (dbg wait 1, an hour each: his house forbids sleep, so
+# the window offers only Wait, and a wait is no sleep for the Sleepers' script), a waypoint of the game's clock as the
+# player would wait. dbg tp id puts the player beside her (out of the 150 units: the arrival keeps a free spot round her
+# box); dbg goto point walks up to the point she stands on, as a player walks up to her.
+# WHAT DECIDES:
+# 1. greetday: at 10 a.m., walked up to her: no "a script's ForceGreeting from " line (the dialogue event's opener for
+#    a script's ForceGreeting, engine/aga/src/aw_mwhost.c) and the game screen, her distance printed for the record
+#    ("getdistance -> N", in the original's units);
+# 2. greet: at 9 p.m., walked up to her the same way: "a script's ForceGreeting from " and the dialogue event naming
+#    reference 10650 with an INFO entry; the window's "Dial greeting" line under developer 1 holding ": I am a Sleeper,
+#    one among thousands."; A1_SleepersAwake 1 or more.
+on death call quests/main/stop_on_event death
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_corprus_orders
+dbg hud on
+dbg events on dialogue
+assert journal C3_DestroyDagoth < 50
+echo greetday: Caius's house, waited in an hour at a time until 10 a.m.
+until line ") 10 a.m.; " tries 24
+sleep 1
+dbg wait 1
+waitfor line "dbg wait: " timeout 120
+end
+echo greetday: to Dravasa Andrethi in Ald-ruhn by dbg tp id, then walked up to her by day
+dbg tp id "dravasa andrethi"
+waitfor line "dbg tp id: at " timeout 300
+waitfor loaded timeout 300
+assert map ri3b9b6d9e41
+sleep 2
+developer 1
+dbg goto point 0.1 91.1 -27.6 walk
+waitfor line "goto: done" timeout 120
+sleep 5
+if line "a script's ForceGreeting from "
+echo FAULT: a sleeper greeted by herself by day
+waitfor line "(no sleeper's greeting by day)" timeout 1
+end
+assert screen game
+"dravasa andrethi"->getdistance player
+sleep 1
+dbg screenshot sleeper_by_day
+developer 0
+echo greet: back to Caius's house, waited in until 9 p.m.
+dbg tp id "caius cosades"
+waitfor line "dbg tp id: at " timeout 300
+waitfor loaded timeout 300
+assert map bmcaius
+until line ") 9 p.m.; " tries 24
+sleep 1
+dbg wait 1
+waitfor line "dbg wait: " timeout 120
+end
+echo greet: to Dravasa Andrethi again, walked up to her at night
+dbg tp id "dravasa andrethi"
+waitfor line "dbg tp id: at " timeout 300
+waitfor loaded timeout 300
+assert map ri3b9b6d9e41
+sleep 2
+developer 1
+dbg goto point 0.1 91.1 -27.6 walk
+waitfor line "a script's ForceGreeting from " timeout 120
+waitfor line "reference 10650; greeting: INFO entry " timeout 5
+assert line ": I am a Sleeper, one among thousands."
+developer 0
+waitfor screen dialogue timeout 10
+dbg screenshot sleeper_greets_night
+waitfor journal A1_SleepersAwake >= 1 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor screen game timeout 30
+dbg goto stop
+assert health > 0

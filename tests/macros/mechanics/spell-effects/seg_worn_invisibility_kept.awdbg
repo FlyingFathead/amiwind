@@ -5,7 +5,7 @@
 #% todo: INVISIBILITY-NEVER-BROKEN-75
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: console-equip, force-cast
+#% shortcuts: console-equip
 #% start: in-play
 #% place: anywhere
 #% expect: health > 0

@@ -1451,7 +1451,17 @@ def submit_build(config, request, dry_run, runner):
         steps['size-guard'] = {'exit': code, 'ok': False,
                                'detail': 'size guard FAILED: a payload folder grew past the margin without '
                                          '--size-growth-reason (size-ledger.json in the run)'}
-    if code in (0, PERF_GUARD_EXIT, SIZE_GUARD_EXIT) and summary.get('found') and summary.get('status') != 'passed':
+    if code == FLORA_FAUNA_GUARD_EXIT and summary.get('found') and summary.get('status') == 'passed':
+        # every stage passed and its outputs are valid; a plant or creature of the game masters is missing, deferred or
+        # left out without a stated reason, or the census was not made (tools/flora_fauna_census.py,
+        # flora-fauna-census.md in the run): the census fails the result
+        steps['build']['ok'] = True
+        steps['build']['detail'] += ' (stages passed; the flora and fauna census failed the build)'
+        steps['flora-fauna-census'] = {'exit': code, 'ok': False,
+                                       'detail': 'flora and fauna census FAILED: a plant or creature gap without a '
+                                                 'stated reason, or no census (flora-fauna-census.md in the run)'}
+    if code in (0, PERF_GUARD_EXIT, SIZE_GUARD_EXIT, FLORA_FAUNA_GUARD_EXIT) and summary.get('found') \
+            and summary.get('status') != 'passed':
         steps['build']['ok'] = False
         steps['build']['detail'] += f', but build-state says {summary.get("status")}'
     guard = None
@@ -1498,6 +1508,7 @@ def submit_build(config, request, dry_run, runner):
                         failed_stage=summary.get('failed_stage') or (
                             'perf-guard' if steps.get('perf-guard', {}).get('ok') is False else
                             'size-guard' if steps.get('size-guard', {}).get('ok') is False else
+                            'flora-fauna-census' if steps.get('flora-fauna-census', {}).get('ok') is False else
                             'ide-cylinders' if steps.get('ide-cylinders', {}).get('ok') is False else None),
                         logs=[str(log_path)], artifacts=[commands['run_dir']], inputs=inputs, recipe=recipe_info,
                         **({'stair_walk': stair} if stair else {}), **({'perf_guard': guard} if guard else {}),
@@ -1816,6 +1827,7 @@ def submit_chimport(config, request, dry_run, runner):
 
 PERF_GUARD_EXIT = 3   # tools/build.py: every stage passed, the perf guard failed the build result
 SIZE_GUARD_EXIT = 4   # tools/build.py: every stage passed, the size guard failed the build result
+FLORA_FAUNA_GUARD_EXIT = 7   # tools/build.py: every stage passed, the flora and fauna census failed the build result
 
 
 def perf_guard_result(runner, command, build_code):

@@ -465,6 +465,30 @@ float AW_InteractUseReach(int being,int door,float activate){
 /* DBG-INTERACT-REACH-IGNORES-TELEKINESIS-75 (aw_interact.h) */
 float AW_InteractReachNow(int being,int open_way,float own,float extra){
     return being || open_way || !(extra>0)?own:own+extra;
+}
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (aw_interact.h). Unmeasured (below 0, or not a number) is never within the reach */
+int AW_InteractRangeWords(int assisted,float distance,float reach,const char *what,unsigned long reference,char *out,
+                          int size){
+    int ok,n;
+    if(!what || !*what)what="target";
+    if(assisted){
+        ok=1;
+        if(!(distance>=0))n=snprintf(out,(size_t)size,"the assisted lane: no reach check (the %s %lu is not placed in "
+                                     "this scene)",what,reference);
+        else n=snprintf(out,(size_t)size,"the assisted lane: no reach check (the %s %lu is %.1f from the eye, the use "
+                        "reach %.1f)",what,reference,distance,reach);
+    }else if(!(distance>=0)){
+        ok=0;n=snprintf(out,(size_t)size,"the %s %lu is not placed in this scene: no spot within the use reach %.1f of "
+                        "it to use it from",what,reference,reach);
+    }else if(!(distance<=reach)){
+        ok=0;n=snprintf(out,(size_t)size,"the %s %lu is %.1f from the eye, past the use reach %.1f: walk to it first "
+                        "(dbg goto ref %lu walk)",what,reference,distance,reach,reference);
+    }else{
+        ok=1;n=snprintf(out,(size_t)size,"the %s %lu is %.1f from the eye, within the use reach %.1f",what,reference,
+                        distance,reach);
+    }
+    if(n<0 && size>0)out[0]=0;
+    return ok;
 }int AW_InteractStallUse(int verdict,float distance,float reach,int focus){
     return verdict==AW_IX_STALLED && focus && distance>=0 && distance<=reach;
 }

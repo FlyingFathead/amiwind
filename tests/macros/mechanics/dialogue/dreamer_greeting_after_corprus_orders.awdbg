@@ -1,0 +1,45 @@
+#% macro 1
+#% what: A Dreamer talked to after Caius's corprus orders: its first greeting and its next are the master's Greeting 1 rows for A2_3_CorprusCure 1 or more
+#% feature: dialogue
+#% register: NPC-DREAMER-GREETING-DEFAULT-42
+#% todo: SLEEPERS-AWAKE-IN-PLAY-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport waypoint
+#% start: save corprus_orders from quests/main/from_dagoth_gares_to_corprus_orders
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: map balmora exterior base cell "-2,-3" region "West Gash Region" local 2398.5 -1571.6 154.8 global -10886.1 -18574.4 619.4 ref 297839 object dreamer_talker01
+#% expect: journal A2_2_6thHouse = 50; journal A2_3_CorprusCure >= 1; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# NPC-DREAMER-GREETING-DEFAULT-42 in play, the second state of the Dreamers' greeting (SLEEPERS-AWAKE-IN-PLAY-74). A
+# mechanics check from the chain's waypoint save corprus_orders (quests/main/from_dagoth_gares_to_corprus_orders: Caius
+# Cosades's corprus orders heard in his house in Balmora, A2_3_CorprusCure 5). Dreamer_Talker01 (reference 297839,
+# Balmora's map, cell -2,-3; its placement in quests/main/dreamer_talkers_absent_before_gares), never spoken to in that
+# save, is reached by dbg tp id (declared teleport) and used by dbg interact (declared waypoint: the use key pressed
+# only when its own focus is the talker).
+# THE MASTER'S ROWS (Morrowind.esm, DIAL "Greeting 1", class Dreamers, in their order after the end row and the Ilunibi
+# rows):
+# - INFO 20534199356583829, TalkedToPC 0 and Journal A2_3_CorprusCure >= 1: "You have betrayed Lord Dagoth. Taste his
+#   vengeance." (modDisposition -10)
+# - INFO 1218617737654322045, A2_3_CorprusCure >= 1 and Random100 <= 50: "You will die, false one. Your flesh will feed
+#   us all." (modDisposition -10)
+# - INFO 15530263941652121194, A2_3_CorprusCure >= 1: "We see you, false one. Your flesh will feed us all."
+#   (modDisposition -10)
+# No row's result starts a fight (the text "ash sorcerer [ash zombie 10]" there is a comment line).
+# WHAT DECIDES (mechanics/dialogue/seg_dreamer_greeting, each talk: the window's "Dial greeting" line under developer
+# 1 holding the row's words, and the dialogue event naming reference 297839 with an INFO entry):
+# 1. first: ": You have betrayed Lord Dagoth."
+# 2. again, after Goodbye: "false one. Your flesh will feed us", the words both later rows share (which one comes is
+#    the master's Random100).
+# The fault (the voice line, the first meeting's row of before the orders, or another row) fails each talk's waits.
+on death call quests/main/stop_on_event death
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_corprus_orders
+dbg hud on
+assert journal A2_3_CorprusCure >= 1
+call quests/main/seg_dreamer_present dreamer_talker01 297839 balmora "in Balmora's map, cell -2,-3"
+call mechanics/dialogue/seg_dreamer_greeting 297839 ": You have betrayed Lord Dagoth." dreamer_orders_first "Dreamer_Talker01 used for the first time after the corprus orders, TalkedToPC 0"
+call mechanics/dialogue/seg_dreamer_greeting 297839 "false one. Your flesh will feed us" dreamer_orders_again "Dreamer_Talker01 used a second time, TalkedToPC 1"
+assert health > 0

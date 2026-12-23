@@ -38,7 +38,7 @@ _Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 <!-- contents end -->
 
-For the persistent headless Linux setup, see [FS-UAE in Docker](history/superseded/FS-UAE-DOCKER.md). For proposed headless automation and throughput measurement, see [FS-UAE headless development throughput](FS-UAE-HEADLESS-THROUGHPUT.md).
+For the persistent headless Linux setup, see [FS-UAE in Docker](history/superseded/FS-UAE-DOCKER.md).
 A ROM-only Ubuntu 24.04 / FS-UAE 3.1.66 session produced fresh full/cropped
 frames, a visibly booted Kickstart screen, prompt-synchronized PTY replies for
 registers, memory map and disassembly, and one bounded guest-memory read. A
@@ -572,7 +572,19 @@ player does, for a test script or a quest macro: `dbg goto` and `dbg interact`. 
 - `dbg goto ID [N] [walk|run|tp|auto|fly] [path]`: the record id's placement. With several placements, N picks one (`dbg
   tp id ID` lists them); without N, the one in the scene in play nearest the player, and none there ends the run.
 - `dbg goto ref REFERENCE [walk|run|tp|auto|fly] [path]`: the placed reference itself, by the number the debug HUD shows
-  as its source reference.
+  as its source reference (its stable number, or the merged master's number of a Tribunal or Bloodmoon placement).
+  Since v0.0.76 a reference the id table does not hold is looked for among the map in play's own placements: the id
+  table leaves out statics (trees, rocks, walls, scenery), so up to v0.0.76-dev1 a tree of Solstheim ended
+  `failed: not found: reference 2098595 is no placement of tp-ids.lut`. Now a person or creature of the scene with that
+  reference, else the placement the loaded world itself holds (in a room, the room's own; outdoors, every chunk of the
+  loaded frames, read from the disk only while the command runs) is the target, and the console says so first:
+  `goto: reference 2098595 is no placement of tp-ids.lut: the map in play's own placement P, model
+  f/flora_tree_bm_07@s1 (its frames read: N chunks, M reads)`. Its id in the lines is the model's name
+  (`flora_tree_bm_07`), its kind `thing`, its game part by its reference; `tp` and `auto` teleport by
+  `dbg tp id ref REFERENCE`, and the face measures it by its placement's drawn box when no other box does
+  (`its map placement's drawn box`). A reference of another map is reached only through the table: one that neither
+  holds ends `not found: reference R is no placement of tp-ids.lut, nor of the map in play, MAP (N chunks of its frames
+  read)`. `dbg interact ref` takes the same placements.
 - `dbg goto point X Y Z [walk|run] [path]` (since v0.0.75): a place on the way, no object, as a player picks a point
   along a road. Outdoors X Y Z are the original's global units (the debug HUD's `global`), in a room the room's own
   (its `local`); the numbers as the HUD or the master writes them (a sign, at most 7 digits, at most 3 after the

@@ -18,6 +18,10 @@
 #include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
 #include "aw_actor_clip.h"   /* a creature's own box and contact height (CREATURE-RACER-BODY-ABOVE-POSITION-69) */
 #include "aw_aimpoint.h"     /* the one aim point of the automated aims (AIM-LEVEL-WALK-CENTRE-MASS-74) */
+/* aw_actor_clip.c: the scale an actor is drawn at and its creature record's own share (CREATURE-SCALE-NOT-HELD-66;
+ * declared where they are called, not in aw_actor_clip.h, which the CHIM world stages key) */
+float AW_ActorDrawnScale(const edict_t *e);
+float AW_ActorRecordScale(const edict_t *e);
 
 aw_aimat_follow_t aw_aimat_follow;
 /* TOOLKIT-LIVE-TEST-VIEW-73: dbg watchpace (aw_watchpace.c) while it is on, NULL off (the default): a command that set
@@ -110,8 +114,10 @@ int AW_AimAtCommand(void){
         Con_Printf("aw_aim %s: aimed at %.1f %.1f %.1f: %s\n",verb,(double)aimed.point[0],(double)aimed.point[1],
                    (double)aimed.point[2],words);
         if(!own){VectorCopy(e->v.mins,lo);VectorCopy(e->v.maxs,hi);}
-        Con_Printf("aw_aim %s: its box %s z %.1f..%.1f, contact height %.1f\n",verb,own?"own":"given",(double)lo[2],
-                   (double)hi[2],(double)AW_CreatureContactHeight(e));
+        /* CREATURE-SCALE-NOT-HELD-66: and the scale it is drawn at, its record's own share apart */
+        Con_Printf("aw_aim %s: its box %s z %.1f..%.1f, contact height %.1f, drawn at scale %.2f (its record's %.2f)\n",
+                   verb,own?"own":"given",(double)lo[2],(double)hi[2],(double)AW_CreatureContactHeight(e),
+                   (double)AW_ActorDrawnScale(e),(double)AW_ActorRecordScale(e));
     }
     return 1;
 }

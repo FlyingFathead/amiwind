@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 22 December 2026, in v0.0.76-dev2 |
 | Last checked | 22 December 2026, in v0.0.76-dev2, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.76-dev1 (d9ea58330, branch v0.0.76-dbgtools), 22 December 2026; not in a release yet. |
+| Status reason | Fixed in source in v0.0.76-dev1 (e9e66dbe9), 22 December 2026; not in a release yet. |
 | Filed | By the developer, on 22 December 2026 at 14:38 UTC, in v0.0.76-dev1 |
 | Closed | Not closed |
 | Where | the macro library checker's shortcut rules; reproduced by the automated run of the macro quests/main/gindrala_strange_man_after_gares (tests/macros/quests/main/gindrala_strange_man_after_gares.awdbg, the step at line 1; page docs/macros/quest-main.md) |
@@ -35,11 +35,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a worker commit, not gated yet | v0.0.76-dev1 (d9ea58330, branch v0.0.76-dbgtools) | 2026-12-22 | tests/test_macro_shortcut_catalogue.py (10 tests: fails 4 on the base checker, passes on the branch) and tools/macro_library.py check (805 entries, ok) | the shortcut rules find dbg kill REF, the pick and crime, and every other shortcut row of the debug command list in both console forms (the dbg words and the routed command); the test walks config/debug-commands.txt and fails on a row not classed |
+| fixed in source | a worker's branch commit (v0.0.76-dbgtools) | v0.0.76-dev1 (22d08f210, on e9e66dbe9) | 2026-12-22 | tests/test_macro_shortcut_catalogue.py, tests/test_macro_library.py, tools/macro_library.py check (805 entries); the whole suite | Every dbg catalogue line that stands in for the player is now a shortcut: a new kind, state-set, covers spawn, the follower test, condition, the assassin attack, a dialogue result script, the rank and faction script calls, no burden, a held weather, the werewolf form and the world edge current, and makes a run an intervention, never a played pass; cycleitems is give-items and console-equip, levelup rest is time-set; repair stays none as it spends the carried tool's uses in its window. No unclassed line is left. No played rung became an intervention. |
+| fixed in source | a worker's branch commit (v0.0.76-dbgtools) | v0.0.76-dev1 (e9e66dbe9) | 2026-12-22 | tests/test_goto_interact.py UsedFromTheUseReach, tests/aga_goto_test.c, tests/aga_wait_test.c, tests/test_quest_ladder.py, tests/test_macro_shortcut_catalogue.py; the whole suite | dbg rest N bed REF, dbg levelup bed REF and dbg levelup read REF are refused in the honest lane unless the player stands within the use key's reach of that bed or book (the activate distance, more with Telekinesis, from the eye to its box), with a line naming the distance, so they stand in for nothing and are no shortcut. The main quest's bed rest walks back to the bed after a fight (now waypoint-assisted, still played); two bed test macros walk to the bed first. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-22: reported in v0.0.76-dev2
 - 2026-12-22: fixed in source: a worker commit, not gated yet, v0.0.76-dev1 (d9ea58330, branch v0.0.76-dbgtools); tests/test_macro_shortcut_catalogue.py (10 tests: fails 4 on the base checker, passes on the branch) and tools/macro_library.py check (805 entries, ok): the shortcut rules find dbg kill REF, the pick and crime, and every other shortcut row of the debug command list in both console forms (the dbg words and the routed command); the test walks config/debug-commands.txt and fails on a row not ...
+- 2026-12-22: fixed in source: a worker's branch commit (v0.0.76-dbgtools), v0.0.76-dev1 (22d08f210, on e9e66dbe9); tests/test_macro_shortcut_catalogue.py, tests/test_macro_library.py, tools/macro_library.py check (805 entries); the whole suite: Every dbg catalogue line that stands in for the player is now a shortcut: a new kind, state-set, covers spawn, the follower test, condition, the assassin attack, a dialogue result script, the rank and faction script calls, no burden, a ...
+- 2026-12-22: fixed in source: a worker's branch commit (v0.0.76-dbgtools), v0.0.76-dev1 (e9e66dbe9); tests/test_goto_interact.py UsedFromTheUseReach, tests/aga_goto_test.c, tests/aga_wait_test.c, tests/test_quest_ladder.py, tests/test_macro_shortcut_catalogue.py; the whole suite: dbg rest N bed REF, dbg levelup bed REF and dbg levelup read REF are refused in the honest lane unless the player stands within the use key's reach of that bed or book (the activate distance, more with Telekinesis, from the eye to its ...
 
 <!-- END GENERATED TIMELINE -->
 

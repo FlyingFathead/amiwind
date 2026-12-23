@@ -569,7 +569,36 @@ kind). A table's file, which stays open with it and is read only in whole pieces
 opened without a stdio buffer: each read goes straight into the table's own block, where every open had taken a 16 KiB
 buffer from the C library's pool for as long as the table was held. A place visited again reads the frames its own
 actors pose again when they pose them, as its models are read again. `dbg memcensus` prints, in a second line, the
-tables held, their files open, the index and frame bytes, and what the last map change and all of them gave back.
+tables held, their files open, the index and frame bytes, what the last map change and all of them gave back, and the
+store's slots.
+
+**The slots (v0.0.76, ANIM-TABLE-SLOTS-RUN-OUT-76).** The store holds 64 tables, a slot each (a file's table, a view of one such as a woman's
+`NAME|f`, or an appended table). Before, it held 24 and a slot kept its name for the whole session once a table had
+taken it, its table given back or not: after about 18 creature kinds besides the humanoid tables, every new kind met
+drew its rest frame until a room's growth gave the whole store back. Now a table the store does not hold, when every
+slot has a name, takes a slot whose table was given back (no loaded model used it), the slot given back longest ago
+first, then a slot whose name could not be read; when there is neither, the tables no model in memory uses are given
+back there and then, as at a map change but without dropping the frames of the tables kept (an exterior walk meets
+kinds without a map change, and a model met earlier may have left the model cache since). A slot whose table is in use
+is never taken, nor one whose table is being loaded. A table pointer the engine keeps from one call to the next (the
+bones posed last, a group's keys, an actor's picks, the player body's look-ups) forgets the slot before it holds
+another table, so nothing posed or picked on the old table is taken for the new one; that runs when a slot changes
+table, never per frame. When every slot holds a table in use, the next one is refused, said once in that stay, and
+its model draws its rest frame.
+
+The count is set from the measured need, counted on the v0.0.75 image (its models and actor table, per map: placed
+actors and every level of their levelled lists), the views counted:
+
+| Place | Tables in use at most | With the player's 6 and the summoned creatures' 16 |
+| --- | --- | --- |
+| Vvardenfell exterior (one stay: its cells stream in) | 42 | 49 |
+| Solstheim exterior | 22 | 41 |
+| The busiest room | 14 | 34 |
+
+The image names 95 tables in all. A slot is 540 bytes on the 68040 build: 64 slots are 34,560 bytes of static memory,
+21,504 more than the 24 slots (13,056), 0.06 % of the 32 MB Fast RAM the game requires; the in-use list the map
+change reads grew from 32 to 64 table pointers (128 bytes). `dbg memcensus` shows the slots in use, free (never named
+or given back), unreadable, the slots given to another table and the lookups refused.
 
 ### The posed frames' grid (v0.0.72)
 

@@ -84,6 +84,12 @@ static struct {
 	char scene[64];model_t *world;double since,settled,last,undrawn_since;
 	aw_ft_ease_t ease;aw_ft_camera_t cam;
 } ft;
+/* the animation table store's slot T about to hold another table (aw_skel_release.c AW_SkelRebound, v0.0.76; NULL every
+ * slot): the head's reference turn read on it is not the new table's */
+void AW_FaceTrackTableForget(const void *t);
+void AW_FaceTrackTableForget(const void *t){
+	if(!t || ft.ref_table==t)ft.ref_table=NULL;
+}
 
 static void say(const char *fmt,...) __attribute__((format(printf,1,2)));
 static void say(const char *fmt,...){

@@ -844,17 +844,20 @@ static struct model_s *hand_part(int i) {
  * (AW_HAND_LEFT the shield bone, AW_HAND_RIGHT the weapon bone) of the arms drawn now, at this frame's table frame, as a
  * tag in the view model's space (the table's root carries the view: tools/prepare_player_fp_parts.py): the one place
  * every held item of first person rides */
+/* the table of the bones posed last (at file scope since v0.0.76: forgotten when its slot takes another table,
+ * AW_ViewTableForget below) */
+static const aw_skel_table_t *tag_posed_table;
 static int hand_parts_bone_tag(int hand,float tag[6]) {
-    static float world[AW_SKEL_MAX_BONES][3][4];static const aw_skel_table_t *posed;static int posed_frame=-1,posed_layer=-1;
+    static float world[AW_SKEL_MAX_BONES][3][4];static int posed_frame=-1,posed_layer=-1;
     float scale[3],w=hparts.weight>0?hparts.weight:1,h=hparts.height>0?hparts.height:1;
     int bone=hand==AW_HAND_LEFT?hparts.shield_bone:hparts.weapon_bone;
     if(!hparts_shown || !hparts_table || bone<0 || bone>=hparts_table->bones)return 0;
     /* LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67: posed as the renderer draws the arms, the left arm on its light layer */
-    if(posed!=hparts_table || posed_frame!=hparts_frame || posed_layer!=hparts_left_layer){
+    if(tag_posed_table!=hparts_table || posed_frame!=hparts_frame || posed_layer!=hparts_left_layer){
         if(hparts_left_layer>=0)
             AW_SkelPoseLayer(hparts_table,(float)hparts_frame,(float)hparts_left_layer,hparts_left_root,world);
         else AW_SkelPose(hparts_table,(float)hparts_frame,world);
-        posed=hparts_table;posed_frame=hparts_frame;posed_layer=hparts_left_layer;
+        tag_posed_table=hparts_table;posed_frame=hparts_frame;posed_layer=hparts_left_layer;
     }
     scale[0]=scale[1]=w*.25f;scale[2]=h*.25f;
     AW_SkelBoneTag((const float (*)[4])world[bone],scale,tag);
@@ -1571,15 +1574,17 @@ static int body_storm_roots(int roots[3]) {
     roots[2]=parts_table->parent[neck];
     return 1;
 }
+/* the table the storm group's keys were looked up on (at file scope since v0.0.76, as tag_posed_table) */
+static const aw_skel_table_t *storm_keyed_table;
 static void body_storm_step(edict_t *p,float dt) {
-    static const aw_skel_table_t *keyed;static int k[4]={-1,-1,-1,-1};   /* the group's keys, looked up once a table */
+    static int k[4]={-1,-1,-1,-1};   /* the group's keys, looked up once a table */
     float dir[2];int g,want,roots[3],storm;eval_t *goal;aw_skel_group_t gg;
     body_storm_frame=-1;
     storm=AW_WeatherStorm(dir);
     if(!storm && !body_storm.on)return;   /* no storm and no pose to finish: nothing looked up (the usual frame) */
     if(!body_parts || !parts_table || parts_were || !body_storm_roots(roots)){body_storm.on=0;return;}
-    if(keyed!=parts_table){
-        keyed=parts_table;k[0]=-1;
+    if(storm_keyed_table!=parts_table){
+        storm_keyed_table=parts_table;k[0]=-1;
         if((g=AW_SkelGroup(parts_table,"idlestorm"))>=0){
             AW_SkelGroupAt(parts_table,g,&gg);
             k[0]=(int)gg.first;k[3]=(int)gg.last;
@@ -1684,13 +1689,15 @@ static const aw_inventory_item_t *parts_hand_item(int kind) {
 /* HELD-LIGHT-OWN-MODEL-61: a held candle, candlestick or lantern on the assembled body: the left arm on the table's
  * "torch" group (as a skeletal guard holds his torch, aw_items.c AW_ItemsTorchLayer: the group's frames in turn with
  * the body's), the light's own item model on the shield bone at its carried-light place, its flames from it. */
+/* the table the arm's root and the torch group were looked up on (at file scope since v0.0.76, as tag_posed_table) */
+static const aw_skel_table_t *light_seen_table;
 static int parts_light_layer(int frame,float *layer_frame,int *root) {
     /* the arm's root and the group's frames looked up once per table (asked for every part drawn) */
-    static const aw_skel_table_t *seen;static int arm=-1,first,span;
+    static int arm=-1,first,span;
     if(!parts_table)return 0;
-    if(seen!=parts_table){
+    if(light_seen_table!=parts_table){
         aw_skel_group_t g;int i;
-        seen=parts_table;span=0;
+        light_seen_table=parts_table;span=0;
         arm=AW_SkelLeftArmRoot(parts_table,parts.shield_bone,parts.weapon_bone);
         if(arm>=0 && (i=AW_SkelGroup(parts_table,"torch"))>=0){
             AW_SkelGroupAt(parts_table,i,&g);first=(int)g.first;span=(int)(g.last-g.first)+1;
@@ -1744,8 +1751,23 @@ static void parts_pose(float world[][3][4],int layered,float layer,int root) {
     else if(layered)AW_SkelPoseLayer(parts_table,(float)body.frame,layer,root,world);
     else AW_SkelPose(parts_table,(float)body.frame,world);
 }
+/* the table of the body's bones posed last for its items (at file scope since v0.0.76, as tag_posed_table) */
+static const aw_skel_table_t *parts_posed_table;
+/* the animation table store's slot T about to hold another table (aw_skel_release.c AW_SkelRebound, v0.0.76; NULL every
+ * slot): what was looked up, posed or picked on it is not the new table's. The body's and the arms' tables themselves
+ * (parts_table, hparts_table) are in use while their parts are pinned, so their slots are never given to another. */
+void AW_ViewTableForget(const void *t);
+void AW_ViewTableForget(const void *t) {
+    if(!t || (const void *)tag_posed_table==t)tag_posed_table=NULL;
+    if(!t || (const void *)storm_keyed_table==t)storm_keyed_table=NULL;
+    if(!t || (const void *)light_seen_table==t)light_seen_table=NULL;
+    if(!t || (const void *)parts_posed_table==t)parts_posed_table=NULL;
+    if(!t || (const void *)hparts_left_table==t)hparts_left_table=NULL;
+    if(!t || (const void *)stance.body.table==t){stance.body.picked=0;stance.body.table=NULL;}
+    if(!t || (const void *)stance.legs.table==t){stance.legs.picked=0;stance.legs.table=NULL;}
+}
 static void parts_draws(edict_t *p) {
-    static float world[AW_SKEL_MAX_BONES][3][4];static const aw_skel_table_t *posed;static int posed_frame=-1;
+    static float world[AW_SKEL_MAX_BONES][3][4];static int posed_frame=-1;
     static float posed_layer=-1;static int posed_storm=-1;   /* ACTOR-STORM-POSE-51: the storm frame posed with */
     static int posed_torso=-1;                               /* PLAYER-READY-MOVEMENT-39: the upper body's frame */
     eval_t *goal;int i,kind,drawn,bone,root=-1,layered=0;float tag[6],scale[3],layer=-1;
@@ -1783,10 +1805,10 @@ static void parts_draws(edict_t *p) {
             model=Mod_ForName((char *)item->model,false);
             if(!model || model->type!=mod_alias || !Cache_Check(&model->cache))continue;
         }
-        if(posed!=parts_table || posed_frame!=body.frame || posed_layer!=(layered?layer:-1) ||
+        if(parts_posed_table!=parts_table || posed_frame!=body.frame || posed_layer!=(layered?layer:-1) ||
            posed_storm!=body_storm_frame || posed_torso!=stance.torso){
             parts_pose(world,layered,layer,root);   /* as the renderer draws the body (ACTOR-STORM-POSE-51, PLAYER-READY-MOVEMENT-39) */
-            posed=parts_table;posed_frame=body.frame;posed_layer=layered?layer:-1;posed_storm=body_storm_frame;
+            parts_posed_table=parts_table;posed_frame=body.frame;posed_layer=layered?layer:-1;posed_storm=body_storm_frame;
             posed_torso=stance.torso;
         }
         AW_SkelBoneTag((const float (*)[4])world[bone],scale,tag);

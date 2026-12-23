@@ -6690,16 +6690,17 @@ CHART = (
          {'id': 'vivecin', 'rungs': ('quests/main/dream_three_from_mehra_milo',),
           'what': 'a rest indoors in Vivec counts as Vivec'},
          {'id': 'vivecout', 'rungs': (), 'what': 'a rest outdoors in Vivec counts as Vivec'},
-         {'id': 'talkersbefore', 'rungs': (), 'what': 'the twelve Dreamer_Talker01 to Dreamer_Talker12 absent at '
-                                                      'their placements before A2_2_6thHouse 50'},
-         {'id': 'talkersafter', 'rungs': (), 'what': 'the twelve present at their placements once A2_2_6thHouse is '
-                                                     'at 50 (dreamer_talkerEnable enables each when its cell is '
-                                                     'loaded)'},
-         {'id': 'greet', 'rungs': (), 'what': 'each of the 14 sleepers that carry sleeperScript greets the player by '
-                                              'itself at night (game hour 18 to 6) within 150 units, once per '
-                                              'approach (again after 3000 units), from A1_2_AntabolisInformant 10 '
-                                              'until C3_DestroyDagoth 50, while its cultist lives and before it has '
-                                              'talked to the player: A1_SleepersAwake 1'},
+         {'id': 'talkersbefore', 'rungs': ('quests/main/dreamer_talkers_absent_before_gares',),
+          'what': 'the twelve Dreamer_Talker01 to Dreamer_Talker12 absent at their placements before A2_2_6thHouse '
+                  '50'},
+         {'id': 'talkersafter', 'rungs': ('quests/main/dreamer_talkers_present_after_gares',),
+          'what': 'the twelve present at their placements once A2_2_6thHouse is at 50 (dreamer_talkerEnable enables '
+                  'each when its cell is loaded)'},
+         {'id': 'greet', 'rungs': ('quests/main/sleeper_greets_at_night_after_corprus_orders',),
+          'what': 'each of the 14 sleepers that carry sleeperScript greets the player by itself at night (game hour '
+                  '18 to 6) within 150 units, once per approach (again after 3000 units), from '
+                  'A1_2_AntabolisInformant 10 until C3_DestroyDagoth 50, while its cultist lives and before it has '
+                  'talked to the player: A1_SleepersAwake 1'},
          {'id': 'drarayne', 'rungs': (), 'what': 'Drarayne Girith (Tel Aruhn, reference 176968) carries no script in '
                                                  'the master, so she never greets by herself and her sleeper '
                                                  'greeting (INFO 97182097114567898, which needs the local sleeperOn '
@@ -6708,7 +6709,8 @@ CHART = (
                                                  'script); her Sixth House rows (INFO 174945220564429347 once Dagoth '
                                                  'Fovon is dead, 1620433712379331887 after the endgame) need no '
                                                  'local, so her freed line comes'},
-         {'id': 'greetday', 'rungs': (), 'what': 'no such greeting by day (game hour 6 to 18)'},
+         {'id': 'greetday', 'rungs': ('quests/main/sleeper_greets_at_night_after_corprus_orders',),
+          'what': 'no such greeting by day (game hour 6 to 18)'},
          {'id': 'greetdisposition', 'rungs': (),
           'what': "the sleepers' Fight rising and disposition falling as they speak, by the master's rows: asked "
                   'about Sixth House from A1_2_AntabolisInformant 10 by a player not of their race (SameRace 0), '
@@ -6716,22 +6718,23 @@ CHART = (
                   'cultist alive, the local sleeperOn 1) Fight 20 up and disposition 20 down, and n\'wah must die '
                   '(SameRace 0, its cultist alive) Fight 10 up and disposition 10 down; when that ends in an attack '
                   "is the engine's Fight rule"},
-         {'id': 'attackin', 'rungs': (), 'what': 'the sleep attack indoors: after A2_2_6thHouse 50 and before '
-                                                 'C3_DestroyDagoth 50, a rest in a room of Balmora, Ald-ruhn or '
-                                                 "Vivec while that town's cultist lives wakes the player with an ash "
-                                                 'zombie beside them: A1_SleepersAwake 3 and the topic attacked '
-                                                 'while sleeping'},
-         {'id': 'attackout', 'rungs': (), 'what': 'the sleep attack outdoors, as indoors'},
-         {'id': 'attackonce', 'rungs': (), 'what': 'one attack until a rest outside the three towns'},
-         {'id': 'attackreported', 'rungs': (), 'what': 'Caius Cosades told on attacked while sleeping: '
-                                                       'A1_SleepersAwake 5'},
+         {'id': 'attackin', 'rungs': ('quests/main/sleep_attack_balmora_after_corprus_orders',),
+          'what': 'the sleep attack indoors: after A2_2_6thHouse 50 and before C3_DestroyDagoth 50, a rest in a room '
+                  "of Balmora, Ald-ruhn or Vivec while that town's cultist lives wakes the player with an ash zombie "
+                  'beside them: A1_SleepersAwake 3 and the topic attacked while sleeping'},
+         {'id': 'attackout', 'rungs': ('quests/main/sleep_attack_balmora_after_corprus_orders',),
+          'what': 'the sleep attack outdoors, as indoors'},
+         {'id': 'attackonce', 'rungs': ('quests/main/sleep_attack_balmora_after_corprus_orders',),
+          'what': 'one attack until a rest outside the three towns'},
+         {'id': 'attackreported', 'rungs': ('quests/main/sleep_attack_balmora_after_corprus_orders',),
+          'what': 'Caius Cosades told on attacked while sleeping: A1_SleepersAwake 5'},
          {'id': 'cultists', 'rungs': (), 'what': 'the four cultists killed (Dagoth Fovon in Balmora, Hanarai '
                                                  'Assutlanipal in Ald-ruhn, Dagoth_Hlevul in Vivec, Dagoth Draven): '
                                                  'each of their sleepers asked about Sixth House then gives '
                                                  'reputation 1 and sets its A1_Sleepers_ journal at 1, 15 in all'},
-         {'id': 'gindrala', 'rungs': (), 'what': 'Gindrala Hleran asked about strange man after A2_2_6thHouse 50: '
-                                                 'A1_SleeperDreamer02 1 and the key key_gindrala; with '
-                                                 'Dreamer_Talker02 dead: A1_SleeperDreamer02 50 and reputation 1'},
+         {'id': 'gindrala', 'rungs': ('quests/main/gindrala_strange_man_after_gares',),
+          'what': 'Gindrala Hleran asked about strange man after A2_2_6thHouse 50: A1_SleeperDreamer02 1 and the key '
+                  'key_gindrala; with Dreamer_Talker02 dead: A1_SleeperDreamer02 50 and reputation 1'},
          {'id': 'finish', 'rungs': (), 'what': 'after Dagoth Ur (C3_DestroyDagoth 50): no more greetings and no '
                                                "sleep attacks; the sleepers' freed lines; A1_SleepersAwake 50 set "
                                                "by Tribunal's AzuraEnd in the same step as C3_DestroyDagoth 50 "
@@ -6940,10 +6943,12 @@ GETLOCAL = re.compile(r'^dbg mwscript call getlocal: ref (?P<ref>\d+) script (?P
 # the level-up box's OK taken (engine/aga/src/aw_levelup.c box_ok)
 LEVEL_UP = re.compile(r'^Level up: level (?P<level>\d+), health ')
 # dbg levelup's status (engine/aga/src/aw_levelup.c status): the level line, with the level-up due when it is, and a
-# row a skill: its name padded to 13, its value, its progress in percent of the next point's need, major/minor/misc
+# row a skill: its name padded to 13, its value, its progress in percent of the next point's need, major/minor/misc;
+# since v0.0.76 the value is the skill's base and, while an active effect moves it, its modified value follows
 LEVEL_ROW = re.compile(r'^Level \d+, level progress (\d+/\d+)')
 LEVEL_DUE = re.compile(r'^Level \d+, level progress \d+/\d+ \(level-up due: rest\)$')
-SKILL_ROW = re.compile(r'^(?P<skill>[A-Z][A-Za-z -]*?) +(?P<value>\d+) +(?P<progress>\d+)% of \d+\.\d (major|minor|misc)$')
+SKILL_ROW = re.compile(r'^(?P<skill>[A-Z][A-Za-z -]*?) +(?P<value>\d+) +(?P<progress>\d+)% of \d+\.\d (major|minor|misc)'
+                       r'(?: \(modified -?\d+\))?$')
 # dbg jump (engine/aga/src/aw_move.c jump_status_command): the jumps the game's jump rules made since the game began
 JUMPS_MADE = re.compile(r'^Jump rules: .*; jumps made by them (\d+)$')
 # a speaker's service chosen by dbg autodialogue guided service:NAME (engine/aga/src/aw_autodial_rules.c): the row's

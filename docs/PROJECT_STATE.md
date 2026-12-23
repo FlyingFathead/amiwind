@@ -1,6 +1,6 @@
 # Project state
 
-_Last updated with AmiWind v0.0.75 (21 December 2026)._
+_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
 
 This page says where the project stands and which page holds each part of the state. It carries no counts of its own: every
 number lives on a page that is written from data and compared with a fresh render by the test suite, so it follows the
@@ -15,7 +15,8 @@ and about the main quest's automated playthrough, and brings no new space of its
 of each change and what is known to be wrong are in its release notes; the front page, the [README](../README.md),
 summarises it.
 
-The next version is v0.0.76. The [changelog](CHANGELOG.md) lists every snapshot and release.
+The next version is v0.0.76. Its newest snapshot, and what it is for, are under "Current development version" in the
+[README](../README.md); the [changelog](CHANGELOG.md) lists every snapshot and release.
 
 ## Where each part of the state is kept
 
@@ -28,6 +29,7 @@ The next version is v0.0.76. The [changelog](CHANGELOG.md) lists every snapshot 
 | What every magic effect does in the game | [Magic effects](MAGIC_EFFECTS.md) and the [casting tracker](MAGIC_CASTING.md) | computed from the masters, the engine and the tries |
 | Which scripts run | [MWScript features](MWSCRIPT_FEATURES.md) | generated |
 | What the automated playthroughs have tried | [Macro library](MACROS.md) | generated from the tries ledger |
+| How far the main quest's automated playthrough has been played, rung by rung | [The main quest: tries and outcomes](macros/quest-main.md#the-chain-rung-by-rung) | generated from the tries ledger and the chain list |
 | What is wrong, and since when | [Bug tracker](BUGS.md) | generated from the register |
 | How the game runs on real Amiga hardware | [AmiWind on real hardware](REAL_HARDWARE.md) | written from testers' reports |
 | How to build and play it | [Building and playing](BUILDING_AND_PLAYING.md) | written with the builder |

@@ -35,8 +35,10 @@ static unsigned long AW_SkelReleaseAll (void)
  * Mod_ClearAll, the new map's loaded, the posed frames given back) the tables no loaded model points into are given
  * back, and the frames the stay that ended did not pose (aw_skel_load.c AW_SkelTablesNewMap). In use: a table a model
  * whose header is in memory points into (the player's kept parts and the new map's models), read from the model table
- * without touching the cache's order; more tables than the list holds keep every table. */
-#define SKEL_USED_MAX	32
+ * without touching the cache's order; more tables than the list holds keep every table. The list holds as many as the
+ * store has slots (aw_skel_load.c AW_SKEL_TABLES, 64 since v0.0.76; 32 before, against 24 slots), so it never fills:
+ * every table in use is a slot's. */
+#define SKEL_USED_MAX	64
 static const void	*skel_used_table[SKEL_USED_MAX];
 static int			skel_used_count, skel_used_all;
 
@@ -52,11 +54,12 @@ static int AW_SkelUsed (const aw_skel_table_t *t)
 }
 
 long AW_SkelTablesNewMap (int (*in_use) (const aw_skel_table_t *t));	/* aw_skel_load.c, declared there */
+long AW_SkelTablesUnused (int (*in_use) (const aw_skel_table_t *t));	/* aw_skel_load.c, declared there */
 
-static void AW_SkelNewMap (void)
+/* the tables the models in memory use now, into the list AW_SkelUsed reads */
+static void skel_used_scan (void)
 {
 	int i, j;
-	long given;
 	skel_used_count = skel_used_all = 0;
 	for (i=0 ; i<mod_numknown && !skel_used_all ; i++)
 	{
@@ -73,22 +76,65 @@ static void AW_SkelNewMap (void)
 		else
 			skel_used_table[skel_used_count++] = (const void *)h->aw_skel_table;
 	}
+}
+
+static void AW_SkelNewMap (void)
+{
+	long given;
+	skel_used_scan ();
 	given = AW_SkelTablesNewMap (AW_SkelUsed);
 	if (given > 0)
 		Con_Printf ("Animation tables at the map change: %ld KiB given back (the tables no model uses now and the "
 			"frames the last stay did not pose; dbg memcensus)\n", given / 1024);
 }
 
+/* THE SLOTS (v0.0.76): no slot free for a table asked for in the middle of a stay (aw_skel_load.c slot_for: an exterior
+ * walk meets kinds without a map change, and a model met earlier may have left the cache since): the tables no model
+ * in memory uses now are given back, their frames read with them; the frames of the tables kept stay. Runs only then. */
+static long AW_SkelMakeRoom (void)
+{
+	skel_used_scan ();
+	return AW_SkelTablesUnused (AW_SkelUsed);
+}
+
+/* THE SLOTS (v0.0.76): a slot of the store about to hold another table (T its table pointer; NULL every slot, the whole
+ * store given back): every table pointer kept across calls forgets it, so that nothing posed, looked up or picked on the
+ * table it held is taken for the new one's. Each forgets only its own copies of T (a few compares at a table request,
+ * nothing per frame). Before v0.0.76 a slot never held another name, so a kept pointer always meant its table.
+ * tests/test_skel_slots.py lists every such pointer of the engine. */
+void R_AliasPoseTableForget (const void *t);			/* r_alias.c: the bones posed last */
+void AW_AnimkitTableForget (const void *t);			/* aw_animkit.c: storm keys, the actors' picks, the stages */
+void AW_ItemsTableForget (const void *t);				/* aw_items.c: the storm frame and the held items' bones */
+void AW_ViewTableForget (const void *t);				/* aw_view.c: the player body's and arms' look-ups and poses */
+void AW_InventoryPreviewTableForget (const void *t);	/* aw_head.c: the inventory preview's bones */
+void AW_FaceTrackTableForget (const void *t);			/* aw_facetrack.c: the head's reference turn */
+void AW_HalloweenTableForget (const void *t);			/* aw_halloween.c: the dancers' groups */
+
+static void AW_SkelRebound (const aw_skel_table_t *t)
+{
+	R_AliasPoseTableForget (t);
+	AW_AnimkitTableForget (t);
+	AW_ItemsTableForget (t);
+	AW_ViewTableForget (t);
+	AW_InventoryPreviewTableForget (t);
+	AW_FaceTrackTableForget (t);
+	AW_HalloweenTableForget (t);
+}
+
 extern int (*aw_alias_skel_link)(aliashdr_t *h, byte *block, long size, int verts, int *frames);
 int AW_SkelLinkAlias (aliashdr_t *h, byte *block, long size, int verts, int *frames);
 extern unsigned long (*r_alias_fast_largest)(void);	/* r_alias.c: the posed frames' grant line */
 extern void (*r_skel_newmap)(void);	/* r_main.c R_NewMap: the map change above */
+extern long (*aw_skel_make_room) (void);	/* aw_skel_load.c: no slot free, in the middle of a stay */
+extern void (*aw_skel_rebound) (const aw_skel_table_t *t);	/* aw_skel_load.c: a slot about to hold another table */
 
 void AW_SkelReleaseInit (void)
 {
 	aw_alias_skel_link = AW_SkelLinkAlias;	/* model.c's generic alias loader links skeletal blocks too */
 	r_alias_fast_largest = AW_FastLargest;	/* the largest free block, named when the posed frames are asked for */
 	r_skel_newmap = AW_SkelNewMap;			/* the tables and frames given back at every map change */
+	aw_skel_make_room = AW_SkelMakeRoom;	/* the tables no model uses given back when no slot is free */
+	aw_skel_rebound = AW_SkelRebound;		/* every kept table pointer forgets a slot given to another table */
 	/* the first releaser of aw_fastrelease.c: called before a large block is sized from the free Fast RAM */
 	AW_FastReleaseRegister ("animation tables and posed frames", AW_SkelReleaseAll);
 }

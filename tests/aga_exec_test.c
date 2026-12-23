@@ -993,9 +993,28 @@ static void watchpace_holds(void)
     for(i=0;i<24;i++){fake_held+=FRAME;frame(FRAME);}
     fake_hold=0;run_until("wp4",2);
     assert(contains(console,"batch wp4 done: completed (2 completed,"));
+    /* a reply looked at twice (its line, then its word of success with a timeout of 1 s), printed while the pace holds
+     * after the command that asked for it: at the watch pace dbg autodialogue's last press prints "Autodialogue: done:
+     * OK" before the first look starts (quests/main/seg_restart_release.awdbg lines 56 to 58). The first look is true at
+     * once, and the second still sees the line (DBGSCRIPT-LINE-LOST-AFTER-INSTANT-WAIT-75; before the fix it timed out) */
+    {static const char *const st[]={"echo wp-a5","waitfor line \"wp-done\" timeout 120",
+                                    "waitfor line \"wp-done: OK\" timeout 1"};
+     AW_ExecSubmit(stage_steps("wp5",st,3,0));}
+    for(i=0;i<8 && !contains(console,"batch wp5 step 1/3 completed");i++)frame(FRAME);
+    assert(contains(console,"batch wp5 step 1/3 completed"));
+    fake_hold=1;
+    for(i=0;i<8;i++){fake_held+=FRAME;frame(FRAME);}
+    Con_Printf("wp-step 1/1: OK\nwp-done: OK (1 step)\n");
+    for(i=0;i<4;i++){fake_held+=FRAME;frame(FRAME);}
+    assert(!contains(console,"batch wp5 step 2/3"));
+    fake_hold=0;run_until("wp5",3);
+    if(!contains(console,"batch wp5 done: completed (3 completed,"))printf("FAILED: wp5\n%s",console);
+    fflush(stdout);
+    assert(contains(console,"batch wp5 step 2/3 completed in 0.000 s"));
+    assert(contains(console,"batch wp5 done: completed (3 completed,"));
     aw_watchpace_hold=NULL;aw_menudelay_held=NULL;
-    puts("executor: no step starts while dbg watchpace holds, a line given meanwhile still seen, the batch's timeout "
-         "held; without the hold the steps follow as before");
+    puts("executor: no step starts while dbg watchpace holds, a line given meanwhile still seen (twice by a pair of "
+         "looks), the batch's timeout held; without the hold the steps follow as before");
 }
 
 /* 13. dbg stucktest (DBG-STUCK-TEST-75): while its test runs no step starts (aw_stucktest.c's hold); a STUCK fails the

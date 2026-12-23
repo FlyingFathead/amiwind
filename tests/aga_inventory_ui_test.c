@@ -8,6 +8,9 @@
 #define AW_UIScrollbar legacy_inventory_scrollbar
 #define AW_UIScrollHit legacy_inventory_scrollhit
 #define main map_journal_regressions
+/* this file's clock (Sys_FloatTime below) is the one the map's tests move too (MAP-LOCAL-NORTH's detect marks) */
+static double test_clock=100;
+#define WORLDUI_TEST_CLOCK test_clock
 #include "aga_worldui_test.c"
 #undef main
 #undef AW_UIScrollbar
@@ -243,7 +246,7 @@ int AW_InventoryPreviewDraw(model_t *model,int frame,int x,int y,int width,int h
 }
 /* INVENTORY-PREVIEW-STALE-61: the assembled body still loading a changed outfit's parts (aw_view.c parts_pending),
  * and the clock the picture's wait is measured by */
-static int parts_loading;static double test_clock=100;
+static int parts_loading;   /* the clock: test_clock, before the map's tests are included */
 static int test_parts_pending(void){return parts_loading;}
 extern int (*aw_inventory_preview_pending)(void);
 double Sys_FloatTime(void){return test_clock;}

@@ -937,13 +937,16 @@ class AbsorbCasterTests(unittest.TestCase):
         self.assertEqual(out[10], 'counts 9 3')
         # the victim gone: the caster's +6 taken back (the victim's own record is left as it was)
         self.assertEqual(out[11], 'forget 1 -6 0')
-        # version 4: 6 + 4 x 21 bytes; the linked entry's kind byte 4 and caster 0x20; the others' kind 0 (the Fortify,
-        # the self cast, the worn item's constant Absorb)
-        self.assertEqual(out[12], 'v4 90 4 90 -1 kind 4 caster 20 kinds 0 0 0')
+        # version 4: 6 + 4 x 21 bytes; the linked entry's kind byte 4 and caster 0x20; the Fortify (no caster known) and
+        # the worn item's constant Absorb kind 0; the self cast 8, its caster kept for its recast after a load
+        # (MAGIC-STAT-EFFECTS-IN-RULES-72, PLAYER-FORTIFY-END-AS-DAMAGE-61: before v0.0.76 it was 0 and a recast after the
+        # load stacked once)
+        self.assertEqual(out[12], 'v4 90 4 90 -1 kind 4 caster 20 kinds 0 8 0')
         # loaded back, the caster kept: the Strength Absorb's end takes the caster's +10 back
         self.assertEqual(out[13:15], ['v4 import 1', 'v4 end 0 0 0 0'])
-        # no linked entry left: the version 2 bytes it always was (the self cast and the worn item's: 6 + 2 x 16)
-        self.assertEqual(out[15], 'v2 38 2')
+        # no linked entry left, but the self cast keeps its caster for its recast: version 4 (the self cast and the worn
+        # item's: 6 + 2 x 21; before v0.0.76 the version 2 bytes, 6 + 2 x 16)
+        self.assertEqual(out[15], 'v2 48 4')
         # a dev7 or dev8 save's version 3 block loads; its Absorb has no caster: the victim's -10 undone at its end,
         # the caster's 3 untouched, nothing handed to the host; the bytes it holds come back as version 2
         self.assertEqual(out[16:18], ['v3 1 23 22 2 same 1', 'v3 end 0 3 0'])
@@ -963,12 +966,16 @@ class AbsorbCasterTests(unittest.TestCase):
         self.assertIn('AW_MwscriptLandFrom(caster,on,pick,pm,k,range,row,-1)', c_body(cast, 'int AW_CastOn('))
         self.assertIn('AW_MwscriptLandFrom(caster,t==sv_player?NULL:t,e,m,n,AW_RANGE_TOUCH,row,-1)',
                       c_body(cast, 'int AW_CastActorRelease('))
+        # (an item's own source since MAGIC-STAT-EFFECTS-IN-RULES-72, aw_effects.h AW_EffectsItemSource: its recast
+        # renews instead of stacking)
         item = c_body(cast, 'static int item_cast(')
-        self.assertIn('AW_MwscriptLandFrom(sv_player,target,mg->e,mg->m,mg->n,AW_RANGE_TOUCH,AW_EFFECT_SOURCE_ITEM,use_cost)', item)
-        self.assertIn('AW_MwscriptLandFrom(sv_player,target,mg->e,mg->m,mg->n,AW_RANGE_TARGET,AW_EFFECT_SOURCE_ITEM,use_cost)', item)
+        self.assertIn('src=AW_EffectsItemSource(it->id,-1);', item)
+        self.assertIn('AW_MwscriptLandFrom(sv_player,target,mg->e,mg->m,mg->n,AW_RANGE_TOUCH,src,use_cost)', item)
+        self.assertIn('AW_MwscriptLandFrom(sv_player,target,mg->e,mg->m,mg->n,AW_RANGE_TARGET,src,use_cost)', item)
         strike = c_body(cast, 'static void strike_enchant(')
+        self.assertIn('k=AW_EffectsItemSource(NULL,item);', strike)
         for rng in ('AW_RANGE_TOUCH', 'AW_RANGE_TARGET'):
-            self.assertIn('AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,%s,AW_EFFECT_SOURCE_ITEM,cost)' % rng, strike)
+            self.assertIn('AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,%s,k,cost)' % rng, strike)
         # the landing passes it on; only an actor is a caster (an object has no stats); the host's records and hand-back
         land = c_body(host, 'int AW_MwscriptLandFrom(')
         self.assertIn('uint32_t by=caster_ref_of(caster);', land)
@@ -1440,7 +1447,7 @@ class BoundItemTests(unittest.TestCase):
         act = c_body((src / 'aw_cstrip.c').read_text(encoding='utf-8'), 'static void strip_act(')
         self.assertIn('}else if((bound=AW_InventoryBoundLine(e->id))!=NULL){', act)
         self.assertIn('AW_UISubtitle(strip->title,bound,3);', act)
-        self.assertLess(act.index('AW_InventoryBoundLine(e->id)'), act.index('share_move(e->id,how?e->count:1,1,&why)'))
+        self.assertLess(act.index('AW_InventoryBoundLine(e->id)'), act.index('share_move(e->id,amount,1,&why)'))
         # BARTER-PLAYER-GRID-LEAVES-OUT-UNBOUGHT-75: the Barter window's player grid lists it, as OpenMW's player side
         # (inventorywindow.cpp 173, a trade model with no merchant, filters nothing), and refuses it when chosen with
         # sBarterDialog9 (inventorywindow.cpp 304-310), before any count; the merchant's own stock is not asked

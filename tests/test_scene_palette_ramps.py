@@ -137,6 +137,14 @@ def context(phase, **fields):
     return build_preflight.EarlyContext(phase, log=lines.append, **fields), lines
 
 
+def frozen_as(palette, steps=None):
+    """The frozen reference as if PALETTE (and STEPS) were the reference build's."""
+    reference = {'palette_sha256': sha(palette), 'steps': dict(steps or {})}
+    if spr is None:
+        return contextlib.nullcontext()
+    return patch.object(spr, 'frozen_reference', return_value=reference)
+
+
 class NeedsModule(unittest.TestCase):
     def setUp(self):
         self.assertIsNotNone(spr, 'tools/scene_palette_ramps.py is missing')
@@ -164,13 +172,14 @@ class FingerprintMismatchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             scene_output(Path(folder) / 'good', good)
             scene_output(Path(folder) / 'bad', bad)
-            with patch.object(prepare_quake, 'palette_ramps', return_value=ramps):
+            with patch.object(prepare_quake, 'palette_ramps', return_value=ramps), \
+                    frozen_as(good, {'sampled_palette': ramps[0]['sampled_palette_sha256']}):
                 self.assertEqual(after_scene(Path(folder) / 'good'), [])
                 problems = after_scene(Path(folder) / 'bad')
         self.assertEqual(len(problems), 1, problems)
         self.assertIn('scene-palette-ramps', problems[0])
         self.assertIn('lacks 32 ramp entries', problems[0])
-        self.assertIn('Pillow ' + REFERENCE_PILLOW, problems[0])
+        self.assertIn('could not be measured again from the run folder', problems[0])
 
     def test_the_configured_ramps_on_another_sampled_palette_stop_with_the_testers_first_entry(self):
         # failed before: the build stopped only in the image step, with "lacks 16 entries ... (first: entry 104
@@ -184,27 +193,51 @@ class FingerprintMismatchTests(unittest.TestCase):
         self.assertEqual(len(problems), 1, problems)
         self.assertIn('first: entry 104 [228, 230, 235] of the ice ramp', problems[0])
 
-    def test_another_resampling_is_caught_before_any_stage(self):
-        # failed before: nothing compared the Pillow in use with the reference before the stages ran
+    def test_another_pillow_resampling_no_longer_reaches_the_palette(self):
+        # failed before commit 2: the scenery thumbnails and the ground copies were Pillow's own resampling, and
+        # Pillow 13.0.0 resampled differently; they are now the builder's own (tools/resample.py)
         self.assertIsNotNone(spr, 'tools/scene_palette_ramps.py is missing')
         from PIL import Image
-        original = Image.Image.thumbnail
+        thumbnail, resize = Image.Image.thumbnail, Image.Image.resize
 
-        def other_resampling(image, size, resample=Image.Resampling.BICUBIC, *rest, **named):
-            return original(image, size, Image.Resampling.BICUBIC, *rest, **named)
+        def other_thumbnail(image, size, resample=None, *rest, **named):
+            return thumbnail(image, size, Image.Resampling.BICUBIC, *rest, **named)
+
+        def other_resize(image, size, resample=None, *rest, **named):
+            return resize(image, size, Image.Resampling.BICUBIC, *rest, **named)
+
+        args = types.SimpleNamespace()
+        ctx, _ = context('inputs', args=args)
+        with patch.object(Image.Image, 'thumbnail', other_thumbnail), patch.object(Image.Image, 'resize', other_resize):
+            problems = spr.early(ctx)
+        self.assertNotIn('thumbnail-lanczos', args.scene_palette_check['differs'])
+        self.assertNotIn('resize-box', args.scene_palette_check['differs'])
+        if REFERENCE:
+            self.assertEqual(problems, [])
+
+    def test_a_fault_in_the_builders_own_resampling_is_caught_before_any_stage(self):
+        # a thumbnail that is not Pillow 12.3.0's (here: resampled without the premultiplied alpha) stops the build at
+        # its start, named as the builder's own, never sent to another Pillow
+        self.assertIsNotNone(spr, 'tools/scene_palette_ramps.py is missing')
+        import resample
+
+        def straight_alpha(rgba, size):
+            target = resample.thumbnail_size(rgba.shape[1], rgba.shape[0], size)
+            return rgba if target is None else resample.resample(rgba, target, 'lanczos')
 
         args = types.SimpleNamespace()
         ctx, lines = context('inputs', args=args)
-        with patch.object(Image.Image, 'thumbnail', other_resampling):
+        with patch.object(resample, 'thumbnail_rgba', straight_alpha):
             problems = spr.early(ctx)
         self.assertIn('thumbnail-lanczos', args.scene_palette_check['differs'])
         if REFERENCE:                                                     # the other operations as the reference's
             self.assertEqual(args.scene_palette_check['differs'], ['thumbnail-lanczos'])
-        self.assertEqual(len(problems), 1, problems)
-        self.assertIn('the LANCZOS resampling of the scenery textures', problems[0])
-        self.assertIn('lacks its ice and dark red ramps', problems[0])
-        self.assertIn('Build with Pillow ' + REFERENCE_PILLOW, problems[0])
-        self.assertIn('--install-dependencies', problems[0])
+            self.assertEqual(len(problems), 1, problems)
+        problem = problems[-1]
+        self.assertIn('The builder\'s own LANCZOS resampling of the scenery textures gives other results', problem)
+        self.assertIn('lacks its ice and dark red ramps', problem)
+        self.assertIn('Another Pillow does not change this', problem)
+        self.assertNotIn('Build with Pillow', problem)
 
 
 class MeasuredPathTests(unittest.TestCase):
@@ -235,7 +268,14 @@ class MeasuredPathTests(unittest.TestCase):
             self.assertEqual(palette, with_ramps(plain, prepare_quake.palette_ramps()))
             self.assertEqual(lines, self.LINES)
 
-    @unittest.skipUnless(REFERENCE, 'the pinned hashes are the reference Pillow %s\'s' % REFERENCE_PILLOW)
+    def test_the_palette_byte_for_byte_as_before_with_any_pillow(self):
+        # the builder's own median cut: the pinned palettes (taken with the reference Pillow) with any Pillow
+        for name, samples in (('ramp256', ramp_samples()), ('normal20000', normal_samples())):
+            plain, palette, _ = self.written(samples)
+            self.assertEqual((sha(plain), sha(palette)), self.PINNED[name][:2], name)
+
+    @unittest.skipUnless(REFERENCE, 'the light and fog tables are remapped with the reference Pillow %s'
+                         % REFERENCE_PILLOW)
     def test_palette_light_and_fog_tables_byte_for_byte_as_before(self):
         for name, samples in (('ramp256', ramp_samples()), ('normal20000', normal_samples())):
             plain, palette, _ = self.written(samples)
@@ -266,7 +306,7 @@ class FingerprintTests(NeedsModule):
         found = spr.fingerprint()
         self.assertEqual(found['operations'], spr.REFERENCE)
         self.assertEqual(spr.differing(found), [])
-        self.assertIn('gives the reference results', spr.verdict_lines(found)[0])
+        self.assertIn('give the reference results', spr.verdict_lines(found)[0])
 
     def test_every_operation_has_a_reference_and_a_name(self):
         self.assertEqual(set(spr.REFERENCE), set(spr.OPERATIONS))
@@ -278,9 +318,18 @@ class FingerprintTests(NeedsModule):
         found = {'pillow': '13.0.0', 'operations': dict(spr.REFERENCE, **{'quantize-224': '0' * 64})}
         self.assertEqual(spr.differing(found), ['quantize-224'])
         line = spr.verdict_lines(found)[0]
-        self.assertIn('Pillow 13.0.0', line)
-        self.assertIn('median cut quantizer', line)
+        self.assertIn('The builder\'s own median cut', line)
         self.assertIn('lack its ice and dark red ramps', line)
+        self.assertIn('Another Pillow does not change this', line)
+        found = {'pillow': '13.0.0', 'operations': dict(spr.REFERENCE, **{'remap-palette': '0' * 64})}
+        line = spr.verdict_lines(found)[0]
+        self.assertIn('Pillow 13.0.0', line)
+        self.assertIn('remap of colours onto a palette', line)
+        self.assertIn('keeps its ramps', line)
+
+    def test_only_the_remap_is_pillows(self):
+        # failed before: the decoder and the median cut were Pillow's, so another Pillow changed the palette
+        self.assertEqual([n for n in spr.OPERATIONS if n not in spr.OWN_OPERATIONS], ['remap-palette'])
 
 
 class EarlyCheckTests(unittest.TestCase):
@@ -295,7 +344,7 @@ class EarlyCheckTests(unittest.TestCase):
         ramps = prepare_quake.palette_ramps()
         with contextlib.redirect_stdout(io.StringIO()):
             palette = prepare_quake.scene_palette(normal_samples())
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory() as folder, frozen_as(with_ramps(palette, ramps)):
             scene_output(Path(folder) / 'good', with_ramps(palette, ramps))
             self.assertEqual(after_scene(Path(folder) / 'good'), [])
             scene_output(Path(folder) / 'given', palette, {'palette_source': {'kind': 'explicit RGB palette'}})
@@ -311,12 +360,12 @@ class EarlyCheckDetailTests(NeedsModule):
             self.assertEqual(spr.early(ctx), [])
         self.assertEqual(args.scene_palette_check, {'pillow': REFERENCE_PILLOW, 'reference': REFERENCE_PILLOW,
                                                     'differs': [], 'palette_given': False})
-        self.assertTrue(any('gives the reference results' in line for line in lines))
+        self.assertTrue(any('give the reference results' in line for line in lines))
         if REFERENCE:
             self.assertEqual(spr.early(ctx), [])
 
     def test_another_pillow_stops_the_build_unless_the_palette_is_given(self):
-        other = {'pillow': '13.0.0', 'operations': dict(spr.REFERENCE, **{'thumbnail-lanczos': '0' * 64})}
+        other = {'pillow': '13.0.0', 'operations': dict(spr.REFERENCE, **{'remap-palette': '0' * 64})}
         args = types.SimpleNamespace()
         ctx, _ = context('inputs', args=args)
         with patch.object(spr, 'fingerprint', return_value=other):
@@ -330,6 +379,23 @@ class EarlyCheckDetailTests(NeedsModule):
             self.assertEqual(spr.early(ctx), [])
         self.assertTrue(args.scene_palette_check['palette_given'])
         self.assertTrue(any('--palette' in line for line in lines))
+
+    def test_both_kinds_of_difference_are_named_apart(self):
+        other = {'pillow': '13.0.0', 'operations': dict(spr.REFERENCE, **{'remap-palette': '0' * 64,
+                                                                           'resize-box': '0' * 64})}
+        ctx, _ = context('inputs', args=types.SimpleNamespace())
+        with patch.object(spr, 'fingerprint', return_value=other):
+            problems = spr.early(ctx)
+        self.assertEqual(len(problems), 2, problems)
+        self.assertIn('Pillow 13.0.0 gives other results than the reference %s in the remap of colours onto a '
+                      'palette' % REFERENCE_PILLOW, problems[0])
+        self.assertIn('Build with Pillow ' + REFERENCE_PILLOW, problems[0])
+        self.assertNotIn('BOX', problems[0])
+        self.assertIn('The builder\'s own BOX resampling of the ground textures gives other results', problems[1])
+        self.assertIn('Another Pillow does not change this', problems[1])
+        lines = spr.verdict_lines(other)
+        self.assertEqual(len(lines), 2, lines)
+        self.assertIn('keeps its ramps', lines[0])
 
     def test_an_operation_that_does_not_run_is_a_problem(self):
         ctx, _ = context('inputs', args=types.SimpleNamespace())
@@ -356,7 +422,242 @@ class EarlyCheckDetailTests(NeedsModule):
             good = Path(folder) / 'good-run'
             scene_output(good, with_ramps(palette, ramps))
             ctx, _ = context('stored', steps=['scene'], reused={'scene': good})
-            self.assertEqual(spr.stored(ctx), [])
+            with frozen_as(with_ramps(palette, ramps)):
+                self.assertEqual(spr.stored(ctx), [])
+
+
+def ground_dds(colour):
+    """A made-up 8 x 8 DXT1 texture of one COLOUR (the game's ground textures are DXT1 DDS files)."""
+    r, g, b = colour
+    c = ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
+    block = c.to_bytes(2, 'little') + c.to_bytes(2, 'little') + bytes(4)
+    header = bytearray(124)
+    header[0:4] = (124).to_bytes(4, 'little')
+    header[4:8] = (0x1007).to_bytes(4, 'little')
+    header[8:12] = (8).to_bytes(4, 'little')
+    header[12:16] = (8).to_bytes(4, 'little')
+    header[72:76] = (32).to_bytes(4, 'little')
+    header[76:80] = (4).to_bytes(4, 'little')
+    header[80:84] = b'DXT1'
+    return b'DDS ' + bytes(header) + block * 4
+
+
+def write_bsa(path, files):
+    """A TES3 BSA (version 0x100) of {name: bytes} (tests/test_layered_archives.py's writer)."""
+    import struct
+    names = list(files)
+    blob, offsets, name_table, name_offsets = b'', [], b'', []
+    for n in names:
+        offsets.append((len(files[n]), len(blob)))
+        blob += files[n]
+        name_offsets.append(len(name_table))
+        name_table += n.encode('ascii') + b'\0'
+    directory = (b''.join(struct.pack('<II', *o) for o in offsets) + b''.join(struct.pack('<I', o) for o in name_offsets)
+                 + name_table)
+    path.write_bytes(struct.pack('<III', 0x100, len(directory), len(names)) + directory + b'\0' * (8 * len(names))
+                     + blob)
+
+
+def made_up_run(folder, colours=None):
+    """A run folder as the scenery and scene stages leave it (RUN/scenery, RUN/work), on a made-up game folder
+    (RUN/data: Morrowind.esm and Morrowind.bsa). COLOURS: the archive's texture colours by name, in place of the
+    defaults."""
+    folder = Path(folder)
+    data, work, scenery = folder / 'data', folder / 'work', folder / 'scenery'
+    for path in (data, work / 'generated/seyda-neen', scenery):
+        path.mkdir(parents=True)
+    colours = dict({'textures/tx_0.dds': (0, 90, 160), 'textures/tx_1.dds': (40, 90, 160),
+                    'textures/tx_2.dds': (80, 90, 160), 'textures/tx_sand.dds': (200, 180, 120),
+                    'textures/tx_rock.dds': (90, 90, 80), 'textures/_land_default.dds': (70, 110, 60)},
+                   **(colours or {}))
+    write_bsa(data / 'Morrowind.bsa', {name: ground_dds(colour) for name, colour in colours.items()})
+    (data / 'Morrowind.esm').write_bytes(b'TES3')
+    (work / 'workspace.json').write_text(json.dumps({'project': 'amiwind', 'format': 1, 'data_files': str(data)}),
+                                         encoding='utf-8')
+    (work / 'generated/seyda-neen/materials.json').write_text(json.dumps(
+        {'3': {'texture': 'tx_sand.dds'}, '1': {'texture': 'tx_rock.tga'}, '2': {}}), encoding='utf-8')
+    index, blob = {'textures': []}, b''
+    for i, pixels in enumerate(textures()[:3]):
+        raw = b'MWT1' + (64).to_bytes(2, 'big') * 2 + np.ascontiguousarray(pixels[:64, :64]).tobytes()
+        index['textures'].append({'source': 'textures/tx_%d.dds' % i, 'offset': len(blob), 'bytes': len(raw),
+                                  'sha256': sha(raw)})
+        blob += raw + bytes(-len(raw) % 512)                # the archive's records start at 512-byte steps
+    (scenery / 'scenery.mwpak').write_bytes(blob)
+    (scenery / 'scenery-index.json').write_text(json.dumps(index), encoding='utf-8')
+    return folder
+
+
+def stage_palette(run):
+    """The palette the scene stage makes for the made-up RUN (its samples, the colour picker, the configured ramps)."""
+    import scene_palette_steps
+    captured = {}
+    real = prepare_quake.scene_palette
+
+    def keep(samples, *rest, **named):
+        captured['samples'] = samples
+        return real(samples, *rest, **named)
+    with patch.object(prepare_quake, 'scene_palette', keep):
+        scene_palette_steps.measure(run, bytes(768))
+    with contextlib.redirect_stdout(io.StringIO()):
+        return bytes(prepare_quake.scene_palette(captured['samples']))
+
+
+class SceneStepsTests(NeedsModule):
+    """The frozen palette (since v0.0.76): a scene palette that is not the frozen one stops the build and names the
+    first step that gave other results, its steps measured again from the run folder. On the code before it the check
+    knows no reference and measures no step (scene_palette_steps does not exist)."""
+
+    def test_the_steps_are_measured_from_the_run_folder(self):
+        import scene_palette_steps
+        with tempfile.TemporaryDirectory() as folder:
+            run = made_up_run(folder)
+            first = scene_palette_steps.measure(run, bytes(768))
+            again = scene_palette_steps.measure(run, bytes(768))
+        self.assertEqual(first, again)
+        self.assertEqual(first['format'], 'amiwind-scene-palette-steps-1')
+        self.assertEqual((first['scenery_textures'], first['ground_textures']), (3, 3))
+        self.assertEqual(first['samples'], 3 * 64 * 64 // 4 + 3 * 32 * 32)
+        self.assertEqual(set(first['steps']), {name for name, _ in scene_palette_steps.STEPS})
+        self.assertTrue(all(len(v) == 64 for v in first['steps'].values()))
+        self.assertEqual(first['steps']['palette'], sha(bytes(768)))
+
+    def test_each_step_is_named_where_it_changes(self):
+        import scene_palette_steps
+        import texture_decode
+        from PIL import Image
+        first = scene_palette_steps.first_difference
+        with tempfile.TemporaryDirectory() as folder:
+            run = made_up_run(Path(folder) / 'a')
+            base = scene_palette_steps.measure(run, bytes(768))['steps']
+            other = made_up_run(Path(folder) / 'b', {'textures/tx_1.dds': (48, 90, 160)})
+            self.assertEqual(first(scene_palette_steps.measure(other, bytes(768))['steps'], base), ('selection', []))
+            decode = texture_decode.decode_rgba
+            with patch.object(texture_decode, 'decode_rgba', lambda raw: decode(raw) ^ 1):
+                self.assertEqual(first(scene_palette_steps.measure(run, bytes(768))['steps'], base), ('decoded', []))
+            copy = prepare_quake.ground_copy
+            with patch.object(prepare_quake, 'ground_copy', lambda raw: Image.fromarray(np.asarray(copy(raw)) ^ 1, 'RGB')):
+                self.assertEqual(first(scene_palette_steps.measure(run, bytes(768))['steps'], base),
+                                 ('resampled', []))
+            picker = prepare_quake.scene_palette
+            with patch.object(prepare_quake, 'scene_palette', lambda s, *r, **n: [v ^ 1 for v in picker(s, *r, **n)]):
+                self.assertEqual(first(scene_palette_steps.measure(run, bytes(768))['steps'], base),
+                                 ('sampled_palette', []))
+            self.assertEqual(first(scene_palette_steps.measure(run, bytes([1]) * 768)['steps'], base), ('palette', []))
+        self.assertEqual(first(dict(base, samples='0' * 64), base), ('samples', []))
+        self.assertEqual(first(base, base), (None, []))
+        self.assertEqual(first(dict(base, sampled_palette='0' * 64), dict(base, selection=None)),
+                         ('sampled_palette', ['selection']))
+
+    def test_a_palette_that_is_not_the_frozen_one_stops_and_names_the_step(self):
+        import scene_palette_steps
+        import texture_decode
+        names = dict(scene_palette_steps.STEPS)
+        with tempfile.TemporaryDirectory() as folder:
+            run = made_up_run(Path(folder) / 'run')
+            palette = with_ramps(stage_palette(run), prepare_quake.palette_ramps())
+            steps = scene_palette_steps.measure(run, palette)['steps']
+            del steps['palette']
+            scene_output(run, palette)
+            with frozen_as(palette, steps):
+                self.assertEqual(after_scene(run), [])            # the frozen palette: nothing is measured
+            drifted = bytearray(palette)
+            drifted[0] ^= 1                                        # a sampled colour, not a ramp entry
+            (run / SCENE_OUTPUT / PALETTE_FILE).write_bytes(bytes(drifted))
+            decode = texture_decode.decode_rgba
+            with frozen_as(palette, steps), \
+                    patch.object(texture_decode, 'decode_rgba', lambda raw: decode(raw) ^ 1):
+                problems = after_scene(run)
+            self.assertEqual(len(problems), 1, problems)
+            self.assertIn('is not the frozen reference', problems[0])
+            self.assertIn('first step that gives other results is ' + names['decoded'], problems[0])
+            self.assertIn('Pillow', problems[0])
+            with frozen_as(palette, steps):
+                problems = after_scene(run)
+            self.assertIn('first step that gives other results is ' + names['palette'], problems[0])
+            self.assertIn('ramp files differ', problems[0])
+            for step, cause in (('selection', 'other textures'), ('resampled', "the builder's own code"),
+                                ('samples', "the builder's own code"), ('sampled_palette', 'median cut')):
+                with frozen_as(palette, dict(steps, **{step: 'f' * 64})):
+                    problems = after_scene(run)
+                self.assertIn('first step that gives other results is ' + names[step], problems[0])
+                self.assertIn(cause, problems[0])
+            with frozen_as(palette, dict(steps, selection=None)):
+                problems = after_scene(run)
+            self.assertIn('Not compared before it', problems[0])
+            lone = Path(folder) / 'lone'                          # a scene output without its run folder
+            scene_output(lone, bytes(drifted))
+            with frozen_as(palette, steps):
+                problems = after_scene(lone)
+            self.assertIn('is not the frozen reference', problems[0])
+            self.assertIn('could not be measured again from the run folder (ValueError: ', problems[0])
+            given = Path(folder) / 'given'
+            scene_output(given, bytes(drifted), {'palette_source': {'kind': 'explicit RGB palette'}})
+            with frozen_as(palette, steps):
+                self.assertEqual(after_scene(given), [])
+
+    def test_the_testers_case_names_the_decoder_and_the_lost_ramps(self):
+        import scene_palette_steps
+        import texture_decode
+        ramps = prepare_quake.palette_ramps()
+        with tempfile.TemporaryDirectory() as folder:
+            run = made_up_run(folder)
+            palette = with_ramps(stage_palette(run), ramps)
+            steps = scene_palette_steps.measure(run, palette)['steps']
+            del steps['palette']
+            with contextlib.redirect_stdout(io.StringIO()):
+                plain = prepare_quake.scene_palette(normal_samples())     # another sampled palette: no ramps
+            scene_output(run, plain)
+            decode = texture_decode.decode_rgba
+            with frozen_as(palette, steps), \
+                    patch.object(texture_decode, 'decode_rgba', lambda raw: decode(raw) ^ 1):
+                problems = after_scene(run)
+        self.assertEqual(len(problems), 1)
+        self.assertIn('lacks 32 ramp entries (first: entry', problems[0])
+        self.assertIn('is the texture decoder', problems[0])
+        self.assertIn('the builder\'s own code', problems[0])
+
+    def test_the_measure_follows_the_scene_stage(self):
+        # the few lines scene_palette_steps.measure repeats: the scene stage's selection and sampling, the scenery
+        # stage's archives and decoder, and where the build puts the two stages' output and workspace
+        quake = (ROOT / 'tools/prepare_quake.py').read_text(encoding='utf-8')
+        for line in ("bsa=BSA(child_ci(resolve_data_files(state['data_files']),'Morrowind.bsa'))",
+                     "path=normpath('textures/'+m['texture']); candidates=[str(PurePosixPath(path).with_suffix('.dds'))"
+                     ",path]",
+                     "ground[int(key)]=ground_copy(bsa_read(bsa,source))",
+                     "ground[0]=ground_copy(bsa_read(bsa,'textures/_land_default.dds'))",
+                     "samples=np.concatenate([t[:,:,:3].reshape(-1,3)[::4] for t in textures.values()]+[np.array(i)"
+                     ".reshape(-1,3) for i in ground.values()])",
+                     "palette=scene_palette(samples,supplied_palette)"):
+            self.assertIn(line, quake)
+        scenery = (ROOT / 'tools/prepare_scenery.py').read_text(encoding='utf-8')
+        self.assertIn('bsa = layered_bsa(data_files)', scenery)
+        self.assertIn('rgba = decode_rgba(source)', scenery)
+        build = (ROOT / 'tools/build.py').read_text(encoding='utf-8')
+        self.assertIn('work = run / "work"', build)
+        # the scene stage's command is drawn by scene_command (PALETTE-CLEAN-ROOM-OPTION-76); its default is still
+        # prepare_quake.py on the same workspace, scenery and output the measure reads
+        self.assertIn('("scene", scene_command(args, tool, work, run, jobs))', build)
+        self.assertIn('arguments = ["--workspace", work, "--scene", run / "scenery", "--out", run / "alias-scene"',
+                      build)
+        self.assertIn('return tool("prepare_quake.py", *arguments', build)
+        self.assertEqual(spr.STAGE_OUTPUT, 'alias-scene')
+
+    def test_the_frozen_reference(self):
+        reference = json.loads((ROOT / 'config/scene-palette-reference.json').read_text(encoding='utf-8'))
+        self.assertEqual(spr.frozen_reference(), reference)
+        self.assertEqual(reference['palette_sha256'],
+                         '8b879f56b75abc7189d186710d8f78d1dc6b5a036a434469c20661a5eb00fa0a')
+        ramps = prepare_quake.palette_ramps()
+        for ramp in ramps:                  # the ramps were chosen on the reference's sampled colours
+            self.assertEqual(ramp['sampled_palette_sha256'], reference['steps']['sampled_palette'])
+        # a changed ramp file changes the palette: the reference is measured again with it (docs/PALETTE_PER_AREA.md)
+        self.assertEqual(spr.ramps_digest(ramps), reference['ramps_sha256'],
+                         'a ramp file changed: measure the frozen scene palette again')
+        import scene_palette_steps
+        self.assertEqual(set(reference['steps']), {name for name, _ in scene_palette_steps.STEPS} - {'palette'})
+        for name, value in reference['steps'].items():   # SHA-256 values only, every step measured, no colour
+            self.assertIsNotNone(value, '%s: not measured' % name)
+            self.assertTrue(len(value) == 64 and int(value, 16) >= 0, value)
 
 
 class ReportTests(NeedsModule):
@@ -369,7 +670,7 @@ class ReportTests(NeedsModule):
         text = '\n'.join(spr.report_lines(rows, {'differs': ['thumbnail-lanczos']}))
         self.assertIn('Pillow 13.0.0 is in use, not the reference ' + REFERENCE_PILLOW, text)
         self.assertIn('LANCZOS resampling', text)
-        self.assertIn('lacks its ice and dark red ramps and the build stops', text)
+        self.assertIn('The scene palette is the builder\'s own', text)
         self.assertIn('--install-dependencies', text)
 
     def test_the_build_report_carries_the_lines(self):

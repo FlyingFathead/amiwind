@@ -29,6 +29,8 @@
 #define AW_AMBIENT_FLYER	4
 #define AW_AMBIENT_SWIMMER	8
 #define AW_AMBIENT_LEVELLED	16
+#define AW_AMBIENT_ROUTES	32	/* ACTOR-PACKAGES-NOT-HELD-66: routes only (its record's first package is no Wander:
+					   its list, npc-packages.lut, says what it does; the routes serve its Travels) */
 /* Levelled creatures (v0.0.57, ACTORS-ALIVE-56): a levelled reference's routes are the row (reference,
  * AW_AMBIENT_LEVELLED_HASH), compiled at the largest Wander distance its list can give; the picked creature's package
  * is the row (AW_AMBIENT_LEVELLED_REF, its id hash). Both keys are reserved by the builder (tools/ambient_lut.py). */
@@ -321,6 +323,42 @@ typedef struct {
     long before, after;                 /* the quest's journal index at the travel's start and at the record; -1 none */
 } aw_ambient_travel_record_t;
 int AW_AmbientTravelRecordLine (char *out, int size, const aw_ambient_travel_record_t *r);
+/* ACTOR-PACKAGES-NOT-HELD-66 (v0.0.76; rules from OpenMW 0.51 apps/openmw/mwmechanics/aisequence.cpp fill and execute,
+ * written independently): the people's and creatures' record package lists, in the record's order, from
+ * id1/npc-packages.lut "AWRP" 1 (tools/ambient_lut.py package_table; big-endian): a 16-byte header (the magic, u16
+ * version 1, u16 entry size 24, u32 records, u32 entries), 8 bytes a record, sorted by its id hash (u32 hash, u16 first
+ * entry, u8 count, u8 0), then 24 bytes an entry: u8 kind AW_PK_*, u8 flags AW_PK_REPEAT / POINT / PLAYER, u16 duration
+ * (game hours); 12 bytes: a Wander's u16 distance, u8 hour, u8 0 and its eight idle chances, a Travel's, Follow's or
+ * Escort's f32 x y z (the original's units; zero without a point); u32 the target's id hash (Follow, Escort, Activate);
+ * i32 the room its cell is (0 none named, -1 a cell that is no room). Only a record whose list is more than one Wander
+ * is in it (a single Wander is its row in npc-ambient.lut, as before).
+ *   AW_AmbientSequences      the records of the table D of SIZE bytes, -1 when it is not one this engine reads
+ *   AW_AmbientSequenceFind   the package count of the record HASH (0 none), *FIRST its first entry
+ *   AW_AmbientSequenceEntry  entry INDEX (below the table's entry count) into *E
+ *   AW_AmbientSequenceNext   which package runs after package AT of COUNT ended (execute: the ended one leaves the front;
+ *                            a repeating one, REPEAT 1, goes again at the back): the next not marked gone, in order and
+ *                            round; a non-repeating one is marked in *GONE (bit AT) first and never runs again; -1 when
+ *                            none is left (OpenMW: an empty sequence, the actor stands) */
+#define AW_PK_HEADER  16
+#define AW_PK_RECORD  8
+#define AW_PK_ENTRY   24
+#define AW_PK_MAX     32
+enum {AW_PK_WANDER, AW_PK_TRAVEL, AW_PK_ESCORT, AW_PK_FOLLOW, AW_PK_ACTIVATE};   /* OpenMW aipackagetypeid.hpp */
+#define AW_PK_REPEAT  1
+#define AW_PK_POINT   2
+#define AW_PK_PLAYER  4
+typedef struct {
+    int kind, flags, duration;          /* AW_PK_*, AW_PK_REPEAT|POINT|PLAYER, game hours */
+    int distance, hour;                 /* a Wander's */
+    unsigned char idle[8];              /* a Wander's Idle2..Idle9 chances */
+    float xyz[3];                       /* a Travel's, Follow's or Escort's point, the original's units */
+    unsigned long target;               /* the target's id hash */
+    long place;                         /* its cell's room: 0 none named, -1 no room */
+} aw_ambient_seq_entry_t;
+long AW_AmbientSequences (const unsigned char *d, long size);
+int AW_AmbientSequenceFind (const unsigned char *d, long records, unsigned long hash, unsigned *first);
+void AW_AmbientSequenceEntry (const unsigned char *d, long records, unsigned index, aw_ambient_seq_entry_t *e);
+int AW_AmbientSequenceNext (int count, int at, int repeat, unsigned long *gone);
 
 #ifndef AW_AMBIENT_HOST_TEST
 struct edict_s;
@@ -410,6 +448,10 @@ extern int (*aw_chim_ground)(const float *origin);
 extern int aw_actor_steep;
 extern unsigned long aw_actor_steep_steps;
 int AW_ActorGroundSettle (struct edict_s *e, float up, float down);
+/* CREATURE-HOSTILE-FLEES-67 (aw_walk.c): the lowest and highest ground of the CHIM chunk under a point (chim_world.c
+ * GroundSpan, the frame's chunk directory: its terrain and the water level where water lies in it); 0 where the frame
+ * has no chunk there; NULL on a map that is no CHIM frame. */
+extern int (*aw_chim_ground_span)(const float *origin, float *zmin, float *zmax);
 #endif
 
 #endif

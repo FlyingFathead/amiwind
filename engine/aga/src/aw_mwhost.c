@@ -60,6 +60,9 @@ extern int (*aw_worldui_detected)(float (*out)[3],unsigned char *kind,int max); 
 extern int (*aw_worldui_part)(int i,model_t **model,float *origin,float *angles);   /* aw_worldui.c: the plan, map_part */
 extern void (*aw_cast_detect_report)(void);    /* aw_cast.c: "dbg cast spell list" prints the numbers and the marks */
 extern void (*aw_cast_bound_report)(void);     /* aw_cast.c: and the other actors' bound items (MAGIC-BOUND-ITEMS-NOT-GIVEN-72) */
+/* aw_actor_clip.c: an actor's collision top and own box at its scale, after a script's SetScale (CREATURE-SCALE-NOT-HELD-66;
+ * declared where it is called, not through aw_actor_clip.h, which the CHIM world stages key) */
+void AW_ActorClipSet(edict_t *e);
 #include "aw_lava.h"           /* HurtStandingActor holds the lava volume's own damage back */
 #include "aw_mwconsole.h"      /* the original's console commands (v0.0.63, MW-CONSOLE-COMMANDS-62) */
 #include "aw_listbox.h"        /* the console target finder */
@@ -1420,7 +1423,27 @@ static aw_actor_t *player_record(void){
     if(!a || !aw_character.valid)return a;
     creation_spells(a);
     for(i=0;i<8;i++){a->attr_base[i]=aw_character.attributes[i];a->attr_mod[i]=(short)(aw_character.modifiers[i]-aw_character.damage[i]);}
-    for(i=0;i<27;i++){a->skill_base[i]=aw_character.skills[i];a->skill_mod[i]=0;}
+    /* MAGIC-STAT-EFFECTS-IN-RULES-72 (aw_character.h skill_mod): the sheet's skills are the modified values; the effects'
+     * share is the record's modifier and the rest its base, as the attributes'. After a load or a New Game the share is
+     * worked out again from the effects the game holds (the saved skills hold them). Before, the modifier was 0 on every
+     * read and the share went into the base: a Damage Skill could never be restored. */
+    if(aw_character.skill_mod_generation!=AW_EffectsGeneration()){
+        /* PLAYER-FORTIFY-END-AS-DAMAGE-61: a save that holds the skills' parts keeps them as saved; else from the effects,
+         * the Drain and Absorb Skill entries as the damage (aw_character.h skill_damage) */
+        if(!aw_character.skill_parts_saved){
+            short fortify[AW_EFFECTS_DAMAGE_STATS],drain[AW_EFFECTS_DAMAGE_STATS];
+            AW_EffectsSkillMods(AW_ACTOR_PLAYER_REF,aw_character.skill_mod);
+            AW_EffectsStatParts(AW_ACTOR_PLAYER_REF,fortify,drain);
+            for(i=0;i<27;i++)aw_character.skill_damage[i]=drain[8+i];
+        }
+        aw_character.skill_mod_generation=AW_EffectsGeneration();
+    }
+    for(i=0;i<27;i++){a->skill_mod[i]=aw_character.skill_mod[i];a->skill_base[i]=(short)AW_CHARACTER_SKILL_BASE(&aw_character,i);}
+    /* PLAYER-FORTIFY-END-AS-DAMAGE-61 (aw_effects.h AW_EffectsPlayerDamage): the damage goes out with the record, apart
+     * from the modifier, and comes back with it (player_store) */
+    {short *d=AW_EffectsPlayerDamage();
+     for(i=0;i<8;i++)d[i]=aw_character.damage[i];
+     for(i=0;i<27;i++)d[8+i]=aw_character.skill_damage[i];}
     for(i=0;i<3;i++){a->dyn_base[i]=aw_character.maximum[i];a->dyn_cur[i]=aw_character.current[i];}
     if(sv_player)a->dyn_cur[0]=sv_player->v.health;      /* the player's live health is the edict's */
     a->level=(short)aw_character.level;a->kind=0;
@@ -1440,8 +1463,11 @@ static void player_store(aw_actor_t *a){
         extra[0]=AW_EffectsMagnitude(a->reference,AW_LEVELUP_FORTIFY_MAGICKA,AW_EFFECT_NO_ARG);
         extra[1]=AW_EffectsMagnitude(a->reference,AW_LEVELUP_FORTIFY_FATIGUE,AW_EFFECT_NO_ARG);
     }
-    AW_LevelupSheetStore(&aw_character,a->attr_base,a->attr_mod,a->dyn_base,a->dyn_cur,AW_LevelupMagickaMult(),extra);
-    for(i=0;i<27;i++)aw_character.skills[i]=(short)(a->skill_base[i]+a->skill_mod[i]);
+    /* PLAYER-FORTIFY-END-AS-DAMAGE-61: the record's damage as it is, the modifier the rest (no guess from the sheet) */
+    AW_LevelupSheetStore(&aw_character,a->attr_base,a->attr_mod,a->dyn_base,a->dyn_cur,AW_LevelupMagickaMult(),extra,
+                         AW_EffectsPlayerDamage());
+    for(i=0;i<27;i++){aw_character.skills[i]=(short)(a->skill_base[i]+a->skill_mod[i]);aw_character.skill_mod[i]=a->skill_mod[i];
+                      aw_character.skill_damage[i]=AW_EffectsPlayerDamage()[8+i];}
     aw_character.level=a->level;
     /* GODMODE-LAVA-DEATH-62: every script and spell change of the player's health comes back here (SetHealth,
      * ModCurrentHealth, Damage Health, poison, the elements, a drain of the maximum): in god mode it never falls below
@@ -1506,6 +1532,8 @@ static unsigned long resists_seen,resists_full,resists_part;static float last_re
 static unsigned long water_walk_casts_refused;
 static unsigned long absorbed_effects;   /* SPELL-ABSORPTION-NOT-IN-ENGINE-72: dbg cast resist prints it */
 static unsigned long dispels,dispelled_effects;   /* MAGIC-DISPEL-NO-EFFECT-72: the same */
+static unsigned long recasts_renewed;   /* MAGIC-STAT-EFFECTS-IN-RULES-72: the same */
+static unsigned long parts_converted;   /* PLAYER-FORTIFY-END-AS-DAMAGE-61: the same (player_parts_loaded) */
 static unsigned long disease_lists,disease_rolls,diseases_caught;   /* COMBAT-BLOW-PASSES-NO-DISEASE-69: the same */
 static const char *invalid_effect_text(void){
     static char text[128];static int loaded;FILE *f=NULL;char file[512],*p;int n,i;
@@ -1536,6 +1564,14 @@ void AW_MwscriptResistReport(void){
     {unsigned long g[2];AW_EffectsCasterCounts(g);   /* MAGIC-ABSORB-CASTER-GAINS-NOTHING-72 */
      Con_Printf("Absorb: %lu gains to the caster, %lu ended by the caster's death\n",g[0],g[1]);}
     Con_Printf("Dispel: %lu landed, %lu effects of spells taken away\n",dispels,dispelled_effects);   /* MAGIC-DISPEL-NO-EFFECT-72 */
+    /* MAGIC-STAT-EFFECTS-IN-RULES-72: a spell or an item recast on the same one by the same caster renewed, not doubled */
+    Con_Printf("Recast: %lu spells or items renewed on their target (their earlier effects ended)\n",recasts_renewed);
+    /* PLAYER-FORTIFY-END-AS-DAMAGE-61: the player's modifier and damage, apart (aw_effects.h AW_EffectsPlayerDamage) */
+    {int i,n=0;
+     Con_Printf("Player damage (what a Restore gives back), by number:");
+     for(i=0;i<8;i++)if(aw_character.damage[i]){Con_Printf(" attribute %d %d",i,aw_character.damage[i]);n++;}
+     for(i=0;i<27;i++)if(aw_character.skill_damage[i]){Con_Printf(" skill %d %d",i,aw_character.skill_damage[i]);n++;}
+     Con_Printf("%s; %lu older saves' attributes taken apart at their load\n",n?"":" none",parts_converted);}
     /* COMBAT-BLOW-PASSES-NO-DISEASE-69 (dbg combat counts the blows that made a contact) */
     Con_Printf("Diseases by a blow: %lu carriers' lists read, %lu rolls, %lu caught\n",disease_lists,disease_rolls,diseases_caught);
     {unsigned long c[2],s[3],w[2],g[2];AW_CastScriptedCounts(c);AW_SpellStoreCounts(s);
@@ -1628,6 +1664,15 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
         AW_ActorSheetSync(target);   /* the fight's values are the live ones (ACTOR-HEALTH-STATES-74) */
     }
     health=a->dyn_cur[0];
+    /* MAGIC-STAT-EFFECTS-IN-RULES-72 (aw_effects.h AW_EffectsRecast; OpenMW 0.53 activespells.cpp addToSpells 484-503):
+     * a spell or an item's enchantment cast again on the same one by the same caster renews it, never doubles it: the
+     * effects still active from the last cast end before these land; a potion's stack (AW_EFFECT_SOURCE_ITEM) */
+    if(!AW_EffectsStacks(source)){
+        int fx_effect[16],fx_arg[16],m_n=0;
+        for(i=0;i<n && m_n<16;i++)if(e[i].range==range){
+            fx_effect[m_n]=e[i].effect;fx_arg[m_n]=e[i].attribute>=0?e[i].attribute:e[i].skill>=0?e[i].skill:-1;m_n++;}
+        if(m_n && AW_EffectsRecast(a,source,by,fx_effect,fx_arg,m_n)>0)recasts_renewed++;
+    }
     if(tell){
         Q_strcpy_bounded(caster_words,caster && !caster->free && caster->v.netname?pr_strings+caster->v.netname:
                          "something",sizeof(caster_words));
@@ -2289,6 +2334,14 @@ uint32_t AW_MwscriptNpcReference(edict_t *e){
     return a && a->kind==0 && a->reference!=AW_ACTOR_PLAYER_REF?a->reference:0;
 }
 static int disposition_derived(const aw_actor_t *a);   /* GetDisposition's value (below, MWSCRIPT-REPUTATION-DISPOSITION-PARTIAL-68) */
+/* PLAYER-FORTIFY-END-AS-DAMAGE-61: a script's SetStrength or ModStrength (and the skills') on the player sets the base
+ * anew and clears the modifier and the damage, then what is below 0 of the value it keeps is damage (OpenMW 0.53
+ * statsextensions.cpp OpSetAttribute setBase(value, true), modStat 45-65 setModifier; stat.cpp setModifier) */
+static void player_damage_set(const aw_actor_t *a,int stat){
+    short *d=AW_EffectsPlayerDamage(),m;
+    if(stat>=AWA_ATTRIBUTE && stat<AWA_ATTRIBUTE+8){m=a->attr_mod[stat-AWA_ATTRIBUTE];d[stat-AWA_ATTRIBUTE]=(short)(m<0?-m:0);}
+    else if(stat>=AWA_SKILL && stat<AWA_SKILL+27){m=a->skill_mod[stat-AWA_SKILL];d[8+stat-AWA_SKILL]=(short)(m<0?-m:0);}
+}
 static aw_mwcell_t host_actor(int instance,int target,int verb,int stat,aw_mwcell_t value){
     aw_mwcell_t out;edict_t *e;unsigned long generation=AW_ActorStateGeneration();
     aw_actor_t *a=actor_of(instance,target,&e);aw_fighter_t *f;
@@ -2331,6 +2384,7 @@ static aw_mwcell_t host_actor(int instance,int target,int verb,int stat,aw_mwcel
     if(verb==AWV_SET)AW_ActorSetStat(a,stat,v);
     else if(verb==AWV_MOD)AW_ActorModStat(a,stat,v);
     else AW_ActorModCurrent(a,stat,v);
+    if(a->reference==AW_ACTOR_PLAYER_REF && (verb==AWV_SET || verb==AWV_MOD))player_damage_set(a,stat);
     if(stat==AWA_DISPOSITION)disposition_keep(a);   /* slice 4: on the world change list */
     if(stat==AWA_HEALTH && a->reference!=AW_ACTOR_PLAYER_REF)script_death(a,e,was_dead,before);
     if(a->reference==AW_ACTOR_PLAYER_REF)player_store(a);
@@ -2868,6 +2922,15 @@ void AW_MwscriptRoomShift(float shift[3]){int i;for(i=0;i<3;i++)shift[i]=room_sh
 /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: LOCAL (engine units) in the original's game units by the rule GetPos uses
  * (to_game_units), for the ambient module's trace */
 void AW_MwscriptGameUnits(const float local[3],float out[3]){vec3_t l;VectorCopy(local,l);to_game_units(l,out);}
+/* ACTOR-PACKAGES-NOT-HELD-66: a point GAME of the original's (game units) in this map's units by the rule the scripts'
+ * AITravel and AIFollow use (an outdoor map: its own origin; a room map: a quarter scale plus its shift), for the
+ * records' package lists (aw_ambient.c seq_run; declared there and here, not in quakedef.h: the CHIM world stages key
+ * on it) */
+void AW_MwscriptLocalUnits(const float game[3],float out[3]);
+void AW_MwscriptLocalUnits(const float game[3],float out[3]){
+    int i;
+    if(!AW_SourceToWorld(sv.name,game,out))for(i=0;i<3;i++)out[i]=game[i]/4.0f+room_shift[i];
+}
 static void to_game_units(const vec3_t local,float out[3]){
     int i;
     if(AW_WorldToSource(sv.name,local,out))return;            /* an outdoor map: its own origin */
@@ -6366,7 +6429,9 @@ static int host_call(int instance,int target,int function,const aw_mwcell_t *num
         if(!v || count<1){transforms_missed++;return 1;}
         now=function==AWF_SETSCALE?numbers[0].f:now+numbers[0].f;
         if(!(now>0))now=0.01f;
-        if(v->_float!=now){v->_float=now;SV_LinkEdict(e,false);AW_MwvmStateChanged();}   /* GetScale wakes with it */
+        /* CREATURE-SCALE-NOT-HELD-66: an actor's collision top and own box follow (World::scaleObject updates the
+         * physics' scale too, physicssystem.cpp updateScale); a creature keeps its record's own scale times the new one */
+        if(v->_float!=now){v->_float=now;AW_ActorClipSet(e);SV_LinkEdict(e,false);AW_MwvmStateChanged();}   /* GetScale wakes with it */
         pose_keep(e);transforms++;return 1;}
     case AWF_GETPCTRAVELING:
         /* OpenMW miscextensions.cpp OpGetPcTraveling, World::isPlayerTraveling: 1 only inside the travel's own
@@ -6670,15 +6735,19 @@ static int live_function(const aw_glut_cond_t *c,unsigned fn,long *out){
     if(fn==39){*out=c->faction?AW_StandingExpelled(c->faction):0;return 1;} /* PcExpelled (the speaker's faction) */
     if(fn==46){*out=c->faction && AW_StandingRank(c->faction)>=0;return 1;} /* SameFaction */
     if(fn==2){                                                             /* RankRequirement (the speaker's faction) */
+        /* the base attributes and, MAGIC-STAT-EFFECTS-IN-RULES-72, the base skills, as OpenMW's
+         * hasFactionRankSkillRequirements (filter.cpp 699-700) and NpcStats::hasSkillsForRank (npcstats.cpp 352) */
+        short base_skills[27];int k;
+        for(k=0;k<27;k++)base_skills[k]=(short)AW_CHARACTER_SKILL_BASE(&aw_character,k);
         *out=c->faction && aw_character.valid?AW_DialWindowRankRequirement(c->faction,AW_StandingRank(c->faction),
-            aw_character.attributes,aw_character.skills,AW_StandingFactionReputation(c->faction)):0;
+            aw_character.attributes,base_skills,AW_StandingFactionReputation(c->faction)):0;
         return 1;}
     if(!aw_character.valid)return 0;
     if(fn==6){*out=aw_character.level;return 1;}                           /* PcLevel */
     if(fn==38){*out=aw_character.female?1:0;return 1;}                      /* PcGender: 1 female (OpenMW) */
     /* DIALOGUE-PC-ATTRIBUTE-CONDITIONS-BASE-75: the modified attribute, as OpenMW 0.53 mwdialogue/filter.cpp 393-404
-     * reads it (getModified): a Fortify or Drain Attribute and a birthsign's ability count; the skills below hold the
-     * fortified value already (filter.cpp 405-433 getModified) */
+     * reads it (getModified): a Fortify or Drain Attribute and a birthsign's ability count; the skills below are the
+     * modified values (filter.cpp 405-435 getModified; aw_character.h skill_mod) */
     if(fn==10){*out=(long)player_attribute(0);return 1;}                    /* PcStrength */
     if(fn>=51 && fn<=57){*out=(long)player_attribute((int)fn-50);return 1;} /* PcIntelligence .. PcLuck */
     if(fn>=11 && fn<=37){*out=aw_character.skills[fn-11];return 1;}        /* PcBlock .. PcHandToHand */
@@ -8936,6 +9005,35 @@ static float share_load(unsigned reference,float *capacity){
         if(AW_SoldAt(i,&ref,id,sizeof(id),&count) && ref==reference && AW_InventoryRead(id,&it))load+=(float)count*it.weight;
     return load>0?load:0;
 }
+/* CORPSE-DISPOSE-MISSING-65 (aw_cstrip.h DISPOSABLE and DISPOSE; the rules of OpenMW 0.51 mwgui/container.cpp
+ * onDisposeCorpseButtonClicked: a Persistent actor's body is refused with sDisposeCorpseFail, any other is deleted,
+ * mwworld/worldimp.cpp deleteObject; our own code): the body of a dead actor goes for good, after the strip has taken
+ * everything from it. A fight's body (an actor of the actors' change list): aw_actors.c AW_ActorsDispose, its row DEAD
+ * and CLEARED so no join, return or load spawns it again (a Respawn-flagged or levelled one comes back by the game's
+ * rule for a deleted reference), its script stopped as a leaving actor's is (leave_now). A body the game data
+ * places dead (aw_corpse, no row of that list): deleted as SetDelete 1 deletes it (TAKEN on the world change list,
+ * saved, hidden on every map, its script stopped after the frame's run: object_set_deleted). The actor's record keeps
+ * its death: GetDeadCount, OnDeath and every quest check read the same as before. Cost: nothing until the button. */
+static unsigned long corpses_disposed,corpses_kept;
+static int share_disposable(unsigned reference){
+    edict_t *e=share_edict(reference);
+    return e && AW_ActorIsDead(e) && !(AW_PlacedRefFlags(reference)&AW_REFS_PERSISTENT);
+}
+static int share_dispose(unsigned reference){
+    edict_t *e=share_edict(reference);int gone=1;
+    if(!e || !AW_ActorIsDead(e))return 0;
+    if(AW_PlacedRefFlags(reference)&AW_REFS_PERSISTENT){corpses_kept++;return -1;}
+    if(is_actor(e)){
+        if((gone=AW_ActorsDispose(e))!=1){corpses_kept+=gone<0;return gone;}
+        AW_MwvmDetach(reference);   /* by its reference, before any script runs again */
+        edict_refs_refresh();
+    }else object_set_deleted(reference,1);
+    corpses_disposed++;
+    AW_MwvmStateChanged();
+    Con_DPrintf("Dispose of Corpse: %u gone (%lu disposed of, %lu kept as Persistent)\n",reference,corpses_disposed,
+                corpses_kept);
+    return 1;
+}
 /* the Companion Share of E opened at once (no greeting to talk with: the Good Beast; dialogue.cpp 495-503); 1 opened */
 int AW_MwscriptCompanionShare(edict_t *e){
     long v=0;
@@ -9242,6 +9340,35 @@ static int actors_export(unsigned char *out,int capacity){
     return n+s+t+8;
 }
 #undef ACTOR_PART
+/* PLAYER-FORTIFY-END-AS-DAMAGE-61: after a load, with the save's effects in the pool, the attributes of a save that
+ * holds no stat parts (aw_character.h skill_parts_saved: one made before they were kept apart, or one with no damage and
+ * no skill effect, where this changes nothing). The rule before took the record's one number apart by guess: a
+ * Fortify Attribute's end was kept as a modifier raised for good with as much damage, and a Drain that a Fortify
+ * outweighed lost its damage. Each attribute keeps its value (modifier - damage); its damage is raised to what its
+ * running Drain and Absorb entries took, as far as the modifier falls short of the race's, the birthsign's and the
+ * running Fortify entries' share; then a modifier past that share goes with as much damage as is more than the running
+ * Drain entries' (a Restore no longer lifts the attribute past its value for good). Counted for dbg cast resist.
+ * A save that holds the parts: the skills' parts as saved belong to the effects just read (player_record keeps them,
+ * once: a later New Game or load works them out again). */
+static void player_parts_loaded(void){
+    short fortify[AW_EFFECTS_DAMAGE_STATS],drain[AW_EFFECTS_DAMAGE_STATS];int i,changed=0;
+    if(aw_character.skill_parts_saved){
+        aw_character.skill_parts_saved=0;aw_character.skill_mod_generation=AW_EffectsGeneration();return;}
+    if(!aw_character.valid || aw_character.race<0 || aw_character.race>=aw_race_count ||
+       aw_character.birth<0 || aw_character.birth>=aw_birth_count)return;
+    AW_EffectsStatParts(AW_ACTOR_PLAYER_REF,fortify,drain);
+    for(i=0;i<8;i++){
+        int share=aw_races[aw_character.race].modifiers[i]+aw_births[aw_character.birth].modifiers[i]+fortify[i];
+        int m=aw_character.modifiers[i],d=aw_character.damage[i],lost=drain[i]-d,r;
+        if(lost>share-m)lost=share-m;
+        if(lost>0){m+=lost;d+=lost;}
+        r=m-share;
+        if(r>d-drain[i])r=d-drain[i];
+        if(r>0){m-=r;d-=r;}
+        if(m!=aw_character.modifiers[i]){aw_character.modifiers[i]=(short)m;aw_character.damage[i]=(short)d;changed=1;}
+    }
+    if(changed)parts_converted++;
+}
 static void actors_import(const unsigned char *data,int bytes){
     int actors=bytes,player_spells_bytes=0,corprus_bytes=0;const unsigned char *player_spells=NULL,*corprus_saved=NULL;
     forced_reset();V_ScreenFade(0,0);   /* MWSCRIPT-GAP-FUNCTIONS-62: an older save has no AWFS block: none, unfaded */
@@ -9384,6 +9511,7 @@ static void actors_import(const unsigned char *data,int bytes){
             }
         }
     }
+    if(data)player_parts_loaded();   /* PLAYER-FORTIFY-END-AS-DAMAGE-61: the saved effects are in now (a save's) */
     /* the fight orders go with the records (a New Game: none; a save: its own, through the world change list's records) */
     orders_kept=orders_taken=orders_dropped=0;orders_cursor=0;orders_clock=0;orders_live=1;
     if(!AW_MwscriptActors())return;
@@ -9557,6 +9685,7 @@ void AW_MwscriptInit(void){
     /* Companion Share (DIALOGUE-COMPANION-SHARE-MISSING-68): the strip's companion side */
     aw_cstrip_share.items=share_items;aw_cstrip_share.move=share_move;aw_cstrip_share.profit=share_profit;
     aw_cstrip_share.load=share_load;aw_cstrip_share.here=share_here;
+    aw_cstrip_share.disposable=share_disposable;aw_cstrip_share.dispose=share_dispose;   /* CORPSE-DISPOSE-MISSING-65 */
     aw_actor_dead_record=actor_dead_record;
     aw_mwvm_clock=Sys_FloatTime;   /* MWSCRIPT-TICK-SHARE-66 */
     aw_save_other_ok=save_other_ok;aw_save_ident_refresh=save_ident_refresh;aw_save_migrate=save_migrate;
@@ -9831,11 +9960,22 @@ int AW_MwscriptNpcSkills(const char *record,unsigned long reference,float *out){
 }
 int AW_MwscriptPlayerSkill(int which,int raise){
     if(!aw_character.valid || which<0 || which>=27)return 0;
-    if(raise && aw_character.skills[which]<100){aw_character.skills[which]++;AW_MwvmStateChanged();}
+    /* MAGIC-STAT-EFFECTS-IN-RULES-72: the cap is the base's (a Fortify Skill does not stop it) */
+    if(raise && AW_CHARACTER_SKILL_BASE(&aw_character,which)<100){aw_character.skills[which]++;AW_MwvmStateChanged();}
     return aw_character.skills[which];
 }
+/* MAGIC-STAT-EFFECTS-IN-RULES-72: the player's BASE skill (OpenMW getBase: the training price and its two checks,
+ * trainingwindow.cpp 119, 172, 180, 187), the effects' share left out */
+int AW_MwscriptPlayerSkillBase(int which){
+    if(!aw_character.valid || which<0 || which>=27)return 0;
+    (void)player_record();   /* the share worked out again first after a load (no change to the sheet) */
+    return AW_CHARACTER_SKILL_BASE(&aw_character,which);
+}
+/* MAGIC-STAT-EFFECTS-IN-RULES-72: the player's MODIFIED attribute (a Fortify, a Drain or Damage, a birthsign's ability
+ * counted, not below 0), as OpenMW trainingwindow.cpp 187 reads the governing attribute a skill may not be trained past
+ * (getModified); before, the base */
 int AW_MwscriptPlayerAttribute(int attribute){
-    return aw_character.valid && attribute>=0 && attribute<8?aw_character.attributes[attribute]:0;
+    return aw_character.valid && attribute>=0 && attribute<8?(int)player_attribute(attribute):0;
 }
 /* Spells for sale (DIALOGUE-COMPLETE-58; OpenMW SpellBuyingWindow): the speaker's spells of the plain spell type the
  * player does not know yet, sorted by name (any case); their names and costs; buying one adds it to the player */

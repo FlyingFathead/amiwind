@@ -1,0 +1,137 @@
+#% macro 1
+#% what: The Sleepers' attack in Balmora after Dagoth Gares: in Caius's bed, not twice before a rest outside the towns, told to Caius, then again outdoors after such a rest
+#% feature: quest-main
+#% register: none
+#% todo: SLEEPERS-AWAKE-IN-PLAY-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport waypoint
+#% start: save corprus_orders from quests/main/from_dagoth_gares_to_corprus_orders
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -38.5 -7.4 25.2 ref 57329 object "active_de_p_bed_04"
+#% place: map balmora exterior base cell "-2,-3" region "West Gash Region" local 2398.5 -1571.6 154.8 global -10886.1 -18574.4 619.4 ref 297839 object dreamer_talker01
+#% place: map balmora exterior base cell "-2,-2" region "West Gash Region" local 1305.2 -90.3 141.2 global -15259.1 -12649.1 564.6 ref 32637 object "hlaalu_loaddoor_ 02"
+#% expect: journal A2_2_6thHouse = 50; journal A1_SleepersAwake >= 3; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% end
+# SLEEPERS-AWAKE-IN-PLAY-74, the chart's attackin, attackonce, attackreported and attackout checks (docs/macros/
+# quest-main.md, Sleepers Awake). A mechanics check from the chain's waypoint save corprus_orders (quests/main/
+# from_dagoth_gares_to_corprus_orders: in Caius Cosades's house in Balmora, A2_2_6thHouse 50, A2_3_CorprusCure 5).
+# THE MASTER'S SCRIPT (Morrowind.esm, the global script Sleepers), while the player sleeps: a cell whose name starts
+# with Balmora, Ald-ruhn or Vivec sets its town (else its local doOnce goes back to 0 and it returns); a dream due comes
+# first (WakeUpPC, a box with Ok, A1_Dreams moved) and returns; then, once doOnce is 0, A2_2_6thHouse at 50 or more and
+# C3_DestroyDagoth below 50, doOnce is set to 1 and, with the town's cultist alive (Balmora: Dagoth Fovon), WakeUpPC,
+# the box "You wake. You hear something, and sense the presence of another nearby....", Journal A1_SleepersAwake 3,
+# AddTopic "attacked while sleeping" and PlaceAtPC Ash_Zombie 1 128 1. Caius Cosades's row of that topic (INFO
+# 12209570617068966) sets A1_SleepersAwake 5. The chain's rung 23 stops on any box, so its save has had no attack:
+# doOnce is 0 and A1_SleepersAwake below 3 there (asserted).
+# Caius's house forbids sleeping (its CELL flag): the rests there are in his bed, 57329, which has no owner.
+# WHAT DECIDES:
+# 1. attackin: the bed rested in (a due dream's box answered by seg_box_ok, an assassin fought) until A1_SleepersAwake
+#    is 3, at most six rests; then an actor hostile beside the player (the ash zombie), fought and killed.
+# 2. attackonce: the same bed again: no line naming the Sleepers' script on the rest's end line ("woken by a WakeUpPC
+#    from global script Sleepers" or a placement "from global script Sleepers").
+# 3. attackreported: Caius asked about attacked while sleeping: A1_SleepersAwake 5.
+# 4. a rest outside the three towns (Dreamer_Talker01's place, cell -2,-3, West Gash Region: no town's name): no
+#    Sleepers' line, A1_SleepersAwake still 5. It sets doOnce back to 0, which only the step after can show:
+# 5. attackout: walked to Caius's door outside (cell -2,-2, named Balmora), rested there outdoors until the Sleepers'
+#    script names itself on the rest's end line (at most three rests), an actor hostile beside the player, fought.
+# Shortcuts: dbg tp id out of town (declared teleport); dbg goto to the bed and the door outside and dbg interact to
+# Caius (declared waypoint). The rests are dbg rest: the rest window's own code with its clicks skipped.
+on death call quests/main/stop_on_event death
+on levelup call quests/main/seg_levelup_due
+on messagebox call quests/main/seg_box_ok
+call quests/main/seg_from_corprus_orders
+dbg hud on
+dbg events on box attack
+assert journal C3_DestroyDagoth < 50
+assert journal A1_SleepersAwake < 3
+echo attackin: Caius's bed, rested in until the Sleepers' attack (a due dream comes first), at most 6 rests
+dbg goto ref 57329 walk path
+waitfor line "goto: done" timeout 120
+until journal A1_SleepersAwake = 3 tries 6
+sleep 2
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg rest 8 bed 57329
+waitfor line "dbg rest: " timeout 300
+end
+waitfor hostile timeout 20
+dbg screenshot attack_in_zombie
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+waitfor screen game timeout 30
+echo attackonce: the same bed again, no second attack in Balmora before a rest outside the three towns
+dbg goto ref 57329 walk path
+waitfor line "goto: done" timeout 120
+dbg rest 8 bed 57329
+waitfor line "dbg rest: " timeout 300
+waitfor line "rest: ended: " timeout 5
+if line "from global script Sleepers"
+echo FAULT: a second Sleepers' attack in Balmora before a rest outside the three towns
+waitfor line "(no second attack before a rest outside the three towns)" timeout 1
+end
+sleep 3
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+waitfor screen game timeout 30
+dbg screenshot attack_once_quiet
+echo attackreported: Caius Cosades asked about attacked while sleeping
+dbg interact ref 67647
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided topic:attacked_while_sleeping
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_SleepersAwake = 5 timeout 10
+dbg screenshot attack_told_caius
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor screen game timeout 30
+echo out of town: Dreamer_Talker01's place, cell -2,-3 (West Gash Region), a rest there with no Sleepers' line
+dbg tp id dreamer_talker01
+waitfor line "dbg tp id: at " timeout 300
+waitfor loaded timeout 300
+assert map balmora
+sleep 3
+dbg rest 8
+waitfor line "dbg rest: " timeout 300
+waitfor line "dbg rest: OK" timeout 1
+waitfor line "rest: ended: " timeout 5
+if line "from global script Sleepers"
+echo FAULT: the Sleepers' script woke the player or placed an attacker outside the three towns
+waitfor line "(no Sleepers' wake outside the three towns)" timeout 1
+end
+sleep 3
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+waitfor screen game timeout 30
+assert journal A1_SleepersAwake = 5
+dbg screenshot attack_rest_outside
+echo attackout: walked to Caius's door outside, cell -2,-2 (Balmora), rested there outdoors until the Sleepers' attack
+dbg goto ref 32637 walk path
+waitfor line "goto: done" timeout 600
+assert map balmora
+until line "from global script Sleepers" tries 3
+sleep 2
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg rest 8
+waitfor line "dbg rest: " timeout 300
+waitfor line "rest: ended: " timeout 5
+end
+waitfor hostile timeout 20
+dbg screenshot attack_out_zombie
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+waitfor screen game timeout 30
+assert health > 0

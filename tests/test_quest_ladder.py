@@ -135,6 +135,24 @@ class LadderTests(unittest.TestCase):
         post = (-4017.0, -52474.0)
         self.assertGreater(min(W.seg_dist(post, a, b) for a, b in zip(points, points[1:] + [north_west])), 256)
 
+    def test_leg_5_starts_north_of_the_rock_its_signposts_stand_on(self):
+        # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (v0.0.76): leg 4's walk to the signpost west of Pelagiad (6130) comes from
+        # its last road point east of it and stops within the use's reach, on the east side of the rock the signposts
+        # stand on (terrain_rock_ai_03, reference 67240, its middle at global -1752 -57144; its high top about 64 units
+        # wide, x -1792 to -1728 on tools/walk_route.py's lattice). Leg 5's first point was -1872 -57072, west of the
+        # rock, planned from the post itself: from the east the line there crosses the rock's high middle, and
+        # walk_route.py judges it on the v0.0.76-dev1 hull with 2 stops and a step of 79 degrees from 40 units east of
+        # the post (3 stops from global -1630 -57225). The planner's own first point from there is -1680 -57008, north of
+        # the rock (0 stops, steepest 21 to 30 degrees), and the leg's other points stay as they were
+        import walk_route as W
+        post, rock = (-1740.8, -57208.0), (-1752.0, -57144.0)
+        last = tuple(float(v) for v in road_points(QUEST, 341492, 6130)[-1].split()[3:5])
+        first = tuple(float(v) for v in road_points(QUEST, 6130, 363568)[0].split()[3:5])
+        way = (last[0] - post[0], last[1] - post[1])
+        for far in (40.0, 80.0, 140.0):   # where the walk to the post stops: within its reach, the side it came from
+            end = (post[0] + far * way[0] / math.hypot(*way), post[1] + far * way[1] / math.hypot(*way))
+            self.assertGreater(W.seg_dist(rock, end, first), 48, (far, end, first))
+
     def test_legs_2_to_9_run_the_road_points_before_their_signposts(self):
         # GOTO-GRIDLESS-STRAIGHT-OFF-ROAD-75: the cells of legs 2 (-1,-9) and 6 and 7 (-1,-6 to -1,-4) have no path grid
         # and the straight line to their signposts meets rocks and steep hillsides (v0.0.75-dev8: leg 2 stopped 462
@@ -1282,9 +1300,11 @@ class InformantsTests(unittest.TestCase):
                           ['arrest', 'call', 'quests/main/stop_on_event', 'arrest'],
                           ['messagebox', 'call', 'quests/main/seg_box_ok']])
         self.assertEqual(sum(1 for _, t in steps if t.startswith('until line "8 of 8 hours passed" tries ')), 2)
-        # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the bed and Caius walked to on the house's path grid, never the auto way
+        # MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: the bed and Caius walked to on the house's path grid, never the auto way;
+        # the bed twice for each level-up box: before its rests, and in seg_rest_bed after a fight (v0.0.76-dev1: the
+        # rest asks the use key's reach)
         texts = [t for _, t in steps]
-        self.assertEqual(texts.count('dbg goto ref %d walk path' % BED), 2)
+        self.assertEqual(texts.count('dbg goto ref %d walk path' % BED), 4)
         self.assertIn('dbg interact ref 67647 walk path', texts)
         self.assertEqual([t for t in texts if re.search(r'^dbg (goto|interact) .*\s(tp|auto)\b', t)], [])
 

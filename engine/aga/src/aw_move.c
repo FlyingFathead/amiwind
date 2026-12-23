@@ -163,7 +163,10 @@ static void over_encumbered(const aw_move_inputs_t *in,int trying) {
     AW_UISubtitle("",line,3);over_shown=realtime;
 }
 static float attribute(int i) {
-    return (float)(aw_character.attributes[i]+aw_character.modifiers[i]-aw_character.damage[i]);
+    /* the modified value, never below 0 (OpenMW 0.53 stat.cpp AttributeValue::getModified 126-129; MAGIC-STAT-EFFECTS-IN-
+     * RULES-72: a Drain Speed past the base gave a negative speed) */
+    int v=aw_character.attributes[i]+aw_character.modifiers[i]-aw_character.damage[i];
+    return (float)(v>0?v:0);
 }
 /* The player's magnitude of EFFECT: the active effects and the always-active spells of his list by the combat layer's
  * effect hook (as the breath asks Water Breathing, aw_breath.c), else the active effects alone; none looked up while no
@@ -216,7 +219,9 @@ void AW_MovePlayerInputs(aw_move_inputs_t *in) {
     memset(in,0,sizeof(*in));
     if(aw_character.valid){
         in->speed=attribute(AW_SPD);in->strength=attribute(AW_STR);
-        in->athletics=aw_character.skills[SKILL_ATHLETICS];in->acrobatics=aw_character.skills[SKILL_ACROBATICS];
+        /* the modified skills (aw_character.h: a Fortify or Drain counted), never below 0 (stat.cpp getModified 23-28) */
+        in->athletics=aw_character.skills[SKILL_ATHLETICS]>0?aw_character.skills[SKILL_ATHLETICS]:0;
+        in->acrobatics=aw_character.skills[SKILL_ACROBATICS]>0?aw_character.skills[SKILL_ACROBATICS]:0;
     }else{
         /* No character yet (test maps): the combat sheet's defaults (AW_CombatPlayerSheet). */
         in->speed=in->strength=50;in->athletics=in->acrobatics=30;
@@ -591,7 +596,8 @@ static int air(float forwardmove,float sidemove,int onground) {
         return 1;
     }
     if(onground)return 0;
-    factor=AW_MoveAirFactor(&settings,aw_character.valid?(float)aw_character.skills[SKILL_ACROBATICS]:30);
+    factor=AW_MoveAirFactor(&settings,!aw_character.valid?30:aw_character.skills[SKILL_ACROBATICS]>0?
+                            (float)aw_character.skills[SKILL_ACROBATICS]:0);   /* modified, never below 0 */
     yaw[0]=yaw[2]=0;yaw[1]=p->v.angles[1];AngleVectors(yaw,f,r,u);
     for(i=0;i<2;i++)p->v.velocity[i]=air_xy[i]+(f[i]*forwardmove+r[i]*sidemove)*factor;
     return 1;

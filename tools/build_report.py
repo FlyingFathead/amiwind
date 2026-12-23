@@ -708,6 +708,13 @@ def versions(ctx):
         lines += scene_palette_ramps.report_lines(rows, getattr(ctx.args, 'scene_palette_check', None))
     except Exception as exc:  # noqa: BLE001 - the report never stops on it
         lines.append('Scene palette: not read (%s)' % type(exc).__name__)
+    # the pinned OpenBLAS kernel on this processor, and the census when it ran (tools/blas_crash_check.py)
+    try:
+        import blas_crash_check
+        lines += blas_crash_check.report_lines(getattr(ctx.args, 'blas_kernel_check', None),
+                                               getattr(ctx.args, 'blas_census_record', None))
+    except Exception as exc:  # noqa: BLE001 - the report never stops on it
+        lines.append('OpenBLAS kernel: not read (%s)' % type(exc).__name__)
     # the toolchain against its reference (tools/toolchain_parity.py, TOOLCHAIN-PARITY-NOT-CHECKED-AT-START-76)
     try:
         import toolchain_parity

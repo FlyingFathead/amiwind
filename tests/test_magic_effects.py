@@ -534,7 +534,8 @@ class EngineWiringTests(unittest.TestCase):
         cast = self.code('aw_cast.c')
         on = cast[cast.index('int AW_CastOn('):]
         self.assertIn('AW_MwscriptLandFrom(caster,on,pick,pm,k,range,row,-1)', on[:on.index('\n}\n')])
-        self.assertIn('AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,AW_RANGE_TOUCH,AW_EFFECT_SOURCE_ITEM,cost);', cast)
+        # (the strike's own item source since MAGIC-STAT-EFFECTS-IN-RULES-72: its recast renews)
+        self.assertIn('AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,AW_RANGE_TOUCH,k,cost);', cast)
         self.assertIn('AW_MwscriptLand(NULL,e,m,n,AW_RANGE_SELF,AW_EFFECT_SOURCE_ITEM)', self.code('aw_alchemy.c'))
         # the look: the hit phase alone (no hand glow, no cast), landed at once on that body with its sound and shell,
         # the shell held for a ContinuousVfx effect's seconds; left out where a look already shows that hit (the cast's

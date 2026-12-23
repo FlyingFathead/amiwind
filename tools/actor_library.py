@@ -16,6 +16,12 @@ OUT/creature-library.json, OUT/npc-library.json and OUT/actor-library.json (coun
 Scaled references are drawn at their scale by the engine (AWU_SCALE); --scaled-variants also bakes models at the
 scales the exterior uses (the method before the engine could scale a live actor).
 """
+# v0.0.76 (SOL-ACTORS-860-DEFERRED-76), to the list above: also every person and creature a levelled creature list can
+# give (the lists the exterior and the rooms use, and the lists the engine rolls by their id: a region's sleep list, a
+# list a script places; plan): the original places whatever record the roll gives, a person included (Bloodmoon's
+# reavers, smugglers, berserkers, fryse hags and wilderness werewolves, Tribunal's Dark Brotherhood assassins, the
+# vampires' cattle). A comment, not the docstring: the docstring is part of the module's import unit, which would key
+# every stage that imports this module again (tools/build_cache.py).
 import argparse
 import json
 import os
@@ -316,6 +322,15 @@ def plan(master, residents=(), town_refs=None):
     want |= set(in_districts['CREA'])
     for lid in used:
         want |= {e for e, _ in lists[lid][2] if e in creatures}
+    # v0.0.76 (SOL-ACTORS-860-DEFERRED-76): the people those lists can give, and the creatures and people of the lists
+    # the engine rolls by their id (chim.actors.named_lists: a region's sleep list, a list a script places), get their
+    # models too: the actor table gives each a base of its own (chim.actors.build_table PEOPLE, NAMED), and the original
+    # places whatever record a roll gives (OpenMW 0.51 mwmechanics/levelledlist.cpp getLevelledItem returns any record
+    # that is not a list; mwclass/creaturelevlist.cpp places it)
+    people = A.npc_ids(master)
+    named = A.used_lists(lists, set(A.named_lists(master)))
+    want |= {e for lid in named for e, _ in lists[lid][2] if e in creatures}
+    from_lists = {e for lid in list(used) + named for e, _ in lists[lid][2] if e in people}
     planned = L.plan(master)
     meshes, bipedal, corpses = {}, {}, {}
     for ident in sorted(want):
@@ -337,7 +352,7 @@ def plan(master, residents=(), town_refs=None):
     residents = {r.casefold() for r in residents}
     npcs = sorted({b.casefold() for n, b, t, *_ in refs if t == 'NPC_' and
                    (b.casefold() not in residents or (town_refs is not None and n not in town_refs))} |
-                  set(by_script['NPC_']) | set(in_districts['NPC_']) | opening_ids(master))
+                  set(by_script['NPC_']) | set(in_districts['NPC_']) | opening_ids(master) | from_lists)
     return meshes, bipedal, {m: sorted(v) for m, v in scales.items()}, npcs, planned, corpses
 
 
@@ -533,6 +548,15 @@ def main(argv=None):
     print('Actor library: own boxes for %d creature records (%s) - took %.1fs; %d meshes without: %s' % (
         len(box_rows), creature_boxes.FILE, time.time() - t4, len(box_left),
         '; '.join('%s (%s)' % kv for kv in sorted(box_left.items())) or 'none'), flush=True)
+    # CREATURE-SCALE-NOT-HELD-66: every creature record's own scale (XSCL) for the engine, which draws and collides the
+    # creature at its reference's scale times the record's (aw_actor_clip.c AW_ActorRecordScale); one model serves every
+    # record of its mesh, so no creature unit is baked again
+    scale_rows, scale_left = creature_boxes.write_scales(master, id1)
+    print('Actor library: own scales for %d creature records (%s, %s)%s' % (
+        len(scale_rows), creature_boxes.SCALE_FILE, ', '.join(
+            '%s %.2f' % kv for kv in sorted(scale_rows.items())) or 'none',
+        '; left out: ' + '; '.join('%s (%s)' % kv for kv in sorted(scale_left.items())) if scale_left else ''),
+        flush=True)
     creature_manifest = dict(L.manifest(planned, models), left_out=failed)
     (a.out / 'creature-library.json').write_text(json.dumps(creature_manifest, indent=1, sort_keys=True) + '\n',
                                                  encoding='utf-8', newline='\n')
@@ -551,6 +575,8 @@ def main(argv=None):
                'creature_item_tags': {m: v['tag'] for m, v in sorted(held_tags.items())},
                'creature_item_tags_left': held_left,
                'creature_boxes': len(box_rows), 'creature_boxes_left': box_left,
+               'creature_scales': {i: round(s, 4) for i, s in sorted(scale_rows.items())},
+               'creature_scales_left': scale_left,
                'creature_bytes': sum(m.get('standing_bytes', 0) + m.get('mover_bytes', 0) for m in models.values()),
                'npc_records': len(npcs), 'npc_appearances': len(npc_manifest['models']),
                'npc_left_out': npc_manifest['left_out'],

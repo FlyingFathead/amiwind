@@ -4,7 +4,7 @@
 #% register: FP-TORCH-OUT-OF-HAND-67
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset console-equip force-target
+#% shortcuts: character-preset console-equip force-target give-items
 #% start: map seyda
 #% place: map seyda exterior base
 #% expect: target

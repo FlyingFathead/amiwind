@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.76-dev1 (22 December 2026)._
+_Last updated with AmiWind v0.0.76-dev2 (22 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -70,15 +70,15 @@ a sale; a merchant's gold running out and coming back; the merchant's price unde
 Mercantile; silt strider fares under a Charm and an Admire, and the ride refused to a taunting player; paid services and
 their gold, the gold of a bribe, a training session and a bought spell; persuasion kept through a save; the end lines of
 a rest and a wait. On the v0.0.75-dev11 image, 18 of the 19 trade, travel and service checks passed. In the main
-quest's automated playthrough, two of the 28 rungs up to Caius Cosades' recall have passed in play with no teleport and
-no debug step: from Mehra Milo to Huleeya, and from the Souls' Rattle to Dagoth Gares. Eighteen more passed on earlier
-snapshots only through a declared intervention (seventeen with a teleport standing in for part of the way, one with debug
-steps); they count as intervened, not played, and are being played again. The climb to the Ministry of Truth has not passed, and the rungs
-after it are written and checked by the tests but not yet played on an image
-([the main quest: tries and outcomes](docs/macros/quest-main.md)).
+quest's automated playthrough, as that image left it, two of the 28 rungs up to Caius Cosades' recall had passed in play
+with no teleport and no debug step: from Mehra Milo to Huleeya, and from the Souls' Rattle to Dagoth Gares. Eighteen more
+had passed on earlier snapshots only through a declared intervention (seventeen with a teleport standing in for part of
+the way, one with debug steps); they count as intervened, not played. The climb to the Ministry of Truth had not passed,
+and the rungs after it were written and checked by the tests but not yet played on an image. How far each rung has been
+played since is on [the main quest: tries and outcomes](docs/macros/quest-main.md#the-chain-rung-by-rung).
 
-**Being worked on now:** the main quest's last rungs (Dagoth Ur and the Heart) and every written rung run in play on the
-next image; the creature merchants' trading and the restocking seen in play; the frame rate at the opening's docks and
+**Being worked on now:** every written rung of the main quest's automated playthrough, to its last (Dagoth Ur and the
+Heart), run in play on an image; the creature merchants' trading and the restocking seen in play; the frame rate at the opening's docks and
 ship; and the transaction log covering every item, not only gold.
 
 **Known.** While a container's window, the console or the question after the player's death stays open outdoors, the frames
@@ -91,13 +91,20 @@ smaller use of memory, and the main quest played through end to end by script ([
 
 ## Current development version
 
-The development line is **v0.0.76-dev1**, the first snapshot of v0.0.76, made after the v0.0.75 release
-([its notes](docs/releases/notes/RELEASE-v0.0.76-dev1.md)). Its emulator presets are `AmiWind-v0.0.76-dev1-FS-UAE.fs-uae`
-and `AmiWind-v0.0.76-dev1-WinUAE.uae`, both with 32 MB of Fast RAM.
+The development line is **v0.0.76-dev2**, the second snapshot of v0.0.76
+([its notes](docs/releases/notes/RELEASE-v0.0.76-dev2.md); the first: [v0.0.76-dev1](docs/releases/notes/RELEASE-v0.0.76-dev1.md)).
+The loot window gets Dispose of Corpse and a count box, magic that raises or lowers attributes and skills counts in
+play, creatures and people keep their size and their orders, hostile creatures in the wild attack, a sprite tree
+fades into the fog down to the ground, and a build makes the same scene palette on every machine. These changes are
+made and tested, not yet seen in play. Its emulator presets are `AmiWind-v0.0.76-dev2-FS-UAE.fs-uae` and
+`AmiWind-v0.0.76-dev2-WinUAE.uae`, both with 32 MB of Fast RAM.
 
 **What v0.0.76 is for.** The main quest played through to its end in play by the automated playthrough, on the player's
 own keys and windows, with no teleport and no debug step; the end of the main quest in Akulakhan's Chamber working as in
 the original; and the game keeping its memory over a long session.
+
+The automated playthrough is written to the end of the main quest in this snapshot (rungs 80 to 83 are new). How far
+each rung has been played is on [the main quest: tries and outcomes](docs/macros/quest-main.md#the-chain-rung-by-rung).
 
 **New in v0.0.76 so far**, snapshot by snapshot:
 - The blow finds the Heart of Lorkhan, and Dagoth Ur's fight in the Heart chamber goes on when the player drops below his
@@ -199,7 +206,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.76**, in development as the snapshot v0.0.76-dev1; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.76**, in development as the snapshot v0.0.76-dev2; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind
@@ -246,9 +253,9 @@ never started over:** do not delete the build folder, run the same command again
 finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
-The emulator presets of the current development version, v0.0.76-dev1, are
-[`AmiWind-v0.0.76-dev1-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.76-dev1-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.76-dev1-WinUAE.uae`](resources/emulators/AmiWind-v0.0.76-dev1-WinUAE.uae); those of the newest release, v0.0.75, are
+The emulator presets of the current development version, v0.0.76-dev2, are
+[`AmiWind-v0.0.76-dev2-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.76-dev2-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.76-dev2-WinUAE.uae`](resources/emulators/AmiWind-v0.0.76-dev2-WinUAE.uae); those of the newest release, v0.0.75, are
 [`AmiWind-v0.0.75-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.75-FS-UAE.fs-uae) and
 [`AmiWind-v0.0.75-WinUAE.uae`](resources/emulators/AmiWind-v0.0.75-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything

@@ -16,6 +16,13 @@ from cell_numbers import cell_fields, exterior_cell, interior_cell_ids, number_c
 from player_hull import lumps, pack_lumps
 
 
+def marker(num, rot, name=b'NorthMarker', deleted=False):
+    """A cell reference: FRMR NUM, the object NAME, its position and rotation (DATA; ROT about z), DELE when DELETED."""
+    body = sub(b'FRMR', struct.pack('<I', num)) + sub(b'NAME', name + b'\0') + \
+        sub(b'DATA', struct.pack('<6f', 10, 20, 30, 0, 0, rot))
+    return body + (sub(b'DELE', b'\0\0\0\0') if deleted else b'')
+
+
 def sub(tag, body):
     return tag + struct.pack('<I', len(body)) + body
 
@@ -127,6 +134,64 @@ class CellNumbers(unittest.TestCase):
         for key in (cell_numbers.NUMBER_KEY, cell_numbers.ID_KEY):
             self.assertIn('"' + key + '"', hud)
         self.assertIn('static char cell_id[%d]' % (cell_numbers.ID_LIMIT + 1), hud)
+        # MAP-LOCAL-NORTH: the local map reads the north key (aw_worldui.c local_north_of)
+        worldui = (ROOT / 'engine/aga/src/aw_worldui.c').read_text(encoding='utf-8')
+        self.assertIn('"\\"' + cell_numbers.NORTH_KEY + '\\""', worldui)
+
+    def test_north_marker_angles_as_openmw_finds_them(self):
+        # MAP-LOCAL-NORTH: each interior cell's NorthMarker reference, its rotation about z (OpenMW localmap.cpp
+        # getNorthVector); the three masters' own values: Vivec, Hlaalu Underworks 3.15000057 (180.482 degrees), the
+        # Census and Excise Office 2.3561945 (135), the prison ship 0.78539818 (45); a marker at 0, none, an exterior's or
+        # a deleted one: no key; a later master's marker replaces an earlier one's, its deleted one removes it.
+        door = marker(2, 1.0, b'in_door')
+        raw = b''.join([other(b'TES3'),
+                        cell('Vivec, Hlaalu Underworks', refs=door + marker(3, 3.15000057)),
+                        cell('Seyda Neen, Census and Excise Office', refs=marker(1, 2.3561945)),
+                        cell('Imperial Prison Ship', refs=marker(7, 0.78539818)),
+                        cell('Flat Room', refs=marker(1, 0.0)), cell('No Marker', refs=door),
+                        cell('Seyda Neen', False, -2, -9, refs=marker(1, 1.0)),
+                        cell('Gone Marker', refs=marker(1, 1.0, deleted=True)),
+                        cell('Ignored', record_flags=0x20, refs=marker(1, 1.0)), cell('Later', refs=marker(1, 1.0)),
+                        cell('Removed', refs=marker(1, 2.0))])
+        angles = cell_numbers.interior_north_angles(raw)
+        self.assertEqual(sorted(angles), ['flat room', 'imperial prison ship', 'later', 'removed',
+                                          'seyda neen, census and excise office', 'vivec, hlaalu underworks'])
+        self.assertEqual({k: cell_numbers.north_degrees(v) for k, v in angles.items()},
+                         {'vivec, hlaalu underworks': '180.482', 'seyda neen, census and excise office': '135',
+                          'imperial prison ship': '45', 'flat room': None, 'later': '57.296', 'removed': '114.592'})
+        expansion = b''.join([other(b'TES3'), cell('Later', refs=marker(9, -1.5707964)),
+                              cell('Removed', refs=marker(1, 2.0, deleted=True))])
+        cell_numbers.interior_north_angles(expansion, angles)
+        self.assertEqual(cell_numbers.north_degrees(angles['later']), '270')
+        self.assertNotIn('removed', angles)
+        self.assertEqual(cell_numbers.north_degrees(6.2831855), None)   # a whole turn: north up
+        self.assertEqual(cell_fields({'number': 5, 'cell': 'Imperial Prison Ship'}, 0.78539818),
+                         {'_aw_cell_int': '5', '_aw_cell_id': 'Imperial Prison Ship', '_aw_north': '45'})
+        self.assertEqual(cell_fields({'number': 5, 'cell': 'Flat Room'}, 0.0),
+                         {'_aw_cell_int': '5', '_aw_cell_id': 'Flat Room'})
+
+    def test_builder_stamps_the_north_of_turned_rooms_only(self):
+        # MAP-LOCAL-NORTH: the image step's stamp adds _aw_north to a turned room's worldspawn and to no other room's;
+        # the report counts the turned maps and names the key
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            data = tmp / 'Data Files'; data.mkdir()
+            (data / 'Morrowind.esm').write_bytes(b''.join([
+                other(b'TES3'), cell('Seyda Neen, Census and Excise Office', refs=marker(1, 2.3561945)),
+                cell('Imperial Prison Ship', refs=marker(4, 0.0))]))
+            maps = tmp / 'id1' / 'maps'; maps.mkdir(parents=True)
+            raw = pack_lumps([b'{\n"classname" "worldspawn"\n}\n\0'] + [bytes([n]) * n for n in range(1, 15)])
+            (maps / 'census.bsp').write_bytes(raw)
+            (maps / 'prison.bsp').write_bytes(raw)
+            report = stamp_staged_cells(tmp / 'id1', data, {'census', 'prison'}, tmp / 'cell-numbers.json')
+            self.assertIn(b'"_aw_north" "135"', bytes(lumps((maps / 'census.bsp').read_bytes())[0]))
+            self.assertNotIn(b'_aw_north', bytes(lumps((maps / 'prison.bsp').read_bytes())[0]))
+            self.assertEqual(report['turned_maps'], 1)
+            self.assertIn('_aw_north', report['worldspawn_keys'])
+            self.assertEqual(report['maps'][0], {'map': 'census', 'number': 2,
+                                                 'cell': 'Seyda Neen, Census and Excise Office', 'north': '135'})
+            again = stamp_staged_cells(tmp / 'id1', data, {'census', 'prison'}, tmp / 'cell-numbers.json')
+            self.assertEqual(again['changed_maps'], [])
 
 
 if __name__ == '__main__':

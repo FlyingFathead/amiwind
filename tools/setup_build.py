@@ -1,14 +1,22 @@
-"""One confirmed setup proposal, followed by the original build invocation."""
+"""One confirmed setup proposal, followed by the original build invocation.
+
+Fail fast (CI-TOOLS-FROM-NOTHING-BOOTSTRAP-HANG-75): every setup command runs with a time limit by its kind
+(STEP_LIMITS, lowered by AMIWIND_SETUP_STEP_LIMIT) and is stopped and named when it runs over; a run without a terminal
+gives every command an empty input, so no question can wait for an answer; each phase is printed as it starts and,
+when AMIWIND_SETUP_STATUS names a file, written there too (the hosted CI prints that file when a step fails or is
+cancelled); the restart into the builder's own Python happens once, never in a loop."""
 import importlib.util
 import os
 from pathlib import Path
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
+import time
 
 from mwad.paths import ensure_external, inside
-from mwad.progress import section, setup_step
+from mwad.progress import command_title, section, setup_step
 import build_versions
 from build_dependencies import PACKAGES
 from build_host import venv_python
@@ -18,9 +26,153 @@ from install_dependencies import HOST_PACKAGES, PYTHON_PACKAGES, missing_package
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# The time limit of each setup command by its kind (mwad.progress.command_title), in seconds. The whole setup takes
+# about a minute on a hosted runner; the limits leave a slow home connection room (the SDK is 63 MB, the Python
+# packages and the system packages a few hundred) and still stop a stalled command with its name instead of waiting
+# for ever. AMIWIND_SETUP_STEP_LIMIT=SECONDS lowers every one of them (the hosted CI sets 300).
+STEP_LIMITS = {
+    'Refresh APT package lists': 900,
+    'Install missing system packages': 3600,
+    'Create isolated Python environment': 300,
+    'Install Python dependencies into the isolated environment': 2700,
+    'Download and verify Amiga SDK': 2700,
+    'Download and verify ericw map tools': 1200,
+    'Download, build and test reference QuakeC compiler': 600,
+}
+DEFAULT_STEP_LIMIT = 1800
+LIMIT_VARIABLE = 'AMIWIND_SETUP_STEP_LIMIT'
+STATUS_VARIABLE = 'AMIWIND_SETUP_STATUS'
+# set for the builder's own Python when the setup restarts the build in it after installing its packages: a package
+# that still does not import there stops the setup instead of another install and another restart
+RESTARTED_VARIABLE = 'AMIWIND_SETUP_RESTARTED'
+STOP_GRACE = 10     # seconds between the polite stop of an overdue command and the forced one
 
-def use_environment(args, argv, force=False):
-    """Use a previously created environment without shell activation."""
+
+class StepTimeout(RuntimeError):
+    """A setup command ran past its time limit and was stopped."""
+
+
+def step_limit(command, environ=None):
+    """The time limit in seconds of setup COMMAND: its kind's (STEP_LIMITS), lowered by AMIWIND_SETUP_STEP_LIMIT."""
+    environ = os.environ if environ is None else environ
+    limit = STEP_LIMITS.get(command_title(command), DEFAULT_STEP_LIMIT)
+    cap = (environ.get(LIMIT_VARIABLE) or '').strip()
+    if cap:
+        try:
+            value = float(cap)
+        except ValueError:
+            value = 0
+        if not value > 0:
+            raise ValueError('%s must be a number of seconds above 0, not %r' % (LIMIT_VARIABLE, cap))
+        limit = min(limit, value)
+    return limit
+
+
+def phase(text, environ=None):
+    """Print one phase of the setup as it starts, and write it as the last line of the file AMIWIND_SETUP_STATUS
+    names (when set): the line a stopped or cancelled run shows last."""
+    environ = os.environ if environ is None else environ
+    line = 'Setup phase: %s' % text
+    print(line, flush=True)
+    status = (environ.get(STATUS_VARIABLE) or '').strip()
+    if status:
+        try:
+            with open(status, 'a', encoding='utf-8', newline='\n') as stream:
+                stream.write('%s pid %d: %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime()), os.getpid(),
+                                                  text))
+        except OSError as error:
+            print('Setup phase: the status file %s could not be written (%s)' % (status, error), flush=True)
+
+
+def _children(pid):
+    """The pids whose parent is PID, read from /proc (Linux, the only host of the automatic setup); [] elsewhere."""
+    found = []
+    try:
+        names = os.listdir('/proc')
+    except OSError:
+        return found
+    for name in names:
+        if not name.isdigit():
+            continue
+        try:
+            text = Path('/proc', name, 'stat').read_text(encoding='utf-8', errors='replace')
+        except OSError:
+            continue
+        fields = text.rpartition(')')[2].split()     # pid (comm) state ppid ...: comm may hold spaces
+        if len(fields) > 1 and fields[1].isdigit() and int(fields[1]) == pid:
+            found.append(int(name))
+    return found
+
+
+def descendants(pid):
+    """Every process below PID, parents before their children."""
+    out, todo = [], [pid]
+    while todo:
+        for child in _children(todo.pop(0)):
+            if child not in out:
+                out.append(child)
+                todo.append(child)
+    return out
+
+
+def _signal(pids, number):
+    for pid in pids:
+        try:
+            os.kill(pid, number)
+        except (ProcessLookupError, PermissionError):
+            pass                    # gone, or another user's (sudo passes the stop on to its command)
+
+
+def stop_tree(process, grace=STOP_GRACE):
+    """Stop PROCESS and every process below it: a polite stop first (the deepest first), then, after GRACE seconds,
+    the forced one for whatever is left."""
+    tree = descendants(process.pid)
+    _signal(list(reversed(tree)) + [process.pid], signal.SIGTERM)
+    try:
+        process.wait(timeout=grace)
+    except subprocess.TimeoutExpired:
+        pass
+    left = [pid for pid in tree if Path('/proc', str(pid)).exists()]
+    if process.poll() is None:      # never a pid already collected: it may belong to another process by now
+        left.append(process.pid)
+    _signal(left, getattr(signal, 'SIGKILL', signal.SIGTERM))
+    try:
+        process.wait(timeout=grace)
+    except subprocess.TimeoutExpired:
+        pass
+
+
+def run_step(command, number, total, interactive=False, environ=None):
+    """Run one setup COMMAND (step NUMBER of TOTAL) within its time limit (step_limit). Without a terminal
+    (INTERACTIVE false) its input is empty, so a question it asks reads an end of input instead of waiting for ever.
+    Raises subprocess.CalledProcessError on a failure and StepTimeout, naming the step, when it runs over."""
+    limit = step_limit(command, environ)
+    title = 'Setup [%d/%d]: %s' % (number, total, command_title(command))
+    phase('%s (time limit %.0f s): %s' % (title, limit, shlex.join(command)), environ)
+    began = time.monotonic()
+    asks = interactive and ('sudo' in command or 'apt-get' in command)
+    with setup_step(command, number, total, prompts=asks, limit=limit):
+        process = subprocess.Popen(command, stdin=None if interactive else subprocess.DEVNULL)
+        try:
+            code = process.wait(timeout=limit)
+        except subprocess.TimeoutExpired:
+            stop_tree(process)
+            phase('%s ran over its time limit of %.0f s and was stopped' % (title, limit), environ)
+            raise StepTimeout('%s did not finish within its time limit of %.0f s and was stopped (%s; the limits: '
+                              'tools/setup_build.py STEP_LIMITS, %s): %s'
+                              % (title, limit, 'its last output is above', LIMIT_VARIABLE, shlex.join(command))) from None
+        except BaseException:
+            stop_tree(process)       # an interrupted setup leaves no command running behind it
+            raise
+    phase('%s: %s in %.1f s' % (title, 'done' if code == 0 else 'failed (exit %d)' % code,
+                                time.monotonic() - began), environ)
+    if code:
+        raise subprocess.CalledProcessError(code, command)
+
+
+def use_environment(args, argv, force=False, restarted=False):
+    """Use a previously created environment without shell activation. RESTARTED: the setup has just installed the
+    Python packages into it (setup), so the build restarted in it must find them (RESTARTED_VARIABLE)."""
     venv = ensure_external(args.tools_dir / 'venv', 'Python environment')
     python = venv_python(venv)
     here = '%s (Python %s)' % (sys.executable, '.'.join(str(part) for part in sys.version_info[:3]))
@@ -41,6 +193,8 @@ def use_environment(args, argv, force=False):
     if not current and os.environ.get('AMIWIND_ACTIVE_ENV') == str(venv):
         raise ValueError('The selected virtual environment did not activate correctly: ' + str(venv))
     env = dict(os.environ, VIRTUAL_ENV=str(venv), AMIWIND_ACTIVE_ENV=str(venv))
+    if restarted:
+        env[RESTARTED_VARIABLE] = str(venv)
     print(f'Using Python environment: {venv}', flush=True)
     sys.stdout.flush(); sys.stderr.flush()
     os.execve(str(python), [str(python), str(ROOT/'tools/build.py'), *argv], env)
@@ -98,10 +252,22 @@ def proposal(args):
 
 
 def setup(args, argv, interactive=False, preview=False):
+    phase('the dependency check of %s (Python %s at %s)' % (args.tools_dir, '.'.join(map(str, sys.version_info[:3])),
+                                                           sys.executable))
     commands, python_missing, downloads = proposal(args)
     if not commands:
         print('Build dependencies already available; continuing.')
+        phase('nothing to install')
         return True
+    venv = ensure_external(args.tools_dir / 'venv', 'Python environment')
+    if python_missing and os.environ.get(RESTARTED_VARIABLE) == str(venv):
+        # the build was restarted in this environment right after the setup installed its packages: installing and
+        # restarting again would repeat for ever (CI-TOOLS-FROM-NOTHING-BOOTSTRAP-HANG-75)
+        pip = next((command for command in commands if 'pip' in command), None)
+        raise RuntimeError('The Python packages %s still do not import in %s, although the setup has just installed '
+                           'them and restarted the build there; the setup stops instead of installing them again. '
+                           'See why with: %s' % (', '.join(python_missing), venv,
+                                                 shlex.join(pip) if pip else 'its pip install'))
     section('Build dependency setup proposal')
     print(f'Tools and Python environment: {args.tools_dir.resolve()}')
     section('System packages (APT)')
@@ -134,7 +300,10 @@ def setup(args, argv, interactive=False, preview=False):
         print('Rerun with --autoinstall to confirm setup and continue the build.')
         return False
     section(f'Confirm setup: {len(commands)} steps')
-    answer = 'yes' if args.yes else input("Install these dependencies and continue? [y/N, or 'paths' to supply existing tools] ").strip().casefold()
+    try:
+        answer = 'yes' if args.yes else input("Install these dependencies and continue? [y/N, or 'paths' to supply existing tools] ").strip().casefold()
+    except EOFError:
+        answer = ''             # no terminal and no answer: declined (--yes installs without the question)
     if answer == 'paths':
         for component, _, _ in downloads:
             value = input(f'Existing {component} path (SDK root / ericw bin directory / qcc executable): ').strip()
@@ -149,9 +318,8 @@ def setup(args, argv, interactive=False, preview=False):
         return False
     try:
         for number, command in enumerate(commands, 1):
-            with setup_step(command, number, len(commands)):
-                subprocess.run(command, check=True)
-    except (OSError, subprocess.CalledProcessError) as exc:
+            run_step(command, number, len(commands), interactive=interactive)
+    except (OSError, subprocess.CalledProcessError, StepTimeout) as exc:
         print('Manual host/Python setup: docs/LINUX_BUILD.md (Manual or partial setup)')
         print('Online guide: https://github.com/FlyingFathead/amiwind/blob/main/docs/LINUX_BUILD.md')
         raise RuntimeError('Dependency setup stopped. Completed tools were preserved; rerun the same build command to retry. ' + str(exc)) from exc
@@ -162,6 +330,8 @@ def setup(args, argv, interactive=False, preview=False):
             resumed += ['--data-files', str(args.data_files)]
         for flag, value in (('--sdk', args.sdk), ('--quake-tools', args.quake_tools), ('--qcc', args.qcc)):
             if value: resumed += [flag, str(value)]
-        use_environment(args, resumed, force=True)
+        phase('the restart of the build in the builder environment %s (once)' % venv)
+        use_environment(args, resumed, force=True, restarted=True)
         raise RuntimeError('Python environment could not be activated after setup')
+    phase('setup finished')
     return True

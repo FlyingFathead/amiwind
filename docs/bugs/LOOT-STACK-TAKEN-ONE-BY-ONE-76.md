@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 22 December 2026, in v0.0.75 |
 | Last checked | 22 December 2026, in v0.0.75, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 22 December 2026, in v0.0.75. |
+| Status reason | Fixed in source in v0.0.76-dev1 (66d6223, branch v0.0.76-lootwin), 22 December 2026; not in a release yet. |
 | Filed | By the maintainer, on 22 December 2026 at 16:46 UTC, in v0.0.76-dev1 |
 | Closed | Not closed |
 | Where | the loot window of a killed person's body, Ascadian Isles, cell 0,-9 |
@@ -27,6 +27,23 @@
 | Platform or emulator | unknown (not stated with the report; the maintainer's standing setup is FS-UAE on Linux at 2 MB Chip and 32 MB Fast) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a worker's commit on branch v0.0.76-lootwin, not yet gated | v0.0.76-dev1 (66d6223, branch v0.0.76-lootwin) | 2026-12-22 | tests/test_loot_window.py (the count box over the strip: take and put, Enter and the click, OK and Cancel), tests/aga_container_strip_open_test.c and the native count_box tests of tests/test_aga_native_source.py; macro tests/macros/mechanics/inventory/loot_stack_count_box.awdbg not yet run in play | Enter or a click on a stack of more than one in the loot window opens the count box (one, all or a typed number) in both directions; these tests fail on the base dd856fb57 and pass on the branch |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-22: reported in v0.0.75
+- 2026-12-22: fixed in source: a worker's commit on branch v0.0.76-lootwin, not yet gated, v0.0.76-dev1 (66d6223, branch v0.0.76-lootwin); tests/test_loot_window.py (the count box over the strip: take and put, Enter and the click, OK and Cancel), tests/aga_container_strip_open_test.c and the native count_box tests of tests/test_aga_native_source.py; macro tests/macros/mechanics/inventory/loot_stack_count_box.awdbg not yet run in play: Enter or a click on a stack of more than one in the loot window opens the count box (one, all or a typed number) in both directions; these tests fail on the base dd856fb57 and pass on the branch
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

@@ -1,0 +1,22 @@
+{
+ "format": "amiwind-scene-palette-reference-1",
+ "about": "The frozen scene palette (BUILD-PALETTE-RAMP-PILLOW-VERSION-75; docs/PALETTE_PER_AREA.md, \"The frozen scene palette\"): the SHA-256 of the 768-byte scene palette the reference build makes from the reference game data, and of each step that makes it (tools/scene_palette_steps.py). A build whose scene palette differs stops right after the scene stage (or, when it takes that stage from an earlier run, before its first stage) and names the first step that differs. SHA-256 values and counts only, no colour.",
+ "palette_sha256": "8b879f56b75abc7189d186710d8f78d1dc6b5a036a434469c20661a5eb00fa0a",
+ "steps": {
+  "selection": "c08484e523db5e729c75e882681ae70e6b5576ab903da2edc722f37a128f5443",
+  "decoded": "bbe0d111af4e07c84e7ebfd362fab1024ca7697861a073839dacb0b1ede8c626",
+  "resampled": "d0eca60dea45a905f6a02350e742ee68df834b56bd74823ef7075d2d9b5a451f",
+  "samples": "3e2cbea68d92780abc8e28cccc37f47fc9e157f604475160cec4bf83dad7f685",
+  "sampled_palette": "618049d237fd474ee631b8f1aaf3b993abe14d3f46588b98c7c0643c098b8f50"
+ },
+ "ramps_sha256": "2b1c8f0daafe9a287a95a4f90541ef7706c334aaa622b2bb6935bdf4f8c8009f",
+ "counts": {
+  "scenery_textures": 183,
+  "ground_textures": 34,
+  "samples": 168704
+ },
+ "measured": {
+  "palette": "the reference build of v0.0.76-dev1 (Pillow 12.3.0, NumPy 2.5.3) on the reference game data, 22 December 2026: its palette.lmp, the same with the builder's own resampling",
+  "steps": "every step: the reference build of v0.0.76-dev1 (its run folder, the base game and both expansions), measured again with the builder at 762e004d3 (its own decoder, resampling and median cut; Pillow 12.3.0, NumPy 2.5.3), 22 December 2026; the 217 textures (183 scenery, 34 ground, all DXT1 or DXT3) decode as with Pillow 12.3.0, the 183 thumbnails are the run's, and the palette is the run's"
+ }
+}

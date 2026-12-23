@@ -22,7 +22,10 @@
  * collision (the original keeps every processed actor's cell in its physics) and is set on the floor when it is held
  * again; a walk without a route waits there. "chim actors ambient offground on|off" (default on).
  * Not done (said in docs/NPC_PATHFINDING.md): occupied destinations, the package is not saved (an actor starts it again
- * where it stands), packages other than Wander.
+ * where it stands).
+ * The records' package lists (v0.0.76, ACTOR-PACKAGES-NOT-HELD-66; seq_* below, aw_ambient.h AW_AmbientSequences): a
+ * record whose list is more than one Wander runs its Wander, Travel, Follow, Escort and Activate packages in order, each
+ * on the code the scripts' packages use, from id1/npc-packages.lut.
  * Routes at the placement (v0.0.67, WANDER-DOOR-AFTER-LOAD-67; AW_AmbientHomeOf, AW_AmbientPlacedAt): the compiled
  * routes are offsets from the reference's position, so a slot adds them to where the actor's placement put it, also
  * when a saved game or a left place's row moved the actor before its slot was made, and takes the destination nearest
@@ -433,6 +436,48 @@ int AW_AmbientTravelRecordLine(char *out,int size,const aw_ambient_travel_record
                     AW_AmbientShadowCellName(AW_AmbientShadowCell(r->reason,r->openmw)));
 }
 
+/* ---- ACTOR-PACKAGES-NOT-HELD-66: the record package lists (aw_ambient.h AW_AmbientSequences and after) ---- */
+long AW_AmbientSequences(const unsigned char *d,long size) {
+    unsigned long records,entries,i,prev=0;
+    if(!d || size<AW_PK_HEADER || memcmp(d,"AWRP",4) || rd16(d+4)!=1 || rd16(d+6)!=AW_PK_ENTRY)return -1;
+    records=rd32(d+8);entries=rd32(d+12);
+    if(records>65535ul || entries>65535ul ||
+       (unsigned long)size!=AW_PK_HEADER+AW_PK_RECORD*records+AW_PK_ENTRY*entries)return -1;
+    for(i=0;i<records;i++){
+        const unsigned char *r=d+AW_PK_HEADER+AW_PK_RECORD*i;unsigned long h=rd32(r),first=rd16(r+4),count=r[6];
+        if((i && h<=prev) || !count || count>AW_PK_MAX || first+count>entries)return -1;
+        prev=h;
+    }
+    for(i=0;i<entries;i++)if(d[AW_PK_HEADER+AW_PK_RECORD*records+AW_PK_ENTRY*i]>AW_PK_ACTIVATE)return -1;
+    return (long)records;
+}
+int AW_AmbientSequenceFind(const unsigned char *d,long records,unsigned long hash,unsigned *first) {
+    long lo=0,hi=records-1;
+    while(lo<=hi){
+        long mid=(lo+hi)/2;const unsigned char *r=d+AW_PK_HEADER+AW_PK_RECORD*mid;unsigned long h=rd32(r);
+        if(h==hash){if(first)*first=rd16(r+4);return r[6];}
+        if(h<hash)lo=mid+1;else hi=mid-1;
+    }
+    return 0;
+}
+static float rdf32(const unsigned char *p) {unsigned long v=rd32(p);unsigned int u=(unsigned int)v;float f;memcpy(&f,&u,4);return f;}
+void AW_AmbientSequenceEntry(const unsigned char *d,long records,unsigned index,aw_ambient_seq_entry_t *e) {
+    const unsigned char *p=d+AW_PK_HEADER+AW_PK_RECORD*records+AW_PK_ENTRY*(unsigned long)index;int i;
+    memset(e,0,sizeof(*e));
+    e->kind=p[0];e->flags=p[1];e->duration=(int)rd16(p+2);
+    if(e->kind==AW_PK_WANDER){e->distance=(int)rd16(p+4);e->hour=p[6];memcpy(e->idle,p+8,8);}
+    else for(i=0;i<3;i++)e->xyz[i]=rdf32(p+4+4*i);
+    e->target=rd32(p+16);
+    {unsigned long v=rd32(p+20);e->place=v&0x80000000ul?-(long)(~v&0x7FFFFFFFul)-1:(long)v;}   /* i32, any long */
+}
+int AW_AmbientSequenceNext(int count,int at,int repeat,unsigned long *gone) {
+    int k;
+    if(count<=0 || count>AW_PK_MAX || at<0 || at>=count)return -1;
+    if(!repeat)*gone|=1ul<<at;
+    for(k=1;k<=count;k++){int j=(at+k)%count;if(!(*gone&(1ul<<j)))return j;}
+    return -1;
+}
+
 #ifndef AW_AMBIENT_HOST_TEST
 /* ------------------------------------------------------------------ the engine part */
 #include "quakedef.h"
@@ -455,6 +500,7 @@ int AW_AmbientTravelRecordLine(char *out,int size,const aw_ambient_travel_record
 #include "aw_rest.h"          /* REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75: the rest's enemies rule (AW_RestEnemyNear) */
 #include "aw_inventory.h"   /* AW_ActivateDistance, AW_PlacedDoors (WANDER-DOOR-RULE-66) */
 #include "aw_hinged_door.h" /* AW_HingedDoorShut (WANDER-DOOR-RULE-66) */
+#include "aw_actor_clip.h"  /* a creature's own box at its drawn scale: its eye level (CREATURE-SCALE-NOT-HELD-66) */
 int AW_AreaPlaceKeys(unsigned long *keys,int max,unsigned long *generation);   /* aw_inventory.c */
 
 #define SLOTS 128
@@ -508,8 +554,14 @@ typedef struct {
     unsigned char follower;     /* ESCORT-FOLLOW-63: its follow state in follow_pool (index + 1), 0 none */
     unsigned char off_ground;   /* CHIM-COLLISION-WALKS-67: it walked its route where the collision did not hold the
                                    ground (its height from the route's points); set on the floor when it is held again */
+    unsigned char seq_hold;     /* ACTOR-PACKAGES-NOT-HELD-66: its list's package waits to start (its kind + 1, tried again
+                                   once a second at follow_check), SEQ_SKIP one that ended at once, 0 none */
     float route_dz;             /* the compiled points' heights are from the reference's authored height, which the
                                    build moved onto the ground (aw_authored_z - aw_ground_baked z; 0 when not told) */
+    /* ACTOR-PACKAGES-NOT-HELD-66 (v0.0.76): its record's package list (id1/npc-packages.lut): SEQ_N packages from entry
+     * SEQ_FIRST, SEQ_AT the one running, SEQ_GONE the non-repeating ones that ended (bit per package); SEQ_N 0 none (a
+     * script's package cancels the list) */
+    unsigned char seq_n,seq_at;unsigned short seq_first;unsigned long seq_gone;
 } slot_t;
 /* ESCORT-FOLLOW-63: the follow states of the following and escorting slots, the debug companion's follow think
  * (aw_follow.h, aw_companion.c) per follower; 8 at once (the game's scripts start at most 3 in one area). An entry
@@ -607,7 +659,8 @@ static struct {unsigned long thinks,steps,traces,walks,idles,bad_idles,registere
                door_checks,door_tests,door_found,door_idles,door_stuck,door_dropped,
                placed,away,current,disabled,
                route_steps,ground_waits,rejoined,rejoin_missed,
-               route_starts,route_moved,route_skips,slides,slide_stops;
+               route_starts,route_moved,route_skips,slides,slide_stops,
+               seq_lists,seq_starts,seq_ends,seq_holds,seq_skips,seq_cancels;
                unsigned long ends[3][AW_AMBIENT_ENDS];   /* travel, follow, escort: how each ended (package_end) */
                double seconds,worst,elapsed;} st;
 /* "chim actors ambient offground on|off" (CHIM-COLLISION-WALKS-67; default on, id1/default-game.cfg; no cvar of its own:
@@ -999,6 +1052,140 @@ static slot_t *slot_for(edict_t *e) {
     if(s->e!=e || s->ref!=field(e,"aw_ref",0)){release(s,0);slot_of[n]=0;return NULL;}
     return s;
 }
+/* ---- ACTOR-PACKAGES-NOT-HELD-66 (v0.0.76; rules from OpenMW 0.51 apps/openmw/mwmechanics/aisequence.cpp fill and
+ * execute, written independently): an actor runs its record's packages in the record's order, one at a time; when the
+ * running one ends (a travel arrives, a follow's or an escort's hours run out or its final point is reached, a Wander's
+ * duration runs out) the next one starts, a repeating one goes again after the others and a non-repeating one is gone
+ * (execute: the ended package leaves the front of the list, a repeating one is put at its back; aw_ambient.h
+ * AW_AmbientSequenceNext). The lists come from id1/npc-packages.lut (AW_AmbientSequences; read whole once, outside the
+ * Quake heap: 8,216 bytes for the base game), and each package runs on this module's code for the scripts' packages
+ * (AW_AmbientWander, AW_AmbientTravel, AW_AmbientFollow, AW_AmbientPackage), the points converted as the scripts'
+ * AITravel converts them (AW_MwscriptLocalUnits). A script's package cancels the list (aisequence.cpp stack: a
+ * script's package cancels every package that can be cancelled, the record's among them; seq_cancel). A package that
+ * cannot start yet waits where the actor stands and is tried again once a second: a Follow or an Escort whose target is
+ * not here (aifollow.cpp, aiescort.cpp wait for it), a Travel beyond its maximum range from where the actor stands
+ * (aitravel.cpp: it does not run, and never ends). Not run, ended at once: an Activate (aiactivate.cpp walks to its
+ * target and uses it; it ends at once when the target is not here), an Escort without a destination and a Travel
+ * without a point. A Wander first in the list with its placement's row runs that row (its compiled routes, around the
+ * spawn); a later Wander is centred where the actor stands when it starts (OpenMW: where it stood when that package
+ * first ran). Not saved: after a load or on a new map the actor starts its list again from the first package (OpenMW
+ * keeps the list's place in the save). An actor whose list is a single Wander has no list here: its row runs as before. */
+#define SEQ_SKIP 255
+/* aw_mwhost.c: a point of the original's in this map's units (the scripts' AITravel rule); declared here, not in
+ * quakedef.h (keyed by the CHIM world stages) */
+void AW_MwscriptLocalUnits(const float game[3],float out[3]);
+static unsigned char *seq_data;static long seq_records,seq_bytes;static int seq_tried;
+static int seq_running;          /* 1 while a list starts one of its packages: the public entries then keep the list */
+static void stop_walk(slot_t *s);
+static int seq_ready(void) {
+    FILE *f=NULL;long size;
+    if(seq_tried)return seq_tried>0;
+    seq_tried=-1;
+    size=COM_FOpenFile("npc-packages.lut",&f);
+    if(!f){Con_DPrintf("Packages: npc-packages.lut not in this build: the record package lists do not run\n");return 0;}
+    if(size<AW_PK_HEADER || size>256*1024L || !(seq_data=(unsigned char *)AW_TryMalloc((unsigned long)size)) ||
+       (long)fread(seq_data,1,(size_t)size,f)!=size || (seq_records=AW_AmbientSequences(seq_data,size))<0){
+        fclose(f);if(seq_data)free(seq_data);seq_data=NULL;seq_records=0;
+        Con_Printf("Packages: npc-packages.lut is not a table this engine reads: the record package lists do not run\n");
+        return 0;
+    }
+    fclose(f);seq_bytes=size;seq_tried=1;
+    Con_DPrintf("Packages: %ld record package lists, %ld bytes\n",seq_records,size);
+    return 1;
+}
+/* E's record's list: its package count (0 none), *FIRST its first entry; a lookup in memory */
+static int seq_find(edict_t *e,unsigned *first) {
+    if(!seq_ready() || !seq_records)return 0;
+    return AW_AmbientSequenceFind(seq_data,seq_records,AW_AmbientHash(source_id(e)),first);
+}
+/* a Follow's or an Escort's target: the player, or the first actor here of the record id (OpenMW searchPtr: the first
+ * reference of that id in the active cells); NULL when it is not here */
+static edict_t *seq_target(const aw_ambient_seq_entry_t *q) {
+    int i;
+    if(q->flags&AW_PK_PLAYER)return player();
+    for(i=1;i<sv.num_edicts;i++){edict_t *t=EDICT_NUM(i);if(is_actor(t) && AW_AmbientHash(source_id(t))==q->target)return t;}
+    return NULL;
+}
+/* the list's first Wander again on its placement's row (start() set it at first; another package may have changed it) */
+static void seq_wander_row(slot_t *s,const aw_ambient_seq_entry_t *q) {
+    edict_t *e=s->e;
+    if(s->state==S_WALK)stop_walk(s);
+    AW_AmbientIdleProfile(q->idle,amb_tried>0?amb_shared_t.multiplier:loaded>0?table.multiplier:49151u,s->cdf);
+    s->repeat=(unsigned char)((q->flags&AW_PK_REPEAT)!=0);s->remain=(float)q->duration;minutes_now(&s->minutes);
+    s->scripted=0;s->wander_distance=(unsigned short)q->distance;s->wander_hours=(unsigned short)q->duration;
+    memcpy(s->wander_idle,q->idle,8);
+    AW_AmbientAllow(&s->pkg,q->distance);
+    if(s->flags&AW_AMBIENT_SWIMMER){memset(s->pkg.allowed,0,sizeof(s->pkg.allowed));s->pkg.count=0;s->pkg.manual=(unsigned char)(q->distance>0);}
+    VectorCopy(s->home,s->centre);
+    AW_AmbientCurrent(&s->pkg,(int)(e->v.origin[0]-s->home[0]),(int)(e->v.origin[1]-s->home[1]),(int)(e->v.origin[2]-s->home[2]));
+    s->state=S_CHOOSE;s->at=-1;s->travel=0;s->ended=0;s->standing=0;
+    AW_MwvmStateChanged();
+}
+/* the list's package SEQ_AT starts (or waits, or ends at once) */
+static void seq_run(slot_t *s) {
+    aw_ambient_seq_entry_t q;edict_t *e=s->e,*t;float to[3],*point=NULL;int ok=-1;
+    AW_AmbientSequenceEntry(seq_data,seq_records,(unsigned)s->seq_first+s->seq_at,&q);
+    seq_running=1;
+    switch(q.kind){
+    case AW_PK_WANDER:
+        if(!s->seq_at && s->pkg.blob && !(s->flags&AW_AMBIENT_ROUTES)){seq_wander_row(s,&q);ok=1;}
+        else ok=AW_AmbientWander(e,q.distance,q.duration,q.hour,q.idle,(q.flags&AW_PK_REPEAT)!=0);
+        break;
+    case AW_PK_TRAVEL:
+        if(q.flags&AW_PK_POINT){AW_MwscriptLocalUnits(q.xyz,to);ok=AW_AmbientTravel(e,to);}
+        break;
+    case AW_PK_FOLLOW:case AW_PK_ESCORT:
+        if(!(t=seq_target(&q)) || t==e){ok=0;break;}
+        if((q.flags&AW_PK_POINT) && (q.xyz[0]!=0 || q.xyz[1]!=0 || q.xyz[2]!=0)){AW_MwscriptLocalUnits(q.xyz,to);point=to;}
+        if(q.kind==AW_PK_ESCORT){if(point)ok=AW_AmbientPackage(e,t,2,(float)q.duration,point,q.place);}
+        else if(q.place)ok=AW_AmbientPackage(e,t,3,(float)q.duration,point,q.place);
+        /* aifollow.cpp: without a cell its final point counts only outdoors */
+        else ok=AW_AmbientFollow(e,t,(float)q.duration,point && AW_AmbientMapExterior(sv.name)?point:NULL);
+        break;
+    }
+    seq_running=0;
+    if(ok>0){s->seq_hold=0;st.seq_starts++;return;}
+    if(ok<0){s->seq_hold=SEQ_SKIP;st.seq_skips++;return;}           /* ends at once: the next one at the next think */
+    if(!s->seq_hold)st.seq_holds++;
+    s->seq_hold=(unsigned char)(q.kind+1);s->follow_check=(float)sv.time+1.0f;
+    if(s->state==S_WALK)stop_walk(s);
+    s->state=S_OFF;
+}
+/* the list's running package ended: the next one */
+static void seq_next(slot_t *s) {
+    aw_ambient_seq_entry_t q;int next;
+    AW_AmbientSequenceEntry(seq_data,seq_records,(unsigned)s->seq_first+s->seq_at,&q);
+    next=AW_AmbientSequenceNext(s->seq_n,s->seq_at,(q.flags&AW_PK_REPEAT)!=0,&s->seq_gone);
+    st.seq_ends++;s->seq_hold=0;
+    if(next<0){s->seq_n=0;if(s->state==S_WALK)stop_walk(s);s->state=S_OFF;AW_MwvmStateChanged();return;}   /* none left */
+    s->seq_at=(unsigned char)next;
+    seq_run(s);
+}
+/* a new slot runs its record's list of COUNT packages from entry FIRST; its first Wander with a row runs as start() set it */
+static void seq_begin(slot_t *s,unsigned first,int count) {
+    aw_ambient_seq_entry_t q;
+    s->seq_first=(unsigned short)first;s->seq_n=(unsigned char)count;s->seq_at=0;s->seq_gone=0;s->seq_hold=0;st.seq_lists++;
+    AW_AmbientSequenceEntry(seq_data,seq_records,first,&q);
+    if(q.kind==AW_PK_WANDER && s->pkg.blob && !(s->flags&AW_AMBIENT_ROUTES)){st.seq_starts++;return;}
+    seq_run(s);
+}
+/* a think of a slot with a list: 1 when the think ends here (a package waits, or the next one just started) */
+static int seq_step(slot_t *s) {
+    if(s->seq_hold==SEQ_SKIP){seq_next(s);return 1;}
+    if(s->seq_hold){
+        if(sv.time<s->follow_check)return 1;
+        s->follow_check=(float)sv.time+1.0f;
+        seq_run(s);
+        return s->seq_hold!=0;
+    }
+    if(s->travel==2){seq_next(s);return 1;}      /* a travel, a follow or an escort ended */
+    return 0;
+}
+/* a script's package: the record's list is cancelled (not while the list itself starts one) */
+static void seq_cancel(slot_t *s) {
+    if(seq_running || !s->seq_n)return;
+    s->seq_n=0;s->seq_hold=0;st.seq_cancels++;
+}
 /* WEREWOLF-FORM-NO-REACTION-71: standing slots tried for the werewolf per scan (each reads the actor's sheet and its
  * disposition facts from disk: a few a second after a change of form, never a town's worth in one frame) */
 #define WERE_STANDING_PER_SCAN 3
@@ -1029,6 +1216,14 @@ static void scan(edict_t *p) {
                 }
             }
             continue;
+        }
+        {   /* ACTOR-PACKAGES-NOT-HELD-66: its record's package list (its row, when it has one, holds its routes) */
+            unsigned first;int count=seq_find(e,&first);
+            if(count>0){
+                slot_t *s=start(e,find_actor(e,&r)?&r:NULL);
+                if(!s)break;
+                seq_begin(s,first,count);continue;
+            }
         }
         if(!find_actor(e,&r)){
             /* ROOM-CREATURES-NO-AGGRO-62: OpenMW 0.51 runs the engage check (Actors::engageCombat) for every actor in
@@ -1596,6 +1791,9 @@ static void think(slot_t *s,float dt) {
                     return;}
     AW_SPIKE_STAGE(AW_SP_AMBAGGRO,aggro(s));    /* a finished package does not end the engage check (OpenMW) */
     if(AW_CombatSlotState(e,NULL)){atrace_note(s,"held: a fight owns it, its package waits");s->fighting=1;s->mover=0;return;}
+    /* ACTOR-PACKAGES-NOT-HELD-66: its record's list goes on (a waiting package tried again, an ended one followed by the
+     * next; seq_step) */
+    if(s->seq_n && seq_step(s))return;
     if(s->travel==3 || s->travel==4){follow_think(s,dt);return;}
     if(s->travel==5){escort_think(s,dt);return;}
     if(s->state==S_OFF || s->standing)return;
@@ -1615,6 +1813,8 @@ static void think(slot_t *s,float dt) {
             s->remain-=delta/60.0f;s->minutes=m;
             if(s->remain<=0){
                 aw_ambient_row_t r;
+                /* ACTOR-PACKAGES-NOT-HELD-66: a Wander of its record's list ended: the next package of the list */
+                if(s->seq_n){stop_walk(s);s->state=S_OFF;seq_next(s);return;}
                 /* repeat: again, for its own duration (a script's: the one it gave; aiwander.cpp mDuration) */
                 if(s->repeat){if(s->scripted)s->remain=s->wander_hours;else if(find_actor(e,&r))s->remain=r.duration;}
                 else{stop_walk(s);s->state=S_OFF;AW_MwvmStateChanged();return;}   /* done: it stands; scripts wake */
@@ -1951,10 +2151,14 @@ static int target_absent(const edict_t *t) {
  * above (PutClientInServer): 31.59 map units over the feet for both, as the original's person box gives it (the
  * "Bounding Box" of base_anim.nif: centre 66.5 and half height 66.5 game units). The follow's start tested from the
  * follower's origin plus its view offset, its soles, to the target's origin, so a counter or a low step between them
- * kept a follow from starting that the original starts. */
+ * kept a follow from starting that the original starts. CREATURE-SCALE-NOT-HELD-66 (v0.0.76): a creature's collision
+ * box is its own model's, scaled by its reference's scale times its record's (OpenMW actor.cpp updateScaleUnsafe
+ * 250-262, creature.cpp adjustScale 850-854): its own box (aw_actor_clip.c, at that drawn scale) when it has one. */
 static void eye_level(const edict_t *e,vec3_t out) {
-    float half=(e->v.maxs[2]-e->v.mins[2])*.5f;
-    VectorCopy(e->v.origin,out);out[2]+=e->v.mins[2]+half+0.9f*half;
+    float lo[3],hi[3],half;
+    if(!AW_CreatureOwnBox(e,lo,hi)){lo[2]=e->v.mins[2];hi[2]=e->v.maxs[2];}
+    half=(hi[2]-lo[2])*.5f;
+    VectorCopy(e->v.origin,out);out[2]+=lo[2]+half+0.9f*half;
 }
 static void follow_think(slot_t *s,float dt) {
     edict_t *t=s->follow_num>0 && s->follow_num<sv.num_edicts?EDICT_NUM(s->follow_num):NULL,*e=s->e;
@@ -2020,6 +2224,7 @@ int AW_AmbientFollow(edict_t *e,edict_t *target,float hours,const float *final) 
     if(!e || e->free || !is_actor(e) || !target || target->free || target==e)return 0;
     if(!(s=slot_for(e)) && !(s=start(e,ready_now() && find_actor(e,&r)?&r:NULL)))return 0;
     if(!s->can_walk)return 0;
+    seq_cancel(s);                                   /* ACTOR-PACKAGES-NOT-HELD-66: a script's follow ends the list */
     if(s->state==S_WALK)stop_walk(s);
     if(s->travel==1 || s->travel>=3)package_end(s,AW_AMBIENT_END_INTERRUPTED,"replaced by a follow");
     s->travel=3;s->ended=0;s->scripted=0;s->follow_num=(short)NUM_FOR_EDICT(target);s->follow_hours=hours>0?hours:0;minutes_now(&s->follow_minutes);
@@ -2087,6 +2292,7 @@ int AW_AmbientPackage(edict_t *e,edict_t *target,int kind,float hours,const floa
         if(!(s=slot_for(e)) && !(s=start(e,ready_now() && find_actor(e,&r)?&r:NULL)))return 0;
     }
     if(!s->can_walk)return 0;
+    seq_cancel(s);                                   /* ACTOR-PACKAGES-NOT-HELD-66: a script's escort ends the list */
     if(s->state==S_WALK)stop_walk(s);
     if(s->travel==1 || s->travel>=3)package_end(s,AW_AMBIENT_END_INTERRUPTED,"replaced by an escort");
     s->travel=5;s->ended=0;s->scripted=0;s->follow_num=(short)NUM_FOR_EDICT(target);s->follow_hours=hours>0?hours:0;minutes_now(&s->follow_minutes);
@@ -2214,6 +2420,7 @@ int AW_AmbientTravel(edict_t *e,const float to[3]) {
         return 0;                               /* aitravel.cpp: beyond the maximum range the package does not run */
     if(!(s=slot_for(e)) && !(s=start(e,ready_now() && find_actor(e,&r)?&r:NULL)))return 0;
     if(!s->can_walk)return 0;
+    seq_cancel(s);                              /* ACTOR-PACKAGES-NOT-HELD-66: a script's travel ends its record's list */
     if(s->state==S_WALK)stop_walk(s);
     if(s->travel==1 || s->travel>=3)package_end(s,AW_AMBIENT_END_INTERRUPTED,"replaced by a new travel");
     VectorCopy(to,s->travel_to);s->travel=1;s->ended=0;s->scripted=0;s->remain=0;s->repeat=0;s->stuck=0;s->travel_near=0;
@@ -2223,7 +2430,9 @@ int AW_AmbientTravel(edict_t *e,const float to[3]) {
     if(from>=0 && goal>=0 && !s->pkg.manual){s->goal=(unsigned char)goal;s->at=(short)from;s->manual_walk=0;}
     else{s->manual_goal[0]=to[0];s->manual_goal[1]=to[1];s->manual_walk=1;}   /* no routes: straight there */
     s->state=S_WALK;begin_walk(s);st.travels++;
-    note_start(s);                              /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: its shadow and record */
+    /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: its shadow and record (a script's travel; a record list's has none, so
+     * the sixteen notes stay the scripts') */
+    if(seq_running)s->note=0;else note_start(s);
     AW_MwvmStateChanged();                      /* a package started */
     return 1;
 }
@@ -2256,7 +2465,8 @@ static int pkg_written,pkg_left;   /* the last save's packages: written, left ou
 static int package_at(int i,saved_pkg_t *k) {
     if(i<SLOTS){
         slot_t *s=&slots[i];
-        if(!s->e || (!s->travel && !s->scripted))return 0;
+        /* ACTOR-PACKAGES-NOT-HELD-66: a record list's package is not saved (the list starts again after a load) */
+        if(!s->e || s->seq_n || (!s->travel && !s->scripted))return 0;
         keep_package(s,k);
     }else{
         /* not applied yet: kept for the next save (a follower that went through a door is both until it arrives) */
@@ -2428,10 +2638,14 @@ int AW_AmbientWander(edict_t *e,int distance,int duration,int hour,const unsigne
     if(!(s=slot_for(e))){
         if(!(s=start(e,ready_now() && find_actor(e,&r)?&r:NULL)))return 0;
     }
+    seq_cancel(s);                              /* ACTOR-PACKAGES-NOT-HELD-66: a script's Wander ends the record's list */
     if(s->state==S_WALK)stop_walk(s);
     (void)hour;                                 /* stored by OpenMW, read nowhere */
     AW_AmbientIdleProfile(idle,amb_tried>0?amb_shared_t.multiplier:loaded>0?table.multiplier:49151u,s->cdf);
     s->repeat=(unsigned char)(repeat!=0);s->remain=(float)(duration>0?duration:0);s->bad=0;
+    /* AIWANDER-DURATION-COUNTED-FROM-SLOT-76: its duration counts from now (the think subtracts the game minutes since
+     * s->minutes, which only a running duration moves on: the slot's start, hours before, ended it at once) */
+    minutes_now(&s->minutes);
     s->scripted=1;s->wander_distance=(unsigned short)distance;s->wander_hours=(unsigned short)(duration>0?duration:0);
     if(idle)memcpy(s->wander_idle,idle,8);else memset(s->wander_idle,0,8);
     /* AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74: it wanders where it stands now (OpenMW aiwander.cpp: mInitialActorPosition,
@@ -2455,6 +2669,8 @@ int AW_AmbientAiPackage(edict_t *e,int *done) {
     if(done)*done=0;
     if(!e || e->free || !is_actor(e))return -1;
     if((s=slot_for(e))!=NULL){
+        /* ACTOR-PACKAGES-NOT-HELD-66: its list's package that waits to start is its current one, not done */
+        if(s->seq_n && s->seq_hold && s->seq_hold!=SEQ_SKIP)return s->seq_hold-1;
         if(s->travel==5){return 2;}                          /* AIEscort: OpenMW's package 2 (v0.0.62) */
         if(s->travel>=3){return 3;}                          /* AIFollow: OpenMW's package 3, done when it ends */
         if(s->travel==2 && s->ended){if(done)*done=1;return s->ended;}   /* an ended follow (3) or escort (2) */
@@ -2464,7 +2680,9 @@ int AW_AmbientAiPackage(edict_t *e,int *done) {
         return 0;
     }
     {
-        aw_ambient_row_t r;int n=NUM_FOR_EDICT(e);float ref=field(e,"aw_ref",0);
+        aw_ambient_row_t r;int n=NUM_FOR_EDICT(e);float ref=field(e,"aw_ref",0);unsigned first;
+        /* ACTOR-PACKAGES-NOT-HELD-66: an actor with its record's list, no slot yet: the list's first package (in memory) */
+        if(ref>0 && seq_find(e,&first)>0){aw_ambient_seq_entry_t q;AW_AmbientSequenceEntry(seq_data,seq_records,first,&q);return q.kind;}
         if(n>=0 && n<MAX_EDICTS && ref>0 && none_ref[n]==ref)return -1;   /* known absent: no disk read */
         if(ready_now() && find_actor(e,&r))return 0;
         if(n>=0 && n<MAX_EDICTS && ref>0)none_ref[n]=ref;
@@ -2549,6 +2767,15 @@ static void status(void) {
     /* FOLLOW-START-SIGHT-FROM-FEET-74: a follow starts once its target is near and in sight eye to eye (eye_level) */
     Con_Printf("  follow starts (the target near and in sight, eye to eye): %lu started, %lu checks with the target "
                "near but out of sight\n",st.follows_started,st.follow_unseen);
+    /* ACTOR-PACKAGES-NOT-HELD-66: the records' package lists (their travels, follows and escorts are counted above too) */
+    {   int n=0,held=0;   /* the status's own i serves (no second one to shadow it) */
+        for(i=0;i<SLOTS;i++)if(slots[i].e && slots[i].seq_n){n++;if(slots[i].seq_hold && slots[i].seq_hold!=SEQ_SKIP)held++;}
+        Con_Printf("  record package lists: %ld in the table (%ld bytes; %s), %d actors run one now (%d waiting to start a "
+                   "package); %lu lists begun, %lu packages started, %lu ended, %lu waits (a target not here, a point out of "
+                   "range), %lu ended at once (Activate, no destination), %lu lists cancelled by a script's package\n",
+                   seq_records,seq_bytes,seq_tried>0?"read":seq_tried<0?"not in this build":"not read yet",n,held,
+                   st.seq_lists,st.seq_starts,st.seq_ends,st.seq_holds,st.seq_skips,st.seq_cancels);
+    }
     {   /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: how they ended (aw_ambient.h AW_AMBIENT_END_*) */
         static const char *const kinds[3]={"travel","follow","escort"};char b[512];int k,r,n=0;
         for(k=0;k<3;k++){

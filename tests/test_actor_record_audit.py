@@ -146,11 +146,58 @@ class AuditCompareTests(unittest.TestCase):
         _, s = self.states('fixed_npc')
         self.assertEqual(s['level'], 'different')
 
+    def test_creature_scale_against_the_scale_table(self):
+        # CREATURE-SCALE-NOT-HELD-66: the record's own scale against the build's creature scale table, by its key
+        e, _ = self.states('armed_skel')
+        e = dict(e, scale=1.2)
+        build = dict(self.build, scales={})
+        self.assertEqual(ara.compare('armed_skel', 'CREA', e, build)['scale'], 'missing')
+        build['scales'] = {ara.creature_boxes.key('armed_skel'): struct.unpack('<f', struct.pack('<f', 1.2))[0]}
+        self.assertEqual(ara.compare('armed_skel', 'CREA', e, build)['scale'], 'carried')
+        build['scales'] = {ara.creature_boxes.key('armed_skel'): 1.5}
+        self.assertEqual(ara.compare('armed_skel', 'CREA', e, build)['scale'], 'different')
+        # the fixture's masters have no scaled creature: the fresh table is empty
+        self.assertEqual(self.build['scales'], {})
+
     def test_audit_counts(self):
         report = ara.audit(self.records, Counter(), self.build)
         self.assertEqual(report['records'], {'npc': 3, 'creature': 6})
         self.assertEqual(report['fields']['ranged weapon']['missing']['records'], 1)
         self.assertIn('ranged weapon', report['worst'] + [f for f in ara.FIELDS])
+
+
+class PackageListTests(unittest.TestCase):
+    """ACTOR-PACKAGES-NOT-HELD-66: the audit reads the records' package lists the build writes (id1/npc-packages.lut);
+    a routes-only row of npc-ambient.lut (a list whose first package travels) is no Wander of its own."""
+
+    def test_read_build_and_compare(self):
+        import tempfile
+        import ambient_lut as A
+        from test_ambient_lut import packages_master
+        kept = []
+        raw, _ = A.build_master(packages_master(), rooms={'test room': 5}, packages_out=kept)
+        with tempfile.TemporaryDirectory(prefix='aw-actor-audit-packages-') as tmp:
+            boot = Path(tmp) / 'image/boot/id1'
+            boot.mkdir(parents=True)
+            (boot / A.NAME).write_bytes(raw)
+            (boot / A.PK_NAME).write_bytes(kept[0])
+            build = ara.read_build(tmp)
+        h = ara.fnv_lower
+        self.assertEqual(build['wander'], {h('clerk'), h('loner')})          # the courier's row holds only routes
+        self.assertEqual(build['packages'][h('courier')], {'travel', 'wander'})
+        self.assertEqual(build['packages'][h('guide')], {'escort'})
+        self.assertEqual(build['packages'][h('clerk')], {'wander', 'activate'})
+        e = dict.fromkeys(ara.FIELDS)
+        e.update(flags=None, wander=1, travel=2)
+        s = ara.compare('courier', 'NPC_', e, build)
+        self.assertEqual((s['wander'], s['travel'], s['follow']), ('carried', 'carried', 'absent'))
+        e = dict.fromkeys(ara.FIELDS)
+        e.update(flags=None, follow=1, escort=1, activate=1)
+        s = ara.compare('shadow', 'NPC_', e, build)
+        self.assertEqual((s['follow'], s['escort'], s['activate']), ('carried', 'missing', 'missing'))
+        build['packages'] = {}
+        s = ara.compare('shadow', 'NPC_', e, build)
+        self.assertEqual(s['follow'], 'missing')
 
 
 class AnimationKindTests(unittest.TestCase):

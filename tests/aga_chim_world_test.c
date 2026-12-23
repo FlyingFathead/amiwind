@@ -72,6 +72,7 @@ char *pr_strings = "\0func_wall\0";
 void (*aw_chim_player)(vec3_t);
 int (*aw_chim_frozen)(edict_t *);
 int (*aw_chim_ground)(const float *origin);	/* aw_walk.c (the collision's ground at a point, chim_world.c sets it) */
+int (*aw_chim_ground_span)(const float *origin, float *zmin, float *zmax);	/* aw_walk.c (the chunk's ground range) */
 void (*aw_chim_spawn)(vec3_t);
 int (*aw_chim_floor)(const vec3_t origin, float *lowest, float *surface);	/* aw_walk.c (the terrain floor hook chim_far.c sets) */
 int (*aw_chim_memory)(int op, char *first, char *second, int size);	/* aw_movie.c (extra Fast RAM, chim_world.c sets it) */
@@ -885,6 +886,14 @@ static void evict(void){
          * it before a resident's step) */
         assert(!aw_chim_ground ||
                aw_chim_ground(edicts[2].v.origin)==(!Chim_Active() || chim_frame.entries[entry_at(64,64)].grafted));
+        /* CREATURE-HOSTILE-FLEES-67: the chunk's lowest and highest ground are its directory row's, grafted or not
+         * (aw_combat.c asks them for a fighter beyond the collision) */
+        if(aw_chim_ground_span && Chim_Active()){
+            float zmin=-1e9f,zmax=-1e9f;
+            assert(aw_chim_ground_span(edicts[2].v.origin,&zmin,&zmax));
+            assert(zmin==(float)chim_frame.entries[entry_at(64,64)].disk.zmin &&
+                   zmax==(float)chim_frame.entries[entry_at(64,64)].disk.zmax);
+        }
     }
     ChimZone_Stats(&s);
     printf("evict: evictions=%lu failures=%lu model_loads=%lu chunk_loads=%lu failed=%lu\n",
@@ -2320,6 +2329,67 @@ static void framescenery(void){
     printf("framescenery ok%c",10);
 }
 
+/* DBG-GOTO-REF-ONLY-TP-IDS-PLACEMENTS-76: the loaded frame's own placement of a reference (aw_inspect.h
+ * aw_chim_place_find, chim_room.c ChimPlace_Find), for dbg goto ref and dbg tp id ref when the id table has no row of it
+ * (a static: the table leaves statics out). The sight world, the player at 64 64: placement 5 (reference 1005, model 2,
+ * a box x and y -20..20, z 0..40, at -330 -330) in a chunk not loaded, read from its sector, its point and drawn box in
+ * the session's units; asked again, kept (nothing read); the solid sprite tree's collision (placement 6, reference 1006,
+ * model 3 at 180 150), a static, by its index name; placement 1 (reference 1001, model 1 under a flora name, at 124 64),
+ * once though a reach copy of it is in the chunk east; a reference nothing places is none, every chunk that owns records
+ * looked through; a new map searches again; no map, nothing. Before, the id table was the only place looked in. */
+static void placefind(void){
+    aw_chim_found_t f;int i,k,owned,far;unsigned first;
+    for(k=0;k<2;k++){
+        reset_engine();Chim_Init();
+        begin_map(frame_map);frame_at(64,64,40);check_once();
+        first=chim_frame.first_pid;
+        for(owned=0,i=0;i<chim_frame.count;i++)if(chim_frame.entries[i].disk.owned>0)owned++;
+        far=entry_at(-330,-330);
+        assert(far>=0 && chim_frame.entries[far].state!=CHIM_STATE_ACTIVE && owned>1);   /* not loaded */
+        assert(aw_chim_place_find);
+        assert(!aw_chim_place_find(4242,&f) && f.searched && !f.room && !f.kept && f.chunks==owned && f.reads>=2*owned);
+        /* a new map (k 1) reads again: the kept placement was the last map's */
+        assert(aw_chim_place_find(1005,&f) && !f.room && !f.kept && f.reads>0 && f.pid==5+first && f.ref==1005);
+        assert(f.model==2 && fabs(f.origin[0]+330)<1e-3 && fabs(f.origin[1]+330)<1e-3 && fabs(f.origin[2])<1e-3);
+        printf("placefind: reference 1005: placement %u, model %u \"%s\", %ld chunks, %ld reads, box %.0f %.0f %.0f to %.0f %.0f %.0f\n",
+               f.pid,f.model,f.name,f.chunks,f.reads,f.mins[0],f.mins[1],f.mins[2],f.maxs[0],f.maxs[1],f.maxs[2]);
+        assert(f.mins[0]<=-350 && f.mins[0]>=-352 && f.maxs[0]>=-310 && f.maxs[0]<=-308);
+        assert(f.mins[1]<=-350 && f.maxs[1]>=-310 && f.mins[2]<=0 && f.maxs[2]>=40);
+        assert(chim_frame.entries[far].state!=CHIM_STATE_ACTIVE);   /* read, not loaded */
+        assert(aw_chim_place_find(1005,&f) && f.kept && !f.reads && !f.chunks && f.pid==5+first &&
+               fabs(f.origin[0]+330)<1e-3 && f.mins[0]<=-350);
+        assert(aw_chim_place_find(1006,&f) && f.pid==6+first && f.model==3 && !strcmp(f.name,"f/flora_tree_ac_01@s1#collision_only"));
+        assert(fabs(f.origin[0]-180)<1e-3 && fabs(f.origin[1]-150)<1e-3);
+        assert(aw_chim_place_find(1001,&f) && f.pid==1+first && f.model==1 && !strcmp(f.name,"f/flora_bc_shelf_01@s1"));
+        assert(fabs(f.origin[0]-124)<1e-3 && fabs(f.origin[1]-64)<1e-3);
+        console_used=0;console[0]=0;console_capture=1;ChimRoom_Report();console_capture=0;
+        assert(strstr(console,"frame reference searches (dbg goto ref, dbg tp id ref): "));
+        end_map();
+        assert(!aw_chim_place_find(1005,&f) && !f.searched);   /* no frame, no room */
+    }
+    printf("placefind ok%c",10);
+}
+
+/* The same in the loaded room (its resident record, no read): the plain box 1004 (model 0, x and y -16..16, z 0..64, at
+ * 40 -100, placement 3); Tribunal's 1003 (its record holding the merged master's number, 2^22 + 1003) by its stable id
+ * and by that number, never by the base game's 1003; the door 1001 (model 1); a reference nothing places is none. */
+static void roomfind(void){
+    aw_chim_found_t f;
+    reset_engine();Chim_Init();
+    begin_map(room_map);assert(ChimRoom_Active());frame_at(64,64,40);
+    assert(aw_chim_place_find(1004,&f) && f.room && f.searched && !f.reads && f.pid==3 && f.model==0);
+    assert(fabs(f.origin[0]-40)<1e-3 && fabs(f.origin[1]+100)<1e-3 && f.mins[0]<=24 && f.maxs[0]>=56 && f.maxs[2]>=64);
+    assert(aw_chim_place_find((1u<<20)|1003,&f) && f.pid==2 && f.ref==((1u<<22)|1003));
+    assert(fabs(f.origin[0]+100)<1e-3 && fabs(f.origin[1]-60)<1e-3);
+    assert(aw_chim_place_find((1u<<22)|1003,&f) && f.pid==2);
+    assert(!aw_chim_place_find(1003,&f) && f.room && f.searched);
+    assert(!aw_chim_place_find(4242,&f) && f.room);
+    assert(aw_chim_place_find(1001,&f) && f.pid==0 && f.model==1 && fabs(f.origin[0]-124)<1e-3);
+    end_map();
+    assert(!ChimRoom_Active() && !aw_chim_place_find(1004,&f) && !f.searched);
+    printf("roomfind ok%c",10);
+}
+
 /* WORLD-BUTTONS-62 kept (the Ghostgate's portcullis: "ex_gg_portcullis_01"->MoveWorld z 70, back with SetAtStart): a
  * door table M row's placement is taken at its chunk's load by the frames' door hook (here placement 4, reference
  * 1004, model 1 at 0 32, reaching into the chunks around its chunk's corner: a copy in each) and moves with every copy
@@ -3165,6 +3235,8 @@ int main(int argc,char **argv){
     else if(!strcmp(argv[1],"roomwater"))roomwater();
     else if(!strcmp(argv[1],"roomscenery"))roomscenery();
     else if(!strcmp(argv[1],"framescenery"))framescenery();
+    else if(!strcmp(argv[1],"placefind"))placefind();
+    else if(!strcmp(argv[1],"roomfind"))roomfind();
     else if(!strcmp(argv[1],"framegate"))framegate();
     else if(!strcmp(argv[1],"roomgrow"))roomgrow();
     else if(!strcmp(argv[1],"placed"))placed_world();

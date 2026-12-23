@@ -395,9 +395,12 @@ int AW_MwscriptPlayerGold(int delta);
  * share window opened at once (the talk of a companion with no conversation; 1 opened) */
 int AW_MwscriptCompanionLocal(struct edict_s *e,long *value);
 int AW_MwscriptCompanionShare(struct edict_s *e);
-/* training: the speaker's 27 skills, the player's skill (raised by one when RAISE) and attribute (aw_mwhost.c) */
+/* training: the speaker's 27 skills (modified), the player's skill (modified; raised by one when RAISE, its base at most
+ * 100), its base (MAGIC-STAT-EFFECTS-IN-RULES-72: the training price and checks, OpenMW getBase) and the player's
+ * modified attribute (the governing attribute's check, OpenMW getModified) (aw_mwhost.c) */
 int AW_MwscriptNpcSkills(const char *record,unsigned long reference,float *out);
 int AW_MwscriptPlayerSkill(int skill,int raise);
+int AW_MwscriptPlayerSkillBase(int skill);
 int AW_MwscriptPlayerAttribute(int attribute);
 /* the speaker's spells for sale (plain spells the player lacks, by name) with names and costs; buying adds one */
 int AW_MwscriptSpellsForSale(const char *record,unsigned long reference,int *out,int max,char (*names)[48],int *costs);

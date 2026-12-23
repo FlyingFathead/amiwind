@@ -50,6 +50,15 @@ What it does not do: only actors whose model a build made (the resident stage: t
 creature library, the creatures it baked) have base text; every other NPC is in the table without a model, and the
 engine counts it as not spawnable. Nothing here is reached by a default build.
 """
+# v0.0.76 (SOL-ACTORS-860-DEFERRED-76), to the list section above: every person a used list can give has an NPC base
+# (kind 0) of its own, as every creature has a creature base (build_table PEOPLE): Bloodmoon's reaver, smuggler,
+# berserker, fryse hag and wilderness werewolf lists, Tribunal's Dark Brotherhood assassins and the vampires' cattle
+# name people, and the original places whatever record the roll gives (OpenMW 0.51 mwmechanics/levelledlist.cpp
+# getLevelledItem returns any record that is not a list, mwclass/creaturelevlist.cpp places it); before, such an entry
+# gave nothing. A target 0xFFFF is an entry that names no record of the game data, which gives nothing in the original
+# too. A creature or NPC base has text when the actor library names its model (tools/actor_library.py); without one the
+# engine counts the pick "without a model". The note is a comment, not the docstring: the docstring is part of this
+# module's import unit, and every stage that imports the module would be keyed again by it (tools/build_cache.py).
 import re
 import struct
 from pathlib import Path
@@ -156,17 +165,28 @@ def levelled_lists(master):
     return out
 
 
-def creature_ids(master):
-    """The ids (lower case) of every non-deleted CREA record of the master's bytes."""
+def record_ids(master, kind):
+    """The ids (lower case) of every non-deleted record of type KIND ('CREA', 'NPC_') of the master's bytes."""
     from mwad.audit import records, string, subrecords
     out = set()
     for tag, flags, payload in records(master):
-        if tag == 'CREA' and not flags & 0x20:
+        if tag == kind and not flags & 0x20:
             fields = list(subrecords(payload))
             name = next((d for t, d in fields if t == 'NAME'), None)
             if name is not None and not any(t == 'DELE' for t, _ in fields):
                 out.add(string(name, errors='replace').casefold())
     return out
+
+
+def creature_ids(master):
+    """The ids (lower case) of every non-deleted CREA record of the master's bytes."""
+    return record_ids(master, 'CREA')
+
+
+def npc_ids(master):
+    """The ids (lower case) of every non-deleted NPC_ record of the master's bytes: the people a levelled creature list
+    may name (v0.0.76, SOL-ACTORS-860-DEFERRED-76; build_table PEOPLE)."""
+    return record_ids(master, 'NPC_')
 
 
 SCRIPT_PLACE = re.compile(r'(?i)\bplace(?:atpc|atme|itemcell|item)\b[\s,]+("[^"]+"|[^\s,"]+)')
@@ -487,7 +507,7 @@ def table_list_order(lists, refs, room_roots=(), placed=()):
 
 
 def build_table(refs, built=None, lists=None, creatures=None, library=None, scales=None, room_roots=(), placed=(),
-                script_placed=(), summoned=(), named=()):
+                script_placed=(), summoned=(), named=(), people=()):
     """(table bytes, report) from exterior_actors' rows and built_actors' rows (keyed by reference number).
 
     Without LISTS: version 1, as before. With LISTS (levelled_lists of the master) and CREATURES (creature_ids):
@@ -505,11 +525,18 @@ def build_table(refs, built=None, lists=None, creatures=None, library=None, scal
     NAMED (named_lists; version 2 only, v0.0.67): the lists the engine rolls by their id (a region's sleep list, a list
     a script places): the ones not in the table yet come after every other list (so the indices before them stay), and
     each named list gets a levelled base of its own at the end of the bases, with the list's id hash and its index (the
-    engine takes the last levelled base of an id: aw_actors.c AW_ActorsLevelledText)."""
+    engine takes the last levelled base of an id: aw_actors.c AW_ActorsLevelledText).
+    PEOPLE (npc_ids; version 2 only, v0.0.76, SOL-ACTORS-860-DEFERRED-76): the NPC records of the master; a list entry
+    naming one gets an NPC base (kind 0) with its library text, as a creature entry gets a creature base: the original
+    places whatever record a levelled creature list gives, a person included (OpenMW 0.51
+    mwmechanics/levelledlist.cpp getLevelledItem, mwclass/creaturelevlist.cpp). Before, such an entry gave nothing, so
+    Bloodmoon's reaver, smuggler and wilderness werewolf points and the berserkers and fryse hags of its _60 lists
+    never gave anyone. Only an entry naming no record gives nothing (getLevelledItem: "ignoring nonexistent item")."""
     built = built or {}
     library = {k.casefold(): v for k, v in (library or {}).items()}
     v2 = lists is not None
     creatures = set(creatures or ())
+    people = set(people or ()) - creatures if v2 else set()
     scaled = {n: round(float(sc), 4) for n, sc in (scales or {}).items() if v2 and abs(sc - 1.0) > 1e-5}
     placed = sorted({p.casefold() for p in placed} & creatures) if v2 else []
     order = table_list_order(lists, refs, room_roots, placed) if v2 else []
@@ -570,7 +597,8 @@ def build_table(refs, built=None, lists=None, creatures=None, library=None, scal
             yaw = F32(-rotation[2] * 180.0 / 3.141592653589793)
         records.append((cell, number & KEY_MASK, index, flags, origin, yaw, sc))
         kinds_seen[kind] = kinds_seen.get(kind, 0) + 1
-    # the lists' entries: a creature the list can give gets a creature base (its library text, or none)
+    # the lists' entries: a creature the list can give gets a creature base, a person an NPC base (its library text,
+    # or none: the engine counts it "without a model")
     table_lists, missing = [], []
     for lid, sc in [(lid, 1.0) for lid in order] + copies + [(lid, 1.0) for lid in named_extra]:
         flags, chance, entries = lists[lid]
@@ -580,8 +608,12 @@ def build_table(refs, built=None, lists=None, creatures=None, library=None, scal
                 target = NESTED | list_index[(entry, sc) if sc != 1.0 else entry]
             elif entry in creatures:
                 target = base_of(entry, KINDS['CREA'], text_at(entry, sc))
+            elif entry in people:
+                target = base_of(entry, KINDS['NPC_'], text_at(entry, sc))
             else:
-                target = 0xFFFF          # names no creature or list: gives nothing (OpenMW ignores it the same way)
+                # names no record of the game data: gives nothing, as the original ("ignoring nonexistent item",
+                # OpenMW 0.51 mwmechanics/levelledlist.cpp getLevelledItem)
+                target = 0xFFFF
                 missing.append((lid, entry))
             out_entries.append((min(level, 0xFFFF), target))
         table_lists.append((chance, flags & 0xFF, out_entries))
@@ -658,9 +690,13 @@ def build_table(refs, built=None, lists=None, creatures=None, library=None, scal
               'built_rows_not_in_game_data': sorted(set(built) - {n for n, *_ in refs})}
     if v2:
         targets = {t for _, _, e in table_lists for _, t in e if not t & NESTED and t != 0xFFFF}
+        persons = {t for t in targets if bases[t][2] == KINDS['NPC_']}
+        targets -= persons
         report['levelled'] = {'lists': len(table_lists), 'entries': sum(len(e) for _, _, e in table_lists),
                               'list_bytes': len(lists_raw), 'creature_bases': len(targets),
                               'creature_bases_with_model': sum(1 for t in targets if bases[t][1]),
+                              'person_bases': len(persons),
+                              'person_bases_with_model': sum(1 for t in persons if bases[t][1]),
                               'entries_naming_nothing': len(missing), 'scaled_list_copies': len(copies),
                               'placed_lists': len(placed), 'named_lists': len(named_roots),
                               'named_lists_added': len(named_extra)}
@@ -756,15 +792,16 @@ def frame_centres(chim_root):
 
 def master_tables(master_path):
     """What the table takes from the master alone: (exterior actors, levelled lists, creature ids, exterior scales,
-    the rooms' levelled list roots, the creatures placed in rooms). About 5 s on one core; the image step works it
-    out beside its finalize checks and hands it to write_table (BUILD-IMAGE-FINALIZE-UNDERUSED-48)."""
+    the rooms' levelled list roots, the creatures placed in rooms, the actors scripts place, the summoned creatures, the
+    named lists, the NPC ids). About 5 s on one core; the image step works it out beside its finalize checks and hands it
+    to write_table (BUILD-IMAGE-FINALIZE-UNDERUSED-48)."""
     master = Path(master_path).read_bytes()
     rooms = room_references(master)
     by_script = script_placed_actors(master)
     return (exterior_actors(master), levelled_lists(master), creature_ids(master), exterior_scales(master),
             rooms['LEVC'], room_placed_creatures(master, references=rooms),
             [(i, 'NPC_') for i in by_script['NPC_']] + [(i, 'CREA') for i in by_script['CREA']],
-            summoned_creatures(master), named_lists(master))
+            summoned_creatures(master), named_lists(master), npc_ids(master))
 
 
 def write_table(path, master_path, maps, chim_root=None, library=None, tables=None):
@@ -779,12 +816,13 @@ def write_table(path, master_path, maps, chim_root=None, library=None, tables=No
     script_placed = rest[2] if len(rest) > 2 else ()
     summoned = rest[3] if len(rest) > 3 else {}
     named = rest[4] if len(rest) > 4 else ()
+    people = rest[5] if len(rest) > 5 else ()
     built = built_actors(maps, frame_centres(chim_root) if chim_root else {})
     if library is not None and not isinstance(library, dict):
         from creature_library import base_texts
         library = base_texts(library)
     data, report = build_table(refs, built, levelled, creatures, library, scales, room_roots, placed, script_placed,
-                               summoned=summoned.values(), named=named)
+                               summoned=summoned.values(), named=named, people=people)
     report['room_list_roots'] = len(room_roots)
     report['room_placed_creatures'] = len(placed)
     Path(path).write_bytes(data)

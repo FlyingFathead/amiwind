@@ -1,0 +1,91 @@
+#% macro 1
+#% what: The Ring of Azura in the Facility Cavern stays in the world over a save and its load: its own script hides it on a real cell change only, never on a load
+#% feature: mwscript-functions
+#% register: MWSCRIPT-CELLCHANGED-ON-LOAD-75
+#% todo: MWSCRIPT-CELLCHANGED-ON-LOAD-75
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset teleport calm
+#% start: map seyda
+#% place: map ri71c3339d8b interior base cell "Dagoth Ur, Facility Cavern" local 1009.8 1320.4 3569.8 facing 90 tilt 35 ref 481184 object "ring of azura"
+#% expect: in-play
+#% budget: 1500
+#% last-pass: unrecorded
+#% saves: ringreload
+#% end
+# MWSCRIPT-CELLCHANGED-ON-LOAD-75 in play. The ring (ring of azura, reference 481184, Morrowind.esm at 4039.3 5281.6
+# 14279.2, local 1009.8 1320.4 3569.8; the place row's facing and tilt are those of the register page's report) runs
+# ringAzuraScript: "if ( CellChanged == 1 ) Disable" on every frame before it is used. A load used to raise CellChanged on
+# every script instance, so a save and its load in the cavern hid the ring. The fix (engine/aga/src/aw_mwvm.c
+# AW_MwvmLocalsReset sets load_unchanged at 881; AW_MwvmTick clears CellChanged on every instance in the first frame
+# after the load, 1344-1349) follows OpenMW (statemanagerimp.cpp loadGame: changeToCell without the change event, then
+# markCellAsUnchanged).
+# DEBUG INTERVENTIONS (declared): a preset character (dbg aw hors 0); the cavern reached by dbg tp id; fights kept from
+# starting (dbg combat off: Dagoth Ur's first body stands in the same cavern); and the ring enabled from the console
+# ("ring of azura"->enable), standing in for Azura's spirit, whose script enables it after the ending film
+# (quests/main/seg_azura_end plays that part).
+# THE STEPS AND WHAT DECIDES THEM (each read by a waitfor on the console line named):
+# 1. The arrival is a cell change: the ring's script hides it (getdisabled -> 1). This is the original's behaviour and
+#    shows the script runs.
+# 2. Enabled from the console and left 3 s: the script keeps it (getdisabled -> 0; CellChanged is 0 after the change).
+# 3. DECISIVE: dbg savegame file ringreload, dbg loadgame file ringreload, Game restored, 3 s: getdisabled -> 0.
+#    The fault (the v0.0.75 release image) reads getdisabled -> 1 here, so this waitfor fails there.
+# 4. Control: Seyda Neen and back by dbg tp id: a real cell change hides it again (getdisabled -> 1).
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+cmd dbg hud on
+wait 2
+batch ringgo timeout 420
+dbg combat off
+dbg tp id "ring of azura"
+waitfor line "dbg tp id: facing" timeout 300
+waitfor loaded timeout 120
+sleep 3
+"ring of azura"->getdisabled
+until line "getdisabled -> 1" tries 5
+sleep 1
+"ring of azura"->getdisabled
+end
+dbg screenshot ring-arrival-hidden
+end
+shot ring_arrival_hidden
+batch ringenable timeout 60
+"ring of azura"->enable
+sleep 3
+"ring of azura"->getdisabled
+waitfor line "getdisabled -> 0" timeout 5
+dbg screenshot ring-before-save
+end
+shot ring_before_save
+rec ring_reload_kept
+batch ringreload timeout 600
+dbg savegame file ringreload
+waitfor line "dbg savegame: saved file saves/files/ringreload.aws" timeout 120
+dbg loadgame file ringreload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 120
+sleep 3
+"ring of azura"->getdisabled
+waitfor line "getdisabled -> 0" timeout 5
+dbg screenshot ring-after-load
+end
+shot ring_after_load
+recstop
+batch ringcontrol timeout 900
+dbg tp seydaneen
+waitfor map seyda timeout 300
+waitfor loaded timeout 120
+dbg tp id "ring of azura"
+waitfor line "dbg tp id: facing" timeout 300
+waitfor loaded timeout 120
+sleep 3
+"ring of azura"->getdisabled
+until line "getdisabled -> 1" tries 5
+sleep 1
+"ring of azura"->getdisabled
+end
+dbg screenshot ring-after-cell-change
+dbg combat on
+end
+shot ring_after_cell_change

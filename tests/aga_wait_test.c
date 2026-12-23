@@ -31,9 +31,10 @@ int AW_CharacterActive(void){return 0;}int AW_ReaderActive(void){return 0;}int A
 int AW_StoryRestricted(void){return restricted;}double AW_SpeechRemaining(void){return speech;}
 static int story_menus;int AW_StoryMenus(void){return story_menus;}   /* EnableRest (v0.0.63): AW_MENU_REST */
 static char subtitle[256];
-/* WAIT-DURING-COMBAT-36: the one fight check (aw_combat.c) and the refusal text written by the builder */
+/* WAIT-DURING-COMBAT-36: the refusal text written by the builder; IN_COMBAT and HOSTILES (below) each put a fighter of
+ * the player's FIGHTER_DISTANCE original units away (aw_combat.c AW_CombatPlayerFighter), which the rest's one enemies
+ * check reads (REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75, aw_wait.c AW_RestEnemiesNear) */
 static int in_combat,settings_text;
-int AW_PlayerInCombat(void){return in_combat;}
 /* REST-WAIT-59: the rest data (tools/prepare_levelup.py rest_text's form) and the engine around the T window */
 static int rest_data;
 static const char rest_file[]="AWRS1\nset fRestMagicMult 0.15\nset fEndFatigueMult 0.04\nset fFatigueReturnBase 2.5\n"
@@ -55,7 +56,11 @@ static int cell_kind=1;static long cell_x=5,cell_y=5;static const char *cell_reg
 int AW_HudPlayerCell(long *x,long *y,char *id,int size,const char **region){
     *x=cell_x;*y=cell_y;*region=cell_kind==1?cell_region:NULL;snprintf(id,size,"%s",cell_id);return cell_kind;}
 static int hostiles,level_ups,player_rank=-1;static float fatigue=10,effect_seconds;
-int AW_CombatHostiles(void){return hostiles;}
+static float fighter_distance=1000;static int fighter_water;
+const char *AW_CombatPlayerFighter(int n,float *distance,int *pure_water,unsigned long *reference){
+    if(n<0 || n>=in_combat+hostiles)return NULL;
+    *distance=fighter_distance;*pure_water=fighter_water;*reference=299040;return "an actor";
+}
 float AW_CombatPlayerFatigue(float *maximum){if(maximum)*maximum=200;return fatigue;}
 void AW_MovePlayerInputs(aw_move_inputs_t *in){memset(in,0,sizeof(*in));in->strength=50;in->carried=0;}
 int aw_move_werewolf;   /* aw_move.c: the player's werewolf form (WEREWOLF-TRANSFORM-RULES-PARTIAL-68) */
@@ -66,6 +71,19 @@ int AW_CrimeWerewolfRefuse(const char *what){
     assert(!strcmp(what,"bed"));were_refused++;return 1;
 }
 int AW_StandingRank(const char *faction){(void)faction;return player_rank;}
+/* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (v0.0.76-dev1): a stand-in for the use key's reach of a bed (aw_interact.c
+ * AW_InteractUseRange; its words and verdict are aw_interact_rules.c AW_InteractRangeWords, tests/aga_goto_test.c): bed
+ * 999 past it, every other bed within it; the beds asked, counted */
+static unsigned long range_asked;static int range_asks;
+int AW_InteractUseRange(unsigned long reference,const char *what,char *words,int size){
+    assert(!strcmp(what,"bed"));range_asked=reference;range_asks++;
+    if(reference==999){
+        snprintf(words,size,"the bed 999 is 312.4 from the eye, past the use reach 48.0: walk to it first (dbg goto ref "
+                 "999 walk)");
+        return 0;
+    }
+    snprintf(words,size,"the bed %lu is 30.6 from the eye, within the use reach 48.0",reference);return 1;
+}
 static int level_up_none;   /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: a full rest with no level-up due */
 int AW_LevelupRested(void){level_ups++;return !level_up_none;}
 void AW_MwscriptEffectsAdvance(float seconds){effect_seconds+=seconds;}
@@ -358,6 +376,17 @@ static void rest_and_wait(void){
     player.v.waterlevel=0;player.v.flags=0;hostiles=1;subtitle[0]=0;open_wait();
     assert(key_dest==key_game && !strcmp(subtitle,"Test: solid ground. Test: enemies."));
     player.v.flags=FL_ONGROUND;hostiles=0;
+    /* REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75: the one enemies check takes a fighter of the player's within the actors
+     * processing range only (7168 original units, the range counted) and never a pure water creature's fight; the
+     * console names the nearest fighter with its distance */
+    hostiles=1;fighter_distance=7168;subtitle[0]=0;con_clear();open_wait();
+    assert(key_dest==key_game && !strcmp(subtitle,"Test: enemies.") &&
+           strstr(con_log,"Rest refused: enemies near: an actor (reference 299040, fighting you at 7168 units)\n"));
+    fighter_distance=7169;open_wait();assert(key_dest==key_menu && AW_RestWake() && key_dest==key_game);
+    assert(AW_RestOpen(999) && AW_RestWake());       /* a bed the same (999: no owner listed) */
+    fighter_distance=1000;fighter_water=1;open_wait();assert(key_dest==key_menu && AW_RestWake());
+    fighter_water=0;assert(!AW_RestOpen(999));
+    hostiles=0;
     /* the wilderness: Rest, 8 hours: health 0.1 x 50 x 8, magicka 0.15 x 40 x 8, fatigue full; the level-up after it */
     clock=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms");
     /* GETPCSLEEP-NOT-CARRIED-OUT-67 (OpenMW 0.51 waitdialog.hpp getSleeping, timeadvancer.cpp): the open window only
@@ -492,7 +521,7 @@ static void debug_rest_and_wait(void){
     assert(rest_hours && wait_hours);
     AW_StateReset();assert(AW_ClockEnsure());
     cell_kind=1;cell_x=cell_y=5;cell_region="Quiet Region";host_frametime=1;key_dest=key_game;
-    aw_rest_debug_scripts=debug_scripts_seen;memset(debug_phases,0,sizeof debug_phases);
+    aw_rest_debug_scripts=debug_scripts_seen;memset(debug_phases,0,sizeof debug_phases);range_asks=0;
     debug_body_set();clock=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms");
     /* the words: HOURS 1..24, a bed's reference after "bed"; and the image's rest rules */
     debug_command(rest_hours,1,NULL,NULL,NULL);assert(!strncmp(con_last(),"dbg rest: REFUSED: usage",24));
@@ -524,6 +553,7 @@ static void debug_rest_and_wait(void){
     assert(key_dest==key_game && player.v.health==80 && aw_character.current[1]==68 && aw_character.current[2]==200);
     assert(level_ups==ups+1 && AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms")==(clock+8*3600000)%86400000);
     assert(!debug_phases[1] && !strstr(con_log,"dbg rest: OK"));
+    assert(!range_asks && !strstr(con_log,"dbg rest reach: "));   /* T's rest: no bed, so no reach asked */
     AW_RestTick();
     /* (the fatigue on the line is the fight sheet's reading, a fixed stand-in here) */
     assert(debug_phases[1]==1 && strstr(con_log,"dbg rest: after: health 80/100, magicka 68/80, fatigue "));
@@ -556,8 +586,17 @@ static void debug_rest_and_wait(void){
     debug_command(wait_hours,2,"2",NULL,NULL);assert(rest_frames()==0);AW_RestTick();
     assert(player.v.health==40 && level_ups==ups && strstr(con_log,"2 of 2 hours passed"));
     assert(!strcmp(con_last(),"dbg wait: OK (kind: full gameplay: the rest window's own code, its clicks skipped)\n"));
+    /* MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75: a bed past the use key's reach is refused with its distance before the window
+     * is asked, nothing changed; within it the line says how near, then the window's own rules */
+    subtitle[0]=0;clock=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms");
+    debug_command(rest_hours,4,"8","bed","999");
+    assert(range_asked==999 && !strcmp(con_last(),"dbg rest: REFUSED: the bed 999 is 312.4 from the eye, past the use "
+                                       "reach 48.0: walk to it first (dbg goto ref 999 walk)\n"));
+    assert(!subtitle[0] && key_dest==key_game && !*AW_WaitWindowName() && rest_frames()==0);
+    assert(AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms")==clock && player.v.health==40);
     /* beds: someone else's refused with the game's line; a rented one rests even here */
     subtitle[0]=0;debug_command(rest_hours,4,"8","bed","100");
+    assert(range_asked==100 && strstr(con_log,"dbg rest reach: the bed 100 is 30.6 from the eye, within the use reach 48.0\n"));
     assert(!strcmp(subtitle,"Test: not your bed.") && !strcmp(con_last(),"dbg rest: REFUSED: Test: not your bed.\n"));
     AW_StateSet(&aw_state,AW_GLOBAL,"rent_test",1);debug_body_set();
     debug_command(rest_hours,4,"1","bed","101");assert(strstr(con_log,"resting 1 hour in the bed"));
@@ -677,6 +716,9 @@ int main(void){
     settings_text=1;subtitle[0]=0;open_wait();assert(key_dest==key_game && !strcmp(subtitle,"Test: enemies near."));
     settings_text=0;in_combat=0;
     open_wait();assert(key_dest==key_menu);in_combat=1;AW_WaitKey(K_ENTER);assert(key_dest==key_game);in_combat=0;
+    /* REST-AGGRESSIVE-NEARBY-NOT-REFUSED-75: a fight beyond the actors processing range does not refuse this window */
+    in_combat=1;fighter_distance=7169;open_wait();assert(key_dest==key_menu);AW_WaitKey(K_ESCAPE);assert(key_dest==key_game);
+    in_combat=0;fighter_distance=1000;
     open_wait();assert(key_dest==key_menu && AW_WaitDraw());saved=aw_state;
     AW_WaitTick();AW_WaitKey(K_RIGHTARROW);AW_WaitKey(K_ESCAPE);assert(key_dest==key_game && !memcmp(&saved,&aw_state,sizeof(saved)));
     open_wait();for(i=0;i<30;i++)AW_WaitKey(K_RIGHTARROW);AW_WaitKey(K_ENTER);date(427,8,17,9,1);

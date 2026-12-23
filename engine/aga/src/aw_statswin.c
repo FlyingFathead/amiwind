@@ -89,7 +89,7 @@ int AW_StatsSheet(aw_stats_sheet_t *s){
         int v=c->attributes[i]+c->modifiers[i]-c->damage[i];
         s->base[i]=c->attributes[i];s->attributes[i]=(short)(v<0?0:v);
     }
-    for(i=0;i<27;i++)s->skills[i]=c->skills[i];
+    for(i=0;i<27;i++){s->skills[i]=c->skills[i];s->skill_base[i]=(short)AW_CHARACTER_SKILL_BASE(c,i);}
     for(i=0;i<3;i++){s->current[i]=c->current[i];s->maximum[i]=c->maximum[i];}
     /* Health lives on the player entity while a game runs (aw_combat.c keeps the sheet in step). */
     if(sv.active && svs.clients && svs.clients[0].edict)s->current[0]=svs.clients[0].edict->v.health;
@@ -158,6 +158,13 @@ static void bar(int y,const char *label,float current,float maximum,int fill,int
     sprintf(line,"%ld/%ld",(long)(current>0?current:0),(long)(maximum>0?maximum:0));
     small(x+(w-(int)strlen(line)*4)/2,y+1,(int)strlen(line)*4,line,AW_UIColor(255,255,255));
 }
+/* PLAYER-FORTIFY-END-AS-DAMAGE-61: a value's colour by its base, as OpenMW's stats window sets its states (statswindow.cpp
+ * 175-180, 263-267: "increased" above the base, "decreased" below it): above in the green the window had for any
+ * difference, below in the original's [Morrowind.ini] [FontColor] color_negative (200,60,30), else NORMAL. Before, an
+ * attribute below its base was green too, and no skill showed either. */
+static int stat_colour(int value,int base,int normal){
+    return value>base?AW_UIColor(120,200,120):value<base?AW_UIColor(200,60,30):normal;
+}
 void AW_StatsDrawSheet(const aw_stats_sheet_t *s,int top){
     int gold=AW_UIColor(223,199,144),muted=AW_UIColor(150,135,104),i,y,n,rows[AW_STATS_ROWS];char line[32];
     window_frame(s->name[0]?s->name:"Stats");
@@ -179,7 +186,7 @@ void AW_StatsDrawSheet(const aw_stats_sheet_t *s,int top){
     AW_UIFill(8,80,122,1,muted);
     for(i=0;i<8;i++){
         sprintf(line,"%ld",(long)s->attributes[i]);
-        pair(8,84+i*8,130,attribute_names[i],line,gold,s->attributes[i]==s->base[i]?gold:AW_UIColor(120,200,120));
+        pair(8,84+i*8,130,attribute_names[i],line,gold,stat_colour(s->attributes[i],s->base[i],gold));
     }
     AW_UIFill(8,150,122,1,muted);
     pair(8,154,130,"Birthsign",s->birth[0]?s->birth:"-",gold,gold);
@@ -214,7 +221,8 @@ void AW_StatsDrawSheet(const aw_stats_sheet_t *s,int top){
             pair(LIST_X,y,x_right,r==ROW_REPUTATION?"Reputation":"Bounty",line,muted,gold);
         }
         else if(r<0)small(LIST_X,y,x_right-LIST_X,r==-1?"Major Skills":r==-2?"Minor Skills":"Misc Skills",muted);
-        else{sprintf(line,"%ld",(long)s->skills[r]);pair(LIST_X+4,y,x_right,skill_names[r],line,gold,gold);}
+        else{sprintf(line,"%ld",(long)s->skills[r]);
+             pair(LIST_X+4,y,x_right,skill_names[r],line,gold,stat_colour(s->skills[r],s->skill_base[r],gold));}
     }
     if(n>LIST_VISIBLE)AW_UIScrollbar(SCROLL_X,LIST_Y,SCROLL_H,n,LIST_VISIBLE,top);
 }

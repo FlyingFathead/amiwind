@@ -27,6 +27,8 @@
 # them. The release run of 18 December 2026 had a second wait there for "dbg rest: ", and the until never saw "8 of 8
 # hours passed" although the first rest passed all eight. What each printed is read from the run with
 # tools/playthrough_report.py (the column happened). No waypoint save of its own.
+# MSQ-FULL-GAMEPLAY-NO-SHORTCUTS-75 (v0.0.76-dev1): dbg rest N bed REF uses the bed only from within the use key's
+# reach in the honest lane, so after a fight, which takes the player to the assassin, the bed is walked to again.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/seg_box_ok
@@ -42,6 +44,8 @@ sleep 2
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
+dbg goto ref 57329 walk path
+waitfor line "goto: done" timeout 120
 end
 dbg rest 8 bed 57329
 waitfor line "rest: ended: " timeout 300

@@ -154,6 +154,8 @@ typedef struct {
 /* LABEL (BARTER-COUNT-BOX-NO-HOW-MANY-LINE-75): the game's question over the thing's name, "" for the plain box */
 typedef struct {int open,count,max,fresh,drag;char question[96],label[96];void (*ok)(int count);} count_box_t;
 static count_box_t count_box;
+/* LOOT-STACK-TAKEN-ONE-BY-ONE-76: 1 while the box open is the loot window's (AW_WorldUICountBoxOver), over no window */
+static int count_over;
 #define INV_NOTICE_SECONDS 3.0
 /* INVENTORY-EQUIPPED-LABEL-67: the "Equipped" mark at the end of a worn item's row (8 glyphs and a gap), in the
  * highlight colour */
@@ -229,6 +231,14 @@ static const char *map_hover_name;
 static int map_local,map_local_choice,local_room;
 static byte *local_pixels;static float local_min[2],local_max[2],local_scale,local_ox,local_oy;
 static char local_name[16];
+/* MAP-LOCAL-NORTH (INTERIOR-MAP-SPLIT-INTO-GRID-75): the room's map turned by its north marker, as OpenMW turns it
+ * (apps/openmw/mwrender/localmap.cpp: the angle is the NorthMarker's rotation about z, 321; every map position is turned
+ * that much counter-clockwise about the room's centre, rotatePoint 99 and worldToInteriorMapPosition 441; the player's
+ * arrow by the same, updatePlayer 495). The builder carries the angle as the room map's worldspawn key _aw_north
+ * (degrees, tools/cell_numbers.py); no key: north up, as before. local_min and local_max stay the room's own box (its
+ * explored squares, aw_mapfog.c, are kept over it), local_vmin and local_vmax are the box the turned room fills on the
+ * picture (the same box when it is not turned). */
+static float local_vmin[2],local_vmax[2],local_centre[2],local_cos=1,local_sin,local_north;static int local_turned;
 /* INTERIOR-MAP-SPLIT-INTO-GRID-75: the explored squares the plan's fog depths were made from (local_fog_make), and
  * whether they were made (0: make them at the next draw) */
 static unsigned char local_fog_bits[AW_MAPFOG_ROOM_GRID*AW_MAPFOG_ROOM_GRID/8];static int local_fog_made;
@@ -236,7 +246,7 @@ static unsigned char local_fog_bits[AW_MAPFOG_ROOM_GRID*AW_MAPFOG_ROOM_GRID/8];s
  * fog, as drawn (NULL: the outline plan, whose local_pixels holds what and how deep in the fog) */
 static byte *local_shown;
 static void local_free(void){
-    free(local_pixels);local_pixels=NULL;free(local_shown);local_shown=NULL;local_room=0;local_fog_made=0;}
+    free(local_pixels);local_pixels=NULL;free(local_shown);local_shown=NULL;local_room=0;local_fog_made=0;local_turned=0;local_north=0;}
 #define BOOK_TOPICS 256       /* the topics the reader lists (sorted by name) */
 #define BOOK_LINKS 512        /* the links one topic page holds (its text is 16 KB; the spans are a few per entry) */
 #define BOOK_HITS 96          /* the link pieces drawn on one spread */
@@ -774,7 +784,7 @@ static const char *inventory_use_verb(const aw_inventory_item_t *it,int past){
 }
 static void count_box_close(void){count_box.open=count_box.drag=0;}
 static void count_box_open(const char *question,int max,void (*ok)(int count)){
-    memset(&count_box,0,sizeof(count_box));
+    memset(&count_box,0,sizeof(count_box));count_over=0;
     Q_strcpy_bounded(count_box.question,question,sizeof(count_box.question));
     count_box.open=1;count_box.max=max<1?1:max;count_box.count=1;count_box.fresh=1;count_box.ok=ok;
 }
@@ -804,6 +814,46 @@ int AW_WorldUICountBoxAsk(const char *label,const char *item,int max,void (*ok)(
     return 1;
 }
 int AW_WorldUICountBoxOpen(void){return count_box.open;}
+/* LOOT-STACK-TAKEN-ONE-BY-ONE-76 (aw_statswin.h): the same box over the loot window (aw_cstrip.c), which is no window of
+ * this file: it opens only while none of them is (MODAL 0), so a window's own box and this one never meet. The strip
+ * hands it its keys and its pointer (the box reads this file's pointer: it is lent for the call and given back, so an
+ * open window's pointer never moves) and draws it last. The count starts at the whole stack, as the original's count
+ * dialog does (OpenMW 0.51 mwgui/countdialog.cpp openCountDialog: the slider at its maximum); OK, Cancel, the slider,
+ * the arrows, the page keys, Home, End and the typed number are the box's own (count_box_key). */
+static void count_box_key(int key);
+static void count_box_draw(int gold,int muted);
+static void count_over_call(int key,int x,int y,int held,int keyed){
+    int was_x=mouse_x,was_y=mouse_y,was_drag=drag;
+    mouse_x=minmax(x,0,319);mouse_y=minmax(y,0,199);
+    if(keyed){if(key==K_ESCAPE)count_box_close();else count_box_key(key);}
+    else if(!held)count_box.drag=0;
+    else if(count_box.drag)count_box.count=AW_InventorySliderCount(mouse_x,INV_CONFIRM_RAIL_X,INV_CONFIRM_RAIL_W,count_box.max);
+    mouse_x=was_x;mouse_y=was_y;drag=was_drag;   /* the box's slider hold is its own (count_box.drag) */
+    if(!count_box.open)count_over=0;
+}
+static int count_over_open(void){return count_over && count_box.open && !modal;}
+int AW_WorldUICountBoxOver(const char *label,const char *item,int max,void (*ok)(int count)){
+    if(modal || !ok || max<2 || !item)return 0;
+    count_box_open(item,max,ok);
+    if(label && label[0])Q_strcpy_bounded(count_box.label,label,sizeof(count_box.label));
+    count_box.count=max;count_over=1;
+    return 1;
+}
+int AW_WorldUICountBoxOverKey(int key,int x,int y){
+    if(!count_over_open())return 0;
+    count_over_call(key,x,y,0,1);
+    return 1;
+}
+void AW_WorldUICountBoxOverPointer(int x,int y,int held){
+    if(count_over_open())count_over_call(0,x,y,held,0);
+}
+int AW_WorldUICountBoxOverDraw(void){
+    if(!count_over_open())return 0;
+    count_box_draw(AW_UIColor(223,199,144),AW_UIColor(150,135,104));
+    return 1;
+}
+int AW_WorldUICountBoxOverCount(void){return count_over_open()?count_box.count:0;}
+void AW_WorldUICountBoxOverClose(void){if(count_over){count_over=0;if(!modal)count_box_close();}}
 const char *AW_InventoryBoundLine(const char *id);   /* aw_inventory.c: a bound item's refusal line, NULL else */
 static void inventory_action(int action){
     aw_inventory_item_t *item=inventory_selected();int ok=0;const char *bound;
@@ -1719,9 +1769,36 @@ static void local_line(int x0,int y0,int x1,int y1,int what){
         e2=2*error;if(e2>=dy){error+=dy;x0+=sx;}if(e2<=dx){error+=dx;y0+=sy;}
     }
 }
+/* MAP-LOCAL-NORTH: the room's point *X, *Y (engine units) turned by the room's north about its centre, as OpenMW's
+ * rotatePoint (counter-clockwise); unchanged in a room that is not turned. Every place drawn on the room's map goes
+ * through it: the picture's and the plan's corners, the doors, the detect marks and the player. */
+static void local_turn(float *x,float *y){
+    float dx,dy;
+    if(!local_turned)return;
+    dx=*x-local_centre[0];dy=*y-local_centre[1];
+    *x=local_centre[0]+local_cos*dx-local_sin*dy;*y=local_centre[1]+local_sin*dx+local_cos*dy;
+}
+/* the room's degrees (its worldspawn's _aw_north, the first entity only; 0 none or unreadable) within 0 .. 360 */
+static float local_north_of(const char *p){
+    const char *key,*end;float v=0,scale=1;int negative=0,digits=0;
+    if(!p)return 0;
+    key=strstr(p,"\"_aw_north\"");end=strchr(p,'}');
+    if(!key || !end || key>end)return 0;
+    key+=11;
+    while(*key==' ' || *key=='\t')key++;
+    if(*key++!='"')return 0;
+    if(*key=='-'){negative=1;key++;}
+    for(;*key>='0' && *key<='9' && digits<6;key++,digits++)v=v*10+(*key-'0');
+    if(*key=='.')for(key++;*key>='0' && *key<='9';key++)if(scale>1e-4f){scale*=.1f;v+=(*key-'0')*scale;}
+    if(*key!='"' || !digits)return 0;
+    if(negative)v=-v;
+    v-=360.0f*(float)(int)(v/360.0f);if(v<0)v+=360;
+    return v>=360?0:v;
+}
 /* the room's point X, Y (engine units) on the screen */
 static void local_to_screen(float x,float y,int *mx,int *my){
-    *mx=view_x+(int)floor(local_ox+(x-local_min[0])*local_scale);*my=view_y+(int)floor(local_oy+(local_max[1]-y)*local_scale);
+    local_turn(&x,&y);
+    *mx=view_x+(int)floor(local_ox+(x-local_vmin[0])*local_scale);*my=view_y+(int)floor(local_oy+(local_vmax[1]-y)*local_scale);
 }
 /* INTERIOR-MAP-SPLIT-INTO-GRID-75: a classic room (the Census and Excise Office, the prison ship) keeps its walls and
  * furniture as brush entities, each model's faces around its own origin, placed by the entity's origin and angles; the
@@ -1746,7 +1823,7 @@ static void local_faces(model_t *m,int first,int count,const float *origin,const
         what=nz>-.3f && nz<.3f?LOCAL_WALL:LOCAL_FLOOR;
         (*faces)++;
         for(j=0;j<=s->numedges;j++){
-            int se=m->surfedges[s->firstedge+(j<s->numedges?j:0)],x,y;const float *v;float p[3];
+            int se=m->surfedges[s->firstedge+(j<s->numedges?j:0)],x,y;const float *v;float p[3],tx,ty;
             e=se<0?-se:se;
             v=m->vertexes[m->edges[e].v[se<0?1:0]].position;
             if(origin){   /* as the renderer turns a brush model (r_bsp.c R_RotateBmodel), back into the room */
@@ -1754,7 +1831,8 @@ static void local_faces(model_t *m,int first,int count,const float *origin,const
                 p[1]=origin[1]+forward[1]*v[0]-right[1]*v[1]+up[1]*v[2];
                 v=p;
             }
-            x=(int)floor(local_ox+(v[0]-local_min[0])*local_scale);y=(int)floor(local_oy+(local_max[1]-v[1])*local_scale);
+            tx=v[0];ty=v[1];local_turn(&tx,&ty);   /* MAP-LOCAL-NORTH */
+            x=(int)floor(local_ox+(tx-local_vmin[0])*local_scale);y=(int)floor(local_oy+(local_vmax[1]-ty)*local_scale);
             /* step J draws the face's edge J-1 (the last step closes it at the first corner); an edge two faces of one
              * plane share is a cut, not drawn */
             if(j && (!seam || last>=m->numedges || seam[last]>=0)){local_line(x0,y0,x,y,what);(*edges)++;}
@@ -1838,7 +1916,8 @@ static void local_paint(model_t *m,int first,int count,const float *origin,const
             pv[j]=v=m->vertexes[m->edges[e].v[se<0?1:0]].position;
             if(origin){x=origin[0]+forward[0]*v[0]-right[0]*v[1]+up[0]*v[2];yy=origin[1]+forward[1]*v[0]-right[1]*v[1]+up[1]*v[2];}
             else{x=v[0];yy=v[1];}
-            px[j]=local_ox+(x-local_min[0])*local_scale;py[j]=local_oy+(local_max[1]-yy)*local_scale;
+            local_turn(&x,&yy);   /* MAP-LOCAL-NORTH: the texture's place on the face stays the unturned corner's (pv) */
+            px[j]=local_ox+(x-local_vmin[0])*local_scale;py[j]=local_oy+(local_vmax[1]-yy)*local_scale;
             if(py[j]<top)top=py[j];
             if(py[j]>bottom)bottom=py[j];
             if(px[j]<leftmost)leftmost=px[j];
@@ -1861,6 +1940,11 @@ static void local_paint(model_t *m,int first,int count,const float *origin,const
         }
         if(origin)for(c=0;c<3;c++)n[c]=(forward[c]*pn[0]-right[c]*pn[1]+up[c]*pn[2])*sign;
         else for(c=0;c<3;c++)n[c]=pn[c]*sign;
+        /* MAP-LOCAL-NORTH: OpenMW gives its map light in the map camera's own frame (components/sceneutil/
+         * lightmanager.cpp 63 sets sun.position as it is, where the scene's sun is turned into the view first, 287;
+         * the map camera's up is the room's north, localmap.cpp 413), so in a turned room a slope is lit as the picture
+         * shows it: the face's normal turned with the picture */
+        if(local_turned){float nx=n[0];n[0]=local_cos*nx-local_sin*n[1];n[1]=local_sin*nx+local_cos*n[1];}
         /* the texture, height and picture are each a plane over the face: their slopes from its largest corner
          * triangle on the picture */
         for(j=1;j+1<s->numedges;j++){
@@ -1955,6 +2039,11 @@ static int local_picture(model_t *m,int *faces,int *parts,long *written){
     memcpy(local_shown,local_pixels,LOCAL_W*LOCAL_H);
     return 1;
 }
+/* MAP-LOCAL-NORTH: the turn on the console, in tenths of a degree, when the room has one */
+static void local_north_said(void){
+    long tenths=(long)(local_north*10+.5f);
+    if(local_turned)Con_Printf("Local map: %s turned %ld.%ld degrees by its north marker.\n",sv.name,tenths/10,tenths%10);
+}
 static void local_build(void){
     model_t *m=sv.worldmodel,*part=NULL;int i,j,edges=0,faces=0,parts=0,seams=0,*seam=NULL;long written=0;
     float w,h,origin[3],angles[3];double t0=Sys_FloatTime();
@@ -1967,6 +2056,19 @@ static void local_build(void){
     local_min[0]=m->mins[0];local_min[1]=m->mins[1];local_max[0]=m->maxs[0];local_max[1]=m->maxs[1];
     w=local_max[0]-local_min[0];h=local_max[1]-local_min[1];
     if(!(w>=1 && h>=1 && w<1e6f && h<1e6f))return;
+    /* MAP-LOCAL-NORTH: the room's turn, and the box the turned room fills (OpenMW grows its map's box by the turned
+     * corners, localmap.cpp 323-335; this picture is fitted to the turned box alone) */
+    local_centre[0]=(local_min[0]+local_max[0])*.5f;local_centre[1]=(local_min[1]+local_max[1])*.5f;
+    local_north=local_north_of(m->entities);local_turned=local_north!=0;local_cos=1;local_sin=0;
+    local_vmin[0]=local_min[0];local_vmin[1]=local_min[1];local_vmax[0]=local_max[0];local_vmax[1]=local_max[1];
+    if(local_turned){
+        float ex,ey;
+        Q_SinCosDeg(local_north,&local_sin,&local_cos);
+        ex=(fabs(local_cos)*w+fabs(local_sin)*h)*.5f;ey=(fabs(local_sin)*w+fabs(local_cos)*h)*.5f;
+        local_vmin[0]=local_centre[0]-ex;local_vmax[0]=local_centre[0]+ex;
+        local_vmin[1]=local_centre[1]-ey;local_vmax[1]=local_centre[1]+ey;
+        w=2*ex;h=2*ey;
+    }
     if(!(local_pixels=(byte *)AW_TryMalloc(LOCAL_W*LOCAL_H)))return;
     memset(local_pixels,0,LOCAL_W*LOCAL_H);
     for(i=0;i<LOCAL_WHAT;i++)for(j=0;j<=LOCAL_FOG_STEPS;j++)
@@ -1979,6 +2081,7 @@ static void local_build(void){
         Con_Printf("Local map: %s, a picture of %d faces (%d parts), %ld pixels written, %d bytes (%d while made), %d ms.\n",
             sv.name,faces,parts,written,2*LOCAL_W*LOCAL_H+LOCAL_FADE_BYTES,3*LOCAL_W*LOCAL_H,
             (int)((Sys_FloatTime()-t0)*1000));
+        local_north_said();
         return;
     }
     /* the seams: every face of the file once (a part placed twice is still one model); an int an edge while the plan is
@@ -2012,6 +2115,7 @@ static void local_build(void){
     local_room=1;strncpy(local_name,sv.name,sizeof(local_name)-1);local_name[sizeof(local_name)-1]=0;
     Con_Printf("Local map: %s, %d faces (%d parts), %d edges, %d seams left out, %d bytes, %d ms.\n",sv.name,faces,parts,
         edges,seams,LOCAL_W*LOCAL_H,(int)((Sys_FloatTime()-t0)*1000));
+    local_north_said();
 }
 /* outdoors: the zoom where about 3 x 3 cells fill the window, centred on the player */
 static void local_zoom(void){
@@ -3818,6 +3922,39 @@ static void local_fog_make(const unsigned char *bits){
     short cx[VIEW_MAX_W],cf[VIEW_MAX_W],ci[VIEW_MAX_W];
     float w=(local_max[0]-local_min[0])/AW_MAPFOG_ROOM_GRID,h=(local_max[1]-local_min[1])/AW_MAPFOG_ROOM_GRID,t;
 #define LOCAL_SEEN(gx,gy) ((bits[((gy)*AW_MAPFOG_ROOM_GRID+(gx))>>3]>>(((gy)*AW_MAPFOG_ROOM_GRID+(gx))&7))&1)
+    if(local_turned){
+        /* MAP-LOCAL-NORTH: in a turned room a pixel's place in the room's squares changes along the row and down the
+         * column alike: each pixel turned back into the room's box (16.16 squares, a step a pixel), then the same mix
+         * of its four squares and the same closing in outside the box as below */
+        const long gridf=(long)AW_MAPFOG_ROOM_GRID<<16,lastf=(long)last<<16;
+        float ex=local_centre[0]-local_vmin[0],ey=local_vmax[1]-local_centre[1],dx,dy,
+              hw=(local_max[0]-local_min[0])*.5f,hh=(local_max[1]-local_min[1])*.5f;
+        long stx=local_fix(local_cos/(local_scale*w)*65536.0f),sty=local_fix(-local_sin/(local_scale*h)*65536.0f);
+        for(y=0;y<LOCAL_H;y++){
+            byte *p=local_pixels+y*LOCAL_W,*shown=local_shown?local_shown+y*LOCAL_W:NULL;long tx,ty,ux,uy;
+            /* the row's first pixel centre in the turned box, from its centre; turned back (clockwise) into the room's */
+            dx=-ex+(.5f-local_ox)/local_scale;dy=ey-(y+.5f-local_oy)/local_scale;
+            tx=local_fix((hw+local_cos*dx+local_sin*dy)/w*65536.0f);ty=local_fix((hh-local_sin*dx+local_cos*dy)/h*65536.0f);
+            for(x=0;x<LOCAL_W;x++,tx+=stx,ty+=sty){
+                int kx=tx<0?(int)((-tx)>>11):tx>gridf?(int)((tx-gridf)>>11):0,
+                    ky=ty<0?(int)((-ty)>>11):ty>gridf?(int)((ty-gridf)>>11):0;
+                v=0;
+                if(kx<16 && ky<16){
+                    ux=tx-32768;ux=ux<0?0:ux>lastf?lastf:ux;uy=ty-32768;uy=uy<0?0:uy>lastf?lastf:uy;
+                    gx=(int)(ux>>16);if(gx>last-1)gx=last-1;
+                    gy=(int)(uy>>16);if(gy>last-1)gy=last-1;
+                    fx=(int)((ux-((long)gx<<16)+2048)>>12);fy=(int)((uy-((long)gy<<16)+2048)>>12);
+                    top=LOCAL_SEEN(gx,gy)*(16-fx)+LOCAL_SEEN(gx+1,gy)*fx;
+                    bottom=LOCAL_SEEN(gx,gy+1)*(16-fx)+LOCAL_SEEN(gx+1,gy+1)*fx;
+                    v=((top*(16-fy)+bottom*fy)*(16-kx)*(16-ky))>>8;
+                }
+                v=((256-v)*LOCAL_FOG_STEPS+128)>>8;
+                if(shown)shown[x]=local_fade[(v<<8)+p[x]];
+                else p[x]=(byte)((p[x]&LOCAL_WHAT)|(v<<LOCAL_FOG_SHIFT));
+            }
+        }
+        return;
+    }
     /* in squares from the first square's centre; between the outer centres and the box's edge the edge square holds,
      * and outside the box the fog closes in over half a square (the margin around the room is unexplored) */
     for(x=0;x<LOCAL_W;x++){
@@ -3873,7 +4010,9 @@ static void local_draw(int in_game,int *best){
     if(svs.clients && svs.clients[0].edict){
         edict_t *e=svs.clients[0].edict;
         local_to_screen(e->v.origin[0],e->v.origin[1],&mx,&my);
-        if(mx>=view_x+5 && mx<view_x+view_w-5 && my>=view_y+5 && my<view_y+view_h-5 && !map_arrow(mx,my,cl.viewangles[YAW])){
+        /* MAP-LOCAL-NORTH: the arrow turned with the room's picture (OpenMW localmap.cpp 495-496) */
+        if(mx>=view_x+5 && mx<view_x+view_w-5 && my>=view_y+5 && my<view_y+view_h-5 &&
+           !map_arrow(mx,my,cl.viewangles[YAW]+local_north)){
             AW_UIFill(mx-4,my,9,1,AW_UIColor(255,255,255));AW_UIFill(mx,my-4,1,9,AW_UIColor(255,255,255));
         }
     }

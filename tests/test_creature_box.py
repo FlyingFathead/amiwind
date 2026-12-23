@@ -173,7 +173,7 @@ class CreatureBoxBuilderTests(unittest.TestCase):
 class CreatureBoxSourceTests(unittest.TestCase):
     def test_a_creature_finds_its_row_after_every_new_box(self):
         clip = body('aw_actor_clip.c', 'void AW_ActorClipSet(edict_t *e)')
-        self.assertLess(clip.index('box_model[n] = NULL;'), clip.index('!is_creature (e)'))
+        self.assertLess(clip.index('box_model[n] = NULL;'), clip.index('creature = is_creature (e);'))
         self.assertIn('creature_box_set (e, n, m, scale);', clip)
         init = body('aw_actor_clip.c', 'void AW_ActorClipInit(void)')
         self.assertIn('Cvar_RegisterVariable (&aw_creature_box);', init)

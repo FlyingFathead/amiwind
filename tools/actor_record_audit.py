@@ -6,8 +6,8 @@ what a build's actor data holds, so a missing or changed value is a count, never
 
 What is compared (the record side: Morrowind, Tribunal and Bloodmoon read together, the last record of an id winning,
 a deleted record removing it; the build side: the image's id1/mwscript.awm actor table ACTB/AINV/AITM/ASPT/ASPL and
-its script table SCRP, id1/npc-ambient.lut (the compiled Wander packages) and the focus stage's focus/actor-stats.awt,
-the vocabulary every area's stats section is cut from):
+its script table SCRP, id1/npc-ambient.lut (the compiled Wander packages), id1/npc-packages.lut (the records' package
+lists, v0.0.76) and the focus stage's focus/actor-stats.awt, the vocabulary every area's stats section is cut from):
 
   level, attributes, skills, health, magicka, fatigue   NPDT (stored NPCs and creatures; an auto-calculated NPC's
                                                         values are derived, so only its level, disposition,
@@ -28,9 +28,12 @@ the vocabulary every area's stats section is cut from):
   armour                                                the armour pieces it gives, against the entries marked worn
   stats vocabulary                                      the raw NPDT FLAG AIDT NPCS RNAM CNAM ANAM bytes in
                                                         focus/actor-stats.awt
-  wander / travel / follow / escort / activate          AI_W (npc-ambient.lut, by id hash) and the other packages
+  wander / travel / follow / escort / activate          AI_W (npc-ambient.lut's Wander rows, by id hash) and every
+                                                        package kind in the record's list (npc-packages.lut, by id
+                                                        hash; ACTOR-PACKAGES-NOT-HELD-66)
   script, script locals                                 SCRI against SCRP (compiled), its SCHD local counts
-  scale                                                 XSCL (creatures)
+  scale                                                 XSCL (creatures), against the build's creature scale table
+                                                        (id1/progs/creature_scales.dat, tools/creature_boxes.py)
 
 Each field of each record is one of: carried (the build holds the record's value), missing (the record has it, the
 build holds nothing), different (the build holds another value), and absent (the record has no such value). Each
@@ -55,8 +58,10 @@ for _p in (ROOT / 'tools', ROOT / 'src'):          # src first: tools/mwad.py is
         sys.path.remove(str(_p))
     sys.path.insert(0, str(_p))
 
+import creature_boxes  # noqa: E402  (the creature scale table's reader and key)
+
 MASTERS = ('Morrowind.esm', 'Tribunal.esm', 'Bloodmoon.esm')
-TAGS = ('NPC_', 'CREA', 'WEAP', 'ARMO', 'LEVI', 'LEVC', 'SCPT')
+TAGS =('NPC_', 'CREA', 'WEAP', 'ARMO', 'LEVI', 'LEVC', 'SCPT')
 STATES = ('carried', 'missing', 'different', 'absent')
 FIELDS = ('level', 'attributes', 'skills', 'health', 'magicka', 'fatigue', 'hello', 'fight', 'flee', 'alarm',
           'services', 'disposition', 'reputation', 'rank', 'gold', 'race', 'class', 'faction', 'creature type',
@@ -522,7 +527,8 @@ def read_anim_build(run):
 
 def read_build(run):
     """The build's actor data: {'actors': {folded id: held dict}, 'scripts': {folded name: locals}, 'wander': set of
-    id hashes, 'vocab': {id hash: fields}, 'files': {name: path or None}}."""
+    id hashes, 'packages': {id hash: set of package kinds}, 'vocab': {id hash: fields}, 'files': {name: path or
+    None}}."""
     from mwscript import awms
     from mwscript.actors import read_actor, INV_EQUIPPED, INV_SHEET
     from actor_stats import read_vocabulary, name_hash
@@ -530,10 +536,16 @@ def read_build(run):
     awm = next((p for p in (run / 'image/boot/id1/mwscript.awm', run / 'mwscript/id1/mwscript.awm') if p.is_file()),
                None)
     lut = next((p for p in (run / 'image/boot/id1/npc-ambient.lut',) if p.is_file()), None)
+    pkl = next((p for p in (run / 'image/boot/id1/npc-packages.lut',) if p.is_file()), None)
     awt = next((p for p in (run / 'focus/actor-stats.awt',) if p.is_file()), None)
-    out = {'actors': {}, 'scripts': {}, 'wander': set(), 'vocab': {}, 'hash': name_hash,
+    scl = next((p for p in (run / 'image/boot/id1' / creature_boxes.SCALE_FILE,
+                            run / 'actor-library/id1' / creature_boxes.SCALE_FILE) if p.is_file()), None)
+    out = {'actors': {}, 'scripts': {}, 'wander': set(), 'packages': {}, 'vocab': {}, 'hash': name_hash,
+           # the creature records' own scales the engine draws them at ({key: scale}; CREATURE-SCALE-NOT-HELD-66)
+           'scales': creature_boxes.read_scale_table(scl.read_bytes()) if scl else {},
            'files': {'mwscript.awm': str(awm) if awm else None, 'npc-ambient.lut': str(lut) if lut else None,
-                     'actor-stats.awt': str(awt) if awt else None}}
+                     'npc-packages.lut': str(pkl) if pkl else None, 'actor-stats.awt': str(awt) if awt else None,
+                     'creature_scales.dat': str(scl) if scl else None}}
     if awm:
         f = awms.read(awm.read_bytes())
         names = awms.strings(f)
@@ -568,7 +580,12 @@ def read_build(run):
         raw = lut.read_bytes()
         rows, = struct.unpack_from('>I', raw, 8)
         for i in range(rows):
-            out['wander'].add(struct.unpack_from('>I', raw, 32 + 28 * i + 4)[0])
+            # a routes-only row (ambient_lut F_ROUTES, its record's first package is no Wander) holds no Wander
+            if not raw[32 + 28 * i + 13] & 32:
+                out['wander'].add(struct.unpack_from('>I', raw, 32 + 28 * i + 4)[0])
+    if pkl:
+        from ambient_lut import read_packages
+        out['packages'] = {h: {e['kind'] for e in lst} for h, lst in read_packages(pkl.read_bytes()).items()}
     if awt:
         vocab = read_vocabulary(awt.read_bytes())
         out['vocab'] = {h: fields for h, (_tag, fields) in vocab['actors'].items()}
@@ -577,9 +594,20 @@ def read_build(run):
 
 def fresh_actor_table(data_files, build):
     """BUILD with its actor rows replaced by the actor table this source tree's builder writes now (tools/mwscript/
-    actors.py on the masters, no build): the check of a builder fix before any build runs."""
+    actors.py on the masters, no build), and its creature scale table by the one the actor library writes now
+    (tools/creature_boxes.py write_scales): the check of a builder fix before any build runs."""
     from mwscript.gamedata import GameData
     from mwscript.actors import ActorTables, INV_EQUIPPED, INV_SHEET
+    from mwad.paths import child_ci, resolve_data_files
+    try:
+        data = resolve_data_files(Path(data_files))
+    except ValueError:
+        data = Path(data_files)
+    # the masters present in load order, the last record of an id winning (as read_masters and the merged master)
+    master = b''.join(p.read_bytes() for p in (child_ci(data, n, required=False) for n in MASTERS) if p is not None)
+    scales, _left = creature_boxes.record_scales(master)
+    build['scales'] = creature_boxes.read_scale_table(creature_boxes.scale_table(scales)) if scales else {}
+    build.setdefault('files', {})['creature_scales.dat'] = 'this source tree (tools/creature_boxes.py)'
     names, index = [], {}
 
     def string(s):
@@ -638,14 +666,25 @@ def compare(ident, tag, e, build):
                     else 'different'
             continue
         if field == 'wander':
-            s[field] = 'carried' if fnv_lower(ident) in build['wander'] else 'missing'
+            h = fnv_lower(ident)
+            s[field] = 'carried' if h in build['wander'] or 'wander' in build.get('packages', {}).get(h, ()) \
+                else 'missing'
+            continue
+        if field in ('travel', 'follow', 'escort', 'activate'):
+            # ACTOR-PACKAGES-NOT-HELD-66: the record's list in npc-packages.lut holds a package of this kind
+            s[field] = 'carried' if field in build.get('packages', {}).get(fnv_lower(ident), ()) else 'missing'
             continue
         if field == 'weapon and shield flag':
             # held as its effect: the row equips the weapon and armour the inventory gives (nothing to equip: carried)
             gives = e['weapon'] or e['armour']
             s[field] = 'carried' if not gives or (held and (held.get('weapon') or held.get('armour'))) else 'missing'
             continue
-        if field in ('travel', 'follow', 'escort', 'activate', 'scale', 'services'):
+        if field == 'scale':
+            # the build's creature scale table (CREATURE-SCALE-NOT-HELD-66): the record's own scale by its id's key
+            got = build.get('scales', {}).get(creature_boxes.key(ident))
+            s[field] = 'missing' if got is None else 'carried' if abs(round(got, 3) - want) < 1e-3 else 'different'
+            continue
+        if field == 'services':
             # no per-actor table of the build holds these (services: only the dialogue table, not audited here)
             got = build['vocab'].get(build['hash'](ident)) if field == 'services' else None
             s[field] = 'carried' if got is not None and first(got, 'AIDT')[8:12] == struct.pack('<I', want) \
